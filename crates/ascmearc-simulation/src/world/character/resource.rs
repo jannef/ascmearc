@@ -214,39 +214,31 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
-        let mut talents = actor
-            .talent_mods(&self.content)
-            .resource
-            .resource_builds
-            .clone();
-        // A unique it wields builds as a talent does (the Oath's stamina).
-        talents.extend(
-            actor
-                .worn_uniques(&self.content)
-                .filter_map(|u| u.resource_build),
-        );
-        let gains: Vec<(ResourceId, u16, u16)> = (actor.rare().resources.iter())
-            // A rage a unique lent only decays (`wakes.rs`).
-            .filter(|pool| !actor.lent_pool(&self.content, pool.resource))
-            .filter_map(|pool| {
+        let talents = &actor.talent_mods(&self.content).resource.resource_builds;
+        let gains: Vec<(ResourceId, u16)> = (actor.rare().resources.iter())
+            .map(|pool| {
                 let more = (talents.iter())
                     .filter(|(r, b, _)| *r == pool.resource && *b == on)
                     .fold(0u16, |sum, (_, _, n)| sum.saturating_add(*n));
                 let amount = self.content.resource(pool.resource).built_by(on);
-                let amount = amount.saturating_add(more);
-                (amount > 0).then(|| (pool.resource, amount, self.resource_max(id, pool.resource)))
+                (pool.resource, amount.saturating_add(more))
             })
+            .filter(|&(_, amount)| amount > 0)
             .collect();
-        let Some(actor) = self.state.actors.get_mut(&id) else {
-            return;
-        };
-        for (resource, amount, max) in gains {
-            if let Some(pool) = actor
-                .rare_held_mut()
-                .and_then(|r| r.resources.get_mut(resource))
-            {
-                pool.value = pool.value.saturating_add(amount).min(max);
-            }
+        for (resource, amount) in gains {
+            self.build_resource(id, resource, amount);
+        }
+    }
+
+    /// Builds `amount` of `resource` for actor `id`, if it holds it, up to its maximum. A rage a
+    /// unique lent only decays (`wakes.rs`).
+    pub(crate) fn build_resource(&mut self, id: ActorId, resource: ResourceId, amount: u16) {
+        let max = self.resource_max(id, resource);
+        if let Some(actor) = self.state.actors.get_mut(&id)
+            && !actor.lent_pool(&self.content, resource)
+            && let Some(pool) = (actor.rare_held_mut()).and_then(|r| r.resources.get_mut(resource))
+        {
+            pool.value = pool.value.saturating_add(amount).min(max);
         }
     }
 

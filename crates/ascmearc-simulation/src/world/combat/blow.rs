@@ -380,9 +380,6 @@ impl World {
         // target's (rage: hits taken before mitigation).
         if let Strike::Hit { critical } = blow.strike {
             self.gain_resource(attacker, Build::Hit);
-            if kind == AttackKind::Melee {
-                self.gain_resource(attacker, Build::MeleeHit);
-            }
             if critical {
                 self.gain_resource(attacker, Build::Critical);
             }
@@ -457,10 +454,6 @@ impl World {
             self.train_kill((attacker, target), kind);
             // Of Siphoning and of the Hunt: a kill of one's own close by (`siphon.rs`).
             self.siphon(attacker, (target, on.to));
-            // A kill in melee (Battle rhythm's stamina).
-            if kind == AttackKind::Melee {
-                self.gain_resource(attacker, Build::MeleeKill);
-            }
             let kill = Moments::on(Trigger::Kill);
             self.trigger(on.attacker_at(kill, blow), events);
             // A sneak attack that kills: Vanishing act (`thief.rs`).

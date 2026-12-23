@@ -27,7 +27,7 @@ const BESIDE: u32 = 100;
 const THROUGH: u32 = 1_000_000;
 
 /// Opens the half of each of `plan`'s passages that the place `terrain` is, lying at `place`,
-/// carves. Returns the tunnels' cells outside its map, on the world's grid, for the rock round it.
+/// carves. Returns the tunnels' cells, on the world's grid, for the rock round its map.
 pub fn open(
     content: &Content,
     terrain: &mut Terrain,
@@ -35,7 +35,7 @@ pub fn open(
 ) -> Result<Vec<Pos>, GenError> {
     let pal = Palette::resolve(content)?;
     let id = terrain.id().to_owned();
-    let mut outside = Vec::new();
+    let mut dug = Vec::new();
     for passage in &plan.passages {
         let ends = [&passage.places.0, &passage.places.1];
         let (line, to) = match ends.map(|end| *end == id) {
@@ -45,9 +45,9 @@ pub fn open(
         };
         let cells = tunnel((content, &pal), terrain, place, (line, to));
         let none = || GenError::Content(format!("`{id}` keeps no way to `{to}` for its tunnel"));
-        outside.extend(cells.ok_or_else(none)?);
+        dug.extend(cells.ok_or_else(none)?);
     }
-    Ok(outside)
+    Ok(dug)
 }
 
 /// [`open`] for the passage to place `to` that crosses at `line`; `None` if the map has neither a
@@ -115,20 +115,18 @@ fn tunnel(
     let mut path = cheapest_path(w, h, &[(start, 0)], cost, |p| joined(on_map(p)), BEND)?;
     path.pop();
     path.retain(|at| !ways.passable(on_map(*at)));
-    let mut outside = Vec::new();
-    for at in path {
+    for &at in &path {
         let p = on_map(at);
         level.lights.remove(&p);
-        if !level.terrain.set(p, pal.floor) {
-            outside.push(Pos::new(corner.x + at.x, corner.y + at.y));
-        }
+        level.terrain.set(p, pal.floor);
         for q in Dir::ALL.map(|d| p.step(d)) {
             if level.terrain.get(q) == Some(&pal.void) {
                 level.terrain.set(q, pal.wall);
             }
         }
     }
-    Some(outside)
+    let on_world = |at: Pos| Pos::new(corner.x + at.x, corner.y + at.y);
+    Some(path.into_iter().map(on_world).collect())
 }
 
 fn is_in(cells: Option<&Grid<bool>>, p: Pos) -> bool {

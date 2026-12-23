@@ -95,6 +95,10 @@ impl World {
             return Spent::Turn(price);
         };
         let Some(key) = self.state.player().key_for(&self.content, &lock) else {
+            let keys = self.state.player().keys(&self.content);
+            if let Some(lock) = self.state.current_mut().locks.get_mut(&p) {
+                lock.tried = Some(keys);
+            }
             return self.refuse(msg::doors::LOCKED);
         };
         let price =

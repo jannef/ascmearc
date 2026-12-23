@@ -1,14 +1,13 @@
-//! The disarming blow (a creature gimmick):
-//! a creature type with `disarms = { chance, difficulty }` (`content/creature.rs`: the drow
-//! blademaster and captain, the death knight, the ultroloth, Wælcyrge the Chooser) may knock
+//! The disarming blow (a creature gimmick): a creature type with a power of the data whose effect
+//! is `disarm` (`content/power.rs`: the drow blademaster and captain, the death knight, the
+//! ultroloth, Wælcyrge the Chooser) may knock
 //! the weapon from the player's main hand as it fights them. Enemy-only: no creature disarms
 //! another, and the player's own Disarm is trap work (`disarm.rs`), which shares nothing with it.
 //!
-//! **When** ([`KnockAway`], after a blow's riders): a melee hit of the creature's lands on
-//! the player and leaves them alive, and the player's main hand (the first hand slot) holds a
+//! **When**: the power says (a melee hit that does harm and leaves the player alive, by its
+//! chance), and the player's main hand (the first hand slot) holds a
 //! weapon (a thing with an attack: a shield alone is not knocked away).
-//! Then, in order, each from the gameplay stream:
-//! - the chance, one draw; missed, nothing more;
+//! Then, in order, from one stream:
 //! - the open cells beside the player, in row order: walkable, no deep water (`swim`), no closed
 //!   door, no one standing there. With none, nothing happens and nothing more is drawn: the
 //!   weapon stays in hand;
@@ -26,10 +25,9 @@
 //! as a seen creature is said; "Something" for one the player does not see), then where it went:
 //! "It lands beside you." The equipment screen shows the hand empty.
 
-use super::powers::{CombatPower, Moments, Situation, Ways};
-use crate::action::{AttackKind, Event};
+use crate::action::AttackKind;
 use crate::check;
-use crate::content::{Content, Disarms, Grip};
+use crate::content::{Content, Grip};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -57,26 +55,6 @@ pub fn hold(content: &Content, who: &crate::world::Actor, weapon: crate::content
     dexterity + skill + grip
 }
 
-/// A creature type's disarming blow.
-#[derive(Debug)]
-pub(super) struct KnockAway(pub(super) Disarms);
-
-impl CombatPower for KnockAway {
-    fn when(&self) -> Moments {
-        Moments::WOUND_DEALT
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
-
-    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
-        if on.other == world.state.player && on.owner != on.other {
-            world.knock_away(on.owner, self.0);
-        }
-    }
-}
-
 impl World {
     /// The cells beside the player a knocked-away weapon may land on, in row order (module
     /// docs).
@@ -102,9 +80,9 @@ impl World {
             .collect()
     }
 
-    /// Creature `foe`'s melee blow hit the player and left them alive: `blow` may knock their
-    /// weapon away (module docs).
-    fn knock_away(&mut self, foe: ActorId, blow: Disarms) {
+    /// Creature `foe` knocks the player's weapon away unless they hold it against `difficulty`
+    /// (module docs).
+    pub(super) fn knock_away(&mut self, foe: ActorId, difficulty: i32) {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get(&foe) else {
             return;
@@ -125,18 +103,14 @@ impl World {
         }) else {
             return;
         };
-        // The blow's chance, the hold, and the landing: one stream (`knock_away/player`).
-        let mut rng = draw!(self, "knock_away/player");
-        if !rng.chance(u32::from(blow.chance)) {
-            return;
-        }
         let landings = self.knock_landings();
         if landings.is_empty() {
             return;
         }
+        let mut rng = draw!(self, "knock_away/player");
         let weapon = self.state.player().inventory[item].object;
         let modifier = hold(&content, self.state.player(), weapon);
-        if check::check(&mut rng, modifier, blow.difficulty) {
+        if check::check(&mut rng, modifier, difficulty) {
             return;
         }
         let at = match landings.len() {

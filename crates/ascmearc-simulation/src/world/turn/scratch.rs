@@ -101,6 +101,8 @@ pub(in crate::world) struct BlowState {
     /// Who rigged the trap going off, if the player did (`trap.rs`, `rig.rs`): its blows are
     /// theirs.
     pub rigger: Option<ActorId>,
+    /// How many powers deep the world is, one set off by another (`powers.rs`).
+    pub chain: u8,
 }
 
 impl BlowState {
@@ -113,12 +115,14 @@ impl BlowState {
             thrusting,
             sequence,
             rigger,
+            chain,
         } = self;
         !caught
             && glassing.is_none()
             && thrusting.is_none()
             && sequence.is_none()
             && rigger.is_none()
+            && *chain == 0
     }
 }
 

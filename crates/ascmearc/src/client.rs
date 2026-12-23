@@ -65,6 +65,9 @@ pub(crate) struct Start {
     pub run: Option<Game>,
 }
 
+/// How long each five minutes of an hour's wait are shown, in seconds: 0.6 s for the hour.
+const WAIT_STEP: f32 = 0.05;
+
 /// The client. See the module's words on what it holds so far.
 ///
 /// The fields that are [`Tracked`] are watched for change ([`watch`]).
@@ -90,6 +93,8 @@ pub struct Client {
     content: Tracked<GameContent>,
     /// The run in progress; `None` on the main menu.
     run: Option<Tracked<Game>>,
+    /// Seconds the last step of an hour's wait has been shown ([`WAIT_STEP`]).
+    shown: f32,
     /// Where the saves are.
     saves: SaveStore,
     /// What saving remembers between frames (the autosave's last, the quit that saved).
@@ -176,6 +181,7 @@ impl Client {
             motion: pace::Motion::default(),
             content: start.content.into(),
             run: start.run.map(Tracked::new),
+            shown: 0.0,
             saving: Saving::default(),
             saves,
             graveyard: start.graveyard,
@@ -281,8 +287,8 @@ impl Client {
         // The mouse's presses, on what the last frame drew, before the keys.
         self.point();
 
-        // A run under way takes its next step, one a frame, so each is shown; a key pressed
-        // stops it after the step it took, and only stops it.
+        // A run under way takes its next step, one a frame (a wait's by the clock), so each is
+        // shown; a key pressed stops it after the step it took, and only stops it.
         self.run_on(dt);
 
         // The input: the keys are routed, and a menu's choice is applied.
@@ -403,10 +409,13 @@ impl Client {
 
     /// The run under way, if any (`Game::begin`): a key pressed this frame (a held key's repeat
     /// too), or a click, stops it after the step it took last, and the frame's presses are taken
-    /// from its keys, so it does nothing else; with none, the run takes its next step. A click
-    /// within [`LATE_CLICK`] of its end was for it too, and starts no other.
+    /// from its keys, so it does nothing else; with none, the run takes its next step, an hour's
+    /// wait only once its last has been shown for [`WAIT_STEP`] (a capture, which counts frames,
+    /// does not hold it). A click within [`LATE_CLICK`] of its end was for it too, and starts no
+    /// other. `dt`: the seconds since the last frame.
     fn run_on(&mut self, dt: f32) {
         let Some(run) = self.run.as_mut().filter(|run| run.world.run_pending()) else {
+            self.shown = 0.0;
             self.late_click = (self.late_click - dt).max(0.0);
             if self.late_click > 0.0 {
                 self.keys.1 = None;
@@ -418,9 +427,17 @@ impl Client {
         if self.keys.1.take().is_some() || self.keys.0.iter().any(pressed) {
             self.keys.0.retain(|key| !pressed(key));
             run.halt();
-        } else {
-            run.go_on();
+            return;
         }
+        if run.waits() && self.capture.is_none() {
+            self.shown += dt;
+            if self.shown < WAIT_STEP {
+                return;
+            }
+            // What is over counts for the next step, so the hour is as long at any frame rate.
+            self.shown %= WAIT_STEP;
+        }
+        run.go_on();
     }
 
     /// How long the host may wait for the next `frame` if nothing happens (`Frame::wait`), so

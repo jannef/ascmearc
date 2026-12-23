@@ -159,8 +159,8 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
     let at = cell(b, c);
     let id = |n| vocab.id(verb, n);
     let argument = match verb {
-        "wait" | "ascend" | "descend" | "depart" | "use_tool" | "pray" | "drink" | "forage"
-        | "rest" | "spawn" => return verb.into(),
+        "wait" | "explore" | "ascend" | "descend" | "depart" | "use_tool" | "pray" | "drink"
+        | "forage" | "rest" | "spawn" => return verb.into(),
         "move" | "open" | "close" | "kick" | "pick" | "chat" | "steal" | "tame" | "dig"
         | "disarm" | "listen" | "wedge" | "gather" => d.into(),
         "run" => one(&[d, d, d, "<", ">"], c).into(),

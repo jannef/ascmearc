@@ -19,6 +19,7 @@
 //!
 //! `world/mod.rs` has only the dispatch lines.
 
+use super::explore::Exploring;
 use super::rest::{Ended, Keep};
 use super::run_to::{Ground, way_to};
 use super::scratch::Long;
@@ -26,6 +27,7 @@ use crate::action::Event;
 use crate::burden::Burden;
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
+use crate::msg;
 use crate::perception::{CellView, PerceptionView};
 use crate::skills::Use;
 use crate::world::{Spent, World};
@@ -60,7 +62,8 @@ pub(crate) fn terrain_at(view: &PerceptionView, p: Pos) -> Option<crate::content
 }
 
 /// Whether a run may step onto `p` as the player knows it: walkable ground (not deep water, a
-/// closed door, or a shut chest), no creature seen there, and no trap known there.
+/// closed door, or a shut chest), no creature seen there but one a step swaps places with, and
+/// no trap known there.
 pub(crate) fn steppable(view: &PerceptionView, p: Pos) -> bool {
     let Some(t) = terrain_at(view, p) else {
         return false;
@@ -70,7 +73,7 @@ pub(crate) fn steppable(view: &PerceptionView, p: Pos) -> bool {
         && !def.swim
         && !def.is_closed_door()
         && !def.is_shut_chest()
-        && view.actor_at(p).is_none()
+        && view.actor_at(p).is_none_or(|a| view.makes_way(a))
         && view.trap(p).is_none()
 }
 
@@ -141,6 +144,8 @@ pub(in crate::world) enum Toward {
     /// To this cell (`run_to.rs`): what lies in the way if its next step is one a run never
     /// takes, and [`World::said`] as it began.
     Cell(Pos, Option<MessageId>, u64),
+    /// To what is unseen (`explore.rs`).
+    Explore(Exploring),
 }
 
 /// A run under way between its steps (`World::start`, `World::go_on`): its watch, as a long
@@ -186,11 +191,12 @@ impl Steps {
                 *danger = step.and_then(|d| Ground::of(view).danger(at.step(d)));
                 step.filter(|_| danger.is_none())
             }
+            Toward::Explore(exploring) => exploring.look(view),
         };
     }
 
     /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run
-    /// goes on (only a run to a cell is given one).
+    /// goes on (only a run that finds its way is given one).
     fn act(&mut self, w: &mut World, events: &mut Vec<Event>) -> i64 {
         let Some(dir) = self.next else {
             return 0;
@@ -199,8 +205,11 @@ impl Steps {
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
         // A closed door in the way (a run to a cell goes through one): the step opens it as
         // a bump does, and the run goes on through it; its line passes by as the steps do,
-        // unless more was said or happened (a trap on it went off).
-        let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
+        // unless more was said or happened (a trap on it went off). So does the line of one who
+        // makes way.
+        let to = w.player_pos().step(dir);
+        let door = (w.state.current()).is_closed_door(&w.content, to);
+        let swaps = (w.state.actor_at(w.state.current().id(), to)).is_some();
         let (said, stamp) = (w.counts.said, w.stamp());
         self.from = w.player_pos();
         self.heading = dir;
@@ -212,8 +221,12 @@ impl Steps {
                 price
             }
             Spent::Turn(price) => {
+                if swaps && w.counts.said == said + 1 {
+                    w.counts.said = said;
+                }
                 w.ran_a_step(burden, slowed);
-                if !self.visited.insert(w.player_pos()) {
+                let back = !self.visited.insert(w.player_pos());
+                if back && !matches!(self.toward, Toward::Explore(_)) {
                     self.next = None;
                 }
                 price
@@ -277,8 +290,14 @@ impl World {
             more.set(steps.next.is_some());
             price
         };
+        let seen = keep.seen.clone();
         self.keep_stretch(keep, events, |_| more.get(), act);
-        if steps.next.is_some() {
+        if let Toward::Explore(exploring) = &steps.toward {
+            self.explore_sees(keep, &seen, exploring);
+        }
+        // Stopped, it looks no further, but for the stairs' own line: those may be its end.
+        let on_stairs = (self.state.current().stairs_at(self.player_pos())).is_some();
+        if steps.next.is_some() && (on_stairs || self.keeps_on(keep, |_| true)) {
             steps.look(&self.perception());
         }
         self.action.long = Long::None;
@@ -287,19 +306,28 @@ impl World {
     /// The end of `run`. Ended by a creature coming close, it says so ("A kobold comes into
     /// view; you stop running."); ended by a message, that message says why; ended where the way
     /// gives out, nothing more is said, but for a run to a cell stopped beside a known danger
-    /// in its way ("A trap lies in the way.").
+    /// in its way ("A trap lies in the way."), and for one that explored to its end.
     pub(in crate::world) fn end_run(&mut self, run: Running) {
         self.action.long = Long::Run;
         let ended = self.keep_end(run.keep);
         self.action.long = Long::None;
-        if let Ended::Came(came) = ended {
-            let came = self.came_msg(came);
-            self.say(Msg::new(crate::msg::turn::STOP_RUNNING_CAME).role("came", came));
-        }
-        if let Toward::Cell(_, Some(danger), said) = run.steps.toward
-            && self.counts.said == said
-        {
-            self.say(danger);
+        let (came_line, over) = match run.steps.toward {
+            Toward::Explore(exploring) => {
+                self.state.gloom = exploring.gloom;
+                (msg::turn::STOP_EXPLORING_CAME, exploring.over)
+            }
+            Toward::Cell(_, danger, said) if self.counts.said == said => {
+                (msg::turn::STOP_RUNNING_CAME, danger)
+            }
+            _ => (msg::turn::STOP_RUNNING_CAME, None),
+        };
+        match (ended, over) {
+            (Ended::Came(came), _) => {
+                let came = self.came_msg(came);
+                self.say(Msg::new(came_line).role("came", came));
+            }
+            (Ended::Said | Ended::Done, Some(why)) => self.say(why),
+            _ => {}
         }
     }
 

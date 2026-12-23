@@ -1,20 +1,23 @@
 //! The rock under the map (`docs/design/continuous-world.md` §10.1, §10.3, §10.7), on the
-//! Ascmearc's levels below its surface: what digs into it, what does not, and what is in it.
+//! Ascmearc's levels below its surface: what digs into it, what does not, what is in it, and the
+//! places that lie in it.
 
 use super::surface::world_level;
 use crate::action::Breach;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::Mined;
+use crate::content::{Mined, Turn};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::{Lay, plan::Plan};
 use crate::test_support::walk::{cell, go, go_and_settle, middle};
-use crate::test_support::{CONTENT, gives, put_in, run, stand_at, trained};
+use crate::test_support::{CONTENT, gives, put_in, run, stand_at, times_said, trained};
 use crate::world::World;
 use crate::world::turn::record::Residency;
 
 /// The square of Grundlēas's entrance, and the one west of it.
 const CLOSED: Chunk = Chunk::new(52, 52);
 const BESIDE: Chunk = Chunk::new(51, 52);
+/// The square of Fyrdelf's hidden entrance.
+const FYRDELF: Chunk = Chunk::new(97, 21);
 
 /// A run of the Ascmearc at depth `z`, in the middle of chunk `c`, its focus made.
 fn under(c: Chunk, z: i32) -> World {
@@ -120,27 +123,80 @@ fn a_long_stair_passes_the_rock_in_a_shaft() {
     }
 }
 
-/// Rock is stored and comes back, dug as it was, the same with a worker, without one, and from a
-/// save.
+/// Rock and a floor in it are stored and come back, dug as they were, the same with a worker,
+/// without one, and from a save.
 #[test]
-fn rock_left_and_come_back_to_is_as_it_was() {
-    let round = |worker: bool| {
-        let c = Chunk::new(50, 40);
-        let mut w = under(c, 4);
-        if !worker {
-            w.drop_worker();
-            w.drop_chunk_cache();
-        }
-        let dug = cell(c, 3, 3);
-        open(&mut w, dug);
-        go_and_settle(&mut w, Chunk::new(c.x + 5, c.y));
-        assert_eq!(w.state.current().residency(c), Residency::Stored);
-        let saved = crate::save::encode(&w);
-        let mut w = crate::save::decode(&saved, w.content.clone()).expect("loads");
-        go_and_settle(&mut w, c);
-        assert_eq!(id_at(&w, dug), "rubble");
-        assert_eq!(id_at(&w, cell(c, 5, 5)), "void");
-        w
+fn what_is_left_and_come_back_to_is_as_it_was() {
+    for (c, z) in [(Chunk::new(50, 40), 4), (FYRDELF, 2)] {
+        let round = |worker: bool| {
+            let mut w = under(c, z);
+            if !worker {
+                w.drop_worker();
+                w.drop_chunk_cache();
+            }
+            let dug = cell(c, 3, 3);
+            open(&mut w, dug);
+            let made = w.state.current().terrain.chunk(c).expect("made").to_vec();
+            go_and_settle(&mut w, Chunk::new(c.x + 5, c.y));
+            assert_eq!(w.state.current().residency(c), Residency::Stored);
+            let saved = crate::save::encode(&w);
+            let mut w = crate::save::decode(&saved, w.content.clone()).expect("loads");
+            go_and_settle(&mut w, c);
+            assert_eq!(id_at(&w, dug), "rubble");
+            assert_eq!(w.state.current().terrain.chunk(c), Some(&made[..]));
+            w
+        };
+        assert_eq!(round(true).state_hash(), round(false).state_hash());
+    }
+}
+
+/// A miner tunnels out of the rock into a hidden dungeon's floor: they have come there, once, and
+/// it is on their map. The edge of the floor's own map breaks like any wall.
+#[test]
+fn digging_into_a_floor_is_arriving_there() {
+    let mut w = under(Chunk::new(FYRDELF.x - 1, FYRDELF.y), 2);
+    let floor = w.content.world_of("ascmearc").expect("a world");
+    let edge = floor.place("fyrdelf:1").expect("placed").cells;
+    let edge = Pos::new(edge.x, edge.y + edge.h / 2);
+    let line = Pos::new(FYRDELF.origin().x, edge.y);
+    open(&mut w, line.step(Dir::W));
+    miner(&mut w);
+    let marked = |w: &World| {
+        let known = w.state.revealed.contains("fyrdelf");
+        (known, times_said(w, "You mark Fyrdelf on your map."))
     };
-    assert_eq!(round(true).state_hash(), round(false).state_hash());
+    assert_eq!(marked(&w), (false, 0));
+    run(&mut w, "dig:E move:E");
+    assert_eq!(w.player_pos(), line);
+    assert_eq!(w.state.here().id.as_str(), "fyrdelf:1");
+    assert!(w.state.quests.been_to(&w.content, "fyrdelf:1"));
+    assert_eq!(marked(&w), (true, 1));
+    run(&mut w, "move:W move:E");
+    assert_eq!(marked(&w), (true, 1), "said once");
+    open(&mut w, edge.step(Dir::W));
+    run(&mut w, "dig:E move:E");
+    assert_eq!(w.player_pos(), edge);
+}
+
+/// The dead lie in the graves of a crypt that is turned to fit its chunk.
+#[test]
+fn a_turned_crypts_graves_turn_with_it() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let mut graves = 0;
+    for level in CONTENT.levels() {
+        let place = (world.place(&level.id)).filter(|p| p.turn != Turn::NONE);
+        let Some((place, burial)) = place.zip(level.burial.as_ref()) else {
+            continue;
+        };
+        let w = under(place.chunk(), place.z);
+        let made = w.state.current();
+        assert_eq!(w.state.here().id.as_str(), level.id);
+        for &p in burial.epitaphs.keys() {
+            let at = place.cell(p);
+            assert_eq!(made.terrain.get(at), level.terrain.get(p), "{}", level.id);
+            assert!(made.graves.contains_key(&at), "{} at {p}", level.id);
+            graves += 1;
+        }
+    }
+    assert!(graves > 0);
 }

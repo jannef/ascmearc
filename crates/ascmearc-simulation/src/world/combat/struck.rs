@@ -2,8 +2,6 @@
 //! "Unique items"), asked once in `World::resolve` for an attack rolled against Defence that hit
 //! (a blow, a shot, a throw), after a Negate power has had its say and before the damage is
 //! taken:
-//! - **Pain** (Hǣrsceorp): a hit that does damage pays into the wearer's pool (stamina), more
-//!   for a critical, up to its maximum; nothing to one without the pool.
 //! - **Scars** (Scarhide): a critical scars it: +1 Armour, +1 maximum hit point, or +1
 //!   Toughness, one draw from `unique/scar/<wearer>`, kept on the item without end
 //!   (`magic/scars.rs`).
@@ -15,7 +13,7 @@
 //! Spells, breath, blasts, traps, and harm that is no attack never ask.
 
 use crate::action::Event;
-use crate::content::{Power, ResourceId};
+use crate::content::Power;
 use crate::lang::Msg;
 use crate::magic::scars::Scar;
 use crate::msg;
@@ -29,55 +27,6 @@ use super::powers::{CombatPower, Moments, Situation};
 /// The status the Ring power's din gives.
 const STAGGERED: &str = "staggered";
 
-/// Pain: what a hit and a critical pay into a pool.
-#[derive(Debug)]
-pub(super) struct Pain {
-    resource: ResourceId,
-    gain: u16,
-    critical: u16,
-}
-
-impl Pain {
-    pub(super) fn of(power: &Power) -> Option<Self> {
-        match *power {
-            Power::Pain {
-                resource,
-                gain,
-                critical,
-            } => Some(Self {
-                resource,
-                gain,
-                critical,
-            }),
-            _ => None,
-        }
-    }
-}
-
-impl CombatPower for Pain {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
-
-    fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
-        if on.blow.is_none_or(|b| b.damage <= 0) {
-            return;
-        }
-        let max = world.resource_max(on.owner, self.resource);
-        let pool = (world.state.actors.get_mut(&on.owner))
-            .and_then(|a| a.rare_held_mut())
-            .and_then(|r| r.resources.get_mut(self.resource));
-        if let Some(pool) = pool {
-            let paid = if on.critical() {
-                self.critical
-            } else {
-                self.gain
-            };
-            pool.value = pool.value.saturating_add(paid).min(max);
-        }
-    }
-}
-
 /// Scars, on the piece at this pack position.
 #[derive(Debug)]
 pub(super) struct Scars(usize);
@@ -89,9 +38,7 @@ impl Scars {
 }
 
 impl CombatPower for Scars {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
+    const WHEN: Moments = Moments::LANDED;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.critical() {
@@ -118,9 +65,7 @@ impl Ring {
 }
 
 impl CombatPower for Ring {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
+    const WHEN: Moments = Moments::LANDED;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         world.ring(on.owner, on.critical(), self, events);

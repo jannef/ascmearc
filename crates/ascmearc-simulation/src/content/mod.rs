@@ -168,6 +168,7 @@ mod plural;
 #[cfg(test)]
 mod population_tests;
 mod potion;
+mod power;
 mod prayer;
 mod profane;
 mod purse;
@@ -337,8 +338,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift,
-    is_proper, possessive, the, the_start,
+    DEFAULT_SIGHT, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift, is_proper,
+    possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -454,6 +455,7 @@ pub use plan::{Placement, Stair};
 pub(crate) use plan::{crossings, lies};
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
+pub use power::{ExtraDice, On, PowerDef, PowerDoes, Trigger, Triggers, Ways};
 pub use prayer::{
     DIVINE_WRATH, Face, FaceWords, Faced, Favour, Prayer, PrayerPlace, PrayerRules, PrayerUse,
     Price, RiteRules, Standing, UseDef, WrathTiers,
@@ -559,11 +561,12 @@ pub use unseen::Fading;
 pub(crate) use unseen::fading;
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
+pub(crate) use vault_turn::turned_template;
 pub use vision::VisionProfile;
 pub use wand::Wand;
 pub use weapon_ability::{
-    Active, ActiveAim, Categories, ExtraDice, FreeBlowKind, On, STAMINA, Trigger, WeaponAbility,
-    WeaponAbilityId, WeaponDoes,
+    Active, ActiveAim, Categories, FreeBlowKind, STAMINA, WeaponAbility, WeaponAbilityId,
+    WeaponDoes,
 };
 pub use weapon_skill::{
     Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,

@@ -218,6 +218,7 @@ impl Talents {
             };
             let def = book.get(id);
             let gift = stars.is_some_and(|t| t == def.tree);
+            mods.powers.extend(&def.powers);
             for (i, effect) in def.effects.iter().enumerate() {
                 if !slotted && def.needs_slots.contains(&i) {
                     continue;
@@ -358,6 +359,8 @@ pub struct TalentMods {
     pub resource: ResourceMods,
     /// What makes the songs, Music's uses, better ([`SongMods`], `talent/song.rs`).
     pub song: SongMods,
+    /// The holder's powers in a fight, each talent's (`content/power.rs`).
+    pub powers: Vec<crate::content::PowerDef>,
     /// What the holder's allies get ([`AllyMods`], `talent/ally.rs`).
     pub ally: AllyMods,
 }

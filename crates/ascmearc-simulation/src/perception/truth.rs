@@ -166,7 +166,7 @@ impl<'a> PerceptionView<'a> {
         (self.level.stairs_at(p)).is_some_and(|link| {
             link.dir == StairsDir::Up
                 && (link.to.as_deref())
-                    .is_some_and(|to| self.content.is_way_out(self.level.id(), to))
+                    .is_some_and(|to| self.content.is_way_out(&self.level.record_at(p).id, to))
         })
     }
 

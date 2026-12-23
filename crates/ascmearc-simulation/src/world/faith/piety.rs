@@ -124,7 +124,10 @@ impl World {
     }
 
     /// Adds what `worth` says the player's faith's table makes of a deed to its score.
-    fn please_by(&mut self, worth: impl FnOnce(&crate::content::FaithTable) -> i32) {
+    pub(in crate::world) fn please_by(
+        &mut self,
+        worth: impl FnOnce(&crate::content::FaithTable) -> i32,
+    ) {
         if let Some(faith) = self.state.player().rare().faith {
             self.please_god(faith, worth, None);
         }

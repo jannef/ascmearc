@@ -84,21 +84,23 @@ pub(super) const fn lines(kind: ItemHarm) -> Lines {
 
 /// A creature type's harm to the player's gear.
 #[derive(Debug)]
-pub(super) struct Corrode(pub(super) Corrodes);
+pub(super) struct Corrode(Corrodes);
+
+impl Corrode {
+    /// `harm`, if it reaches the gear at `moment`: its filth after its own hit, its blood after a
+    /// hit on it.
+    pub(super) fn at(harm: Corrodes, moment: Moments) -> Option<Self> {
+        let other = match moment {
+            Moments::HARM_DONE => CorrodesWhat::Weapon,
+            _ => CorrodesWhat::Armour,
+        };
+        (harm.what != other).then_some(Self(harm))
+    }
+}
 
 impl CombatPower for Corrode {
-    /// Its filth after its own hit, its blood after a hit on it.
-    fn when(&self) -> Moments {
-        match self.0.what {
-            CorrodesWhat::Armour => Moments::HARM_DONE,
-            CorrodesWhat::Weapon => Moments::HARM_TAKEN,
-            CorrodesWhat::Both => Moments::HARM_DONE.and(Moments::HARM_TAKEN),
-        }
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::HARM_DONE.and(Moments::HARM_TAKEN);
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.other == world.state.player && on.owner != on.other {

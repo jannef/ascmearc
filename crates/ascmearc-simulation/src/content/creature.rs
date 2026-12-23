@@ -9,6 +9,7 @@ use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
 use super::light::{LightId, LightPreset};
+use super::power::{PowerDef, PowerSpec};
 use super::skill::SkillDef;
 use super::spell_def::SpellData;
 use super::spin::{Spins, SpinsSpec};
@@ -76,17 +77,6 @@ pub struct Corrodes {
     pub chance: u8,
     pub what: CorrodesWhat,
     pub kind: super::ItemHarm,
-}
-
-/// A creature's disarming blow (`disarms = { chance = 15, difficulty = 18 }`,
-/// `world/combat/knock_away.rs`): the chance in percent (1 to 100) that a melee hit of its on the player
-/// tries to knock the weapon from their main hand, and the difficulty of the Dexterity check
-/// that keeps it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Disarms {
-    pub chance: u8,
-    pub difficulty: i32,
 }
 
 /// Whose gear a creature's acid eats.
@@ -325,9 +315,9 @@ pub(super) struct CreatureSpec {
     pub resist: Vec<(DamageTypeId, i32)>,
     /// Its acid (`world/combat/corrode.rs`): what of a foe's gear it eats.
     pub corrodes: Option<Corrodes>,
-    /// Its disarming blow (`world/combat/knock_away.rs`): a hit that may knock the player's
-    /// weapon from their hand.
-    pub disarms: Option<Disarms>,
+    /// Its powers in a fight (`content/power.rs`).
+    #[serde(default)]
+    pub powers: Vec<PowerSpec>,
     /// What eating its corpse does, beyond feeding the eater.
     pub on_eat: Option<OnEat>,
     /// The colour of its blood (`"#rrggbb"`), or `"none"` for a bloodless creature; none:
@@ -664,6 +654,7 @@ pub(super) struct Resolved {
     pub stats: Stats,
     pub attack: Option<NaturalAttack>,
     pub more_attacks: Vec<NaturalAttack>,
+    pub powers: Vec<PowerDef>,
     pub breath: Option<Breath>,
     pub gaze: Option<Gaze>,
     pub burst: Option<CreatureBurst>,
@@ -780,7 +771,7 @@ impl CreatureSpec {
             resist: self.resist,
             immune_kinds: r.immune_kinds,
             corrodes: self.corrodes,
-            disarms: self.disarms,
+            powers: r.powers,
             on_eat: self.on_eat,
             blood: r.blood,
             immune: r.immune,
@@ -1033,9 +1024,8 @@ pub struct CreatureDef {
     pub immune_kinds: Vec<DamageTypeId>,
     /// Gameplay: its acid, eating at a foe's gear (`world/combat/corrode.rs`).
     pub corrodes: Option<Corrodes>,
-    /// Gameplay: its disarming blow (`world/combat/knock_away.rs`): a melee hit on the player may
-    /// knock their main-hand weapon onto a cell beside them. Rules only (the wiki states it).
-    pub disarms: Option<Disarms>,
+    /// Gameplay: its powers in a fight. Rules only (the wiki states them).
+    pub powers: Vec<PowerDef>,
     /// Gameplay: what eating its fresh corpse does, beyond feeding the eater. Hidden from the
     /// player until they try.
     pub on_eat: Option<OnEat>,

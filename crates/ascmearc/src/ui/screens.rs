@@ -1918,7 +1918,16 @@ mod tests {
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
-        // The go menu's `w` waits an hour.
+        // The go menu's `e` explores, as `x` does in play, and its `w` waits an hour.
+        for keys in [
+            &[(KeyCode::Period, "."), (KeyCode::KeyE, "e")][..],
+            &[(KeyCode::KeyX, "x")],
+        ] {
+            let before = actions(&app).len();
+            frame(&mut app, keys);
+            assert_eq!(app.mode(), &InputMode::Normal);
+            assert_eq!(actions(&app)[before..], [Action::Explore]);
+        }
         frame(&mut app, &[(KeyCode::Period, "."), (KeyCode::KeyW, "w")]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert_eq!(actions(&app).last(), Some(&Action::Rest));
