@@ -249,7 +249,8 @@ fn burn_given(
     let local = vec2<i32>(floor(clamp(px - corner, vec2(0.0), params.cell_size - vec2(1.0))));
     let facts = draw_cell(beside);
     let ink = coverage_crisp(cell_slot(facts), local);
-    var color = mix(cell_bg(facts).rgb, cell_fg(facts).rgb, ink);
+    let ground = stained(cell_bg(facts).rgb, cell_stain(facts));
+    var color = mix(ground, cell_fg(facts).rgb, ink);
     let look = burn.looks[burn_look(t)];
     if look.w > 0.0 {
         // Soot, as far on as at that cell's own place.

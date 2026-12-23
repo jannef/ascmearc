@@ -1,5 +1,6 @@
 //! The snow on the terminal's map: flat, where `console.wgsl` draws it per pixel.
 
+use super::compose::linear;
 use super::shade::{CellLight, LUMA};
 use glam::Vec3;
 
@@ -21,21 +22,27 @@ const TRODDEN_COVER: f32 = 4.5;
 /// The snow on a cell, flat (the shader draws it per pixel, in `console.wgsl`'s fragment): the
 /// linear `fg` and `bg` under `snow`, the cell's bytes of it (`Cells::ground`: depth in 2 mm;
 /// 0 for a glyph standing out of it, 1 to 254 how deeply it is buried, 255 left whole; how far
-/// it is packed, which buries a glyph as deep and covers as its water would fresh), lit by
-/// `light` (`None`: remembered), with the snow's colour in full light and in shade `white`.
+/// it is packed, which buries a glyph as deep and covers as its water would fresh), and under
+/// `stain`, its last four bytes (the blood and char over all: their sRGB colour and the share they
+/// hide), lit by `light` (`None`: remembered), with the snow's colour in full light and in shade
+/// `white`.
 pub fn snowed(
     fg: Vec3,
     bg: Vec3,
     snow: [u8; 3],
+    stain: &[u8],
     light: Option<CellLight>,
     white: [Vec3; 2],
 ) -> (Vec3, Vec3) {
     let [color, shade] = white;
     let trodden = f32::from(snow[2]) / 255.0;
+    let (over, share) = (linear(stain).map(f32::sqrt), f32::from(stain[3]) / 255.0);
+    let stained = |c: Vec3| c.map(f32::sqrt).lerp(over, share).map(|c| c * c);
     let snow_white = match light {
         Some(light) => shade.lerp(color, smooth(light.rgb.dot(LUMA) / 0.25)),
         None => Vec3::splat(shade.dot(LUMA)).lerp(shade, 0.5) * 0.1,
     } * Vec3::ONE.lerp(Vec3::from(TRODDEN_TINT), trodden);
+    let snow_white = stained(snow_white);
     let cover = 1.0 + (TRODDEN_COVER - 1.0) * trodden;
     let lies = (f32::from(snow[0]) * 0.2 * cover / SNOW_WHOLE).min(1.0);
     let fg = match snow[1] {
@@ -46,12 +53,16 @@ pub fn snowed(
             fg.lerp(fg * (SNOW_INK * luma / ink), dark * lies)
         }
         buried => {
-            let under = if light.is_some() { shade } else { snow_white };
+            let under = if light.is_some() {
+                stained(shade)
+            } else {
+                snow_white
+            };
             let buried = (f32::from(buried - 1) / 253.0).max(trodden);
             fg.lerp(under, buried * (1.0 - SNOW_TRACE) * lies)
         }
     };
-    (fg, bg.lerp(snow_white, lies))
+    (fg, stained(bg).lerp(snow_white, lies))
 }
 
 /// WGSL's `smoothstep(0.0, 1.0, x)`.

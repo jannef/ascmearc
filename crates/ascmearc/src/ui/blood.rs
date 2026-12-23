@@ -1,9 +1,9 @@
-//! Blood and char on the map grid: a stained cell's colours shift toward
-//! the blood's by how much lies there, before the grid shader lights them like the terrain they
-//! lie on, so stains darken in the dark, show in darkvision's monochrome, and dim with the cell
-//! when it is remembered. A floor's glyph and background give way to the blood (a soaked cell is
-//! a dark pool, its dots drowned); a wall is tinted more lightly. Old blood dries darker and
-//! browner over hours of game time.
+//! Blood and char on the map grid: a stained cell's glyph shifts toward the blood's colour by how
+//! much lies there, and its ground takes the stain in the shader (`console.wgsl`'s `stain_laid`:
+//! ragged within the cell, joined with a stained neighbour's), over its snow and before the light,
+//! so stains darken in the dark, show in darkvision's monochrome, and dim with the cell when it is
+//! remembered. A floor gives way to the blood (a soaked cell is a dark pool, its dots drowned); a
+//! wall is tinted more lightly. Old blood dries darker and browner over hours of game time.
 //!
 //! A scorched cell's colours shift toward its char ([`ascmearc_simulation::scorch`]: brown soot
 //! where a little has burned, near black where it is charred through) in the same way; blood is
@@ -20,7 +20,7 @@ use ascmearc_simulation::time::GameTime;
 const DRY_SECONDS: f32 = 6.0 * 3600.0;
 
 /// How a kind of stain lies on a cell.
-pub struct Lay {
+struct Lay {
     /// How far a soaked floor's glyph and background give way to it (0 to 1).
     floor: (f32, f32),
     /// The same on a wall: on its face it tints it.
@@ -29,14 +29,14 @@ pub struct Lay {
     under: f32,
 }
 
-pub const BLOOD: Lay = Lay {
+const BLOOD: Lay = Lay {
     floor: (0.9, 0.85),
     wall: (0.8, 0.7),
     under: 1.0,
 };
 /// Char on the ground is darker than the soot on the glyph, so even a little soot darkens the
 /// ground rather than lighting it brown.
-pub const CHAR: Lay = Lay {
+const CHAR: Lay = Lay {
     floor: (0.9, 0.7),
     wall: (0.7, 0.55),
     under: 0.35,
@@ -56,7 +56,7 @@ fn dryness(stain: &Stain, now: GameTime) -> f32 {
 }
 
 /// The colour of `stain` at `now`: its blood as spilled, drying toward a darker brown.
-pub fn color(stain: &Stain, now: GameTime) -> Rgb {
+fn color(stain: &Stain, now: GameTime) -> Rgb {
     let c = stain.color;
     let dried = Rgb::new(
         channel(f32::from(c.r) * 0.7 + 6.0),
@@ -66,21 +66,31 @@ pub fn color(stain: &Stain, now: GameTime) -> Rgb {
     lerp(c, dried, dryness(stain, now))
 }
 
-/// A cell's glyph and background colours (`fg`, `bg`) with `stain`, now of `color`, on it as
-/// `lay` has it. On a `wall` the tint is lighter; with something `over` the terrain, only the
-/// background takes it (the object lies in the blood).
+/// A cell's glyph colour `fg` with its `char` and then its `blood` on it at `now`, and the two as
+/// one stain for the shader to lay on its ground: a colour, and the share of the ground it hides
+/// (0 none). On a `wall` they tint more lightly; with something `over` the terrain, only the ground
+/// takes them (the object lies in the blood).
 pub fn laid(
-    (fg, bg): (Rgb, Rgb),
-    stain: &Stain,
-    color: Rgb,
-    lay: &Lay,
+    mut fg: Rgb,
+    char: Option<&Stain>,
+    blood: Option<&Stain>,
+    now: GameTime,
     wall: bool,
     over: bool,
-) -> (Rgb, Rgb) {
-    let s = strength(stain);
-    let (to_fg, to_bg) = if wall { lay.wall } else { lay.floor };
-    let fg = if over { fg } else { lerp(fg, color, to_fg * s) };
-    (fg, lerp(bg, scale(color, lay.under), to_bg * s))
+) -> (Rgb, (Rgb, u8)) {
+    let (mut on_ground, mut share) = (Rgb::BLACK, 0.0);
+    let char = char.map(|s| (s, s.color, &CHAR));
+    let blood = blood.map(|s| (s, color(s, now), &BLOOD));
+    for (stain, color, lay) in char.into_iter().chain(blood) {
+        let (to_fg, to_bg) = if wall { lay.wall } else { lay.floor };
+        if !over {
+            fg = lerp(fg, color, to_fg * strength(stain));
+        }
+        let hides = to_bg * strength(stain);
+        share = hides + (1.0 - hides) * share;
+        on_ground = lerp(on_ground, scale(color, lay.under), hides / share);
+    }
+    (fg, (on_ground, channel(share * 255.0)))
 }
 
 fn channel(v: f32) -> u8 {
@@ -111,8 +121,19 @@ mod tests {
 
     const CHARRED: Rgb = Rgb::new(0x0c, 0x0a, 0x08);
 
+    /// The floor's two colours with `char` and `blood` on it.
+    fn on_floor(char: Option<&Stain>, blood: Option<&Stain>, wall: bool, over: bool) -> (Rgb, Rgb) {
+        let now = GameTime::from_seconds(1000);
+        let (fg, (color, share)) = laid(FLOOR.0, char, blood, now, wall, over);
+        (fg, lerp(FLOOR.1, color, f32::from(share) / 255.0))
+    }
+
     fn stain(amount: u8) -> Stain {
-        Stain::new(amount, RED, GameTime::from_seconds(1000), None)
+        charred(amount, RED)
+    }
+
+    fn charred(amount: u8, color: Rgb) -> Stain {
+        Stain::new(amount, color, GameTime::from_seconds(1000), None)
     }
 
     fn lum(c: Rgb) -> u32 {
@@ -125,7 +146,7 @@ mod tests {
 
     #[test]
     fn more_blood_reads_redder_and_a_pool_drowns_the_glyph() {
-        let blood = |amount| laid(FLOOR, &stain(amount), RED, &BLOOD, false, false);
+        let blood = |amount| on_floor(None, Some(&stain(amount)), false, false);
         let (few, pool) = (blood(9), blood(CAP));
         assert!(redness(few.1) > redness(FLOOR.1) && redness(pool.1) > redness(few.1));
         assert!(redness(few.0) > redness(FLOOR.0) && redness(pool.0) > redness(few.0));
@@ -140,17 +161,18 @@ mod tests {
 
     #[test]
     fn walls_tint_less_and_objects_keep_their_colour() {
-        let blood = |wall, over| laid(FLOOR, &stain(50), RED, &BLOOD, wall, over);
+        let blood = |wall, over| on_floor(None, Some(&stain(50)), wall, over);
         assert!(redness(blood(true, false).0) < redness(blood(false, false).0));
         assert_eq!(blood(false, true), (FLOOR.0, blood(false, false).1));
-        let char = |wall, over| laid(FLOOR, &stain(60), CHARRED, &CHAR, wall, over);
+        let soot = charred(60, CHARRED);
+        let char = |wall, over| on_floor(Some(&soot), None, wall, over);
         assert!(lum(char(true, false).0) > lum(char(false, false).0));
         assert_eq!(char(false, true), (FLOOR.0, char(false, false).1));
     }
 
     #[test]
     fn more_char_darkens_the_floor_s_dots() {
-        let char = |amount, color| laid(FLOOR, &stain(amount), color, &CHAR, false, false);
+        let char = |amount, color| on_floor(Some(&charred(amount, color)), None, false, false);
         let soot = char(10, Rgb::new(0x3a, 0x2a, 0x1e));
         let through = char(CAP, CHARRED);
         assert!(lum(soot.0) < lum(FLOOR.0) && lum(through.0) < lum(soot.0));
