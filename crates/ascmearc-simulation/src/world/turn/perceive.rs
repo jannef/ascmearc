@@ -84,6 +84,21 @@ impl World {
         self.rot_away();
     }
 
+    /// What the player remembers lying underfoot is what lies there now: a long action's end (a
+    /// meal eaten, a carcass skinned) comes after its last turn was perceived.
+    pub(in crate::world) fn recall_underfoot(&mut self) {
+        let here = self.player_pos();
+        if !self.perception.sees_actors_at(here) {
+            return;
+        }
+        let level = self.state.current_mut();
+        let pile = level.objects_at(here).to_vec();
+        match pile.is_empty() {
+            true => level.object_memory.remove(&here),
+            false => level.object_memory.insert(here, pile),
+        };
+    }
+
     /// Phase 4: brings the level up to the clock ([`World::catch_up`]), then recomputes
     /// perception with the player's look (which rolls whom and what they notice), updates memory,
     /// tells the player about a special room they are in for the first time and the feature of

@@ -3,13 +3,14 @@
 
 use super::shop::pushed_back;
 use crate::action::{Positions, letter, parse_actions};
+use crate::combat::Strike;
 use crate::content::Shops;
 use crate::messages::english_arg;
 use crate::object::Stack;
 use crate::perception::Sale;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    Rolled, Scene, act as apply, affixed, builtin as content, draws, here_mut, hp_lost,
+    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, here_mut,
     last_text as last, replays_and_saves, rig_blow, rig_level, scene, skill_marks, trained, wear,
 };
 use crate::world::*;
@@ -591,8 +592,11 @@ fn a_throw_at_the_keeper_hit_or_miss_outrages_him() {
         apply(&mut w, "pay");
         let (player, keeper) = (w.player_id(), keeper(&w));
         rig_blow(&mut w, (player, keeper), rolled);
-        apply(&mut w, "throw:d:4,1");
-        assert_eq!(hp_lost(&w, keeper) > 0, rolled == Rolled::Hit);
+        let thrown = apply(&mut w, "throw:d:4,1");
+        let struck = attacks(&thrown.events, player, keeper);
+        let missed = matches!(struck[..], [(_, Some(Strike::Missed { .. }))]);
+        let premise = (struck.len(), missed);
+        assert_eq!(premise, (1, rolled == Rolled::Miss), "{struck:?}");
         assert!(said(&w, "\"You will pay for that!\" shouts Grimbold."));
         assert_eq!(shop(&w).status, ShopStatus::Outraged);
         assert_eq!(w.stance(player, keeper), Stance::Hostile);
@@ -1010,14 +1014,14 @@ fn a_keeper_at_its_post_is_immune_to_wriggling_past() {
 }
 
 /// A run never carries a warned debtor out unasked: with nothing on the floor to stop it (the
-/// lantern picked up again), it ends in front of the door.
+/// lantern picked up again), it is turned back at the door, or stops in front of it.
 #[test]
 fn a_warned_debtors_run_stops_at_the_door() {
-    for run in ["run:W", "run:>"] {
+    for (run, end) in [("run:W", TURNED_BACK), ("run:>", FRONT)] {
         let mut w = warned_debtor();
         apply(&mut w, "goto:4,2 pickup goto:6,2");
         apply(&mut w, run);
-        assert_eq!(w.player_pos(), FRONT, "{run}");
+        assert_eq!(w.player_pos(), end, "{run}");
         assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
         assert!(!said(&w, "Stop, thief!"), "{run}");
     }

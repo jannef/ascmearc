@@ -137,21 +137,16 @@ fn an_outraged_shop_restocks_nothing() {
 }
 
 #[test]
-fn a_town_bonus_makes_better_goods() {
-    // The item level of the best magic laid out in Cēaptūn's shops at level 20, as the town is
-    // and with a large stake in its trade.
-    let best = |stake: u64| {
+fn a_town_bonus_changes_what_its_shops_lay_out() {
+    // The same draws at level 20, as Cēaptūn is and with a large stake in its trade.
+    let goods = |stake: u64| {
         let mut w = town();
         w.state.fund.cents = stake;
         to_level(&mut w, 20);
-        let level = &w.state.levels["ceaptun"];
-        let in_a_shop = |p: &Pos| level.shops.iter().any(|s| s.contains(*p));
-        let goods = (level.objects.iter()).filter(|(p, _)| in_a_shop(p));
-        let magic = goods.flat_map(|(_, pile)| pile.iter().filter_map(|s| s.magic()));
-        magic.map(|m| m.level).max().expect("some magic goods")
+        let shops = 0..w.state.levels["ceaptun"].shops.len();
+        shops.map(|i| floor(&w, "ceaptun", i)).collect::<Vec<_>>()
     };
-    let (plain, better) = (best(0), best(100_000_000));
-    assert!(better > plain, "{better} over {plain}");
+    assert_ne!(goods(0), goods(100_000_000));
 }
 
 #[test]

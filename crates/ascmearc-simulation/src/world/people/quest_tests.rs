@@ -171,7 +171,7 @@ giver = "crone"
 type = "bring"
 target = "qt_apple"
 count = 2
-reward = { items = ["charm"], xp = 5 }
+reward = { gold = 4, items = ["charm"], xp = 5 }
 repeatable = true
 offer = "Two apples, dear."
 accept = "Lovely."
@@ -619,7 +619,7 @@ fn a_bring_quest_takes_from_the_pack_and_repeats() {
             "You give the crone 2 apples.",
             "The crone says: \"Lovely apples.\"",
             "Quest complete: Apples.",
-            "The crone gives you a charm.",
+            "The crone gives you 4 gold coins and a charm.",
             "You gain 5 experience.",
         ]
     );
