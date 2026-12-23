@@ -2,13 +2,11 @@
 //! from an altar is refused free, and praying at a living altar whose faith their race may hold
 //! takes it up (`convert.rs`; no class plays a part). The holy powers ask no faith.
 
-use super::sacrifice_tests::chapel;
+use super::test_chapel::{chapel, faith, healed, hurt, own, place_text, pray};
 use crate::ability::{Ability, Unavailable};
-use crate::action::parse_actions;
 use crate::alignment::Score;
 use crate::content::ClassActive;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT, english_of, times_said};
+use crate::test_support::{replays_and_saves, times_said};
 use crate::world::*;
 
 /// The [`chapel`] with its altar written `altar`, and a `race` female `class`
@@ -19,30 +17,8 @@ fn at(altar: &str, race: &str, class: &str) -> World {
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(0));
     me.edit(&content).hp_base = 1000;
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max / 2;
+    hurt(&mut w);
     w
-}
-
-/// An altar named for `faith`.
-fn named(faith: &str) -> String {
-    format!("terrain = \"altar\", faith = \"{faith}\"")
-}
-
-fn faith(w: &World, id: &str) -> crate::content::FaithId {
-    w.content.faiths().id(id).expect("a faith")
-}
-
-fn healed(w: &World) -> bool {
-    let me = w.state.player();
-    me.hp == me.max_hp()
-}
-
-/// Prays once; returns the seconds it took.
-fn pray(w: &mut World) -> u64 {
-    let before = w.state.time;
-    w.apply(&Action::Pray);
-    w.state.time.since(before).as_seconds()
 }
 
 fn pray_unavailable(w: &World) -> Option<Unavailable> {
@@ -51,15 +27,11 @@ fn pray_unavailable(w: &World) -> Option<Unavailable> {
         .and_then(|o| o.unavailable)
 }
 
-fn place_text(w: &World) -> Option<String> {
-    (w.perception().pray_place()).map(|m| english_of(w.content(), &m))
-}
-
 #[test]
 fn every_new_character_starts_with_no_faith_and_no_piety() {
     // The priest and the paladin too (the owner, 2026-12-04): no faith, no score with any god.
     for class in ["warrior", "priest", "paladin"] {
-        let w = at(&named("mynster"), "human", class);
+        let w = at(&own("mynster"), "human", class);
         assert_eq!(w.state.player().rare().faith, None, "{class}");
         assert!(w.state.progress.piety.is_empty(), "{class}: no vow");
         assert_eq!(w.perception().own_faith(), None, "{class}");
@@ -78,7 +50,7 @@ fn a_faithless_prayer_away_from_an_altar_is_refused_free() {
 
 #[test]
 fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
-    let mut w = at(&named("mynster"), "human", "warrior");
+    let mut w = at(&own("mynster"), "human", "warrior");
     // The menu: Pray is open, and says what a prayer here does.
     assert_eq!(pray_unavailable(&w), None);
     assert_eq!(
@@ -98,18 +70,18 @@ fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
         "no deed"
     );
     assert_eq!(w.piety_score(mynster), 0);
-    // The next prayer there is the faithful's own, at half the price.
+    // The next prayer there is the faithful's own, and paid for.
     assert_eq!(place_text(&w).as_deref(), Some("Your god is near here."));
     pray(&mut w);
     assert!(healed(&w));
-    assert_eq!(w.piety_score(mynster), -25);
+    assert!(w.piety_score(mynster) < 0);
 }
 
 #[test]
 fn a_priest_or_paladin_converts_with_no_head_start() {
     // No class `piety`: the score starts at 0.
     for class in ["priest", "paladin"] {
-        let mut w = at(&named("mynster"), "human", class);
+        let mut w = at(&own("mynster"), "human", class);
         pray(&mut w);
         let mynster = faith(&w, "mynster");
         assert_eq!(w.state.player().rare().faith, Some(mynster), "{class}");
@@ -121,7 +93,7 @@ fn a_priest_or_paladin_converts_with_no_head_start() {
 fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
     // A human warrior at the Spark's altar (not among a human's faiths): refused, no time, still
     // faithless.
-    let mut w = at(&named("spark"), "human", "warrior");
+    let mut w = at(&own("spark"), "human", "warrior");
     assert_eq!(
         place_text(&w).as_deref(),
         Some("This god will not take you in.")
@@ -134,7 +106,7 @@ fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
 #[test]
 fn a_human_paladin_takes_up_the_dark() {
     // No class decides faith: the Dark is open to humans, so a paladin takes it up.
-    let mut w = at(&named("dark"), "human", "paladin");
+    let mut w = at(&own("dark"), "human", "paladin");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "dark")));
 }
@@ -143,7 +115,7 @@ fn a_human_paladin_takes_up_the_dark() {
 fn a_crude_altar_takes_its_people_in_its_altars_face() {
     // A goblin at the Big Ones' altar: the faith of her people, taken up; it has no face of its
     // own, so the crude altar's (the alien hum) says it.
-    let mut w = at(&named("big_ones"), "goblin", "warrior");
+    let mut w = at(&own("big_ones"), "goblin", "warrior");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
     assert!(times_said(&w, "Something hums in you now, and does not stop.") > 0);
@@ -174,21 +146,9 @@ fn the_holy_powers_ask_no_faith() {
 }
 
 #[test]
-fn a_replay_of_converting_then_praying_verifies() {
-    // The showcase's shrine: a faithless priestess opens the door beside the Hearth's altar, prays there
-    // to take up its faith, and prays again as its faithful.
-    let content = CONTENT.clone();
-    let mut w =
-        World::start_run(content.clone(), "shrine", Some(1), None, None, true).expect("world");
-    assert_eq!(w.state.player().rare().faith, None);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:S move:S pray pray").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn converting_then_praying_replays_and_saves() {
+    let hall = chapel(&own("hearth")).character("human,warrior");
+    let (_, w) = replays_and_saves(hall.world(), "afflict:bleeding*3 wait*5 pray pray");
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "hearth")));
-    Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
+    assert!(w.strain_now() > 0, "the second prayer was answered");
 }

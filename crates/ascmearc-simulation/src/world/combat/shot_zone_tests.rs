@@ -6,7 +6,7 @@ use crate::action::Action;
 use crate::content::ZoneKind;
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{refused_files, run, scene};
+use crate::test_support::{Rolled, actor_at, outfit, refused_files, rig_blow, run, scene};
 use crate::world::*;
 
 // The player and an open hall east, lit; a kobold far off east on the row below.
@@ -30,14 +30,8 @@ fn world() -> World {
 fn arm(w: &mut World, launcher: Stack) {
     let content = w.content().clone();
     let bolts = Stack::new(content.object_id("bolt").expect("bolts"), 20);
-    let me = w.player_mut();
-    for (slot, stack) in [("missile_weapon", launcher), ("missiles", bolts)] {
-        me.edit(&content).inventory.push(stack, &content);
-        let item = me.inventory.len() - 1;
-        let slot = content.slot_id(slot).expect("slot");
-        let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.edit(&content).inventory.put_on(&taken, item, &content);
-    }
+    let player = w.state.player;
+    outfit(w, player, [launcher, bolts]);
 }
 
 fn smoulder(w: &World) -> Stack {
@@ -90,19 +84,22 @@ fn a_bolt_that_falls_leaves_smoke_that_blinds_and_fades() {
 /// The player sees none of what the bolt did there (the smoke hides it).
 #[test]
 fn a_bolt_at_a_creature_leaves_smoke_where_it_stops() {
-    let mut w = world();
-    let stack = smoulder(&w);
-    arm(&mut w, stack);
-    let kobold = Pos::new(14, 4);
-    w.apply(&Action::Fire(kobold));
-    let corner = vec![
-        Pos::new(13, 3),
-        Pos::new(13, 4),
-        Pos::new(14, 3),
-        Pos::new(14, 4),
-    ];
-    assert_eq!(smoke(&w), [(ZoneKind::Smoke, corner)]);
-    assert!(!w.perception().is_visible(kobold));
+    let corner = [(13, 3), (13, 4), (14, 3), (14, 4)].map(|(x, y)| Pos::new(x, y));
+    for rolled in [Rolled::Hit, Rolled::Miss] {
+        let mut w = world();
+        let stack = smoulder(&w);
+        arm(&mut w, stack);
+        let (player, kobold) = (w.state.player, actor_at(&w, 14, 4));
+        w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1000;
+        rig_blow(&mut w, (player, kobold), rolled);
+        let at = w.state.actors[&kobold].pos;
+        w.apply(&Action::Fire(at));
+        let hurt = w.state.actors[&kobold].hp < 1000;
+        assert_eq!(hurt, rolled == Rolled::Hit);
+        let smoke = smoke(&w);
+        assert_eq!(smoke, [(ZoneKind::Smoke, corner.to_vec())], "{rolled:?}");
+        assert!(!w.perception().is_visible(at), "{rolled:?}");
+    }
 }
 
 /// A plain heavy crossbow's bolt leaves nothing, nor does a throw while Smoulder is readied.

@@ -61,9 +61,14 @@ impl Net {
         (inputs + 1) * self.hidden
     }
 
+    /// How many weights its shape needs.
+    pub fn needs(&self) -> usize {
+        self.first() + (self.hidden + 1) * (1 + self.memories)
+    }
+
     /// Whether it has as many weights as its shape needs, and else what is wrong with it.
     pub fn check(&self) -> Result<(), String> {
-        let want = self.first() + (self.hidden + 1) * (1 + self.memories);
+        let want = self.needs();
         match self.weights.len() {
             _ if self.rough > 1000 => Err("`rough` is at most 1000".into()),
             n if n == want => Ok(()),

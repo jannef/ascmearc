@@ -6,7 +6,7 @@
 # - `directional`: it also sees the floor along its row and its column apart.
 # - `placed`: it sees how far it is from the middle of its cave.
 # - `weights`: in 4096ths, layer by layer and cell by cell, each cell's constant last. They were
-#   trained as a whole; one changed by hand is only broken.
+#   trained as a whole (`cargo xtask style ID`); one changed by hand is only broken.
 
 # Winding ways, hardly wider than the one who walks them.
 [[cave_style]]

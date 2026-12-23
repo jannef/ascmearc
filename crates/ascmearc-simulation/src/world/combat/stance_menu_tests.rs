@@ -6,7 +6,7 @@
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
 use crate::content::Content;
-use crate::test_support::{last, run, scene};
+use crate::test_support::{act, last, run, scene};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -126,7 +126,7 @@ fn a_martial_stance_is_refused_with_a_weapon_not_its_own_in_hand() {
 #[test]
 fn taking_a_martial_stance_with_a_weapon_not_its_own_is_refused_by_the_same_check() {
     let mut w = knowing("warrior");
-    let out = run(&mut w, "stance:zephyr").remove(0);
+    let out = act(&mut w, "stance:zephyr");
     assert!(!out.took_turn && out.elapsed.is_zero());
     assert_eq!(
         last(&w),

@@ -71,6 +71,10 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   `--play` plays them through the engine's output (what a sound PR's reviewer runs); `--map`
   lists the event map and what no rule answers. Nothing it writes is committed (`audio.md`).
 - `balance [--seeds N] [--only TEXT] [--strict]`: local report, never CI (`balance.md`).
+- `style ID [--gens N]` (with `cargo run --release -p xtask --`): trains the net of a cave style on
+  its example or goals (`xtask/styles/`), writes the weights into `target/style/ID.toml`, and prints
+  their score and a map beside those that ship; `--gens 0` only shows what ships. A few minutes on half the
+  machine's cores (`xtask/src/style.rs`).
 - `bench-frames [WxH]`, `bench-turns [ROW...]`: frame and turn benchmarks in release; budgets and
   rows in `xtask/src/bench.rs` and `docs/perf.md`. Light stress: `cargo test --release -p
   ascmearc-simulation turn_cost -- --ignored --nocapture`; synth finish timing: the same with

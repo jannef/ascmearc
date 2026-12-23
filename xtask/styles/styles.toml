@@ -1,0 +1,81 @@
+# What `cargo xtask style ID` trains the net of each cave style on (`xtask/src/style.rs`). The net's
+# shape and the weights that ship are in `assets/data/rules/cave_styles.toml`.
+# - `cover`, `sizes`, `pull`, `loops`: the floors it learns on, as a caves generator has them
+#   (`assets/data/generators.toml`).
+# - `example`: a map beside this file whose looks it learns. Its first line says where it comes
+#   from: our own, or in the public domain.
+# - `goals`, for a style without an example: what a floor should measure, and how far off costs 1.
+#   In percent, `open` (floor, of the whole map), and of the floor `narrow` (no 3×3 square of floor
+#   holds it), `hall` (five steps from rock or more), `biggest` (the largest open ground, three
+#   steps from rock), and `nooks` (dead ends); and counted, `pockets` (narrow ground with one way
+#   in) and `pillars` (stubs of rock).
+
+[[style]]
+id = "worms"
+cover = 30
+sizes = [[1, [80, 140]], [8, [22, 42]]]
+pull = 75
+loops = 35
+[style.goals]
+open = [24, 3]
+narrow = [65, 8]
+hall = [0, 1]
+biggest = [0, 2]
+pockets = [3, 3]
+nooks = [2, 1]
+pillars = [1, 2]
+
+[[style]]
+id = "pillars"
+cover = 55
+sizes = [[1, [160, 300]], [3, [45, 85]]]
+pull = 35
+loops = 60
+[style.goals]
+open = [52, 4]
+narrow = [6, 4]
+hall = [3, 3]
+biggest = [10, 8]
+pockets = [0, 2]
+nooks = [0.3, 0.5]
+pillars = [45, 10]
+
+[[style]]
+id = "mammoth"
+cover = 30
+sizes = [[1, [80, 140]], [8, [22, 42]]]
+pull = 75
+loops = 35
+example = "mammoth.txt"
+
+[[style]]
+id = "river"
+cover = 50
+sizes = [[1, [160, 300]], [3, [45, 85]]]
+pull = 55
+loops = 50
+example = "river.txt"
+
+[[style]]
+id = "rooms"
+cover = 40
+sizes = [[1, [65, 120]], [3, [32, 58]]]
+pull = 20
+loops = 40
+example = "rooms.txt"
+
+[[style]]
+id = "ruins"
+cover = 45
+sizes = [[1, [65, 120]], [3, [32, 58]]]
+pull = 20
+loops = 40
+example = "ruins.txt"
+
+[[style]]
+id = "tunnels"
+cover = 28
+sizes = [[1, [45, 75]], [5, [16, 32]]]
+pull = 75
+loops = 35
+example = "tunnels.txt"

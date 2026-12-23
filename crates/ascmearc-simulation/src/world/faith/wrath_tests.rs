@@ -1,12 +1,12 @@
 //! Divine wrath (`world/faith/wrath.rs`):
 //! the fourth quick prayer answered at its usual price and then one roll of the god's wrath, its
-//! tier by the strain after the prayer, its draw keyed by the run's count, and the same in a save
-//! and a second run.
+//! tier by the strain after the prayer, its draw keyed by the run's count, which a save keeps.
 
-use super::pray::Strain;
-use super::pray_tests::{devout, piety};
+use super::test_chapel::{befell, devout, healed, hurt, next_wrath, piety, strained};
 use crate::content::{OutcomeDef, OutcomeTier};
-use crate::test_support::{CONTENT as BUILTIN, draws, peek, run, said, showcase_caster};
+use crate::test_support::{
+    CONTENT as BUILTIN, draws, replays_and_saves, rig, run, said, scene, showcase_caster,
+};
 use crate::world::*;
 
 /// A human priest at a piety of 1000, hard to kill, hurt (something to pray for), with `strain` found.
@@ -15,18 +15,8 @@ fn tired_priest(strain: u16) -> World {
     w.edit_player().hp_base = 1000;
     devout(&mut w, 1000);
     hurt(&mut w);
-    let at = w.state.time;
-    w.state.progress.prayer = Some(Strain {
-        value: strain,
-        at,
-        pace: None,
-    });
+    strained(&mut w, strain);
     w
-}
-
-fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max / 2;
 }
 
 /// The rows of the wrath table in `tier`.
@@ -36,22 +26,6 @@ fn rows(w: &World, tier: OutcomeTier) -> Vec<OutcomeDef> {
         .filter(|o| o.tier == tier)
         .cloned()
         .collect()
-}
-
-/// The outcome of `tier` the next wrath roll of `w` draws (mirrored from its stream).
-fn next_wrath(w: &World, tier: OutcomeTier) -> OutcomeDef {
-    let rows = rows(w, tier);
-    let n = w.state.progress.wrath;
-    let mut mirror = peek(w, &format!("wrath/weary/{n}"));
-    (mirror.weighted(&rows, |o| o.weight))
-        .expect("a row")
-        .clone()
-}
-
-/// Whether the log says a line of `outcome` (its message, or what it says when it found nothing).
-fn befell(w: &World, outcome: &OutcomeDef) -> bool {
-    let lines = said(w);
-    (outcome.messages.iter().chain(&outcome.otherwise)).any(|m| lines.iter().any(|l| l == m))
 }
 
 /// A devout priest (piety 1000, hard to kill) after three quick prayers, hurt again, about to
@@ -67,23 +41,24 @@ fn before_the_fourth() -> (World, i32, OutcomeDef) {
     }
     assert_eq!(w.state.progress.wrath, 0, "three are free of wrath");
     let found = w.strain_now();
-    assert!(found > 200, "{found}");
-    let tier = BUILTIN.prayer().wrath.tier(found + 100);
-    let outcome = next_wrath(&w, tier);
+    assert!(found > BUILTIN.prayer().patience, "{found}");
+    let tier = BUILTIN.prayer().wrath.tier(found + BUILTIN.prayer().strain);
+    // An outcome that smites would hide whether the prayer was answered.
+    let rows = rows(&w, tier);
+    rig(&mut w, "wrath/weary/0", |r| {
+        (r.weighted(&rows, |o| o.weight)).is_some_and(|o| o.effect.smite.is_none())
+    });
+    let outcome = next_wrath(&w, "weary", tier);
     hurt(&mut w);
     let before = piety(&w);
     (w, before, outcome)
 }
 
 #[test]
-fn the_fourth_quick_prayer_is_answered_first() {
-    let (mut w, _, outcome) = before_the_fourth();
+fn the_fourth_quick_prayer_is_answered() {
+    let (mut w, _, _) = before_the_fourth();
     run(&mut w, "pray");
-    let me = w.state.player();
-    assert!(
-        outcome.effect.smite.is_some() || me.hp == me.max_hp(),
-        "answered first"
-    );
+    assert!(healed(&w));
 }
 
 #[test]
@@ -119,17 +94,18 @@ fn the_wrath_of_the_fourth_is_the_outcome_its_tier_draws() {
 
 #[test]
 fn the_strain_after_the_prayer_picks_the_tier() {
-    // Found 300 → 400 after: minor; 301 → 401: moderate; 500 → 600: moderate; 501 → 601: great.
-    for (found, tier) in [
-        (300, OutcomeTier::Minor),
-        (301, OutcomeTier::Moderate),
-        (500, OutcomeTier::Moderate),
-        (501, OutcomeTier::Great),
+    let (tiers, strain) = (BUILTIN.prayer().wrath, BUILTIN.prayer().strain);
+    for (after, tier) in [
+        (tiers.moderate - 1, OutcomeTier::Minor),
+        (tiers.moderate, OutcomeTier::Moderate),
+        (tiers.great - 1, OutcomeTier::Moderate),
+        (tiers.great, OutcomeTier::Great),
     ] {
+        let found = after - strain;
         let mut w = tired_priest(found);
-        let outcome = next_wrath(&w, tier);
+        let outcome = next_wrath(&w, "weary", tier);
         run(&mut w, "pray");
-        assert_eq!(w.strain_now(), found + 100);
+        assert_eq!(w.strain_now(), after);
         assert_eq!(w.state.progress.wrath, 1);
         assert!(
             befell(&w, &outcome),
@@ -148,8 +124,8 @@ fn the_strain_after_the_prayer_picks_the_tier() {
 
 #[test]
 fn a_prayer_at_the_patience_brings_none_and_an_unheard_one_rolls_nothing() {
-    // Found 200: not above the patience.
-    let mut w = tired_priest(200);
+    // Not above the patience.
+    let mut w = tired_priest(BUILTIN.prayer().patience);
     let rng = draws(&w);
     run(&mut w, "pray");
     assert_eq!((w.state.progress.wrath, draws(&w)), (0, rng));
@@ -163,21 +139,9 @@ fn a_prayer_at_the_patience_brings_none_and_an_unheard_one_rolls_nothing() {
 }
 
 #[test]
-fn the_rolls_are_counted_keyed_and_the_same_in_a_save_and_a_second_run() {
-    let pray_on = |w: &mut World| {
-        for _ in 0..6 {
-            hurt(w);
-            run(w, "pray");
-        }
-    };
-    let mut w = tired_priest(300);
-    let mut again = tired_priest(300);
-    pray_on(&mut w);
-    pray_on(&mut again);
-    assert_eq!(w.state.progress.wrath, 6);
-    assert_eq!(w.state_hash(), again.state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state.progress.wrath, 6);
+fn the_wraths_count_replays_and_saves() {
+    let hall = scene("#####\n#.@.#\n#####").start("hp = 1000");
+    let prayers = "profess:mynster piety:5000 ".to_string() + &"afflict:poisoned pray ".repeat(6);
+    let (_, w) = replays_and_saves(hall.world(), &prayers);
+    assert_eq!(w.state.progress.wrath, 3, "three are free of wrath");
 }

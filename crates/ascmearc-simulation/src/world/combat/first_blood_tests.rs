@@ -6,7 +6,7 @@ use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
 use crate::content::Power;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, outfit, scene};
+use crate::test_support::{CONTENT, blow_label, outfit, rig, scene};
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them.
@@ -73,12 +73,8 @@ fn strike_at(wound: i32) -> Strike {
     outfit(&mut w, me, [satisfaction()]);
     let (player, foe) = (w.state.player, kobold(&w));
     hale(&mut w, foe, wound);
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(player),
-        w.state.actors.key(foe)
-    );
-    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 12);
+    let label = blow_label(&w, player, foe);
+    rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 12);
     let profile = sure_hit(&w);
     let blow = w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
     blow.expect("a blow").strike
