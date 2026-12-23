@@ -17,8 +17,8 @@
 //!
 //! **What a deal counts for** (the deed of buying, and Negotiation's training) goes by the gold's
 //! worth the player gets, up to a full deal's (`data/shops.toml`'s `full_deal`): [`Counted`]. The
-//! shop keeps what has not come to a whole point or mark yet ([`Shop::dealt`](super::shop::Shop)),
-//! so many small deals count as one.
+//! shop keeps what has not come to a full deal yet ([`Shop::dealt`](super::shop::Shop)), so many
+//! small deals count as one. It keeps purchases apart, so that a sale adds nothing to the deed.
 
 use crate::action::{Deal, Event, Positions};
 use crate::check;
@@ -213,10 +213,11 @@ impl World {
         let full = content.shops().full_deal;
         let shops = &mut self.state.current_mut().shops;
         let shop = (shops.iter_mut().find(|s| s.keeper == keeper)).expect("the keeper's shop");
-        let counted = Counted::new(shop.dealt, worth, full);
         let whole;
-        (whole, shop.dealt) = counted.left();
+        (whole, shop.dealt) = Counted::new(shop.dealt, worth, full).left();
         if paid > 0 {
+            let counted = Counted::new(shop.bought, worth, full);
+            shop.bought = counted.left().1;
             self.player_did_by(Deed::Bought, |points| counted.share(points));
         }
         if whole {

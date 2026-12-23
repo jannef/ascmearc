@@ -69,6 +69,8 @@ pub struct Shop {
     pub dealing: Option<bool>,
     /// The gold's worth of deals here that has not come to a full one yet (`barter.rs`).
     pub dealt: u32,
+    /// The same of the purchases alone, for the deed of buying.
+    pub bought: u32,
 }
 
 impl Shop {
@@ -85,6 +87,7 @@ impl Shop {
             stocked: 0,
             dealing: None,
             dealt: 0,
+            bought: 0,
         }
     }
 

@@ -125,8 +125,8 @@ impl<'a> Barter<'a> {
         }
     }
 
-    /// What `deal` gives, what it takes and the price of that, and its terms; `None` when it names nothing, or anything
-    /// that is not there to be traded in that number.
+    /// What `deal` gives, what it takes and the price of that, and its terms; `None` when it names
+    /// nothing, or anything that is not there to be traded in that number.
     pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, u32, Terms)> {
         let side = |named: &BTreeMap<usize, u32>, stack: &dyn Fn(usize) -> Option<&'a Stack>| {
             (named.iter())

@@ -150,9 +150,9 @@ Both go by the worth of what you get in the deal, goods at the keeper's price an
   trains you once.
 - **Less** counts for its share. A purchase of 50 gold is worth half.
 
-What falls short of a whole point, or of 100 gold for the training, is kept for your next deal
-in the same shop. Buying arrows one at a time comes to the same as buying them for the same gold at
-once.
+What falls short of a whole point is kept for your next purchase in the same shop, and what falls
+short of 100 gold for the training for your next deal there. Buying arrows one at a time comes to
+the same as buying them for the same gold at once.
 
 ## Prices
 

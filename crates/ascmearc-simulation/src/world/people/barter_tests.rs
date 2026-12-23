@@ -142,6 +142,15 @@ fn a_deal_marks_negotiation() {
 }
 
 #[test]
+fn a_sale_adds_nothing_to_the_next_purchase() {
+    let mut w = in_shop();
+    act(&mut w, "deal:c:");
+    let shop = &w.state.current().shops[0];
+    assert!(shop.dealt > 0);
+    assert_eq!(shop.bought, 0);
+}
+
+#[test]
 fn small_deals_count_as_one() {
     let full = std::num::NonZeroU32::new(100).expect("100");
     // The deals' gold, what a full deal is worth, what they come to, and what is kept.
