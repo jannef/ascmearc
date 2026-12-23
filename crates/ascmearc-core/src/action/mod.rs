@@ -292,14 +292,25 @@ pub enum Action {
     Salvage {
         item: usize,
     },
+    /// Merchant's eye, Appraise's use, on the carried stack at this position
+    /// (`world/classes/merchants_eye.rs`, `use:merchants_eye:c`). Refused (no time) without the
+    /// ability, without a stack, or for one the player knows.
+    MerchantsEye(Option<usize>),
+    /// Make do and mend the damaged carried stack at this position (`world/crafting/make_do.rs`,
+    /// `use:make_do_and_mend:c`). Refused (no time) without the ability or a stack it may mend.
+    MakeDo(Option<usize>),
+    /// Field forge: a makeshift anvil this way of the player (`world/crafting/field_forge.rs`,
+    /// `use:field_forge:E`). Refused (no time) without the ability, a direction, an ingot, or
+    /// open ground there.
+    FieldForge(Option<Dir>),
     /// Rig a trap of rig `rig` (an id in `data/rigs.toml`) on the cell `dir` of the player (the
     /// Rig a trap, Disable device's, `world/crafting/rig.rs`):
     /// `rig:tripwire:E`. Turn after turn of the `craft` action for the rig's time, then a
     /// Dexterity check: made, the trap is placed, known, and the inputs spent. Refused (no time)
-    /// without the ability, a direction (`rig:tripwire`), a cell that may hold it, or what it
-    /// takes.
+    /// without the ability, a rig (`use:rig`), a direction (`rig:tripwire`), a cell that may hold
+    /// it, or what it takes.
     Rig {
-        rig: String,
+        rig: Option<String>,
         dir: Option<Dir>,
     },
     /// Give the carried stack at this position (one of it) to the player's companion beside them,
@@ -350,10 +361,6 @@ pub enum Action {
     /// (`use:sic:12,5`). Takes the time of its cost's action; refused (no time) without the
     /// ability or while its cooldown lasts.
     UseAt(ClassActive, Pos),
-    /// Use a class active on a stack the player carries, by its position: the merchant's Merchant's
-    /// eye (`use:merchants_eye:c`). Takes the time of its cost's action; refused (no time) without
-    /// the ability, or for a stack it may not work on.
-    UseOn(ClassActive, usize),
     /// Use a birth sign's active gift (the abilities menu's Birth sign
     /// group): Horn's grace, Blaze, and, aimed at a cell, the Transfixing stare
     /// (`use:horns_grace`, `use:blaze`, `use:transfixing_stare:12,5`). Takes the time of its

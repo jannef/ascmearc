@@ -4,13 +4,13 @@
 
 use crate::ability::{Ability, Aim, Unavailable};
 use crate::action::{parse_actions, position_text};
-use crate::content::{ActionKind, ClassActive, ItemHarm};
+use crate::content::{ActionKind, ItemHarm};
 use crate::item_list::ItemList;
 use crate::magic::Worked;
 use crate::test_support::{last, refuses, run, scene};
 use crate::world::*;
 
-const MEND: ClassActive = ClassActive::MakeDo;
+const MEND: Ability = Ability::MakeDo;
 
 /// A lit hall, the player with a long sword (a) and a wool cloak (b), trained in Metalcraft (so
 /// with Make do and mend), mending at `difficulty` (the rules file replaced, so a check is sure
@@ -60,19 +60,19 @@ fn worked(w: &World, at: usize) -> Worked {
 /// Whether the ability's row is greyed, and why.
 fn row(w: &World) -> Option<Option<Unavailable>> {
     (w.perception().abilities().iter())
-        .find(|own| own.ability == Ability::Class(MEND))
+        .find(|own| own.ability == MEND)
         .map(|own| own.unavailable)
 }
 
 #[test]
 fn its_action_text_round_trips() {
-    let action = Action::UseOn(MEND, 2);
+    let action = Action::MakeDo(Some(2));
     assert_eq!(action.to_string(), "use:make_do_and_mend:c");
     assert_eq!(
         parse_actions("use:make_do_and_mend:c").expect("parses"),
         [action]
     );
-    assert_eq!(MEND.cost(), ActionKind::Craft);
+    assert_eq!(MEND.cost(), Some(ActionKind::Craft));
 }
 
 #[test]
@@ -92,10 +92,7 @@ fn without_it_a_mend_is_refused_with_no_time() {
 #[test]
 fn the_row_is_greyed_with_nothing_to_mend() {
     let mut w = world(-100);
-    assert_eq!(
-        Ability::Class(MEND).aim(&w.content),
-        Aim::Item(ItemList::MakeDo)
-    );
+    assert_eq!(MEND.aim(&w.content), Aim::Item(ItemList::MakeDo));
     assert_eq!(row(&w), Some(Some(Unavailable::NothingToMend)));
     assert!(w.perception().item_choices(ItemList::MakeDo).is_empty());
     damage(&mut w, 0, 0);
@@ -157,7 +154,7 @@ fn a_mend_made_takes_ten_minutes_and_keeps_the_attempts() {
     let mut w = world(-100);
     damage(&mut w, 0, 2);
     let before = w.state.time;
-    let out = run(&mut w, &Action::UseOn(MEND, 0).to_string());
+    let out = run(&mut w, &Action::MakeDo(Some(0)).to_string());
     assert!(out[0].took_turn);
     assert_eq!(w.state.time.since(before), Duration::seconds(600));
     let state = worked(&w, 0);

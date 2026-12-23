@@ -389,7 +389,13 @@ impl Gameplay<'_> {
             return None;
         }
         // The rig is chosen (Rig a trap's list): the way is asked next.
-        if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
+        if let (
+            Action::Rig {
+                rig: Some(rig),
+                dir: None,
+            },
+            Some(game),
+        ) = (&action, &self.game)
             && let Some(rig) = game.world.content().rigs().id(rig)
         {
             **self.mode = InputMode::Way(Ask::Rig(rig));
@@ -405,7 +411,7 @@ impl Gameplay<'_> {
         let game = self.game.as_ref()?;
         let by = match ability {
             Ability::Spell(spell) => IdentifyBy::Spell(spell),
-            Ability::Class(active) => IdentifyBy::Class(active),
+            Ability::MerchantsEye => IdentifyBy::MerchantsEye,
             _ => return None,
         };
         let usable = (game.world.perception().abilities().iter())

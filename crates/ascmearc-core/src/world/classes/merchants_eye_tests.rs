@@ -4,13 +4,13 @@
 
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
-use crate::content::{ActionKind, ClassActive, Rarity};
+use crate::content::{ActionKind, Rarity};
 use crate::item_list::ItemList;
 use crate::magic::{Affix, Magic};
 use crate::test_support::{last, run, scene};
 use crate::world::*;
 
-const EYE: ClassActive = ClassActive::MerchantsEye;
+const EYE: Ability = Ability::MerchantsEye;
 
 /// A lit hall, the player with two mana and a scroll of identify (a).
 fn world() -> World {
@@ -72,7 +72,7 @@ fn anyone_with_appraise_at_from_looks_things_over() {
     let mut w = world();
     appraise_at_from(&mut w, 0);
     let on = ring(&mut w);
-    let out = run(&mut w, &Action::UseOn(EYE, on).to_string());
+    let out = run(&mut w, &Action::MerchantsEye(Some(on)).to_string());
     assert!(out[0].took_turn, "{}", last(&w));
     assert!(w.state.player().inventory[on].is_identified());
 }
@@ -83,7 +83,7 @@ fn below_from_it_is_refused_with_no_time() {
     appraise_at_from(&mut w, -1);
     let on = ring(&mut w);
     let before = w.state.time;
-    let out = run(&mut w, &Action::UseOn(EYE, on).to_string());
+    let out = run(&mut w, &Action::MerchantsEye(Some(on)).to_string());
     assert!(!out[0].took_turn);
     assert_eq!(w.state.time, before);
     assert_eq!(last(&w), "You have no such ability.");
@@ -94,10 +94,7 @@ fn below_from_it_is_refused_with_no_time() {
 fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     let mut w = world();
     appraise_at_from(&mut w, 0);
-    assert_eq!(
-        Ability::Class(EYE).aim(&w.content),
-        Aim::Item(ItemList::Identify)
-    );
+    assert_eq!(EYE.aim(&w.content), Aim::Item(ItemList::Identify));
     let layer = crate::dump::parse_layers("abilities").expect("layer")[0];
     let rows = crate::dump::layer_rows(&w, layer);
     assert!(
@@ -106,8 +103,8 @@ fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     );
     let on = ring(&mut w);
     assert_eq!(
-        Ability::Class(EYE).action_on(&w.content, on),
-        Some(Action::UseOn(EYE, on))
+        EYE.action_on(&w.content, on),
+        Some(Action::MerchantsEye(Some(on)))
     );
     // Without a stack it asks for one, no time.
     let out = run(&mut w, "use:merchants_eye");
@@ -132,10 +129,10 @@ fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
     assert_eq!(w.state.player().mana, mana, "no mana spent");
     assert_eq!(w.state.player().inventory[0].count, 1, "no scroll used");
     assert!(w.state.time > before, "it takes time");
-    assert_eq!(EYE.cost(), ActionKind::Read, "the time of a reading");
+    assert_eq!(EYE.cost(), Some(ActionKind::Read), "the time of a reading");
     // Known now: refused, no time.
     let before = w.state.time;
-    let out = run(&mut w, &Action::UseOn(EYE, on).to_string());
+    let out = run(&mut w, &Action::MerchantsEye(Some(on)).to_string());
     assert!(!out[0].took_turn);
     assert_eq!(w.state.time, before);
     assert!(
@@ -151,7 +148,7 @@ fn the_eye_identifies_a_stack_for_the_time_of_a_reading() {
 
 #[test]
 fn its_action_text_round_trips() {
-    let action = Action::UseOn(EYE, 2);
+    let action = Action::MerchantsEye(Some(2));
     assert_eq!(action.to_string(), "use:merchants_eye:c");
     assert_eq!(
         parse_actions("use:merchants_eye:c").expect("parses"),

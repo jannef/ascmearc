@@ -89,9 +89,6 @@
 #   ally_share { percent }        what an ally's kill pays the holder, in percent of their own kill
 #                                 (the highest held; never below allies.toml's
 #                                 `[xp] ally_percent`)
-#   summon_bias { tag, weight }   a creature of a summon spell's pool carrying the tag is that
-#                                 many times as likely to come (0: never while another may; 2 to
-#                                 100 otherwise)
 #   streak { max, damage_every }  each melee blow at the creature its last blow was at (in its
 #                                 turn or the next) +1 to hit per blow before it, to max (1 to 10);
 #                                 with damage_every (0 to 10), +1 damage per that many blows before

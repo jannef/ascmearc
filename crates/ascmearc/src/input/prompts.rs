@@ -60,7 +60,7 @@ impl Ask {
                 ally: Some(dir),
             },
             Ask::Rig(rig) => Action::Rig {
-                rig: content.rigs().rig(rig).id.clone(),
+                rig: Some(content.rigs().rig(rig).id.clone()),
                 dir: Some(dir),
             },
             Ask::Run | Ask::Tend => return None,

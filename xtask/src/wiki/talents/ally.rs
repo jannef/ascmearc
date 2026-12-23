@@ -26,12 +26,6 @@ pub(super) fn text(content: &Content, effect: &AllyEffect) -> String {
         AllyEffect::AllyShare { percent } => {
             format!("an ally's kill pays you {percent} % of what your own blow would")
         }
-        AllyEffect::SummonBias { tag, weight } => match weight {
-            0 => format!(
-                "a summon spell never calls a creature tagged `{tag}` while another may come"
-            ),
-            n => format!("a summon spell calls a creature tagged `{tag}` {n} times as often"),
-        },
         AllyEffect::Sic {
             status: id,
             blows,

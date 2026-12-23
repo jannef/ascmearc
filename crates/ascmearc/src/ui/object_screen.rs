@@ -52,7 +52,7 @@ use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
 use ascmearc_core::burden::{Burden, Load};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ClassActive, Rarity, RecipeUse, SpellId};
+use ascmearc_core::content::{Rarity, RecipeUse, SpellId};
 use ascmearc_core::equipment;
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::lang::{Arg, Phrase};
@@ -103,8 +103,8 @@ pub enum IdentifyBy {
     Scroll(usize),
     /// A spell cast on a stack the player carries (Identify), paid in mana.
     Spell(SpellId),
-    /// A class active used on a stack the player carries (Merchant's eye).
-    Class(ClassActive),
+    /// Merchant's eye on a stack the player carries.
+    MerchantsEye,
 }
 
 /// What a list is: its screen, its words, its rows, and what choosing does. Each list is
@@ -244,7 +244,7 @@ impl ObjectList {
                 ),
             ),
             ObjectList::MakeDo => acts(
-                |item| Action::UseOn(ClassActive::MakeDo, item),
+                |item| Action::MakeDo(Some(item)),
                 list(
                     ScreenName::MakeDo,
                     T::TITLE_MAKE_DO,
@@ -623,8 +623,8 @@ impl ObjectScreen {
                 Some(spell) => ScreenAction::Act(Action::CastOn(spell.clone(), item.position())),
                 None => ScreenAction::Stay,
             },
-            (ObjectList::Identify(IdentifyBy::Class(active)), item) => {
-                ScreenAction::Act(Action::UseOn(active, item.position()))
+            (ObjectList::Identify(IdentifyBy::MerchantsEye), item) => {
+                ScreenAction::Act(Action::MerchantsEye(Some(item.position())))
             }
             (ObjectList::Cut, item) => match &self.cast {
                 Some(recipe) => ScreenAction::Act(Action::Craft {

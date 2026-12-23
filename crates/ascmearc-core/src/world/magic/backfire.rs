@@ -11,7 +11,7 @@
 //! - **buff**: its status on that nearest hostile at the cast's degrees.
 //! - **summon** (a call, not a rise): the call's count (its base, or the cast's roll when `full`;
 //!   at least 1, at most the call's `most` and the free cells of its `spread`) of creatures
-//!   drawn from its pool as the call draws them (`summon.rs::summon_draw`, the caster's bias),
+//!   drawn from its pool as the call draws them (`summon.rs::summon_draw`),
 //!   made beside the caster **hostile to everyone**: of `data/miscast.toml`'s `backfire_faction`
 //!   (the berserk, `hostile_to_all`: the caster, the caster's foes, and one another alike;
 //!   their type's own faction where it names none), no ally, no summoner, no gear. Only on the
@@ -163,7 +163,6 @@ impl World {
             return false;
         }
         let level = level.record.id;
-        let bias = me.talent_mods(&content).ally.summon_bias.clone();
         let faction = content.miscast_rules().backfire_faction;
         let cells = self.summon_cells(caster, call.spread);
         let mut rng = draw!(self, "backfire/call/{}", self.state.actors.key(caster));
@@ -181,7 +180,7 @@ impl World {
         }
         let mut came: Vec<(CreatureId, u32)> = Vec::new();
         for &pos in cells.iter().take(count) {
-            let creature = self.summon_draw(caster, &call.pool, &bias);
+            let creature = self.summon_draw(caster, &call.pool);
             let spawn = CreatureSpawn {
                 creature,
                 faction,

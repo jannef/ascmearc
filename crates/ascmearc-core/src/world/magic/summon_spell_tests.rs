@@ -71,23 +71,12 @@ resolution = "auto"
 effect = { status = "hasted" }
 "#;
 
-const TALENTS: &str = r#"
-[[talent]]
-id = "zz_no_vermin"
-name = "No vermin"
-tree = "wayfarer"
-description = "x"
-effects = [{ kind = "summon_bias", tag = "vermin", weight = 0 }]
-systems = ["allies"]
-"#;
-
 fn fixtures() -> Scene {
     [
         ("data/spells/zz_call_rats.toml", RATS),
         ("data/spells/zz_call_one.toml", ONE),
         ("data/spells/zz_call_mixed.toml", MIXED),
         ("data/spells/zz_hard.toml", HARD),
-        ("data/talents/zz_summons.toml", TALENTS),
     ]
     .into_iter()
     .fold(scene(""), |s, (path, text)| s.file(path, text))
@@ -120,10 +109,6 @@ fn calls(w: &World) -> Vec<&Actor> {
     (w.state.actors.values())
         .filter(|a| a.master() == Some(w.state.player) && a.companion().is_none())
         .collect()
-}
-
-fn take(w: &mut World, talent: &str) {
-    w.player_takes(talent, None);
 }
 
 #[test]
@@ -224,13 +209,9 @@ fn nothing_answers_a_call_on_the_overworld() {
     assert_eq!((w.time(), w.state.player().mana), (time, max));
 }
 
-/// One rat-or-bat called (with `talent` taken, if any), the draw rigged to the pool's `index`
-/// (rat 0, bat 1) as an unbiased draw reads it: what came.
-fn mixed_call(talent: Option<&str>, index: u32) -> String {
+/// One rat-or-bat called, the draw rigged to the pool's `index` (rat 0, bat 1): what came.
+fn mixed_call(index: u32) -> String {
     let mut w = world();
-    if let Some(talent) = talent {
-        take(&mut w, talent);
-    }
     crate::test_support::rig(&mut w, "summon/draw/player", |rng| rng.below(2) == index);
     run(&mut w, "use:zz_call_mixed");
     let pack = calls(&w);
@@ -239,15 +220,9 @@ fn mixed_call(talent: Option<&str>, index: u32) -> String {
 }
 
 #[test]
-fn without_a_bias_a_call_draws_from_the_whole_pool() {
-    assert_eq!(mixed_call(None, 0), "rat");
-    assert_eq!(mixed_call(None, 1), "bat");
-}
-
-#[test]
-fn a_bias_of_nothing_never_draws_its_tag() {
-    // The draw that brings the rat without a bias.
-    assert_eq!(mixed_call(Some("zz_no_vermin"), 0), "bat");
+fn a_call_draws_from_the_whole_pool() {
+    assert_eq!(mixed_call(0), "rat");
+    assert_eq!(mixed_call(1), "bat");
 }
 
 #[test]

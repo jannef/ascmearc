@@ -119,8 +119,21 @@ impl fmt::Display for Action {
             Action::Temper { item } => write!(f, "temper:{}", position_text(*item)),
             Action::Whittle { item } => write!(f, "whittle:{}", position_text(*item)),
             Action::Salvage { item } => write!(f, "salvage:{}", position_text(*item)),
-            Action::Rig { rig, dir: None } => write!(f, "rig:{rig}"),
-            Action::Rig { rig, dir: Some(d) } => write!(f, "rig:{rig}:{d}"),
+            Action::MerchantsEye(None) => f.write_str("use:merchants_eye"),
+            Action::MerchantsEye(Some(i)) => write!(f, "use:merchants_eye:{}", position_text(*i)),
+            Action::MakeDo(None) => f.write_str("use:make_do_and_mend"),
+            Action::MakeDo(Some(i)) => write!(f, "use:make_do_and_mend:{}", position_text(*i)),
+            Action::FieldForge(None) => f.write_str("use:field_forge"),
+            Action::FieldForge(Some(d)) => write!(f, "use:field_forge:{d}"),
+            Action::Rig { rig: None, .. } => f.write_str("use:rig"),
+            Action::Rig {
+                rig: Some(rig),
+                dir: None,
+            } => write!(f, "rig:{rig}"),
+            Action::Rig {
+                rig: Some(rig),
+                dir: Some(d),
+            } => write!(f, "rig:{rig}:{d}"),
             Action::Give { item, ally } => {
                 write!(f, "give:{}", position_text(*item))?;
                 match ally {
@@ -137,7 +150,6 @@ impl fmt::Display for Action {
             Action::Act(id, dir) => write!(f, "use:{id}:{dir}"),
             Action::CastOn(spell, on) => write!(f, "use:{spell}:{}", position_text(*on)),
             Action::UseAt(active, at) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
-            Action::UseOn(active, on) => write!(f, "use:{}:{}", active.id(), position_text(*on)),
             Action::Gift(active, None) => write!(f, "use:{}", active.id()),
             Action::Gift(active, Some(at)) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
             Action::Talent { id, choice: None } => write!(f, "talent:{id}"),
@@ -677,7 +689,7 @@ fn rig(words: &Words) -> Result<Action, String> {
         return Err(usage());
     }
     Ok(Action::Rig {
-        rig: rig.to_string(),
+        rig: Some(rig.to_string()),
         dir,
     })
 }
@@ -694,8 +706,8 @@ fn give(words: &Words) -> Result<Action, String> {
     Ok(Action::Give { item, ally })
 }
 
-/// `use:ID[:AIM]`: a talent's, a birth sign's, or a class active, else a spell or a weapon
-/// active, each read by what its id is and what it aims at.
+/// `use:ID[:AIM]`: a talent's, a skill's, a birth sign's, or a class active, else a spell or a
+/// weapon active, each read by what its id is and what it aims at.
 fn use_ability(words: &Words) -> Result<Action, String> {
     let usage = || {
         "`use` needs an ability, e.g. `use:rage`, `use:smite:E`, `use:vigour`, \
@@ -706,19 +718,32 @@ fn use_ability(words: &Words) -> Result<Action, String> {
         Some((id, aim)) => (id, Some(aim)),
         None => (arg.unwrap_or_default(), None),
     };
-    // A talent's own active asks for nothing, `use:vigour`.
-    if let Some(active) = TalentActive::from_id(id) {
+    // A talent's own active asks for nothing, `use:vigour`, nor does resuming one's shape; the
+    // rules ask a bare `use:rig` for its rig (`rig:ID:DIR`).
+    let bare = match id {
+        super::RESUME_SHAPE => Some(Action::Resume),
+        "rig" => Some(Action::Rig {
+            rig: None,
+            dir: None,
+        }),
+        _ => TalentActive::from_id(id).map(Action::UseTalent),
+    };
+    if let Some(action) = bare {
         return match aim {
-            None => Ok(Action::UseTalent(active)),
+            None => Ok(action),
             Some(_) => Err(format!("`use:{id}` takes no argument")),
         };
     }
-    // Resuming one's shape asks for nothing, `use:resume_shape`.
-    if id == super::RESUME_SHAPE {
-        return match aim {
-            None => Ok(Action::Resume),
-            Some(_) => Err(format!("`use:{id}` takes no argument")),
-        };
+    // A skill's use on a stack the player carries, `use:merchants_eye:c`, or toward a direction
+    // (bare, the rules ask for it).
+    let stack = |aim| {
+        parse_position(aim).ok_or_else(|| format!("`use:{id}` needs a stack, e.g. `use:{id}:c`"))
+    };
+    match id {
+        "merchants_eye" => return Ok(Action::MerchantsEye(aim.map(stack).transpose()?)),
+        "make_do_and_mend" => return Ok(Action::MakeDo(aim.map(stack).transpose()?)),
+        "field_forge" => return Ok(Action::FieldForge(aim.map(str::parse).transpose()?)),
+        _ => {}
     }
     // A birth sign's gift aims at a cell, `use:transfixing_stare:12,5`.
     if let Some(gift) = SignActive::from_id(id) {
@@ -756,13 +781,6 @@ fn use_ability(words: &Words) -> Result<Action, String> {
     if active.aims_cell() {
         let at = aim.ok_or_else(|| format!("`use:{id}` needs a cell, e.g. `use:{id}:12,5`"))?;
         return Ok(Action::UseAt(active, parse_cell(at)?));
-    }
-    // One that works on a stack the player carries, `use:merchants_eye:c` (bare, the rules ask
-    // for the stack).
-    if let Some(aim) = aim.filter(|_| active.aims_item()) {
-        let on = parse_position(aim)
-            .ok_or_else(|| format!("`use:{id}` needs a stack, e.g. `use:{id}:c`"))?;
-        return Ok(Action::UseOn(active, on));
     }
     let dir = aim.map(str::parse::<Dir>).transpose()?;
     Ok(Action::Use(active, dir))
@@ -1418,8 +1436,8 @@ mod tests {
             Action::Use(ClassActive::Rage, None),
             Action::Use(ClassActive::Smite, Some(Dir::SW)),
             Action::UseAt(ClassActive::Sic, Pos::new(12, 5)),
-            Action::UseOn(ClassActive::MerchantsEye, 2),
-            Action::UseOn(ClassActive::MerchantsEye, 30),
+            Action::MerchantsEye(Some(2)),
+            Action::MerchantsEye(Some(30)),
             Action::Gift(SignActive::Blaze, None),
             Action::Cast("blessing".into(), None),
             Action::Cast("arcane_bolt".into(), Some(Pos::new(12, 5))),
@@ -1907,7 +1925,7 @@ mod tests {
                 TalentActive::from_id(id).is_none()
                     && SignActive::from_id(id).is_none()
                     && ClassActive::from_id(id).is_none()
-                    && id != crate::action::RESUME_SHAPE
+                    && ![crate::action::RESUME_SHAPE, "rig"].contains(&id.as_str())
             })
         }
 
@@ -1922,15 +1940,9 @@ mod tests {
                     if active.aims_cell() {
                         return cell().prop_map(move |at| Action::UseAt(active, at)).boxed();
                     }
-                    let bare = Just(Action::Use(active, None)).boxed();
-                    let aimed = if active.aims_item() {
-                        item().prop_map(move |i| Action::UseOn(active, i)).boxed()
-                    } else {
-                        dir()
-                            .prop_map(move |d| Action::Use(active, Some(d)))
-                            .boxed()
-                    };
-                    prop_oneof![bare, aimed].boxed()
+                    (proptest::option::of(dir()))
+                        .prop_map(move |d| Action::Use(active, d))
+                        .boxed()
                 })
                 .collect();
             Union::new(arms).boxed()
@@ -1949,6 +1961,10 @@ mod tests {
                 Action::Pray,
                 Action::Drink,
                 Action::Forage,
+                Action::Rig {
+                    rig: None,
+                    dir: None,
+                },
                 Action::Resume,
                 Action::Spawn,
                 Action::LevelUpAuto,
@@ -2078,7 +2094,19 @@ mod tests {
                     .prop_map(|(recipe, picks)| Action::Craft { recipe, picks })
                     .boxed(),
                 (id(), proptest::option::of(dir()))
-                    .prop_map(|(rig, dir)| Action::Rig { rig, dir })
+                    .prop_map(|(rig, dir)| Action::Rig {
+                        rig: Some(rig),
+                        dir,
+                    })
+                    .boxed(),
+                (proptest::option::of(item()))
+                    .prop_map(Action::MerchantsEye)
+                    .boxed(),
+                (proptest::option::of(item()))
+                    .prop_map(Action::MakeDo)
+                    .boxed(),
+                (proptest::option::of(dir()))
+                    .prop_map(Action::FieldForge)
                     .boxed(),
                 (item(), proptest::option::of(dir()))
                     .prop_map(|(item, ally)| Action::Give { item, ally })
