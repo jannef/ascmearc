@@ -220,6 +220,7 @@ above.
 | Trading with a shopkeeper, the trade window | `shops.md#the-trade-window` |
 | Glass case, a shop's; goods in the keeper's pack | `shops.md#where-the-goods-are` |
 | Gold, money | `shops.md#money` |
+| What a deal is worth to a god, to alignment, to Negotiation | `shops.md#what-a-deal-counts-for` |
 | Purse, coins and gems found, finding more gems or coins | `wealth.md`, `wealth.md#every-places-purse`, `wealth.md#talents-that-find-more` |
 | Loot on a dungeon floor, items a floor | `dungeons.md#loot-on-the-floor` |
 | A magic item's worth, its price in shops | `shops.md#magic-items` |

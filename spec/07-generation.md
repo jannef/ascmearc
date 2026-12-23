@@ -94,6 +94,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Any kick breaks a case. That is loud and robs the shop.
 - Goods change hands only by a deal with the keeper: things and gold on both sides, at once. Picking goods up opens the window; it never takes them. The player may give a bad deal, and the window says so without asking again.
 - A keeper takes what the shop does not deal in for clearly less. One Negotiation check, rolled as the window first opens and kept until the next restock, lessens the loss.
+- A deal counts, as a deed and as training, by the gold's worth the player gets, up to that of a full deal. Small deals add up to one.
 - What the player drops in a shop stays theirs. Goods are not eaten or drunk where they lie.
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A keeper is no one's prey. Its strength follows the highest level the player has reached, so that at no level is it easy: only a very strong, well prepared character wins. Nothing drives, moves, charms, or holds it. It comes after the player across its level or town and never beyond. Look mode hints at what it is.

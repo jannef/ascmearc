@@ -125,9 +125,9 @@ impl<'a> Barter<'a> {
         }
     }
 
-    /// What `deal` gives, what it takes, and its terms; `None` when it names nothing, or anything
-    /// that is not there to be traded in that number.
-    pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, Terms)> {
+    /// What `deal` gives, what it takes and the price of that, and its terms; `None` when it names
+    /// nothing, or anything that is not there to be traded in that number.
+    pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, u32, Terms)> {
         let side = |named: &BTreeMap<usize, u32>, stack: &dyn Fn(usize) -> Option<&'a Stack>| {
             (named.iter())
                 .map(|(&i, &n)| {
@@ -147,7 +147,7 @@ impl<'a> Barter<'a> {
         let sum = |worth: &mut dyn Iterator<Item = u32>| worth.fold(0, u32::saturating_add);
         let (gives, takes) = (sum(&mut { gives }), sum(&mut { takes }));
         let terms = settle(gives, takes, self.gold, self.purse);
-        Some((give, take, terms))
+        Some((give, take, takes, terms))
     }
 }
 

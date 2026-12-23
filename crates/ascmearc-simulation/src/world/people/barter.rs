@@ -14,6 +14,11 @@
 //! more than they get. What the keeper takes is laid out as any new good is, on display at their
 //! feet (`goods.rs`); what the player gets goes into the pack. It takes the time of `drop` for
 //! giving anything (and of taking off what was worn), and of `pick_up` for taking anything.
+//!
+//! **What a deal counts for** (the deed of buying, and Negotiation's training) goes by the gold's
+//! worth the player gets, up to a full deal's (`data/shops.toml`'s `full_deal`): [`Counted`]. The
+//! shop keeps what has not come to a full deal yet ([`Shop::dealt`](super::shop::Shop)), so many
+//! small deals count as one. It keeps purchases apart, so that a sale adds nothing to the deed.
 
 use crate::action::{Deal, Event, Positions};
 use crate::check;
@@ -27,6 +32,7 @@ use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::world::items::stacks_arg;
 use crate::world::{ActorId, Deed, Spent, World, part_of};
+use std::num::NonZeroU32;
 
 /// What gold makes a deal's sides even.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,6 +56,38 @@ pub fn settle(give: u32, take: u32, own: u32, purse: u32) -> Terms {
             let lost = give - take - gold;
             Terms::Gets { gold, lost }
         }
+    }
+}
+
+/// What a deal adds to a full one, in gold's worth: from `before`, what the shop kept of the
+/// deals before it (less than `full`), to `after`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Counted {
+    before: u32,
+    after: u32,
+    full: NonZeroU32,
+}
+
+impl Counted {
+    pub(super) fn new(before: u32, worth: u32, full: NonZeroU32) -> Self {
+        let after = before + worth.min(full.get());
+        Self {
+            before,
+            after,
+            full,
+        }
+    }
+
+    /// The share of `worth`, a full deal's points: the whole points passed by this one.
+    pub(super) fn share(self, worth: i32) -> i32 {
+        let full = i64::from(self.full.get());
+        let at = |gold: u32| i64::from(worth) * i64::from(gold) / full;
+        i32::try_from(at(self.after) - at(self.before)).expect("no more than `worth`")
+    }
+
+    /// Whether it makes a full deal, and what is left toward the next.
+    pub(super) fn left(self) -> (bool, u32) {
+        (self.after >= self.full.get(), self.after % self.full)
     }
 }
 
@@ -105,7 +143,7 @@ impl World {
         let Some(barter) = self.perception().barter() else {
             return self.refuse(msg::people::NOBODY_TO_TRADE_WITH);
         };
-        let Some((give, take, terms)) = barter.settle(deal) else {
+        let Some((give, take, price, terms)) = barter.settle(deal) else {
             return self.refuse(msg::people::NO_SUCH_DEAL);
         };
         let (post, keeper) = (barter.shop.post(), barter.shop.keeper_id());
@@ -170,11 +208,19 @@ impl World {
         // Ammunition goes into an empty quiver by itself (`quiver.rs`).
         self.quiver_picked_up(&places);
         self.train_haul(&take);
+        // Something given away is no bargain: the player gets nothing.
+        let worth = price.saturating_add(got);
+        let full = content.shops().full_deal;
+        let shops = &mut self.state.current_mut().shops;
+        let shop = (shops.iter_mut().find(|s| s.keeper == keeper)).expect("the keeper's shop");
+        let whole;
+        (whole, shop.dealt) = Counted::new(shop.dealt, worth, full).left();
         if paid > 0 {
-            self.player_did(Deed::Bought);
+            let counted = Counted::new(shop.bought, worth, full);
+            shop.bought = counted.left().1;
+            self.player_did_by(Deed::Bought, |points| counted.share(points));
         }
-        // Something given away is no bargain.
-        if !take.is_empty() || got > 0 {
+        if whole {
             self.train_deal();
         }
         spent

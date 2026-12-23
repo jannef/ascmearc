@@ -132,11 +132,16 @@ impl World {
     /// a shopkeeper, theft, buying, eating kin), and their god notices it
     /// ([`World::please`]).
     pub(in crate::world) fn player_did(&mut self, deed: Deed) {
+        self.player_did_by(deed, |worth| worth);
+    }
+
+    /// [`World::player_did`] for a deed that counts for a part of its worth, `share` of it.
+    pub(in crate::world) fn player_did_by(&mut self, deed: Deed, share: impl Fn(i32) -> i32) {
         let worth = deed.worth(&self.content.alignment().shift);
         if let Some(amount) = worth {
-            self.shift_alignment(self.state.player, amount);
+            self.shift_alignment(self.state.player, share(amount));
         }
-        self.please(deed);
+        self.please_by(|table| share(table.worth(deed)));
     }
 
     /// The player completed a quest whose `alignment` is `amount`: alignment moves by it, and

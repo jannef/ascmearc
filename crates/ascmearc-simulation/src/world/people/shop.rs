@@ -67,6 +67,10 @@ pub struct Shop {
     /// How the player's haggling over goods outside the trade went, once tried (`barter.rs`):
     /// `Some(true)` with a keeper in a mood to deal. Forgotten at each restock.
     pub dealing: Option<bool>,
+    /// The gold's worth of deals here that has not come to a full one yet (`barter.rs`).
+    pub dealt: u32,
+    /// The same of the purchases alone, for the deed of buying.
+    pub bought: u32,
 }
 
 impl Shop {
@@ -82,6 +86,8 @@ impl Shop {
             status: ShopStatus::Open,
             stocked: 0,
             dealing: None,
+            dealt: 0,
+            bought: 0,
         }
     }
 
