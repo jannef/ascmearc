@@ -206,7 +206,7 @@ fn with_world(id: &str) -> crate::world::World {
     let mut level = crate::test_support::chunked_world(&[loaded, stored]);
     level.record_at_mut(Pos::new(0, 0)).id = id.into();
     let mut w = crate::test_support::world("showcase");
-    let wall = w.content.terrain_id("stone_wall").expect("a wall");
+    let wall = w.content.terrain_id("wall").expect("a wall");
     let o = stored.origin();
     level.set_terrain(
         (&w.content, &mut crate::light::LightCache::default()),

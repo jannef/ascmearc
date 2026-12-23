@@ -99,12 +99,11 @@ impl World {
         self.make_surface().then_some(c)
     }
 
-    /// Where the way up from level `from` comes out in hand-made level `to`'s square of the
-    /// surface, anchored there: on its stairs that lead down to `from`, else at the level's
-    /// player start; `None` (the travel's own rule) if neither is there.
-    pub(super) fn placed_arrival(&self, to: &str, from: &str) -> Option<Pos> {
+    /// Where the way up from level `from` comes out in hand-made level `to`, stamped in the surface
+    /// with its top-left cell at `origin`: on its stairs that lead down to `from`, else at the
+    /// level's player start; `None` (the travel's own rule) if neither is there.
+    pub(super) fn placed_arrival(&self, to: &str, from: &str, origin: Pos) -> Option<Pos> {
         let surface = self.state.levels.get(SURFACE)?;
-        let (_, origin) = super::surface::level_at(&self.state, &self.content, to)?;
         let back = (surface.stairs())
             .find(|s| s.to.as_deref() == Some(from))
             .map(|s| s.pos);

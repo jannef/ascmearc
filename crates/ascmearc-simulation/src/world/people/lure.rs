@@ -35,23 +35,25 @@ use crate::equipment::Equipment;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::skills::SkillId;
+use crate::world::levels::surface::level_at;
 use crate::world::levels::travel::make_creature;
 use crate::world::{Actor, ActorId, Event, Spent, World};
 
 impl World {
-    /// The player is on level `level`: each active lure quest whose creature waits there and is
-    /// nowhere in the run gets it made on its place (the module docs).
-    pub(in crate::world) fn lure_places(&mut self, level: &str) {
-        if !self.state.levels.contains_key(level) {
-            return;
-        }
+    /// The player is in place `place`, or is given a quest whose creature waits there: each active
+    /// lure quest whose creature waits there and is nowhere in the run gets it made on its cell,
+    /// once the place is made (the module docs).
+    pub(in crate::world) fn lure_places(&mut self, place: &str) {
         let content = self.content.clone();
+        let Some((on, _)) = level_at(&self.state, &content, place) else {
+            return;
+        };
         let campaign = self.state.campaign.clone();
         for (_, def) in content.view(&campaign).quests() {
             let Some((creature, _, waits, binding)) = def.lure() else {
                 continue;
             };
-            if waits.level != level || !self.state.quests.is_active(def) {
+            if waits.level != place || !self.state.quests.is_active(def) {
                 continue;
             }
             // The whole map: the lured creature once a run, wherever it is (§6.1), by its unique
@@ -67,12 +69,12 @@ impl World {
             make_creature(
                 &mut self.state,
                 &content,
-                level,
+                &on,
                 &waiting_spawn(creature, pos),
             );
             // Killed before, it has formed anew (`quests.slain` keeps every unique's death).
             let slain = &content.creature(creature).id;
-            if self.state.current_level == level
+            if self.place_at(self.player_pos()) == place
                 && self.state.quests.slain_set().contains(slain)
                 && binding.reforms.is_some()
             {
@@ -89,7 +91,7 @@ impl World {
     /// done (the module docs).
     pub(in crate::world) fn lure_home(&mut self, events: &mut Vec<Event>) {
         let content = self.content.clone();
-        let here = self.state.current_level.clone();
+        let here = self.place_at(self.player_pos()).to_owned();
         let campaign = self.state.campaign.clone();
         for (i, def) in content.view(&campaign).quests() {
             let Some((creature, level, _, binding)) = def.lure() else {
@@ -98,7 +100,7 @@ impl World {
             if level != here || !self.state.quests.is_active(def) {
                 continue;
             }
-            let near = self.state.in_focus(&here);
+            let near = self.state.in_focus(&self.state.current_level);
             let on_level = |a: &&Actor| !a.in_retinue();
             let lured = (self.state.actors.of(&near))
                 .filter(on_level)

@@ -21,6 +21,8 @@
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::rng::Rng;
+use crate::world::fixtures::graves::{bury, unbury};
+use crate::world::levels::surface::level_at;
 use crate::world::{LevelState, World};
 use serde::{Deserialize, Serialize};
 
@@ -84,12 +86,16 @@ impl World {
             let state = &mut *self.state;
             let level = state.levels.get_mut(&id).expect("one of the run's");
             name_statues(level, &state.graveyard, (&id, seed));
-            super::graves::bury(
-                level,
-                &state.graveyard,
-                &self.content,
-                (&id, Pos::new(0, 0)),
-            );
+            unbury(level);
+            level.graves.clear();
+        }
+        for ground in self.content.levels().filter(|l| l.burial.is_some()) {
+            let state = &mut *self.state;
+            let Some((on, by)) = level_at(state, &self.content, &ground.id) else {
+                continue;
+            };
+            let level = state.levels.get_mut(&on).expect("its level is made");
+            bury(level, &state.graveyard, &self.content, (&ground.id, by));
         }
     }
 

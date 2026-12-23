@@ -42,7 +42,8 @@ use crate::world::{Departed, Fallen, Graveyard, LevelState};
 use std::borrow::Cow;
 
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say,
-/// its cells moved by `by` in `level`; a level without one is left as it is.
+/// its cells moved by `by` in `level`, where nothing is laid yet; a level without one is left as
+/// it is.
 pub(in crate::world) fn bury(
     level: &mut LevelState,
     graveyard: &Graveyard,
@@ -53,10 +54,9 @@ pub(in crate::world) fn bury(
         return;
     };
     let by = |p: Pos| Pos::new(p.x + by.x, p.y + by.y);
-    unbury(level);
-    level.graves = (burial.epitaphs.iter())
-        .map(|(&p, (glyph, _))| (by(p), Arg::said(data_line::grave(id, *glyph))))
-        .collect();
+    let epitaphs = (burial.epitaphs.iter())
+        .map(|(&p, (glyph, _))| (by(p), Arg::said(data_line::grave(id, *glyph))));
+    level.graves.extend(epitaphs);
     let dead: Vec<&Fallen> = (graveyard.fallen.iter().rev())
         .filter(|f| !f.petrified)
         .collect();
@@ -174,8 +174,8 @@ fn change(level: &mut LevelState, p: crate::geom::Pos, terrain: crate::content::
 }
 
 /// Undoes what [`bury`] did to `level`: the places empty, the way down closed (its link gone),
-/// and the player's memory of them so. The inscriptions stay for [`bury`] to cut again.
-fn unbury(level: &mut LevelState) {
+/// and the player's memory of them so. The inscriptions stay.
+pub(super) fn unbury(level: &mut LevelState) {
     let buried = std::mem::take(&mut level.buried);
     for (&p, &was) in &buried {
         level.terrain.decorate(p, was);

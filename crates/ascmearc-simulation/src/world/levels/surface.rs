@@ -85,8 +85,11 @@ pub(in crate::world) fn surface(
     Some(LevelState::empty(record, Terrain::world(width, height)))
 }
 
-/// Where hand-made level `id` lies in the run, made: as a level of its own (`id`, its cells its
-/// own), or stamped in its chunk of the surface (`world:0`, and its top-left cell there).
+/// Where place `id` lies in the run, made: the level that holds it, and its top-left cell there. A
+/// level of its own is itself, at (0, 0); a hand-made one stamped in its chunk is on the surface
+/// (`world:0`). **The one way from a place's id to its level** (`docs/design/continuous-world.md`
+/// §10.1): `state.levels[id]` finds only a level of its own. Cell `p` of the place's map is that
+/// corner plus `p`, however many chunks the place covers.
 pub(in crate::world) fn level_at(
     state: &WorldState,
     content: &Content,
