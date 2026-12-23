@@ -1125,7 +1125,7 @@ pub(super) fn creature_thieves(content: &Content) -> String {
             Takes::Any => "anything",
         };
         let hand = c.stats.modifier(Stat::Dexterity)
-            + c.skills.effect(content, Effect::Steal)
+            + c.skill_effect(content, Effect::Steal)
             + steals.hand;
         let _ = writeln!(
             out,
