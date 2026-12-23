@@ -1055,6 +1055,9 @@ impl World {
                 let level = home.map_or_else(|| self.place_at(at).to_owned(), String::from);
                 if counts {
                     self.tally_kill(creature, &level);
+                    if by == Some(player) {
+                        self.wed_kill();
+                    }
                     // An oath is kept by the player's own hand (`oath.rs`).
                     if !pursued && (master.is_none() || glory) {
                         self.oath_kill(creature);
@@ -1162,8 +1165,10 @@ impl World {
             // In a cursed room the dead rise (`curse.rs`).
             lines.extend(self.curse_corpse(&actor));
         }
-        // Its torch falls burning (`torch.rs`).
-        self.drop_torch(&actor);
+        // Its torch falls burning (`torch.rs`), unless that is gold too.
+        if gold.is_none() {
+            self.drop_torch(&actor);
+        }
         // A dead shopkeeper's goods are free to take.
         self.keeper_died(id, &actor.level);
         // A dead escort fails its quest (`escort.rs`).

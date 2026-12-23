@@ -50,10 +50,10 @@ elixir_no_difference = "You feel no different."
 # (`Cause::epitaph`): `what`, the meal choked on or their own scroll or flask (`object:<id>`);
 # `trap`, the trap (`trap:<id>`); `noun`, their own spell's look noun ("bolt"); `spell`, the
 # spell they miscast (`spell:<id>`).
-epitaph_healing = "Killed by healing magic"
 epitaph_altar = "Struck down at an altar"
 epitaph_choked = "Choked to death on {what:a}"
 epitaph_drowned = "Drowned in deep water"
+epitaph_healing = "Killed by healing magic"
 epitaph_fire = "Burned to death"
 epitaph_miscast = "Killed by their own miscast {spell:bare}"
 epitaph_oath = "Paid an oath in blood"

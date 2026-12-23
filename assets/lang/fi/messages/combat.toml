@@ -103,7 +103,7 @@ throws = { text = "{actor:Nom} {verb:bare} {what:counted_acc}.", of = "1cd694" }
 throws_flask = { text = "{actor:Nom} {verb:bare} pullon.", of = "ef2b5e" }
 # Verbs said in a line's `verb` where the data gives none, each taking a partitive object; the
 # third person, and the player's (second person) beside it.
-turns_to_gold = { by = "who.number", one = "{who:Nom} muuttuu kullaksi.", other = "{who:Nom} muuttuvat kullaksi." }
+turns_to_gold = { by = "who.number", one = "{who:Nom} muuttuu kullaksi.", other = "{who:Nom} muuttuvat kullaksi.", of = "a5c7b5" }
 verb_bash = { text = "töytäiset", of = "dc9025" }
 verb_bashes = { text = "töytäisee", of = "46142a" }
 verb_burn = { text = "poltat", of = "f910c9" }
@@ -119,6 +119,7 @@ verb_sear = { text = "kärvennät", of = "5085ac" }
 verb_sears = { text = "kärventää", of = "c269e2" }
 verb_shoot = { text = "ammut", of = "1596c4" }
 verb_shoots = { text = "ampuu", of = "fb2639" }
+wed_grows = { by = "what.number", one = "{what:Nom} on juonut kyllikseen ja puree nyt kovemmin.", other = "{what:Nom} ovat juoneet kyllikseen ja purevat nyt kovemmin.", of = "afdac5" }
 where = { text = "Mihin?", of = "76a927" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
 you_die = { text = "Kuolet...", of = "d1e389" }

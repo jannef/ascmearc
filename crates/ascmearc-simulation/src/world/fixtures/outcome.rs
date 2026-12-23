@@ -27,10 +27,11 @@ use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::stats::Stat;
+use crate::talent::OffenceEffect;
 use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, TalentEffect, World};
 
 /// The hunger state `states` states better than `at` (or worse): never past Satiated, never into
 /// Starving; one already beyond them is left as is.
@@ -60,8 +61,19 @@ impl World {
 
     /// Whether `outcome` may befall the player: any but a bargain they have struck.
     fn may_befall(&self, outcome: &OutcomeDef) -> bool {
-        let held = |t| (self.state.player().rare().talents).has(&self.content.talents().get(t).id);
-        !outcome.effect.bargain.is_some_and(held)
+        let me = self.state.player();
+        outcome.effect.bargain.is_none_or(|t| {
+            let bargain = self.content.talents().get(t);
+            // To be wed takes a weapon in the main hand, and no quest's.
+            let weds = |e: &TalentEffect| {
+                matches!(e, TalentEffect::Offence(OffenceEffect::WedWeapon { .. }))
+            };
+            let blade = || {
+                me.main_weapon(&self.content)
+                    .is_some_and(|i| !self.untakeable(&me.inventory[i]))
+            };
+            !me.rare().talents.has(&bargain.id) && (!bargain.effects.iter().any(weds) || blade())
+        })
     }
 
     /// One of `table`'s outcomes of `kind` that may befall the player, by weight. `None` when none
@@ -381,7 +393,7 @@ impl World {
     fn tithe(&mut self, found: impl FnOnce(&mut Self)) -> bool {
         let content = self.content.clone();
         let best = (self.state.player().inventory.iter().enumerate())
-            .filter(|(_, s)| !self.untakeable(s))
+            .filter(|&(i, s)| !self.untakeable(s) && !self.wed_to(i))
             .map(|(i, s)| (s.value(&content), i))
             .filter(|&(v, _)| v > 0)
             .max_by_key(|&(v, i)| (v, std::cmp::Reverse(i)));

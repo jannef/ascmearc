@@ -58,6 +58,7 @@ of = "2db8c8"
 text = "Muuttui kiveksi"
 
 [cause_healing]
+of = "94bb64"
 text = "Kuoli parantavaan taikaan"
 
 [cause_teleport]

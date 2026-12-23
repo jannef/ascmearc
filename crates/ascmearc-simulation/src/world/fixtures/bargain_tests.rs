@@ -3,14 +3,15 @@
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
 use crate::action::{Action, Meal};
-use crate::content::{OutcomeKind, TalentId};
+use crate::content::{ItemHarm, OutcomeKind, TalentId};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::{
-    Noticed, carried, creature_at, gives, hp_lost, rig, rig_all_at, rig_hits, run, scene,
-    set_nutrition, spawn_at, terrain_at, times_said,
+    Noticed, afflict, carried, creature_at, gives, hp_lost, rig, rig_all_at, rig_hits, run, scene,
+    set_nutrition, severity, spawn_at, terrain_at, times_said,
 };
 use crate::world::combat::fight::Harm;
+use crate::world::combat::item_damage::Harmed;
 use crate::world::{Cause, World};
 
 const ALTAR: Pos = Pos::new(5, 2);
@@ -22,6 +23,7 @@ fn chapel() -> World {
     (scene(room).level("ambient = [120, 120, 120, 0]"))
         .level("[[room]]\neffect = \"altar\"\narea = [0, 0, 10, 5]\nside = \"neutral\"")
         .legend('A', "terrain = \"altar\"")
+        .start("carry = [\"short_sword\"]\nwield = [\"short_sword\"]")
         .character("human,warrior")
         .world()
 }
@@ -251,4 +253,193 @@ fn deaths_debtor_owes_for_life() {
     let me = w.state.player();
     assert!(w.player_level() > level);
     assert!(me.hp <= me.max_hp());
+}
+
+/// The objects on [`EAST`] and how many of each.
+fn left_at_east(w: &World) -> Vec<(String, u32)> {
+    (w.state.current().objects_at(EAST).iter())
+        .map(|s| (w.content.object(s.object).id.clone(), s.count))
+        .collect()
+}
+
+#[test]
+fn a_gold_touched_kill_leaves_coins_and_what_a_quest_wants() {
+    let mut w = chapel();
+    let foe = spawn_at(&mut w, "kobold", EAST, 1, Noticed::ByPlayer);
+    run(&mut w, "wish:unique:ducal_ring");
+    let content = w.content.clone();
+    let ring = w
+        .state
+        .player()
+        .inventory
+        .iter()
+        .last()
+        .expect("the ring")
+        .clone();
+    let dagger = Stack::new(content.object_id("dagger").expect("a dagger"), 1);
+    for stack in [ring.clone(), dagger] {
+        let mut foe = w.edit_actor(foe).expect("the kobold");
+        foe.inventory.push(stack, &content);
+    }
+    rig_hits(&mut w, "move:E");
+    let mut struck = w.clone();
+    run(&mut struck, "gift:gold_touched move:E");
+    run(&mut w, "move:E");
+    let plain = left_at_east(&w);
+    let ring = content.object(ring.object).id.clone();
+    for id in ["kobold_corpse", "dagger", &ring] {
+        assert!(plain.iter().any(|(o, _)| o == id), "{id}: {plain:?}");
+    }
+    let mut gold = left_at_east(&struck);
+    gold.sort();
+    let level = u32::from(
+        content
+            .creature(content.creature_id("kobold").expect("one"))
+            .level,
+    )
+    .max(1);
+    assert_eq!(gold.len(), 2, "{gold:?}");
+    assert!(gold.iter().any(|(o, _)| *o == ring));
+    let coins = gold
+        .iter()
+        .find(|(o, _)| o == "gold_coin")
+        .expect("coins")
+        .1;
+    assert!((level..=6 * level).contains(&coins), "{coins}");
+    assert_eq!(times_said(&struck, "The kobold turns to gold."), 1);
+}
+
+#[test]
+fn only_the_gold_touched_ones_own_kills_turn() {
+    let (_, mut w) = without_and_with("gold_touched");
+    let foe = spawn_at(&mut w, "kobold", EAST, 1, Noticed::ByPlayer);
+    let (of, when) = (w.content.status_id("bleeding"), w.state.time);
+    let mut bled = w.clone();
+    let by = Some(bled.state.player);
+    bled.hurt(foe, 1, Harm::Status { of, by, when }, &mut Vec::new());
+    assert!(matches!(&left_at_east(&bled)[..], [(gold, _)] if gold == "gold_coin"));
+    w.hurt(foe, 1, Harm::Fire, &mut Vec::new());
+    assert!(left_at_east(&w).iter().any(|(o, _)| o == "kobold_corpse"));
+}
+
+#[test]
+fn healing_magic_wounds_one_inside_out_and_can_kill() {
+    let (_, mut w) = without_and_with("inside_out");
+    gives(&mut w, "potion_of_healing", 1);
+    let me = w.state.player;
+    afflict(&mut w, me, "bleeding", 1);
+    let at = w.state.player().inventory.len() - 1;
+    let mut low = w.clone();
+    low.player_mut().hp = 1;
+    let whole = w.state.player().hp;
+    w.apply(&Action::Eat(Meal::Pack(at)));
+    assert!(w.state.player().hp < whole);
+    assert!(
+        severity(&w, me, "bleeding").is_some(),
+        "it stops no bleeding"
+    );
+    assert_eq!(times_said(&w, "The healing tears at you from within."), 1);
+    assert_eq!(times_said(&w, "You feel your wounds close."), 0);
+    low.apply(&Action::Eat(Meal::Pack(at)));
+    assert_eq!(low.death().and_then(|d| d.cause), Some(Cause::Healing));
+}
+
+#[test]
+fn poison_mends_one_inside_out_whose_wounds_still_close() {
+    let (mut plain, mut struck) = without_and_with("inside_out");
+    for w in [&mut plain, &mut struck] {
+        w.player_mut().hp = 5;
+        let me = w.state.player;
+        afflict(w, me, "poisoned", 1);
+        run(w, "wait*30");
+        assert!(severity(w, me, "poisoned").is_none(), "worn off");
+    }
+    // One tick: 5 given in place of 1 taken.
+    assert_eq!(struck.state.player().hp, plain.state.player().hp + 6);
+    for w in [&mut plain, &mut struck] {
+        w.player_mut().hp = 1;
+        run(w, "rest:2h");
+    }
+    assert!(struck.state.player().hp > 1);
+    assert_eq!(struck.state.player().hp, plain.state.player().hp);
+}
+
+/// The object in the player's main hand.
+fn in_hand(w: &World) -> Option<String> {
+    let me = w.state.player();
+    (me.main_weapon(&w.content)).map(|i| w.content.object(me.inventory[i].object).id.clone())
+}
+
+#[test]
+fn a_wed_weapon_never_leaves_the_hand() {
+    let (_, mut w) = without_and_with("wed_to_the_blade");
+    let wed = in_hand(&w).expect("a weapon in hand");
+    let item = w.state.player().main_weapon(&w.content).expect("in hand");
+    let letter = crate::action::position_text(item);
+    let dagger = gives(&mut w, "dagger", 1);
+    let other = crate::action::position_text(dagger);
+    for way in [
+        "remove:main_hand".to_string(),
+        format!("drop:{letter}"),
+        format!("throw:{letter}:8,3"),
+        format!("equip:main_hand:{other}"),
+        format!("equip:off_hand:{letter}"),
+    ] {
+        let turn = w.state.turn;
+        run(&mut w, &way);
+        assert_eq!(
+            (in_hand(&w), w.state.turn),
+            (Some(wed.clone()), turn),
+            "{way}"
+        );
+    }
+    assert!(w.may_use_up(item).is_err(), "no craft uses it up");
+    w.decurse();
+    assert_eq!(in_hand(&w), Some(wed.clone()));
+    for harm in [ItemHarm::Acid, ItemHarm::Rust] {
+        assert_eq!(w.harm_item(item, harm), Harmed::Withstood);
+    }
+}
+
+#[test]
+fn a_wed_weapon_grows_by_its_bearers_own_kills() {
+    let (mut plain, mut w) = without_and_with("wed_to_the_blade");
+    let edge = |w: &World| {
+        let blow = w.state.player().melee(&w.content);
+        (blow.to_hit, blow.bonus)
+    };
+    let (to_hit, bonus) = edge(&w);
+    let me = Harm::Actor(w.state.player);
+    let kill = |w: &mut World, harm| {
+        let foe = spawn_at(w, "kobold", EAST, 1, Noticed::ByPlayer);
+        w.hurt(foe, 1, harm, &mut Vec::new());
+    };
+    // Five for the first, ten more for the second; what another cause kills counts for nothing.
+    for kills in 1..=15 {
+        kill(&mut w, me);
+        kill(&mut w, Harm::Fire);
+        let grown = i32::from(kills >= 5) + i32::from(kills >= 15);
+        assert_eq!(edge(&w), (to_hit + grown, bonus + grown), "{kills}");
+        kill(&mut plain, me);
+    }
+    assert_eq!(edge(&plain), (to_hit, bonus));
+}
+
+#[test]
+fn no_one_is_wed_without_a_weapon_in_hand() {
+    let mut w = chapel();
+    let content = w.content.clone();
+    let table = content.outcomes().get("dead_altar").expect("the altar");
+    for bargain in bargains(&w) {
+        if content.talents().get(bargain).id != "wed_to_the_blade" {
+            w.strike_bargain(bargain);
+        }
+    }
+    let kind = |w: &mut World| {
+        w.reseed(1);
+        w.draw_in(table, OutcomeKind::Bargain).map(|o| o.id.clone())
+    };
+    assert_eq!(kind(&mut w), Some("wed_to_the_blade".into()));
+    run(&mut w, "remove:main_hand");
+    assert_eq!(kind(&mut w), None);
 }
