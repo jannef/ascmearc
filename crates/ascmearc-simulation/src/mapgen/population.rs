@@ -166,7 +166,7 @@ fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
     for stair in &template.stairs {
-        for p in band(&walks(w, h, stair.pos, passable), 0, AWAY - 1) {
+        for p in band(&walks(w, h, [stair.pos], passable), 0, AWAY - 1) {
             near[p] = true;
         }
     }

@@ -61,7 +61,7 @@ pub(super) fn blocking(map: &impl Placing, at: Pos, allowed: impl Fn(Pos) -> boo
         return Some(at);
     }
     let (w, h) = map.size();
-    let dist = distances(w, h, at, |q| map.passable(q));
+    let dist = distances(w, h, [at], |q| map.passable(q));
     let mut near: Vec<(u32, Pos)> = (dist.iter())
         .filter(|&(q, d)| *d != u32::MAX && q != at && allowed(q))
         .map(|(q, d)| (*d, q))
@@ -130,8 +130,8 @@ fn joined_round(p: Pos, way: &dyn Fn(Pos) -> bool) -> bool {
 /// Whether blocking `p` leaves a cell reached from `from` through `way` no longer reached.
 fn cut_off(map: &impl Placing, from: Pos, p: Pos, way: &dyn Fn(Pos) -> bool) -> bool {
     let (w, h) = map.size();
-    let before = flood(w, h, from, way);
-    let after = flood(w, h, from, |q| q != p && way(q));
+    let before = flood(w, h, [from], way);
+    let after = flood(w, h, [from], |q| q != p && way(q));
     before.iter().any(|(q, &b)| b && q != p && !after[q])
 }
 
@@ -144,14 +144,7 @@ fn beside_stone(seals: &crate::content::Seals, p: Pos) -> bool {
 
 /// The cells creatures stand on and walk.
 fn walked(creatures: &[crate::content::CreatureSpawn], p: Pos) -> bool {
-    creatures.iter().any(|c| {
-        let mut at = c.pos;
-        at == p
-            || c.route.iter().any(|d| {
-                at = at.step(*d);
-                at == p
-            })
-    })
+    (creatures.iter()).any(|c| c.pos.walk(&c.route).any(|q| q == p))
 }
 
 impl Placing for Canvas<'_> {

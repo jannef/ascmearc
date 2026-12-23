@@ -20,6 +20,7 @@
 //! deterministic.
 
 use super::Canvas;
+use super::connect::pieces;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use std::collections::VecDeque;
@@ -151,23 +152,9 @@ impl Plan {
             .collect();
         // The corridors: 8-connected runs of ground outside every room, as the player walks.
         let mut corridor = Grid::new(w, h, usize::MAX);
-        for p in canvas.cells() {
-            if corridor[p] != usize::MAX || !ground(p) || inside(p) {
-                continue;
-            }
-            let id = rooms.len();
-            let mut cells = Vec::new();
-            corridor[p] = id;
-            let mut queue = VecDeque::from([p]);
-            while let Some(q) = queue.pop_front() {
-                cells.push(q);
-                for d in Dir::ALL {
-                    let r = q.step(d);
-                    if corridor.get(r) == Some(&usize::MAX) && ground(r) && !inside(r) {
-                        corridor[r] = id;
-                        queue.push_back(r);
-                    }
-                }
+        for mut cells in pieces(w, h, |p| ground(p) && !inside(p), &Dir::ALL) {
+            for &p in &cells {
+                corridor[p] = rooms.len();
             }
             cells.sort_by_key(|c| (c.y, c.x));
             rooms.push(Room {

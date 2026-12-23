@@ -9,7 +9,7 @@ use crate::content::Turn;
 /// secret, or water is one ([`open_ground`], [`any_way`]).
 pub(crate) fn walked(level: &LevelTemplate, from: Pos, way: impl Fn(Pos) -> bool) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    connect::reach(w, h, from, way)
+    connect::reach(w, h, [from], way)
 }
 
 /// Whether `p` of `level` is ground the player walks on as it is, no door opened.

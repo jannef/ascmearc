@@ -22,7 +22,7 @@ pub(in crate::mapgen) fn detours_hold(
         let passable = |q: Pos| before.is_passable(q);
         let most = longest_walk(w, h, up, passable);
         let (a, b) = o.sides();
-        let walk = walks(w, h, a, passable)[b];
+        let walk = walks(w, h, [a], passable)[b];
         let least = most * p.min_detour / 100 + o.cells.len() as u32 + 1;
         if walk < least || walk == u32::MAX {
             return Err(format!(

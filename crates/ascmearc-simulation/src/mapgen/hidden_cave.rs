@@ -228,8 +228,6 @@ impl Map<'_> {
 fn depth(template: &LevelTemplate, pal: Palette, stamped: &Grid<bool>) -> Grid<u32> {
     let terrain = &template.terrain;
     let (w, h) = (terrain.width(), terrain.height());
-    let mut depth = Grid::new(w, h, u32::MAX);
-    let mut queue = VecDeque::new();
     let mut blocked = Grid::new(w, h, false);
     for room in &template.rooms {
         for p in room.cells() {
@@ -239,26 +237,13 @@ fn depth(template: &LevelTemplate, pal: Palette, stamped: &Grid<bool>) -> Grid<u
     for p in template.hidden.keys() {
         blocked.set(*p, true);
     }
-    for (p, t) in terrain.iter() {
+    let out = terrain.iter().filter(|&(p, t)| {
         let edge = p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
         let open = *t != pal.void && *t != pal.wall;
         let shop = template.shops.iter().any(|s| s.contains(p));
-        if edge || open || stamped[p] || blocked[p] || shop {
-            depth[p] = 0;
-            queue.push_back(p);
-        }
-    }
-    while let Some(p) = queue.pop_front() {
-        let next = depth[p] + 1;
-        for d in Dir::ALL {
-            let q = p.step(d);
-            if depth.get(q).is_some_and(|&v| v > next) {
-                depth[q] = next;
-                queue.push_back(q);
-            }
-        }
-    }
-    depth
+        edge || open || stamped[p] || blocked[p] || shop
+    });
+    connect::walks(w, h, out.map(|(p, _)| p), |_| true)
 }
 
 /// A cave found room for, not yet carved.
@@ -297,33 +282,13 @@ fn dig(map: &Map, rng: &mut Rng, params: &HiddenCaves, starts: &[Pos]) -> Option
 fn starts(map: &Map, least: i32) -> Vec<Pos> {
     let (w, h) = (map.depth.width(), map.depth.height());
     let deep = |p: Pos| map.deep(p, DEEP) && map.void(p);
-    let mut part: Grid<usize> = Grid::new(w, h, usize::MAX);
-    let mut sizes = Vec::new();
-    for (p, _) in map.depth.iter() {
-        if part[p] != usize::MAX || !deep(p) {
-            continue;
-        }
-        let id = sizes.len();
-        let mut count = 0;
-        let mut queue = VecDeque::from([p]);
-        part[p] = id;
-        while let Some(c) = queue.pop_front() {
-            count += 1;
-            for d in CARDINALS {
-                let n = c.step(d);
-                if part.get(n) == Some(&usize::MAX) && deep(n) {
-                    part[n] = id;
-                    queue.push_back(n);
-                }
-            }
-        }
-        sizes.push(count);
-    }
     let least = usize::try_from(least).unwrap_or(0);
-    (part.iter())
-        .filter(|(_, i)| **i != usize::MAX && sizes[**i] >= least)
-        .map(|(p, _)| p)
-        .collect()
+    let mut starts: Vec<Pos> = (connect::pieces(w, h, deep, &CARDINALS).into_iter())
+        .filter(|cells| cells.len() >= least)
+        .flatten()
+        .collect();
+    starts.sort_by_key(|p| (p.y, p.x));
+    starts
 }
 
 /// A pocket of up to `size` cells grown from `start` through deep rock not `kept` (branching

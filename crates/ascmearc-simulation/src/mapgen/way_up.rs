@@ -40,7 +40,7 @@ fn nearest_roomy(canvas: &Canvas) -> Option<Pos> {
     let (w, h) = (canvas.width(), canvas.height());
     let mut best = Grid::new(w, h, u32::MAX);
     for at in anchors {
-        let dist = distances(w, h, at, |p| canvas.is_passable(p));
+        let dist = distances(w, h, [at], |p| canvas.is_passable(p));
         for p in canvas.cells() {
             best[p] = best[p].min(dist[p]);
         }

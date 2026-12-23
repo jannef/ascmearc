@@ -42,7 +42,7 @@
 mod castle;
 mod caves;
 mod chest;
-mod connect;
+pub(crate) mod connect;
 mod contents;
 mod deep;
 mod den;
@@ -1037,20 +1037,13 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
 /// monster pool walks the route its map writes from any cell it marks (its draws come after the
 /// traps, and a written route is not walked round them).
 fn patrolled(template: &LevelTemplate) -> std::collections::BTreeSet<Pos> {
-    let mut patrolled = std::collections::BTreeSet::new();
     let spawns = (template.creatures.iter()).map(|s| (s.pos, &s.route));
     let pools = (template.monsters.iter())
         .filter(|m| !m.route.is_empty())
         .flat_map(|m| m.cells.iter().map(|c| (*c, &m.route)));
-    for (start, route) in spawns.chain(pools) {
-        let mut p = start;
-        patrolled.insert(p);
-        for dir in route {
-            p = p.step(*dir);
-            patrolled.insert(p);
-        }
-    }
-    patrolled
+    (spawns.chain(pools))
+        .flat_map(|(start, route)| start.walk(route))
+        .collect()
 }
 
 /// Hides a few of a generated level's doors: `secret_doors` of them, drawn

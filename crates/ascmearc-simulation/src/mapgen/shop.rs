@@ -122,14 +122,7 @@ fn suits(canvas: &Canvas, room: &Candidate) -> bool {
         t != up && t != down && !canvas.is_stamped(p) && !canvas.objects.contains_key(&p)
     });
     let special = (canvas.rooms.iter()).any(|r| r.cells().into_iter().any(|p| room.walled(p)));
-    let patrolled = canvas.creatures.iter().any(|c| {
-        let mut p = c.pos;
-        room.walled(p)
-            || c.route.iter().any(|d| {
-                p = p.step(*d);
-                room.walled(p)
-            })
-    });
+    let patrolled = (canvas.creatures.iter()).any(|c| c.pos.walk(&c.route).any(|p| room.walled(p)));
     plain && !special && !patrolled
 }
 

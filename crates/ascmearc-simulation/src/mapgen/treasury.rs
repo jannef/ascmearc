@@ -78,14 +78,7 @@ pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos)) -> bool {
         && !doors.iter().any(|d| canvas.locks.contains_key(d))
         && !canvas.stairs().any(inside)
         && !canvas.objects.keys().any(|p| inside(*p))
-        && !canvas.creatures.iter().any(|c| {
-            let mut p = c.pos;
-            inside(p)
-                || c.route.iter().any(|d| {
-                    p = p.step(*d);
-                    inside(p)
-                })
-        })
+        && !(canvas.creatures.iter()).any(|c| c.pos.walk(&c.route).any(inside))
         && aside(canvas, &doors)
 }
 
@@ -100,7 +93,7 @@ fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
     let content = canvas.content;
     let ways = canvas.ways();
     let open = |p: Pos| !doors.contains(&p) && ways.unlocked(p);
-    let reached = connect::flood(canvas.width(), canvas.height(), up, open);
+    let reached = connect::flood(canvas.width(), canvas.height(), [up], open);
     let holders = (&canvas.objects, &canvas.monsters[..], &canvas.creatures[..]);
     let keyed = |(p, lock): (&Pos, &Lock)| {
         content.terrain(canvas.get(*p)).is_shut_chest()

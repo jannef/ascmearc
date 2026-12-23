@@ -4,7 +4,7 @@
 //! the course bends. A stream is shallow water from its ports and its spring to a meeting place
 //! inside (`fall.rs` routes it), or in a river's square to the river.
 
-use super::super::connect::cheapest_path;
+use super::super::connect::{cheapest_path, flood};
 use super::Setting;
 use super::course::Segment;
 use super::land::{Claim, Land};
@@ -329,7 +329,9 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
     // walked to from the land. Only a pocket's cells change: the square across still counts a
     // rim cell so made as water (`Bands::wet`), so nothing of its own changes.
     let land_side = |p: Pos| depths.at(p).is_none_or(|(d, _)| d <= -3);
-    let shore = shore_reach(land, land_side);
+    let ground =
+        (land.cells()).filter(|p| land.is_walkable(*p) && !land.is_water(*p) && land_side(*p));
+    let shore = flood(land.width(), land.height(), ground, |p| land.is_walkable(p));
     let in_reach = |p: Pos| depths.at(p).is_some_and(|(d, _)| d > -3);
     let cut_off: Vec<Pos> = (land.cells())
         .filter(|p| !shore[*p] && in_reach(*p) && land.is_walkable(*p))
@@ -339,28 +341,6 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
         land.set_claim(p, Claim::Fixed);
     }
     divide
-}
-
-/// The walkable cells reached (4-connected) from walkable ground that is not water and lies on
-/// the `land_side` of the bands (not an islet of one).
-fn shore_reach(land: &Land, land_side: impl Fn(Pos) -> bool) -> crate::grid::Grid<bool> {
-    let mut reached = crate::grid::Grid::new(land.width(), land.height(), false);
-    let mut queue: std::collections::VecDeque<Pos> = (land.cells())
-        .filter(|p| land.is_walkable(*p) && !land.is_water(*p) && land_side(*p))
-        .collect();
-    for p in &queue {
-        reached[*p] = true;
-    }
-    while let Some(p) = queue.pop_front() {
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = p.step(d);
-            if land.in_bounds(q) && !reached[q] && land.is_walkable(q) {
-                reached[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    reached
 }
 
 /// A pond of still water away from the middle of the area, if one fits on open land.

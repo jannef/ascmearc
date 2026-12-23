@@ -11,8 +11,10 @@
 //!
 //! The hidden caves' pockets grow by it (`hidden_cave.rs`), each on a grid of its own.
 
+use super::CARDINALS;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::rng::Rng;
 
 /// How a branching growth weighs its frontier.
 #[derive(Clone, Copy, Debug)]
@@ -37,7 +39,7 @@ pub(super) fn grow(
             return 0;
         }
         let is_open = |q: Pos| open.get(q) == Some(&true);
-        if !super::CARDINALS.iter().any(|d| is_open(p.step(*d))) {
+        if !CARDINALS.iter().any(|d| is_open(p.step(*d))) {
             return 0;
         }
         // Two open cells among the eight about it at most: never the fourth cell of a 2×2
@@ -84,6 +86,20 @@ pub(super) fn grow(
         }
     }
     added
+}
+
+/// Grows a blob of up to `size` cells from `start`, 4-connected, each drawn evenly from those beside
+/// the ones before: `take` takes a cell, or refuses it (one it took before too).
+pub(super) fn blob(rng: &mut Rng, start: Pos, size: usize, mut take: impl FnMut(Pos) -> bool) {
+    let mut frontier = vec![start];
+    let mut left = size;
+    while left > 0 && !frontier.is_empty() {
+        let p = frontier.swap_remove(rng.index(frontier.len()));
+        if take(p) {
+            left -= 1;
+            frontier.extend(CARDINALS.map(|d| p.step(d)));
+        }
+    }
 }
 
 /// Sums of weights over prefixes of the cells, for a weighted draw in a logarithm of the count.

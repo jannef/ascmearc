@@ -17,7 +17,7 @@ use super::wear::Net;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
-use crate::mapgen::connect::cheapest_path;
+use crate::mapgen::connect::{cheapest_path, pieces};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
 
@@ -377,20 +377,15 @@ impl<'a> Rock<'a> {
 
     /// The pieces of floor that hang together four ways, each cell with its piece's number.
     fn pieces(&self) -> Grid<u16> {
-        let mut pieces = Grid::new(self.cave.width(), self.cave.height(), NOBODY);
-        let mut next = 0;
-        for q in self.cells(|c| c != NOBODY) {
-            let mut edge = vec![q];
-            let new = pieces[q] == NOBODY;
-            while let Some(p) = edge.pop() {
-                if self.cave[p] != NOBODY && pieces[p] == NOBODY {
-                    pieces[p] = next;
-                    edge.extend(CARDINALS.map(|d| p.step(d)));
-                }
+        let (w, h) = (self.cave.width(), self.cave.height());
+        let mut numbers = Grid::new(w, h, NOBODY);
+        let floor = pieces(w, h, |q| self.cave[q] != NOBODY, &CARDINALS);
+        for (cells, i) in floor.into_iter().zip(0..) {
+            for q in cells {
+                numbers[q] = i;
             }
-            next += u16::from(new);
         }
-        pieces
+        numbers
     }
 
     /// The cheapest way from `starts` to the second of the pieces `ends`, beside no other piece and

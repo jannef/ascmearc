@@ -45,7 +45,7 @@ fn key_passable<'a>(
 
 fn walk_from(level: &LevelTemplate, from: Pos) -> Grid<u32> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    walks(w, h, from, passable(level))
+    walks(w, h, [from], passable(level))
 }
 
 fn stair(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
@@ -77,7 +77,7 @@ fn key_walks((level, stamped): &(LevelTemplate, Grid<bool>)) -> Option<Vec<(Pos,
             .map(|door| {
                 (
                     door,
-                    walks(w, h, door, key_passable(level, stamped))[at],
+                    walks(w, h, [door], key_passable(level, stamped))[at],
                     most,
                 )
             })

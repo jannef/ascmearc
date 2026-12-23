@@ -175,7 +175,7 @@ pub(super) fn plan(
         }
         let (w, h) = (canvas.width(), canvas.height());
         let ways = canvas.ways();
-        let walk = walks(w, h, at, |p| ways.passable(p));
+        let walk = walks(w, h, [at], |p| ways.passable(p));
         let farthest = |m: usize| {
             (free_spots(canvas, graph, m).iter())
                 .map(|p| walk[*p])
@@ -420,7 +420,7 @@ fn open_in_order(
     let (w, h) = (level.terrain.width(), level.terrain.height());
     let mut gates: BTreeSet<Pos> = BTreeSet::new();
     loop {
-        let cells = reach(w, h, up, |p| {
+        let cells = reach(w, h, [up], |p| {
             gates.contains(&p) || (way(p) && !shut_gate(p))
         });
         let struck: BTreeSet<&str> = (level.seals.stones.iter())

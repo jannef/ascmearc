@@ -27,6 +27,15 @@ impl Pos {
         Self::new(self.x + dx, self.y + dy)
     }
 
+    /// The cells a walk of `route` from here stands on, this one first.
+    pub fn walk(self, route: &[Dir]) -> impl Iterator<Item = Self> {
+        let steps = route.iter().scan(self, |p, dir| {
+            *p = p.step(*dir);
+            Some(*p)
+        });
+        std::iter::once(self).chain(steps)
+    }
+
     /// Squared Euclidean distance (exact integer, used for radii).
     pub fn dist2(self, other: Self) -> i32 {
         let dx = self.x - other.x;

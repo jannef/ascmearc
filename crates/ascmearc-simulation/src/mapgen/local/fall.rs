@@ -31,6 +31,7 @@
 //! state; `world/levels/surface.rs`), and hands it to whatever makes its squares; a
 //! local area of the map makes its own.
 
+use super::super::connect::distances;
 use crate::content::{Content, Landscape, LevelTemplate};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -171,25 +172,14 @@ impl Fall {
         }
         // A range rises inwards: steps from the land or water beside it, over its cells. A
         // mountain never reached (walled in by locations) carries nothing.
-        let mut queue = VecDeque::new();
-        for (p, e) in elevation.iter() {
-            if e.is_some() {
-                queue.push_back((p, 0));
-            }
-        }
-        while let Some((p, d)) = queue.pop_front() {
-            for side in SIDES {
-                let q = p.step(side);
-                if mountain.get(q) == Some(&true) && elevation[q].is_none() {
-                    elevation[q] = Some(mountains.elevation + mountains.rise * d);
-                    queue.push_back((q, d + 1));
-                }
-            }
-        }
-        for (p, m) in mountain.iter() {
-            if *m && elevation[p].is_none() {
+        let foot = (elevation.iter()).filter_map(|(p, e)| e.is_some().then_some(p));
+        let steps = distances(w, h, foot, |p| elevation[p].is_some() || mountain[p]);
+        for (p, _) in mountain.iter().filter(|(_, m)| **m) {
+            if steps[p] == u32::MAX {
                 ground[p] = Ground::Blocked;
                 rate[p] = 0;
+            } else {
+                elevation[p] = Some(mountains.elevation + mountains.rise * (steps[p] as i32 - 1));
             }
         }
         // The priority flood from the water: lowest first, each cell reached from the lowest

@@ -200,7 +200,7 @@ fn the_last_attempts_join_crosses_what_is_laid() {
     assert!(reach::join(&mut land.clone(), start, false).is_none());
     assert!(reach::join(&mut land, start, true).is_some());
     let (w, h) = (land.width(), land.height());
-    let reached = super::super::connect::flood(w, h, start, |p| land.is_walkable(p));
+    let reached = super::super::connect::flood(w, h, [start], |p| land.is_walkable(p));
     assert!(reached[road]);
     assert!(land.cells().all(|p| !land.is_walkable(p) || reached[p]));
 }

@@ -31,7 +31,7 @@ fn stairs(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
 /// Steps from `from` over walkable cells and doors (never deep water), 4-connected.
 fn reached(level: &LevelTemplate, from: Pos) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    connect::flood(w, h, from, |p| any_way(level, p))
+    connect::flood(w, h, [from], |p| any_way(level, p))
 }
 
 #[test]

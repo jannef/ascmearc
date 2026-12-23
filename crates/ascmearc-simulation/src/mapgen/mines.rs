@@ -42,7 +42,7 @@
 
 use super::connect::{cheapest_path, distances, flood};
 use super::site::MineFloor;
-use super::{CARDINALS, Canvas, Needs, place, shop, special, vault};
+use super::{CARDINALS, Canvas, Needs, growth, place, shop, special, vault};
 use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
@@ -602,11 +602,11 @@ fn join_all(canvas: &mut Canvas, mine: &mut Mine) -> Option<()> {
     let (w, h) = (canvas.width(), canvas.height());
     let root = canvas.up?;
     for _ in 0..400 {
-        let main = flood(w, h, root, |p| canvas.is_passable(p));
+        let main = flood(w, h, [root], |p| canvas.is_passable(p));
         let Some(stray) = canvas.cells().find(|p| canvas.is_passable(*p) && !main[*p]) else {
             return Some(());
         };
-        let part = flood(w, h, stray, |p| canvas.is_passable(p));
+        let part = flood(w, h, [stray], |p| canvas.is_passable(p));
         let cells: Vec<Pos> = part.iter().filter(|(_, r)| **r).map(|(p, _)| p).collect();
         if cells.len() < mine.p.min_pocket && !cells.iter().any(|p| canvas.is_stamped(*p)) {
             for p in cells {
@@ -646,7 +646,7 @@ fn place_down(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, needs: Needs) -> 
         return Some(());
     }
     let up = canvas.up?;
-    let dist = distances(canvas.width(), canvas.height(), up, |p| {
+    let dist = distances(canvas.width(), canvas.height(), [up], |p| {
         canvas.is_passable(p)
     });
     let reached = |p: &Pos| dist[*p] != u32::MAX;
@@ -712,10 +712,12 @@ fn lava(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, lava: u8, up: Pos) 
         };
         let mut laid: Vec<(Pos, TerrainId)> = Vec::new();
         let mut lay = |canvas: &mut Canvas, mine: &Mine, p: Pos| {
-            if free(canvas, mine, p) {
+            let free = free(canvas, mine, p);
+            if free {
                 laid.push((p, canvas.get(p)));
                 canvas.set(p, molten);
             }
+            free
         };
         if rng.chance((lava - 30).max(0) as u32) {
             // A channel: a wandering line across the level, wider the more lava.
@@ -746,16 +748,7 @@ fn lava(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, lava: u8, up: Pos) 
             let size = rng
                 .range(mine.p.min_pool, mine.p.min_pool + lava / 4)
                 .min(budget as i32);
-            let mut frontier = vec![start];
-            let mut count = 0;
-            while count < size && !frontier.is_empty() {
-                let p = frontier.swap_remove(rng.index(frontier.len()));
-                if free(canvas, mine, p) {
-                    lay(canvas, mine, p);
-                    count += 1;
-                    frontier.extend(CARDINALS.map(|d| p.step(d)));
-                }
-            }
+            growth::blob(rng, start, size as usize, |p| lay(canvas, mine, p));
         }
         // Its banks.
         let mut banks = Vec::new();
@@ -767,7 +760,7 @@ fn lava(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, lava: u8, up: Pos) 
                 }
             }
         }
-        let reached = flood(canvas.width(), canvas.height(), up, |p| {
+        let reached = flood(canvas.width(), canvas.height(), [up], |p| {
             canvas.is_passable(p)
         });
         for &q in &banks {

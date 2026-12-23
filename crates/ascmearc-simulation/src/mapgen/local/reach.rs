@@ -6,7 +6,8 @@
 //! the sides its rule names) and whatever the fields leave open,
 //! each joined to the inside by a way cleared inside.
 
-use super::super::connect::{cheapest_path, flood};
+use super::super::CARDINALS;
+use super::super::connect::{cheapest_path, flood, pieces, spread};
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
 use super::water::{course, line4, point_on};
@@ -154,52 +155,6 @@ fn forced_cost(land: &Land, p: Pos) -> Option<u32> {
     }
 }
 
-/// The walkable cells 4-connected to each other but not to `main`, pocket by pocket in the order
-/// of their first cell, each pocket's cells row by row.
-fn pockets(land: &Land, main: &Grid<bool>) -> Vec<Vec<Pos>> {
-    let (w, h) = (land.width(), land.height());
-    let mut seen = Grid::new(w, h, false);
-    let mut pockets = Vec::new();
-    for p in land.cells() {
-        if seen[p] || main[p] || !is_way(land, p) {
-            continue;
-        }
-        let mut cells = vec![p];
-        seen[p] = true;
-        let mut i = 0;
-        while let Some(&c) = cells.get(i) {
-            i += 1;
-            for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let q = c.step(d);
-                if land.in_bounds(q) && !seen[q] && is_way(land, q) {
-                    seen[q] = true;
-                    cells.push(q);
-                }
-            }
-        }
-        cells.sort_by_key(|c| (c.y, c.x));
-        pockets.push(cells);
-    }
-    pockets
-}
-
-/// Adds to `main` every walkable cell 4-connected to `from`'s cells that it lacks.
-fn grow(land: &Land, main: &mut Grid<bool>, from: &[Pos]) {
-    let mut queue: Vec<Pos> = from.iter().copied().filter(|p| is_way(land, *p)).collect();
-    for p in &queue {
-        main[*p] = true;
-    }
-    while let Some(c) = queue.pop() {
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = c.step(d);
-            if land.in_bounds(q) && !main[q] && is_way(land, q) {
-                main[q] = true;
-                queue.push(q);
-            }
-        }
-    }
-}
-
 /// [`join_banks`] with no other bank.
 #[cfg(test)]
 pub(super) fn join(land: &mut Land, start: Pos, last: bool) -> Option<()> {
@@ -229,9 +184,10 @@ pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: b
     } else {
         land.per_cells(200) as usize
     };
-    let mut main = flood(w, h, start, |p| is_way(land, p));
-    grow(land, &mut main, banks);
-    for cells in pockets(land, &main) {
+    let starts = std::iter::once(start).chain(banks.iter().copied());
+    let mut main = flood(w, h, starts, |p| is_way(land, p));
+    for mut cells in pieces(w, h, |p| !main[p] && is_way(land, p), &CARDINALS) {
+        cells.sort_by_key(|c| (c.y, c.x));
         // Joined to the rest by a way cleared from an earlier pocket.
         if main[cells[0]] {
             continue;
@@ -256,7 +212,7 @@ pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: b
         match cheapest_path(w, h, &starts, cost, |p| main[p], 2) {
             Some(path) => {
                 clear(land, &path);
-                grow(land, &mut main, &path);
+                spread(&mut main, path, |p| is_way(land, p), &CARDINALS);
             }
             None if last => {
                 let filler = surrounding(land, &cells);
@@ -312,36 +268,14 @@ fn banks_in(
     if !divide.cells().contains(&true) {
         return Vec::new();
     }
-    let mut piece: Grid<Option<usize>> = Grid::new(w, h, None);
-    let mut count = 0;
-    let cells = || (0..h).flat_map(move |y| (0..w).map(move |x| Pos::new(x, y)));
     let on_edge = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
-    for p in cells() {
-        if divide[p] || piece[p].is_some() {
-            continue;
-        }
-        let reached = flood(w, h, p, |q| !divide[q]);
-        for (q, r) in reached.iter() {
-            if *r {
-                piece[q] = Some(count);
-            }
-        }
-        count += 1;
-    }
-    let mut firsts: Vec<Option<Pos>> = vec![None; count];
-    for p in cells() {
-        if let Some(i) = piece[p]
-            && firsts[i].is_none()
-            && on_edge(p)
-            && way(p)
-        {
-            firsts[i] = Some(p);
-        }
-    }
-    let home = piece[start];
-    (firsts.into_iter().enumerate())
-        .filter(|(i, _)| Some(*i) != home)
-        .filter_map(|(_, p)| p)
+    (pieces(w, h, |p| !divide[p], &CARDINALS).into_iter())
+        .filter(|cells| !cells.contains(&start))
+        .filter_map(|cells| {
+            (cells.into_iter())
+                .filter(|p| on_edge(*p) && way(*p))
+                .min_by_key(|p| (p.y, p.x))
+        })
         .collect()
 }
 
@@ -432,7 +366,8 @@ fn joined(level: &LevelTemplate, content: &Content, banks: &[Pos]) -> Result<Gri
         .player_start
         .filter(|p| walkable(*p))
         .ok_or(Invalid::NoStart)?;
-    let reached = flood_banks(w, h, (start, banks), way);
+    let starts = std::iter::once(start).chain(banks.iter().copied());
+    let reached = flood(w, h, starts, way);
     match terrain.iter().find(|(p, _)| walkable(*p) && !reached[*p]) {
         Some((p, _)) => Err(Invalid::Unreachable(p)),
         None => Ok(reached),
@@ -495,26 +430,6 @@ pub(super) fn validate(
         validate_route(level, content, spawn).map_err(Invalid::BadPatrol)?;
     }
     Ok(())
-}
-
-/// The cells 4-connected through `way` to `start` or to any of `banks` ([`banks`]).
-fn flood_banks(
-    w: i32,
-    h: i32,
-    (start, banks): (Pos, &[Pos]),
-    way: impl Fn(Pos) -> bool,
-) -> Grid<bool> {
-    let mut reached = flood(w, h, start, &way);
-    for bank in banks {
-        if !reached[*bank] {
-            for (p, r) in flood(w, h, *bank, &way).iter() {
-                if *r {
-                    reached[p] = true;
-                }
-            }
-        }
-    }
-    reached
 }
 
 /// Where a player walking in from side `side` (any of the 8 directions; a corner allows either
