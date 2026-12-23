@@ -455,22 +455,35 @@ fn a_creatures_magic_drop_is_unidentified_and_of_its_drops_level() {
     }
 }
 
-/// The floor's loot, apart from a hoard's (which adds its own `loot_level`) and a shop's stock.
 #[test]
-fn a_generated_levels_floor_finds_are_at_its_item_level() {
+fn a_levels_floor_and_its_loot_cells_give_finds_of_its_item_level() {
+    use crate::mapgen::{Floor, Loot, Visit, generate, place_loot};
     let content = &**UNEXPLODED;
-    let a = crate::mapgen::generate(content, ("showcase", 43), "depths:8", None).expect("level");
-    let own = |p: &Pos| {
-        (a.rooms.iter()).any(|r| {
-            let e = content.room_effect(r.effect);
-            (e.hoard.is_some() || e.swarm.is_some()) && r.contains(*p)
-        }) || a.shops.iter().any(|s| s.contains(*p))
+    let mut bare = generate(content, ("showcase", 43), "depths:8", None).expect("level");
+    bare.objects.clear();
+    let visit = Visit::default();
+    let laid = |cells: usize, floor: u8| -> BTreeSet<u8> {
+        let mut level = bare.clone();
+        let cell = crate::magic::LootCell::from(crate::magic::LootGrade::Magic);
+        let cells: Vec<_> = (0..cells)
+            .map(|x| (Pos::new(x as i32, 0), cell.clone()))
+            .collect();
+        let floor = Floor {
+            count: [floor, floor],
+            purse: None,
+        };
+        let mut loot = Loot::new(43, "depths:8", &visit);
+        place_loot(
+            &mut level,
+            content,
+            &mut loot,
+            &cells,
+            (Some(floor), &visit),
+        );
+        (level.objects.values().flatten())
+            .filter_map(|s| s.magic().map(|m| m.level))
+            .collect()
     };
-    let floor = a.objects.iter().filter(|(p, _)| !own(p));
-    let levels: Vec<u8> = (floor.flat_map(|(_, pile)| pile))
-        .filter(|s| content.object(s.object).frequency > 0)
-        .filter_map(|s| s.magic().map(|m| m.level))
-        .collect();
-    assert!(!levels.is_empty(), "something to look at");
-    assert!(levels.iter().all(|&l| l == 8), "{levels:?}");
+    assert_eq!(laid(3, 0), BTreeSet::from([8]), "the loot cells'");
+    assert_eq!(laid(0, 60), BTreeSet::from([8]), "the floor's");
 }
