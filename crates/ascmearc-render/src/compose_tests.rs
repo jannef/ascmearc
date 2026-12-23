@@ -20,6 +20,8 @@ const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 /// A row of cells of the game's light: each cell's flags and base light (grey), and the lights
 /// each one's reach names (bits, with a share of 1).
 struct Row {
+    /// The cells in each line of the grid: all of them in a row's one.
+    wide: usize,
     flags: Vec<u8>,
     base: Vec<f32>,
     reach: Vec<u32>,
@@ -35,6 +37,7 @@ impl Row {
     /// `n` lit open cells with no light at all.
     fn dark(n: usize) -> Self {
         Self {
+            wide: n,
             flags: vec![LIT; n],
             base: vec![0.0; n],
             reach: vec![0; n],
@@ -47,8 +50,9 @@ impl Row {
 
     fn light(&self) -> Light {
         let share = u32::from_le_bytes([128; 4]);
+        let lines = self.flags.len() / self.wide;
         Light {
-            size: [self.flags.len() as u32, 1],
+            size: [self.wide as u32, lines as u32],
             flags: self.flags.iter().flat_map(|&f| [f, 255, 0, 0]).collect(),
             cells: Some(LightCells {
                 base: (self.base.iter())
@@ -68,7 +72,7 @@ impl Row {
                         .collect()
                 }),
                 casters: Casters {
-                    size: [self.casters.len() as u32, 1],
+                    size: [(self.casters.len() / lines) as u32, lines as u32],
                     quarters: self.casters.clone(),
                 },
                 ease: (self.ease.as_ref())
@@ -587,8 +591,7 @@ fn a_free_light_lights_what_it_has_a_way_to() {
 }
 
 /// In dynamic light the table's lights are left to the pixels on open cells
-/// (`lighting.wgsl::sources_at`); a wall takes its open neighbour's light with them, flat. Its
-/// own light is not the game's: lit only beyond it, away from the viewer, it stays dark.
+/// (`lighting.wgsl::sources_at`); a wall takes its open neighbour's light with them, flat.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
@@ -607,21 +610,43 @@ fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
         &reds(&gpu, &row, &params, 0.0),
         &[0.1, 0.1, 0.1 + falloff(1.0) * shows(0.1)],
     );
-    // Beyond it a bright cell out of sight, before it one seen and dark: the wall is dark,
-    // whatever its own light.
-    let mut far = Row::dark(3);
-    far.base = vec![0.0, 0.5, 0.9];
-    (far.flags[1], far.flags[2]) = (WALL, 0);
-    assert_near(&reds(&gpu, &far, &params, 0.0)[1..2], &[0.0]);
-    // The bright cell seen too (through a door): the wall stays dark from the dark side, and is
-    // bright from the bright one.
-    far.flags[2] = LIT;
-    assert_near(&reds(&gpu, &far, &params, 0.0)[1..2], &[0.0]);
-    let beyond = LightParams {
-        viewer: [2, 0],
-        ..params
+}
+
+/// The maps of `wall_light.txt`: a wall takes the light on the faces it shows the viewer, and a
+/// corner that of the wall beside it in the row.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_wall_is_lit_to_the_end_of_its_row_and_dark_on_its_near_side() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
     };
-    assert_near(&reds(&gpu, &far, &beyond, 0.0)[1..2], &[0.9]);
+    let maps = include_str!("wall_light.txt").split("\n\n").skip(1);
+    for (title, map) in maps.map(|m| m.split_once('\n').expect("a title and a map")) {
+        let wide = map.lines().map(str::len).max().expect("a line");
+        let cells: Vec<u8> = (map.lines())
+            .flat_map(|line| format!("{line:wide$}").into_bytes())
+            .collect();
+        let mut row = Row::dark(cells.len());
+        row.wide = wide;
+        for (i, c) in cells.iter().enumerate() {
+            (row.flags[i], row.base[i]) = match c {
+                b' ' => (0, 0.9),
+                b'#' | b'*' => (WALL, 0.9),
+                b'o' => (LIT, 0.5),
+                _ => (LIT, 0.0),
+            };
+        }
+        let at = cells.iter().position(|&c| c == b'@').expect("a viewer");
+        let params = LightParams {
+            viewer: [at % wide, at / wide].map(|v| v as i32),
+            ..LightParams::default()
+        };
+        let got = reds(&gpu, &row, &params, 0.0);
+        let wanted: Vec<f32> = (cells.iter())
+            .map(|c| if b"o*".contains(c) { 0.5 } else { 0.0 })
+            .collect();
+        assert_eq!(got, wanted, "{title}\n{map}");
+    }
 }
 
 /// The light is made again only when something in it changed: the light or the parameters

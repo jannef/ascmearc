@@ -36,25 +36,34 @@ impl CellLight {
 /// `compose_light.wgsl`.
 pub const DIFFUSE: f32 = 0.1;
 
-/// The light of a solid cell, which has none of its own: the brightest open cell's seen beside a
-/// face it shows the viewer, who is `toward` it, or, with no such face, beyond the corner of the
-/// room they stand in; with none, no light, in its `own` saturation. `open` is the light of the
-/// open cell in sight that many cells from it. Mirrored in `compose_light.wgsl`'s `compose`.
+/// The light of a solid cell, which has none of its own: the brightest open cell's seen before the
+/// faces it shows the viewer, who is `toward` it; with none, no light, in its `own` saturation.
+/// `open` is the light of the open cell in sight that many cells from it, and `blocks` whether
+/// that one stops light. Mirrored in `compose_light.wgsl`'s `compose` and `faces`.
 pub fn solid_light(
     own: f32,
     toward: IVec2,
     open: impl Fn(IVec2) -> Option<CellLight>,
+    blocks: impl Fn(IVec2) -> bool,
 ) -> CellLight {
-    let toward = toward.signum();
-    let (dx, dy) = (toward.with_y(0), toward.with_x(0));
-    let (x, y) = (open(dx).is_some(), open(dy).is_some());
-    let beside = (-1..=1).flat_map(|k| [(x, dx.with_y(k)), (y, dy.with_x(k))]);
-    (beside.chain([(!x && !y, toward)]))
-        .filter_map(|(shown, d)| open(d).filter(|_| shown))
-        .max_by(|a, b| a.rgb.dot(LUMA).total_cmp(&b.rgb.dot(LUMA)))
-        .unwrap_or(CellLight {
-            saturation: own,
-            ..CellLight::DARK
+    let faces = |d: IVec2| {
+        let (x, y) = (blocks(d.with_y(0)), blocks(d.with_x(0)));
+        d * IVec2::new((!x || y).into(), (!y || x).into())
+    };
+    let dark = CellLight {
+        saturation: own,
+        ..CellLight::DARK
+    };
+    (0..9)
+        .map(|k| IVec2::new(k % 3 - 1, k / 3 - 1))
+        .filter(|&d| toward.signum().dot(faces(d)) > 0)
+        .filter_map(open)
+        .fold(dark, |best, near| {
+            if near.rgb.dot(LUMA) > best.rgb.dot(LUMA) {
+                near
+            } else {
+                best
+            }
         })
 }
 
