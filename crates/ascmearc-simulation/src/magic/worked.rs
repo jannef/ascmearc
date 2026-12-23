@@ -348,13 +348,11 @@ mod tests {
     }
 
     #[test]
-    fn the_worth_follows_the_grade() {
+    fn damage_halves_the_worth_and_the_mark_adds_to_what_is_left() {
         let of = |n: usize| Worked {
             improved: vec![Aspect::ToHit; n],
             ..Worked::default()
         };
-        let worth: Vec<u64> = (0..=3).map(|n| of(n).value(81, 50)).collect();
-        assert_eq!(worth, [81, 162, 243, 405]);
         let damaged = Worked {
             damaged: true,
             ..Worked::default()

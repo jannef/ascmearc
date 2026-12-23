@@ -156,14 +156,16 @@ fn variant(content: &Content, id: &str, material: &str) -> Stack {
 #[test]
 fn materials_check_their_properties() {
     let odd = "[[material]]\nid = \"odd\"\nname = \"odd\"\n";
-    // A gem is set, never made into anything: it has no group.
+    // A gem is set, never made into anything: it has no group; and names show it.
     let grouped = "precious = true\ngroup = \"stone\"\n\
                    gem = { color = \"#d3213b\", value = 300, rarity = 5 }";
+    let hidden = "gem = { color = \"#d3213b\", value = 300, rarity = 5 }";
     let rows = [
         ("weight = 0", "`weight`"),
         ("rarity = { weight = 10 }", "only a material of a `group`"),
         ("color = \"red\"", "color"),
         (grouped, "never what one is made of"),
+        (hidden, "a gem is `precious`"),
     ];
     let path = "data/materials/odd.toml";
     refused_files(&rows.map(|(fields, message)| (path, format!("{odd}{fields}\n"), message)));

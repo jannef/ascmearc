@@ -36,7 +36,6 @@ pub(super) struct DropSpec {
 struct TagFileSpec {
     #[serde(default)]
     bodiless: bool,
-    #[serde(default)]
     drop: Vec<DropSpec>,
 }
 
