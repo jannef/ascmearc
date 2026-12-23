@@ -7,9 +7,9 @@ use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
 use crate::content::{Content, WeaponSkillId};
-use crate::equipment;
 use crate::geom::Dir;
-use crate::test_support::{Scene, run, scene};
+use crate::object::Stack;
+use crate::test_support::{Noticed, Rolled, Scene, beside, rig_blow, run, scene, wear};
 use crate::weapon_skills::Trained;
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
@@ -39,7 +39,8 @@ const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance
                       systems = [\"stances\"]\n";
 
 fn fixtures() -> Scene {
-    scene("")
+    // Marks worth whole, so an attack's marks are its earned marks.
+    (scene("").whole_weapon_marks())
         .rewrite("stances", |text| format!("{text}{STANCE}"))
         .rewrite("weapon_skills", |text| format!("{text}{STYLE}"))
         .file("data/weapon_abilities/gust.toml", ABILITY)
@@ -80,16 +81,9 @@ fn bare(stance: CombatStance) -> World {
 /// `bare(stance)` with `object` in hand.
 fn holding(stance: CombatStance, object: &str) -> World {
     let mut w = bare(stance);
-    let content = w.content().clone();
-    let me = w.player_mut();
-    let object = content.object_id(object).expect(object);
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    let slots = equipment::slots_taken(&content, object, slot);
-    me.edit(&content).inventory.put_on(&slots, item, &content);
+    let object = Stack::one(crate::test_support::object(&w, object));
+    let player = w.player_id();
+    wear(&mut w, player, object);
     w
 }
 
@@ -126,11 +120,11 @@ fn a_staff_in_its_stance_is_the_stance_styles_not_staff_fighters() {
 
 /// The player's training in the zephyr style after one blow at a kobold beside them.
 fn trained_after_a_blow(mut w: World) -> Trained {
-    let pos = w.state().player().pos;
-    let at = pos.step(Dir::E);
-    run(&mut w, &format!("summon:kobold@{},{}", at.x, at.y));
-    crate::test_support::rig_hits(&mut w, "move:E");
+    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::Each);
+    let player = w.player_id();
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     run(&mut w, "move:E");
+    assert!(w.state().actors[&kobold].hp < 1000, "it hit");
     w.state().player().weapon_skills.get(skill("zephyr_style"))
 }
 
@@ -183,10 +177,7 @@ fn strikes_twice(mut w: World) -> bool {
     w.player_mut()
         .weapon_skills
         .set(skill("zephyr_style"), trained);
-    let at = w.state().player().pos.step(Dir::E);
-    run(&mut w, &format!("summon:kobold@{},{}", at.x, at.y));
-    let level = w.state().current().id();
-    let kobold = w.state().actor_at(level, at).expect("the kobold").id;
+    let kobold = beside(&mut w, "kobold", Dir::E, 1000, Noticed::Each);
     let player = w.player_id();
     w.flurry(player, kobold, &mut Vec::new()).is_some()
 }

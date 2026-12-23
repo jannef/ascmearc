@@ -6,7 +6,7 @@ use crate::alignment::{Alignment, Score};
 use crate::content::Altar;
 use crate::piety::Piety;
 use crate::test_support::{no_miscasts, run, times_said};
-use crate::world::faith::sacrifice_tests::{ALTAR, chapel};
+use crate::world::faith::test_chapel::{ALTAR, chapel};
 use crate::world::*;
 
 /// Makes the player a priest of `faith` (none for `None`) at score `lean`, piety 0, knowing both

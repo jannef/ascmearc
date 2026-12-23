@@ -1,4 +1,4 @@
-# The styles a cave grown from regions is worn into (`mapgen/voronoi/wear.rs`), named by a caves
+# The styles a cave grown from regions is worn into (`ascmearc_floors::wear`), named by a caves
 # generator's `styles`. Each is a small net that says of every cell whether it opens or closes.
 # - `rough`: how uneven the rock is its caves grow in, in percent, as it was trained.
 # - `hidden`: the cells between what it sees and what it answers.
@@ -6,7 +6,7 @@
 # - `directional`: it also sees the floor along its row and its column apart.
 # - `placed`: it sees how far it is from the middle of its cave.
 # - `weights`: in 4096ths, layer by layer and cell by cell, each cell's constant last. They were
-#   trained as a whole; one changed by hand is only broken.
+#   trained as a whole (`cargo xtask style ID`); one changed by hand is only broken.
 
 # Winding ways, hardly wider than the one who walks them.
 [[cave_style]]

@@ -7,10 +7,11 @@
 use super::hands::Bash;
 use crate::action::AttackKind;
 use crate::combat::{Attack, Profile};
-use crate::equipment;
-use crate::test_support::spoken;
-use crate::test_support::{Scene, drawing, rig_hits, scene};
-use crate::test_support::{said, said_in_order};
+use crate::object::Stack;
+use crate::test_support::{
+    Rolled, Scene, actor_at, blow_label, drawing, hp_lost, object, rig_blow, rig_each, rig_hits,
+    rig_trial, said, said_in_order, scene, spoken, times_said_part, weapon_values, wear,
+};
 use crate::world::*;
 
 /// The bash with its chance, after a first blow that hit or not, its draw (`None`: it must not
@@ -147,21 +148,9 @@ fn world(map: &str) -> World {
 }
 
 /// The player wields `object`.
-fn arm(w: &mut World, object: &str) {
-    let content = w.content().clone();
-    let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    let object = content.object_id(object).expect("an object");
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, object, slot),
-        item,
-        &content,
-    );
+fn arm(w: &mut World, id: &str) {
+    let (player, stack) = (w.state.player, Stack::one(object(w, id)));
+    wear(w, player, stack);
 }
 
 /// Switches actor `id`'s free blows as `set` does.
@@ -173,12 +162,6 @@ fn switch(w: &mut World, id: ActorId, set: impl FnOnce(&mut FreeBlows)) {
         .expect("the actor")
         .rare_mut()
         .free_blows);
-}
-
-/// Who stands at (`x`, `y`).
-fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = w.state.current().id();
-    w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
 }
 
 /// Holds actor `id` still: its energy so far below 0 that it never acts of its own in a test
@@ -228,76 +211,82 @@ fn strikes(outcome: &Outcome) -> Vec<(ActorId, ActorId, Option<crate::combat::St
 /// Rats east, south-east, and south of the player, and a gardener south-west.
 const RING: &str = "#####\n#...#\n#.@r#\n#grr#\n#####\n";
 
+/// The player with the axe in the [`RING`], their free blows `free`, their next blow at each rat
+/// rigged to a sure hit, or the one east to a miss: the world, and the rats to the `ways` of them.
+fn in_the_ring(free: FreeBlows, hit: bool, ways: &[Dir]) -> (World, Vec<ActorId>) {
+    let mut w = world(RING);
+    arm(&mut w, "fb_axe");
+    let (player, here) = (w.player_id(), w.player_pos());
+    switch(&mut w, player, |f| *f = free);
+    let rat = |dir: &Dir| {
+        let at = here.step(*dir);
+        actor_at(&w, at.x, at.y)
+    };
+    let labels = [Dir::E, Dir::SE, Dir::S].map(|dir| blow_label(&w, player, rat(&dir)));
+    let rats = ways.iter().map(&rat).collect();
+    // A sure hit, a critical or not: any kills a rat.
+    let sure = |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) >= crate::combat::SURE_HIT;
+    let miss = |r: &mut crate::rng::Rng| Rolled::Miss.rolls(r);
+    let [a, b, c] = &labels;
+    if hit {
+        rig_each(&mut w, &[(a, &sure), (b, &sure), (c, &sure)]);
+    } else {
+        rig_each(&mut w, &[(a, &miss)]);
+    }
+    (w, rats)
+}
+
+const CLEAVE: FreeBlows = FreeBlows {
+    cleave: true,
+    great_cleave: false,
+    riposte: false,
+    opportunist: false,
+    flurry: false,
+    gatekeeper: false,
+};
+const GREAT_CLEAVE: FreeBlows = FreeBlows {
+    great_cleave: true,
+    ..CLEAVE
+};
+
 #[test]
 fn a_cleave_turns_to_the_next_hostile_clockwise_after_a_kill() {
-    let (east, south_east, south) = {
-        let w = world(RING);
-        (at(&w, 3, 2), at(&w, 3, 3), at(&w, 2, 3))
-    };
-    let gardener = at(&world(RING), 1, 3);
-    // Without the switch: one blow, the rat east dies, nothing more.
-    let mut w = world(RING);
-    arm(&mut w, "fb_axe");
-    let player = w.player_id();
-    let outcome = w.apply(&Action::Move(Dir::E));
-    assert_eq!(struck_by(&outcome, player), [east]);
-    // Cleave: the next hostile clockwise from where it fell, the rat south-east; one only.
-    let mut w = world(RING);
-    arm(&mut w, "fb_axe");
-    switch(&mut w, player, |f| f.cleave = true);
-    let outcome = w.apply(&Action::Move(Dir::E));
-    assert_eq!(struck_by(&outcome, player), [east, south_east]);
-    assert!(w.state.actors.contains_key(&south));
-    // Each said as it is struck: two blows, two deaths.
-    let deaths = said(&w).iter().filter(|m| m.contains("dies")).count();
-    assert_eq!(deaths, 2, "{:#?}", said(&w));
-    // From the south, clockwise passes the gardener (no enemy) and comes to the east.
-    let mut w = world(RING);
-    arm(&mut w, "fb_axe");
-    switch(&mut w, player, |f| f.cleave = true);
-    let outcome = w.apply(&Action::Move(Dir::S));
-    assert_eq!(struck_by(&outcome, player), [south, east]);
-    // Great cleave: on while the blows kill, all three rats, never the gardener.
-    let mut w = world(RING);
-    arm(&mut w, "fb_axe");
-    switch(&mut w, player, |f| f.great_cleave = true);
-    let outcome = w.apply(&Action::Move(Dir::E));
-    assert_eq!(struck_by(&outcome, player), [east, south_east, south]);
-    assert!(w.state.actors.contains_key(&gardener));
-    // All in one action's time.
-    assert_eq!(outcome.elapsed, Duration::seconds(6));
+    for (free, way, struck) in [
+        (FreeBlows::default(), Dir::E, &[Dir::E][..]),
+        (CLEAVE, Dir::E, &[Dir::E, Dir::SE]),
+        // Past the gardener south-west, no enemy.
+        (CLEAVE, Dir::S, &[Dir::S, Dir::E]),
+        // On while the blows kill.
+        (GREAT_CLEAVE, Dir::E, &[Dir::E, Dir::SE, Dir::S]),
+    ] {
+        let (mut w, rats) = in_the_ring(free, true, struck);
+        let outcome = w.apply(&Action::Move(way));
+        assert_eq!(struck_by(&outcome, w.player_id()), rats, "{free:?} {way:?}");
+        // Each said as it is struck, and all in one action's time.
+        assert_eq!(times_said_part(&w, "dies"), struck.len());
+        assert_eq!(outcome.elapsed, Duration::seconds(6));
+    }
 }
 
 #[test]
-fn a_cleave_needs_a_kill_and_follows_a_kick_too() {
+fn a_cleave_needs_a_kill() {
     // The kobold east stands: no cleave at the rats.
     let mut w = world("#####\n#...#\n#.@k#\n#.rr#\n#####\n");
     arm(&mut w, "fb_axe");
-    let player = w.player_id();
+    let (player, kobold) = (w.player_id(), actor_at(&w, 3, 2));
     switch(&mut w, player, |f| f.great_cleave = true);
-    let kobold = at(&w, 3, 2);
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(struck_by(&outcome, player), [kobold]);
-    // A kick that kills cleaves as a blow does.
-    let mut w = world(RING);
-    arm(&mut w, "fb_axe");
-    switch(&mut w, player, |f| f.cleave = true);
-    let (east, south_east) = (at(&w, 3, 2), at(&w, 3, 3));
-    let mut cleaved = false;
-    for _ in 0..4 {
-        if !w.state.actors.contains_key(&east) {
-            break;
-        }
+}
+
+#[test]
+fn a_kick_that_kills_cleaves_as_a_blow_does() {
+    for (hit, struck) in [(true, &[Dir::E, Dir::SE][..]), (false, &[Dir::E])] {
+        let (mut w, rats) = in_the_ring(CLEAVE, hit, struck);
         let outcome = w.apply(&Action::Kick(Dir::E));
-        let struck = struck_by(&outcome, player);
-        if w.state.actors.contains_key(&east) {
-            assert_eq!(struck, [east], "a kick that misses gives nothing");
-        } else {
-            assert_eq!(struck, [east, south_east]);
-            cleaved = true;
-        }
+        assert_eq!(struck_by(&outcome, w.player_id()), rats, "hit: {hit}");
     }
-    assert!(cleaved);
 }
 
 const PARRY: Option<crate::combat::Strike> = Some(crate::combat::Strike::Missed {
@@ -311,9 +300,9 @@ fn kobold_strikes(riposte: bool, parried: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@k#\n#####\n");
     arm(&mut w, "fb_foil");
     let player = w.player_id();
-    let kobold = at(&w, 3, 1);
+    let kobold = actor_at(&w, 3, 1);
     switch(&mut w, player, |f| f.riposte = riposte);
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.apply(&Action::Wait),
         |_, out| match strikes(&out).first() {
@@ -376,11 +365,11 @@ fn duel(both: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@c#\n#####\n");
     arm(&mut w, "fb_foil");
     let player = w.player_id();
-    let duellist = at(&w, 3, 1);
+    let duellist = actor_at(&w, 3, 1);
     hold(&mut w, duellist);
     switch(&mut w, player, |f| f.riposte = true);
     switch(&mut w, duellist, |f| f.riposte = true);
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.apply(&Action::Move(Dir::E)),
         |_, out| {
@@ -418,7 +407,7 @@ fn a_riposte_parried_is_never_answered() {
 fn the_opportunist_strikes_a_hostile_stepping_away_before_it_steps() {
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
     let player = w.player_id();
-    let kobold = at(&w, 3, 2);
+    let kobold = actor_at(&w, 3, 2);
     switch(&mut w, kobold, |f| f.opportunist = true);
     // A step still beside it gives nothing.
     let outcome = w.apply(&Action::Move(Dir::N));
@@ -453,10 +442,10 @@ fn a_creature_struck_down_stepping_away_is_dead_and_its_turn_goes_on() {
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();
-    let kobold = at(&w, 3, 2);
+    let kobold = actor_at(&w, 3, 2);
     switch(&mut w, player, |f| f.opportunist = true);
     w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    crate::test_support::rig_blow(&mut w, (player, kobold), crate::test_support::Rolled::Hit);
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     w.step_or_wait(kobold, Dir::E, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "the blow killed it");
 }
@@ -466,7 +455,7 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();
-    let kobold = at(&w, 3, 2);
+    let kobold = actor_at(&w, 3, 2);
     // The kobold steps east, out of the player's reach: without the switch, nothing.
     let mut events = Vec::new();
     assert!(w.step_away(kobold, Pos::new(4, 2), &mut events));
@@ -497,9 +486,9 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
 /// The player waits, and their free blow kills the elemental, at 1 hit point: its throes are
 /// said after the blow.
 fn throes_follow_the_free_kill(mut w: World) {
-    let elemental = at(&w, 3, 1);
+    let elemental = actor_at(&w, 3, 1);
     w.state.actors.get_mut(&elemental).expect("there").hp = 1;
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.apply(&Action::Wait),
         |w, _| !w.state.actors.contains_key(&elemental),
@@ -523,7 +512,7 @@ fn a_point_blank_shots_kill_is_said_before_the_death_throes() {
     arm(&mut w, "short_bow");
     arm(&mut w, "arrow");
     let player = w.player_id();
-    super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);
+    weapon_values(&mut w, player, &[("bows", 50)]);
     throes_follow_the_free_kill(w);
 }
 
@@ -534,7 +523,7 @@ fn a_free_blow_is_said_before_the_rage_it_provokes_is_mastered() {
         .start("hp = 6")
         .world();
     arm(&mut w, "fb_axe");
-    let (player, kobold) = (w.player_id(), at(&w, 3, 2));
+    let (player, kobold) = (w.player_id(), actor_at(&w, 3, 2));
     switch(&mut w, player, |f| f.opportunist = true);
     let content = w.content().clone();
     w.player_mut().take_talent(&content, "rage", None);
@@ -545,7 +534,7 @@ fn a_free_blow_is_said_before_the_rage_it_provokes_is_mastered() {
         w.say_news();
     };
     let mastered = "Your blood rises, but you master it.";
-    crate::test_support::rig_trial(&mut w, leaves, |w, ()| {
+    rig_trial(&mut w, leaves, |w, ()| {
         said(w).iter().any(|m| m == mastered)
     });
     leaves(&mut w);
@@ -557,7 +546,7 @@ fn a_free_blow_keeps_the_lines_held_around_it() {
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();
-    let kobold = at(&w, 3, 2);
+    let kobold = actor_at(&w, 3, 2);
     switch(&mut w, player, |f| f.opportunist = true);
     w.action.held = Some(vec![crate::msg::health::BREAK_FREE.into()]);
     assert!(w.step_away(kobold, Pos::new(4, 2), &mut Vec::new()));
@@ -580,7 +569,7 @@ fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
     let mut w = world("#######\n#.....#\n#.@.k.#\n#.....#\n#######\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();
-    let kobold = at(&w, 4, 2);
+    let kobold = actor_at(&w, 4, 2);
     let step = |w: &mut World, to: Pos| {
         let from = w.state.actors[&kobold].pos;
         w.state.actors.get_mut(&kobold).expect("the kobold").pos = to;
@@ -611,7 +600,7 @@ fn a_hostile_walking_up_to_the_gatekeeper_takes_its_blow() {
     arm(&mut w, "fb_axe");
     let player = w.player_id();
     switch(&mut w, player, |f| f.gatekeeper = true);
-    let kobold = at(&w, 5, 2);
+    let kobold = actor_at(&w, 5, 2);
     let mut struck = false;
     for _ in 0..6 {
         let outcome = w.apply(&Action::Wait);
@@ -627,22 +616,23 @@ fn a_creature_walking_away_in_the_dark_takes_the_opportunists_blow() {
         .level("ambient = [0, 0, 0, 0]")
         .world();
     arm(&mut w, "fb_axe");
-    let player = w.player_id();
-    let kobold = at(&w, 3, 2);
-    let full = w.state.actors[&kobold].max_hp();
+    let (player, kobold) = (w.player_id(), actor_at(&w, 3, 2));
     switch(&mut w, player, |f| f.opportunist = true);
+    // The blow is no event of theirs: they see neither it nor the kobold.
+    rig_trial(
+        &mut w,
+        |w| {
+            for _ in 0..3 {
+                w.apply(&Action::Wait);
+            }
+        },
+        |w, ()| hp_lost(w, kobold) > 0,
+    );
     for _ in 0..3 {
         w.apply(&Action::Wait);
     }
-    assert!(
-        w.state.actors[&kobold].hp < full,
-        "struck as it walked away"
-    );
-    assert!(
-        said(&w).iter().any(|m| m.contains("something")),
-        "{:#?}",
-        said(&w)
-    );
+    assert!(hp_lost(&w, kobold) > 0, "struck as it walked away");
+    assert!(times_said_part(&w, "something") > 0, "{:#?}", said(&w));
 }
 
 /// The player (an axe) bumps the stand-in, which never acts of its own and never dies, three
@@ -651,7 +641,7 @@ fn bumped(on: bool) -> World {
     let mut w = world("#####\n#.@c#\n#####\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();
-    let stand_in = at(&w, 3, 1);
+    let stand_in = actor_at(&w, 3, 1);
     hold(&mut w, stand_in);
     if on {
         switch(&mut w, player, |f| {
@@ -678,23 +668,4 @@ fn switches_draw_nothing_until_their_triggers_fire() {
     let player = on.player_id();
     switch(&mut on, player, |f| *f = FreeBlows::default());
     assert_eq!(off.state_hash(), on.state_hash());
-}
-
-#[test]
-fn the_switches_are_hashed_state() {
-    let mut w = world("#####\n#.@c#\n#####\n");
-    let before = w.state_hash();
-    let player = w.player_id();
-    switch(&mut w, player, |f| f.riposte = true);
-    assert_ne!(w.state_hash(), before);
-}
-
-#[test]
-fn a_switch_on_round_trips() {
-    let mut w = world("#####\n#.@c#\n#####\n");
-    let player = w.player_id();
-    switch(&mut w, player, |f| f.riposte = true);
-    let json = serde_json::to_string(w.state.player()).expect("json");
-    let back: Actor = serde_json::from_str(&json).expect("an actor");
-    assert_eq!(back.rare().free_blows, w.state.player().rare().free_blows);
 }

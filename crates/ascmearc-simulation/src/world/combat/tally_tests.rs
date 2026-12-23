@@ -2,11 +2,9 @@
 //! a debt while Raging paid by its next blow that lands, and the Wrecend's Grudge, more
 //! damage against each creature for every hit it landed.
 
-use crate::action::AttackKind;
-use crate::content::{CreatureSpawn, Power};
-use crate::geom::Pos;
+use crate::content::Power;
 use crate::object::Stack;
-use crate::test_support::run;
+use crate::test_support::{Noticed, Rolled, beside, lull, outfit, rig_blow, run, wear};
 use crate::world::classes::class_active_tests::world as class_world;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -15,38 +13,15 @@ use crate::world::*;
 /// hit points to spare), carrying nothing: the world and the goblins.
 fn arena() -> (World, ActorId, ActorId) {
     let mut w = class_world("berserker");
-    let content = w.content.clone();
     let player = w.state.player;
     w.state.actors.retain(|&id, _| id == player);
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let at = w.player_pos();
-    let a = goblin(&mut w, Pos::new(at.x + 1, at.y));
-    let b = goblin(&mut w, Pos::new(at.x - 1, at.y));
+    outfit(&mut w, player, []);
+    let [a, b] = [Dir::E, Dir::W].map(|dir| {
+        let goblin = beside(&mut w, "goblin", dir, 10_000, Noticed::Each);
+        lull(&mut w, goblin);
+        goblin
+    });
     (w, a, b)
-}
-
-fn goblin(w: &mut World, pos: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("goblin").expect("a goblin"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: true,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let id = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
-    w.state.actors.get_mut(&id).expect("made").hp = 10_000;
-    id
 }
 
 fn unique(w: &World, id: &str) -> Stack {
@@ -55,14 +30,8 @@ fn unique(w: &World, id: &str) -> Stack {
 
 /// Puts unique `id` in the player's pack and in their hands.
 fn wield(w: &mut World, id: &str) {
-    let stack = unique(w, id);
-    let content = w.content.clone();
-    let hand = content.hand_slots().next().expect("a hand");
-    let slots = crate::equipment::slots_taken(&content, stack.object, hand);
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(stack, &content);
-    let item = me.inventory.len() - 1;
-    me.edit(&content).inventory.put_on(&slots, item, &content);
+    let (player, stack) = (w.state.player, unique(w, id));
+    wear(w, player, stack);
 }
 
 /// `foe` hurts the player by `damage` with a blow.
@@ -72,12 +41,29 @@ fn struck(w: &mut World, foe: ActorId, damage: i32) {
     assert!(!died);
 }
 
-/// The player strikes `foe` in melee with what they wield, `to_hit` more to hit.
-fn strike(w: &mut World, foe: ActorId, to_hit: i32) -> Option<crate::combat::Blow> {
+/// The player strikes `foe` in melee with what they wield, rigged to come to `rolled`.
+fn strike(w: &mut World, foe: ActorId, rolled: Rolled) -> crate::combat::Blow {
     let player = w.state.player;
-    let mut profile = w.state.player().melee(w.content());
-    profile.to_hit += to_hit;
-    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new())
+    rig_blow(w, (player, foe), rolled);
+    w.attack(player, foe, &mut Vec::new()).expect("a blow")
+}
+
+/// The most Wergild is owed at the player's level.
+fn most_owed(w: &World) -> u32 {
+    match w.content().unique("wergild").expect("Wergild").power {
+        Some(Power::Tally { cap_per_level }) => {
+            u32::from(cap_per_level) * u32::from(w.player_level())
+        }
+        _ => panic!("Wergild keeps a tally"),
+    }
+}
+
+/// What the Wrecend deals more for each grudge.
+fn per_grudge(w: &World) -> i32 {
+    match w.content().unique("wrecend").expect("the Wrecend").power {
+        Some(Power::Grudge { per_hit }) => per_hit.into(),
+        _ => panic!("the Wrecend bears grudges"),
+    }
 }
 
 fn owed(w: &World) -> u32 {
@@ -99,14 +85,13 @@ fn described(w: &mut World, item: usize) -> Vec<String> {
 
 #[test]
 fn the_weapons_blows_carry_what_it_keeps() {
-    // The weapon's own blows carry what it keeps; a kick beside it does not.
-    let mut w = arena().0;
-    wield(&mut w, "wergild");
-    let power = |w: &World| w.state.player().melee(w.content()).power;
-    assert!(matches!(power(&w), Some(Power::Tally { .. })));
-    let mut x = arena().0;
-    wield(&mut x, "wrecend");
-    assert_eq!(power(&x), Some(Power::Grudge { per_hit: 2 }));
+    for id in ["wergild", "wrecend"] {
+        let mut w = arena().0;
+        wield(&mut w, id);
+        let own = w.content().unique(id).expect(id).power.clone();
+        assert!(own.is_some());
+        assert_eq!(w.state.player().melee(w.content()).power, own, "{id}");
+    }
 }
 
 #[test]
@@ -118,14 +103,16 @@ fn wergild_is_owed_only_while_raging_and_up_to_its_cap() {
     run(&mut w, "use:rage");
     struck(&mut w, a, 2);
     assert_eq!(owed(&w), 2);
-    // Three times the level at most: level 1, 3.
-    assert_eq!(w.player_level(), 1);
+    // Up to so much a level.
+    let most = most_owed(&w);
+    assert!(most > 2 && most < 9, "{most}");
     struck(&mut w, a, 7);
-    assert_eq!(owed(&w), 3);
-    // Higher, more: level 10 holds 30.
+    assert_eq!(owed(&w), most);
+    // Higher, more.
     crate::world::classes::class_active_tests::reach(&mut w, 10);
+    assert!(most_owed(&w) > most + 20);
     struck(&mut w, a, 20);
-    assert_eq!(owed(&w), 23);
+    assert_eq!(owed(&w), most + 20);
     // Harm that is not a creature's attack writes nothing.
     let player = w.state.player;
     let harm = Harm::Status {
@@ -134,7 +121,7 @@ fn wergild_is_owed_only_while_raging_and_up_to_its_cap() {
         when: w.state.time,
     };
     w.hurt(player, 2, harm, &mut Vec::new());
-    assert_eq!(owed(&w), 23);
+    assert_eq!(owed(&w), most + 20);
 }
 
 #[test]
@@ -147,14 +134,14 @@ fn wergild_pays_the_whole_debt_once_with_its_next_blow_that_lands() {
     struck(&mut w, a, 20);
     assert_eq!(owed(&w), 20);
     // A miss keeps it.
-    let blow = strike(&mut w, a, -200).expect("a blow");
-    assert!(!blow.strike.is_hit());
+    for w in [&mut w, &mut calm] {
+        assert!(!strike(w, a, Rolled::Miss).strike.is_hit());
+    }
     assert_eq!(owed(&w), 20);
-    strike(&mut calm, a, -200);
     // A hit adds it, once, to the same roll, and it is paid.
-    let paid = strike(&mut w, a, 200).expect("a blow");
-    let plain = strike(&mut calm, a, 200).expect("a blow");
-    assert!(paid.strike.is_hit() && plain.strike.is_hit());
+    let paid = strike(&mut w, a, Rolled::Hit);
+    let plain = strike(&mut calm, a, Rolled::Hit);
+    assert!(paid.strike.is_hit());
     assert_eq!(paid.strike, plain.strike, "the same draws");
     assert_eq!(paid.damage, plain.damage + 20);
     assert_eq!(owed(&w), 0);
@@ -209,14 +196,14 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
     let grudges = &w.state.player().rare().tallies.grudges;
     assert_eq!(grudges.get(&a).map(|g| g.hits), Some(3));
     assert_eq!(grudges.get(&b).map(|g| g.hits), Some(1));
-    // Drawn, it deals 2 more a grudge to that one creature: 6 against a, 2 against b.
+    // Drawn, it deals more a grudge to that one creature: three against a, one against b.
     w.edit_player().inventory.set_stacks(Vec::new(), &content);
     wield(&mut w, "wrecend");
     let player = w.state.player;
     let profile = w.state.player().melee(w.content());
     let bonus = |w: &World, at: ActorId| w.tallied(player, at, profile.clone()).bonus;
-    assert_eq!(bonus(&w, a), profile.bonus + 6);
-    assert_eq!(bonus(&w, b), profile.bonus + 2);
+    assert_eq!(bonus(&w, a), profile.bonus + 3 * per_grudge(&w));
+    assert_eq!(bonus(&w, b), profile.bonus + per_grudge(&w));
     // Its description counts them, the most first.
     let lines: Vec<String> = described(&mut w, 0)
         .into_iter()
@@ -236,17 +223,21 @@ fn the_wrecend_bears_a_grudge_against_each_creature_that_struck() {
 }
 
 #[test]
-fn nothing_is_kept_without_the_weapon_and_saves_leave_it_out() {
-    let content = crate::test_support::builtin();
+fn nothing_is_kept_without_the_weapon() {
     let (mut w, a, _) = arena();
     run(&mut w, "use:rage");
     struck(&mut w, a, 3);
     assert!(w.state.player().rare().tallies.is_empty());
-    // Kept, it is saved and comes back.
-    let wrecend = unique(&w, "wrecend");
-    w.edit_player().inventory.push(wrecend, &content);
+}
+
+#[test]
+fn what_a_weapon_keeps_is_saved() {
+    let (mut w, a, _) = arena();
+    wield(&mut w, "wrecend");
     struck(&mut w, a, 3);
-    let saved = serde_json::to_string(w.state.player()).expect("saves");
-    let back: Actor = serde_json::from_str(&saved).expect("loads");
-    assert_eq!(back.rare().tallies, w.state.player().rare().tallies);
+    let saved = crate::save::encode(&w);
+    let loaded = crate::save::decode(&saved, w.content.clone()).expect("loads");
+    let kept = |w: &World| w.state.player().rare().tallies.clone();
+    assert!(!kept(&w).is_empty());
+    assert_eq!(kept(&loaded), kept(&w));
 }

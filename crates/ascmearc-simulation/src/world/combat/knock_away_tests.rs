@@ -1,88 +1,24 @@
 //! The disarming blow: `knock_away.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
-use crate::content::CreatureSpawn;
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::CONTENT as BUILTIN;
+use crate::test_support::{
+    CONTENT, Noticed, Scene, actor_at, beside, object, outfit, replays_and_saves, rig, said, scene,
+};
 use crate::world::*;
 
-/// A kitted human warrior in the showcase (seed `seed`), alone on the level, in an open room of
-/// floor walled round, its west end at the player's cell, wielding a long sword and nothing
-/// else in the hands.
-fn arena(seed: u64) -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(seed),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let sword = object(&w, "long_sword");
-    wield(&mut w, Stack::new(sword, 1));
-    let (floor, wall) = (
-        w.content().terrain_id("floor").expect("floor"),
-        w.content().terrain_id("wall").expect("wall"),
-    );
-    let me = w.player_pos();
-    for dy in -6i32..=6 {
-        for dx in -1..=21 {
-            let edge = dy.abs() == 6 || dx == -1 || dx == 21;
-            let p = Pos::new(me.x + dx, me.y + dy);
-            w.set_terrain(p, if edge { wall } else { floor });
-            let level = w.state.current_mut();
-            level.traps.remove(&p);
-            level.set_pile(p, Vec::new());
-        }
-    }
-    w
+/// A human warrior in a lit room, `foe` beside them in the east.
+fn room(foe: &str) -> Scene {
+    scene("#######\n#.....#\n#..@f.#\n#.....#\n#######")
+        .character("human,warrior")
+        .legend('f', &format!("creature = \"{foe}\""))
 }
 
-fn object(w: &World, id: &str) -> crate::content::ObjectId {
-    w.content().object_id(id).expect("an object")
-}
-
-/// Puts `stack` in the player's pack and in their main hand (both hands for a two-handed one).
-fn wield(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = content.hand_slots().next().expect("a hand");
-    let slots = crate::equipment::slots_taken(&content, stack.object, hand);
-    let me = w.player_mut();
-    me.edit(&content).inventory.push(stack, &content);
-    let item = me.inventory.len() - 1;
-    me.edit(&content).inventory.put_on(&slots, item, &content);
-}
-
-/// A creature of type `kind` at `p`, of the undead (hostile to the player).
-fn put(w: &mut World, kind: &str, p: Pos) -> ActorId {
-    let undead = w.content().factions().id("undead").expect("undead");
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id(kind).expect("a creature"),
-        faction: Some(undead),
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+/// The player with `weapon` and nothing else.
+fn wield(w: &mut World, weapon: &str) {
+    let (player, weapon) = (w.state.player, object(w, weapon));
+    outfit(w, player, [Stack::one(weapon)]);
 }
 
 fn main_hand(w: &World) -> Option<usize> {
@@ -90,35 +26,29 @@ fn main_hand(w: &World) -> Option<usize> {
     w.state.player().equipment().get(hand)
 }
 
-/// Lets `foe` strike until the player's main hand is empty (at most `tries` hits); how many it
-/// took.
-fn knock_until(w: &mut World, foe: ActorId, tries: u32) -> Option<u32> {
-    let player = w.state.player;
-    for n in 1..=tries {
-        w.wound(foe, player, AttackKind::Melee, &mut Vec::new());
-        if main_hand(w).is_none() {
-            return Some(n);
-        }
-    }
-    None
+/// The disarms of the ultroloth's data.
+fn disarms() -> crate::content::Disarms {
+    let ultroloth = CONTENT.creature_id("ultroloth").expect("the ultroloth");
+    CONTENT.creature(ultroloth).disarms.expect("it disarms")
 }
 
-/// Rigs the next disarming blow's stream: its chance (the ultroloth's 20) comes up or not
-/// (`chance`), and the player's hold of their long sword against its 24 is made or not (`held`).
+/// Rigs the next disarming blow's stream: the ultroloth's chance comes up or not (`chance`), and
+/// the player's hold of their long sword against its difficulty is made or not (`held`).
 fn rig_knock(w: &mut World, chance: bool, held: bool) {
+    let by = disarms();
     let sword = object(w, "long_sword");
     let modifier = super::knock_away::hold(w.content(), w.state.player(), sword);
-    crate::test_support::rig(w, "knock_away/player", |r| {
-        r.chance(20) == chance && (!chance || crate::check::check(r, modifier, 24) == held)
+    rig(w, "knock_away/player", |r| {
+        let up = r.chance(u32::from(by.chance));
+        up == chance && (!up || crate::check::check(r, modifier, by.difficulty) == held)
     });
 }
 
-/// The ultroloth beside the player in the arena, east.
+/// The player with a long sword, and the ultroloth beside them.
 fn beside_the_ultroloth() -> (World, ActorId) {
-    let mut w = arena(7);
-    let me = w.player_pos();
-    let foe = put(&mut w, "ultroloth", me.step(Dir::E));
-    w.perceive(&mut Vec::new());
+    let mut w = room("ultroloth").world();
+    wield(&mut w, "long_sword");
+    let foe = actor_at(&w, 4, 2);
     (w, foe)
 }
 
@@ -138,11 +68,6 @@ fn swords_on_floor(w: &World) -> Vec<Pos> {
         .collect()
 }
 
-fn last(w: &World) -> Vec<String> {
-    let all: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    all[all.len().saturating_sub(2)..].to_vec()
-}
-
 #[test]
 fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
     let (mut w, foe) = beside_the_ultroloth();
@@ -157,12 +82,11 @@ fn a_failed_hold_drops_the_weapon_on_an_open_cell_beside_the_player() {
     assert!(w.state.current().is_walkable(w.content(), at));
     assert!(w.state.player().inventory.is_empty(), "out of the pack");
     assert!(w.state.player().equipment().is_empty());
-    assert_eq!(
-        last(&w),
-        [
-            "The ultroloth knocks your long sword from your hand!",
-            "It lands beside you."
-        ]
+    let said = said(&w);
+    let knocked = "The ultroloth knocks your long sword from your hand!";
+    assert!(
+        said.ends_with(&[knocked.into(), "It lands beside you.".into()]),
+        "{said:?}"
     );
 }
 
@@ -194,16 +118,20 @@ fn with_the_hand_empty_nothing_more_is_knocked_away() {
 }
 
 #[test]
-fn the_roll_is_the_same_every_time() {
-    let run = || {
-        let mut w = arena(11);
-        let me = w.player_pos();
-        let foe = put(&mut w, "ultroloth", me.step(Dir::E));
-        w.perceive(&mut Vec::new());
-        let tries = knock_until(&mut w, foe, 200);
-        (tries, swords_on_floor(&w), w.state_hash())
-    };
-    assert_eq!(run(), run());
+fn a_disarming_fight_replays_exactly() {
+    // A kobold whose every hit knocks the weapon away, whatever the hold.
+    let disarms = "id = \"kobold\"\ndisarms = { chance = 100, difficulty = 60 }\n";
+    let fight = (room("kobold").kit().start("hp = 300")).edit(
+        "data/creatures/kobold.toml",
+        "id = \"kobold\"\n",
+        disarms,
+    );
+    let w = fight.world();
+    assert!(main_hand(&w).is_some());
+    let (w, _) = replays_and_saves(w, "wait*8");
+    let knocked = |m: &String| m.contains("from your hand!");
+    assert!(said(&w).iter().any(knocked), "{:?}", said(&w));
+    assert_eq!(main_hand(&w), None);
 }
 
 #[test]
@@ -227,9 +155,7 @@ fn with_no_open_cell_beside_the_player_the_weapon_stays_in_hand() {
 fn only_a_bearer_s_melee_hit_disarms() {
     // Each draw rigged as a bearer's would knock the sword away.
     let (mut w, foe) = beside_the_ultroloth();
-    let me = w.player_pos();
-    let kobold = put(&mut w, "kobold", me.step(Dir::SE));
-    w.perceive(&mut Vec::new());
+    let kobold = beside(&mut w, "kobold", Dir::SE, 10, Noticed::ByPlayer);
     let player = w.state.player;
     for (by, at, kind) in [
         (kobold, player, AttackKind::Melee),
@@ -244,8 +170,8 @@ fn only_a_bearer_s_melee_hit_disarms() {
 
 #[test]
 fn a_two_handed_grip_holds_better_than_one_hand() {
-    let content = &*BUILTIN;
-    let mut w = arena(7);
+    let content = &*CONTENT;
+    let (mut w, _) = beside_the_ultroloth();
     let rank = |w: &World, skill: Option<_>| {
         let per = w.content().tuning().knock_away.skill_per;
         skill.map_or(0, |s| {
@@ -256,13 +182,8 @@ fn a_two_handed_grip_holds_better_than_one_hand() {
     let me = w.state.player();
     let lone = rank(&w, me.style(content, AttackKind::Melee, None));
     let one = super::knock_away::hold(content, me, sword) - rank(&w, content.object(sword).skill);
-    w.edit_player().inventory.set_stacks(Vec::new(), content);
-    w.player_mut()
-        .edit(content)
-        .inventory
-        .set_equipment(Default::default(), content);
     let great = object(&w, "great_sword");
-    wield(&mut w, Stack::new(great, 1));
+    wield(&mut w, "great_sword");
     let two = super::knock_away::hold(content, w.state.player(), great)
         - rank(&w, content.object(great).skill);
     assert_eq!(two, one - lone + w.content().tuning().knock_away.two_handed);

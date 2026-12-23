@@ -3,9 +3,9 @@
 //! attack (aware: nothing), a shot and a spell; nothing for an aware target or one the player
 //! does not see, and one line an attack.
 
-use super::surprise_tests::{goblin, lull, world};
+use super::surprise_tests::{goblin, world};
 use crate::action::{AttackKind, Caught};
-use crate::test_support::{kobold_at, learn, level_to_spent, scene, showcase_caster, texts};
+use crate::test_support::{kobold_at, learn, level_to_spent, lull, scene, showcase_caster, texts};
 use crate::world::magic::cast_tests::cast_at;
 use crate::world::*;
 

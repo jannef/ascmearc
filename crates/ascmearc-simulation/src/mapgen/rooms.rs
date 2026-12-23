@@ -32,9 +32,9 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::corridor::{self, Ground};
 use ascmearc_floors::loops::{Loops, Opening};
-use ascmearc_floors::search::{band, cheapest_path, cheapest_path_out, flood, longest_walk, walks};
-use std::collections::BTreeMap;
+use ascmearc_floors::search::{band, cheapest_path, longest_walk, walks};
 
 /// A room with its walls.
 #[derive(Clone, Debug)]
@@ -406,10 +406,6 @@ pub(super) fn cut_loops(
     opened
 }
 
-/// What it costs to end in a corridor of the other room's and not at a door: dear enough that most
-/// rooms are walked through, and less than a second corridor beside the first.
-const MEET: u32 = 8;
-
 /// Digs a corridor between two rooms, each named with the side it leaves by, and puts doors at both
 /// ends; or it ends in a corridor the second room has. `rock` is what each cell of rock costs,
 /// against 1 for a corridor's, and `turn` what a bend does. False if no corridor fits.
@@ -425,56 +421,30 @@ pub(super) fn join(
         spots.retain(|(_, out)| side == *out);
         spots
     };
-    let mut starts = Vec::new();
-    let mut start_door: BTreeMap<Pos, (Pos, Dir)> = BTreeMap::new();
-    for (door, out) in spots(&rooms[a], from) {
-        let existing = rooms[a].doors.iter().any(|(d, _)| *d == door);
-        let cost = if existing { 0 } else { rng.range(1, 4) as u32 };
-        let outside = door.step(out);
-        starts.push((outside, cost));
-        start_door.entry(outside).or_insert((door, out));
-    }
-    let mut goal_door: BTreeMap<Pos, (Pos, Dir)> = BTreeMap::new();
-    for (door, out) in spots(&rooms[b], to) {
-        goal_door.entry(door).or_insert((door, out));
-    }
+    let starts: Vec<_> = (spots(&rooms[a], from).into_iter())
+        .map(|spot| {
+            let existing = rooms[a].doors.iter().any(|(d, _)| *d == spot.0);
+            (spot, if existing { 0 } else { rng.range(1, 4) as u32 })
+        })
+        .collect();
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
-    // The corridors its far room already has.
-    let net = {
-        let ends = rooms[b].doors.iter().map(|(d, out)| d.step(*out));
-        let corridor = |p| canvas.get(p) == floor && !rooms.iter().any(|r| r.contains(p));
-        flood(canvas.width(), canvas.height(), ends, corridor)
+    let ground = |p: Pos| match canvas.get(p) {
+        _ if !canvas.is_inner(p) || canvas.is_stamped(p) => Ground::Shut,
+        _ if rooms.iter().any(|r| r.contains(p)) => Ground::Shut,
+        t if t == floor => Ground::Floor,
+        t if t == void => Ground::Rock(rock(canvas, p)),
+        _ => Ground::Shut,
     };
-    let cost = |p: Pos| {
-        if !canvas.is_inner(p) || canvas.is_stamped(p) || rooms.iter().any(|r| r.contains(p)) {
-            goal_door.contains_key(&p).then_some(1)
-        } else if net[p] {
-            Some(MEET)
-        } else if canvas.get(p) == floor {
-            Some(1)
-        } else if canvas.get(p) == void {
-            Some(rock(canvas, p))
-        } else {
-            None
-        }
-    };
-    let Some(path) = cheapest_path_out(
-        canvas.width(),
-        canvas.height(),
-        (&starts, Some(from)),
-        cost,
-        |p| goal_door.contains_key(&p) || net[p],
-        turn,
-    ) else {
+    let size = (canvas.width(), canvas.height());
+    let goals = (&spots(&rooms[b], to)[..], &rooms[b].doors[..]);
+    let Some(way) = corridor::dig(size, &starts, goals, ground, turn) else {
         return false;
     };
-    let start = path.first().and_then(|p| start_door.get(p));
-    let goal = path.last().and_then(|p| goal_door.get(p));
-    for p in path.iter().filter(|p| goal.is_none_or(|g| **p != g.0)) {
-        canvas.set(*p, floor);
+    for p in way.cells {
+        canvas.set(p, floor);
     }
-    for (room, end) in [(a, start), (b, goal)] {
-        let Some(&(door, out)) = end else {
+    for (room, end) in [(a, Some(way.from)), (b, way.to)] {
+        let Some((door, out)) = end else {
             continue;
         };
         let room = &mut rooms[room];

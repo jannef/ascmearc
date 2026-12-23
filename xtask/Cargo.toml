@@ -23,6 +23,8 @@ ascmearc-simulation.workspace = true
 ascmearc-engine.workspace = true
 ascmearc-audio.workspace = true
 ascmearc-icon.workspace = true
+# `cargo xtask style` trains the caves' styles on the caves themselves.
+ascmearc-floors = { workspace = true, features = ["serde"] }
 ascmearc-lang.workspace = true
 # `cargo xtask music --wav` renders a piece; `cargo xtask fuzz timed` seeds its target.
 ascmearc-music.workspace = true

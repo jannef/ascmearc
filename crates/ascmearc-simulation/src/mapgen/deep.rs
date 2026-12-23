@@ -4,9 +4,10 @@
 //! otherwise finished (stairs, lights, patrols, rooms), so the stream is the only draw it makes,
 //! apart from the map's: a floor without it is its old self.
 
-use super::{Canvas, growth};
+use super::Canvas;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
+use ascmearc_floors::growth;
 use std::collections::BTreeSet;
 
 /// One floor in this many has a deep pool.
@@ -39,7 +40,12 @@ pub(super) fn lay(canvas: &mut Canvas, seed: u64, level: &str) {
         let Some(start) = start else { continue };
         let size = rng.range(SIZE.0, SIZE.1) as usize;
         let mut blob = BTreeSet::new();
-        growth::blob(&mut rng, start, size, |p| free(canvas, p) && blob.insert(p));
+        growth::blob(
+            |n| rng.below(n),
+            start,
+            size,
+            |p| free(canvas, p) && blob.insert(p),
+        );
         let deep: Vec<Pos> = blob
             .iter()
             .copied()

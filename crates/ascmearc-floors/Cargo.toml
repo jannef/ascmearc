@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-floors"
-description = "Floors of rooms for roguelikes: regions that push each other apart, the corridors between them, loops that save a walk, and the grid searches under them. Plain Rust, no dependency, whole numbers only."
+description = "Floors of rooms and of caves for roguelikes: regions that push each other apart, the corridors between them, loops that save a walk, caves worn into a style, noise, and the grid searches under them. Plain Rust, no dependency, whole numbers only."
 version.workspace = true
 edition.workspace = true
 # Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum

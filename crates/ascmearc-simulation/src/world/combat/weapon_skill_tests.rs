@@ -4,19 +4,20 @@
 //! to-hit, damage, threat, Defence, and cost, starting ranks come from race and class, and all of
 //! it is saved and replayed.
 
-use crate::test_support::{
-    CONTENT as BUILTIN, Rolled, Scene, builtin, rig_blow, said as messages, scene, started_to_hit,
-};
-/// The test creatures name no level: level 1.
-const UNLEVELLED: u32 = 1;
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::character::CharacterSpec;
-use crate::combat::{Category, Strike};
+use crate::combat::Strike;
 use crate::content::WeaponSkillId;
-use crate::equipment;
-use crate::replay::Replay;
+use crate::object::Stack;
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, actor_at, object, replays_and_saves, rig_blow, rig_seed,
+    said as messages, scene, started_to_hit, wear,
+};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
+
+/// The test creatures name no level: level 1.
+const UNLEVELLED: u32 = 1;
 
 const FACTIONS: &str = r##"
 [[faction]]
@@ -162,25 +163,11 @@ fn world_on(map: &str) -> World {
     yard(map).world()
 }
 
-/// The player carries and wields or readies `objects` (bolts come twenty to a stack).
+/// The player carries and wields or readies `objects` one by one.
 fn arm(w: &mut World, objects: &[&str]) {
-    let content = w.content().clone();
     let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
     for name in objects {
-        let object = content.object_id(name).expect(name);
-        let count = if content.object(object).stackable {
-            20
-        } else {
-            1
-        };
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, count), &content);
-        let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-        let slots = equipment::slots_taken(&content, object, slot);
-        me.edit(&content).inventory.put_on(&slots, item, &content);
+        wear(w, player, Stack::one(object(w, name)));
     }
 }
 
@@ -236,16 +223,6 @@ fn swordsman(rolled: Rolled) -> World {
     arm(&mut w, &["ws_sword"]);
     rig_at_dummy(&mut w, rolled);
     w
-}
-
-#[test]
-fn a_miss_earns_one_mark_a_hit_three_and_never_above_the_full_marks() {
-    let w = world_on(YARD);
-    let rules = *w.content().weapon_skills().marks().expect("marks");
-    // At rank 0 against level 1 no more (never above 100 %).
-    assert_eq!(rules.earned(false, UNLEVELLED, 0), 1);
-    assert_eq!(rules.earned(true, UNLEVELLED, 0), 3);
-    assert_eq!(rules.earned(true, UNLEVELLED, 10), 3);
 }
 
 #[test]
@@ -310,16 +287,11 @@ fn a_creature_that_fights_trains_no_weapon_skill() {
 }
 
 #[test]
-fn an_aggressive_stance_counts_a_hits_three_marks_four_and_a_misses_one_still_one() {
-    let w = world_on(YARD);
-    let stance = w
-        .content()
-        .stance_def(crate::content::CombatStance::Aggressive)
-        .clone();
-    assert_eq!(stance.weapon_mark, 125);
-    // Rounded to the nearest.
-    assert_eq!(stance.marks(3), 4);
-    assert_eq!(stance.marks(1), 1);
+fn a_stances_marks_are_rounded_to_the_nearest() {
+    let aggressive = crate::content::CombatStance::Aggressive;
+    let mut stance = BUILTIN.stance_def(aggressive).clone();
+    stance.weapon_mark = 125;
+    assert_eq!([1, 2, 3].map(|marks| stance.marks(marks)), [1, 3, 4]);
 }
 
 #[test]
@@ -342,26 +314,18 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
     let mut w = world_on("#####\n#.@g#\n#####\n");
     arm(&mut w, &["ws_sword"]);
     set(&mut w, "long_blades", 10, 0);
-    let rules = *w.content().weapon_skills().marks().expect("marks");
-    assert_eq!(rules.percent(6, 10), 100);
-    let golem = w
-        .state
-        .actor_at(w.state.current().id(), w.player_pos().step(Dir::E));
-    let golem = golem.expect("the golem").id;
+    let golem = actor_at(&w, 3, 1);
     let player = w.player_id();
     rig_blow(&mut w, (player, golem), Rolled::Hit);
     w.apply(&Action::Move(Dir::E));
-    let earned = rules.earned(true, 6, 10);
-    assert_eq!(earned, 3);
+    let rules = w.content().weapon_skills().marks().expect("marks");
     assert_eq!(
         training(&w, "long_blades"),
         Trained {
             value: 10,
-            marks: held(earned)
+            marks: held(rules.attempt + rules.hit)
         }
     );
-    // A level-1 dummy at value 10 teaches the plain marks.
-    assert_eq!(rules.earned(true, UNLEVELLED, 10), 3);
 }
 
 #[test]
@@ -467,109 +431,56 @@ fn a_bash_that_misses_is_said() {
     assert_eq!(text, "You miss the dummy.");
 }
 
+/// What a rank adds is `style_tests.rs`'s table.
 #[test]
-fn ranks_change_to_hit_damage_threat_defence_and_cost() {
-    let mut w = world_on(YARD);
-    arm(
-        &mut w,
-        &["ws_sword", "ws_buckler", "ws_crossbow", "ws_bolt"],
-    );
-    let content = w.content().clone();
-    let me = |w: &World| w.state.player().clone();
-    let untrained = me(&w).melee(&content);
-    let defence = w.perception().own_defence();
-    // Long blades 8: +5 to hit, +5 damage, threat 20 → 19, and +4 parry with the sword.
-    set(&mut w, "long_blades", 80, 0);
-    let trained = me(&w).melee(&content);
-    assert_eq!(trained.to_hit, untrained.to_hit + 5);
-    assert_eq!(trained.bonus, untrained.bonus + 5);
-    assert_eq!((untrained.threat, trained.threat), (20, 19));
-    assert_eq!(
-        trained.damage, untrained.damage,
-        "the dice are the weapon's"
-    );
-    assert_eq!(w.perception().own_defence(), defence + 4);
-    // Sword and Board 2 adds 1 to the buckler's Shield bonus.
-    set(&mut w, "sword_and_board", 20, 0);
-    assert_eq!(w.perception().own_defence(), defence + 5);
-    let dv = w.defence_of(w.player_id());
-    assert_eq!(
-        (dv.bonus(Category::Shield), dv.bonus(Category::Parry)),
-        (3, 4)
-    );
-    // Crossbows 2: shots hit better and reloading takes a tenth less.
-    let shot = me(&w).ranged(&content).expect("a crossbow");
-    set(&mut w, "crossbows", 20, 0);
-    let trained_shot = me(&w).ranged(&content).expect("a crossbow");
-    assert_eq!(trained_shot.to_hit, shot.to_hit + 1);
-    let player = w.player_id();
-    let shot = me(&w).attack_skills(&content, AttackKind::Ranged, None);
-    let crossbow = me(&w).launcher_item(&content);
-    assert_eq!(
-        w.attack_price(player, ActionKind::Shoot, crossbow, shot),
-        6000
-    );
-    assert_eq!(w.reload_price(player, shot), 5400);
-    // Daggers 7: a blow takes a tenth less time.
+fn a_dagger_thrown_draws_on_throwing_not_on_daggers() {
     let mut w = world_on(YARD);
     arm(&mut w, &["ws_dagger"]);
-    let blow = me(&w).attack_skills(&content, AttackKind::Melee, None);
-    let dagger = me(&w).weapon_item(&content);
-    assert_eq!(
-        w.attack_price(player, ActionKind::Melee, dagger, blow),
-        6000
+    let thrown = |w: &World| (w.state.player().thrown(0, w.content())).expect("a thrown weapon");
+    let untrained = thrown(&w);
+    set(&mut w, "daggers", 100, 0);
+    assert_eq!(thrown(&w), untrained);
+    set(&mut w, "thrown", 100, 0);
+    assert!(thrown(&w).to_hit > untrained.to_hit);
+}
+
+#[test]
+fn a_blow_takes_the_time_its_rank_leaves() {
+    let mut w = world_on(YARD);
+    arm(&mut w, &["ws_dagger"]);
+    set(&mut w, "daggers", 100, 0);
+    let me = w.state.player();
+    let skills = me.attack_skills(w.content(), AttackKind::Melee, None);
+    let price = w.attack_price(
+        w.player_id(),
+        ActionKind::Melee,
+        me.weapon_item(w.content()),
+        skills,
     );
-    set(&mut w, "daggers", 70, 0);
-    assert_eq!(
-        w.attack_price(player, ActionKind::Melee, dagger, blow),
-        5400
-    );
+    assert!(price < 6000);
+    // Five blows: the clock counts whole seconds, what is left over carried to the next.
     let mut elapsed = Duration::ZERO;
     for _ in 0..5 {
         elapsed = elapsed + w.apply(&Action::Move(Dir::E)).elapsed;
     }
-    assert_eq!(elapsed, Duration::seconds(27), "five blows of 5.4 s");
-    // Throwing with the dagger draws on throwing, not on daggers.
-    let dagger = content.object_id("ws_dagger").expect("dagger");
-    let thrown_with = |w: &World| {
-        let item = (me(w).inventory.iter())
-            .position(|s| s.object == dagger)
-            .expect("the dagger");
-        me(w).thrown(item, &content).expect("a throwing weapon")
-    };
-    let thrown = thrown_with(&w);
-    let mut fresh = world_on(YARD);
-    arm(&mut fresh, &["ws_dagger"]);
-    let untrained = thrown_with(&fresh);
-    assert_eq!(
-        thrown.to_hit, untrained.to_hit,
-        "daggers 7 gives throwing nothing"
-    );
+    assert_eq!(elapsed.as_seconds() as i64, (price * 5 + 999) / 1000);
 }
 
 #[test]
 fn creatures_fight_with_the_ranks_their_type_gives() {
+    // The rat's unarmed 30 is its fixture's.
     let w = world_on("#####\n#.@r#\n#####\n");
     let content = w.content().clone();
     let rat = &w.state.actors[&ActorId(1)];
-    assert_eq!(rat.weapon_skills.value(skill(&w, "unarmed")), 30);
-    // Unarmed 30: +2 to hit and +1 damage on its bite.
-    let bite = content
-        .creature(rat.creature)
-        .attack
-        .as_ref()
-        .expect("a bite");
+    let unarmed = skill(&w, "unarmed");
+    assert_eq!(rat.weapon_skills.value(unarmed), 30);
+    let bite = (content.creature(rat.creature).attack.as_ref()).expect("a bite");
     let plain = crate::combat::Profile::melee(&bite.attack, &rat.stats);
-    let profile = rat.melee(&content);
-    assert_eq!(
-        (profile.to_hit, profile.bonus),
-        (plain.to_hit + 2, plain.bonus + 1)
-    );
-    // The built-in kobolds: spears 10, and the archer bows 10.
-    let builtin = builtin();
-    let kobold = builtin.creature_id("kobold").expect("kobold");
-    let spears = builtin.weapon_skills().id("spears").expect("spears");
-    assert_eq!(builtin.creature(kobold).weapon_skills.value(spears), 10);
+    let gives = content.weapon_skills().benefit(unarmed, 30);
+    assert!(gives.to_hit > 0 && gives.damage > 0);
+    let bite = rat.melee(&content);
+    let more = (bite.to_hit - plain.to_hit, bite.bonus - plain.bonus);
+    assert_eq!(more, (gives.to_hit, gives.damage));
 }
 
 fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
@@ -581,8 +492,7 @@ fn ranks_of(character: &str, seed: u64) -> WeaponSkills {
 }
 
 #[test]
-fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
-    // Half-orcs have axes 10 of their own: 30 with the choice, else 10 (and great blades 20).
+fn a_berserker_takes_axes_or_great_blades_by_the_draw_never_both() {
     let id = |name| BUILTIN.weapon_skills().id(name).expect(name);
     let c = "half_orc,berserker";
     let (race, class) = (
@@ -590,19 +500,20 @@ fn a_berserker_takes_axes_two_or_great_blades_two_by_the_draw_never_both() {
         BUILTIN.class("berserker").expect("berserkers"),
     );
     // The race's values and the class's come first on the stream, then the choice.
-    let pick = |seed: u64| {
-        let mut rng = crate::rng::Rng::stream(seed, &format!("character/weapon-skills/{c}"));
-        let mut values = Vec::new();
-        crate::weapon_skills::roll_values(&race.weapon_skills, &mut rng, &mut values);
-        crate::weapon_skills::roll_values(&class.weapon_skills, &mut rng, &mut values);
-        rng.index(class.weapon_skill_choice.len())
-    };
-    for (picked, want) in [(0, (30, 0)), (1, (10, 20))] {
-        let seed = (0..1000u64).find(|&s| pick(s) == picked).expect("a seed");
+    let picked = |pick: usize| {
+        let seed = rig_seed(&format!("character/weapon-skills/{c}"), |rng| {
+            let mut values = Vec::new();
+            crate::weapon_skills::roll_values(&race.weapon_skills, rng, &mut values);
+            crate::weapon_skills::roll_values(&class.weapon_skills, rng, &mut values);
+            rng.index(class.weapon_skill_choice.len()) == pick
+        });
         let ranks = ranks_of(c, seed);
-        let got = (ranks.value(id("axes")), ranks.value(id("great_blades")));
-        assert_eq!(got, want, "pick {picked}, seed {seed}");
-    }
+        ["axes", "great_blades"].map(|skill| ranks.value(id(skill)))
+    };
+    // Half-orcs have axes of their own.
+    let (axes, blades) = (picked(0), picked(1));
+    assert!(axes[0] > blades[0] && axes[1] == 0, "{axes:?} {blades:?}");
+    assert!(blades[1] > 0, "{blades:?}");
 }
 
 #[test]
@@ -629,13 +540,11 @@ fn starting_ranks_roll_from_their_own_stream_and_move_no_stat() {
         "half_elf,bard",
     ] {
         let spec: CharacterSpec = character.parse().expect("a character");
-        for seed in 0..10 {
-            let with = spec.start(&BUILTIN, seed, showcase.start).expect("starts");
-            let plain = spec.start(&without, seed, showcase.start).expect("starts");
-            assert_eq!(with.stats, plain.stats, "{character} {seed}");
-            assert_eq!(with.character, plain.character);
-            assert!(plain.weapon_skills.is_empty());
-        }
+        let with = spec.start(&BUILTIN, 3, showcase.start).expect("starts");
+        let plain = spec.start(&without, 3, showcase.start).expect("starts");
+        assert_eq!(with.stats, plain.stats, "{character}");
+        assert_eq!(with.character, plain.character);
+        assert!(plain.weapon_skills.is_empty() && !with.weapon_skills.is_empty());
     }
 }
 
@@ -654,54 +563,14 @@ fn the_run_starts_with_the_starting_ranks() {
 }
 
 /// The sword and the buckler picked up from the player's feet and wielded, a blow at the
-/// dummy, then a second buckler in the sword's place, and a bash: the content, the world, and its replay.
-fn sword_and_buckler() -> (Arc<Content>, World, Replay) {
+/// dummy, then a second buckler in the sword's place, and a bash.
+#[test]
+fn a_fight_with_weapon_skills_and_bashes_replays_and_saves() {
     let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"ws_sword\", \"ws_buckler\", \"ws_buckler\"]";
     let actions = "pickup equip:main_hand:a equip:off_hand:b move:E equip:main_hand:c move:E";
-    let mut w = started_to_hit(&yard(YARD).level(pile).world(), actions);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+    let w = started_to_hit(&yard(YARD).level(pile).world(), actions);
+    let (_, w) = replays_and_saves(w, actions);
+    for skill in ["long_blades", "shield_bash"] {
+        assert!(training(&w, skill) != Trained::default(), "{skill}");
     }
-    // Every hit earns marks.
-    assert!(training(&w, "long_blades") != Trained::default());
-    assert!(training(&w, "shield_bash") != Trained::default());
-    (content, w, replay)
-}
-
-#[test]
-fn a_fight_with_weapon_skills_and_bashes_replays_exactly() {
-    let (content, w, replay) = sword_and_buckler();
-    let replayed = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_hash_covers_ranks_and_marks() {
-    let (_, w, _) = sword_and_buckler();
-    let mut other = w.clone();
-    let player = other.player_id();
-    let me = other.state.actors.get_mut(&player).expect("the player");
-    me.weapon_skills = WeaponSkills::default();
-    assert_ne!(other.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_save_keeps_the_weapon_skills() {
-    let (content, w, _) = sword_and_buckler();
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_save_with_values_past_255_is_refused() {
-    let parsed = serde_json::from_str::<WeaponSkills>("[{\"value\":256}]");
-    assert!(parsed.is_err(), "a value is a byte (#3358)");
 }

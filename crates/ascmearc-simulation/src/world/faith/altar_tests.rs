@@ -4,82 +4,45 @@
 //! the plain price; the standing at one's own altar; a spent altar; and what the abilities menu
 //! says there. Heresy at the other side's altar: `heresy_tests.rs`.
 
-use super::sacrifice_tests::{ALTAR, chapel};
+use super::test_chapel::{
+    ALTAR, believer, devout, faith, faith_of, healed, hurt, own, piety, place_text, pray, side,
+};
 use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
-use crate::piety::Piety;
-use crate::test_support::{Scene, english_of, times_said};
+use crate::test_support::times_said;
 use crate::world::*;
 
-/// The [`chapel`] with its altar written `altar` (a legend entry, `{ terrain =
-/// "altar", faith = "mynster" }`), and a human female `class` of faith `faith` (`None`: faithless)
-/// at Neutral, hurt to half her hit points (something to pray for), with no strain.
+/// A human `class` of `faith` (`None`: faithless) in the chapel at `altar`, hurt (something to
+/// pray for).
 fn at(altar: &str, class: &str, faith: Option<&str>) -> World {
-    at_in(chapel(altar), class, faith)
-}
-
-/// [`at`] in `chapel` (its seed).
-fn at_in(chapel: Scene, class: &str, faith: Option<&str>) -> World {
-    let mut w = chapel.character(&format!("human,{class}")).world();
-    let content = w.content.clone();
-    let faith = faith.map(|f| w.content.faiths().id(f).expect("a faith"));
-    let me = w.player_mut();
-    me.rare_mut().faith = faith;
-    me.rare_mut().alignment = Some(Score::new(0));
-    me.edit(&content).hp_base = 1000;
+    let mut w = believer(altar, class, faith.unwrap_or("mynster"), 0);
+    if faith.is_none() {
+        w.player_mut().rare_mut().faith = None;
+    }
     hurt(&mut w);
-    w.state.progress.prayer = None;
     w
-}
-
-/// An altar of `side`, unnamed.
-fn side(side: &str) -> String {
-    format!("terrain = \"altar\", side = \"{side}\"")
-}
-
-/// An altar named for `faith`, its church's home altar with `home`.
-fn named(faith: &str, home: bool) -> String {
-    format!("terrain = \"altar\", faith = \"{faith}\", home = {home}")
-}
-
-fn hurt(w: &mut World) {
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max / 2;
-}
-
-fn healed(w: &World) -> bool {
-    let me = w.state.player();
-    me.hp == me.max_hp()
-}
-
-/// The strain now (0 without any).
-fn strain(w: &World) -> u16 {
-    w.state.progress.prayer.map_or(0, |s| s.value)
 }
 
 fn score(w: &World) -> i32 {
     w.state.player().rare().alignment.map_or(0, Score::value)
 }
 
-fn faith(w: &World, id: &str) -> crate::content::FaithId {
-    w.content.faiths().id(id).expect("a faith")
+/// Why Pray is refused, if it is.
+fn refused(w: &World) -> Option<Unavailable> {
+    (w.perception().abilities().into_iter())
+        .find(|o| o.ability == Ability::Pray)
+        .and_then(|o| o.unavailable)
 }
 
-/// The player's piety with faith `id` now.
-fn piety(w: &World, id: &str) -> i32 {
-    w.piety_score(faith(w, id))
-}
-
-/// Prays once; returns the seconds it took.
-fn pray(w: &mut World) -> u64 {
-    let before = w.state.time;
-    w.apply(&Action::Pray);
-    w.state.time.since(before).as_seconds()
+/// The piety an answered prayer took from 0, and the strain it left.
+fn paid(w: &World) -> (i32, u16) {
+    assert!(healed(w), "answered");
+    (-piety(w), w.strain_now())
 }
 
 /// A Mynster sister at the Mynster's altar.
 fn sister() -> World {
-    at(&named("mynster", false), "warrior", Some("mynster"))
+    at(&own("mynster"), "warrior", Some("mynster"))
 }
 
 /// [`sister`] put away from the altar (at (1, 1)), praying with no altar beside her.
@@ -101,7 +64,7 @@ fn ones_own_altar_asks_half_the_price() {
     let (mut w, mut away) = (sister(), sister_away());
     pray(&mut w);
     pray(&mut away);
-    let price = |w: &World| -piety(w, "mynster");
+    let price = |w: &World| -piety(w);
     assert!(price(&away) > 0, "a price away from it");
     assert_eq!(price(&w), price(&away) / 2);
 }
@@ -111,8 +74,8 @@ fn ones_own_altar_takes_the_strain_whole() {
     let (mut w, mut away) = (sister(), sister_away());
     pray(&mut w);
     pray(&mut away);
-    assert!(strain(&w) > 0);
-    assert_eq!(strain(&w), strain(&away));
+    assert!(w.strain_now() > 0);
+    assert_eq!(w.strain_now(), away.strain_now());
 }
 
 #[test]
@@ -124,7 +87,7 @@ fn the_mynster_faithful_kneel_at_their_altar() {
 
 #[test]
 fn the_spark_faithful_strike_the_stone_at_theirs() {
-    let mut w = at(&named("spark", false), "warrior", Some("spark"));
+    let mut w = at(&own("spark"), "warrior", Some("spark"));
     pray(&mut w);
     assert!(healed(&w));
     assert!(times_said(&w, "You strike the stone once, as on the anvil, and wait.") > 0);
@@ -132,7 +95,7 @@ fn the_spark_faithful_strike_the_stone_at_theirs() {
 
 #[test]
 fn the_howl_faithful_howl_at_theirs() {
-    let mut w = at(&named("howl", false), "warrior", Some("howl"));
+    let mut w = at(&own("howl"), "warrior", Some("howl"));
     pray(&mut w);
     assert!(healed(&w));
     assert!(times_said(&w, "You howl, and something howls back.") > 0);
@@ -141,7 +104,7 @@ fn the_howl_faithful_howl_at_theirs() {
 #[test]
 fn a_prayer_at_ones_own_altar_is_no_deed() {
     // The Howl's altar is unhallowed: a stranger's prayer there would bend toward evil.
-    let mut w = at(&named("howl", false), "warrior", Some("howl"));
+    let mut w = at(&own("howl"), "warrior", Some("howl"));
     pray(&mut w);
     assert_eq!(score(&w), 0);
 }
@@ -155,38 +118,41 @@ fn a_prayer_at_ones_own_altar_never_spends_it() {
 }
 
 #[test]
-fn a_home_altar_is_its_churchs_own_at_half_price() {
-    let mut sister = at(&named("mynster", true), "warrior", Some("mynster"));
-    pray(&mut sister);
-    assert!(healed(&sister));
-    assert_eq!((strain(&sister), piety(&sister, "mynster")), (100, -25));
-    // A priest pays as anyone, from 0 as anyone (no class starts with a vow): half of 50
-    // (Ordained aside: its own test, `pray_tests`).
-    let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
+fn a_prayer_at_a_home_altar_and_a_priests_cost_what_any_does_at_ones_own() {
+    let mut w = sister();
+    pray(&mut w);
+    let mut home = at(
+        &format!("{}, home = true", own("mynster")),
+        "warrior",
+        Some("mynster"),
+    );
+    pray(&mut home);
+    assert_eq!(paid(&home), paid(&w));
+    // Ordained aside: its own test, `pray_tests`.
+    let mut priest = at(&own("mynster"), "priest", Some("mynster"));
     priest.player_forgets("ordained");
     pray(&mut priest);
-    assert_eq!((strain(&priest), piety(&priest, "mynster")), (100, -25));
+    assert_eq!(paid(&priest), paid(&w));
 }
 
 #[test]
-fn the_frogs_are_refused_at_a_living_altar_and_they_and_the_faithless_gamble_at_an_old_one() {
-    // The Frogs refused at a living altar; the faithless take up its faith there instead
-    // (`convert_tests.rs`).
-    let mut w = at(&named("mynster", false), "warrior", Some("frogs"));
-    assert_eq!(pray(&mut w), 0, "refused, no time");
-    assert!(!healed(&w));
-    let why = (w.perception().abilities().into_iter())
-        .find(|o| o.ability == Ability::Pray)
-        .and_then(|o| o.unavailable);
-    assert_eq!(why, Some(Unavailable::Unanswered(faith(&w, "frogs"))));
+fn the_frogs_are_refused_at_a_living_altar() {
+    // Their own too: the Frogs do not answer (the faith's rule).
+    for altar in ["mynster", "frogs"] {
+        let mut w = at(&own(altar), "warrior", Some("frogs"));
+        assert_eq!(pray(&mut w), 0, "{altar}: refused, no time");
+        assert!(!healed(&w), "{altar}");
+        let frogs = faith(&w, "frogs");
+        assert_eq!(refused(&w), Some(Unavailable::Unanswered(frogs)), "{altar}");
+    }
+}
+
+#[test]
+fn an_old_altars_gamble_is_open_to_the_frogs_and_the_faithless() {
     for faith in [Some("frogs"), None] {
-        // An old altar's gamble is open to them: a minute's prayer.
         let mut w = at(&side("unaligned"), "warrior", faith);
-        assert_eq!(pray(&mut w), 60);
-        let why = (w.perception().abilities().into_iter())
-            .find(|o| o.ability == Ability::Pray)
-            .and_then(|o| o.unavailable);
-        assert_eq!(why, None);
+        assert_eq!(pray(&mut w), 60, "a minute's prayer");
+        assert_eq!(refused(&w), None);
         assert_eq!(w.perception().ability_name(Ability::Pray), "Pray");
     }
 }
@@ -196,15 +162,14 @@ fn your_standing_is_asked_at_your_own_altar() {
     // Unheard: the god is far, at its altar too: nothing answered, no strain, nothing taken; a
     // prayer there is worship (`worship_tests.rs`), never the silence.
     for start in [-100, -500] {
-        let mut w = at(&named("mynster", false), "warrior", Some("mynster"));
-        let mynster = faith(&w, "mynster");
-        w.state.progress.piety.insert(mynster, Piety::new(start));
+        let mut w = at(&own("mynster"), "warrior", Some("mynster"));
+        devout(&mut w, start);
         assert!(pray(&mut w) > 0);
         assert!(times_said(&w, "You pray, but the Light does not know you.") == 0);
         assert!(times_said(&w, "You worship.") > 0);
         assert!(!healed(&w));
-        assert_eq!(strain(&w), 0);
-        assert!(piety(&w, "mynster") > start, "nothing taken");
+        assert_eq!(w.strain_now(), 0);
+        assert!(piety(&w) > start, "nothing taken");
     }
 }
 
@@ -216,7 +181,7 @@ fn a_spent_altar_refuses_free_and_the_menu_names_the_prayer_by_the_altar() {
     assert!(times_said(&w, "Whatever listened here has stopped.") > 0);
     assert!(!healed(&w));
     // At one's own altar Pray is one's own prayer, by its title; at an old one, plain Pray.
-    let w = at(&named("mynster", false), "warrior", Some("mynster"));
+    let w = at(&own("mynster"), "warrior", Some("mynster"));
     assert_eq!(w.perception().ability_name(Ability::Pray), "Bede");
     let w = at(&side("unaligned"), "warrior", Some("mynster"));
     assert_eq!(w.perception().ability_name(Ability::Pray), "Pray");
@@ -229,106 +194,65 @@ fn a_spent_altar_refuses_free_and_the_menu_names_the_prayer_by_the_altar() {
 
 #[test]
 fn pray_says_beside_a_living_altar_what_a_prayer_there_is() {
-    let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
-    let w = at(&named("mynster", false), "warrior", Some("mynster"));
-    assert_eq!(text(&w).as_deref(), Some("Your god is near here."));
-    let w = at(&named("dark", false), "warrior", Some("mynster"));
+    let w = at(&own("mynster"), "warrior", Some("mynster"));
+    assert_eq!(place_text(&w).as_deref(), Some("Your god is near here."));
+    let w = at(&own("dark"), "warrior", Some("mynster"));
     assert_eq!(
-        text(&w).as_deref(),
+        place_text(&w).as_deref(),
         Some("This is not your god's altar. To pray here is to forsake your god.")
     );
-    let w = at(&named("mynster", false), "warrior", Some("dark"));
+    let w = at(&own("mynster"), "warrior", Some("dark"));
     assert_eq!(
-        text(&w).as_deref(),
+        place_text(&w).as_deref(),
         Some("This is not the dark's altar. To pray here is to forsake the dark.")
     );
-    // Another faith's altar is not theirs, for a faith of no side too.
-    let w = at(&named("mynster", false), "warrior", Some("big_ones"));
-    assert_eq!(text(&w).as_deref(), Some("This is not your god's altar."));
     // Nothing at a spent one.
     let spent = "terrain = \"spent_altar\", faith = \"dark\"";
     let w = at(spent, "warrior", Some("mynster"));
-    assert_eq!(text(&w), None);
+    assert_eq!(place_text(&w), None);
 }
 
 #[test]
-fn a_holy_believer_prays_only_at_their_own_faiths_altar() {
-    // A dwarf of the Spark at the Mynster's altar, of their own side: not their god's. Refused,
-    // no time, nothing mended, nothing taken, no heresy.
-    let mut dwarf = at(&named("mynster", false), "warrior", Some("spark"));
-    assert_eq!(pray(&mut dwarf), 0, "refused, no time");
-    assert!(times_said(&dwarf, "This is not your god's altar.") > 0);
-    assert!(!healed(&dwarf));
-    assert_eq!(
-        (strain(&dwarf), piety(&dwarf, "spark"), score(&dwarf)),
-        (0, 0, 0)
-    );
-    assert_eq!(
-        dwarf.state.player().rare().faith,
-        Some(faith(&dwarf, "spark"))
-    );
-    let text = |w: &World| (w.perception().pray_place()).map(|m| english_of(w.content(), &m));
-    assert_eq!(
-        text(&dwarf).as_deref(),
-        Some("This is not your god's altar.")
-    );
-    // At the Spark's own, the prayer at half price.
-    let mut dwarf = at(&named("spark", false), "warrior", Some("spark"));
-    pray(&mut dwarf);
-    assert!(healed(&dwarf));
-    assert_eq!((strain(&dwarf), piety(&dwarf, "spark")), (100, -25));
-    // A wicked faith at another wicked faith's altar: the same.
-    let mut orc = at(&named("dark", false), "warrior", Some("howl"));
-    assert_eq!(pray(&mut orc), 0);
-    assert!(times_said(&orc, "This is not your god's altar.") > 0);
-}
-
-#[test]
-fn the_big_ones_pray_only_at_their_own_altar_at_the_plain_price() {
-    // A goblin at the Big Ones' own altar: the whole price of 50, never half.
-    let mut w = at(&named("big_ones", false), "warrior", Some("big_ones"));
-    assert!(pray(&mut w) > 0);
-    assert!(healed(&w));
-    assert_eq!((strain(&w), piety(&w, "big_ones")), (100, -50));
-    assert_eq!(score(&w), 0);
-    // At any church's altar, hallowed or unhallowed: not theirs, refused, and never heresy.
-    for altar in [named("mynster", false), named("howl", false)] {
-        let mut w = at(&altar, "warrior", Some("big_ones"));
-        assert_eq!(pray(&mut w), 0, "{altar}");
-        assert!(
-            times_said(&w, "This is not your god's altar.") > 0,
-            "{altar}"
-        );
-        assert!(!healed(&w));
-        assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
+fn another_faiths_altar_that_is_not_the_other_sides_is_refused_free() {
+    // Of their own side, or of a faith with no side: not their god's, and no heresy.
+    for (altar, own_faith) in [
+        ("mynster", "spark"),
+        ("dark", "howl"),
+        ("mynster", "big_ones"),
+        ("howl", "big_ones"),
+        ("big_ones", "mynster"),
+    ] {
+        let mut w = at(&own(altar), "warrior", Some(own_faith));
+        let case = format!("{own_faith} at {altar}");
+        let not_theirs = "This is not your god's altar.";
+        assert_eq!(place_text(&w).as_deref(), Some(not_theirs), "{case}");
+        assert_eq!(pray(&mut w), 0, "{case}: no time");
+        assert!(times_said(&w, not_theirs) > 0, "{case}");
+        assert!(!healed(&w), "{case}");
+        assert_eq!((w.strain_now(), piety(&w), score(&w)), (0, 0, 0), "{case}");
+        assert_eq!(faith_of(&w), Some(own_faith), "{case}");
     }
-    // And a Mynster sister at the Big Ones' altar: not hers either, and no heresy.
-    let mut sister = at(&named("big_ones", false), "warrior", Some("mynster"));
-    assert_eq!(pray(&mut sister), 0);
-    assert!(times_said(&sister, "This is not your god's altar.") > 0);
-    assert_eq!(score(&sister), 0);
+}
+
+#[test]
+fn the_big_ones_pray_at_their_own_altar_at_the_plain_price() {
+    // The whole price, never half.
+    let mut w = at(&own("big_ones"), "warrior", Some("big_ones"));
+    pray(&mut w);
+    let mut away = sister_away();
+    pray(&mut away);
+    assert_eq!(paid(&w), paid(&away));
+    assert_eq!(score(&w), 0);
 }
 
 #[test]
 fn the_big_ones_are_answered_at_their_crude_altar_in_the_alien_face() {
     // A goblin at the Big Ones' own crude altar: neither holy nor dark answers, but the crude
     // altar's alien face, in its words, with no dark twist.
-    let mut w = at(&named("big_ones", false), "warrior", Some("big_ones"));
-    assert!(pray(&mut w) > 0);
-    assert!(healed(&w));
+    let mut w = at(&own("big_ones"), "warrior", Some("big_ones"));
+    pray(&mut w);
     assert!(times_said(&w, "You kneel. The stones begin to hum.") > 0);
     assert!(times_said(&w, "Your wounds close, and the new skin hums.") > 0);
     assert!(times_said(&w, "You whisper to the dark.") == 0);
     assert!(times_said(&w, "Your wounds close, cold to the touch.") == 0);
-}
-
-#[test]
-fn the_frogs_altar_takes_no_prayer_not_even_a_frogs_believers() {
-    // Their own altar: the Frogs do not answer (the faith's rule), refused free.
-    let mut w = at(&named("frogs", false), "warrior", Some("frogs"));
-    assert_eq!(pray(&mut w), 0);
-    let why = (w.perception().abilities().into_iter())
-        .find(|o| o.ability == Ability::Pray)
-        .and_then(|o| o.unavailable);
-    assert_eq!(why, Some(Unavailable::Unanswered(faith(&w, "frogs"))));
 }

@@ -2,10 +2,9 @@
 //! [`CombatStance::Martial`], made known by a talent's `stance` effect. Built on a fixture stance
 //! (no shipped content has one yet).
 
-use crate::character::CharacterSpec;
 use crate::content::CombatStance::{self, *};
 use crate::content::Content;
-use crate::test_support::{english_of, last, run, scene};
+use crate::test_support::{Scene, english_of, last, run, scene};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -17,31 +16,22 @@ const TALENT: &str = "[[talent]]\nid = \"zephyr_stance\"\nname = \"Zephyr stance
                       effects = [{ kind = \"stance\", stance = \"zephyr\" }]\n\
                       systems = [\"stances\"]\n";
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    scene("")
+fn hall() -> Scene {
+    scene("#####\n#.@.#\n#####")
         .rewrite("stances", |text| format!("{text}{STANCE}"))
         .file("data/talents/zephyr_stance.toml", TALENT)
-        .content()
-});
+}
+
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| hall().content());
 
 /// The fixture's martial stance.
 fn zephyr() -> CombatStance {
     CONTENT.stances().find("zephyr").expect("the zephyr stance")
 }
 
-/// A human `class` in the showcase.
+/// A human `class` in the hall.
 fn world(class: &str) -> World {
-    let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    World::start_run(
-        CONTENT.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world")
+    hall().character(&format!("human,{class}")).world()
 }
 
 /// A human `class` who knows the zephyr stance.

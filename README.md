@@ -185,7 +185,7 @@ are useful outside the game are instead licensed under either of the
 | Crate | What it is |
 |---|---|
 | `ascmearc-fi` | Finnish nominal inflection by Kotus class: cases, numbers, possessive suffixes |
-| `ascmearc-floors` | floors of rooms for a roguelike: regions, corridors, loops, and grid searches |
+| `ascmearc-floors` | floors of rooms and of caves for a roguelike: regions, corridors, caves, noise, and grid searches |
 | `ascmearc-lang` | the message model, templates, and morphology |
 | `ascmearc-music` | a score timed and walked into the synthesiser |
 | `ascmearc-score` | ABC 2.1 text to the events a synthesiser plays |

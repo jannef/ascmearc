@@ -10,7 +10,7 @@ use crate::action::AttackKind;
 use crate::content::ItemHarm;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{Noticed, Rolled, beside, last, rig_each};
+use crate::test_support::{Noticed, Rolled, beside, last, outfit, rig_each};
 use crate::world::classes::class_active_tests::world;
 use crate::world::test_actors::made;
 use crate::world::*;
@@ -238,8 +238,10 @@ fn acid_on_one_who_wears_nothing_says_nothing() {
     let player = w.state.player;
     dressed(&mut w, &[]);
     let hezrou = beside(&mut w, "hezrou", Dir::E, 500, Noticed::ByPlayer);
+    let before = w.messages().len();
     rig_corrode(&mut w, hezrou, true, (0, 1), None);
     hits(&mut w, (hezrou, player), 1);
+    assert_eq!(w.messages().len(), before, "{}", last(&w));
     assert!(!w.state.progress.happened("acid_runs_off"));
 }
 
@@ -353,18 +355,9 @@ fn leather_takes_no_rust_and_says_so_once_in_a_life() {
 /// and nothing else.
 fn wearing_uniques(w: &mut World) {
     let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    for (id, slot) in [("turncoat", "body"), ("widowmaker", "main_hand")] {
-        let stack = content.unique(id).expect(id).stack.clone();
-        let item = w.state.player().inventory.len();
-        w.edit_player().inventory.push(stack, &content);
-        let slot = content.slot_id(slot).expect(slot);
-        w.edit_player().inventory.put_on(&[slot], item, &content);
-    }
+    let unique = |id: &str| content.unique(id).expect(id).stack.clone();
+    let player = w.state.player;
+    outfit(w, player, ["turncoat", "widowmaker"].map(unique));
 }
 
 fn said_starting(w: &World, start: &str) -> usize {
@@ -540,13 +533,14 @@ fn a_hit_that_lands_corrodes_through_the_blow() {
 }
 
 #[test]
-fn a_troll_heals_four_times_as_fast_until_fire_or_acid_stops_it() {
+fn a_troll_heals_at_its_own_pace_until_fire_or_acid_stops_it() {
     let mut w = world("warrior");
     let troll = beside(&mut w, "troll", Dir::E, 10, Noticed::ByPlayer);
     let kobold = beside(&mut w, "kobold", Dir::E, 1, Noticed::ByPlayer);
-    let pace = w.healing_rate(kobold);
-    assert_eq!(w.healing_rate(troll), pace * 4);
     let content = w.content().clone();
+    let own = u32::from(content.creature(w.state.actors[&troll].creature).regen);
+    assert!(own > 100, "{own}");
+    assert_eq!(w.healing_rate(troll), w.healing_rate(kobold) * own / 100);
     for status in ["burning", "corroded"] {
         let id = content.status_id(status).expect(status);
         let mut events = Vec::new();

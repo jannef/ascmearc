@@ -24,6 +24,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Balance probes (a local report, never in CI) | `cargo run --release -p xtask -- balance` (`--seeds N`, `--only TEXT`, `--strict`; `docs/dev/balance.md`) |
+| Train a cave style's weights | `cargo run --release -p xtask -- style ID` (`--gens N`; `xtask/src/style.rs`) |
 | Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (`--strip N`: a PNG of N frames too; `--keep-frames DIR`) |
 | Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
@@ -57,7 +58,7 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-fi     plain Rust, no dependency: Finnish nominal inflection by Kotus class, a typed API (Word, Case, Number, Possessive); lang's `fi` uses it (docs/dev/localization.md)
-crates/ascmearc-floors plain Rust, no dependency: positions and grids, and the pure part of the map generators, rooms pushed apart, corridors, loops, grid searches (docs/dev/mapgen.md)
+crates/ascmearc-floors plain Rust, no dependency: positions and grids, and the pure part of the map generators, rooms pushed apart, corridors, loops, caves and their styles, noise, grid searches (docs/dev/mapgen.md)
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
 crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; sfx's music loader and xtask use it)
 crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by sfx, the client's audio, the worklet, and xtask)

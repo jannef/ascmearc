@@ -4,7 +4,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Profile, Strike};
-use crate::content::Power;
+use crate::content::{Power, WeaponGrowth};
 use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
@@ -23,6 +23,14 @@ fn stick() -> Stack {
     let mut stack = (CONTENT.unique("stick").expect("the Stick").stack).clone();
     stack.identify();
     stack
+}
+
+/// The Stick's own ladder.
+fn ladder() -> WeaponGrowth {
+    match &CONTENT.unique("stick").expect("the Stick").power {
+        Some(Power::Grows(growth)) => growth.clone(),
+        _ => panic!("the Stick grows"),
+    }
 }
 
 fn roll(text: &str) -> Roll {
@@ -50,29 +58,20 @@ fn blow(w: &World, id: ActorId) -> Profile {
 }
 
 #[test]
-fn the_ladder_is_the_owners() {
-    let Some(Power::Grows(growth)) = &CONTENT.unique("stick").expect("the Stick").power else {
-        panic!("the Stick grows");
+fn a_ladder_gives_a_rung_each_step_the_last_from_there_on_and_its_to_hit() {
+    let growth = WeaponGrowth {
+        steps: ["1d4", "1d6", "2d8"].map(roll).to_vec(),
+        every: 5,
+        to_hit_every: 10,
     };
-    let rungs = [
+    for (level, dice, to_hit) in [
         (0, "1d4", 0),
         (4, "1d4", 0),
         (5, "1d6", 0),
         (9, "1d6", 0),
-        (10, "1d8", 1),
-        (15, "1d10", 1),
-        (20, "1d12", 2),
-        (25, "2d8", 2),
-        (30, "2d10", 3),
-        (35, "2d12", 3),
-        (40, "3d10", 4),
-        (45, "3d12", 4),
-        (50, "4d12", 5),
-        (55, "5d12", 5),
-        (60, "6d12", 6),
-        (99, "6d12", 9),
-    ];
-    for (level, dice, to_hit) in rungs {
+        (10, "2d8", 1),
+        (99, "2d8", 9),
+    ] {
         assert_eq!(growth.at(level), (roll(dice), to_hit), "level {level}");
     }
 }
@@ -87,15 +86,11 @@ fn the_players_blow_grows_with_their_level() {
         matches!(plain.power, Some(Power::Grows(_))),
         "the Stick marks its blow"
     );
-    for (level, dice, to_hit) in [
-        (1, "1d4", 0),
-        (5, "1d6", 0),
-        (12, "1d8", 1),
-        (20, "1d12", 2),
-    ] {
+    for level in [1, 5, 12, 20] {
         reach(&mut w, level);
+        let (dice, to_hit) = ladder().at(u32::from(level));
         let grown = blow(&w, player);
-        assert_eq!(grown.damage, roll(dice), "level {level}");
+        assert_eq!(grown.damage, dice, "level {level}");
         assert_eq!(grown.to_hit, plain.to_hit + to_hit, "level {level}");
         // Strength and everything else that adds to damage adds as ever.
         assert_eq!(grown.bonus, plain.bonus);
@@ -106,7 +101,7 @@ fn the_players_blow_grows_with_their_level() {
             .player()
             .known_attacks(w.content(), u32::from(level));
         let main = own.first().expect("the main hand's blow");
-        assert_eq!(main.damage, roll(dice).plus(plain.bonus), "level {level}");
+        assert_eq!(main.damage, dice.plus(plain.bonus), "level {level}");
         assert_eq!(main.to_hit, plain.to_hit + to_hit);
     }
 }
@@ -118,10 +113,7 @@ fn a_creature_wielding_it_strikes_at_its_own_level() {
     outfit(&mut w, foe, [stick()]);
     reach(&mut w, 20);
     let level = u32::from(w.content().creature(w.state.actors[&foe].creature).level);
-    let Some(Power::Grows(growth)) = &CONTENT.unique("stick").expect("the Stick").power else {
-        panic!("the Stick grows");
-    };
-    assert_eq!(blow(&w, foe).damage, growth.at(level).0);
+    assert_eq!(blow(&w, foe).damage, ladder().at(level).0);
 }
 
 #[test]
@@ -158,5 +150,5 @@ fn a_hit_rolls_the_rungs_dice() {
 fn its_card_shows_the_first_rung() {
     let numbers = Numbers::of(&stick(), &CONTENT);
     let attack = numbers.attack.expect("a weapon's numbers");
-    assert_eq!(attack.damage, roll("1d4"));
+    assert_eq!(attack.damage, ladder().at(0).0);
 }
