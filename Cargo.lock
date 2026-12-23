@@ -3981,6 +3981,7 @@ dependencies = [
  "ascmearc-assets",
  "ascmearc-audio",
  "ascmearc-engine",
+ "ascmearc-floors",
  "ascmearc-icon",
  "ascmearc-lang",
  "ascmearc-music",
