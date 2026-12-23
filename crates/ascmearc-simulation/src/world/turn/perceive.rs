@@ -76,7 +76,10 @@ impl World {
     fn catch_up(&mut self) {
         self.update_ice();
         let now = self.state.time;
-        self.state.weather_override = (self.state.weather_override).filter(|o| o.until > now);
+        let set = &mut self.state.weather_override;
+        if let Some(over) = set.take_if(|o| o.until <= now) {
+            self.state.past_weather = Some(over);
+        }
         self.burn_out();
         self.rot_away();
     }

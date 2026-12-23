@@ -429,6 +429,9 @@ pub struct WorldState {
     pub(crate) dummy_told: Option<(crate::content::WeaponSkillId, u8)>,
     /// Dev: the weather set by hand (`weather:rain`), until it runs out.
     pub(crate) weather_override: Option<weather::Override>,
+    /// The last one that ran out or gave way to another: the ground is still damp of its rain
+    /// ([`weather::damp`]), which alone asks.
+    pub(crate) past_weather: Option<weather::Override>,
     /// How the run ended, once the player has died: nothing more happens.
     pub(crate) death: Option<Death>,
     /// How the run ended, once the player has left by an ending (`levels/depart.rs`): nothing
@@ -961,6 +964,7 @@ impl World {
             blood_band: None,
             dummy_told: None,
             weather_override: None,
+            past_weather: None,
             death: None,
             ending: None,
             experience: 0,

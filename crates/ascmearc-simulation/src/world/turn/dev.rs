@@ -14,7 +14,8 @@ impl World {
     /// [`weather::OVERRIDE`] from now. Takes no time.
     pub(in crate::world) fn set_weather_dev(&mut self, weather: Weather) -> Spent {
         let over = weather::Override::new(weather, self.state.time);
-        self.state.weather_override = Some(over);
+        let past = self.state.weather_override.replace(over);
+        self.state.past_weather = past.or(self.state.past_weather);
         self.say(
             Msg::new(msg::turn::WEATHER_DEV)
                 .role("weather", weather.name())

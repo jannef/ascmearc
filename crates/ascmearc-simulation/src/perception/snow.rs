@@ -2,7 +2,8 @@
 //! under the open sky only, as the weather is, whether it snows, the pack's depth, and each seen
 //! cell's snow with its mark counted. A remembered cell shows today's pack on its remembered
 //! terrain, without marks: the pack is the same everywhere, so nothing leaks. Seen blood the
-//! snow has buried is left out ([`crate::snow::buries`]).
+//! snow has buried is left out ([`crate::snow::buries`]). How damp the open ground is after rain is
+//! perceived with it, the same everywhere too ([`weather::damp`]).
 
 use super::{Seeing, Sight, Viewing};
 use crate::geom::Pos;
@@ -17,6 +18,8 @@ pub(crate) struct SeenSnow {
     /// The pack's depth on open ground, in µm: a cell's share is taken of it as the rules take
     /// it (`snow::on_cell`), so look mode names the band a step is priced by.
     pub pack: u32,
+    /// How damp the open ground is, 0 to 255 ([`weather::damp`]).
+    pub damp: u8,
     /// The seen cells with a mark, in position order, each with its snow in mm and how far it
     /// is packed ([`Cover::packed_share`]).
     pub marked: Vec<(Pos, u32, u8)>,
@@ -37,12 +40,10 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     v.sky.as_ref()?;
     let (state, content) = (v.state, v.content);
     let over = state.weather_over(content, &state.here().id);
-    let snows = weather::snows(
-        state.seed,
-        state.time,
-        state.climate(content),
-        over.as_ref(),
-    );
+    let (seed, now, climate) = (state.seed, state.time, state.climate(content));
+    let snows = weather::snows(seed, now, climate, over.as_ref());
+    let set = [over.as_ref(), state.past_weather.as_ref()];
+    let damp = weather::damp(seed, now, climate, set);
     let marks = &v.level.snow_marks;
     let seen = |p: &Pos| seeing.sight.get(*p) == Some(&Sight::Seen);
     // Whichever is fewer, the marks or the cells in view, is walked.
@@ -67,6 +68,7 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     Some(SeenSnow {
         snows,
         pack: cover.pack.depth(),
+        damp,
         marked,
     })
 }

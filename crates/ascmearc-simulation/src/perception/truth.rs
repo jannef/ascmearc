@@ -232,6 +232,20 @@ impl<'a> PerceptionView<'a> {
         self.pack_on(self.level, p, (t, self.ground(p)))
     }
 
+    /// How damp the ground at `p` is after rain (0 dry, 255 soaked), as the player knows the cell:
+    /// the open ground's wherever snow would lie ([`crate::snow::share`]).
+    pub fn damp(&self, p: Pos) -> u8 {
+        let (Some(snow), CellView::Visible(t) | CellView::Remembered(t)) =
+            (&self.snapshot.snow, self.cell(p))
+        else {
+            return 0;
+        };
+        match crate::snow::share(self.level, self.content, p, (t, self.ground(p))) {
+            0 => 0,
+            _ => snow.damp,
+        }
+    }
+
     /// How far the snow the player sees at `p` is packed, from as it fell (0) to trodden firm
     /// (255): a seen cell's mark's ([`crate::snow::Cover::packed_share`]), 0 elsewhere.
     pub fn trodden(&self, p: Pos) -> u8 {

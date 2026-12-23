@@ -142,6 +142,8 @@ heavy_rain = 4
 #   swing    percent of a clear day's swing of temperature left under it (0 to 100, default 100):
 #            clouds keep the day cooler and the night milder
 #   chill    how much cooler it is, in °C (0 to 15, default 0): rain cools the air
+#   damp     looks only: how much damper the open ground gets in an hour, in percent of soaked
+#            (default 0); below 0 it dries, as under a clear sky by 25
 # What falls is drawn as particles: looks/particles/weather.toml.
 
 [overcast]
@@ -149,6 +151,7 @@ direct = 35
 sky = 85
 scatter = 15
 swing = 40
+damp = -15
 
 [rain]
 direct = 22
@@ -157,6 +160,7 @@ scatter = 12
 sight = 2
 swing = 30
 chill = 1
+damp = 100
 
 [heavy_rain]
 direct = 14
@@ -165,6 +169,7 @@ scatter = 8
 sight = 4
 swing = 25
 chill = 2
+damp = 300
 
 # Snow. Rain and heavy rain fall as snow while the open air is at or below
 # `snow_below` (°C). The snow cover is one pack for the whole open sky, reckoned every ten minutes
