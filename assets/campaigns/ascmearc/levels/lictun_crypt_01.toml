@@ -49,7 +49,6 @@ epitaph = "Here lies {name}, {death}. Laid in the undercroft."
 "N" = "empty_niche"
 "O" = "open_sarcophagus"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun" }
 "S" = { terrain = "dusty_floor", statue_place = true }

@@ -375,10 +375,12 @@ fn roads_lead_to_the_neighboring_roads() {
     }
 }
 
-/// The first area of [`CELLS`] (by seed, then cell) with an outdoor vault stamped turned, the
-/// vault as it lies and where.
-fn with_ruins() -> (LevelTemplate, Vault, Pos) {
-    let outdoor: Vec<&Vault> = CONTENT.vaults().iter().filter(|v| v.is_outdoor()).collect();
+/// The first area of [`CELLS`] (by seed, then cell) with an outdoor vault that `has` what is asked
+/// stamped turned, the vault as it lies and where.
+fn with_ruins(has: impl Fn(&Vault) -> bool) -> (LevelTemplate, Vault, Pos) {
+    let outdoor: Vec<&Vault> = (CONTENT.vaults().iter())
+        .filter(|v| v.is_outdoor() && has(v))
+        .collect();
     (0..200)
         .flat_map(|seed| CELLS.iter().map(move |(_, x, y)| (seed, *x, *y)))
         .find_map(|(seed, x, y)| {
@@ -396,7 +398,7 @@ fn with_ruins() -> (LevelTemplate, Vault, Pos) {
 
 #[test]
 fn ruins_are_outdoor_vaults_stamped_with_their_lights() {
-    let (level, vault, at) = with_ruins();
+    let (level, vault, at) = with_ruins(|v| !v.template.lights.is_empty());
     for (p, light) in &vault.template.lights {
         let shifted = Pos::new(at.x + p.x, at.y + p.y);
         assert_eq!(level.lights.get(&shifted), Some(light));
@@ -405,7 +407,7 @@ fn ruins_are_outdoor_vaults_stamped_with_their_lights() {
 
 #[test]
 fn ruins_are_outdoor_vaults_stamped_with_their_objects() {
-    let (level, vault, at) = with_ruins();
+    let (level, vault, at) = with_ruins(|v| !v.template.objects.is_empty());
     for (p, pile) in &vault.template.objects {
         let shifted = Pos::new(at.x + p.x, at.y + p.y);
         assert_eq!(level.objects.get(&shifted), Some(pile));

@@ -13,7 +13,7 @@ use ascmearc_engine::particles::{
 };
 use ascmearc_engine::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Solid, field_light_bytes,
+    GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Solid, field_light_bytes,
 };
 
 fn gpu() -> Option<SharedGpu> {
@@ -375,18 +375,6 @@ fn frame() -> Frame {
             }),
         },
         ..Frame::default()
-    };
-    frame.glyphs.params = FreeGlyphParams {
-        cell_size: [4.0; 2],
-        atlas_columns: 2,
-        supersample: 1,
-        ..FreeGlyphParams::default()
-    };
-    frame.particles.params = ParticleParams {
-        cell_size: [4.0; 2],
-        atlas_columns: 2,
-        supersample: 1,
-        ..ParticleParams::default()
     };
     frame.particles.mask = Some(seen(4, 4));
     frame
@@ -847,12 +835,6 @@ fn particle_stress() {
             },
             ..Frame::default()
         };
-        frame.particles.params = ParticleParams {
-            cell_size: CELL.map(|side| side as f32),
-            atlas_columns: 2,
-            supersample: 1,
-            ..ParticleParams::default()
-        };
         frame.particles.mask = Some(seen(VIEW[0], VIEW[1]));
         frame
     };
@@ -1081,9 +1063,6 @@ fn particle_demo() {
         }
         frame.post.bloom = true;
         frame.particles.params = ParticleParams {
-            cell_size: CELL.map(|side| side as f32),
-            atlas_columns: 7,
-            supersample: 1,
             glow_gain: 1.0,
             chain_depth: 3,
             ..ParticleParams::default()

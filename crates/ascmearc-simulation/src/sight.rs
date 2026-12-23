@@ -95,7 +95,7 @@ impl LineOfSight {
 /// How far a viewer whose eyes reach `sight` cells sees on the current level right now: on the
 /// overworld no farther than daylight (and moonlight, and rain) allows.
 pub(crate) fn sight_radius(state: &WorldState, content: &Content, sight: i32) -> i32 {
-    match (state.current().record.kind, state.sky(content)) {
+    match (state.current().kind(), state.sky(content)) {
         (LevelKind::Overworld, Some(sky)) => {
             sight.min(daylight::sight_under(&sky, content.climate()))
         }
@@ -139,7 +139,7 @@ pub(crate) fn sees_from(
         return false;
     }
     // Darkvision before the light, which need not be computed within it. An opaque cell has none.
-    level.record.kind == LevelKind::Overworld
+    level.kind() == LevelKind::Overworld
         || eye.in_darkvision(p.dist2(origin))
         || !level.is_opaque(content, p) && eye.lit_enough(light(state, content, lights, p, eye))
 }
@@ -205,9 +205,7 @@ pub(crate) fn light_but(
         .collect();
     let glow = sky.as_ref().map_or(Light::DARK, |s| eye.perceive(s.glow()));
     let night = match &sky {
-        Some(sky) if level.record.kind == LevelKind::Overworld => {
-            daylight::overworld_night(sky.sun.sky)
-        }
+        Some(sky) if level.kind() == LevelKind::Overworld => daylight::overworld_night(sky.sun.sky),
         _ => Light::DARK,
     };
     // The ambient light of the place the player is in, as their perception has it.

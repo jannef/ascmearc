@@ -641,7 +641,7 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
     let w = world();
     let content = w.content();
     let kobold = a_kobold(&w);
-    let floor = w.state.current().record.item_level;
+    let floor = w.state.here().item_level;
     assert_eq!(floor, 3);
     assert!(content.creature(kobold.creature).level < 3);
     assert_eq!(

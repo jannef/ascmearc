@@ -652,7 +652,7 @@ fn on_the_road_with(allies: &str) -> World {
 
 /// The Hall's cell on the overworld.
 fn the_hall(w: &World) -> Pos {
-    (w.state.current().record.stairs.iter())
+    (w.state.current().stairs())
         .find(|s| s.to.as_deref() == Some("hub"))
         .expect("the Hall")
         .pos

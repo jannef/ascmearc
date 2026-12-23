@@ -20,8 +20,8 @@
 //!   (the stairs or a key reached only through the room), the doors are put back and the room is
 //!   plain. No draw.
 //! - [`fill`], after the floor's chests: from the level's treasure stream [`Rng::treasure`]
-//!   (`treasure/<level id>`), so the rest of the level, its other chests too, is the same with or
-//!   without a treasure room. Per room in order: the `chests` dice, then per chest its cell
+//!   (`treasure/<level id>`), so its draws move no other of the level's (the floor's own chests
+//!   and finds lie outside the room, `RoomEffectDef::keeps_its_own`). Per room in order: the `chests` dice, then per chest its cell
 //!   (never where something lies; through the placement step, `place.rs`) and [`super::chest::lay`]'s draws (a chest of the floor's item
 //!   level: lock, trap, contents (a fork of its own), the mimic draw); then one fork, its
 //!   `purse` at the floor's item level for the finder ([`crate::wealth::purse_placed`]: each

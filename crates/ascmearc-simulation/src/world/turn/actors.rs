@@ -334,7 +334,7 @@ impl Actors {
     /// chunked level's kept set while the chunks it was kept for are those loaded
     /// ([`Actors::keep_loaded`]).
     pub(crate) fn loaded(&self, level: &LevelState) -> Cow<'_, BTreeSet<ActorId>> {
-        let id = level.record.id.as_str();
+        let id = level.id().as_str();
         if let Some(chunks) = self.by_chunk.get(id) {
             if let Some(Kept {
                 of: Of::Loaded(kept),

@@ -136,7 +136,7 @@ impl World {
 
     /// What the snapshot carries of the leaves: the hour's, on a level under the open sky.
     pub(in crate::world) fn seen_leaves(&self) -> Option<Seen> {
-        let sky = self.state.current().record.kind.is_sky_exposed();
+        let sky = self.state.current().kind().is_sky_exposed();
         self.leaf_hour.map(|(_, s)| s).filter(|_| sky)
     }
 

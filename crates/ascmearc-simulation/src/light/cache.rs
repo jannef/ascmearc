@@ -156,7 +156,7 @@ impl LightCache {
         let level = state.current();
         let lights = self
             .levels
-            .entry(level.record.id.to_string())
+            .entry(level.id().to_string())
             .or_insert_with(|| LevelLights::new(level, content));
         // A dense level is all one place; a world-sized one gathers around its anchor (focus and
         // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
@@ -201,7 +201,7 @@ impl LightCache {
         if !dense && let Some(record) = level.chunks.get_mut(&Chunk::of(p)) {
             set_static(&mut record.statics, p, light);
         }
-        let Some(lights) = self.levels.get_mut(level.record.id.as_str()) else {
+        let Some(lights) = self.levels.get_mut(level.id().as_str()) else {
             return;
         };
         lights.masks.retain(|_, m| m.origin.chebyshev(p) > m.radius);
@@ -317,7 +317,7 @@ impl LevelLights {
         let level = state.current();
         let mut sources: Vec<Source> = statics
             .map(|(pos, preset)| Source {
-                key: static_key(&level.record.id, pos),
+                key: static_key(level.id(), pos),
                 pos,
                 preset,
             })
@@ -325,7 +325,7 @@ impl LevelLights {
         let burning =
             (level.fires.iter()).filter(|(pos, fire)| fire.until > state.time && within(**pos));
         sources.extend(burning.map(|(&pos, fire)| Source {
-            key: fire_key(&level.record.id, pos),
+            key: fire_key(level.id(), pos),
             pos,
             preset: fire.light,
         }));
@@ -338,7 +338,7 @@ impl LevelLights {
                         .iter()
                         .filter(|pos| within(**pos))
                         .map(|&pos| Source {
-                            key: zone_key(&level.record.id, pos),
+                            key: zone_key(level.id(), pos),
                             pos,
                             preset,
                         }),
@@ -444,7 +444,7 @@ fn put_out(
     // One on an opaque cell (a ghost's in a wall, a lamp on a shut door), unless it is the cell's
     // terrain's own: a wall torch set in its wall shines out of it.
     let set_in_wall = |s: &Source| {
-        s.key == static_key(&level.record.id, s.pos)
+        s.key == static_key(level.id(), s.pos)
             && (level.terrain.get(s.pos)).and_then(|t| content.terrain(*t).light) == Some(s.preset)
     };
     sources.retain(|s| {

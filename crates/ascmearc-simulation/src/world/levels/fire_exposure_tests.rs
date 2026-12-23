@@ -4,7 +4,7 @@
 //! rain a grass fire dies out while a tree still lights the grass around it.
 
 use crate::content::LevelKind;
-use crate::test_support::{pond_hall, wizard_in};
+use crate::test_support::{here_mut, pond_hall, wizard_in};
 use crate::time::{Duration, GameTime};
 use crate::weather::{Override, Weather};
 use crate::world::*;
@@ -13,7 +13,7 @@ use crate::world::*;
 /// under `weather`, which lasts the day.
 fn outdoors(weather: Weather) -> World {
     let mut w = wizard_in(pond_hall(), 1);
-    w.state.current_mut().record.kind = LevelKind::Outdoor;
+    here_mut(&mut w).kind = LevelKind::Outdoor;
     w.state.weather_override = Some(Override::lasting(weather, w.time(), Duration::hours(24)));
     w
 }
@@ -273,7 +273,7 @@ fn under_a_roof_and_below_ground_it_catches_as_in_clear_weather() {
     );
     // Below ground, whatever the sky does.
     let mut w = outdoors(Weather::HeavyRain);
-    w.state.current_mut().record.kind = LevelKind::Dungeon;
+    here_mut(&mut w).kind = LevelKind::Dungeon;
     assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Clear);
 }
 

@@ -466,7 +466,7 @@ fn heretogaburgs_gate_floor_climbs_to_the_next() {
     let mut w = start();
     put_player(&mut w, CASTLE);
     act(&mut w, "descend");
-    let up = (w.state.current().record.stairs.iter())
+    let up = (w.state.current().stairs())
         .find(|s| s.to.as_deref() == Some("heretogaburg:2"))
         .map(|s| s.pos)
         .expect("a way up");

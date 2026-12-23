@@ -40,7 +40,7 @@ fn on_world(id: &str, here: Pos, shape: impl FnOnce(&mut LevelState)) -> World {
     let mut w = world("arena");
     let mut level = chunked_world(&[ANCHOR, EAST]);
     level.anchor = Some(ANCHOR);
-    level.record.id = crate::ident::Ident::new(id);
+    level.record_at_mut(Pos::new(0, 0)).id = crate::ident::Ident::new(id);
     shape(&mut level);
     w.state.levels.insert(id.to_owned(), level);
     w.state.current_level = id.to_owned();

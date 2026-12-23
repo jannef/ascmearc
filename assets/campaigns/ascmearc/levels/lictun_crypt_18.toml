@@ -53,7 +53,6 @@ epitaph = "Here lies {name}, {death}. Laid in a cleft of the rock."
 "●" = "boulder"
 "f" = "fungus"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_17" }
 "S" = { terrain = "floor", statue_place = true }

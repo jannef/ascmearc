@@ -6,8 +6,8 @@
 use super::test_gpu::SharedGpu;
 use super::*;
 use ascmearc_engine::{
-    Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, FreeGlyphParams, Frost, GLYPH_CRISP,
-    GLYPH_MORPH, GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Solid, Tint,
+    Atlas, Bitmap, Cells, Console, ConsoleParams, Falloff, Frost, GLYPH_CRISP, GLYPH_MORPH,
+    GlyphInstance, Multisampling, PointLight, Rect, SDF_EDGE, SDF_RANGE, Solid, Tint,
 };
 use ascmearc_engine::{CreatureShadows, Light, LightCells, LightMode, LightParams};
 
@@ -56,7 +56,7 @@ pub(crate) fn frame() -> Frame {
         size: [4, 2],
         pixels: [0, 0, 255, 255].repeat(2),
     };
-    let mut frame = Frame {
+    Frame {
         atlas: Some(Atlas {
             crisp: bitmap.clone(),
             smooth: bitmap.clone(),
@@ -65,14 +65,7 @@ pub(crate) fn frame() -> Frame {
         }),
         map: console(),
         ..Frame::default()
-    };
-    frame.glyphs.params = FreeGlyphParams {
-        cell_size: [2.0; 2],
-        atlas_columns: 2,
-        supersample: 1,
-        ..FreeGlyphParams::default()
-    };
-    frame
+    }
 }
 
 /// A free glyph of solid ink over the cell whose top-left corner is `at`.
@@ -1372,14 +1365,14 @@ fn morph_frame(slot: u32, morph: Option<(u32, f32)>, crisp: bool) -> Frame {
         ..Frame::default()
     };
     let side = SLOT as f32;
-    frame.map.params.clip_max = [side; 2];
-    frame.glyphs.params = FreeGlyphParams {
+    frame.map.params = ConsoleParams {
         cell_size: [side; 2],
+        clip_max: [side; 2],
         atlas_columns: 3,
         supersample: 1,
         sdf_cell: [side; 2],
         sdf_scale: 1.0,
-        ..FreeGlyphParams::default()
+        ..ConsoleParams::default()
     };
     let flags = if crisp { GLYPH_CRISP } else { 0 } | morph.map_or(0, |_| GLYPH_MORPH);
     let glyph = GlyphInstance {

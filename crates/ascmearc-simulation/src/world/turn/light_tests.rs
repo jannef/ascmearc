@@ -910,7 +910,7 @@ fn turn_cost() {
     let vast = vast_world();
     let mut state = vast.state().clone();
     for level in state.levels.values_mut() {
-        level.record.kind = crate::content::LevelKind::Outdoor;
+        level.record_at_mut(Pos::new(0, 0)).kind = crate::content::LevelKind::Outdoor;
     }
     state.time = crate::time::GameTime::from_calendar(1, 1, 1, 9, 30).expect("valid");
     let outdoors = World::from_state(vast.content().clone(), state).expect("restore");

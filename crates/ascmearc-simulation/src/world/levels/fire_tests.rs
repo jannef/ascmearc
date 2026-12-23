@@ -3,7 +3,9 @@
 //! harm, a douse, a chain across mixed terrain, creatures keeping out of it, the overworld, saves,
 //! and (ignored, timed) a whole field burning.
 
-use crate::test_support::{cast_untrained, kobold_at, pond_hall, run, spell_id, wizard_in};
+use crate::test_support::{
+    cast_untrained, here_mut, kobold_at, pond_hall, run, spell_id, wizard_in,
+};
 use crate::time::Duration;
 use crate::world::creatures::ai::Plan;
 use crate::world::*;
@@ -130,7 +132,7 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
     let mut w = hall();
     let p = Pos::new(15, 1);
     let flagstones = w.content().terrain_id("flagstones");
-    w.state.current_mut().record.floor = flagstones;
+    here_mut(&mut w).floor = flagstones;
     lay(&mut w, p, "flagstones");
     assert_eq!(burn_out(&mut w, p, "web"), "flagstones");
     for (id, left) in [
@@ -139,7 +141,7 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
         ("door_closed", "floor"),
     ] {
         let mut w = hall();
-        w.state.current_mut().record.floor = None;
+        here_mut(&mut w).floor = None;
         lay(&mut w, p, "wall");
         assert_eq!(burn_out(&mut w, p, id), left, "{id}'s own default");
     }
@@ -477,7 +479,7 @@ fn wildfire_cost() {
     let mut state = w.state.clone();
     {
         let level = state.current_mut();
-        level.record.kind = LevelKind::Outdoor;
+        level.record_at_mut(Pos::new(0, 0)).kind = LevelKind::Outdoor;
         let mut terrain = crate::grid::Grid::new(width, height, grass);
         for x in 0..width {
             terrain.set(Pos::new(x, 0), wall);

@@ -6,7 +6,7 @@
 
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
-use crate::test_support::{builtin, run, scene};
+use crate::test_support::{builtin, here_mut, run, scene};
 use crate::world::*;
 
 /// The pack: a, a rod of digging; b, a rod of sleep; c, a rod of teleport other; d, a rod of
@@ -286,7 +286,7 @@ fn a_rod_of_teleport_other_fails_where_teleports_do() {
     let rat = creature(&w, "rat");
     let ogre = creature(&w, "ogre");
     w.state.actors.remove(&ogre);
-    w.state.current_mut().record.no_teleport = true;
+    here_mut(&mut w).no_teleport = true;
     run(&mut w, "equip:missile_weapon:c");
     place(&mut w, rat, 5, 3);
     crate::test_support::known(&mut w, rat);

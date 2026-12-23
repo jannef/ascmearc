@@ -29,7 +29,7 @@ pub(in crate::world) fn bring_cover(
     state: &WorldState,
     content: &Content,
 ) -> bool {
-    if content.climate().snow().is_none() || !state.current().record.kind.is_sky_exposed() {
+    if content.climate().snow().is_none() || !state.current().kind().is_sky_exposed() {
         return false;
     }
     let k = state.time.seconds() / crate::ice::TICK;

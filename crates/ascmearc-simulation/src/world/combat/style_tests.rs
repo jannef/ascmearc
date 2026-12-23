@@ -597,7 +597,7 @@ fn bump(follows: bool) -> (World, Vec<Option<ObjectId>>) {
     let mut w = yard();
     arm(&mut w, &["st_sword", "st_buckler"]);
     set(&mut w, "sword_and_board", 100);
-    let here = &w.state.current().record.id;
+    let here = w.state.current().id();
     let dummy = (w.state.actor_at(here, Pos::new(3, 2)).expect("dummy")).id;
     let blow = crate::test_support::blow_label(&w, w.player_id(), dummy);
     let me = w.state.player();

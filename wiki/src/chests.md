@@ -25,7 +25,7 @@ of a room or a cavern. A chest is never in a [doorway](doors.md) or a corridor, 
 
 {{#include generated/chest-places.md}}
 
-A [treasure room](special-rooms.md) holds one or two more, behind its
+A [treasure room](special-rooms.md) holds one or two of its own and no other, behind its
 [secret doors](doors.md#secret-doors). A greater [treasure room](special-rooms.md#room-treasury),
 walled up with no way in but through a wall, holds two to four. A few of the dungeons' own halls
 and hoards keep chests of their own besides, [locked](#locked-chests) or [trapped](#trapped-chests)

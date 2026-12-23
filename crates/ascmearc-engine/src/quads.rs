@@ -49,8 +49,7 @@ pub const GLYPH_MORPH: u32 = 4;
 /// Glyph flag: lit by its shape as the map's glyphs are (`shape.wgsl`), with
 /// [`GlyphInstance::tilt`]: the host reads the way the light falls across it from the map's
 /// light ([`Frame::light`](super::Frame::light)) at its rectangle's centre, before its curve
-/// moves it ([`FreeGlyphParams::grid_origin`]). Without it the glyph is drawn in its colour
-/// alone.
+/// moves it. Without it the glyph is drawn in its colour alone.
 pub const GLYPH_SHAPED: u32 = 8;
 
 /// Glyph flag: lit by the map's light ([`Frame::light`](super::Frame::light)) in the vertex
@@ -112,11 +111,12 @@ pub const CURVE_PULSE: u32 = 2;
 /// from the top left (y down), is the unturned rectangle's corner `c` (from [`min`] and
 /// [`max`]) turned about its centre: `centre + turn.rotate(c - centre)` with `centre = (min +
 /// max) * 0.5`, in that order of operations; its place in the glyph's cell is `[0, 0]`,
-/// `[cell.x, 0]`, the cell, or `[0, cell.y]` ([`FreeGlyphParams::cell_size`]).
+/// `[cell.x, 0]`, the cell, or `[0, cell.y]`
+/// ([`ConsoleParams::cell_size`](super::ConsoleParams::cell_size)).
 ///
 /// A glyph on a curve ([`GlyphInstance::curve`]) is animated by the host from the frame's
 /// visual time, so its instance stays the same while it only animates: it is a cell-sized glyph
-/// whose cell's top-left corner is `min` (`max` is `min` plus [`FreeGlyphParams::cell_size`]);
+/// whose cell's top-left corner is `min` (`max` is `min` plus the cell);
 /// at each frame the curve moves that corner by `offset` and scales the cell about its centre
 /// by `scale`, and the rectangle is `min' = min + offset + (cell − cell × scale) × 0.5`,
 /// `max' = min' + cell × scale`, in that order of operations, before the turn. A curve that
@@ -184,31 +184,17 @@ pub struct GlyphLook {
     pub count: u32,
 }
 
-/// The free-glyph shader's parameters (its uniform).
+/// The free-glyph shader's parameters (its uniform). The atlas's layout and the place of the map's
+/// light are the map console's ([`ConsoleParams`](super::ConsoleParams)).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FreeGlyphParams {
-    /// Cell size in pixels: the atlas's slot size.
-    pub cell_size: [f32; 2],
-    /// Slots per atlas row.
-    pub atlas_columns: u32,
-    /// Linear size of the smooth atlas relative to the crisp one.
-    pub supersample: u32,
     /// The rows of a cell a capital letter covers, top and bottom: where colour bands lie.
     pub ink: [f32; 2],
     /// Framebuffer position of the top-left corner of [`FreeGlyphs::sky`]'s cell (0, 0), and its
     /// cells' size in pixels (at least 1).
     pub sky_origin: [f32; 2],
     pub sky_cell: [f32; 2],
-    /// A slot of the atlas's distance field ([`Atlas::sdf`](super::Atlas::sdf)) in texels, and
-    /// its texels a pixel of a cell.
-    pub sdf_cell: [f32; 2],
-    pub sdf_scale: f32,
-    /// Framebuffer position of the map console's cell (0, 0) and its cell size: where a shaped
-    /// glyph's centre is in the map's light ([`GLYPH_SHAPED`]; the light grid has a margin of
-    /// a cell the shader knows, as the console's has).
-    pub grid_origin: [f32; 2],
-    pub grid_cell: [f32; 2],
     /// Shape light's share at which a side lights its half fully
     /// ([`ConsoleParams::shape_lean`](super::ConsoleParams::shape_lean)).
     pub shape_lean: f32,
@@ -256,10 +242,6 @@ pub struct GlowInstance {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct GlowParams {
-    /// Framebuffer position of the map console's cell (0, 0) and its cell size: where a pixel's
-    /// cell is in the flags of [`Frame::light`](super::Frame::light), which the shader reads.
-    pub grid_origin: [f32; 2],
-    pub cell_size: [f32; 2],
     /// [`Glow::atlas`]'s slot side and padding in texels, its slots per row, and the square a
     /// slot holds, in pixels.
     pub glyph_slot: u32,

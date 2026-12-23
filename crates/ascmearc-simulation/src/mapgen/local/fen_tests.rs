@@ -11,6 +11,7 @@ use super::{SIZE, Setting, fen, reach};
 use crate::content::{Fen, LandKind, Landscape, LevelTemplate, TerrainId, local_area_id};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::mapgen::connect::flood;
 use crate::test_support::CONTENT;
 use std::collections::VecDeque;
 
@@ -293,4 +294,41 @@ fn a_dry_way_leaves_ground_in_a_long_wade() {
     }
     let middle = land.center();
     assert!(reached.iter().any(|r| r[middle]), "no dry way to {middle}");
+}
+
+/// A river of deep water parts a square of marsh. On either bank a pool with nothing in it stays
+/// deep, and one with an islet leaves a way in to it.
+#[test]
+fn a_rivers_far_bank_keeps_its_pools() {
+    let kit = Kit::resolve(&CONTENT).expect("kit");
+    let world = World {
+        seed: 0,
+        origin: Pos::new(0, 0),
+    };
+    let ground = id("marsh");
+    let mut land = Land::new(CONTENT.view("showcase"), kit, world, ground, SIZE);
+    let deep = id("deep_water");
+    let pool =
+        |x: i32, y: i32| (0..5).flat_map(move |dy| (0..5).map(move |dx| Pos::new(x + dx, y + dy)));
+    for y in 0..SIZE.1 {
+        land.set(Pos::new(30, y), deep);
+    }
+    let whole: Vec<Pos> = pool(5, 5).chain(pool(60, 5)).collect();
+    let islets = [Pos::new(7, 22), Pos::new(62, 22)];
+    let ringed = pool(5, 20)
+        .chain(pool(60, 20))
+        .filter(|p| !islets.contains(p));
+    let pools: Vec<Pos> = whole.iter().copied().chain(ringed).collect();
+    for &p in &pools {
+        land.set(p, deep);
+    }
+    fen::reach_islands(&mut land, &pools);
+    let shallow = (whole.iter())
+        .filter(|p| land.get(**p) != Some(deep))
+        .count();
+    assert_eq!(shallow, 0, "of the empty pools");
+    for (islet, bank) in islets.into_iter().zip([Pos::new(1, 1), Pos::new(78, 1)]) {
+        let reached = flood(SIZE.0, SIZE.1, bank, |p| land.is_walkable(p));
+        assert!(reached[islet], "{islet} from {bank}");
+    }
 }
