@@ -107,7 +107,8 @@ fn a_bargain_struck_is_drawn_no_more() {
     let all = bargains(&w);
     let total: u32 = table.kinds.iter().sum();
     let mut struck = Vec::new();
-    for _ in &all {
+    let offered = |w: &World| (table.of(OutcomeKind::Bargain)).any(|o| w.may_befall(o));
+    while offered(&w) {
         rig(&mut w, "outcome/kind/player", |r| {
             r.below(total) == total - 1
         });
@@ -117,6 +118,8 @@ fn a_bargain_struck_is_drawn_no_more() {
         w.strike_bargain(drawn, &mut Vec::new());
         struck.push(drawn);
     }
+    // All of them, but for Echo where the Hole in the world came first.
+    assert!(struck.len() + 1 >= all.len(), "{struck:?}");
     // With none left the altar answers in the other kinds alone.
     let others = total - table.weight(OutcomeKind::Bargain);
     rig(&mut w, "outcome/kind/player", |r| {
