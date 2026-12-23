@@ -2,9 +2,9 @@
 
 use super::util::stat_name;
 use super::util::{Term, anchored, capital, damage_link, link};
-use ascmearc_core::combat::IMPROVISED_RANGE;
-use ascmearc_core::content::{Content, Draught, ObjectDef, SpellPurpose, StatusId, Trait};
-use ascmearc_core::noise::SoundKind;
+use ascmearc_simulation::combat::IMPROVISED_RANGE;
+use ascmearc_simulation::content::{Content, Draught, ObjectDef, SpellPurpose, StatusId, Trait};
+use ascmearc_simulation::noise::SoundKind;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

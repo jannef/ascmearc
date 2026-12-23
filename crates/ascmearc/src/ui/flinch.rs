@@ -13,10 +13,10 @@
 
 use super::moments::Moment;
 use crate::render::spells::smoothstep;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::combat::Strike;
-use ascmearc_core::world::ActorId;
-use ascmearc_core::{Event, Pos};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::combat::Strike;
+use ascmearc_simulation::world::ActorId;
+use ascmearc_simulation::{Event, Pos};
 use glam::Vec2;
 
 /// How long the lean takes, out and back, in seconds of visual time.
@@ -122,7 +122,7 @@ mod tests {
     use super::*;
     use crate::test_support::LOOKS;
     use crate::ui::moments::moments;
-    use ascmearc_core::AttackKind;
+    use ascmearc_simulation::AttackKind;
 
     fn attack(target: u32, from: (i32, i32), to: (i32, i32), strike: Option<Strike>) -> Event {
         Event::Attacked {
@@ -157,7 +157,7 @@ mod tests {
 
     #[test]
     fn a_flinch_starts_when_the_blow_lands() {
-        use ascmearc_core::{MissileEnd, content::ObjectId};
+        use ascmearc_simulation::{MissileEnd, content::ObjectId};
         let hit = Some(Strike::Hit { critical: false });
         let melee = vec![attack(2, (4, 5), (5, 5), hit)];
         let mut shot = attack(2, (0, 5), (5, 5), hit);
@@ -229,7 +229,7 @@ mod tests {
     /// second `times[1]` later (`None`: unchanged), in a showcase run whose last turn is
     /// `events`, with the command line `flags`.
     fn glyph_frames(
-        events: fn(&ascmearc_core::World) -> Vec<Event>,
+        events: fn(&ascmearc_simulation::World) -> Vec<Event>,
         flags: &[&str],
         times: [f32; 2],
     ) -> [Option<Vec<crate::frontend::GlyphInstance>>; 2] {
@@ -237,7 +237,8 @@ mod tests {
         use crate::frontend::InputEvent;
         use clap::Parser;
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("a run");
+        let world =
+            ascmearc_simulation::World::new(content.clone(), "showcase", None).expect("a run");
         let mut game = crate::game::Game::from_world(world, "flinch".into());
         game.last_outcome.events = events(&game.world);
         let args =
@@ -254,7 +255,7 @@ mod tests {
 
     /// The player struck from the west by a shot that hit, from an archer not seen: no lunge,
     /// no burst, only the flinch.
-    fn player_shot(world: &ascmearc_core::World) -> Vec<Event> {
+    fn player_shot(world: &ascmearc_simulation::World) -> Vec<Event> {
         let at = world.perception().viewer();
         let hit = Some(Strike::Hit { critical: false });
         let mut shot = attack(0, (at.x - 1, at.y), (at.x, at.y), hit);
@@ -264,7 +265,7 @@ mod tests {
         vec![shot]
     }
 
-    fn quiet(_: &ascmearc_core::World) -> Vec<Event> {
+    fn quiet(_: &ascmearc_simulation::World) -> Vec<Event> {
         Vec::new()
     }
 

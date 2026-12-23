@@ -18,8 +18,8 @@
 //! roll on it adds (`2d4`; `+1` where no mark counts), the description below explains
 //! them (the marks, those the value takes, and the character's affinity for the skill with
 //! what gives it), and a line names where the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
-//! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
-//! chosen. The talent steps stay words. It reads the perception snapshot.
+//! (`ascmearc_simulation::world::skill_roll`), never pre-rolled: the roll is drawn when the skill
+//! is chosen. The talent steps stay words. It reads the perception snapshot.
 
 use super::menu::{ESC_BACK, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Pressed};
@@ -29,10 +29,10 @@ use super::skills_screen::meter;
 use super::text::{label, level_up_screen as T, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::{Affinity, RollCount, SkillRoll};
+use ascmearc_simulation::Action;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::{Affinity, RollCount, SkillRoll};
 
 /// Width of the panel.
 const WIDTH: i32 = 76;
@@ -453,8 +453,8 @@ fn explain_affinity(affinity: &Affinity) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
 
     /// A human warrior of the showcase brought to level 3 (skill rolls and a talent due).
     fn levelled() -> World {

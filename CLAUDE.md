@@ -20,7 +20,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Tests | `cargo test --workspace` |
 | Lint | `cargo fmt --all --check && cargo clippy --workspace --all-targets --locked -- -D warnings` |
 | Rustdoc (its links resolve; private items too, the docs are the developers') | `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --document-private-items` |
-| WASM check | `cargo clippy -p ascmearc -p ascmearc-app -p ascmearc-core --target wasm32-unknown-unknown -- -D warnings`, then `cargo clippy -p ascmearc-worklet --target wasm32-unknown-unknown -- -D warnings` alone (CI's `wasm32 check`) |
+| WASM check | `cargo clippy -p ascmearc -p ascmearc-app -p ascmearc-simulation --target wasm32-unknown-unknown -- -D warnings`, then `cargo clippy -p ascmearc-worklet --target wasm32-unknown-unknown -- -D warnings` alone (CI's `wasm32 check`) |
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Balance probes (a local report, never in CI) | `cargo run --release -p xtask -- balance` (`--seeds N`, `--only TEXT`, `--strict`; `docs/dev/balance.md`) |
@@ -62,7 +62,7 @@ crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 tex
 crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by sfx, the client's audio, the worklet, and xtask)
 crates/ascmearc-synth  plain Rust, only `libm`: the synthesiser, a sound as numbers in and samples out, the same bits everywhere (docs/design/audio.md; sfx loads the sound files into its types, xtask renders them)
 crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the mix (category, priority, ...), the sound files' and the music's loaders, the event map, and the sound set the host's set-up thread renders (docs/dev/audio.md)
-crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
+crates/ascmearc-simulation plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
 crates/ascmearc-icon   the app icon's one generator (its crate docs): nothing of the game
@@ -75,7 +75,7 @@ crates/ascmearc-worklet the web's audio module, `audio.wasm`: the engine's mixer
 crates/ascmearc        the client, a library on the engine's seam alone (input, UI, effects, saves, what to draw): no window, no GPU
 crates/ascmearc-app    the game: the client on the engine's host (window or canvas, wgpu, the sound device), its binary `ascmearc`
 crates/ascmearc-tui    the game in a terminal: the client on a host of character cells (crossterm), no window, no GPU (docs/dev/client.md "The terminal host")
-crates/workspace-hack no code: pins features so every member shares one ascmearc-core build (docs/dev/merging.md)
+crates/workspace-hack no code: pins features so every member shares one ascmearc-simulation build (docs/dev/merging.md)
 xtask                 dev tasks: captures, goldens, web build, wiki, docs-check, generators, benchmarks
 assets                fonts, data definitions, vaults, campaigns (each a world: levels, scenarios, ...), the icon's numbers
 ```
@@ -89,8 +89,9 @@ PR). Most PRs change no doc. Each file stays under 400 lines; `cargo xtask hygie
 `docs/dev/merging.md` is the merging playbook.
 
 Hard rules:
-- `ascmearc-core` never depends on the engine, a window, or the GPU, never reads wall-clock time, and never does platform I/O
-  inside the rules. Iteration order in core must be deterministic (no `HashMap` iteration).
+- `ascmearc-simulation` never depends on the engine, a window, or the GPU, never reads wall-clock time, and never does
+  platform I/O inside the rules. Iteration order in core must be deterministic (no `HashMap`
+  iteration).
 - Rendering, UI, and dumps read the per-turn **perception snapshot**, never ground truth; only drawing
   the causes of effects on seen cells may read the true level.
   Every realistic effect on a seen cell shows, whatever its cause; a leak is only an unseen thing
@@ -112,7 +113,7 @@ Hard rules:
   The back-style ones (`Back`, `TextBack`, `MoreSkip`, `PrevPage`,
   `PrevTarget`, unbound) stay exactly as they are (owner, #644).
 - Abilities (racial, class, skill, weapon skill and style, item; #156) register in
-  `ascmearc_core::ability`, the one registry, and are used from the one abilities menu (`a`):
+  `ascmearc_simulation::ability`, the one registry, and are used from the one abilities menu (`a`):
   never a default key of their own (an ability's own `KeyCommand` stays unbound by default,
   `settings/keys.rs::UNBOUND`, and Controls lists it last, `ABILITY_KEYS`). Basic commands keep their keys (`docs/dev/screens.md`).
 - Keep modules small with clear responsibilities. No speculative abstractions, no premature
@@ -157,12 +158,13 @@ A successful compile does not verify anything visual. Before opening a PR:
    modules; CI runs the whole suite: the owner, 2026-12-22), `cargo xtask
    docs-check` (every code path named in CLAUDE.md, `spec/`, and `docs/dev/` exists: run it after
    moving a file), and `cargo xtask hygiene` (no conflict markers or backup files committed); `cargo xtask wiki --check-links` when `wiki/` or `xtask/src/wiki/` changed.
-2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-core` (its
+2. Simulation changes: add or update unit, property, or snapshot tests in `ascmearc-simulation` (its
    shared helpers, `crate::test_support`: the built-in content, `world`, `run`, the message readers)
-   (`insta` snapshots live in `crates/ascmearc-core/src/snapshots/`, `src/dump/snapshots/`, `src/mapgen/snapshots/`, and
-   `src/mapgen/local/snapshots/`, the screens' in `crates/ascmearc/src/ui/snapshots/`; review with `cargo insta review` or `INSTA_UPDATE=always`, and read the diff). Look at the
-   result with `cargo dev-cli dump` (or `gen` for a generated level), and check determinism with
-   `replay --create` then `replay --verify`.
+   (`insta` snapshots live in `crates/ascmearc-simulation/src/snapshots/`, `src/dump/snapshots/`,
+   `src/mapgen/snapshots/`, and `src/mapgen/local/snapshots/`, the screens' in
+   `crates/ascmearc/src/ui/snapshots/`; review with `cargo insta review` or `INSTA_UPDATE=always`,
+   and read the diff). Look at the result with `cargo dev-cli dump` (or `gen` for a generated
+   level), and check determinism with `replay --create` then `replay --verify`.
 3. Rendering changes: capture a screenshot with `--capture` and **look at it** (read the PNG).
    UI changes (screens, prompts, the message line, the status bar): add or update a case in
    `crates/ascmearc/src/ui/screen_snapshots.rs` and read the text diff.

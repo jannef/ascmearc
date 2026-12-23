@@ -27,10 +27,10 @@ use super::menu::{HINTS, Nav, Panel, Press};
 use super::text::{UiText, label, paged_list as Text, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::action::{LETTERS, letter};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ItemClassId};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::action::{LETTERS, letter};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, ItemClassId};
+use ascmearc_simulation::lang::Arg;
 use std::ops::Range;
 use std::sync::atomic::{AtomicUsize, Ordering};
 

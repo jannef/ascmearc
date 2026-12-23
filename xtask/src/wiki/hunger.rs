@@ -5,12 +5,12 @@ use super::order;
 use super::util::stat_name;
 use super::util::{capital, factor, signed};
 use super::util::{time_words, word};
-use ascmearc_core::body;
-use ascmearc_core::content::{Activity, Content, HungerDef, IDLE};
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::object::format_weight;
-use ascmearc_core::stats::Stat;
-use ascmearc_core::time::{DAY, Duration};
+use ascmearc_simulation::body;
+use ascmearc_simulation::content::{Activity, Content, HungerDef, IDLE};
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::time::{DAY, Duration};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

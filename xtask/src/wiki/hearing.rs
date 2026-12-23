@@ -3,14 +3,14 @@
 //! constants and the content.
 
 use super::util::{article, capital, percent_of, signed};
-use ascmearc_core::check::ways;
-use ascmearc_core::content::Content;
-use ascmearc_core::noise::{
+use ascmearc_simulation::check::ways;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::noise::{
     self, DIAGONAL_LOSS, DIG_NOISE, KICK_NOISE, MAX_REACH, MELEE_NOISE, ROAR_NOISE, SHOT_NOISE,
     SONG_NOISE, SPELL_NOISE, STEP_LOSS, SoundKind, THROW_NOISE, VOICE_NOISE,
 };
-use ascmearc_core::skills::Effect;
-use ascmearc_core::stats::{self, Stat};
+use ascmearc_simulation::skills::Effect;
+use ascmearc_simulation::stats::{self, Stat};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -24,7 +24,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 
 /// What a sound of `kind` is heard as, in English: "footsteps", "a door open".
 pub(super) fn heard_as(content: &Content, kind: SoundKind) -> String {
-    ascmearc_core::messages::english_msg(content, &kind.heard_as().into())
+    ascmearc_simulation::messages::english_msg(content, &kind.heard_as().into())
 }
 
 /// How far a noise of `loudness` carries in open space, to the last cell it arrives at with

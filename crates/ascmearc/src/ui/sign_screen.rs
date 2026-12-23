@@ -1,9 +1,9 @@
 //! Character creation's reveal: right after the race, *Born under the
 //! stars* says when the character was born, how the moons stood that day and what the sky did
-//! (`ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
-//! are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words, and the
-//! sign's stat adjustments as written in data, and the skills it trains and makes easy or hard to
-//! learn. Nothing is chosen on it: the stars decide, from
+//! (`ascmearc_simulation::light::almanac::at_birth`), under which sign, what the animal and the
+//! element are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words,
+//! and the sign's stat adjustments as written in data, and the skills it trains and makes easy or
+//! hard to learn. Nothing is chosen on it: the stars decide, from
 //! the race alone (the birth does not depend on the class), so going back and choosing the same
 //! race shows the same stars. Enter goes on to the class, Esc back to the race; the summary's
 //! Sign row returns here.
@@ -19,8 +19,8 @@ use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, sign_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::Arg;
 
 /// Where a gift's words begin, from the panel's inner edge.
 const WORDS_X: i32 = 20;
@@ -34,7 +34,7 @@ enum Look {
 }
 
 impl Look {
-    fn color(self) -> ascmearc_core::color::Rgb {
+    fn color(self) -> ascmearc_simulation::color::Rgb {
         match self {
             Look::Plain => TEXT,
             Look::Dim => TEXT_DIM,
@@ -93,7 +93,7 @@ impl SignScreen {
             Err(why) => return empty(why),
         };
         let c = start.character;
-        let sky = (ascmearc_core::light::almanac::at_birth(content, &c.born))
+        let sky = (ascmearc_simulation::light::almanac::at_birth(content, &c.born))
             .map_or(String::new(), |m| crate::ui::text::ui_msg_in(content, m));
         let parts = (c.sign.as_ref()).and_then(|s| content.horoscope().parts(s));
         let date = ("date", c.born.arg());
@@ -163,7 +163,9 @@ impl SignScreen {
             sky,
             legend,
             lucky: lucky.map(|l| {
-                crate::ui::text::data_line(ascmearc_core::content::data_line::lucky_description(l))
+                crate::ui::text::data_line(
+                    ascmearc_simulation::content::data_line::lucky_description(l),
+                )
             }),
             gifts,
             adjustments,

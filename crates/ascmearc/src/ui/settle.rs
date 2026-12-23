@@ -18,7 +18,7 @@
 use super::MESSAGE_ROWS;
 use crate::game::Game;
 use crate::render::console::Console;
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 
 /// How much brighter new text starts, as a share of its colour.
 const LIFT: f32 = 0.15;
@@ -322,8 +322,8 @@ mod tests {
     #[test]
     fn a_changed_mana_number_settles_and_the_unchanged_hit_points_do_not() {
         use crate::game::Game;
-        use ascmearc_core::World;
-        use ascmearc_core::action::parse_actions;
+        use ascmearc_simulation::World;
+        use ascmearc_simulation::action::parse_actions;
         let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("scenario starts");
         let mut game = Game::from_world(world, "settle-1".into());

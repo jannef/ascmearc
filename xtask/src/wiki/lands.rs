@@ -6,7 +6,7 @@
 //! fields are used for and fenced with (`generator = { kind = "fields", ... }`).
 
 use super::util::{Term, anchored, per_mille, percent_of};
-use ascmearc_core::content::{Content, LandKind, Landscape};
+use ascmearc_simulation::content::{Content, LandKind, Landscape};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

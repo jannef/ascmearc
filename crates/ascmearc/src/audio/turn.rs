@@ -24,11 +24,11 @@ use super::files::{heard, tags};
 use crate::game::Game;
 use crate::looks::Looks;
 use crate::ui::moments;
-use ascmearc_core::combat::Strike;
-use ascmearc_core::perception::CellView;
-use ascmearc_core::world::ActorId;
-use ascmearc_core::{AttackKind, Event, Pos, SpellShape};
 use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
+use ascmearc_simulation::combat::Strike;
+use ascmearc_simulation::perception::CellView;
+use ascmearc_simulation::world::ActorId;
+use ascmearc_simulation::{AttackKind, Event, Pos, SpellShape};
 use std::collections::BTreeMap;
 
 /// A happening the player perceived, at its moment: seconds after the turn was shown.

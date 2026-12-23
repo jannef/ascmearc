@@ -125,7 +125,7 @@ crates/ascmearc-sfx     (since #2427) the game's side of a sound: its place in t
                         jitter of gain) beside the synth's `Sound`, the files' form, and
                         `set.rs`: the sound set as bytes, and "buffer n of this set at this
                         rate". The synth's vocabulary keeps none of the mixer's fields.
-crates/ascmearc-core    content/sound.rs: loads `assets/data/sounds/` with the rest of the
+crates/ascmearc-simulation content/sound.rs: loads `assets/data/sounds/` with the rest of the
                         content, validates it (the synth's checks, the cross-references),
                         blames the file. Presentation only: no rule reads it and it is not in
                         the content fingerprint, as effects.toml and the particles are not.

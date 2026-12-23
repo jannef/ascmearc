@@ -5,16 +5,16 @@
 use super::util::{
     Term, anchored, capital, factor, link, percent, percent_of, signed, signed_or_zero,
 };
-use ascmearc_core::burden::Burden;
-use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
-use ascmearc_core::content::{
+use ascmearc_simulation::burden::Burden;
+use ascmearc_simulation::check::{CONTEST_WAYS, contest_ways, ways};
+use ascmearc_simulation::content::{
     Affinities, AffinityGroup, Content, Learnt, OptionalSkill, RecipeCount, SkillDef, Stance,
     TalentEffect, Trait,
 };
-use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, SkillId, Use};
-use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::{CraftEffect, StealthEffect};
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::skills::{Effect, SkillId, Use};
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::talent::{CraftEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -131,7 +131,7 @@ pub(super) fn gated_effect(effect: Effect) -> bool {
 
 /// Whether everything `skill` gives is for those trained in it only (a skill suffix of it helps
 /// them only).
-pub(super) fn gated(skill: &ascmearc_core::content::SkillDef) -> bool {
+pub(super) fn gated(skill: &ascmearc_simulation::content::SkillDef) -> bool {
     !skill.benefits.is_empty() && skill.benefits.iter().all(|b| gated_effect(b.effect))
 }
 
@@ -319,7 +319,7 @@ fn benefit_words(effect: Effect) -> &'static str {
 }
 
 /// What a benefit gives at a value, as the benefits table says it.
-fn benefit_cell(b: &ascmearc_core::skills::Benefit, value: u16) -> String {
+fn benefit_cell(b: &ascmearc_simulation::skills::Benefit, value: u16) -> String {
     let n = b.at(value);
     match b.effect {
         _ if n == 0 => "—".to_string(),
@@ -392,7 +392,7 @@ const RESIST_MARGINS: [u16; 12] = [0, 1, 4, 5, 10, 15, 20, 25, 30, 35, 40, 60];
 /// against a creature's drain, a disease its attack carries, or its hold, by how far the skill's
 /// value stands above the creature's level.
 pub(super) fn skill_resist(content: &Content) -> String {
-    let columns: Vec<(&str, &ascmearc_core::skills::Benefit)> = (content.skills().iter())
+    let columns: Vec<(&str, &ascmearc_simulation::skills::Benefit)> = (content.skills().iter())
         .flat_map(|s| s.benefits.iter().map(move |b| (s.name.as_str(), b)))
         .filter(|(_, b)| b.effect == Effect::Resist)
         .collect();
@@ -568,7 +568,7 @@ pub(super) fn intimidating(content: &Content) -> String {
         rules.range, rules.difficulty
     );
     for &(points, degrees) in &rules.degrees {
-        let value = (0..=ascmearc_core::skills::MAX_VALUE)
+        let value = (0..=ascmearc_simulation::skills::MAX_VALUE)
             .find(|&v| benefit.is_some_and(|b| b.at(v) >= points))
             .map_or("—".to_string(), |v| format!("{v}+"));
         let plural = if degrees == 1 { "" } else { "s" };
@@ -919,7 +919,7 @@ pub(super) fn heal_targets(content: &Content) -> String {
          |---|---:|---:|---:|---|---|\n",
     );
     let odds = |difficulty: i32| {
-        let at = |m| percent_of(ascmearc_core::check::ways(m, difficulty), 144);
+        let at = |m| percent_of(ascmearc_simulation::check::ways(m, difficulty), 144);
         (at(0), at(8))
     };
     for (_, def) in content.status_ids() {
@@ -977,8 +977,8 @@ pub(super) fn skill_ladder(content: &Content) -> String {
     out
 }
 
-/// How many marks do not count at each value ([`ascmearc_core::skills::RollRules::taken`]), for
-/// the worst affinity, none, a good one, and the best.
+/// How many marks do not count at each value ([`ascmearc_simulation::skills::RollRules::taken`]),
+/// for the worst affinity, none, a good one, and the best.
 fn skill_drag(content: &Content) -> String {
     let rules = content.skill_rolls();
     let mut out = String::from(

@@ -2,9 +2,9 @@
 
 use super::order;
 use super::util::{capital, glyph, percent_of};
-use ascmearc_core::check;
-use ascmearc_core::content::{Content, DungeonDef};
-use ascmearc_core::door;
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Content, DungeonDef};
+use ascmearc_simulation::door;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -55,7 +55,7 @@ pub(super) fn door_pieces(content: &Content) -> String {
     {
         let left = match (t.pieces, piece) {
             (Some(p), Some(piece)) => {
-                let (_, many) = ascmearc_core::piece::names(content, piece, p.material);
+                let (_, many) = ascmearc_simulation::piece::names(content, piece, p.material);
                 let (least, most) = (p.count.min().max(0), p.count.max());
                 if least == most {
                     format!("{most} {many}")
@@ -141,7 +141,7 @@ pub(super) fn keys(content: &Content) -> String {
 /// The signs a seal gate and its seal-stone bear (`data/seals.toml`), in the order a floor hands
 /// them out, and where each one's stone and gates are.
 pub(super) fn seal_marks(content: &Content) -> String {
-    use ascmearc_core::content::SealScope;
+    use ascmearc_simulation::content::SealScope;
     let mut out = String::from("| Sign | Its stone and its gates |\n|---|---|\n");
     for mark in &content.seals().marks {
         let place = match mark.scope {

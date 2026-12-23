@@ -1,10 +1,10 @@
-//! What the magic talents do, in the wiki's words (`ascmearc_core::talent::MagicEffect`): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/magic.rs`.
+//! What the magic talents do, in the wiki's words (`ascmearc_simulation::talent::MagicEffect`): one
+//! arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/magic.rs`.
 
 use super::{spell_mod_text, spell_text};
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::MagicEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::MagicEffect;
 
 /// The name of weapon skill `id` as the wiki writes it, its id if the content lacks it.
 fn weapon_skill_name(content: &Content, id: &str) -> String {
@@ -132,7 +132,7 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
                 || {
                     let skills = content.weapon_skills();
                     let names: Vec<String> = (skills.ids())
-                        .filter(|&(id, _)| ascmearc_core::talent::frees_a_hand(content, id))
+                        .filter(|&(id, _)| ascmearc_simulation::talent::frees_a_hand(content, id))
                         .map(|(_, def)| def.name.clone())
                         .collect();
                     format!("your chosen weapon skill ({})", or_list(&names))

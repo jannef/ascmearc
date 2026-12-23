@@ -32,7 +32,7 @@ use crate::render::console::Console;
 use crate::settings::keymap::{self, KeymapFile};
 use crate::settings::keys::{ABILITY_KEYS, Bound, Conflict, REBINDABLE};
 use crate::settings::mods;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// What the screen is doing.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -700,7 +700,7 @@ fn key_list(bindings: &Bindings, command: KeyCommand) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::Dir;
+    use ascmearc_simulation::Dir;
 
     fn nav(screen: &mut ControlsScreen, b: &mut Bindings, nav: Nav) -> bool {
         screen.handle(&Press::nav(nav), b)

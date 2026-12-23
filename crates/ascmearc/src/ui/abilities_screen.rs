@@ -1,9 +1,9 @@
 //! The abilities menu (`a` in play): everything the player can do
 //! because of who they are — racial, class, skill, weapon skill and fighting style, and item
 //! abilities — in one menu, unlike ADOM's key for each. It lists
-//! `PerceptionView::abilities` (the one registry, `ascmearc_core::ability`) as the one paged list
-//! (`paged_list`), grouped by where each comes from under a header per source, lettered down each
-//! page from `a`. Each row has the ability's name and what it asks for ("in a direction"); a
+//! `PerceptionView::abilities` (the one registry, `ascmearc_simulation::ability`) as the one paged
+//! list (`paged_list`), grouped by where each comes from under a header per source, lettered down
+//! each page from `a`. Each row has the ability's name and what it asks for ("in a direction"); a
 //! spell's name has its components after it, dim ("VS": words and a gesture; the spell
 //! components design §12), and its state says the roll it makes now and what it costs the
 //! player first, as the character
@@ -30,11 +30,11 @@ use super::text::{abilities_screen as T, label, ui, ui_msg, ui_msg_in, ui_with, 
 use super::{ACCENT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::ability::{Ability, Aim, Unavailable};
-use ascmearc_core::content::{ClassActive, SpellId};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::{reach_words, reroll_words};
+use ascmearc_simulation::ability::{Ability, Aim, Unavailable};
+use ascmearc_simulation::content::{ClassActive, SpellId};
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::{reach_words, reroll_words};
 
 /// Width of the panel, at least: wider while a row needs it (a weapon ability's name after its
 /// skill's, "Sword and Board: Staggering block"), as the console allows.
@@ -334,7 +334,7 @@ impl Entry {
 /// components design §12): spell data the player sees. A `material` (a gem, herbs) is its M, and
 /// so is a corpse spell's corpse. Empty for any other ability.
 fn components(view: &PerceptionView<'_>, ability: Ability) -> String {
-    use ascmearc_core::content::Component;
+    use ascmearc_simulation::content::Component;
     let Ability::Spell(spell) = ability else {
         return String::new();
     };
@@ -393,9 +393,9 @@ fn describe(view: &PerceptionView<'_>, ability: Ability) -> String {
 /// least 300 gold (you carry enough for 2)."; the spell components design §12): the count only
 /// where the player can tell (a gem's worth needs Gem lore). `None` for a spell with none.
 fn material_words(view: &PerceptionView<'_>, spell: SpellId) -> Option<String> {
-    use ascmearc_core::content::SpellMaterial;
+    use ascmearc_simulation::content::SpellMaterial;
     let (material, casts) = view.own_spell_material(spell)?;
-    use ascmearc_core::lang::{MessageId, Msg};
+    use ascmearc_simulation::lang::{MessageId, Msg};
     // What it uses up, a clause nested in the line (rendered in the line's language).
     let need: Arg = match material {
         SpellMaterial::Gem(worth) => Msg::new(MessageId::new(T::MATERIAL_GEM.id))
@@ -449,9 +449,9 @@ mod tests {
     use super::*;
     use crate::input::KeyBinding;
     use crate::ui::menu::Nav;
-    use ascmearc_core::World;
-    use ascmearc_core::ability::Source;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::ability::Source;
+    use ascmearc_simulation::action::parse_actions;
 
     /// The showcase's thief after `walk`.
     fn thief_after(walk: &str) -> World {
@@ -510,7 +510,7 @@ mod tests {
         );
         // The cursor starts on the first that can be used: the thief's birth sign's stare (a
         // Basilisk's).
-        let stare = Ability::Sign(ascmearc_core::content::SignActive::TransfixingStare);
+        let stare = Ability::Sign(ascmearc_simulation::content::SignActive::TransfixingStare);
         assert_eq!(screen.selected(), Some(stare));
         assert_eq!(screen.selected().map(|a| a.source()), Some(Source::Sign));
         // Below the hall's door, Pick lock may be used, and Listen: every thief is trained in
@@ -546,7 +546,7 @@ mod tests {
         // can be used (the birth sign's stare) unless another was used last.
         let world = thief_after("ally:panther");
         let mut screen = AbilitiesScreen::new(&world.perception(), None);
-        let stare = Ability::Sign(ascmearc_core::content::SignActive::TransfixingStare);
+        let stare = Ability::Sign(ascmearc_simulation::content::SignActive::TransfixingStare);
         assert_eq!(screen.selected(), Some(stare));
         assert_eq!(
             screen.handle(&Press::typed('f'), &b),

@@ -1,10 +1,10 @@
 //! What the song talents do (they enhance Music's songs), in the wiki's words
-//! (`ascmearc_core::talent::SongEffect`): one arm a variant, beside the area's enum and sum in
-//! `ascmearc-core/src/talent/song.rs`.
+//! (`ascmearc_simulation::talent::SongEffect`): one arm a variant, beside the area's enum and sum
+//! in `ascmearc-simulation/src/talent/song.rs`.
 
 use super::buff;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::SongEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::SongEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SongEffect) -> String {

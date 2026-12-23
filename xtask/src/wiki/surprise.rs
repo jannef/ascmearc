@@ -4,11 +4,11 @@
 //! `creatures::creature_surprise`.
 
 use super::util::{Term, capital, link, percent};
-use ascmearc_core::check::ways;
-use ascmearc_core::content::{Content, TalentEffect, Trait};
-use ascmearc_core::skills::{Effect, MAX_VALUE};
-use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::StealthEffect;
+use ascmearc_simulation::check::ways;
+use ascmearc_simulation::content::{Content, TalentEffect, Trait};
+use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::talent::StealthEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -24,7 +24,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 fn benefit(
     content: &Content,
     effect: Effect,
-) -> Option<(&str, &str, &ascmearc_core::skills::Benefit)> {
+) -> Option<(&str, &str, &ascmearc_simulation::skills::Benefit)> {
     (content.skills().iter()).find_map(|s| {
         (s.benefits.iter())
             .find(|b| b.effect == effect)
@@ -185,7 +185,7 @@ pub(super) fn sneak_sources(content: &Content) -> String {
     for (id, def) in skills.ids() {
         let mut had = 0;
         // Every value, so a step off the tens (a pair in data) has its row too.
-        for value in 1..=ascmearc_core::skills::MAX_VALUE {
+        for value in 1..=ascmearc_simulation::skills::MAX_VALUE {
             let step = skills.benefit(id, value).sneak;
             // Each row is one step, as the talents' are: daggers +1 at 30 and +1 more at 80.
             if step > had {

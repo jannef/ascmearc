@@ -22,7 +22,7 @@ use super::text::{dialog_screen as T, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::fixed::{self, Answer};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// What an option means, for its shortcut keys and the first selection.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

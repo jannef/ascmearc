@@ -1,8 +1,8 @@
 //! The faiths (`data/faiths/`): who answers each, whose it is, and which a race may profess.
 
 use super::util::{Term, anchored, link};
-use ascmearc_core::alignment::Alignment;
-use ascmearc_core::content::{Content, Face, FaithId, Listens, RaceDef};
+use ascmearc_simulation::alignment::Alignment;
+use ascmearc_simulation::content::{Content, Face, FaithId, Listens, RaceDef};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -11,7 +11,7 @@ pub(super) const TABLES: &[(&str, super::Table)] =
 
 /// A faith's name at the start of a cell: "The Mynster".
 fn name(content: &Content, id: FaithId) -> String {
-    ascmearc_core::text::capitalized(&content.faith(id).name)
+    ascmearc_simulation::text::capitalized(&content.faith(id).name)
 }
 
 /// Who answers a faith's prayers, in words.

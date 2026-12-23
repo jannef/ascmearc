@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-host"
-description = "Ascmearc's engine host (docs/dev/client.md, \"The engine's host\"): the winit window (on the web, the page's canvas), the capture with no window, and the loops that drive a client and draw its frames with ascmearc-render. It never depends on ascmearc-core or the client."
+description = "Ascmearc's engine host (docs/dev/client.md, \"The engine's host\"): the winit window (on the web, the page's canvas), the capture with no window, and the loops that drive a client and draw its frames with ascmearc-render. It never depends on ascmearc-simulation or the client."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

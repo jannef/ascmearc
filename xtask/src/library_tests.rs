@@ -4,7 +4,7 @@
 //! - **Each stands alone**: copied out of the repository, its `cargo test` passes, so
 //!   no source, test, example, or benchmark of it reads a path outside its directory (the
 //!   game's `assets/` least of all). The game's content is held by the game's tests instead
-//!   (`ascmearc-core`'s content tests, this crate's). A string literal with `../` in a `.rs`
+//!   (`ascmearc-simulation`'s content tests, this crate's). A string literal with `../` in a `.rs`
 //!   file of the crate is resolved, against the file's folder in `include_str!`,
 //!   `include_bytes!`, and `include!`, and against the crate's root anywhere else (where
 //!   `env!("CARGO_MANIFEST_DIR")` and the tests' working folder are), and must stay inside.
@@ -141,7 +141,7 @@ fn no_library_crate_reads_outside_its_directory() {
         found.is_empty(),
         "a library crate reads outside its directory, so it does not build or test on its own \
          (#2444): give its tests fixtures of their own, and test the game's content in \
-         ascmearc-core's content tests or in xtask:\n  {}",
+         ascmearc-simulation's content tests or in xtask:\n  {}",
         found.join("\n  ")
     );
 }

@@ -6,9 +6,9 @@
 //! overworld in row order, each generated whole on its own (`local::generate_sized`).
 
 use super::{Probe, Unit};
-use ascmearc_core::content::{Content, Landscape, local_area_id};
-use ascmearc_core::geom::Pos;
-use ascmearc_core::mapgen::local::generate_sized;
+use ascmearc_simulation::content::{Content, Landscape, local_area_id};
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::mapgen::local::generate_sized;
 use std::sync::Arc;
 
 /// The lands whose share is reported.

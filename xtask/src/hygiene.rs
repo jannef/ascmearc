@@ -13,7 +13,7 @@
 //!
 //! It also checks that every workspace member carries its license files (`licence_files.rs`),
 //! that no `docs/dev/` file runs past `DOCS_CAP` lines (CLAUDE.md "Architecture"), and that the
-//! everyday commands share one build of ascmearc-core (`one_build.rs`).
+//! everyday commands share one build of ascmearc-simulation (`one_build.rs`).
 
 use crate::workspace_root;
 use std::process::Command;
@@ -57,7 +57,7 @@ pub fn run() -> Result<(), String> {
     problems.extend(crate::one_build::check(&root)?);
     if problems.is_empty() {
         println!(
-            "hygiene ok: no conflict markers or backup files in the tracked files, every crate carries its license files, no docs/dev file is over its cap, and ascmearc-core is built once"
+            "hygiene ok: no conflict markers or backup files in the tracked files, every crate carries its license files, no docs/dev file is over its cap, and ascmearc-simulation is built once"
         );
         return Ok(());
     }

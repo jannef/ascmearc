@@ -3,11 +3,12 @@
 //! The docs read before every task (CLAUDE.md, `spec/`, `docs/dev/`; not `docs/design/`, which
 //! is history) name code in inline code spans in three forms: a file, `ui/screens.rs`, perhaps
 //! with an item in it, `ui/screens.rs::ScreenName`; a type's item, `World::state_hash`; and a
-//! module's, `background::tell`, `ui::step_dialogs::trap_dialog`, `ascmearc_core::GAME_VERSION`.
-//! Each is looked up in the sources under `crates/` and `xtask/`:
+//! module's, `background::tell`, `ui::step_dialogs::trap_dialog`,
+//! `ascmearc_simulation::GAME_VERSION`. Each is looked up in the sources under `crates/` and
+//! `xtask/`:
 //!
 //! - a file by its path's tail (`world/allies/familiar.rs` matches
-//!   `crates/ascmearc-core/src/world/allies/familiar.rs`);
+//!   `crates/ascmearc-simulation/src/world/allies/familiar.rs`);
 //! - a type in the files that define it (`struct`, `enum`, `trait`, `type`, `union`) or `impl`
 //!   something for it;
 //! - a module by the longest run of its leading segments that is a file or folder
@@ -40,7 +41,7 @@ const CRATES: &[(&str, &str)] = &[
     ("ascmearc_assets", "crates/ascmearc-assets/"),
     ("ascmearc_audio", "crates/ascmearc-audio/"),
     ("ascmearc_cli", "crates/ascmearc-cli/"),
-    ("ascmearc_core", "crates/ascmearc-core/"),
+    ("ascmearc_simulation", "crates/ascmearc-simulation/"),
     ("ascmearc_engine", "crates/ascmearc-engine/"),
     ("ascmearc_fi", "crates/ascmearc-fi/"),
     // The seam as the client names it (`pub use ascmearc_engine as frontend`).

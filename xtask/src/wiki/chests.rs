@@ -2,10 +2,10 @@
 //! which blasts blow it apart, how often a generated one is locked and trapped, what it holds,
 //! and how often each dungeon's floors have one.
 
-use ascmearc_core::content::Content;
-use ascmearc_core::dice::Dice;
-use ascmearc_core::door;
-use ascmearc_core::talent::DelvingEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::door;
+use ascmearc_simulation::talent::DelvingEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -65,7 +65,7 @@ pub(super) fn chest_breaking(content: &Content) -> String {
         .map(|id| content.talents().get(id))
         .and_then(|t| {
             t.effects.iter().find_map(|e| match e {
-                ascmearc_core::content::TalentEffect::Delving(
+                ascmearc_simulation::content::TalentEffect::Delving(
                     DelvingEffect::SmashDestroyPercent { value },
                 ) => Some(*value),
                 _ => None,

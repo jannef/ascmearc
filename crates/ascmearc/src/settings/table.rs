@@ -6,7 +6,7 @@
 use super::Settings;
 use crate::ui::settings_screen::Page;
 use crate::ui::text::{UiText, settings_screen as T, ui, ui_with};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// The most a volume says, in percent.
 const PERCENT_MAX: u8 = 100;

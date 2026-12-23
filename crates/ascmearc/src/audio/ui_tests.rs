@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::test_support::GAME;
-use ascmearc_core::content::ContentFiles;
 use ascmearc_sfx::files::UiAct;
+use ascmearc_simulation::content::ContentFiles;
 
 /// A frame's length: 60 a second.
 const FRAME: f32 = 1.0 / 60.0;

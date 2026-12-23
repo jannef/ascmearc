@@ -2,8 +2,10 @@
 //! floors with their danger, who lives there, and how they come back.
 
 use super::util::{Term, link, percent};
-use ascmearc_core::content::danger::{self, Odds, StrayPool, TOO_WEAK};
-use ascmearc_core::content::{Content, Count, DangerRule, Generator, Spawning, Stance, TrapId};
+use ascmearc_simulation::content::danger::{self, Odds, StrayPool, TOO_WEAK};
+use ascmearc_simulation::content::{
+    Content, Count, DangerRule, Generator, Spawning, Stance, TrapId,
+};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -42,7 +44,7 @@ pub(super) fn seal_backtrack(content: &Content) -> String {
         100 => "always".to_string(),
         p if 100 % p == 0 && 100 / p <= 10 => format!(
             "one time in {}",
-            ascmearc_core::text::number_word((100 / p) as usize)
+            ascmearc_simulation::text::number_word((100 / p) as usize)
         ),
         p => format!("{p} times in 100"),
     };

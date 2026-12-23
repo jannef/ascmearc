@@ -9,8 +9,8 @@
 //! exactly that at a sure chance: `mapgen/special_tests.rs`); the share is this probe's.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::mapgen;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::mapgen;
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 

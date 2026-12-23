@@ -2,8 +2,8 @@
 
 use crate::game::GameContent;
 use crate::looks::Looks;
-use ascmearc_core::content::Content;
-use ascmearc_core::{Action, World};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::{Action, World};
 use std::sync::{Arc, LazyLock};
 
 /// The built-in content, loaded once and shared by every test (it is the UI text's own):

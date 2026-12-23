@@ -21,17 +21,17 @@ PR changes and every workspace crate that depends on them (`.github/scripts/affe
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
 
-ascmearc-core's tests are built once, in `Core tests (build)`, and run in three shares by jobs that
-only fetch the binary; the modules are dealt out among them in turn. The other crates' tests are in
-`Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it
-fails unless each passed (core's may be skipped when the PR cannot affect core), then runs the orphan
-check over the snapshots all of them read.
+ascmearc-simulation's tests are built once, in `Core tests (build)`, and run in three shares by jobs
+that only fetch the binary; the modules are dealt out among them in turn. The other crates' tests
+are in `Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins
+them: it fails unless each passed (core's may be skipped when the PR cannot affect core), then runs
+the orphan check over the snapshots all of them read.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
-- `docs/dev/cli.md` counts as `ascmearc-core` (its tests read it), `wiki/` as `xtask` (the worked
-  examples), and the renderer's sources as `ascmearc` too (its tests hold the shaders to the Rust
-  constants). A renamed file counts at both its places.
+- `docs/dev/cli.md` counts as `ascmearc-simulation` (its tests read it), `wiki/` as `xtask` (the
+  worked examples), and the renderer's sources as `ascmearc` too (its tests hold the shaders to the
+  Rust constants). A renamed file counts at both its places.
 - Other prose (`docs/`, `spec/`, `ops/`, Markdown at the root) runs none of them; any other
   file outside the crates (`assets/`, `mods/`, `tests/`, ...) runs everything.
 
@@ -101,16 +101,16 @@ to make a test pass.
 **Orphan snapshots.** CI fails on a committed `.snap` no test reads
 (`.github/scripts/orphan-snapshots.sh`). Delete it (or `cargo insta test --unreferenced=delete`).
 
-## One build of ascmearc-core
+## One build of ascmearc-simulation
 
 Cargo resolves features per command, and a crate whose features differ anywhere below it is
-built again. ascmearc-core is built once for the everyday commands (`COMMANDS` in
+built again. ascmearc-simulation is built once for the everyday commands (`COMMANDS` in
 `xtask/src/one_build.rs`) because the trees below it are kept equal (it has no features of its
 own; the test world's `showcase` feature is `ascmearc-assets`'):
 
 - the workspace's `flate2` (default features) carries what the game's tree adds;
 - `crates/workspace-hack` (no code; a dependency of the binaries, xtask, the client, and
-  ascmearc-core's tests) pins the rest the whole workspace's tree adds, the proc macros' host
+  ascmearc-simulation's tests) pins the rest the whole workspace's tree adds, the proc macros' host
   crates as build dependencies;
 - `[profile.dev.build-override] debug = false`, so a host crate the game also uses at runtime is
   built alike in every tree.
@@ -207,8 +207,8 @@ they were. The scheme is `rng.rs`'s module docs; the rules:
   rolls must continue across the run in order.
 - **Unique and stable.** A key names *what* is decided, never how many things came before it. A
   PR that adds or changes keys says why each is unique and stable.
-- **Every label is written at its site** (`grep 'draw!(' crates/ascmearc-core/src` lists them);
-  a new one-shot or kept stream joins the table at the top of `rng.rs` in the same PR.
+- **Every label is written at its site** (`grep 'draw!(' crates/ascmearc-simulation/src` lists
+  them); a new one-shot or kept stream joins the table at the top of `rng.rs` in the same PR.
 
 **The state hash** (`World::state_hash`) hashes the postcard encoding of `WorldState`, so it also
 depends on postcard's and `rand_chacha`'s serde formats: a dependency bump that changes either

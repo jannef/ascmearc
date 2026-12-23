@@ -7,8 +7,8 @@
 //!   they start; the sample is whether it found food (a forage cut short does not count).
 
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::{Action, World};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::{Action, World};
 use std::sync::Arc;
 
 pub(super) fn probes() -> Vec<Probe> {

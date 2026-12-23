@@ -1,20 +1,20 @@
 //! The lines of data a translation overlays (`docs/dev/localization.md` "Lines of data"): its
 //! `data/<kind>.toml` and `dialogue/<file>.toml` files, keyed `<kind>:<id>.<field>[.<n>]` as
-//! [`ascmearc_core::lang::parse_data`] reads them, checked against English, which is the content's data
-//! itself (no file). Like a message id: a key English lacks, a stale `of` (the six-hex FNV-1a of
-//! the English line as written, [`Template::written`]), a role the English line does not pass, a
-//! form the language lacks (a dialogue line: the base form only, `DIALOGUE_FORMS`) are errors; a
-//! line not translated is a warning (an error for `--strict`). A line only the test world has
-//! (`campaigns/showcase/`, a dev-only world that stays English) is not asked for: the caller
-//! passes those keys as `dev_only`.
+//! [`ascmearc_simulation::lang::parse_data`] reads them, checked against English, which is the
+//! content's data itself (no file). Like a message id: a key English lacks, a stale `of` (the
+//! six-hex FNV-1a of the English line as written, [`Template::written`]), a role the English line
+//! does not pass, a form the language lacks (a dialogue line: the base form only, `DIALOGUE_FORMS`)
+//! are errors; a line not translated is a warning (an error for `--strict`). A line only the test
+//! world has (`campaigns/showcase/`, a dev-only world that stays English) is not asked for: the
+//! caller passes those keys as `dev_only`.
 
 use super::rules::text_problems;
 use super::{
     KEY_ROLE, LIST_FORMS, LangFiles, Report, alternatives, fnv6, language_of, lower, plural_keys,
     shape_problems,
 };
-use ascmearc_core::content::DIALOGUE_FORMS;
 use ascmearc_lang::{Language, Morphology, Template, Templates};
+use ascmearc_simulation::content::DIALOGUE_FORMS;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The kind of a dialogue line's key, whose files are `dialogue/<file>.toml`.
@@ -69,7 +69,7 @@ pub fn check_data(
                         en.written()
                     ));
                 }
-                match ascmearc_core::lang::value_template(value) {
+                match ascmearc_simulation::lang::value_template(value) {
                     Ok(t) => {
                         check_slots(&at, kind, &t, en, language.morphology(), &mut report);
                         check_shape(code, &at, kind, &t, en, &language, &mut report);
@@ -98,8 +98,8 @@ pub fn check_data(
 /// stays English, `docs/dev/localization.md`): the keys of `content`, which holds it, that
 /// `shipped`, the content without it, lacks.
 pub fn dev_only_lines(
-    content: &ascmearc_core::content::Content,
-    shipped: &ascmearc_core::content::Content,
+    content: &ascmearc_simulation::content::Content,
+    shipped: &ascmearc_simulation::content::Content,
 ) -> BTreeSet<String> {
     let shipped = shipped.english().data_lines();
     (content.english().data_lines().ids())
@@ -267,7 +267,7 @@ fn data_files(files: &LangFiles) -> Vec<(&str, &str, &str)> {
     data.chain(dialogue).collect()
 }
 
-/// The lines under `key` in `value`, as [`ascmearc_core::lang::parse_data`] keys them.
+/// The lines under `key` in `value`, as [`ascmearc_simulation::lang::parse_data`] keys them.
 fn leaves_of<'a>(key: &str, value: &'a toml::Value, out: &mut Vec<(String, &'a toml::Value)>) {
     match value {
         toml::Value::Array(lines) => {

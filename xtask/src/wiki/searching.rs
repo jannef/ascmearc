@@ -3,10 +3,10 @@
 //! untrained, no racial bonus), never a difficulty or a modifier.
 
 use super::util::{capital, percent_of};
-use ascmearc_core::check;
-use ascmearc_core::content::{Content, GeneratorKind, PassiveSearch};
-use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, SkillId};
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Content, GeneratorKind, PassiveSearch};
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::skills::{Effect, SkillId};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

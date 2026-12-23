@@ -8,11 +8,11 @@
 
 use super::util::capital;
 use super::util::time_words;
-use ascmearc_core::combat::HIGHEST;
-use ascmearc_core::content::{Content, EnchantKind, RecipeUse};
-use ascmearc_core::skills::{Effect, MAX_ENCHANT_LEVEL};
-use ascmearc_core::time::Duration;
-use ascmearc_core::world::{EnchantBand, MOST_SEALS, enchant_band, enchant_difficulty};
+use ascmearc_simulation::combat::HIGHEST;
+use ascmearc_simulation::content::{Content, EnchantKind, RecipeUse};
+use ascmearc_simulation::skills::{Effect, MAX_ENCHANT_LEVEL};
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::world::{EnchantBand, MOST_SEALS, enchant_band, enchant_difficulty};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -47,8 +47,10 @@ fn made_percent(bonus: i32, against: i32) -> f64 {
     for a in 1..=sides {
         for b in 1..=sides {
             let natural = a + b;
-            if enchant_band(ascmearc_core::check::margin(natural, bonus, against), 1)
-                == EnchantBand::Made
+            if enchant_band(
+                ascmearc_simulation::check::margin(natural, bonus, against),
+                1,
+            ) == EnchantBand::Made
             {
                 made += 1;
             }

@@ -2,9 +2,9 @@
 //! row of the purse table and the data the row defers to (a dungeon's, a room's, an outcome's,
 //! the stipend's, a quest's), and the floors' purses by dungeon.
 
-use ascmearc_core::content::{Content, RowCoins};
-use ascmearc_core::dice::Dice;
-use ascmearc_core::wealth::{Coins, Gems, Purse, Source};
+use ascmearc_simulation::content::{Content, RowCoins};
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::wealth::{Coins, Gems, Purse, Source};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -144,7 +144,7 @@ pub(super) fn purses(content: &Content) -> String {
         true => "an",
         false => "a",
     };
-    let room = |e: &ascmearc_core::content::RoomEffectDef| {
+    let room = |e: &ascmearc_simulation::content::RoomEffectDef| {
         format!(
             "In {} [{}](special-rooms.md#room-{})",
             a(&e.name),

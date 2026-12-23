@@ -12,9 +12,9 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{label_in, stance_screen as T, ui, ui_msg_in};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::content::CombatStance;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::content::CombatStance;
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Panel width: room for a stance's name and why it cannot be taken.
 const WIDTH: i32 = 60;

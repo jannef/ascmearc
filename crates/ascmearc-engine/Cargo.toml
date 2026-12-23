@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-engine"
-description = "Ascmearc's engine seam (docs/dev/client.md, #2227): what a host hands the client each frame and what the client hands back, std alone. The client and every host depend on it; it never depends on ascmearc-core or the client. The engine's other crates: ascmearc-pump, ascmearc-render, ascmearc-audio, ascmearc-host."
+description = "Ascmearc's engine seam (docs/dev/client.md, #2227): what a host hands the client each frame and what the client hands back, std alone. The client and every host depend on it; it never depends on ascmearc-simulation or the client. The engine's other crates: ascmearc-pump, ascmearc-render, ascmearc-audio, ascmearc-host."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

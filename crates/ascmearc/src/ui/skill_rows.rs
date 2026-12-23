@@ -6,10 +6,10 @@
 
 use super::paged_list::INDENT;
 use super::text::{label, skills_screen as T, ui};
-use ascmearc_core::content::Section;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::skills::MAX_VALUE;
-use ascmearc_core::world::SkillRoll;
+use ascmearc_simulation::content::Section;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::skills::MAX_VALUE;
+use ascmearc_simulation::world::SkillRoll;
 
 /// A skill, weapon skill, fighting style, or spell the player has.
 #[derive(Clone, Debug, PartialEq, Eq)]

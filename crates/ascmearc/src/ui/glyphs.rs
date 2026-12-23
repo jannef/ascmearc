@@ -34,10 +34,10 @@ use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::perception::{PerceptionView, SeenActor};
-use ascmearc_core::world::ActorId;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::perception::{PerceptionView, SeenActor};
+use ascmearc_simulation::world::ActorId;
 use glam::Vec2;
 
 pub(super) fn emit(
@@ -314,8 +314,8 @@ mod tests {
     /// A run of `scenario` after `actions`.
     fn run(scenario: &str, actions: &str) -> (Tracked<Game>, MapGrid) {
         let content = crate::test_support::CONTENT.clone();
-        let mut world = ascmearc_core::World::new(content, scenario, None).expect("world");
-        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+        let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("world");
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
             world.apply(&action);
         }
         let grid = MapGrid {
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn a_creature_is_pushed_unlit_with_its_light_point_and_glow() {
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
+        let world = ascmearc_simulation::World::new(content, "showcase", None).expect("world");
         let game = Tracked::new(Game::from_world(world, "test-1".into()));
         let view = game.world.perception();
         let player = view.viewer();

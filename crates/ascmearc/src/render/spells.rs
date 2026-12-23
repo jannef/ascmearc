@@ -12,8 +12,8 @@
 use super::grid::point;
 use super::rng::Rng;
 use crate::looks::{EffectLook, Shake};
-use ascmearc_core::Pos;
-use ascmearc_core::content::EffectShape;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::EffectShape;
 use glam::Vec2;
 
 /// How strong a burst's projectile (and its light) is while it flies, relative to the impact.
@@ -186,7 +186,7 @@ pub fn darken_curve(t: f32, seconds: f32) -> f32 {
 /// fading out over `fade` seconds (quickly at first); none before it strikes or once faded out.
 /// A `fade` of 0 keeps it at full: the rules' light, on until the player acts.
 ///
-/// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+/// [`SeenLight::is_flash`]: ascmearc_simulation::perception::SeenLight::is_flash
 pub fn flash_share(t: f32, hold: f32, fade: f32) -> f32 {
     if t < 0.0 {
         return 0.0;

@@ -7,8 +7,8 @@
 //! wizard's own creations are met on the way up and not drowned out by the rest of the roster.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::mapgen::generate;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::mapgen::generate;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 

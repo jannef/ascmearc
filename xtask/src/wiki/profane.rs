@@ -5,7 +5,7 @@
 
 use super::talents::{effects_text, talent_link};
 use super::util::{Term, anchored, link, percent_of};
-use ascmearc_core::content::{Content, GiftDef, GiftTier, TalentId};
+use ascmearc_simulation::content::{Content, GiftDef, GiftTier, TalentId};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

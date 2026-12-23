@@ -2,7 +2,7 @@
 
 use super::order;
 use super::util::capital;
-use ascmearc_core::content::{Content, Pick, RankBy, Rolled};
+use ascmearc_simulation::content::{Content, Pick, RankBy, Rolled};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -136,7 +136,7 @@ fn all_branches(content: &Content, campaign: Option<&str>) -> Vec<String> {
 fn lives_in(
     content: &Content,
     branches: &[String],
-    holds: impl Fn(ascmearc_core::content::CreatureId) -> bool,
+    holds: impl Fn(ascmearc_simulation::content::CreatureId) -> bool,
 ) -> String {
     let names: Vec<&str> = (branches.iter())
         .filter_map(|b| content.dungeon(b))

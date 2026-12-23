@@ -1,7 +1,7 @@
 //! The overworld encounter's question (
 //! `docs/dev/creatures.md`): while the world holds one pending
-//! ([`ascmearc_core::perception::PerceptionView::encounter`]), the one dialog asks it, a row per
-//! choice that sends `Action::Encounter(choice)`. It must be answered (the owner): Esc
+//! ([`ascmearc_simulation::perception::PerceptionView::encounter`]), the one dialog asks it, a row
+//! per choice that sends `Action::Encounter(choice)`. It must be answered (the owner): Esc
 //! does nothing and no info screen opens over it ([`Dialog::required`]). It opens after any
 //! action that leaves one pending and on load, as the level-up screen does; an answer the world
 //! refused would leave it pending, and the dialog opens again.
@@ -10,11 +10,13 @@ use super::dialog_screen::Dialog;
 use super::screens::Screens;
 use super::text::{UiText, encounter as T, ui, ui_with};
 use crate::client::watch::Seen;
-use ascmearc_core::action::Action;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::messages::{arg_in, msg_in};
-use ascmearc_core::world::{EncounterChoice as Choice, EncounterOutcome as Outcome, EncounterView};
+use ascmearc_simulation::action::Action;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::messages::{arg_in, msg_in};
+use ascmearc_simulation::world::{
+    EncounterChoice as Choice, EncounterOutcome as Outcome, EncounterView,
+};
 
 /// The dialog asking `view`: the party as its title, its text (with the line for a party met
 /// again, as the view gives it), and a plain row per choice.

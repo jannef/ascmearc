@@ -5,12 +5,12 @@ use super::kind::ParticleLayer;
 use super::mask::MaskSet;
 use super::{ParticleKind, ParticleKindId, Particles};
 use crate::looks::EffectLook;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{
     Content, CreatureDef, CreatureId, EffectDef, LevelKind, ObjectDef, ObjectId, Ref, TerrainDef,
     TerrainId, TraitDef,
 };
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::weather::Weather;
 use serde::Deserialize;
 
 /// When a placement emits. A closed list; the client turns each into emitters.

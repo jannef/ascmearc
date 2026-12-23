@@ -27,15 +27,15 @@ use super::scroll::Scroll;
 use super::text::{UiText, chargen_screen as T, fit_joined, fit_parts, label, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::character::{CharacterSpec, NAMELESS, Start, check_name, random_name};
-use ascmearc_core::content::place_word;
-use ascmearc_core::content::{ClassDef, Content, Pace, pace};
-use ascmearc_core::dice::Dice;
-use ascmearc_core::kit;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::rng::Rng;
-use ascmearc_core::stats::{PerStat, Stat};
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::character::{CharacterSpec, NAMELESS, Start, check_name, random_name};
+use ascmearc_simulation::content::place_word;
+use ascmearc_simulation::content::{ClassDef, Content, Pace, pace};
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::kit;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::rng::Rng;
+use ascmearc_simulation::stats::{PerStat, Stat};
+use ascmearc_simulation::time::GameTime;
 
 /// Width of the panels: wide enough for the summary's age, birthday, and sign on one line.
 pub(super) const WIDTH: i32 = 72;
@@ -1177,8 +1177,9 @@ mod tests {
         // The scores shown are the ones the run starts with.
         let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::with_character(content, "showcase", Some(1), Some(&spec))
-            .expect("world");
+        let world =
+            ascmearc_simulation::World::with_character(content, "showcase", Some(1), Some(&spec))
+                .expect("world");
         let view = world.perception();
         for (stat, score) in view.own_scores().iter() {
             let row = format!(

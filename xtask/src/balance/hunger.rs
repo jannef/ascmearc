@@ -12,13 +12,13 @@
 
 use super::rig;
 use super::{Probe, Unit};
-use ascmearc_core::content::{Content, ContentFiles};
-use ascmearc_core::equipment;
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::inventory::Inventory;
-use ascmearc_core::skills::Trained;
-use ascmearc_core::world::World;
-use ascmearc_core::{Action, Dir, Pos};
+use ascmearc_simulation::content::{Content, ContentFiles};
+use ascmearc_simulation::equipment;
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::inventory::Inventory;
+use ascmearc_simulation::skills::Trained;
+use ascmearc_simulation::world::World;
+use ascmearc_simulation::{Action, Dir, Pos};
 use std::sync::Arc;
 
 const TRACK: &str = "balance_track";

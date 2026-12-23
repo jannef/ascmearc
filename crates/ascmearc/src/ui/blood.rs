@@ -5,16 +5,16 @@
 //! a dark pool, its dots drowned); a wall is tinted more lightly. Old blood dries darker and
 //! browner over hours of game time.
 //!
-//! A scorched cell's colours shift toward its char ([`ascmearc_core::scorch`]: brown soot where a
-//! little has burned, near black where it is charred through) in the same way; blood is laid over
-//! it. Everything here reads the perception snapshot
-//! ([`PerceptionView::blood`](ascmearc_core::perception::PerceptionView::blood),
-//! [`PerceptionView::scorch`](ascmearc_core::perception::PerceptionView::scorch)); the `blood`
-//! switch hides both.
+//! A scorched cell's colours shift toward its char ([`ascmearc_simulation::scorch`]: brown soot
+//! where a little has burned, near black where it is charred through) in the same way; blood is
+//! laid over it. Everything here reads the perception snapshot
+//! ([`PerceptionView::blood`](ascmearc_simulation::perception::PerceptionView::blood),
+//! [`PerceptionView::scorch`](ascmearc_simulation::perception::PerceptionView::scorch)); the
+//! `blood` switch hides both.
 
-use ascmearc_core::blood::{CAP, Stain};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::blood::{CAP, Stain};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::time::GameTime;
 
 /// Game seconds until spilled blood has dried (it darkens fastest at first).
 const DRY_SECONDS: f32 = 6.0 * 3600.0;
@@ -105,7 +105,7 @@ fn lerp(a: Rgb, b: Rgb, t: f32) -> Rgb {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::blood::RED;
+    use ascmearc_simulation::blood::RED;
 
     const FLOOR: (Rgb, Rgb) = (Rgb::new(0x6a, 0x6a, 0x72), Rgb::new(0x0d, 0x0d, 0x10));
 

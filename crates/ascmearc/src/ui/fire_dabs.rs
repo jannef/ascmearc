@@ -23,8 +23,8 @@ use crate::render::post::emissive;
 use crate::render::title::noise::{draw, folds, hash, smooth};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
-use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, TerrainId};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::{Content, TerrainId};
 use glam::{IVec2, Vec2};
 
 /// Salts that keep the noises apart.

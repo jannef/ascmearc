@@ -1,6 +1,6 @@
 //! The client's colour: linear RGB with alpha, as the frame carries colours and the shaders
-//! take them (`docs/dev/client.md`). Content colours are sRGB bytes (`ascmearc_core::Rgb`) and
-//! become linear here, on the way to a layer.
+//! take them (`docs/dev/client.md`). Content colours are sRGB bytes (`ascmearc_simulation::Rgb`)
+//! and become linear here, on the way to a layer.
 
 /// A colour in linear RGB with straight alpha. A channel may be over 1: an emissive colour,
 /// which bloom spreads (`render/post.rs`).

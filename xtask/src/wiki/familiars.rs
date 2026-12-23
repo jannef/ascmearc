@@ -3,7 +3,7 @@
 
 use super::companions::{beast, growth_table};
 use super::util::{Term, link};
-use ascmearc_core::content::{Content, CreatureId, Trait};
+use ascmearc_simulation::content::{Content, CreatureId, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -158,7 +158,7 @@ pub(super) fn rules(content: &Content) -> String {
 
 /// The top rung's row: the template a familiar called above the graded rungs takes, by its
 /// caster's lean, linked to its row on the races page.
-fn top_rung(content: &Content, r: &ascmearc_core::content::FamiliarRules) -> String {
+fn top_rung(content: &Content, r: &ascmearc_simulation::content::FamiliarRules) -> String {
     let template = |id: &Option<String>| {
         let def = (id.as_deref())
             .and_then(|id| content.talents().id(id))

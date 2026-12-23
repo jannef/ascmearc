@@ -161,7 +161,7 @@ pub fn run(options: Options) -> Result<(), String> {
             // has is not asked of a translation.
             let mut files = ascmearc_assets::files();
             files.remove("campaigns/showcase");
-            let shipped = ascmearc_core::content::Content::load(&files)
+            let shipped = ascmearc_simulation::content::Content::load(&files)
                 .map_err(|e| format!("cannot load the content without the test world: {e}"))?;
             let dev_only = data::dev_only_lines(&content, &shipped);
             let data = data::check_data(&langs, content.english().data_lines(), &dev_only, &strict);
@@ -536,9 +536,9 @@ fn lower(form: &str) -> String {
 /// The content's race ids, and each register a dialogue names with whose dialogue it is (the
 /// first one, by the content's order): what `[race_registers]` and English's registers answer to.
 fn content_voices(
-    content: &ascmearc_core::content::Content,
+    content: &ascmearc_simulation::content::Content,
 ) -> (BTreeSet<String>, BTreeMap<String, String>) {
-    use ascmearc_core::content::Speaker;
+    use ascmearc_simulation::content::Speaker;
     let races = content.races().list.iter().map(|r| r.id.clone()).collect();
     let mut spoken = BTreeMap::new();
     for dialogue in content.dialogues() {
@@ -559,7 +559,7 @@ fn language_of(code: &str, files: &LangFiles, report: &mut Report) -> Option<Lan
         report.errors.push(format!("{code}: no lang.toml"));
         return None;
     };
-    match ascmearc_core::lang::from_toml(text, Plurals::default()) {
+    match ascmearc_simulation::lang::from_toml(text, Plurals::default()) {
         Ok(lang) => Some(lang),
         Err(e) => {
             report.errors.push(format!("{code}: {e}"));

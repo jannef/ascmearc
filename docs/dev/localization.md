@@ -12,7 +12,7 @@ them, the rules that span modules, and the rulings.
 - **`ascmearc-fi`** inflects Finnish words by Kotus class, typed, with nothing of the game;
   lang's `fi` module builds a `Phrase` from those words and is the one place a form name maps to
   a typed case.
-- **The game's layer** is `crates/ascmearc-core/src/lang/` (GPL): the log's `Entry`, literal
+- **The game's layer** is `crates/ascmearc-simulation/src/lang/` (GPL): the log's `Entry`, literal
   lines, lines of data, the repeat mark, and `[race_registers]`. It re-exports the crate whole.
 
 **The crates' manual is their own** (#2450): their README and rustdoc are written for a reader
@@ -96,7 +96,7 @@ The game's conventions on the forms (owner reviews 1–3):
 ## The log
 
 Core logs messages, not English: an `Entry` is an id and its args, rendered when shown, so a
-saved log re-renders in any language (`docs/dev/saves.md`). `crates/ascmearc-core/build.rs`
+saved log re-renders in any language (`docs/dev/saves.md`). `crates/ascmearc-simulation/build.rs`
 generates a `msg::<file>::<ID>` constant per entry of `assets/lang/en/messages/`.
 
 **An id is not text** (#2011): `MessageId` and `Role` implement no `Display`, `ToString`, or

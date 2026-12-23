@@ -6,10 +6,10 @@
 //! and actor changes made through the save's JSON (`World::state` out, `World::from_state` back:
 //! the save format, no hook in the game).
 
-use ascmearc_core::action::parse_actions;
-use ascmearc_core::content::Content;
-use ascmearc_core::world::{Actor, ActorId};
-use ascmearc_core::{Pos, World, WorldState};
+use ascmearc_simulation::action::parse_actions;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::world::{Actor, ActorId};
+use ascmearc_simulation::{Pos, World, WorldState};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 

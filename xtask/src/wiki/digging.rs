@@ -2,12 +2,12 @@
 
 use super::util::time_words;
 use super::util::{article, capital, glyph, yes};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     ActionKind, BASE_TURN, Content, NORMAL_SPEED, TerrainDef, TrapEffect, price,
 };
-use ascmearc_core::stats::AVERAGE;
-use ascmearc_core::time::Duration;
-use ascmearc_core::world::digs_to_break;
+use ascmearc_simulation::stats::AVERAGE;
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::world::digs_to_break;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

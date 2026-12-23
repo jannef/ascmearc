@@ -20,9 +20,9 @@ use crate::client::watch::Revision;
 use crate::frontend::{GridAnim, GridAnims};
 use crate::looks::{Anims, GlyphAnim};
 use crate::settings::{Palette, Role};
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, Flow, TerrainId};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, Flow, TerrainId};
 use glam::Vec2;
 
 /// Shader kind of a grid animation (`GridAnim::kind`); 0 means static.
@@ -389,7 +389,7 @@ mod tests {
             table.terrain(running),
             Some(TerrainAnim::Grid { flows: true, .. })
         ));
-        let south = Flow::new(ascmearc_core::Dir::S, 100);
+        let south = Flow::new(ascmearc_simulation::Dir::S, 100);
         let cell = table.cell(running, Pos::new(4, 2), Some(south));
         assert_eq!(table.gpu[usize::from(cell.entry) - 1].kind, KIND_FLOW);
         assert_eq!(cell.flow, flow_byte(south));

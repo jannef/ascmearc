@@ -583,7 +583,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let mut files = Vec::new();
         walk(&root.join("ascmearc/src"), &mut files);
-        walk(&root.join("ascmearc-core/src"), &mut files);
+        walk(&root.join("ascmearc-simulation/src"), &mut files);
         let mut missing = String::new();
         for path in files {
             let text = std::fs::read_to_string(&path).unwrap();
@@ -740,7 +740,7 @@ mod tests {
         assert_ne!(modded, text, "the kobold's glyph replaced");
         let mut files = ascmearc_assets::files();
         files.insert(path, &modded);
-        let content = ascmearc_core::content::Content::load(&files).unwrap();
+        let content = ascmearc_simulation::content::Content::load(&files).unwrap();
         let chars = glyph_set(content.glyphs());
         let font = Font::of(&chars).unwrap();
         let atlas = GlyphAtlas::new(&font.0, 18.0, &chars);

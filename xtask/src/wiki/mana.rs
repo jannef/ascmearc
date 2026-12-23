@@ -3,10 +3,10 @@
 
 use super::healing::pace;
 use super::util::{time_words, word};
-use ascmearc_core::content::Content;
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::mana;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::mana;
+use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

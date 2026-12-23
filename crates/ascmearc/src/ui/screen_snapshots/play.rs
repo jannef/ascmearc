@@ -186,7 +186,7 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
     };
     let app = check_map(&case, [960, 540], crate::ui::chunked_tests::CONTENT.clone());
     let grid = app.client.map_grid();
-    let hall = ascmearc_core::chunk::Chunk::of(Pos::new(5639, 2879));
+    let hall = ascmearc_simulation::chunk::Chunk::of(Pos::new(5639, 2879));
     let cols = grid.console.cols() as i32;
     let mut shown = 0;
     for (i, cell) in grid.console.cells().iter().enumerate() {
@@ -194,7 +194,7 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
             grid.level_origin.x + i as i32 % cols,
             grid.level_origin.y + i as i32 / cols,
         );
-        if ascmearc_core::chunk::Chunk::of(p) == hall {
+        if ascmearc_simulation::chunk::Chunk::of(p) == hall {
             assert!(cell.is_none(), "{p:?} of the unmade square drew {cell:?}");
             shown += 1;
         }
@@ -239,7 +239,7 @@ fn the_run_prefix_runs_as_alt_does() {
 /// does; the decimal key does the same.
 #[test]
 fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
-    use ascmearc_core::content::StairsDir;
+    use ascmearc_simulation::content::StairsDir;
     let content = crate::test_support::CONTENT.clone();
     let case = Case { run: true, ..BASE };
     let state = |app: &App| {
@@ -258,7 +258,8 @@ fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
         assert_eq!(*app.client.mode(), InputMode::Normal);
         let mut core = start(&case, content.clone());
         let game = core.client.run_mut().expect("a run");
-        game.world.apply(&ascmearc_core::Action::RunToStairs(way));
+        game.world
+            .apply(&ascmearc_simulation::Action::RunToStairs(way));
         assert_eq!(state(&app), state(&core), "{keys}");
     }
 }

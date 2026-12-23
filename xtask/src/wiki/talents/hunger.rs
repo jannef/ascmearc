@@ -1,9 +1,9 @@
-//! What the hunger talents do, in the wiki's words (`ascmearc_core::talent::HungerEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/hunger.rs`.
+//! What the hunger talents do, in the wiki's words (`ascmearc_simulation::talent::HungerEffect`):
+//! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/hunger.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::HungerEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::HungerEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &HungerEffect) -> String {

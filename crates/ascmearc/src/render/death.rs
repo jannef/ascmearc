@@ -16,7 +16,7 @@ use super::title::Easel;
 use super::title::noise::{folds, hash, smooth};
 use crate::frontend::{PICTURE_TINTS, PictureParams};
 use crate::looks::{DeathScene, TitleBrush};
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 use dabs::Dab;
 use glam::{IVec2, Vec2, Vec3};
 

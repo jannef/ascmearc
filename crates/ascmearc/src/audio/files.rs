@@ -2,11 +2,11 @@
 //! `ascmearc_sfx::files` reads and checks them, and here what the event map names of the
 //! simulation gets its numbers, each refusal the map's.
 
-use ascmearc_core::content::{Content, ContentError, ContentFiles};
-use ascmearc_core::noise::{SoundKind, Volume};
-use ascmearc_core::perception::SeenActor;
 use ascmearc_sfx::files::music::Pieces;
 use ascmearc_sfx::files::{Happening, Key, Refused, SoundMap, Sounds, Trigger};
+use ascmearc_simulation::content::{Content, ContentError, ContentFiles};
+use ascmearc_simulation::noise::{SoundKind, Volume};
+use ascmearc_simulation::perception::SeenActor;
 
 /// The sounds and the pieces of `files`, whose content is loaded.
 pub fn load(files: &ContentFiles, content: &Content) -> Result<(Sounds, Pieces), ContentError> {

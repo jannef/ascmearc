@@ -12,8 +12,8 @@ use super::text::{mods_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_assets::mods::{Found, Mod, clashes};
-use ascmearc_core::content::ModStamp;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::content::ModStamp;
+use ascmearc_simulation::lang::Arg;
 use std::path::{Path, PathBuf};
 
 type Opener = fn(&Path) -> Result<(), String>;
@@ -264,7 +264,7 @@ impl ModsScreen {
             match &found.read {
                 Ok(m) => {
                     let mut head = format!("{}  {}", m.name, m.version);
-                    if m.game_version != ascmearc_core::GAME_VERSION {
+                    if m.game_version != ascmearc_simulation::GAME_VERSION {
                         let args = [("version", Arg::text(m.game_version.as_str()))];
                         head.push_str(&format!("  {}", ui_with(T::MADE_FOR, &args)));
                     }
@@ -343,7 +343,7 @@ mod tests {
                 name: format!("Mod {id}"),
                 description: format!("What {id} does."),
                 version: "1".into(),
-                game_version: ascmearc_core::GAME_VERSION.into(),
+                game_version: ascmearc_simulation::GAME_VERSION.into(),
                 files: files
                     .iter()
                     .map(|p| (p.to_string(), String::new()))

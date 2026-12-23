@@ -7,12 +7,12 @@
 
 use super::text::{label, step_dialogs as T, ui, ui_msg, ui_with, word};
 use crate::ui::{Aim, AimKind, Dialog, ScreenAction, ScreenName};
-use ascmearc_core::ability::Ability;
-use ascmearc_core::content::{LevelKind, Offer, RecipeUse, TerrainId};
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::lang::{Arg, Phrase};
-use ascmearc_core::perception::{CellView, PerceptionView, ShopView};
-use ascmearc_core::{Action, Dir, Positions};
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::content::{LevelKind, Offer, RecipeUse, TerrainId};
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::perception::{CellView, PerceptionView, ShopView};
+use ascmearc_simulation::{Action, Dir, Positions};
 
 /// What a step in `dir` asks first, if anything: a dialog ([`step_dialog`]) or the screen it opens
 /// instead ([`step_screen`]).
@@ -57,7 +57,8 @@ pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
     let row = view.departure()?;
     let content = view.content();
     let code = super::text::language_code();
-    let title = ascmearc_core::messages::arg_in(content, &code, &row.place.clone().into(), "Bare");
+    let title =
+        ascmearc_simulation::messages::arg_in(content, &code, &row.place.clone().into(), "Bare");
     let leave = ui(T::DEPART_LEAVE);
     let ask = super::text::data_line(row.ask(view.motive()));
     let stay = ui(T::DEPART_STAY);
@@ -67,7 +68,7 @@ pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
 /// A shop's sign, its dialogs' title, in the language shown: "Grimbold's General Store".
 fn sign(view: &PerceptionView<'_>, shop: &ShopView<'_>) -> String {
     let code = super::text::language_code();
-    ascmearc_core::messages::arg_in(view.content(), &code, &shop.sign(), "bare")
+    ascmearc_simulation::messages::arg_in(view.content(), &code, &shop.sign(), "bare")
 }
 
 /// The dialog a step in `dir` opens first, if it leaves the shop the player stands in owing
@@ -146,7 +147,7 @@ pub(crate) fn carried_out_dialog(view: &PerceptionView<'_>, action: &Action) -> 
 pub(crate) fn sale_dialog(view: &PerceptionView<'_>, letters: &Positions) -> Option<Dialog> {
     let sale = view.sale(letters)?;
     let shop = view.shop_here()?;
-    let what = ascmearc_core::object::phrase(&sale.stacks, view.lore());
+    let what = ascmearc_simulation::object::phrase(&sale.stacks, view.lore());
     let offer = ("offer", Arg::Number(sale.offer.into()));
     let args = [
         ("keeper", Arg::text(shop.keeper())),
@@ -163,7 +164,7 @@ pub(crate) fn sale_dialog(view: &PerceptionView<'_>, letters: &Positions) -> Opt
 
 /// The Heal ability's choice when the player may treat several things: one
 /// option for each, in the order the rules list them, and a way out.
-pub(crate) fn treat_dialog(ailments: &[ascmearc_core::heal::OwnAilment]) -> Dialog {
+pub(crate) fn treat_dialog(ailments: &[ascmearc_simulation::heal::OwnAilment]) -> Dialog {
     let dialog = Dialog::new(ui(T::HEAL_TITLE), ui(T::HEAL_ASK));
     (ailments.iter())
         .fold(dialog, |d, a| {
@@ -182,7 +183,7 @@ pub(crate) fn rite_dialog(view: &PerceptionView<'_>, ability: Ability) -> Option
     let action = ability.action(view.content(), None)?;
     let code = super::text::language_code();
     let name = view.content().ability_phrase(ability).into();
-    let title = ascmearc_core::messages::arg_in(view.content(), &code, &name, "Bare");
+    let title = ascmearc_simulation::messages::arg_in(view.content(), &code, &name, "Bare");
     Some(asked(title, action))
 }
 
@@ -349,24 +350,24 @@ fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::ability;
-    use ascmearc_core::time::Duration;
-    use ascmearc_core::{Pos, Rest};
+    use ascmearc_simulation::ability;
+    use ascmearc_simulation::time::Duration;
+    use ascmearc_simulation::{Pos, Rest};
 
     /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (
     /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
-    fn in_the_store(then: &str) -> ascmearc_core::World {
+    fn in_the_store(then: &str) -> ascmearc_simulation::World {
         let content = crate::test_support::CONTENT.clone();
-        let mut world = ascmearc_core::World::new(content, "courtyard", None).expect("run");
+        let mut world = ascmearc_simulation::World::new(content, "courtyard", None).expect("run");
         let actions = format!("goto:42,10 pickup goto:44,8 pickup:b {then} goto:54,14 open:W");
-        for action in ascmearc_core::action::parse_actions(&actions).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(&actions).expect("actions") {
             world.apply(&action);
         }
         world
     }
 
     /// [`in_the_store`] with an unpaid dagger (c), the store's at `56,13`.
-    fn owing_a_dagger() -> ascmearc_core::World {
+    fn owing_a_dagger() -> ascmearc_simulation::World {
         in_the_store("goto:56,13 pickup")
     }
 
@@ -459,8 +460,8 @@ mod tests {
 
     #[test]
     fn stepping_onto_a_known_trap_asks_first() {
-        use ascmearc_core::World;
-        use ascmearc_core::action::parse_actions;
+        use ascmearc_simulation::World;
+        use ascmearc_simulation::action::parse_actions;
 
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "traps", None).expect("the trap hall");
@@ -483,13 +484,14 @@ mod tests {
 
     /// A run of `scenario` that starts with `nutrition`, or if that is below 0 (no run starts so
     /// hungry), has just begun to starve.
-    fn hungry_world(scenario: &str, nutrition: i32) -> ascmearc_core::World {
+    fn hungry_world(scenario: &str, nutrition: i32) -> ascmearc_simulation::World {
         let mut files = ascmearc_assets::files();
         let hunger = include_str!("../../../../assets/data/hunger.toml")
             .replace("start = 3600", &format!("start = {}", nutrition.max(0)));
         files.insert("data/hunger.toml", &hunger);
-        let content = std::sync::Arc::new(ascmearc_core::content::Content::load(&files).unwrap());
-        let mut world = ascmearc_core::World::new(content, scenario, None).expect("a run");
+        let content =
+            std::sync::Arc::new(ascmearc_simulation::content::Content::load(&files).unwrap());
+        let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("a run");
         if nutrition < 0 {
             world.apply(&Action::Rest(Rest::For(Duration::minutes(2))));
         }
@@ -535,10 +537,10 @@ mod tests {
     }
 
     /// A run of `scenario` after `walk`.
-    fn walked_to(scenario: &str, walk: &str) -> ascmearc_core::World {
+    fn walked_to(scenario: &str, walk: &str) -> ascmearc_simulation::World {
         let content = crate::test_support::CONTENT.clone();
-        let mut world = ascmearc_core::World::new(content, scenario, None).expect("a run");
-        for action in ascmearc_core::action::parse_actions(walk).unwrap() {
+        let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("a run");
+        for action in ascmearc_simulation::action::parse_actions(walk).unwrap() {
             world.apply(&action);
         }
         world
@@ -601,9 +603,10 @@ mod tests {
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
         // Untrained, Temper's own list: anyone may temper, at a harder check.
         let content = crate::test_support::CONTENT.clone();
-        let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
+        let thief: ascmearc_simulation::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
-            ascmearc_core::World::with_character(content, "forge", None, Some(&thief)).unwrap();
+            ascmearc_simulation::World::with_character(content, "forge", None, Some(&thief))
+                .unwrap();
         world.apply(&Action::Move(Dir::E));
         assert_eq!(
             step_screen(&world.perception(), Dir::N),
@@ -651,8 +654,9 @@ mod tests {
             "scenarios/dark_spring.toml",
             "name = \"Dark\"\nstart_level = \"dark_spring\"\n",
         );
-        let content = std::sync::Arc::new(ascmearc_core::content::Content::load(&files).unwrap());
-        let world = ascmearc_core::World::new(content, "dark_spring", None).expect("a run");
+        let content =
+            std::sync::Arc::new(ascmearc_simulation::content::Content::load(&files).unwrap());
+        let world = ascmearc_simulation::World::new(content, "dark_spring", None).expect("a run");
         let view = world.perception();
         assert_eq!(view.cell(view.viewer().step(Dir::E)), CellView::Unknown);
         assert!(offer_dialog(&view, Dir::E).is_none());
@@ -660,8 +664,8 @@ mod tests {
 
     #[test]
     fn a_trapped_door_never_asks() {
-        use ascmearc_core::World;
-        use ascmearc_core::action::parse_actions;
+        use ascmearc_simulation::World;
+        use ascmearc_simulation::action::parse_actions;
 
         let content = crate::test_support::CONTENT.clone();
         // Below the west closet's door, which shows its arrow trap (put there): walking

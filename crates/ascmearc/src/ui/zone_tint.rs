@@ -1,9 +1,9 @@
-//! How a zone looks on the map (`ascmearc_core::world::zone`; docs/dev/rendering.md): a still tint
-//! of its cells' background, no particles and no animation. A
+//! How a zone looks on the map (`ascmearc_simulation::world::zone`; docs/dev/rendering.md): a still
+//! tint of its cells' background, no particles and no animation. A
 //! fire's life is in the light it sheds, which flickers as any fire's does.
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::ZoneKind;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::ZoneKind;
 
 /// The colour a zone leans a cell's background toward, and how far, of 1.
 const fn tint(kind: ZoneKind) -> (Rgb, u16) {

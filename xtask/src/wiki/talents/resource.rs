@@ -1,11 +1,11 @@
-//! What the resource talents do, in the wiki's words (`ascmearc_core::talent::ResourceEffect`):
-//! one arm a variant, beside the area's enum and sum in
-//! `ascmearc-core/src/talent/resource.rs`.
+//! What the resource talents do, in the wiki's words
+//! (`ascmearc_simulation::talent::ResourceEffect`): one arm a variant, beside the area's enum and
+//! sum in `ascmearc-simulation/src/talent/resource.rs`.
 
 use super::resource_name;
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, OverTime};
-use ascmearc_core::talent::ResourceEffect;
+use ascmearc_simulation::content::{Content, OverTime};
+use ascmearc_simulation::talent::ResourceEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &ResourceEffect) -> String {

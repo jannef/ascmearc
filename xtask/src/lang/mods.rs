@@ -8,7 +8,7 @@
 use super::{LangFiles, Report, check, data};
 use crate::workspace_root;
 use ascmearc_assets::mods::{self, Mod};
-use ascmearc_core::content::merges_by_id;
+use ascmearc_simulation::content::merges_by_id;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 

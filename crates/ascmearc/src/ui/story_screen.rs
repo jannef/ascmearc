@@ -19,8 +19,8 @@ use super::scroll::{Line, Scroll};
 use super::text::{story_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
 
 /// The panel's width as the run begins, as the sign reveal's.
 const OPENING_WIDTH: i32 = 72;
@@ -131,8 +131,8 @@ impl StoryScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::character::CharacterSpec;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::character::CharacterSpec;
 
     use crate::test_support::CONTENT;
 

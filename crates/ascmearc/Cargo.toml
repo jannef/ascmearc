@@ -21,7 +21,7 @@ tracing.workspace = true
 # Pins the features below the client, so it is built once (docs/dev/merging.md).
 workspace-hack.workspace = true
 ascmearc-assets.workspace = true
-ascmearc-core.workspace = true
+ascmearc-simulation.workspace = true
 # The sound files (`src/audio/files.rs`), the sound set as bytes, and the maker the host renders it with (`src/audio/`).
 ascmearc-sfx = { workspace = true, features = ["serde"] }
 ascmearc-synth.workspace = true

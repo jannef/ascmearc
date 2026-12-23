@@ -145,14 +145,14 @@ use crate::render::console::{Cell, Console};
 use crate::render::grid::{MapGrid, point};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
-use ascmearc_core::Pos;
-use ascmearc_core::blood::Stain;
-use ascmearc_core::burden::Burden;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::lang::{Arg, Entry};
-use ascmearc_core::perception::{BelowView, CellView, OwnGathered, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::blood::Stain;
+use ascmearc_simulation::burden::Burden;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::lang::{Arg, Entry};
+use ascmearc_simulation::perception::{BelowView, CellView, OwnGathered, PerceptionView};
 use glam::{IVec2, Vec2};
 use motion::Motion;
 use spells::Spells;
@@ -180,13 +180,13 @@ const CURSED: Rgb = Rgb::new(0xd0, 0x68, 0x60);
 /// The color of an item's name by its rarity, which the player always sees, or its curse once
 /// they know of it (`cursed`, `Stack::known_cursed`): `normal` for a normal one. The object's
 /// glyph keeps its own color.
-fn rarity_color(rarity: ascmearc_core::content::Rarity, cursed: bool, normal: Rgb) -> Rgb {
+fn rarity_color(rarity: ascmearc_simulation::content::Rarity, cursed: bool, normal: Rgb) -> Rgb {
     match rarity {
         _ if cursed => CURSED,
-        ascmearc_core::content::Rarity::Normal => normal,
-        ascmearc_core::content::Rarity::Magic => MAGIC,
-        ascmearc_core::content::Rarity::Rare => RARE,
-        ascmearc_core::content::Rarity::Unique => UNIQUE,
+        ascmearc_simulation::content::Rarity::Normal => normal,
+        ascmearc_simulation::content::Rarity::Magic => MAGIC,
+        ascmearc_simulation::content::Rarity::Rare => RARE,
+        ascmearc_simulation::content::Rarity::Unique => UNIQUE,
     }
 }
 /// The status bar's hunger word as it worsens: Hungry a mild yellow, Weak a
@@ -1328,7 +1328,7 @@ fn fit_segments(segments: &[Segment], width: usize) -> String {
 /// A test world: average scores (St 10 To 10, so burdened over 15 kg), standing on two chain
 /// mails (22 kg).
 #[cfg(test)]
-pub(crate) fn hoard() -> ascmearc_core::World {
+pub(crate) fn hoard() -> ascmearc_simulation::World {
     let mut files = ascmearc_assets::files();
     files.insert(
         "levels/hoard.toml",
@@ -1340,8 +1340,8 @@ pub(crate) fn hoard() -> ascmearc_core::World {
         "scenarios/hoard.toml",
         "name = \"Hoard\"\nstart_level = \"hoard\"\n",
     );
-    let content = ascmearc_core::content::Content::load(&files).expect("valid");
-    ascmearc_core::World::new(std::sync::Arc::new(content), "hoard", None).expect("world")
+    let content = ascmearc_simulation::content::Content::load(&files).expect("valid");
+    ascmearc_simulation::World::new(std::sync::Arc::new(content), "hoard", None).expect("world")
 }
 
 #[cfg(test)]
@@ -1350,9 +1350,9 @@ mod tests {
     use crate::frontend::air_word;
     use crate::render::console::CellAnim;
     use crate::test_support::LOOKS;
-    use ascmearc_core::content::CombatStance;
-    use ascmearc_core::content::Content;
-    use ascmearc_core::{Action, Dir, Positions, World};
+    use ascmearc_simulation::content::CombatStance;
+    use ascmearc_simulation::content::Content;
+    use ascmearc_simulation::{Action, Dir, Positions, World};
     use std::sync::Arc;
 
     /// The map's key for a level drawn whole from its corner, with nothing in motion.
@@ -1618,8 +1618,8 @@ mod tests {
         );
         // The shakes show within a day, and are known a day later: still just "Diseased".
         for _ in 0..2 {
-            world.apply(&Action::Rest(ascmearc_core::Rest::For(
-                ascmearc_core::time::Duration::hours(24),
+            world.apply(&Action::Rest(ascmearc_simulation::Rest::For(
+                ascmearc_simulation::time::Duration::hours(24),
             )));
             assert_eq!(
                 texts(&world)[..4],
@@ -1887,7 +1887,9 @@ mod tests {
         );
         let content = Arc::new(Content::load(&files).expect("content with xx"));
         let mut world = World::new(content, "showcase", None).expect("starts");
-        world.apply(&ascmearc_core::Action::Open(ascmearc_core::Dir::N));
+        world.apply(&ascmearc_simulation::Action::Open(
+            ascmearc_simulation::Dir::N,
+        ));
         let b = Bindings::default();
         let shown = |world: &World| -> Vec<String> {
             (world.log().iter())

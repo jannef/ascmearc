@@ -4,10 +4,10 @@
 //! grimoire, and the mishaps.
 
 use super::util::{stat_name, time_words};
-use ascmearc_core::check;
-use ascmearc_core::content::{Band, Content, MishapEffect};
-use ascmearc_core::talent::MagicEffect;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Band, Content, MishapEffect};
+use ascmearc_simulation::talent::MagicEffect;
+use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -84,8 +84,9 @@ pub(super) fn times(content: &Content) -> String {
         .find(|(_, t)| t.id == "quick_study")
         .and_then(|(_, t)| {
             t.effects.iter().find_map(|e| match e {
-                ascmearc_core::content::TalentEffect::Magic(MagicEffect::Study {
-                    percent, ..
+                ascmearc_simulation::content::TalentEffect::Magic(MagicEffect::Study {
+                    percent,
+                    ..
                 }) => Some(*percent),
                 _ => None,
             })
@@ -95,10 +96,14 @@ pub(super) fn times(content: &Content) -> String {
     );
     let took = |turns: u32| time_words(Duration::seconds(u64::from(turns) * 6));
     for difficulty in DIFFICULTIES {
-        let turns = ascmearc_core::world::study_turns(rules, difficulty, 0);
+        let turns = ascmearc_simulation::world::study_turns(rules, difficulty, 0);
         let quick = quick.map_or_else(
             || "—".to_string(),
-            |p| took(ascmearc_core::world::study_turns(rules, difficulty, p)),
+            |p| {
+                took(ascmearc_simulation::world::study_turns(
+                    rules, difficulty, p,
+                ))
+            },
         );
         let _ = writeln!(
             out,
@@ -163,7 +168,7 @@ pub(super) fn mishaps(content: &Content) -> String {
 
 /// `weight`'s share of `band`'s draw (its mishaps and the lucky ones), in percent.
 fn percent_in(content: &Content, band: Band, weight: u16) -> String {
-    let total: u32 = ascmearc_core::content::drawn_among(content.mishaps(), band)
+    let total: u32 = ascmearc_simulation::content::drawn_among(content.mishaps(), band)
         .map(|m| u32::from(m.weight))
         .sum();
     if total == 0 {
@@ -226,7 +231,7 @@ fn effect_text(content: &Content, effect: MishapEffect) -> String {
 /// A drain in words: `points` off a stat for good unless a Willpower check against `difficulty`
 /// is made, `times` over (a mishap's and a miscast's).
 pub(super) fn drain_words(
-    stat: Option<ascmearc_core::stats::Stat>,
+    stat: Option<ascmearc_simulation::stats::Stat>,
     points: u8,
     difficulty: i32,
     times: u8,

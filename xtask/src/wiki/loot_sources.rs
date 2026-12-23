@@ -5,9 +5,9 @@
 //! rarity, the drop pool's included. Coins and loose gems are the purse's (`purses.rs`).
 
 use super::util::{percent_of, thousands};
-use ascmearc_core::content::{Content, Rarity};
-use ascmearc_core::magic::LootGrade;
-use ascmearc_core::magic::loot::Origin;
+use ascmearc_simulation::content::{Content, Rarity};
+use ascmearc_simulation::magic::LootGrade;
+use ascmearc_simulation::magic::loot::Origin;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

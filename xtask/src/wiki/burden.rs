@@ -1,9 +1,9 @@
 //! Burden: its levels, the races' sizes, and sample carrying limits.
 
 use super::util::{at_normal_pace, factor, word};
-use ascmearc_core::burden::{self, Burden, Load};
-use ascmearc_core::content::{BASE_TURN, Content, price};
-use ascmearc_core::object::format_weight;
+use ascmearc_simulation::burden::{self, Burden, Load};
+use ascmearc_simulation::content::{BASE_TURN, Content, price};
+use ascmearc_simulation::object::format_weight;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -27,7 +27,7 @@ pub(super) fn burden_levels(_content: &Content) -> String {
             Burden::Overloaded => "more than your limit",
         };
         // How long a normal action takes, from its price: 6 s at a normal pace.
-        let normal = price(ascmearc_core::content::NORMAL_COST, BASE_TURN);
+        let normal = price(ascmearc_simulation::content::NORMAL_COST, BASE_TURN);
         let takes = match (b.can_move(), at_normal_pace(b.slow(normal))) {
             (true, t) if b == Burden::Unburdened => format!("{t} (as usual)"),
             (true, t) => format!("{t} (×{})", factor(b.slow(100))),

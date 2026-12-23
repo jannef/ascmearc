@@ -15,9 +15,9 @@ use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::{OCCUPIED, cell_flags};
-use ascmearc_core::Pos;
-use ascmearc_core::content::LightId;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::LightId;
+use ascmearc_simulation::perception::PerceptionView;
 use glam::Vec4;
 
 /// How strong an altar's halo is, against a spell glow's 1: a quiet sign, not a beacon. At 0.7
@@ -99,16 +99,17 @@ mod tests {
 
     /// The showcase's shrine after `actions`: its chapel's three altars at (9, 10), (13, 10),
     /// and (17, 10), in sight from the chapel.
-    fn shrine(actions: &str) -> ascmearc_core::World {
+    fn shrine(actions: &str) -> ascmearc_simulation::World {
         let content = crate::test_support::CONTENT.clone();
-        let mut world = ascmearc_core::World::new(content, "shrine", None).expect("the shrine");
-        for action in ascmearc_core::action::parse_actions(actions).expect("actions parse") {
+        let mut world =
+            ascmearc_simulation::World::new(content, "shrine", None).expect("the shrine");
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions parse") {
             world.apply(&action);
         }
         world
     }
 
-    fn halos_at(world: &ascmearc_core::World) -> Vec<Pos> {
+    fn halos_at(world: &ascmearc_simulation::World) -> Vec<Pos> {
         shown(&world.perception())
             .into_iter()
             .map(|(p, _)| p)

@@ -1,8 +1,8 @@
 //! Command-line options of the game binary.
 
 use crate::ui::ScreenName;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::Content;
 use clap::Parser;
 use glam::UVec2;
 use std::path::PathBuf;
@@ -19,7 +19,7 @@ pub struct Args {
 
     /// Run seed: a number, or a word that is hashed (`--seed ascmearc`); defaults to the
     /// scenario's seed.
-    #[arg(long, value_parser = ascmearc_core::rng::parse_seed)]
+    #[arg(long, value_parser = ascmearc_simulation::rng::parse_seed)]
     pub seed: Option<u64>,
 
     /// The character to start a new run as, RACE,CLASS (e.g. `dwarf,warrior`; ids from
@@ -182,7 +182,7 @@ pub struct Args {
     /// Dev: start the run in look mode with the cursor on level cell `X,Y` (e.g. `--look 56,13`),
     /// so `--capture` shows what look mode says there.
     #[arg(long, value_name = "X,Y", value_parser = parse_cell)]
-    pub look: Option<ascmearc_core::Pos>,
+    pub look: Option<ascmearc_simulation::Pos>,
 
     /// Dev: press these keys at startup, after any `--replay`, as if typed, so `--capture` shows
     /// what they open (a dialog, e.g. `--keys h` at a shop's door owing, `--keys "d b Enter"` to
@@ -313,7 +313,7 @@ fn parse_keys(s: &str) -> Result<Keys, String> {
     }
 }
 
-fn parse_cell(s: &str) -> Result<ascmearc_core::Pos, String> {
+fn parse_cell(s: &str) -> Result<ascmearc_simulation::Pos, String> {
     let (x, y) = s
         .split_once(',')
         .ok_or_else(|| format!("expected X,Y, got `{s}`"))?;
@@ -322,7 +322,7 @@ fn parse_cell(s: &str) -> Result<ascmearc_core::Pos, String> {
             .parse::<i32>()
             .map_err(|e| format!("bad `{v}`: {e}"))
     };
-    Ok(ascmearc_core::Pos::new(coord(x)?, coord(y)?))
+    Ok(ascmearc_simulation::Pos::new(coord(x)?, coord(y)?))
 }
 
 #[cfg(test)]

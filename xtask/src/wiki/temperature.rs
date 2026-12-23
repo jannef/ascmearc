@@ -3,12 +3,12 @@
 
 use super::util::word;
 use super::util::{at_normal_pace, capital};
-use ascmearc_core::content::{ActionKind, Content, LevelKind};
-use ascmearc_core::ice;
-use ascmearc_core::object::format_weight;
-use ascmearc_core::temperature::{self, Temperature};
-use ascmearc_core::time::GameTime;
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::content::{ActionKind, Content, LevelKind};
+use ascmearc_simulation::ice;
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::temperature::{self, Temperature};
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::weather::Weather;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -168,7 +168,11 @@ pub(super) fn ice_growth(content: &Content) -> String {
 
 /// How long water that freezes by `freeze` takes to grow ice `mm` thick from open water at a
 /// steady `t`, in words; `None` if it never does (in a thousand days).
-fn freezes_in(freeze: &ascmearc_core::content::Freeze, t: Temperature, mm: u16) -> Option<String> {
+fn freezes_in(
+    freeze: &ascmearc_simulation::content::Freeze,
+    t: Temperature,
+    mm: u16,
+) -> Option<String> {
     let ticks_per_hour = 3600 / ice::TICK;
     let mut um = 0;
     let mut ticks = 0u64;
@@ -207,10 +211,11 @@ pub(super) fn freezing_over(content: &Content) -> String {
     out.push_str("\n|---|");
     out.push_str(&"---:|".repeat(temperatures.len()));
     out.push('\n');
-    let mut rows: Vec<(ascmearc_core::content::Freeze, Vec<String>)> = Vec::new();
+    let mut rows: Vec<(ascmearc_simulation::content::Freeze, Vec<String>)> = Vec::new();
     for t in content.terrain_defs() {
         let Some(f) = t.freeze else { continue };
-        let alike = |g: &ascmearc_core::content::Freeze| (g.below, g.rate) == (f.below, f.rate);
+        let alike =
+            |g: &ascmearc_simulation::content::Freeze| (g.below, g.rate) == (f.below, f.rate);
         match rows.iter_mut().find(|(g, _)| alike(g)) {
             Some((_, names)) => names.push(t.name.clone()),
             None => rows.push((f, vec![t.name.clone()])),

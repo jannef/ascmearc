@@ -15,13 +15,13 @@
 //!   favoured material.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::{Content, CreatureId};
-use ascmearc_core::gear;
-use ascmearc_core::magic::LootGrade;
-use ascmearc_core::magic::loot::{self, Finder, Origin, Spec};
-use ascmearc_core::object::Stack;
-use ascmearc_core::rng::Rng;
-use ascmearc_core::wealth::{PurseSpec, Source, purse};
+use ascmearc_simulation::content::{Content, CreatureId};
+use ascmearc_simulation::gear;
+use ascmearc_simulation::magic::LootGrade;
+use ascmearc_simulation::magic::loot::{self, Finder, Origin, Spec};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::rng::Rng;
+use ascmearc_simulation::wealth::{PurseSpec, Source, purse};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 

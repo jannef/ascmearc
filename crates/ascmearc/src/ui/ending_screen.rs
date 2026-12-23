@@ -21,10 +21,10 @@ use super::text::{data_line, death_screen as D, ending_screen as T, ui, ui_msg, 
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::Clock;
-use ascmearc_core::content::EndingOutcome;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::content::EndingOutcome;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::time::GameTime;
 
 /// The width the screen's text is wrapped to.
 const TEXT_W: i32 = 44;
@@ -191,7 +191,7 @@ pub(super) fn facts(view: &PerceptionView<'_>, time: GameTime, turn: u64) -> Vec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
+    use ascmearc_simulation::World;
 
     fn text(console: &Console) -> String {
         (0..console.rows() as i32)
@@ -208,7 +208,7 @@ mod tests {
     fn ended(actions: &str) -> World {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("world");
-        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
             w.apply(&action);
         }
         assert!(w.ending().is_some(), "the run ended");

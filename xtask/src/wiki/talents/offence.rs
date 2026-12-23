@@ -1,9 +1,10 @@
-//! What the offence talents do, in the wiki's words (`ascmearc_core::talent::OffenceEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/offence.rs`.
+//! What the offence talents do, in the wiki's words (`ascmearc_simulation::talent::OffenceEffect`):
+//! one arm a variant, beside the area's enum and sum in
+//! `ascmearc-simulation/src/talent/offence.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, Ref, Role, StatusDef};
-use ascmearc_core::talent::{OffenceEffect, WayAttacks};
+use ascmearc_simulation::content::{Content, Ref, Role, StatusDef};
+use ascmearc_simulation::talent::{OffenceEffect, WayAttacks};
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
@@ -22,14 +23,14 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             "a natural 2 on the attack roll is rolled again, once".into()
         }
         OffenceEffect::FreeBlow {
-            trigger: ascmearc_core::content::FreeBlowTrigger::Gatekeeper,
+            trigger: ascmearc_simulation::content::FreeBlowTrigger::Gatekeeper,
             one_in: Some(n),
         } => format!(
             "free blow: a hostile that steps up beside you takes one, one time in {n} in the \
              neutral stance, more often the bolder your stance (the stances table)"
         ),
         OffenceEffect::FreeBlow { trigger, .. } => {
-            use ascmearc_core::content::FreeBlowTrigger as T;
+            use ascmearc_simulation::content::FreeBlowTrigger as T;
             match trigger {
                 T::Cleave => {
                     "free blow: a melee blow that kills gives one at another hostile beside you \

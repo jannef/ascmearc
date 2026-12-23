@@ -93,7 +93,7 @@ mod desktop {
     }
 
     /// The threads that catch their own panics and go on: the surface's terrain worker
-    /// (`ascmearc_core`'s `world/levels/worker.rs`) and the music's helpers
+    /// (`ascmearc_simulation`'s `world/levels/worker.rs`) and the music's helpers
     /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else writes a report.
     fn catches_its_own(thread: &str) -> bool {
         thread == "squares" || thread.starts_with("music-")

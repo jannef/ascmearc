@@ -2,9 +2,9 @@
 
 use super::order;
 use super::util::{Term, anchored, article, at_normal_pace, capital, glyph, yes};
-use ascmearc_core::content::{BASE_TURN, Content, ItemClassId, ObjectDef, ObjectId, price};
-use ascmearc_core::object::format_weight;
-use ascmearc_core::text::and_list;
+use ascmearc_simulation::content::{BASE_TURN, Content, ItemClassId, ObjectDef, ObjectId, price};
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::text::and_list;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -172,7 +172,8 @@ pub(super) fn objects(content: &Content) -> String {
         };
         // A loose gem is made of its gem, which weighs and prices it (Gems has the tables).
         let (made, weight, worth) = if gems.object == id {
-            let grams = |s: Option<&ascmearc_core::content::GemSize>| s.map_or(0, |s| s.weight);
+            let grams =
+                |s: Option<&ascmearc_simulation::content::GemSize>| s.map_or(0, |s| s.weight);
             let (least, most) = (grams(gems.sizes().first()), grams(gems.sizes().last()));
             (
                 "its gem".to_string(),
@@ -227,7 +228,7 @@ pub(super) fn shops(content: &Content) -> String {
             out,
             "| {} | {} | {} | {} | {}% of the worth | {}% of the worth |",
             capital(&def.name),
-            ascmearc_core::messages::english_arg(content, &def.sign("Grimbold"), "bare"),
+            ascmearc_simulation::messages::english_arg(content, &def.sign("Grimbold"), "bare"),
             stock,
             classes(&def.buys),
             def.markup,

@@ -17,9 +17,9 @@
 
 use super::rig::{self, LIT, PIT, START};
 use super::{Probe, Unit};
-use ascmearc_core::content::{Content, Role};
-use ascmearc_core::weapon_skills::Trained;
-use ascmearc_core::{Action, Dir, Pos, World};
+use ascmearc_simulation::content::{Content, Role};
+use ascmearc_simulation::weapon_skills::Trained;
+use ascmearc_simulation::{Action, Dir, Pos, World};
 use std::sync::Arc;
 
 /// The longest a fight is followed, in turns; one still going then is not counted.

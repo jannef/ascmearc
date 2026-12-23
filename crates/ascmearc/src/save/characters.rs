@@ -11,10 +11,10 @@
 
 use crate::settings::Clock;
 use crate::ui::text::{characters_screen as T, label, ui_with};
-use ascmearc_core::World;
-use ascmearc_core::character::{NAMELESS, class_arg};
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::World;
+use ascmearc_simulation::character::{NAMELESS, class_arg};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::Arg;
 use serde::{Deserialize, Serialize};
 
 /// The longest slug of a name in an id.
@@ -46,8 +46,8 @@ pub struct Summary {
     /// When the character was last saved: seconds since 1970 (UTC).
     #[serde(default)]
     pub played: u64,
-    /// The game version that wrote the save (`ascmearc_core::GAME_VERSION`): only that version
-    /// can continue it. Empty in a summary from before saves were pinned.
+    /// The game version that wrote the save (`ascmearc_simulation::GAME_VERSION`): only that
+    /// version can continue it. Empty in a summary from before saves were pinned.
     #[serde(default)]
     pub version: String,
 }
@@ -75,7 +75,7 @@ impl Summary {
             campaign: (content.campaign(world.campaign()))
                 .map_or_else(String::new, |c| c.name.clone()),
             played,
-            version: ascmearc_core::GAME_VERSION.to_string(),
+            version: ascmearc_simulation::GAME_VERSION.to_string(),
         }
     }
 
@@ -87,7 +87,7 @@ impl Summary {
 
     /// Whether this version of the game made the save, so can continue it.
     pub fn this_version(&self) -> bool {
-        self.version == ascmearc_core::GAME_VERSION
+        self.version == ascmearc_simulation::GAME_VERSION
     }
 
     /// The summary file's text.
@@ -288,7 +288,7 @@ mod tests {
                 place: Arg::Text(String::new()),
                 campaign: String::new(),
                 played,
-                version: ascmearc_core::GAME_VERSION.into(),
+                version: ascmearc_simulation::GAME_VERSION.into(),
             }),
         };
         let mut list = vec![

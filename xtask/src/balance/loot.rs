@@ -7,11 +7,11 @@
 //! measured.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::{Content, MAX_ITEM_LEVEL, ObjectId};
-use ascmearc_core::magic::loot::{self, Finder, Origin, Spec};
-use ascmearc_core::magic::{LootGrade, Rarity};
-use ascmearc_core::object::Stack;
-use ascmearc_core::rng::Rng;
+use ascmearc_simulation::content::{Content, MAX_ITEM_LEVEL, ObjectId};
+use ascmearc_simulation::magic::loot::{self, Finder, Origin, Spec};
+use ascmearc_simulation::magic::{LootGrade, Rarity};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::rng::Rng;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -72,11 +72,11 @@ fn improved(stack: &Stack) -> bool {
 
 /// Whether `stack` is a unique of the drop pool.
 fn unique(c: &Content, stack: &Stack) -> bool {
-    ascmearc_core::magic::drop_pool::member(c, stack).is_some()
+    ascmearc_simulation::magic::drop_pool::member(c, stack).is_some()
 }
 
 /// Every class loot may roll magic, for a find made short of its trim.
-fn magic_classes(c: &Content) -> Vec<ascmearc_core::content::ItemClassId> {
+fn magic_classes(c: &Content) -> Vec<ascmearc_simulation::content::ItemClassId> {
     let mut classes: Vec<_> = (c.object_defs().iter())
         .filter(|o| o.frequency > 0 && o.kind.is_some())
         .map(|o| o.class)
@@ -187,13 +187,14 @@ pub(super) fn probes() -> Vec<Probe> {
             Some(c.grimoire_or(rng, scroll) != scroll)
         }),
         share("chest_purse_more_coins_finder40", "loot/chest", |c, rng| {
-            let coin = ascmearc_core::wealth::currency(c);
+            let coin = ascmearc_simulation::wealth::currency(c);
             let coins = |finder: &Finder, rng: &mut Rng| -> u32 {
                 let found = &mut BTreeSet::new();
-                (ascmearc_core::chest::roll_contents(c.view(""), rng, 9, finder, found).iter())
-                    .filter(|s| s.object == coin)
-                    .map(|s| s.count)
-                    .sum()
+                (ascmearc_simulation::chest::roll_contents(c.view(""), rng, 9, finder, found)
+                    .iter())
+                .filter(|s| s.object == coin)
+                .map(|s| s.count)
+                .sum()
             };
             let wealthy = Finder {
                 coins: 40,
