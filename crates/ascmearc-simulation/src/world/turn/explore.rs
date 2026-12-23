@@ -63,7 +63,7 @@ pub(in crate::world) struct Exploring {
 }
 
 /// Why exploring has no next step.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Why {
     Line(MessageId),
     /// This one, in view, will not make way, and there is no other way on.
