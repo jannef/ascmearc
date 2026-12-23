@@ -3,6 +3,7 @@
 
 use super::order;
 use super::util::capital;
+use super::weapon_abilities::written_power;
 use ascmearc_simulation::content::{
     Affliction, Content, DialogueId, ItemKind, Power, Trait, UniqueDef, ZoneKind,
 };
@@ -161,13 +162,7 @@ fn power_text(content: &Content, u: &UniqueDef) -> String {
     if u.grants.has(Trait::Invisible) {
         all.push("its wearer is invisible, as the Invisible status makes one".into());
     }
-    if let Some((resource, on, amount)) = u.resource_build {
-        all.push(format!(
-            "while it is wielded, {} builds {amount} more {}",
-            on.words(),
-            content.resource(resource).name.to_lowercase()
-        ));
-    }
+    all.extend(u.powers.iter().map(|p| written_power(content, p)));
     if u.douse > 0 {
         all.push(format!(
             "every light source within {} cells of its wearer gives no light (lamps, torches, \
@@ -534,24 +529,6 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                 "every shot it looses, hit or miss, leaves {} {reach} of where the missile \
                  stops, for {turns} turns",
                 zone_words(*kind)
-            )
-        }
-        Some(Power::Pain {
-            resource,
-            gain,
-            critical,
-        }) => {
-            let def = content.resource(*resource);
-            let pool = &def.name;
-            // Everyone holds an `everyone` pool (stamina), so nobody is without it.
-            let without = if def.everyone {
-                String::new()
-            } else {
-                format!("; one without {pool} gains nothing")
-            };
-            format!(
-                "every hit on its wearer that does damage (a blow, a shot, a throw) gives them \
-                 {gain} {pool}, a critical hit {critical}, up to their most{without}"
             )
         }
         Some(Power::Ring {

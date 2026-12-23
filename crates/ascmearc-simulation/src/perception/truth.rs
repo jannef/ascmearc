@@ -166,7 +166,7 @@ impl<'a> PerceptionView<'a> {
         (self.level.stairs_at(p)).is_some_and(|link| {
             link.dir == StairsDir::Up
                 && (link.to.as_deref())
-                    .is_some_and(|to| self.content.is_way_out(self.level.id(), to))
+                    .is_some_and(|to| self.content.is_way_out(&self.level.record_at(p).id, to))
         })
     }
 
@@ -676,6 +676,13 @@ impl<'a> PerceptionView<'a> {
             };
             lines.insert(at, line);
         }
+        // Last, to a hole in the world, that it is dead (`world/magic/hole.rs`).
+        lines.extend(
+            (self.player.dead_to(self.lore, stack)).map(|msg| describe::Line {
+                kind: LineKind::Note,
+                msg,
+            }),
+        );
         lines
     }
 

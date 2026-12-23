@@ -8,8 +8,11 @@
 //! **Order.** Where one moment asks both fighters, the attacker goes first. The powers of one actor
 //! act by their kind, in the order of the lines of [`Actor::powers`], then by their source: worn
 //! and wielded things by slot, statuses in the data's order. Those of the data act by what they do
-//! ([`PowerDoes::order`](crate::content::PowerDoes::order)), then by name. Never by when a thing was
-//! picked up or put on, nor by the order of the files.
+//! ([`PowerDoes::order`](crate::content::PowerDoes::order)), then by source (its creature type, its
+//! talents, its weapon skills, what it wears by slot, what it holds by hand), then by name. Never by
+//! when a thing was picked up or put on, nor by the order of the files.
+//!
+//! **A chain ends.** A power set off by what another did sets off no more ([`CHAIN`]).
 //!
 //! A new rule is a file and its line in [`Actor::powers`]; one of the data needs neither.
 
@@ -24,12 +27,11 @@ use crate::world::{Actor, ActorId, World};
 
 use super::blow::Made;
 use super::corrode::Corrode;
-use super::knock_away::KnockAway;
 use super::negate::Negate;
 use super::pilfer::Pickpocket;
 use super::roar::Roar;
 use super::strike_back::{Barbs, Retaliation};
-use super::struck::{Pain, Ring, Scars};
+use super::struck::{Ring, Scars};
 use super::weapon_ability::Written;
 
 /// Moments of a fight, a bit each: when a power works, or the one moment it is.
@@ -49,9 +51,9 @@ impl Moments {
     pub(in crate::world) const HARM_TAKEN: Self = Self::after_triggers(4);
     /// A hit on it did harm and left it alive. Before the attacker's [`Self::WOUND_DEALT`], so
     /// what strikes back may kill a thief before it steals.
-    pub(in crate::world) const WOUND_TAKEN: Self = Self::after_triggers(5);
+    pub(in crate::world) const WOUND_TAKEN: Self = Self::on(Trigger::Wounded);
     /// Its own hit did harm and left the other alive.
-    pub(in crate::world) const WOUND_DEALT: Self = Self::after_triggers(6);
+    pub(in crate::world) const WOUND_DEALT: Self = Self::on(Trigger::Wounds);
 
     /// Every moment the data names.
     pub(in crate::world) const OF_DATA: Self = Self((1 << Trigger::ALL.len()) - 1);
@@ -98,6 +100,9 @@ impl Situation {
     }
 }
 
+/// How deep powers go: one a blow sets off, and one that sets off in turn.
+const CHAIN: u8 = 2;
+
 /// A power an actor has, with its numbers.
 pub(in crate::world) trait CombatPower: std::fmt::Debug {
     /// The moments it works at.
@@ -140,14 +145,13 @@ impl Actor {
         // The powers of the uniques it wears and wields, by slot, with their pack positions.
         let worn = || {
             (self.equipment().items())
-                .filter_map(|(_, item)| Some((item, self.inventory.get(item)?.power(content)?)))
+                .filter_map(|(_, item)| Some((item, self.power_at(item, content)?)))
         };
         let creature = content.creature(self.creature);
         // Negate costs nothing, so it is asked before the catch.
         add(all, on, || Negate::of(self, content));
         add(all, on, || Catch::of(self, content));
         add(all, on, || worn().filter_map(|(_, p)| Ring::of(p)));
-        add(all, on, || worn().filter_map(|(_, p)| Pain::of(p)));
         add(all, on, || worn().filter_map(|(i, p)| Scars::of(i, p)));
         add(all, on, || Written::all_of(self, content, on));
         add(all, on, || worn().filter_map(|(i, p)| Roar::of(i, p)));
@@ -156,7 +160,6 @@ impl Actor {
         add(all, on, || Barbs::of(self, content));
         add(all, on, || creature.splits.clone().map(Halves));
         add(all, on, || creature.steals.clone().map(Snatch));
-        add(all, on, || creature.disarms.map(KnockAway));
         add(all, on, || Corrode::at(creature.corrodes?, on.moment));
         listed
     }
@@ -171,6 +174,10 @@ impl World {
         mut on: Situation,
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
+        if self.blow.chain == CHAIN {
+            return on.blow;
+        }
+        self.blow.chain += 1;
         let owner = self.actor_or_fallen(on.owner);
         let powers = owner.map_or_else(Vec::new, |a| a.powers(&self.content, &on));
         for power in powers {
@@ -179,6 +186,7 @@ impl World {
             }
             power.acts(self, &mut on, events);
         }
+        self.blow.chain -= 1;
         on.blow
     }
 }

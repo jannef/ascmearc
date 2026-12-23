@@ -5,7 +5,7 @@
 
 use super::{Sight, VIEW_RADIUS, Viewing};
 use crate::content::{Content, Stance, Trait, VisionProfile};
-use crate::daylight::{self, DayPhase};
+use crate::daylight::{self, SIGHT_NIGHT};
 use crate::fov::{compute_fov, radius2};
 use crate::geom::{Dir, Pos};
 use crate::grid::Window;
@@ -120,11 +120,8 @@ fn range(v: &Viewing) -> i32 {
             } else {
                 0
             };
-            match daylight::phase(&sky.sun) {
-                DayPhase::Night => range + talents.senses.night_sight + moon,
-                DayPhase::Day => range + talents.senses.day_sight,
-                DayPhase::Twilight => range,
-            }
+            let (by_day, by_night) = (talents.senses.day_sight, talents.senses.night_sight + moon);
+            (range + daylight::gift_sight(&sky.sun, by_day, by_night)).max(SIGHT_NIGHT)
         }
         _ => VIEW_RADIUS,
     }

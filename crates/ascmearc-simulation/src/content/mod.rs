@@ -338,8 +338,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift,
-    is_proper, possessive, the, the_start,
+    DEFAULT_SIGHT, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift, is_proper,
+    possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -561,6 +561,7 @@ pub use unseen::Fading;
 pub(crate) use unseen::fading;
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
+pub(crate) use vault_turn::turned_template;
 pub use vision::VisionProfile;
 pub use wand::Wand;
 pub use weapon_ability::{

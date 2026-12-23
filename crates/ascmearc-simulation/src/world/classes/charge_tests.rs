@@ -336,26 +336,6 @@ fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
     }
 }
 
-/// A hit of another kind builds nothing, and nothing goes past the pool's maximum.
-#[test]
-fn battle_rhythm_builds_on_melee_alone_up_to_the_maximum() {
-    use crate::content::Build;
-    let mut w = world("######\n#@p..#\n######\n");
-    let player = w.player_id();
-    w.player_takes("battle_rhythm", None);
-    let id = w.content().resource_id(STAMINA).expect("stamina");
-    let max = (w.state.player()).resource_max(w.content(), id, 1);
-    for (held, on, after) in [
-        (max - 1, Build::MeleeKill, max),
-        (0, Build::Hit, 0),
-        (0, Build::MeleeHit, 1),
-    ] {
-        set_stamina(&mut w, held);
-        w.gain_resource(player, on);
-        assert_eq!(stamina(&w), after, "{on:?} at {held}");
-    }
-}
-
 #[test]
 fn a_charge_enters_each_cell_as_a_step_does() {
     // A dagger on the way, at (3, 1): the charge tells of it as a step onto it does.

@@ -91,11 +91,11 @@ impl World {
         }
         for ground in self.content.levels().filter(|l| l.burial.is_some()) {
             let state = &mut *self.state;
-            let Some((on, by)) = level_at(state, &self.content, &ground.id) else {
+            let Some((on, lies)) = level_at(state, &self.content, &ground.id) else {
                 continue;
             };
             let level = state.levels.get_mut(&on).expect("its level is made");
-            bury(level, &state.graveyard, &self.content, (&ground.id, by));
+            bury(level, &state.graveyard, &self.content, (&ground.id, &lies));
         }
     }
 

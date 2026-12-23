@@ -51,24 +51,34 @@ use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 pub(super) struct Written(PowerDef);
 
 impl Written {
-    /// `actor`'s that work in `on`, by what they do, then by name: of its weapon abilities, those
-    /// of the skills concerned.
+    /// `actor`'s that work in `on`, by what they do, then by source, then by name
+    /// (`powers.rs`): of its weapon abilities, those of the skills concerned.
     pub(super) fn all_of(actor: &Actor, content: &Content, on: &Situation) -> Vec<Self> {
         let how = Ways::of(on.made.kind);
-        let mut all: Vec<Self> = (content.weapon_abilities().iter())
-            .filter_map(|a| match a.effect {
-                WeaponDoes::Power(p) => Some((a, p)),
-                _ => None,
-            })
-            .filter(|(_, p)| Moments::of(p.when).meets(on.moment) && p.how.meets(how))
-            .filter(|(a, _)| {
-                (on.made.skills.trained())
+        let works = |p: &PowerDef| Moments::of(p.when).meets(on.moment) && p.how.meets(how);
+        let mut all: Vec<(u16, PowerDef)> = Vec::new();
+        let mut add = |source: u16, powers: &[PowerDef]| {
+            all.extend(powers.iter().filter(|p| works(p)).map(|&p| (source, p)));
+        };
+        add(0, &content.creature(actor.creature).powers);
+        add(1, &actor.talent_mods(content).powers);
+        for a in content.weapon_abilities() {
+            if let WeaponDoes::Power(p) = a.effect
+                && works(&p)
+                && (on.made.skills.trained())
                     .any(|s| a.skills.contains(&s) && actor.ability_value(content, s) >= a.value)
-            })
-            .map(|(_, p)| Self(p))
-            .collect();
-        all.sort_by_key(|p| (p.0.effect.order(), p.0.id));
-        all
+            {
+                add(2, &[p]);
+            }
+        }
+        for (slot, item) in actor.equipment().items() {
+            if let Some(unique) = actor.unique_at(item, content) {
+                let held = if content.slot(slot).hand { 256 } else { 0 };
+                add(3 + held + u16::from(slot.0), &unique.powers);
+            }
+        }
+        all.sort_by_key(|&(source, p)| (p.effect.order(), source, p.id));
+        all.into_iter().map(|(_, p)| Self(p)).collect()
     }
 }
 
@@ -245,6 +255,19 @@ impl World {
             }
             PowerDoes::FreeShot {} => self.free_shot(by, fired, events),
             PowerDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
+            PowerDoes::Resource {
+                resource,
+                amount,
+                critical,
+            } => {
+                let critical = critical.filter(|_| fired.critical());
+                self.build_resource(by, resource, critical.unwrap_or(amount));
+            }
+            PowerDoes::Disarm { difficulty } => {
+                if fired.other == self.state.player && by != fired.other {
+                    self.knock_away(by, difficulty);
+                }
+            }
         }
     }
 
@@ -433,11 +456,6 @@ impl World {
     /// beside before fires what a hostile approaching fires (Point-blank), in actor order, while
     /// the mover stands.
     pub(super) fn approached(&mut self, mover: ActorId, from: Pos, events: &mut Vec<Event>) {
-        if !(self.content.weapon_abilities().iter())
-            .any(|a| matches!(a.effect, WeaponDoes::Power(p) if p.when.has(Trigger::Approaches)))
-        {
-            return;
-        }
         let Some(me) = self.state.actors.get(&mover) else {
             return;
         };
@@ -446,7 +464,6 @@ impl World {
         let keepers: Vec<ActorId> = (self.state.actors.of_near(&near))
             .filter(|other| other.id != mover)
             .filter(|other| other.pos.chebyshev(me.pos) == 1 && other.pos.chebyshev(from) > 1)
-            .filter(|other| !other.weapon_skills.is_empty())
             // Flat-footed (Stunned), it fires nothing out of its turn
             // (`surprise.rs`).
             .filter(|other| !self.off_guard(other.id))

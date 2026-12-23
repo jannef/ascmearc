@@ -261,18 +261,6 @@ impl Magic {
     }
 }
 
-/// The powers of the unique items among the things in `inventory` that `equipment` holds (a power
-/// works while its item is worn or wielded), in equipment order.
-pub fn worn_powers<'c>(
-    inventory: &'c [crate::object::Stack],
-    equipment: &'c crate::equipment::Equipment,
-    content: &'c Content,
-) -> impl Iterator<Item = &'c crate::content::Power> + 'c {
-    equipment
-        .items()
-        .filter_map(move |(_, item)| inventory.get(item)?.power(content))
-}
-
 /// Whether affix `a` may roll on `def`, an item of `kind`: its bases name the kind (for a pipe,
 /// any armour kind: [`ItemKind::rolls_as_armour`]), and the item has what the effect changes (a
 /// range to lengthen, a bow's Strength to lower, a chance to break, a Dexterity limit, Armour,

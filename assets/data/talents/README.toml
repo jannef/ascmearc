@@ -59,6 +59,9 @@
 #                 handed down when it is taken) may also say
 #                   while = "raging"   it counts only while its holder suffers that status
 #                                      (../status/); left out, always
+#   powers        its powers in its holder's fights: a list in the form of
+#                 weapon_abilities/README.toml's `power`, each with an `id` where there are two
+#                 or more (`content/power.rs`)
 #   granted       true: given (by a race, a birth sign, a class), never on a pick list; a birth sign's
 #                 gifts are in the `stars` tree and named by horoscope.toml's `grants`, a race's
 #                 in the `racial` tree and named by races.toml's `talents`
@@ -276,6 +279,8 @@
 #                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
+#   hole                          no magic works for it or on it, potions aside (Hole in the
+#                                 world)
 #   searching { value }           added to its searching, not to noticing in passing (Keen
 #                                 searcher)
 #   trap_damage_percent { value } the damage traps do it, that percent more (negative: less; at

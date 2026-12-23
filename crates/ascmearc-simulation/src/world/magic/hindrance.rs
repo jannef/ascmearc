@@ -19,7 +19,6 @@
 //! Without a `[somatic]` table nothing hinders. Nothing is drawn and nothing is saved.
 
 use crate::content::{Component, Content, Effect as ItemEffect, SpellData};
-use crate::magic::Mods;
 use crate::world::Actor;
 
 impl Actor {
@@ -35,7 +34,7 @@ impl Actor {
             .filter(|s| rules.hinders(content.object(s.object)))
             .map(|s| {
                 let share = rules.share(s.weight(content) / u64::from(s.count.max(1)));
-                let ease = Mods::local(s, content).get(ItemEffect::SpellEase).max(0);
+                let ease = self.local(s, content).get(ItemEffect::SpellEase).max(0);
                 let ease = u64::try_from(ease).unwrap_or(0) * 10;
                 let skill = content.object(s.object).armour_skill;
                 let hinder = self.benefit(content, skill).hinder.min(100);

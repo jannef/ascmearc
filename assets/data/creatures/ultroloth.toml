@@ -25,7 +25,7 @@ weight = 75000
 stats = { strength = 34, dexterity = 24, toughness = 35, intelligence = 34, willpower = 36, presence = 34 }
 base_hp = 145
 # A hit may knock the player's weapon from their hand (a commander of ten thousand duels).
-disarms = { chance = 20, difficulty = 24 }
+powers = [{ when = "wounds", how = "melee", chance = 20, effect = { kind = "disarm", difficulty = 24 } }]
 natural = { defence = 4, protection = 6, name = "grey hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]

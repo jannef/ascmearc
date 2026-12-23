@@ -100,7 +100,7 @@ impl World {
     }
 
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
-    /// square it holds (`surface.rs`: land, a fill, or rock), row-major, taken from the
+    /// square it holds (`surface.rs`: land, a fill, rock, or a place in it), row-major, taken from the
     /// worker if it made it ahead (`worker.rs`), else made now; `None` for a chunk that holds no
     /// such square (all its terrain is stored).
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
@@ -129,6 +129,6 @@ impl World {
                 (self.lay.as_deref()?.terrain(&self.content, at, &key.2)).ok()?
             }
         };
-        Some(made.template().terrain.cells().into())
+        Some(made.cells().into())
     }
 }
