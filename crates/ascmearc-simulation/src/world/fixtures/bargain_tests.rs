@@ -2,17 +2,25 @@
 //! effects, `data/talents/trees/195-bargain.toml`): how one is struck, and the good and the bad of
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
-use crate::action::{Action, Meal, ReadTarget};
-use crate::content::{ItemHarm, OutcomeKind, TalentId, ZoneKind};
-use crate::geom::Pos;
+use crate::ability::{Ability, Unavailable};
+use crate::action::{Action, Event, Meal, ReadTarget};
+use crate::combat::Strike;
+use crate::content::{ItemHarm, OutcomeDef, OutcomeKind, TalentId, ZoneKind};
+use crate::damage::Damage;
+use crate::geom::{Dir, Pos};
+use crate::magic::Mods;
 use crate::object::Stack;
+use crate::stats::Stat;
 use crate::test_support::{
-    Noticed, afflict, carried, creature_at, gives, hp_lost, learn, rig, rig_all_at, rig_hits, run,
-    scene, set_nutrition, severity, spawn_at, terrain_at, times_said, times_said_part,
+    Noticed, affixed, afflict, carried, creature_at, gives, hp_lost, learn, object, rig,
+    rig_all_at, rig_hits, run, scene, set_nutrition, severity, spawn_at, spell_id, terrain_at,
+    times_said, times_said_part, train, wear,
 };
 use crate::world::combat::fight::Harm;
 use crate::world::combat::item_damage::Harmed;
 use crate::world::creatures::split::Split;
+use crate::world::magic::cast::Cast;
+use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, Cause, World};
 
 const ALTAR: Pos = Pos::new(5, 2);
@@ -106,7 +114,7 @@ fn a_bargain_struck_is_drawn_no_more() {
         let drawn = w.draw_outcome(table).expect("an outcome").effect.bargain;
         let drawn = drawn.expect("the last kind is the bargain");
         assert!(!struck.contains(&drawn));
-        w.strike_bargain(drawn);
+        w.strike_bargain(drawn, &mut Vec::new());
         struck.push(drawn);
     }
     // With none left the altar answers in the other kinds alone.
@@ -260,6 +268,154 @@ fn deaths_debtor_owes_for_life() {
     assert!(me.hp <= me.max_hp());
 }
 
+/// A spell's blow, a place's fire, a cloud, a heal, a teleport, and a foe's hex: all but nothing.
+#[test]
+fn no_magic_touches_a_hole_in_the_world() {
+    let (mut plain, mut struck) = without_and_with("hole_in_the_world");
+    for (w, touched) in [(&mut plain, true), (&mut struck, false)] {
+        let events = &mut Vec::new();
+        let (me, content) = (w.state.player, w.content.clone());
+        let foe = creature_at(w, "kobold", EAST, Vec::new());
+        let burn = Damage::new(3, content.damage_type_id("fire"));
+        let hit = Strike::Hit { critical: false };
+        w.spell_strikes(foe, me, (EAST, false), (burn, hit), true, events);
+        assert_eq!(hp_lost(w, me) > 0, touched, "a bolt");
+        w.player_mut().hp = w.state.player().max_hp();
+        w.spell_hurts(Caster::Place, me, (EAST, false), burn, events);
+        assert_eq!(hp_lost(w, me) > 0, touched, "a blast");
+        w.player_mut().hp = 1;
+        assert_eq!(w.heal_by_magic(me, 5, events) > 0, touched, "a heal");
+        let sloth = spell_id("curse_of_sloth");
+        let caster = w.state.actors[&foe].clone();
+        let cast = Cast::by_creature(&caster, &content, (sloth, content.spell(sloth)));
+        w.spell_goes_off(&cast, (EAST, w.player_pos()), events);
+        assert_eq!(severity(w, me, "sluggish").is_some(), touched, "a hex");
+        assert_eq!(w.teleport_away(me, events), touched, "a teleport");
+        let here = w.player_pos();
+        run(w, &format!("zone:fouled@{},{},1", here.x, here.y));
+        w.zone_turn_start(me, events);
+        assert_eq!(severity(w, me, "poisoned").is_some(), touched, "a cloud");
+    }
+}
+
+#[test]
+fn what_a_hole_in_the_world_wears_is_only_what_it_is_made_of() {
+    let (mut plain, mut struck) = without_and_with("hole_in_the_world");
+    let content = plain.content.clone();
+    let bare = plain
+        .state
+        .player()
+        .effective_stats()
+        .score(Stat::Toughness);
+    for (w, works) in [(&mut plain, true), (&mut struck, false)] {
+        run(w, "remove:main_hand");
+        let me = w.state.player;
+        wear(
+            w,
+            me,
+            content.unique("kettle_hat").expect("it").stack.clone(),
+        );
+        wear(
+            w,
+            me,
+            affixed(&content, "long_sword", &[("of_the_ox", 1), ("keen", 2)]),
+        );
+        let me = w.state.player();
+        assert_eq!(me.effective_stats().score(Stat::Toughness) > bare, works);
+        assert_eq!(me.worn_powers(&content).count(), usize::from(works));
+        assert_eq!(*me.mods() != Mods::NONE, works);
+        let sword = (me.inventory.iter()).find(|s| s.object == object(w, "long_sword"));
+        let local = me.local(sword.expect("it"), &content);
+        assert_eq!(local != Mods::NONE, works);
+    }
+}
+
+#[test]
+fn a_hole_in_the_world_works_no_magic() {
+    let (_, mut w) = without_and_with("hole_in_the_world");
+    learn(&mut w, "spark");
+    let scroll = gives(&mut w, "scroll_of_blessing", 1);
+    let wand = gives(&mut w, "wand_of_fireball", 1);
+    let time = w.state.time;
+    run(&mut w, "use:spark:5,3");
+    assert_eq!(times_said(&w, "No magic stirs in you."), 1);
+    w.read(scroll, None, &mut Vec::new());
+    w.zap(wand, EAST, &mut Vec::new());
+    assert_eq!(times_said_part(&w, "is dead in your hands."), 2);
+    assert_eq!((w.state.time, carried(&w, "scroll_of_blessing")), (time, 1));
+    // A god is no magic: a prayer is not refused as one.
+    let me = w.state.player();
+    let refused = Ability::Pray.unavailable(me, &w.content);
+    assert_ne!(refused, Some(Unavailable::NoMagic));
+}
+
+/// The magic on them as the bargain falls ends, a form's too; a wound's bleeding does not.
+#[test]
+fn a_hole_in_the_world_sheds_the_magic_on_it() {
+    let mut w = chapel();
+    let me = w.state.player;
+    let magic = ["hasted", "bear_shaped", "ill_wished", "fortified"];
+    for status in magic.into_iter().chain(["bleeding"]) {
+        afflict(&mut w, me, status, 1);
+    }
+    assert!(magic.iter().all(|s| severity(&w, me, s).is_some()));
+    run(&mut w, "gift:hole_in_the_world");
+    assert!(magic.iter().all(|s| severity(&w, me, s).is_none()));
+    assert!(w.state.player().rare().underneath.is_none());
+    assert!(severity(&w, me, "bleeding").is_some());
+}
+
+#[test]
+fn a_hole_in_the_world_is_not_burnt_by_an_altar_polymorphed_or_raised_by_a_stone() {
+    let (mut plain, mut struck) = without_and_with("hole_in_the_world");
+    let content = plain.content.clone();
+    let table = content.outcomes().get("dead_altar").expect("the altar");
+    let burns = (table
+        .of(OutcomeKind::Bane)
+        .find(|o| o.effect.burn.is_some()))
+    .expect("one");
+    for (w, touched) in [(&mut plain, true), (&mut struck, false)] {
+        let race = |w: &World| w.state.character.as_ref().map(|c| c.spec.race.clone());
+        let before = race(w);
+        w.polymorph("trap");
+        assert_eq!(race(w) != before, touched);
+        assert_eq!(w.may_befall(burns), touched);
+        let foe = creature_at(w, "kobold", EAST, Vec::new());
+        let stone = content.unique("cracked_resurrection_stone").expect("it");
+        wear(w, foe, stone.stack.clone());
+        rig(w, "unique/restore", |rng| rng.chance(50));
+        assert_eq!(w.try_restore(w.state.player, &mut Vec::new()), touched);
+    }
+}
+
+/// Rising is no healing magic: it stops the bleeding all the same.
+#[test]
+fn deaths_debtor_stops_bleeding_in_a_hole_in_the_world() {
+    let (_, mut w) = without_and_with("deaths_debtor");
+    run(&mut w, "gift:hole_in_the_world");
+    let me = w.state.player;
+    afflict(&mut w, me, "bleeding", 3);
+    harm(&mut w, 1000, Harm::Place);
+    assert!(w.death().is_none() && severity(&w, me, "bleeding").is_none());
+}
+
+#[test]
+fn a_hole_in_the_world_reads_that_magic_is_dead() {
+    let (plain, struck) = without_and_with("hole_in_the_world");
+    let dead = |w: &World, stack: &Stack| {
+        (w.perception().describe_item(stack).iter())
+            .any(|l| l.english(&w.content).ends_with("is dead in your hands."))
+    };
+    let content = &plain.content;
+    let plain_sword = Stack::new(object(&plain, "long_sword"), 1);
+    let sword = affixed(content, "long_sword", &[("keen", 2)]);
+    let wand = Stack::new(object(&plain, "wand_of_fireball"), 1);
+    assert!(!dead(&plain, &sword) && !dead(&struck, &plain_sword));
+    assert!(dead(&struck, &sword) && dead(&struck, &wand));
+    let ring = Stack::new(object(&plain, "thorn_ring"), 1);
+    assert!(!dead(&plain, &ring) && dead(&struck, &ring));
+}
+
 /// The objects on [`EAST`] and how many of each.
 fn left_at_east(w: &World) -> Vec<(String, u32)> {
     (w.state.current().objects_at(EAST).iter())
@@ -376,8 +532,8 @@ fn poison_mends_one_inside_out_whose_wounds_still_close() {
         run(w, "wait*30");
         assert!(severity(w, me, "poisoned").is_none(), "worn off");
     }
-    // One tick: 5 given in place of 1 taken.
-    assert_eq!(struck.state.player().hp, plain.state.player().hp + 6);
+    // One tick: 10 given in place of 1 taken.
+    assert_eq!(struck.state.player().hp, plain.state.player().hp + 11);
     for w in [&mut plain, &mut struck] {
         w.player_mut().hp = 1;
         run(w, "rest rest");
@@ -430,21 +586,21 @@ fn a_wed_weapon_grows_by_its_bearers_own_kills() {
         let blow = w.state.player().melee(&w.content);
         (blow.to_hit, blow.bonus)
     };
-    let (to_hit, bonus) = edge(&w);
     let me = Harm::Actor(w.state.player);
     let kill = |w: &mut World, harm| {
         let foe = spawn_at(w, "kobold", EAST, 1, Noticed::ByPlayer);
         w.hurt(foe, 1, harm, &mut Vec::new());
     };
-    // Five for the first, ten more for the second; what another cause kills counts for nothing.
-    for kills in 1..=15 {
+    // Ten for the first, twenty more for the second; what another cause kills counts for nothing.
+    for kills in 1..=30 {
         kill(&mut w, me);
         kill(&mut w, Harm::Fire);
-        let grown = i32::from(kills >= 5) + i32::from(kills >= 15);
-        assert_eq!(edge(&w), (to_hit + grown, bonus + grown), "{kills}");
+        let grown = i32::from(kills >= 10) + i32::from(kills >= 30);
+        // Beside one of as many kills and no bargain.
         kill(&mut plain, me);
+        let (to_hit, bonus) = edge(&plain);
+        assert_eq!(edge(&w), (to_hit + grown, bonus + grown), "{kills}");
     }
-    assert_eq!(edge(&plain), (to_hit, bonus));
 }
 
 #[test]
@@ -454,7 +610,7 @@ fn no_one_is_wed_without_a_weapon_in_hand() {
     let table = content.outcomes().get("dead_altar").expect("the altar");
     for bargain in bargains(&w) {
         if content.talents().get(bargain).id != "wed_to_the_blade" {
-            w.strike_bargain(bargain);
+            w.strike_bargain(bargain, &mut Vec::new());
         }
     }
     let kind = |w: &mut World| {
@@ -556,17 +712,101 @@ fn an_echo_can_kill_its_caster() {
 }
 
 #[test]
-fn echo_is_offered_only_to_one_who_knows_a_spell() {
+fn echo_is_offered_only_to_one_who_can_cast_a_spell_they_know() {
     let mut w = chapel();
     let content = w.content.clone();
     let table = content.outcomes().get("dead_altar").expect("the altar");
-    for bargain in bargains(&w) {
-        if content.talents().get(bargain).id != "echo" {
-            w.strike_bargain(bargain);
-        }
-    }
-    let drawn = |w: &mut World| (w.draw_in(table, OutcomeKind::Bargain)).map(|o| o.id.clone());
-    assert_eq!(drawn(&mut w), Some("echo".into()));
+    let echo = |o: &&OutcomeDef| o.id == "echo";
+    let echo = (table.of(OutcomeKind::Bargain).find(echo)).expect("the bargain");
+    assert!(w.may_befall(echo));
+    let mut hole = w.clone();
+    run(&mut hole, "gift:hole_in_the_world");
+    assert!(!hole.may_befall(echo));
     w.player_mut().spells = Default::default();
-    assert_eq!(drawn(&mut w), None);
+    assert!(!w.may_befall(echo));
+}
+
+/// A hall and a closet walled off to the east, brightly lit, the player the blind prophet.
+fn blind_hall() -> World {
+    let room = "################\n#.........#....#\n#...@.....#....#\n#.........#....#\n################\n";
+    let mut w = (scene(room).level("ambient = [255, 255, 255, 0]"))
+        .character("drow,warrior")
+        .world();
+    run(&mut w, "gift:blind_prophet");
+    w
+}
+
+#[test]
+fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
+    let mut w = blind_hall();
+    let kobold = creature_at(&mut w, "kobold", Pos::new(12, 2), Vec::new());
+    train(&mut w, kobold, "stealth", Some(255));
+    let skeleton = creature_at(&mut w, "skeleton", Pos::new(9, 2), Vec::new());
+    run(&mut w, "wait");
+    assert!(
+        w.perception.shows(kobold),
+        "noticed with no check, through the wall"
+    );
+    assert!(!w.perception.shows(skeleton));
+    assert!(
+        w.state
+            .player()
+            .noticed
+            .contains_key(&w.state.actors[&kobold].key)
+    );
+    // Lit as the hall is, only the cells beside them are felt.
+    let here = w.player_pos();
+    let felt = (0..5).flat_map(|y| (0..16).map(move |x| Pos::new(x, y)));
+    for p in felt.filter(|&p| p != w.state.actors[&kobold].pos) {
+        assert_eq!(w.perception.in_sight(p), p.chebyshev(here) <= 1, "{p:?}");
+    }
+    // Of the kobold's cell they learn nothing but who is there.
+    let at = w.state.actors[&kobold].pos;
+    let dagger = Stack::one(object(&w, "dagger"));
+    wear(&mut w, kobold, dagger.clone());
+    let pile = vec![dagger];
+    w.state.current_mut().objects.insert(at, pile);
+    w.perceive(&mut Vec::new());
+    assert!(w.perception.shows(kobold) && w.perception().objects(at).is_empty());
+    assert!(w.perception().gear(kobold).next().is_none());
+    assert_eq!(w.state.current().terrain.remembered(at), None);
+    assert!(w.perception().light_sources().is_empty());
+    assert!(
+        !w.perception.dazzled(),
+        "a drow's eyes no longer mind the light"
+    );
+}
+
+#[test]
+fn the_undead_show_to_a_blind_prophet_only_as_they_touch_them() {
+    let mut w = blind_hall();
+    let beside = w.player_pos().step(Dir::E);
+    let skeleton = creature_at(&mut w, "skeleton", beside, Vec::new());
+    w.perceive(&mut Vec::new());
+    assert!(!w.perception.shows(skeleton), "beside them, and not there");
+    let casters = w.perception().unseen_casters();
+    assert!(casters.is_empty(), "nor its shadow");
+    w.glimpse(skeleton, w.state.player, false);
+    w.perceive(&mut Vec::new());
+    assert!(!w.perception.shows(skeleton), "a miss tells nothing");
+    w.glimpse(skeleton, w.state.player, true);
+    w.perceive(&mut Vec::new());
+    assert!(w.perception.shows(skeleton));
+}
+
+#[test]
+fn a_blind_prophet_sees_no_fire_but_beside_them() {
+    let mut w = blind_hall();
+    let here = w.player_pos();
+    let outcomes = run(&mut w, "effect:fireball@6,2");
+    let shown: Vec<Pos> = (outcomes.iter().flat_map(|o| &o.events))
+        .filter_map(|e| match e {
+            Event::Spell { cells, .. } => Some(cells),
+            _ => None,
+        })
+        .flatten()
+        .copied()
+        .collect();
+    assert!(!shown.is_empty());
+    assert!(shown.iter().all(|p| p.chebyshev(here) <= 1), "{shown:?}");
 }

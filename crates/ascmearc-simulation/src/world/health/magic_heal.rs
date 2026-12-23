@@ -28,13 +28,17 @@ use crate::world::{ActorId, World};
 
 impl World {
     /// Actor `id` is healed by magic: `back` hit points, never past its maximum nor fewer than it
-    /// has, then [`World::cure_by_magic`]. Returns the hit points it got back.
+    /// has, then [`World::cure_by_magic`]; nothing if no magic touches it. Returns the hit
+    /// points it got back.
     pub(in crate::world) fn heal_by_magic(
         &mut self,
         id: ActorId,
         back: i32,
         events: &mut Vec<Event>,
     ) -> i32 {
+        if self.untouched(id) {
+            return 0;
+        }
         if self.healing_wounds(id) {
             if id == self.state.player {
                 self.say(msg::health::HEALING_WOUNDS_YOU);

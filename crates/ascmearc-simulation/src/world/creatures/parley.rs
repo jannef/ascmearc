@@ -60,12 +60,10 @@ impl World {
     /// The Parley the player wears, if any.
     fn parley_worn(&self) -> Option<Parley> {
         let me = self.state.player();
-        crate::magic::worn_powers(&me.inventory, me.equipment(), &self.content).find_map(
-            |p| match p {
-                Power::Parley(parley) => Some(parley.clone()),
-                _ => None,
-            },
-        )
+        me.worn_powers(&self.content).find_map(|p| match p {
+            Power::Parley(parley) => Some(parley.clone()),
+            _ => None,
+        })
     }
 
     /// Whether creature `id` would check against `parley`: never checked, hostile to the player,
@@ -121,7 +119,7 @@ impl World {
     /// check and is already aware of them never will (module docs).
     pub(in crate::world) fn parley_put_on(&mut self, item: usize) {
         let me = self.state.player();
-        let power = (me.inventory.get(item)).and_then(|s| s.power(&self.content));
+        let power = me.power_at(item, &self.content);
         let Some(Power::Parley(parley)) = power.cloned() else {
             return;
         };

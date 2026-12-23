@@ -6,9 +6,12 @@ use std::collections::BTreeSet;
 use super::blow::Made;
 use super::powers::{Listed, Moments, Situation};
 use crate::action::AttackKind;
+use crate::combat::Blow;
 use crate::content::Trigger;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Noticed, at_the_edge, beside, scene, weapon_values};
+use crate::test_support::{
+    CONTENT, Noticed, Rolled, actor_at, at_the_edge, beside, rig_blow, scene, weapon_values,
+};
 use crate::world::classes::class_active_tests::{reach, world};
 use crate::world::*;
 
@@ -37,16 +40,23 @@ fn moments() -> impl Iterator<Item = Moments> {
 
 /// The player, asked for their powers at `moment` of an attack of `kind` made with what they hold.
 fn asked(w: &World, moment: Moments, kind: AttackKind) -> Vec<Box<dyn Listed>> {
-    (w.state.player()).powers(w.content(), &situation(w, moment, kind))
+    let (me, content) = (w.state.player(), w.content());
+    let held = me.weapon_item(content).map(|i| &me.inventory[i]);
+    let on = Situation {
+        power: held.and_then(|s| s.power(content)),
+        ..situation(w, moment, kind)
+    };
+    me.powers(content, &on)
 }
 
-fn situation(w: &World, moment: Moments, kind: AttackKind) -> Situation {
+fn situation(w: &World, moment: Moments, kind: AttackKind) -> Situation<'static> {
     let me = w.state.player;
     Situation {
         owner: me,
         moment,
         other: me,
         made: Made::handless(kind, w.held_skills(me)),
+        power: None,
         blow: None,
     }
 }
@@ -98,8 +108,10 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         }
     };
     let mut w = world("ascetic");
-    for (_, talent) in CONTENT.talents().iter() {
-        w.player_mut().take_talent(&CONTENT, &talent.id, None);
+    // Every talent but the bargain to which a unique's power is dead (`world/magic/hole.rs`).
+    let talents = CONTENT.talents().iter().map(|(_, t)| &t.id);
+    for id in talents.filter(|id| *id != "hole_in_the_world") {
+        w.player_mut().take_talent(&CONTENT, id, None);
     }
     for (skill, _) in CONTENT.weapon_skills().ids() {
         w.player_mut().weapon_skills.raise_to(skill, 100);
@@ -143,17 +155,18 @@ fn powers_act_by_kind_then_slot_however_the_gear_was_put_on() {
         let mut w = ascetic();
         wears(&mut w, gear);
         w.edit_player().creature = CONTENT.creature_id("black_pudding").expect("a pudding");
-        // A shot's too, for the catch. Each worn one is told by its pack position.
+        // A shot's too, for the catch. Of the thieves, the weapon's own names no skill.
         let shot = asked(&w, Moments::AVERT, AttackKind::Ranged);
         let struck = moments().flat_map(|m| asked(&w, m, AttackKind::Melee));
         (shot.into_iter().chain(struck))
             .filter(|p| name(&**p) != "Written")
-            .map(|p| match format!("{p:?}").split_once("item: ") {
-                Some((_, item)) => gear[item[..1].parse::<usize>().expect("an item")]
-                    .1
-                    .to_owned(),
-                None => name(&*p),
-            })
+            .map(
+                |p| match (name(&*p), format!("{p:?}").contains("skill: None")) {
+                    (thief, true) if thief == "Pickpocket" => "snaffle".to_owned(),
+                    (thief, false) if thief == "Pickpocket" => "fambles".to_owned(),
+                    (other, _) => other,
+                },
+            )
             .collect()
     };
     // The pudding corrodes after its own hit and after one on it.
@@ -273,6 +286,15 @@ fn powers_of_the_data_act_by_their_source_however_the_gear_was_put_on() {
         };
         let order = ["kobold", "d", "c", "b", "a"].map(|id| of(id).expect(id));
         assert_eq!(order, [0, 1, 2, 3, 4], "{listed:#?}");
+        // To a hole in the world what it wears is dead, and its own is not.
+        w.player_mut()
+            .take_talent(&content, "hole_in_the_world", None);
+        let left = format!(
+            "{:?}",
+            asked(&w, Moments::on(Trigger::Hit), AttackKind::Melee)
+        );
+        let left = ["kobold", "d", "c", "b", "a"].map(|id| left.contains(&format!("\"{id}.x\"")));
+        assert_eq!(left, [true, true, false, false, false]);
     }
 }
 
@@ -311,4 +333,78 @@ fn a_power_set_off_by_another_sets_off_no_more() {
         assert_eq!(w.state.player().effects.has(staggered), acts, "{deep}");
         assert_eq!(w.blow.chain, deep);
     }
+}
+
+#[test]
+fn a_miss_and_an_ambush_are_moments_of_their_own() {
+    let power = |when: &str, on: &str| {
+        format!(
+            "powers = [{{ when = \"{when}\", effect = {{ kind = \"status\", status = \"staggered\", \
+             on = \"{on}\" }} }}]\n"
+        )
+    };
+    let yard = |powers: &str| {
+        let of = format!("id = \"kobold\"\n{powers}");
+        let yard = scene("#####\n#@k.#\n#####\n").legend('k', "creature = \"kobold\"");
+        yard.edit("data/creatures/kobold.toml", "id = \"kobold\"\n", &of)
+            .world()
+    };
+    let staggered = |w: &World, id: ActorId| {
+        let status = w.content().status_id("staggered").expect("staggered");
+        w.state.actors[&id].effects.has(status)
+    };
+    // The kobold misses, and staggers itself; a hit is no miss.
+    for (rolled, falters) in [(Rolled::Miss, true), (Rolled::Hit, false)] {
+        let mut w = yard(&power("miss", "self"));
+        let (foe, player) = (actor_at(&w, 2, 1), w.state.player);
+        w.player_mut().hp = 1000;
+        rig_blow(&mut w, (foe, player), rolled);
+        let bite = w.state.actors[&foe].melee(w.content());
+        w.attack_with(foe, player, AttackKind::Melee, bite, &mut Vec::new());
+        assert_eq!(staggered(&w, foe), falters, "{rolled:?}");
+    }
+    // It is struck unaware, and the one who struck it staggers.
+    for (unseen, falters) in [(true, true), (false, false)] {
+        let mut w = yard(&power("ambushed", "target"));
+        let (foe, player) = (actor_at(&w, 2, 1), w.state.player);
+        let hit = Blow::plain(1, None);
+        let made = Made::handless(AttackKind::Melee, w.held_skills(player));
+        w.sneak_trigger((player, foe), (made, None), (unseen, hit), &mut Vec::new());
+        assert_eq!(staggered(&w, player), falters);
+    }
+}
+
+#[test]
+fn a_thorn_ring_staggers_and_a_targe_gives_breath() {
+    let works = |id: &str, slot: &str, moment: Trigger, hole: bool| {
+        let mut w = world("ascetic");
+        if hole {
+            w.player_mut()
+                .take_talent(&CONTENT, "hole_in_the_world", None);
+        }
+        let object = CONTENT.object_id(id).expect(id);
+        let slot = CONTENT.slot_id(slot).expect(slot);
+        {
+            let mut me = w.edit_player();
+            (me.inventory).set_equipment(Default::default(), &CONTENT);
+            (me.inventory).set_stacks(vec![Stack::one(object)], &CONTENT);
+            me.inventory.put_on(&[slot], 0, &CONTENT);
+        }
+        let ids = |kind| -> Vec<String> {
+            let listed = asked(&w, Moments::on(moment), kind);
+            listed.iter().map(|p| format!("{p:?}")).collect()
+        };
+        let named = |all: Vec<String>| all.iter().filter(|p| p.contains(id)).count();
+        (
+            named(ids(AttackKind::Melee)),
+            named(ids(AttackKind::Ranged)),
+        )
+    };
+    let (wounded, blocked) = (Trigger::Wounded, Trigger::Blocked);
+    assert_eq!(works("thorn_ring", "left_ring", wounded, false), (1, 0));
+    assert_eq!(works("targe", "off_hand", blocked, false).0, 1);
+    assert_eq!(works("targe", "off_hand", Trigger::Parried, false).0, 0);
+    // To a hole in the world they are dead.
+    assert_eq!(works("thorn_ring", "left_ring", wounded, true), (0, 0));
+    assert_eq!(works("targe", "off_hand", blocked, true).0, 0);
 }

@@ -263,7 +263,7 @@ impl World {
         let book = content.talents();
         let bargain = (book.id(id)).filter(|&t| book.tree(book.get(t).tree).id == "bargain");
         if let Some(bargain) = bargain.filter(|_| !self.state.player().rare().talents.has(id)) {
-            self.strike_bargain(bargain);
+            self.strike_bargain(bargain, &mut Vec::new());
             return Spent::NoTime;
         }
         let gift = (content.talents().id(id)).and_then(|t| content.profane().gift(t));

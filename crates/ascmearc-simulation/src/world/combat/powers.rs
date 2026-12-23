@@ -19,7 +19,7 @@
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
 pub(in crate::world) use crate::content::Ways;
-use crate::content::{Content, Trigger, Triggers};
+use crate::content::{Content, Power, Trigger, Triggers};
 use crate::world::classes::ascetic::Catch;
 use crate::world::creatures::snatch::Snatch;
 use crate::world::creatures::split::Halves;
@@ -83,17 +83,19 @@ impl Moments {
 
 /// What an actor is asked about: the `owner` of the powers asked for (the attacker or the one
 /// attacked) and when, the other side of the attack, what the attack is made of (its skills those
-/// concerned: the one struck's are what it holds), and what it came to, if it was rolled.
+/// concerned: the one struck's are what it holds), the power of the unique weapon it is made with
+/// (`Profile::power`), and what it came to, if it was rolled.
 #[derive(Clone, Copy, Debug)]
-pub(in crate::world) struct Situation {
+pub(in crate::world) struct Situation<'p> {
     pub(in crate::world) owner: ActorId,
     pub(in crate::world) moment: Moments,
     pub(in crate::world) other: ActorId,
     pub(in crate::world) made: Made,
+    pub(in crate::world) power: Option<&'p Power>,
     pub(in crate::world) blow: Option<Blow>,
 }
 
-impl Situation {
+impl Situation<'_> {
     /// Whether it came to a critical hit.
     pub(super) fn critical(self) -> bool {
         (self.blow).is_some_and(|b| b.strike == Strike::Hit { critical: true })
@@ -145,7 +147,7 @@ impl Actor {
         // The powers of the uniques it wears and wields, by slot, with their pack positions.
         let worn = || {
             (self.equipment().items())
-                .filter_map(|(_, item)| Some((item, self.inventory.get(item)?.power(content)?)))
+                .filter_map(|(_, item)| Some((item, self.power_at(item, content)?)))
         };
         let creature = content.creature(self.creature);
         // Negate costs nothing, so it is asked before the catch.
@@ -154,8 +156,8 @@ impl Actor {
         add(all, on, || worn().filter_map(|(_, p)| Ring::of(p)));
         add(all, on, || worn().filter_map(|(i, p)| Scars::of(i, p)));
         add(all, on, || Written::all_of(self, content, on));
-        add(all, on, || worn().filter_map(|(i, p)| Roar::of(i, p)));
-        add(all, on, || worn().filter_map(|(i, p)| Pickpocket::of(i, p)));
+        add(all, on, || Roar::of(on.power?));
+        add(all, on, || Pickpocket::all_of(worn().map(|(_, p)| p), on));
         add(all, on, || Retaliation::all_of(self, content));
         add(all, on, || Barbs::of(self, content));
         add(all, on, || creature.splits.clone().map(Halves));

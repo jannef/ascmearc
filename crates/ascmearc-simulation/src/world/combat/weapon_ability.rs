@@ -34,8 +34,8 @@ use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
-    Content, ExtraDice, FreeBlowKind, LevelKind, On, PowerDef, PowerDoes, StatusId, Trigger, Ways,
-    WeaponAbilityId, WeaponDoes, WeaponSkillId,
+    Content, ExtraDice, FreeBlowKind, LevelKind, On, Power, PowerDef, PowerDoes, StatusId, Trigger,
+    Ways, WeaponAbilityId, WeaponDoes, WeaponSkillId,
 };
 use crate::damage::Damage;
 use crate::dice::{Dice, Roll};
@@ -72,9 +72,11 @@ impl Written {
             }
         }
         for (slot, item) in actor.equipment().items() {
-            if let Some(unique) = actor.inventory.get(item).and_then(|s| s.unique(content)) {
-                let held = if content.slot(slot).hand { 256 } else { 0 };
-                add(3 + held + u16::from(slot.0), &unique.powers);
+            let held = if content.slot(slot).hand { 256 } else { 0 };
+            let source = 3 + held + u16::from(slot.0);
+            add(source, actor.object_powers(item, content));
+            if let Some(unique) = actor.unique_at(item, content) {
+                add(source, &unique.powers);
             }
         }
         all.sort_by_key(|&(source, p)| (p.effect.order(), source, p.id));
@@ -483,6 +485,7 @@ impl World {
                 moment: Moments::on(Trigger::Approaches),
                 other: mover,
                 made: Made::handless(kind, skills),
+                power: None,
                 blow: None,
             };
             self.trigger(approached, events);
@@ -511,19 +514,20 @@ impl World {
             moment: Moments::on(Trigger::BothHandsHit),
             other: target,
             made: Made::handless(AttackKind::Melee, skills),
+            power: None,
             blow: second,
         };
         self.trigger(hit, events);
     }
 
     /// What resolving an attack `made` so by `attacker` on `target` fires (`blow.rs::resolve`,
-    /// beside the resources' builds): a hit and a critical for the attacker, being struck for the
-    /// target; a melee attack's miss by the target's Shield, or by its Dexterity or Dodge, for the
+    /// beside the resources' builds): a hit, a critical, and a miss for the attacker, being struck for
+    /// the target; a melee attack's miss by the target's Shield, or by its Dexterity or Dodge, for the
     /// target.
     pub(in crate::world) fn resolve_triggers(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        made: Made,
+        (made, power): (Made, Option<&Power>),
         blow: Blow,
         events: &mut Vec<Event>,
     ) {
@@ -533,6 +537,7 @@ impl World {
                 moment: Moments::on(trigger),
                 other: target,
                 made,
+                power,
                 blow: Some(blow),
             };
             if trigger.defending() {
@@ -549,12 +554,14 @@ impl World {
                 }
                 raise(self, Trigger::Struck);
             }
-            Strike::Missed { by } if made.kind == AttackKind::Melee => match by {
-                Some(Category::Shield) => raise(self, Trigger::Blocked),
-                Some(Category::Dexterity | Category::Dodge) => raise(self, Trigger::Dodged),
-                _ => {}
-            },
-            Strike::Missed { .. } => {}
+            Strike::Missed { by } => {
+                raise(self, Trigger::Miss);
+                match by.filter(|_| made.kind == AttackKind::Melee) {
+                    Some(Category::Shield) => raise(self, Trigger::Blocked),
+                    Some(Category::Dexterity | Category::Dodge) => raise(self, Trigger::Dodged),
+                    _ => {}
+                }
+            }
         }
     }
 

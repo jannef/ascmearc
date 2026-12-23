@@ -138,6 +138,8 @@
 #                                 that far)
 #   vision { profile }            its eyes are that vision profile (an id in ../vision.toml),
 #                                 not its race's; the first such talent's
+#   blind { senses }              it sees nothing and feels the cells beside it; it senses the
+#                                 living within that many cells, through any wall (Blind prophet)
 #   scent { status, radius }      it sees creatures suffering that status (an id in
 #                                 ../status/) in its line of sight within radius cells
 #                                 (1 to 20), however dark
@@ -277,6 +279,8 @@
 #                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
+#   hole                          no magic works for it or on it, potions aside (Hole in the
+#                                 world)
 #   searching { value }           added to its searching, not to noticing in passing (Keen
 #                                 searcher)
 #   trap_damage_percent { value } the damage traps do it, that percent more (negative: less; at

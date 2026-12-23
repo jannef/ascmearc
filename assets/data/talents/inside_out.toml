@@ -4,5 +4,5 @@ name = "Inside out"
 tree = "bargain"
 granted = true
 description = "Healing magic tears you, and the poison in your blood mends you. Your wounds still close by themselves."
-effects = [{ kind = "inside_out", status = "poisoned", hp = 5 }]
+effects = [{ kind = "inside_out", status = "poisoned", hp = 10 }]
 systems = ["hit_points", "status"]

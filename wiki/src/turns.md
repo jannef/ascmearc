@@ -162,6 +162,9 @@ It stops for everything that stops a [run](#running), and also when:
 Press `x` again to go on. If someone who will not make way keeps turning you back, the game says
 "Something is in the way." and you stop: go around them yourself.
 
+If someone who will not make way holds every way on, you stop where you are, and the game says who
+it is ("The kobold stands in your way.").
+
 When nothing is left to explore, you walk to the stairs you know of, down if there are any, and the
 game says "There is nothing left here that you can explore." There may still be something hidden.
 

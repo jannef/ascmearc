@@ -510,6 +510,7 @@ impl World {
     ) {
         let damage = self.evaded(target, damage);
         match caster {
+            Caster::Trap(_) | Caster::Place if self.untouched(target) => {}
             Caster::Trap(trap) => self.trap_hurts(trap, target, source, damage, events),
             Caster::Actor(by) => {
                 let hit = Strike::Hit { critical: false };
@@ -556,7 +557,7 @@ impl World {
         } else {
             damage
         };
-        let taken = if strike.is_hit() {
+        let taken = if strike.is_hit() && !self.untouched(target) {
             self.resisted(target, damage)
         } else {
             0

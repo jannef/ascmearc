@@ -86,10 +86,12 @@ impl World {
 
     /// The hidden features within `reach` cells of the player (Chebyshev distance), not on their
     /// own cell (a trap there has just gone off), in position order; beyond the cells around
-    /// them, only those in their line of sight.
+    /// them, only those in their line of sight, and none if they are blind.
     fn hidden_near(&self, reach: i32) -> Vec<(Pos, Hidden)> {
         let level = self.state.current();
         let here = self.player_pos();
+        let blind = self.state.player().is_blind();
+        let reach = if blind { reach.min(1) } else { reach };
         let near = |p: &Pos| *p != here && p.chebyshev(here) <= reach;
         let doors = (level.secrets.iter())
             .filter(|(p, _)| near(p))

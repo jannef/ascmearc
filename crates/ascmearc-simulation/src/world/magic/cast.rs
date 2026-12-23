@@ -708,7 +708,7 @@ impl World {
             })
             .collect();
         let reached: Vec<ActorId> = (struck.iter())
-            .filter(|&&(_, hit)| hit)
+            .filter(|&&(id, hit)| hit && !self.untouched(id))
             .map(|&(id, _)| id)
             .collect();
         // A spell type's rule falls on those it harmed: not one that resisted it all.
@@ -911,7 +911,7 @@ impl World {
                 self.armour_struck((by, target), blow.strike);
                 self.spell_practised(target, skills, blow, made);
                 let spell = Made::handless(AttackKind::Spell, skills);
-                self.sneak_trigger((by, target), spell, (unseen, blow), made);
+                self.sneak_trigger((by, target), (spell, None), (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
@@ -960,7 +960,7 @@ impl World {
         }
         let player = self.state.player;
         let spell = Made::handless(AttackKind::Spell, skills);
-        self.resolve_triggers((player, target), spell, blow, made);
+        self.resolve_triggers((player, target), (spell, None), blow, made);
     }
 }
 

@@ -288,7 +288,7 @@ impl Mods {
     /// (to hit and damage, [`crate::variant::weapon`]) and to a shield's Defence
     /// ([`crate::variant::shield`]).
     pub fn local(stack: &Stack, content: &Content) -> Mods {
-        let mut mods = Mods::default();
+        let mut mods = Self::crafted(stack, content);
         if let Some(magic) = stack.magic() {
             mods.add_magic(magic, true, stack, content);
             // A unique weapon's Inflict power rides on the attacks made with it; its Range power
@@ -302,6 +302,12 @@ impl Mods {
                 power => mods.power = power.cloned(),
             }
         }
+        mods
+    }
+
+    /// The part of [`Mods::local`] that is no magic: its material's and an anvil's work.
+    pub(crate) fn crafted(stack: &Stack, content: &Content) -> Mods {
+        let mut mods = Mods::default();
         if stack.own_parts().is_some() {
             let def = content.object(stack.object);
             let parts = stack.parts(content);

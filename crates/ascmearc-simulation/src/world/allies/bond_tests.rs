@@ -9,7 +9,8 @@ use crate::geom::Pos;
 use crate::perception::Perception;
 use crate::sight::{self, LineOfSight};
 use crate::test_support::{
-    CONTENT as BUILTIN, Scene, afflict, first_of, in_retinue, keep, run, scene, severity, snel,
+    CONTENT as BUILTIN, Scene, afflict, creature_at, first_of, in_retinue, keep, run, scene,
+    severity, snel,
 };
 use crate::world::*;
 
@@ -104,6 +105,23 @@ fn the_shared_sight_is_the_companions_eyes_plus_its_nose() {
     assert!(by_hound > 10, "the hound sees cells the player does not");
     assert!(!alone.in_sight(kobold) && shared.in_sight(kobold));
     assert!(shared.sees_actors_at(kobold) && !alone.sees_actors_at(kobold));
+}
+
+#[test]
+fn the_beast_sees_the_undead_for_a_blind_prophet() {
+    // A type with no nose, so its eyes alone find the skeleton.
+    let mut w = hall_with(false, '+', "cat");
+    let cat = w.allies_of(w.state.player)[0];
+    keep(&mut w, cat, AllySource::Companion(snel()));
+    w.player_takes("blind_prophet", None);
+    put(&mut w, cat, Pos::new(9, 1));
+    let skeleton = creature_at(&mut w, "skeleton", Pos::new(10, 1), Vec::new());
+    let (key, turn) = (w.state.actors[&skeleton].key, w.state.turn);
+    let beast = w.state.actors.get_mut(&cat).unwrap();
+    beast.noticed.insert(key, turn);
+    assert!(!compute(&mut w).shows(skeleton));
+    bond(&mut w);
+    assert!(compute(&mut w).shows(skeleton));
 }
 
 #[test]
