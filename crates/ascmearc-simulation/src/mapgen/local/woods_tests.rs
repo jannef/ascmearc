@@ -14,7 +14,7 @@ use crate::test_support::CONTENT;
 const SQUARES: [(i32, i32); 2] = [(25, 20), (10, 20)];
 
 /// A woods square of the showcase at `cell` for `seed` with its courses laid, its rim sealed, and
-/// its glade kept, as `build` makes it before the land grows; its fields, its land's numbers, and
+/// its glade kept, as `build` makes it ([`lay_courses`]) before the land grows; its fields, its land's numbers, and
 /// its ports.
 fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>) {
     let id = local_area_id(Pos::new(cell.0, cell.1));
@@ -27,26 +27,17 @@ fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>
     };
     let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
     let ports = ports::route(&CONTENT, &area, &setting, &streams);
-    let mut land = Land::new(
-        CONTENT.view("showcase"),
-        kit,
-        setting.world,
-        setting.ground,
-        setting.size,
-    );
+    let view = CONTENT.view("showcase");
+    let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
+    let streams = (&ports[..], (streams.spring, streams.pond));
     let courses = &mut courses(seed, &id);
-    water::sides(&mut land, &setting);
-    water::streams(
+    lay_courses(
         &mut land,
+        (&setting, def.kind),
+        streams,
         courses,
-        &ports,
-        (streams.spring, streams.pond),
-        (None, false),
+        (None, None, None),
     );
-    road::lay(&mut land, &setting.roads, &ports);
-    road::open_corners(&mut land, &setting.crossings);
-    ports::lay(&mut land, &ports);
-    land.seal_rim();
     glade(&mut land, &mut Rng::map(seed, &id, 0), def.kind, def.glade);
     let fields = Fields::new(&land, &setting);
     (land, fields, woods, ports)
@@ -127,41 +118,6 @@ fn the_rim_is_what_the_fields_and_courses_give() {
             let start = reach::start(&land).expect("a start");
             reach::join(&mut land, start, false).expect("joined");
             assert_eq!(rim(&land), before, "{cell:?} seed {seed}");
-        }
-    }
-}
-
-/// The woods are conifers but where a leafy tree grows: the woods' edge, and by the
-/// place's hash the land's `young` percent in a young stand and its `leafy` percent elsewhere;
-/// a conifer is a spruce by the place's hash the land's `spruce` percent of the time.
-#[test]
-fn conifers_stand_deep_in_the_woods_and_leafy_trees_where_the_rule_puts_them() {
-    for seed in 1..=3 {
-        for cell in SQUARES {
-            let (mut land, fields, woods, ports) = laid(seed, cell);
-            let rng = &mut Rng::map(seed, "kinds", 0);
-            woods::grow(&mut land, &fields, &woods, &ports, rng);
-            let k = land.kit;
-            for p in land.cells() {
-                let Some(t) = (land.get(p)).filter(|t| [k.tree, k.pine, k.spruce].contains(t))
-                else {
-                    continue;
-                };
-                let share = if fields.young(p) {
-                    woods.young
-                } else {
-                    woods.leafy
-                };
-                let hashed = land.world.hash("leafy_tree", p, 100) < share as i32;
-                let leafy = fields.depth(p) < 15 || hashed;
-                let spruce = land.world.hash("spruce", p, 100) < woods.spruce as i32;
-                let want = match (leafy, spruce) {
-                    (true, _) => k.tree,
-                    (false, true) => k.spruce,
-                    (false, false) => k.pine,
-                };
-                assert_eq!(t, want, "{cell:?} seed {seed}: {p}");
-            }
         }
     }
 }

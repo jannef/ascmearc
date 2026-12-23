@@ -2,16 +2,19 @@
 //! against the shelves the test reads itself, on bare squares of hills with no neighbours (so
 //! every cell is terraced) and nothing laid before them.
 
+use super::SIZE;
 use super::fields::Fields;
 use super::kit::Kit;
 use super::land::Land;
 use super::noise::World;
 use super::terraces::{self, BREAK_EVERY, Shelves};
-use super::{SIZE, Setting};
+use super::tests::bare;
 use crate::content::{LandKind, Landscape, Terraces};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::test_support::CONTENT;
+use ascmearc_floors::CARDINALS;
+use ascmearc_floors::search::pieces;
 
 /// Squares at a few places in the world, by seed and overworld cell.
 const SQUARES: [(u64, (i32, i32)); 6] = [
@@ -22,25 +25,6 @@ const SQUARES: [(u64, (i32, i32)); 6] = [
     (3, (40, 4)),
     (3, (70, 12)),
 ];
-
-/// The hills' setting at `world` with no neighbours.
-fn setting(world: World) -> Setting {
-    Setting {
-        landscape: Landscape::Hills,
-        ground: CONTENT.terrain_id("rocky_ground").expect("rocky ground"),
-        roads: Vec::new(),
-        course: Vec::new(),
-        river: false,
-        rivers: *CONTENT.lands().rivers(),
-        lakes: Vec::new(),
-        around: Default::default(),
-        neighbors: Vec::new(),
-        crossings: Vec::new(),
-        world,
-        size: SIZE,
-        crossing: None,
-    }
-}
 
 /// The hills' terraces.
 fn levels() -> Terraces {
@@ -59,7 +43,7 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Shelves, Fields) {
         seed,
         origin: Pos::new(cx * SIZE.0, cy * SIZE.1),
     };
-    let setting = setting(world);
+    let setting = bare(Landscape::Hills, id("rocky_ground"), world);
     let mut land = Land::new(CONTENT.view("showcase"), kit, world, setting.ground, SIZE);
     let fields = Fields::new(&land, &setting);
     terraces::grow(&mut land, &fields, levels());
@@ -121,36 +105,6 @@ fn crags_and_scree_follow_the_shelves() {
     assert!(crags > 0, "the squares have crags");
 }
 
-/// The crag cells 8-connected to each other, line by line in the order of their first cell.
-fn lines(shelves: &Shelves) -> Vec<Vec<Pos>> {
-    let (w, h) = SIZE;
-    let mut seen = Grid::new(w, h, false);
-    let mut lines = Vec::new();
-    for y in 0..h {
-        for x in 0..w {
-            let p = Pos::new(x, y);
-            if seen[p] || !shelves.crag(p) {
-                continue;
-            }
-            seen[p] = true;
-            let mut line = vec![p];
-            let mut i = 0;
-            while let Some(&c) = line.get(i) {
-                i += 1;
-                for d in Dir::ALL {
-                    let q = c.step(d);
-                    if seen.get(q) == Some(&false) && shelves.crag(q) {
-                        seen[q] = true;
-                        line.push(q);
-                    }
-                }
-            }
-            lines.push(line);
-        }
-    }
-    lines
-}
-
 /// Every crag line parting two shelves inside the rim has a break, a ramp cut through it from one shelf to
 /// another, at least one per
 /// [`BREAK_EVERY`] cells of its length inside the square, and every break keeps two cells from
@@ -163,25 +117,10 @@ fn breaks_cross_every_line_off_the_rim() {
         let (w, h) = SIZE;
         // The cells cut, and which break each belongs to (4-connected runs).
         let cut = |p: Pos| shelves.crag(p) && land.get(p) != Some(id("crag"));
-        let mut ramp = Grid::new(w, h, usize::MAX);
-        let mut ramps = 0;
-        for p in land.cells() {
-            if !cut(p) || ramp[p] != usize::MAX {
-                continue;
-            }
-            let mut run = vec![p];
-            ramp[p] = ramps;
-            let mut i = 0;
-            while let Some(&c) = run.get(i) {
-                i += 1;
-                for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                    let q = c.step(d);
-                    if land.in_bounds(q) && cut(q) && ramp[q] == usize::MAX {
-                        ramp[q] = ramps;
-                        run.push(q);
-                    }
-                }
-            }
+        let mut ramp = Grid::new(w, h, None);
+        for (i, run) in pieces(w, h, cut, &CARDINALS).into_iter().enumerate() {
+            run.iter().for_each(|p| ramp[*p] = Some(i));
+            let p = run[0];
             let at = format!("seed {seed} {cell:?}: the break at {p}");
             assert!(run.iter().all(|q| inside(*q)), "{at} reaches the rim");
             // It leads from one shelf to another.
@@ -192,9 +131,8 @@ fn breaks_cross_every_line_off_the_rim() {
                 .collect();
             let (lo, hi) = (ends.iter().min(), ends.iter().max());
             assert!(lo.is_some() && lo < hi, "{at} leads nowhere: {ends:?}");
-            ramps += 1;
         }
-        for line in lines(&shelves) {
+        for line in pieces(w, h, |p| shelves.crag(p), &Dir::ALL) {
             // A knob, or a line whose part inside the rim has one shelf all round it, parts
             // nothing there and needs no break.
             let sides: std::collections::BTreeSet<i32> = (line.iter())
@@ -208,15 +146,13 @@ fn breaks_cross_every_line_off_the_rim() {
             }
             let length = line.iter().filter(|p| inside(**p)).count();
             let breaks = (line.iter())
-                .filter(|p| ramp[**p] != usize::MAX)
-                .map(|p| ramp[*p])
+                .filter_map(|p| ramp[*p])
                 .collect::<std::collections::BTreeSet<_>>()
                 .len();
             assert!(
                 breaks >= length.div_ceil(BREAK_EVERY),
-                "seed {seed} {cell:?}: the line at {} is {length} long with {breaks} breaks\n{}",
-                line[0],
-                around(&land, &shelves, line[0])
+                "seed {seed} {cell:?}: the line at {} is {length} long with {breaks} breaks",
+                line[0]
             );
             broken += breaks;
         }
@@ -255,23 +191,4 @@ fn crags_meet_across_the_edge() {
             }
         }
     }
-}
-
-/// The cells around `at`, for a failure: each its shelf, or `A` for a crag, `=` for a crag cut.
-fn around(land: &Land, shelves: &Shelves, at: Pos) -> String {
-    let mut out = String::new();
-    for y in at.y - 4..=at.y + 4 {
-        for x in at.x - 8..=at.x + 8 {
-            let p = Pos::new(x, y);
-            let c = match land.get(p) {
-                None => ' ',
-                Some(t) if t == id("crag") => 'A',
-                Some(_) if shelves.crag(p) => '=',
-                Some(_) => char::from(b'0' + shelves.shelf(p) as u8),
-            };
-            out.push(c);
-        }
-        out.push('\n');
-    }
-    out
 }

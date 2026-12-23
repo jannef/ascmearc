@@ -1,5 +1,6 @@
 //! Every floor that is laid down full can be: its own folk hold a type its danger draws.
 
+use super::danger::Odds;
 use super::{Pick, Rolled, danger};
 use crate::test_support::{CONTENT, refused};
 use std::collections::BTreeSet;
@@ -28,6 +29,26 @@ fn unpopulated(player_level: u8) -> Vec<String> {
 fn every_floor_with_a_danger_has_own_folk_its_danger_draws() {
     // A newcomer of level 1: no player-scaled area has risen yet.
     assert_eq!(unpopulated(1), Vec::<String>::new());
+}
+
+/// The neutral of a draw weigh `odds.neutral` percent, a rare one still at least 1; the hostile
+/// weigh what they did.
+#[test]
+fn neutral_animals_weigh_their_share_in_a_draw() {
+    let kinds = ["rat", "korred"].map(|id| CONTENT.creature_id(id).expect(id));
+    let (_, _, spawning) = CONTENT.spawning("cealdhlaw:1").expect("folk");
+    let weights = |neutral: u8| {
+        let odds = Odds {
+            neutral,
+            ..spawning.odds
+        };
+        let drawn = CONTENT.draw_candidates(&kinds, &BTreeSet::new(), &odds);
+        drawn.iter().map(|c| c.2).collect::<Vec<_>>()
+    };
+    let whole = weights(100);
+    for (percent, neutral) in [(50, whole[1] / 2), (1, 1), (0, 0)] {
+        assert_eq!(weights(percent), [whole[0], neutral], "{percent} %");
+    }
 }
 
 #[test]

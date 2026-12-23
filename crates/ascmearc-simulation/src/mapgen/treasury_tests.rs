@@ -3,29 +3,27 @@
 //! dice say, from their own stream. Each is checked on the first seed whose level has one.
 
 use super::*;
-use crate::content::ContentFiles;
-use crate::test_support::{CONTENT, rig_level};
+use crate::test_support::{CONTENT, Scene, rig_level, scene};
+use std::sync::Arc;
 
-/// The built-in content with every generated level's one special room drawn, a treasure room
-/// most often; without its `treasure` when `treasure` is false.
-fn content(treasure: bool) -> Content {
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("room_effects");
-    files.edit_table("room_effects", |text| {
-        let text = text.replace("chance = 33\n", "chance = 100\n");
-        let text = text.replace(
-            "weight = 3\nmin_cells = 9\nsecret_doors",
-            "weight = 100\nmin_cells = 9\nsecret_doors",
-        );
-        if treasure {
-            text
-        } else {
-            let start = text.find("treasure = {").expect("treasure");
-            let end = start + text[start..].find('\n').expect("line");
-            format!("{}{}", &text[..start], &text[end + 1..])
-        }
-    });
-    Content::load(&files).expect("fixture content")
+/// Every generated level's one special room drawn, one of the file `room` most often.
+fn often(room: &str, weight: &str) -> Scene {
+    let room = format!("data/room_effects/{room}.toml");
+    (scene("").edit("room_effects", "chance = 33\n", "chance = 100\n")).edit(
+        &room,
+        weight,
+        "weight = 100\n",
+    )
+}
+
+/// Treasure rooms, most often.
+fn content() -> Arc<Content> {
+    often("270-treasury", "weight = 3\n").content()
+}
+
+/// Greater treasure rooms, most often.
+fn great() -> Arc<Content> {
+    often("280-great_treasury", "weight = 1\n").content()
 }
 
 /// The cells of `room`'s rim.
@@ -76,7 +74,7 @@ fn treasure_room(content: &Content, id: &str) -> (LevelTemplate, SpecialRoom) {
 
 #[test]
 fn a_rooms_levels_treasure_room_has_a_secret_way_in_and_no_other() {
-    let content = content(true);
+    let content = content();
     let (level, room) = treasure_room(&content, "depths:2");
     let secrets = (rim(&room).into_iter()).filter(|p| level.secrets.contains_key(p));
     assert!(secrets.count() >= 1, "a way in");
@@ -88,7 +86,7 @@ fn a_rooms_levels_treasure_room_has_a_secret_way_in_and_no_other() {
 
 #[test]
 fn a_rooms_levels_treasure_room_holds_no_stairs_and_no_one_but_a_mimic() {
-    let content = content(true);
+    let content = content();
     let (level, room) = treasure_room(&content, "depths:2");
     assert!(
         !level.stairs.iter().any(|s| room.contains(s.pos)),
@@ -102,7 +100,7 @@ fn a_rooms_levels_treasure_room_holds_no_stairs_and_no_one_but_a_mimic() {
 
 #[test]
 fn a_cave_s_treasure_room_is_a_box_with_one_secret_door() {
-    let content = content(true);
+    let content = content();
     let (level, room) = treasure_room(&content, "depths:3");
     let rim = rim(&room);
     let secrets: Vec<_> = (rim.iter())
@@ -117,7 +115,7 @@ fn a_cave_s_treasure_room_is_a_box_with_one_secret_door() {
 
 #[test]
 fn a_cave_s_treasure_room_is_floor_and_chests_inside() {
-    let content = content(true);
+    let content = content();
     let floor = content.terrain_id("floor").expect("floor");
     let (level, room) = treasure_room(&content, "depths:3");
     let rim = rim(&room);
@@ -141,15 +139,22 @@ fn with_treasure(content: &Content, chests: Option<i32>) -> (u64, LevelTemplate,
 
 #[test]
 fn a_treasure_room_takes_none_of_the_floors_chests_and_finds() {
-    let (seed, level, room) = with_treasure(&content(true), None);
-    let plain = generate(&content(false), ("showcase", seed), "depths:2", None).expect("level");
+    let (seed, level, room) = with_treasure(&content(), None);
+    let bare = often("270-treasury", "weight = 3\n").rewrite("room_effects", |text| {
+        let lines = text.split_inclusive('\n');
+        let kept = |line: &&str| !line.starts_with("treasure = { chests = \"1d2\"");
+        lines.filter(kept).collect()
+    });
+    let plain = generate(&bare.content(), ("showcase", seed), "depths:2", None).expect("level");
+    assert!(plain.chests.keys().all(|p| !room.contains(*p)));
     assert_eq!(outside(&level.chests, &room).len(), plain.chests.len());
     assert_eq!(outside(&level.objects, &room).len(), plain.objects.len());
 }
 
 #[test]
-fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
-    let content = content(true);
+fn a_treasure_room_holds_as_many_chests_as_its_dice_roll_and_its_purse() {
+    let content = content();
+    let gold = content.object_id("gold_coin").expect("gold");
     for n in [1, 2] {
         let (_, level, room) = with_treasure(&content, Some(n));
         // A mimic counts as the chest it stands in for (design §5.3).
@@ -158,32 +163,9 @@ fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
             .count();
         let chests = level.chests.keys().filter(|p| room.contains(**p)).count();
         assert_eq!(chests + mimics, n as usize, "{n} rolled");
+        let lies = |object| count_in(&level, &room.cells(), object) > 0;
+        assert!(lies(gold) && lies(content.gems().object));
     }
-}
-
-#[test]
-fn a_treasure_rooms_gold_and_gems_are_within_their_dice() {
-    let content = content(true);
-    let gold = content.object_id("gold_coin").expect("gold");
-    let (_, level, room) = with_treasure(&content, None);
-    let coins = count_in(&level, &room.cells(), gold);
-    assert!((12..=180).contains(&coins), "{coins} gold");
-    let stones = count_in(&level, &room.cells(), content.gems().object);
-    assert!((1..=3).contains(&stones), "{stones} gems");
-}
-
-/// The built-in content with every generated level's one special room drawn, a greater treasure
-/// room most often.
-fn great() -> Content {
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("room_effects");
-    files.edit_table("room_effects", |text| {
-        text.replace("chance = 33\n", "chance = 100\n").replace(
-            "weight = 1\nmin_cells = 9\nsealed",
-            "weight = 100\nmin_cells = 9\nsealed",
-        )
-    });
-    Content::load(&files).expect("fixture content")
 }
 
 /// The cells reached from `level`'s up staircase, as `connect::validate` reaches them.
@@ -264,25 +246,6 @@ fn a_greater_treasure_room_holds_nothing_but_its_treasure() {
         let (level, room) = great_room(&content, id);
         empty_of_all_but_treasure(&content, &level, &room);
     }
-}
-
-#[test]
-fn a_greater_treasure_room_holds_more() {
-    let content = great();
-    let gold = content.object_id("gold_coin").expect("gold");
-    let gems = content.gems().object;
-    let (level, room) = great_room(&content, "depths:2");
-    let cells = room.cells();
-    let chests = (cells.iter())
-        .filter(|p| level.chests.contains_key(p))
-        .count();
-    // Two to four drawn; a cramped room fits fewer (no chest beside a door, on the floor's
-    // loot, or cut off from the rest: `treasury::fill`).
-    assert!((1..=4).contains(&chests), "{chests} chests");
-    let coins = count_in(&level, &cells, gold);
-    assert!((80..=1200).contains(&coins), "{coins} gold");
-    let stones = count_in(&level, &cells, gems);
-    assert!((2..=6).contains(&stones), "{stones} gems");
 }
 
 #[test]

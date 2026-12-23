@@ -1277,15 +1277,13 @@ pub(crate) fn out_and_back(
 #[cfg(test)]
 mod altar_tests;
 #[cfg(test)]
-mod cealdhlaw_tests;
-#[cfg(test)]
 mod chest_tests;
 #[cfg(test)]
 mod deep_tests;
 #[cfg(test)]
-mod fennmynster_tests;
+mod dungeons_tests;
 #[cfg(test)]
-mod fyrdelf_tests;
+mod floors_tests;
 #[cfg(test)]
 mod golden_tests;
 #[cfg(test)]
@@ -1299,25 +1297,17 @@ pub(crate) use hidden_cave_tests::fixture as hidden_cave_fixture;
 #[cfg(test)]
 mod homes_tests;
 #[cfg(test)]
-mod lairs_tests;
-#[cfg(test)]
 mod leavings_tests;
-#[cfg(test)]
-mod lytelscraef_tests;
 #[cfg(test)]
 mod mines_tests;
 #[cfg(test)]
 mod minster_tests;
-#[cfg(test)]
-mod neutral_share_tests;
 #[cfg(test)]
 mod one_way_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]
 mod scriptorium_tests;
-#[cfg(test)]
-mod seeds_tests;
 #[cfg(test)]
 mod special_tests;
 #[cfg(test)]
@@ -1336,7 +1326,3 @@ mod vault_stamp_tests;
 mod vault_turn_tests;
 #[cfg(test)]
 mod vein_tests;
-#[cfg(test)]
-mod walk_distance_tests;
-#[cfg(test)]
-mod way_up_tests;

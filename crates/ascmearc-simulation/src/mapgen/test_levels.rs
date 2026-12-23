@@ -13,6 +13,32 @@ pub(crate) fn walked(level: &LevelTemplate, from: Pos, way: impl Fn(Pos) -> bool
     search::reach(w, h, [from], way)
 }
 
+/// Every floor of every branch of `content`, each with the campaign whose run reaches it: of an
+/// endless branch its first two, those with a row of their own, and the thirtieth; of a portal
+/// branch the first Pit's, which stand for them all.
+pub(crate) fn floors(content: &Content) -> Vec<(&str, String)> {
+    let depths = |def: &DungeonDef| -> Vec<u32> {
+        match def.endless {
+            Some(_) => [vec![1, 2], def.pinned_floors(), vec![30]].concat(),
+            None => (1..=def.depth).collect(),
+        }
+    };
+    (content.dungeons())
+        .flat_map(|def| {
+            let mut depths = depths(def);
+            depths.sort_unstable();
+            depths.dedup();
+            depths.into_iter().map(move |depth| {
+                let id = match def.portal {
+                    Some(_) => def.pit_level_id(1, depth),
+                    None => def.level_id(depth),
+                };
+                (def.campaign.as_deref().unwrap_or("showcase"), id)
+            })
+        })
+        .collect()
+}
+
 /// Whether `p` of `level` is ground the player walks on as it is, no door opened.
 pub(crate) fn open_ground(level: &LevelTemplate, p: Pos) -> bool {
     (level.terrain.get(p)).is_some_and(|t| crate::test_support::CONTENT.terrain(*t).walkable)
@@ -28,20 +54,22 @@ pub(crate) fn any_way(level: &LevelTemplate, p: Pos) -> bool {
 
 /// Every way `vault` lies stamped on `level`: its top-left corner and its turn. Its terrain is
 /// read as it was laid: open ground (`void`) stamps nothing, and shallows the floor graded deeper
-/// (`shallows.rs`) are still its `shallow_water`.
+/// (`shallows.rs`) are still its `shallow_water`, a lair's hidden way down its staircase.
 pub(crate) fn stamps(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
     let void = crate::test_support::CONTENT.terrain_id("void");
     let (lw, lh) = (level.terrain.width(), level.terrain.height());
+    let laid = |p: Pos| {
+        let hidden = level.hidden.get(&p).map(|h| h.terrain);
+        hidden.or_else(|| level.terrain.get(p).map(|t| shallows::laid(*t)))
+    };
     let mut found = Vec::new();
     for turn in Turn::ALL {
         let turned = vault.turned(turn);
         let v = &turned.template.terrain;
         for y in 0..=lh - v.height() {
             for x in 0..=lw - v.width() {
-                let same = v.iter().all(|(p, t)| {
-                    let here = level.terrain.get(Pos::new(x + p.x, y + p.y));
-                    Some(*t) == void || here.map(|h| shallows::laid(*h)) == Some(*t)
-                });
+                let same = (v.iter())
+                    .all(|(p, t)| Some(*t) == void || laid(Pos::new(x + p.x, y + p.y)) == Some(*t));
                 if same {
                     found.push((Pos::new(x, y), turn));
                 }

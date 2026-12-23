@@ -546,51 +546,9 @@ fn build<'c>(
     ((farm_plan, folk), stamp, outskirts): (Steading<'_>, Option<Stamp>, Option<&Outskirts<'_>>),
 ) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
     let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
-    let divide = water::sides(&mut land, setting);
-    // A placed level is laid first, as a block the courses keep round (`placed.rs`).
-    let level = match stamp {
-        Some(Stamp::Level { map, at }) => {
-            placed::block(&mut land, map, at);
-            Some((map, at))
-        }
-        _ => None,
-    };
-    let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
-    water::streams(
-        &mut land,
-        courses,
-        ports,
-        streams,
-        (keep_out, setting.river),
-    );
-    let farm = farm_plan.map(|plan| steading::lay(&mut land, setting, ports, plan));
-    let junction = match (&farm, stamp) {
-        (Some(farm), _) => Some(farm.yard),
-        (None, Some(Stamp::Level { map, at })) => {
-            placed::roads(&mut land, (map, at), setting, ports)
-        }
-        // A location's roads end at its entrance, in the middle.
-        (None, Some(Stamp::Entrance(_))) => {
-            let middle = land.center();
-            road::lay_to(&mut land, &setting.roads, ports, Some(middle)).or(Some(middle))
-        }
-        (None, None) => road::lay(&mut land, &setting.roads, ports),
-    };
-    let blocks = match features.kind {
-        LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
-        _ => None,
-    };
-    let middle = land.center();
-    lanes::lay(&mut land, ports, blocks, junction.unwrap_or(middle));
-    road::open_corners(&mut land, &setting.crossings);
-    ports::lay(&mut land, ports);
-    if let Some(Stamp::Entrance(terrain)) = stamp {
-        placed::entrance(&mut land, terrain);
-    }
-    if let Some((toward, vaults)) = outskirts {
-        outskirts::lay(&mut land, setting, ports, (vaults, *toward));
-    }
-    land.seal_rim();
+    let of = (setting, features.kind);
+    let laid = (farm_plan, stamp, outskirts);
+    let (divide, farm, junction) = lay_courses(&mut land, of, (ports, streams), courses, laid);
     glade(&mut land, rng, features.kind, features.glade);
     // The land's counts are per 80 × 40 cells: a bigger square has as many per cell.
     for _ in 0..land.per_cells_chance(rng, features.pond) {
@@ -643,6 +601,56 @@ fn build<'c>(
         steading::settle(&mut land, farm, folk, start);
     }
     Some((land, start, banks))
+}
+
+/// What [`build`] lays before the land grows: the bands on the sides, a placed level, the streams,
+/// a steading's farm, the roads, lanes, and ways to `ports`, a town's outskirts, and the rim closed.
+/// The bands, the farm, and where the roads meet.
+fn lay_courses(
+    land: &mut Land,
+    (setting, kind): (&Setting, LandKind),
+    (ports, streams): (&[Port], (bool, bool)),
+    courses: &mut Rng,
+    (farm_plan, stamp, outskirts): (Option<&mut Rng>, Option<Stamp>, Option<&Outskirts<'_>>),
+) -> (crate::grid::Grid<bool>, Option<steading::Farm>, Option<Pos>) {
+    let divide = water::sides(land, setting);
+    // A placed level is laid first, as a block the courses keep round (`placed.rs`).
+    let level = match stamp {
+        Some(Stamp::Level { map, at }) => {
+            placed::block(land, map, at);
+            Some((map, at))
+        }
+        _ => None,
+    };
+    let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
+    water::streams(land, courses, ports, streams, (keep_out, setting.river));
+    let farm = farm_plan.map(|plan| steading::lay(land, setting, ports, plan));
+    let junction = match (&farm, stamp) {
+        (Some(farm), _) => Some(farm.yard),
+        (None, Some(Stamp::Level { map, at })) => placed::roads(land, (map, at), setting, ports),
+        // A location's roads end at its entrance, in the middle.
+        (None, Some(Stamp::Entrance(_))) => {
+            let middle = land.center();
+            road::lay_to(land, &setting.roads, ports, Some(middle)).or(Some(middle))
+        }
+        (None, None) => road::lay(land, &setting.roads, ports),
+    };
+    let blocks = match kind {
+        LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
+        _ => None,
+    };
+    let middle = land.center();
+    lanes::lay(land, ports, blocks, junction.unwrap_or(middle));
+    road::open_corners(land, &setting.crossings);
+    ports::lay(land, ports);
+    if let Some(Stamp::Entrance(terrain)) = stamp {
+        placed::entrance(land, terrain);
+    }
+    if let Some((toward, vaults)) = outskirts {
+        outskirts::lay(land, setting, ports, (vaults, *toward));
+    }
+    land.seal_rim();
+    (divide, farm, junction)
 }
 
 /// Keeps a glade clear around the middle; in the woods it is grassy, in a swamp a dry hummock.

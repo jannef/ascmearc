@@ -8,6 +8,7 @@ use super::*;
 use crate::content::local_area_id;
 use crate::grid::Grid;
 use crate::test_support::{CONTENT, Memo};
+use ascmearc_floors::search;
 use std::sync::Arc;
 
 /// The continuous world's square.
@@ -19,8 +20,6 @@ const SEEDS: [u64; 3] = [1, 2, 3];
 const BRIDGE: (&str, [Pos; 2]) = ("showcase", [Pos::new(62, 21), Pos::new(63, 21)]);
 /// The Ascmearc's ford over Blæcwæter: two squares side by side, the road west to east.
 const FORD: (&str, [Pos; 2]) = ("ascmearc", [Pos::new(85, 28), Pos::new(86, 28)]);
-/// The pass, Beorggeat: mountains on every side but the road's, east.
-const PASS: (&str, Pos) = ("ascmearc", Pos::new(12, 28));
 
 /// The drainage of `campaign`'s surface for `seed`.
 fn fall_of(campaign: &str, seed: u64) -> Arc<fall::Fall> {
@@ -98,25 +97,9 @@ fn pair(campaign: &str, seed: u64, cells: [Pos; 2]) -> Grid<TerrainId> {
 
 /// Whether a 4-connected way over cells `on` takes from any of `from` to any of `to`.
 fn way(grid: &Grid<TerrainId>, on: impl Fn(TerrainId) -> bool, from: &[Pos], to: &[Pos]) -> bool {
-    let mut seen = Grid::new(grid.width(), grid.height(), false);
-    let mut queue: std::collections::VecDeque<Pos> =
-        (from.iter().copied()).filter(|p| on(grid[*p])).collect();
-    for p in &queue {
-        seen[*p] = true;
-    }
-    while let Some(p) = queue.pop_front() {
-        if to.contains(&p) {
-            return true;
-        }
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = p.step(d);
-            if grid.get(q).is_some_and(|t| on(*t)) && !seen[q] {
-                seen[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    false
+    let (w, h) = (grid.width(), grid.height());
+    let reached = search::flood(w, h, from.iter().copied(), |p| on(grid[p]));
+    to.iter().any(|p| reached[*p])
 }
 
 /// The road's port cells on the outer land sides of a crossing `pair` (its west square's west
@@ -313,15 +296,6 @@ fn pass_faults(campaign: &str, cell: Pos, seed: u64) -> Vec<String> {
     faults
 }
 
-/// The pass (the Ascmearc's (12, 28), at the generator): a walkable way from its west rim to the
-/// port of the road's square on its east, every other rim cell facing a mountain rock.
-#[test]
-fn the_pass_is_a_way_cut_through_rock_from_the_west_rim_to_the_east_port() {
-    let (campaign, cell) = PASS;
-    let faults = pass_faults(campaign, cell, 1);
-    assert!(faults.is_empty(), "{faults:#?}");
-}
-
 /// A road that ends at a pass runs into its cut: for every pass of every campaign's map,
 /// each road square beside it on a straight side lays a road port on that edge, its road reaches
 /// the rim there, and the pass is open at the port's cells, so walking the road leads straight
@@ -496,41 +470,35 @@ fn crossing_side_faults(
 }
 
 /// Every rim of every river's square, crossing, and pass of every campaign's map matches its
-/// neighbour's, for three seeds: a lake-facing rim the fill's deep water, a rim facing a square
-/// the generator makes the same ports and on both sides of the line the world's band (a seam is
-/// a rim cell it covers that is dry, or deep water off it), the pass's rock where it faces a
-/// mountain.
-#[test]
-fn every_rim_of_a_river_a_crossing_and_the_pass_matches_its_neighbours() {
+/// neighbour's: a lake-facing rim the fill's deep water, a rim facing a square the generator makes
+/// the same ports and on both sides of the line the world's band (a seam is a rim cell it covers
+/// that is dry, or deep water off it), the pass's rock where it faces a mountain.
+fn rims_match(seed: u64) {
     let mut faults = Vec::new();
-    for seed in SEEDS {
-        for (campaign, cell, fill) in crossings_and_passes() {
-            if let Fill::Pass(_) = fill {
-                let pass = pass_faults(&campaign, cell, seed);
-                faults.extend(pass.into_iter().map(|f| format!("seed {seed}: {f}")));
-                continue;
-            }
-            let grid = made(&campaign, seed, cell);
-            faults.extend(wet_sides_deep(&campaign, cell, &grid));
-            for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let side_faults = crossing_side_faults(&campaign, seed, (cell, &grid), side);
-                faults.extend(side_faults.into_iter().map(|f| format!("seed {seed}: {f}")));
-            }
+    for (campaign, cell, fill) in crossings_and_passes() {
+        if let Fill::Pass(_) = fill {
+            faults.extend(pass_faults(&campaign, cell, seed));
+            continue;
+        }
+        let grid = made(&campaign, seed, cell);
+        faults.extend(wet_sides_deep(&campaign, cell, &grid));
+        for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+            faults.extend(crossing_side_faults(&campaign, seed, (cell, &grid), side));
         }
     }
     faults.truncate(40);
-    assert!(faults.is_empty(), "{faults:#?}");
+    assert!(faults.is_empty(), "seed {seed}: {faults:#?}");
 }
 
-/// No river's square, crossing, or pass of any campaign's map fails (§8.6): each is made for
-/// three seeds.
 #[test]
-fn every_river_crossing_and_pass_is_made() {
-    for (campaign, p, _) in crossings_and_passes() {
-        for seed in SEEDS {
-            made(&campaign, seed, p);
-        }
-    }
+fn every_rim_of_a_river_a_crossing_and_the_pass_matches_its_neighbours() {
+    rims_match(1);
+}
+
+#[test]
+#[ignore = "the long sweep: run weekly and by hand (#1514)"]
+fn every_rim_of_a_river_matches_its_neighbours_for_many_seeds() {
+    (2..20).for_each(rims_match);
 }
 
 /// A ford's road crosses its rims on the ford's own surface (its shallows), and the check every
@@ -561,29 +529,21 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
     }
 }
 
-/// A river's square is land with the river through it, not a whole square of water: in
-/// every river's square of every campaign's map, for three seeds, at least half the cells are dry
-/// (the river is a band some twenty columns wide, its course drawn through the squares,
-/// `course.rs`; beside a range, the mountain's rock reaches in as well).
+/// A river's square is land with the river through it, not a whole square of water: in every
+/// river's square of every campaign's map at least half the cells are dry (the river is a band some
+/// twenty columns wide, its course drawn through the squares, `course.rs`; beside a range, the
+/// mountain's rock reaches in as well).
 #[test]
 fn a_river_square_is_land_with_the_river_through_it() {
-    let mut faults = Vec::new();
-    for seed in SEEDS {
-        for (campaign, cell, fill) in crossings_and_passes() {
-            if fill != Fill::River {
-                continue;
-            }
-            let grid = made(&campaign, seed, cell);
+    let rivers = crossings_and_passes().into_iter();
+    let wet_squares: Vec<_> = (rivers.filter(|(_, _, fill)| *fill == Fill::River))
+        .filter(|(campaign, cell, _)| {
+            let grid = made(campaign, 1, *cell);
             let dry = (grid.iter()).filter(|(_, t)| !wet(**t)).count();
-            if 2 * dry < grid.cells().len() {
-                faults.push(format!(
-                    "{campaign} seed {seed}: {cell} has {dry} dry cells"
-                ));
-            }
-        }
-    }
-    faults.truncate(20);
-    assert!(faults.is_empty(), "{faults:#?}");
+            2 * dry < grid.cells().len()
+        })
+        .collect();
+    assert!(wet_squares.is_empty(), "{wet_squares:?}");
 }
 
 /// A crossing spans the river's band, not the square: on the road's row across a crossing

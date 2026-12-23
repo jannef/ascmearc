@@ -1,14 +1,12 @@
 //! The placement step for blocking things (`place.rs`): a placement that would cut a way
-//! is nudged to the nearest cell that cuts none, or dropped; and every generated floor, with
-//! everything its steps stood on it, still reaches all it needs from its `<`.
+//! is nudged to the nearest cell that cuts none, or dropped (on the generated floors:
+//! `floors_tests.rs`).
 
-use super::connect;
 use super::place::{Placing, blocking, cuts};
 use super::*;
 use crate::test_support::CONTENT;
 use ascmearc_floors::search;
 use proptest::prelude::*;
-use std::collections::BTreeSet;
 
 /// A plan drawn in text: `#` rock, `.` floor, `+` a door, `L` a locked door, `<` the arrival,
 /// `>` a staircase (kept).
@@ -189,51 +187,6 @@ fn nudging_is_deterministic_and_ties_go_by_rows() {
     let to = nudged(&plan, at);
     assert_eq!(to, Pos::new(2, 1));
     assert_eq!(blocking(&plan, at, floor(&plan)), Some(to));
-}
-
-/// Every generated branch's floors, with every blocking thing its steps stood on them, still
-/// reach every stair, key, creature, and walkable cell from the `<` (`connect::validate`).
-fn every_floor_reaches_all(seed: u64) -> Result<(), TestCaseError> {
-    let content = &**CONTENT;
-    for dungeon in content.dungeons() {
-        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
-        let depth = match dungeon.endless {
-            Some(_) => 2,
-            None => dungeon.depth,
-        };
-        for floor in 1..=depth {
-            let id = match dungeon.portal {
-                Some(_) => dungeon.pit_level_id(1, floor),
-                None => dungeon.level_id(floor),
-            };
-            let Ok(level) = generate(content, (campaign, seed), &id, None) else {
-                continue;
-            };
-            let valid = connect::validate(&level, content);
-            prop_assert!(valid.is_ok(), "{id} seed {seed}: {valid:?}");
-        }
-    }
-    Ok(())
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(4))]
-
-    #[test]
-    fn every_kind_reaches_all_with_its_things_in_place(seed: u64) {
-        every_floor_reaches_all(seed)?;
-    }
-}
-
-#[test]
-fn every_kind_reaches_all_on_the_first_seeds() {
-    let kinds: BTreeSet<_> = (CONTENT.dungeons())
-        .filter_map(|d| d.plan(1).map(|p| p.generator.kind()))
-        .collect();
-    assert!(kinds.len() >= 5, "{kinds:?}");
-    for seed in 1..=3 {
-        every_floor_reaches_all(seed).expect("reaches all");
-    }
 }
 
 /// Whether blocking `p` on `plan` cuts a way, by floods alone (no shortcut round the cell).

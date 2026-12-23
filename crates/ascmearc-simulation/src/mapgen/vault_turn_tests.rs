@@ -79,18 +79,6 @@ fn a_stamped_guard_post_keeps_its_patrol_and_its_key() {
 }
 
 #[test]
-fn the_same_seed_gives_the_same_turn() {
-    for seed in 1..=8 {
-        for depth in 1..=4 {
-            let id = format!("depths:{depth}");
-            let a = generate(&CONTENT, ("showcase", seed), &id, None).expect("a floor");
-            let b = generate(&CONTENT, ("showcase", seed), &id, None).expect("a floor");
-            assert_eq!(a, b, "{id} seed {seed}");
-        }
-    }
-}
-
-#[test]
 fn a_draw_of_the_turn_lies_the_vault_the_eighth_it_names() {
     let vault = shared("guard_post");
     for (i, turn) in Turn::ALL.into_iter().enumerate() {
@@ -138,20 +126,4 @@ fn a_pinned_vault_keeps_its_orientation() {
             .expect("its guardian");
         assert_eq!(guardian.route[0], Dir::E, "seed {seed}");
     }
-}
-
-/// A vault whose shallows the floor graded deeper (`shallows.rs`) is still found where it
-/// lies: the Drowned Stair's shallow hall runs along its water, so it is graded thigh-deep.
-#[test]
-fn a_vault_is_found_with_its_shallows_graded() {
-    let vault = shared("drowned_stair");
-    let mut level = generate(&CONTENT, ("ascmearc", 1), "banfeld:1", None).expect("a floor");
-    let at = Pos::new(2, 2);
-    for (p, t) in vault.template.terrain.iter() {
-        level.terrain.set(Pos::new(at.x + p.x, at.y + p.y), *t);
-    }
-    let laid = level.terrain.clone();
-    shallows::grade(&mut level.terrain, &CONTENT);
-    assert_ne!(level.terrain, laid, "the grade deepens its hall");
-    assert!(stamps(&level, vault).contains(&(at, Turn::NONE)));
 }

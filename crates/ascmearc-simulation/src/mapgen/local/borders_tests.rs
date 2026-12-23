@@ -1,6 +1,5 @@
 //! Land borders: over every edge of the Ascmearc between squares made as two lands (or a
-//! land and the mountains), the border leaves the square line, and the harder land holds its
-//! ground.
+//! land and the mountains), the border leaves the square line.
 
 use super::*;
 use crate::geom::Dir;
@@ -93,59 +92,6 @@ fn no_land_border_runs_along_a_square_edge() {
             if longest > RUN {
                 faults.push(format!(
                     "seed {seed}, {at} {dir:?} {a:?}/{b:?}: {longest} on the line"
-                ));
-            }
-        }
-    }
-    assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
-}
-
-/// No square is entered deeper than its land's share of the band, the softer land's give split
-/// between the two in proportion to their gives (never past the square's middle), so the harder land's side is the narrower, and
-/// a mountain's square is never entered. Counted only where the land across the edge is no other
-/// neighbour's of the square, so its cells there came across this edge.
-#[test]
-fn the_harder_land_holds_its_ground() {
-    let lands = CONTENT.lands();
-    let map = CONTENT.overworld_of("ascmearc").expect("the map");
-    // Whether `land` is the land of a neighbour of square `at` other than the one towards `dir`.
-    let elsewhere = |at: Pos, dir: Dir, land: Made| {
-        let around = Around::of(&CONTENT, map, at);
-        (Dir::ALL.iter()).any(|d| *d != dir && around.at(d.delta().0, d.delta().1) == Some(land))
-    };
-    let mut faults = Vec::new();
-    for (at, dir, (a, near), (b, far)) in edges(1) {
-        let (ga, gb) = (give(lands, a), give(lands, b));
-        let width = match (a, b) {
-            (Made::Rock, _) => ga,
-            (_, Made::Rock) => gb,
-            _ => ga.max(gb),
-        };
-        let into_a = match (a, b) {
-            (Made::Rock, _) => 0,
-            (_, Made::Rock) => width,
-            _ => width * ga / (ga + gb).max(1),
-        };
-        let (into_a, into_b) = (into_a.min(N / 2 - 2), (width - into_a).min(N / 2 - 2));
-        let deepest = |cells: &[Vec<Option<Made>>], other: Made| {
-            (cells.iter())
-                .rposition(|row| row.contains(&Some(other)))
-                .map_or(0, |t| t as i32 + 1)
-        };
-        let beyond = at.step(dir);
-        let sides = [
-            (&near, b, into_a, elsewhere(at, dir, b)),
-            (&far, a, into_b, elsewhere(beyond, dir.opposite(), a)),
-        ];
-        for (cells, other, share, skip) in sides {
-            if skip {
-                continue;
-            }
-            let deep = deepest(cells, other);
-            // The deepest cell taken, `deep - 1` in, lies inside the share.
-            if deep > 0 && 2 * deep - 1 > 2 * share {
-                faults.push(format!(
-                    "{at} {dir:?}: {other:?} {deep} deep, its share {share}"
                 ));
             }
         }

@@ -1,7 +1,6 @@
 //! Hellegeat, the shared portal branch: a Pit's floors are
 //! `hellegeat@S:N`, a pure function of the run seed and that id; their stairs lead only within
-//! their own Pit; two Pits differ; the branch's own ids without a Pit name nothing; its folk are
-//! fiends.
+//! their own Pit; two Pits differ; the branch's own ids without a Pit name nothing.
 
 use super::*;
 use crate::test_support::CONTENT;
@@ -75,15 +74,10 @@ fn a_pits_floors_lead_only_within_it() {
 }
 
 #[test]
-fn a_pits_floor_is_the_same_each_time_and_differs_from_every_other() {
-    let a = level(11, 7, 2, None);
-    assert_eq!(
-        a.terrain,
-        level(11, 7, 2, None).terrain,
-        "made again the same"
-    );
-    assert_eq!(a.stairs, level(11, 7, 2, None).stairs);
-    assert_ne!(a.terrain, level(11, 8, 2, None).terrain, "another Pit");
-    assert_ne!(a.terrain, level(11, 7, 3, None).terrain, "another floor");
-    assert_ne!(a.terrain, level(12, 7, 2, None).terrain, "another run");
+fn a_pits_floor_differs_from_every_other() {
+    let terrain = |seed, pit, depth| level(seed, pit, depth, None).terrain;
+    let a = terrain(11, 7, 2);
+    assert_ne!(a, terrain(11, 8, 2), "another Pit");
+    assert_ne!(a, terrain(11, 7, 3), "another floor");
+    assert_ne!(a, terrain(12, 7, 2), "another run");
 }

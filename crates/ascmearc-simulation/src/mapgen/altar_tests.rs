@@ -5,21 +5,19 @@
 
 use super::*;
 use crate::alignment::Alignment;
-use crate::content::{ContentFiles, SpecialRoom};
-use crate::test_support::{rig_level, rigged_stream};
+use crate::content::SpecialRoom;
+use crate::test_support::{rig_level, rigged_stream, scene};
+use std::sync::Arc;
 
 /// The built-in content with every room of a generated level special and altars drawn often.
-fn content() -> Content {
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("room_effects");
-    files.edit_table("room_effects", |text| {
-        let text = text.replace("chance = 33\n", "chance = 100\n");
-        text.replace(
-            "weight = 16\nmin_cells = 9\nfeature",
-            "weight = 100\nmin_cells = 9\nfeature",
+fn content() -> Arc<Content> {
+    (scene("").edit("room_effects", "chance = 33\n", "chance = 100\n"))
+        .edit(
+            "data/room_effects/190-altar.toml",
+            "weight = 16\n",
+            "weight = 100\n",
         )
-    });
-    Content::load(&files).expect("fixture content")
+        .content()
 }
 
 /// depths:2 of the fixture, from the first seed that makes an altar room.
@@ -104,28 +102,12 @@ fn a_generated_altar_is_the_table_entry_its_draw_falls_in() {
     }
 }
 
-/// The vaults that bring an altar of their own church are left out: a random one may fall on any
-/// floor.
-fn without_altar_vaults() -> Content {
-    let mut files = ContentFiles::builtin();
-    for vault in [
-        "conventicle",
-        "dark_chapel",
-        "reliquary",
-        "ruined_chapel",
-        "shrine",
-        "stone_circle",
-    ] {
-        files.remove(&format!("vaults/{vault}.toml"));
-    }
-    Content::load(&files).expect("content without the altar vaults")
-}
-
 /// Fennmynster's upper floors' altars hallowed and the Mynster's, the drowned ones' unhallowed
 /// and the Dark's: its minster generator's altar and its altar rooms both draw from its table.
 #[test]
 fn fennmynsters_floors_stand_altars_of_their_church() {
-    let content = without_altar_vaults();
+    // A shared vault may bring an altar of its own church.
+    let content = scene("").without_shared_vaults().content();
     let faith = |id: &str| content.faiths().id(id);
     for (depth, side, church) in [
         (2, Alignment::Good, "mynster"),
