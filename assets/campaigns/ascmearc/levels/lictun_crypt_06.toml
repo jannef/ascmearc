@@ -56,7 +56,6 @@ epitaph = "Here lies {name}, {death}. Laid above the water, as near as could be.
 "N" = "empty_niche"
 "O" = "open_sarcophagus"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_05" }
 "S" = { terrain = "cracked_floor", statue_place = true }

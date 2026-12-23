@@ -61,30 +61,17 @@ pub(super) fn populate(
     let mut rng = Rng::population(seed, &template.id);
     // A hidden cave's floor is left out: its dead are its own (`hidden_cave.rs`), and the
     // floor's count the same with it or without.
-    let hidden = |p: Pos| {
-        (template.rooms.iter())
-            .any(|r| content.room_effect(r.effect).cave.is_some() && r.contains(p))
-    };
+    let hidden = |p: Pos| template.in_room(content, p, |e| e.cave.is_some());
     let walkable = (template.terrain.iter())
         .filter(|(p, t)| content.terrain(**t).walkable && !hidden(*p))
         .count();
     let count = spawning
         .count
         .for_cells(u32::try_from(walkable).unwrap_or(u32::MAX));
-    // Kept clear: a sanctuary (shunned), a teeming den (its sleepers come on top, `den.rs`), a
-    // tempting hoard (unguarded until it seals, `world/fixtures/hoard.rs`), a treasure room, a
-    // sealed room (a hidden cave's dead are its own).
-    let shunned = |p: Pos| {
-        (template.rooms.iter()).any(|r| {
-            let effect = content.room_effect(r.effect);
-            r.contains(p)
-                && (effect.shunned
-                    || effect.swarm.is_some()
-                    || effect.hoard.is_some()
-                    || effect.treasure.is_some()
-                    || effect.sealed.is_some())
-        })
-    };
+    // Kept clear: a sanctuary (shunned) and every room that keeps its own (a den's sleepers come on
+    // top, `den.rs`; a hoard is unguarded until it seals, `world/fixtures/hoard.rs`; a hidden
+    // cave's dead are its own).
+    let shunned = |p: Pos| template.in_room(content, p, |e| e.shunned || e.keeps_its_own());
     let free_of = |p: Pos| {
         !template.traps.contains_key(&p)
             && !template.lights.contains_key(&p)

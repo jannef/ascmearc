@@ -26,7 +26,7 @@
 
 use super::Canvas;
 use super::connect::{distances, flood};
-use crate::content::{Content, LevelTemplate};
+use crate::content::{Content, LevelTemplate, RoomEffectDef};
 use crate::door::Key;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -277,6 +277,16 @@ pub(super) enum Thing {
 }
 
 impl LevelTemplate {
+    /// Whether `p` lies in a special room whose effect `is` so.
+    pub(super) fn in_room(
+        &self,
+        content: &Content,
+        p: Pos,
+        is: impl Fn(&RoomEffectDef) -> bool,
+    ) -> bool {
+        (self.rooms.iter()).any(|r| r.contains(p) && is(content.room_effect(r.effect)))
+    }
+
     /// Whether `thing` may go on `p`: the level's floor (no wall, door, stairs, or chest), where
     /// no light hangs, no trap lies, no shop is kept, and no creature starts or pile lies but
     /// one it may share ([`Thing`]). Every placer on the template asks it; what it keeps clear

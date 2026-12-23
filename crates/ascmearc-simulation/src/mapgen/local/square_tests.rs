@@ -5,7 +5,7 @@
 //! attempts: each costs about the same).
 
 use super::*;
-use crate::content::local_area_id;
+use crate::content::{ContentFiles, local_area_id};
 use crate::mapgen::shallows::laid;
 use crate::test_support::CONTENT;
 
@@ -226,4 +226,29 @@ fn the_last_attempts_join_fords_deep_water_with_shallow() {
             "{name} at {p} in the deep"
         );
     }
+}
+
+/// Holtwīc moved beside Līctūn, their road ends at other columns: both squares put the road
+/// between them in the same place.
+#[test]
+fn two_placed_levels_side_by_side_share_their_road_port() {
+    let mut files = ContentFiles::builtin();
+    let (from, to) = (Pos::new(18, 17), Pos::new(19, 31));
+    let text = include_str!("../../../../../assets/campaigns/ascmearc/data/world.toml");
+    let moved = text.replace("chunk = [18, 17]", "chunk = [19, 31]");
+    files.insert("campaigns/ascmearc/data/world.toml", &moved);
+    let map = "campaigns/ascmearc/levels/ascmearc.toml";
+    let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml");
+    let head = text.find("map = '''\n").expect("a map") + "map = '''\n".len();
+    let mut rows: Vec<Vec<char>> = text[head..].lines().map(|l| l.chars().collect()).collect();
+    let town = rows[from.y as usize][from.x as usize];
+    rows[from.y as usize][from.x as usize] = ':';
+    rows[to.y as usize][to.x as usize] = town;
+    let rows: Vec<String> = rows.into_iter().map(String::from_iter).collect();
+    files.insert(map, &format!("{}{}\n", &text[..head], rows.join("\n")));
+    let content = Content::load(&files).expect("the fixture");
+    let port = |at: Pos, side: Dir| placed::aligned(&content, ("ascmearc", at), side, SQUARE);
+    let south = to.step(Dir::S);
+    assert!(port(to, Dir::S).is_some());
+    assert_eq!(port(to, Dir::S), port(south, Dir::N));
 }

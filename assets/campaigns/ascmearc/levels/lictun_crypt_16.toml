@@ -55,7 +55,6 @@ epitaph = "Here lies {name}, {death}. Laid in the mound, in the ring."
 "O" = "open_sarcophagus"
 "●" = "standing_stone"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_15" }
 "S" = { terrain = "dusty_floor", statue_place = true }

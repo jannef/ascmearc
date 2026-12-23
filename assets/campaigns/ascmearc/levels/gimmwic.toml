@@ -65,7 +65,6 @@ map = '''
 ":" = "flagstones"
 '"' = "fungus"
 "l" = { terrain = "floor", light = "lamp" }
-"¡" = "sconce"
 "ŧ" = "wall_sconce"
 "B" = "brazier"
 "A" = "anvil"

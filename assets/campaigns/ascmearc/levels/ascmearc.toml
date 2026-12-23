@@ -130,7 +130,6 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "%" = "ford"
 # The rivers, drawn as arrows the way they flow.
 "→" = { terrain = "river", flow = "E" }
-"↗" = { terrain = "river", flow = "NE" }
 "↘" = { terrain = "river", flow = "SE" }
 "↓" = { terrain = "river", flow = "S" }
 "↙" = { terrain = "river", flow = "SW" }

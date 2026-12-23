@@ -387,10 +387,7 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
     }
     let out = way_out(level, (up, &passable, &shut_gate));
     // A sealed room waits in the rock to be dug to (`connect::validate` checks its breach).
-    let sealed = |p: Pos| {
-        (level.rooms.iter())
-            .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
-    };
+    let sealed = |p: Pos| level.in_room(content, p, |e| e.sealed.is_some());
     match (terrain.iter()).find(|(p, _)| passable(*p) && !shut_gate(*p) && !out[*p] && !sealed(*p))
     {
         Some((p, _)) => Err(Fault::NoWayOut(p)),

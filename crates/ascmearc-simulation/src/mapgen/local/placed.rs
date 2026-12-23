@@ -10,8 +10,9 @@
 //!   in itself); the map is laid in full once the land is made ([`paste`]), and its layers by the
 //!   world as it commits the square ([`embed`]). Its streams run round it to a meeting place
 //!   outside it. Its roads (§3.2): a road port on a side with one of the map's **road ends** lies
-//!   in line with it (`ports.rs`, [`aligned`]: both squares of the edge compute it) and runs
-//!   straight in; a road on a side with none, and a diagonal one, runs from its stub (or the
+//!   in line with it (`ports.rs`, [`aligned`]: both squares of the edge compute it, the west or
+//!   north one's level first) and runs straight in; a road out of line with one, on a side with
+//!   none, or on a diagonal runs from its stub (or the
 //!   cell inside the corner) round the level to the nearest road end, two cells wide; a **track
 //!   end** is joined, one cell wide, to the nearest way or lane port. Each path is the cheapest
 //!   way round what is laid ([`cheapest_path`]), never `road::lay`'s straight lines, so a road
@@ -118,9 +119,9 @@ fn ends(map: &LevelTemplate, road: TerrainId) -> Vec<End> {
 }
 
 /// Where on side `side` of the `size` square of overworld cell `pos` of campaign `campaign` its
-/// road port lies, if a placed level's road end decides it: the square's own level's road end
-/// on that side, else the one of the level across the edge on the facing side. Both squares of
-/// the edge compute it alike from the world's data and the map.
+/// road port lies, if a placed level's road end decides it: the west or north square's level's
+/// road end at the edge, else the other's. Both squares of the edge compute it alike from the
+/// world's data and the map.
 pub(super) fn aligned(
     content: &Content,
     (campaign, pos): (&str, Pos),
@@ -141,7 +142,13 @@ pub(super) fn aligned(
             .find(|e| e.side == side && e.width == 2)
             .map(|e| along(side, add(at, e.at)))
     };
-    end_on(pos, side).or_else(|| end_on(pos.step(side), side.opposite()))
+    let mut squares = [(pos, side), (pos.step(side), side.opposite())];
+    if matches!(side, Dir::W | Dir::N) {
+        squares.reverse();
+    }
+    squares
+        .into_iter()
+        .find_map(|(cell, side)| end_on(cell, side))
 }
 
 /// The cells of the map at `at`, as a test.

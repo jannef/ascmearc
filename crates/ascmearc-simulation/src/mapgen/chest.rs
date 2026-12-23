@@ -18,8 +18,8 @@
 //! A chest's cell is plain floor whose eight neighbours are all walkable and none a door, so a
 //! chest never stands in a doorway or a corridor and never cuts a room apart; at least
 //! [`AWAY`] from every staircase (the arrival room keeps clear), alone on it
-//! (`LevelTemplate::free_for`), never in a vault or a special room with a feature, sleepers, or
-//! a hoard, and on no patrol. Two chests never touch. Each stands through the placement
+//! (`LevelTemplate::free_for`), never in a vault or a special room with a feature or that keeps
+//! its own (`RoomEffectDef::keeps_its_own`), and on no patrol. Two chests never touch. Each stands through the placement
 //! step (`place.rs`), which nudges one that would cut a way to the nearest such cell.
 //!
 //! A vault's chests are stamped with it, of the floor's level, locked and trapped as its legend
@@ -143,8 +143,7 @@ pub(super) fn lay(
     // stands in for the chest, carrying what it would have held.
     let mimic = rng.chance(u32::from(band.mimic));
     // Never in a room creatures shun (a sanctuary): the chest stays a chest there.
-    let shunned =
-        (template.rooms.iter()).any(|r| r.contains(at) && content.room_effect(r.effect).shunned);
+    let shunned = template.in_room(content, at, |e| e.shunned);
     if let Some(creature) = content.mimic_at(level).filter(|_| mimic && !shunned) {
         template.locks.remove(&at);
         template.traps.remove(&at);
@@ -176,13 +175,7 @@ fn cells(template: &LevelTemplate, content: &Content, stamped: &Grid<bool>) -> V
             def.walkable && !def.is_door()
         })
     };
-    let kept = |p: Pos| {
-        template.rooms.iter().any(|r| {
-            let effect = content.room_effect(r.effect);
-            r.contains(p)
-                && (effect.feature.is_some() || effect.swarm.is_some() || effect.hoard.is_some())
-        })
-    };
+    let kept = |p: Pos| template.in_room(content, p, |e| e.feature.is_some() || e.keeps_its_own());
     (template.terrain.iter())
         .filter(|&(p, _)| {
             template.free_for(Thing::Laid, p)
