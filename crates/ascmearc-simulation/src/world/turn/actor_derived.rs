@@ -106,6 +106,8 @@ pub struct RareInputs {
     /// How fed it is: the player's, when the content has hunger; creatures
     /// do not hunger (`None`).
     pub satiation: Option<Satiation>,
+    /// How many times it has risen from death on credit (Death's debtor, `World::rise_indebted`).
+    pub deaths_owed: u8,
     /// The talents it holds ([`crate::talent`]), by id: the player's picks;
     /// a creature's empty until data gives it some. What they do is read through
     /// [`Actor::talent_mods`].
@@ -119,6 +121,7 @@ impl RareInputs {
         damage: StatDamage::none(),
         ally: None,
         satiation: None,
+        deaths_owed: 0,
         talents: Talents::none(),
     };
 }

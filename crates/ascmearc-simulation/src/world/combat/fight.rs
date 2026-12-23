@@ -69,6 +69,7 @@ use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
 use crate::object;
 use crate::skills::Use;
+use crate::talent::TalentMods;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
 use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
@@ -854,6 +855,7 @@ impl World {
             }
             _ => damage,
         };
+        let damage = self.harm_scaled(id, damage, harm);
         // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
         // hit points, but wakes a sleeper.
         let left = match harm {
@@ -923,9 +925,30 @@ impl World {
         true
     }
 
+    /// `damage` of `harm` to actor `id` as its own talents and its dealer's scale it (Glass saint),
+    /// but blood magic's price.
+    fn harm_scaled(&self, id: ActorId, damage: i32, harm: Harm) -> i32 {
+        let dealer = match harm {
+            Harm::Price => return damage,
+            Harm::Actor(by) => Some(by),
+            Harm::Status { by, .. } => by,
+            _ => None,
+        };
+        let mods = |id| Some(self.state.actors.get(&id)?.talent_mods(&self.content));
+        let dealt = (dealer.and_then(mods)).map_or(0, |m| m.offence.harm_dealt_percent);
+        let taken = mods(id).map_or(0, |m| m.defence.harm_taken_percent);
+        [dealt, taken]
+            .into_iter()
+            .filter(|&p| p != 0)
+            .fold(damage, |damage, percent| {
+                let scaled = TalentMods::scaled(u64::try_from(damage).unwrap_or(0), percent);
+                i32::try_from(scaled).unwrap_or(i32::MAX)
+            })
+    }
+
     /// Undoes the death `harm` brings actor `id`, before any of it, by the first that can, spending
     /// it: a Restore power near it (`restore.rs`), else the player's once in a life, Rise from the
-    /// ashes and the reprieves, but never from starving. Whether it lives.
+    /// ashes and the reprieves, but never from starving, else Death's debtor. Whether it lives.
     pub(in crate::world) fn undo_death(
         &mut self,
         id: ActorId,
@@ -934,8 +957,9 @@ impl World {
     ) -> bool {
         self.try_restore(id, events)
             || (id == self.state.player
-                && !matches!(harm, Harm::Starving(_))
-                && (self.rise_from_ashes(events) || self.reprieve(events)))
+                && ((!matches!(harm, Harm::Starving(_))
+                    && (self.rise_from_ashes(events) || self.reprieve(events)))
+                    || self.rise_indebted(events)))
     }
 
     /// The player, if dead by no one else's hand (a trap, a fire, what they themselves cast, read,

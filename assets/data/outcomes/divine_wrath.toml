@@ -141,7 +141,7 @@ kind = "bane"
 tier = "great"
 id = "unmade"
 weight = 15
-effect = { levels = -1 }
+effect = { level_lost = true }
 message = "Your past is torn from you."
 otherwise = "Something gropes at your past, and finds none."
 

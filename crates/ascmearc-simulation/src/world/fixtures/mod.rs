@@ -18,6 +18,7 @@ mod trap;
 pub(in crate::world) mod treasury;
 cfg_if! {
     if #[cfg(test)] {
+        mod bargain_tests;
         mod bound_tests;
         mod chest_hall_tests;
         mod chest_tests;

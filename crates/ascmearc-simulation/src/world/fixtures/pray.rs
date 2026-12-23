@@ -8,7 +8,7 @@
 //!   prayer gives nothing and never spends the altar ("Your prayer is broken."), but the time is
 //!   spent.
 //! - **The answer**: one outcome drawn from the table by its kinds' weights, and its hooks
-//!   (`outcome.rs`; the great ones `boons.rs`). No deed: a dead god asks nothing. Then, unless the altar is gone (it blew apart), one draw of the table's `exhaust`: the altar is spent, its
+//!   (`outcome.rs`; the bargains `boons.rs`). No deed: a dead god asks nothing. Then, unless the altar is gone (it blew apart, or a bargain spent it), one draw of the table's `exhaust`: the altar is spent, its
 //!   cell the table's `spent` terrain and its own light gone ("The altar's glow gutters and
 //!   dies."). Nothing else is saved: the terrain says it is spent, the record keeps its side.
 //!
@@ -79,7 +79,7 @@ impl World {
             return;
         };
         self.train_stat(crate::content::StatUse::Prayed);
-        if let Some(outcome) = self.draw_outcome(table, table.kinds) {
+        if let Some(outcome) = self.draw_outcome(table) {
             self.befall(outcome, altar, events);
         }
         // Blown apart (or otherwise changed), nothing is left to spend.

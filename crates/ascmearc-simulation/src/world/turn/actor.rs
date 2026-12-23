@@ -537,18 +537,24 @@ impl Actor {
         crate::grade::hp(max, self.graded())
     }
 
-    /// Maximum hit points `max` as its talents scale them (Frail), never
-    /// below 1.
+    /// Maximum hit points `max` as its talents scale them (Frail, and the deaths Death's debtor
+    /// owes), never below 1.
     fn frail(&self, content: &Content, max: i32) -> i32 {
         if self.rare().talents.is_empty() {
             return max;
         }
-        let percent = self.talent_mods(content).vigour.max_hp_percent;
-        if percent == 0 {
-            return max;
+        let vigour = &self.talent_mods(content).vigour;
+        let max = match vigour.max_hp_percent {
+            0 => max,
+            percent => {
+                let scaled = TalentMods::scaled(u64::try_from(max.max(0)).unwrap_or(0), percent);
+                i32::try_from(scaled).unwrap_or(i32::MAX).max(1)
+            }
+        };
+        match self.rare().deaths_owed {
+            0 => max,
+            owed => vigour.indebted(max, owed).max(1),
         }
-        let scaled = TalentMods::scaled(u64::try_from(max.max(0)).unwrap_or(0), percent);
-        i32::try_from(scaled).unwrap_or(i32::MAX).max(1)
     }
 
     /// Its maximum hit points as they will be once its penalties pass: its Toughness raised by

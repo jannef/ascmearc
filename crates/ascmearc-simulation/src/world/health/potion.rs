@@ -81,6 +81,13 @@ impl World {
         let title = self.lore().title_phrase(stack);
         let (one, kept) = self.take_draught(meal);
         self.say(Msg::new(msg::health::DRINK).role("what", title));
+        if (self.state.player().talent_mods(&content).magic).potions_inert {
+            if !kept {
+                self.drank_goods(meal, &one);
+            }
+            self.say(msg::health::POTION_INERT);
+            return Spent::Turn(price);
+        }
         if self.learn_scroll(stack.object) {
             let what = object_phrase(&content, stack.object).count(1);
             self.say(Msg::new(msg::health::IT_IS).role("what", what));
@@ -240,7 +247,7 @@ impl World {
         let Some(table) = content.outcomes().get(outcomes) else {
             return;
         };
-        if let Some(outcome) = self.draw_outcome(table, table.kinds) {
+        if let Some(outcome) = self.draw_outcome(table) {
             let here = self.player_pos();
             self.befall(outcome, here, events);
         }

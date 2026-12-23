@@ -1,43 +1,63 @@
-//! An old altar's great boons and banes (the design's §7.4):
-//! the hooks of the outcome fields `gift`, `wrath`, `levels`, `talent`, and `flaw`
-//! (`world/fixtures/outcome.rs` calls them; the relic is `loot` with a `rarity` floor, the horde a
-//! `summon`).
+//! What an outcome does for good: the hooks of the outcome fields `gift`, `level_lost`, `flaw`,
+//! and `bargain` (`world/fixtures/outcome.rs` calls them).
 //!
-//! - **Gift of the forgotten** ([`World::gift_stat`]): a random stat's score and potential rise
+//! - **A bargain** ([`World::strike_bargain`]), an old altar's: a talent of the `bargain` tree,
+//!   kept for life among [`Actor::boons`](crate::world::Actor). What it does is its talent effects,
+//!   each read where the game decides the thing it changes; Death's debtor's rising is here
+//!   ([`World::rise_indebted`]).
+//! - **A spring's gift** ([`World::gift_stat`]): a random stat's score and potential rise
 //!   by the roll, for good (a Toughness rise brings its hit points at once).
-//! - **Wrath of the forgotten** ([`World::wrath_stat`]): a random stat's potential and score fall
-//!   by the roll, for good, never below [`DRAIN_FLOOR`]; stat damage and hit points are kept
-//!   within what is left.
-//! - **Exalted** ([`World::gain_level`]): experience to the next level's threshold, exactly (no
-//!   talent scales it), with all the level brings.
 //! - **Unmade** ([`World::lose_level`]): experience to the start of the level below; the hit
 //!   points and mana the lost level gave are taken back (never the last hit point), and its
 //!   choices still due are dropped. Choices already made stay, so [`Progress::peak`] remembers
 //!   the level: gained again, it gives its hit points and mana back but no choices and no stat
 //!   checks.
-//! - **Chosen** ([`World::bestow_talent`]): one of the talents the player may take now and does
-//!   not hold (by id and choice, [`talent::offers`]), drawn, given with what it hands
-//!   out, and recorded in [`Actor::boons`](crate::world::Actor): never a level's pick.
 //! - **Forsaken** ([`World::bestow_flaw`]): one of the flaw talents (a birth sign's `flaw`) the
-//!   player lacks, drawn, given likewise, recorded in `Actor::boons`, and held among the
-//!   race's and the sign's gifts (`world/character/stars.rs`).
+//!   player lacks, drawn, given with what it hands out, recorded in `Actor::boons`, and held among
+//!   the race's and the sign's gifts (`world/character/stars.rs`).
 //!
-//! Each returns whether it did anything (an outcome's `otherwise` line is said when none did)
-//! and calls `found` first. The draws are from the gameplay stream.
+//! The draws are from the gameplay stream.
 //!
 //! [`Progress::peak`]: crate::world::Progress
-//! [`DRAIN_FLOOR`]: crate::stats::DRAIN_FLOOR
 
+use crate::action::Event;
+use crate::content::TalentId;
 use crate::dice::Dice;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
-use crate::stats::{DRAIN_FLOOR, Stat};
-use crate::talent::{self, Taken};
+use crate::stats::Stat;
+use crate::talent::Taken;
 use crate::world::{ActorId, World, classes::class};
 
 impl World {
-    /// Gift of the forgotten: a random stat's score and potential rise by `dice`, for good.
+    /// The player strikes `bargain`, a talent they do not hold (`World::may_befall`): theirs for life.
+    pub(in crate::world) fn strike_bargain(&mut self, bargain: TalentId) {
+        let content = self.content.clone();
+        self.bestow(self.state.player, &content.talents().get(bargain).id, None);
+        let name = content.talent_phrase(bargain);
+        self.say(Msg::new(msg::fixtures::BARGAIN_STRUCK).role("talent", name));
+    }
+
+    /// Death's debtor: the player, about to die, rises instead, and their maximum hit points are a
+    /// share of what they were for good ([`VigourMods::indebted`]). Refused once 1 is all they have
+    /// left. Bleeding stops, as at any rising. Whether they rose.
+    ///
+    /// [`VigourMods::indebted`]: crate::talent::VigourMods::indebted
+    pub(in crate::world) fn rise_indebted(&mut self, events: &mut Vec<Event>) -> bool {
+        let content = self.content.clone();
+        let me = self.player_mut();
+        if me.talent_mods(&content).vigour.death_debt.is_none() || me.max_hp() <= 1 {
+            return false;
+        }
+        me.edit(&content).rare().deaths_owed += 1;
+        me.hp = me.max_hp();
+        self.say(msg::fixtures::RISE_INDEBTED);
+        self.cure_by_magic(self.state.player, events);
+        true
+    }
+
+    /// A random stat's score and potential rise by `dice`, for good.
     pub(super) fn gift_stat(&mut self, dice: Dice) {
         let content = self.content.clone();
         let mut rng = draw!(self, "boons/gift_stat/player");
@@ -50,38 +70,6 @@ impl World {
         if grown > 0 {
             me.hp += grown;
         }
-    }
-
-    /// Wrath of the forgotten: a random stat's potential and score fall by `dice`, for good,
-    /// never below [`DRAIN_FLOOR`]. Whether anything fell.
-    pub(super) fn wrath_stat(&mut self, dice: Dice) -> bool {
-        let content = self.content.clone();
-        let mut rng = draw!(self, "boons/wrath_stat/player");
-        let stat = Stat::ALL[rng.index(Stat::ALL.len())];
-        let points = u8::try_from(dice.roll(&mut rng).max(1)).unwrap_or(u8::MAX);
-        let me = self.player_mut();
-        let fell = me.edit(&content).stats.lessen(stat, points, DRAIN_FLOOR);
-        let score = me.stats.score(stat);
-        me.edit(&content).rare().damage.take(stat, 0, score);
-        let id = self.state.player;
-        self.keep_hp_within_max(id);
-        fell
-    }
-
-    /// Exalted: the player gains the experience to the next level's threshold, and the level.
-    /// Nothing at the highest level.
-    pub(super) fn gain_level(&mut self) -> bool {
-        let rules = self.content.experience();
-        let level = self.player_level();
-        if level >= rules.max_level() {
-            return false;
-        }
-        let factor = self.experience_factor();
-        let needed = rules
-            .threshold_for(level + 1, factor)
-            .saturating_sub(self.state.experience);
-        self.add_xp(needed.max(1));
-        true
     }
 
     /// Unmade (module docs): the player loses a level, back to its start's experience below
@@ -119,31 +107,6 @@ impl World {
         me.mana = me.mana.min(max_mana).max(0);
         (self.action.news)
             .push(Msg::new(msg::fixtures::LEVEL_AGAIN).role("level", i64::from(below)));
-        true
-    }
-
-    /// Chosen: a talent the player may take now and does not hold, drawn, given for life.
-    /// Whether one was; `found` first.
-    pub(super) fn bestow_talent(&mut self, found: impl FnOnce(&mut Self)) -> bool {
-        let content = self.content.clone();
-        let me = self.state.player();
-        let ways: Vec<(String, Option<String>)> = (talent::offers(&content, &self.candidate()))
-            .into_iter()
-            .flat_map(|(id, choices)| {
-                let id = content.talents().get(id).id.clone();
-                choices.into_iter().map(move |c| (id.clone(), c))
-            })
-            .filter(|(id, c)| !me.rare().talents.holds(id, c.as_deref()))
-            .collect();
-        if ways.is_empty() {
-            return false;
-        }
-        found(self);
-        let (id, choice) = ways[draw!(self, "boons/talent/player").index(ways.len())].clone();
-        self.bestow(self.state.player, &id, choice.as_deref());
-        let talent = content.talents().id(&id).expect("offered");
-        let name = content.talent_arg(talent, choice.as_deref());
-        self.say(Msg::new(msg::fixtures::GAIN_TALENT).role("talent", name));
         true
     }
 
