@@ -227,8 +227,8 @@ fn cell_stained(d: DrawFacts) -> bool {
     return d.stain >> STAIN_SHARE_SHIFT != 0u;
 }
 
-// Whether snow lies there, or lay: a stained ground's was melted by the fire that charred it, or
-// was never there, and what lies beside it runs in over the edge.
+// Whether snow lies there, or lay: a stained ground's was melted by the fire that charred it, and
+// what lies beside it runs in over the edge. (A stain under a roof has 0 for its glyph.)
 fn cell_snowy(d: DrawFacts) -> bool {
     let snow = cell_snow(d);
     return snow.r > 0u || (snow.g > 0u && cell_stained(d));

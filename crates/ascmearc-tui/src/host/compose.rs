@@ -142,6 +142,7 @@ impl Picture {
             let (mut fg, mut bg) = (linear(fg), linear(bg));
             if let Some(&[depth, glyph, _, _, trodden, _, _, _, ref stain @ ..]) =
                 cells.ground.get(3 * i..3 * i + 12)
+                && (depth > 0 || stain[3] > 0)
             {
                 let white = [params.snow_color, params.snow_shade].map(Vec3::from);
                 (fg, bg) = snowed(fg, bg, [depth, glyph, trodden], stain, light, white);

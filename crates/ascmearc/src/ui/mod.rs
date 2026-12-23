@@ -878,18 +878,19 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12])
     let bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
-    let [depth, buried] = snow::bytes(snow, def.snow_hides, keep);
-    let (fg, stain) = blood::laid(fg, f.char, f.stain, view.time(), wall, over);
-    let bg = f.zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-    let (fg, bg, color) = match f.remembered {
-        true => (remembered(fg), remembered(bg), remembered(stain.0)),
-        false => (fg, bg, stain.0),
-    };
-    let (Rgb { r, g, b }, share, packed) = (color, stain.1, f.trodden);
+    let [depth, mut buried] = snow::bytes(snow, def.snow_hides, keep);
+    // A stain under a roof melted no snow, so none runs in over it (`cell_snowy`).
+    if (f.char.is_some() || f.stain.is_some()) && view.roofed_at(p) {
+        buried = 0;
+    }
+    let (fg, (stain, share)) = blood::laid(fg, f.char, f.stain, view.time(), wall, over);
+    let tint = |c| f.zone.map_or(c, |kind| zone_tint::tinted(c, kind));
+    let dim = |c| if f.remembered { remembered(c) } else { c };
+    let (fg, bg, Rgb { r, g, b }) = (dim(fg), dim(tint(bg)), dim(tint(stain)));
     (
         Cell { ch, fg, bg },
         [
-            depth, buried, fg_noise, bg_noise, packed, 0, 0, 0, r, g, b, share,
+            depth, buried, fg_noise, bg_noise, f.trodden, 0, 0, 0, r, g, b, share,
         ],
     )
 }
@@ -1987,6 +1988,41 @@ mod tests {
         world.apply(&Action::Open(Dir::E));
         world.apply(&Action::Close(Dir::E));
         world
+    }
+
+    /// The snow beside a stained cell runs in over it only where a fire can have melted snow.
+    #[test]
+    fn a_stain_under_a_roof_lets_no_snow_in() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/eaves.toml",
+            "name = \"Eaves\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#.@,#\n#####\n'''\n\
+             [legend]\n\"@\" = { terrain = \"flagged_floor\", spawn = \"player\" }\n\
+             \".\" = { terrain = \"flagged_floor\" }\n\",\" = { terrain = \"grass\" }\n",
+        );
+        files.insert(
+            "scenarios/eaves.toml",
+            "name = \"E\"\nstart_level = \"eaves\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let mut world = World::new(Arc::new(content), "eaves", None).expect("scenario starts");
+        let [roofed, open] = [1, 3].map(|x| Pos::new(x, 1));
+        for p in [roofed, open] {
+            world.apply(&Action::Blood(p));
+        }
+        let view = world.perception();
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
+        let mut grid = MapGrid::default();
+        grid.console.resize(5, 3);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key(5, 3), true, false);
+        let ground = |p: Pos| grid.console.ground()[(p.y * 5 + p.x) as usize];
+        assert!([roofed, open].iter().all(|&p| ground(p)[11] > 0), "stained");
+        assert_eq!((ground(roofed)[1], ground(open)[1] > 0), (0, true));
     }
 
     #[test]
