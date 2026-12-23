@@ -35,9 +35,9 @@
 //! drawing nothing), and the ways, the streams', the road's, and the ways' rim cells at their
 //! ports. Then the rim is
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
-//! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
-//! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
-//! vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
+//! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle, or a
+//! location's entrance (the arrival when the player did not come from a side), adds a pond and
+//! sometimes ruins (outdoor vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
 //! pocket to the middle (`reach.rs`); deer may graze, and a wild beast of the land roam (a
 //! forest's boar, a dense forest's lynx, the hills' badger). An attempt that fails validation is
 //! discarded and the last attempt made, on its own stream: it joins every pocket whatever lies
@@ -547,6 +547,9 @@ fn build<'c>(
 ) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
     let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
     let of = (setting, features.kind);
+    if let Some(Stamp::Entrance(at, _)) = stamp {
+        land.center = at;
+    }
     let laid = (farm_plan, stamp, outskirts);
     let (divide, farm, junction) = lay_courses(&mut land, of, (ports, streams), courses, laid);
     glade(&mut land, rng, features.kind, features.glade);
@@ -581,7 +584,7 @@ fn build<'c>(
         Some(start) => start,
         // The last attempt: nothing open off the rim, so the middle is cleared for the start.
         None if last => {
-            let middle = land.center();
+            let middle = land.center;
             land.set(middle, land.ground);
             middle
         }
@@ -623,7 +626,12 @@ fn lay_courses(
         _ => None,
     };
     let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
-    water::streams(land, courses, ports, streams, (keep_out, setting.river));
+    let way_in = match stamp {
+        Some(Stamp::Entrance(at, _)) => Some((Pos::new(at.x - 2, at.y - 2), (5, 5))),
+        _ => None,
+    };
+    let round = (keep_out, way_in, setting.river);
+    water::streams(land, courses, ports, streams, round);
     let farm = farm_plan.map(|plan| steading::lay(land, setting, ports, plan));
     let junction = match (&farm, stamp) {
         (Some(farm), _) => Some(farm.yard),
@@ -638,7 +646,7 @@ fn lay_courses(
         LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
         _ => None,
     };
-    let middle = land.center();
+    let middle = land.center;
     lanes::lay(land, ports, blocks, junction.unwrap_or(middle));
     road::open_corners(land, &setting.crossings);
     ports::lay(land, ports);
@@ -656,7 +664,7 @@ fn lay_courses(
 fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
     let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Fen(_));
-    for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
+    for p in land.blob(rng, land.center, rx, rx / 2, 350) {
         land.keep_clear(p);
         if grassy && land.may_cover(p) && land.get(p) == Some(land.ground) {
             land.set(p, land.kit.grass);
@@ -684,7 +692,7 @@ fn ruins(land: &mut Land, rng: &mut Rng, landscape: Landscape) {
     let mut vaults = ruins_of(content.view(land.campaign), landscape);
     rng.shuffle(&mut vaults);
     let (w, h) = (land.width(), land.height());
-    let c = land.center();
+    let c = land.center;
     for vault in vaults {
         let vault = super::vault::turned(vault, rng);
         let (vw, vh) = (vault.width(), vault.height());

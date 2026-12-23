@@ -300,12 +300,17 @@ fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), widt
 }
 
 /// Lays a location's entrance at `c` (module docs): `terrain`, or (hidden) the plain ground, laid
-/// for good with open ground round it.
+/// for good with open dry ground round it.
 pub(super) fn entrance(land: &mut Land, c: Pos, terrain: Option<TerrainId>) {
     land.set(c, terrain.unwrap_or(land.ground));
     land.set_claim(c, Claim::Fixed);
     for d in Dir::ALL {
-        land.keep_clear(c.step(d));
+        let q = c.step(d);
+        // The pond of a stream, laid before it, may reach here.
+        if land.is_water(q) {
+            land.set(q, land.ground);
+        }
+        land.keep_clear(q);
     }
 }
 

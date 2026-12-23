@@ -390,14 +390,14 @@ pub(super) fn lay(land: &mut Land, setting: &Setting, ports: &[Port], rng: &mut 
     let mut chosen = None;
     for tier in [Tier::Whole, Tier::NoOutbuildings] {
         let layout = plan(land, rng, tier);
-        if let Some((at, true)) = site(land, setting, ports, layout.size, land.center()) {
+        if let Some((at, true)) = site(land, setting, ports, layout.size, land.center) {
             chosen = Some((layout, at));
             break;
         }
     }
     let (layout, at) = chosen.unwrap_or_else(|| {
         let compact = plan(land, rng, Tier::House);
-        let found = site(land, setting, ports, compact.size, land.center());
+        let found = site(land, setting, ports, compact.size, land.center);
         let (w, h) = (land.width(), land.height());
         let middle = Pos::new((w - compact.size.0) / 2, (h - compact.size.1) / 2);
         let at = found.map_or(middle, |(at, _)| at);
