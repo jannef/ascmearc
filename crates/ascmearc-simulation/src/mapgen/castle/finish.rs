@@ -10,6 +10,7 @@ use crate::grid::Grid;
 use crate::mapgen::{CARDINALS, Canvas, Needs, loops, place, shop, special};
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::loops::Opening;
 
 /// Loops (step 9, `loops.rs`): doors cut where they save a long walk, through the walls between
 /// the rooms and the inner wall only; each links its two rooms.
@@ -21,10 +22,9 @@ pub(super) fn cut_loops(
 ) {
     let site = floor.site;
     let pal = canvas.pal;
-    let fits = |_: &Canvas, o: &loops::Opening| {
-        (o.cells.iter()).all(|q| matches!(site.ring[*q], INNER | BAILEY))
-    };
-    let cut = |canvas: &mut Canvas, o: &loops::Opening| {
+    let fits =
+        |_: &Canvas, o: &Opening| (o.cells.iter()).all(|q| matches!(site.ring[*q], INNER | BAILEY));
+    let cut = |canvas: &mut Canvas, o: &Opening| {
         let terrain = match o.cells.len() {
             1 => door(pal, rng, s),
             _ => pal.floor,

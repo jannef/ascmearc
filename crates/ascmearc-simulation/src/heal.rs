@@ -147,7 +147,7 @@ pub fn of_allies(allies: &[(Dir, &Actor)], content: &Content) -> Vec<OwnAilment>
             let name = if twin {
                 Msg::new(msg::health::TREAT_ALLY_WAY)
                     .role("ailment", what)
-                    .role("way", dir.compass_word())
+                    .role("way", crate::geom::compass_word(dir))
             } else {
                 Msg::new(msg::health::TREAT_ALLY).role("ailment", what)
             };

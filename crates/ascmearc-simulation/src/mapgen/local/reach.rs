@@ -7,7 +7,6 @@
 //! each joined to the inside by a way cleared inside.
 
 use super::super::CARDINALS;
-use super::super::connect::{cheapest_path, flood, pieces, spread};
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
 use super::water::{course, line4, point_on};
@@ -15,6 +14,7 @@ use crate::content::{Content, LevelTemplate, validate_route};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, flood, pieces, spread};
 use std::collections::BTreeMap;
 
 /// Whether `p` is a way: walkable, or a closed door (a field's gate, `farm.rs`), which whoever

@@ -18,12 +18,12 @@
 //! (`reach.rs`).
 
 use super::super::CARDINALS;
-use super::super::connect::spread;
 use super::land::Land;
 use crate::content::FieldBlocks;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::lattice;
+use ascmearc_floors::search::spread;
 use std::collections::BTreeMap;
 
 /// Rows in a strip of a ploughed, stubbled, or cropped block.

@@ -322,6 +322,12 @@ impl MaterialDef {
                 self.id, self.binding
             ));
         }
+        if self.gem.is_some() && !self.precious {
+            return Err(format!(
+                "material `{}`: a gem is `precious`, or no name shows it",
+                self.id
+            ));
+        }
         if self.gem.is_some() && self.group.is_some() {
             return Err(format!(
                 "material `{}`: a gem is set in an item, never what one is made of: no \

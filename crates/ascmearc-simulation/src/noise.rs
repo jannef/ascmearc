@@ -855,7 +855,7 @@ impl PerceivedSound {
     pub fn message(&self, viewer: Pos) -> Msg {
         match Dir::toward(viewer, self.pos) {
             Some(dir) => (Msg::new(msg::noise::HEARD_FROM).role("hear", self.you_hear()))
-                .role("dir", dir.compass_word()),
+                .role("dir", crate::geom::compass_word(dir)),
             None => Msg::new(msg::noise::HEARD).role("hear", self.you_hear()),
         }
     }

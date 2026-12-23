@@ -20,7 +20,6 @@
 //!
 //! A level is stamped only in a square it fits with [`MARGIN`] cells of land on every side.
 
-use super::super::connect::cheapest_path;
 use super::Setting;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
@@ -28,6 +27,7 @@ use super::road::{pave, stubs};
 use crate::chunk::Chunk;
 use crate::content::{Content, LevelTemplate, MARGIN, Placed, TerrainId, centred};
 use crate::geom::{Dir, Pos};
+use ascmearc_floors::search::cheapest_path;
 use std::collections::BTreeMap;
 
 /// What a square of the world stamps, for the size it is made.

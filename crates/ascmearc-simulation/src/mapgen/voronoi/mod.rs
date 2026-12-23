@@ -8,8 +8,8 @@
 //!    between the stairs: they are the reward for looking round. Those the level names always have
 //!    a way to stand, since the stairs are drawn to leave one ([`Stands`]).
 //! 3. **Ordinary rooms** fall anywhere, as many as fill the asked share of the free ground, and
-//!    settle (`regions.rs`): only they are ever made smaller or dropped.
-//! 4. **Corridors** join the sides of rooms (`links.rs`), every other entrance of a hand-made room
+//!    settle (`ascmearc_floors::regions`): only they are ever made smaller or dropped.
+//! 4. **Corridors** join the sides of rooms (`ascmearc_floors::links`), every other entrance of a hand-made room
 //!    is joined to the nearest corridor, and loops are cut where they save a walk (`loops.rs`).
 //! 5. Seals, lights, patrols, locks, special rooms, and shops (`rooms.rs`).
 //!
@@ -19,18 +19,17 @@
 //! Caves grow from the same regions (`caves.rs`, `rock.rs`).
 
 pub(super) mod caves;
-mod links;
-mod regions;
 mod rock;
 pub(super) mod wear;
 
 use super::rooms::{self, Room};
 use super::stairs::Given;
 use super::{CARDINALS, Canvas, Needs, vault};
-use crate::content::{RoomShape, StairsDir, Turn, Vault, VoronoiParams};
+use crate::content::{StairsDir, Turn, Vault, VoronoiParams};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::{Rect, RoomShape, links, regions};
 use regions::{BOXES_APART, STAIR_APART, Settled, Wish, hall, settle};
 use std::borrow::Cow;
 
@@ -48,53 +47,6 @@ const FOREIGN: u32 = 4;
 const BESIDE: u32 = 4;
 /// The ground a room before a hand-made room's door needs, with its walls and the rock round them.
 const AHEAD: i32 = 9;
-
-/// A box of cells.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Rect {
-    x: i32,
-    y: i32,
-    w: i32,
-    h: i32,
-}
-
-impl Rect {
-    fn new(x: i32, y: i32, w: i32, h: i32) -> Self {
-        Self { x, y, w, h }
-    }
-
-    fn grown(&self, by: i32) -> Self {
-        Self::new(self.x - by, self.y - by, self.w + 2 * by, self.h + 2 * by)
-    }
-
-    fn middle(&self) -> Pos {
-        Pos::new(self.x + self.w / 2, self.y + self.h / 2)
-    }
-
-    /// The cells between two boxes, along the longer of the two ways; negative if they overlap.
-    fn gap(&self, o: &Self) -> i32 {
-        let across = (o.x - self.x - self.w).max(self.x - o.x - o.w);
-        across.max(o.y - self.y - self.h).max(self.y - o.y - o.h)
-    }
-
-    /// How far column `x` and row `y` lie outside it.
-    fn off_x(&self, x: i32) -> i32 {
-        (self.x - x).max(x - self.x - self.w + 1).max(0)
-    }
-
-    fn off_y(&self, y: i32) -> i32 {
-        (self.y - y).max(y - self.y - self.h + 1).max(0)
-    }
-
-    fn contains(&self, p: Pos) -> bool {
-        self.off_x(p.x) + self.off_y(p.y) == 0
-    }
-
-    fn cells(self) -> impl Iterator<Item = Pos> {
-        (self.y..self.y + self.h)
-            .flat_map(move |y| (self.x..self.x + self.w).map(move |x| Pos::new(x, y)))
-    }
-}
 
 /// The cells of a floor of `size` a stair may stand on: its least room and the rock round it stay
 /// off the edge.
@@ -142,23 +94,6 @@ fn clear_of(room: &Rect, others: &[Rect]) -> bool {
 
 fn clear_of_stairs(room: &Rect, stairs: &[Pos]) -> bool {
     (stairs.iter()).all(|s| room.gap(&hall(*s)) >= STAIR_APART)
-}
-
-/// Whether the cell `(x, y)` of a room `w` by `h` inside its walls is floor.
-fn inside(shape: RoomShape, (w, h): (i32, i32), (x, y): (i32, i32)) -> bool {
-    if x < 0 || y < 0 || x >= w || y >= h {
-        return false;
-    }
-    let (left, top) = (x.min(w - 1 - x), y.min(h - 1 - y));
-    match shape {
-        RoomShape::Rectangle => true,
-        RoomShape::Oval | RoomShape::Circle => {
-            let (dx, dy) = ((2 * x - w + 1) * h, (2 * y - h + 1) * w);
-            dx * dx + dy * dy <= w * w * h * h
-        }
-        RoomShape::Octagon => left + top >= (w.min(h) / 3).max(1),
-        RoomShape::Cross => left >= (w / 4).max(1) || top >= (h / 4).max(1),
-    }
 }
 
 /// A room as one is asked for, by the branch's shapes and sizes.
@@ -291,14 +226,19 @@ fn lay_out(
         boxes,
         rooms: settled,
         owner,
-    } = settle(size, rng, (&round_stairs, &boxes, &others), p.even);
+    } = settle(
+        size,
+        |n| rng.below(n),
+        (&round_stairs, &boxes, &others),
+        p.even,
+    );
     let mut rooms = Vec::new();
     for ((v, _), b) in made.iter().zip(boxes) {
         let doors = vault::stamp(canvas, v, Pos::new(b.x, b.y));
         rooms.push(room(b, doors, true));
     }
     for (shape, r) in settled {
-        let floor = |p: Pos| inside(shape, (r.w - 2, r.h - 2), (p.x - r.x - 1, p.y - r.y - 1));
+        let floor = |p: Pos| shape.holds((r.w - 2, r.h - 2), (p.x - r.x - 1, p.y - r.y - 1));
         for q in r.cells() {
             if floor(q) {
                 canvas.set(q, canvas.pal.floor);
