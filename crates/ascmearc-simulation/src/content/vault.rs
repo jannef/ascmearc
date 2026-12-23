@@ -40,7 +40,7 @@
 //! It is also told its size and its doors. A file's `[grow]` ([`Grow`]) names a run of columns, of
 //! rows, or both, that repeats: the drawing is the smallest room, and every larger one is read from
 //! the file as if it were drawn so ([`Vault::grown`]). Its `doors = 1` says how many of the doors
-//! drawn it gets, the rest of them wall ([`Vault::with_doors`]); without it, all of them. The
+//! drawn it gets at any size, the rest wall ([`Vault::with_doors`]); without it, all drawn. The
 //! loader refuses one with a size at which some door does not lead to all of its inside, so
 //! none fails on a floor. **More room is no more loot for free** ([`Vault::shared_out`]): a pool's
 //! `count` is the drawing's, and as large a share of the cells it marks in a larger room; finds
@@ -169,7 +169,9 @@ impl Grow {
         ] {
             if strip.is_some_and(|s| !s.fits(size)) {
                 return Err(format!(
-                    "`grow`: `{what}` repeats a strip inside the map's outer wall, `most` 2 or more"
+                    "`grow`: `{what}` go `from` one `to` another, 1 to {} (inside the map's outer \
+                     wall; the first is 0), and stand 2 times or more at `most`",
+                    size.saturating_sub(2)
                 ));
             }
         }
@@ -290,8 +292,8 @@ impl Vault {
         })
     }
 
-    /// `larger`, a size of this drawing, with its creatures counted: as large a share of the cells
-    /// that hold them as in the drawing, rounded down. Refuses finds that grow faster than they.
+    /// `larger`, a size of this drawing, with as many doors as it, and its creatures counted: as
+    /// large a share of the cells that hold them, rounded down. Refuses finds that grow faster.
     pub(super) fn shared_out(&self, mut larger: Vault) -> Result<Vault, String> {
         let guards = |v: &Vault| {
             let pools = v.template.monsters.iter().map(|m| m.cells.len());
@@ -302,10 +304,15 @@ impl Vault {
             t.loot.len() + t.objects.len() + t.chests.len()
         };
         let share = finds(self) * guards(&larger) / guards(self).max(1);
-        if finds(&larger) > share.max(finds(self)) {
-            return Err("`grow`: its finds grow faster than its creatures".into());
+        let (found, paid) = (finds(&larger), share.max(finds(self)));
+        if found > paid {
+            return Err(format!(
+                "`grow`: {found} finds, where its creatures' cells pay for {paid}: a strip with a \
+                 find needs a creature's cell too"
+            ));
         }
         let drawn = self.template.monsters.iter();
+        larger.doors = self.doors;
         for (pool, drawn) in larger.template.monsters.iter_mut().zip(drawn) {
             pool.count = drawn.count * pool.cells.len() as u32 / drawn.cells.len() as u32;
         }
@@ -330,26 +337,31 @@ impl Vault {
             return Ok(());
         }
         if self.is_outdoor() {
-            return Err(
-                "`doors` and `grow`: only a dungeon vault is told its doors and size".into(),
-            );
+            return Err("`doors` and `grow`: an outdoor vault takes neither".into());
         }
         if !(1..=self.entrances.len()).contains(&self.doors) {
-            return Err("`doors` is at least 1, and no more than the doors on its edge".into());
+            return Err(format!(
+                "`doors` is 1 to {}, the doors on the map's edge",
+                self.entrances.len()
+            ));
         }
-        if self.doors < self.entrances.len() {
-            if self.pinned {
-                return Err("`doors`: a level names it, so it draws just the doors it has".into());
-            }
-            let t = &self.template;
-            let plain = |(p, _): &(Pos, Dir)| {
-                !(t.locks.contains_key(p) || t.secrets.contains_key(p) || t.ground.contains_key(p))
-            };
-            if !self.entrances.iter().all(plain) {
-                return Err("`doors`: a door it may go without is a plain one".into());
-            }
+        if self.pinned && self.doors < self.entrances.len() {
+            return Err(
+                "`doors`: a level names this vault, which then stands as drawn: draw only the \
+                 doors it has"
+                    .into(),
+            );
         }
         for v in std::iter::once(self).chain(&self.grown) {
+            let t = &v.template;
+            let odd = (v.entrances.iter())
+                .find(|(p, _)| t.locks.contains_key(p) || t.ground.contains_key(p));
+            if let Some((p, _)) = odd.filter(|_| v.doors < v.entrances.len()) {
+                return Err(format!(
+                    "`doors`: the door at {p} may become wall, so it has no lock \
+                     and no `ground`"
+                ));
+            }
             let terrain = &v.template.terrain;
             let (w, h) = (terrain.width(), terrain.height());
             let open = |p: Pos| {
@@ -359,12 +371,14 @@ impl Vault {
             let fronts: Vec<Pos> = (v.entrances.iter())
                 .map(|(p, out)| p.step(out.opposite()))
                 .collect();
-            let joined = search::flood(w, h, [fronts[0]], open);
-            if !(fronts.iter().all(|p| open(*p)))
-                || terrain.iter().any(|(p, _)| open(p) && !joined[p])
-            {
+            let first = fronts.iter().copied().take(1).filter(|p| open(*p));
+            let joined = search::flood(w, h, first, open);
+            let inside = terrain.iter().map(|(p, _)| p).filter(|p| open(*p));
+            if let Some(p) = fronts.iter().copied().chain(inside).find(|p| !joined[*p]) {
+                let door = v.entrances[0].0;
                 return Err(format!(
-                    "at {w}x{h} a door does not lead to all of its inside"
+                    "at {w}x{h} no way leads from the door at {door} to {p}: each door must lead \
+                     to all of the inside, at every size"
                 ));
             }
         }

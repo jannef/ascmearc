@@ -44,13 +44,21 @@
 #    event; its names are kinds of place (a mead-hall, a cairn).
 # 15. Borrowings are named in the file's comment.
 #
-# 16. A room that grows (`[grow]`: the columns or rows, counted from 0, that repeat, and how many
-#    times over at `most`) is drawn at its smallest. A pool's `count` is the drawing's and grows
-#    with the cells it marks, so rule 5 holds at every size. A find in the strip needs a creature's
-#    cell in it too, or the loader refuses the file; a `magic` or `rare` one stands outside the
-#    strip, so there is one at every size. More room alone brings nothing.
-# 17. `doors = N` marks more places for a door than the room gets (`+` on the edge): the floor picks
-#    N of them, and the rest are wall. Rule 4 is about N, rule 10 about every place marked.
+# 16. A room can come in several sizes. Draw the smallest, and name in `[grow]` the strip of
+#    columns, of rows, or of each, that may repeat:
+#      [grow]
+#      columns = { from = 3, to = 5, most = 3 }
+#    Columns 3, 4, and 5 of the map (the first is 0) stand once, twice, or three times side by
+#    side. The outer wall is never in a strip. Such a room places everything by its legend, and one
+#    that a level names stands as drawn.
+#    A pool's `count` is for the map as drawn and grows with the cells it marks, so rule 5 holds at
+#    every size. More room alone brings nothing: a find in the strip needs a creature's cell in it
+#    too, or the loader refuses the file. Keep a `magic` or `rare` find outside the strip, so that
+#    there is one at every size.
+# 17. A room can leave its doors to the floor. Mark every place that may take one with a plain door
+#    (`+` on the edge) and say at the top of the file how many it gets, `doors = 1`: the floor picks
+#    that many, and the rest are wall. Rule 4 is about that number, rule 10 about every place. A
+#    room that grows keeps its number of doors at every size.
 #
 # Finds are rolled: put a find on a legend cell with `loot` (a grade, or a pool of item
 # classes) rather than in a `[[pile]]`, so that a vault met twice is not the same room twice.

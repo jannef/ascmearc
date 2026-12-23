@@ -722,8 +722,11 @@ content! {
                 };
                 let (mut vault, grow) = drawn([1, 1])?;
                 for times in grow.sizes().skip(1) {
-                    let larger = drawn(times)?.0;
-                    vault.grown.push(vault.shared_out(larger).map_err(err)?);
+                    let at_size = |m: String| {
+                        err(format!("its strips {} times across, {} down: {m}", times[0], times[1]))
+                    };
+                    let larger = drawn(times).map_err(|e| at_size(e.message))?.0;
+                    vault.grown.push(vault.shared_out(larger).map_err(at_size)?);
                 }
                 content.vaults.push(path, vault)?;
             }

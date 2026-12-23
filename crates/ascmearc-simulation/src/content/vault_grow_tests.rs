@@ -45,11 +45,11 @@ fn growing(head: &str, legend: &str) -> String {
 const CROWD: &str = "g = { terrain = \"floor\", monsters = { pool = \"level\", count = 1 } }\n";
 const FIND: &str = "\"$\" = { terrain = \"floor\", loot = \"any\" }\n";
 
-/// A larger room holds as large a share of creatures for its cells, and no more finds than its
-/// file repeats.
+/// A larger room holds as large a share of creatures for its cells, no more finds than its file
+/// repeats, and no more doors than the drawing, though its strip holds one.
 #[test]
 fn a_larger_room_holds_its_share_of_creatures() {
-    let text = growing("doors = 1", &format!("{CROWD}{FIND}"));
+    let text = growing("", &format!("{CROWD}{FIND}"));
     let content = scene("").file("vaults/g.toml", &text).content();
     let v = (content.vaults().iter()).find(|v| v.id() == "g");
     let counts: Vec<_> = (drawings(v.expect("it")).iter())
@@ -76,25 +76,31 @@ fn a_room_that_could_fail_or_give_loot_for_free_is_refused() {
     let refused = |text, why| refused_files(&[("vaults/g.toml", text, why)]);
     refused(
         edit("from = 2, to = 2", "from = 0, to = 0"),
-        "inside the map's outer wall",
+        "1 to 3 (inside the map's outer wall",
     );
-    refused(edit("most = 3", "most = 1"), "`most` 2 or more");
+    refused(edit("most = 3", "most = 1"), "2 times or more at `most`");
     refused(
         edit("doors = 1", "doors = 2"),
-        "no more than the doors on its edge",
+        "`doors` is 1 to 1, the doors on the map's edge",
     );
     let bare = "g = { terrain = \"floor\" }\n\"$\" = { terrain = \"floor\" }\n";
     refused(
         growing("kind = \"outdoor\"", bare),
-        "only a dungeon vault is told",
+        "an outdoor vault takes neither",
     );
     refused(
         edit("#.g.#", "#.#.#"),
-        "a door does not lead to all of its inside",
+        "at 5x4 no way leads from the door at (2, 3) to (2, 2)",
     );
     refused(
         edit("#$g.#\n#.g.#", "#.$.#\n#g..#"),
-        "its finds grow faster than its creatures",
+        "2 times across, 1 down: `grow`: 2 finds, where its creatures' cells pay for 1",
+    );
+    let laid =
+        format!("\"+\" = {{ terrain = \"door_closed\", ground = \"floor\" }}\n{CROWD}{FIND}");
+    refused(
+        growing("", &laid),
+        "the door at (2, 3) may become wall, so it has no lock",
     );
     refused(
         edit(
