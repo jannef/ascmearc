@@ -719,19 +719,33 @@ pub(crate) fn affixed(
     object: &str,
     affixes: &[(&str, i32)],
 ) -> crate::object::Stack {
-    use crate::magic::{Affix, Magic, Rarity};
-    let object = content.object_id(object).expect(object);
-    let rare = affixes.len() > 2;
+    use crate::magic::{Affix, Rarity};
     let affix = |&(id, value): &(&str, i32)| Affix {
         id: id.into(),
         tier: 1,
         value,
     };
-    let magic = Magic {
-        rarity: if rare { Rarity::Rare } else { Rarity::Magic },
-        level: 1,
-        affixes: affixes.iter().map(affix).collect(),
-        name: rare.then(|| "Grim Bite".into()),
+    let rarity = match affixes.len() {
+        ..=2 => Rarity::Magic,
+        _ => Rarity::Rare,
+    };
+    let affixes = affixes.iter().map(affix).collect();
+    enchanted(content, object, (rarity, 1), affixes)
+}
+
+/// One of `object` of `rarity`, made at item level `level`, with `affixes`, unidentified.
+pub(crate) fn enchanted(
+    content: &Content,
+    object: &str,
+    (rarity, level): (crate::magic::Rarity, u8),
+    affixes: Vec<crate::magic::Affix>,
+) -> crate::object::Stack {
+    let object = content.object_id(object).expect(object);
+    let magic = crate::magic::Magic {
+        rarity,
+        level,
+        affixes,
+        name: (rarity == crate::magic::Rarity::Rare).then(|| "Grim Bite".into()),
         identified: false,
         carried: 0,
         curse_known: false,

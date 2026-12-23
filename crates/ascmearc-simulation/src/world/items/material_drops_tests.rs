@@ -405,6 +405,7 @@ fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
             "no trait `beasts`",
         ),
         ("data/creatures/zz_bones.toml", own, "is a gem"),
+        (at, "bodiless = true\n".into(), "missing field `drop`"),
     ]);
 }
 

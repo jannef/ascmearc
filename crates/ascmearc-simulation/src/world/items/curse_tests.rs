@@ -8,7 +8,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::{
     Scene, act, affixed, builtin, carried, gives, gives_stack, last_text as last, made, refuses,
-    replays_and_saves, scene, texts, times_said,
+    replays_and_saves, rigged_stream, scene, texts, times_said,
 };
 use crate::world::*;
 
@@ -88,9 +88,10 @@ fn a_leaden_piece_is_heavier() {
 fn plodding_boots_make_steps_cost_more() {
     let mut w = world();
     let boots = carry(&mut w, "leather_boots", "plodding", 10);
+    let step = |w: &World| w.price_of(w.player_id(), crate::content::ActionKind::Step);
+    let bare = step(&w);
     act(&mut w, &format!("equip:feet:{boots}"));
-    let mods = w.state().player().mods();
-    assert_eq!(mods.get(crate::content::Effect::MoveSpeed), -10);
+    assert!(step(&w) > bare, "{} after {bare}", step(&w));
 }
 
 /// Stack `item` of the player's as they know it: its name, whether they know it cursed, and its
@@ -258,9 +259,22 @@ fn a_known_curse_makes_the_magic_worth_nothing() {
     assert_eq!(ring.worth(&c), plain);
 }
 
+/// Loot of the floor may be cursed: some stream makes a ring so (its search is the check), and the
+/// same draws never do for a kit. How often it is: the balance probe `loot_magic_cursed`.
+#[test]
+fn magic_made_as_loot_may_be_cursed() {
+    let c = builtin();
+    let ring = c.object_id("iron_ring").expect("a ring");
+    let cursed = |origin, rng: &mut Rng| {
+        let spec = loot::Spec::new(origin, 1).grade(LootGrade::Magic);
+        loot::make(&c, &spec, ring, 1, &loot::Finder::NONE, rng).is_cursed(&c)
+    };
+    let mut rng = rigged_stream("curses/found", |r| cursed(loot::Origin::Floor, r));
+    assert!(!cursed(loot::Origin::Kit, &mut rng));
+}
+
 /// Every base item that may be magic, made rare as a shop's goods and a starting kit's are and
-/// as an heirloom is: none comes cursed. (That found magic may be: the balance probe
-/// `loot_magic_cursed`.)
+/// as an heirloom is: none comes cursed.
 #[test]
 fn what_is_made_for_someone_is_never_cursed() {
     let c = builtin();

@@ -68,17 +68,13 @@ fn a_struck_creature_drops_gear_of_its_own_culture() {
     let flint = content.material_id("flint");
     let mut w = World::new(content.clone(), "showcase", None).expect("world");
     let kobolds = content.factions().id("kobolds");
-    let mut a = dropper(&w, |d| d.faction == kobolds);
-    a.turn_on_player(&content, content.factions().struck().expect("struck"));
-    let of_flint = |w: &World| {
-        w.loot_of(&a)
-            .iter()
-            .any(|s| Some(s.parts(&content)[0].material) == flint)
-    };
+    let a = dropper(&w, |d| d.faction == kobolds);
     rig_trial(
         &mut w,
-        |w| !w.loot_of(&a).is_empty(),
-        |w, dropped| dropped && of_flint(w),
+        |w| w.loot_of(&a),
+        |_, dropped| (dropped.iter()).any(|s| Some(s.parts(&content)[0].material) == flint),
     );
-    assert!(of_flint(&w));
+    let mut struck = a.clone();
+    struck.turn_on_player(&content, content.factions().struck().expect("struck"));
+    assert_eq!(w.loot_of(&struck), w.loot_of(&a));
 }

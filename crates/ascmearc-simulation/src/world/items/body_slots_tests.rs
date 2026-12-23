@@ -5,7 +5,7 @@
 
 use crate::action::AttackKind;
 use crate::content::Stance;
-use crate::test_support::{Scene, gives, refuses, run, scene, times_said};
+use crate::test_support::{Scene, carried, gives, refuses, run, scene, times_said};
 use crate::world::*;
 
 /// A lit corridor: the player at its west end, a rat (vermin) beside them, a kobold farther.
@@ -65,6 +65,7 @@ fn growing_horns_drops_the_helm_and_says_so() {
     let line = "Your iron helm no longer fits, and falls to the floor.";
     assert_eq!(times_said(&w, line), 1);
     assert!(on_head(&w).is_none() && on_floor(&w, "iron_helm"));
+    assert_eq!(carried(&w, "iron_helm"), 0);
 }
 
 #[test]

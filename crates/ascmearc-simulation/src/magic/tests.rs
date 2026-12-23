@@ -365,6 +365,8 @@ fn a_description_says_how_the_item_is_used() {
     ] {
         let words = described(&c, &stack);
         assert_eq!(words.iter().any(|w| w == line), says, "{line}: {words:?}");
+        // A fact, never a number.
+        assert!(!words.iter().any(|w| w.contains("enetrat")), "{words:?}");
     }
 }
 
@@ -641,6 +643,11 @@ fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
     let def = |id: &str| c.object(object(&c, id));
     assert!(may_roll(&c, a, ItemKind::Body, def("chain_mail")));
     assert!(!may_roll(&c, a, ItemKind::Body, def("robe")), "a robe");
+    let weightless = crate::content::ObjectDef {
+        weight: 0,
+        ..def("chain_mail").clone()
+    };
+    assert!(!may_roll(&c, a, ItemKind::Body, &weightless), "no weight");
     assert!(!may_roll(&c, a, ItemKind::Pipe, def("pipe")), "a pipe");
 }
 

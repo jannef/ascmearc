@@ -276,6 +276,13 @@ fn an_aristocrats_three_extra_ring_slots_come_after_the_hands_rings() {
 }
 
 #[test]
+fn a_save_keeps_the_ring_in_an_extra_slot() {
+    let (w, _) = extra_ring();
+    let back = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert_eq!(worn(&back), worn(&w));
+}
+
+#[test]
 fn a_ring_nobody_names_a_slot_for_never_goes_in_an_extra_one() {
     let w = world();
     let mut hands = Equipment::default();
