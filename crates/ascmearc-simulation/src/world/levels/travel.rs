@@ -335,27 +335,42 @@ impl World {
         }
         // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
         // its map cell comes down onto the walk; a way up from below comes out on its stairs.
-        let placed = self.placed_on_walk(&to);
+        let placed = self.placed_in_world(&to);
         let place = (link.name.clone()).unwrap_or_else(|| self.level_name(&to));
-        if let Some(c) = placed
+        if let Some((on, lies)) = &placed
+            && on == SURFACE
             && kind == LevelKind::Overworld
         {
             let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
+            let c = lies.chunk();
             return self.descend_onto_walk(Pos::new(c.x, c.y), what, events);
         }
         let from = self.state.current_level.clone();
+        let left = self.place_at(here).to_owned();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
         // Before the travel, which arrives by the place this reveals.
-        let found = self.reveal_way_out(&from, &to);
-        let thawed = placed.map_or_else(Vec::new, |c| self.anchor_arrival(SURFACE, c.origin()));
-        if let Err(err) = self.travel(&to, None) {
+        let found = self.reveal_way_out(&left, &to);
+        // Out from under the map, right above; elsewhere the travel's own rule.
+        let (to, above) = match self.out_of_the_deep(&to) {
+            true => (SURFACE.to_owned(), Some(here)),
+            false => (to, None),
+        };
+        let thawed = match placed {
+            Some((on, lies)) => {
+                // In a floor of several chunks, the one the stairs stand in.
+                let over = kind != LevelKind::Overworld && lies.cells.contains(here);
+                self.anchor_arrival(&on, if over { here } else { lies.chunk().origin() })
+            }
+            None => Vec::new(),
+        };
+        if let Err(err) = self.travel(&to, above) {
             self.say(Msg::new(msg::levels::STAIRS_BLOCKED).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
         }
         self.fire_across(&thawed);
         events.push(Event::LevelChanged {
-            from: from.clone(),
+            from,
             to: self.state.current_level.clone(),
         });
         let arrived = self.state.current().kind();
@@ -369,7 +384,7 @@ impl World {
         if let Some(place) = found {
             self.say(Msg::new(msg::levels::MARK_FOUND).role("place", place));
         }
-        self.followers_arrive(&followers, &from, dir);
+        self.followers_arrive(&followers, &left, dir);
         // A lure quest's creature that followed the player home is bound (`lure.rs`).
         self.lure_home(events);
         // A quarrel's wizard met for the first time offers their side (`quarrel.rs`).
@@ -385,11 +400,13 @@ impl World {
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
+        // The place the player leaves: on a world the stairs back lead to it, not to the level.
+        let back = self.place_at(old).to_owned();
         let placed = level_at(&self.state, &self.content, to).filter(|(on, _)| on != to);
         let (to, at) = match &placed {
             Some((on, lies)) => (
                 on.as_str(),
-                at.or_else(|| self.placed_arrival(to, &from, (on, lies))),
+                at.or_else(|| self.placed_arrival(to, (&back, old), (on, lies))),
             ),
             None => (to, at),
         };
@@ -410,14 +427,6 @@ impl World {
             }
             self.commit(unmade);
         }
-        // Left from the surface, the stairs back lead to the place the player stood in there (a
-        // hand-made level stamped in its square: a tower's clearing, `walk_map.rs`).
-        let back = match self.state.levels.get(&from) {
-            Some(level) if from != to && level.terrain.dense().is_none() => {
-                level.record_at(old).id.to_string()
-            }
-            _ => from.clone(),
-        };
         let target = &self.state.levels[to];
         let arrival = at
             .or_else(|| {
