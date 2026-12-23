@@ -1,0 +1,7 @@
+# What walks after the player for the rest of the run: at peace with everyone else, whom it kills
+# only for standing in its way, so nobody fights it on the player's behalf (or could be made to).
+[[faction]]
+id = "followers"
+name = "the followers"
+hostile = ["player"]
+friendly_to_all = true

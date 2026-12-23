@@ -638,6 +638,7 @@ fn natural_attack(
     on_hit: Vec<OnHitSpec>,
 ) -> Result<NaturalAttacks, String> {
     Ok(NaturalAttacks(vec![NaturalAttackSpec {
+        share: 0,
         damage: dice.parse()?,
         damage_type: Kinds::one(blow.damage_type.id()),
         name: blow.name.clone(),

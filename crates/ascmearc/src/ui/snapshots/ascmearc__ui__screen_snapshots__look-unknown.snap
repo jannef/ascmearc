@@ -1,0 +1,13 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
+
+
+
+
+
+   ┌───────────────────────────────┐
+   │ You don't know what is there. │
+   └───────────────────────────────┘

@@ -33,7 +33,8 @@ pub struct TameRules {
     pub food: i32,
 }
 
-/// How a companion grows with its master (`world/allies/companion.rs`, the hooks in `world/turn/actor.rs`).
+/// How a companion grows with its master, and a shopkeeper with the player
+/// (`world/allies/companion.rs`, the hooks in `world/turn/actor.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Growth {
@@ -65,6 +66,22 @@ impl Growth {
         let scaled = u32::from(level) * self.grade_percent / 100;
         u8::try_from(scaled).unwrap_or(u8::MAX).max(own)
     }
+
+    /// It, if every divisor is at least 1.
+    pub(super) fn checked(self) -> Result<Self, String> {
+        for (name, every) in [
+            ("to_hit_every", self.to_hit_every),
+            ("damage_bonus_every", self.damage_bonus_every),
+            ("damage_dice_every", self.damage_dice_every),
+            ("defence_every", self.defence_every),
+            ("stat_every", self.stat_every),
+        ] {
+            if every < 1 {
+                return Err(format!("`growth.{name}` is at least 1, not {every}"));
+            }
+        }
+        Ok(self)
+    }
 }
 
 #[derive(Deserialize)]
@@ -82,23 +99,10 @@ impl super::table::Rules for CompanionRules {
 
     fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
         let start = RaceBeasts::parse(file.start, content)?;
-        let g = file.growth;
-        // Divisors of the growth.
-        for (name, every) in [
-            ("to_hit_every", g.to_hit_every),
-            ("damage_bonus_every", g.damage_bonus_every),
-            ("damage_dice_every", g.damage_dice_every),
-            ("defence_every", g.defence_every),
-            ("stat_every", g.stat_every),
-        ] {
-            if every < 1 {
-                return Err(format!("`growth.{name}` is at least 1, not {every}"));
-            }
-        }
         let rules = CompanionRules {
             start,
             tame: file.tame,
-            growth: g,
+            growth: file.growth.checked()?,
             names: race_beasts::names(file.names)?,
         };
         Ok(rules)

@@ -491,6 +491,7 @@ mod tests {
             include_str!("../../assets/music/rheingold_vorspiel.abc"),
             include_str!("../../assets/music/wagner_death.abc"),
             include_str!("../../assets/music/tavern_set.abc"),
+            include_str!("../../assets/music/siegfried_horn_call.abc"),
             include_str!("../../assets/music/fixture.abc"),
         ] {
             assert_eq!(refusals(abc), Vec::<String>::new());
