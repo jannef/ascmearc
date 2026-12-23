@@ -347,7 +347,7 @@ impl<'a> PerceptionView<'a> {
     /// (where creatures would be seen), as last seen on any other cell; empty where nothing is
     /// known to lie.
     pub fn objects(&self, p: Pos) -> &'a [Stack] {
-        let pile = if self.snapshot.sees_things_at(p) {
+        let pile = if self.snapshot.sees_actors_at(p) {
             self.level.objects.get(&p)
         } else {
             self.level.object_memory.get(&p)
@@ -570,7 +570,7 @@ impl<'a> PerceptionView<'a> {
     /// The trap the player knows at `p`: on a cell in sight, a known trap lying
     /// there now; anywhere else, the trap remembered there. Hidden traps are never here.
     pub fn trap(&self, p: Pos) -> Option<TrapId> {
-        if self.snapshot.sees_things_at(p) {
+        if self.snapshot.sees_actors_at(p) {
             (self.level.traps.get(&p))
                 .filter(|t| t.known)
                 .map(|t| t.kind)
@@ -676,13 +676,6 @@ impl<'a> PerceptionView<'a> {
             };
             lines.insert(at, line);
         }
-        // Last, to a hole in the world, that it is dead (`world/magic/hole.rs`).
-        lines.extend(
-            (self.player.dead_to(self.lore, stack)).map(|msg| describe::Line {
-                kind: LineKind::Note,
-                msg,
-            }),
-        );
         lines
     }
 

@@ -162,7 +162,7 @@ pub(super) fn written_power(content: &Content, p: &PowerDef) -> String {
 }
 
 /// What a power of the data does, exactly.
-fn power_does(content: &Content, p: &PowerDef) -> String {
+pub(super) fn power_does(content: &Content, p: &PowerDef) -> String {
     let defending = p.when.iter().any(Trigger::defending);
     match p.effect {
         PowerDoes::Status {

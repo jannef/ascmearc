@@ -95,9 +95,6 @@ description = { text = "Pyydä jumalasi suosiota (loitsu, maksaa manaa): hetken 
 [blight]
 description = { text = "Turmeluksen purkaus sinne, minne tähtäät (loitsu, maksaa manaa): se kuihduttaa lihaa ja myrkyttää jokaisen, johon se ulottuu.", of = "7e0375" }
 
-[blind_prophet]
-description = { text = "Et näe mitään ja tunnet vain sen, mikä on vieressäsi. Aistit seinienkin läpi kaiken elävän lähelläsi. Epäkuollutta tai elotonta olentoa et aisti, ennen kuin se koskettaa sinua.", of = "597ce8" }
-
 [blood_frenzy]
 description = { text = "Raivotessasi taistelet verihurmassa: iskusi tulevat viidenneksen nopeammin, ja jokainen tappo ruokkii tulta.", of = "1bbcf6" }
 
@@ -487,9 +484,6 @@ description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511
 
 [hoard_sense]
 description = { text = "Löytämäsi ja surmaamasi on useammin rikkaampaa, ja jalokiviä tulee vastaasi useammin.", of = "26e663" }
-
-[hole_in_the_world]
-description = { text = "Mikään taika ei koske sinuun, ei hyvässä eikä pahassa. Et voi loitsia, taikaesineet ovat käsissäsi kuolleita, eikä yksikään taikajuoma vaikuta sinuun.", of = "fb0872" }
 
 [hollow_of_the_night]
 description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pimeässä, et pelkää mitään, ja terät ja iskut kulkevat osin lävitsesi, mutta olet hauraampi, ja muut tuntevat puutteen.", of = "c2697b" }

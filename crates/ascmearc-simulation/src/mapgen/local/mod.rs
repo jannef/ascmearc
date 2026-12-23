@@ -327,16 +327,16 @@ pub(super) fn make(
 
 /// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`), its streams
 /// read from the run's `fall`: as [`make`] makes its local area, and a location's square too,
-/// with what it holds stamped in it (`placed.rs`).
+/// with what it holds stamped in it (`placed.rs`), an entrance at the cell given.
 pub(super) fn make_square(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    fall: &Fall,
+    world: (&Fall, Option<Pos>),
 ) -> Result<super::Terrain, GenError> {
     let effort = &mut super::Effort::default();
-    make_in(content, at, id, effort, (&[], size), Some(fall))
+    make_in(content, at, id, effort, (&[], size), Some(world))
 }
 
 /// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
@@ -370,14 +370,14 @@ pub(super) fn world_area<'c>(
     })
 }
 
-/// [`make`], or on the world [`make_square`], with the run's `world` fall.
+/// [`make`], or on the world [`make_square`], with the run's fall and the entrance's cell.
 fn make_in(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
-    world: Option<&Fall>,
+    world: Option<(&Fall, Option<Pos>)>,
 ) -> Result<super::Terrain, GenError> {
     effort.size = size;
     let area = match world {
@@ -398,14 +398,14 @@ fn make_in(
         None => kit,
     };
     let streams = match world {
-        Some(fall) => fall.at(area.pos),
+        Some((fall, _)) => fall.at(area.pos),
         None => Fall::of(content, area.overworld, seed).at(area.pos),
     };
     let on_world = world.map(|_| campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
     // What the square holds besides its land, on the world only (`placed.rs`).
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
-    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size));
+    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size, world?.1));
     // A town's outskirts: the vaults sited in the square, and the way to the town (`outskirts.rs`).
     let outskirts =
         (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));
@@ -475,22 +475,21 @@ fn make_in(
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
-            // What the square holds (`placed.rs`): the level laid whole, or the entrance in the
-            // middle leading on, a hidden one's until revealed.
-            let middle = Pos::new(size.0 / 2, size.1 / 2);
+            // What the square holds (`placed.rs`): the level laid whole, or the entrance leading
+            // on, a hidden one's until revealed.
             match (stamp, holds) {
                 (Some(Stamp::Level { map, at }), _) => {
                     placed::paste(content, &mut template, map, at)
                 }
-                (_, Some(Placed::Entrance(link))) => template.stairs.push(StairsLink {
-                    pos: middle,
-                    dir: StairsDir::Down,
-                    ..link.clone()
-                }),
-                (_, Some(Placed::Hidden(hidden))) => {
-                    template
-                        .hidden
-                        .insert(middle, HiddenLocation::clone(hidden));
+                (Some(Stamp::Entrance(pos, _)), Some(Placed::Entrance(link))) => {
+                    template.stairs.push(StairsLink {
+                        pos,
+                        dir: StairsDir::Down,
+                        ..link.clone()
+                    });
+                }
+                (Some(Stamp::Entrance(at, _)), Some(Placed::Hidden(hidden))) => {
+                    template.hidden.insert(at, HiddenLocation::clone(hidden));
                 }
                 _ => {}
             }
@@ -629,10 +628,9 @@ fn lay_courses(
     let junction = match (&farm, stamp) {
         (Some(farm), _) => Some(farm.yard),
         (None, Some(Stamp::Level { map, at })) => placed::roads(land, (map, at), setting, ports),
-        // A location's roads end at its entrance, in the middle.
-        (None, Some(Stamp::Entrance(_))) => {
-            let middle = land.center();
-            road::lay_to(land, &setting.roads, ports, Some(middle)).or(Some(middle))
+        // A location's roads end at its entrance.
+        (None, Some(Stamp::Entrance(at, _))) => {
+            road::lay_to(land, &setting.roads, ports, Some(at)).or(Some(at))
         }
         (None, None) => road::lay(land, &setting.roads, ports),
     };
@@ -644,8 +642,8 @@ fn lay_courses(
     lanes::lay(land, ports, blocks, junction.unwrap_or(middle));
     road::open_corners(land, &setting.crossings);
     ports::lay(land, ports);
-    if let Some(Stamp::Entrance(terrain)) = stamp {
-        placed::entrance(land, terrain);
+    if let Some(Stamp::Entrance(at, terrain)) = stamp {
+        placed::entrance(land, at, terrain);
     }
     if let Some((toward, vaults)) = outskirts {
         outskirts::lay(land, setting, ports, (vaults, *toward));

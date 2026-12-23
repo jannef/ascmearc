@@ -66,7 +66,7 @@ fn crossing(level: &LevelTemplate, across: bool) -> Option<u64> {
 /// The cheapest crossing of the world's square at `cell`, either way; `None` if it has none.
 fn cheapest_crossing(at: (&str, u64), cell: Pos, fall: &Fall) -> Option<u64> {
     let id = local_area_id(cell);
-    let made = crate::mapgen::square_terrain(&CONTENT, at, &id, SIZE, fall);
+    let made = crate::mapgen::square_terrain(&CONTENT, at, &id, SIZE, (fall, None));
     let made = made.expect("the square is made");
     [true, false]
         .into_iter()

@@ -1,6 +1,6 @@
 //! Climbing out through a hidden way reveals it: Ūtgang's top floor
-//! climbs out onto the slopes of Fyrbeorg, where its way in lies hidden until the player first
-//! comes out there; then it is marked on their map, named, and a way back in. Arriving on the
+//! climbs out into the hills beside Fyrdelf's mouth, where its way in lies hidden until the
+//! player first comes out there; then it is marked on their map, named, and a way back in. Arriving on the
 //! overworld any other way reveals nothing.
 
 use crate::dump::{self, Layer};

@@ -23,13 +23,12 @@ impl World {
     /// draw for the death, from its keyed stream): every hit point back, and what a magical heal
     /// cures (`cure_by_magic`: Bleeding and the like) ends; its other statuses, diseases, and
     /// hunger stay, so what killed it may kill it again, and that death rolls again. The undead
-    /// are never restored, nor a hole in the world. Returns whether it was, so the
-    /// caller goes on as if it lived.
+    /// are never restored. Returns whether it was, so the caller goes on as if it lived.
     pub(in crate::world) fn try_restore(&mut self, id: ActorId, events: &mut Vec<Event>) -> bool {
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        if actor.is(Trait::Undead) || actor.is_hole() {
+        if actor.is(Trait::Undead) {
             return false;
         }
         let (pos, level) = (actor.pos, actor.level);
@@ -40,7 +39,7 @@ impl World {
         let mut player_wears = false;
         let near = self.state.in_focus(&level);
         for a in self.state.actors.of(&near) {
-            let powers = a.worn_powers(&self.content);
+            let powers = crate::magic::worn_powers(&a.inventory, a.equipment(), &self.content);
             for power in powers {
                 if let &Power::Restore { chance: c, radius } = power
                     && a.pos.dist2(pos) <= radius2(i32::from(radius))

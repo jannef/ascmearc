@@ -69,11 +69,6 @@ impl World {
         if content.blank_scroll() == Some(stack.object) {
             return self.refuse(msg::magic::NOTHING_WRITTEN);
         }
-        if (def.grimoire.is_some() || def.read.is_some())
-            && let Some(dead) = self.dead_in_hand(item)
-        {
-            return self.refuse(dead);
-        }
         // A grimoire's reading is a study of its spell (`learn.rs`).
         if let Some(spell) = def.grimoire {
             if target.is_some() {

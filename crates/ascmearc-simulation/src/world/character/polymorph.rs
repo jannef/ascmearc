@@ -42,12 +42,8 @@ pub(super) fn other_races<'c>(content: &'c Content, own: Option<&str>) -> Vec<&'
 
 impl World {
     /// The player becomes a race drawn at random among those they are not (the potion of
-    /// polymorph, the polymorph trap: `cause` names the draw). Nothing without a character, nor to
-    /// a hole in the world.
+    /// polymorph, the polymorph trap: `cause` names the draw). Nothing without a character.
     pub(in crate::world) fn polymorph(&mut self, cause: &str) {
-        if self.untouched(self.state.player) {
-            return;
-        }
         let content = self.content.clone();
         let Some(character) = self.state.character.as_ref() else {
             return;

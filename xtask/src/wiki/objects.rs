@@ -3,9 +3,8 @@
 use super::creatures::bare;
 use super::order;
 use super::util::{
-    Term, anchored, article, at_normal_pace, capital, damage_text, glyph, signed, table_text, yes,
+    Term, anchored, article, at_normal_pace, capital, damage_text, glyph, signed, yes,
 };
-use super::weapon_abilities::written_power;
 use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::content::{BASE_TURN, Content, ItemClassId, ObjectDef, ObjectId, price};
 use ascmearc_simulation::object::format_weight;
@@ -15,7 +14,6 @@ use std::fmt::Write as _;
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("objects.md", objects),
-    ("object-powers.md", object_powers),
     ("item-classes.md", item_classes),
     ("shops.md", shops),
     ("shop-purses.md", shop_purses),
@@ -159,22 +157,6 @@ pub(super) fn item_classes(content: &Content) -> String {
             "| {} | {names} |",
             anchored(Term::ItemClass, &class.id, &class.name)
         );
-    }
-    out
-}
-
-/// The objects that do something in a fight by themselves, magic or not.
-pub(super) fn object_powers(content: &Content) -> String {
-    let mut out = String::from("| Object | Worn or wielded on | What it does |\n|---|---|---|\n");
-    for (id, o) in order::objects(content) {
-        if o.powers.is_empty() {
-            continue;
-        }
-        let does: Vec<String> = (o.powers.iter())
-            .map(|p| table_text(&written_power(content, p)))
-            .collect();
-        let (name, slot) = (capital(&o.name), goes_on(content, id));
-        let _ = writeln!(out, "| {name} | {slot} | {} |", does.join("; "));
     }
     out
 }

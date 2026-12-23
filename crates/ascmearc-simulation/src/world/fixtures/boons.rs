@@ -33,12 +33,11 @@ use crate::world::{ActorId, World, classes::class};
 impl World {
     /// The player strikes `bargain`, a talent they do not hold (`World::may_befall`): theirs for
     /// life.
-    pub(in crate::world) fn strike_bargain(&mut self, bargain: TalentId, events: &mut Vec<Event>) {
+    pub(in crate::world) fn strike_bargain(&mut self, bargain: TalentId) {
         let content = self.content.clone();
         self.bestow(self.state.player, &content.talents().get(bargain).id, None);
         let name = content.talent_phrase(bargain);
         self.say(Msg::new(msg::fixtures::BARGAIN_STRUCK).role("talent", name));
-        self.shed_magic(events);
     }
 
     /// Death's debtor: the player, about to die, rises instead, and their maximum hit points are a

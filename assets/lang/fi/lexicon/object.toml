@@ -670,9 +670,7 @@ stool = { word = "jakkara/12", forms = { material = "puinen" } }
 storm_giant_corpse = { word = "myrskyjättiläisen ruumis/41", forms = { material = "lihainen" } }
 studded_leather = { word = "niitattu/1*C nahka|liivi/5", forms = { material = "nahkainen" } }
 succubus_corpse = { word = "sukkubuksen ruumis/41", forms = { material = "lihainen" } }
-targe = { word = "pyörö|kilpi/7*E", forms = { material = "puinen" } }
 teapot = { word = "tee|kannu/1", forms = { material = "messinkinen" } }
-thorn_ring = { word = "piikki|sormus/39", forms = { material = "rautainen" } }
 toad_corpse = { word = "rupikonnan raato/1*F", forms = { material = "lihainen" } }
 torn_cloth = { word = "riekale/48", forms = { material = "kankainen" } }
 tower_shield = { word = "torni|kilpi/7*E", forms = { material = "rautainen" } }

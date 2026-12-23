@@ -314,11 +314,10 @@ impl World {
         let (came_line, over) = match run.steps.toward {
             Toward::Explore(exploring) => {
                 self.state.gloom = exploring.gloom;
-                let over = exploring.over.map(|why| self.explore_over(why));
-                (msg::turn::STOP_EXPLORING_CAME, over)
+                (msg::turn::STOP_EXPLORING_CAME, exploring.over)
             }
             Toward::Cell(_, danger, said) if self.counts.said == said => {
-                (msg::turn::STOP_RUNNING_CAME, danger.map(Msg::from))
+                (msg::turn::STOP_RUNNING_CAME, danger)
             }
             _ => (msg::turn::STOP_RUNNING_CAME, None),
         };

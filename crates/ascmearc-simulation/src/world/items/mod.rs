@@ -12,7 +12,6 @@ mod siphon;
 mod stock;
 pub(in crate::world) mod untakeable;
 pub(in crate::world) mod wish_dev;
-mod worn;
 
 use crate::lang::Arg;
 use crate::object::Stack;

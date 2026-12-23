@@ -94,23 +94,22 @@ impl Stroke {
     }
 
     /// Its attacker is asked for its powers at `moment` (`powers.rs`).
-    fn attacker_at(self, moment: Moments, (profile, blow): (&Profile, Blow)) -> Situation<'_> {
+    fn attacker_at(self, moment: Moments, blow: Blow) -> Situation {
         Situation {
             owner: self.attacker,
             moment,
             other: self.target,
             made: self.made,
-            power: profile.power.as_ref(),
             blow: Some(blow),
         }
     }
 
     /// Its target is.
-    fn target_at(self, moment: Moments, struck: (&Profile, Blow)) -> Situation<'_> {
+    fn target_at(self, moment: Moments, blow: Blow) -> Situation {
         Situation {
             owner: self.target,
             other: self.attacker,
-            ..self.attacker_at(moment, struck)
+            ..self.attacker_at(moment, blow)
         }
     }
 }
@@ -296,7 +295,7 @@ impl World {
         // What turns a hit into nothing comes first, before anything the hit costs or causes.
         let mut blow = combat::strike_with(profile, against, &mut rng, lucky);
         if blow.strike.is_hit() {
-            let averted = self.trigger(on.target_at(Moments::AVERT, (profile, blow)), events);
+            let averted = self.trigger(on.target_at(Moments::AVERT, blow), events);
             blow = averted.unwrap_or(blow);
         }
         // Poison lore (`caster.rs`).
@@ -387,19 +386,15 @@ impl World {
         }
         if hit {
             self.gain_resource(target, Build::Struck);
-            self.trigger(on.target_at(Moments::LANDED, (profile, blow)), events);
+            self.trigger(on.target_at(Moments::LANDED, blow), events);
         }
         // Weapon abilities (`weapon_ability.rs`) fire on the same events, and on a melee
         // attack's miss by the target's Shield, Dexterity, or Dodge.
-        let struck = (on.made, profile.power.as_ref());
-        self.resolve_triggers((attacker, target), struck, blow, events);
+        self.resolve_triggers((attacker, target), on.made, blow, events);
         let sneak = (found.unseen, blow);
-        self.sneak_trigger((attacker, target), struck, sneak, events);
+        self.sneak_trigger((attacker, target), on.made, sneak, events);
         if hit {
-            self.trigger(
-                on.attacker_at(Moments::BEFORE_HARM, (profile, blow)),
-                events,
-            );
+            self.trigger(on.attacker_at(Moments::BEFORE_HARM, blow), events);
         }
     }
 
@@ -460,21 +455,18 @@ impl World {
             // Of Siphoning and of the Hunt: a kill of one's own close by (`siphon.rs`).
             self.siphon(attacker, (target, on.to));
             let kill = Moments::on(Trigger::Kill);
-            self.trigger(on.attacker_at(kill, (profile, blow)), events);
+            self.trigger(on.attacker_at(kill, blow), events);
             // A sneak attack that kills: Vanishing act (`thief.rs`).
             if found.unseen {
                 self.vanishing_act(attacker, events);
             }
         } else {
             let big = Moments::on(Trigger::BigHit);
-            self.big_hit_trigger(on.attacker_at(big, (profile, blow)), events);
+            self.big_hit_trigger(on.attacker_at(big, blow), events);
             // The wound, and what a hit causes besides its damage (a unique weapon's Inflict).
             self.after_blow(attacker, target, kind, (&blow, &profile.on_hit), events);
-            self.trigger(on.target_at(Moments::WOUND_TAKEN, (profile, blow)), events);
-            self.trigger(
-                on.attacker_at(Moments::WOUND_DEALT, (profile, blow)),
-                events,
-            );
+            self.trigger(on.target_at(Moments::WOUND_TAKEN, blow), events);
+            self.trigger(on.attacker_at(Moments::WOUND_DEALT, blow), events);
         }
     }
 
@@ -499,8 +491,8 @@ impl World {
             self.familiar_touch(attacker, target, made.kind, events);
             // A unique weapon's Spread: the wielder's hexes on it spread (`spread.rs`).
             self.spread_hexes((attacker, target), (made.kind, profile), events);
-            self.trigger(on.attacker_at(Moments::HARM_DONE, (profile, blow)), events);
-            self.trigger(on.target_at(Moments::HARM_TAKEN, (profile, blow)), events);
+            self.trigger(on.attacker_at(Moments::HARM_DONE, blow), events);
+            self.trigger(on.target_at(Moments::HARM_TAKEN, blow), events);
         }
         // Drowning grip: a hit holds, a miss or another target lets go.
         self.grip(attacker, target, made.kind, &blow, events);

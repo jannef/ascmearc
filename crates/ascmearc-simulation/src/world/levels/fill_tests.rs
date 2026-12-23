@@ -41,7 +41,7 @@ fn under(w: &World, p: Pos) -> Option<crate::content::TerrainId> {
 fn generated(w: &World, c: Chunk) -> crate::grid::Grid<crate::content::TerrainId> {
     let id = crate::content::local_area_id(Pos::new(c.x, c.y));
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(w));
+    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), (fall(w), None));
     made.expect("a land square").template().terrain.clone()
 }
 

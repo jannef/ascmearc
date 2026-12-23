@@ -54,9 +54,6 @@ impl World {
         let Some(wand) = content.object(stack.object).wand else {
             return Spent::Nothing;
         };
-        if let Some(dead) = self.dead_in_hand(item) {
-            return self.refuse(dead);
-        }
         if stack.charges_left(&content) == Some(0) {
             self.say(msg::magic::NOTHING_HAPPENS);
             // Now the player knows it is empty.

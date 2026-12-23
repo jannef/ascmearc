@@ -93,7 +93,7 @@ struct Tilt {
 impl Actor {
     /// The power of its boots that gathers, if it wears one (Momentum or Gather).
     fn gathering(&self, content: &Content) -> Option<Power> {
-        self.worn_powers(content)
+        crate::magic::worn_powers(&self.inventory, self.equipment(), content)
             .find(|p| matches!(p, Power::Momentum { .. } | Power::Gather))
             .cloned()
     }

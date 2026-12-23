@@ -1,9 +1,10 @@
 use super::*;
 use crate::chunk::chunks_of;
-use crate::content::{MARGIN, TerrainId};
+use crate::content::{MARGIN, SurfaceChunk, TerrainId};
 use crate::geom::Dir;
 use crate::mapgen::passage;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, any_way, scene};
+use ascmearc_floors::search::reach;
 use std::collections::BTreeMap;
 
 /// Whatever the seed, every stair of the Ascmearc stands in both places it joins, an entrance's
@@ -58,6 +59,50 @@ fn a_floor_over_a_hand_made_level_has_its_stair_there() {
         let down = given.down[0];
         assert_eq!(Pos::new(floor.cells.x + down.x, floor.cells.y + down.y), up);
     }
+}
+
+/// Whatever the seed, the way into every dungeon under the Ascmearc's map stands over its first
+/// floor's `<`, hidden or not, and is walked to from where its square's arrivals start.
+#[test]
+fn an_entrance_stands_over_the_stair_below_it() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let mut entrances = 0;
+    for seed in 0..6 {
+        let (at, lay) = (("ascmearc", seed), Lay::of_run(&CONTENT, "ascmearc", seed));
+        let lay = lay.expect("a lay");
+        for stair in lay.plan.stairs.iter().filter(|s| s.z.0 == 0) {
+            let c = Chunk::of(stair.cell);
+            let square = CONTENT.world_square(at.0, (c, 0)).expect("a square");
+            if world
+                .surface(c)
+                .is_some_and(|s| matches!(s, SurfaceChunk::Level(_)))
+            {
+                continue;
+            }
+            let made = lay.terrain(&CONTENT, at, &square).expect("made");
+            let (o, land) = (c.origin(), made.template());
+            let p = Pos::new(stair.cell.x - o.x, stair.cell.y - o.y);
+            let hidden = land.hidden.get(&p).and_then(|h| h.to.as_deref());
+            let open = land
+                .stairs
+                .iter()
+                .find(|s| s.pos == p)
+                .and_then(|s| s.to.as_deref());
+            let to = hidden
+                .or(open)
+                .unwrap_or_else(|| panic!("{square} seed {seed}: no way in"));
+            assert_eq!(
+                world.places().at(c, stair.z.1),
+                Some(to),
+                "{square} seed {seed}"
+            );
+            let start = land.player_start.expect("a start");
+            let walked = reach(CHUNK, CHUNK, [start], |q| any_way(land, q));
+            assert!(walked[p], "{square} seed {seed}: cut off");
+            entrances += 1;
+        }
+    }
+    assert!(entrances > 6);
 }
 
 /// Every place under the Ascmearc's map lies in the rock of its chunk as it is made alone, closed in

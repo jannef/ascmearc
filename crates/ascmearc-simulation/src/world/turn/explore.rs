@@ -7,9 +7,8 @@
 //! Ground that shows nothing more to a player standing on it lies in the dark: it is not made for
 //! again until they carry another light or the sun rises or sets ([`Gloom`]). With only such
 //! ground left the run ends and says so; with nothing left that a safe walk reaches, it runs to
-//! the stairs, and says so there. Where someone who will not make way holds every way on, it
-//! stops where it is and names them. A known danger or a door found locked ([`Ground::danger`]) on
-//! the only way ends it beside it.
+//! the stairs, and says so there. A known
+//! danger or a door found locked ([`Ground::danger`]) on the only way ends it beside it.
 //!
 //! It stops for whatever a run stops for, and besides ([`World::explore_sees`]) for a hostile
 //! creature coming into view at any distance, a thing not known of before, and hit points falling
@@ -28,7 +27,7 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::light::Area;
 use crate::msg;
-use crate::perception::{PerceptionView, SeenActor};
+use crate::perception::PerceptionView;
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -59,21 +58,7 @@ pub(in crate::world) struct Exploring {
     /// The dark ground found, in this run and before.
     pub gloom: Gloom,
     /// Why it has no next step.
-    pub over: Option<Why>,
-}
-
-/// Why exploring has no next step.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(in crate::world) enum Why {
-    Line(MessageId),
-    /// This one, in view, will not make way, and there is no other way on.
-    Held(ActorId),
-}
-
-impl From<MessageId> for Why {
-    fn from(line: MessageId) -> Self {
-        Why::Line(line)
-    }
+    pub over: Option<MessageId>,
 }
 
 impl Exploring {
@@ -93,7 +78,7 @@ impl Exploring {
             self.trodden.push(at);
         }
         if self.trodden.iter().filter(|&&p| p == at).count() > 2 {
-            self.over = Some(msg::talk::SOMETHING_IN_THE_WAY.into());
+            self.over = Some(msg::talk::SOMETHING_IN_THE_WAY);
             return None;
         }
         match next_step(view, self.area, &self.gloom.cells) {
@@ -108,10 +93,9 @@ impl Exploring {
 
 /// The next step of a run exploring `area`, where `dark` ground shows nothing more, or why there
 /// is none.
-fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<Dir, Why> {
+fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<Dir, MessageId> {
     let (ground, at) = (Ground::of(view), view.viewer());
     let unseen = |p: Pos| view.beside_the_unknown(p, area);
-    let open = |p: Pos| !dark.contains(&p) && unseen(p);
     // The stairs to end at, noted on the way so that one search finds both: down first, the way
     // out last, the nearest of each.
     let rank = |p: Pos| match (
@@ -129,50 +113,28 @@ fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<
         {
             end.set(Some((rank, p)));
         }
-        open(p)
+        !dark.contains(&p) && unseen(p)
     };
     let way = ground.walk(area, at, i32::MAX, to_unseen);
-    if way.is_none() {
-        // Who holds it: the first on a way there that would be open but for them. Sought only with
-        // such a one in view: each step to the stairs comes by here.
-        let holds = |a: &&SeenActor| a.pos != at && !view.makes_way(a);
-        let ground = Ground::of(view).through_all();
-        if view.actors().iter().any(|a| holds(&a))
-            && let Some(way) = ground.walk(area, at, i32::MAX, open)
-            && let Some(who) = at.walk(&way).find_map(|p| view.actor_at(p).filter(holds))
-        {
-            return Err(Why::Held(who.id));
-        }
-        if unseen(at) || dark.iter().any(|&p| unseen(p)) {
-            return Err(msg::turn::TOO_DARK_TO_EXPLORE.into());
-        }
+    if way.is_none() && (unseen(at) || dark.iter().any(|&p| unseen(p))) {
+        return Err(msg::turn::TOO_DARK_TO_EXPLORE);
     }
     let way = way.or_else(|| way_to(view, end.get()?.1));
     let step = way.and_then(|way| way.first().copied());
     let step = step.ok_or(msg::turn::NOTHING_LEFT_TO_EXPLORE)?;
-    let danger = ground.danger(at.step(step));
-    danger.map_or(Ok(step), |line| Err(line.into()))
+    ground.danger(at.step(step)).map_or(Ok(step), Err)
 }
 
 impl World {
     /// The first step of the player's exploring from where they stand, or why there is none.
-    pub(in crate::world) fn explore_step(&self) -> Result<Dir, Why> {
+    pub(in crate::world) fn explore_step(&self) -> Result<Dir, MessageId> {
         let view = self.perception();
         // The map of the land: a step there is a journey of half an hour.
         if view.level.kind() == LevelKind::Overworld {
-            return Err(msg::turn::EXPLORE_FROM_BELOW.into());
+            return Err(msg::turn::EXPLORE_FROM_BELOW);
         }
         let area = view.level.place_area(view.viewer());
         next_step(&view, area, &self.gloom().cells)
-    }
-
-    /// What is said of `why` exploring goes no further.
-    pub(in crate::world) fn explore_over(&self, why: Why) -> Msg {
-        match why {
-            Why::Line(line) => line.into(),
-            Why::Held(id) => Msg::new(msg::turn::STANDS_IN_YOUR_WAY)
-                .role("who", self.called_phrase(&self.state.actors[&id])),
-        }
     }
 
     /// The dark ground known of here, by the light the player has now.

@@ -98,11 +98,6 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::SparesSelf => {
             "your own bursts, a scroll's or a spell's, never catch you".to_string()
         }
-        MagicEffect::Hole => {
-            "you cast nothing, magic items do nothing for you, and [no magic touches \
-             you](altars-forges-springs.md#bargains)"
-                .to_string()
-        }
         MagicEffect::Echoes => "each spell you cast goes off a second time for no more mana, with \
                                 its full effect, at a target drawn evenly from you and everyone you \
                                 see within its range in a clear line, friends too; a spell on \

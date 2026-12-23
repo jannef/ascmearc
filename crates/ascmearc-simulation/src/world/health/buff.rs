@@ -35,18 +35,13 @@ use crate::world::World;
 
 impl World {
     /// Why the player's `action` is refused: their body or one of their statuses blocks actions
-    /// of its kind ("You cannot read while raging."), or it is magic and they are a hole in the
-    /// world (`world/magic/hole.rs`); `None` lets it go ahead.
+    /// of its kind ("You cannot read while raging."); `None` lets it go ahead.
     pub(in crate::world) fn why_blocked(&self, action: &Action) -> Option<Msg> {
         let kind = self.kind_of(action)?;
         if let Some(why) = self.why_not_in_body(kind) {
             return Some(why);
         }
-        let me = self.state.player();
-        if me.hole_refuses(&self.content, kind) {
-            return Some(msg::magic::NO_MAGIC_IN_YOU.into());
-        }
-        let status = me.effects.blocking(&self.content, kind)?;
+        let status = (self.state.player().effects).blocking(&self.content, kind)?;
         Some(
             Msg::new(msg::health::CANNOT_WHILE)
                 .role("doing", kind.doing())

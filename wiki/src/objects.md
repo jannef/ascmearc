@@ -178,12 +178,4 @@ carry or what they weigh, only what they wear and wield.
 
 {{#include generated/objects.md}}
 
-## Objects with powers of their own
-
-A few objects do something in a fight by themselves, plain or magic, while you wear or wield them.
-"You" is whoever wears them. To a
-[Hole in the world](altars-forges-springs.md#bargains) they do nothing by themselves.
-
-{{#include generated/object-powers.md}}
-
 See also: [Equipment](equipment.md), [Burden](burden.md), and [Shops](shops.md).

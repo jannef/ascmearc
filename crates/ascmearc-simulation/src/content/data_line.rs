@@ -297,11 +297,6 @@ pub fn slot_mark(id: &str) -> String {
     format!("slot:{id}.mark")
 }
 
-/// Object `id`'s powers in words (its `phrase`), a line of its description.
-pub fn object_phrase(id: &str) -> String {
-    format!("object:{id}.phrase")
-}
-
 /// Unique `id`'s power in words (its `phrase`), a line of its description.
 pub fn unique_phrase(id: &str) -> String {
     format!("unique:{id}.phrase")
@@ -332,11 +327,6 @@ pub fn rod_effect_description(id: &str) -> String {
 fn describe_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for slot in content.slots() {
         add(slot_mark(&slot.id), &slot.mark);
-    }
-    for def in content.objects.iter() {
-        if let Some(phrase) = &def.phrase {
-            add(object_phrase(&def.id), phrase);
-        }
     }
     for def in content.uniques() {
         if let Some(phrase) = &def.phrase {

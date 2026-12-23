@@ -114,7 +114,7 @@ impl World {
         };
         let near = self.state.in_focus(&self.state.current_level);
         let caught: Vec<ActorId> = (self.state.actors.of(&near))
-            .filter(|a| a.id != cast.by && cells.contains(&a.pos) && !self.untouched(a.id))
+            .filter(|a| a.id != cast.by && cells.contains(&a.pos))
             .filter(|a| self.is_of_tags(a, &def.effect.only_tags))
             .filter(|a| self.stands_on(a.pos, def.effect.only_terrain))
             .filter(|a| self.sees_flash(a, def.effect.only_sighted))

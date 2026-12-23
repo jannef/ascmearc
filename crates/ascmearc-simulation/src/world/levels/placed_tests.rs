@@ -1,5 +1,5 @@
 //! Location squares and hand-made levels stamped in their chunks (`docs/design/continuous-world.md`
-//! §9.3, §9.4, §13 O16): a location's entrance in the middle of its square, leading on; a hidden
+//! §9.3, §9.4, §13 O16): a location's entrance in its square, leading on; a hidden
 //! one plain ground until revealed; Cēaptūn in its chunk, joined to the land on every side by its
 //! roads, its cellars' way down, its servant, and its shops' restocking while the chunk is stored;
 //! its outskirts, the town's own place, their houses reached from the square.
@@ -7,7 +7,7 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
 use crate::geom::{Dir, Pos};
-use crate::test_support::walk::{cell, go, middle};
+use crate::test_support::walk::{cell, go, hidden_at, middle};
 use crate::test_support::{replays_and_saves, run, scene, stand_at, world};
 use crate::world::Departed;
 use crate::world::World;
@@ -61,7 +61,7 @@ fn in_town(w: &World, p: Pos) -> Pos {
 }
 
 #[test]
-fn a_location_squares_entrance_stands_in_its_middle_and_leads_to_its_level() {
+fn an_entrance_with_no_floor_under_it_stands_in_the_middle_and_leads_on() {
     let mut w = walk_at(HALL);
     assert_eq!(w.state.current().residency(HALL), Residency::Loaded);
     let at = middle(HALL);
@@ -81,7 +81,7 @@ fn a_location_squares_entrance_stands_in_its_middle_and_leads_to_its_level() {
 #[test]
 fn a_hidden_locations_square_is_plain_ground_until_revealed() {
     let mut w = ascmearc_at(world("ascmearc"), FYRDELF);
-    let at = middle(FYRDELF);
+    let at = hidden_at(&w, "fyrdelf");
     assert_eq!(w.state.current().residency(FYRDELF), Residency::Loaded);
     assert_ne!(id_at(&w, at), "mine");
     assert!(w.state.current().stairs_at(at).is_none());

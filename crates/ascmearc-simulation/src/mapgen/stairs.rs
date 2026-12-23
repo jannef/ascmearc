@@ -1,7 +1,8 @@
 //! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner).
 //! Two floors share the stair between them, so a stair stands on one cell of both, and its
-//! place is a function of the seed, the branch, and which two floors it joins. A castle's and a
-//! tower's come from the site their floors share; the others' are drawn, on the world's grid as
+//! place is a function of the seed, the branch, and which two floors it joins. A tower's and a
+//! castle's come from the site their floors share; the others', and a castle's no site passes for
+//! (each floor an open hall), are drawn, on the world's grid as
 //! the branch lies on it, counted from its entrance's chunk ([`LevelPlan::lies`]):
 //!
 //! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
@@ -32,8 +33,7 @@ pub(crate) struct Given {
     pub down: Vec<Pos>,
 }
 
-/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for a castle
-/// no site passes for.
+/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for no floor.
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
     let branch = id.rsplit_once(':')?.0;
@@ -43,7 +43,7 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
     let drawn = draw(
         seed,
         branch,
-        &Stack::alone(given(content, def, (depth, plan))?),
+        &Stack::alone(given(content, def, (depth, plan), false)?),
     );
     Some(Given {
         up: vec![on_floor(plan, drawn[0])],
@@ -59,12 +59,12 @@ pub(crate) fn of_branch(
     (def, branch): (&DungeonDef, &str),
 ) -> Vec<Option<Given>> {
     let site = castle_site(content, seed, def);
-    let drawn = draw(seed, branch, &Stack::of(content, def));
+    let drawn = draw(seed, branch, &Stack::of(content, def, site.is_some()));
     let floor = |depth: u32| {
         let plan = def.plan(depth)?;
         let (up, down) = match &plan.generator {
-            Generator::Castle(_) => {
-                let (way_in, on) = site.as_ref()?.stairs(depth);
+            Generator::Castle(_) if let Some(site) = &site => {
+                let (way_in, on) = site.stairs(depth);
                 (way_in, def.leads_down(depth).then_some(on))
             }
             Generator::Tower(_) => {
@@ -136,12 +136,12 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
                 def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
             });
             plans.find_map(|p| {
-                let floor = given(content, def, p)?;
+                let floor = given(content, def, p, false)?;
                 let apart = floor.apart;
                 (Stack::alone(floor).open(most)[0].is_empty()).then_some((p.0, apart))
             })
         } else {
-            let stack = Stack::of(content, def);
+            let stack = Stack::of(content, def, false);
             let open = stack.open(most);
             let mut floors = (1..).zip(stack.floors.iter().zip(&open));
             floors.find_map(|(depth, (floor, cells))| {
@@ -187,14 +187,16 @@ struct Stack<'a> {
     foot: Option<Pos>,
 }
 
-/// The floor of `def` at a depth with its plan, if it is given its stairs. A boss's stands round
-/// its lair.
+/// The floor of `def` at a depth with its plan, if its stairs are drawn: not a tower's, nor a
+/// castle's that is `sited`. A boss's stands round its lair.
 fn given<'a>(
     content: &Content,
     def: &DungeonDef,
     (depth, plan): (u32, &'a LevelPlan),
+    sited: bool,
 ) -> Option<Floor<'a>> {
-    if !plan.generator.is_given_stairs() {
+    let hall = matches!(plan.generator, Generator::Castle(_)) && !sited;
+    if !plan.generator.is_given_stairs() && !hall {
         return None;
     }
     let size = (plan.width, plan.height);
@@ -239,7 +241,8 @@ impl<'a> Stack<'a> {
         }
     }
 
-    fn of(content: &Content, def: &'a DungeonDef) -> Self {
+    /// `def`'s, its castle floors among them unless they are `sited`.
+    fn of(content: &Content, def: &'a DungeonDef, sited: bool) -> Self {
         let entrance = Chunk::new(0, 0);
         let over = def
             .plan(1)
@@ -256,7 +259,7 @@ impl<'a> Stack<'a> {
         };
         Self {
             floors: (1..=def.depth)
-                .map(|d| given(content, def, (d, def.plan(d)?)))
+                .map(|d| given(content, def, (d, def.plan(d)?), sited))
                 .collect(),
             on: def.leads_down(def.depth),
             mouth: over.then(|| entrance.cells().grown(-MARGIN)),

@@ -18,7 +18,7 @@ use super::blow::Made;
 use super::powers::{Moments, Situation};
 use crate::action::Event;
 use crate::combat::{Blow, Profile};
-use crate::content::{Power, Trait, Trigger, WeaponSkillId};
+use crate::content::{Trait, Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, World};
 
@@ -197,14 +197,14 @@ impl World {
         }
     }
 
-    /// The `sneak_attack` moment (Knife in the dark, Hunter's shot), and the `ambushed` of the one
-    /// struck: `blow`, an attack by `attacker` on `target` `made` so, with the unique weapon's
-    /// `power`, was `unseen` (it is [`World::sneaks`]) and hit. Raised after the attack's own line
-    /// and its `hit` triggers, before the damage is dealt, as they are.
+    /// The `sneak_attack` weapon-ability trigger (Knife in the dark, Hunter's shot): `blow`, an
+    /// attack by `attacker` on `target` `made` so, was `unseen` (it is
+    /// [`World::sneaks`]) and hit. Raised after the attack's own line and its `hit` triggers, before
+    /// the damage is dealt, as they are.
     pub(in crate::world) fn sneak_trigger(
         &mut self,
         (attacker, target): (ActorId, ActorId),
-        (made, power): (Made, Option<&Power>),
+        made: Made,
         (unseen, blow): (bool, Blow),
         events: &mut Vec<Event>,
     ) {
@@ -216,18 +216,9 @@ impl World {
             moment: Moments::on(Trigger::SneakAttack),
             other: target,
             made,
-            power,
             blow: Some(blow),
         };
         self.trigger(fired, events);
-        let mut struck = Situation {
-            owner: target,
-            moment: Moments::on(Trigger::Ambushed),
-            other: attacker,
-            ..fired
-        };
-        struck.made.skills = self.held_skills(target);
-        self.trigger(struck, events);
     }
 
     /// `profile` of an attack by `attacker` at `target`, with Sworn foe's to-hit and damage when

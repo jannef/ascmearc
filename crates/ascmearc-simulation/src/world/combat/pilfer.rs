@@ -28,23 +28,19 @@ use crate::rng::draw;
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
-/// A Pilfer power.
+/// A Pilfer power, of the unique at pack position `item`.
 #[derive(Debug)]
-pub(super) struct Pickpocket(Pilfer);
+pub(super) struct Pickpocket {
+    power: Pilfer,
+    item: usize,
+}
 
 impl Pickpocket {
-    /// The weapon's own, if the blow is made with it, then those `worn` for the blow's skill.
-    pub(super) fn all_of<'a>(
-        worn: impl Iterator<Item = &'a Power>,
-        on: &Situation<'a>,
-    ) -> impl Iterator<Item = Self> {
-        let skill = on.made.skills.skill;
-        let own = on.power.map(|p| (p, None));
-        let worn = worn.map(move |p| (p, skill)).filter(|(_, s)| s.is_some());
-        (own.into_iter().chain(worn)).filter_map(|(power, skill)| match *power {
-            Power::Pilfer(p) if p.skill == skill => Some(Self(p)),
+    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
+        match *power {
+            Power::Pilfer(power) => Some(Self { power, item }),
             _ => None,
-        })
+        }
     }
 }
 
@@ -53,12 +49,18 @@ impl CombatPower for Pickpocket {
     const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
+        // The weapon's own works with its blows, a worn one's with its skill's.
+        let works = match self.power.skill {
+            Some(skill) => on.made.skills.skill == Some(skill),
+            None => world.state.player().struck_with(on.made.hand) == Some(self.item),
+        };
         let another = on.owner == world.state.player && on.other != on.owner;
         if let Some(blow) = on.blow
             && another
+            && works
             && world.state.actors.contains_key(&on.other)
         {
-            world.pilfers(on.other, self.0, blow);
+            world.pilfers(on.other, self.power, blow);
         }
     }
 }

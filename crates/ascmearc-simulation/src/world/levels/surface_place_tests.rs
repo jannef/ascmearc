@@ -7,6 +7,7 @@ use crate::content::{Content, SURFACE};
 use crate::dump::{self, Layer};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
+use crate::test_support::walk::hidden_at;
 use crate::test_support::{
     chunked_world_of, placed_cell, run, scene, stand_and_look, stand_at, texts, times_said_part,
 };
@@ -183,6 +184,7 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
+    let way_in = hidden_at(&w, "fyrdelf");
     // Every square around it made, so that none is made as the player comes back.
     for _ in 0..25 {
         w.commit_queued(SURFACE);
@@ -191,16 +193,9 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
     assert_eq!(w.state.current().residency(square), Residency::Stored);
     run(&mut w, "reveal:fyrdelf");
     go(&mut w, square);
-    let link = w
-        .state
-        .current()
-        .stairs_at(middle(square))
-        .expect("the way in");
+    let link = w.state.current().stairs_at(way_in).expect("the way in");
     assert_eq!(link.to, hidden.to);
-    assert_eq!(
-        w.state.current().terrain.get(middle(square)),
-        Some(&hidden.terrain)
-    );
+    assert_eq!(w.state.current().terrain.get(way_in), Some(&hidden.terrain));
 }
 
 /// The player come down beside Fyrdelf's way in, revealed, and the cell it is on.
@@ -212,8 +207,9 @@ fn at_fyrdelf() -> (World, Pos) {
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
+    let way_in = hidden_at(&w, "fyrdelf");
     run(&mut w, "reveal:fyrdelf");
-    (w, middle(square))
+    (w, way_in)
 }
 
 #[test]

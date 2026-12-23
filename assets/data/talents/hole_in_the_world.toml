@@ -1,8 +1,0 @@
-[[talent]]
-id = "hole_in_the_world"
-name = "Hole in the world"
-tree = "bargain"
-granted = true
-description = "No magic touches you, for good or ill. You cannot cast spells, magic items are dead in your hands, and no potion does anything for you."
-effects = [{ kind = "hole" }, { kind = "potions_inert" }]
-systems = ["spells", "magic_items", "scrolls", "potions"]

@@ -19,7 +19,7 @@ impl World {
             return false;
         }
         let me = self.state.player();
-        let mut powers = me.worn_powers(&self.content);
+        let mut powers = crate::magic::worn_powers(&me.inventory, me.equipment(), &self.content);
         powers.any(|p| matches!(p, Power::Credit)) && self.perception.sees_actors_at(at)
     }
 }

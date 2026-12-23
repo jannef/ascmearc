@@ -15,7 +15,6 @@ mod fork;
 mod free_hand;
 mod goes_off;
 mod hindrance;
-mod hole;
 mod hush;
 pub(in crate::world) mod learn;
 mod malison;

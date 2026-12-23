@@ -29,10 +29,6 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
             "your eyes are of the [{}](vision.md#the-four-types) type, whatever your race's",
             (content.vision(&profile)).map_or(profile.clone(), |v| v.name.to_lowercase())
         ),
-        SensesEffect::Blind { senses } => format!(
-            "you see nothing and feel the cells beside you; every living creature within {senses} \
-             cells shows through any wall, and what is not alive only as it touches you"
-        ),
         SensesEffect::Scent { status: id, radius } => format!(
             "smells creatures that are {} in line of sight within {radius} cells, however dark: \
              their cells are shown, though they are not noticed",

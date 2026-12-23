@@ -24,9 +24,9 @@
 //! stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from the next
 //! id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own record
 //! (its static lights and its spawner's walkable cells counted; a fill or rock named as the map
-//! names its square, the rock's record underground). A location's square holds its entrance in
-//! the middle, a hidden one's revealed as the square is made if it was before; a hand-made
-//! level's square is the level, stamped centred with the land round it, under the level's own
+//! names its square, the rock's record underground). A location's square holds its entrance, over
+//! the first floor's `<`, a hidden one's revealed as the square is made if it was before; a
+//! hand-made level's square is the level, stamped centred with the land round it, under the level's own
 //! record, its burial and statues laid and its servant and what a forgotten floor dropped placed as
 //! a level's are when it is made, an escort waiting there as it comes into focus (§9.3, §9.4,
 //! the design's O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its

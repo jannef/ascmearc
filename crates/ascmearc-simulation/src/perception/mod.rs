@@ -34,11 +34,6 @@
 //! [`LightBlind`](crate::content::LightBlind): drow) whose own cell is lit at least to its
 //! `glare` is dazzled: they see nothing farther than its `sight`.
 //!
-//! A **blind** player (Blind prophet, `SensesEffect::Blind`) sees nothing, no light either: they
-//! feel the cells beside them, and every living creature within the talent's reach shows, through
-//! any wall, but not what lies on its cell nor what it wears. What is not alive shows only as it
-//! touches them.
-//!
 //! **The unseen** (`world/creatures/unseen.rs`): a shadowy creature on a cell dim to the player's eyes
 //! (not beside them) and an invisible one anywhere are left out of the actors, and their cells
 //! show no one ([`Perception::sees_actors_at`]), unless Seeing, Blood scent, the companion's nose,
@@ -173,16 +168,6 @@ enum Sight {
     Seen,
     /// An opaque cell outside line of sight, visible by wall completion: terrain only.
     Edge,
-    /// Where a blind player senses someone: who stands there, and the terrain under them while
-    /// they do; nothing that lies there, and nothing to remember.
-    Sensed,
-}
-
-impl Sight {
-    /// Whether who stands on the cell shows.
-    fn shows_actors(self) -> bool {
-        matches!(self, Sight::Seen | Sight::Sensed)
-    }
 }
 
 /// Derived each turn from world state; not saved.
@@ -308,11 +293,8 @@ impl Viewing<'_> {
         self.level.terrain.get(p).is_some() && !self.level.roofed_at(self.content, p)
     }
 
-    /// What a darkness leaves of `light` at `p`: none of it. To the blind it is all darkness.
+    /// What a darkness leaves of `light` at `p`: none of it.
     fn shade(&self, p: Pos, light: Light) -> Light {
-        if self.talents.senses.blind.is_some() {
-            return Light::DARK;
-        }
         self.level.shade(p, light, self.state.time)
     }
 }
@@ -677,14 +659,9 @@ impl Perception {
     /// Whether creatures at `p` can be seen: only in line of sight, never on completed walls.
     /// A disguised mimic's cell shows a chest, and no one in it.
     pub(crate) fn sees_actors_at(&self, p: Pos) -> bool {
-        self.sight.get(p).is_some_and(|s| s.shows_actors())
+        self.sight.get(p) == Some(&Sight::Seen)
             && self.disguise_at(p).is_none()
             && self.concealed_at(p).is_none()
-    }
-
-    /// Whether what lies at `p` can be seen: where creatures can, but for one only sensed there.
-    pub(crate) fn sees_things_at(&self, p: Pos) -> bool {
-        self.in_sight(p) && self.sees_actors_at(p)
     }
 
     /// Whether the player sees the blood at `p` (module docs).
@@ -702,8 +679,7 @@ impl Perception {
     /// remembered as it was.
     pub(crate) fn remember(&self, level: &mut LevelState, content: &Content) {
         let mut grounds = BTreeMap::new();
-        let seen = |p: &Pos| self.is_visible(*p) && self.sight[*p] != Sight::Sensed;
-        for &p in self.visible_cells.iter().filter(|p| seen(p)) {
+        for &p in &self.visible_cells {
             let terrain = self.disguise_at(p).map_or(level.terrain[p], |d| d.terrain);
             level.terrain.remember(p, terrain);
             // The ground a feature is seen standing on.
@@ -714,6 +690,7 @@ impl Perception {
             }
         }
         let view = self.sight.columns();
+        let seen = |p: &Pos| self.is_visible(*p);
         let bare = |p: &Pos| seen(p) && !grounds.contains_key(p);
         recall(&mut level.ground_memory, &view, bare, &grounds);
         for (shown, lying, memory) in [
@@ -728,7 +705,7 @@ impl Perception {
         let clear = |p: &Pos| seen(p) && !self.zones.contains_key(p);
         recall(&mut level.zone_memory, &view, clear, &self.zones);
 
-        let open = |p: &Pos| self.sees_things_at(*p);
+        let open = |p: &Pos| self.sees_actors_at(*p);
         let traps = (level.traps.range(view.clone()))
             .filter(|(p, trap)| trap.known && open(p))
             .map(|(p, trap)| (p, &trap.kind));

@@ -248,10 +248,7 @@ impl World {
                 let level = self.state.current();
                 let viewer = self.state.player().pos;
                 let stops = level.sight_stops(&content, viewer, self.state.time);
-                // No flash reaches the blind but beside them.
-                let blind = self.state.player().is_blind();
-                let radius = if blind { 1 } else { VIEW_RADIUS };
-                *los = Some(LineOfSight::compute(viewer, radius, stops));
+                *los = Some(LineOfSight::compute(viewer, VIEW_RADIUS, stops));
             }
         };
         for event in events.iter_mut() {

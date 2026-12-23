@@ -56,7 +56,8 @@ whole map are on [The Ascmearc](ascmearc.md).
 Some cells are **locations**: ways into other levels, such as a hall, a cave, or a
 [dungeon](dungeons.md). Walking onto one tells you where it leads, and `>` enters it. You arrive on
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
-location. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
+location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
+in its square. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
 ([Local areas](#local-areas)): `>` on its cell takes you down onto the land there, and you walk
 out of it into the land around, or go back up as from anywhere on the land
 ([Leaving an area](#leaving-an-area)).

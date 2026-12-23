@@ -26,10 +26,10 @@ use crate::world::{Actor, ActorId, World, WorldState};
 
 impl WorldState {
     /// What strong light does to `actor`'s eyes: the player's race's [`LightBlind`], unless they
-    /// wear a Nightside unique or see nothing at all; `None` for anyone else.
+    /// wear a Nightside unique; `None` for anyone else.
     pub(crate) fn light_blind(&self, content: &Content, actor: &Actor) -> Option<LightBlind> {
         let blind = self.race_of(content, actor)?.light_blind?;
-        (nightside(actor, content).is_none() && !actor.is_blind()).then_some(blind)
+        nightside(actor, content).is_none().then_some(blind)
     }
 }
 

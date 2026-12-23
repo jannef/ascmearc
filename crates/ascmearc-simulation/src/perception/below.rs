@@ -84,12 +84,9 @@ impl BelowView<'_> {
 }
 
 /// The level below as the air cells in sight show it; `None` on a level with no `below`, or
-/// while the level below does not exist yet, and to the blind.
+/// while the level below does not exist yet.
 pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {
     let (state, content, level) = (v.state, v.content, v.level);
-    if v.talents.senses.blind.is_some() {
-        return None;
-    }
     let id = level.below.as_deref()?;
     let under = state.levels.get(id)?;
     let air = content.air()?;

@@ -58,7 +58,7 @@ pub(super) fn seen(
         .map(|a| a.id)
         .collect();
     let seen: Vec<&Actor> = (state.actors.of(&here))
-        .filter(|a| sight.get(a.pos).is_some_and(|s| s.shows_actors()))
+        .filter(|a| sight.get(a.pos) == Some(&Sight::Seen))
         // The retinue is with the player, not on the map (`world/allies/ally.rs`).
         .filter(|a| !a.in_retinue())
         .filter(|a| !hidden(a) && !unseen(a))
@@ -103,10 +103,7 @@ pub(super) fn seen(
             })
         })
     };
-    // To the blind no shadow falls.
-    let blind = v.talents.senses.blind.is_some();
     let mut casters: Vec<UnseenCaster> = (state.actors.of(&here))
-        .filter(|_| !blind)
         .filter(|a| !a.in_retinue() && !hidden(a) && !a.is(Trait::Invisible))
         .filter(|a| !seen.iter().any(|s| s.id == a.id))
         .filter(|a| near_sight(a.pos))
@@ -116,11 +113,8 @@ pub(super) fn seen(
         })
         .collect();
     casters.sort_by_key(|c| c.pos);
-    // Of one only sensed, no more than who it is, where, and how hurt.
-    let mut in_sight = seen;
-    in_sight.retain(|a| sight.get(a.pos) == Some(&Sight::Seen));
-    let gear = gear(&in_sight);
-    let effects = effects(content, &in_sight);
+    let gear = gear(&seen);
+    let effects = effects(content, &seen);
     actors.sort_by_key(|a| a.id);
     Seen {
         actors,
@@ -136,19 +130,15 @@ pub(super) fn seen(
 }
 
 /// The disguised mimics of the level: each a shut chest (`world/creatures/mimic.rs`), but to Chest-wise
-/// within its reach where the player sees it, and to the blind who hear its heart.
+/// within its reach where the player sees it.
 fn disguises(v: &Viewing, sight: &Window<Sight>) -> Vec<Disguise> {
     let (content, viewer) = (v.content, v.viewer);
     let reach = v.talents.delving.sees_mimics;
-    let blind = v.talents.senses.blind.is_some();
     let shut = content.chest_terrain(crate::chest::ChestState::Shut);
     let here = v.state.actors.loaded(v.level);
     (v.state.actors.of(&here))
         .filter(|a| a.effects.hides(content))
-        .filter(|a| {
-            let found = a.pos.chebyshev(viewer) <= reach || (blind && !a.is(Trait::Lifeless));
-            !(found && sight.get(a.pos).is_some_and(|s| s.shows_actors()))
-        })
+        .filter(|a| !(sight.get(a.pos) == Some(&Sight::Seen) && a.pos.chebyshev(viewer) <= reach))
         .filter_map(|a| {
             Some(Disguise {
                 pos: a.pos,

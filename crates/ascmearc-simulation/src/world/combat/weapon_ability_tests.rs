@@ -582,7 +582,6 @@ fn a_critical_fires_the_abilities_of_its_skill_and_style() {
             moment: Moments::on(Trigger::Critical),
             other: post,
             made: Made::handless(AttackKind::Melee, skills),
-            power: None,
             blow: None,
         };
         // The turns, where it rolls any (a 1d3).

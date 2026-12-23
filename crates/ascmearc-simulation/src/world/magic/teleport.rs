@@ -7,7 +7,7 @@
 //! - **The anchor**: one holding the anchor status (`data/rules/tuning.toml` `[teleport]`) is never
 //!   moved, and the failure is said. A place where teleports fail lays it on everyone there
 //!   (`no_teleport`, [`World::level_anchor`]), and a shopkeeper is as if it held
-//!   it, as is a hole in the world (`hole.rs`). Nothing else holds anyone: a rooted type is moved
+//!   it. Nothing else holds anyone: a rooted type is moved
 //!   too, and every status that blocks a step (a hold, a web, a pin) ends.
 //! - **The landing**: any walkable cell in focus, traps and ice too, or one only the lander may
 //!   stand on (a ghost's wall, a flyer's deep water); sent to any other, it is set down on the
@@ -27,15 +27,14 @@ use crate::world::levels::travel::walk_from;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// Whether actor `id` holds the anchor status, keeps a shop, is a hole in the world, or is where
-    /// teleports fail, which lays the status as time next passes (module docs).
+    /// Whether actor `id` holds the anchor status, keeps a shop, or is where teleports fail, which
+    /// lays the status as time next passes (module docs).
     pub(in crate::world) fn anchored(&self, id: ActorId) -> bool {
         let anchor = self.content.tuning().teleport.map(|t| t.anchor);
         let here = self.state.current();
         (self.state.actors.get(&id)).is_some_and(|a| {
             a.level == *here.id() && here.record_at(a.pos).no_teleport
                 || a.is(Trait::Shopkeeper)
-                || a.is_hole()
                 || anchor.is_some_and(|s| a.effects.has(s))
         })
     }

@@ -151,20 +151,6 @@ fn it_goes_to_and_fro_before_no_one() {
     assert_eq!(last(&w), "Something is in the way.");
 }
 
-/// Whoever will not make way on the only way on is named, seen as the player sets out or on the
-/// way, and the stairs are not made for.
-#[test]
-fn someone_holding_the_only_way_is_named() {
-    let mut w = rooms("###########\n#>@...k...#\n#########.#\n#.........#\n###########").world();
-    assert_eq!(refused(&mut w), "The kobold stands in your way.");
-
-    let mut w = rooms("########\n#>.@...#\n######.#\n######g#\n######.#\n#......#\n########")
-        .legend('g', "creature = \"shopkeeper\"")
-        .world();
-    assert_eq!(explore(&mut w), "The shopkeeper stands in your way.");
-    assert!(w.player_pos().x > 3, "{:?}", w.player_pos());
-}
-
 #[test]
 fn a_thing_seen_for_the_first_time_stops_it_short_of_it() {
     let mut w = rooms(
@@ -317,7 +303,7 @@ fn on_the_surface_it_keeps_to_the_players_square() {
     assert_eq!(step(Pos::new(o.x + 119, o.y + 60)), Ok(Dir::E));
     assert_eq!(
         step(Pos::new(o.x + 121, o.y + 60)),
-        Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE.into())
+        Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE)
     );
 }
 

@@ -256,12 +256,8 @@ impl Actor {
     }
 
     /// What everything it wears and wields does to it (their global
-    /// effects, [`Mods::worn`]): nothing to a hole in the world.
+    /// effects, [`Mods::worn`]).
     pub fn mods(&self) -> &Mods {
-        static DEAD: Mods = Mods::NONE;
-        if self.is_hole() {
-            return &DEAD;
-        }
         self.inventory.worn()
     }
 
@@ -273,22 +269,26 @@ impl Actor {
     /// The vision profile (an index into [`Content::vision_profiles`]) a unique item it wears
     /// lets it see with (Vision), if any: the first.
     pub fn worn_vision(&self, content: &Content) -> Option<usize> {
-        self.worn_powers(content).find_map(|p| match p {
-            crate::content::Power::Vision(index) => Some(*index),
-            _ => None,
-        })
+        crate::magic::worn_powers(&self.inventory, self.equipment(), content).find_map(
+            |p| match p {
+                crate::content::Power::Vision(index) => Some(*index),
+                _ => None,
+            },
+        )
     }
 
     /// The key of what it is told when a unique item it wears wards off `status` (Ward), if one
     /// does: the item's `power.message`, a line of data (`content::data_line::ward`).
     pub fn ward(&self, content: &Content, status: StatusId) -> Option<String> {
-        self.worn_uniques(content)
-            .find_map(|unique| match unique.power.as_ref()? {
+        self.equipment().items().find_map(|(_, item)| {
+            let unique = self.inventory.get(item)?.unique(content)?;
+            match unique.power.as_ref()? {
                 crate::content::Power::Ward { status: s, .. } if *s == status => {
                     Some(crate::content::data_line::ward(&unique.id))
                 }
                 _ => None,
-            })
+            }
+        })
     }
 
     /// The eyes it sees with: `base` (its type's profile, or the player's),
@@ -666,7 +666,14 @@ impl Actor {
             .filter_map(|(slot, item)| {
                 Some((item, content.slot(slot).hand, self.inventory.get(item)?))
             })
-            .map(|(item, hand, s)| (item, content.object(s.object), self.local(s, content), hand))
+            .map(|(item, hand, s)| {
+                (
+                    item,
+                    content.object(s.object),
+                    Mods::local(s, content),
+                    hand,
+                )
+            })
             .collect();
         let dexterity = self.effective_stats().modifier(Stat::Dexterity);
         // A piece's armour skill raises its cap (`armour_skill.rs`); Pack mule the burden's.
@@ -784,7 +791,7 @@ impl Actor {
         let worn: Vec<&Stack> = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
-        let base: i32 = worn.iter().map(|s| self.piece_protection(s, content)).sum();
+        let base: i32 = worn.iter().map(|s| s.protection(content)).sum();
         // A companion's body at its grade, when that is more than its type's own (`companion.rs`).
         let natural = (self.hide(content, race).map_or(0, |h| h.protection))
             .max(self.growth_protection(content));
@@ -809,7 +816,7 @@ impl Actor {
         self.equipment().items().any(|(slot, item)| {
             let armour = |s: &Stack| {
                 let def = content.object(s.object);
-                if (self.unique_at(item, content)).is_some_and(|u| u.unarmoured) {
+                if s.unique(content).is_some_and(|u| u.unarmoured) {
                     return false;
                 }
                 def.armour != 0 || def.protection != 0 || def.kind.is_some()
@@ -835,17 +842,24 @@ impl Actor {
             // A weapon's Protection (a unique's, the Radiant's) adds to the sum above but is no
             // piece of armour.
             let armour = object.kind.is_some_and(|k| k.is_armour());
-            let protection = if armour {
-                self.piece_protection(stack, content)
-            } else {
-                0
-            };
+            let protection = if armour { stack.protection(content) } else { 0 };
             pieces += i32::from(protection > 0);
             shield |= content.slot(slot).hand && object.shield > 0;
         }
         self.talent_mods(content)
             .defence
             .protection_with(shield, pieces)
+    }
+
+    /// The unique items it wears or wields, in equipment order.
+    #[inline]
+    pub fn worn_uniques<'c>(
+        &'c self,
+        content: &'c Content,
+    ) -> impl Iterator<Item = &'c crate::content::UniqueDef> + 'c {
+        self.equipment()
+            .items()
+            .filter_map(move |(_, item)| self.inventory.get(item)?.unique(content))
     }
 
     /// What it resists, in percent per kind: what its creature type
@@ -942,11 +956,7 @@ impl Actor {
                 .object(stack.object)
                 .kind
                 .is_some_and(|k| k.is_armour());
-            let pv = if armour {
-                self.piece_protection(stack, content)
-            } else {
-                0
-            };
+            let pv = if armour { stack.protection(content) } else { 0 };
             if pv > 0 && best.is_none_or(|(b, _)| pv > b) {
                 best = Some((pv, stack.object));
             }
@@ -1333,7 +1343,7 @@ impl Actor {
         // Its talents' (Far shot), and those for a launcher of its skill (Slinger's slings).
         let skill = (object.skill).map(|s| content.weapon_skills().skill(s).id.as_str());
         let talents = self.talent_mods(content).offence.launcher_range_for(skill);
-        Some(self.local(stack, content).range(range) + talents)
+        Some(Mods::local(stack, content).range(range) + talents)
     }
 
     /// How far it throws inventory stack `item`, if it can be thrown: a throwing weapon's
@@ -1342,7 +1352,7 @@ impl Actor {
         let stack = self.inventory.get(item)?;
         let range = content.object(stack.object).throw_range()?;
         let talents = self.talent_mods(content).offence.throw_range;
-        Some(self.local(stack, content).range(range) + talents)
+        Some(Mods::local(stack, content).range(range) + talents)
     }
 
     /// The ammunition it has ready for its launcher: the first ready stack the launcher fires.
@@ -1473,7 +1483,7 @@ impl Actor {
                     let def = content.object(stack.object);
                     (
                         attack,
-                        self.local(stack, content),
+                        Mods::local(stack, content),
                         def.penetration,
                         def.added,
                     )
@@ -1583,7 +1593,7 @@ impl Actor {
         let penalty = content.weapon_skills().two_weapons().off;
         profile.to_hit += TwoWeapons::eased(penalty, benefit.ease_off);
         profile.riders.extend(content.object(stack.object).added);
-        self.local(stack, content).sharpen(&mut profile);
+        Mods::local(stack, content).sharpen(&mut profile);
         mods.sharpen(&mut profile);
         profile.riders.extend(self.effects.blows(content));
         let talents = self.talent_mods(content);
@@ -1603,7 +1613,7 @@ impl Actor {
         let launcher = &self.inventory[self.launcher_item(content)?];
         let def = content.object(launcher.object);
         let mut attack = launcher.attack(content)?;
-        let local = self.local(launcher, content);
+        let local = Mods::local(launcher, content);
         let draw = local.get(ItemEffect::Draw);
         attack.strength =
             (attack.strength).map(|s| u8::try_from((i32::from(s) - draw).max(1)).unwrap_or(1));
@@ -1618,7 +1628,7 @@ impl Actor {
             let ammo_def = content.object(ammo.object);
             profile.penetration += ammo_def.penetration;
             profile.riders.extend(ammo_def.added);
-            self.local(ammo, content).sharpen(&mut profile);
+            Mods::local(ammo, content).sharpen(&mut profile);
         }
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
@@ -1641,7 +1651,7 @@ impl Actor {
         let mut profile = profile.with(&benefit);
         profile.penetration = def.penetration;
         profile.riders.extend(def.added);
-        self.local(stack, content).sharpen(&mut profile);
+        Mods::local(stack, content).sharpen(&mut profile);
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
     }
@@ -1681,7 +1691,7 @@ impl Actor {
             profile.to_hit += banes.to_hit;
         }
         // A unique shield's own bash bonus (Demonsoul's).
-        let unique = self.unique_at(item, content);
+        let unique = self.inventory[item].unique(content);
         profile.bonus += unique.map_or(0, |u| u.bash);
         mods.sharpen(&mut profile);
         profile.penetration += self

@@ -1532,11 +1532,6 @@ pub(super) fn parse<'a>(
         let (effects, effects_while) =
             split_effects(spec.effects, content, spec.choice).map_err(err)?;
         let powers = super::power::PowerSpec::all(spec.powers, &spec.id).map_err(err)?;
-        if !powers.is_empty() && spec.choice.is_some() {
-            return Err(err(
-                "`powers` heed no `choice`: each taking would add them again".into(),
-            ));
-        }
         book.list.fill([TalentDef {
             id: spec.id,
             name: spec.name,

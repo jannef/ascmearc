@@ -183,9 +183,7 @@ impl World {
         if me.is(Trait::Undead) {
             return None;
         }
-        // Nor does it reach a hole in the world (`hole.rs`).
-        let heals = |a: &crate::world::Actor| !a.is(Trait::Undead) && !a.is_hole();
-        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && heals(a);
+        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && !a.is(Trait::Undead);
         if hurt(me) {
             return Some(id);
         }

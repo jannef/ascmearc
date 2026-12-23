@@ -599,7 +599,8 @@ transitions.
 
 A mouth, barrow, mine, or entrance square is the land of its landscape (the hidden ones carry
 one, `"3" = { terrain = "hills", hidden = ... }`; the others take their neighbours', as a road
-square does, `lands.toml`) with the entrance stamped in the middle as a `Fixed` claim. A hidden
+square does, `lands.toml`) with the entrance stamped as a `Fixed` claim, over the first
+floor's `<` (§10.3). A hidden
 one is plain ground until revealed, the `hidden` mechanism of today. All twenty in one PR.
 
 ### 9.4 Hand-made outdoor levels
@@ -722,7 +723,7 @@ run's drainage (`Fall`). Every chunk is made from it alone, in any order.
   ```
 
   Ūtgang's floors say `z` = 8, 16, and 24, and the Skeul Hir `chunk = [0, -1]` and `z = 24`; no
-  other shipped floor says either. Until V6 moves its mouth, Ūtgang says `chunk = [-5, 4]` too. A campaign with no `data/world.toml` (the test world) keeps its
+  other shipped floor says either. A campaign with no `data/world.toml` (the test world) keeps its
   floors as dense levels, where neither field moves anything.
 - **Each floor is centred in the chunks it covers.** Two floors of different sizes meet in the cells
   they share on the world's grid, and the stair between them is drawn from those
@@ -767,7 +768,7 @@ floor it ends on the cell a stair would have been given.
 - **Ūtgang** stands in the chunk east of Fyrdelf, (98, 21), its floors at z = 24, 16, and 8. Its
   lowest is beside Fyrdelf 12: a gap in the east of the drake's floor leads into it, instead of the
   stair by the hoard (`mapgen/way_up.rs`). Three long stairs, four depths each, climb from floor to
-  floor and out. Its hidden mouth moves on the map from (103, 17) to (98, 21), right above.
+  floor and out. Its hidden mouth on the map, (98, 21), is right above.
 - **The Skeul Hir** lies at (18, 56, 24), north of Gimmwīc at the same depth. When Peran gives the
   moot's answer, a slab in the wall of the arrival cave swings open on a tunnel, a little over 100
   cells long, that leads to it. The slab is a hidden location that opens as a doorway and leads to

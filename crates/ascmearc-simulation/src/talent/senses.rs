@@ -38,10 +38,6 @@ pub enum SensesEffect {
     /// Its eyes are vision profile `profile` (an id in `data/vision.toml`), not its race's
     /// (Deep-eyed; [`crate::world::WorldState::eyes`]); the first such talent's.
     Vision { profile: String },
-    /// Blind: it sees nothing, and feels the cells beside it; every living thing within `senses`
-    /// cells shows through any wall, and what is not alive never does, until it touches it (Blind
-    /// prophet; `perception/seeing.rs`, `world/creatures/unseen.rs`).
-    Blind { senses: i32 },
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one
@@ -70,8 +66,6 @@ pub struct SensesMods {
     /// The vision profile its eyes are, if not its race's (an index into
     /// `Content::vision_profiles`).
     pub vision: Option<usize>,
-    /// How far it senses the living, if it is blind.
-    pub blind: Option<i32>,
 }
 
 impl SensesMods {
@@ -96,7 +90,6 @@ impl SensesMods {
             SensesEffect::Vision { profile } => {
                 self.vision = self.vision.or(content.vision_index(&profile));
             }
-            SensesEffect::Blind { senses } => self.blind = self.blind.max(Some(senses)),
         }
     }
 }
