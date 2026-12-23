@@ -95,7 +95,7 @@ pub mod world;
 
 pub use action::{
     Action, AttackKind, Breach, DiseaseNews, Event, Meal, MissileEnd, Outcome, Positions,
-    ReadTarget, Rest, SpellCast, SpellShape,
+    ReadTarget, SpellCast, SpellShape,
 };
 pub use geom::{Dir, Pos};
 pub use world::{World, WorldError, WorldState};

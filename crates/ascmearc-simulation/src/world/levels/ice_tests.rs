@@ -163,7 +163,7 @@ fn a_level_has_its_own_temperature_or_the_undergrounds_and_the_player_feels_it()
 #[test]
 fn under_the_open_sky_the_temperature_is_the_weathers() {
     let mut w = garden(12);
-    for actions in ["", "rest:dusk"] {
+    for actions in ["", "rest*8"] {
         run(&mut w, actions);
         let now = temperature::outdoors(w.seed(), w.time(), w.content().climate(), None);
         assert_eq!(w.temperature(), now, "{actions}");
@@ -203,7 +203,7 @@ fn ice_map(w: &World) -> (BTreeMap<Pos, crate::ice::Ice>, Vec<TerrainId>) {
 #[test]
 fn water_freezes_and_thickens_up_to_the_last_tick() {
     let mut w = world(pond());
-    run(&mut w, "rest:24h");
+    run(&mut w, "rest*24");
     let still = CONTENT.terrain(CONTENT.terrain_id("water").expect("water"));
     let freeze = still.freeze.expect("freezes");
     let day = |um: u32| (0..144).fold(um, |um, _| ice::tick(um, w.temperature(), &freeze));
@@ -216,7 +216,7 @@ fn water_freezes_and_thickens_up_to_the_last_tick() {
 #[test]
 fn ice_melts_in_the_warmth() {
     let mut w = world(warm());
-    run(&mut w, "rest:24h");
+    run(&mut w, "rest*24");
     // A tick melts `MELT` µm for each tenth of a degree.
     let melted = 24 * 6 * ice::MELT * 50 / 1000;
     assert_eq!(mm(&w, Pos::new(3, 1)), 200 - melted);
@@ -377,7 +377,7 @@ fn a_hole_refreezes_and_wading_breaks_a_skin_of_ice() {
     assert_eq!(w.player_pos(), Pos::new(2, 2));
     assert_eq!(mm(&w, Pos::new(2, 2)), 0);
     // A few hours on, the hole is thin ice again.
-    run(&mut w, "move:N rest:4h");
+    run(&mut w, "move:N rest*4");
     assert_eq!(terrain_at(&w, THIN), "thin_ice");
 }
 
@@ -488,7 +488,7 @@ fn blasts_shatter_only_thin_enough_ice() {
 fn ice_survives_a_save_and_replays_reproduce_it() {
     crate::test_support::replays_and_saves(
         world(pond()),
-        "move:S move:SE move:E freeze:6,2,1 rest:3h move:W thaw:2,3,0 wait move:E*3",
+        "move:S move:SE move:E freeze:6,2,1 rest*3 move:W thaw:2,3,0 wait move:E*3",
     );
 }
 

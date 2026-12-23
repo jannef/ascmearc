@@ -45,7 +45,7 @@ pub(super) fn pace(percent: u32) -> String {
 pub(super) fn healing(content: &Content) -> String {
     let mut out = String::from("| While | Hit points come back |\n|---|---|\n");
     let resting = u32::from(content.healing().resting);
-    let _ = writeln!(out, "| Resting (`R`) | {} |", pace(resting));
+    let _ = writeln!(out, "| Resting | {} |", pace(resting));
     for def in content.status_defs().iter().filter(|s| s.regen != 100) {
         let _ = writeln!(out, "| {} | {} |", def.name, pace(u32::from(def.regen)));
     }

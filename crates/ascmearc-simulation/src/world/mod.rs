@@ -11,8 +11,8 @@
 //! energy price is the cost times the base in seconds ([`crate::content::price`]; for a step,
 //! [`LevelState::step_price`]), and the actor's speed decides how long that takes:
 //! `cost / 1000 × 1000 / speed × base`, so a normal action takes the player (normal speed) 6 s,
-//! and twice the speed takes half of it. Resting ([`Action::Rest`]) passes many turns in one
-//! action.
+//! and twice the speed takes half of it. Waiting an hour ([`Action::Rest`]) passes many turns
+//! in one action.
 //!
 //! Hearing ([`crate::noise`]): steps and doors make noise as they happen, and
 //! every other actor in earshot on the level hears it at once ([`Actor::heard`], until it next
@@ -261,10 +261,10 @@ use turn::run::Toward;
 pub(crate) use turn::run::terrain_at;
 pub(crate) use turn::run_to::{Ground, stairs_toward, way_to};
 use turn::scratch::{ActionState, BlowState, Counts, Long};
-use turn::stepwise::{After, Pending as RunPending};
+use turn::stepwise::{After, Pending as RunPending, Shown};
 pub(crate) use turn::terrain::Terrain;
 
-use crate::action::{Action, Event, Outcome, Rest};
+use crate::action::{Action, Event, Outcome};
 use crate::alignment::Score;
 use crate::burden::{self, Burden, Load};
 use crate::character::{Character, CharacterSpec};
@@ -716,8 +716,8 @@ enum Spent {
     /// A turn: the player's action costs this energy price; the others act until the player may
     /// act again (the clock advances), then perception is recomputed.
     Turn(i64),
-    /// A rest until this moment (see [`World::rest`]).
-    Rest(GameTime, Rest),
+    /// The wait of an hour (see [`World::begin_wait`], `world/turn/rest.rs`).
+    Rest,
     /// Running in this direction (see [`World::begin_run`], `world/turn/run.rs`).
     Run(Dir),
     /// Running to this cell (`world/turn/run_to.rs`).
@@ -1569,7 +1569,7 @@ impl World {
 
     /// Applies one player action and runs the rest of the turn if it took time. Once the run is
     /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
-    /// refused. A run is taken to its end: [`World::start`] presents it step by step.
+    /// refused. A run and a wait are taken to their end: [`World::start`] presents them step by step.
     pub fn apply(&mut self, action: &Action) -> Outcome {
         let mut outcome = self.start(action);
         while self.run_pending() {
@@ -1578,8 +1578,8 @@ impl World {
         outcome
     }
 
-    /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) takes
-    /// only its first step: the others are [`World::go_on`]'s, one a call, until it ends or
+    /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) or a
+    /// wait of an hour takes only its first step: the others are [`World::go_on`]'s, one a call, until it ends or
     /// [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with a run under way, it
     /// takes that run to its end first.
     pub fn start(&mut self, action: &Action) -> Outcome {
@@ -1605,7 +1605,7 @@ impl World {
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {
-            let still = matches!(spent, Spent::Search(_) | Spent::Rest(..));
+            let still = matches!(spent, Spent::Search(_) | Spent::Rest);
             self.set_waited(self.state.player, still);
         }
         let mut flashes = Some(flashes);
@@ -1647,11 +1647,13 @@ impl World {
                 self.run_turn(price, &mut events);
                 self.perceive(&mut events);
             }
-            Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
+            Spent::Rest => run = Some(Shown::Wait(self.begin_wait())),
+            Spent::Run(dir) => {
+                run = Some(Shown::Run(self.begin_run(Toward::Way(dir, None))));
+            }
             Spent::RunTo(to) => {
                 let toward = Toward::Cell(to, None, self.counts.said);
-                run = Some(self.begin_run(toward));
+                run = Some(Shown::Run(self.begin_run(toward)));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
@@ -1896,10 +1898,8 @@ impl World {
             Action::Remove(slot) => return self.remove(slot),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
-            Action::Rest(goal) => {
-                return self
-                    .start_rest(*goal)
-                    .unwrap_or_else(|why| self.refuse(why));
+            Action::Rest => {
+                return self.start_waiting().unwrap_or_else(|why| self.refuse(why));
             }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),

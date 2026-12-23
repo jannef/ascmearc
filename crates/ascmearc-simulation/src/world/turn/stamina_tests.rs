@@ -125,9 +125,15 @@ fn it_is_granted_full_and_comes_back_a_point_every_two_base_turns_resting_too() 
     run(&mut w, "wait*4");
     assert_eq!(held(&w), Some(3));
     set(&mut w, 0);
-    run(&mut w, "rest:1m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(1),
+        &mut Vec::new(),
+    );
     assert_eq!(held(&w), Some(5), "a rest brings it back too");
-    run(&mut w, "rest:10m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(10),
+        &mut Vec::new(),
+    );
     assert_eq!(held(&w), Some(max(&w)), "up to its maximum and no further");
 }
 

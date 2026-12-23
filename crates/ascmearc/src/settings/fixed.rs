@@ -1,5 +1,5 @@
-//! The fixed keys: the keys of menus and screens, text fields, the dialog, the info pages, the rest
-//! prompt, the go menu, look mode, and aiming, and the developer keys F2 to F9. Only play
+//! The fixed keys: the keys of menus and screens, text fields, the dialog, the info pages, the go
+//! menu, look mode, and aiming, and the developer keys F2 to F9. Only play
 //! commands are rebindable (CLAUDE.md, "Hard rules"); these keys are the same for everyone, so
 //! every hint line names them as written here. The back-style commands of those places (`Back`, `TextBack`, `PrevPage`,
 //! `PrevTarget`) stay rebindable, unbound by default, and may not take a key that is fixed where
@@ -12,11 +12,9 @@
 use crate::frontend::{KeyCode, KeyInput};
 use crate::input::{Context, KeyBinding};
 use crate::settings::mods::{self, Mods};
-use crate::ui::text::{UiText, settings as T, ui_with};
+use crate::ui::text::{settings as T, ui_with};
 use crate::ui::{Edit, Nav};
-use ascmearc_simulation::Rest;
 use ascmearc_simulation::lang::Arg;
-use ascmearc_simulation::time::Duration;
 
 /// A fixed key of the dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,7 +41,7 @@ pub enum AimKey {
     NextTarget,
 }
 
-/// A fixed key of the go menu (`.`), and of look mode, all but [`GoKey::Look`].
+/// A fixed key of the go menu (`.`), and of look mode, the first two.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GoKey {
     /// Walk to the place, or to the look cursor.
@@ -51,6 +49,8 @@ pub enum GoKey {
     /// The next place the player knows, in look mode after the creatures in sight (with Shift,
     /// the one before).
     NextPlace,
+    /// Wait an hour.
+    Wait,
     /// On to look mode.
     Look,
 }
@@ -98,13 +98,6 @@ pub const NO: &str = "n";
 /// Aiming's keys as hint lines name them.
 pub const LOOSE: &str = "Enter";
 pub const NEXT_TARGET: &str = "Tab";
-
-/// The rest prompt's answers: the key, what it rests for, and how the prompt words it.
-pub const REST: [(&str, Rest, UiText); 3] = [
-    ("h", Rest::For(Duration::hours(1)), T::REST_HOUR),
-    ("d", Rest::Dawn, T::REST_DAWN),
-    ("n", Rest::Dusk, T::REST_NIGHTFALL),
-];
 
 fn is_char(key: &KeyBinding, s: &str) -> bool {
     matches!(key, KeyBinding::Char(c) if c == s)
@@ -188,11 +181,13 @@ pub fn aim(key: &KeyBinding) -> Option<AimKey> {
     }
 }
 
-/// The go menu's keys: Enter walks, Tab picks the next place, `l` looks.
+/// The go menu's keys: Enter walks, Tab picks the next place, `w` waits an hour,
+/// `l` looks.
 pub fn go(key: &KeyBinding) -> Option<GoKey> {
     match key {
         k if is_enter(k) => Some(GoKey::Walk),
         KeyBinding::Code(KeyCode::Tab) => Some(GoKey::NextPlace),
+        k if is_char(k, "w") => Some(GoKey::Wait),
         k if is_char(k, "l") => Some(GoKey::Look),
         _ => None,
     }
@@ -214,13 +209,6 @@ pub fn dev(key: &KeyBinding) -> Option<DevKey> {
         KeyCode::F9 => DevKey::LoadSnapshot,
         _ => return None,
     })
-}
-
-/// The rest prompt's answer a key gives.
-pub fn rest(key: &KeyBinding) -> Option<Rest> {
-    (REST.iter())
-        .find(|(k, ..)| is_char(key, k))
-        .map(|(_, rest, _)| *rest)
 }
 
 /// Whether `key` is fixed in `context`, so no command of it may take the key.

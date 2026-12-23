@@ -1812,7 +1812,7 @@ map = '''
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("the quarry");
         // To the staff, wielded, and a wolf called for a minute that stays by the player.
-        let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m rest:3m";
+        let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m wait*30";
         for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }

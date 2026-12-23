@@ -20,7 +20,7 @@ use ascmearc_simulation::hunger::Hunger;
 use ascmearc_simulation::light::Sun;
 use ascmearc_simulation::time::Duration;
 use ascmearc_simulation::world::Residency;
-use ascmearc_simulation::{Action, Dir, Rest, World};
+use ascmearc_simulation::{Action, Dir, World};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -322,8 +322,9 @@ fn measure(
     world.apply(&Action::SkipTime(to_dusk));
     let dawn = Sun::next_rise(world.time(), content.sky()).ok_or("the sun never rises")?;
     let (start, turn) = (Instant::now(), world.turn());
-    for _ in 0..8 {
-        world.apply(&Action::Rest(Rest::Dawn));
+    // An hour at a time; what cuts one short cuts the next too, so as many hours as a night has.
+    for _ in 0..16 {
+        world.apply(&Action::Rest);
         if world.time() >= dawn {
             break;
         }
@@ -652,7 +653,9 @@ fn night_rest(content: &Arc<Content>, scenario: &str, walk: &str) -> Result<(u64
         .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
     let (start, turn) = (Instant::now(), world.turn());
-    world.apply(&Action::Rest(Rest::Dawn));
+    for _ in 0..12 {
+        world.apply(&Action::Rest);
+    }
     Ok((world.turn() - turn, start.elapsed().as_secs_f64() * 1000.0))
 }
 

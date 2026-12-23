@@ -217,7 +217,7 @@ fn time_cut_up_differently_ends_the_same() {
     let player = rested.player_id();
     afflict(&mut rested, player, "poisoned", 3, None);
     set_hp(&mut rested, 20);
-    rested.apply(&Action::Rest(Rest::For(Duration::minutes(2))));
+    rested.rest_until(rested.time() + Duration::minutes(2), &mut Vec::new());
     let mut waited = world_on(ALONE, "hp = 30");
     afflict(&mut waited, player, "poisoned", 3, None);
     set_hp(&mut waited, 20);
@@ -535,7 +535,7 @@ fn healing_is_twice_as_fast_resting_and_slower_or_none_with_statuses() {
             afflict(&mut w, player, id, 1, None);
         }
         if rest {
-            w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+            w.apply(&Action::Rest);
         } else {
             run(&mut w, "wait*600");
         }
@@ -639,7 +639,7 @@ fn a_rest_goes_on_when_a_status_ends_and_says_so_once() {
     let player = w.player_id();
     set_hp(&mut w, 100);
     afflict(&mut w, player, "bleeding", 1, None);
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(times_said_part(&w, "The bleeding stops."), 1);
     assert_eq!(
         messages(&w).last().map(String::as_str),
