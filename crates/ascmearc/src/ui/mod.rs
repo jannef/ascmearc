@@ -1245,11 +1245,11 @@ fn number(n: impl Into<i64>) -> Arg {
 
 /// The conditions on the character, in display order, as the status bar's segments: the status
 /// effects the player suffers (by name, never how bad, the most important first: the last gives way
-/// first), Dazzled (strong light on light-blind eyes), Averted (eyes kept from a gaze), hunger
-/// (shown unless the player is Not hungry; from Hungry down it outlasts everything, the level's
-/// name too), and the burden (when there is one), which slows everything the player does. The
-/// Character screen lists the same, all of them, however narrow the window, so the two never
-/// disagree.
+/// first), Blind (for good, Blind prophet), Dazzled (strong light on light-blind eyes), Averted
+/// (eyes kept from a gaze), hunger (shown unless the player is Not hungry; from Hungry down it
+/// outlasts everything, the level's name too), and the burden (when there is one), which slows
+/// everything the player does. The Character screen lists the same, all of them, however narrow
+/// the window, so the two never disagree.
 fn conditions(view: &PerceptionView) -> Vec<Segment> {
     let content = view.content();
     let burden = view.own_load().burden();

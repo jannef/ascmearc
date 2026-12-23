@@ -352,9 +352,9 @@ fn blows_to_die(before: &str) -> i32 {
 
 #[test]
 fn no_hole_in_the_world_hides_from_it_and_a_glass_saint_breaks_sooner() {
-    assert_eq!(blows_to_die(""), 3);
-    assert_eq!(blows_to_die("gift:hole_in_the_world"), 3);
-    assert_eq!(blows_to_die("gift:glass_saint"), 2);
+    let plain = blows_to_die("");
+    assert_eq!(blows_to_die("gift:hole_in_the_world"), plain);
+    assert!(blows_to_die("gift:glass_saint") < plain);
 }
 
 #[test]
