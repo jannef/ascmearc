@@ -1,9 +1,9 @@
 //! What the GPU knows about a cell (docs/dev/rendering.md, "Cell facts"): the raw perceived facts
 //! the client sends, packed here and read through `cell_facts.wgsl`'s accessors. One plane for
 //! each grid the client sends over, as it sends them apart: the console's cells ([`Cells`]), the
-//! map's light over the grid and a cell round it (its flags, sent more often, and its reach are
+//! map's light over the grid and a margin round it (its flags, sent more often, and its reach are
 //! planes of their own, uploaded as the client's bytes are), its solid cells over the grid and
-//! [`SOLID_MARGIN`](ascmearc_engine::SOLID_MARGIN) round it ([`Solid`]), and the particles' mask
+//! as far round it as its shadows come from ([`Solid`]), and the particles' mask
 //! over its own (its bytes as they are too). Each struct is its WGSL twin's (`cell_facts_tests.rs`
 //! holds the offsets against the shader's), and each plane is a storage buffer of its size and its
 //! cells.
@@ -185,13 +185,15 @@ pub(super) fn srgb_table(device: &wgpu::Device) -> wgpu::Buffer {
     buffer
 }
 
-/// The bytes in front of a plane's cells: its columns and rows. A plane's struct is aligned to
-/// them (its `vec2<u32>`), so its buffer is as long as a whole number of them.
-const HEAD: u64 = 8;
+/// The bytes in front of a plane's cells: its columns and rows, and how many of them come before
+/// the console's first ([`Plane::before`]).
+const HEAD: u64 = 16;
+/// What a plane's struct is aligned to (its `vec2<u32>`s), so its buffer is a whole number of them.
+const ALIGN: u64 = 8;
 
 /// The length of a plane's buffer with these bytes of cells.
 fn plane_len(cells: usize) -> u64 {
-    (HEAD + cells as u64).next_multiple_of(HEAD)
+    (HEAD + cells as u64).next_multiple_of(ALIGN)
 }
 
 /// A plane of cell facts on the GPU: a storage buffer of its size and its cells, row-major, made
@@ -202,6 +204,8 @@ pub(super) struct Plane {
     /// The bytes of a cell.
     cell: usize,
     pub size: [u32; 2],
+    /// The columns and rows before the console's first, as the next [`Plane::set`] says.
+    pub before: [u32; 2],
     buffer: wgpu::Buffer,
 }
 
@@ -211,6 +215,7 @@ impl Plane {
             label,
             cell: size_of::<T>(),
             size: [1, 1],
+            before: [0; 2],
             buffer: Self::create(device, label, plane_len(size_of::<T>())),
         }
     }
@@ -224,7 +229,7 @@ impl Plane {
             mapped_at_creation: true,
         });
         if let Ok(mut head) = buffer.get_mapped_range_mut(..HEAD) {
-            head.copy_from_slice(bytemuck::cast_slice(&[1u32, 1]));
+            head.copy_from_slice(bytemuck::cast_slice(&[1u32, 1, 0, 0]));
         }
         buffer.unmap();
         buffer
@@ -254,7 +259,7 @@ impl Plane {
             (gpu.queue).write_buffer_with(&self.buffer, 0, NonZero::new(len).expect("a head"))
         {
             view.slice(..HEAD as usize)
-                .copy_from_slice(bytemuck::cast_slice(&size));
+                .copy_from_slice(bytemuck::cast_slice(&[size, self.before]));
             view.slice(HEAD as usize..end).copy_from_slice(bytes);
             view.slice(end..).fill(0);
         }

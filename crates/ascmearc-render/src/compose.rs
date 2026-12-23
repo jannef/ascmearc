@@ -11,7 +11,7 @@ use super::cell_facts::{self, LightFacts, Plane};
 use super::gpu::Gpu;
 use super::pipelines::{LIGHT_FORMAT, MODS_FORMAT, Pipelines};
 use super::store::{Rows, Texels, Uniform};
-use super::{BLACK, attachment, begin, cover};
+use super::{BLACK, around, attachment, begin, cover};
 use ascmearc_engine::{Light, LightMode, LightParams, MAX_LIGHTS};
 use wgpu::{BindGroup, BindingResource};
 
@@ -129,6 +129,7 @@ impl Compose {
     pub(super) fn take(&mut self, gpu: &Gpu, light: &Light) -> bool {
         let size = light.size;
         let n = (size[0] * size[1]) as usize;
+        self.flags.before = [light.margin; 2];
         let mut made = (self.flags).set(gpu, size, &cell_facts::exactly(&light.flags, 4 * n));
         if let Some(cells) = &light.cells {
             made |= self.cells.set(gpu, size, &cell_facts::light(cells, n));
@@ -219,6 +220,11 @@ impl Compose {
         ];
         for (label, target, pipeline, group) in passes {
             let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
+            if target.size == self.light.size {
+                let before = self.flags.before;
+                let grid = [0, 1].map(|i| target.size[i].saturating_sub(2 * before[i]));
+                around(&mut pass, before, grid, (target.size, 1));
+            }
             cover(&mut pass, pipeline, group);
         }
         true

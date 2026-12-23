@@ -5,7 +5,7 @@
 // and in alpha its colour saturation and its intensity gain (light stability): the compose pass's
 // target (`compose_light.wgsl`), made on the GPU from the game's light. The cells' light facts
 // (`cell_facts.wgsl`) mark cells that are lit (visible) and opaque. Both cover the console with a
-// margin of `LIGHT_MARGIN` cells. Consoles without light (the UI) get one cell of none, so every lookup
+// margin (`light_first`). Consoles without light (the UI) get one cell of none, so every lookup
 // misses and their cells are drawn as they are.
 //
 // Three modes (`LightMode` in `frontend/layers.rs`), a pipeline each, built from this one source
@@ -44,7 +44,7 @@ struct CellLight {
 // cell; and how shut in it is over a wider reach. The first two are for the open cells: on a solid
 // one (`is_solid`) nothing is shut in, and it holds no air.
 fn field_at(at: vec2<f32>) -> vec4<f32> {
-    let uv = (at + f32(SOLID_MARGIN)) / vec2<f32>(solid_size());
+    let uv = (at + vec2<f32>(solid_first())) / vec2<f32>(solid_size());
     return textureSampleLevel(solid_field, smooth_sampler, uv, 0.0);
 }
 
@@ -62,7 +62,7 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // glyph's shadow as in a shadow the game shades whole.
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
-        let t = cell + vec2(LIGHT_MARGIN);
+        let t = cell + light_first();
         if (light_flags(t) & LIT) == 0u {
             return CellLight(vec3(0.0), 1.0, 1.0, false);
         }
@@ -73,7 +73,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
     if REAL_LIGHTS && light.lit {
-        light.rgb += sources_at(cell + vec2(LIGHT_MARGIN), frac, 0.0) * adapted(light.rgb);
+        light.rgb += sources_at(cell + light_first(), frac, 0.0) * adapted(light.rgb);
     }
     return light;
 }
@@ -151,7 +151,7 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
 // space, so along a wall row nothing changes from tile to tile. One value a cell, so a glyph is
 // lit by one set whole; the free glyphs (objects) take it between cells (`light_sides_at`).
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
-    let t = cell + vec2(LIGHT_MARGIN);
+    let t = cell + light_first();
     if (light_flags(t) & LIT) == 0u {
         return vec4(0.0);
     }
@@ -194,14 +194,14 @@ fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
 // light.
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
-    return (light_flags(cell + vec2(LIGHT_MARGIN)) & wall) == wall;
+    return (light_flags(cell + light_first()) & wall) == wall;
 }
 
 // Whether console cell `cell` is a solid feature set in a wall the player knows (`IN_WALL`: a
 // wall torch), whose background is lit as that wall is (`wall_light`) though its glyph is an
 // object's.
 fn in_wall(cell: vec2<i32>) -> bool {
-    return is_wall(cell) && (light_flags(cell + vec2(LIGHT_MARGIN)) & IN_WALL) != 0u;
+    return is_wall(cell) && (light_flags(cell + light_first()) & IN_WALL) != 0u;
 }
 
 // Basic light's walls: the light at a point of wall cell `cell` (`is_wall`), `frac` its
@@ -215,7 +215,7 @@ fn in_wall(cell: vec2<i32>) -> bool {
 // reaches there is no light: the body is drawn at the readability floor (`TERRAIN_FLOOR`), about
 // as dim as a remembered wall, in the saturation of `own`.
 fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32, own: CellLight) -> CellLight {
-    let t = cell + vec2(LIGHT_MARGIN);
+    let t = cell + light_first();
     let f = clamp(frac, vec2(0.0), vec2(1.0));
     var sum = vec4(0.0);
     var saturation = 0.0;
@@ -270,7 +270,7 @@ fn composed(t: vec2<i32>) -> CellLight {
 // take their own light flat; open cells interpolate between the centers of their cell and the
 // nearest open neighbors (`grid_weights`).
 fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
-    let t = cell + vec2(LIGHT_MARGIN);
+    let t = cell + light_first();
     let flags = light_flags(t);
     if (flags & LIT) == 0u {
         return CellLight(vec3(0.0), 1.0, 1.0, false);

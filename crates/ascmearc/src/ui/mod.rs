@@ -153,7 +153,7 @@ use ascmearc_simulation::content::{Content, LevelKind, ObjectId, TerrainId, Zone
 use ascmearc_simulation::hunger::Hunger;
 use ascmearc_simulation::lang::{Arg, Entry};
 use ascmearc_simulation::perception::{BelowView, CellView, OwnGathered, PerceptionView};
-use glam::{IVec2, Vec2};
+use glam::{IVec2, UVec2, Vec2};
 use motion::Motion;
 use spells::Spells;
 use text::{label, label_in, r#mod as T, ui, ui_with, word};
@@ -519,11 +519,20 @@ fn draw_map(
     } else {
         Vec::new()
     };
-    let margin = crate::frontend::SOLID_MARGIN as i32;
-    let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
+    // The cells round the grid whose shadows may fall on it.
+    let reach = if grid.shadows {
+        crate::render::lighting::sky_reach(view)
+    } else {
+        IVec2::ZERO
+    };
+    let around =
+        |past: IVec2| past.max(IVec2::ZERO).as_uvec2() + crate::render::lighting::MARGIN as u32;
+    let before = around(reach);
+    let size = (UVec2::new(cols as u32, rows as u32) + before + around(-reach)).to_array();
+    let corner = grid.level_origin - before.as_ivec2();
     let at = |i: u32| {
         let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
-        Pos::new(ox + x - margin, oy + y - margin)
+        Pos::new(corner.x + x, corner.y + y)
     };
     // Which cells are solid, and how hot the terrain in sight is, which the GPU raises into the
     // heat haze.
@@ -552,8 +561,7 @@ fn draw_map(
     }
     let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
         let (air, air_spread) = if fog {
-            let at = grid.level_origin - glam::IVec2::splat(margin);
-            air_glow::of_view((view, looks), &key.fire, at, glam::UVec2::from(size))
+            air_glow::of_view((view, looks), &key.fire, corner, size.into())
         } else {
             Default::default()
         };
@@ -575,6 +583,7 @@ fn draw_map(
             .map(|s| (&s.creatures, &s.creature_glyphs));
         crate::frontend::Solid {
             size,
+            before: before.to_array(),
             cells,
             air,
             air_spread,
@@ -602,6 +611,20 @@ fn draw_map(
         (grid.solid, grid.solid_sent) = (solid, false);
     }
     grid.hidden_casters = hidden_casters;
+    let drawn = |p: Pos| {
+        let c = grid.to_console(p);
+        (0..cols as i32).contains(&c.x) && (0..rows as i32).contains(&c.y)
+    };
+    grid.off_grid = (0..size[0] * size[1])
+        .map(at)
+        .filter(|&p| grid.shadows && !drawn(p) && crate::render::casts::shaped(view, p))
+        .filter_map(|p| match view.cell(p) {
+            CellView::Visible(t) | CellView::Remembered(t) => {
+                Some((p, content.terrain(t).glyph_at(p)))
+            }
+            CellView::Unknown => None,
+        })
+        .collect();
     let cols = grid.console.cols() as usize;
     let mut grounds = vec![None; cols * grid.console.rows() as usize];
     for sy in 0..grid.console.rows() as i32 {
@@ -744,8 +767,8 @@ fn gives_way(
 /// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
 /// creature bytes and glyphs, marked changed only when they moved; one not shown
 /// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
-/// ([`MapGrid::hidden_casters`]), which the grid does not draw, gives its glyph there too,
-/// for its sky shadow's shape. None without the corner shadows.
+/// ([`MapGrid::hidden_casters`]) or off the grid ([`MapGrid::off_grid`]), which the grid does not
+/// draw, gives its glyph there too, for its shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -760,13 +783,15 @@ fn place_creature_shadows(
     if shadows {
         creatures.resize(solid.cells.len(), 0);
         glyphs.resize(solid.cells.len(), 0);
-        let margin = crate::frontend::SOLID_MARGIN as i32;
-        let corner = grid.level_origin - glam::IVec2::splat(margin);
+        let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
         let [w, h] = solid.size.map(|side| side as i32);
+        let index = |at: IVec2| {
+            let [x, y] = (at - corner).to_array();
+            ((0..w).contains(&x) && (0..h).contains(&y)).then_some((y * w + x) as usize)
+        };
         for c in &grid.hidden_casters {
-            let [x, y] = (glam::IVec2::new(c.pos.x, c.pos.y) - corner).to_array();
-            if (0..w).contains(&x) && (0..h).contains(&y) {
-                glyphs[(y * w + x) as usize] = atlas.glyph(c.glyph);
+            if let Some(i) = index(IVec2::new(c.pos.x, c.pos.y)) {
+                glyphs[i] = atlas.glyph(c.glyph);
             }
         }
         let content = view.content();
@@ -778,12 +803,16 @@ fn place_creature_shadows(
             .map(|c| (point(c.pos), c.glyph));
         for (at, glyph) in seen.chain(unseen) {
             let home = at.round();
-            let [x, y] = (home.as_ivec2() - corner).to_array();
-            if (0..w).contains(&x) && (0..h).contains(&y) {
+            if let Some(i) = index(home.as_ivec2()) {
                 let offset = (at - home).to_array();
-                let i = (y * w + x) as usize;
                 creatures[i] = crate::frontend::creature_byte(offset);
                 glyphs[i] = atlas.glyph(glyph);
+            }
+        }
+        // Off the grid no creature's shadow shows, so what it stands in keeps its glyph.
+        for &(p, glyph) in &grid.off_grid {
+            if let Some(i) = index(IVec2::new(p.x, p.y)) {
+                (creatures[i], glyphs[i]) = (0, atlas.glyph(glyph));
             }
         }
     }
@@ -2216,7 +2245,7 @@ mod tests {
     }
 
     /// With corner shadows on, the map's solid cells go to the shader with a margin of
-    /// `SOLID_MARGIN` cells: the walls seen, and the wall not seen behind them that lies within
+    /// cells round the grid: the walls seen, and the wall not seen behind them that lies within
     /// two cells of the floor seen (`near_solid`); the floor, what lies on it, and a boulder
     /// standing on it are open, and a wall further off is not sent. Off, nothing is sent.
     #[test]
@@ -2251,7 +2280,7 @@ mod tests {
         };
         assert_eq!(sent(false), None);
         let solid = sent(true).expect("the solid cells");
-        let margin = crate::frontend::SOLID_MARGIN;
+        let margin = solid.before[0];
         assert_eq!(solid.size, [7 + 2 * margin, 6 + 2 * margin]);
         let at = |x: u32, y: u32| solid.cells[((y + margin) * solid.size[0] + x + margin) as usize];
         assert_eq!(at(3, 2), 1, "a wall seen");
@@ -2312,7 +2341,7 @@ mod tests {
         };
         assert_eq!(sent(&view, false), None, "off");
         let solid = sent(&view, true).expect("the cells");
-        let margin = crate::frontend::SOLID_MARGIN;
+        let margin = solid.before[0];
         let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
         // The player, the dagger, the statue, the rune, the open door, the kobold in a bush, a
         // bush, a fence (a run's join, not a plant's).
@@ -2337,6 +2366,22 @@ mod tests {
         let creatures: Vec<u8> = (1..9).map(|x| at(&solid.creatures, x)).collect();
         let still = crate::frontend::creature_byte([0.0; 2]);
         assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0, 0], "the creatures");
+        // Off the grid what stands there casts as on it, its glyph given with it.
+        let mut grid = MapGrid::default();
+        grid.console.resize(7, 3);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, true);
+        let narrow = grid.solid.as_ref().expect("the cells");
+        let row = |s: &crate::frontend::Solid| {
+            let from = ((1 + s.before[1]) * s.size[0] + s.before[0]) as usize;
+            s.casts[from..from + 9].to_vec()
+        };
+        assert_eq!(row(narrow), row(&solid));
+        let glyph = |id, x| {
+            let p = Pos::new(x, 1);
+            let t = view.content().terrain_id(id).expect("a terrain");
+            (p, view.content().terrain(t).glyph_at(p))
+        };
+        assert_eq!(grid.off_grid, [glyph("bush", 7), glyph("fence", 8)]);
         // One in smoke, seen from outside, drops none: the ground there is not seen.
         world.apply(&"zone:smoke@6,1,0".parse().expect("parses"));
         let view = world.perception();
@@ -2399,7 +2444,7 @@ mod tests {
         assert!(!grid.shadows, "corner shadows stay off");
         assert_ne!(grid.air, Default::default(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");
-        let margin = crate::frontend::SOLID_MARGIN;
+        let margin = solid.before[0];
         let at = |x: u32, y: u32| ((y + margin) * solid.size[0] + x + margin) as usize;
         assert_eq!(solid.cells[at(0, 1)], 1, "a wall, which stops the air");
         assert_eq!(

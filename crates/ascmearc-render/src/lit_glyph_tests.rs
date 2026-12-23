@@ -266,11 +266,12 @@ fn a_look_is_lit_as_the_glyph_is() {
 /// `frame` with thick air (density 1) on every cell, dimming by `e^-1`, glowing whole in
 /// white: the solid cells the console and the free glyphs read it from (`solid.rs`).
 fn in_air(mut frame: Frame) -> Frame {
-    let margin = ascmearc_engine::SOLID_MARGIN;
+    let margin = 2;
     let size = [4 + 2 * margin, 1 + 2 * margin];
     let cells = (size[0] * size[1]) as usize;
     frame.solid = Some(ascmearc_engine::Solid {
         size,
+        before: [margin; 2],
         cells: vec![0; cells],
         air: vec![255; cells],
         ..Default::default()

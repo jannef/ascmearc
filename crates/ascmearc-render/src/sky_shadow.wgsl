@@ -140,7 +140,7 @@ struct ShadowOut {
 // holds many cells at one end, and a row of trees then casts a straight edge.
 fn cast_height(s: vec2<i32>) -> f32 {
     let aspect = vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let middle = (vec2<f32>(s - vec2(SOLID_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
+    let middle = (vec2<f32>(s - solid_first() + shadow_params.level_origin) + 0.5) * aspect;
     let n = 2.0 * fine_noise(middle) - 1.0;
     return f32(cast_quarters(s)) / 4.0 * (1.0 + height_noise(s) * n);
 }
@@ -171,18 +171,12 @@ fn shadow_vertex(
     if shadow_params.length <= 0.0 || c.y >= size.y {
         return out;
     }
-    // The grid's glyph, on the grid alone (past it no glyph is known), or one out of sight the
-    // grid does not draw, given in the cell's creature glyph where no creature is.
-    let grid = c - vec2(SOLID_MARGIN);
-    let corner = vec2<f32>(grid);
+    let corner = vec2<f32>(c - solid_first());
     let height = cast_height(c);
-    let inside = all(grid >= vec2(0)) && all(grid < draw_size());
-    if height <= 0.0 || !inside {
+    if height <= 0.0 {
         return out;
     }
-    let creature = creature_glyph(c);
-    let none = all(creature_place(c) == vec2(0u));
-    out.slot = select(standing_slot(draw_cell(grid)), creature, none && creature != 0u);
+    out.slot = cast_slot(c);
     let way = shadow_params.way;
     let side = side_of(way);
     // A side of a shadow that joins does where any of its eight neighbours half a cell or more
@@ -257,7 +251,7 @@ fn strip_shade(slot: u32, strip: i32, a: f32, long: f32, tall: f32) -> f32 {
 // between the cells as the grid's light is (`grid_weights`), so the shadow is the sky's blue, as
 // deep as the game's own, even up to a cell's edge, and leaves the lights' light alone.
 fn sky_share(grid: vec2<f32>) -> vec3<f32> {
-    var weights = grid_weights(vec2<i32>(floor(grid)) + vec2(LIGHT_MARGIN), fract(grid));
+    var weights = grid_weights(vec2<i32>(floor(grid)) + light_first(), fract(grid));
     var sky = vec3(0.0);
     var all = vec3(0.0);
     for (var k = 0; k < 4; k++) {
@@ -315,8 +309,10 @@ fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer:
 @fragment
 fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(floor(in.grid));
-    let s = cell + vec2(SOLID_MARGIN);
-    if any(s < vec2(0)) || any(s >= solid_size()) || walled(s) {
+    let s = cell + solid_first();
+    // No shadow is seen on ground out of sight, much of a wood's.
+    let lit = (light_flags(cell + light_first()) & LIT) != 0u;
+    if !lit || any(s < vec2(0)) || any(s >= solid_size()) || walled(s) {
         discard;
     }
     var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0, in.outer, in.joined, in.slope);
@@ -371,7 +367,7 @@ fn drop_vertex(
     if shadow_params.drop <= 0.0 || c.y >= size.y {
         return out;
     }
-    let grid = c - vec2(SOLID_MARGIN);
+    let grid = c - solid_first();
     var corner = vec2<f32>(grid);
     if instance % 2u == 0u {
         let inside = all(grid >= vec2(0)) && all(grid < draw_size());
@@ -408,7 +404,7 @@ fn ink_level(slot: u32, at: vec2<f32>) -> f32 {
 // field and softened over `DROP_SPREAD` either side of its edge; none on a solid cell.
 @fragment
 fn drop_fragment(in: DropOut) -> @location(0) vec4<f32> {
-    let s = vec2<i32>(floor(in.grid)) + vec2(SOLID_MARGIN);
+    let s = vec2<i32>(floor(in.grid)) + solid_first();
     if any(s < vec2(0)) || any(s >= solid_size()) || is_solid(s) {
         discard;
     }

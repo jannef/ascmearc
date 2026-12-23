@@ -524,6 +524,7 @@ fn a_particle_is_not_drawn_over_a_wall() {
         let mut frame = with(still(), burst_at(0, 1, [x, 2.0], 0.0));
         frame.solid = Some(Solid {
             size: [8, 8],
+            before: [2; 2],
             cells: (0..64).map(|i| u8::from(i % 8 < 4)).collect(),
             ..Solid::default()
         });

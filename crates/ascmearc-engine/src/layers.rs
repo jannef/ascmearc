@@ -177,13 +177,16 @@ pub struct ConsoleParams {
 pub const GROUND_PROFILES: usize = 16;
 
 /// The map console's solid cells and air, as the client knows them: over the map console's grid
-/// and [`SOLID_MARGIN`] cells on each side. Sent when it changed; the renderer makes the solid
+/// and round it as far as what casts shadows onto it may stand, so a shadow is the same wherever
+/// the grid lies. Sent when it changed; the renderer makes the solid
 /// field from it on the GPU (`renderer/solid.rs`): how much of the solid lies about each point
 /// of the map (ambient occlusion) and how thick the air is there, soft across cells and stopped
 /// by the solid (fog).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Solid {
     pub size: [u32; 2],
+    /// How many of the columns and rows come before the console's first.
+    pub before: [u32; 2],
     /// A byte a cell, not 0 where the cell is solid.
     pub cells: Vec<u8>,
     /// A byte a cell, the density of the cell's own air (255 the thickest), or empty for none.
@@ -208,7 +211,7 @@ pub struct Solid {
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
     /// its drop shadow; on a cell with no creature, of the glyph of a caster the map console does
-    /// not draw (out of sight), which shapes its sky shadow; empty for none.
+    /// not draw (out of sight, or off the grid), which shapes its shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
     /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
     /// GPU raises into the heat haze over it; empty for none.
@@ -239,10 +242,6 @@ pub fn creature_byte(offset: [f32; 2]) -> u8 {
     let [x, y] = offset.map(|o| (8.0 + o * 16.0).round().clamp(1.0, 15.0) as u8);
     x | y << 4
 }
-
-/// The cells [`Solid`] reaches past the map console's grid on each side: a solid cell further
-/// out shades no pixel of the grid.
-pub const SOLID_MARGIN: u32 = 2;
 
 /// The map console's burn mask: fire on the ground in a run, finer than the console's cells. Off by
 /// default, and never on the UI console. The field is a texel a cell of the map console
@@ -467,12 +466,15 @@ pub enum LightMode {
 /// the GPU (the compose pass, `compose_light.wgsl`), again on every frame something in it moves
 /// ([`LightParams::moves_until`]), with no more from the client than [`LightParams`].
 ///
-/// Every grid is one entry a cell, aligned with the map console's grid plus a margin of one cell
-/// on each side, so `size` is the grid's plus 2 each way.
+/// Every grid is one entry a cell, aligned with the map console's grid plus a margin of
+/// [`Light::margin`] cells on each side.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Light {
     /// In cells, the margin included.
     pub size: [u32; 2],
+    /// At least 1: light is read between cells, and what stands past the grid within the margin
+    /// throws its lamp's shadow onto it.
+    pub margin: u32,
     /// Four bytes a cell: its flags (which cells are lit, which are walls, where a creature stands:
     /// `light_table.wgsl`), its colour saturation (a byte over 255), and its field light: the level
     /// a field's light range is tested against ([`EmitterRow::field`](super::EmitterRow::field)), a
