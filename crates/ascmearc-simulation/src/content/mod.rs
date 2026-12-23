@@ -627,6 +627,7 @@ impl Content {
     /// Loads `files`, checked whole: an error in a file a mod supplied names the mod
     /// (`ContentFiles::overlay`).
     pub fn load(files: &ContentFiles) -> Result<Self, ContentError> {
+        debug_assert_eq!(files.campaigns, files.order_campaigns());
         let load = || -> Result<Self, ContentError> {
             let mut content = Self::load_files(files)?;
             content.index = table::take_index();

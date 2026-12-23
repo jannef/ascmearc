@@ -160,6 +160,8 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.ascmearc-music]
 opt-level = 3
+[profile.dev.package.ascmearc-floors]
+opt-level = 3
 
 # objc2 checks every Objective-C message's signature against the runtime when its debug
 # assertions are on: a quarter of a core in a dev build drawing every frame on macOS (#2471's
