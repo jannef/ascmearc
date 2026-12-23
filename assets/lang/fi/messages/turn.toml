@@ -39,6 +39,7 @@ snow_grows_heavy = { text = "Lumisade yltyy.", of = "d633ab" }
 snow_stops = { text = "Lumisade lakkaa.", of = "3838a9" }
 snow_stops_sky_clears = { text = "Lumisade lakkaa ja taivas kirkastuu.", of = "1c118e" }
 snow_turns_to_rain = { text = "Lumisade muuttuu vesisateeksi.", of = "ede004" }
+stands_in_your_way = { text = "{who:Nom} seisoo tielläsi.", of = "bfa3e9" }
 starts_to_pour = { text = "Alkaa sataa kaatamalla.", of = "54f2d7" }
 starts_to_rain = { text = "Alkaa sataa.", of = "d509c3" }
 starts_to_snow = { text = "Alkaa sataa lunta.", of = "c681ab" }

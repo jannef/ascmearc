@@ -317,7 +317,7 @@ fn on_the_surface_it_keeps_to_the_players_square() {
     assert_eq!(step(Pos::new(o.x + 119, o.y + 60)), Ok(Dir::E));
     assert_eq!(
         step(Pos::new(o.x + 121, o.y + 60)),
-        Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE)
+        Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE.into())
     );
 }
 

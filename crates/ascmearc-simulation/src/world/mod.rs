@@ -1887,7 +1887,7 @@ impl World {
             Action::Explore => {
                 return match self.explore_step() {
                     Ok(_) => Spent::Explore,
-                    Err(why) => self.refuse(why),
+                    Err(why) => self.refuse(self.explore_over(why)),
                 };
             }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
