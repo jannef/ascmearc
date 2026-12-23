@@ -68,7 +68,7 @@ backtrack = 25
 # How the cave grows: "automata" (noise smoothed into rounded halls) or "branching" (thin,
 # forking passages one wide with many dead ends, grown from a few seeds; `mapgen/growth.rs`) or
 # "regions" (caves of the sizes asked for, pushed apart round the stairs the floor is given and
-# grown towards each other; `mapgen/voronoi/caves.rs`; not for an endless or portal branch).
+# grown towards each other; `mapgen/voronoi/caves.rs`), as every dungeon's are.
 growth = "automata"
 # Automata: percent of inner cells that start as rock, and the smoothing passes with the 4-5 rule.
 rock = 45

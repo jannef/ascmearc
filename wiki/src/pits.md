@@ -19,7 +19,8 @@ stairs, however you reached that floor. A Pit opened on a floor that forgets, su
 is forgotten with that floor. Go down into it and the floor above is forgotten, stairs and all:
 climbing out brings you to a new floor, with no way back into that Pit.
 
-A Pit has five floors of hot, red-lit caves (45 °C). Its [traps](traps.md) are
+A Pit has five floors of hot, red-lit caves (45 °C): wide halls broken by pillars of rock, with
+cracks hardly wider than you between them. Its [traps](traps.md) are
 [fireballs](traps.md#trap-fireball) and [pits](traps.md#trap-pit). Two floors in five hold
 [chests](chests.md), one or two each. It has no [shops](shops.md) and no
 [special rooms](special-rooms.md).
