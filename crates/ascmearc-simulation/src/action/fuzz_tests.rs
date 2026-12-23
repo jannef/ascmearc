@@ -262,6 +262,7 @@ fn play(
             text,
             w.time().since(before).as_seconds()
         );
+        prop_assert!(w.time() >= before, "`{}` turned time back", text);
         if i % 8 == 7 {
             let _ = w.perception();
         }

@@ -835,6 +835,7 @@ mod tests {
         let a = start(&content, "elf,wizard", 9).character;
         let b = start(&content, "elf,merchant", 9).character;
         assert_eq!((a.born, a.height), (b.born, b.height));
+        assert_eq!(a.height, height(content.race("elf").expect("elf"), 9));
     }
 
     /// The height is the race's dice, on a stream of its own.
@@ -1187,31 +1188,58 @@ mod tests {
         assert!(doubled > 0, "some race's spell is Evocation");
     }
 
-    /// Each kind of roll has a stream of its own: names, optional skills, and a skill choice move
-    /// nothing else a character starts with, and no skill granted for sure.
+    /// Names, optional skills, and a skill choice each have a stream of their own, and the skills
+    /// granted for sure are rolled last: none moves anything else a character starts with. The
+    /// optional skill drawn and the one chosen are what a new character has more.
     #[test]
-    fn names_and_optional_skills_never_move_another_roll() {
+    fn names_and_skills_never_move_another_roll() {
         let content = content();
-        let bare = |text: &str| -> String {
-            let line =
-                |l: &&str| !l.starts_with("optional_skills") && !l.starts_with("skill_choice");
-            text.lines().filter(line).collect::<Vec<_>>().join("\n")
+        let without = |fields: &[&str]| {
+            let kept = |text: &str| -> String {
+                let line = |l: &&str| !fields.iter().any(|f| l.starts_with(f));
+                text.lines().filter(line).collect::<Vec<_>>().join("\n")
+            };
+            let scene = scene("").rewrite("classes", kept).rewrite("races", kept);
+            scene.file("data/names.toml", "").content()
         };
-        let bare = scene("").rewrite("classes", bare).rewrite("races", bare);
-        let bare = bare.file("data/names.toml", "").content();
-        // A race with optional skills, and a class with a choice.
-        let spec = "dwarf,commoner";
-        let optional = &content.race("dwarf").expect("dwarf").optional_skills;
-        assert!(!optional.is_empty());
-        let (with, without) = (start(&content, spec, 3), start(&bare, spec, 3));
-        assert_ne!(with.skills, without.skills);
-        for (id, t) in without.skills.iter() {
-            assert!(with.skills.value(id) >= Some(t.value.into()), "{id}");
+        let by_chance = ["optional_skills = ", "skill_choice = "];
+        let any = [
+            "optional_",
+            "skill_choice",
+            "skills = ",
+            "class_skill",
+            "school_dice",
+        ];
+        let race = content.race("dwarf").expect("dwarf");
+        let class = content.class("commoner").expect("commoner");
+        let [optional] = &race.optional_skills[..] else {
+            panic!("one optional skill");
+        };
+        let choice = &class.skill_choice.as_ref().expect("a choice").skills;
+        // The race's optional skill comes, and none of the class's.
+        let seed = rig_seed("character/optional-skills/dwarf,commoner", |r| {
+            let mut comes = |o: &OptionalSkill| r.below(100) < u32::from(o.chance);
+            !class.optional_skills.iter().any(&mut comes) && comes(optional)
+        });
+        let with = start(&content, "dwarf,commoner", seed);
+        let bare = start(&without(&by_chance), "dwarf,commoner", seed);
+        let more: Vec<SkillId> = (with.skills.iter())
+            .map(|(id, _)| id)
+            .filter(|&id| with.skills.value(id) != bare.skills.value(id))
+            .collect();
+        assert_eq!(more.len(), 2, "{more:?}");
+        assert!(more.contains(&optional.skill));
+        assert!(
+            more.iter()
+                .any(|id| *id != optional.skill && choice.contains(id))
+        );
+        let untrained = start(&without(&any), "dwarf,commoner", seed);
+        for other in [bare, untrained] {
+            let mut same = with.clone();
+            same.character.name = other.character.name.clone();
+            same.skills = other.skills.clone();
+            assert_eq!(same, other);
         }
-        let mut plain = with.clone();
-        plain.character.name = without.character.name.clone();
-        plain.skills = without.skills.clone();
-        assert_eq!(plain, without);
     }
 
     /// An optional skill comes on a draw under its chance and not on one of it, with its dice;
@@ -1292,7 +1320,9 @@ mod tests {
         let optional = race.optional_skills.iter().chain(&class.optional_skills);
         granted.extend(optional.map(|o| o.skill));
         assert!(trained.is_subset(&granted));
+        assert!(start.skills.iter().all(|(_, t)| t.marks == 0));
     }
+
     /// Every built-in combination starts, a valid character with eyes the content knows and no
     /// potential below its score. How weak and how strong the scores come is a balance probe
     /// (`cargo xtask balance --only character_`).

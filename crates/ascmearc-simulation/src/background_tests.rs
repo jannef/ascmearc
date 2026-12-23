@@ -160,8 +160,8 @@ fn an_empty_tier_falls_to_the_plain_line() {
     }
 }
 
-/// A heritage talent is told: its line is told to who holds it alone, whatever tier is drawn,
-/// and Family wealth leaves no second inheritance.
+/// A heritage talent's line is told to who holds it, and to nobody else; Family wealth leaves no
+/// second inheritance.
 #[test]
 fn the_heritage_talents_force_their_lines() {
     let bequest = (CONTENT.view("ascmearc").chapter("fortune"))
