@@ -407,6 +407,17 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
     assert!(message.contains("unknown variant `ambience`"), "{message}");
 }
 
+#[test]
+fn the_numbers_files_belong_to_the_base_folder_alone() {
+    let path = "campaigns/showcase/data/sounds/limits.toml";
+    let (file, message) = refusal(&files(&[(path, SHIPPED_LIMITS)]));
+    assert_eq!(file, path);
+    assert!(
+        message.starts_with("the sound limits, the mix, and the map are"),
+        "{message}"
+    );
+}
+
 // The event map (`map.toml`).
 
 const MAP_BEEP: &str = r#"
@@ -430,8 +441,10 @@ fn map_of(map: &str) -> SoundMap {
 }
 
 #[test]
-fn a_single_sound_plays_at_once_at_its_own_level() {
-    let map = map_of(MAP_BEEP);
+fn a_shipped_maps_single_sound_plays_at_once_at_its_own_level() {
+    let sounds = shipped();
+    let map = sounds.map();
+    // `sound = "x"` is one play, at once, at its own level.
     let entry = &map.ui(UiAct::Volume)[0];
     let numbers = (entry.delay, entry.delay_per_cell, entry.gain);
     assert_eq!(numbers, (0.0, 0.0, 0.0));
@@ -446,23 +459,25 @@ fn content_with_no_map_plays_nothing() {
 
 #[test]
 fn the_rule_with_the_most_selectors_wins() {
-    // The particular rule first: the last that matches is not what wins.
     let map = map_of(
         r#"
 [[on]]
 event = "ui"
-act = "move"
-play = [{ sound = "beep", gain = -12, delay = 0.5 }]
+sound = "beep"
 
 [[on]]
 event = "ui"
-sound = "beep"
+act = "move"
+play = [{ sound = "beep", gain = -12, delay = 0.5 }]
 "#,
     );
     let entry = &map.ui(UiAct::Move)[0];
     assert_eq!((entry.gain, entry.delay), (-12.0, 0.5));
-    let other = &map.ui(UiAct::Open)[0];
-    assert_eq!(other.gain, 0.0, "the rule with no selector");
+    assert_eq!(
+        map.ui(UiAct::Open)[0].gain,
+        0.0,
+        "the rule with no selector"
+    );
 }
 
 #[test]
@@ -540,12 +555,10 @@ fn each_refusal_of_the_map_names_the_map_file() {
 }
 
 #[test]
-fn the_numbers_files_and_the_map_belong_to_the_base_folder_alone() {
-    for (name, text) in [("limits", SHIPPED_LIMITS), ("map", MAP_BEEP)] {
-        let path = format!("campaigns/showcase/data/sounds/{name}.toml");
-        let (file, message) = refusal(&files(&[(&path, text)]));
-        assert_eq!(file, path);
-        let start = "the sound limits, the mix, and the map are";
-        assert!(message.starts_with(start), "{message}");
-    }
+fn the_map_belongs_to_the_base_folder_alone() {
+    let path = "campaigns/showcase/data/sounds/map.toml";
+    let (file, message) = refusal(&files(&[(path, MAP_BEEP)]));
+    assert_eq!(file, path);
+    let start = "the sound limits, the mix, and the map are";
+    assert!(message.starts_with(start), "{message}");
 }

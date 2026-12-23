@@ -8,7 +8,6 @@ use super::*;
 use crate::looks::Looks;
 use crate::test_support::{CONTENT, LOOKS};
 use ascmearc_simulation::content::{ContentError, ContentFiles};
-use std::collections::BTreeSet;
 
 /// A limits file holding the `[limits]` table `limits` (as `limits.rs`'s tests write it).
 fn limits_file(limits: &str) -> String {
@@ -709,24 +708,85 @@ fn masks_and_tags_are_checked_against_the_world() {
 }
 
 #[test]
-fn every_shipped_kind_is_drawable_and_placed() {
+fn every_builtin_kind_and_placement_loads() {
     let table = &LOOKS.particles;
     let glyphs: Vec<char> = LOOKS.glyphs().collect();
-    assert_eq!(*table.limits(), ParticleLimits::default());
-    // The title's and the death scene's kinds are placed by the client's file
-    // (`data/looks/title.toml`), and the puff by the flight it follows.
-    let puff = LOOKS.missile_puff;
-    let elsewhere =
+    // The title and the death scene's kinds are placed by the client's file
+    // (`data/looks/title.toml`) and were never inline emitters.
+    let title =
         |kind: &ParticleKind| kind.id.starts_with("title_") || kind.id.starts_with("death_");
-    let placed = (table.placed.values().flatten()).chain(table.placements());
-    let mut used: BTreeSet<ParticleKindId> = placed.map(|p| p.kind).collect();
-    used.extend(table.kinds().iter().filter_map(|k| k.then));
+    // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
+    // (`volcano_smoke` was an inline emitter, retuned there), the drips, the
+    // fireflies, the motes in the light, and gathering mana.
+    let since = [
+        "ash_fall",
+        "drip",
+        "drip_ring",
+        "firefly",
+        "gathering_mana",
+        "light_motes",
+        "volcano_glow",
+        "volcano_smoke",
+        "volcano_sparks",
+    ];
+    let new = |id: &str| since.contains(&id);
+    assert_eq!(
+        *table.limits(),
+        ParticleLimits::default(),
+        "the shipped limits"
+    );
+    for kind in table.kinds() {
+        // The migration wrote the old code's hidden rule out: a life of 70 % to 100 %.
+        let [min, max] = kind.life;
+        assert!(
+            title(kind) || new(&kind.id) || (min - 0.7 * max).abs() < 1e-5,
+            "{}: {:?}",
+            kind.id,
+            kind.life
+        );
+        // Fields no built-in kind sets yet, but `shade` on some and the spiral of gathering
+        // mana (`ring`, `orbit`, `stagger`).
+        let spiral = kind.id == "gathering_mana";
+        let shade = if new(&kind.id) { 0.0 } else { kind.shade };
+        let (orbit, stagger, ring) = if spiral {
+            (0.0, 0.0, None)
+        } else {
+            (kind.orbit, kind.stagger, kind.ring)
+        };
+        assert_eq!((orbit, shade, stagger), (0.0, 0.0, 0.0), "{}", kind.id);
+        let then = if kind.id == "drip" { None } else { kind.then };
+        assert_eq!((then, ring), (None, None), "{}", kind.id);
+        // Every kind's glyphs are in the atlas's set.
+        assert!(
+            kind.glyphs.chars().all(|c| glyphs.contains(&c)),
+            "{}",
+            kind.id
+        );
+    }
+    // Every placement resolved to the kind it names, at full density, and every kind but the
+    // puff is placed, or follows one that is.
+    let placed: Vec<&Placement> = table.placed.values().flatten().collect();
+    for p in &placed {
+        assert_eq!(
+            (p.density, p.tint),
+            (1.0, None),
+            "{}",
+            table.kind(p.kind).id
+        );
+    }
+    let puff = LOOKS.missile_puff;
+    assert_eq!(table.kind(puff).id, "missile_puff");
     for (i, kind) in table.kinds().iter().enumerate() {
         let id = ParticleKindId(i as u16);
-        let in_atlas = kind.glyphs.chars().all(|c| glyphs.contains(&c));
-        assert!(in_atlas, "{}: {}", kind.id, kind.glyphs);
-        let shown = id == puff || elsewhere(kind) || used.contains(&id);
-        assert!(shown, "{} is placed", kind.id);
+        assert!(
+            id == puff
+                || title(kind)
+                || placed.iter().any(|p| p.kind == id)
+                || table.placements().iter().any(|p| p.kind == id)
+                || table.kinds().iter().any(|k| k.then == Some(id)),
+            "{} is placed",
+            kind.id
+        );
     }
 }
 

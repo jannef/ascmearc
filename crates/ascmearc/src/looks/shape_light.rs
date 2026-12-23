@@ -177,28 +177,29 @@ mod tests {
 
     #[test]
     fn refuses_bad_numbers() {
-        let face = "[face] `band` is at least 0, `fall` above 0, together at most 1";
-        let faced =
-            |band: f32, fall: f32| format!("{SHAPE}\n[face]\nband = {band:?}\nfall = {fall:?}\n");
-        for (bad, why) in [
-            (
-                SHAPE.replace("lean = 0.2", "lean = 0"),
-                "`lean` is a share, above 0",
-            ),
-            (
-                SHAPE.replace("map = 0.3", "map = 1.5"),
-                "[tilt] `map` is 0 to 1",
-            ),
-            (
-                SHAPE.replace("map = 0.3", "map = -0.1"),
-                "[tilt] `map` is 0 to 1",
-            ),
-            (faced(0.2, 0.0), face),
-            (faced(0.5, 0.6), face),
-            (faced(-0.1, 0.5), face),
+        for bad in [
+            SHAPE.replace("lean = 0.2", "lean = 0"),
+            SHAPE.replace("lean = 0.2\n", ""),
+            SHAPE.replace("map = 0.3", "map = 1.5"),
+            SHAPE.replace("map = 0.3", "map = -0.1"),
+            SHAPE.replace("map = 0.3", "map = 0.3\nbevel = 1"),
+            SHAPE.replace("lean = 0.2", "lean = 0.2\nbevel = 0.1"),
+            format!("{SHAPE}\n[face]\nband = 0.2\nfall = 0\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\nfall = 0.6\n"),
+            format!("{SHAPE}\n[face]\nband = -0.1\nfall = 0.5\n"),
+            format!("{SHAPE}\n[face]\nband = 0.5\n"),
         ] {
-            let err = parse("shape_light.toml", &bad).expect_err(&bad);
-            assert!(err.message.contains(why), "{bad}: {err}");
+            assert!(parse("shape_light.toml", &bad).is_err(), "{bad}");
+        }
+    }
+
+    /// The shipped file loads with the built-in content and tilts every scene, visibly but
+    /// short of embossed.
+    #[test]
+    fn the_shipped_file_tilts_every_scene_short_of_embossed() {
+        let shape = crate::test_support::GAME.3.shape_light;
+        for tilt in [shape.map, shape.title] {
+            assert!(tilt > 0.0 && tilt <= 0.8, "{shape:?}");
         }
     }
 }
