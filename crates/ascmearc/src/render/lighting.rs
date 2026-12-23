@@ -61,8 +61,8 @@ use crate::looks::MAX_DARKEN;
 use crate::ui::held::Held;
 use ascmearc_simulation::Pos;
 use ascmearc_simulation::content::{Content, Form, LightId, Stability, ZoneKind};
-use ascmearc_simulation::fov::radius2;
-use ascmearc_simulation::light::{Light, SHADOW_ONE, ShadowSteps};
+use ascmearc_simulation::fov::{compute_fov, radius2};
+use ascmearc_simulation::light::{Light, SHADOW_ONE, ShadowSteps, falloff};
 use ascmearc_simulation::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
@@ -95,18 +95,31 @@ pub const MARKED: u8 = 32;
 /// Cell flag: a creature stands there, shown or not (`PerceptionView::unseen_casters`), and shades the light behind it
 /// (`light_table.wgsl`'s `light_way`). Never set with reduced effects.
 pub const CASTER: u8 = 64;
-/// Cell flag: the near face of smoke, [`LIT`] though its cell is out of sight, so what stood
-/// there was not seen ([`VisualLight::lit`]). No shader reads it.
-const SMOKE_FACE: u8 = 128;
+/// Cell flag: a thing the player sees or remembers stands there whose glyph's ink casts its shadow
+/// ([`casts::shaped`]): in dynamic light the lights shine past it by its shape (`shape.wgsl`'s
+/// `ink_kept`), also where it stops them in the game ([`BLOCKS`]).
+pub const FOOTPRINT: u8 = 128;
+/// The near face of smoke, [`LIT`] though its cell is out of sight, so what stood there was not
+/// seen ([`VisualLight::lit`]).
+const SMOKE_FACE: u8 = LIT | MARKED;
+
+/// `flags` without this frame's marks ([`VisualLight::mark`]).
+fn unmarked(flags: u8) -> u8 {
+    if flags & LIT == 0 {
+        flags & !MARKED
+    } else {
+        flags
+    }
+}
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
 /// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
-/// it; [`BLOCKS`] on a wall seen or remembered; [`LIT`] and [`SMOKE_FACE`] on the face of
+/// it; [`BLOCKS`] on a wall seen or remembered; [`SMOKE_FACE`] on the face of
 /// smoke; nothing else if unseen or remembered.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let t = match view.cell(p) {
         CellView::Visible(t) => t,
-        _ if view.smoke_face(p) => return LIT | SMOKE_FACE,
+        _ if view.smoke_face(p) => return SMOKE_FACE,
         CellView::Remembered(t) if !view.content().terrain(t).transparent => return BLOCKS,
         _ => return 0,
     };
@@ -333,12 +346,11 @@ pub struct VisualLight {
 
 /// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
 /// reads of the settings, and how much is held ([`Held::count`]).
-type Made = (IVec2, UVec2, [bool; 4], usize);
+type Made = (IVec2, UVec2, (LightMode, [bool; 3]), usize);
 
 fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
-    let flat = setup.mode == LightMode::Flat;
     let eases = setup.ease.is_some();
-    let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
+    let reads = (setup.mode, [setup.shadows, setup.glyph_shadows, eases]);
     (origin, size, reads, setup.held.map_or(0, Held::count))
 }
 
@@ -412,6 +424,18 @@ impl VisualLight {
             if *flag & LIT != 0 {
                 let light = light_vec(view.base_light(at(i)).unwrap_or_default());
                 (sums[i], base[i], steady[i]) = (light, light, light);
+            }
+        }
+        // The grid the GPU draws, within the light's margin: its glyphs alone cast shapes.
+        let drawn = |q: IVec2| {
+            let d = q - origin;
+            d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
+        };
+        let shapes = setup.glyph_shadows && setup.mode == LightMode::Dynamic;
+        for i in (0..n).filter(|_| shapes) {
+            let p = at(i);
+            if drawn(IVec2::new(p.x, p.y)) && casts::shaped(view, p) {
+                flags[i] |= FOOTPRINT;
             }
         }
         if setup.shadows {
@@ -513,11 +537,6 @@ impl VisualLight {
         let mut casters = frontend::Casters::default();
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
-            // The grid the GPU draws, within the light's margin: its glyphs alone cast shapes.
-            let drawn = |q: IVec2| {
-                let d = q - origin;
-                d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
-            };
             // Past the grid toward the body, too, as far as the shadows reach.
             let (dx, dy) =
                 (ShadowSteps::new(shadow, content.tallest_terrain()).last()).unwrap_or_default();
@@ -548,6 +567,31 @@ impl VisualLight {
                     }
                 }
             }
+        }
+        // The cells in sight a light would reach but for the shaped things in its way: the GPU
+        // draws their shadows. What is out of sight stops it.
+        let open = |p: Pos| {
+            let flags = index(p).map_or(0, |i| flags[i]);
+            flags & SMOKE_FACE == LIT && flags & (BLOCKS | FOOTPRINT) != BLOCKS
+        };
+        let shaped = BLOCKS | FOOTPRINT;
+        let stopped = flags.iter().any(|f| f & shaped == shaped);
+        for (point, slot) in slots.iter().enumerate().filter(|_| stopped) {
+            let light = content.light(slot.preset);
+            compute_fov(
+                slot.pos,
+                light.radius,
+                |p| !open(p),
+                |p| {
+                    let Some(i) = index(p).filter(|_| open(p) && p != slot.pos) else {
+                        return;
+                    };
+                    if !points.reaches(point, i) && view.zone_at(p) != Some(ZoneKind::Dark) {
+                        let given = falloff(light.color, light.radius, slot.pos.dist2(p));
+                        points.cell(point, i, folded(light_vec(view.vision().perceive(given))));
+                    }
+                },
+            );
         }
         // What the point lights leave to the cells after all ([`Collector::finish`]).
         let Collected {
@@ -716,7 +760,7 @@ impl VisualLight {
 
     /// Whether the player saw the cell at `p`, as last packed.
     pub fn lit(&self, p: Pos) -> bool {
-        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & (LIT | SMOKE_FACE) == LIT
+        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & SMOKE_FACE == LIT
     }
 
     /// Whether the source of `key` is a light of the table, as last packed.
@@ -748,7 +792,7 @@ impl VisualLight {
             };
         let room = (1.0 - (base + sky.truncate()).dot(LUMA)).max(0.0);
         Some(WasLit {
-            flags: self.flags[i] & !MARKED,
+            flags: unmarked(self.flags[i]),
             light,
             saturation: self.saturation[i],
             base: base + (light - day).max(Vec3::ZERO) * room * room,
@@ -867,7 +911,7 @@ impl VisualLight {
     /// cells a running spell effect or a burning missile was seen over (the particles' marks,
     /// `ui/particle_mask.rs`). Changed only if they did.
     pub fn mark(&mut self, marked: &[Pos]) {
-        let mut flags: Vec<u8> = self.flags.iter().map(|f| f & !MARKED).collect();
+        let mut flags: Vec<u8> = self.flags.iter().map(|&f| unmarked(f)).collect();
         for p in marked {
             if let Some(i) = cell_index(self.origin, self.size, IVec2::new(p.x, p.y))
                 && flags[i] & LIT == 0
@@ -938,6 +982,7 @@ mod tests {
             (facts, "IN_WALL", f32::from(IN_WALL)),
             (facts, "MARKED", f32::from(MARKED)),
             (facts, "CASTER", f32::from(CASTER)),
+            (facts, "FOOTPRINT", f32::from(FOOTPRINT)),
             (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
@@ -1779,6 +1824,42 @@ mod tests {
                 "the torch at ({x}, 9) by the inn's door"
             );
         }
+    }
+
+    /// In dynamic light a light shines on past a stone seen, on the cells in sight the game's own
+    /// light leaves dark behind it; never where something out of sight stands in its way too, nor
+    /// in basic light.
+    #[test]
+    fn a_light_passes_a_shaped_thing_only_through_cells_in_sight() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/stones.toml",
+            "name = \"S\"\nambient = [99, 99, 99, 0]\nmap = '''\n\
+             ############\n#..........#\n#B.O......O#\n#..........#\n#.......#..#\n\
+             #..........#\n#........@.#\n############\n'''\n[legend]\n\".\" = \"floor\"\n\
+             \"#\" = \"wall\"\n\"B\" = \"brazier\"\n\"O\" = \"standing_stone\"\n\
+             \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
+        );
+        files.insert(
+            "scenarios/stones.toml",
+            "name = \"S\"\nstart_level = \"stones\"\n",
+        );
+        let content = std::sync::Arc::new(Content::load(&files).expect("content"));
+        let world = World::new(content, "stones", None).expect("world");
+        let view = world.perception();
+        let [behind, hidden, past] = [(4, 2), (7, 2), (9, 2)].map(|(x, y)| Pos::new(x, y));
+        assert!(view.is_visible(behind) && view.is_visible(past));
+        assert_eq!(view.cell(hidden), CellView::Unknown);
+        let mut made = Vec::new();
+        for (mode, shown) in [(LightMode::Dynamic, true), (LightMode::Basic, false)] {
+            let light = packed(&world, Setup { mode, ..GLYPHS });
+            made.push(light.made);
+            let reach = light.packed.reach.as_ref().expect("a light");
+            let reached = |p: Pos| words(reach, (p.y * view.width() + p.x) as usize)[0] != 0;
+            assert!(reached(Pos::new(2, 2)), "beside the light");
+            assert_eq!((reached(behind), reached(past)), (shown, false), "{mode:?}");
+        }
+        assert_ne!(made[0], made[1], "another mode packs anew");
     }
 
     // What stops light but is no wall (a standing stone; a mountain) is lit as the ground

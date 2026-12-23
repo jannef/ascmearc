@@ -664,3 +664,53 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
         assert!(resized.contains(&255), "{name}, resized");
     }
 }
+
+/// The caster `ink` at the bottom, `quarters` of a cell tall, known to stop light and to have a
+/// shape, on dark ground under a torch far south of it.
+fn by_a_torch(ink: &[u8], quarters: u8) -> Option<Vec<u8>> {
+    drawn_with(ink, (BOTTOM, quarters), [0.0; 2], |frame| {
+        let light = frame.light.as_mut().expect("light");
+        // `BLOCKS` and `FOOTPRINT`.
+        light.flags[(4 * ((BOTTOM[1] + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
+        let cells = light.cells.as_mut().expect("cells");
+        (cells.sky, cells.reach) = (None, None);
+        let params = &mut frame.light_params;
+        params.mode = LightMode::Dynamic;
+        params.lights = vec![PointLight {
+            at: [2.5, 9.0],
+            reach2: 200.0,
+            rgb: [0.8; 3],
+            fade: 1.0,
+            ..PointLight::default()
+        }];
+    })
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_casts_its_inks_shape_from_a_torch_too() {
+    let (Some(bar), Some(low), Some(u), Some(block)) = (
+        by_a_torch(&bar(), 12),
+        by_a_torch(&bar(), 4),
+        by_a_torch(&letter_u(), 12),
+        by_a_torch(&its_box(), 12),
+    ) else {
+        return;
+    };
+    // The cell north of the bar: under its shadow, and beside it.
+    let (shaded, lit) = (red(&bar, 12, 25), red(&bar, 17, 25));
+    assert!(shaded + 30 < lit, "shaded {shaded}, beside {lit}");
+    // Its own ink takes the light, as does the ground south of it.
+    assert!(red(&bar, 12, 34) + 10 > lit && red(&bar, 12, 39) + 10 > lit);
+    // A hollow glyph casts its whole width, as from the sun.
+    for x in [11, 13, 15, 17, 18] {
+        let (hollow, whole) = (red(&u, x, 25), red(&block, x, 25));
+        assert!(hollow.abs_diff(whole) <= 2, "at {x}: {hollow}, {whole}");
+    }
+    // The ground within it, behind its foot, is lit.
+    let (within, open) = (red(&u, 14, 33), red(&bar, 14, 33));
+    assert!(within.abs_diff(open) <= 2, "within {within}, open {open}");
+    // A low thing's shadow lightens along its length.
+    let taken = |y| i32::from(red(&low, 17, y)) - i32::from(red(&low, 12, y));
+    assert!(taken(25) > taken(5) + 10, "{} to {}", taken(25), taken(5));
+}

@@ -598,6 +598,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let shadows = vec2<i32>(textureDimensions(sky_shadows));
     let shaded = textureLoad(sky_shadows, min(vec2<i32>(frag), shadows - 1), 0);
     // Visual light, sampled where the pixel is (not where haze moved the glyph from).
+    stands = ink_top(cell + vec2(LIGHT_MARGIN), local / params.cell_size);
     var light = light_kept(cell, local / params.cell_size, kept * shaded.rgb);
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch

@@ -90,12 +90,6 @@ const INK_SOFT: f32 = 0.05;
 const TOP_SOFT: f32 = 0.25;
 // Half the width a standing thing's ink reads its shadow over, in cells: its cell's.
 const INK_WIDE: f32 = 0.5;
-// The penumbra, in cells: `PENUMBRA` at the caster's middle, wider by `SPREAD` a cell along the
-// shadow over the share of the sun's direct light the clouds let through (the more of the light
-// the wide sky gives, the softer), at most `PENUMBRA_MOST`.
-const PENUMBRA: f32 = 0.02;
-const SPREAD: f32 = 0.05;
-const PENUMBRA_MOST: f32 = 0.2;
 
 struct ShadowParams {
     // The map console's cell (0, 0) top-left corner and its cell, in pixels of the target.
@@ -248,7 +242,7 @@ fn strip_shade(slot: u32, strip: i32, a: f32, long: f32, tall: f32) -> f32 {
         return 0.0;
     }
     let start = PENUMBRA * 0.5;
-    let tip = widened(ends.y + long - ends.x);
+    let tip = widened(ends.y + long - ends.x, shadow_params.direct);
     var shade = smoothstep(ends.x - start, ends.x + start, a)
         * (1.0 - smoothstep(ends.y + long - tip, ends.y + long + tip, a));
     if tall > 0.0 {
@@ -282,15 +276,11 @@ fn walled(s: vec2<i32>) -> bool {
     return is_solid(s) && cast_quarters(s) == 0u;
 }
 
-// The penumbra's half-width `d` cells along a shadow.
-fn widened(d: f32) -> f32 {
-    return min(PENUMBRA + SPREAD * max(d, 0.0) / max(shadow_params.direct, 1e-3), PENUMBRA_MOST);
-}
-
-// The penumbra's half-width at `a` along a caster's way: wider the farther from its middle.
+// The penumbra's half-width at `a` along a caster's way: wider the farther from its middle, and the
+// more of the light the wide sky gives.
 fn penumbra(a: f32) -> f32 {
     let along = square_span(shadow_params.way);
-    return widened(a - 0.5 * (along.x + along.y));
+    return widened(a - 0.5 * (along.x + along.y), shadow_params.direct);
 }
 
 // The share of a caster's shadow at `local` (along its way and across it, in cells) on a thing

@@ -4,8 +4,9 @@
 // the lights' modulation, with the walk from a light to a point that both take. The cells'
 // flags and reach are their cell facts (`cell_facts.wgsl`'s `light_flags`, `light_reach`):
 // `LIT` on the cells in sight, `OPAQUE` on walls, `BLOCKS` on the walls the player knows, `CASTER`
-// on the cells of the creatures the player has noticed; a light's bit where it reaches the cell in
-// the game.
+// on the cells of the creatures the player has noticed, `FOOTPRINT` on the known things whose
+// glyph's ink casts; a light's bit where it reaches the cell in the game, or would but for shaped
+// things.
 //
 // `light_mods`: one texel a light, written once a frame by `compose_light.wgsl::modulate`: what
 // its colour is times now (the flicker's hue, its fade, the spells' darkening, slow eyes) and in
@@ -140,6 +141,22 @@ fn adapted(steady: vec3<f32>) -> f32 {
 }
 
 
+// The penumbra's half-width `d` cells along a glyph's shadow, from the sun or a light: `PENUMBRA`
+// at the caster, wider by `SPREAD` a cell over the share `direct` of the light that comes straight,
+// at most `PENUMBRA_MOST`.
+const PENUMBRA: f32 = 0.02;
+const SPREAD: f32 = 0.05;
+const PENUMBRA_MOST: f32 = 0.2;
+
+fn widened(d: f32, direct: f32) -> f32 {
+    return min(PENUMBRA + SPREAD * max(d, 0.0) / max(direct, 1e-3), PENUMBRA_MOST);
+}
+
+// How high the pixel being lit stands, in cells: 0 on the ground, a shaped thing's ink as high as
+// its top. Below 0 (none said) the light is a whole glyph's (a creature's, an item's), which takes
+// it as the game has it, so it never flickers as it walks through thin shadows.
+var<private> stands: f32 = -1.0;
+
 // How much of a light gets past a creature to a point `behind` cells from it: the shadow's keep
 // next to it, easing back to all of it at the shadow's reach (`keep` in light_sources.rs).
 fn caster_keep(behind: f32) -> f32 {
@@ -151,10 +168,11 @@ fn caster_keep(behind: f32) -> f32 {
 // The share of a light at `start` that reaches `stop` (cells of the light grid) over the cells
 // the straight way between them crosses, in order, past the light's own cell and before
 // `stop`'s. With `walls`, none where a cell that blocks (`BLOCKS`: a wall the player knows) is
-// in the way; a light in a wall shines from its face (the walls the way leaves first stop
-// nothing), and through a corner exactly the cells beside it stop nothing. Each creature in the
-// way (`CASTER`) keeps `caster_keep` of it, by how far behind the creature `stop` is. `way` in
-// light_sources.rs.
+// in the way; a shaped thing (`FOOTPRINT`) leaves the ground and what stands on it, and `stop`'s
+// own cell too, what its ink does (`ink_kept`). A light in a wall shines from its face (the walls
+// the way leaves first stop nothing), and through a corner exactly the cells beside it stop
+// nothing. Each creature in the way (`CASTER`) keeps `caster_keep` of it, by how far behind the
+// creature `stop` is. `way` in light_sources.rs.
 fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
     let casters = light_table.casters != 0u;
     if !walls && !casters {
@@ -170,10 +188,12 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
     let delta = select(1.0 / abs(d), vec2(1e30), none);
     var leaving = (light_flags(cell) & BLOCKS) != 0u;
     var kept = 1.0;
+    var shaped = 1.0;
     for (var i = 0; i < MAX_STEPS; i++) {
         if all(cell == end) {
             return kept;
         }
+        let enter = min(t.x, t.y);
         if abs(t.x - t.y) < 1e-5 {
             cell += step;
             t += delta;
@@ -184,20 +204,28 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
             cell.y += step.y;
             t.y += delta.y;
         }
-        if all(cell == end) {
+        let last = all(cell == end);
+        if last && stands < 0.0 {
             return kept;
         }
         let flags = light_flags(cell);
-        if walls {
+        if walls && stands >= 0.0 && (flags & FOOTPRINT) != 0u {
+            leaving = false;
+            // One light's shadows on each other are no darker than the darkest.
+            shaped = min(shaped, ink_kept(cell, start, d, enter, min(min(t.x, t.y), 1.0)));
+        } else if walls && !last {
             if (flags & BLOCKS) == 0u {
                 leaving = false;
             } else if !leaving {
                 return 0.0;
             }
         }
+        if last {
+            return kept * shaped;
+        }
         if casters && (flags & CASTER) != 0u {
             kept *= caster_keep(distance(vec2<f32>(cell) + 0.5, stop));
         }
     }
-    return kept;
+    return kept * shaped;
 }
