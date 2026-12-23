@@ -115,12 +115,16 @@ impl std::fmt::Debug for Prepared {
 
 /// Finds the folders, names the run's log file and installs the crash reports' hook. Call it
 /// once, after [`file_command`] and before the host installs its log, which on the desktop
-/// goes into the file named here (`create_log_file`).
+/// goes into the file named here (`create_log_file`). A capture or a clip
+/// ([`Args::headless`]) has neither: its lines and a panic's go to the console alone, and the
+/// player's logs stay as they were.
 pub fn locate(args: &Args) {
     for warning in &paths::init(args, false).warnings {
         logging::warn_early(warning.clone());
     }
-    logging::init();
+    if !args.headless() {
+        logging::init();
+    }
 }
 
 /// Loads the settings, the content, and the run the command line asks for. Call it after

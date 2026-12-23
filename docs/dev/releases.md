@@ -96,8 +96,8 @@ and the licence files, and its `pages` job deploys them on every `v*` tag (by ha
 
 ## Logs and crash reports
 
-Desktop only. Each run writes `ascmearc-<UTC>.log` (the last few kept) in `<data dir>/ascmearc/logs`
-(macOS `~/Library/Application Support/ascmearc/logs`, Linux `~/.local/share/ascmearc/logs`,
+Desktop only. Each run but a `--capture` or a `--clip` (their lines and panics go to the console
+alone) writes `ascmearc-<UTC>.log` (the last few kept) in `<data dir>/ascmearc/logs` (macOS `~/Library/Application Support/ascmearc/logs`, Linux `~/.local/share/ascmearc/logs`,
 Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes `crash-<UTC>.txt` beside them and
 prints its path; every panic is also an error line in the log. A thread that catches its own
 panic and goes on (the surface's terrain worker, the music's helpers) leaves only that line. The
