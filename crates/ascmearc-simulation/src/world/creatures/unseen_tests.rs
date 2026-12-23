@@ -120,7 +120,7 @@ fn darkvision_does_not_show_a_shadow() {
 fn a_cold_draught_tells_of_a_shadow_coming_near() {
     let (mut w, shadow) = room_with('s', Pos::new(9, 3), 50);
     hold(&mut w, shadow);
-    let near = i32::from(w.content().tuning().unseen.draught);
+    let near = w.content().tuning().unseen.draught;
     for (away, told) in [(near + 1, 0), (near, 1)] {
         put(&mut w, shadow, Pos::new(1 + away, 1));
         run(&mut w, "wait");

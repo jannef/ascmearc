@@ -32,10 +32,7 @@ fn den_scene(header: &str) -> Scene {
     let hall = scene(HALL)
         .level(&format!("ambient = [120, 120, 120, 0]\n{header}"))
         .level("[[room]]\neffect = \"teeming\"\narea = [4, 0, 24, 6]");
-    let hall = ['a', 'b', 'c', 'd']
-        .into_iter()
-        .fold(hall, |hall, glyph| hall.legend(glyph, kobold));
-    hall
+    (['a', 'b', 'c', 'd'].into_iter()).fold(hall, |hall, glyph| hall.legend(glyph, kobold))
 }
 
 fn world(header: &str) -> World {
