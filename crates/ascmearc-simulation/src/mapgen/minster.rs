@@ -28,8 +28,7 @@
 //! 5. **Fittings**: the floor's altar in the middle of the central room (its kind and faith by
 //!    the level's `altars` and `altar_faith`), statues at the back of chapels, sarcophagi in
 //!    rows in the tombs (more open the more ruin), the ossuaries' walls of bones, the chapter
-//!    houses' pillar and statues. Each blocking one stands through `place::blocking`, its ways
-//!    counted from the central room.
+//!    houses' pillar and statues. Each blocking one stands through `place::blocking`.
 //! 6. **Ruin** (`ruin.rs`, [`MinsterParams::ruin`]): the arcade's pillars fallen, walls fallen
 //!    into the next room, heaps of rubble, the fen in the garths and through outer walls.
 //! 7. **Flood** ([`MinsterParams::flood`]): one end of the floor lies lower, the one away from
@@ -48,7 +47,7 @@
 //! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`): the flood and the ruin run
 //! from the branch's first minster floor to its last.
 
-use super::place::{self, Placing};
+use super::place;
 use super::stairs::Given;
 use super::{Canvas, Needs, ruin, special, vault, voronoi};
 use crate::content::{Flow, MinsterParams, ObjectId, TerrainId, Vault};
@@ -1004,39 +1003,15 @@ fn lay_altar(canvas: &mut Canvas, rng: &mut Rng, at: Pos) {
     canvas.altars.insert(at, altar);
 }
 
-/// The canvas before its stairs, its ways counted from the central room (`place.rs`).
-struct FromCentre<'a, 'c>(&'a Canvas<'c>, Pos);
-
-impl Placing for FromCentre<'_, '_> {
-    fn size(&self) -> (i32, i32) {
-        Placing::size(self.0)
-    }
-    fn arrival(&self) -> Option<Pos> {
-        Some(self.1)
-    }
-    fn passable(&self, p: Pos) -> bool {
-        Placing::passable(self.0, p)
-    }
-    fn has_locks(&self) -> bool {
-        Placing::has_locks(self.0)
-    }
-    fn unlocked(&self, p: Pos) -> bool {
-        Placing::unlocked(self.0, p)
-    }
-    fn kept(&self, p: Pos) -> bool {
-        Placing::kept(self.0, p)
-    }
-}
-
 /// Stands `terrain` (a blocking fitting) at `at` in `room`, or the nearest free cell of the room
 /// where it cuts no way (`place::blocking`); nowhere if there is none.
-fn stand(canvas: &mut Canvas, plan: &Plan, room: &Room, at: Pos, terrain: TerrainId) {
+fn stand(canvas: &mut Canvas, room: &Room, at: Pos, terrain: TerrainId) {
     if !canvas.is_free_floor(at) {
         return;
     }
     let allowed =
         |q: Pos| room.contains(q) && canvas.is_free_floor(q) && room.door_fronts().all(|f| f != q);
-    if let Some(to) = place::blocking(&FromCentre(canvas, plan.centre), at, allowed) {
+    if let Some(to) = place::blocking(&*canvas, at, allowed) {
         canvas.set(to, terrain);
     }
 }
@@ -1058,7 +1033,7 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
         match room.kind {
             Kind::Chapel => {
                 if clear(back) && rng.chance(60) {
-                    stand(canvas, plan, room, back, stones.statue);
+                    stand(canvas, room, back, stones.statue);
                 }
             }
             Kind::Tomb => {
@@ -1068,7 +1043,7 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
                     if row && room.door_fronts().all(|f| f.chebyshev(p) > 1) {
                         let open = rng.chance((20 + ruin / 2) as u32);
                         let tomb = if open { stones.open_tomb } else { stones.tomb };
-                        stand(canvas, plan, room, p, tomb);
+                        stand(canvas, room, p, tomb);
                     }
                 }
             }
@@ -1085,7 +1060,7 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
             }
             Kind::ChapterHouse => {
                 if w >= 5 && h >= 5 && clear(room.center()) {
-                    stand(canvas, plan, room, room.center(), canvas.pal.void);
+                    stand(canvas, room, room.center(), canvas.pal.void);
                 }
                 // Statues at the two ends of its back wall.
                 let ends = match along {
@@ -1094,7 +1069,7 @@ fn furnish(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, stones: Stones, p: &
                 };
                 for at in ends {
                     if clear(at) {
-                        stand(canvas, plan, room, at, stones.statue);
+                        stand(canvas, room, at, stones.statue);
                     }
                 }
             }
