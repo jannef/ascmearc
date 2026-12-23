@@ -382,7 +382,7 @@ mod tests {
             ),
             (
                 "max_from = { stat = \"toughness\", per_levels = 0 }",
-                "per_levels",
+                "`per_levels` must be 1 or more",
             ),
         ]);
     }

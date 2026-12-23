@@ -10,6 +10,7 @@ use crate::test_support::builtin;
 #[test]
 fn a_duergar_wields_its_racial_weapon_or_none() {
     let content = builtin();
+    assert!(content.kinds_tagged("duergar").count() > 1);
     for duergar in content.kinds_tagged("duergar") {
         let def = content.creature(duergar);
         // A miner's other lines may give the same axe.

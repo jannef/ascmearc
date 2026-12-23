@@ -9,6 +9,7 @@ use crate::test_support::builtin;
 #[test]
 fn an_orc_wields_its_racial_weapon_when_its_line_comes_up() {
     let content = builtin();
+    assert!(content.kinds_tagged("orc").count() > 1);
     for orc in content.kinds_tagged("orc") {
         let id = &content.creature(orc).id;
         assert!(wields_its_racial_weapon(&content, orc), "{id}");

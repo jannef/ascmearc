@@ -306,9 +306,10 @@ mod tests {
                 "club|quarterstaff",
                 { carry = "dagger*2" },
                 { wear = "leather_boots", fill = true },
+                { wield = "club|dagger", prefer_trained = true },
             ]"#)
         .expect("valid");
-        let [ration, dagger, ring, stick, daggers, boots] = kit.items() else {
+        let [ration, dagger, ring, stick, daggers, boots, preferred] = kit.items() else {
             panic!("{kit:?}");
         };
         assert_eq!((ration.keep, ration.one_of.len()), (Keep::Carry, 1));
@@ -321,6 +322,7 @@ mod tests {
         // Two of what does not stack: two stacks, carried.
         assert_eq!(daggers.one_of[0].len(), 2);
         assert!(boots.fill && !dagger.fill);
+        assert!(preferred.prefer_trained && !stick.prefer_trained);
         let twin = CONTENT.weapon_skills().id("twin_blades").unwrap();
         assert!(dagger.applies(&[twin]) && !dagger.applies(&[]));
         assert!(ring.applies(&[]));

@@ -692,6 +692,7 @@ mod tests {
     fn a_race_reads_its_adjustments() {
         let of = human(
             "stats = { strength = 2, toughness = \"1d2+1\" }\nsize = \"small\"\n\
+             potential = { presence = -1 }\nexperience = 115\n\
              skills = { spot = \"1d6+4\", listen = 3 }\n\
              optional_skills = { listen = { chance = 40, dice = \"2d4\" } }\n\
              weapon_skills = { bows = \"1d11+9\", long_blades = 10 }\n\
@@ -700,7 +701,14 @@ mod tests {
         assert_eq!(of.stats[Stat::Strength], Dice::fixed(2));
         assert_eq!(of.stats[Stat::Toughness].to_string(), "1d2+1");
         assert!(of.stats[Stat::Dexterity].is_zero(), "unless named");
-        assert_eq!(of.size, 0);
+        assert_eq!(of.potential[Stat::Presence], Dice::fixed(-1));
+        assert_eq!((of.size, of.experience), (0, 115));
+        let plain = human("");
+        assert_eq!(
+            (plain.size, plain.experience),
+            (1, 100),
+            "medium, as a human"
+        );
         let content = builtin();
         let dice = |dice: &str| dice.parse::<Dice>().expect("dice");
         // Each list in its table's order, not the file's.

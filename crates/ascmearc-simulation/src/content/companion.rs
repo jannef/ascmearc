@@ -142,7 +142,7 @@ mod tests {
                 "lists at least one",
             ),
             ("ratfolk = ", "elvish = ", "unknown race `elvish`"),
-            ("to_hit_every = 4", "to_hit_every = 0", "to_hit_every"),
+            ("to_hit_every = 4", "to_hit_every = 0", "at least 1, not 0"),
         ]);
     }
 }

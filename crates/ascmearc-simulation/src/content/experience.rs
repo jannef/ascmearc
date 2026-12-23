@@ -620,6 +620,7 @@ mod tests {
             (40, 4, 9, 0, "five below: grey"),
             (100, 10, 15, 38, "five below of eight"),
             (100, 10, 18, 0, "eight below of eight"),
+            (100, 9, 10, 88, "one below, by the player's own level: 7/8"),
             (2, 4, 8, 1, "not grey: at least 1"),
             (100, 2, 1, 105, "one above"),
             (100, 5, 1, 120, "four above"),

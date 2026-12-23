@@ -94,9 +94,13 @@ fn the_loader_refuses_a_category_in_no_colour_an_unknown_tag_and_a_loose_object(
     );
     refused_rules::<Crystals>(&[
         (lost.0, lost.1, "`acid_damage` is in no colour"),
-        (tags.0, tags.1, "no:tag"),
+        (tags.0, tags.1, "unknown trait `no:tag`"),
         (object, "object = \"long_sword\"", "must stack"),
-        (object, "object = \"no_such_thing\"", "no_such_thing"),
+        (
+            object,
+            "object = \"no_such_thing\"",
+            "unknown object `no_such_thing`",
+        ),
         (
             willpower.0,
             willpower.1,

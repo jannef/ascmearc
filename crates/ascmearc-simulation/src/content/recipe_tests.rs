@@ -125,12 +125,12 @@ fn a_recipes_place_result_and_parts_are_checked() {
         (
             SWORD,
             sword("").replace("seconds = 3600", "seconds = 0"),
-            "seconds",
+            "needs `seconds` of 1 or more",
         ),
         (
             SWORD,
             sword("").replace("difficulty = 13\n", ""),
-            "difficulty",
+            "needs a `difficulty`",
         ),
         (
             SWORD,

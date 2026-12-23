@@ -221,7 +221,7 @@ mod tests {
             ("start_date = [1, 13, 1]", "not a date"),
             ("start_date = [0, 1, 1]", "not a date"),
             ("start_date = [1, 1, 31]", "not a date"),
-            ("start_time = \"25:00\"", "start_time"),
+            ("start_time = \"25:00\"", "start_time: bad time of day"),
         ] {
             let err = parse(bad).unwrap_err();
             assert!(err.message.contains(why), "{bad}: {}", err.message);

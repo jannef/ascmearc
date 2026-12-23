@@ -622,7 +622,7 @@ fn flow_is_required_on_running_water_and_only_there() {
             ),
             (
                 "\"s\" = { terrain = \"running_water\", flow = \"Down\" }\n",
-                "flow = \"Down\"",
+                "unknown variant `Down`",
             ),
         ],
     );

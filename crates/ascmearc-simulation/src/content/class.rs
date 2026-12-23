@@ -597,8 +597,8 @@ pub fn strip_tables(files: &mut super::ContentFiles) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::tests::{edited, read_table};
-    use crate::test_support::{builtin, refused_by};
+    use crate::content::table::tests::read_table;
+    use crate::test_support::{builtin, refused, refused_by};
 
     const ONE: &str = "[[class]]\nid = \"wizard\"\nname = \"Wizard\"\ndescription = \"Books.\"\n";
 
@@ -778,11 +778,10 @@ mod tests {
             .map(|c| c.file.as_str())
             .expect("the wizard");
         let goblin = "{ level = 1, talent = \"evil_eye\", races = [\"goblin\"] },";
-        for (to, race) in [("", "goblin"), (&*goblin.replace("]", ", \"elf\"]"), "elf")] {
-            let read = parse(&edited(path, goblin, to)).expect("reads");
-            let e = read[0].check_races(&content.races().list).expect_err(race);
-            let why = format!("race `{race}` is named by");
-            assert!(e.message.contains(&why), "{}", e.message);
-        }
+        let twice = goblin.replace("]", ", \"elf\"]");
+        refused(&[
+            (path, goblin, "", "race `goblin` is named by 0 raced rows"),
+            (path, goblin, &twice, "race `elf` is named by 2 raced rows"),
+        ]);
     }
 }

@@ -558,12 +558,15 @@ mod tests {
         refused_by(
             parse,
             &[
-                (HEAD.replace("divisor = 4", "divisor = 0"), "ramp_divisor"),
+                (
+                    HEAD.replace("divisor = 4", "divisor = 0"),
+                    "ramp_divisor must be at least 1",
+                ),
                 (
                     HEAD.replace("odds_power = 3", "odds_power = 6"),
-                    "odds_power",
+                    "odds_power 6 is more than",
                 ),
-                (rule(5).replace("strength", "luck"), "luck"),
+                (rule(5).replace("strength", "luck"), "unknown stat `luck`"),
             ],
         );
     }

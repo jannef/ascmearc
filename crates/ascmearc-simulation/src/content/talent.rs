@@ -1767,7 +1767,7 @@ mod tests {
             ),
             (
                 r#"{ kind = "trade", skill = "mining", dice = "3d6", while = "raging" }"#,
-                "while",
+                "is only for an effect the talents' sum reads",
             ),
         ]);
     }

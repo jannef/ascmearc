@@ -70,6 +70,15 @@ fn an_effect_reads_as_its_kind() {
         let read = opening(&line).unwrap_or_else(|e| panic!("{text}: {e}"));
         assert_eq!(read[0].lines[0].effects, [effect], "{text}");
     }
+    // An item is a line of a kit (`kit.rs`).
+    let item = line("tier = \"common\"\neffects = [{ item = { wield = \"dagger\" } }]");
+    let read = opening(&item).expect("valid");
+    let Effect::Item(item) = &read[0].lines[0].effects[0] else {
+        panic!("{:?}", read[0].lines[0].effects);
+    };
+    let dagger = CONTENT.object_id("dagger");
+    assert_eq!(item.keep, crate::content::Keep::Wield);
+    assert_eq!(Some(item.one_of[0][0].object), dagger);
 }
 
 #[test]

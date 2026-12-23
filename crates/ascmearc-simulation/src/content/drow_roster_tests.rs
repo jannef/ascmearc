@@ -64,6 +64,7 @@ fn a_drow_priestess_calls_forth_demons_of_her_own() {
 #[test]
 fn the_drow_wear_their_gear_and_wield_none() {
     let content = builtin();
+    assert!(content.kinds_tagged("drow").count() > 1);
     for drow in content.kinds_tagged("drow") {
         let id = &content.creature(drow).id;
         assert!(rolls_no_weapon(&content, drow), "{id}");

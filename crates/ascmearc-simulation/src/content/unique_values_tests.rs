@@ -36,11 +36,13 @@ fn what_only_a_unique_sets_never_rolls() {
     let mut other = unique.magic().clone();
     other.unique = None;
     other.rarity = crate::magic::Rarity::Rare;
-    assert!(
-        other
-            .check(content.object(unique.object), &content)
-            .is_err()
-    );
+    for id in ["nimble", "hardened"] {
+        other.affixes = unique.magic().affixes.clone();
+        other.affixes.retain(|a| a.id == id);
+        let refused = other.check(content.object(unique.object), &content);
+        let why = format!("`{id}` does not roll on great swords");
+        assert_eq!(refused, Err(why));
+    }
 }
 
 #[test]

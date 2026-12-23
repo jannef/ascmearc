@@ -58,14 +58,14 @@ fn bad_outcomes_are_refused() {
     refused_by(
         |extra| parse(&outcome(extra)),
         &[
-            ("", "message"),
+            ("", "needs a `message`"),
             (
                 "message = \"A.\"\neffect = { status = { id = \"nonesuch\" } }\n",
                 "unknown status",
             ),
             (
                 "message = \"A.\"\neffect = { status = { id = \"inspired\", degrees = 0 } }\n",
-                "degrees",
+                "`degrees` is at least 1",
             ),
             (
                 "message = \"A.\"\neffect = { heal = \"1d2-2\" }\n",

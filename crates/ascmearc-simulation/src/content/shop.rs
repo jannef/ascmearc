@@ -575,18 +575,21 @@ mod tests {
     fn a_class_once_laid_out_is_at_every_item_level_above() {
         let c = content();
         let shops = c.shops();
+        let mut laid_out = 0;
         for (k, def) in shops.defs().iter().enumerate() {
             let laid: Vec<_> = [1, 5, 10, 20, 30, 40]
                 .map(|level| shops.goods(&c, ShopId(k as u8), level))
                 .into();
             for &class in &def.stock {
-                let any = laid.iter().map(|goods| {
+                let mut any = laid.iter().map(|goods| {
                     let mut classes = goods.iter().map(|&(o, _)| c.object(o).class);
                     classes.any(|of| of == class)
                 });
-                assert!(any.is_sorted(), "{} {class:?}", def.id);
+                assert!(any.clone().is_sorted(), "{} {class:?}", def.id);
+                laid_out += usize::from(any.next_back() == Some(true));
             }
         }
+        assert!(laid_out > shops.defs().len(), "{laid_out} classes");
     }
 
     #[test]

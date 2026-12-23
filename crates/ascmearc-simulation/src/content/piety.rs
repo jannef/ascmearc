@@ -645,7 +645,7 @@ mod tests {
                 "{ class = \"coins\", worth = 1001 }",
                 "every `worth` is 0 to",
             ),
-            ("{ corpse = \"unicorn\" }", "unicorn"),
+            ("{ corpse = \"unicorn\" }", "no trait `unicorn`"),
             ("{ living = \"any\" }", "only a god of the wicked side"),
         ] {
             let text = format!("offerings = [{bad}]\noffences");
