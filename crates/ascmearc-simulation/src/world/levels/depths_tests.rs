@@ -9,7 +9,8 @@ use crate::content::{Mined, Turn};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::{Lay, plan::Plan};
 use crate::test_support::walk::{cell, go, go_and_settle, middle};
-use crate::test_support::{CONTENT, gives, put_in, run, stand_at, times_said, trained};
+use crate::test_support::{CONTENT, all_of, gives, put_in, run, stand_at, times_said, trained};
+use crate::time::Duration;
 use crate::world::World;
 use crate::world::turn::record::Residency;
 
@@ -199,4 +200,32 @@ fn a_turned_crypts_graves_turn_with_it() {
         }
     }
     assert!(graves > 0);
+}
+
+/// The Follower comes down a dungeon's stairs and up them after the player, off a floor that lies in
+/// the world and off one that is a level of its own.
+#[test]
+fn the_follower_takes_the_stairs_of_a_dungeon_in_the_world() {
+    let mut w = under(FYRDELF, 2);
+    let mut stairs = w.state.current().stairs();
+    let down = stairs.find(|s| s.to.as_deref() == Some("fyrdelf:2"));
+    let down = down.expect("the way down").pos;
+    stand_at(&mut w, down);
+    let follower = w.content.creature_id("follower").expect("a type");
+    w.sets_out(follower, Duration::minutes(1));
+    for way in ["descend", "ascend"] {
+        run(&mut w, way);
+        assert!(all_of(&w, "follower").is_empty(), "{way}: left behind");
+        let arrived = w.player_pos();
+        for _ in 0..200 {
+            if w.state.away.is_empty() {
+                break;
+            }
+            run(&mut w, "wait");
+        }
+        let came = all_of(&w, "follower");
+        let f = &w.state.actors[came.first().expect("it came")];
+        assert!(f.pos.chebyshev(arrived) <= 2, "{way}: {:?}", f.pos);
+        assert_eq!(f.level, w.state.current_level.as_str());
+    }
 }

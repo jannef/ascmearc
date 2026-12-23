@@ -130,3 +130,11 @@ id = "blind_prophet"
 weight = 1
 effect = { bargain = "blind_prophet", becomes = "spent_altar" }
 message = "Two cold thumbs press your eyes shut, and they will not open again. In the dark, one after another, you begin to hear hearts."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "the_follower"
+weight = 1
+effect = { bargain = "the_follower", becomes = "spent_altar" }
+message = "Under the stone someone wakes, and asks which way you went. You will hear those footsteps for as long as you live."

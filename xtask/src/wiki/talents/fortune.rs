@@ -108,6 +108,13 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
              what crawled out of a corpse a tenth. What your allies kill, and what fades when it dies (a \
              summoned creature), does not turn"
         ),
+        FortuneEffect::Pursued { creature, minutes } => format!(
+            "{} sets out after you from the altar {minutes} minutes later, and [walks after \
+             you](creature-behaviour.md#the-follower) for the rest of the run. It kills whoever \
+             stands in its way, you earn the full [experience](experience.md) of its kills, and it \
+             kills you too if it catches up",
+            content.creature(creature.id()).name
+        ),
         FortuneEffect::Distrusted => {
             "no one makes way for you, whatever else would have them (Noblesse too)".to_string()
         }

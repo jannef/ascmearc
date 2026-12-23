@@ -1201,12 +1201,14 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let dev_tail = dev.then(|| {
         let pos = view.viewer();
         let light = view.light(pos).map_or(0, |l| l.brightness());
+        // The blind have neither light nor eyes to tell of.
+        let sees = |segment: Segment| (!view.blind()).then_some(segment);
         [
-            Segment::new(6, format!("Turn {}", view.turn())),
-            Segment::new(10, format!("{},{}", pos.x, pos.y)),
-            Segment::new(7, format!("Light {light}")),
-            Segment::new(8, format!("{} vision", view.vision().name)),
-            Segment::new(11, format!("Seed {}", view.seed())),
+            Some(Segment::new(6, format!("Turn {}", view.turn()))),
+            Some(Segment::new(10, format!("{},{}", pos.x, pos.y))),
+            sees(Segment::new(7, format!("Light {light}"))),
+            sees(Segment::new(8, format!("{} vision", view.vision().name))),
+            Some(Segment::new(11, format!("Seed {}", view.seed()))),
         ]
     });
     (head.into_iter())
@@ -1215,7 +1217,7 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
         .chain(rest.into_iter().flatten())
         .chain(kept)
         .chain(tail.into_iter().flatten())
-        .chain(dev_tail.into_iter().flatten())
+        .chain(dev_tail.into_iter().flatten().flatten())
         .collect()
 }
 
@@ -1254,6 +1256,7 @@ fn conditions(view: &PerceptionView) -> Vec<Segment> {
     let hunger = view.own_hunger().filter(|h| *h != Hunger::NotHungry);
     let effects = (view.own_effects()).map(|s| Segment::new(1, label(content.status_phrase(s))));
     let rest = [
+        (view.blind()).then(|| Segment::new(1, ui(T::BLIND))),
         (view.dazzled()).then(|| Segment::new(1, ui(T::DAZZLED))),
         (view.averted()).then(|| Segment::new(1, ui(T::AVERTED))),
         view.own_gathered().map(|g| Segment::new(1, gathered(g))),

@@ -1,14 +1,15 @@
 //! The Follower (`pursuer.rs`): who walks on is never caught and who waits is, what stands in
-//! its way, what cannot be done to it, and the way it comes after the player by stairs, over the
-//! open land, and over the map.
+//! its way, what cannot be done to it, the way it comes after the player by stairs, over the
+//! open land, and over the map, and the bargain that sets it on them, alone and beside others.
 
 use crate::content::{ActionKind, LevelKind, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::test_support::walk::{cell, middle, walk};
 use crate::test_support::{
-    Scene, act, afflict, all_of, creature_at, last_text, replays_and_saves, run, scene, world,
+    Scene, act, afflict, all_of, creature_at, keep, last_text, replays_and_saves, run, scene, snel,
+    world,
 };
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, AllySource, World};
 
 /// The player on the stairs down, the Follower four cells behind them.
 const HALL: &str = "\
@@ -43,7 +44,7 @@ fn gap(w: &World) -> i32 {
 }
 
 /// Waits a turn at a time until `until`; how many it took.
-fn waits(w: &mut World, until: impl Fn(&World) -> bool) -> usize {
+fn waits(w: &mut World, mut until: impl FnMut(&World) -> bool) -> usize {
     for n in 0..1000 {
         if until(w) {
             return n;
@@ -283,4 +284,88 @@ fn a_chase_replays_and_a_save_keeps_its_distance() {
         hall().world(),
         "move:E*3 descend move:E*3 move:W*3 ascend wait*9",
     );
+}
+
+/// A long hall, the player at its west end, no one else about.
+const EMPTY: &str = "\
+##############################
+#@...........................#
+##############################
+";
+
+/// The bargain struck in [`EMPTY`], `before` struck first, the player gone to the far end.
+fn hunted(before: &str) -> World {
+    let mut w = scene(EMPTY).level("ambient = [120, 120, 120, 0]").world();
+    run(&mut w, &format!("{before} gift:the_follower goto:28,1"));
+    w
+}
+
+#[test]
+fn the_bargain_gives_an_hour_and_then_it_sets_out_from_where_it_was_struck() {
+    let mut w = hunted("");
+    run(&mut w, "skip:59m wait");
+    assert!(followers(&w).is_empty(), "not yet");
+    run(&mut w, "skip:1m wait");
+    let f = &w.state.actors[&followers(&w)[0]];
+    assert!(f.pos.x <= 2, "by the altar: {:?}", f.pos);
+    waits(&mut w, |w| w.state.death.is_some());
+    let by = w.state.death.as_ref().and_then(|d| d.by);
+    assert_eq!(by, w.content.creature_id("follower"));
+}
+
+#[test]
+fn its_coming_breaks_an_hours_wait_before_it_strikes() {
+    let mut w = hunted("");
+    run(&mut w, "skip:30m rest");
+    assert_eq!(followers(&w).len(), 1, "it came during the wait");
+    assert!(!hurt(&w), "{}", last_text(&w));
+}
+
+#[test]
+fn a_blind_prophet_has_it_beside_them_unseen_until_it_strikes() {
+    let mut w = hunted("gift:blind_prophet");
+    run(&mut w, "skip:1h wait");
+    let f = followers(&w)[0];
+    waits(&mut w, |w| {
+        assert!(hurt(w) || !w.perception.shows(f), "nothing lives in it");
+        hurt(w)
+    });
+    assert!(w.perception.shows(f), "its hand on them");
+    // The blow breaks a wait too, and leaves them the strength to walk on.
+    let mut w = hunted("gift:blind_prophet");
+    run(&mut w, "skip:59m rest");
+    assert!(hurt(&w) && w.state.death.is_none());
+}
+
+/// Its blows that kill a player who stands still, the bargain `before` struck first.
+fn blows_to_die(before: &str) -> i32 {
+    let mut w = hunted(before);
+    run(&mut w, "skip:1h");
+    let (mut hp, mut blows) = (w.state.player().hp, 0);
+    waits(&mut w, |w| {
+        blows += i32::from(w.state.player().hp < hp);
+        hp = w.state.player().hp;
+        w.state.death.is_some()
+    });
+    blows
+}
+
+#[test]
+fn no_hole_in_the_world_hides_from_it_and_a_glass_saint_breaks_sooner() {
+    assert_eq!(blows_to_die(""), 3);
+    assert_eq!(blows_to_die("gift:hole_in_the_world"), 3);
+    assert_eq!(blows_to_die("gift:glass_saint"), 2);
+}
+
+#[test]
+fn a_companion_in_its_way_dies_and_the_player_learns_nothing_of_it() {
+    let map = "############\n#@........F#\n############";
+    let mut w = (scene(map).legend('F', "creature = \"follower\"")).world();
+    run(&mut w, "ally:hound");
+    let hound = all_of(&w, "hound")[0];
+    keep(&mut w, hound, AllySource::Companion(snel()));
+    let earned = w.state.experience;
+    waits(&mut w, |w| w.companion().is_none());
+    assert!(w.state.death.is_none());
+    assert_eq!(w.state.experience, earned);
 }

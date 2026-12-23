@@ -58,9 +58,10 @@ behind them.
 
 ## The Follower
 
-The Follower walks after you for the rest of the run. Nothing kills it, and nothing stops it for
-long. It is a little slower than you, so keep walking and it never reaches you. Stand still and it
-does.
+A [bargain](altars-forges-springs.md#bargains) struck at an old altar sets the Follower on you. An
+hour later it sets out from there and walks after you for the rest of the run. Nothing kills it, and
+nothing stops it for long. It is a little slower than you, so keep walking and it never reaches you.
+Stand still and it does.
 
 - **It always knows where you are** and takes the shortest way there, over open ground, water, and
   [stairs](terrain.md#stairs). It opens [doors](doors.md) and kicks in locked and wedged ones.

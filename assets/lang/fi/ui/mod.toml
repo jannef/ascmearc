@@ -9,6 +9,11 @@ text = "{item:counted_nom} ({does:bare})"
 of = "d5be39"
 text = "Katse sivuun"
 
+# Status bar: a player who sees nothing, for good (Blind prophet).
+[blind]
+of = ""
+text = "Sokea"
+
 [controls]
 of = "cfe7d5"
 text = "{own:bare} näppäimet"

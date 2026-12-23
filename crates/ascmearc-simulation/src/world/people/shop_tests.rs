@@ -230,6 +230,28 @@ fn a_dead_keepers_goods_are_free_to_take() {
     assert!(pack.contains(&good), "{}", last(&w));
 }
 
+/// The Follower (`creatures/pursuer.rs`) kills the keeper: the shop is as any dead keeper's, and
+/// nobody holds it against the player, whatever of its they carry.
+#[test]
+fn a_keeper_the_follower_kills_is_no_crime_of_the_players() {
+    let mut w = in_shop();
+    let keeper = keeper(&w);
+    let mut stolen = object(&w, "dagger");
+    stolen.set_stolen(Some(crate::object::Stolen {
+        keeper: w.state.actors[&keeper].key,
+        name: "Grimbold".to_string(),
+    }));
+    w.player_mut().inventory.push(stolen);
+    let stood = w.state.player().rare().alignment;
+    let by = crate::test_support::creature_at(&mut w, "follower", Pos::new(5, 2), Vec::new());
+    let now = w.state.time;
+    w.dies(keeper, Some(by), None, now, &mut Vec::new());
+    assert_eq!(shop(&w).status, ShopStatus::Abandoned);
+    assert_eq!(w.state.player().rare().alignment, stood);
+    apply(&mut w, "goto:3,2 move:W");
+    assert_eq!(shop(&w).status, ShopStatus::Abandoned, "{}", last(&w));
+}
+
 #[test]
 fn presence_lowers_and_raises_the_price() {
     let mut w = in_shop();

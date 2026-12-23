@@ -304,6 +304,9 @@
 #                                 percent more often, and what is past certain more gems)
 #   gold_touch { dice }           what it kills turns to `dice` coins for each of its level, in
 #                                 place of its corpse and all but a quest's things (Gold-touched)
+#   pursued { creature, minutes } as the bargain is struck, `creature` (a `pursuer`) sets out after
+#                                 the player from where they stand, that many minutes later (The
+#                                 Follower; an old altar's bargain only)
 #   notice_hidden { value }       notices hidden things in passing as if trained in Spot and
 #                                 Detect traps, with that much added
 #   spawn_every_percent { value } the time between attempts to bring creatures to its level

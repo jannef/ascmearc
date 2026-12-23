@@ -1106,6 +1106,9 @@ description = { text = "Karaistu kuin hyvä teräs: parhaiten osaamallasi asetai
 [tentacles]
 description = { text = "Ase kummassakin kädessä: heikomman kätesi iskut osuvat kovemmin.", of = "6a1c1a" }
 
+[the_follower]
+description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin kauan kuin elät, hiukan sinua hitaammin. Se tappaa jokaisen, joka osuu sen tielle, ystävän ja vihollisen, ja opit jokaisesta kuolemasta kuin omasta taposta. Jos se saa sinut kiinni, se tappaa sinutkin.", of = "" }
+
 [thick_blooded]
 description = { text = "Veresi virtaa hitaana ja tummana: haavat vuotavat vähemmän, ja sairaus tarttuu sinuun harvemmin.", of = "6de4c1" }
 
