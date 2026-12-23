@@ -321,22 +321,24 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2], tallest: u32
         .end(16)
 }
 
+/// The most steps walked toward the sun or the moon for what shades a cell.
+const TIP_STEPS: f32 = 40.0;
+
 /// The steps from a cell toward the sun or the moon past which nothing hides any of its `disc`
 /// (`sky_hidden`): those of the shadow of the `tallest` caster (quarter cells) and of its soft tip,
-/// and one for rounding; at most 40, and all of them where the disc touches the horizon.
+/// and one for rounding; at most [`TIP_STEPS`], and all of them where the disc touches the horizon.
 fn sky_steps(sky: &SkyShadow, disc: f32, tallest: u32) -> u32 {
-    const MOST: f32 = 40.0;
     let shadow = (tallest as f32 / 4.0 * sky.length + 0.5).floor();
     let height = sky.elevation.clamp(0.0, 90.0).to_radians();
     let low = height - 0.5 * disc.to_radians().max(1e-4);
     let steps = if tallest == 0 {
         0.0
     } else if low <= 0.0 {
-        MOST
+        TIP_STEPS
     } else {
         (shadow * height.tan() / low.tan()).max(shadow) + 1.5
     };
-    steps.min(MOST) as u32
+    steps.min(TIP_STEPS) as u32
 }
 
 /// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.
