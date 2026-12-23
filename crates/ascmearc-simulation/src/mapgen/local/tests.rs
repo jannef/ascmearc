@@ -528,7 +528,8 @@ fn a_retry_never_changes_the_rim() {
 }
 
 /// What a port's rim cell must be in `level`: a road (or its bridge) for a road, the area's open
-/// ground for a way, shallow water for a stream (or a band's water, where it runs into one: a lake's is deep).
+/// ground for a way, shallow water for a stream (or a band's water, where it runs into one, deep
+/// in a lake's).
 pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     let t = level.terrain[p];
     match port.kind {
