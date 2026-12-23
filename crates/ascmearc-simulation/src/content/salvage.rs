@@ -46,10 +46,18 @@ mod tests {
     fn faults_are_refused() {
         let share = "`yield` must be 1 to 100";
         refused_rules::<SalvageRules>(&[
-            ("seconds = 600", "seconds = 0", "`seconds` must be at least 1"),
+            (
+                "seconds = 600",
+                "seconds = 0",
+                "`seconds` must be at least 1",
+            ),
             ("yield = 50", "yield = 0", share),
             ("yield = 50", "yield = 101", share),
-            ("shatters_by = 10", "shatters_by = 0", "`shatters_by` must be at least 1"),
+            (
+                "shatters_by = 10",
+                "shatters_by = 0",
+                "`shatters_by` must be at least 1",
+            ),
         ]);
     }
 }

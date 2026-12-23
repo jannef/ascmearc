@@ -172,7 +172,8 @@ impl Content {
 #[cfg(test)]
 mod tests {
     use super::{HeardRules, NoticeRules, SurpriseRules};
-    use crate::content::table::tests::{edited_rules, refused_rules};
+    use crate::content::table::Rules as _;
+    use crate::content::table::tests::{edited, read_rules, refused_rules};
 
     /// Fixture hearing numbers: 50 at the source adds nothing, every 7 quieter adds 1; heard
     /// clear from a margin of 4, loud from 9.
@@ -241,8 +242,8 @@ mod tests {
 
     #[test]
     fn noticing_switched_off_leaves_hearing_off_too() {
-        let rules = edited_rules::<SurpriseRules>("enabled = true", "enabled = false");
-        let rules = rules.expect("noticing switched off");
+        let text = edited(SurpriseRules::PATH, "enabled = true", "enabled = false");
+        let rules = read_rules::<SurpriseRules>(&text).expect("noticing switched off");
         assert_eq!((rules.notice, rules.heard), (None, None));
     }
 

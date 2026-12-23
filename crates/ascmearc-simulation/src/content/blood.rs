@@ -55,8 +55,16 @@ mod tests {
         refused_rules::<BloodRules>(&[
             ("kill = 30", "kill = 0", "`kill` must be from 1"),
             ("big_hit = 10", "big_hit = 101", "`big_hit` must be from 1"),
-            ("big_share = 3", "big_share = 0", "`big_share` must be from 1"),
-            ("rage_stage = 10", "rage_stage = 101", "`rage_stage` must be from 0"),
+            (
+                "big_share = 3",
+                "big_share = 0",
+                "`big_share` must be from 1",
+            ),
+            (
+                "rage_stage = 10",
+                "rage_stage = 101",
+                "`rage_stage` must be from 0",
+            ),
         ]);
     }
 }

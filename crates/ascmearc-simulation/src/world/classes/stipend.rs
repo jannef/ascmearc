@@ -30,8 +30,8 @@
 
 use crate::action::Event;
 use crate::content::{
-    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, StatUse, TalentId,
-    TownServant, View,
+    ActionKind, Content, CreatureSpawn, DialogueId, MAX_ITEM_LEVEL, StatUse, TalentId, TownServant,
+    View,
 };
 use crate::equipment::Equipment;
 use crate::geom::Pos;

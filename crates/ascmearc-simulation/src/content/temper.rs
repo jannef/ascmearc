@@ -65,7 +65,11 @@ mod tests {
     #[test]
     fn faults_are_refused() {
         refused_rules::<TemperRules>(&[
-            ("seconds = 600", "seconds = 0", "`seconds` must be at least 1"),
+            (
+                "seconds = 600",
+                "seconds = 0",
+                "`seconds` must be at least 1",
+            ),
             ("most = 3", "most = 4", "`most` must be at most 3"),
         ]);
     }

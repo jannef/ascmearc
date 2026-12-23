@@ -616,6 +616,7 @@ fn check_wrath_table(table: &OutcomeTable) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::TerrainId;
     use crate::content::table::tests::refused_rules;
     use crate::test_support::{builtin, refused, scene};
 
@@ -623,7 +624,13 @@ mod tests {
     fn a_standing_holds_its_bands_uses_and_every_lower_bands() {
         use PrayerUse::{Curse, Hunger, Mana, Poison, Wounds};
         let mut rules = builtin().prayer().clone();
-        let bands = [vec![Wounds], vec![Hunger, Poison], vec![Curse], vec![Mana], vec![]];
+        let bands = [
+            vec![Wounds],
+            vec![Hunger, Poison],
+            vec![Curse],
+            vec![Mana],
+            vec![],
+        ];
         for (band, uses) in rules.favour.iter_mut().zip(bands) {
             band.uses = uses;
         }
@@ -671,19 +678,27 @@ mod tests {
         let order = "one band per answered standing, in the order";
         let ground = "is not unholy or cannot cover a level";
         refused_rules::<PrayerRules>(&[
-            ("decay = \"5m\"", "decay = \"soon\"", "DURATION"),
+            ("decay = \"5m\"", "decay = \"soon\"", "bad duration `soon`"),
             ("\"ill_wished\",", "\"raging\",", "`raging` lasts while"),
             ("\"ill_wished\",", "\"no_such_status\",", "unknown status"),
             ("id = \"mana\"", "id = \"wounds\"", "use: `wounds` twice"),
             ("id = \"mana\"", "id = \"glory\"", "unknown use `glory`"),
-            ("uses = [\"wounds\"]", "uses = [\"glory\"]", "unknown variant `glory`"),
+            (
+                "uses = [\"wounds\"]",
+                "uses = [\"glory\"]",
+                "unknown variant `glory`",
+            ),
             ("standing = \"favoured\"", "standing = \"heard\"", order),
             ("standing = \"chosen\"", "standing = \"unheard\"", order),
             ("answers = 2", "answers = 0", "favour `exalted`: `answers`"),
             ("percent = 5", "percent = 101", "`price.percent`"),
             ("own = 50", "own = 0", "`place.own`"),
             ("moderate = 401", "moderate = 601", "`wrath.moderate`"),
-            ("ground = \"cursed\"", "ground = \"nowhere\"", "unknown room effect"),
+            (
+                "ground = \"cursed\"",
+                "ground = \"nowhere\"",
+                "unknown room effect",
+            ),
             ("ground = \"cursed\"", "ground = \"sanctuary\"", ground),
             ("ground = \"cursed\"", "ground = \"teeming\"", ground),
             ("reach = 4", "reach = 0", "`rite.reach`"),
@@ -705,9 +720,15 @@ mod tests {
             assert!(said.contains(message), "{said}");
         };
         refuses(&|t| t.exhaust = 50, "wrath spends nothing");
-        refuses(&|t| t.outcomes[0].kind = OutcomeKind::Boon, "wrath is banes alone");
+        refuses(
+            &|t| t.outcomes[0].kind = OutcomeKind::Boon,
+            "wrath is banes alone",
+        );
         let place = "wrath touches no place";
-        refuses(&|t| t.outcomes[0].effect.becomes = Some(TerrainId(0)), place);
+        refuses(
+            &|t| t.outcomes[0].effect.becomes = Some(TerrainId(0)),
+            place,
+        );
         refuses(&|t| t.outcomes[0].effect.explode = explode.clone(), place);
         let great = |t: &mut OutcomeTable| {
             let of_tier = (t.outcomes.iter_mut()).filter(|o| o.tier == OutcomeTier::Great);
@@ -719,9 +740,16 @@ mod tests {
     #[test]
     fn the_load_checks_the_wrath_table_and_needs_it() {
         let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
-        refused(&[(&path, "kind = \"bane\"", "kind = \"boon\"", "wrath is banes alone")]);
+        refused(&[(
+            &path,
+            "kind = \"bane\"",
+            "kind = \"boon\"",
+            "wrath is banes alone",
+        )]);
         let said = scene("").without(&path).refusal();
-        assert!(said.contains("the prayer's wrath needs this table"), "{said}");
+        assert!(
+            said.contains("the prayer's wrath needs this table"),
+            "{said}"
+        );
     }
-    === weather_dummy
 }

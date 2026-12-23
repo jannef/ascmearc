@@ -178,9 +178,21 @@ mod tests {
     fn a_missing_row_an_unknown_row_and_a_wrong_grade_are_refused() {
         refused_rules::<LootSources>(&[
             ("\nden = ", "\n# den = ", "`source.den`: the row is missing"),
-            ("\nden = ", "\nmimic = { grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true, explode = true }\nden = ", "`source.mimic`: no such source"),
-            ("chest = { grade = \"band\"", "chest = { grade = \"magic\"", "its grade is given by its `band`"),
-            ("floor = { grade = \"any\"", "floor = { grade = \"band\"", "not \"band\""),
+            (
+                "\nden = ",
+                "\nmimic = { grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true, explode = true }\nden = ",
+                "`source.mimic`: no such source",
+            ),
+            (
+                "chest = { grade = \"band\"",
+                "chest = { grade = \"magic\"",
+                "its grade is given by its `band`",
+            ),
+            (
+                "floor = { grade = \"any\"",
+                "floor = { grade = \"band\"",
+                "not \"band\"",
+            ),
             ("ammo = [8, 20]", "ammo = [8, 2]", "`item.ammo`"),
             ("explode = 250", "explode = 1000", "`item.explode`"),
         ]);

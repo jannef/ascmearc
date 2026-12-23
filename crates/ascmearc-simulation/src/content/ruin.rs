@@ -106,44 +106,50 @@ impl super::table::Rules for RuinRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
+    use super::RuinRules;
+    use crate::content::table::tests::read_rules;
     use crate::object::Stack;
+    use crate::test_support::{builtin, refused_by};
 
-    const PATH: &str = "data/ruin.toml";
+    fn row(of: &str, percent: u8) -> String {
+        format!("[[ruin]]\ntype = \"fire\"\n{of}\npercent = {percent}\nsays = [\"a\", \"b\"]\n")
+    }
 
     #[test]
-    fn fire_burns_scrolls_and_spares_steel() {
-        let content = crate::test_support::builtin();
-        let fire = content.damage_type_id("fire").expect("fire");
-        let scroll = content.object_id("scroll_of_fireball").expect("scroll");
-        let sword = content.object_id("long_sword").expect("sword");
-        let row = (content.ruin().row(&content, fire, &Stack::new(scroll, 1))).expect("a row");
-        assert!(row.percent > 0);
-        assert!(
-            content
-                .ruin()
-                .row(&content, fire, &Stack::new(sword, 1))
-                .is_none()
+    fn the_first_row_of_the_spells_type_that_matches_decides() {
+        let content = builtin();
+        let text = [
+            row("class = \"scrolls\"", 50),
+            row("material = \"paper\"", 40),
+            row("group = \"wood\"", 30),
+        ];
+        let rules = read_rules::<RuinRules>(&text.concat()).expect("valid");
+        let percent = |kind: &str, object: &str| {
+            let kind = content.damage_type_id(kind).expect(kind);
+            let object = content.object_id(object).expect(object);
+            (rules.row(&content, kind, &Stack::new(object, 1))).map(|r| u32::from(r.percent))
+        };
+        assert_eq!(percent("fire", "scroll_of_fireball"), Some(50), "its class");
+        assert_eq!(
+            percent("fire", "quarterstaff"),
+            Some(30),
+            "its material's group"
         );
+        assert_eq!(percent("fire", "long_sword"), None);
+        assert_eq!(percent("cold", "scroll_of_fireball"), None, "another type");
     }
 
     #[test]
     fn a_bad_file_is_refused() {
-        let row = |body: &str| format!("[[ruin]]\ntype = \"fire\"\n{body}\n");
-        for (text, why) in [
-            (
-                row("class = \"nothing\"\npercent = 1\nsays = [\"a\", \"b\"]"),
-                "unknown item class",
-            ),
-            (
-                row("class = \"scrolls\"\ngroup = \"wood\"\npercent = 1\nsays = [\"a\", \"b\"]"),
-                "name one of",
-            ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, &text);
-            let error = Content::load(&files).expect_err(why);
-            assert!(error.to_string().contains(why), "{error} lacks {why}");
-        }
+        refused_by(
+            read_rules::<RuinRules>,
+            &[
+                (row("class = \"nothing\"", 1), "unknown item class"),
+                (
+                    row("class = \"scrolls\"\ngroup = \"wood\"", 1),
+                    "name one of",
+                ),
+            ],
+        );
     }
 }

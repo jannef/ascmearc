@@ -136,7 +136,11 @@ mod tests {
     fn the_file_is_checked() {
         refused_rules::<CompanionRules>(&[
             ("\"wolf\", ", "\"wolfe\", ", "unknown creature `wolfe`"),
-            ("human = [\"hound\", \"boar\"]", "human = []", "lists at least one"),
+            (
+                "human = [\"hound\", \"boar\"]",
+                "human = []",
+                "lists at least one",
+            ),
             ("ratfolk = ", "elvish = ", "unknown race `elvish`"),
             ("to_hit_every = 4", "to_hit_every = 0", "to_hit_every"),
         ]);

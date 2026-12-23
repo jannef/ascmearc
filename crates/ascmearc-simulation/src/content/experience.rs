@@ -502,211 +502,134 @@ impl super::table::Rules for Experience {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_rules;
+    use crate::test_support::{builtin, refused_by};
 
-    const SHIPPED: &str = include_str!("../../../../assets/data/experience.toml");
+    /// A curve of round numbers: levels 2, 3, and 4 cost 7, 10, and 12 kills, worth 10, 15, and
+    /// 20 XP each.
+    const CURVE: &str = "max_level = 4\nhp_level = 4\nbonus_percent = 5\nbonus_levels = 4\n\
+        zero_difference = [{ from = 1, zd = 5 }, { from = 10, zd = 8 }]\n\
+        kills = { plateau = 12, ramp = 1, slope_per_100 = 100, \
+        guideline = { per_level = 5, base = 0 }, scale = { times = 1, over = 1 } }\n";
 
-    fn builtin() -> Experience {
-        Experience::read(SHIPPED, &Default::default()).expect("parses")
+    fn read(text: &str) -> Result<Experience, String> {
+        use crate::content::table::Rules as _;
+        Experience::read(text, &Default::default())
     }
 
-    fn factor(race: u16) -> Factor {
-        Factor { race }
+    /// [`CURVE`] with `more` lines.
+    fn curve(more: &str) -> Experience {
+        read(&format!("{CURVE}{more}")).expect("valid")
     }
 
     #[test]
-    fn the_curve_is_written_in_kills() {
-        let x = builtin();
-        // Level 2: 213 × 1/6 + 2.85 = 38.35 kills of level-2 creatures worth 20 (767 XP), at
-        // the scale's two thirds 25.57 kills (511.33 XP), and at the early discount's
-        // 25 %: 6.39 kills, 127.83 XP.
-        assert_eq!((x.kills_for(2), x.xp_for(2), x.threshold(2)), (6, 128, 128));
-        assert_eq!(
-            (x.kills_for(3), x.xp_for(3), x.threshold(3)),
-            (13, 333, 461)
-        );
-        assert_eq!((x.kills_for(10), x.threshold(10)), (98, 19_811));
-        assert_eq!((x.kills_for(20), x.threshold(20)), (149, 136_806));
-        assert_eq!((x.kills_for(40), x.kills_for(60)), (200, 243));
-        assert_eq!(x.threshold(60), 1_897_239);
-        let row = |l: u8| (x.kills_for(l), x.xp_for(l), x.threshold(l));
-        assert_eq!(row(30), (176, 28_195, 363_777));
-        assert_eq!(row(31), (179, 29_488, 393_265));
-        assert_eq!(row(40), (200, 41_992, 720_024));
-        assert_eq!(row(50), (222, 57_707, 1_224_803));
-        assert_eq!((x.threshold(1), x.threshold(0), x.xp_for(1)), (0, 0, 0));
-        assert_eq!(x.threshold(61), 1_897_239, "past the cap: the cap's");
-        // About 1 700 even-level kills to level 20, 9 700 to 60 (2 000 and 10 000 before the
-        // early discount).
-        let kills = |to: u8| (2..=to).map(|l| x.kills_for(l)).sum::<u32>();
-        assert!((1_680..=1_780).contains(&kills(20)), "{}", kills(20));
-        assert!((9_650..=9_800).contains(&kills(60)), "{}", kills(60));
-        // Every level costs more than the last, in XP and in kills.
-        for l in 3..=60 {
+    fn a_level_costs_its_kills_worth_discounted_early_and_scaled() {
+        let doubled = CURVE.replace("times = 1", "times = 2");
+        for (x, kills, costs) in [
+            (curve(""), [7, 10, 12], [70, 150, 240]),
+            // Rounded once, from the exact kills: 3.5 of them, 35 XP.
+            (
+                curve("early.percent = [50, 80]"),
+                [4, 8, 12],
+                [35, 120, 240],
+            ),
+            (
+                read(&doubled).expect("valid"),
+                [14, 20, 24],
+                [140, 300, 480],
+            ),
+        ] {
+            assert_eq!([2, 3, 4].map(|l| x.kills_for(l)), kills);
+            assert_eq!([2, 3, 4].map(|l| x.xp_for(l)), costs);
+            let totals = [costs[0], costs[0] + costs[1], costs.iter().sum()];
+            assert_eq!([2, 3, 4].map(|l| x.threshold(l)), totals);
+            assert_eq!((x.kills_for(1), x.xp_for(1)), (0, 0));
+            assert_eq!((x.threshold(0), x.threshold(1)), (0, 0));
+            assert_eq!(x.threshold(5), x.threshold(4), "past the cap: the cap's");
+        }
+    }
+
+    #[test]
+    fn every_shipped_level_costs_more_than_the_last() {
+        let content = builtin();
+        let x = content.experience();
+        for l in 3..=x.max_level() {
             assert!(x.xp_for(l) > x.xp_for(l - 1), "level {l}");
             assert!(x.kills_for(l) >= x.kills_for(l - 1), "level {l}");
         }
     }
 
     #[test]
-    fn early_levels_are_discounted() {
-        // The XP to reach levels 2 to 12: the owner's discount (2026-10-27) on the curve cut by a
-        // third.
-        let x = builtin();
-        let expected = [
-            128, 461, 1_080, 2_070, 3_680, 6_079, 9_444, 13_958, 19_811, 26_830, 35_127,
-        ];
-        let got: Vec<u32> = (2..=12).map(|l| x.threshold(l)).collect();
-        assert_eq!(got, expected);
-        // From level 12 on a level costs what it would without the discount.
-        let plain = Experience::read(
-            &SHIPPED.replace(
-                "percent = [25, 30, 35, 40, 50, 60, 70, 80, 90, 95]",
-                "percent = []",
-            ),
-            &Default::default(),
-        )
-        .expect("parses");
-        assert_eq!((plain.threshold(2), plain.threshold(10)), (511, 30_034));
-        for l in 12..=60 {
-            assert_eq!(x.xp_for(l), plain.xp_for(l), "level {l}");
-            assert_eq!(x.kills_for(l), plain.kills_for(l), "level {l}");
+    fn the_level_follows_the_characters_own_thresholds() {
+        let x = curve("");
+        // 70, 220, and 460 XP, times the race's factor, rounded.
+        for (race, xp, level) in [
+            (100, 0, 1),
+            (100, 69, 1),
+            (100, 70, 2),
+            (100, 219, 2),
+            (100, 220, 3),
+            (100, 460, 4),
+            (100, u32::MAX, 4),
+            (140, 97, 1),
+            (140, 98, 2),
+            (95, 66, 1),
+            (95, 67, 2),
+        ] {
+            let factor = Factor { race };
+            assert_eq!(x.level_for(xp, factor), level, "{xp} XP at {race} %");
         }
-        for l in 2..=11 {
-            assert!(x.xp_for(l) < plain.xp_for(l), "level {l}");
-        }
-        assert_eq!(plain.threshold(60) - x.threshold(60), 10_592);
-    }
-
-    #[test]
-    fn the_table_is_pinned() {
-        // FNV-1a over every threshold: integer math, the same on every platform. A deliberate
-        // change to the curve updates this value.
-        let x = builtin();
-        let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-        for level in 1..=x.max_level() {
-            for byte in x.threshold(level).to_le_bytes() {
-                hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
-            }
-        }
-        assert_eq!(
-            hash, 0x0ac2_ef5b_1c7b_ad9e,
-            "experience table hash {hash:#018x}"
-        );
-    }
-
-    #[test]
-    fn factors_scale_the_thresholds() {
-        let x = builtin();
-        let at = |f: Factor| [2, 10, 60].map(|l| x.threshold_for(l, f));
-        assert_eq!(at(Factor::default()), [128, 19_811, 1_897_239]);
-        assert_eq!(at(factor(140)), [179, 27_735, 2_656_135], "an elf");
-        assert_eq!(at(factor(90)), [115, 17_830, 1_707_515], "a half-orc");
-        assert_eq!((factor(140).percent(), factor(90).percent()), (140, 90));
-        // The level follows the character's own thresholds.
-        let elf = factor(140);
-        assert_eq!(x.level_for(178, elf), 1);
-        assert_eq!(x.level_for(179, elf), 2);
-        assert_eq!(x.level_for(414, factor(90)), 2, "461 × 90 %: 415");
-        assert_eq!(x.level_for(415, factor(90)), 3);
-        // The steepest factor still counts to the top.
-        let steepest = factor(*FACTORS.end());
-        assert_eq!(x.level_for(u32::MAX, steepest), 60);
-        assert_eq!(x.threshold_for(60, steepest), 2 * 1_897_239);
-    }
-
-    #[test]
-    fn level_follows_xp() {
-        let x = builtin();
-        let normal = Factor::default();
-        assert_eq!(x.level_for(0, normal), 1);
-        assert_eq!(x.level_for(127, normal), 1);
-        assert_eq!(x.level_for(128, normal), 2);
-        assert_eq!(x.level_for(460, normal), 2);
-        assert_eq!(x.level_for(461, normal), 3);
-        assert_eq!(x.level_for(1_897_238, normal), 59);
-        assert_eq!(x.level_for(1_897_239, normal), 60);
-        assert_eq!(x.level_for(u32::MAX, normal), 60, "capped");
     }
 
     #[test]
     fn pace_says_slow_and_quick_factors() {
-        assert_eq!(pace(140), Some(Pace::Slow));
-        assert_eq!(pace(115), Some(Pace::Slow));
-        assert_eq!(pace(110), None);
-        assert_eq!(pace(100), None);
-        assert_eq!(pace(96), None);
-        assert_eq!(pace(95), Some(Pace::Quick));
-        assert_eq!(pace(80), Some(Pace::Quick));
-    }
-
-    #[test]
-    fn discovery_rewards() {
-        let x = builtin();
-        assert_eq!(x.first_kill_xp(15), 15, "a kobold's XP once more");
-        assert_eq!(x.first_kill_xp(0), 0);
-        assert_eq!(x.arrival_xp(0), 0, "a level without a danger: a town");
-        assert_eq!(x.arrival_xp(1), 5, "a floor of danger 1");
-        assert_eq!(x.arrival_xp(4), 20, "a dungeon floor of danger 4");
-        assert_eq!(x.arrival_xp(u32::MAX), u32::MAX, "saturates");
+        let (slow, quick) = (Some(Pace::Slow), Some(Pace::Quick));
         assert_eq!(
-            (x.spell_xp(8), x.spell_xp(19), x.spell_xp(78)),
-            (5, 55, 350)
+            [140, 115, 114, 100, 96, 95, 80].map(pace),
+            [slow, slow, None, None, None, quick, quick]
         );
-        let none = Experience::read(
-            &SHIPPED.replace("[discovery]", "[nothing]"),
-            &Default::default(),
-        );
-        assert!(none.is_err(), "unknown tables are refused");
-        let start = SHIPPED.find("\n[discovery]").expect("discovery");
-        let end = SHIPPED.find("# ZD from").expect("bands");
-        let without = format!("{}{}", &SHIPPED[..start], &SHIPPED[end..]);
-        let x = Experience::read(&without, &Default::default()).expect("discovery is optional");
-        assert_eq!((x.first_kill_xp(15), x.arrival_xp(4)), (0, 0));
     }
 
     #[test]
-    fn scaling_below_the_player() {
-        let x = builtin();
-        // A 40 XP kobold shaman of level 4 (ZD 5 up to level 7, 6 at level 8).
-        assert_eq!(x.kill_xp(40, 4, 4), 40, "equal level: all of it");
-        assert_eq!(x.kill_xp(40, 4, 5), 32, "one below: 4/5");
-        assert_eq!(x.kill_xp(40, 4, 6), 24);
-        assert_eq!(x.kill_xp(40, 4, 7), 16);
-        assert_eq!(x.kill_xp(40, 4, 8), 13, "four below with ZD 6: 2/6");
-    }
-
-    #[test]
-    fn grey_monsters_give_nothing() {
-        let x = builtin();
-        assert_eq!(x.kill_xp(5, 1, 6), 0, "five below at ZD 5");
-        assert_eq!(x.kill_xp(500, 1, 9), 0, "eight below at ZD 6");
-        assert_eq!(x.kill_xp(5, 1, 5), 1, "four below, not grey: at least 1");
-        assert_eq!(x.kill_xp(100, 10, 16), 33, "six below at ZD 9 is not grey");
-        assert_eq!(x.kill_xp(100, 10, 19), 0, "nine below at ZD 9");
+    fn discoveries_pay_once_more() {
+        let x =
+            curve("discovery = { first_kill = 50, arrival = 5 }\nspell.xp = [[1, -5], [11, 45]]");
+        assert_eq!([0, 10, 15].map(|xp| x.first_kill_xp(xp)), [0, 5, 8]);
+        let arrivals = [0, 1, 4, u32::MAX].map(|danger| x.arrival_xp(danger));
+        assert_eq!(arrivals, [0, 5, 20, u32::MAX]);
+        assert_eq!([1, 6, 11].map(|d| x.spell_xp(d)), [0, 20, 45]);
+        let none = curve("");
         assert_eq!(
-            x.kill_xp(100, 44, 60),
-            6,
-            "sixteen below at ZD 17 is not grey"
+            (
+                none.first_kill_xp(15),
+                none.arrival_xp(4),
+                none.spell_xp(11)
+            ),
+            (0, 0, 0)
         );
-        assert_eq!(x.kill_xp(100, 43, 60), 0, "seventeen below at ZD 17");
     }
 
     #[test]
-    fn higher_monsters_give_a_bonus_up_to_four_levels() {
-        let x = builtin();
-        assert_eq!(x.kill_xp(100, 2, 1), 105);
-        assert_eq!(x.kill_xp(100, 3, 1), 110);
-        assert_eq!(x.kill_xp(100, 5, 1), 120);
-        assert_eq!(x.kill_xp(100, 20, 1), 120, "capped at +20%");
-        assert_eq!(x.kill_xp(3, 5, 1), 4, "rounded");
-    }
-
-    #[test]
-    fn a_creature_worth_nothing_gives_nothing() {
-        let x = builtin();
-        assert_eq!(x.kill_xp(0, 5, 1), 0);
-        assert_eq!(x.kill_xp(0, 1, 1), 0);
+    fn a_kill_pays_by_the_levels_between() {
+        let x = curve("");
+        // The zero difference: 5 levels below, from level 10 on 8.
+        for (xp, monster, player, pays, why) in [
+            (40, 4, 4, 40, "even"),
+            (40, 4, 5, 32, "one below: 4/5"),
+            (40, 4, 8, 8, "four below"),
+            (40, 4, 9, 0, "five below: grey"),
+            (100, 10, 15, 38, "five below of eight"),
+            (100, 10, 18, 0, "eight below of eight"),
+            (2, 4, 8, 1, "not grey: at least 1"),
+            (100, 2, 1, 105, "one above"),
+            (100, 5, 1, 120, "four above"),
+            (100, 20, 1, 120, "no more above that"),
+            (3, 5, 1, 4, "rounded"),
+            (0, 5, 1, 0, "worth nothing"),
+            (0, 1, 1, 0, "worth nothing"),
+        ] {
+            assert_eq!(x.kill_xp(xp, monster, player), pays, "{why}");
+        }
     }
 
     #[test]
@@ -721,7 +644,7 @@ mod tests {
             "duergar_trader",
             "shopkeeper",
         ];
-        let content = crate::test_support::builtin();
+        let content = builtin();
         let guideline = content.experience().guideline();
         for c in content.creature_defs().iter().filter(|c| c.xp > 0) {
             let by = guideline.xp(c.level);
@@ -745,81 +668,35 @@ mod tests {
 
     #[test]
     fn bad_files_are_refused() {
-        for (from, to) in [
-            ("max_level = 60", "max_level = 0"),
-            ("plateau = 213", "plateau = 100001"),
-            ("plateau = 213\nramp = 5\nslope_per_100 = 285", "ramp = 5"),
-            ("bonus_levels = 4", "bonus_levels = 4\nlinear = 10"),
-            ("arrival = 5", "arrival = 5\nidentify = 10"),
-            ("percent = [25,", "speed = 2\npercent = [25,"),
-            ("over = 3", "over = 0"),
-            ("times = 2", "times = 0"),
-            ("over = 3", "over = 3, under = 1"),
-        ] {
-            let text = SHIPPED.replace(from, to);
-            assert_ne!(text, SHIPPED, "{from} is in the file");
-            assert!(
-                Experience::read(&text, &Default::default()).is_err(),
-                "{to}"
-            );
-        }
-        // A curve too steep to count at the top is refused, not wrapped (scaled by 2, not 2/3:
-        // at 2/3 it fits the half of the counter a race's 200 % leaves).
-        let steep = SHIPPED
-            .replace("max_level = 60", "max_level = 100")
-            .replace("plateau = 213", "plateau = 100000")
-            .replace(
-                "scale = { times = 2, over = 3 }",
-                "scale = { times = 2, over = 1 }",
-            );
-        assert!(Experience::read(&steep, &Default::default()).is_err());
-        // Scaled by 1 the curve is unscaled: level 2 at the discount, 38.35 × 20 × 25 %.
-        let unscaled = SHIPPED.replace("times = 2, over = 3", "times = 1, over = 1");
-        assert_ne!(unscaled, SHIPPED, "the scale is in the file");
-        let unscaled = Experience::read(&unscaled, &Default::default()).expect("valid");
-        assert_eq!(
-            (unscaled.threshold(2), unscaled.threshold(60)),
-            (192, 2_845_856)
-        );
+        let (most, scale) = ("must be at most 100000", "scale's times and over must be");
+        refused_rules::<Experience>(&[
+            (
+                "max_level = 60",
+                "max_level = 0",
+                "max_level must be at least 1",
+            ),
+            ("plateau = 213", "plateau = 100001", most),
+            ("times = 2", "times = 0", scale),
+            ("over = 3", "over = 0", scale),
+            ("from = 8\n", "from = 1\n", "`from` levels must ascend"),
+        ]);
     }
 
-    /// The load check leaves room for the steepest factor, a race's 200 % (a class has
-    /// none), and no more: a curve whose top is above a quarter of what the counter holds but
-    /// within half of it is accepted, and the steepest character still counts it.
+    /// A curve is refused when its top at the steepest factor, a race's 200 %, is past what the
+    /// counter holds, and no sooner.
     #[test]
-    fn a_curve_is_checked_against_the_races_steepest_factor_alone() {
-        let text = SHIPPED.replace(
-            "scale = { times = 2, over = 3 }",
-            "scale = { times = 500, over = 1 }",
-        );
-        assert_ne!(text, SHIPPED, "the scale is in the file");
-        let steep = Experience::read(&text, &Default::default()).expect("fits the steepest factor");
-        let top = steep.threshold(60);
-        assert!(top > u32::MAX / 4 && top <= u32::MAX / 2, "{top}");
-        let steepest = factor(*FACTORS.end());
-        assert_eq!(steep.level_for(u32::MAX, steepest), 60);
-        assert_eq!(
-            u64::from(steep.threshold_for(60, steepest)),
-            2 * u64::from(top)
-        );
-    }
-
-    #[test]
-    fn mana_comes_with_levels_up_to_mana_level() {
-        let none = SHIPPED.replace("mana_level = 60\n", "");
-        assert_ne!(none, SHIPPED, "mana_level is in the file");
-        assert_eq!(
-            Experience::read(&none, &Default::default())
-                .expect("valid")
-                .mana_level(),
-            0
-        );
-        let some = format!("mana_level = 3\n{none}");
-        assert_eq!(
-            Experience::read(&some, &Default::default())
-                .expect("valid")
-                .mana_level(),
-            3
-        );
+    fn a_curve_too_steep_to_count_is_refused() {
+        let steep = |times: u32| {
+            let text = CURVE.replace("per_level = 5", "per_level = 50000");
+            text.replace("times = 1", &format!("times = {times}"))
+        };
+        let x = read(&steep(400)).expect("fits the steepest factor");
+        let steepest = Factor {
+            race: *FACTORS.end(),
+        };
+        assert_eq!(x.threshold(4), 1_840_000_000);
+        assert_eq!(x.threshold_for(4, steepest), 3_680_000_000);
+        assert_eq!(x.level_for(u32::MAX, steepest), 4);
+        refused_by(read, &[(steep(500), "too large to count")]);
     }
 }

@@ -1027,6 +1027,21 @@ pub const CASTLE_INSET: i32 = 5;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::cave_style::CaveStyles;
+    use crate::content::table::tests::{in_builtin, refused_edits, refused_rules};
+    use crate::test_support::{builtin, refused, refused_by};
+
+    const PATH: &str = "data/generators.toml";
+
+    /// A generator as a dungeon file writes it: `{ kind = "caves", cover = 50 }`.
+    fn spec(text: &str) -> Result<GeneratorSpec, String> {
+        #[derive(Debug, Deserialize)]
+        struct Row {
+            g: GeneratorSpec,
+        }
+        let row = in_builtin(|| toml::from_str::<Row>(&format!("g = {text}")));
+        row.map(|row| row.g).map_err(|e| e.to_string())
+    }
 
     #[test]
     fn ramps_run_pinned_on_a_line_or_by_the_square() {
@@ -1057,102 +1072,104 @@ mod tests {
 
     #[test]
     fn a_rows_generator_layers_over_the_templates_of_its_kind_only() {
-        let spec = |text: &str| -> GeneratorSpec {
-            toml::from_str::<toml::Table>(&format!("g = {text}"))
-                .unwrap()
-                .remove("g")
-                .unwrap()
-                .try_into()
-                .unwrap()
-        };
-        let template = spec("{ kind = \"caves\", cover = 50, pull = 3 }");
-        let same = spec("{ kind = \"caves\", pull = 7 }");
+        let read = |text: &str| spec(text).expect("a generator");
+        let template = read("{ kind = \"caves\", cover = 50, pull = 3 }");
+        let same = read("{ kind = \"caves\", pull = 7 }");
         assert_eq!(
             same.over(&template),
-            spec("{ kind = \"caves\", cover = 50, pull = 7 }")
+            read("{ kind = \"caves\", cover = 50, pull = 7 }")
         );
-        let other = spec("{ kind = \"voronoi\", fill = 30 }");
+        let other = read("{ kind = \"voronoi\", fill = 30 }");
         assert_eq!(other.over(&template), other);
-        for bad in [
-            "{ kind = \"caves\", fill = 3 }",
-            "{ kind = \"lava\" }",
-            "{ cover = 50 }",
-            "\"caves\"",
-        ] {
-            let parsed = toml::from_str::<toml::Table>(&format!("g = {bad}"))
-                .unwrap()
-                .remove("g")
-                .unwrap()
-                .try_into::<GeneratorSpec>();
-            assert!(parsed.is_err(), "{bad}");
-        }
     }
 
     #[test]
-    fn the_built_in_defaults_give_every_kind_its_parameters() {
-        let files = crate::content::ContentFiles::builtin();
-        let text = files.get("data/generators.toml").expect("the file");
-        let parse =
-            |text: &str| super::super::table::tests::in_builtin(|| GeneratorDefaults::parse(text));
-        parse(text).expect("parses");
-        let bad = text.replace("cover = 50", "cover = 50\nfill = 3");
-        assert!(parse(&bad).is_err(), "an unknown field");
-        let bad = text.replace("flood = [10, 85]", "flood = [10, 185]");
-        let err = parse(&bad).unwrap_err();
-        assert!(err.contains("[minster] flood: 0 to 100"), "{err}");
+    fn a_generator_names_its_kind_and_only_its_kinds_fields() {
+        refused_by(
+            spec,
+            &[
+                ("{ kind = \"caves\", fill = 3 }", "unknown field `fill`"),
+                ("{ kind = \"lava\" }", "unknown variant `lava`"),
+                ("{ cover = 50 }", "missing field `kind`"),
+            ],
+        );
     }
 
     #[test]
     fn a_number_its_builder_cannot_build_with_is_refused() {
-        use crate::test_support::refused;
-        let least = |field: &str| format!("`{field}` is at least 1");
-        for (field, given, zero) in [
-            ("lamp_block", "16", "0"),
-            ("chamber_area", "80", "0"),
-            ("hollow_area", "300", "0"),
-            ("lamp_every", "12", "0"),
-            ("lava_share", "5", "0"),
-            ("least_side", "3", "-1"),
-        ] {
-            let [from, to] = [given, zero].map(|v| format!("\n{field} = {v}"));
-            refused(&[("generators", &from, &to, &least(field))]);
-        }
         let grains = "grains = [[3, 6], [4, 9], [6, 14]]";
-        let dressing = "furniture: per_cells and most are at least 1";
-        refused(&[
-            ("generators", grains, "grains = []", "`grains`"),
-            ("generators", grains, "grains = [[-9, 6]]", "`grains`"),
-            ("generators", "per_cells = 14", "per_cells = 0", dressing),
-            ("generators", "14, most = 2", "14, most = 0", dressing),
+        let furniture = "furniture: per_cells and most are at least 1";
+        refused_edits(
+            PATH,
+            GeneratorDefaults::parse,
+            &[
+                (
+                    "\nlamp_block = 16",
+                    "\nlamp_block = 0",
+                    "`lamp_block` is at",
+                ),
+                (
+                    "\nchamber_area = 80",
+                    "\nchamber_area = 0",
+                    "`chamber_area` is at",
+                ),
+                (
+                    "\nhollow_area = 300",
+                    "\nhollow_area = 0",
+                    "`hollow_area` is at",
+                ),
+                (
+                    "\nlamp_every = 12",
+                    "\nlamp_every = 0",
+                    "`lamp_every` is at",
+                ),
+                ("\nlava_share = 5", "\nlava_share = 0", "`lava_share` is at"),
+                (
+                    "\nleast_side = 3",
+                    "\nleast_side = -1",
+                    "`least_side` is at",
+                ),
+                ("\nfill = 50", "\nfill = 0", "`fill` is at"),
+                (
+                    "flood = [10, 85]",
+                    "flood = [10, 185]",
+                    "[minster] flood: 0 to 100",
+                ),
+                (grains, "grains = []", "`grains`"),
+                (grains, "grains = [[-9, 6]]", "`grains`"),
+                ("per_cells = 14", "per_cells = 0", furniture),
+                ("14, most = 2", "14, most = 0", furniture),
+            ],
+        );
+        let content = builtin();
+        let caves = |fields: &str| {
+            let spec = spec(&format!("{{ kind = \"caves\", {fields} }}"))?;
+            spec.resolve(&content.generators, (0, 0)).check()
+        };
+        assert_eq!(caves("cover = 70, sizes = [[1, [12, 10000]]]"), Ok(()));
+        let weights = "the weights of each";
+        refused_by(
+            caves,
+            &[
+                ("lamp_block = 0", "`lamp_block` is at least 1"),
+                ("sizes = []", weights),
+                ("sizes = [[1, [11, 42]]]", "from 12 to 10000"),
+                ("sizes = [[1, [12, 10001]]]", "from 12 to 10000"),
+                ("cover = 71", "`cover` at most 70"),
+                ("pull = 91", "`pull` is at most 90"),
+                ("styles = [[1, \"x\"]]", "unknown cave style `x`"),
+                ("styles = []", weights),
+            ],
+        );
+        refused_rules::<CaveStyles>(&[
+            ("weights = [", "weights = [7,", "63 weights, not 62"),
+            ("rough = 160", "rough = 1001", "`rough` is at most 1000"),
         ]);
+    }
+
+    #[test]
+    fn the_load_checks_a_branchs_generator() {
         let branch = "campaigns/showcase/data/dungeons/showcase.toml";
-        let (sizes, styles) = ("[8, [22, 42]]", "styles = [[1, \"worms\"]]");
-        for (from, to, said) in [
-            (
-                "cover = 35",
-                "cover = 35, lamp_block = 0",
-                &*least("lamp_block"),
-            ),
-            (
-                "[[1, [80, 140]], [8, [22, 42]]]",
-                "[]",
-                "the weights of each",
-            ),
-            (sizes, "[8, [11, 42]]", "from 12"),
-            (sizes, "[8, [12, 10001]]", "to 10000"),
-            ("cover = 35", "cover = 71", "`cover` at most 70"),
-            (styles, "styles = [[1, \"x\"]]", "cave style"),
-            (styles, "styles = []", "the weights of each"),
-        ] {
-            refused(&[(branch, from, to, said)]);
-        }
-        refused(&[(
-            "rules/cave_styles",
-            "weights = [",
-            "weights = [7,",
-            "63 weights, not 62",
-        )]);
-        let rough = "`rough` is at most 1000";
-        refused(&[("rules/cave_styles", "rough = 160", "rough = 1001", rough)]);
+        refused(&[(branch, "cover = 35", "cover = 71", "`cover` at most 70")]);
     }
 }

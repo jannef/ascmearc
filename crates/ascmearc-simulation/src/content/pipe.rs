@@ -56,7 +56,11 @@ mod tests {
             ("seconds = 3600", "seconds = 0", time),
             ("per = 100", "per = 0", time),
             ("leaves = 360", "leaves = -1", "`leaves` is 0 or more"),
-            ("chance = 25", "chance = 101", "`chance` 101 is not 1 to 100"),
+            (
+                "chance = 25",
+                "chance = 101",
+                "`chance` 101 is not 1 to 100",
+            ),
         ]);
     }
 }

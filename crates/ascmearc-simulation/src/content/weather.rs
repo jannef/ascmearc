@@ -597,11 +597,15 @@ mod tests {
         }
     }
 
-    /// The built-in content with the Ascmearc's spans `spans`.
-    fn with_spans(spans: &str) -> Result<Content, ContentError> {
-        let mut files = crate::content::ContentFiles::builtin();
-        crate::test_support::weather_overrides(&mut files, spans);
-        Content::load(&files)
+    /// The spans `text` writes, by the built-in calendar.
+    fn read_spans(text: &str) -> Result<Vec<Span>, String> {
+        #[derive(Deserialize)]
+        struct Spans {
+            weather_override: Vec<OverrideDef>,
+        }
+        let content = crate::test_support::builtin();
+        let spans: Spans = toml::from_str(text).map_err(|e| e.to_string())?;
+        check_overrides("", &spans.weather_override, content.calendar()).map_err(|e| e.message)
     }
 
     fn span(from: &str, until: &str, rest: &str) -> String {
@@ -626,7 +630,7 @@ mod tests {
                 "Darkening 12",
                 "year = 1451\nsky = \"clear\"",
             );
-        with_spans(&spans).expect("valid");
+        assert_eq!(read_spans(&spans).expect("valid").len(), 4);
     }
 
     #[test]
@@ -702,12 +706,18 @@ mod tests {
                 "it overlaps weather_override 1",
             ),
         ] {
-            let e = with_spans(&bad).expect_err(why);
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-            assert!(
-                e.message.contains("weather_override") || why.contains("variant"),
-                "{why}: names the span"
-            );
+            let e = read_spans(&bad).expect_err(why);
+            assert!(e.contains(why), "{why}: {e}");
         }
+    }
+
+    #[test]
+    fn a_campaigns_bad_span_is_refused_at_load() {
+        let mut files = crate::content::ContentFiles::builtin();
+        let bad = span("Darkening 9", "Darkening 11", "");
+        crate::test_support::weather_overrides(&mut files, &bad);
+        let e = Content::load(&files).expect_err("it sets nothing");
+        assert_eq!(e.file, "campaigns/ascmearc/campaign.toml");
+        assert!(e.message.contains("it sets neither"), "{e}");
     }
 }

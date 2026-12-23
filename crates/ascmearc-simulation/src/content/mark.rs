@@ -120,7 +120,11 @@ mod tests {
         refused_rules::<MarkingRules>(&[
             ("bonus = [[30, 1]", "bonus = [[20, 1]", "`bonus`: "),
             ("cost = [[30, 1000]", "cost = [[60, 1000]", "`cost`: "),
-            ("count = [[30, 1]", "count = [[30, 0]", "a `count` 1 or more"),
+            (
+                "count = [[30, 1]",
+                "count = [[30, 0]",
+                "a `count` 1 or more",
+            ),
         ]);
     }
 }
