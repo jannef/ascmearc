@@ -183,6 +183,18 @@ fn a_kill_sums_its_kind_its_tags_and_the_status_it_was_made_under() {
 }
 
 #[test]
+fn a_dragons_death_is_apostasy_to_the_old_scales_in_one_blow() {
+    let trait_id = BUILTIN.trait_id("dragon").expect("dragon");
+    let mut kinds = BUILTIN.creature_defs().iter();
+    let dragon = kinds.find(|d| d.traits.has(trait_id)).expect("a dragon");
+    let mut w = warrior_of("old_scales");
+    w.please_kill(creature(&w, &dragon.id), Deed::KilledHostile);
+    let floor = BUILTIN.piety().least;
+    assert_eq!(score(&w, "old_scales"), Some(floor), "stopped at the floor");
+    assert_eq!(standing(&w, "old_scales"), Standing::Shunned);
+}
+
+#[test]
 fn the_hooks_count_their_deeds() {
     type Hook = fn(&mut World);
     let hooks: [(Hook, Option<Deed>); 5] = [

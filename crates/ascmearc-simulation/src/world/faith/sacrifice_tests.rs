@@ -136,6 +136,13 @@ fn a_thing_counts_at_its_value_by_the_percent_of_its_class() {
         assert!(on_altar(&w).is_empty(), "{faith}");
         assert_eq!(piety(&w), bought(worth), "{faith}");
     }
+    // The Reckoner's row of coin is its own, over its side's: the Howl's is the side's.
+    let coins = |faith: &str| {
+        let table = (BUILTIN.piety()).table(BUILTIN.faiths().id(faith).expect(faith));
+        let class = BUILTIN.item_class_id("coins").expect("coins");
+        table.expect("a table").offerings.classes[&class]
+    };
+    assert!(coins("reckoner") > coins("howl"));
 }
 
 #[test]

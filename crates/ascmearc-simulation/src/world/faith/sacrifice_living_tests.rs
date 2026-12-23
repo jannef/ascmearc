@@ -11,6 +11,7 @@ use super::test_chapel::{
     ALTAR, befell, believer_in, chapel, hurt, next_wrath, own, piety, place_text, pray, strained,
 };
 use crate::content::OutcomeTier;
+use crate::content::offering::ANY;
 use crate::object::Stack;
 use crate::test_support::{CONTENT as BUILTIN, Noticed, afflict, sheep, spawn_at, times_said};
 use crate::world::*;
@@ -59,8 +60,12 @@ fn a_corpse_counts_by_its_creatures_level_and_a_faiths_zero_cancels_its_sides() 
     lay_stacks(&mut w, five);
     pray(&mut w);
     assert!(on_altar(&w).is_empty(), "taken");
+    let faith = w.state.player().rare().faith.expect("a faith");
+    let table = BUILTIN.piety().table(faith).expect("a table");
+    let percent = u64::from(table.offerings.corpses[ANY]);
+    assert!(percent > 100);
     let most = w.content.piety().most;
-    assert!(piety(&w) > rules(&w).piety(5 * worth * 100, most));
+    assert_eq!(piety(&w), rules(&w).piety(5 * worth * percent, most));
     // The wicked side takes a sapient's corpse; the Reckoner's own row of 0 cancels it.
     let mut w = at(&own("reckoner"), "reckoner", 0);
     let one = corpses(&w, "kobold", 1);
@@ -100,8 +105,12 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
         rules(&w),
         w.content.creature_id("goblin").expect("a goblin"),
     );
-    let worth = rules.living_worth(&w.content, kind) * 100;
-    assert!(worth > 0 && piety(&w) > rules.piety(worth, w.content.piety().most));
+    let faith = w.state.player().rare().faith.expect("a faith");
+    let table = BUILTIN.piety().table(faith).expect("a table");
+    let percent = u64::from(table.offerings.living[ANY]);
+    let worth = rules.living_worth(&w.content, kind) * percent;
+    assert!(worth > 0 && percent > 100);
+    assert_eq!(piety(&w), rules.piety(worth, w.content.piety().most));
     // By the player's hand: the kill counts as theirs.
     assert!(w.state.progress.discovered.kills.contains("goblin"));
     // No corpse; what it carried lies on the altar, no part of this offering.
@@ -183,7 +192,9 @@ fn an_offence_spoils_the_offering_and_brings_wrath_once() {
         "the gold and the corpse taken"
     );
     assert_eq!(piety(&w), 0, "it buys nothing");
-    assert!(w.strain_now() > 0);
+    let faith = w.state.player().rare().faith.expect("a faith");
+    let offences = &BUILTIN.piety().table(faith).expect("a table").offences;
+    assert_eq!(w.strain_now(), offences.corpses["sapient"].strain);
     assert_eq!(w.state.progress.wrath, 1, "one roll");
     assert!(times_said(&w, "Your offering is an insult.") > 0);
     assert!(times_said(&w, "Your offering is taken.") == 0);
@@ -194,6 +205,7 @@ fn of_two_offences_the_gravest_counts_once() {
     let strain = |creatures: &[&str]| {
         let w = offended("elder_light", creatures);
         assert_eq!(w.state.progress.wrath, 1, "{creatures:?}");
+        assert_eq!(on_altar(&w), ["long_sword"], "{creatures:?}");
         w.strain_now()
     };
     let (kobold, spider) = (strain(&["kobold"]), strain(&["large_spider"]));

@@ -95,11 +95,21 @@ fn an_answered_prayer_takes_its_price_whole_below_0_too() {
         let mut w = priest(1);
         devout(&mut w, from);
         hurt(&mut w);
+        let before = draws(&w);
         run(&mut w, "pray");
         assert!(healed(&w), "{from}");
+        assert_eq!(draws(&w), before, "{from}: nothing drawn");
         let price = BUILTIN.prayer().price.at(from);
         assert!(price > 20);
         assert_eq!(piety(&w), from - price, "{from}");
+        // Paid below 0, the next goes unheard, and costs nothing.
+        if from < price {
+            hurt(&mut w);
+            rested(&mut w);
+            run(&mut w, "pray");
+            assert!(!healed(&w), "{from}");
+            assert_eq!(piety(&w), from - price, "{from}: unheard");
+        }
     }
 }
 
@@ -440,8 +450,15 @@ fn everyone_prays_alike_by_their_standing() {
     let mut w = showcase_caster(BUILTIN.clone(), "warrior");
     devout(&mut w, 0);
     assert!(Ability::Pray.had_by(w.state.player(), w.content()));
-    // Poison is Favoured's: Heard, the wounds close and it stays.
+    // Poison is Favoured's: Heard, it is nothing to pray for, and nothing is spent.
+    let max = w.state.player().max_hp();
+    w.player_mut().hp = max;
     run(&mut w, "afflict:poisoned");
+    let turn = w.state.turn;
+    run(&mut w, "pray");
+    assert_eq!(last(&w), "You have nothing to pray for.");
+    assert_eq!(w.state.turn, turn);
+    // Hurt, the wounds close and it stays.
     hurt(&mut w);
     run(&mut w, "pray");
     assert!(healed(&w));

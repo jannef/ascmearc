@@ -101,10 +101,13 @@ fn the_alignment_deed_follows_the_altar_once_a_prayer() {
         twice < once && twice > 2 * once,
         "diminishing: {once} {twice}"
     );
+    // The tear alone, no prayer's price on top.
+    assert_eq!(piety(&w, "mynster"), 1000 - 2 * torn());
     // A wicked heretic at a hallowed altar bends toward good.
     let mut w = believer(&closed("good"), "warrior", "dark", 50);
     pray(&mut w);
     assert!(alignment(&w) > 0);
+    assert_eq!(piety(&w, "dark"), 0);
 }
 
 #[test]
@@ -123,6 +126,8 @@ fn nothing_converts_while_regard_is_left() {
     rested(&mut w);
     pray(&mut w);
     assert_eq!(faith_of(&w), Some("dark"), "none left");
+    assert_eq!(piety(&w, "mynster"), 0);
+    assert_eq!(w.state.progress.wrath, 3, "a roll each, all survived");
 }
 
 #[test]
