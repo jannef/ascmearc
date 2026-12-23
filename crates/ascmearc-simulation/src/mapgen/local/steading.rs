@@ -30,7 +30,6 @@
 //! closed door, which the join and the checks count as a way (`reach.rs`); the orchard's trees
 //! stand in rows with open rows between, so they cut nothing, and the join is the safety net.
 
-use super::super::connect::{cheapest_path, walks};
 use super::Setting;
 use super::fields::Fields;
 use super::land::{Claim, Land};
@@ -39,6 +38,7 @@ use crate::content::{CreatureSpawn, FarmPart, Folk, SteadingPart, Turn, Vault};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, walks};
 
 /// How far the farm keeps from the rim: the road's stubs run three cells in. A town's outskirts
 /// keep it too (`outskirts.rs`).

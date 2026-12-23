@@ -36,7 +36,7 @@ use super::{
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::mapgen::connect::reach;
+use ascmearc_floors::search::reach;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The mark a legend entry gives the seal terrain it places (`mark = "crown"`): `None` for any

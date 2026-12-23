@@ -639,6 +639,7 @@ fn draw_map(
                     wall: cell_colour::wall_of(view, p, t),
                     snow: view.snow(p),
                     trodden: view.trodden(p),
+                    damp: if overworld { 0 } else { view.damp(p) },
                     char: view.scorch(p).filter(|_| show_blood),
                     stain: view.blood(p).filter(|_| show_blood),
                     zone: view.zone_at(p).filter(|_| !smoke),
@@ -647,7 +648,7 @@ fn draw_map(
             let (mut cell, mut ground) = compose(view, p, &facts);
             if smoke {
                 cell.bg = smoke_over(cell.bg);
-                (ground[0], ground[1], ground[11]) = (0, 0, 0);
+                (ground[0], ground[1], ground[6], ground[11]) = (0, 0, 0, 0);
             }
             grid.console.put(sx, sy, cell);
             grid.console.set_ground(sx, sy, ground);
@@ -816,6 +817,8 @@ struct Facts<'a> {
     /// The snow, in mm, and how far it is packed (`PerceptionView::trodden`).
     snow: u32,
     trodden: u8,
+    /// How damp its ground is (`PerceptionView::damp`).
+    damp: u8,
     char: Option<&'a Stain>,
     stain: Option<&'a Stain>,
     zone: Option<ZoneKind>,
@@ -842,6 +845,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
         wall: None,
         snow: view.below_snow(p, below),
         trodden: 0,
+        damp: 0,
         char: None,
         stain: None,
         zone: None,
@@ -897,7 +901,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12])
     (
         Cell { ch, fg, bg },
         [
-            depth, buried, fg_noise, bg_noise, f.trodden, 0, 0, 0, r, g, b, share,
+            depth, buried, fg_noise, bg_noise, f.trodden, 0, f.damp, 0, r, g, b, share,
         ],
     )
 }
@@ -2043,6 +2047,7 @@ mod tests {
                 wall: None,
                 snow: 0,
                 trodden: 0,
+                damp: 0,
                 char: None,
                 stain: None,
                 zone: None,

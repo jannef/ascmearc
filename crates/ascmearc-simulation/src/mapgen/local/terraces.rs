@@ -22,7 +22,6 @@
 //! square as its neighbour across the edge reads it. The breaks are the square's own, decided
 //! from the crags as they stand inside it.
 
-use super::super::connect::pieces;
 use super::cover::{Woods, plant_woods_where};
 use super::fields::Fields;
 use super::land::Land;
@@ -31,6 +30,7 @@ use super::open::LIE;
 use crate::content::Terraces;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::pieces;
 
 /// The grass's octaves on the shelves: patches a few cells across.
 const PATCHES: &[(i32, i32)] = &[(3, 2), (1, 1)];

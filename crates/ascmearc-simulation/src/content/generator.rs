@@ -24,6 +24,7 @@
 
 use super::table::Ref;
 use crate::rng::weight_sum;
+use ascmearc_floors::{RoomShape, loops::Loops};
 use serde::Deserialize;
 
 /// A kind of generator: which builder (`mapgen/`) makes a level.
@@ -456,16 +457,6 @@ params! {
     }
 }
 
-/// The shapes of rooms, inside their walls (`mapgen/voronoi/`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RoomShape {
-    Rectangle,
-    Oval,
-    Circle,
-    Octagon,
-    Cross,
-}
-
 /// The weight of each [`RoomShape`]; one left out never comes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -596,22 +587,6 @@ impl HiddenCaves {
             Ok(())
         }
     }
-}
-
-/// Loops that cut a detour (`mapgen/loops.rs`): a wall is
-/// opened where two places are close through it and far apart on foot.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Loops {
-    /// The most loops a floor opens.
-    pub most: u32,
-    /// A loop opens only where it cuts at least this percent of the floor's longest walk from a
-    /// walk between its two sides.
-    pub min_detour: u32,
-    /// Steps on foot at least from the loop opened before.
-    pub gap: u32,
-    /// The most rock cells in a row an opening crosses (room walls included).
-    pub reach: u32,
 }
 
 params! {

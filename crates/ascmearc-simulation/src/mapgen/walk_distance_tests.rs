@@ -2,9 +2,9 @@
 //! of the floor's longest walk from that room's door; on every kind of floor the initial population keeps
 //! [`population::AWAY`] steps on foot from every staircase.
 
-use super::connect::{longest_walk, walks};
 use super::*;
 use crate::test_support::CONTENT;
+use ascmearc_floors::search::{longest_walk, walks};
 use proptest::prelude::*;
 
 /// A showcase depths floor (1, 2, 6, 7, 8 are floors of rooms), made as [`generate`] makes it,

@@ -54,9 +54,9 @@ pub(crate) fn under(
 }
 
 /// What a cell showing `terrain` over `ground` (its cell's, as [`under`] or the player's memory
-/// has it) stands on for the snow: a feature's ground, else its default; any other terrain
-/// itself.
-pub(crate) fn over(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) -> TerrainId {
+/// has it) stands on, for the snow and the look of its ground: a feature's ground, else its
+/// default; any other terrain itself.
+pub fn over(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) -> TerrainId {
     let own = content.terrain(terrain).ground;
     own.and(ground.or(own)).unwrap_or(terrain)
 }

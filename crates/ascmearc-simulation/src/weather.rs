@@ -39,6 +39,8 @@ pub const SHIFT: u64 = 90 * MINUTE;
 pub const CHANGE: u64 = HOUR;
 /// How long a dev override lasts.
 pub const OVERRIDE: Duration = Duration::hours(3);
+/// How far back [`damp`] looks: longer than the ground takes to dry.
+const DAMP_LASTS: u64 = 8 * HOUR;
 /// How many blocks' draws a block's weather sums: the more, the longer weather lasts.
 pub const WINDOW: usize = 4;
 
@@ -261,6 +263,28 @@ pub fn snows(seed: u64, time: GameTime, climate: &Climate, over: Option<&Overrid
     snowfall(seed, time, climate, over).is_some()
 }
 
+/// How damp the open ground is at `now`, from dry (0) to soaked (255): what the weather of the last
+/// hours gave and took ([`WeatherDef::damp`]), under those `set` by hand, the first that holds then.
+/// Rain that fell as snow gave none. Presentation only.
+pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>; 2]) -> u8 {
+    let whole = 100 * HOUR as i64;
+    let (mut damp, mut ago) = (0, DAMP_LASTS);
+    while ago > 0 {
+        // Fine steps where rain may have just begun, so the damp grows smoothly.
+        let step = if ago > HOUR { 10 * MINUTE } else { 2 * MINUTE };
+        // Each step under the weather it begins with.
+        let then = GameTime::from_seconds(now.seconds().saturating_sub(ago));
+        let over = (set.into_iter().flatten()).find(|o| Override::at(Some(o), then).is_some());
+        let weather = weather_at(seed, then, climate, over);
+        if !(weather.is_rain() && snows(seed, then, climate, over)) {
+            let change = i64::from(climate.def(weather).damp);
+            damp = (damp + change * step as i64).clamp(0, whole);
+        }
+        ago -= step;
+    }
+    (damp * 255 / whole) as u8
+}
+
 /// The weather at `time` and its clouds; see [`weather_at`].
 pub fn conditions(
     seed: u64,
@@ -445,8 +469,9 @@ mod tests {
             "[[month]]\ntemperature = {mean}\nclear = 25\novercast = 25\nrain = 25\nheavy_rain = 25\n"
         );
         let text = format!(
-            "swing = 0\n{}[overcast]\ndirect = 50\nsky = 80\n[rain]\ndirect = 30\nsky = 70\n\
-             [heavy_rain]\ndirect = 20\nsky = 60\n\
+            "swing = 0\n{}[overcast]\ndirect = 50\nsky = 80\ndamp = -10\n\
+             [rain]\ndirect = 30\nsky = 70\ndamp = 50\n\
+             [heavy_rain]\ndirect = 20\nsky = 60\ndamp = 200\n\
              [snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\nsettled = 350\n\
              settle = 1\nmelt = 3000\nburies = 3\ncolor = \"#e8eef4\"\n\
              shade = \"#b4c4dc\"\n\
@@ -459,6 +484,35 @@ mod tests {
             .expect("content")
             .climate()
             .clone()
+    }
+
+    /// Rain wets the ground as fast as its weather says, up to soaked, and dry weather dries it:
+    /// what is `set` last counts where two overlap. Snow wets nothing.
+    #[test]
+    fn the_ground_is_damp_after_rain_until_it_dries() {
+        let start = GameTime::from_seconds(40 * DAY);
+        let hours = |h| start + Duration::hours(h);
+        let set = |weather, from, to| Override {
+            weather,
+            since: hours(from),
+            until: hours(to),
+        };
+        // Ten hours of heavy rain, soaked long since, then whatever is set over it.
+        let rain = set(Weather::HeavyRain, 0, 40);
+        let damp = |mean, weather, at| {
+            let over = set(weather, 10, 40);
+            damp(1, hours(at), &steady(mean), [Some(&over), Some(&rain)])
+        };
+        for (weather, at, want) in [
+            (Weather::HeavyRain, 14, 255),
+            (Weather::Clear, 10, 255),
+            (Weather::Clear, 12, 127),
+            (Weather::Clear, 15, 0),
+            (Weather::Overcast, 15, 127),
+        ] {
+            assert_eq!(damp(10, weather, at), want, "{weather} at {at}");
+        }
+        assert_eq!(damp(-10, Weather::HeavyRain, 14), 0, "it fell as snow");
     }
 
     #[test]

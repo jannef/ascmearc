@@ -31,6 +31,10 @@ pub struct WeatherDef {
     /// How much cooler the air is under it, in °C: rain cools it.
     #[serde(default)]
     pub chill: i8,
+    /// Presentation only: how much damper the open ground gets under it in an hour, in percent of
+    /// soaked ([`crate::weather::damp`]); below 0 it dries.
+    #[serde(default)]
+    pub damp: i16,
 }
 
 impl WeatherDef {
@@ -42,6 +46,7 @@ impl WeatherDef {
         sight: 0,
         swing: 100,
         chill: 0,
+        damp: -25,
     };
 }
 

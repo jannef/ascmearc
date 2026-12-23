@@ -10,6 +10,7 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
+ascmearc-floors = { workspace = true, features = ["serde"] }
 # Named, though they are its defaults: the game's saves serialize its messages (`serde`), and the
 # content reads every language file through its TOML readers (`toml`). Every tree takes them
 # through this crate, so they stay one build below core (docs/dev/merging.md).

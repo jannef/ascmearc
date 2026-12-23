@@ -3,13 +3,14 @@
 
 use super::*;
 use crate::content::Turn;
+use ascmearc_floors::search;
 
-/// The cells of `level` the player walks to from `from` ([`connect::reach`]: 8 ways, a diagonal
+/// The cells of `level` the player walks to from `from` ([`search::reach`]: 8 ways, a diagonal
 /// between two walls too), over the cells that are a `way`: a test says itself whether a door, a
 /// secret, or water is one ([`open_ground`], [`any_way`]).
 pub(crate) fn walked(level: &LevelTemplate, from: Pos, way: impl Fn(Pos) -> bool) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    connect::reach(w, h, [from], way)
+    search::reach(w, h, [from], way)
 }
 
 /// Whether `p` of `level` is ground the player walks on as it is, no door opened.

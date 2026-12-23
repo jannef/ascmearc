@@ -171,13 +171,13 @@ to be preserved:
   keeping it in the crate's files is enough.
 
 Each GPL crate under `crates/` (and `xtask/`) may be used on its own under these terms, and
-carries its own copy of `LICENSE` and `NOTICE`. Five libraries are under other terms: see "Two
+carries its own copy of `LICENSE` and `NOTICE`. Six libraries are under other terms: see "Two
 licenses" below.
 
 ### Two licenses
 
 Most of Ascmearc is under the GPL as above: the game and its client, the simulation core, the
-CLI, the content, the engine, the icon generator, and the developer tools. Five libraries that
+CLI, the content, the engine, the icon generator, and the developer tools. Six libraries that
 are useful outside the game are instead licensed under either of the
 [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT License](LICENSE-MIT), at your option
 (`MIT OR Apache-2.0`, the usual terms for Rust libraries):
@@ -185,6 +185,7 @@ are useful outside the game are instead licensed under either of the
 | Crate | What it is |
 |---|---|
 | `ascmearc-fi` | Finnish nominal inflection by Kotus class: cases, numbers, possessive suffixes |
+| `ascmearc-floors` | floors of rooms for a roguelike: regions, corridors, loops, and grid searches |
 | `ascmearc-lang` | the message model, templates, and morphology |
 | `ascmearc-music` | a score timed and walked into the synthesiser |
 | `ascmearc-score` | ABC 2.1 text to the events a synthesiser plays |
