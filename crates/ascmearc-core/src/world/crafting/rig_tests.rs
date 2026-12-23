@@ -177,7 +177,7 @@ fn a_kobold_warrior_rigs_a_tripwire() {
 fn a_rig_trains_dexterity() {
     let mut w = world(HALL);
     gives(&mut w, "arrow", 3);
-    let spent = w.set_to(w.plan_rig(Some("tripwire"), Some(crate::geom::Dir::E)));
+    let spent = w.set_to(w.plan_rig("tripwire", Some(crate::geom::Dir::E)));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)

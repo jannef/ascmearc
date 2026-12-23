@@ -93,7 +93,9 @@ impl World {
             Action::Whittle { .. } => ActionKind::Whittle,
             Action::Salvage { .. } => ActionKind::Salvage,
             Action::MerchantsEye(_) => ActionKind::Read,
-            Action::Rig { .. } | Action::MakeDo(_) | Action::FieldForge(_) => ActionKind::Craft,
+            Action::Rig { .. } | Action::BareRig | Action::MakeDo(_) | Action::FieldForge(_) => {
+                ActionKind::Craft
+            }
             Action::Give { .. } => ActionKind::Wear,
             Action::Disarm(_) => ActionKind::Disarm,
             Action::Listen(_) => ActionKind::Wait,

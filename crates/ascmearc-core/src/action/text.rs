@@ -119,21 +119,12 @@ impl fmt::Display for Action {
             Action::Temper { item } => write!(f, "temper:{}", position_text(*item)),
             Action::Whittle { item } => write!(f, "whittle:{}", position_text(*item)),
             Action::Salvage { item } => write!(f, "salvage:{}", position_text(*item)),
-            Action::MerchantsEye(None) => f.write_str("use:merchants_eye"),
-            Action::MerchantsEye(Some(i)) => write!(f, "use:merchants_eye:{}", position_text(*i)),
-            Action::MakeDo(None) => f.write_str("use:make_do_and_mend"),
-            Action::MakeDo(Some(i)) => write!(f, "use:make_do_and_mend:{}", position_text(*i)),
-            Action::FieldForge(None) => f.write_str("use:field_forge"),
-            Action::FieldForge(Some(d)) => write!(f, "use:field_forge:{d}"),
-            Action::Rig { rig: None, .. } => f.write_str("use:rig"),
-            Action::Rig {
-                rig: Some(rig),
-                dir: None,
-            } => write!(f, "rig:{rig}"),
-            Action::Rig {
-                rig: Some(rig),
-                dir: Some(d),
-            } => write!(f, "rig:{rig}:{d}"),
+            Action::MerchantsEye(item) => used(f, "merchants_eye", item.map(position_text)),
+            Action::MakeDo(item) => used(f, "make_do_and_mend", item.map(position_text)),
+            Action::FieldForge(dir) => used(f, "field_forge", *dir),
+            Action::BareRig => f.write_str("use:rig"),
+            Action::Rig { rig, dir: None } => write!(f, "rig:{rig}"),
+            Action::Rig { rig, dir: Some(d) } => write!(f, "rig:{rig}:{d}"),
             Action::Give { item, ally } => {
                 write!(f, "give:{}", position_text(*item))?;
                 match ally {
@@ -143,15 +134,14 @@ impl fmt::Display for Action {
             }
             Action::UseTalent(active) => write!(f, "use:{}", active.id()),
             Action::Resume => write!(f, "use:{}", super::RESUME_SHAPE),
-            Action::Use(active, None) => write!(f, "use:{}", active.id()),
-            Action::Use(active, Some(d)) => write!(f, "use:{}:{d}", active.id()),
-            Action::Cast(spell, None) => write!(f, "use:{spell}"),
-            Action::Cast(spell, Some(at)) => write!(f, "use:{spell}:{},{}", at.x, at.y),
+            Action::Use(active, dir) => used(f, active.id(), *dir),
+            Action::Cast(spell, at) => used(f, spell, at.map(|at| format!("{},{}", at.x, at.y))),
             Action::Act(id, dir) => write!(f, "use:{id}:{dir}"),
             Action::CastOn(spell, on) => write!(f, "use:{spell}:{}", position_text(*on)),
             Action::UseAt(active, at) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
-            Action::Gift(active, None) => write!(f, "use:{}", active.id()),
-            Action::Gift(active, Some(at)) => write!(f, "use:{}:{},{}", active.id(), at.x, at.y),
+            Action::Gift(active, at) => {
+                used(f, active.id(), at.map(|at| format!("{},{}", at.x, at.y)))
+            }
             Action::Talent { id, choice: None } => write!(f, "talent:{id}"),
             Action::Talent {
                 id,
@@ -232,6 +222,14 @@ impl fmt::Display for Action {
                 write!(f, "zone:{}@{},{},{radius}", kind.id(), at.x, at.y)
             }
         }
+    }
+}
+
+/// `use:ID`, or `use:ID:AIM` with what it is used on.
+fn used(f: &mut fmt::Formatter<'_>, id: &str, aim: Option<impl fmt::Display>) -> fmt::Result {
+    match aim {
+        None => write!(f, "use:{id}"),
+        Some(aim) => write!(f, "use:{id}:{aim}"),
     }
 }
 
@@ -689,7 +687,7 @@ fn rig(words: &Words) -> Result<Action, String> {
         return Err(usage());
     }
     Ok(Action::Rig {
-        rig: Some(rig.to_string()),
+        rig: rig.to_string(),
         dir,
     })
 }
@@ -722,10 +720,7 @@ fn use_ability(words: &Words) -> Result<Action, String> {
     // rules ask a bare `use:rig` for its rig (`rig:ID:DIR`).
     let bare = match id {
         super::RESUME_SHAPE => Some(Action::Resume),
-        "rig" => Some(Action::Rig {
-            rig: None,
-            dir: None,
-        }),
+        "rig" => Some(Action::BareRig),
         _ => TalentActive::from_id(id).map(Action::UseTalent),
     };
     if let Some(action) = bare {
@@ -1402,11 +1397,11 @@ mod tests {
             Action::Whittle { item: 3 },
             Action::Salvage { item: 2 },
             Action::Rig {
-                rig: Some("tripwire".into()),
+                rig: "tripwire".into(),
                 dir: Some(Dir::E),
             },
             Action::Rig {
-                rig: Some("pitfall".into()),
+                rig: "pitfall".into(),
                 dir: None,
             },
             Action::Give {
@@ -1961,10 +1956,7 @@ mod tests {
                 Action::Pray,
                 Action::Drink,
                 Action::Forage,
-                Action::Rig {
-                    rig: None,
-                    dir: None,
-                },
+                Action::BareRig,
                 Action::Resume,
                 Action::Spawn,
                 Action::LevelUpAuto,
@@ -2094,10 +2086,7 @@ mod tests {
                     .prop_map(|(recipe, picks)| Action::Craft { recipe, picks })
                     .boxed(),
                 (id(), proptest::option::of(dir()))
-                    .prop_map(|(rig, dir)| Action::Rig {
-                        rig: Some(rig),
-                        dir,
-                    })
+                    .prop_map(|(rig, dir)| Action::Rig { rig, dir })
                     .boxed(),
                 (proptest::option::of(item()))
                     .prop_map(Action::MerchantsEye)

@@ -307,12 +307,15 @@ pub enum Action {
     /// Rig a trap, Disable device's, `world/crafting/rig.rs`):
     /// `rig:tripwire:E`. Turn after turn of the `craft` action for the rig's time, then a
     /// Dexterity check: made, the trap is placed, known, and the inputs spent. Refused (no time)
-    /// without the ability, a rig (`use:rig`), a direction (`rig:tripwire`), a cell that may hold
-    /// it, or what it takes.
+    /// without the ability, a direction (`rig:tripwire`), a cell that may hold it, or what it
+    /// takes.
     Rig {
-        rig: Option<String>,
+        rig: String,
         dir: Option<Dir>,
     },
+    /// Rig a trap with no rig named (`use:rig`): always refused (no time), for want of the ability
+    /// or asking which rig and where.
+    BareRig,
     /// Give the carried stack at this position (one of it) to the player's companion beside them,
     /// for its neck (the Give ability, the abilities menu's Allies group;
     /// `world/allies/collar.rs`): priced as a `wear`, and what it wore falls on its cell. `ally` is the

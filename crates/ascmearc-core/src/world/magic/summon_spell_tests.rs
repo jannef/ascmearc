@@ -1,7 +1,7 @@
 //! Player summons (`summon_spell.rs`): the spell kind's checks, the
-//! call, its count, cap, and time, the oldest giving way, the global cap, the draw's bias, a
+//! call, its count, cap, and time, the oldest giving way, the global cap, the draw, a
 //! slain summon's nothing, saves, and determinism. On the built-in content's buffs and hexes hall
-//! (peaceful kobolds) with fixture spells and talents (the druid's calls themselves:
+//! (peaceful kobolds) with fixture spells (the druid's calls themselves:
 //! `caster_tests.rs`).
 
 use crate::test_support::{Scene, last as last_said, run, said, scene};

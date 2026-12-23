@@ -1190,10 +1190,7 @@ impl Ability {
             // Bare, the rules ask what for.
             (Ability::MerchantsEye, _) => Some(Action::MerchantsEye(None)),
             (Ability::MakeDo, _) => Some(Action::MakeDo(None)),
-            (Ability::Rig, _) => Some(Action::Rig {
-                rig: None,
-                dir: None,
-            }),
+            (Ability::Rig, _) => Some(Action::BareRig),
             // It asks for an item ([`Ability::action_on`]).
             (Ability::Salvage | Ability::Decipher, _) => None,
             // It asks for a spell (the scribe list).

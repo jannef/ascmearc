@@ -55,7 +55,7 @@ impl RigScreen {
     fn choose(&self, row: usize) -> ScreenAction {
         match self.rigs.get(row) {
             Some(rig) if rig.lacking.is_none() => ScreenAction::Act(Action::Rig {
-                rig: Some(rig.id.clone()),
+                rig: rig.id.clone(),
                 dir: None,
             }),
             _ => ScreenAction::Stay,

@@ -1913,7 +1913,11 @@ impl World {
             Action::MakeDo(item) => return self.set_to(self.plan_make_do(*item)),
             Action::FieldForge(dir) => return self.set_to(self.plan_field_forge(*dir)),
             Action::Salvage { item } => return self.set_to(self.plan_salvage(*item)),
-            Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig.as_deref(), *dir)),
+            Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig, *dir)),
+            Action::BareRig => {
+                let why = self.may_use(crate::ability::Ability::Rig).err();
+                return self.refuse(why.unwrap_or(crate::msg::classes::RIG_WHAT_WHERE.into()));
+            }
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
