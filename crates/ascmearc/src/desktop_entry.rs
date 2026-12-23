@@ -7,7 +7,6 @@
 //!
 //! Elsewhere the command says that it has nothing to do.
 
-use crate::cli::Args;
 use crate::ui::text::{desktop_entry as T, ui, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_icon::linux;
@@ -84,21 +83,18 @@ fn refresh(root: &Path) {
     );
 }
 
-/// The command, if the command line asks for it: what to print, or why it failed.
-pub fn command(args: &Args) -> Option<Result<String, String>> {
-    if !args.install_desktop_entry && !args.uninstall_desktop_entry {
-        return None;
-    }
+/// The command, to `add` the entry or to remove it: what to print, or why it failed.
+pub fn command(add: bool) -> Result<String, String> {
     if !cfg!(target_os = "linux") {
-        return Some(Ok(ui(T::LINUX_ONLY) + "\n"));
+        return Ok(ui(T::LINUX_ONLY) + "\n");
     }
     let xdg = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from);
     let home = std::env::var_os("HOME").map(PathBuf::from);
     let Some(root) = data_home(xdg, home) else {
-        return Some(Err(ui(T::NO_HOME)));
+        return Err(ui(T::NO_HOME));
     };
     let place = ("place", Arg::text(root.display().to_string()));
-    let result = if args.install_desktop_entry {
+    let result = if add {
         // The entry starts this very game; one that cannot say where it is, the `PATH`'s. A
         // path with a line break (or another control character) would end the `Exec` line
         // early and start a key of its own, so it is not written either.
@@ -116,7 +112,7 @@ pub fn command(args: &Args) -> Option<Result<String, String>> {
     if result.is_ok() {
         refresh(&root);
     }
-    Some(result.map(|line| line + "\n"))
+    result.map(|line| line + "\n")
 }
 
 #[cfg(test)]
@@ -191,17 +187,5 @@ mod tests {
         let err = install(&root, "ascmearc").expect_err("no directory there");
         assert!(err.contains("ascmearc.desktop"), "{err}");
         let _ = std::fs::remove_file(&root);
-    }
-
-    #[test]
-    fn the_command_is_only_for_its_flags() {
-        use clap::Parser;
-        assert!(command(&Args::parse_from(["ascmearc"])).is_none());
-        let both = [
-            "ascmearc",
-            "--install-desktop-entry",
-            "--uninstall-desktop-entry",
-        ];
-        assert!(Args::try_parse_from(both).is_err());
     }
 }
