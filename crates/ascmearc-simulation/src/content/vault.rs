@@ -36,12 +36,22 @@
 //! A vault drawn at random lies any of eight ways, rotated or mirrored (`vault_turn.rs`), unless
 //! its file says `turns = false`, for text that depends on direction or a layout that must not
 //! turn. A vault a branch level names keeps the way its file draws it.
+//!
+//! It is also told its size and its doors. A file's `[grow]` ([`Grow`]) names a run of columns, of
+//! rows, or both, that repeats: the drawing is the smallest room, and every larger one is read from
+//! the file as if it were drawn so ([`Vault::grown`]). Its `doors = 1` says how many of the doors
+//! drawn it gets, the rest of them wall ([`Vault::with_doors`]); without it, all of them. The
+//! loader refuses one with a size at which some door does not lead to all of its inside, so
+//! none fails on a floor. **More room is no more loot for free** ([`Vault::shared_out`]): a pool's
+//! `count` is the drawing's, and as large a share of the cells it marks in a larger room; finds
+//! may not grow faster than those cells. A level that names the vault gets it as drawn.
 
 use super::campaign::ours;
 use super::dungeon::{DungeonDef, parse_branch_level};
 use super::level::{LevelKind, LevelTemplate};
 use super::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
+use ascmearc_floors::{Strip, search};
 use serde::Deserialize;
 
 /// A validated vault.
@@ -51,6 +61,10 @@ pub struct Vault {
     /// Entrance doors on the edge (outdoor vaults: every open edge cell), each with the
     /// direction leading out of the vault.
     pub entrances: Vec<(Pos, Dir)>,
+    /// How many of its entrances a stamp gets (a file's `doors`; default all).
+    pub doors: usize,
+    /// The larger rooms it may be; none for one of a single size.
+    pub grown: Vec<Vault>,
     /// The campaign whose `vaults/` it is in; `None` for a shared one.
     pub campaign: Option<String>,
     /// The branches (`"cealdhlaw"`) and branch levels (`"cealdhlaw:2"`) it stamps in; empty:
@@ -121,8 +135,52 @@ pub(super) struct VaultFields {
     pub steading: Option<SteadingPart>,
     pub ruin: Option<bool>,
     pub turns: Option<bool>,
+    pub doors: Option<usize>,
+    pub grow: Grow,
     /// A given `danger = { from, to }`; `None` for none or for a level's danger rule.
     pub danger: Option<DangerRange>,
+}
+
+/// How a vault grows (a file's `[grow]`): the columns and the rows of its map that repeat.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Grow {
+    columns: Option<Strip>,
+    rows: Option<Strip>,
+}
+
+impl Grow {
+    /// How many times over its strips may stand, `[across, down]`: the drawing's `[1, 1]` first.
+    pub fn sizes(self) -> impl Iterator<Item = [usize; 2]> {
+        let [across, down] = [self.columns, self.rows].map(|s| s.map_or(1, |s| s.most));
+        (1..=down).flat_map(move |d| (1..=across).map(move |a| [a, d]))
+    }
+
+    /// The map `rows` with the strips `times` over.
+    pub fn drawn(
+        self,
+        mut rows: Vec<Vec<char>>,
+        [across, down]: [usize; 2],
+    ) -> Result<Vec<Vec<char>>, String> {
+        let width = rows.iter().map(Vec::len).max().unwrap_or(0);
+        for (what, strip, size) in [
+            ("columns", self.columns, width),
+            ("rows", self.rows, rows.len()),
+        ] {
+            if strip.is_some_and(|s| !s.fits(size)) {
+                return Err(format!(
+                    "`grow`: `{what}` repeats a strip inside the map's outer wall, `most` 2 or more"
+                ));
+            }
+        }
+        if let Some(strip) = self.columns {
+            for row in &mut rows {
+                row.resize(width, ' ');
+                *row = strip.repeat(row, across);
+            }
+        }
+        Ok(self.rows.map_or(rows.clone(), |s| s.repeat(&rows, down)))
+    }
 }
 
 impl super::table::Record for Vault {
@@ -217,7 +275,9 @@ impl Vault {
         };
         Ok(Self {
             template,
+            doors: entrances.len(),
             entrances,
+            grown: Vec::new(),
             campaign: None,
             dungeons: Vec::new(),
             pinned: false,
@@ -228,6 +288,87 @@ impl Vault {
             ruin: true,
             down,
         })
+    }
+
+    /// `larger`, a size of this drawing, with its creatures counted: as large a share of the cells
+    /// that hold them as in the drawing, rounded down. Refuses finds that grow faster than they.
+    pub(super) fn shared_out(&self, mut larger: Vault) -> Result<Vault, String> {
+        let guards = |v: &Vault| {
+            let pools = v.template.monsters.iter().map(|m| m.cells.len());
+            pools.sum::<usize>() + v.template.creatures.len()
+        };
+        let finds = |v: &Vault| {
+            let t = &v.template;
+            t.loot.len() + t.objects.len() + t.chests.len()
+        };
+        let share = finds(self) * guards(&larger) / guards(self).max(1);
+        if finds(&larger) > share.max(finds(self)) {
+            return Err("`grow`: its finds grow faster than its creatures".into());
+        }
+        let drawn = self.template.monsters.iter();
+        for (pool, drawn) in larger.template.monsters.iter_mut().zip(drawn) {
+            pool.count = drawn.count * pool.cells.len() as u32 / drawn.cells.len() as u32;
+        }
+        Ok(larger)
+    }
+
+    /// The vault with only its entrances `kept` as doors: the others are the wall of its corner.
+    pub fn with_doors(&self, kept: &[(Pos, Dir)]) -> Vault {
+        let mut vault = self.clone();
+        let wall = vault.template.terrain[Pos::new(0, 0)];
+        vault.entrances.retain(|e| kept.contains(e));
+        for (p, _) in self.entrances.iter().filter(|e| !kept.contains(e)) {
+            vault.template.terrain.set(*p, wall);
+        }
+        vault
+    }
+
+    /// Checks what it says of its doors and its sizes, once the levels that name vaults are read:
+    /// whichever doors a size of it gets, each leads to every cell inside.
+    pub(super) fn check_doors(&self, content: &Content) -> Result<(), String> {
+        if self.doors == self.entrances.len() && self.grown.is_empty() {
+            return Ok(());
+        }
+        if self.is_outdoor() {
+            return Err(
+                "`doors` and `grow`: only a dungeon vault is told its doors and size".into(),
+            );
+        }
+        if !(1..=self.entrances.len()).contains(&self.doors) {
+            return Err("`doors` is at least 1, and no more than the doors on its edge".into());
+        }
+        if self.doors < self.entrances.len() {
+            if self.pinned {
+                return Err("`doors`: a level names it, so it draws just the doors it has".into());
+            }
+            let t = &self.template;
+            let plain = |(p, _): &(Pos, Dir)| {
+                !(t.locks.contains_key(p) || t.secrets.contains_key(p) || t.ground.contains_key(p))
+            };
+            if !self.entrances.iter().all(plain) {
+                return Err("`doors`: a door it may go without is a plain one".into());
+            }
+        }
+        for v in std::iter::once(self).chain(&self.grown) {
+            let terrain = &v.template.terrain;
+            let (w, h) = (terrain.width(), terrain.height());
+            let open = |p: Pos| {
+                let inside = outward(p, w, h).is_none();
+                inside && terrain.get(p).is_some_and(|t| content.terrain(*t).is_way())
+            };
+            let fronts: Vec<Pos> = (v.entrances.iter())
+                .map(|(p, out)| p.step(out.opposite()))
+                .collect();
+            let joined = search::flood(w, h, [fronts[0]], open);
+            if !(fronts.iter().all(|p| open(*p)))
+                || terrain.iter().any(|(p, _)| open(p) && !joined[p])
+            {
+                return Err(format!(
+                    "at {w}x{h} a door does not lead to all of its inside"
+                ));
+            }
+        }
+        Ok(())
     }
 
     /// Whether the vault may be stamped on branch `def`'s level at `depth`: one that stamps in the
@@ -399,3 +540,7 @@ fn door_entrances(template: &LevelTemplate, content: &Content) -> Result<Vec<(Po
     }
     Ok(entrances)
 }
+
+#[cfg(test)]
+#[path = "vault_grow_tests.rs"]
+mod tests;

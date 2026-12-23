@@ -44,6 +44,14 @@
 #    event; its names are kinds of place (a mead-hall, a cairn).
 # 15. Borrowings are named in the file's comment.
 #
+# 16. A room that grows (`[grow]`: the columns or rows, counted from 0, that repeat, and how many
+#    times over at `most`) is drawn at its smallest. A pool's `count` is the drawing's and grows
+#    with the cells it marks, so rule 5 holds at every size. A find in the strip needs a creature's
+#    cell in it too, or the loader refuses the file; a `magic` or `rare` one stands outside the
+#    strip, so there is one at every size. More room alone brings nothing.
+# 17. `doors = N` marks more places for a door than the room gets (`+` on the edge): the floor picks
+#    N of them, and the rest are wall. Rule 4 is about N, rule 10 about every place marked.
+#
 # Finds are rolled: put a find on a legend cell with `loot` (a grade, or a pool of item
 # classes) rather than in a `[[pile]]`, so that a vault met twice is not the same room twice.
 # Food is no loot class and stays `objects` on a legend cell, as does a key.
