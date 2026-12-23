@@ -146,10 +146,20 @@ fn hushfoot_silences_and_quickens_bare_feet_only() {
     wear(&mut plain, me, crate::object::Stack::one(shoes));
     let (loud, dodge) = step_and_dodge(&plain);
     assert!(loud > 0);
-    assert_eq!(step_and_dodge(&hushfoot(true)), (loud, dodge), "shod");
-    let (loud, better) = step_and_dodge(&hushfoot(false));
-    assert_eq!(loud, 0, "bare feet make no sound");
-    assert!(better > dodge, "{better} against {dodge}");
+    let shod = hushfoot(true);
+    assert_eq!(step_and_dodge(&shod), (loud, dodge), "shod");
+    let quiet = crate::skills::Effect::Quiet;
+    assert!(
+        shod.state.player().skill_effect(shod.content(), quiet) > 0,
+        "shod, its Stealth works all the same"
+    );
+    // Against bare feet without it, so what shoes themselves do is left out.
+    let (loud, dodge) = step_and_dodge(&world());
+    assert!(loud > 0);
+    let bare = hushfoot(false);
+    let power = (bare.state.player().barefoot(bare.content())).expect("Hushfoot's");
+    assert!(power.dodge > 0);
+    assert_eq!(step_and_dodge(&bare), (0, dodge + power.dodge));
 }
 
 /// Barefoot, the hidden traps beside the player are found: not a door's, nor one two cells off.

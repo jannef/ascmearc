@@ -9,9 +9,10 @@ use super::gather::herbs_found;
 use crate::ability::{Ability, Source, Unavailable};
 use crate::content::Herb;
 use crate::dice::Dice;
+use crate::object::Stack;
 use crate::test_support::{
-    builtin, last_text, refuses, replays_and_saves, run, scene, skill_marks, times_said,
-    times_said_part, trained,
+    builtin, last_text, refuses, replays_and_saves, rig_all_at, run, scene, skill_marks,
+    times_said, times_said_part, trained,
 };
 use crate::world::*;
 
@@ -122,6 +123,9 @@ fn the_untrained_are_refused_after_the_place_is_asked() {
 fn a_gather_takes_its_time_and_brings_the_herbs_found() {
     let mut w = world(1, false, false);
     trained(&mut w, "herbalism", Some(100));
+    let mut rows = w.perception().abilities().into_iter();
+    let gather = rows.find(|a| a.ability == Ability::Gather);
+    assert_eq!(gather.expect("listed").unavailable, None);
     let start = w.state.time;
     run(&mut w, "gather:NE");
     assert_eq!(w.state.time.since(start).as_seconds(), seconds(&w));
@@ -177,6 +181,26 @@ fn a_herb_is_found_from_its_own_level_down() {
         let stacks = herbs_found(&rules, 0, level, &mut rng);
         assert_eq!(stacks[0].object, found, "item level {level}");
     }
+}
+
+#[test]
+fn a_gather_searches_at_the_item_level_of_its_place() {
+    let mut w = world(6, false, false);
+    trained(&mut w, "herbalism", Some(0));
+    let rules = w.content().herbs().clone();
+    let common = rules.at(1);
+    let deep = |stacks: &[Stack]| -> Vec<_> {
+        (stacks.iter().map(|s| s.object))
+            .filter(|o| rules.herbs.iter().any(|h| h.object == *o))
+            .filter(|o| !common.iter().any(|(c, _)| c == o))
+            .collect()
+    };
+    let ends = w.state.time.seconds() + seconds(&w);
+    rig_all_at(&mut w, ends, ["gather/player"], |[mut rng]| {
+        !deep(&herbs_found(&rules, 0, 6, &mut rng)).is_empty()
+    });
+    run(&mut w, "gather:NE");
+    assert!(!deep(w.state.player().inventory.stacks()).is_empty());
 }
 
 #[test]

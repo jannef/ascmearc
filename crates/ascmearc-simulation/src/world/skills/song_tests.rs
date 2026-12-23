@@ -6,7 +6,7 @@ use super::music_tests::{degrees, inspiration, musician, set_inspiration};
 use crate::ability::{Ability, Unavailable};
 use crate::noise::{self, Act, SONG_NOISE, SoundKind};
 use crate::test_support::{
-    Noticed, builtin, held, refuses, run, scene, skill_marks, spawn_at, take, trained,
+    Noticed, builtin, held, refuses, run, scene, skill_marks, spawn_at, take, times_said, trained,
 };
 use crate::world::*;
 
@@ -135,6 +135,11 @@ fn a_virtuoso_sings_greater_for_nothing() {
     assert_eq!(degrees(&w, "inspired"), 0);
     assert_eq!(degrees(&w, "inspired_greatly"), 2, "a degree more");
     assert_eq!(held(&w, "inspiration"), Some(0));
+    // Every song, one paid in mana too.
+    trained(&mut w, "music", Some(50));
+    w.player_mut().mana = 0;
+    run(&mut w, "sing:lullaby");
+    assert_eq!(times_said(&w, "You sing a lullaby."), 1);
 }
 
 #[test]

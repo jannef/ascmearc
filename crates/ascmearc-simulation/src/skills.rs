@@ -1081,7 +1081,7 @@ impl Skills {
     /// [`MAX_VALUE`]. Each is read at how far its value (with `bonus`) stands above `floor`,
     /// nothing at or below it (Knowledge's resist against a creature of level `floor`,
     /// [`Effect::Resist`]; `floor` 0 reads the values themselves).
-    pub fn effect_above(
+    pub(crate) fn effect_above(
         &self,
         content: &Content,
         effect: Effect,

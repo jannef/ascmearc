@@ -196,5 +196,8 @@ fn a_wedge_and_a_kick_at_it_replay_and_save() {
     assert!(wedged(&w).is_some());
     assert_eq!(wedged(&loaded), wedged(&w));
     let (w, _) = replays_and_saves(hall("ranger"), "wedge:SW kick:SW");
+    let mut before = hall("ranger");
+    run(&mut before, "wedge:SW");
+    assert!(w.state.time > before.state.time, "kicked, not refused");
     assert_eq!(times_said(&w, "You drive a wedge under the door."), 1);
 }

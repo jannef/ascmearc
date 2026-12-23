@@ -154,7 +154,10 @@ fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
     let kobold = foe_beside(&mut w, "kobold", 14);
     let content = w.content().clone();
     let me = w.state.player();
-    let bonus = me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
+    let bluff = me.skill_effect(&content, Effect::Feint);
+    let practised = me.talent_mods(&content).stealth.feint;
+    assert!(bluff > 0 && practised > 0, "{bluff}, {practised}");
+    let bonus = bluff + practised;
     let base = content.feint().difficulty;
     let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
     let label = feint_label(&w, player, kobold);

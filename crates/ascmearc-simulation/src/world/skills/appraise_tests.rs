@@ -126,6 +126,7 @@ fn a_look_that_succeeds_tells_the_thing_and_trains_appraise() {
         before.trim_start_matches("an ").trim_start_matches("a ")
     );
     assert_eq!(last_text(&w), line);
+    assert!(!said(&w).iter().any(|m| m.starts_with("This is ")));
     // Marks certain by the data.
     assert!(skill_marks(&w, "appraise") > had);
 }
