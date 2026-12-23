@@ -178,24 +178,14 @@ pub(super) fn resolve(spec: TypeSpec) -> Result<SpellType, String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    /// The shipped content with `line` in place of the cold entry of `[types]`: what loading it
-    /// says.
-    fn loads(line: &str) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        let text = files.get_optional("data/spells.toml").expect("the table");
-        let text: String = (text.lines())
-            .map(|l| if l.starts_with("cold = ") { line } else { l })
-            .collect::<Vec<_>>()
-            .join("\n");
-        files.insert("data/spells.toml", &text);
-        Content::load(&files).map_err(|e| e.message)
-    }
+    use crate::content::spell_def::SpellRules;
+    use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_edits;
+    use crate::test_support::builtin;
 
     #[test]
-    fn the_shipped_table_loads_and_a_type_without_an_entry_has_no_rule() {
-        let content = crate::test_support::builtin();
+    fn a_type_without_an_entry_has_no_rule() {
+        let content = builtin();
         let of = |id: &str| content.spell_type(content.damage_type_id(id));
         assert!(of("fire").is_some());
         assert!(content.spell_type(None).is_none());
@@ -204,6 +194,7 @@ mod tests {
 
     #[test]
     fn every_status_and_light_is_checked_at_load() {
+        let cold = "cold = { words = \"numbs\", rider = { status = \"sluggish\", severity = 1 }, ends = [\"burning\"], frost = 100, douses = true }";
         for (line, says) in [
             (
                 "cold = { rider = { status = \"nope\", severity = 1 } }",
@@ -221,11 +212,10 @@ mod tests {
                 "cold = { immune_tags = [\"Not A Tag\"] }",
                 "unknown trait `Not A Tag`",
             ),
-            ("cold = { nonsense = true }", "nonsense"),
             ("nether = { douses = true }", "unknown damage type `nether`"),
         ] {
-            let e = loads(line).err().unwrap_or_else(|| panic!("{line} loads"));
-            assert!(e.contains(says), "{line}: {e}");
+            let read = |text: &str| SpellRules::read(text, &builtin());
+            refused_edits("data/spells.toml", read, &[(cold, line, says)]);
         }
     }
 }

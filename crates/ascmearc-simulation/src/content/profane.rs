@@ -675,11 +675,10 @@ mod tests {
                 ),
                 "`no_blade` is not a weapon",
             ),
-            (
-                path,
-                raging("{ kind = \"cheaper_song\", song = \"no_song\", by = 1"),
-                "no song `no_song`",
-            ),
         ]);
+        // The songs' own check: it blames their file.
+        let song = raging("{ kind = \"cheaper_song\", song = \"no_song\", by = 1");
+        let said = scene("").file(path, &song).refusal();
+        assert!(said.contains("no song `no_song`"), "{said}");
     }
 }

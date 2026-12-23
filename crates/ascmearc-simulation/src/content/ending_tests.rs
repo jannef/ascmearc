@@ -28,7 +28,7 @@ fn read_at(path: &str, text: &str) -> Result<Table<EndingDef>, ContentError> {
 #[test]
 fn a_rows_conditions_are_read() {
     let text = [
-        row("sure", 9, ""),
+        row("sure", 1, ""),
         row(
             "lives",
             5,
