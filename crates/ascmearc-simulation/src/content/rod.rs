@@ -263,25 +263,22 @@ fn resolve(spec: RodEffectSpec, content: &Content) -> Result<RodEffect, String> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::content::table::tests::read_table;
 
-    fn load_with(file: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/rod_effects/zz_test.toml", file);
-        Content::load(&files)
+    fn read(file: &str) -> Result<Table<RodEffect>, ContentError> {
+        read_table(file, |files, content| parse(files, content))
     }
 
     /// The reach is the effect's `range` below the ladder's first rung, then the value of the
     /// highest rung the user's score in the ladder's stat reaches.
     #[test]
     fn reach_is_the_range_below_the_ladder_then_the_rung_reached() {
-        let content = load_with(
+        let effects = read(
             "[[rod_effect]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\nshape = \"bolt\"\n\
              range = 3\ngrows.range = \"willpower 14 5, 18 9\"\nkind = \"teleport\"\n",
         )
         .expect("valid");
-        let i = content.rod_effect_index("x").expect("x");
-        let effect = &content.rod_effects()[i];
+        let effect = &effects[0];
         let with = |willpower: u8| {
             let will = crate::stats::Stat::Willpower;
             let average = i32::from(Stats::default().score(will));
@@ -347,7 +344,7 @@ mod tests {
             ),
         ];
         for (body, want) in cases {
-            let err = load_with(&format!("{base}{body}\n"))
+            let err = read(&format!("{base}{body}\n"))
                 .expect_err(body)
                 .to_string();
             assert!(err.contains(want), "{body}: {err}");
@@ -357,7 +354,7 @@ mod tests {
             "shape = \"burst\"\nrange = 0\nkind = \"status\"\nstatus = \"asleep\"\nseverity = 5",
             "shape = \"bolt\"\nrange = 4\ngrows.range = \"willpower 14 3, 18 40\"\nkind = \"teleport\"",
         ] {
-            load_with(&format!("{base}{body}\n")).expect(body);
+            read(&format!("{base}{body}\n")).expect(body);
         }
     }
 }

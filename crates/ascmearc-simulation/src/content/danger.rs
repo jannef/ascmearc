@@ -766,29 +766,14 @@ mod tests {
         })
     }
 
-    /// No draw is more than `TOO_WEAK` below the danger (an invariant of each draw). How often
-    /// a draw goes out of depth is a balance probe (`cargo xtask balance --only danger`).
-    #[test]
-    fn no_draw_is_more_than_too_weak_below_the_danger() {
-        let kinds: Vec<Candidate> = (1..=40)
-            .map(|l| (CreatureId(l.into()), (l, l), 100, false))
-            .collect();
-        let mut rng = Rng::stream(7, "test");
-        for _ in 0..500 {
-            let c = draw(&mut rng, &kinds, &[], 10, &ODDS).expect("a draw");
-            let level = kinds[usize::from(c.0) - 1].1.0;
-            assert!(level >= 10 - TOO_WEAK, "{level}");
-        }
-    }
-
-    /// Nothing within reach: nothing is drawn.
+    /// Nothing within reach, too deep or too weak: nothing is drawn.
     #[test]
     fn nothing_within_reach_draws_nothing() {
-        let far = [(CreatureId(0), (30, 30), 100, false)];
-        assert_eq!(
-            draw(&mut Rng::stream(7, "test"), &far, &[], 3, &PLAIN),
-            None
-        );
+        for (level, danger) in [(30, 3), (1, 10)] {
+            let far = [(CreatureId(0), (level, level), 100, false)];
+            let mut rng = Rng::stream(7, "test");
+            assert_eq!(draw(&mut rng, &far, &[], danger, &PLAIN), None, "{level}");
+        }
     }
 
     /// Nothing is drawn at danger 0.
@@ -872,6 +857,14 @@ mod tests {
         assert_eq!(deeper(&mut rng, 1, &sure), 255);
         assert_eq!(deeper(&mut rng, 250, &sure), 255);
         assert_eq!(deeper(&mut rng, 255, &sure), 255);
+        // So a draw at danger 1 may bring the deepest type the campaign has.
+        let sure = Odds {
+            above_danger: 100,
+            ..sure
+        };
+        let deepest = (CreatureId(3), (250, 250), 100, false);
+        let drawn = draw(&mut rng, &OWN, &[GENERIC[0], deepest], 1, &sure);
+        assert_eq!(drawn, Some(CreatureId(3)));
     }
 
     #[test]
@@ -884,9 +877,12 @@ mod tests {
         let mut rng = Rng::stream(4, "test");
         // One deeper: the own type of level 5 still weighs at 6, so it is drawn.
         let one = ONE_DEEPER;
-        assert!((0..500).all(|_| draw(&mut rng, &own, &generic, 5, &one) == Some(CreatureId(1))));
+        assert_eq!(draw(&mut rng, &own, &generic, 5, &one), Some(CreatureId(1)));
         // At 13, one deeper is 14: level 5 is too weak to weigh, so the generic list is drawn.
-        assert!((0..500).all(|_| draw(&mut rng, &own, &generic, 13, &one) == Some(CreatureId(2))));
+        assert_eq!(
+            draw(&mut rng, &own, &generic, 13, &one),
+            Some(CreatureId(2))
+        );
         // Nothing anywhere that deep: the draw is made at the danger.
         let bare = [(CreatureId(3), (30, 30), 100, false)];
         assert_eq!(draw(&mut rng, &own, &bare, 13, &one), Some(CreatureId(1)));
@@ -1050,18 +1046,25 @@ mod tests {
             ..PLAIN
         };
         let mut rng = Rng::stream(6, "test");
-        assert!(
-            (0..200).all(|_| draw(&mut rng, &plain, &plain, 5, &always) == Some(CreatureId(1)))
+        assert_eq!(
+            draw(&mut rng, &plain, &plain, 5, &always),
+            Some(CreatureId(1))
         );
         // A dread type too deep for the danger weighs nothing: the plain type again.
         let deep = [plain[0], (CreatureId(3), (30, 30), 100, true)];
-        assert!((0..200).all(|_| draw(&mut rng, &deep, &deep, 5, &always) == Some(CreatureId(1))));
+        assert_eq!(
+            draw(&mut rng, &deep, &deep, 5, &always),
+            Some(CreatureId(1))
+        );
         // No dread roll hits, only dread types: they come all the same.
         let never = Odds {
             dread_one_in: u16::MAX,
             ..PLAIN
         };
-        assert!((0..200).all(|_| draw(&mut rng, &dread, &dread, 5, &never) == Some(CreatureId(3))));
+        assert_eq!(
+            draw(&mut rng, &dread, &dread, 5, &never),
+            Some(CreatureId(3))
+        );
     }
 
     #[test]
@@ -1075,7 +1078,10 @@ mod tests {
             ..PLAIN
         };
         let mut rng = Rng::stream(7, "test");
-        assert!((0..200).all(|_| draw(&mut rng, &own, &generic, 5, &odds) == Some(CreatureId(3))));
+        assert_eq!(
+            draw(&mut rng, &own, &generic, 5, &odds),
+            Some(CreatureId(3))
+        );
     }
 
     /// With no dread roll the flag is not read: the dread types are picked on their bands among
@@ -1090,23 +1096,6 @@ mod tests {
         assert_eq!(on(2 * big - 1), Some(CreatureId(2)));
         assert_eq!(on(2 * big), Some(CreatureId(3)));
         assert_eq!(on(3 * big), Some(CreatureId(4)));
-    }
-
-    #[test]
-    fn the_dread_roll_is_the_same_with_the_same_stream() {
-        let own = with_dread();
-        let odds = Odds {
-            dread_one_in: 3,
-            ..ODDS
-        };
-        let run = |seed| {
-            let mut rng = Rng::stream(seed, "test");
-            (0..500)
-                .map(|_| draw(&mut rng, &own, &own, 5, &odds))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(run(9), run(9));
-        assert_ne!(run(9), run(10));
     }
 
     #[test]

@@ -323,44 +323,23 @@ impl Content {
 
 #[cfg(test)]
 mod armour_skill_tests {
-    use super::*;
-
-    /// The built-in content with the object file holding `id = "<object>"` edited by `edit`:
-    /// the load's error message.
-    fn refused(object: &str, edit: impl Fn(&str) -> String) -> String {
-        let mut files = ContentFiles::builtin();
-        let marker = format!("id = \"{object}\"\n");
-        files.edit_table("objects", |text| match text.contains(&marker) {
-            true => edit(text),
-            false => text.to_string(),
-        });
-        Content::load(&files).expect_err("refused").message
-    }
-
     #[test]
-    fn a_piece_of_armour_without_its_armour_skill_is_refused() {
-        let message = refused("chain_mail", |t| {
-            t.replace("armour_skill = \"heavy_armour\"\n", "")
-        });
-        assert!(message.contains("names its `armour_skill`"), "{message}");
-    }
-
-    #[test]
-    fn an_armour_skill_on_a_weapon_is_refused() {
-        let message = refused("dagger", |t| {
-            t.replace("slot = ", "armour_skill = \"light_armour\"\nslot = ")
-        });
-        assert!(message.contains("is for pieces of armour"), "{message}");
-    }
-
-    #[test]
-    fn an_armour_skill_that_is_a_weapon_skill_is_refused() {
-        let message = refused("chain_mail", |t| {
-            t.replace(
-                "armour_skill = \"heavy_armour\"",
-                "armour_skill = \"maces\"",
-            )
-        });
-        assert!(message.contains("`maces` is no armour skill"), "{message}");
+    fn a_piece_of_armour_names_an_armour_skill_and_nothing_else_does() {
+        let (heavy, dagger) = ("armour_skill = \"heavy_armour\"\n", "id = \"dagger\"\n");
+        crate::test_support::refused(&[
+            ("objects", heavy, "", "names its `armour_skill`"),
+            (
+                "objects",
+                heavy,
+                "armour_skill = \"maces\"\n",
+                "`maces` is no armour skill",
+            ),
+            (
+                "objects",
+                dagger,
+                "id = \"dagger\"\narmour_skill = \"light_armour\"\n",
+                "is for pieces of armour",
+            ),
+        ]);
     }
 }

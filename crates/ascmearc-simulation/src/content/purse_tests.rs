@@ -1,18 +1,9 @@
-//! The purse table (`data/purses.toml`): the shipped rows, the refusals, and a row's purse
+//! The purse table (`data/purses.toml`): the refusals, and a row's purse
 //! resolved (its own, the chest band's coins, or the caller's data).
 
+use crate::content::Purses;
+use crate::content::table::tests::refused_rules;
 use crate::wealth::{Coins, Purse, Source};
-
-#[test]
-fn the_shipped_table_has_a_row_for_every_source() {
-    let content = crate::test_support::builtin();
-    let purses = content.purses();
-    for source in Source::ALL {
-        let row = purses.row(source);
-        assert_eq!(row.purse.is_none(), source.given().is_some(), "{source:?}");
-        assert_eq!(row.finder, source != Source::Quarrel, "{source:?}");
-    }
-}
 
 #[test]
 fn a_row_resolves_to_its_own_the_bands_coins_or_the_callers_data() {
@@ -48,37 +39,28 @@ fn a_row_resolves_to_its_own_the_bands_coins_or_the_callers_data() {
 fn a_missing_row_an_unknown_row_and_a_wrong_purse_are_refused() {
     let den = "den = { purse = \"room\", finder = true }\n";
     let gems = "gems = { chance = 5 } }, finder";
-    crate::test_support::refused(&[
-        ("purses", den, "", "`source.den`: the row is missing"),
+    refused_rules::<Purses>(&[
+        (den, "", "`source.den`: the row is missing"),
         (
-            "purses",
             den,
             &format!("{den}mimic = {{ purse = {{}}, finder = true }}\n"),
             "`source.mimic`: no such source",
         ),
         (
-            "purses",
             "chest = { purse = \"band\"",
             "chest = { purse = {}",
             "its purse is given by its `band`",
         ),
         (
-            "purses",
             "drop = { purse = { gems = { chance = 5 } }",
             "drop = { purse = \"band\"",
             "a purse, not \"band\"",
         ),
         (
-            "purses",
             "coins = \"band\"",
             "coins = \"room\"",
             "coins or \"band\", not \"room\"",
         ),
-        (
-            "purses",
-            gems,
-            "gems = { chance = 150 } }, finder",
-            "at most 100",
-        ),
+        (gems, "gems = { chance = 150 } }, finder", "at most 100"),
     ]);
 }

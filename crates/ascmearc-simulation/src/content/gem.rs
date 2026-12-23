@@ -347,10 +347,17 @@ mod tests {
 
     #[test]
     fn rough_gems_are_duller_but_keep_their_brightness() {
+        let luma = |c: Rgb| {
+            (f64::from(c.r) * 299.0 + f64::from(c.g) * 587.0 + f64::from(c.b) * 114.0) / 1000.0
+        };
+        let spread = |c: Rgb| c.r.max(c.g).max(c.b) - c.r.min(c.g).min(c.b);
         let ruby = Rgb::new(0xd3, 0x21, 0x3b);
-        let dulled = dull(ruby);
-        assert!(dulled.r < ruby.r && dulled.g > ruby.g && dulled.b > ruby.b);
-        // A grey stays as it is.
+        let sapphire = Rgb::new(0x21, 0x3b, 0xd3);
+        for color in [ruby, sapphire] {
+            let dulled = dull(color);
+            assert!(spread(dulled) < spread(color), "{dulled:?}");
+            assert!((luma(dulled) - luma(color)).abs() <= 1.0, "{dulled:?}");
+        }
         let grey = Rgb::new(120, 120, 120);
         assert_eq!(dull(grey), grey);
     }

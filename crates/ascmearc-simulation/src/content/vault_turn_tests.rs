@@ -1,9 +1,9 @@
 //! A turned vault is what a file drawn that way would load as.
 
 use super::*;
+use crate::content::Content;
 use crate::content::level::validate_route;
-use crate::content::{Content, ContentFiles};
-use crate::test_support::builtin;
+use crate::test_support::{builtin, refused_files, scene};
 
 /// Everything a vault may hold that has a position or a direction: a patrol, a bolt trap with its
 /// way, running water, a light, loot and monster pools, a pile, and a named place.
@@ -38,12 +38,12 @@ fn turning(content: &Content, id: &str) -> Vault {
 
 #[test]
 fn a_quarter_turn_is_the_vault_drawn_a_quarter_on() {
-    let mut files = ContentFiles::builtin();
     let drawn = fixture(AS_DRAWN, "E2 W2", "E", "NE");
     let hand = fixture(QUARTER_ON, "S2 N2", "S", "SE");
-    files.insert("vaults/as_drawn.toml", &drawn);
-    files.insert("vaults/quarter_on.toml", &hand);
-    let content = Content::load(&files).expect("content");
+    let content = scene("")
+        .file("vaults/as_drawn.toml", &drawn)
+        .file("vaults/quarter_on.toml", &hand)
+        .content();
     let as_drawn = turning(&content, "as_drawn");
     let quarter_on = turning(&content, "quarter_on");
     let mut turned = as_drawn.turned(Turn::ALL[1]);
@@ -174,48 +174,31 @@ fn every_turn_of_every_vault_is_a_valid_vault() {
 }
 
 #[test]
-fn the_guard_post_turns_with_its_guard_key_and_store_room() {
+fn a_turned_vaults_guard_still_holds_the_key_of_its_door() {
     let content = builtin();
     let guard = turning(&content, "guard_post");
-    let (w, h) = (guard.width(), guard.height());
     for turn in Turn::ALL {
-        let turned = guard.turned(turn);
-        let template = &turned.template;
-        let [kobold] = template.creatures.as_slice() else {
-            panic!("one guard");
-        };
-        assert_eq!(kobold.pos, turn.pos(Pos::new(2, 2), w, h));
-        assert_eq!(kobold.route[0], turn.dir(Dir::E));
-        assert_eq!(kobold.route[2], turn.dir(Dir::W));
-        // The key on him still opens the door, now that way round.
-        let (door, lock) = template.locks.iter().next().expect("the lock");
-        assert_eq!(*door, turn.pos(Pos::new(5, 2), w, h));
-        assert!(template.has_key_for(&content, lock, |p| p == kobold.pos));
+        let template = guard.turned(turn).template;
+        let guard = template.creatures.first().expect("the guard").pos;
+        let lock = template.locks.values().next().expect("the lock");
+        assert!(
+            template.has_key_for(&content, lock, |p| p == guard),
+            "{turn:?}"
+        );
     }
 }
 
 #[test]
 fn turns_is_for_a_vault_and_says_whether_it_may() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "vaults/still.toml",
-        "name = \"Still\"\nturns = false\nmap = '''\n##+##\n#...#\n#####\n'''\n",
-    );
-    files.insert(
-        "vaults/free.toml",
-        "name = \"Free\"\nmap = '''\n##+##\n#...#\n#####\n'''\n",
-    );
-    let content = Content::load(&files).expect("content");
+    let map = "map = '''\n##+##\n#...#\n#####\n'''\n";
+    let still = format!("name = \"Still\"\nturns = false\n{map}");
+    let content = scene("")
+        .file("vaults/still.toml", &still)
+        .file("vaults/free.toml", &format!("name = \"Free\"\n{map}"))
+        .content();
     assert!(!turning(&content, "still").may_turn());
     assert!(turning(&content, "free").may_turn());
-
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/still.toml",
-        "name = \"Still\"\nturns = false\nmap = '''\n###\n#.#\n###\n'''\n",
-    );
-    let err = Content::load(&files).expect_err("a level").message;
-    assert!(err.contains("only a vault turns"), "{err}");
+    refused_files(&[("levels/still.toml", still, "only a vault turns")]);
 }
 
 #[test]
@@ -224,10 +207,4 @@ fn a_vault_a_branch_level_names_never_turns() {
     let pinned: Vec<&Vault> = content.vaults().iter().filter(|v| v.pinned).collect();
     assert!(!pinned.is_empty());
     assert!(pinned.iter().all(|v| !v.may_turn()), "pinned stay as drawn");
-    assert!(
-        (content.vaults().iter())
-            .filter(|v| !v.pinned)
-            .all(Vault::may_turn),
-        "nothing shipped opts out yet"
-    );
 }

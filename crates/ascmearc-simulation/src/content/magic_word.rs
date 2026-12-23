@@ -143,13 +143,13 @@ mod tests {
             say(Msg::new(msg::magic::FORGOTTEN).role("spells", both)),
             "You have forgotten Magic missile and Ray of frost."
         );
-        let guild = content.guilds().iter().find(|g| g.name.starts_with("the "));
-        if let Some(guild) = guild {
-            let row = Msg::new(msg::people::NAMES_YOU)
-                .role("master", Phrase::literal("Wat"))
-                .role("title", Phrase::id("word:Tin"))
-                .role("guild", content.guild_phrase(&guild.id));
-            assert_eq!(say(row), format!("Wat names you a Tin of {}.", guild.name));
-        }
+        let guild = (content.guilds().iter())
+            .find(|g| g.name.starts_with("the "))
+            .expect("a guild of the name's own article");
+        let row = Msg::new(msg::people::NAMES_YOU)
+            .role("master", Phrase::literal("Wat"))
+            .role("title", Phrase::id("word:Tin"))
+            .role("guild", content.guild_phrase(&guild.id));
+        assert_eq!(say(row), format!("Wat names you a Tin of {}.", guild.name));
     }
 }

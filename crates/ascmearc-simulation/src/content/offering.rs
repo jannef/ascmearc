@@ -310,60 +310,58 @@ mod tests {
             ..OfferingRow::default()
         };
         let rows = [
-            row(Some("sapient"), None, 100),
             row(Some(ANY), None, 50),
+            row(Some("sapient"), None, 100),
             row(None, Some("kobold"), 150),
         ];
         let merged = offerings(&content, &rows);
         let kobold = content.creature_id("kobold").expect("a kobold");
-        let sapient = content.kind_has(kobold, crate::content::Trait::Sapient);
-        let corpse = Stack::new(content.corpse_of(kobold).expect("a corpse"), 1);
-        let expected = if sapient { 100 } else { 50 };
-        assert_eq!(merged.for_stack(&content, &corpse), Some(expected));
-        assert_eq!(merged.for_living(&content, kobold), Some(150));
         let rat = content.creature_id("rat").expect("a rat");
+        let corpse = |of| Stack::new(content.corpse_of(of).expect("a corpse"), 1);
+        assert_eq!(merged.for_stack(&content, &corpse(kobold)), Some(100));
+        assert_eq!(merged.for_stack(&content, &corpse(rat)), Some(50), "any");
+        assert_eq!(merged.for_living(&content, kobold), Some(150));
         assert_eq!(merged.for_living(&content, rat), None, "no row for a rat");
     }
 
     #[test]
     fn rows_of_no_key_two_keys_unknown_names_or_past_the_scale_are_refused() {
         let content = content();
-        let bad = [
-            OfferingRow::default(),
-            OfferingRow {
-                object: Some("gold_coin".into()),
-                ..class("coins")
-            },
-            OfferingRow {
-                corpse: Some("unicorn".into()),
-                ..OfferingRow::default()
-            },
-            OfferingRow {
-                worth: 1001,
-                ..class("coins")
-            },
-        ];
-        for row in bad {
-            assert!(
-                check(&content, std::slice::from_ref(&row), &[], true).is_err(),
-                "{row:?}"
-            );
-        }
-        let living = OfferingRow {
+        let one_key = "a row names one `class`, `object`, `corpse`, or `living`";
+        let any = OfferingRow {
             living: Some(ANY.into()),
             ..OfferingRow::default()
         };
-        assert!(check(&content, std::slice::from_ref(&living), &[], true).is_ok());
-        assert!(
-            check(&content, &[living], &[], false).is_err(),
-            "not a dark god"
-        );
+        let object = OfferingRow {
+            object: Some("gold_coin".into()),
+            ..class("coins")
+        };
+        let corpse = OfferingRow {
+            corpse: Some("unicorn".into()),
+            ..OfferingRow::default()
+        };
+        let worth = OfferingRow {
+            worth: 1001,
+            ..class("coins")
+        };
+        for (row, dark, message) in [
+            (OfferingRow::default(), true, one_key),
+            (object, true, one_key),
+            (corpse, true, "no trait `unicorn`"),
+            (worth, true, "every `worth` is 0 to 1000"),
+            (any.clone(), false, "only a god of the wicked side"),
+        ] {
+            let said = check(&content, &[row], &[], dark).expect_err(message);
+            assert!(said.contains(message), "{said}");
+        }
+        assert_eq!(check(&content, &[any], &[], true), Ok(()));
         let offence = |strain| OffenceRow {
             corpse: Some("spider".into()),
             strain,
             ..OffenceRow::default()
         };
-        assert!(check(&content, &[], &[offence(200)], false).is_ok());
-        assert!(check(&content, &[], &[offence(1001)], false).is_err());
+        assert_eq!(check(&content, &[], &[offence(1000)], false), Ok(()));
+        let said = check(&content, &[], &[offence(1001)], false).expect_err("past the scale");
+        assert!(said.contains("every `strain` is 0 to 1000"), "{said}");
     }
 }

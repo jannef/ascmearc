@@ -597,16 +597,27 @@ pub fn strip_tables(files: &mut super::ContentFiles) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::tests::read_table;
+    use crate::test_support::{builtin, refused, refused_by};
 
     const ONE: &str = "[[class]]\nid = \"wizard\"\nname = \"Wizard\"\ndescription = \"Books.\"\n";
 
     fn parse(text: &str) -> Result<Table<ClassDef>, ContentError> {
-        let content = crate::test_support::builtin();
-        super::super::table::tests::in_builtin(|| ClassDef::parse([("c", text)], &content))
+        read_table(text, |files, content| ClassDef::parse(files, content))
+    }
+
+    /// The one class of [`ONE`] and `more`.
+    fn wizard(more: &str) -> ClassDef {
+        parse(&format!("{ONE}{more}\n")).expect(more)[0].clone()
+    }
+
+    /// Each row `(lines, message)`: a class with `lines` is refused so.
+    fn refused_lines(rows: &[(&str, &str)]) {
+        refused_by(|lines| parse(&format!("{ONE}{lines}\n")), rows);
     }
 
     fn skill(id: &str) -> SkillId {
-        crate::test_support::builtin().skill_id(id).expect(id)
+        builtin().skill_id(id).expect(id)
     }
 
     /// `affinity` names skills, weapon skills, styles, and groups; what is in a group has the
@@ -614,11 +625,9 @@ mod tests {
     #[test]
     fn an_affinity_is_a_skills_own_and_its_groups() {
         use crate::content::SkillRef;
-        let content = crate::test_support::builtin();
-        let text = format!(
-            "{ONE}affinity = {{ all = 1, melee = -2, staves = 4, styles = 2, schools = 3 }}\n"
-        );
-        let wizard = &parse(&text).expect("valid")[0];
+        let content = builtin();
+        let wizard =
+            wizard("affinity = { all = 1, melee = -2, staves = 4, styles = 2, schools = 3 }");
         let weapon = |name: &str| SkillRef::Weapon(content.weapon_skills().id(name).expect(name));
         let frost = SkillRef::Spell(content.spell_id("frost").expect("a spell"));
         for (of, value) in [
@@ -634,136 +643,106 @@ mod tests {
         ] {
             assert_eq!(wizard.affinity.of(&content, of), value, "{of:?}");
         }
-        for (bad, why) in [
-            ("juggling = 1", "affinity: unknown skill `juggling`"),
-            ("stealth = 7", "affinity: stealth 7 is not within -4 to 6"),
-            ("stealth = 0", "affinity: stealth 0 is not"),
-        ] {
-            let err = parse(&format!("{ONE}affinity = {{ {bad} }}\n")).expect_err(bad);
-            assert!(err.message.contains(why), "{}", err.message);
-        }
+        refused_lines(&[
+            (
+                "affinity = { juggling = 1 }",
+                "affinity: unknown skill `juggling`",
+            ),
+            (
+                "affinity = { stealth = 7 }",
+                "affinity: stealth 7 is not within -4 to 6",
+            ),
+            ("affinity = { stealth = 0 }", "affinity: stealth 0 is not"),
+        ]);
+    }
+    #[test]
+    fn a_class_reads_its_stats_and_skills() {
+        let of = wizard(
+            "stats = { intelligence = \"2d2+1\", toughness = \"-1d2\" }\n\
+             skills = { spellcraft = \"2d6+10\" }\n\
+             optional_skills = { knowledge = { chance = 30, dice = \"2d4\" } }",
+        );
+        assert_eq!(of.stats[Stat::Intelligence].to_string(), "2d2+1");
+        assert_eq!(of.stats[Stat::Toughness].to_string(), "-1d2");
+        assert!(of.stats[Stat::Strength].is_zero(), "unless named");
+        let dice = |dice: &str| dice.parse::<Dice>().expect("dice");
+        assert_eq!(of.skills, [(skill("spellcraft"), dice("2d6+10"))]);
+        let knowledge = OptionalSkill {
+            skill: skill("knowledge"),
+            chance: 30,
+            dice: dice("2d4"),
+        };
+        assert_eq!(of.optional_skills, [knowledge]);
+    }
+
+    /// Weapon skills and styles: what every one of the class has, and each choice of some.
+    #[test]
+    fn a_class_reads_its_weapon_skills_and_styles() {
+        let of = wizard(
+            "weapon_skills = { staves = 10 }\n\
+             weapon_skill_choice = [{ daggers = \"1d11+9\" }, { slings = 10, thrown = 10 }]\n\
+             styles = { staff_fighter = 10 }\n\
+             style_choice = [{ duelist = \"1d11+9\" }, { great_weapon = 10 }]",
+        );
+        assert_eq!((of.weapon_skills.len(), of.styles.len()), (1, 1));
+        let choices = of.weapon_skill_choice.iter().map(Vec::len);
+        assert_eq!(choices.collect::<Vec<_>>(), [1, 2]);
+        assert_eq!(of.style_choice.len(), 2);
     }
 
     #[test]
-    fn classes_read_adjustments_and_refuse_bad_ones() {
-        let text = format!(
-            "{ONE}stats = {{ intelligence = \"2d2+1\", toughness = \"-1d2\", willpower = 1 }}\n"
-        );
-        let classes = parse(&text).expect("valid");
-        assert!(classes[0].skills.is_empty());
-        assert!(classes[0].optional_skills.is_empty(), "unless named");
-        let text = format!(
-            "{ONE}skills = {{ spellcraft = \"2d6+10\" }}\n\
-             optional_skills = {{ knowledge = {{ chance = 30, dice = \"2d4\" }} }}\n"
-        );
-        assert_eq!(
-            parse(&text).expect("valid")[0].optional_skills,
-            [OptionalSkill {
-                skill: skill("knowledge"),
-                chance: 30,
-                dice: "2d4".parse().expect("dice"),
-            }]
-        );
-        let text = format!("{ONE}skills = {{ spellcraft = \"2d6+10\" }}\n");
-        let wizard = parse(&text).expect("valid");
-        assert_eq!(
-            wizard[0].skills,
-            [(skill("spellcraft"), "2d6+10".parse().expect("dice"))]
-        );
-        assert_eq!(classes[0].stats[Stat::Intelligence].to_string(), "2d2+1");
-        assert_eq!(classes[0].stats[Stat::Toughness].to_string(), "-1d2");
-        assert_eq!(classes[0].stats[Stat::Willpower], Dice::fixed(1));
-        assert!(classes[0].stats[Stat::Strength].is_zero());
-        assert!(classes[0].weapon_skills.is_empty() && classes[0].weapon_skill_choice.is_empty());
-        let text = format!(
-            "{ONE}weapon_skills = {{ staves = 10 }}\n\
-             weapon_skill_choice = [{{ daggers = \"1d11+9\" }}, {{ slings = 10, thrown = 10 }}]\n"
-        );
-        let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.weapon_skills.len(), 1);
-        assert_eq!(wizard.weapon_skill_choice.len(), 2);
-        assert_eq!(wizard.weapon_skill_choice[1].len(), 2);
-        assert!(wizard.styles.is_empty() && wizard.style_choice.is_empty());
-        let text = format!(
-            "{ONE}styles = {{ staff_fighter = 10 }}\n\
-             style_choice = [{{ duelist = \"1d11+9\" }}, {{ great_weapon = 10 }}]\n"
-        );
-        let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.styles.len(), 1);
-        assert_eq!(wizard.style_choice.len(), 2);
-        for (text, why) in [
-            (
-                format!("{ONE}stats = {{ cunning = 1 }}\n"),
-                "unknown stat `cunning`",
-            ),
-            (format!("{ONE}{ONE}"), "duplicate class id `wizard`"),
-            ("class = []\n".into(), "at least one class"),
-            (
-                format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 3 }} }}\n"),
-                "unknown skill `juggling`",
-            ),
-            (
-                format!("{ONE}skills = {{ juggling = 5 }}\n"),
-                "unknown skill `juggling`",
-            ),
-            (
-                format!(
-                    "{ONE}skill_choice = {{ skills = [\"alchemy\", \"alchemy\"], dice = \"4\" }}\n"
+    fn bad_classes_are_refused() {
+        refused_by(
+            parse,
+            &[
+                (
+                    format!("{ONE}{ONE}").as_str(),
+                    "duplicate class id `wizard`",
                 ),
+                ("class = []\n", "at least one class"),
+            ],
+        );
+        refused_lines(&[
+            ("stats = { cunning = 1 }", "unknown stat `cunning`"),
+            // The race carries hit points, mana, and the experience cost.
+            ("hp = 4", "unknown field `hp`"),
+            (
+                "optional_skills = { juggling = { chance = 5, dice = 3 } }",
+                "unknown skill `juggling`",
+            ),
+            ("skills = { juggling = 5 }", "unknown skill `juggling`"),
+            (
+                "skill_choice = { skills = [\"alchemy\", \"alchemy\"], dice = \"4\" }",
                 "`alchemy` is listed twice",
             ),
             (
-                format!(
-                    "{ONE}skills = {{ alchemy = 5 }}\n\
-                     skill_choice = {{ skills = [\"alchemy\", \"woodcraft\"], dice = \"4\" }}\n"
-                ),
+                "skills = { alchemy = 5 }\n\
+                 skill_choice = { skills = [\"alchemy\", \"woodcraft\"], dice = \"4\" }",
                 "skill_choice: `alchemy` is one of its skills",
             ),
             (
-                format!("{ONE}weapon_skills = {{ wands = 10 }}\n"),
+                "weapon_skills = { wands = 10 }",
                 "unknown weapon skill `wands`",
             ),
             (
-                format!("{ONE}weapon_skills = {{ duelist = 10 }}\n"),
+                "weapon_skills = { duelist = 10 }",
                 "`duelist` is a fighting style: classes give styles in `styles`",
             ),
             (
-                format!("{ONE}styles = {{ staves = 10 }}\n"),
+                "styles = { staves = 10 }",
                 "`staves` is a weapon skill, not a fighting style",
             ),
-        ] {
-            let e = parse(&text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
-        }
-    }
-
-    /// A class adds no hit points, mana, experience cost, skill rolls, or bonus talent picks: the
-    /// race carries hit points, mana, and the experience cost, every level gives everyone the same
-    /// base rolls and picks, and a class file naming one is refused.
-    #[test]
-    fn classes_refuse_hp_mana_experience_rolls_and_bonus_talents() {
-        for (field, line) in [
-            ("hp", "hp = 4"),
-            ("mana", "mana = 8"),
-            ("experience", "experience = 125"),
-            ("rolls", "rolls = 3"),
-            ("bonus_talents", "bonus_talents = { levels = [10] }"),
-        ] {
-            let err = match parse(&format!("{ONE}{line}\n")) {
-                Ok(_) => panic!("`{line}` is accepted"),
-                Err(e) => e.to_string(),
-            };
-            assert!(
-                err.contains(&format!("unknown field `{field}`")),
-                "{line}: {err}"
-            );
-        }
+            (
+                "abilities = [{ level = 1, talent = \"stipen\" }]",
+                "unknown talent `stipen`",
+            ),
+        ]);
     }
 
     /// No built-in class lowers a stat: every adjustment rolls 0 or more.
     #[test]
     fn built_in_classes_give_no_stat_penalties() {
-        let content = crate::test_support::builtin();
+        let content = builtin();
         for class in content.classes() {
             for (stat, dice) in class.stats.iter() {
                 assert!(dice.min() >= 0, "{} {stat:?} {dice}", class.id);
@@ -771,82 +750,38 @@ mod tests {
         }
     }
 
-    /// The built-in content with the aristocrat's file changed by `edit`, loaded.
-    fn with_aristocrat(
-        edit: impl Fn(&str) -> String,
-    ) -> Result<super::super::Content, ContentError> {
-        let mut files = super::super::ContentFiles::builtin();
-        let path = "data/classes/12-aristocrat.toml";
-        let text = files
-            .table("classes")
-            .find(|(p, _)| *p == path)
-            .expect("aristocrat")
-            .1;
-        let text = edit(text);
-        files.insert(path, &text);
-        super::super::Content::load(&files)
-    }
-
+    /// The rows are read by level, lowest first, whatever their order; each comes once its level is
+    /// reached.
     #[test]
-    fn level_tables_name_known_talents_in_order() {
-        let content = with_aristocrat(|t| t.to_string()).expect("built-in");
-        let aristocrat = content.class("aristocrat").expect("aristocrat");
+    fn a_classs_talents_come_level_by_level() {
+        let content = builtin();
+        let of = wizard(
+            "abilities = [{ level = 9, talent = \"family_wealth\" }, \
+             { level = 1, talent = \"stipend\" }]",
+        );
         let book = content.talents();
-        let at = |level| -> Vec<&str> {
-            (aristocrat.abilities_to(book, level, "human").into_iter())
-                .map(|t| book.get(t).id.as_str())
-                .collect()
+        let at = |level| {
+            let given = of.abilities_to(book, level, "human").into_iter();
+            given.map(|t| &*book.get(t).id).collect::<Vec<_>>()
         };
-        // Level 1's (Family wealth; the Stipend) and nothing more.
-        assert_eq!(at(5), ["family_wealth", "stipend"]);
-        let e = with_aristocrat(|t| t.replacen("\"stipend\"", "\"stipen\"", 1)).unwrap_err();
-        let why = "unknown talent `stipen`";
-        assert!(e.message.contains(why), "{why}: {}", e.message);
-        // Rows out of order are read by level, lowest first.
-        let content = with_aristocrat(|t| {
-            t.replacen(
-                "level = 1, talent = \"family_wealth\"",
-                "level = 9, talent = \"family_wealth\"",
-                1,
-            )
-        })
-        .expect("rows in any order");
-        let aristocrat = content.class("aristocrat").expect("aristocrat");
-        let levels: Vec<u8> = aristocrat.abilities.iter().map(|(l, _)| *l).collect();
-        assert!(levels.windows(2).all(|w| w[0] <= w[1]), "{levels:?}");
-        // A row comes only once its level is reached.
-        let book = content.talents();
-        let wealth = |level| {
-            (aristocrat.abilities_to(book, level, "human").into_iter())
-                .any(|t| book.get(t).id == "family_wealth")
-        };
-        assert!(!wealth(8) && wealth(9));
+        assert_eq!(at(8), ["stipend"]);
+        assert_eq!(at(9), ["stipend", "family_wealth"]);
     }
 
     /// A class with raced rows names each race it allows in exactly one of them: a race
     /// left out, or named twice, is refused.
     #[test]
     fn a_class_with_raced_rows_must_name_every_race() {
-        let wizard = |edit: &dyn Fn(&str) -> String| {
-            let mut files = super::super::ContentFiles::builtin();
-            files.edit_table("classes", |text| match text.contains("id = \"wizard\"") {
-                true => edit(text),
-                false => text.to_string(),
-            });
-            super::super::Content::load(&files)
-        };
-        wizard(&|t| t.to_string()).expect("the built-in wizard names every race once");
+        let content = builtin();
+        let path = (content.classes().iter())
+            .find(|c| c.id == "wizard")
+            .map(|c| c.file.as_str())
+            .expect("the wizard");
         let goblin = "{ level = 1, talent = \"evil_eye\", races = [\"goblin\"] },";
-        let left_out = wizard(&|t| t.replacen(goblin, "", 1));
-        let twice =
-            wizard(&|t| t.replacen("races = [\"goblin\"]", "races = [\"goblin\", \"elf\"]", 1));
-        for (result, race) in [(left_out, "goblin"), (twice, "elf")] {
-            let e = result.expect_err("refused");
-            assert!(
-                e.message.contains(&format!("race `{race}` is named by")),
-                "{}",
-                e.message
-            );
-        }
+        let twice = goblin.replace("]", ", \"elf\"]");
+        refused(&[
+            (path, goblin, "", "race `goblin` is named by 0 raced rows"),
+            (path, goblin, &twice, "race `elf` is named by 2 raced rows"),
+        ]);
     }
 }

@@ -140,50 +140,65 @@ fn check_story(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::test_support::{builtin, refused, refused_by};
 
-    const FILE: &str = "campaigns/showcase/data/endings/errand.toml";
+    /// `[errand]`'s fields as `campaign`'s, in the built-in content with `before` read before it.
+    fn read(text: &str, campaign: Option<&str>, before: &[ErrandDef]) -> Result<ErrandDef, String> {
+        let spec: ErrandSpec = toml::from_str(text).map_err(|e| e.to_string())?;
+        resolve(spec, campaign, before, &builtin())
+    }
+
+    fn errand(carries: &str, where_: &str, motives: &str) -> String {
+        format!(
+            "carries = \"{carries}\"\nobjective = \"a\"\nwhere = \"{where_}\"\n\
+             seeking = \"c\"\nbearing = \"d\"\n{motives}"
+        )
+    }
+
+    const OWN: &str = "unique:stonebiter";
 
     #[test]
-    fn the_showcase_errand_is_after_stonebiter() {
-        let content = crate::test_support::builtin();
+    fn a_campaigns_errand_is_found_by_its_campaign() {
+        let content = builtin();
         assert!(content.errand("showcase").is_some());
         assert!(content.errand("no_such_campaign").is_none());
     }
 
     #[test]
     fn an_errand_is_refused_for_what_it_names_or_lacks() {
-        let errand = |carries: &str, where_: &str, motives: &str| {
-            format!(
-                "[errand]\ncarries = \"{carries}\"\nobjective = \"a\"\nwhere = \"{where_}\"\n\
-                 seeking = \"c\"\nbearing = \"d\"\n{motives}"
-            )
-        };
-        let own = "unique:stonebiter";
-        let rows = [
-            (errand("unique:no_such", "b", ""), "names no unique item"),
-            (errand("stonebiter", "b", ""), "names no unique item"),
-            (errand(own, " ", ""), "`where` is empty"),
-            // Missing fields: refused, whatever the words.
-            (
-                format!("[errand]\ncarries = \"{own}\"\nobjective = \"a\"\n"),
-                "",
-            ),
-            (
-                errand(own, "b", "[errand.motives]\nhired = \" \"\n"),
-                "`motives.hired` is empty",
-            ),
-        ];
-        let rows = rows
-            .each_ref()
-            .map(|(text, said)| (FILE, text.as_str(), *said));
-        crate::test_support::refused_files(&rows);
+        refused_by(
+            |text| read(text, Some("showcase"), &[]),
+            &[
+                (errand("unique:no_such", "b", ""), "names no unique item"),
+                (errand("stonebiter", "b", ""), "names no unique item"),
+                (errand(OWN, " ", ""), "`where` is empty"),
+                (
+                    format!("carries = \"{OWN}\"\nobjective = \"a\"\n"),
+                    "missing field `where`",
+                ),
+                (
+                    errand(OWN, "b", "[motives]\nhired = \" \"\n"),
+                    "`motives.hired` is empty",
+                ),
+            ],
+        );
+    }
+
+    #[test]
+    fn a_campaign_has_one_errand_and_nothing_else_has_any() {
+        let text = errand(OWN, "b", "");
+        let first = read(&text, Some("showcase"), &[]).expect("valid");
+        let before = [first];
+        assert!(read(&text, Some("another"), &before).is_ok());
+        let second = [(&text, "`showcase` has a second `[errand]`")];
+        refused_by(|text| read(text, Some("showcase"), &before), &second);
+        refused_by(|text| read(text, None, &[]), &[(&text, "a campaign's")]);
     }
 
     #[test]
     fn every_line_of_the_errand_chapter_sets_one_motive() {
         let debt = "debt = \"Take the ducal ring out over Beorggeat and pay what you owe.\"\n";
-        crate::test_support::refused(&[
+        refused(&[
             // The `debt` motive gone: the line that sets it sets none of the errand's.
             ("endings", debt, "", "sets no motive"),
             // `pretender` a motive too: the pretender's agent's line sets two.
@@ -194,14 +209,5 @@ mod tests {
                 "sets more than one motive",
             ),
         ]);
-    }
-
-    #[test]
-    fn a_campaign_has_one_errand() {
-        let mut files = ContentFiles::builtin();
-        let text = files.get(FILE).expect("the showcase's errand").to_string();
-        files.insert("campaigns/showcase/data/endings/zz.toml", &text);
-        let e = Content::load(&files).expect_err("two").to_string();
-        assert!(e.contains("second `[errand]`"), "{e}");
     }
 }

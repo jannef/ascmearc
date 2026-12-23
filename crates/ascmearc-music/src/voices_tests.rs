@@ -195,8 +195,7 @@ fn the_dump_names_the_peaks() {
 
 /// A chord of 40 voices, each a line of two notes, as a full orchestra's tutti: the count is
 /// tight, the player's own peak reaching it, with no tail (the written chord) and with a tail
-/// that rings each first note under the next (40 + 40). The game's pieces' tables are its
-/// content tests' (`ascmearc-sfx`, `src/files/music/pieces_tests.rs`).
+/// that rings each first note under the next (40 + 40).
 #[test]
 fn the_player_reaches_the_count_under_a_tutti() {
     let mut abc = String::from("%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\n");
