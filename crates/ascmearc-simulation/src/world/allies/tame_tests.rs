@@ -8,8 +8,8 @@ use crate::action::Action;
 use crate::content::Stance;
 use crate::geom::Dir;
 use crate::test_support::{
-    afflict, carried, english_of, last_text as last, object, replays_and_saves, scene, skill_marks,
-    take, texts, times_said_part, trained,
+    afflict, carried, english_of, last_text as last, object, replays_and_saves, scene, severity,
+    skill_marks, take, texts, times_said_part, trained,
 };
 use crate::world::*;
 
@@ -212,13 +212,13 @@ fn a_hostile_beast_that_has_seen_you_is_refused_and_an_asleep_one_may_be_tried()
     let rat = beast(&w);
     afflict(&mut w, rat, "asleep", 1);
     w.perceive(&mut Vec::new());
+    crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_none());
     assert!(tame(&mut w).took_turn, "{:?}", texts(&w));
-    let rat_now = &w.state.actors[&rat];
-    assert!(
-        rat_now.companion().is_some() || texts(&w).iter().any(|t| t.contains("snaps at you")),
-        "it was tried: {:?}",
-        texts(&w)
+    assert_eq!(
+        times_said_part(&w, "The giant rat snaps at you and backs away."),
+        1
     );
+    assert_eq!(severity(&w, rat, "asleep"), None, "the try woke it");
 }
 
 #[test]

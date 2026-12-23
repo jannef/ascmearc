@@ -236,6 +236,20 @@ fn an_ally_spares_what_its_master_is_not_hostile_to() {
 }
 
 #[test]
+fn a_following_ally_past_its_leash_breaks_off_and_heels() {
+    // The leash is 8 cells; the foe stands beside the wolf either way.
+    for (wolf_x, fights) in [(9, true), (10, false)] {
+        let (mut w, wolf, kobold, _) = wolf_between();
+        for (id, x) in [(wolf, wolf_x), (kobold, wolf_x + 1)] {
+            w.state.actors.get_mut(&id).expect("there").pos = Pos::new(x, 1);
+        }
+        let events = events(&mut w, "wait");
+        assert_eq!(!attacks(&events, wolf, kobold).is_empty(), fights);
+        assert_eq!(w.state.actors[&wolf].pos.x < wolf_x, !fights);
+    }
+}
+
+#[test]
 fn an_allys_kill_pays_its_share_and_tallies_in_full() {
     let quarter = ALLIES.replace("ally_percent = 50 ", "ally_percent = 25 ");
     assert_ne!(quarter, ALLIES);
