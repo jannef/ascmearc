@@ -272,7 +272,7 @@ pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>
     while ago > 0 {
         // Fine steps where rain may have just begun, so the damp grows smoothly.
         let step = if ago > HOUR { 10 * MINUTE } else { 2 * MINUTE };
-        ago -= step;
+        // Each step under the weather it begins with.
         let then = GameTime::from_seconds(now.seconds().saturating_sub(ago));
         let over = (set.into_iter().flatten()).find(|o| Override::at(Some(o), then).is_some());
         let weather = weather_at(seed, then, climate, over);
@@ -280,6 +280,7 @@ pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>
             let change = i64::from(climate.def(weather).damp);
             damp = (damp + change * step as i64).clamp(0, whole);
         }
+        ago -= step;
     }
     (damp * 255 / whole) as u8
 }
@@ -509,12 +510,7 @@ mod tests {
             (Weather::Clear, 15, 0),
             (Weather::Overcast, 15, 127),
         ] {
-            let got = damp(10, weather, at);
-            // Within what ten minutes, the longest step, dry under a clear sky.
-            assert!(
-                got.abs_diff(want) <= 11,
-                "{weather} at {at}: {got}, not {want}"
-            );
+            assert_eq!(damp(10, weather, at), want, "{weather} at {at}");
         }
         assert_eq!(damp(-10, Weather::HeavyRain, 14), 0, "it fell as snow");
     }

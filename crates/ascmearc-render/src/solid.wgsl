@@ -13,8 +13,9 @@
 // level (`air_shift`), so a cloud's edge wavers and never shows its cells' outline, while the air
 // inside keeps its density. Its blue is the heat haze there, the cells' under the solid's
 // Gaussian. Its alpha is the solid's share again under the air's wider Gaussian, which fades out
-// about a cell from a wall: what gathers there (the damp). The cells' air and haze are `spread`'s, made first. `SOLID_TEXELS` texels a cell
-// each way; it is read filtered (`lighting.wgsl`'s `field_at`).
+// about a cell from a wall: what gathers there (the damp). The cells' air and haze are `spread`'s,
+// made first. `SOLID_TEXELS` texels a cell each way; it is read filtered (`lighting.wgsl`'s
+// `field_at`).
 
 struct SolidParams {
     // A cell's width and height, in pixels: the Gaussian is round on the screen.
