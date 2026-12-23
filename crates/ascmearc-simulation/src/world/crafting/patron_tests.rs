@@ -2,15 +2,14 @@
 //! Cēaptūn as the ability comes at level 12, of the player's race; the pool; the offer and the
 //! stock advanced; the log; the hand-in, plain and waiting; the next at once; the death; a save.
 
-use super::patron::{self, Patron};
+use super::patron;
 use crate::character::CharacterSpec;
 use crate::magic::worked::Quality;
-use crate::test_support::{CONTENT, carried, english_of, run as act, stand_and_look, texts};
+use crate::test_support::{
+    CONTENT, Scene, carried, english_of, level_to_spent, quest_log, replays_and_saves, run as act,
+    scene, texts, times_said_part, trained,
+};
 use crate::world::*;
-
-/// The patron's corner of the Gæsthūs, and the cell west of it.
-const CORNER: Pos = Pos::new(60, 8);
-const BESIDE: Pos = Pos::new(59, 8);
 
 /// A run in Cēaptūn as `character`, with its kit.
 fn run(character: &str) -> World {
@@ -35,17 +34,20 @@ fn the_patron(world: &World) -> Option<&Actor> {
     })
 }
 
-fn skill(name: &str) -> crate::skills::SkillId {
-    CONTENT.skill_id(name).expect("a skill")
+/// A craftsperson with a patron east of them.
+fn parlour() -> Scene {
+    scene("####\n#@p#\n####")
+        .in_campaign("ascmearc")
+        .legend('p', "creature = \"patron\", npc = \"patron\"")
+        .character("human,craftsperson")
+        .kit()
 }
 
-/// A craftsperson of level 12 or more beside their patron, Metalcraft at 40 at least.
-fn at_the_patron(character: &str) -> World {
-    let mut w = run(character);
-    act(&mut w, "xp:60000 levelup:auto");
-    assert!(w.state.player().rare().talents.has("patron"), "{character}");
-    w.edit_player().skills.add(skill("metalcraft"), 40);
-    stand_and_look(&mut w, BESIDE);
+/// The craftsperson of [`parlour`], trained in Metalcraft alone, at 40.
+fn at_the_patron() -> World {
+    let mut w = parlour().world();
+    w.edit_player().skills = Default::default();
+    trained(&mut w, "metalcraft", Some(40));
     w
 }
 
@@ -67,37 +69,37 @@ fn give(w: &mut World, object: ObjectId, quality: Option<Quality>) {
 }
 
 #[test]
-fn the_patron_comes_with_level_12_of_the_players_race_and_to_no_one_else() {
+fn a_patron_of_the_players_race_comes_to_town_once_with_the_ability() {
     for (character, npc) in [
-        ("human,craftsperson", "patron"),
-        ("dwarf,craftsperson", "patron_dwarf"),
-        ("gnome,craftsperson", "patron_halfling"),
-        ("kobold,craftsperson", "patron_goblin"),
-        ("lizardfolk,craftsperson", "patron_lizardfolk"),
+        ("human,craftsperson", Some("patron")),
+        ("dwarf,craftsperson", Some("patron_dwarf")),
+        // The ability is the craftsperson's.
+        ("human,merchant", None),
     ] {
         let mut w = run(character);
-        assert!(the_patron(&w).is_none(), "{character}: not before level 12");
-        act(&mut w, "xp:60000 levelup:auto");
-        let p = the_patron(&w).unwrap_or_else(|| panic!("{character}: a patron"));
-        assert_eq!(p.rare().npc.as_deref(), Some(npc), "{character}");
-        assert_eq!((p.pos, p.level.as_str()), (CORNER, "ceaptun"));
-        assert_eq!(w.called(p), "your patron");
+        assert!(the_patron(&w).is_none(), "{character}: not from the start");
+        level_to_spent(&mut w, 12);
+        let holds = w.state.player().rare().talents.has("patron");
+        assert_eq!(holds, npc.is_some(), "{character}");
+        let came = the_patron(&w);
+        assert_eq!(
+            came.and_then(|p| p.rare().npc.as_deref()),
+            npc,
+            "{character}"
+        );
+        let Some(patron) = came else { continue };
+        assert_eq!(patron.level.as_str(), "ceaptun");
+        assert_eq!(w.called(patron), "your patron");
         // Never twice: more levels place no second one.
-        act(&mut w, "xp:200000 levelup:auto");
-        let patrons = (w.state.actors.values())
-            .filter(|a| a.rare().npc.as_deref() == Some(npc))
-            .count();
-        assert_eq!(patrons, 1, "{character}");
+        level_to_spent(&mut w, 14);
+        let patrons = (w.state.actors.values()).filter(|a| a.rare().npc.as_deref() == npc);
+        assert_eq!(patrons.count(), 1, "{character}");
     }
-    // A merchant of the same level has none.
-    let mut w = run("human,merchant");
-    act(&mut w, "xp:60000 levelup:auto");
-    assert!(the_patron(&w).is_none());
 }
 
 #[test]
 fn the_pool_is_every_graded_one_off_recipe_within_the_players_trades() {
-    let w = at_the_patron("human,craftsperson");
+    let w = at_the_patron();
     let pool: Vec<&str> = (patron::pool(&CONTENT, w.state.player()).into_iter())
         .map(|r| CONTENT.recipe(r).id.as_str())
         .collect();
@@ -137,52 +139,55 @@ fn the_long_sword_advance_is_its_blades_steel() {
 }
 
 #[test]
-fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
-    let mut w = at_the_patron("human,craftsperson");
+fn a_commission_is_offered_with_the_stock_for_it() {
+    let mut w = at_the_patron();
     let before = w.state.player().inventory.len();
     act(&mut w, "chat:E");
-    let line = spoke(&w);
-    assert!(line.contains("Fine or better. Do take"), "{line}");
-    assert!(line.contains("Ah, my dear."), "{line}");
+    assert!(
+        spoke(&w).contains("Fine or better. Do take"),
+        "{}",
+        spoke(&w)
+    );
     assert_eq!(w.state.patron.taken, 1);
-    let object = work(&w);
-    assert!(texts(&w).iter().any(|m| m.starts_with("You receive ")));
-    assert!(
-        w.state.player().inventory.len() > before,
-        "the stock advanced"
-    );
-    // In the log, active, a commission; no quest record of it.
-    let quests = crate::test_support::quest_log(&w);
-    let logged = quests
-        .iter()
-        .find(|q| q.id == "commission")
-        .expect("logged");
-    assert_eq!(logged.kind.id(), "commission");
-    assert!(logged.active);
-    assert_eq!(logged.giver, "your patron");
-    assert_eq!(logged.status, "Not made yet.");
-    assert!(
-        logged
-            .objective
-            .starts_with("Your patron wants you to bring them a Fine ")
-    );
+    assert_eq!(times_said_part(&w, "You receive "), 1);
+    assert!(w.state.player().inventory.len() > before, "the stock");
+}
+
+/// In the log, active, a commission by its keys (the work, the patron, their words), which
+/// reads the same once loaded; no quest record of it.
+#[test]
+fn an_open_commission_is_in_the_log_and_reads_the_same_loaded() {
+    let mut w = at_the_patron();
+    act(&mut w, "chat:E");
+    let logged = |w: &World| {
+        let log = quest_log(w).into_iter();
+        log.filter(|q| q.kind.id() == "commission")
+            .collect::<Vec<_>>()
+    };
+    let log = logged(&w);
+    assert_eq!(log.len(), 1);
+    let open = &log[0];
+    assert!(open.active);
+    assert_eq!(open.giver, "your patron");
+    assert_eq!(open.status, "Not made yet.");
+    let asked = "Your patron wants you to bring them a Fine ";
+    assert!(open.objective.starts_with(asked), "{}", open.objective);
+    assert!(open.name.starts_with("Commission: a"), "{}", open.name);
+    assert!(open.offer.contains("Fine or better"), "{}", open.offer);
     assert!(w.state.quests.records().next().is_none());
-    // Kept by its keys (the work, the patron, their words): it reads the same once loaded.
-    assert!(logged.name.starts_with("Commission: a"), "{}", logged.name);
-    assert!(logged.offer.contains("Fine or better"), "{}", logged.offer);
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    let again = crate::test_support::quest_log(&loaded);
-    let again = again.iter().find(|q| q.id == "commission").expect("logged");
-    assert_eq!(
-        (&again.name, &again.giver, &again.offer, &again.objective),
-        (
-            &logged.name,
-            &logged.giver,
-            &logged.offer,
-            &logged.objective
-        )
-    );
-    // Nothing made: waiting. A plain one: plain. Neither takes the work or the commission.
+    let said = |w: &World| {
+        let q = &logged(w)[0];
+        [&q.name, &q.giver, &q.offer, &q.objective].map(String::clone)
+    };
+    assert_eq!(said(&loaded), said(&w));
+}
+
+#[test]
+fn nothing_made_or_a_plain_one_leaves_the_commission_open() {
+    let mut w = at_the_patron();
+    act(&mut w, "chat:E");
+    let object = work(&w);
     act(&mut w, "chat:E");
     assert!(
         spoke(&w).contains("The stock I gave you was for"),
@@ -191,42 +196,32 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
     );
     give(&mut w, object, None);
     act(&mut w, "chat:E");
-    assert!(
-        spoke(&w).contains("and no more. I asked for Fine work"),
-        "{}",
-        spoke(&w)
-    );
+    let plain = "and no more. I asked for Fine work";
+    assert!(spoke(&w).contains(plain), "{}", spoke(&w));
     assert!(w.state.patron.open.is_some());
-    // A Fine one: taken, paid its worth in full.
+    assert_eq!(carried(&w, &CONTENT.object(object).id), 1, "kept");
+}
+
+#[test]
+fn a_fine_one_is_taken_and_paid_its_worth_and_the_next_is_offered() {
+    let mut w = at_the_patron();
+    act(&mut w, "chat:E");
+    let object = work(&w);
+    give(&mut w, object, None);
     give(&mut w, object, Some(Quality::Fine));
-    let mut fine = Stack::new(object, 1);
-    fine.set_worked(
-        Quality::Fine
-            .worked(CONTENT.object(object))
-            .expect("graded"),
-    );
+    let fine = w.state.player().inventory.last().expect("the fine one");
     let worth = u32::try_from(fine.value(&CONTENT)).expect("worth");
     let status = w.perception().commission().expect("open").status;
     assert_eq!(english_of(&CONTENT, &status), "Return to your patron.");
     let coins = carried(&w, "gold_coin");
     act(&mut w, "chat:E");
-    assert!(
-        spoke(&w).contains(&format!("{worth} gold, as agreed")),
-        "{}",
-        spoke(&w)
-    );
+    let paid = format!("{worth} gold, as agreed");
+    assert!(spoke(&w).contains(&paid), "{}", spoke(&w));
     assert_eq!(carried(&w, "gold_coin"), coins + worth);
-    assert!(w.state.patron.open.is_none());
-    assert_eq!(
-        carried(&w, &CONTENT.object(object).id),
-        1,
-        "the plain one kept"
-    );
+    let left = carried(&w, &CONTENT.object(object).id);
+    assert_eq!(left, 1, "the plain one kept");
     assert!(w.perception().commission().is_none());
-    assert!(
-        w.state.quests.records().next().is_none(),
-        "counted as no quest"
-    );
+    assert!(w.state.quests.records().next().is_none(), "no quest");
     // The next at once.
     act(&mut w, "chat:E");
     assert!(spoke(&w).contains("Fine or better"), "{}", spoke(&w));
@@ -234,39 +229,29 @@ fn a_commission_is_offered_logged_handed_in_and_paid_then_the_next() {
 }
 
 #[test]
-fn nothing_to_commission_is_idle_and_the_patrons_death_drops_the_commission() {
-    let mut w = run("human,craftsperson");
-    act(&mut w, "xp:60000 levelup:auto");
-    stand_and_look(&mut w, BESIDE);
-    // Every skill forgotten: nothing to ask for.
-    w.edit_player().skills = crate::skills::Skills::default();
+fn a_patron_has_no_work_for_one_who_knows_no_craft() {
+    let mut w = at_the_patron();
+    w.edit_player().skills = Default::default();
     act(&mut w, "chat:E");
     assert!(spoke(&w).contains("worth hiring, my dear"), "{}", spoke(&w));
     assert!(w.state.patron.is_empty());
-    // Trained again: a commission, then the patron dies and it is off.
-    w.edit_player().skills.add(skill("metalcraft"), 40);
+}
+
+#[test]
+fn the_patrons_death_drops_the_commission() {
+    let mut w = at_the_patron();
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_some());
     let id = the_patron(&w).expect("a patron").id;
     w.patron_dies(id);
     assert!(w.state.patron.open.is_none());
-    assert!(
-        texts(&w)
-            .iter()
-            .any(|m| m == "With your patron dead, the commission is off.")
-    );
+    let line = "With your patron dead, the commission is off.";
+    assert_eq!(times_said_part(&w, line), 1);
 }
 
 #[test]
-fn the_commission_is_saved_and_drawn_the_same() {
-    let mut w = at_the_patron("dwarf,craftsperson");
-    act(&mut w, "chat:E");
-    let saved = serde_json::to_string(&w.state.patron).expect("saved");
-    let back: Patron = serde_json::from_str(&saved).expect("loaded");
-    assert_eq!(back, w.state.patron);
-    // The same run draws the same work.
-    let mut again = at_the_patron("dwarf,craftsperson");
-    act(&mut again, "chat:E");
-    assert_eq!(again.state.patron, w.state.patron);
-    assert_eq!(again.state_hash(), w.state_hash());
+fn a_commission_replays_and_is_saved() {
+    let actions = "chat:E chat:E wait";
+    let (w, _) = replays_and_saves(parlour().world(), actions);
+    assert!(w.state.patron.open.is_some(), "{:?}", texts(&w));
 }

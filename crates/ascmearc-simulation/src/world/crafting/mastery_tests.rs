@@ -1,7 +1,8 @@
 //! Quick hands and Master's hand (the craftsperson design §7.8, §7.9): the craftsperson's
 //! at levels 40 and 50, and their reads: every craft's time through `mastery::craft_seconds`
 //! (a recipe's through `fletch::fletcher_seconds`, Fletcher's share multiplied), and a made
-//! check's margin eased as it is graded (`mastery::graded_margin`), never a failure's.
+//! check's margin eased as it is graded (`mastery::graded_margin`), never a failure's (a gem's
+//! cut: `cut_tests.rs`).
 
 use super::craft_make::make_out_for_test;
 use super::rigged::bare;
@@ -155,17 +156,4 @@ fn every_grade_comes_four_sooner() {
             );
         }
     }
-}
-
-#[test]
-fn every_cut_comes_four_sooner() {
-    let master = world(&["masters_hand"]);
-    let gems = master.content.gems();
-    let step = master.content.recipes().settings().cut_step;
-    let eased = |m| super::mastery::graded_margin(&master.content, master.state.player(), m);
-    let band = |m| cut_band(gems, step, 12, m);
-    // A margin of 1 is a crude cut for anyone, a fair one in a master's hand.
-    assert_ne!(band(1), band(eased(1)));
-    assert_eq!(band(eased(1)), band(step));
-    assert_eq!(band(eased(-1)), CutBand::Failed);
 }

@@ -1,9 +1,15 @@
 //! Long work and what is heard meanwhile: a calm sound (`noise::SoundKind::calm`:
 //! townsfolk's footsteps out of sight) is said but does not stop the work; a fight heard does.
+//! And the stat each work trains at its end.
 
+use super::rigged::at_bench;
+use super::work::{Begun, stat_of};
+use crate::geom::Dir;
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{run as apply, scene, texts};
+use crate::stats::Stat::{self, Dexterity, Intelligence, Strength, Willpower};
+use crate::test_support::{
+    gives, gives_pieces, gives_stack, replays_and_saves, run as apply, scene, texts, trained, wear,
+};
 use crate::world::*;
 
 /// A cottar walks back and forth round the corner from the player, out of sight but in earshot.
@@ -97,16 +103,144 @@ fn a_fight_heard_stops_the_work() {
 
 #[test]
 fn work_through_footsteps_replays() {
-    let w = world(YARD);
-    let content = w.content.clone();
-    let mut w = World::new(content.clone(), "scene", Some(3)).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in crate::action::parse_actions("rest:1h wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = World::new(world(YARD).content, "scene", Some(3)).expect("world");
+    let (w, _) = replays_and_saves(w, "rest:1h wait");
     assert!(texts(&w).iter().any(|m| m.contains("hear footsteps")));
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+}
+
+/// One trained in every craft, beside an anvil, carrying `pack` (a piece of a material as
+/// `piece:<material>`, a loose ruby as `ruby:<cut>`, what is in hand as `held:<object>`, the
+/// damaged as `damaged:<object>`).
+fn maker(pack: &[&str]) -> World {
+    let bench = scene("#####\n#.A.#\n#.@.#\n#...#\n#####")
+        .level("ambient = [120, 120, 120, 0]")
+        .legend('A', "terrain = \"anvil\"");
+    let mut w = at_bench(bench, false, 1);
+    for skill in [
+        "alchemy",
+        "enchanting",
+        "jewelcraft",
+        "metalcraft",
+        "woodcraft",
+    ] {
+        trained(&mut w, skill, Some(200));
+    }
+    trained(&mut w, "disable_device", Some(200));
+    let content = w.content.clone();
+    for &thing in pack {
+        match thing.split_once(':') {
+            Some(("piece", material)) => {
+                gives_pieces(&mut w, material, 1);
+            }
+            Some(("ruby", cut)) => {
+                let gems = content.gems();
+                let cutting = crate::content::Cutting {
+                    size: gems.size_id("large").expect("large"),
+                    cut: gems.cut_id(cut).expect(cut),
+                };
+                let ruby = content.material_id("ruby").expect("ruby");
+                let part = crate::item_parts::ItemPart::gem(&content, None, ruby, cutting);
+                gives_stack(&mut w, Stack::one(gems.object).with_parts(vec![part]));
+            }
+            Some(("held", object)) => {
+                let me = w.state.player;
+                wear(
+                    &mut w,
+                    me,
+                    Stack::one(content.object_id(object).expect(object)),
+                );
+            }
+            Some((_, object)) => {
+                let mut stack = Stack::one(content.object_id(object).expect(object));
+                let mut worked = crate::magic::Worked::default();
+                worked.damage(crate::content::ItemHarm::Rust);
+                stack.set_worked(worked);
+                gives_stack(&mut w, stack);
+            }
+            None => {
+                gives(&mut w, thing, 1);
+            }
+        }
+    }
+    w
+}
+
+/// What `recipe` made of `picks` of the pack begins.
+fn craft(recipe: &'static str, picks: &'static [usize]) -> impl Fn(&World) -> Begun {
+    move |w| {
+        let picks: Vec<_> = picks.iter().map(|&p| Some(p)).collect();
+        w.plan_craft(recipe, &picks)
+    }
+}
+
+/// Every work trains the stat its check is made with: its profession's, or its material's.
+#[test]
+fn each_work_trains_its_professions_stat() {
+    type Begins = Box<dyn Fn(&World) -> Begun>;
+    let rows: [(&[&str], Begins, Stat); 14] = [
+        (
+            &["glowcap"; 3],
+            Box::new(craft("potion_of_sustenance", &[])),
+            Intelligence,
+        ),
+        (&["ruby:uncut"], Box::new(craft("cut", &[0])), Dexterity),
+        (
+            &["long_sword", "ruby:fine"],
+            Box::new(craft("set", &[0, 1])),
+            Dexterity,
+        ),
+        (
+            &["long_sword", "crystal_red"],
+            Box::new(craft("kindle", &[0, 1])),
+            Willpower,
+        ),
+        (
+            &["knife", "piece:flint"],
+            Box::new(craft("knife_by_hand", &[1])),
+            Dexterity,
+        ),
+        (&["piece:steel"], Box::new(craft("knife", &[0])), Strength),
+        (
+            &["piece:iron"],
+            Box::new(craft("iron_ring", &[0])),
+            Dexterity,
+        ),
+        (
+            &["held:short_bow", "arrowhead", "piece:hardwood", "knife"],
+            Box::new(craft("arrows", &[1, 2])),
+            Dexterity,
+        ),
+        (&["long_sword"], Box::new(|w| w.plan_temper(0)), Strength),
+        (
+            &["short_bow", "knife"],
+            Box::new(|w| w.plan_whittle(0)),
+            Dexterity,
+        ),
+        (
+            &["piece:steel"],
+            Box::new(|w| w.plan_field_forge(Some(Dir::E))),
+            Strength,
+        ),
+        (
+            &["damaged:long_sword"],
+            Box::new(|w| w.plan_make_do(Some(0))),
+            Strength,
+        ),
+        (
+            &["damaged:short_bow"],
+            Box::new(|w| w.plan_make_do(Some(0))),
+            Dexterity,
+        ),
+        (
+            &["arrow"; 3],
+            Box::new(|w| w.plan_rig("tripwire", Some(Dir::E))),
+            Dexterity,
+        ),
+    ];
+    for (pack, begins, stat) in rows {
+        let mut w = maker(pack);
+        let begun = begins(&w);
+        let spent = w.set_to(begun);
+        assert_eq!(stat_of(&w, spent), Some(stat), "{pack:?}: {:?}", texts(&w));
+    }
 }
