@@ -323,7 +323,7 @@ const INK_DEEP: f32 = 0.02;
 // Half the width of what joins a plant or a run to the one beside it, in cell widths.
 const JOIN_WIDE: f32 = 0.1;
 
-// Whether the thing on light grid cell `t`, one the player knows, joins its shadow to group `group`'s.
+// Whether a thing the player knows on light grid cell `t` joins its shadow to group `group`'s.
 fn joins(t: vec2<i32>, group: u32) -> bool {
     return (light_flags(t) & FOOTPRINT) != 0u && cast_join(t + vec2(SOLID_MARGIN - LIGHT_MARGIN)) == group;
 }
@@ -345,10 +345,10 @@ fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
 }
 
 // The share of a light at `start` that the thing on light grid cell `cell` leaves the point `d`
-// from it, whose way crosses the cell between the shares `enter` and `leave` of `d`: its glyph's ink
-// is a footprint stood up as tall as it is, as for the sky's shadows (`sky_shadow.wgsl`), so its
-// shadow has their edge and ends where the light clears its top (none falls on ink as high). The
-// way is followed through the glyph's distance field, in strides as long as the ink is far.
+// from it, whose way crosses the cell between the shares `enter` and `leave` of `d`: its glyph's
+// ink is a footprint stood up as tall as it is, as for the sky's shadows (`sky_shadow.wgsl`), so
+// its shadow has their edge and ends where the light clears its top (none falls on ink as high).
+// The way is followed through the glyph's distance field, in strides as long as the ink is far.
 fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
     let solid = cell + vec2(SOLID_MARGIN - LIGHT_MARGIN);
     let tall = f32(cast_quarters(solid)) / 4.0;
