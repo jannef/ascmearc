@@ -216,6 +216,10 @@ text = "ei huomaa sinua"
 of = "cd107a"
 text = "Et tiedä, mitä siellä on."
 
+[unknown_smoke]
+of = "ebf83e"
+text = "Tässä leijuu sakeaa savua, joka kätkee taakseen kaiken."
+
 [vulnerable_to]
 of = "78915e"
 text = "altis {kinds:all}"

@@ -80,6 +80,8 @@ describes what you know about the cell under it:
 - The [special room](special-rooms.md) the cell lies in, once you have been inside it: "A stone
   floor in a sanctuary."
 - A [sound](hearing.md) you heard there this turn ([Hearing](hearing.md)).
+- [Smoke](spell-rules.md#zones) that hides a place you have never seen: "Thick smoke hangs here,
+  hiding whatever lies behind it."
 - Otherwise, "You don't know what is there."
 
 If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, a second line says
