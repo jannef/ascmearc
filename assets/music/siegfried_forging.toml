@@ -9,9 +9,11 @@
 # sections on every note the stream would not fit the web's room.
 #
 # SIEGFRIED'S MELODY is a tenor's, C3 to A4. It is played on the bass trumpet's patch, whose range
-# it is, 3 dB over the orchestra's own bass trumpet's place, so that the tune leads.
+# it is, 8 dB over the orchestra's own bass trumpet. By the parts' rendered levels the tune is then
+# some 12 dB over the plucked verses and 3 dB under the whole orchestra in the refrains.
 #
-# THE HAMMER is the `anvil`: every stroke at the pitch of the print's one note, F5.
+# THE HAMMER is the `anvil`: every stroke at F5, an octave over the print's one note, where the patch
+# has its root.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
 #    1  all           "Schwer und kraeftig, nicht zu schnell": quarter = 100, the score's Q:
@@ -28,7 +30,7 @@
 # THE TIMPANI'S TRILLS are rolls, as wagner_death.toml's: one step, the main note held.
 
 [score.piece]
-gain = -8.0           # the whole orchestra at f and ff: brought to about -22.5 LUFS, as the other pieces are
+gain = -8.0           # the whole orchestra at f and ff: brought to about -22 LUFS, as the other pieces are
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -261,7 +263,7 @@ gm = 41
 [[score.voice]]
 id = "Sgf"
 pan = 0.0
-gain = 3.0
+gain = 5.0
 gm = 56
 
 [[score.voice]]

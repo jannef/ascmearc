@@ -266,13 +266,13 @@ minutes: the whole orchestra, Siegfried's hammer on the anvil, and his melody.
 to 151 (second bar), from "Schwer und kräftig, nicht zu schnell" to the bar before "Belebt": the
 volume of `siegfried_horn_call.abc` (scans 156-165), with the same terms.
 
-**Ours:** the tempo values, the stop after bar 90, and the melody's instrument, since we have no
-singer: Siegfried is played on the bass trumpet's patch. Mime, who speaks aside from bar 37 on, is
-left out.
+**Ours:** the tempo values, the stop after bar 90, the hammer's octave, and the melody's instrument,
+since we have no singer: Siegfried is played on the bass trumpet's patch. Mime, who speaks aside
+from bar 37 on, is left out.
 
 **Status: transcribed and proofread by one reader** against the scan at two to three times its
-size, every bar of every voice, and the exported MIDI compared note by note with the reading. The
-places the print leaves in doubt are in the file's header.
+size, every bar of every voice; a second read the melody, the hammer, the cellos and the basses whole
+and 575 bars of the other voices. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
