@@ -530,6 +530,7 @@ impl crate::world::Rare {
             damage: _,
             satiation: _,
             talents: _,
+            pace: _,
             underneath,
             ally,
         } = inputs.unlock();

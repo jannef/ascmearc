@@ -12,8 +12,8 @@
 //!   corpse's own creature type stands on its cell or the nearest free one, at `hit_points`
 //!   percent of its maximum rounded up, with no gear, no pack, no `npc`, and no mimic's disguise.
 //!   It keeps everything of its type. A second death leaves nothing (`fight.rs::creature_dies`).
-//!   A unique's corpse is refused, and so is the cap of `[allies] most`, unless one of this
-//!   spell's own would give way.
+//!   A unique's corpse and a shopkeeper's are refused, and so is the cap of `[allies] most`,
+//!   unless one of this spell's own would give way.
 //! - **Serving**: as a summon's (`summon_spell.rs`), through [`World::make_ally`] with
 //!   [`AllySource::Summoned`]: `most`, the oldest giving way, and the clock of its minutes.
 //! - **Berserk**: one `below(100)` against `berserk` on the gameplay stream, after every refusal.
@@ -28,7 +28,8 @@
 use super::cast::Cast;
 use crate::action::Event;
 use crate::content::{
-    CorpseUse, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellData, SpellRise, data_line,
+    CorpseUse, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellData, SpellRise, Trait,
+    data_line,
 };
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
@@ -143,7 +144,7 @@ impl World {
         let Some(creature) = content.object(object).corpse else {
             return false;
         };
-        if content.creature(creature).unique {
+        if content.creature(creature).unique || content.kind_has(creature, Trait::Shopkeeper) {
             self.say(msg::magic::IT_WILL_NOT_RISE);
             return false;
         }

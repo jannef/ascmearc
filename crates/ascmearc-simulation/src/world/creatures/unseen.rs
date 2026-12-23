@@ -250,7 +250,7 @@ impl World {
     }
 
     /// Where creature `id` goes, seeing no hostile, if its type hunts (the module docs): the
-    /// player's cell, on its level and hostile to it.
+    /// player's cell, on its level, hostile to it, and not where it keeps out of.
     pub(in crate::world) fn hunted(&self, id: ActorId) -> Option<Pos> {
         let me = self.state.actors.get(&id)?;
         if !me.is(Trait::ScentHunter) {
@@ -259,5 +259,6 @@ impl World {
         let player = self.state.player();
         (player.level == me.level && self.stance(id, player.id) == Stance::Hostile)
             .then_some(player.pos)
+            .filter(|&at| !self.shuns(id)(at))
     }
 }
