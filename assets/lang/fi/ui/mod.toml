@@ -11,7 +11,7 @@ text = "Katse sivuun"
 
 # Status bar: a player who sees nothing, for good (Blind prophet).
 [blind]
-of = ""
+of = "290a98"
 text = "Sokea"
 
 [controls]

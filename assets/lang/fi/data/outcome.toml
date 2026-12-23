@@ -127,7 +127,7 @@ message = { text = "Hiljaisuus vastaa sinulle.", of = "f12351" }
 message = { text = "Hiukan lämpöä kulkee lävitsesi.", of = "820ae6" }
 
 [dead_altar.outcome.the_follower]
-message = { text = "Kiven alla joku herää ja kysyy, minne päin lähdit. Kuulet ne askeleet niin kauan kuin elät.", of = "" }
+message = { text = "Kiven alla joku herää ja kysyy, minne päin lähdit. Kuulet ne askeleet niin kauan kuin elät.", of = "63299d" }
 
 [dead_altar.outcome.wed_to_the_blade]
 message = { text = "Sormesi sulkeutuvat kahvan ympärille eivätkä enää avaudu. Se, mitä ne pitelevät, juo kaiken vuodattamasi ja haluaa lisää.", of = "010d70" }
