@@ -432,19 +432,19 @@ gm = 40
 
 [[score.voice]]
 id = "Vl2"
-players = 6
+players = 4
 pan = -0.35
 gm = 40
 
 [[score.voice]]
 id = "Br"
-players = 3
+players = 2
 pan = 0.2
 gm = 41
 
 [[score.voice]]
 id = "Vc"
-players = 4
+players = 3
 pan = 0.42
 gm = 42
 

@@ -15,8 +15,8 @@ goetterdaemmerung_funeral_march hall 44100 19232905 4c75356f8892ca11 -28.47LUFS 
 goetterdaemmerung_funeral_march hall 48000 20933774 09f547a4fafdb34c -28.44LUFS 0.298253
 goetterdaemmerung_funeral_march hall 96000 41867548 2e4db886f917f8f2 -28.47LUFS 0.28793162
 goetterdaemmerung_funeral_march medium 48000 1440000 2ad0905791804dd2 -21.63LUFS 0.5512351
-goetterdaemmerung_funeral_march high 48000 1440000 62521bd558ad6e4f -21.64LUFS 0.5447852
-goetterdaemmerung_funeral_march max 48000 1440000 a34dcfbc4164117e -21.61LUFS 0.58940196
+goetterdaemmerung_funeral_march high 48000 1440000 99b2f72aed63fd4f -21.64LUFS 0.5464171
+goetterdaemmerung_funeral_march max 48000 1440000 01e3221f5ccc4dbb -21.63LUFS 0.56515265
 rheingold_vorspiel low 44100 12476907 07e7d693639b9622 -21.83LUFS 0.6090325
 rheingold_vorspiel low 48000 13580307 73786fb04730a91a -21.83LUFS 0.6104684
 rheingold_vorspiel low 96000 27160615 bfca4ef51b7ca596 -21.83LUFS 0.6112257
