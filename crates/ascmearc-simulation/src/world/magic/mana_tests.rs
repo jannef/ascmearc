@@ -2,9 +2,7 @@
 //! however time is cut and changed by resting, statuses, diseases, rooms, and starving (and by
 //! nothing else), the maximum falling, spending, levels, saves, and replays.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, run, scene};
+use crate::test_support::{Scene, actor_at, affixed, builtin, last, replays_and_saves, run, scene};
 use crate::world::*;
 
 // Round numbers: resting brings mana back three times as fast; dazed halves the pace; a hex
@@ -126,10 +124,10 @@ fn set_mana(w: &mut World, mana: i32) {
     w.state.actors.get_mut(&player).expect("player").mana = mana;
 }
 
-fn afflict(w: &mut World, id: &str, severity: u16) {
-    let status = w.content().status_id(id).expect(id);
-    let player = w.state.player;
-    w.afflict(player, status, severity, None, &mut Vec::new());
+/// The player suffers `degrees` of status `id`.
+fn suffer(w: &mut World, id: &str, degrees: u16) {
+    let player = w.player_id();
+    crate::test_support::afflict(w, player, id, degrees);
 }
 
 /// Mana back over an hour, from 10, by waits or by a rest.
@@ -168,29 +166,18 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
 }
 
 #[test]
-fn creature_types_may_have_mana_and_others_save_none() {
-    let adept = "id = \"adept\"\nname = \"adept\"\nglyph = \"p\"\nfg = \"#ffffff\"\n\
+fn creature_types_may_have_mana_and_others_have_none() {
+    let adept = "[[creature]]\nid = \"adept\"\nname = \"adept\"\nglyph = \"p\"\nfg = \"#ffffff\"\n\
                  weight = 60000\nfaction = \"peaceful\"\nstats = { willpower = 16 }\nmana = 7\n";
     let w = scene("#####\n#@cr#\n#####")
         .legend('c', "creature = \"adept\", faction = \"peaceful\"")
         .legend('r', "creature = \"rat\", faction = \"peaceful\"")
-        .file(
-            "data/creatures/adept.toml",
-            &format!("[[creature]]\n{adept}"),
-        )
+        .file("data/creatures/adept.toml", adept)
         .world();
-    let content = w.content().clone();
-    let (_, actors) = w.ground_truth();
-    let actors: Vec<&Actor> = actors.collect();
-    let adept = actors
-        .iter()
-        .find(|a| content.creature(a.creature).id == "adept");
-    let adept = adept.expect("the adept");
-    assert_eq!(
-        (adept.mana, adept.max_mana()),
-        (10, 10),
-        "7 and Willpower 16's +3"
-    );
+    let [adept, rat] = [2, 3].map(|x| &w.state().actors[&actor_at(&w, x, 1)]);
+    // 7 and Willpower 16's +3.
+    assert_eq!((adept.mana, adept.max_mana()), (10, 10));
+    assert_eq!((rat.mana, rat.max_mana()), (0, 0));
 }
 
 /// Mana back for the player of `w` from 10 over `seconds` at the normal pace (`regain`, what
@@ -257,8 +244,8 @@ fn hexed_three_minutes() -> (World, World) {
         .world();
     for w in [&mut quick, &mut slow] {
         set_mana(w, 40);
-        afflict(w, "hexed", 2);
-        afflict(w, "dazed", 1);
+        suffer(w, "hexed", 2);
+        suffer(w, "dazed", 1);
     }
     run(&mut quick, "wait*30");
     run(&mut slow, "wait*3");
@@ -279,7 +266,7 @@ fn an_hours_rest_in_one_action_makes_up_for_a_daze_and_waits_do_not() {
     let mut waited = world();
     for w in [&mut rested, &mut waited] {
         set_mana(w, 20);
-        afflict(w, "dazed", 1);
+        suffer(w, "dazed", 1);
     }
     rested.apply(&Action::Rest(Rest::For(Duration::minutes(30))));
     run(&mut waited, "wait*300");
@@ -296,7 +283,7 @@ fn an_hours_rest_in_one_action_makes_up_for_a_daze_and_waits_do_not() {
 fn a_hex_drains_mana_but_never_below_nothing() {
     let mut w = world();
     set_mana(&mut w, 3);
-    afflict(&mut w, "hexed", 5);
+    suffer(&mut w, "hexed", 5);
     run(&mut w, "wait*5");
     assert_eq!(mana(&w), 0);
     assert!(w.state().player().hp > 0, "draining mana never kills");
@@ -308,15 +295,15 @@ fn poison_slows_hit_points_and_not_mana() {
     let mut w = world();
     let player = w.player_id();
     assert_eq!(w.mana_rate(player), 100);
-    afflict(&mut w, "poisoned", 1);
+    suffer(&mut w, "poisoned", 1);
     assert_eq!(w.mana_rate(player), 100);
 }
 
 #[test]
 fn the_slowest_status_sets_the_pace() {
     let mut w = world();
-    afflict(&mut w, "poisoned", 1);
-    afflict(&mut w, "dazed", 1);
+    suffer(&mut w, "poisoned", 1);
+    suffer(&mut w, "dazed", 1);
     assert_eq!(w.mana_rate(w.player_id()), 50);
 }
 
@@ -381,7 +368,7 @@ fn a_mana_well_speeds_it_and_burden_and_stances_do_not() {
 #[test]
 fn a_status_penalty_passes_and_the_mana_kept_stays() {
     let mut w = world();
-    afflict(&mut w, "befuddled", 1);
+    suffer(&mut w, "befuddled", 1);
     // Intelligence 10 for a minute: the maximum is 100, the 102 stay, and none comes back.
     assert_eq!(w.state().player().max_mana(), 100);
     assert_eq!(
@@ -433,11 +420,10 @@ fn spending_is_refused_when_short_and_the_dev_drain_spends() {
     let outcome = w.apply(&Action::Drain(30));
     assert!(outcome.elapsed.is_zero() && !outcome.took_turn);
     assert_eq!(w.perception().own_mana(), (72, 102));
-    let said = |w: &World, text: &str| w.messages().iter().any(|m| m.text == text);
-    assert!(said(&w, "You spend 30 mana (dev)."));
+    assert_eq!(last(&w), "You spend 30 mana (dev).");
     w.apply(&Action::Drain(100));
     assert_eq!(mana(&w), 72);
-    assert!(said(&w, "You have only 72 mana (dev)."));
+    assert_eq!(last(&w), "You have only 72 mana (dev).");
 }
 
 #[test]
@@ -477,67 +463,18 @@ fn mana_grows_with_every_level_to_60() {
     assert_eq!(mana_of_level(&mut w, 60), early);
 }
 
-const SPENDS: &str = "drain:40 wait*3 rest:30m drain:5";
-
-/// The mage after [`SPENDS`], and its replay.
-fn spent() -> (World, Replay) {
-    let mut w = world();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(SPENDS).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
 #[test]
 fn mana_is_in_the_state_hash() {
-    let mut w = world();
-    let full = w.state_hash();
-    run(&mut w, "drain:40");
-    assert_ne!(w.state_hash(), full);
+    let w = world();
+    let mut less = w.clone();
+    set_mana(&mut less, mana(&w) - 1);
+    assert_ne!(less.state_hash(), w.state_hash());
 }
 
 #[test]
-fn mana_survives_a_save_and_goes_on_the_same() {
-    let (mut w, _) = spent();
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    run(&mut w, "wait*20");
-    run(&mut loaded, "wait*20");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
-fn spending_and_resting_replay() {
-    let (w, replay) = spent();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    // 45 spent, and 22 back over the half-hour's rest.
-    assert_eq!(verified.state().player().mana, 102 - 45 + 3 * 30 * 60 / 240);
-}
-
-/// One `object` with the affix `id` at `value`, identified, as loot would make it.
-fn magic(w: &World, object: &str, id: &str, value: i32) -> Stack {
-    let magic = crate::magic::Magic {
-        rarity: crate::magic::Rarity::Magic,
-        level: 1,
-        affixes: vec![crate::magic::Affix {
-            id: id.into(),
-            tier: 1,
-            value,
-        }],
-        name: None,
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let object = w.content().object_id(object).expect("object");
-    Stack::with_magic(object, 1, magic)
+fn spending_and_resting_replay_and_save() {
+    let (w, _) = replays_and_saves(world(), "drain:40 wait*3 rest:30m drain:5 wait*20");
+    assert!(mana(&w) < 102, "spent");
 }
 
 #[test]
@@ -545,8 +482,8 @@ fn magic_items_raise_the_maximum_and_the_pace_and_taking_them_off_lowers_it() {
     let mut w = world();
     let content = w.content.clone();
     let player = w.player_id();
-    let ring = magic(&w, "gold_ring", "mystic", 5);
-    let amulet = magic(&w, "jade_amulet", "of_clarity", 50);
+    let ring = affixed(&content, "gold_ring", &[("mystic", 5)]);
+    let amulet = affixed(&content, "jade_amulet", &[("of_clarity", 50)]);
     let me = w.state.actors.get_mut(&player).expect("player");
     me.edit(&content)
         .inventory

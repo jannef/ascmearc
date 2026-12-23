@@ -1,153 +1,87 @@
-//! Magic items in play: every effect applies through the rules while
-//! the item is worn or wielded, identified or not; identifying reveals the affixes and nothing
-//! else leaks them; items survive saves and replays; creatures drop loot and generated levels hold
-//! it, deterministically.
+//! Magic items in play: every effect applies through the rules while the item is worn or wielded,
+//! identified or not; identifying reveals the affixes and nothing else leaks them; creatures drop
+//! loot and generated levels hold it. That they are saved and replayed is
+//! `world/items/curse_tests.rs`'s row.
 
 use crate::action::{AttackKind, Positions};
+use crate::burden::{Burden, with_carry};
 use crate::combat::{self, Category, Profile};
-use crate::content::Effect;
-use crate::magic::{Affix, Magic, Rarity};
 use crate::noise::Act;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, run, scene};
+use crate::test_support::{
+    UNEXPLODED, act, affixed, afflict, builtin, gives_stack, pack_names, rig_trial, run, said,
+    scene, wear,
+};
+use crate::world::combat::shoot::break_chance;
+use crate::world::items::loot::drop_level;
 use crate::world::*;
 
-/// A lit room: the player, and a kobold behind a door.
-fn vault() -> Scene {
-    scene("#########\n#@......#\n#.......#\n#.....k.#\n#########")
+/// A lit room of item level 3: the player, wearing `items` alone, and a kobold at peace.
+fn wearing(items: &[Stack]) -> World {
+    let mut w = scene("#########\n#@......#\n#.....k.#\n#########")
         .level("item_level = 3")
         .legend('k', "creature = \"kobold\"")
         .start("stats = { strength = 12, dexterity = 14, toughness = 10 }")
         .at_peace()
-}
-
-fn world() -> World {
-    vault().world()
-}
-
-/// One `object` with the affixes `(id, value)` (each tier 1), magic or (with a name) rare.
-fn magic(w: &World, object: &str, affixes: &[(&str, i32)], identified: bool) -> Stack {
-    let c = w.content();
-    let rare = affixes.len() > 2;
-    let magic = Magic {
-        rarity: if rare { Rarity::Rare } else { Rarity::Magic },
-        level: 1,
-        affixes: (affixes.iter())
-            .map(|(id, value)| Affix {
-                id: (*id).into(),
-                tier: 1,
-                value: *value,
-            })
-            .collect(),
-        name: rare.then(|| "Grim Bite".into()),
-        identified,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let id = c.object_id(object).expect("object");
-    Stack::with_magic(id, 1, magic)
-}
-
-fn plain(w: &World, object: &str) -> Stack {
-    Stack::one(w.content().object_id(object).expect("object"))
-}
-
-/// The player carries `stack` and wears or wields it in `slot`; returns its letter.
-fn wear(w: &mut World, slot: &str, stack: Stack) -> usize {
-    let content = w.content().clone();
-    let player = w.state.player;
-    let actor = w.state.actors.get_mut(&player).expect("player");
-    actor.edit(&content).inventory.push(stack, &content);
-    let item = actor.inventory.len() - 1;
-    let slot = content.slot_id(slot).expect("slot");
-    let object = actor.inventory[item].object;
-    let taken = crate::equipment::slots_taken(&content, object, slot);
-    for &s in &taken {
-        if let Some(other) = actor.equipment().get(s) {
-            actor.edit(&content).inventory.take_off(other, &content);
-        }
+        .world();
+    let player = w.player_id();
+    for item in items {
+        wear(&mut w, player, item.clone());
     }
-    actor
-        .edit(&content)
-        .inventory
-        .put_on(&taken, item, &content);
-    item
+    w.perceive(&mut Vec::new());
+    w
 }
 
-/// The player carries `stack` without wearing it.
-fn carry(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let player = w.state.player;
-    w.edit_actor(player)
-        .expect("player")
-        .inventory
-        .push(stack, &content);
+/// An unidentified `object` with `affixes` (id and value).
+fn magic(object: &str, affixes: &[(&str, i32)]) -> Stack {
+    affixed(&builtin(), object, affixes)
+}
+
+fn plain(object: &str) -> Stack {
+    Stack::one(builtin().object_id(object).expect(object))
 }
 
 fn me(w: &World) -> &Actor {
     w.state().player()
 }
 
-fn defence(w: &World) -> combat::Defence {
-    w.defence_of(w.state.player)
+fn melee(items: &[Stack]) -> Profile {
+    let w = wearing(items);
+    me(&w).melee(w.content())
+}
+
+fn defence(w: &World, category: Category) -> i32 {
+    w.defence_of(w.player_id()).bonus(category)
 }
 
 #[test]
 fn attack_effects_on_a_weapon_change_its_blows() {
-    let mut plain_w = world();
-    let sword = plain(&plain_w, "long_sword");
-    wear(&mut plain_w, "main_hand", sword);
-    let base = me(&plain_w).melee(plain_w.content());
-
-    let mut w = world();
-    let sword = magic(&w, "long_sword", &[("sharp", 1), ("of_precision", 1)], true);
-    wear(&mut w, "main_hand", sword);
-    let p = me(&w).melee(w.content());
+    let base = melee(&[plain("long_sword")]);
+    let sharp = [("sharp", 1), ("of_precision", 1)];
+    let p = melee(&[magic("long_sword", &sharp)]);
     assert_eq!((p.to_hit, p.bonus), (base.to_hit + 1, base.bonus + 1));
-
-    let mut w = world();
-    let sword = magic(&w, "long_sword", &[("heavy", 3), ("keen", 1)], true);
-    wear(&mut w, "main_hand", sword);
-    let p = me(&w).melee(w.content());
+    let p = melee(&[magic("long_sword", &[("heavy", 3), ("keen", 1)])]);
     assert_eq!(p.extra.map(|d| d.to_string()), Some("1d3".into()));
-    assert_eq!(
-        p.threat,
-        base.threat - 1,
-        "keen: criticals threaten on one roll more"
-    );
-
-    let mut w = world();
-    let sword = magic(&w, "long_sword", &[("guarding", 1)], true);
-    wear(&mut w, "main_hand", sword);
-    assert_eq!(defence(&w).bonus(Category::Parry), 1);
+    assert_eq!(p.threat, base.threat - 1, "threatens on one roll more");
+    let w = wearing(&[magic("long_sword", &[("guarding", 1)])]);
+    assert_eq!(defence(&w, Category::Parry), 1);
 }
 
 #[test]
 fn global_attack_effects_change_every_attack() {
-    let mut w = world();
-    let base = me(&w).melee(w.content());
-    let ring = magic(&w, "iron_ring", &[("accurate", 1), ("of_slaying", 1)], true);
-    wear(&mut w, "left_ring", ring);
-    let gloves = magic(
-        &w,
-        "leather_gloves",
-        &[("vicious", 1), ("of_ruin", 1)],
-        true,
-    );
-    wear(&mut w, "hands", gloves);
-    let p = me(&w).melee(w.content());
-    assert_eq!(p.to_hit, base.to_hit + 1, "bare hands, accurate");
-    assert_eq!(p.bonus, base.bonus + 1);
-    assert_eq!(p.threat, base.threat - 1);
-    assert_eq!(p.crit, base.crit + 1);
+    let base = melee(&[]);
+    let ring = magic("iron_ring", &[("accurate", 1), ("of_slaying", 1)]);
+    let gloves = magic("leather_gloves", &[("vicious", 1), ("of_ruin", 1)]);
+    let p = melee(&[ring, gloves]);
+    assert_eq!((p.to_hit, p.bonus), (base.to_hit + 1, base.bonus + 1));
+    assert_eq!((p.threat, p.crit), (base.threat - 1, base.crit + 1));
 }
 
 /// What a blow with the wielded weapon costs the player.
 fn blow_price(w: &World) -> i64 {
     let skills = me(w).attack_skills(w.content(), AttackKind::Melee, None);
     let with = me(w).weapon_item(w.content());
-    w.attack_price(w.state.player, ActionKind::Melee, with, skills)
+    w.attack_price(w.player_id(), ActionKind::Melee, with, skills)
 }
 
 /// What a bash with the shield held costs the player.
@@ -156,615 +90,387 @@ fn bash_price(w: &World) -> i64 {
     let skills = me(w).attack_skills(w.content(), AttackKind::Melee, shield);
     let with = me(w).shield_item(w.content());
     assert!(with.is_some(), "a shield to bash with");
-    w.attack_price(w.state.player, ActionKind::Melee, with, skills)
+    w.attack_price(w.player_id(), ActionKind::Melee, with, skills)
 }
 
 #[test]
 fn speed_effects_make_attacks_and_steps_quicker() {
-    let mut w = world();
-    let player = w.state.player;
-    let sword = plain(&w, "long_sword");
-    wear(&mut w, "main_hand", sword);
-    let melee = blow_price(&w);
-    let floor = w
-        .content()
-        .terrain(w.content().terrain_id("floor").expect("floor"))
-        .clone();
-    let step = w.step_price(player, &floor, false);
-    let sword = magic(&w, "long_sword", &[("of_celerity", 8)], true);
-    wear(&mut w, "main_hand", sword);
-    assert_eq!(blow_price(&w), melee * 92 / 100);
-    let boots = magic(&w, "leather_boots", &[("fleet", 8)], true);
-    wear(&mut w, "feet", boots);
-    assert_eq!(w.step_price(player, &floor, false), step * 92 / 100);
-    // A great sword is slower, by its own attack cost against the long sword's.
-    let cost = |id| (w.content().object_id(id)).and_then(|o| w.content().object(o).attack_cost);
-    let (long, slow) = (cost("long_sword"), cost("great_sword"));
-    let great = plain(&w, "great_sword");
-    wear(&mut w, "main_hand", great);
-    let (long, slow) = (
-        i64::from(long.expect("a cost")),
-        i64::from(slow.expect("a cost")),
-    );
-    assert_eq!(blow_price(&w), melee * slow / long);
+    let slow = wearing(&[plain("long_sword")]);
+    let sword = magic("long_sword", &[("of_celerity", 8)]);
+    let quick = wearing(&[sword, magic("leather_boots", &[("fleet", 8)])]);
+    assert_eq!(blow_price(&quick), blow_price(&slow) * 92 / 100);
+    let step = |w: &World| w.price_of(w.player_id(), ActionKind::Step);
+    assert_eq!(step(&quick), step(&slow) * 92 / 100);
 }
 
+#[test]
+fn a_blow_costs_by_its_weapons_own_attack_cost() {
+    let cost = |id| i64::from(builtin().object(plain(id).object).attack_cost.expect(id));
+    let price = |id| blow_price(&wearing(&[plain(id)]));
+    let (long, great) = ("long_sword", "great_sword");
+    assert!(cost(great) > cost(long));
+    assert_eq!(price(great), price(long) * cost(great) / cost(long));
+}
+
+/// Neither the wielded weapon's own cost nor its affixes change a bash; what the player wears
+/// quickens every attack, a bash too.
 #[test]
 fn a_shield_bash_costs_a_blow_with_the_shield() {
-    let mut w = world();
-    let shield = plain(&w, "small_shield");
-    wear(&mut w, "off_hand", shield);
-    let plain_bash = bash_price(&w);
-    // Neither the wielded weapon's own cost nor its affixes change a bash: a rapier's blows
-    // are quicker, and so are those of a sword of celerity (quick enough that the shield's
-    // slowness beside it, leaves it quicker), but the shield is neither.
-    for (object, affixes) in [
-        ("rapier", &[][..]),
-        ("long_sword", &[("of_celerity", 20)][..]),
-    ] {
-        let weapon = magic(&w, object, affixes, true);
-        wear(&mut w, "main_hand", weapon);
-        assert!(blow_price(&w) < plain_bash, "{object}: a quicker blow");
-        assert_eq!(
-            bash_price(&w),
-            plain_bash,
-            "{object}: the bash is the shield's"
-        );
+    let shield = || plain("small_shield");
+    let plain_bash = bash_price(&wearing(&[shield()]));
+    let quick = magic("long_sword", &[("of_celerity", 20)]);
+    for weapon in [plain("rapier"), quick] {
+        let w = wearing(&[weapon, shield()]);
+        assert!(blow_price(&w) < plain_bash, "a quicker blow");
+        assert_eq!(bash_price(&w), plain_bash);
     }
-    // What the player wears quickens every attack, a bash too.
-    let gloves = magic(&w, "leather_gloves", &[("of_celerity", 8)], true);
-    wear(&mut w, "hands", gloves);
-    assert_eq!(bash_price(&w), plain_bash * 92 / 100);
+    let gloves = magic("leather_gloves", &[("of_celerity", 8)]);
+    assert_eq!(
+        bash_price(&wearing(&[shield(), gloves])),
+        plain_bash * 92 / 100
+    );
 }
 
 #[test]
-fn ranged_effects_change_shots_and_throws() {
-    let mut w = world();
-    let bow = plain(&w, "long_bow");
-    wear(&mut w, "missile_weapon", bow);
-    let mut arrows = plain(&w, "arrow");
-    arrows.count = 10;
-    wear(&mut w, "missiles", arrows);
-    let base = me(&w).ranged(w.content()).expect("a shot");
-    assert_eq!(me(&w).launcher_range(w.content()), Some(15));
+fn ranged_effects_change_shots() {
+    let shot = |bow: Stack, arrow: Stack| {
+        let w = wearing(&[bow, arrow]);
+        let range = me(&w).launcher_range(w.content()).expect("a bow");
+        (me(&w).ranged(w.content()).expect("a shot"), range)
+    };
+    let (base, range) = shot(plain("long_bow"), plain("arrow"));
+    // Strength 12 against the bow's 14: two short, made up by the draw; the arrow's own to-hit.
+    let bow = magic("long_bow", &[("hunters", 2), ("steady", 2)]);
+    let (p, farther) = shot(bow, magic("arrow", &[("glinting", 1)]));
+    assert_eq!(farther, range + 2);
+    assert_eq!((p.to_hit, p.bonus), (base.to_hit + 3, base.bonus + 2));
+}
 
-    let mut w = world();
-    let bow = magic(&w, "long_bow", &[("hunters", 2), ("steady", 2)], true);
-    wear(&mut w, "missile_weapon", bow);
-    let mut arrows = magic(&w, "arrow", &[("glinting", 1), ("of_durability", 30)], true);
-    arrows.count = 10;
-    let quiver = wear(&mut w, "missiles", arrows);
-    let p = me(&w).ranged(w.content()).expect("a shot");
-    assert_eq!(me(&w).launcher_range(w.content()), Some(17));
-    // St 12 against the bow's 14: two short, made up by the draw; the arrows' own to-hit.
-    assert_eq!(p.to_hit, base.to_hit + 2 + 1);
-    assert_eq!(p.bonus, base.bonus + 2);
-    let arrow = &me(&w).inventory[quiver];
-    assert_eq!(
-        crate::world::combat::shoot::break_chance(arrow, w.content()),
-        30 * 70 / 100
-    );
+#[test]
+fn durable_ammunition_breaks_less_often() {
+    let c = builtin();
+    let durable = magic("arrow", &[("of_durability", 50)]);
+    let chance = break_chance(&plain("arrow"), &c);
+    assert!(chance > 1);
+    assert_eq!(break_chance(&durable, &c), chance / 2);
+}
 
-    let mut w = world();
-    let dagger = magic(&w, "dagger", &[("of_reach", 2), ("sharp", 1)], true);
-    let item = wear(&mut w, "main_hand", dagger);
-    assert_eq!(me(&w).throw_range(item, w.content()), Some(7));
-    let plain_throw = Profile::thrown(
-        &w.content()
-            .object(w.content().object_id("dagger").expect("dagger"))
-            .attack
-            .expect("a weapon"),
-        &me(&w).effective_stats(),
-    );
-    assert_eq!(
-        me(&w).thrown(item, w.content()).map(|p| p.bonus),
-        Some(plain_throw.bonus + 1)
-    );
+#[test]
+fn a_thrown_weapons_affixes_reach_farther_and_hit_harder() {
+    let thrown = |dagger: Stack| {
+        let w = wearing(&[dagger]);
+        let range = me(&w).throw_range(0, w.content()).expect("thrown");
+        let bonus = me(&w).thrown(0, w.content()).expect("thrown").bonus;
+        (range, bonus)
+    };
+    let (range, bonus) = thrown(plain("dagger"));
+    let of_reach = magic("dagger", &[("of_reach", 2), ("sharp", 1)]);
+    assert_eq!(thrown(of_reach), (range + 2, bonus + 1));
 }
 
 #[test]
 fn defence_effects_raise_their_categories() {
-    let mut w = world();
-    let (jerkin, shield) = (plain(&w, "leather_jerkin"), plain(&w, "small_shield"));
-    wear(&mut w, "body", jerkin);
-    wear(&mut w, "off_hand", shield);
-    let base = defence(&w);
-    let jerkin = magic(
-        &w,
-        "leather_jerkin",
-        &[("reinforced", 1), ("of_evasion", 1)],
-        true,
-    );
-    wear(&mut w, "body", jerkin);
-    let shield = magic(
-        &w,
-        "small_shield",
-        &[("sturdy", 1), ("of_the_tortoise", 1)],
-        true,
-    );
-    wear(&mut w, "off_hand", shield);
-    let ring = magic(&w, "iron_ring", &[("shimmering", 1)], true);
-    wear(&mut w, "left_ring", ring);
-    let d = defence(&w);
-    assert_eq!(d.bonus(Category::Armour), base.bonus(Category::Armour) + 1);
-    assert_eq!(d.bonus(Category::Shield), base.bonus(Category::Shield) + 1);
-    assert_eq!(d.bonus(Category::Dodge), 1);
-    assert_eq!(d.bonus(Category::Deflection), 1);
-    assert_eq!(d.bonus(Category::Natural), 1);
-    assert_eq!(d.total(), base.total() + 5);
-    assert_eq!(w.perception().own_defence(), d.total());
-
-    // Supple armour lets Dexterity add more: Dx 14 (+2) under chain mail's +4 is no limit, so a
-    // nimble player needs more Dexterity to show it.
-    let dexterity = |supple: bool| {
-        let mut w = world();
-        let ring = magic(&w, "iron_ring", &[("of_the_lynx", 10)], true);
-        wear(&mut w, "left_ring", ring);
-        let mail = match supple {
-            true => magic(&w, "chain_mail", &[("supple", 1)], true),
-            false => plain(&w, "chain_mail"),
-        };
-        wear(&mut w, "body", mail);
-        defence(&w).bonus(Category::Dexterity)
-    };
-    assert_eq!(dexterity(false), 4, "chain mail caps Dexterity at +4");
-    assert_eq!(dexterity(true), 5);
+    let base = wearing(&[plain("leather_jerkin"), plain("small_shield")]);
+    let jerkin = [("reinforced", 1), ("of_evasion", 2)];
+    let shield = [("sturdy", 3), ("of_the_tortoise", 4)];
+    let w = wearing(&[
+        magic("leather_jerkin", &jerkin),
+        magic("small_shield", &shield),
+        magic("iron_ring", &[("shimmering", 5)]),
+    ]);
+    for (category, more) in [
+        (Category::Armour, 1),
+        (Category::Dodge, 2),
+        (Category::Shield, 3),
+        (Category::Natural, 4),
+        (Category::Deflection, 5),
+    ] {
+        let before = defence(&base, category);
+        assert_eq!(defence(&w, category), before + more, "{category:?}");
+    }
+    let total = |w: &World| w.defence_of(w.player_id()).total();
+    assert_eq!(total(&w), total(&base) + 15);
+    assert_eq!(w.perception().own_defence(), total(&w));
 }
 
 #[test]
-fn life_stats_and_load_effects_apply_to_the_wearer() {
-    let mut w = world();
-    let content = w.content().clone();
-    let (max, scores, load) = (
-        me(&w).max_hp(),
-        me(&w).effective_stats(),
-        w.load_of(w.state.player),
-    );
-    let ring = magic(&w, "iron_ring", &[("hale", 4), ("of_the_bear", 1)], true);
-    wear(&mut w, "left_ring", ring);
-    let amulet = magic(&w, "bone_amulet", &[("of_the_mule", 5)], true);
-    wear(&mut w, "neck", amulet);
-    assert_eq!(me(&w).max_hp(), max + 4);
-    let now = me(&w).effective_stats();
-    assert_eq!(now.score(Stat::Strength), scores.score(Stat::Strength) + 1);
-    assert_eq!(
-        now.potential(Stat::Strength),
-        scores.potential(Stat::Strength)
-    );
-    assert_eq!(
-        w.perception().own_scores()[Stat::Strength],
-        now.score(Stat::Strength)
-    );
-    // One more Strength is 3 kg more, the mule 5 kg more (kept a multiple of 3 g, so the
-    // thirds stay exact).
-    let limit = w.load_of(w.state.player).limit;
-    assert_eq!(limit, crate::burden::with_carry(load.limit + 3000, 5));
-    assert_eq!((limit - load.limit, limit % 3), (7998, 0));
+fn supple_armour_lets_dexterity_add_more() {
+    let dexterity = |mail: Stack| {
+        let lynx = magic("iron_ring", &[("of_the_lynx", 10)]);
+        defence(&wearing(&[lynx, mail]), Category::Dexterity)
+    };
+    let capped = dexterity(plain("chain_mail"));
+    assert_eq!(dexterity(magic("chain_mail", &[("supple", 1)])), capped + 1);
+}
 
-    // Featherweight: lighter to carry.
-    let mail = plain(&w, "chain_mail");
-    let light = magic(&w, "chain_mail", &[("featherweight", 20)], true);
-    assert_eq!(light.weight(&content), mail.weight(&content) * 80 / 100);
+#[test]
+fn a_worn_stat_raises_the_score_and_not_the_potential() {
+    let (base, w) = (
+        wearing(&[]),
+        wearing(&[magic("iron_ring", &[("of_the_bear", 1)])]),
+    );
+    let (before, now) = (me(&base).effective_stats(), me(&w).effective_stats());
+    let strength = Stat::Strength;
+    assert_eq!(now.score(strength), before.score(strength) + 1);
+    assert_eq!(now.potential(strength), before.potential(strength));
+    assert_eq!(w.perception().own_scores()[strength], now.score(strength));
+}
 
-    // Taking off what raised the maximum leaves no hit points above it.
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").hp = max + 4;
+#[test]
+fn a_worn_carry_raises_the_limit_and_a_featherweight_piece_weighs_less() {
+    let limit = |items: &[Stack]| {
+        let w = wearing(items);
+        w.load_of(w.player_id()).limit
+    };
+    let mule = magic("bone_amulet", &[("of_the_mule", 5)]);
+    assert_eq!(limit(&[mule]), with_carry(limit(&[]), 5));
+    let c = builtin();
+    let light = magic("chain_mail", &[("featherweight", 20)]);
+    assert_eq!(light.weight(&c), plain("chain_mail").weight(&c) * 80 / 100);
+}
+
+#[test]
+fn taking_off_what_raised_the_hit_points_leaves_none_above_the_maximum() {
+    let mut w = wearing(&[magic("iron_ring", &[("hale", 4)])]);
+    let most = me(&wearing(&[])).max_hp();
+    assert_eq!(me(&w).max_hp(), most + 4);
+    w.player_mut().hp = most + 4;
     run(&mut w, "remove:left_ring");
-    assert_eq!(me(&w).hp, max);
+    assert_eq!(me(&w).hp, most);
 }
 
 #[test]
 fn regeneration_comes_faster() {
-    let hurt_and_wait = |ring: Option<Stack>| {
-        let mut w = world();
-        if let Some(ring) = ring {
-            wear(&mut w, "left_ring", ring);
-        }
-        let player = w.state.player;
-        w.state.actors.get_mut(&player).expect("player").hp = 1;
-        let now = w.state.time;
+    let healed = |items: &[Stack]| {
+        let mut w = wearing(items);
+        w.player_mut().hp = 1;
+        let (player, now) = (w.player_id(), w.state.time);
         w.pass_time(std::iter::once(player), now, 600, &mut Vec::new());
-        me(&w).hp
+        me(&w).hp - 1
     };
-    let w = world();
-    let mending = magic(&w, "iron_ring", &[("of_mending", 50)], true);
     // Toughness 10: one every 240 s, 160 s with half again as fast.
-    assert_eq!(hurt_and_wait(None), 1 + 600 / 240);
-    assert_eq!(hurt_and_wait(Some(mending)), 1 + 600 / 160);
+    assert_eq!(healed(&[]), 600 / 240);
+    let mending = magic("iron_ring", &[("of_mending", 50)]);
+    assert_eq!(healed(&[mending]), 600 / 160);
 }
 
+/// Four degrees of poison: a point of Strength off the raised score, for every rule.
 #[test]
 fn worn_magic_raises_the_scores_status_effects_lower() {
-    let mut w = world();
-    let content = w.content().clone();
-    let ring = magic(&w, "iron_ring", &[("of_the_bear", 2)], true);
-    wear(&mut w, "left_ring", ring);
-    let strength = |w: &World| me(w).effective_stats().score(Stat::Strength);
-    assert_eq!(strength(&w), 12 + 2);
-    let to_hit = me(&w).melee(&content).to_hit;
-    // Four degrees of poison: a point of Strength off the raised score, for every rule.
-    run(&mut w, "afflict:poisoned*4");
-    assert_eq!(strength(&w), 12 + 2 - 1);
-    assert_eq!(me(&w).melee(&content).to_hit, to_hit - 1);
-    let view = w.perception();
-    assert_eq!(view.own_scores()[Stat::Strength], 13);
-    assert_eq!(
-        view.own_base_scores()[Stat::Strength],
-        14,
-        "the ring is no penalty"
+    let mut w = wearing(&[magic("iron_ring", &[("of_the_bear", 2)])]);
+    let to_hit = me(&w).melee(w.content()).to_hit;
+    let player = w.player_id();
+    afflict(&mut w, player, "poisoned", 4);
+    w.perceive(&mut Vec::new());
+    assert_eq!(me(&w).melee(w.content()).to_hit, to_hit - 1);
+    let (own, base) = (
+        w.perception().own_scores(),
+        w.perception().own_base_scores(),
     );
+    assert_eq!((own[Stat::Strength], base[Stat::Strength]), (13, 14));
 }
 
 #[test]
 fn a_magic_weapon_readied_to_throw_keeps_its_magic_but_parries_nothing() {
-    let mut w = world();
-    let content = w.content().clone();
-    let base = defence(&w).bonus(Category::Parry);
-    let sword = plain(&w, "long_sword");
-    let item = wear(&mut w, "missile_weapon", sword);
-    let plain_throw = me(&w).thrown(item, &content).expect("thrown whole");
-    let mut w = world();
-    let sword = magic(&w, "long_sword", &[("sharp", 2), ("guarding", 1)], true);
-    let item = wear(&mut w, "missile_weapon", sword.clone());
-    assert_eq!(
-        defence(&w).bonus(Category::Parry),
-        base,
-        "only what is held parries"
-    );
-    let range = me(&w).throw_range(item, &content);
+    let readied = |sword: &Stack| {
+        let mut w = wearing(&[]);
+        gives_stack(&mut w, sword.clone());
+        run(&mut w, "equip:missile_weapon:a");
+        w
+    };
+    let base = readied(&plain("long_sword"));
+    let sword = magic("long_sword", &[("sharp", 2), ("guarding", 1)]);
+    let mut w = readied(&sword);
+    let parry = |w: &World| defence(w, Category::Parry);
+    assert_eq!(parry(&w), parry(&base), "only what is held parries");
+    let range = me(&w).throw_range(0, w.content());
     assert_eq!(range, Some(combat::IMPROVISED_RANGE));
-    let throw = me(&w).thrown(item, &content).expect("thrown whole");
-    assert_eq!(throw.to_hit, plain_throw.to_hit);
-    assert_eq!(
-        throw.bonus,
-        plain_throw.bonus + 2,
-        "its own affixes ride along"
-    );
-    let letter = crate::action::letter(item).expect("a letter");
-    run(&mut w, &format!("throw:{letter}:4,1"));
-    assert!(me(&w).inventory.iter().all(|s| s.object != sword.object));
-    let level = w.state.current();
-    let landed: Vec<&Stack> = (1..8)
-        .flat_map(|x| (1..4).map(move |y| Pos::new(x, y)))
-        .flat_map(|p| level.objects_at(p))
-        .collect();
+    let throw = |w: &World| me(w).thrown(0, w.content()).expect("thrown whole");
+    assert_eq!(throw(&w).to_hit, throw(&base).to_hit);
+    assert_eq!(throw(&w).bonus, throw(&base).bonus + 2);
+    run(&mut w, "throw:a:4,1");
+    assert!(me(&w).inventory.is_empty());
+    let landed: Vec<&Stack> = w.state.current().objects.values().flatten().collect();
     assert_eq!(landed, [&sword], "it lands with its magic");
 }
 
-#[test]
-fn stealth_quiets_footsteps_and_light_shines_from_the_wearer() {
-    let mut w = world();
+/// How loud a step of the player's is.
+fn footstep(w: &World) -> u16 {
     let to = w.player_pos().step(Dir::E);
-    let loud = |w: &World| {
-        let a = me(w);
-        let burden = w.load_of(a.id).penalty();
-        crate::noise::noise(w.content(), w.state.current(), a, burden, Act::Step(to))
-            .map_or(0, |n| n.loudness)
-    };
-    let before = loud(&w);
-    assert!(before > 0);
-    let boots = magic(&w, "leather_boots", &[("of_stealth", 20)], true);
-    wear(&mut w, "feet", boots);
-    assert_eq!(loud(&w), before * 80 / 100);
-
-    let glow = w.content().light_id("item_glow_faint").expect("glow");
-    let glowing = |w: &World| {
-        (w.perception().light_sources().iter())
-            .any(|s| s.preset() == Some(glow) && s.pos() == Some(w.player_pos()))
-    };
-    assert!(!glowing(&w));
-    let ring = magic(&w, "iron_ring", &[("of_light", 0)], false);
-    wear(&mut w, "left_ring", ring);
-    run(&mut w, "wait");
-    assert!(
-        glowing(&w),
-        "an unidentified glowing ring lights its wearer too"
-    );
-    assert_eq!(me(&w).mods().light, Some(glow));
+    let level = w.state.current();
+    crate::noise::noise(w.content(), level, me(w), Burden::Unburdened, Act::Step(to))
+        .map_or(0, |n| n.loudness)
 }
 
 #[test]
-fn effects_apply_only_while_worn_and_unidentified_ones_too() {
-    let mut w = world();
-    let content = w.content().clone();
-    let scores = me(&w).effective_stats();
-    let ring = magic(&w, "iron_ring", &[("of_the_bear", 1)], false);
-    carry(&mut w, ring.clone());
-    assert_eq!(
-        me(&w).effective_stats(),
-        scores,
-        "carried, not worn: nothing"
-    );
-    let item = wear(&mut w, "left_ring", ring);
-    let strength = me(&w).effective_stats().score(Stat::Strength);
-    assert_eq!(
-        strength,
-        scores.score(Stat::Strength) + 1,
-        "worn: it works, unknown"
-    );
+fn stealth_quiets_footsteps() {
+    let before = footstep(&wearing(&[]));
+    let boots = magic("leather_boots", &[("of_stealth", 50)]);
+    assert_eq!(footstep(&wearing(&[boots])), before / 2);
+}
 
-    // What the player is shown knows its rarity, never its affixes.
-    let view = w.perception();
-    let stack = &view.inventory()[item];
-    assert_eq!(stack.describe(&content), "an iron ring (magic)");
-    assert!(stack.known_magic().is_none());
-    let json = crate::dump::json(&w, &[crate::dump::Layer::Inventory], false).to_string();
-    assert!(!json.contains("of_the_bear"), "{json}");
-    assert!(json.contains("\"rarity\":\"magic\""), "{json}");
-    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Inventory).join("\n");
+#[test]
+fn a_glowing_ring_lights_its_wearer_unidentified_too() {
+    let glow = builtin().light_id("item_glow_faint");
+    let glowing = |w: &World| {
+        (w.perception().light_sources().iter())
+            .any(|s| s.preset() == glow && s.pos() == Some(w.player_pos()))
+    };
+    assert!(!glowing(&wearing(&[])));
+    let w = wearing(&[magic("iron_ring", &[("of_light", 0)])]);
+    assert!(glowing(&w));
+    assert_eq!(me(&w).mods().light, glow);
+}
+
+#[test]
+fn a_skill_affix_raises_what_the_skill_gives() {
+    let quiet = |w: &World| me(w).skill_effect(w.content(), crate::skills::Effect::Quiet);
+    let base = wearing(&[]);
+    let w = wearing(&[magic("leather_boots", &[("of_shadows", 30)])]);
+    assert_eq!(quiet(&base), 0, "no stealth trained");
+    assert!(quiet(&w) > 0);
+    // A term of the listener's hearing check: the step is as loud as ever.
+    assert_eq!(footstep(&w), footstep(&base));
+}
+
+#[test]
+fn effects_apply_only_while_worn() {
+    let mut w = wearing(&[]);
+    let strength = |w: &World| me(w).effective_stats().score(Stat::Strength);
+    let before = strength(&w);
+    gives_stack(&mut w, magic("iron_ring", &[("of_the_bear", 1)]));
+    assert_eq!(strength(&w), before, "carried");
+    run(&mut w, "equip:left_ring:a");
+    assert_eq!(strength(&w), before + 1);
+}
+
+/// The player is shown an unidentified item's rarity, never its affixes; the dev layer of the
+/// actors shows the truth.
+#[test]
+fn an_unidentified_items_affixes_are_in_the_truth_alone() {
+    use crate::dump::{Layer, json, layer_rows};
+    let w = wearing(&[magic("iron_ring", &[("of_the_bear", 1)])]);
+    assert_eq!(pack_names(&w), ["an iron ring (magic)"]);
+    assert!(w.perception().inventory()[0].known_magic().is_none());
+    let shown = json(&w, &[Layer::Inventory], false).to_string();
+    assert!(!shown.contains("of_the_bear"), "{shown}");
+    assert!(shown.contains("\"rarity\":\"magic\""), "{shown}");
+    let rows = layer_rows(&w, Layer::Inventory).join("\n");
     assert!(!rows.contains("Bear"), "{rows}");
-    // Dev dumps show the truth.
-    let actors = crate::dump::layer_rows(&w, crate::dump::Layer::Actors).join("\n");
-    assert!(
-        actors.contains("iron ring of the Bear (unidentified)"),
-        "{actors}"
-    );
-    assert!(actors.contains("magic strength +1"), "{actors}");
+    let truth = layer_rows(&w, Layer::Actors).join("\n");
+    for part in ["iron ring of the Bear (unidentified)", "magic strength +1"] {
+        assert!(truth.contains(part), "{truth}");
+    }
+}
 
-    // Identifying reveals it, and says so.
-    assert_eq!(
-        w.identify(item),
-        Identified::Now("an iron ring of the Bear".into())
-    );
-    assert_eq!(w.identify(item), Identified::Known);
+#[test]
+fn identifying_reveals_an_items_affixes_and_says_so() {
+    let mut w = wearing(&[magic("iron_ring", &[("of_the_bear", 1)])]);
+    let name = "an iron ring of the Bear";
+    assert_eq!(w.identify(0), Identified::Now(name.into()));
+    assert_eq!(w.identify(0), Identified::Known);
     assert_eq!(w.identify(25), Identified::NoSuchItem);
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert!(
-        said.iter()
-            .any(|m| m == "This is an iron ring of the Bear!"),
-        "{said:?}"
-    );
-    let known = w.perception().inventory()[item].known_magic().cloned();
+    assert!(said(&w).contains(&format!("This is {name}!")));
+    let known = w.perception().inventory()[0].known_magic().cloned();
     assert_eq!(known.map(|m| m.affixes.len()), Some(1));
-    let json = crate::dump::json(&w, &[], false).to_string();
-    assert!(json.contains("of_the_bear"), "{json}");
+    let shown = crate::dump::json(&w, &[], false).to_string();
+    assert!(shown.contains("of_the_bear"), "{shown}");
 }
 
 #[test]
 fn identifying_is_a_dev_action_that_takes_no_time() {
-    let mut w = world();
-    let (ring, dagger) = (
-        magic(&w, "iron_ring", &[("of_the_bear", 1)], false),
-        plain(&w, "dagger"),
-    );
-    carry(&mut w, ring);
-    carry(&mut w, dagger);
+    let mut w = wearing(&[]);
+    gives_stack(&mut w, magic("iron_ring", &[("of_the_bear", 1)]));
     let turn = w.turn();
     let out = w.apply(&Action::Identify(Positions::default()));
     assert!(!out.took_turn && out.elapsed.is_zero());
     assert_eq!(w.turn(), turn);
     assert!(w.perception().inventory()[0].is_identified());
-    w.apply(&Action::Identify(Positions::default()));
-    let last = w.messages().iter().last().map(|m| m.display());
+    act(&mut w, "identify");
+    let last = said(&w).pop();
     assert_eq!(last.as_deref(), Some("There is nothing to identify (dev)."));
-}
-
-const STEPS: &str = "equip:main_hand:a identify:a drop:b wait pickup";
-
-/// The vault, the player carrying a magic sword and seven magic arrows: the world, and its state
-/// before any step.
-fn carrying_magic() -> (World, WorldState) {
-    let mut w = vault().world();
-    let sword = magic(&w, "long_sword", &[("sharp", 1), ("of_the_bear", 1)], false);
-    carry(&mut w, sword);
-    let mut arrows = magic(&w, "arrow", &[("sharp", 1)], true);
-    arrows.count = 7;
-    carry(&mut w, arrows);
-    let state = w.state().clone();
-    run(&mut w, STEPS);
-    (w, state)
 }
 
 #[test]
 fn magic_items_wielded_identified_dropped_and_picked_up_keep_their_names() {
-    let (w, _) = carrying_magic();
-    let names: Vec<String> = (w.perception().inventory().iter())
-        .map(|s| s.describe(w.content()))
-        .collect();
-    assert_eq!(names, ["a Sharp long sword of the Bear", "7 Sharp arrows"]);
-}
-
-#[test]
-fn a_save_keeps_every_magic_item_as_it_is() {
-    let (w, _) = carrying_magic();
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(back.state(), w.state());
-    assert_eq!(back.state_hash(), w.state_hash());
-}
-
-#[test]
-fn steps_with_magic_items_replay_from_the_same_start() {
-    let (w, state) = carrying_magic();
-    let mut again = World::from_state(w.content().clone(), state).expect("world");
-    run(&mut again, STEPS);
-    assert_eq!(again.state_hash(), w.state_hash());
+    let mut w = wearing(&[]);
+    let sword = [("sharp", 1), ("of_the_bear", 1)];
+    gives_stack(&mut w, magic("long_sword", &sword));
+    let mut arrows = magic("arrow", &[("sharp", 1)]);
+    arrows.count = 7;
+    gives_stack(&mut w, arrows);
+    run(&mut w, "equip:main_hand:a identify drop:b wait pickup");
+    let names = ["a Sharp long sword of the Bear", "7 Sharp arrows"];
+    assert_eq!(pack_names(&w), names);
 }
 
 #[test]
 fn a_save_with_an_affix_the_content_lacks_is_refused() {
-    let (w, _) = carrying_magic();
-    let content = w.content.clone();
-    let mut bad = w.state().clone();
-    let player = bad.player;
-    let ring = magic(&w, "iron_ring", &[("of_nonsense", 1)], false);
-    (bad.actors
-        .get_mut(&player)
-        .expect("player")
-        .edit(&content)
-        .inventory)
-        .push(ring, &content);
-    assert!(World::from_state(w.content().clone(), bad).is_err());
+    let ring = magic("iron_ring", &[("of_nonsense", 1)]);
+    let mut w = wearing(&[]);
+    gives_stack(&mut w, ring);
+    let refused = World::from_state(w.content.clone(), (*w.state).clone());
+    let said = refused.map(|_| ()).expect_err("refused").to_string();
+    assert!(said.contains("carries objects"), "{said}");
 }
 
-/// The vault's first creature, a kobold.
-fn a_kobold(w: &World) -> Actor {
-    (w.state().actors.values())
+/// The room's kobold as it dies, and as a creature above the floor's item level (3) that drops
+/// loot; with each its type's level.
+fn dying(w: &World) -> [(Actor, u8); 2] {
+    let content = w.content();
+    let kobold = (w.state.actors.values())
         .find(|a| a.kind == ActorKind::Creature)
-        .expect("kobold")
-        .clone()
-}
-
-#[test]
-fn a_creature_drops_the_same_loot_from_its_own_stream() {
-    let w = world();
-    let kobold = a_kobold(&w);
-    assert_eq!(w.loot_of(&kobold), w.loot_of(&kobold));
-}
-
-#[test]
-fn every_kobold_drop_is_unidentified_magic_or_a_gem_at_the_floors_level_or_higher() {
-    // At the level's item level (3) or, by the exploding roll, higher.
-    let w = world();
-    let kobold = a_kobold(&w);
-    assert!(w.content().creature(kobold.creature).loot > 0, "it drops");
-    for id in 1..400 {
-        let mut a = kobold.clone();
-        a.id = ActorId(id);
-        let Some(stack) = w.loot_of(&a).pop() else {
-            continue;
-        };
-        if stack.gem(w.content()).is_some() {
-            continue;
-        }
-        let magic = stack.magic().expect("magic or rare");
-        assert!(magic.rarity >= Rarity::Magic && !magic.identified);
-        assert!(magic.level >= 3, "{}", magic.level);
-    }
-}
-
-/// A drop's item level is the dropping creature's, at least the floor's:
-/// a kobold (level 1) drops at the level's 3, a
-/// higher-level creature on the same floor at its own level.
-#[test]
-fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
-    let w = world();
-    let content = w.content();
-    let kobold = a_kobold(&w);
-    let floor = w.state.here().item_level;
-    assert_eq!(floor, 3);
-    assert!(content.creature(kobold.creature).level < 3);
-    assert_eq!(
-        crate::world::items::loot::drop_level(content, floor, &kobold),
-        3,
-        "the floor's"
-    );
-    let (deeper, level) = deeper_than_the_floor(&w);
-    assert_eq!(
-        crate::world::items::loot::drop_level(content, floor, &deeper),
-        level
-    );
-}
-
-/// The vault's kobold made a creature above the floor's level that drops loot; that level.
-fn deeper_than_the_floor(w: &World) -> (Actor, u8) {
-    let content = w.content();
+        .expect("the kobold");
     let deep = (content.creature_defs().iter())
         .position(|d| d.level > 3 && d.loot > 0)
         .expect("a creature above the floor's level that drops loot");
-    let mut a = a_kobold(w);
-    a.edit(content).creature = crate::content::CreatureId(u16::try_from(deep).unwrap());
-    let level = content.creature(a.creature).level;
-    (a, level)
+    let mut deeper = kobold.clone();
+    deeper.edit(content).creature = crate::content::CreatureId(deep as u16);
+    [kobold.clone(), deeper].map(|a| {
+        let level = content.creature(a.creature).level;
+        (a, level)
+    })
 }
 
 #[test]
-fn every_drop_of_a_deeper_creature_is_at_its_level_or_higher() {
-    // Made at it, or by the exploding roll higher; never at the floor's.
-    let w = world();
-    let (mut a, level) = deeper_than_the_floor(&w);
-    let mut seen = 0;
-    for id in 1..400 {
-        a.id = ActorId(id);
-        if let Some(magic) = (w.loot_of(&a).pop().as_ref()).and_then(|s| s.magic().cloned()) {
-            assert!(magic.level >= level, "above the floor's 3: {}", magic.level);
-            seen += 1;
-        }
-    }
-    assert!(seen > 0, "something to look at");
+fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
+    let w = wearing(&[]);
+    let [(kobold, low), (deeper, high)] = dying(&w);
+    assert!(low < 3 && high > 3);
+    assert_eq!(drop_level(w.content(), 3, &kobold), 3, "the floor's");
+    assert_eq!(drop_level(w.content(), 3, &deeper), high);
 }
 
 #[test]
-fn a_generated_levels_floor_finds_are_at_its_item_level_or_higher() {
-    let content = builtin();
-    for depth in 1..=8 {
-        let id = format!("depths:{depth}");
-        let a = crate::mapgen::generate(&content, ("showcase", 43), &id, None).expect("level");
-        // Loot: base items and scrolls, what has a loot frequency.
-        let loot: Vec<(&Pos, &Stack)> = (a.objects.iter())
-            .flat_map(|(p, pile)| pile.iter().map(move |s| (p, s)))
-            .filter(|(_, s)| content.object(s.object).frequency > 0)
-            .collect();
-        // At the floor's item level, its danger (the Depths': its depth), but in a hoard, which
-        // adds its own `loot_level`, and a shop's stock (`RestockRules::item_level`).
-        let hoard = |p: &Pos| {
-            (a.rooms.iter()).any(|r| {
-                let e = content.room_effect(r.effect);
-                (e.hoard.is_some() || e.swarm.is_some()) && r.contains(*p)
-            }) || a.shops.iter().any(|s| s.contains(*p))
-        };
-        // A find may be made higher by the exploding roll, never lower.
-        let floor = loot.iter().filter(|(p, _)| !hoard(p));
-        for s in floor.filter_map(|(_, s)| s.magic()) {
-            assert!(u32::from(s.level) >= depth, "depth {depth}: {}", s.level);
-        }
+fn a_creatures_magic_drop_is_unidentified_and_of_its_drops_level() {
+    let start = wearing(&[]);
+    for (a, level) in dying(&start) {
+        let mut w = start.clone();
+        w.content = UNEXPLODED.clone();
+        let magic = |w: &World| (w.loot_of(&a).iter()).find_map(|s| s.magic().cloned());
+        rig_trial(&mut w, |w| magic(w), |_, dropped| dropped.is_some());
+        let dropped = magic(&w).expect("rigged");
+        assert!(!dropped.identified);
+        assert_eq!(dropped.level, level.max(3));
     }
 }
 
+/// The floor's loot, apart from a hoard's (which adds its own `loot_level`) and a shop's stock.
 #[test]
-fn the_showcases_magic_items_load_as_written() {
-    let content = builtin();
-    let w = World::new(content.clone(), "showcase", None).expect("world");
-    let (level, _) = w.ground_truth();
-    let names = |p: Pos| -> Vec<String> {
-        level
-            .objects_at(p)
-            .iter()
-            .map(|s| s.describe(&content))
-            .collect()
+fn a_generated_levels_floor_finds_are_at_its_item_level() {
+    let content = &**UNEXPLODED;
+    let a = crate::mapgen::generate(content, ("showcase", 43), "depths:8", None).expect("level");
+    let own = |p: &Pos| {
+        (a.rooms.iter()).any(|r| {
+            let e = content.room_effect(r.effect);
+            (e.hoard.is_some() || e.swarm.is_some()) && r.contains(*p)
+        }) || a.shops.iter().any(|s| s.contains(*p))
     };
-    assert_eq!(
-        names(Pos::new(19, 14)),
-        [
-            "Dread Visage, a Masterwork iron helm",
-            "a Sharp emerald-pommelled long sword of the Bear"
-        ]
-    );
-    assert_eq!(
-        names(Pos::new(18, 14)),
-        ["a silver ring (magic)", "a Marvellous short bow (rare)"]
-    );
-    let helm = &level.objects_at(Pos::new(19, 14))[0];
-    let mods = crate::magic::Mods::local(helm, &content);
-    assert_eq!(mods.get(Effect::MaxHp), 0, "Hale is global");
-}
-
-#[test]
-fn skill_affixes_raise_what_skills_give() {
-    let mut w = world();
-    let to = w.player_pos().step(Dir::E);
-    let loud = |w: &World| {
-        let a = me(w);
-        let burden = w.load_of(a.id).penalty();
-        crate::noise::noise(w.content(), w.state.current(), a, burden, Act::Step(to))
-            .map_or(0, |n| n.loudness)
-    };
-    let quiet = |w: &World| me(w).skill_effect(w.content(), crate::skills::Effect::Quiet);
-    let before = (loud(&w), quiet(&w));
-    assert_eq!(before.1, 0, "no stealth trained");
-    let boots = magic(&w, "leather_boots", &[("of_shadows", 30)], true);
-    wear(&mut w, "feet", boots);
-    // Stealth at 30 (untrained, from 0) on its curve (+12 at 15, +16 at 100): Quiet +12, a
-    // term of the listener's hearing check; the step is as loud as ever.
-    assert_eq!(quiet(&w), 12);
-    assert_eq!(loud(&w), before.0);
-    let stealth = w.content().skill_id("stealth").expect("stealth");
-    assert_eq!(me(&w).mods().skills(), [(stealth, 30)]);
-    let item = me(&w).inventory.len() - 1;
-    let text = crate::magic::describe::lines(&me(&w).inventory[item], w.content());
-    assert!(
-        text.iter()
-            .any(|l| l.english(w.content()) == "of Shadows: +30 to Stealth"),
-        "{text:?}"
-    );
+    let floor = a.objects.iter().filter(|(p, _)| !own(p));
+    let levels: Vec<u8> = (floor.flat_map(|(_, pile)| pile))
+        .filter(|s| content.object(s.object).frequency > 0)
+        .filter_map(|s| s.magic().map(|m| m.level))
+        .collect();
+    assert!(!levels.is_empty(), "something to look at");
+    assert!(levels.iter().all(|&l| l == 8), "{levels:?}");
 }

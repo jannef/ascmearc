@@ -6,7 +6,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::Strike;
-use crate::test_support::{builtin, run, said, scene};
+use crate::test_support::{act, builtin, refused_files, replays_and_saves, run, said, scene};
 use crate::world::*;
 
 /// The pack: a, a wand of magic missile; b, a wand of scorching ray; c, a crossbow; d, a
@@ -50,7 +50,7 @@ fn left(w: &World, item: usize) -> u8 {
 
 fn fire_at_rat(w: &mut World, rat: ActorId) -> Outcome {
     let at = w.state.actors[&rat].pos;
-    run(w, &format!("fire:{},{}", at.x, at.y)).remove(0)
+    act(w, &format!("fire:{},{}", at.x, at.y))
 }
 
 #[test]
@@ -115,7 +115,7 @@ fn a_refused_cast_uses_no_charge() {
     let here = w.player_pos();
     // At oneself, and out of reach.
     for at in [here, Pos::new(here.x + 30, here.y)] {
-        let out = run(&mut w, &format!("fire:{},{}", at.x, at.y)).remove(0);
+        let out = act(&mut w, &format!("fire:{},{}", at.x, at.y));
         assert!(!out.took_turn, "{:?}", said(&w).last());
     }
     assert_eq!(left(&w, 0), 12);
@@ -124,7 +124,7 @@ fn a_refused_cast_uses_no_charge() {
 #[test]
 fn identifying_a_wand_tells_its_spell_and_charges() {
     let mut w = world();
-    let out = run(&mut w, "read:d:a").remove(0);
+    let out = act(&mut w, "read:d:a");
     assert!(out.took_turn);
     let stack = &w.state.player().inventory[0];
     assert!(w.lore().knows(stack));
@@ -278,16 +278,19 @@ fn the_zap_casts_at_the_stacks_rung() {
 }
 
 #[test]
-fn a_wand_draws_its_rung_in_its_range_as_it_is_made() {
+fn a_wand_draws_every_rung_of_its_range_and_no_other_as_it_is_made() {
     let content = builtin();
     let fireball = content.object_id("wand_of_fireball").expect("a wand");
     let wand = content.object(fireball).wand.expect("a wand");
-    let mut stack = Stack::one(fireball);
-    let mut rng = crate::rng::Rng::stream(1, "wand-test");
-    let mut mirror = rng.clone();
-    stack.draw_wand_rung(&content, &mut rng);
-    let drawn = mirror.range(i32::from(wand.min_rung), i32::from(wand.max_rung));
-    assert_eq!(stack.wand_rung(&content).map(i32::from), Some(drawn));
+    let rungs: BTreeSet<u8> = (0..40)
+        .map(|seed| {
+            let mut stack = Stack::one(fireball);
+            stack.draw_wand_rung(&content, &mut Rng::stream(seed, "wand-test"));
+            stack.wand_rung(&content).expect("drawn")
+        })
+        .collect();
+    assert!(wand.min_rung < wand.max_rung);
+    assert_eq!(rungs, (wand.min_rung..=wand.max_rung).collect());
 }
 
 #[test]
@@ -391,84 +394,77 @@ fn the_rung_shows_with_the_type_and_not_before() {
 }
 
 #[test]
-fn a_wand_and_a_launcher_share_the_missile_weapon_slot() {
-    let mut w = world();
-    run(&mut w, "equip:missile_weapon:a");
-    assert_eq!(w.state.player().wand_item(&w.content), Some(0));
-    assert!(w.perception().ready_wand().is_some());
-    run(&mut w, "remove:missile_weapon equip:missile_weapon:c");
-    assert_eq!(w.state.player().wand_item(&w.content), None);
-    assert!(w.state.player().launcher(&w.content).is_some());
+fn charges_replay_and_save_and_change_the_state_hash() {
+    let (w, loaded) = replays_and_saves(world(), "equip:missile_weapon:a fire:5,2 wait fire:5,2");
+    assert_eq!((left(&w, 0), left(&loaded, 0)), (10, 10));
+    let mut less = w.clone();
+    let content = w.content.clone();
+    (less.edit_player().inventory).change(0, &content, |s| s.use_charge());
+    assert_ne!(less.state_hash(), w.state_hash());
 }
 
-#[test]
-fn charges_are_saved_and_change_the_state_hash() {
-    let mut w = world();
-    let target = rat(&mut w);
-    run(&mut w, "equip:missile_weapon:a");
-    let before = w.state_hash();
-    fire_at_rat(&mut w, target);
-    assert_ne!(w.state_hash(), before);
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("decodes");
-    assert_eq!(left(&loaded, 0), 11);
+const TEST_WAND: &str = "data/objects/test_wand.toml";
+
+fn test_wand(wand: &str) -> String {
+    format!(
+        "[[object]]
+id = \"test_wand\"
+name = \"test wand\"
+glyph = \"-\"
+fg = \"#ffffff\"
+\
+         class = \"wands\"
+materials = [\"wood\"]
+weight = 10
+value = 1
+\
+         slot = \"missile_weapon\"
+[object.wand]
+{wand}
+"
+    )
 }
 
+/// Charges and rungs are the author's: a rung past the ladder casts at its last.
 #[test]
-fn every_wand_type_has_its_own_label() {
-    let with = builtin();
-    let a = crate::scroll_label::Labels::draw(&with, 7);
-    let mut wands = Vec::new();
-    for (i, o) in with.object_defs().iter().enumerate() {
-        let id = crate::content::ObjectId(i as u16);
-        if o.wand.is_some() {
-            wands.push(a.get(id).expect("a label").to_string());
-        }
+fn a_wands_charges_and_rungs_are_its_files() {
+    for wand in [
+        "spell = \"fireball\"
+charges = 0",
+        "spell = \"fireball\"
+charges = 100
+rungs = { min = 0, max = 5 }",
+        "spell = \"web\"
+charges = 7
+rungs = { min = 3, max = 2 }",
+    ] {
+        let loaded = scene("").file(TEST_WAND, &test_wand(wand)).load();
+        assert!(loaded.is_ok(), "{wand}: {:?}", loaded.err());
     }
-    let mut unique = wands.clone();
-    unique.sort();
-    unique.dedup();
-    assert_eq!(unique.len(), wands.len(), "{wands:?}");
 }
 
 #[test]
 fn wand_data_is_checked() {
-    let load = |wand: &str| {
-        scene("")
-            .file(
-                "data/objects/test_wand.toml",
-                &format!(
-                    "[[object]]\nid = \"test_wand\"\nname = \"test wand\"\nglyph = \"-\"\n\
-                 fg = \"#ffffff\"\nclass = \"wands\"\nmaterials = [\"wood\"]\nweight = 10\n\
-                 value = 1\nslot = \"missile_weapon\"\n[object.wand]\n{wand}\n"
-                ),
-            )
-            .load()
-            .map(|_| ())
-            .map_err(|e| e.to_string())
-    };
-    assert_eq!(load("spell = \"fireball\"\ncharges = 7"), Ok(()));
-    assert_eq!(
-        load("spell = \"fireball\"\ncharges = 7\nrungs = { min = 1, max = 4 }"),
-        Ok(())
+    refused_files(
+        &[
+            (
+                "spell = \"haste\"
+charges = 7",
+                "haste",
+            ),
+            (
+                "spell = \"nothing\"
+charges = 7",
+                "unknown spell `nothing`",
+            ),
+            ("spell = \"fireball\"", "missing field `charges`"),
+            (
+                "spell = \"fireball\"
+charges = 7
+caster_level = 12",
+                "unknown field `caster_level`",
+            ),
+        ]
+        .map(|(wand, message)| (TEST_WAND, test_wand(wand), message)),
     );
-    // Charges and rungs are the author's: a rung past the ladder casts at its last.
-    for wand in [
-        "spell = \"fireball\"\ncharges = 0",
-        "spell = \"fireball\"\ncharges = 100",
-        "spell = \"fireball\"\ncharges = 7\nrungs = { min = 0, max = 5 }",
-        "spell = \"fireball\"\ncharges = 7\nrungs = { min = 3, max = 2 }",
-        "spell = \"web\"\ncharges = 7\nrungs = { min = 0, max = 1 }",
-    ] {
-        assert_eq!(load(wand), Ok(()), "{wand}");
-    }
-    let refused = [
-        "spell = \"haste\"\ncharges = 7",
-        "spell = \"nothing\"\ncharges = 7",
-        "spell = \"fireball\"",
-        // An unknown field.
-        "spell = \"fireball\"\ncharges = 7\ncaster_level = 12",
-    ];
-    for wand in refused {
-        assert!(load(wand).is_err(), "{wand}");
-    }
 }

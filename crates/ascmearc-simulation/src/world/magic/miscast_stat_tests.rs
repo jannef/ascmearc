@@ -1,49 +1,23 @@
 //! Miscasts' stat losses (the miscasts design §5.2): `stat_damage` below 71, which mends
 //! a point a day, and the drain's `times` from 71, each its own draw and check.
 
-use super::miscast::Aim;
+use super::miscast_tests::{self, does};
 use crate::action::Rest;
-use crate::content::{Miscast, MishapEffect};
+use crate::content::MishapEffect;
 use crate::stats::Stat;
-use crate::test_support::{builtin, said, scene, showcase_caster};
+use crate::test_support::{builtin, said, showcase_caster};
 use crate::time::{DAY, Duration};
 use crate::world::*;
 
-/// A wizard who knows Spark, with the built-in content.
-fn wizard() -> World {
-    let c = builtin();
-    let mut w = showcase_caster(c, "wizard");
-    let spark = w.content.spell_id("spark").expect("spark");
-    w.player_mut()
-        .spells
-        .insert(spark, crate::skills::Trained::at(10));
-    w
-}
-
 /// The player miscasts Spark into `effect`.
 fn befalls(w: &mut World, effect: MishapEffect) -> Vec<Event> {
-    let c = w.content.clone();
     let player = w.state.player;
-    let spell = c.spell_id("spark").expect("spark");
-    let me = w.state.player().clone();
-    let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
-    let entry = Miscast {
-        id: "test".into(),
-        from: 1,
-        to: Some(2),
-        message: "The weave slips.".into(),
-        seen: "{who:The} slips.".into(),
-        fizzle: false,
-        effect,
-    };
-    let mut events = Vec::new();
-    w.miscast(player, &cast, Aim::Player(None), &entry, &mut events);
-    events
+    miscast_tests::befalls(w, player, "spark", &does(effect, true))
 }
 
 /// A wizard whose miscast took two points of Strength, and the score they saw before.
 fn weakened() -> (World, u8) {
-    let mut w = wizard();
+    let mut w = showcase_caster(builtin(), "wizard");
     let before = strength(&w);
     let effect = MishapEffect::StatDamage {
         stat: Some(Stat::Strength),
@@ -103,7 +77,7 @@ fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
 
 #[test]
 fn stat_damage_never_takes_a_score_below_one_nor_the_last_hit_point() {
-    let mut w = wizard();
+    let mut w = showcase_caster(builtin(), "wizard");
     let toughness = w.state.player().stats.score(Stat::Toughness);
     w.edit_player()
         .stats
@@ -131,7 +105,7 @@ fn stat_damage_never_takes_a_score_below_one_nor_the_last_hit_point() {
 
 #[test]
 fn a_drain_times_over_draws_and_checks_each_time() {
-    let mut w = wizard();
+    let mut w = showcase_caster(builtin(), "wizard");
     let before = w.state.player().stats.score(Stat::Strength);
     let effect = MishapEffect::Drain {
         stat: Some(Stat::Strength),
@@ -146,40 +120,4 @@ fn a_drain_times_over_draws_and_checks_each_time() {
     assert_eq!(drained, 2, "two checks");
     assert_eq!(w.state.player().rare().drained[Stat::Strength], 2);
     assert_eq!(w.state.player().stats.score(Stat::Strength), before - 2);
-}
-
-#[test]
-fn stat_damage_is_allowed_below_71_and_a_drains_times_is_checked() {
-    let load = |effect: &str| {
-        scene("")
-            .file(
-                "data/miscasts/glimmer.toml",
-                &format!(
-                    "[[miscast]]\nid = \"glimmer\"\nfrom = 1\nto = 2\nmessage = \"x\"\n\
-                 seen = \"{{who:The}}\"\neffect = {{ {effect} }}\n"
-                ),
-            )
-            .load()
-    };
-    assert!(load("kind = \"stat_damage\", stat = \"random\", points = 2").is_ok());
-    assert!(load("kind = \"stat_damage\", stat = \"strength\", points = 1").is_ok());
-    assert!(load("kind = \"stat_damage\", stat = \"random\", points = 0").is_err());
-    assert!(load("kind = \"stat_damage\", stat = \"random\"").is_err());
-    assert!(load("kind = \"stat_damage\", points = 1, times = 2").is_err());
-    let drain = "kind = \"drain\", stat = \"random\", points = 1, difficulty = 16";
-    assert!(
-        load(&format!("{drain}, times = 2")).is_err(),
-        "still no drain below 71"
-    );
-    // A mishap's table knows no stat damage.
-    assert!(
-        scene("")
-            .file(
-                "data/mishaps/ache_test.toml",
-                "[[mishap]]\nid = \"ache_test\"\nband = \"bad\"\nweight = 1\nmessage = \"x\"\n\
-         effect = { kind = \"stat_damage\", stat = \"random\", points = 1 }\n"
-            )
-            .load()
-            .is_err()
-    );
 }

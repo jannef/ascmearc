@@ -54,6 +54,18 @@ pub(crate) fn learn(w: &mut World, spell: &str) {
     w.player_mut().spells.insert(id, Trained::at(10));
 }
 
+/// Content without miscasts whose Arcane bolt (difficulty 14) does harm of damage type `kind` as
+/// `body` says: its shape, resolution, dice, and tables.
+pub(crate) fn bolt_of(kind: &str, body: &str) -> Scene {
+    let text = format!(
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\n\
+         description = \"x\"\ndifficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\n\
+         damage_type = \"{kind}\"\n{body}\n"
+    );
+    let content = scene("").without_miscasts();
+    content.file("data/spells/arcane_bolt.toml", &text)
+}
+
 /// A kobold `(dx, dy)` from the player with `hp` hit points, they and everyone else aware of each
 /// other ([`spawn_at`], [`Noticed::Each`]); its id.
 pub(crate) fn kobold_at(w: &mut World, (dx, dy): (i32, i32), hp: i32) -> ActorId {

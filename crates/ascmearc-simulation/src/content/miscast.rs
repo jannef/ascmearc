@@ -339,6 +339,10 @@ mod tests {
         assert_eq!(r.difficulty(19, 0, 29), 18, "whole tens only");
         assert_eq!(r.difficulty(19, 0, 255), 10, "level from 100");
         assert_eq!(r.difficulty(19, 0, 0), 19, "below 10 reads as 10");
+        // A backfire's harm: a die at `from`, one more each `every` above it.
+        let dice = |full| [8, 9, 10, 11, 14].map(|d| r.backfire_dice(d, full));
+        assert_eq!(dice(false), [1, 1, 1, 2, 3]);
+        assert_eq!(dice(true), [1, 1, 2, 2, 4]);
         assert!(r.protects(&entry("a", 69, Some(70))));
         assert!(!r.protects(&entry("b", 71, Some(72))));
         assert!(

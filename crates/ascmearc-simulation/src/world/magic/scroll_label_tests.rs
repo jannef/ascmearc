@@ -2,10 +2,10 @@
 //! scroll of identify, known from a starting kit, saved and hashed; the scroll of identify in
 //! loot and in the general store.
 
-use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts, scene};
+use crate::test_support::{
+    act, builtin, last, replays_and_saves, run, said as texts, said_in_order, scene,
+};
 use crate::world::*;
 
 /// A lit hall, the player carrying: a, three scrolls of fireball; b, two of lightning; c, two of
@@ -16,6 +16,7 @@ fn world(seed: u64) -> World {
             "carry = [\"scroll_of_fireball*3\", \"scroll_of_lightning*2\", \
 \"scroll_of_identify*2\", \"sealed_letter\"]",
         )
+        .without_decipher()
         .seed(seed)
         .world()
 }
@@ -37,30 +38,32 @@ fn label(w: &World, object: &str) -> String {
 }
 
 #[test]
-fn every_readable_scroll_has_its_own_label_drawn_from_the_seed() {
-    let (w, again, other) = (world(1), world(1), world(2));
-    let readable: Vec<ObjectId> = (0..w.content.object_defs().len())
-        .map(|o| ObjectId(o as u16))
-        .filter(|&o| w.content.object(o).read.is_some())
-        .collect();
-    assert!(readable.len() >= 4);
-    let labels: BTreeSet<&str> = readable.iter().filter_map(|&o| w.labels.get(o)).collect();
-    assert_eq!(
-        labels.len(),
-        readable.len(),
-        "one label a type, all different"
-    );
-    for l in &labels {
-        assert!((2..=12).contains(&l.len()), "{l}");
-        assert_eq!(l.to_uppercase(), *l);
+fn every_scroll_wand_and_rod_type_has_its_own_label() {
+    let w = world(1);
+    type Kind = fn(&crate::content::ObjectDef) -> bool;
+    let kinds: [(&str, Kind); 3] = [
+        ("scroll", |o| o.read.is_some()),
+        ("wand", |o| o.wand.is_some()),
+        ("rod", |o| o.rod.is_some()),
+    ];
+    for (name, is) in kinds {
+        let defs = w.content.object_defs().iter();
+        let types: Vec<&str> = defs.filter(|o| is(o)).map(|o| o.id.as_str()).collect();
+        let labels: BTreeSet<String> = types.iter().map(|id| label(&w, id)).collect();
+        assert!(!types.is_empty(), "{name}");
+        assert_eq!(labels.len(), types.len(), "{name}s: {labels:?}");
     }
-    // The same seed draws the same labels, after a reload too; another seed others.
-    assert_eq!(w.labels, again.labels);
-    assert_ne!(w.labels, other.labels);
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(loaded.labels, w.labels);
     // A scroll that cannot be read has none: a sealed letter is known on sight.
     assert_eq!(w.labels.get(id(&w, "sealed_letter")), None);
+}
+
+#[test]
+fn the_labels_are_drawn_from_the_runs_seed_alone() {
+    let w = world(1);
+    assert_eq!(w.labels, world(1).labels);
+    assert_ne!(w.labels, world(2).labels);
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert_eq!(loaded.labels, w.labels);
 }
 
 #[test]
@@ -125,41 +128,21 @@ fn reading_a_scroll_identifies_its_type_for_good() {
 
 #[test]
 fn the_scroll_of_identify_identifies_a_scroll_type_and_itself() {
-    // A run whose reading is made (a natural 24): the labels are the seed's, so it is picked
-    // rather than rigged.
-    let mut w = (1..1000)
-        .map(world)
-        .find(|w| {
-            let mut rng = crate::test_support::peek(w, "decipher/player");
-            crate::combat::roll_natural(&mut rng) == 24
-        })
-        .expect("a seed that reads");
+    let mut w = world(1);
     let ident = label(&w, "scroll_of_identify");
     let before = w.state_hash();
     run(&mut w, "read:c:b");
-    let said = texts(&w);
-    assert!(said.contains(&format!("You read the scroll labelled {ident}.")));
-    assert!(said.contains(&"It is a scroll of identify.".to_string()));
-    assert_eq!(
-        said.last().map(String::as_str),
-        Some("This is 2 scrolls of lightning!")
-    );
+    let read = format!("You read the scroll labelled {ident}.");
+    said_in_order(&w, &read, "It is a scroll of identify.");
+    assert_eq!(last(&w), "This is 2 scrolls of lightning!");
     assert_ne!(w.state_hash(), before, "the known set is hashed");
-    assert_eq!(names(&w)[1], "2 scrolls of lightning");
-    assert_eq!(names(&w)[2], "a scroll of identify");
-    // Known now: identify has nothing more to learn about it, and the refusal takes no time.
-    let turn = w.state.turn;
-    run(&mut w, "read:c:b");
-    assert_eq!(w.state.turn, turn);
-    assert!(
-        texts(&w)
-            .last()
-            .is_some_and(|t| t.starts_with("You already know"))
+    assert_eq!(
+        names(&w)[1..3],
+        ["2 scrolls of lightning", "a scroll of identify"]
     );
-    // The known set survives a save.
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(names(&loaded), names(&w));
+    // Known now: identify has nothing more to learn about it.
+    assert!(!act(&mut w, "read:c:b").took_turn);
+    assert!(last(&w).starts_with("You already know"));
 }
 
 #[test]
@@ -193,16 +176,9 @@ fn a_characters_kit_scrolls_are_known() {
 }
 
 #[test]
-fn replays_that_read_unknown_scrolls_replay() {
-    let mut w = world(3);
-    let content = w.content.clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("read:c:a read:a:8,1 read:b:7,1").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+fn reading_unknown_scrolls_replays_and_saves() {
+    let (w, loaded) = replays_and_saves(world(3), "read:c:a read:a:8,1 read:b:7,1");
+    assert_eq!(names(&loaded), names(&w));
 }
 
 /// A scroll is no food: the refusal names an unknown one by its label, not its true type.

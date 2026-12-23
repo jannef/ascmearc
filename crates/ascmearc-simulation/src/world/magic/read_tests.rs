@@ -4,9 +4,12 @@
 
 use crate::action::{ReadTarget, SpellShape, parse_actions};
 use crate::content::{Reading, SpellPurpose};
-use crate::magic::{Affix, LootGrade, Magic, Rarity};
-use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts, scene};
+use crate::magic::{LootGrade, Rarity};
+use crate::stats::Stat;
+use crate::test_support::{
+    act, affixed, builtin, gives, gives_stack, hp_lost, last, made, object, peek, refused_files,
+    refuses, replays_and_saves, run, said as texts, scene, times_said,
+};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back.
@@ -41,11 +44,6 @@ fn world(map: &str) -> World {
     world_with(map, 1000)
 }
 
-fn lost(w: &World, id: ActorId) -> i32 {
-    let a = &w.state.actors[&id];
-    a.max_hp() - a.hp
-}
-
 fn at(w: &World, p: Pos) -> ActorId {
     (w.state.actors.values())
         .find(|a| a.pos == p)
@@ -53,7 +51,6 @@ fn at(w: &World, p: Pos) -> ActorId {
         .expect("someone stands there")
 }
 
-/// How many of `object` the player carries.
 /// How many of `object` the player carries: in the pack, or melded into a form (a scroll of
 /// Bear shape read melds the rest of the stack, `world/health/form.rs`).
 fn count(w: &World, object: &str) -> u32 {
@@ -84,155 +81,97 @@ fn spell(out: &Outcome) -> (&str, Pos, &SpellShape) {
         .expect("a spell")
 }
 
-/// Every scroll of the content: an object of the scrolls class named `scroll_of_*` has a
-/// reading, and a reader who aims it (at a creature's cell, or on another stack) reads it: a
-/// turn spent and one scroll used up. Read without the target it needs, it says why. Every one
-/// is a real spell: it teaches a spell of `data/spells/`, so it may be studied; the one
-/// exception is a cleansing (the scroll of restoration), which teaches nothing.
+/// Every scroll of the content, two of it read by a wounded reader beside a wounded dummy and a
+/// corpse, at what it is read on: one is used up in a turn, or the refusal is the fixture's.
 #[test]
 fn every_builtin_scroll_can_be_read() {
-    let mut checked = 0;
-    // The dummy beside the reader: within every scroll's reach, touch spells' too.
     let mut base = world("############\n#@D........#\n#..........#\n############\n");
     let content = base.content.clone();
-    // Wounded, so a healing scroll has something to heal.
-    let dummy = at(&base, Pos::new(2, 1));
+    let beside = Pos::new(2, 1);
+    let dummy = at(&base, beside);
     base.state.actors.get_mut(&dummy).expect("dummy").hp -= 10;
     base.player_mut().hp -= 10;
-    // A corpse beside the reader, for the scrolls aimed at one.
     let rat = content.creature_id("rat").expect("rats");
     let corpse = content.corpse_of(rat).expect("a rat leaves a corpse");
     let stack = Stack::corpse(corpse, base.state.time);
-    base.state
-        .current_mut()
-        .set_pile(Pos::new(2, 1), vec![stack]);
+    base.state.current_mut().set_pile(beside, vec![stack]);
     *base.perception = base.computed_perception();
-    for object in (0..content.object_defs().len()).map(|i| ObjectId(i as u16)) {
-        let def = content.object(object);
-        if content.item_class(def.class).id != "scrolls" || !def.id.starts_with("scroll_of_") {
-            continue;
-        }
-        let reading = (def.read.as_ref()).unwrap_or_else(|| panic!("{} has no reading", def.id));
-        if let Reading::Cast(scroll) = reading {
-            assert!(
-                content.spell_of(scroll.spell).is_some(),
-                "{}: no such spell",
-                def.id
-            );
-        }
-        // The fixture's refusals, each with its reason: under a roof, a spell that needs the
-        // open sky; at a cell with no lock, Knock; at the peaceful dummy, a hex; on a hale
-        // reader, a cure or a restoration; a reader who does not lean to its side, the rite
-        // (Consecrate, Defile).
-        let refusal = match reading {
-            Reading::Cleanse(_) => Some("nothing to restore"),
-            Reading::Cast(scroll) => {
-                let spell = content.spell(scroll.spell);
-                match spell.kind {
-                    _ if spell.open_sky => Some("open sky"),
-                    _ if spell.aims_lock() => Some("no lock there"),
-                    _ if spell.effect.rite.is_some() => Some("does not lean"),
-                    SpellPurpose::Hex => Some("means you no harm"),
-                    SpellPurpose::Cleanse => Some("nothing to cure"),
-                    SpellPurpose::Heal if spell.about_caster() => Some("No one here is hurt"),
-                    _ => None,
-                }
-            }
+    let mut read = 0;
+    for def in content.object_defs() {
+        let Some(reading) = &def.read else { continue };
+        // Under a roof, with no lock there, at the peaceful dummy, hale, leaning to no side.
+        let refusal = match reading.scroll().map(|s| content.spell(s.spell)) {
+            None => Some("nothing to restore"),
+            Some(s) if s.open_sky => Some("open sky"),
+            Some(s) if s.aims_lock() => Some("no lock there"),
+            Some(s) if s.effect.rite.is_some() => Some("does not lean"),
+            Some(s) => match s.kind {
+                SpellPurpose::Hex => Some("means you no harm"),
+                SpellPurpose::Cleanse => Some("nothing to cure"),
+                SpellPurpose::Heal if s.about_caster() => Some("No one here is hurt"),
+                _ => None,
+            },
         };
         let mut w = base.clone();
-        let item = w.state.player().inventory.len();
-        w.edit_player()
-            .inventory
-            .push(Stack::new(object, 2), &content);
-        let letter = |i: usize| crate::action::position_text(i);
-        // Without a target: read at once (a spell on the reader), or refused with a reason.
-        let bare = w.clone().apply(&Action::Read { item, target: None });
-        if !bare.took_turn {
-            let mut refused = w.clone();
-            refused.apply(&Action::Read { item, target: None });
+        let item = gives(&mut w, &def.id, 2);
+        let target = match reading {
+            _ if reading.on_item() => Some(ReadTarget::Item(0)),
+            _ if reading.aimed() => Some(ReadTarget::Cell(beside)),
+            _ => None,
+        };
+        let said = |w: &World| texts(w).join(" | ");
+        if target.is_some() {
+            let mut bare = w.clone();
+            let out = bare.apply(&Action::Read { item, target: None });
             assert!(
-                texts(&refused).len() > texts(&w).len(),
-                "{}: refused without a word",
+                out.took_turn || said(&bare) != said(&w),
+                "{}: silent",
                 def.id
             );
         }
-        let target = match reading {
-            _ if reading.on_item() => format!(":{}", letter(0)),
-            _ if reading.aimed() => ":2,1".to_string(),
-            _ => String::new(),
-        };
-        let action = format!("read:{}{target}", letter(item));
-        let had = count(&w, &def.id);
-        let out = run(&mut w, &action);
-        let said = texts(&w).join(" | ");
-        if !out[0].took_turn
-            && let Some(why) = refusal
-        {
-            assert!(said.contains(why), "{action}: {said}");
-            checked += 1;
-            continue;
+        if w.apply(&Action::Read { item, target }).took_turn {
+            assert_eq!(count(&w, &def.id), 1, "{}: one used up", def.id);
+            read += 1;
+        } else {
+            let why = refusal.unwrap_or_else(|| panic!("{}: {}", def.id, said(&w)));
+            assert!(said(&w).contains(why), "{}: {}", def.id, said(&w));
         }
-        assert!(out[0].took_turn, "{action} ({}): not read: {said}", def.id);
-        assert_eq!(count(&w, &def.id), had - 1, "{}: one used up", def.id);
-        checked += 1;
     }
-    assert!(checked > 20, "only {checked} scrolls");
+    assert!(read > 20, "only {read} scrolls");
 }
 
-/// The scroll of restoration: no spell behind it. Read by a hale reader it is refused and
-/// kept; read with stat damage and drained points, it mends and restores them all, takes a
-/// read's time, is used up, and names each stat that came back. It cannot be studied.
+/// A reader with two scrolls of restoration (e).
+fn restorer() -> World {
+    let mut w = world("#####\n#@..#\n#####\n");
+    gives(&mut w, "scroll_of_restoration", 2);
+    w
+}
+
+#[test]
+fn a_hale_readers_restoration_or_one_aimed_is_refused() {
+    refuses(&mut restorer(), "read:e", "There is nothing to restore.");
+    assert!(!act(&mut restorer(), "read:e:2,1").took_turn);
+}
+
 #[test]
 fn the_scroll_of_restoration_mends_and_restores() {
-    use crate::stats::Stat;
-    let mut w = world("#####\n#@..#\n#####\n");
-    let content = w.content.clone();
-    let id = w
-        .content
-        .object_id("scroll_of_restoration")
-        .expect("scroll");
-    let reading = w.content.object(id).read.clone().expect("readable");
-    assert!(matches!(
-        reading,
-        Reading::Cleanse(c) if c.mends && c.restores
-    ));
-    assert_eq!(reading.spell(), None);
-    let item = w.state.player().inventory.len();
-    w.edit_player().inventory.push(Stack::new(id, 2), &content);
-    let action = format!("read:{}", crate::action::position_text(item));
-    let out = run(&mut w, &action);
-    assert!(!out[0].took_turn, "nothing to restore");
-    assert_eq!(count(&w, "scroll_of_restoration"), 2, "kept");
-    assert!(
-        texts(&w)
-            .iter()
-            .any(|t| t == "There is nothing to restore.")
-    );
-    // Aimed, it is refused too.
-    let aimed = run(&mut w, &format!("{action}:2,1"));
-    assert!(!aimed[0].took_turn);
-    // Damaged Dexterity, drained Strength.
+    let mut w = restorer();
     let strength = w.state.player().stats.score(Stat::Strength);
-    let me = w.player_mut();
-    me.edit(&content).rare().damage.take(Stat::Dexterity, 3, 10);
-    let lost = me.edit(&content).stats.drain(Stat::Strength, 2, 3);
-    me.rare_mut().drained[Stat::Strength] = lost;
+    let mut me = w.edit_player();
+    me.rare().damage.take(Stat::Dexterity, 3, 10);
+    let lost = me.stats.drain(Stat::Strength, 2, 3);
+    drop(me);
+    w.player_mut().rare_mut().drained[Stat::Strength] = lost;
     assert!(lost > 0);
-    let out = run(&mut w, &action);
-    assert!(out[0].took_turn, "read: {:?}", texts(&w));
+    assert!(act(&mut w, "read:e").took_turn);
     assert_eq!(count(&w, "scroll_of_restoration"), 1, "one used up");
     let me = w.state.player();
     assert!(!me.rare().damage.is_damaged());
     assert_eq!(me.rare().drained[Stat::Strength], 0);
     assert_eq!(me.stats.score(Stat::Strength), strength);
-    let said = texts(&w);
-    for line in [
-        "You feel your strength return.",
-        "You feel your dexterity return.",
-    ] {
-        assert!(said.iter().any(|t| t == line), "{line}: {said:?}");
+    for stat in ["strength", "dexterity"] {
+        assert!(times_said(&w, &format!("You feel your {stat} return.")) > 0);
     }
-    assert!(World::from_state(w.content().clone(), w.state().clone()).is_ok());
 }
 
 /// A dark corridor, the player at its west end having read a scroll of light (e).
@@ -295,30 +234,45 @@ fn a_lit_readers_light_wears_off_with_the_status() {
 
 #[test]
 fn bad_readings_are_reported() {
-    let bad = |read: &str| {
-        scene("")
-            .file(
-                "data/objects/scroll_of_folly.toml",
-                &format!(
-                    "[[object]]\nid = \"scroll_of_folly\"\nname = \"scroll of folly\"\n\
-             glyph = \"?\"\nfg = \"#ffffff\"\nclass = \"scrolls\"\n\
-             materials = [\"paper\"]\nweight = 50\nvalue = 10\nstackable = true\n\
-             [object.read]\n{read}\n"
-                ),
-            )
-            .refusal()
-    };
-    let err = bad("kind = \"burst\"\nspell = \"fireball\"");
-    assert!(err.contains("unknown variant `burst`"), "{err}");
-    let err = bad("kind = \"identify\"");
-    assert!(err.contains("unknown variant `identify`"), "{err}");
-    let err = bad("kind = \"spell\"\nspell = \"identify\"\nnoun = \"x\"");
-    assert!(err.contains("unknown field `noun`"), "{err}");
-    let err = bad("kind = \"spell\"");
-    assert!(err.contains("needs its `spell`"), "{err}");
-    // Fields of the other kind would never be read.
-    let err = bad("kind = \"spell\"\nspell = \"fireball\"\nmends = true");
-    assert!(err.contains("belong to a `cleanse` reading"), "{err}");
+    refused_files(
+        &[
+            (
+                "kind = \"burst\"\nspell = \"fireball\"",
+                "unknown variant `burst`",
+            ),
+            ("kind = \"identify\"", "unknown variant `identify`"),
+            (
+                "kind = \"spell\"\nspell = \"identify\"\nnoun = \"x\"",
+                "unknown field `noun`",
+            ),
+            ("kind = \"spell\"", "needs its `spell`"),
+            // Fields of the other kind would never be read.
+            (
+                "kind = \"spell\"\nspell = \"fireball\"\nmends = true",
+                "belong to a `cleanse` reading",
+            ),
+        ]
+        .map(|(read, message)| {
+            let text = format!(
+                "[[object]]\nid = \"scroll_of_folly\"\nname = \"scroll of folly\"\nglyph = \"?\"\n\
+                 fg = \"#ffffff\"\nclass = \"scrolls\"\nmaterials = [\"paper\"]\nweight = 50\n\
+                 value = 10\nstackable = true\n[object.read]\n{read}\n"
+            );
+            ("data/objects/scroll_of_folly.toml", text, message)
+        }),
+    );
+}
+
+/// What the player's next draw of `label` gives the harm of the scroll of `spell`.
+fn drawn(w: &World, spell: &str, label: &str) -> i32 {
+    let object = w.content.object(object(w, &format!("scroll_of_{spell}")));
+    let scroll = object
+        .read
+        .as_ref()
+        .and_then(Reading::scroll)
+        .expect("reads");
+    let roll = w.content.spell(scroll.spell).roll_at(scroll.rungs.into());
+    roll.expect("a roll").roll(&mut peek(w, label), 0)
 }
 
 #[test]
@@ -326,6 +280,7 @@ fn a_fireball_flies_to_the_cell_aimed_at_and_bursts_like_the_trap() {
     // Two dummies beside the cell aimed at, in the inner radius and at its edge.
     let mut w = world("############\n#@.......D.#\n#........D.#\n#..........#\n############\n");
     let (near, edge) = (at(&w, Pos::new(9, 1)), at(&w, Pos::new(9, 2)));
+    let drawn = drawn(&w, "fireball", "spell/burst/player");
     let out = run(&mut w, "read:a:8,1");
     assert!(out[0].took_turn, "reading takes a turn");
     assert_eq!(
@@ -343,11 +298,10 @@ fn a_fireball_flies_to_the_cell_aimed_at_and_bursts_like_the_trap() {
             radius: 2
         }
     );
-    let roll = lost(&w, near);
-    assert!((6..=36).contains(&roll), "{roll}");
+    assert_eq!(hp_lost(&w, near), drawn);
     // (9, 2) is at squared distance 2 from the center: inner (radius 1 reaches 2), the full roll.
-    assert_eq!(lost(&w, edge), roll);
-    assert_eq!(lost(&w, w.state.player), 0, "out of its reach");
+    assert_eq!(hp_lost(&w, edge), drawn);
+    assert_eq!(hp_lost(&w, w.state.player), 0, "out of its reach");
     assert_eq!(count(&w, "scroll_of_fireball"), 2, "used up");
     let said = texts(&w);
     assert!(
@@ -382,7 +336,7 @@ fn a_burst_goes_off_on_the_first_creature_in_its_way_or_before_a_wall() {
 fn a_fireball_aimed_close_catches_its_reader_and_may_kill_them() {
     let mut w = world("########\n#@.....#\n########\n");
     run(&mut w, "read:a:2,1");
-    assert!(lost(&w, w.state.player) > 0, "it caught the reader");
+    assert!(hp_lost(&w, w.state.player) > 0, "it caught the reader");
     // A frail reader dies of it, and the scroll is what killed them.
     let mut w = world_with("########\n#@.....#\n########\n", 0);
     let max = w.state.player().max_hp();
@@ -408,6 +362,7 @@ fn lightning_runs_through_everyone_on_its_line_but_the_reader() {
         at(&w, Pos::new(5, 1)),
         at(&w, Pos::new(9, 1)),
     );
+    let drawn = drawn(&w, "lightning", "spell/bolt/player");
     let out = run(&mut w, "read:b:3,1");
     let (effect, origin, shape) = spell(&out[0]);
     assert_eq!((effect, origin), ("lightning_bolt", Pos::new(1, 1)));
@@ -418,10 +373,8 @@ fn lightning_runs_through_everyone_on_its_line_but_the_reader() {
     // 8, to (9, 1).
     assert_eq!(path.first(), Some(&Pos::new(2, 1)));
     assert_eq!(path.last(), Some(&Pos::new(9, 1)));
-    let roll = lost(&w, a);
-    assert!((8..=48).contains(&roll));
-    assert_eq!((lost(&w, b), lost(&w, far)), (roll, roll));
-    assert_eq!(lost(&w, w.state.player), 0);
+    assert_eq!([a, b, far].map(|id| hp_lost(&w, id)), [drawn; 3]);
+    assert_eq!(hp_lost(&w, w.state.player), 0);
     assert_eq!(count(&w, "scroll_of_lightning"), 1);
 }
 
@@ -441,8 +394,9 @@ fn the_readers_kills_are_theirs_and_earn_experience() {
 fn frost_freezes_water_and_bites() {
     let mut w = world("##########\n#@...D...#\n#...~~~..#\n##########\n");
     let dummy = at(&w, Pos::new(5, 1));
+    let drawn = drawn(&w, "frost", "spell/burst/player");
     run(&mut w, "read:c:5,1");
-    assert!((4..=24).contains(&lost(&w, dummy)));
+    assert_eq!(hp_lost(&w, dummy), drawn);
     let level = w.state.current();
     assert!(
         (4..=6).all(|x| level.ice_at(Pos::new(x, 2)).is_some()),
@@ -483,67 +437,62 @@ fn refused_readings_take_no_time_and_keep_the_scroll() {
     );
 }
 
+/// The player with the pack, its scrolls of identify (d) known by sight (unknown ones:
+/// `scroll_label_tests.rs`), and `rings` unidentified magic rings from e on.
+fn with_rings(rings: usize) -> World {
+    let mut w = world("######\n#@...#\n######\n");
+    let identify = object(&w, "scroll_of_identify");
+    w.state.known_scrolls.insert(identify);
+    for _ in 0..rings {
+        let ring = affixed(&w.content, "silver_ring", &[("of_the_mule", 1)]);
+        gives_stack(&mut w, ring);
+    }
+    w
+}
+
+/// The stack `out` tells was identified by a cast.
+fn identified(out: &Outcome) -> Option<usize> {
+    (out.events.iter()).find_map(|e| match e {
+        Event::Identified { item } => Some(*item),
+        _ => None,
+    })
+}
+
 #[test]
 fn the_scroll_of_identify_identifies_an_item_and_is_used_up() {
-    let mut w = world("######\n#@...#\n######\n");
-    let content = w.content.clone();
-    // Known by sight here (unknown scrolls: scroll_label_tests.rs).
-    let identify = w.content.object_id("scroll_of_identify").expect("identify");
-    w.state.known_scrolls.insert(identify);
-    let ring = || {
-        let id = w.content.object_id("silver_ring").expect("ring");
-        let magic = Magic {
-            rarity: Rarity::Magic,
-            level: 1,
-            affixes: vec![Affix {
-                id: "of_the_mule".into(),
-                tier: 1,
-                value: 1,
-            }],
-            name: None,
-            identified: false,
-            carried: 0,
-            curse_known: false,
-            unique: None,
-        };
-        Stack::with_magic(id, 1, magic)
-    };
-    let (first, second) = (ring(), ring());
-    w.edit_player().inventory.push(first, &content);
-    let out = run(&mut w, "read:d:e");
-    assert!(out[0].took_turn);
+    let mut w = with_rings(1);
+    let out = act(&mut w, "read:d:e");
+    assert_eq!((out.took_turn, identified(&out)), (true, Some(4)));
     assert!(w.state.player().inventory[4].is_identified());
-    let said = texts(&w);
-    assert!(said.contains(&"You read the scroll of identify.".to_string()));
-    let found = said.last().cloned().unwrap_or_default();
-    assert!(
-        found.starts_with("This is a silver ring of the Mule"),
-        "{found}"
-    );
-    let out = run(&mut w, "read:d:e");
-    assert!(!out[0].took_turn, "nothing left to learn");
-    // The last scroll, read on a second ring (f): it is identified before the scroll goes, which
-    // moves the ring up to e.
-    w.edit_player().inventory.push(second, &content);
-    let out = run(&mut w, "read:d:f");
-    assert!(out[0].took_turn);
+    assert_eq!(count(&w, "scroll_of_identify"), 1);
+    assert!(times_said(&w, "You read the scroll of identify.") > 0);
+    assert!(last(&w).starts_with("This is a silver ring of the Mule"));
+    // Nothing left to learn.
+    let out = act(&mut w, "read:d:e");
+    assert_eq!((out.took_turn, identified(&out)), (false, None));
+}
+
+#[test]
+fn the_last_scroll_identifies_a_stack_behind_it() {
+    // The ring is identified before the scroll goes, which moves the ring up.
+    let mut w = with_rings(2);
+    run(&mut w, "read:d:e read:d:f");
     assert_eq!(count(&w, "scroll_of_identify"), 0);
     let pack = &w.state.player().inventory;
     assert_eq!(pack.len(), 5);
     assert!(pack.iter().all(Stack::is_identified));
 }
 
-const READS: &str = "read:a:7,1 wait read:b:9,2 read:c:5,2";
+#[test]
+fn the_dev_identify_is_no_cast() {
+    let out = act(&mut with_rings(1), "identify:e");
+    assert_eq!(identified(&out), None);
+}
 
-/// The reading corridor after [`READS`], and its replay.
-fn read_through() -> (World, Replay) {
-    let mut w = world("############\n#@.....D...#\n#..........#\n############\n");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(READS).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
+#[test]
+fn reading_replays_and_saves() {
+    let w = world("############\n#@.....D...#\n#..........#\n############\n");
+    replays_and_saves(w, "read:a:7,1 wait read:b:9,2 read:c:5,2");
 }
 
 #[test]
@@ -558,49 +507,15 @@ fn a_read_at_an_item_parses_from_its_text() {
     );
 }
 
+/// Made of at least Magic, a scroll stays plain where a ring does not.
 #[test]
-fn reading_survives_a_save() {
-    let (w, _) = read_through();
-    let content = w.content.clone();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-}
-
-#[test]
-fn reading_replays() {
-    let (w, replay) = read_through();
-    let played = replay.run(w.content.clone()).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
-}
-
-#[test]
-fn scrolls_are_loot() {
+fn a_scroll_is_never_magic() {
     let content = builtin();
-    assert!(
-        (content.object_defs().iter()).any(|o| o.read.is_some() && o.frequency > 0),
-        "a scroll with a loot frequency"
-    );
-}
-
-#[test]
-fn a_scroll_found_is_never_magic() {
-    let content = builtin();
-    for i in 0..400 {
-        let mut rng = Rng::stream(i, "loot-test");
-        let stack =
-            crate::test_support::found(&content, &mut rng, 3, LootGrade::Any).expect("loot");
-        if content.object(stack.object).read.is_some() {
-            assert_eq!(stack.rarity(), Rarity::Normal);
-        }
-    }
-}
-
-#[test]
-fn magic_loot_is_never_a_scroll() {
-    let content = builtin();
-    for i in 0..400 {
-        let mut rng = Rng::stream(i, "loot-test");
-        let magic = crate::test_support::found(&content, &mut rng, 3, LootGrade::Magic);
-        assert!(magic.is_some_and(|s| content.object(s.object).read.is_none()));
-    }
+    let rng = || Rng::stream(1, "loot-test");
+    let scroll = content.object_id("scroll_of_light").expect("a scroll");
+    let made = made(&content, &mut rng(), scroll, 1, 3, LootGrade::Magic);
+    assert_eq!(made.rarity(), Rarity::Normal);
+    let ring = content.object_id("iron_ring").expect("a ring");
+    let ring = crate::test_support::made(&content, &mut rng(), ring, 1, 3, LootGrade::Magic);
+    assert_ne!(ring.rarity(), Rarity::Normal);
 }

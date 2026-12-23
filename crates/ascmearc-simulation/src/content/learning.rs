@@ -605,6 +605,8 @@ mod tests {
         assert_eq!(r.band(-1), Band::Slight);
         assert_eq!(r.band(-5), Band::Slight);
         assert_eq!(r.band(-6), Band::Bad);
+        assert_eq!(r.band(-11), Band::Bad);
+        assert_eq!(r.band(-12), Band::Terrible);
         assert_eq!(r.words(144), crate::msg::words::CHANCE_CERTAIN);
         assert_eq!(r.words(96), crate::msg::words::CHANCE_EASY);
         assert_eq!(r.words(40), crate::msg::words::CHANCE_STRUGGLE);
