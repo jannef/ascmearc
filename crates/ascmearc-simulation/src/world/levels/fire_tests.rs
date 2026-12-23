@@ -128,6 +128,11 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
             "{id}: nothing left"
         );
     }
+    // Laid on grass: what the fire leaves of that.
+    let mut w = hall();
+    let p = Pos::new(15, 1);
+    lay(&mut w, p, "grass");
+    assert_eq!(burn_out(&mut w, p, "gate_closed"), "scorched_earth");
     // Nothing kept: the level's floor; no floor either: the feature's own default.
     let mut w = hall();
     let p = Pos::new(15, 1);
