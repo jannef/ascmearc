@@ -10,7 +10,7 @@ use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
-use crate::test_support::{known, noticed, run};
+use crate::test_support::{known, noticed, run, scene};
 
 /// The record of the place the player is in ([`crate::WorldState::here`]), to change.
 pub(crate) fn here_mut(w: &mut World) -> &mut super::ChunkRecord {
@@ -230,6 +230,42 @@ pub(crate) fn afflict(w: &mut World, id: ActorId, status: &str, degrees: u16) {
 pub(crate) fn severity(w: &World, id: ActorId, status: &str) -> Option<u16> {
     let status = self::status(w, status);
     w.state.actors[&id].effects.get(status).map(|e| e.severity)
+}
+
+/// A kept beast's data: Snel, of grade 1.
+pub(crate) fn snel() -> CompanionData {
+    CompanionData {
+        name: "Snel".into(),
+        grade: 1,
+        lift: 0,
+        scent: None,
+        quarry: None,
+    }
+}
+
+/// Ally `id` is the player's by `source` from now on.
+pub(crate) fn keep(w: &mut World, id: ActorId, source: AllySource) {
+    w.edit_actor(id)
+        .expect("the actor")
+        .ally()
+        .expect("an ally")
+        .source = source;
+}
+
+/// Ally `id` in the retinue: on no cell of the level.
+pub(crate) fn in_retinue(w: &mut World, id: ActorId) {
+    w.edit_actor(id)
+        .expect("the actor")
+        .ally()
+        .expect("an ally")
+        .retinue = true;
+}
+
+/// A kitted run of `spec` in a small lit room, whoever it brings beside it.
+pub(crate) fn in_a_room(spec: &str) -> World {
+    let room =
+        scene("###########\n#.........#\n#....@....#\n#.........#\n#.........#\n###########");
+    room.character(spec).kit().seed(7).world()
 }
 
 /// The hit points actor `id` is short of their most.
