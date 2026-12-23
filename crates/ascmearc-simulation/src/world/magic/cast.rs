@@ -517,7 +517,7 @@ impl World {
     }
 
     /// A cleanse: the statuses it cures end, and with `diseases` every disease the player
-    /// has, each said as it ends. Refused (said, `false`) when there is nothing to cure.
+    /// has. Refused (said, `false`) when there is nothing to cure.
     fn cleanse(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
         let (cures, diseases) = (&cast.def.effect.cures, cast.def.effect.diseases);
         let player = self.state.player;
@@ -538,12 +538,10 @@ impl World {
             return true;
         }
         self.say(msg::magic::CLEANSING_WARMTH);
-        let from = events.len();
         self.end_statuses(player, &cured, events);
         for disease in sick {
             self.end_disease(player, disease, events);
         }
-        self.say_ended(&events[from..]);
         self.spell_landed(cast, player, true);
         true
     }

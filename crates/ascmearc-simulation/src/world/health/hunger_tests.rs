@@ -872,6 +872,12 @@ fn a_meal_of_a_corpse_replays_and_hunger_and_corpses_survive_a_save() {
         times_said(&ate, "You eat the giant rat corpse.") > 0,
         "the premise"
     );
+    // A meal off the floor is perceived gone before the save.
+    let (ate, _) = replays_and_saves(pantry().world(), "eat:floor:a");
+    let here = ate.player_pos();
+    let level = ate.state.current();
+    assert_eq!(level.objects_at(here)[0].count, 1, "one of the two rations");
+    assert_eq!(level.object_memory[&here], level.objects_at(here));
     // Carrying the corpse, part of a minute's burn banked.
     let (mut saved, mut loaded) = replays_and_saves(pantry().world(), "wish:corpse:rat wait*3");
     assert_eq!(
@@ -920,7 +926,7 @@ fn a_remedy_cures_a_disease_that_shows_as_it_is_eaten() {
     let mut w = rotting_with_a_remedy(true);
     run(&mut w, "eat:a");
     assert!(times_said(&w, "You eat the angelica root.") > 0);
-    assert!(times_said(&w, "The rot is gone from your flesh.") > 0);
+    assert_eq!(times_said(&w, "The rot is gone from your flesh."), 1);
     let grave_rot = w.content().disease_id("grave_rot").expect("grave rot");
     assert!(w.state.player().rare().diseases.get(grave_rot).is_none());
     assert!(!w.state.player().effects.has(status(&w, "diseased")));

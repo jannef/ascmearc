@@ -7,6 +7,7 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::Action;
 use crate::content::Stance;
 use crate::geom::Dir;
+use crate::stats::{Stat, Stats};
 use crate::test_support::{
     afflict, carried, english_of, last_text as last, object, replays_and_saves, scene, severity,
     skill_marks, take, texts, times_said_part, trained,
@@ -126,7 +127,7 @@ fn a_second_companion_is_refused_without_time() {
 }
 
 #[test]
-fn the_check_is_the_skill_the_food_and_a_talent_against_the_beasts_level() {
+fn the_check_is_the_will_the_skill_the_food_and_a_talent_against_the_beasts_level() {
     let nook = scene("#####\n##b##\n#.@.#\n#...#\n#####").legend('b', "creature = \"wolf\"");
     let rules = "[tame]\nturns = 1\ndifficulty = 50\nper_level = 100\nfood = 7\n";
     let odds = |file: &str| {
@@ -147,6 +148,12 @@ fn the_check_is_the_skill_the_food_and_a_talent_against_the_beasts_level() {
     assert_eq!(at(&mut w, 0, true).0, bare + 7);
     // A point for ten of the skill.
     assert_eq!(at(&mut w, 100, false).0, bare + 10);
+    // The will behind it: a point for two of the score.
+    let mut scores = w.state.player().stats.scores();
+    scores[Stat::Willpower] += 4;
+    w.edit_player().stats = Stats::new(scores, scores);
+    assert_eq!(at(&mut w, 0, false).0, bare + 2);
+    let bare = bare + 2;
     // The ranger's Animal companion adds its own.
     take(&mut w, "animal_companion");
     let bonus = w.state.player().talent_mods(w.content()).beast.tame;

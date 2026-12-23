@@ -47,16 +47,6 @@ fn total(w: &World) -> i32 {
     Stat::ALL.iter().map(|&s| marks(w)[s]).sum()
 }
 
-#[test]
-fn a_meal_off_the_floor_is_seen_gone_at_once() {
-    let mut w = pantry(&[]).legend('@', "objects = [\"ration*2\"]").world();
-    for left in [1, 0] {
-        w.apply(&Action::Eat(Meal::Floor(0)));
-        let seen = w.perception().objects(w.player_pos()).iter();
-        assert_eq!(seen.map(|s| s.count).sum::<u32>(), left);
-    }
-}
-
 /// `seconds` of time pass for the player alone, at once.
 fn pass(w: &mut World, seconds: u64) {
     let (player, start) = (w.state.player, w.state.time);

@@ -1699,7 +1699,6 @@ impl World {
             self.give_back_flashes(flashes);
         }
         self.state.listening = None;
-        self.recall_underfoot();
         // The player's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);

@@ -215,6 +215,11 @@ fn remove_disease_ends_diseases_and_poison() {
     assert!(!suffers(&w, w.state.player, "poisoned"));
     assert_eq!(w.state.player().mana, 29, "level 11's 11");
     assert!(said(&w).contains(&"A cleansing warmth runs through you.".to_string()));
+    let poisoned = w
+        .content()
+        .status(crate::test_support::status(&w, "poisoned"));
+    let ended = poisoned.end.clone().expect("a line");
+    assert_eq!(crate::test_support::times_said(&w, &ended), 1, "{ended}");
 }
 
 #[test]

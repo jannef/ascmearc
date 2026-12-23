@@ -370,6 +370,16 @@ fn each_mishap_does_what_it_says() {
 }
 
 #[test]
+fn a_reader_the_mishap_sent_away_sees_where_they_are_at_once() {
+    let mut w = identified(world());
+    let from = w.player_pos();
+    let read = |w: &mut World| run(w, "read:b");
+    crate::test_support::rig_trial(&mut w, read, |w, _| w.player_pos() != from);
+    read(&mut w);
+    assert_eq!(w.perception().viewer(), w.player_pos());
+}
+
+#[test]
 fn learned_spells_survive_saves_and_replays() {
     let mut w = identified(world());
     set_decipher(&mut w, CERTAIN);

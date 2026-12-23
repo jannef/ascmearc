@@ -138,15 +138,19 @@ fn an_outraged_shop_restocks_nothing() {
 
 #[test]
 fn a_town_bonus_changes_what_its_shops_lay_out() {
-    // The same draws at level 20, as Cēaptūn is and with a large stake in its trade.
-    let goods = |stake: u64| {
+    // The same draws at level 20, as Cēaptūn is, with the drake dealt with, and with a large
+    // stake in its trade.
+    let goods = |quests: &[&str], stake: u64| {
         let mut w = town();
+        quests_done(&mut w, quests);
         w.state.fund.cents = stake;
         to_level(&mut w, 20);
         let shops = 0..w.state.levels["ceaptun"].shops.len();
         shops.map(|i| floor(&w, "ceaptun", i)).collect::<Vec<_>>()
     };
-    assert_ne!(goods(0), goods(100_000_000));
+    let plain = goods(&[], 0);
+    assert_ne!(goods(&["fire_deep"], 0), plain);
+    assert_ne!(goods(&[], 100_000_000), plain);
 }
 
 #[test]

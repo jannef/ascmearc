@@ -391,9 +391,6 @@ impl World {
             self.state.current_mut().trap_memory.insert(at, kind);
             let trap = content.trap_phrase(kind);
             self.say(Msg::new(msg::crafting::FIND_TRAP_THERE).role("trap", trap));
-            let mut news = Vec::new();
-            self.perceive(&mut news);
-            events.extend(news);
             return;
         }
         let level = self.state.current().id();
@@ -432,19 +429,16 @@ impl World {
         let level = self.state.current_mut();
         level.traps.insert(at, trap);
         level.trap_memory.insert(at, def.trap);
-        let mut news = Vec::new();
         if snaps {
             self.say(data_line::said(data_line::rig(&def.id, true)));
             let player = self.state.player;
-            let climb = self.spring_trap(at, player, &mut news);
+            let climb = self.spring_trap(at, player, events);
             if climb > 0 && self.state.death.is_none() {
-                self.run_turn(climb, &mut news);
+                self.run_turn(climb, events);
             }
         } else {
             self.say(data_line::said(data_line::rig(&def.id, false)));
         }
-        self.perceive(&mut news);
-        events.extend(news);
     }
 
     /// `count` of the pack's stack at `item` used up by a rig.

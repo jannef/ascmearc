@@ -99,6 +99,7 @@ level = 2
 xp = 20
 speed = 1000
 traits = ["tameable"]
+natural = { defence = 0, protection = 1, name = "scales", body = "bony" }
 attack = { damage = "1d6", name = "claws", verb = "claws" }
 "##;
 
@@ -384,12 +385,27 @@ fn a_beasts_grade_above_its_type_makes_it_stronger() {
     let grown = at_grade(&mut w, 13);
     let gained: Vec<i32> = grown.iter().zip(young).map(|(g, y)| g - y).collect();
     assert_eq!(gained, [36 + 1, 3, 2, 1, 2, 1, 1, 1, 0]);
-    // Its body's Protection at the grade, taken over from the type's none.
-    let body = content.tuning().body.protection(BodyKind::Hide, 60);
-    assert!(body > 0);
-    assert_eq!(w.protection_of(hound).against(None), 0);
-    at_grade(&mut w, 60);
-    assert_eq!(w.protection_of(hound).against(None), body);
+}
+
+#[test]
+fn a_beasts_body_protects_it_at_its_grade_once_that_is_more_than_its_own() {
+    // The hound has no natural armour: a hide. The lynx' is bony.
+    for (kind, body, own) in [
+        ("cp_hound", BodyKind::Hide, 0),
+        ("cp_lynx", BodyKind::Bony, 1),
+    ] {
+        let mut w = fixture(EMPTY);
+        run(&mut w, &format!("ally:{kind}"));
+        let beast = adopt(&mut w, kind);
+        assert_eq!(w.protection_of(beast).against(None), own, "{kind}");
+        w.edit_actor(beast).unwrap().kept().unwrap().grade = 60;
+        let grown = w.content().tuning().body.protection(body, 60);
+        assert!(grown > own, "{kind}");
+        assert_eq!(w.protection_of(beast).against(None), grown, "{kind}");
+    }
+    let body = BUILTIN.tuning().body;
+    let [hide, bony] = [BodyKind::Hide, BodyKind::Bony].map(|kind| body.protection(kind, 60));
+    assert_ne!(hide, bony);
 }
 
 #[test]
