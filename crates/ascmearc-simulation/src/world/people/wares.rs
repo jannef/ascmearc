@@ -44,6 +44,13 @@ pub struct Wares {
     pub price: u32,
 }
 
+/// What a favoured item costs: its `value`, and `each` for every one of its `affixes` per item
+/// level.
+pub(super) fn favoured_price(value: u64, each: u32, (affixes, level): (usize, u8)) -> u32 {
+    let magic = u64::from(each) * affixes as u64 * u64::from(level);
+    u32::try_from(value + magic).unwrap_or(u32::MAX)
+}
+
 impl World {
     /// The offer of creature `id`'s dialogue `dialogue`, if any.
     fn offer_of(&self, dialogue: DialogueId) -> Option<&TradeOffer> {
@@ -77,7 +84,10 @@ impl World {
                     .clamp(offer.level_least, MAX_ITEM_LEVEL);
                 let item =
                     crate::magic::loot::favoured(&self.content, &mut rng, level, &offer.affixes);
-                let price = item.as_ref().map_or(0, |s| self.favoured_price(&offer, s));
+                let price = item.as_ref().map_or(0, |s| {
+                    let made = s.magic().map_or((0, 0), |m| (m.affixes.len(), m.level));
+                    favoured_price(s.value(&self.content), offer.affix_price, made)
+                });
                 (item, price)
             }
         };
@@ -86,15 +96,6 @@ impl World {
             s
         });
         self.state.wares.insert(id, Wares { item, price });
-    }
-
-    /// What a favoured item costs: its value plus the offer's price per affix per item level.
-    fn favoured_price(&self, offer: &TradeOffer, stack: &Stack) -> u32 {
-        let (affixes, level) = stack
-            .magic()
-            .map_or((0, 0), |m| (m.affixes.len() as u64, u64::from(m.level)));
-        let price = stack.value(&self.content) + u64::from(offer.affix_price) * affixes * level;
-        u32::try_from(price).unwrap_or(u32::MAX)
     }
 
     /// The topic of creature `id`'s offer (its dialogue's `dialogue`), after the services: with

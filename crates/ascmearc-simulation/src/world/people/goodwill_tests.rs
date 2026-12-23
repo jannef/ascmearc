@@ -3,48 +3,33 @@
 //! is told as it rises; quests from elsewhere do not count; it is derived from the saved records.
 
 use super::goodwill::discounted;
-use crate::test_support::{run as act, scene, texts};
+use crate::test_support::{beside_person, carried, person, quests_done, run as act, scene, texts};
 use crate::world::*;
-
-const HILD: Pos = Pos::new(27, 25);
-const LEOFRIC: Pos = Pos::new(60, 26);
-const WULFRUN: Pos = Pos::new(72, 26);
 
 /// A run in Cēaptūn with nobody hungering.
 fn town() -> World {
     scene("").without_hunger().world_of("ceaptun")
 }
 
-/// Puts the player west of `npc`, so they talk to the east.
-fn beside(world: &mut World, npc: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = npc.step(Dir::W);
-    world.perceive(&mut Vec::new());
+/// The price of service `id` of `npc`.
+fn price(world: &World, npc: &str, id: &str) -> u32 {
+    let topics = world.topics(person(world, npc)).into_iter();
+    let price = topics.filter(|t| t.id == id).find_map(|t| t.price);
+    price.unwrap_or_else(|| panic!("{npc} sells {id}"))
 }
 
-fn gold(world: &World) -> u32 {
-    let coin = world.content().object_id("gold_coin").expect("gold");
-    super::shop::count_of(&world.state().player().inventory, coin)
+/// What Cēaptūn's prices come to with `goodwill` quests done for it, of what they were in `before`.
+fn off(before: [u32; 3], goodwill: u32) -> [u32; 3] {
+    let content = crate::test_support::builtin();
+    let each = content.town_at("ceaptun").expect("the town").goodwill;
+    assert!((1..20).contains(&each), "a few percent a quest");
+    before.map(|price| discounted(price, each * goodwill))
 }
 
-/// The price of service `id` of whoever stands on `at`.
-fn price(world: &World, at: Pos, id: &str) -> Option<u32> {
-    let who = (world.state.actor_at("ceaptun", at))
-        .expect("someone there")
-        .id;
-    (world.topics(who).into_iter())
-        .find(|t| t.id == id)
-        .and_then(|t| t.price)
-}
-
-/// Sets the quest records: each quest done `n` times.
-fn done(world: &mut World, done: &[(&str, u32)]) {
-    let records: Vec<String> = (done.iter())
-        .map(|(q, n)| format!(r#""{q}": {{"stage": "done", "completed": {n}}}"#))
-        .collect();
-    let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = crate::test_support::quests(&json);
-    world.state.quests.rebuild(&world.content);
+/// The prices of two of Cēaptūn's people.
+fn prices(w: &World) -> [u32; 3] {
+    let of = |(npc, id)| price(w, npc, id);
+    [("hild", "cure"), ("hild", "mend"), ("wulfrun", "identify")].map(of)
 }
 
 #[test]
@@ -60,59 +45,52 @@ fn the_discount_is_rounded_up_and_free_only_at_a_hundred_percent() {
 #[test]
 fn a_quest_done_for_the_reeve_makes_the_town_cheaper_and_says_so() {
     let mut w = town();
-    assert_eq!(price(&w, HILD, "cure"), Some(60));
-    assert_eq!(price(&w, WULFRUN, "identify"), Some(100));
-    w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#);
+    let before = prices(&w);
+    w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 99}}}"#);
     w.state.quests.rebuild(&w.content);
-    beside(&mut w, LEOFRIC);
-    act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
+    let dir = beside_person(&mut w, "leofric");
+    act(
+        &mut w,
+        &"ask:DIR:quest-barrow_rats "
+            .repeat(2)
+            .replace("DIR", &dir.to_string()),
+    );
     let told = texts(&w);
-    let complete = (told.iter())
-        .position(|m| m.starts_with("Quest complete:"))
-        .expect("the quest is done");
+    let complete = (told.iter()).position(|m| m.starts_with("Quest complete:"));
     assert_eq!(
-        told[complete + 1],
+        told[complete.expect("the quest is done") + 1],
         "Cēaptūn's folk think the better of you."
     );
-    let town = &w.content().towns()[0];
-    assert_eq!(w.goodwill(town), 1);
-    assert_eq!(price(&w, HILD, "cure"), Some(57));
-    assert_eq!(price(&w, HILD, "mend"), Some(38));
-    assert_eq!(price(&w, WULFRUN, "identify"), Some(95));
+    assert_eq!(prices(&w), off(before, 1));
     // Kept: derived from the quest records the save holds.
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
-    assert_eq!(price(&loaded, HILD, "cure"), Some(57));
+    assert_eq!(prices(&loaded), off(before, 1));
 }
 
 #[test]
 fn every_completion_counts_but_quests_from_elsewhere_do_not() {
     let mut w = town();
+    let before = prices(&w);
     // Gammer Wynflæd's is Holtwīc's, not the town's.
-    done(&mut w, &[("taken_under_the_hill", 1)]);
-    assert_eq!(price(&w, HILD, "cure"), Some(60));
+    quests_done(&mut w, &["taken_under_the_hill"]);
+    assert_eq!(prices(&w), before);
     // The Gilde's count, and a repeated quest counts each time.
-    done(
-        &mut w,
-        &[("barrow_rats", 3), ("guild_quarry", 1), ("grave_goods", 1)],
-    );
-    assert_eq!(w.goodwill(&w.content().towns()[0]), 5);
-    assert_eq!(price(&w, HILD, "cure"), Some(45));
-    assert_eq!(price(&w, WULFRUN, "identify"), Some(75));
+    let twice = ["barrow_rats", "barrow_rats", "guild_quarry"];
+    quests_done(&mut w, &twice);
+    assert_eq!(prices(&w), off(before, 3));
 }
 
 #[test]
-fn twenty_quests_make_the_town_s_services_free() {
+fn enough_quests_make_the_towns_services_free() {
     let mut w = town();
-    done(&mut w, &[("barrow_rats", 25)]);
-    assert_eq!(price(&w, HILD, "cure"), Some(0), "the cap is everything");
-    let before = gold(&w);
-    beside(&mut w, HILD);
+    quests_done(&mut w, &["barrow_rats"; 100]);
+    assert_eq!(prices(&w), [0; 3], "the cap is everything");
+    let before = carried(&w, "gold_coin");
+    let dir = beside_person(&mut w, "hild");
     // Caught and incubating: a cure ends it as well, without days of rest to make it show.
-    act(&mut w, "infect:the_shakes ask:E:cure");
-    assert!(
-        w.state().player().rare().diseases.iter().next().is_none(),
-        "cured"
-    );
-    assert_eq!(gold(&w), before, "nothing paid");
+    act(&mut w, &format!("infect:the_shakes ask:{dir}:cure"));
+    let diseases = &w.state().player().rare().diseases;
+    assert!(diseases.iter().next().is_none(), "cured");
+    assert_eq!(carried(&w, "gold_coin"), before, "nothing paid");
     assert!(!texts(&w).iter().any(|m| m.starts_with("You pay")));
 }

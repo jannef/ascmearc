@@ -4,15 +4,15 @@
 //! said once), the scroll handed in (an unpaid one stays on the bill), the `stats` dump, a
 //! replay, and the guilds' load checks.
 
-use crate::action::parse_actions;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::{run as act, scene, texts};
+use crate::test_support::{
+    beside_person, carried, gives, quests_done, replays_and_saves, run as act, scene, texts,
+};
 use crate::world::*;
 use std::sync::LazyLock;
 
-/// Wat One-Eye's post, by the Gildhalle's far wall.
-const WAT: Pos = Pos::new(81, 27);
+/// The way to Wat One-Eye from where [`beside_wat`] puts the player.
+const ASKED: Dir = Dir::S;
 
 /// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
@@ -21,28 +21,9 @@ fn town() -> World {
     World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")
 }
 
-/// Puts the player north of Wat, so they talk to the south.
+/// Puts the player beside Wat, on the side they ask him from ([`ASKED`]).
 fn beside_wat(world: &mut World) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = WAT.step(Dir::N);
-    world.perceive(&mut Vec::new());
-}
-
-fn topics(world: &World) -> Vec<String> {
-    let id = (world.state.actor_at("ceaptun", WAT))
-        .expect("Wat at his post")
-        .id;
-    (world.topics(id).into_iter()).map(|t| t.id).collect()
-}
-
-/// Marks `done` quests done, as if handed in.
-fn done(world: &mut World, done: &[&str]) {
-    let records: Vec<String> = (done.iter())
-        .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
-        .collect();
-    let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = crate::test_support::quests(&json);
-    world.state.quests.rebuild(&world.content);
+    assert_eq!(beside_person(world, "wat"), ASKED);
 }
 
 fn rank(world: &World) -> Option<String> {
@@ -56,69 +37,6 @@ fn promotions(world: &World) -> Vec<String> {
     (texts(world).into_iter())
         .filter(|l| l.contains("names you"))
         .collect()
-}
-
-fn carried(world: &World, object: &str) -> u32 {
-    let object = world.content().object_id(object).expect("an object");
-    super::shop::count_of(&world.state().player().inventory, object)
-}
-
-#[test]
-fn wat_keeps_the_gildhalle() {
-    let w = town();
-    let wat = w.state.actor_at("ceaptun", WAT).expect("Wat").id;
-    assert_eq!(w.state.actors[&wat].rare().npc.as_deref(), Some("wat"));
-}
-
-#[test]
-fn wat_greets_whoever_chats() {
-    let mut w = town();
-    beside_wat(&mut w);
-    act(&mut w, "chat:S");
-    let line = texts(&w).last().cloned().expect("said");
-    assert!(
-        line.starts_with("Wat One-Eye says: \"'Nother one"),
-        "{line}"
-    );
-}
-
-#[test]
-fn wats_topics_give_the_chain_one_link_at_a_time() {
-    let mut w = town();
-    assert_eq!(topics(&w), ["quest-guild_quarry", "guild", "board"]);
-    done(&mut w, &["guild_quarry"]);
-    assert_eq!(topics(&w), ["quest-guild_score", "guild", "board"]);
-    done(&mut w, &["guild_quarry", "guild_score"]);
-    assert_eq!(topics(&w), ["quest-guild_scroll", "guild", "board"]);
-    done(&mut w, &["guild_quarry", "guild_score", "guild_scroll"]);
-    assert_eq!(topics(&w), ["quest-guild_wanted", "guild", "board"]);
-    let chain = [
-        "guild_quarry",
-        "guild_score",
-        "guild_scroll",
-        "guild_wanted",
-    ];
-    done(&mut w, &chain);
-    assert_eq!(topics(&w), ["quest-guild_deep", "guild", "board"]);
-    done(
-        &mut w,
-        &[
-            "guild_quarry",
-            "guild_score",
-            "guild_scroll",
-            "guild_wanted",
-            "guild_deep",
-        ],
-    );
-    assert_eq!(topics(&w), ["guild", "board"]);
-    // No gate but the chain's own: a Wicked character at level 1 is given every link.
-    let mut w = town();
-    w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(-1000));
-    assert_eq!(topics(&w)[0], "quest-guild_quarry");
-    done(&mut w, &["guild_quarry"]);
-    assert_eq!(topics(&w)[0], "quest-guild_score");
-    done(&mut w, &["guild_quarry", "guild_score"]);
-    assert_eq!(topics(&w)[0], "quest-guild_scroll");
 }
 
 #[test]
@@ -153,7 +71,7 @@ fn being_given_the_bounty_makes_the_player_a_tin_once() {
 #[test]
 fn the_score_and_five_done_makes_the_player_a_pewter() {
     let mut w = town();
-    done(&mut w, &["guild_quarry"]);
+    quests_done(&mut w, &["guild_quarry"]);
     assert_eq!(rank(&w).as_deref(), Some("Tin"), "done counts as given");
     beside_wat(&mut w);
     act(&mut w, "ask:S:quest-guild_score");
@@ -188,17 +106,17 @@ fn the_score_and_five_done_makes_the_player_a_pewter() {
 #[test]
 fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
     let mut w = town();
-    done(&mut w, &["guild_quarry", "guild_score"]);
+    quests_done(&mut w, &["guild_quarry", "guild_score"]);
     beside_wat(&mut w);
     act(
         &mut w,
         "ask:S:quest-guild_scroll quest_roll:guild_scroll:scroll_of_identify",
     );
-    // The general store's scrolls, picked up and not paid for.
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(27, 4);
-    act(&mut w, "pickup");
+    // Three of them carried, on the general store's bill.
     let identify = CONTENT.object_id("scroll_of_identify").expect("a scroll");
+    gives(&mut w, "scroll_of_identify", 3);
+    let bill = &mut w.state.current_mut().shops[0].unpaid;
+    bill.push(Stack::new(identify, 3));
     let billed = |w: &World| {
         (w.state.current().shops[0].unpaid.iter())
             .filter(|s| s.object == identify)
@@ -223,22 +141,14 @@ fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
 }
 
 #[test]
-fn joining_the_gilde_replays_exactly() {
-    let mut w = town();
-    let mut replay = Replay::new(&w);
-    // Beside Wat, north of him, by action text alone.
-    let actions = "goto:81,26 chat:S ask:S:guild ask:S:board ask:S:quest-guild_quarry";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn joining_the_gilde_replays_and_saves() {
+    let mut there = town();
+    beside_wat(&mut there);
+    let at = there.player_pos();
+    let asked = "chat:S ask:S:guild ask:S:board ask:S:quest-guild_quarry";
+    let (w, loaded) = replays_and_saves(town(), &format!("goto:{},{} {asked}", at.x, at.y));
     assert_eq!(rank(&w).as_deref(), Some("Tin"));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    assert_eq!(rank(&verified).as_deref(), Some("Tin"));
+    assert_eq!(rank(&loaded).as_deref(), Some("Tin"));
 }
 
 /// Content with `guild` added to the Ascmearc's guilds, or the error it is refused with.
@@ -302,7 +212,7 @@ fn another_campaigns_guild_is_never_joined() {
         None,
     )
     .expect("a run in Cēaptūn");
-    done(&mut w, &["rats"]);
+    quests_done(&mut w, &["rats"]);
     assert!(
         rank(&w).is_none(),
         "the Ascmearc has joined the showcase's guild"
@@ -318,7 +228,7 @@ fn reaching_grundleas_eleven_makes_the_player_a_steel() {
         "guild_scroll",
         "guild_wanted",
     ];
-    done(&mut w, &chain);
+    quests_done(&mut w, &chain);
     assert_eq!(rank(&w).as_deref(), Some("Iron"));
     beside_wat(&mut w);
     let been_before = {

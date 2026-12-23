@@ -2,39 +2,16 @@
 //! one on the floor, the refusals, the amulet's magic on the beast, the pile on its death, what
 //! the player is shown, and a save and a replay.
 
-use crate::ability::{Ability, Unavailable};
-use crate::action::{Action, parse_actions};
+use crate::ability::{Ability, OwnAbility, Unavailable};
+use crate::action::Action;
 use crate::geom::{Dir, Pos};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, in_a_room, object, replays_and_saves, run, said, scene,
+};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
-
-/// A kitted run of `spec` in the courtyard.
-fn kitted(spec: &str) -> World {
-    let picks = vec!["keen_ears".into(), "lean".into(), "healthy".into()];
-    let spec = (spec.parse::<crate::character::CharacterSpec>())
-        .expect("a character")
-        .with_talents(picks);
-    World::start_run(
-        BUILTIN.clone(),
-        "courtyard",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world")
-}
-
-/// A kitted ranger's run, its beast beside them.
-fn ranger() -> World {
-    let w = kitted("human,ranger");
-    assert!(way(&w).is_some(), "the beast starts beside the player");
-    w
-}
 
 fn way(w: &World) -> Option<Dir> {
     (allies_beside(&w.state).into_iter())
@@ -91,7 +68,7 @@ fn collar(w: &World) -> Option<String> {
 
 /// How long putting an amulet on takes the same character.
 fn wearing() -> crate::time::Duration {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let item = carry(&mut w, plain("jade_amulet"));
     let time = w.time();
     run(&mut w, &format!("equip:neck:{item}"));
@@ -104,7 +81,7 @@ fn give(item: usize) -> Action {
 
 #[test]
 fn giving_fastens_one_on_the_beast_at_a_wears_price() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let before = w.state.player().inventory.len();
     let item = carry(&mut w, plain("jade_amulet"));
     let time = w.time();
@@ -118,7 +95,7 @@ fn giving_fastens_one_on_the_beast_at_a_wears_price() {
 
 #[test]
 fn only_one_of_a_stack_goes_and_the_way_may_be_named() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let mut two = plain("jade_amulet");
     two.count = 2;
     let item = carry(&mut w, two);
@@ -141,7 +118,7 @@ fn only_one_of_a_stack_goes_and_the_way_may_be_named() {
 
 #[test]
 fn what_it_wore_falls_on_its_cell() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let item = carry(&mut w, plain("jade_amulet"));
     w.apply(&give(item));
     let item = carry(&mut w, plain("bone_amulet"));
@@ -160,7 +137,7 @@ fn what_it_wore_falls_on_its_cell() {
 
 #[test]
 fn what_the_player_wears_comes_off_first_and_pays_for_it() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let item = carry(&mut w, plain("jade_amulet"));
     run(&mut w, &format!("equip:neck:{item}"));
     let neck = BUILTIN.slot_id("neck").expect("neck");
@@ -174,7 +151,7 @@ fn what_the_player_wears_comes_off_first_and_pays_for_it() {
 
 #[test]
 fn the_refusals_take_no_time() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let sword = carry(&mut w, plain("long_sword"));
     let time = w.time();
     w.apply(&give(sword));
@@ -196,53 +173,28 @@ fn the_refusals_take_no_time() {
     assert_eq!(w.time(), time);
 }
 
-/// A kitted witch's run, her familiar beside her.
-fn witch() -> World {
-    let mut w = kitted("human,witch");
-    w.give_familiar();
-    w
-}
-
 #[test]
 fn a_familiar_wears_a_collar_as_a_companion_does() {
-    let mut w = witch();
+    let mut w = in_a_room("human,witch");
+    w.give_familiar();
+    let usable = |a: &OwnAbility| a.ability == Ability::Give && a.unavailable.is_none();
     assert!(
-        (w.perception().abilities().iter())
-            .any(|a| a.ability == Ability::Give && a.unavailable.is_none()),
+        w.perception().abilities().iter().any(usable),
         "listed, the familiar beside her"
     );
-    let id = w.familiar().expect("a familiar");
     let amulet = carry(&mut w, plain("jade_amulet"));
-    let time = w.time();
     w.apply(&give(amulet));
-    assert_eq!(w.time().since(time), wearing());
-    let familiar = &w.state.actors[&id];
-    let slot = w.content.slot_id("neck").expect("the neck slot");
-    let on = familiar.equipment().get(slot).expect("worn");
-    let worn = w.content.object(familiar.inventory[on].object);
-    assert_eq!(worn.id, "jade_amulet");
-    let name = familiar.kept().expect("kept").name.clone();
-    let line = format!("You fasten the jade amulet about {name}'s neck.");
-    assert!(said(&w).contains(&line), "{:?}", said(&w));
+    assert!(
+        wears(&w, w.familiar().expect("a familiar")),
+        "{:?}",
+        said(&w)
+    );
     // The dumps show it, by the familiar's own layer.
     let layers = crate::dump::parse_layers("familiar").unwrap();
     let dump = crate::dump::ascii(&w, &layers);
     assert!(dump.contains("wearing a jade amulet"), "{dump}");
-    assert_eq!(
-        crate::dump::json(&w, &[], false)["familiar"]["wears"],
-        "a jade amulet"
-    );
-    // With her familiar away, the row is greyed, and the rules name it.
-    (w.edit_actor(id).expect("the familiar").ally())
-        .expect("an ally")
-        .retinue = true;
-    let actor = w.state.actors.get_mut(&id).expect("the familiar");
-    actor.pos = Pos::new(0, 0);
-    *w.perception = w.computed_perception();
-    let row = (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Give)
-        .expect("listed");
-    assert_eq!(row.unavailable, Some(Unavailable::NotBeside));
+    let json = crate::dump::json(&w, &[], false);
+    assert_eq!(json["familiar"]["wears"], "a jade amulet");
 }
 
 /// A witch trained in Handle animal in a nook, a calm hound north of her, jade amulets carried:
@@ -352,41 +304,18 @@ fn a_way_with_no_beast_of_hers_is_refused_with_no_time() {
 }
 
 #[test]
-fn a_tame_and_gifts_replay() {
-    let mut w = tamer();
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    let mut act = |w: &mut World, action: Action| {
-        w.apply(&action);
-        replay.push(&action, w);
-    };
-    act(&mut w, Action::Tame(Dir::N));
-    let jade = BUILTIN.object_id("jade_amulet").expect("jade");
-    let stack = (w.state.player().inventory.iter())
-        .position(|s| s.object == jade)
-        .expect("carried");
-    let ways: Vec<Dir> = allies_beside(&w.state)
-        .into_iter()
-        .map(|(d, _)| d)
-        .collect();
-    for dir in ways {
-        act(
-            &mut w,
-            Action::Give {
-                item: stack,
-                ally: Some(dir),
-            },
-        );
-    }
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let (played, divergence) = replay.play(content).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(played.state_hash(), w.state_hash());
+fn a_gift_keeps_through_a_save_and_a_replay() {
+    let w = tamer();
+    let jade = object(&w, "jade_amulet");
+    let item = (w.state.player().inventory.iter()).position(|s| s.object == jade);
+    let letter = char::from(b'a' + u8::try_from(item.expect("carried")).expect("a letter"));
+    let (_, loaded) = replays_and_saves(w, &format!("tame:N give:{letter}:N"));
+    assert!(wears(&loaded, loaded.companion().expect("tamed")));
 }
 
 #[test]
 fn a_character_with_no_companion_is_refused_and_has_no_give() {
-    let mut w = kitted("human,warrior");
+    let mut w = in_a_room("human,warrior");
     assert!(
         (w.perception().abilities().iter()).all(|a| a.ability != Ability::Give),
         "not listed"
@@ -400,7 +329,7 @@ fn a_character_with_no_companion_is_refused_and_has_no_give() {
 
 #[test]
 fn its_magic_works_on_the_beast_and_identifies_nothing() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let id = w.companion().expect("a companion");
     let cold = Some(BUILTIN.damage_type_id("cold").expect("cold"));
     assert_eq!(w.resistances_of(id).get(cold), 0);
@@ -416,7 +345,7 @@ fn its_magic_works_on_the_beast_and_identifies_nothing() {
 
 #[test]
 fn on_its_death_the_collar_is_in_the_pile() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let item = carry(&mut w, plain("jade_amulet"));
     w.apply(&give(item));
     let id = w.companion().expect("a companion");
@@ -430,7 +359,7 @@ fn on_its_death_the_collar_is_in_the_pile() {
 
 #[test]
 fn the_menu_and_the_dumps_show_it() {
-    let mut w = ranger();
+    let mut w = in_a_room("human,ranger");
     let row = |w: &World| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == Ability::Give)
@@ -463,29 +392,4 @@ fn the_menu_and_the_dumps_show_it() {
         .retinue = true;
     run(&mut w, "wait");
     assert_eq!(row(&w).unavailable, Some(Unavailable::NotBeside));
-}
-
-#[test]
-fn the_collar_survives_a_save() {
-    let mut w = ranger();
-    let item = carry(&mut w, plain("jade_amulet"));
-    w.apply(&give(item));
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
-    assert_eq!(collar(&loaded).as_deref(), Some("jade_amulet"));
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
-fn give_replays_the_same_way() {
-    let mut w = ranger();
-    let mut replay = Replay::new(&w);
-    // Refused without a neck's thing in the pack, and said the same way every time.
-    for action in parse_actions("give:a wait give:a:E").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let (_, diverged) = replay.play(BUILTIN.clone()).expect("plays");
-    assert!(diverged.is_none());
 }

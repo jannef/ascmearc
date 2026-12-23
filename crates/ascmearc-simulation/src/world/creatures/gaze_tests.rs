@@ -241,6 +241,17 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
 }
 
 #[test]
+fn a_gaze_at_a_creature_that_cannot_see_the_gazer_is_wasted() {
+    let map = "##############\n#@.......Vd..#\n##############\n";
+    // In the dark: the vampire sees the deer, the deer not the vampire.
+    let mut w = hall(STARE, AVERTED, map, 0).world();
+    run(&mut w, "wait");
+    let (deer, vampire) = (first_of(&w, "gaze_deer"), starer(&w).id);
+    assert!(degrees(&w, vampire, "gaze") > 0, "the stare was spent");
+    assert_eq!(degrees(&w, deer, "gaze_transfixed"), 0);
+}
+
+#[test]
 fn a_drain_rider_meets_its_check() {
     // A will drain no one can resist (difficulty 40).
     let drain = "range = 4\nriders = [{ drain = \"willpower\", points = 2, chance = 100, \

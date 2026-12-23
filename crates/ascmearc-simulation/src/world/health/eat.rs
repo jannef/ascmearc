@@ -39,7 +39,7 @@
 //! poison").
 
 use super::object_phrase;
-use crate::action::{DiseaseNews, Event, Meal};
+use crate::action::{Event, Meal};
 use crate::content::{ActionKind, CreatureId, ObjectId, data_line};
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -150,7 +150,7 @@ impl World {
         );
         match ended {
             Ended::Died => {}
-            _ if left.get() == 0 => self.finish(dish, events),
+            _ if left.get() == 0 => self.end_seen(events, |w, e| w.finish(dish, e)),
             Ended::Came(came) => {
                 let came = self.came_msg(came);
                 self.say(Msg::new(msg::health::STOP_EATING_CAME).role("came", came));
@@ -218,7 +218,9 @@ impl World {
         if self.state.death.is_some() {
             return;
         }
-        self.remedy(&def.cures, events);
+        for cure in &def.cures {
+            self.cure(self.state.player, cure, events);
+        }
         self.meal_heals(food, rotten);
         self.hunger_news(before);
         self.burden_news(burden);
@@ -449,67 +451,13 @@ impl World {
         }
     }
 
-    /// What the player ate cures what `cures` names ([`World::cure`]): each disease it ends
-    /// and each status it ends is said at once, in order with the meal's other messages
-    /// ("The rot is gone from your flesh.").
-    fn remedy(&mut self, cures: &[String], events: &mut Vec<Event>) {
-        let from = events.len();
-        for cure in cures {
-            self.cure(self.state.player, cure, events);
-        }
-        self.say_ended(&events[from..]);
-    }
-
-    /// What `events` ended for the player (diseases, statuses), said at once, in order with the
-    /// other lines of the meal or the spell that ended it.
-    pub(in crate::world) fn say_ended(&mut self, events: &[Event]) {
-        let content = &self.content;
-        let ended: Vec<String> = (events.iter())
-            .filter_map(|e| match *e {
-                Event::Disease {
-                    disease,
-                    news: DiseaseNews::Recovered,
-                    ..
-                } => Some(data_line::disease_recovered(&content.disease(disease).id)),
-                Event::Status {
-                    status,
-                    began: false,
-                    ..
-                } => (content.status(status).end.as_ref())
-                    .map(|_| data_line::status_end(content.status(status))),
-                _ => None,
-            })
-            .collect();
-        for key in ended {
-            self.say(crate::lang::data_line(Arg::said(key)));
-        }
-    }
-
     /// What the player ate makes them sick: `degrees` of the status `sickness` names
-    /// (`data/hunger.toml`; none for 0 or less), given through [`World::afflict`]. Its beginning
-    /// is said at once ("You feel sick."), in order with the meal's other messages.
+    /// (`data/hunger.toml`; none for 0 or less), given through [`World::afflict`].
     fn sicken(&mut self, degrees: i32, events: &mut Vec<Event>) {
         let sickness =
             (self.content.hunger().sickness.as_deref()).and_then(|s| self.content.status_id(s));
-        let (Some(status), Ok(degrees @ 1..)) = (sickness, u16::try_from(degrees)) else {
-            return;
-        };
-        let from = events.len();
-        self.afflict(self.state.player, status, degrees, None, events);
-        let content = &self.content;
-        let began: Vec<String> = (events[from..].iter())
-            .filter_map(|e| match *e {
-                Event::Status {
-                    status,
-                    began: true,
-                    ..
-                } => (content.status(status).start.as_ref())
-                    .map(|_| data_line::status_start(content.status(status))),
-                _ => None,
-            })
-            .collect();
-        for key in began {
-            self.say(crate::lang::data_line(Arg::said(key)));
+        if let (Some(status), Ok(degrees @ 1..)) = (sickness, u16::try_from(degrees)) {
+            self.afflict(self.state.player, status, degrees, None, events);
         }
     }
 
@@ -542,10 +490,7 @@ impl World {
             let mut rng = draw!(self, "eat/overeat/player");
             if o.choke > 0 && rng.chance(u32::from(o.choke)) {
                 // A Restore power near may undo it (`restore.rs`).
-                let from = events.len();
-                if self.try_restore(self.state.player, events) {
-                    self.say_ended(&events[from..]);
-                } else {
+                if !self.try_restore(self.state.player, events) {
                     self.die_of(Cause::Choked(what), self.state.time);
                 }
                 return;

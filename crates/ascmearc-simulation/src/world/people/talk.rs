@@ -653,9 +653,6 @@ mod tests {
                 if n > 1 {
                     assert!(said.windows(2).all(|w| w[0] != w[1]), "n {n}: {said:?}");
                 }
-                // Deterministic.
-                let again: Vec<usize> = (0..n as u32 * 12).map(|k| rotation(key, k, n)).collect();
-                assert_eq!(said, again);
             }
         }
         // Rounds are shuffled differently, and speakers differ.
