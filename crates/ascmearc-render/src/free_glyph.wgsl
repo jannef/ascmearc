@@ -49,7 +49,7 @@
 
 
 struct FreeGlyphParams {
-    // Cell (and 1:1 atlas slot) size in physical pixels.
+    // The size of a cell of the map console, and of a 1:1 atlas slot, in framebuffer pixels.
     cell_size: vec2<f32>,
     atlas_columns: u32,
     supersample: u32,
@@ -61,10 +61,9 @@ struct FreeGlyphParams {
     // A slot of the distance field in texels, and its texels a pixel of a cell.
     sdf_cell: vec2<f32>,
     sdf_scale: f32,
-    // The map console's cell (0, 0) top-left corner and cell size, in framebuffer pixels:
-    // where a shaped glyph is in the map's light (`light_sides_at`).
+    // The map console's cell (0, 0) top-left corner, in framebuffer pixels: where a shaped
+    // glyph is in the map's light (`light_sides_at`).
     grid_origin: vec2<f32>,
-    grid_cell: vec2<f32>,
     // Shape light's share at which a side lights its half fully (`light_sides`).
     shape_lean: f32,
     // The share of light and of the readability floor kept while spell effects or slow eyes
@@ -289,7 +288,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     out.sheen = vec4(0.0);
     if (flags & SHAPED) != 0u {
         let rest = (glyph.min + glyph.max) * 0.5;
-        let place = (rest - params.grid_origin) / max(params.grid_cell, vec2(1e-6));
+        let place = (rest - params.grid_origin) / max(params.cell_size, vec2(1e-6));
         out.sides = light_sides_at(place, params.shape_lean);
         if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT && glyph.tilt.y > 0.0 {
             // The lights' ways, turned into the glyph's own frame.
@@ -329,7 +328,7 @@ fn glyph_light(glyph: Instance) -> CellLight {
 
 // What the casters' shadows from the sky leave of the grid's light at `at` (in console cells).
 fn sky_kept(at: vec2<f32>) -> vec3<f32> {
-    let p = vec2<i32>(params.grid_origin + at * params.grid_cell);
+    let p = vec2<i32>(params.grid_origin + at * params.cell_size);
     let size = vec2<i32>(textureDimensions(sky_shadows));
     if any(p < vec2(0)) || any(p >= size) {
         return vec3(1.0);
