@@ -43,6 +43,7 @@ impl Client {
             motion: super::pace::Motion::default(),
             content: GameContent(content, GAME.1.clone(), GAME.2.clone(), GAME.3.clone()).into(),
             run: run.map(Tracked::new),
+            shown: 0.0,
             saves: SaveStore::from_args(args),
             saving: Saving::default(),
             graveyard: GraveyardStore::default(),

@@ -120,11 +120,11 @@ its own: the budgets are the client's (`assets/data/looks/particles/limits.toml`
 ## The client's life
 
 `Client::frame` runs, in this order: the input taken; the frame begun (visual time, the effect
-switches, the per-frame layers emptied); the layout; a run under way takes one step a frame
-(`Client::run_on`; a key pressed stops it after that step, and does nothing else: the owner's
-call); the input routed and the menu's choice applied; the actions applied to the run, the
-saves, the autosave; the screens follow the run; the presentation and the UI drawn and packed;
-the frame ended (saved and persisted on the last); the `Frame` given.
+switches, the per-frame layers emptied); the layout; a run under way takes one step a frame, an
+hour's wait one every `WAIT_STEP` by the clock (`Client::run_on`; a key pressed stops it after that
+step, and does nothing else: the owner's call); the input routed and the menu's choice applied; the
+actions applied to the run, the saves, the autosave; the screens follow the run; the presentation
+and the UI drawn and packed; the frame ended (saved and persisted on the last); the `Frame` given.
 
 - **What saves outside a frame**: a page saves when it is hidden or closed, and a hidden page
   runs no frames, so a page listener calls `Client::on_page_hidden` between frames.
