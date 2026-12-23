@@ -108,8 +108,8 @@ of = "647357"
 text = "Esc palaa ja peruu aina; sitä ei voi vaihtaa."
 
 [note_fixed]
-of = "f8220f"
-text = "Valikoiden, ikkunoiden, tekstikenttien ja tietosivujen\nnäppäimet ovat kiinteät, samoin lepokyselyn ja\ntähtäyksen: vihjerivit kertovat ne."
+of = "10a536"
+text = "Valikoiden, ikkunoiden, tekstikenttien ja tietosivujen\nnäppäimet ovat kiinteät, samoin kulkuvalikon ja\ntähtäyksen: vihjerivit kertovat ne."
 
 [note_numpad]
 of = "b446bb"

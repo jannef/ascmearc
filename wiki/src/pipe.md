@@ -13,7 +13,7 @@ With the pipe ready in the Tool slot, press `u` (use a tool) to smoke it.
 - **It wants a full belly.** You must be **Bloated** (see [How hungry you
   are](hunger.md#how-hungry-you-are)). If you are not, you are told "A pipe wants a full belly
   first.", and no time passes.
-- **It takes an hour.** You sit back and [rest](resting.md#how-resting-works) for one hour. You
+- **It takes an hour.** You sit back and [rest](resting.md#how-resting-works). You
   heal as you would resting, and the smoke stops for the same things a rest stops for: a creature
   coming close, a blow, bad news. You cannot smoke in deep water.
 

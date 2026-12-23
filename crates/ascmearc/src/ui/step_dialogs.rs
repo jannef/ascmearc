@@ -350,9 +350,8 @@ fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ascmearc_simulation::Pos;
     use ascmearc_simulation::ability;
-    use ascmearc_simulation::time::Duration;
-    use ascmearc_simulation::{Pos, Rest};
 
     /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (
     /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
@@ -493,7 +492,7 @@ mod tests {
             std::sync::Arc::new(ascmearc_simulation::content::Content::load(&files).unwrap());
         let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("a run");
         if nutrition < 0 {
-            world.apply(&Action::Rest(Rest::For(Duration::minutes(2))));
+            world.apply_halted(&Action::Rest, 1);
         }
         world
     }

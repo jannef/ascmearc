@@ -279,13 +279,29 @@ impl<'a> Stack<'a> {
                 .chain(self.mouth.filter(|_| b == 0))
                 .reduce(|a, b| a.common(&b));
             let next = open.last();
+            // Two opposite corners of the box round the cells below: as none of those lies farther
+            // off than both, a cell near both is not tried with each.
+            let corners = next.map(|next| {
+                let low = next
+                    .iter()
+                    .copied()
+                    .reduce(|a, b| Pos::new(a.x.min(b.x), a.y.min(b.y)));
+                let high = next
+                    .iter()
+                    .copied()
+                    .reduce(|a, b| Pos::new(a.x.max(b.x), a.y.max(b.y)));
+                [low, high]
+            });
             open.push(
                 (common.into_iter().flat_map(Rect::cells))
                     .filter(|p| b < floors.len() || self.foot.is_none_or(|foot| foot == *p))
                     .filter(|p| match (below, next) {
                         // A cell the floor takes for no stair is not tried with each cell below.
                         (Some(floor), Some(next)) => {
-                            floor.suits([*p]) && next.iter().any(|q| floor.suits([*p, *q]))
+                            (corners.iter().flatten().flatten())
+                                .any(|q| p.chebyshev(*q) >= floor.apart)
+                                && floor.suits([*p])
+                                && next.iter().any(|q| floor.suits([*p, *q]))
                         }
                         (Some(floor), None) => floor.suits([*p]),
                         (None, _) => true,

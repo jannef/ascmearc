@@ -309,19 +309,21 @@ fn the_strain_passes_by_the_clock_however_it_is_cut() {
     };
     assert_eq!(swift.now(rules, at + points(6)), 168);
     // A prayer half an hour after another finds less, the same in one wait or in many.
-    let pray_after = |cuts: &str| {
+    let pray_after = |cuts: u64| {
         let mut w = priest(1);
         hurt(&mut w);
         run(&mut w, "pray");
-        run(&mut w, cuts);
+        for _ in 0..cuts {
+            w.rest_until(
+                w.time() + Duration::seconds(30 * 60 / cuts),
+                &mut Vec::new(),
+            );
+        }
         let time = w.state.time;
         strain(&w).expect("strained").now(rules, time)
     };
-    assert_eq!(
-        pray_after("rest:30m"),
-        pray_after("rest:10m rest:10m rest:10m")
-    );
-    assert!(pray_after("rest:30m") < rules.strain);
+    assert_eq!(pray_after(1), pray_after(3));
+    assert!(pray_after(1) < rules.strain);
 }
 
 #[test]

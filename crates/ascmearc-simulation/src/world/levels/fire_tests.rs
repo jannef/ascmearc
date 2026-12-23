@@ -348,7 +348,7 @@ fn a_fire_burns_on_through_a_rest() {
     }
     let (start, turn) = (w.time(), w.state.turn);
     w.ignite(fire(&w), &[Pos::new(9, 1)]);
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     assert_eq!(w.time(), start + Duration::minutes(3));
     assert!(w.state.turn > turn);
     for x in 9..=18 {

@@ -455,23 +455,16 @@ fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
 }
 
 #[test]
-fn rest_ends_exactly_at_its_goal_at_any_player_speed() {
+fn a_wait_ends_exactly_an_hour_on_at_any_player_speed() {
     for speed in [100, 1111, 10_000] {
         // Steps on packed earth first, so the player may have energy left over.
         let mut w = at("yard", speed);
         run(&mut w, "move:S move:S move:E*3");
-        let sky = w.content().sky().clone();
-        for goal in [Rest::For(Duration::hours(1)), Rest::Dusk, Rest::Dawn] {
-            let end = match goal {
-                Rest::For(time) => w.time() + time,
-                Rest::Dusk => crate::light::Sun::next_set(w.time(), &sky).expect("it sets"),
-                Rest::Dawn => crate::light::Sun::next_rise(w.time(), &sky).expect("it rises"),
-            };
-            w.apply(&Action::Rest(goal));
-            assert_eq!(w.time(), end, "speed {speed}: {goal:?}");
-            let ready = (0..i64::from(speed)).contains(&player_energy(&w));
-            assert!(ready, "speed {speed}: {goal:?}: ready then");
-        }
+        let end = w.time() + Duration::hours(1);
+        w.apply(&Action::Rest);
+        assert_eq!(w.time(), end, "speed {speed}");
+        let ready = (0..i64::from(speed)).contains(&player_energy(&w));
+        assert!(ready, "speed {speed}: ready then");
         // Waiting goes on as before, with whatever energy is left over.
         let left = u64::try_from(player_energy(&w)).expect("ready");
         let out = w.apply(&Action::Wait);
@@ -491,7 +484,7 @@ fn resting_stops_where_waiting_would_at_any_player_speed() {
             assert!(waited.turn() < 2000, "the walker never came into view");
         }
         let mut rested = at("hall", speed);
-        let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+        let out = rested.apply(&Action::Rest);
         assert_eq!(rested.turn(), waited.turn(), "speed {speed}");
         assert_eq!(rested.time(), waited.time(), "speed {speed}");
         assert_eq!(out.elapsed, waited.time().since(at("hall", speed).time()));
@@ -507,8 +500,8 @@ fn resting_stops_where_waiting_would_at_any_player_speed() {
 fn costs_and_speeds_are_deterministic_saved_and_replayed() {
     crate::test_support::replays_and_saves(
         at("yard", 1111),
-        "move:S move:S move:E*3 wait rest:10m move:W*3 move:N descend wait ascend move:E \
-         move:E*4 rest:1h",
+        "move:S move:S move:E*3 wait rest move:W*3 move:N descend wait ascend move:E \
+         move:E*4 rest",
     );
 }
 

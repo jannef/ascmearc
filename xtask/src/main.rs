@@ -92,6 +92,7 @@ mod msrv;
 mod music;
 mod music_bench;
 mod music_check;
+mod music_compare;
 mod music_surround;
 mod no_std;
 mod one_build;

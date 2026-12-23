@@ -194,7 +194,7 @@ fn infection(w: &World, id: &str) -> Option<crate::disease::Infection> {
 }
 
 fn rest_day(w: &mut World) -> Outcome {
-    w.apply(&Action::Rest(Rest::For(Duration::seconds(DAY))))
+    crate::test_support::rest_on(w, 24)
 }
 
 fn score(w: &World, stat: Stat) -> u8 {
@@ -270,7 +270,7 @@ fn a_disease_incubates_unseen_then_shows_as_diseased_and_is_named_after_a_progre
     assert_eq!(times_said_part(&w, "The fever breaks."), 1);
     assert_eq!(
         messages(&w).last().map(String::as_str),
-        Some("You rest for 1 day.")
+        Some("You rest for 1 hour.")
     );
 }
 
@@ -698,7 +698,7 @@ fn the_dev_infection_names_a_disease_and_the_umbrella_cannot_be_afflicted() {
 
 #[test]
 fn diseases_and_stat_damage_replay_and_are_saved() {
-    let actions = "infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3";
+    let actions = "infect:sick_ache infect:sick_fever rest*24 rest*24 wait*3";
     let (w, loaded) = replays_and_saves(world_on(ALONE, WEAK_WILLED), actions);
     assert!(w.state().player().rare().damage.is_damaged(), "the premise");
     assert!(infection(&loaded, "ache").is_some_and(|i| i.shown));

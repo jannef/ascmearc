@@ -160,7 +160,7 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
     let id = |n| vocab.id(verb, n);
     let argument = match verb {
         "wait" | "ascend" | "descend" | "depart" | "use_tool" | "pray" | "drink" | "forage"
-        | "spawn" => return verb.into(),
+        | "rest" | "spawn" => return verb.into(),
         "move" | "open" | "close" | "kick" | "pick" | "pay" | "chat" | "steal" | "tame" | "dig"
         | "disarm" | "listen" | "wedge" | "gather" => d.into(),
         "run" => one(&[d, d, d, "<", ">"], c).into(),
@@ -194,7 +194,6 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
             1 => "stay".into(),
             _ => format!("hunt:{at}"),
         },
-        "rest" => one(&["30s", "10m", "1m"], c).into(),
         "search" => (1 + c % 10).to_string(),
         "encounter" => EncounterChoice::ALL[c as usize % EncounterChoice::ALL.len()]
             .id()

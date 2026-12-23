@@ -4,7 +4,8 @@
 use super::{DOOM, TAKEN_AT};
 use crate::content::QuestKind;
 use crate::test_support::{
-    builtin, english_of, epitaph, replays_and_saves, run, times_said, times_said_part, world,
+    builtin, english_of, epitaph, replays_and_saves, rest_to_dawn, run, times_said,
+    times_said_part, world,
 };
 use crate::time::{DAY, Duration, HOUR};
 use crate::world::character::craving_tests::pantry;
@@ -107,7 +108,7 @@ fn the_doom_comes_to_the_second_whatever_the_character_does() {
     for (scenario, first, left, doing) in [
         ("", "gift:twice_born", 9, "wait*4"),
         ("", "gift:deaths_debtor", 9, "wait*4"),
-        ("", "gift:twice_born", 3 * HOUR + 1, "rest:8h"),
+        ("", "gift:twice_born", 3 * HOUR + 1, "rest*8"),
         ("", "afflict:asleep wait", 9, "wait*2"),
         ("walk", "ascend move:E", 60, "move:E move:W move:E move:W"),
         // No moment of a dev skip is lived, so it comes with the first after it.
@@ -136,15 +137,12 @@ fn every_dawn_tells_the_days_left_and_the_last_more_starkly() {
     for (past, last) in [(DAY - 1, 1), (DAY, 1), (DAY + HOUR, 2)] {
         let mut w = eater();
         w.state.progress.doom = Some(w.state.next_dawn + Duration::seconds(past));
-        run(&mut w, "rest:24h");
-        assert_eq!(
-            w.state.time.second_of_day(),
-            6 * 3600,
-            "the rest stops there"
-        );
+        rest_to_dawn(&mut w);
+        assert_eq!(w.state.time.second_of_day(), 6 * 3600);
+        assert!(crate::test_support::last(&w).contains("You stop resting"));
         assert_eq!(times_said_part(&w, DAWN), last - 1, "{past}");
         assert_eq!(times_said_part(&w, LAST_DAWN), 2 - last, "{past}");
-        run(&mut w, "rest:24h rest:24h");
+        run(&mut w, "rest*24 rest*24");
         let at = w.state.progress.doom.expect("a doom");
         assert_taken(&w, at, "resting on");
         assert_eq!(times_said_part(&w, LAST_DAWN), 1, "{past}");
@@ -154,7 +152,7 @@ fn every_dawn_tells_the_days_left_and_the_last_more_starkly() {
 #[test]
 fn a_doomed_run_replays_and_saves_to_its_end() {
     let gifts = receive_up_to(&mut eater(), TAKEN_AT);
-    let actions = gifts + &"rest:24h ".repeat(14);
+    let actions = gifts + &"rest*24 ".repeat(14);
     let (w, loaded) = replays_and_saves(eater(), &actions);
     for w in [w, loaded] {
         assert_taken(&w, w.state.progress.doom.expect("a doom"), "at last");
