@@ -97,7 +97,7 @@ fn a_phoenix_who_is_twice_born_rises_twice() {
     let player = w.state.player;
     let mut events = Vec::new();
     assert!(
-        !w.hurt(player, 999, Harm::Barbs, &mut events),
+        !w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
         "rises by the sign"
     );
     assert!(w.state.progress.happened(RISEN));
@@ -109,7 +109,7 @@ fn a_phoenix_who_is_twice_born_rises_twice() {
     );
     assert!(rows.contains(&"Twice-born (profane)".into()), "{rows:?}");
     assert!(
-        !w.hurt(player, 999, Harm::Barbs, &mut events),
+        !w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
         "and by the gift"
     );
     assert!(w.state.progress.happened(PROFANE_RISEN));
@@ -119,7 +119,7 @@ fn a_phoenix_who_is_twice_born_rises_twice() {
         "{rows:?}"
     );
     assert!(
-        w.hurt(player, 999, Harm::Barbs, &mut events),
+        w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
         "and then dies"
     );
     assert!(w.state.death.is_some());
@@ -131,7 +131,10 @@ fn twice_born_alone_rises_once() {
     give(&mut w, "twice_born");
     let player = w.state.player;
     let mut events = Vec::new();
-    assert!(!w.hurt(player, 999, Harm::Barbs, &mut events), "rises");
+    assert!(
+        !w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
+        "rises"
+    );
     assert!(times_said(&w, "You burst into flame and rise from your ashes!") > 0);
     assert!(w.state.progress.happened(PROFANE_RISEN));
     assert!(
@@ -139,7 +142,7 @@ fn twice_born_alone_rises_once() {
         "the sign's once is not spent"
     );
     assert!(
-        w.hurt(player, 999, Harm::Barbs, &mut events),
+        w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events),
         "and then dies"
     );
 }

@@ -121,6 +121,7 @@ nothing_to_treat = "There is nothing to treat."
 # `smoker`: the race that smokes (`race:<id>`, "a halfling").
 pipe_not_yours = "You cough and splutter: a pipe is {smoker:a}'s pleasure."
 pipe_wants_full_belly = "A pipe wants a full belly first."
+potion_inert = "It runs through you like water, and does nothing."
 potion_shatters = "The potion shatters; the draught soaks away."
 profane_takes_you = "The Profane takes you, and nothing of you is left..."
 put_out_pipe = "You put out your pipe after {time:bare}."

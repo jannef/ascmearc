@@ -23,6 +23,9 @@ use crate::geom::Pos;
 use ascmearc_floors::Rect;
 use std::collections::{BTreeMap, BTreeSet};
 
+/// The most chunks a floor covers (`docs/design/continuous-world.md` §3.4).
+const MOST: usize = 4;
+
 /// Where a place lies in the world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
@@ -170,7 +173,7 @@ impl Places {
         (z, cells, turn): (i32, Rect, Turn),
     ) -> Result<(), String> {
         for c in chunks_of(cells) {
-            let at = format!("`{id}` at chunk ({}, {}), depth {z}", c.x, c.y);
+            let at = format!("`{id}` at chunk ({}, {}), z = {z}", c.x, c.y);
             if !(0..width).contains(&c.x) || !(0..height).contains(&c.y) {
                 return Err(format!("{at}: off the map ({width} × {height} squares)"));
             }
@@ -195,8 +198,19 @@ impl Places {
                 continue;
             };
             let chunk = Chunk::new(base.x + floor.chunk.x, base.y + floor.chunk.y);
-            let cells = lies(chunk, (floor.width, floor.height));
-            self.claim(map, &def.level_id(depth), (def.z(depth), cells, Turn::NONE))?;
+            let (cells, id) = (
+                lies(chunk, (floor.width, floor.height)),
+                def.level_id(depth),
+            );
+            let covers = chunks_of(cells).count();
+            if covers > MOST {
+                return Err(format!(
+                    "`{id}`, {} × {} cells, covers {covers} chunks of {CHUNK} × {CHUNK}: a floor \
+                     covers at most {MOST}",
+                    cells.w, cells.h
+                ));
+            }
+            self.claim(map, &id, (def.z(depth), cells, Turn::NONE))?;
         }
         let Some(tower) = &def.tower else {
             return Ok(());
@@ -276,7 +290,7 @@ impl Places {
             (self.owners.iter()).find(|((z, c), _)| *z > 0 && self.closed.contains(c))
         {
             return Err(format!(
-                "`{id}` at chunk ({}, {}), depth {z}: nothing lies under the entrance of an \
+                "`{id}` at chunk ({}, {}), z = {z}: nothing lies under the entrance of an \
                  endless branch",
                 c.x, c.y
             ));
@@ -316,7 +330,7 @@ impl Places {
                 if last.z == place.z {
                     if crossings(last.cells, place.cells).is_empty() {
                         return Err(format!(
-                            "`{from}` leads to `{id}` at its own depth, {}, but they do not lie \
+                            "`{from}` leads to `{id}` at its own depth, z = {}, but they do not lie \
                              side by side",
                             place.z
                         ));
@@ -350,10 +364,10 @@ impl Places {
                 let other = self.at(c, z);
                 if other.is_some() || !shafts.insert((z, c)) {
                     return Err(format!(
-                        "the stair to `{id}` passes chunk ({}, {}) at depth {z}, where {} is",
+                        "the stair to `{id}` passes chunk ({}, {}) at z = {z}, where {} is",
                         c.x,
                         c.y,
-                        other.unwrap_or("another stair")
+                        other.map_or("another stair".into(), |o| format!("`{o}`"))
                     ));
                 }
             }

@@ -10,6 +10,7 @@ altar_not_yours = { text = "Tämä ei ole jumalasi alttari.", of = "9c1549" }
 altar_slay = { text = "Surmaat {who:acc} alttarilla.", of = "e18325" }
 altar_spent = { text = "Mikä täällä kuunteli, on lakannut.", of = "3570a9" }
 altar_take_up = { text = "Rukoilla tässä on ottaa tämän jumalan usko omaksesi.", of = "cd4b72" }
+bargain_struck = { text = "Sopimus on tehty: {talent:bare}.", of = "bfea06" }
 bear_the_mark = { text = "Kannat merkkiä {talent:bare}.", of = "f0e96a" }
 chest_blown_apart = { text = "{chest:Nom} räjähtää kappaleiksi!", of = "167ce3" }
 chest_bursts_apart = { text = "{chest:Nom} hajoaa kappaleiksi!", of = "5c7f4d" }
@@ -32,7 +33,6 @@ feature_here = { text = "Täällä on {what:counted_nom}.", of = "3a3888" }
 feature_mass_here = { text = "Täällä on {what:par}.", of = "398b04" }
 feature_plural_here = { text = "Täällä on {what:pl_par}.", of = "dea2ac" }
 find_inside = { text = "Sisällä on {what:counted_nom}.", of = "56cee8" }
-gain_talent = { text = "Saat {talent:acc}.", of = "a9e72d" }
 grave_name = { text = "{name:bare}, {race:bare}, {class:bare}", of = "8192e3" }
 grave_name_class = { text = "{name:bare}, {class:bare}", of = "c13908" }
 grave_name_race = { text = "{name:bare}, {race:bare}", of = "b67d58" }
@@ -44,6 +44,7 @@ pray = { text = "Polvistut alttarin eteen ja rukoilet.", of = "4fd715" }
 prayer_broken = { text = "Rukouksesi keskeytyy.", of = "ccd966" }
 prayer_broken_by = { text = "{came:bare}; rukouksesi keskeytyy.", of = "8e00b9" }
 prayer_unheard = { text = "Rukouksesi jää kuulematta.", of = "fb6e47" }
+rise_indebted = { text = "Kuolet, ja jokin maksaa sinut takaisin jaloillesi. Sinua on nyt vähemmän.", of = "2b0fc6" }
 seal_gate_holds = { text = "Portti ei liikahda. Siinä on {mark:gen} merkki.", of = "1590ce" }
 seal_gate_holds_bare = { text = "Portti ei liikahda.", of = "b3231e" }
 seal_gate_opens = { text = "Tältä puolelta portti aukeaa ja jää auki.", of = "670afb" }

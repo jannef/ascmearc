@@ -32,7 +32,7 @@ range is never narrower than that.
 
 The code is `xtask/src/balance/`, one module per kind (stealth, fights, the invisible chase,
 swimming, hunger, reading, special rooms, fixtures, learning, items, growth, skills, school
-skills, tower folk, loot, tables, the everyday classes, noises, snow); each probe's doc comment
+skills, tower folk, loot, tables, the everyday classes, noises, snow, shopkeepers); each probe's doc comment
 says what it plays and measures, and `xtask/src/balance/ranges.toml` holds the ranges and where
 each came from. Many are the statistical halves of rules whose tests now check one rigged draw.
 

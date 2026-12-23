@@ -71,6 +71,7 @@ struct KeeperSpec {
     wield: Vec<String>,
     #[serde(default)]
     wear: Vec<String>,
+    growth: super::CompanionGrowth,
 }
 
 #[derive(Deserialize)]
@@ -153,13 +154,14 @@ impl ShopDef {
     }
 }
 
-/// What every shopkeeper is: its creature type, and what it carries (besides its shop's purse),
-/// wears, and wields.
+/// What every shopkeeper is: its creature type, what it carries (besides its shop's purse), wears,
+/// and wields, and how it grows with the player's level (`world/people/keeper.rs`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keeper {
     pub creature: CreatureId,
     pub carry: Vec<Stack>,
     pub equipment: crate::equipment::Equipment,
+    pub growth: super::CompanionGrowth,
 }
 
 /// Where a shop lies on a level and who keeps it: a level file's `[[shop]]`, or a generated one.
@@ -524,6 +526,7 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
         creature,
         carry,
         equipment,
+        growth: spec.growth.checked()?,
     })
 }
 

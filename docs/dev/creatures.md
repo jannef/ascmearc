@@ -137,6 +137,9 @@ the blow-side ones) whose docs are its rules:
 
 - **Rooted**: never moves or is moved, but a teleport moves it; still strikes, shoots, breathes, gazes, casts, and
   summons. One with no natural attack and no weapon strikes no blow.
+- **The Follower** (`pursuer.rs`, #3934): `unyielding`, `deathless`, and `pursuer` are three
+  traits, so a type may have one alone. Whatever takes the player off a level goes through
+  `World::travel`, which is what brings it along; nothing is simulated while it is away.
 - **Flying**: the `airborne` skip ice, floor traps, and anything that needs contact with floor
   or water (the owner, #3450); the brink stays closed. The incorporeal are `weightless` only:
   on foot, so water and ground fire reach them (the owner, #3651).

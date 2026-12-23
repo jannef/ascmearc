@@ -145,6 +145,7 @@
 "erinyes.0" = "terä/10"
 "fen_ghoul.0" = { word = "kynsi/28", many = true }
 "fetch.0" = "kosketus/39"
+"follower.0" = "käsi/27"
 "fire_drake.0" = "kynsi/28"
 "fire_drake.1" = "kynsi/28"
 "fire_drake.2" = "puraisu/2"

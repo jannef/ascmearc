@@ -26,6 +26,18 @@ pub(super) fn zone_rows(world: &World) -> Vec<String> {
         .collect()
 }
 
+/// Dev: what walks after the player out of the world (`world/creatures/pursuer.rs`), one a line:
+/// `away follower stands at (4, 2) at 09:15:00`, a moment that may be to come.
+pub(super) fn away_rows(world: &World) -> Vec<String> {
+    (world.state().away.iter())
+        .map(|a| {
+            let id = &world.content().creature(a.creature).id;
+            let (h, m, s) = (a.when.hour(), a.when.minute(), a.when.second());
+            format!("away {id} stands at {} at {h:02}:{m:02}:{s:02}", a.at)
+        })
+        .collect()
+}
+
 /// Dev: the header of the `truth` and `actors` layers on a level with a danger rule: `danger 3
 /// population 2/6 spawn next 08:15:00`, its creatures hostile to the player against its cap; none
 /// elsewhere.

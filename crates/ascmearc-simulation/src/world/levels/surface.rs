@@ -100,9 +100,10 @@ pub(in crate::world) fn world_level(
 
 /// Where place `id` lies in the run, made: the level that holds it, and its top-left cell there. A
 /// level of its own is itself, at (0, 0); one stamped in its chunks is on the world's level at the
-/// depth the plan gives it (`content/plan.rs`). **The one way from a place's id to its level** (`docs/design/continuous-world.md`
-/// §10.1): `state.levels[id]` finds only a level of its own. Cell `p` of the place's map is that
-/// corner plus `p`, however many chunks the place covers.
+/// depth the plan gives it (`content/plan.rs`). **The one way from a place's id to its level**
+/// (`docs/design/continuous-world.md` §10.1): `state.levels[id]` finds only a level of its own.
+/// Cell `p` of the place's map, turned as it lies there (`Placement::turn`), is that corner plus
+/// `p`, however many chunks the place covers.
 pub(in crate::world) fn level_at(
     state: &WorldState,
     content: &Content,

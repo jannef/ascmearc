@@ -466,6 +466,8 @@ pub struct WorldState {
     /// The creatures the player has marked (Survival's Mark, `world/skills/mark.rs`), the oldest
     /// first; each carries the mark's status while it lasts.
     pub(crate) marks: Vec<ActorId>,
+    /// Those that walk after the player where nothing is simulated (`world/creatures/pursuer.rs`).
+    pub(crate) away: Vec<creatures::pursuer::Away>,
 }
 
 impl WorldState {
@@ -987,6 +989,7 @@ impl World {
             graveyard: Graveyard::default(),
             lost: Vec::new(),
             marks: Vec::new(),
+            away: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),

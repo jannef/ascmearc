@@ -8,7 +8,7 @@ use super::miscast::{Aim, entry_for, miscast_total};
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
 use crate::test_support::{
     CONTENT as BUILTIN, builtin, every_spell_at, kobold_at, last, refused_files, replays_and_saves,
-    said, said_in_order, scene, showcase_caster, status, times_said_part, train,
+    run, said, said_in_order, scene, showcase_caster, status, times_said_part, train,
 };
 use crate::world::*;
 
@@ -190,9 +190,10 @@ fn every_entry_is_reached_by_its_totals() {
     }
 }
 
-/// Harm of at least 20 to a caster with `hp` hit points: what they have left.
+/// Harm of at least 20 to a caster with `hp` hit points and the bargain that doubles it.
 fn harmed(hp: i32, protected: bool) -> World {
     let (mut w, _) = wizard(builtin());
+    run(&mut w, "gift:glass_saint");
     w.player_mut().hp = hp;
     let dice = "20d6".parse().expect("dice");
     let harm = does(MishapEffect::Harm { dice, damage: None }, protected);

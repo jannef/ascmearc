@@ -79,6 +79,7 @@ pub fn layer_rows_in(world: &World, layer: Layer, code: &str) -> Vec<String> {
             leaving_rows(world),
             zone_rows(world),
             pit_rows(world),
+            away_rows(world),
         ]
         .concat(),
         Layer::Actors => [spawn_header(world), actor_rows(world), rising_rows(world)].concat(),
