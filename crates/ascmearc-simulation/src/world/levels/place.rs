@@ -3,8 +3,8 @@
 //! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
 //! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays and meets
 //! the reach quests there ([`World::reach`]), its lines are said, and an escort home completes its
-//! quest, as on arriving on a level (`travel.rs`). A hidden place walked or dug into so is marked on
-//! the map.
+//! quest, as on arriving on a level (`travel.rs`). A hidden place come to so, or
+//! from the map, is marked on the map ([`World::mark_way_into`]).
 
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -30,14 +30,20 @@ impl World {
         if id == self.state.player {
             self.reach(&place);
             self.arrival_lines(&place);
-            if let Some(place) = self.reveal_way_into(&place) {
-                self.say(Msg::new(msg::levels::MARK_FOUND).role("place", place));
-            }
+            self.mark_way_into(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
         }
         // An escort comes home as the last of the two crosses.
         self.escorts_home();
+    }
+
+    /// Marks the hidden location that leads to place `place`, come to on a world's level, and says
+    /// so; nothing if none is hidden.
+    pub(super) fn mark_way_into(&mut self, place: &str) {
+        if let Some(name) = self.reveal_way_into(place) {
+            self.say(Msg::new(msg::levels::MARK_FOUND).role("place", name));
+        }
     }
 
     /// The name of the place the player is in, as the game says it.

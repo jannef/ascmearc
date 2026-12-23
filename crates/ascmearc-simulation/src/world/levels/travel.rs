@@ -12,7 +12,7 @@ use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
-    Placement, SURFACE, StairsDir, TerrainId, Trait, place_word,
+    Placement, SURFACE, StairsDir, TerrainId, Trait, place_word, world_depth,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -484,6 +484,9 @@ impl World {
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
         self.arrival_lines(&place);
+        if world_depth(to).is_some() {
+            self.mark_way_into(&place);
+        }
         Ok(())
     }
 

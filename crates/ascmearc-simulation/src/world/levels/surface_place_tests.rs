@@ -8,7 +8,7 @@ use crate::dump::{self, Layer};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use crate::test_support::{
-    chunked_world_of, placed_cell, run, scene, stand_and_look, stand_at, texts,
+    chunked_world_of, placed_cell, run, scene, stand_and_look, stand_at, texts, times_said_part,
 };
 use crate::world::turn::record::Residency;
 use crate::world::{Stage, World, WorldError};
@@ -32,9 +32,10 @@ fn square_of(level: &str) -> Chunk {
         .expect("placed on the surface")
 }
 
-/// Walking over the land into a hidden tower's clearing marks the tower on the map.
+/// Coming into a hidden tower's clearing, over the land or down from the map, marks the tower on the
+/// map, once.
 #[test]
-fn a_hidden_place_walked_into_is_marked() {
+fn a_hidden_place_come_to_is_marked() {
     let (_, _, hidden) = (CONTENT.hidden_locations("ascmearc"))
         .find(|(_, _, h)| {
             h.to.as_deref()
@@ -43,6 +44,14 @@ fn a_hidden_place_walked_into_is_marked() {
         .expect("a hidden clearing");
     let place = hidden.to.as_deref().expect("a way in");
     let c = square_of(place);
+    let marked = |w: &World| {
+        let known = w.state.revealed.contains(&hidden.id);
+        (known, times_said_part(w, "You mark"))
+    };
+    let mut w = campaign();
+    come_down(&mut w, c);
+    assert_eq!(w.state.here().id.as_str(), place);
+    assert_eq!(marked(&w), (true, 1), "from the map");
     let mut w = campaign();
     come_down(&mut w, Chunk::new(c.x - 1, c.y));
     let line = Pos::new(c.origin().x, c.origin().y + CHUNK / 2);
@@ -51,10 +60,11 @@ fn a_hidden_place_walked_into_is_marked() {
         w.set_terrain(p, ground);
     }
     stand_at(&mut w, line.step(Dir::W));
-    assert!(!w.state.revealed.contains(&hidden.id));
+    assert_eq!(marked(&w), (false, 0));
     run(&mut w, "move:E");
     assert_eq!(w.state.here().id.as_str(), place);
-    assert!(w.state.revealed.contains(&hidden.id));
+    run(&mut w, "move:W move:E");
+    assert_eq!(marked(&w), (true, 1), "over the land");
 }
 
 /// The player come down from the map onto its cell of chunk `c`.

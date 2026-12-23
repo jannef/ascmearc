@@ -168,8 +168,8 @@ sets its ports by hand (`cli.md`); the `forest` scenario captures one.
 - **A hidden way with two ends**: a generated level's far end shares the id of a hand-made
   level's hidden location, so one reveal opens both, on levels made before or after it.
 - Coming there another way reveals: leaving a way up's first floor to the map
-  (`World::reveal_way_out`), or walking or digging into a place from the next chunk
-  (`World::cross_place`), reveals the hidden location that leads to it or to its dungeon.
+  (`World::reveal_way_out`), or coming to a place in the world, from the next
+  chunk or from the map (`World::mark_way_into`), reveals the hidden location that leads to it or to its dungeon.
 - A named place (a legend's `name` and `note`) is kept by its legend key; the author keeps it off
   a hidden cell, which it would give away.
 - A rumoured route marks the map's memory from the terrain grid alone, so hidden locations stay

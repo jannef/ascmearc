@@ -5,7 +5,7 @@
 //! shows, in every way (as a secret door is the wall it looks like). Revealing it turns the cell into its entrance, links the entrance to the
 //! level it leads to, and marks it on the player's map (their memory of the overworld), wherever
 //! they are. Climbing out through one reveals it too ([`World::reveal_way_out`], called by
-//! `world/levels/travel.rs::take_stairs`), and so does walking or digging into the place it leads to
+//! `world/levels/travel.rs::take_stairs`), and so does coming to the place it leads to in the world
 //! ([`World::reveal_way_into`], from `place.rs`). `world/people/quest.rs` reveals at a quest's stage ([`crate::content::RevealWhen`]); the
 //! dev action `reveal:ID` ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only
 //! the dispatch line.
