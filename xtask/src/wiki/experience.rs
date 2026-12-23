@@ -4,7 +4,7 @@
 
 use super::creatures::xp_cell;
 use super::util::{capital, thousands};
-use ascmearc_core::content::{Content, CreatureId, Factor, Pace, pace};
+use ascmearc_simulation::content::{Content, CreatureId, Factor, Pace, pace};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -29,7 +29,7 @@ fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
     let slow = races.iter().max_by_key(|r| r.experience)?;
     let quick = races.iter().min_by_key(|r| r.experience)?;
     let named =
-        |race: &ascmearc_core::content::RaceDef| (race.name.clone(), Factor::new(Some(race)));
+        |race: &ascmearc_simulation::content::RaceDef| (race.name.clone(), Factor::new(Some(race)));
     Some([named(quick), named(slow)])
 }
 

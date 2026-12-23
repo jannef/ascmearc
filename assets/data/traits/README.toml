@@ -14,9 +14,10 @@
 #            far, and closed once at load; a circle is a load error. A creature type refuses
 #            one with `lacks` (creatures/README.toml)
 #
-# The rules ask for some traits by name (`Trait` in crates/ascmearc-core/src/content/traits.rs,
-# each with the rule's reading of it): their files must exist. Every other trait is data's own:
-# a quest, a drop table, a bane, a pool names it. At most 256 in all.
+# The rules ask for some traits by name (`Trait` in
+# crates/ascmearc-simulation/src/content/traits.rs, each with the rule's reading of it): their files
+# must exist. Every other trait is data's own: a quest, a drop table, a bane, a pool names it. At
+# most 256 in all.
 #
 # A new trait is a new file, when something would ask for it. A new kind of creature that a rule
 # already covers needs no code: `implies` gives it the qualities (a new kind of walking dead

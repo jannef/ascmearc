@@ -6,8 +6,8 @@
 use super::ParticleKindId;
 use super::mask::{MaskNames, MaskSet};
 use super::shape;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::Ref;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::Ref;
 use serde::Deserialize;
 use toml::Value;
 

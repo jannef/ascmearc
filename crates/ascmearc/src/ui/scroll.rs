@@ -9,8 +9,8 @@ use super::paged_list::page_keys;
 use super::screens::ScreenAction;
 use super::text::{scroll as T, ui_with};
 use crate::render::console::Console;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::lang::Arg;
 use std::ops::Range;
 use std::sync::atomic::{AtomicI32, Ordering};
 

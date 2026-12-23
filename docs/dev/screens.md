@@ -30,14 +30,14 @@ fixed in its code.
   scrolling of its own, nor its own reading of the list's keys, `>`, or footer (`press`, `draw`,
   `footer`). Letters restart on every page; screens hold stack positions, never letters, and send
   actions by position. Which stacks a list offers is core's
-  (`ascmearc_core::item_list::ItemList`).
+  (`ascmearc_simulation::item_list::ItemList`).
 - **Every other page or list that scrolls uses `ui/scroll.rs`**: its window, arrows, keys, and
   their hint.
 - **A new item ability** is an `ItemList` variant with its arm, its `Aim`, a `ScreenName` value,
   and one entry in `ObjectList::spec`.
 - `Gameplay::beside` is the one input helper for what acts on a cell beside the player (open,
-  close, chat, dig, a direction ability), from the perception only (`ascmearc_core::beside`). A
-  direction ability with no target is unavailable; Listen and Wedge are left out without one (the
+  close, chat, dig, a direction ability), from the perception only (`ascmearc_simulation::beside`).
+  A direction ability with no target is unavailable; Listen and Wedge are left out without one (the
   owner).
 - Prompts in the message line (directions, rest, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
@@ -84,7 +84,7 @@ listed by neither Controls nor `?`. How rebinding works: `settings.md` "Key bind
 **Abilities (racial, class, skill, weapon skill and style, item, talent, birth sign) get no key
 of their own**: they go into the one abilities menu (`a`).
 
-- `ascmearc_core::ability` is the one registry. **A new ability** is a variant of `Ability`, a
+- `ascmearc_simulation::ability` is the one registry. **A new ability** is a variant of `Ability`, a
   line in `Ability::every` (menu order: by source, then as listed), who has it (`had_by`), and
   when it cannot be used (`unavailable`, with its reason). Presentation reads
   `PerceptionView::abilities`; the `abilities` dump layer and the wiki's table read the same.

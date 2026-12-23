@@ -233,8 +233,8 @@ pub(super) fn draw(console: &mut Console, game: &Game, mode: InputMode, bindings
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
 
     /// A showcase run after `walk` (all of it read), then `then` applied as the player's turn.
     fn game(walk: &str, then: &str) -> Game {

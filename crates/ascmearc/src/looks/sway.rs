@@ -5,7 +5,7 @@
 //! Load-time checks: every status exists, once; sizes and times are finite numbers, times above
 //! 0 (`ease` may be 0: at once), and the water's wavelength above 0.
 
-use ascmearc_core::content::{ContentError, Ref, StatusDef, StatusId};
+use ascmearc_simulation::content::{ContentError, Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// The whole view's sway, by what makes it.

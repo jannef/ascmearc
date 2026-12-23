@@ -2,8 +2,8 @@
 
 use super::order;
 use super::util::{article, capital, exact_time_words, yes};
-use ascmearc_core::content::{AffixKind, Content, LightId, Power, TalentEffect};
-use ascmearc_core::talent::SensesEffect;
+use ascmearc_simulation::content::{AffixKind, Content, LightId, Power, TalentEffect};
+use ascmearc_simulation::talent::SensesEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

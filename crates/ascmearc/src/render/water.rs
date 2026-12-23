@@ -17,8 +17,8 @@
 //! With glyph animation off nothing here runs (the animation table is empty). The curves below
 //! mirror the shader and exist to test it: change both together.
 
-use ascmearc_core::Dir;
-use ascmearc_core::content::Flow;
+use ascmearc_simulation::Dir;
+use ascmearc_simulation::content::Flow;
 #[cfg(test)]
 use glam::Vec2;
 
@@ -92,7 +92,7 @@ fn glint(time: f32, hash: u32) -> f32 {
 mod tests {
     use super::*;
     use crate::render::anim::cell_hash;
-    use ascmearc_core::Pos;
+    use ascmearc_simulation::Pos;
 
     #[test]
     fn shader_constants_match() {

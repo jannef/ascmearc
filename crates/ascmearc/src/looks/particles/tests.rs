@@ -7,7 +7,7 @@ use super::placement::Host;
 use super::*;
 use crate::looks::Looks;
 use crate::test_support::{CONTENT, LOOKS};
-use ascmearc_core::content::{ContentError, ContentFiles};
+use ascmearc_simulation::content::{ContentError, ContentFiles};
 
 /// A limits file holding the `[limits]` table `limits` (as `limits.rs`'s tests write it).
 fn limits_file(limits: &str) -> String {
@@ -408,7 +408,7 @@ fn a_placement_names_what_exists_and_suits_its_host() {
     assert_eq!(table.layer(&step), ParticleLayer::Over, "the kind's own");
     assert_eq!(
         step.tint,
-        Some(ascmearc_core::color::Rgb::new(0xc8, 0x90, 0xff))
+        Some(ascmearc_simulation::color::Rgb::new(0xc8, 0x90, 0xff))
     );
     assert_eq!(step.density, 0.4);
 

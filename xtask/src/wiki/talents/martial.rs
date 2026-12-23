@@ -1,9 +1,10 @@
-//! What the martial talents do, in the wiki's words (`ascmearc_core::talent::MartialEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/martial.rs`.
+//! What the martial talents do, in the wiki's words (`ascmearc_simulation::talent::MartialEffect`):
+//! one arm a variant, beside the area's enum and sum in
+//! `ascmearc-simulation/src/talent/martial.rs`.
 
 use super::resource_name;
-use ascmearc_core::content::{Content, Ref, StatusDef};
-use ascmearc_core::talent::MartialEffect;
+use ascmearc_simulation::content::{Content, Ref, StatusDef};
+use ascmearc_simulation::talent::MartialEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
@@ -44,7 +45,7 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
                  {severity} degrees (it runs from you while a step takes it farther{eases}). \
                  No level cut; with nobody to hear it the roar is still made, its time and cost \
                  spent",
-                ascmearc_core::noise::HOWL_NOISE,
+                ascmearc_simulation::noise::HOWL_NOISE,
                 status(&id),
             )
         }

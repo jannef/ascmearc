@@ -1,7 +1,7 @@
 //! How glyphs move (`data/looks/anim.toml`), by the terrain or the creature.
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{
     Content, ContentError, CreatureDef, CreatureId, Ref, TerrainDef, TerrainId,
 };
 use serde::Deserialize;
@@ -80,9 +80,10 @@ pub enum GlyphAnim {
         glint: f32,
     },
     /// Running water: the glyph moves downstream along the cell's flow direction (set per cell by
-    /// the level, see [`ascmearc_core::content::Flow`]), leaving the cell on one side and coming back in on the
-    /// other, so a stream of it reads as one moving surface. `speed` is in cell widths per second
-    /// (on each axis the flow moves along), times the cell's flow speed. `glint` as for `wave`.
+    /// the level, see [`ascmearc_simulation::content::Flow`]), leaving the cell on one side and coming back in
+    /// on the other, so a stream of it reads as one moving surface. `speed` is in cell widths per
+    /// second (on each axis the flow moves along), times the cell's flow speed. `glint` as for
+    /// `wave`.
     Flow {
         #[serde(default = "default_speed")]
         speed: f32,
@@ -127,7 +128,8 @@ fn default_fps() -> f32 {
 }
 
 impl GlyphAnim {
-    /// Whether this is running water's animation, which follows each cell's [`ascmearc_core::content::Flow`].
+    /// Whether this is running water's animation, which follows each cell's
+    /// [`ascmearc_simulation::content::Flow`].
     pub fn is_flow(&self) -> bool {
         matches!(self, GlyphAnim::Flow { .. })
     }

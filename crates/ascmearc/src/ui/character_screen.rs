@@ -23,19 +23,19 @@ use super::text::{
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::body::{Build, Height, Looks};
-use ascmearc_core::burden::{Burden, Load};
-use ascmearc_core::character::Character;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::Content;
-use ascmearc_core::damage::ResistanceWord;
-use ascmearc_core::heal;
-use ascmearc_core::lang::{Arg, Phrase};
-use ascmearc_core::object::{Weight, format_weight};
-use ascmearc_core::perception::{PerceptionView, Progress};
-use ascmearc_core::stats::{PerStat, Stat};
-use ascmearc_core::text::capitalized;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::body::{Build, Height, Looks};
+use ascmearc_simulation::burden::{Burden, Load};
+use ascmearc_simulation::character::Character;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::damage::ResistanceWord;
+use ascmearc_simulation::heal;
+use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::object::{Weight, format_weight};
+use ascmearc_simulation::perception::{PerceptionView, Progress};
+use ascmearc_simulation::stats::{PerStat, Stat};
+use ascmearc_simulation::text::capitalized;
+use ascmearc_simulation::time::GameTime;
 
 /// Width of the stat name column: the longest name and a space.
 const NAME_W: i32 = 14;
@@ -722,8 +722,8 @@ pub fn thresholds(load: &Load, width: i32) -> Vec<String> {
 }
 
 /// A standing's one word on the character screen.
-fn standing_word(standing: ascmearc_core::content::Standing) -> String {
-    use ascmearc_core::content::Standing;
+fn standing_word(standing: ascmearc_simulation::content::Standing) -> String {
+    use ascmearc_simulation::content::Standing;
     ui(match standing {
         Standing::Chosen => T::STANDING_CHOSEN,
         Standing::Exalted => T::STANDING_EXALTED,
@@ -739,8 +739,8 @@ fn standing_word(standing: ascmearc_core::content::Standing) -> String {
 mod tests {
     use super::*;
     use crate::input::KeyBinding;
-    use ascmearc_core::content::{CombatStance, Content};
-    use ascmearc_core::{Action, Dir, Positions, World};
+    use ascmearc_simulation::content::{CombatStance, Content};
+    use ascmearc_simulation::{Action, Dir, Positions, World};
     use std::sync::Arc;
 
     /// The showcase's thief, professing the Mynster (everyone starts faithless: the
@@ -843,7 +843,7 @@ mod tests {
         // Beside Wat One-Eye in the Gildhalle (put there), and the first link of his
         // chain.
         let walk = "goto:81,26 ask:S:quest-guild_quarry";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
         let screen = CharacterScreen::new(&world.perception());
@@ -891,7 +891,7 @@ mod tests {
 
     #[test]
     fn every_standing_has_its_own_word() {
-        use ascmearc_core::content::Standing;
+        use ascmearc_simulation::content::Standing;
         let words = Standing::ALL.map(standing_word);
         assert_eq!(
             words,
@@ -1000,8 +1000,8 @@ mod tests {
 
     #[test]
     fn names_a_disease_once_known_and_shows_its_stat_damage() {
-        use ascmearc_core::Rest;
-        use ascmearc_core::time::Duration;
+        use ascmearc_simulation::Rest;
+        use ascmearc_simulation::time::Duration;
         let mut world = crate::ui::hoard();
         world.apply(&Action::Infect("the_shakes".into()));
         let day = Action::Rest(Rest::For(Duration::hours(24)));
@@ -1127,7 +1127,7 @@ mod tests {
         assert_eq!(fit_parts(&parts, 5).len(), 3);
         // Past the birthday (29 Greenleaf), a year older.
         let later =
-            ascmearc_core::time::GameTime::from_calendar(1445, 5, 29, 0, 0).expect("a date");
+            ascmearc_simulation::time::GameTime::from_calendar(1445, 5, 29, 0, 0).expect("a date");
         assert_eq!(birth_parts(&c, &content, later)[0], "Age 35");
     }
 

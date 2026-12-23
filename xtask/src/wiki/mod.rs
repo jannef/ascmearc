@@ -108,7 +108,7 @@ mod weapon_skills;
 mod weather;
 
 use crate::workspace_root;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::path::PathBuf;
 use std::process::Command;
 

@@ -1,7 +1,8 @@
-# The `#[ignore]`d tests of ascmearc-core, weekly (#1537): the long seed sweeps the default run
-# shortens (#1514), and the tools run by hand (the light stress benchmark, the tuning printouts). They are not run on pull requests; here they run so they cannot rot: each
-# must finish without a panic. Run it by hand from Actions > Ignored tests > Run workflow, or
-# locally with `cargo test -p ascmearc-core -- --ignored`.
+# The `#[ignore]`d tests of ascmearc-simulation, weekly (#1537): the long seed sweeps the default
+# run shortens (#1514), and the tools run by hand (the light stress benchmark, the tuning
+# printouts). They are not run on pull requests; here they run so they cannot rot: each must finish
+# without a panic. Run it by hand from Actions > Ignored tests > Run workflow, or locally with
+# `cargo test -p ascmearc-simulation -- --ignored`.
 name: Ignored tests
 
 on:
@@ -15,7 +16,7 @@ env:
 
 jobs:
   ignored:
-    name: ascmearc-core --ignored
+    name: ascmearc-simulation --ignored
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -28,4 +29,4 @@ jobs:
         continue-on-error: true
         run: cargo run --release --locked -p ascmearc-cli --features showcase -- sweep --time --seeds 5 --areas 300 >> "$GITHUB_STEP_SUMMARY"
       - name: Ignored tests
-        run: cargo test --package ascmearc-core --locked -- --ignored
+        run: cargo test --package ascmearc-simulation --locked -- --ignored

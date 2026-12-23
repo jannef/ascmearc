@@ -77,7 +77,7 @@ fn the_menus_cursor_ticks_and_choosing_is_silent() {
 
 #[test]
 fn a_key_play_has_no_use_for_beeps() {
-    let world = ascmearc_core::World::new(CONTENT.clone(), "showcase", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "showcase", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "tamsin-1".into())));
     // F12 is bound to nothing and is no developer key: silent, held or not.
     let frame = client.frame(&[press(KeyCode::F12)], DT);
@@ -110,11 +110,11 @@ fn a_changed_volume_beeps_at_the_new_level() {
 
 #[test]
 fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     let run = client.run_mut().expect("a run");
-    let stepped = ascmearc_core::Dir::ALL.into_iter().any(|dir| {
-        run.apply(&ascmearc_core::Action::Move(dir));
+    let stepped = ascmearc_simulation::Dir::ALL.into_iter().any(|dir| {
+        run.apply(&ascmearc_simulation::Action::Move(dir));
         run.last_outcome.took_turn
     });
     assert!(stepped, "the player steps somewhere");
@@ -178,7 +178,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
         (index as u32, "rheingold_vorspiel")
     );
     // A run begins: the piece fades out, and nothing more is said while it lasts.
-    let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(content.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     assert_eq!(streamed(&mut client, 12), [(0, "stop")]);
     // Back to the title (save and quit, a death): from bar 1 again, after the delay.
@@ -242,7 +242,7 @@ fn a_run_stops_the_vorspiel() {
     let (mut client, _, dir) = deathcue("deathcue-run");
     let opened = [InputEvent::AudioOpened { rate: 48000 }];
     plays(&mut client, &opened, 8);
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     assert_eq!(plays(&mut client, &[], 8), [(0, "stop")]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -253,7 +253,7 @@ fn dead(tag: &str) -> (Client, usize, std::path::PathBuf) {
     let (mut client, at, dir) = deathcue(tag);
     let opened = [InputEvent::AudioOpened { rate: 48000 }];
     plays(&mut client, &opened, 8);
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     plays(&mut client, &[], 8);
     let world = crate::test_support::bled_out(CONTENT.clone());
@@ -291,7 +291,7 @@ fn said(client: &Client) -> usize {
 /// told once on the message line, and the game goes on.
 #[test]
 fn a_stopped_sound_is_told_once_on_the_message_line() {
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     let before = said(&client);
     client.frame(&[InputEvent::AudioStopped], DT);
@@ -304,7 +304,7 @@ fn a_stopped_sound_is_told_once_on_the_message_line() {
 fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
     let mut client = client(&[], None);
     client.frame(&[InputEvent::AudioStopped], DT);
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     let before = said(&client);
     client.frame(&[], DT);
@@ -318,7 +318,7 @@ fn a_command_that_does_nothing_at_more_is_silent() {
     use crate::audio::Ui;
     use crate::input::InputMode;
     use ascmearc_sfx::files::UiAct;
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     *client.mode = InputMode::More(0);
     let mut turned = |key: InputEvent| {

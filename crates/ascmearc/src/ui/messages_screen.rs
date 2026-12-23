@@ -18,10 +18,10 @@ use super::text::{messages_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM, message_text};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::{Arg, Entry};
-use ascmearc_core::messages::CAPACITY;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::{Arg, Entry};
+use ascmearc_simulation::messages::CAPACITY;
+use ascmearc_simulation::perception::PerceptionView;
 use std::sync::Arc;
 
 /// The widest the panel gets.
@@ -102,7 +102,7 @@ mod tests {
     use crate::frontend::KeyCode;
     use crate::input::KeyBinding;
 
-    use ascmearc_core::{Action, World};
+    use ascmearc_simulation::{Action, World};
 
     fn press(nav: Nav) -> Press {
         Press {
@@ -196,7 +196,10 @@ mod tests {
     fn long_messages_wrap_with_their_further_lines_indented() {
         let mut screen = MessagesScreen::new(&chatty().perception(), &Arc::default());
         let words = "word ".repeat(40);
-        screen.messages = vec![Entry::new(1, ascmearc_core::lang::literal(words.trim()))];
+        screen.messages = vec![Entry::new(
+            1,
+            ascmearc_simulation::lang::literal(words.trim()),
+        )];
         let rows = shown(&screen, 40, 20);
         let body: Vec<&String> = rows.iter().filter(|r| r.contains("word")).collect();
         assert!(body.len() > 2, "{rows:#?}");

@@ -66,7 +66,7 @@ default: a plain build, `cargo install` included, is a release build, and dev co
 - `ascmearc-assets` has the feature; `ascmearc`, `ascmearc-app`, and `ascmearc-cli` forward it
   with an empty default, and the workspace takes `ascmearc-assets` with `default-features =
   false`. `xtask` asks for it (the wiki, goldens, and benchmarks read the test world).
-  `ascmearc-core` has no feature: it embeds nothing, and its tests read all of `assets/`.
+  `ascmearc-simulation` has no feature: it embeds nothing, and its tests read all of `assets/`.
 - The client's and the CLI's tests take `ascmearc-assets` as a dev-dependency with `showcase`, so
   `cargo test --workspace` has the test world and `cargo build -p ascmearc` has none.
 - Without the feature the build script and `ascmearc_assets::from_dir` leave out every file under

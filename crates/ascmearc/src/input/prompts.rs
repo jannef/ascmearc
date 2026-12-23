@@ -6,11 +6,11 @@ use super::{Bindings, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
 use crate::ui::text::{r#mod as T, ui, ui_with};
 use crate::ui::{Aim, more};
-use ascmearc_core::ability::Ability;
-use ascmearc_core::beside::Beside;
-use ascmearc_core::content::{Content, RigId, StairsDir};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::{Action, Dir, Pos};
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::beside::Beside;
+use ascmearc_simulation::content::{Content, RigId, StairsDir};
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::{Action, Dir, Pos};
 
 /// What waits for a way ([`InputMode::Way`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

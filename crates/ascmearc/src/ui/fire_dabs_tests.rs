@@ -5,7 +5,7 @@ use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::settings::Settings;
 use crate::test_support::GAME;
-use ascmearc_core::World;
+use ascmearc_simulation::World;
 
 fn courtyard() -> Tracked<Game> {
     let content = crate::test_support::CONTENT.clone();

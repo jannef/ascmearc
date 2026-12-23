@@ -17,7 +17,7 @@ it. Built in the PR that adds it: the code documents itself (`brass.rs`, `breath
 
 All on a layer, each left out by default, so every sound and patch written before renders to
 the same bits (the golden hashes of `golden_tests.rs`, `tests/form.rs`, the player's, and the
-game's sounds held by `ascmearc-core` are unchanged).
+game's sounds held by `ascmearc-simulation` are unchanged).
 
 | Field | Form | Range | What it does |
 |---|---|---|---|

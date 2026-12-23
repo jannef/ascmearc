@@ -6,7 +6,7 @@
 use crate::frontend::{KeyCode, KeyInput};
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::{settings as T, ui};
-use ascmearc_core::Dir;
+use ascmearc_simulation::Dir;
 
 /// What a key does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,14 +77,14 @@ pub enum KeyCommand {
     /// Use the ability used last again (else open the abilities menu).
     RepeatAbility,
     /// Throw your voice to a place you see (aimed with a cursor on the map). An ability
-    /// (`ascmearc_core::ability`): unbound by default, as the abilities menu lists it.
+    /// (`ascmearc_simulation::ability`): unbound by default, as the abilities menu lists it.
     ThrowVoice,
     /// Disarm a trap the player knows of, in a direction (asked for in the message line). An
     /// ability: unbound by default, as the abilities menu lists it.
     Disarm,
     /// Pick the lock of a door, in a direction (asked for in the message line). An ability
-    /// (`ascmearc_core::ability`, the Open lock skill's use): unbound by default, as the abilities
-    /// menu lists it.
+    /// (`ascmearc_simulation::ability`, the Open lock skill's use): unbound by default, as the
+    /// abilities menu lists it.
     PickLock,
     /// Steal from someone in a direction (asked for in the message line).
     /// An ability: unbound by default, as the abilities menu lists it.

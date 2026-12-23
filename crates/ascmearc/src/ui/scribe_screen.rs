@@ -16,9 +16,9 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{label, scribe_screen as T, ui, ui_with};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Panel width: room for the longest spell name with its price and time.
 const WIDTH: i32 = 64;
@@ -121,8 +121,8 @@ impl ScribeScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::character::CharacterSpec;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::character::CharacterSpec;
 
     #[test]
     fn a_letter_writes_its_spell() {
@@ -130,7 +130,8 @@ mod tests {
         let spec: CharacterSpec = "human,wizard".parse().expect("a character");
         let mut world =
             World::with_character(content, "showcase", None, Some(&spec)).expect("world");
-        for action in ascmearc_core::action::parse_actions("xp:200000 levelup:auto").unwrap() {
+        for action in ascmearc_simulation::action::parse_actions("xp:200000 levelup:auto").unwrap()
+        {
             world.apply(&action);
         }
         let mut screen = ScribeScreen::new(&world.perception());

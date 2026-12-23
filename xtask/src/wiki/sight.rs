@@ -1,14 +1,14 @@
 //! Sight on the overworld: by daylight, twilight, moonlight, and weather.
 
 use super::util::word;
-use ascmearc_core::content::{Content, LightId};
-use ascmearc_core::daylight::{
+use ascmearc_simulation::content::{Content, LightId};
+use ascmearc_simulation::daylight::{
     MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT, overworld_sight,
 };
-use ascmearc_core::light::{Light, Moon, Sky, Sun};
-use ascmearc_core::perception::VIEW_RADIUS;
-use ascmearc_core::time::GameTime;
-use ascmearc_core::weather::{Clouds, Conditions, Weather};
+use ascmearc_simulation::light::{Light, Moon, Sky, Sun};
+use ascmearc_simulation::perception::VIEW_RADIUS;
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::weather::{Clouds, Conditions, Weather};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

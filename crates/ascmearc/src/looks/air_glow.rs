@@ -9,9 +9,9 @@
 //! density is 0 to 1, `dim` and `glow` finite and not below 0, and a terrain's `reach` at most
 //! [`MOST_REACH`].
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ContentError, Ref, TerrainDef, TerrainId, ZoneKind};
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, ContentError, Ref, TerrainDef, TerrainId, ZoneKind};
+use ascmearc_simulation::weather::Weather;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

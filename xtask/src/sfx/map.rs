@@ -6,9 +6,9 @@
 //! status, a heard sound's kind): a value is answered when some rule of the trigger names it or leaves the selector
 //! out. A rule's other selectors may still narrow it (a spell's `phase`): the rules above say so.
 
-use ascmearc_core::content::Content;
-use ascmearc_core::noise::SoundKind;
 use ascmearc_sfx::files::{Key, Rule, SoundMap, Trigger};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::noise::SoundKind;
 
 /// The selector a trigger's coverage is read by, and every value it can take in `content`.
 fn domain(trigger: Trigger, content: &Content) -> Option<(Key, Vec<String>)> {

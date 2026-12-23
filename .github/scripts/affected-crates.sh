@@ -13,7 +13,7 @@ everything='^(Cargo\.lock|Cargo\.toml|rust-toolchain\.toml|clippy\.toml|\.cargo/
 # Files a crate's code or tests read from outside itself and its dependencies, and that crate: it
 # (and its dependents) counts as changed besides the crate that holds the file.
 read_by=(
-  "docs/dev/cli.md ascmearc-core"
+  "docs/dev/cli.md ascmearc-simulation"
   "wiki/ xtask"
   "crates/ascmearc-render/src/ ascmearc"
 )

@@ -13,9 +13,9 @@
 
 use super::Effects;
 use crate::frontend::CloudShadows;
-use ascmearc_core::content::LevelKind;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::content::LevelKind;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::weather::Weather;
 
 /// The most of the sun's direct light a patch takes away, at its heart. The sky's and the
 /// lamps' light stays, so a cell darkens by less.

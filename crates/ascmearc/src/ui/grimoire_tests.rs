@@ -5,7 +5,7 @@
 //! is read at once, which says why.
 
 use super::screen_snapshots::{App, BASE, Case, press_keys, shown, start};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::sync::Arc;
 
 /// A quiet lit hall, the player a human woman of `class` with `carry` in the pack (as a

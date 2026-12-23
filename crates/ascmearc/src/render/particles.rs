@@ -19,7 +19,7 @@ use crate::frontend::particles::{
 use crate::looks::{GlyphPick, Lean, Looks, ParticleKindId, ParticleLayer, Particles, Placement};
 use crate::render::color::LinearRgba;
 use crate::settings::{Palette, Role};
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 use glam::{IVec2, Vec2};
 
 /// Fraction of a missile's or a mark's life spent fading in ([`fade`]), so it never pops into

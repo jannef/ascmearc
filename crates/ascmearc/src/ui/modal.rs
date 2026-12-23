@@ -41,8 +41,8 @@ use crate::input::Bindings;
 use crate::looks::ParticleLimits;
 use crate::render::console::Console;
 use crate::settings::{Clock, Multisampling, Settings};
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::Conversation;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::Conversation;
 
 /// What a press may change besides the screen: the settings and the key bindings.
 pub(super) struct Keys<'a> {

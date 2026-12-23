@@ -24,7 +24,7 @@ use crate::settings::table::{Kind, Lock, SETTINGS, Setting, step};
 use crate::settings::{
     DEFAULT_LANGUAGE, GraphicsQuality, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// A page of the settings: Settings opens on the list of them, and each holds a group
 /// of rows; Controls is a screen of its own, opened from the list.

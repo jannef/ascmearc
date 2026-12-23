@@ -2,7 +2,7 @@
 //! training, and for how much.
 
 use super::util::capital;
-use ascmearc_core::content::{Content, DialogueId, ServiceKind};
+use ascmearc_simulation::content::{Content, DialogueId, ServiceKind};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

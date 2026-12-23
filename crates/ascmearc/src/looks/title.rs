@@ -13,8 +13,8 @@
 use super::death_scene::{self, DeathScene};
 use super::pace::ByQuality;
 use crate::looks::{GraphicsQuality, ParticleKind, ParticleKindId, Particles};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ContentError, Ref};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{ContentError, Ref};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 

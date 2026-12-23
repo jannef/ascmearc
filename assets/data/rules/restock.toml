@@ -1,4 +1,4 @@
-# Shops restock as the player gains levels (crates/ascmearc-core/src/content/restock.rs,
+# Shops restock as the player gains levels (crates/ascmearc-simulation/src/content/restock.rs,
 # world/people/restock.rs). Each level the player gains for the first time, every shop whose keeper
 # still trades takes some of its goods off the floor and lays out new ones, drawn from what its kind
 # stocks (data/shops.toml) and made at an item level that climbs slowly with the player's level. A

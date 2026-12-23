@@ -9,9 +9,9 @@
 use super::character::class_page;
 use super::kits;
 use super::util::stat_link;
-use ascmearc_core::content::{ClassDef, Content, TalentEffect};
-use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::MagicEffect;
+use ascmearc_simulation::content::{ClassDef, Content, TalentEffect};
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::talent::MagicEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

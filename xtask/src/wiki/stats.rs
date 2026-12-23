@@ -5,9 +5,9 @@
 
 use super::util::stat_name;
 use super::util::{capital, ordinal, percent_of};
-use ascmearc_core::check;
-use ascmearc_core::content::{Affliction, Content, ODDS_SCALE};
-use ascmearc_core::stats::{self, DRAIN_FLOOR, Stat};
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Affliction, Content, ODDS_SCALE};
+use ascmearc_simulation::stats::{self, DRAIN_FLOOR, Stat};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -171,7 +171,11 @@ pub(super) fn stat_pace(content: &Content) -> String {
 
 /// The expected days until a pile that grows by `a_day` marks a day from nothing wins a daily
 /// check against `price`.
-fn expected_days(rules: &ascmearc_core::content::StatTraining, a_day: u32, price: u32) -> f64 {
+fn expected_days(
+    rules: &ascmearc_simulation::content::StatTraining,
+    a_day: u32,
+    price: u32,
+) -> f64 {
     let (mut none_yet, mut expected) = (1.0f64, 0.0f64);
     for day in 1..=100_000u32 {
         let p = f64::from(rules.odds(a_day.saturating_mul(day), price)) / f64::from(ODDS_SCALE);

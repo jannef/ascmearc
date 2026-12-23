@@ -5,11 +5,11 @@
 //! It names the item (in its rarity's color), says what it is (rarity,
 //! base, every part it is made of, weight; and to a player with an eye for it, what it and its gems
 //! are worth) and whether it is worn or wielded, then its base stats in words
-//! (`ascmearc_core::magic::describe`): how it is held or worn, its damage dice and criticals, how
-//! far it shoots or is thrown, what it needs, its Defence. A magic or rare item that is identified
-//! lists its item level and its affixes in plain language ("Sharp: +2 damage", "of Celerity:
-//! attacks faster"); one that is not says its magic is unknown. Speed is said in words; nothing
-//! about the player's own to-hit or modifiers is shown.
+//! (`ascmearc_simulation::magic::describe`): how it is held or worn, its damage dice and criticals,
+//! how far it shoots or is thrown, what it needs, its Defence. A magic or rare item that is
+//! identified lists its item level and its affixes in plain language ("Sharp: +2 damage", "of
+//! Celerity: attacks faster"); one that is not says its magic is unknown. Speed is said in words;
+//! nothing about the player's own to-hit or modifiers is shown.
 //!
 //! Read-only: Esc, Enter, or Back closes it. It is read from the perception snapshot when it
 //! opens; no game time passes while it is open. Its words are
@@ -22,12 +22,12 @@ use super::scroll::Scroll;
 use super::text::{UiText, describe_screen as T, ui, ui_msg, ui_with};
 use super::{MAGIC, TEXT, TEXT_DIM, rarity_color};
 use crate::render::console::Console;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{AffixKind, Rarity};
-use ascmearc_core::equipment;
-use ascmearc_core::lang::Phrase;
-use ascmearc_core::magic::describe::{Line, LineKind};
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{AffixKind, Rarity};
+use ascmearc_simulation::equipment;
+use ascmearc_simulation::lang::Phrase;
+use ascmearc_simulation::magic::describe::{Line, LineKind};
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Panel width: the description's lines wrap within it.
 const WIDTH: i32 = 64;
@@ -44,7 +44,7 @@ pub struct DescribeScreen {
     /// Whether the player knows it is cursed: its name's color then.
     cursed: bool,
     /// What the inventory says of it if it is worn or wielded: "wielded".
-    mark: Option<ascmearc_core::lang::Arg>,
+    mark: Option<ascmearc_simulation::lang::Arg>,
     lines: Vec<Line>,
     scroll: Scroll,
 }
@@ -198,7 +198,7 @@ impl Default for Row {
 mod tests {
     use super::*;
 
-    use ascmearc_core::{Action, Positions, World};
+    use ascmearc_simulation::{Action, Positions, World};
 
     /// The showcase, the lantern put down, the storeroom's magic arms picked up where they lie (put
     /// on each pile): a the magic ring
@@ -208,7 +208,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         let walk = "drop:a goto:18,14 pickup goto:19,14 pickup";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
         assert_eq!(world.perception().inventory().len(), 4);
@@ -237,13 +237,13 @@ mod tests {
         // A gnome who took Gem lore picks up the same arms.
         let content = crate::test_support::CONTENT.clone();
         let spec = "gnome,merchant"
-            .parse::<ascmearc_core::character::CharacterSpec>()
+            .parse::<ascmearc_simulation::character::CharacterSpec>()
             .expect("a character")
             .with_talents(["gem_lore", "healthy"].map(String::from).to_vec());
         let mut world =
             World::start_run(content, "showcase", None, Some(&spec), None, true).expect("world");
         let walk = "goto:18,14 pickup goto:19,14 pickup";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
         let view = world.perception();

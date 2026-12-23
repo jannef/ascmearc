@@ -1,26 +1,26 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
 //! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills,
 //! Rage, Saving (the score), Spell types, and The overworld) are hand-written. These tests rebuild
-//! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ... --layers
-//! stats,attacks` does, or its hypothetical one through the same rules, and check that every number
-//! the box states is the number the game computes: each check is a phrase the box must contain with
-//! the computed number in it. Editing an example, or the rules or data under it, without the other
-//! fails here.
+//! each example's character through `ascmearc-simulation`, as `ascmearc-cli dump --character ...
+//! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that
+//! every number the box states is the number the game computes: each check is a phrase the box must
+//! contain with the computed number in it. Editing an example, or the rules or data under it,
+//! without the other fails here.
 
 use super::util::{exact_time_words, stat_name};
 use std::sync::Arc;
 
-use ascmearc_core::burden::Burden;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::check;
-use ascmearc_core::combat;
-use ascmearc_core::content::Content;
-use ascmearc_core::mana;
-use ascmearc_core::object::format_weight;
-use ascmearc_core::skills::{Effect, MAX_ENCHANT_LEVEL};
-use ascmearc_core::stats::{self, Stat};
-use ascmearc_core::time::Duration;
-use ascmearc_core::world::World;
+use ascmearc_simulation::burden::Burden;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::check;
+use ascmearc_simulation::combat;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::mana;
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::skills::{Effect, MAX_ENCHANT_LEVEL};
+use ascmearc_simulation::stats::{self, Stat};
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::world::World;
 
 use super::util::signed;
 use crate::workspace_root;
@@ -59,7 +59,7 @@ fn pct(part: u32) -> String {
 
 /// A small count in words, as prose writes it.
 fn word(n: i32) -> String {
-    ascmearc_core::text::number_word(usize::try_from(n).expect("a count"))
+    ascmearc_simulation::text::number_word(usize::try_from(n).expect("a count"))
 }
 
 fn content() -> Arc<Content> {
@@ -143,7 +143,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
         &block,
         &format!(
             "\"{}\"",
-            ascmearc_core::messages::english_msg(&content, &blow.summary(&content))
+            ascmearc_simulation::messages::english_msg(&content, &blow.summary(&content))
         ),
     );
 
@@ -266,7 +266,7 @@ fn sneak_attacks_a_dagger_sneak_critical() {
     );
     let times = crit * sneak;
     let n = u32::try_from(times).expect("times");
-    let rolled = ascmearc_core::dice::Dice::of(n * die.count(), die.sides());
+    let rolled = ascmearc_simulation::dice::Dice::of(n * die.count(), die.sides());
     let (low, high) = (rolled.min() + times * bonus, rolled.max() + times * bonus);
     let words = match times {
         4 => "four times",
@@ -292,7 +292,7 @@ fn sneak_attacks_a_dagger_sneak_critical() {
             high - soak.start()
         ),
     );
-    let crit_only = ascmearc_core::dice::Dice::of(
+    let crit_only = ascmearc_simulation::dice::Dice::of(
         u32::try_from(crit).expect("crit") * die.count(),
         die.sides(),
     );
@@ -519,8 +519,8 @@ fn skills_a_thief_disarms_an_arrow_trap() {
 
 #[test]
 fn skills_a_thiefs_stealth() {
-    use ascmearc_core::skills::Trained;
-    use ascmearc_core::world::{Affinity, SkillRef, affinity, skill_roll};
+    use ascmearc_simulation::skills::Trained;
+    use ascmearc_simulation::world::{Affinity, SkillRef, affinity, skill_roll};
     let content = content();
     let block = example("skills.md", "a thief's stealth");
     let world = run(&content, "human,thief");
@@ -642,8 +642,8 @@ fn sneak_attacks_an_ambush_from_waiting() {
     .into_iter()
     .flat_map(|def| def.effects.iter())
     .filter_map(|e| match e {
-        ascmearc_core::content::TalentEffect::Stealth(
-            ascmearc_core::talent::StealthEffect::Lurk { hide },
+        ascmearc_simulation::content::TalentEffect::Stealth(
+            ascmearc_simulation::talent::StealthEffect::Lurk { hide },
         ) => Some(*hide),
         _ => None,
     })
@@ -866,7 +866,11 @@ fn enchanting_kindling_a_long_sword() {
         "a tier of item level {tier} is beyond her reach"
     );
     let against = |def, level: i32| {
-        ascmearc_core::world::enchant_difficulty(&content, def, u8::try_from(level).unwrap_or(0))
+        ascmearc_simulation::world::enchant_difficulty(
+            &content,
+            def,
+            u8::try_from(level).unwrap_or(0),
+        )
     };
     let difficulty = against(kindle, tier);
     assert_eq!(difficulty, kindle.difficulty + tier / step);
@@ -952,7 +956,7 @@ fn enchanting_kindling_a_long_sword() {
 /// Hunger: a tall, heavy-set human's body.
 #[test]
 fn hunger_a_tall_heavy_set_human() {
-    use ascmearc_core::body;
+    use ascmearc_simulation::body;
     let block = example("hunger.md", "a tall, heavy-set human");
     let content = content();
     let human = content
@@ -985,7 +989,7 @@ fn hunger_a_tall_heavy_set_human() {
 /// Hunger: a day's mixed work, the reference mix.
 #[test]
 fn hunger_a_days_mixed_work() {
-    use ascmearc_core::content::{Activity, IDLE};
+    use ascmearc_simulation::content::{Activity, IDLE};
     let block = example("hunger.md", "a day's mixed work");
     let content = content();
     let def = content.hunger();
@@ -1035,7 +1039,7 @@ fn hunger_a_days_mixed_work() {
 /// Food: a ratfolk at 100 sapients eaten who is Weak (the craving's hunger harm).
 #[test]
 fn food_a_ratfolk_at_100_who_is_weak() {
-    use ascmearc_core::talent::TalentMods;
+    use ascmearc_simulation::talent::TalentMods;
     let block = example("food.md", "a ratfolk at 100 who is Weak");
     let content = content();
     let hunger = content.hunger();
@@ -1065,8 +1069,8 @@ fn food_a_ratfolk_at_100_who_is_weak() {
 
 #[test]
 fn piety_a_priest_of_the_mynster() {
-    use ascmearc_core::content::Standing;
-    use ascmearc_core::piety::Deed;
+    use ascmearc_simulation::content::Standing;
+    use ascmearc_simulation::piety::Deed;
     let content = content();
     let block = example("piety.md", "a priest of the Mynster");
     let rules = content.piety();
@@ -1090,8 +1094,8 @@ fn piety_a_priest_of_the_mynster() {
 
 #[test]
 fn piety_a_warrior_who_sins() {
-    use ascmearc_core::content::Standing;
-    use ascmearc_core::piety::{Deed, Piety};
+    use ascmearc_simulation::content::Standing;
+    use ascmearc_simulation::piety::{Deed, Piety};
     let content = content();
     let block = example("piety.md", "a warrior who sins");
     let rules = content.piety();
@@ -1114,7 +1118,7 @@ fn piety_a_warrior_who_sins() {
         &block,
         &format!(
             "{} consecrations",
-            ascmearc_core::text::capitalized(&word(times))
+            ascmearc_simulation::text::capitalized(&word(times))
         ),
     );
     says(&block, &format!("worth {good} each"));
@@ -1123,8 +1127,8 @@ fn piety_a_warrior_who_sins() {
 
 #[test]
 fn piety_a_warrior_who_worships() {
-    use ascmearc_core::content::Standing;
-    use ascmearc_core::piety::{Deed, Piety};
+    use ascmearc_simulation::content::Standing;
+    use ascmearc_simulation::piety::{Deed, Piety};
     let content = content();
     let block = example("piety.md", "a warrior who worships");
     let rules = content.piety();
@@ -1149,7 +1153,7 @@ fn piety_a_warrior_who_worships() {
 
 #[test]
 fn altars_a_dwarfs_offering() {
-    use ascmearc_core::object::Stack;
+    use ascmearc_simulation::object::Stack;
     let content = content();
     let block = example("altars-forges-springs.md", "a dwarf's offering");
     let rules = content.piety();
@@ -1161,7 +1165,7 @@ fn altars_a_dwarfs_offering() {
     let copper = Stack::new(object("copper_coin"), 300);
     let rings = content.item_class_id("rings").expect("rings");
     let ring = (content.object_defs().iter().position(|o| o.class == rings))
-        .map(|i| Stack::new(ascmearc_core::content::ObjectId(i as u16), 1))
+        .map(|i| Stack::new(ascmearc_simulation::content::ObjectId(i as u16), 1))
         .expect("a ring");
     assert_eq!(
         offerings.for_stack(&content, &ring),
@@ -1214,7 +1218,7 @@ fn altars_the_howls_due() {
 
 #[test]
 fn prayer_a_new_converts_first_prayers() {
-    use ascmearc_core::content::Standing;
+    use ascmearc_simulation::content::Standing;
     let content = content();
     let block = example("prayer.md", "a new convert's first prayers");
     let rules = content.prayer();
@@ -1244,13 +1248,13 @@ fn prayer_a_new_converts_first_prayers() {
 fn faith_percent(
     content: &Content,
     id: &str,
-    pick: fn(&ascmearc_core::talent::FaithEffect) -> Option<u16>,
+    pick: fn(&ascmearc_simulation::talent::FaithEffect) -> Option<u16>,
 ) -> i32 {
     let book = content.talents();
     let def = book.get(book.id(id).expect(id));
     (def.effects.iter())
         .find_map(|e| match e {
-            ascmearc_core::content::TalentEffect::Faith(effect) => pick(effect),
+            ascmearc_simulation::content::TalentEffect::Faith(effect) => pick(effect),
             _ => None,
         })
         .map(i32::from)
@@ -1259,7 +1263,7 @@ fn faith_percent(
 
 #[test]
 fn prayer_an_ordained_priests_first_prayer() {
-    use ascmearc_core::talent::FaithEffect;
+    use ascmearc_simulation::talent::FaithEffect;
     let content = content();
     let block = example("prayer.md", "an ordained priest's first prayer");
     let rules = content.prayer();
@@ -1290,8 +1294,8 @@ fn prayer_an_ordained_priests_first_prayer() {
 
 #[test]
 fn piety_a_paladin_of_the_mynster() {
-    use ascmearc_core::piety::Deed;
-    use ascmearc_core::talent::FaithEffect;
+    use ascmearc_simulation::piety::Deed;
+    use ascmearc_simulation::talent::FaithEffect;
     let content = content();
     let block = example("piety.md", "a paladin of the Mynster");
     let rules = content.piety();
@@ -1333,7 +1337,7 @@ fn piety_a_paladin_of_the_mynster() {
 
 #[test]
 fn fire_a_tree_in_the_rain() {
-    use ascmearc_core::weather::Weather;
+    use ascmearc_simulation::weather::Weather;
     let content = content();
     let block = example("fire.md", "a tree in the rain");
     let burn = |id: &str| {
@@ -1355,9 +1359,9 @@ fn fire_a_tree_in_the_rain() {
 
 #[test]
 fn weather_a_day_of_heavy_snow() {
-    use ascmearc_core::snow::{self, Pack, TICKS_PER_HOUR};
-    use ascmearc_core::temperature::Temperature;
-    use ascmearc_core::weather::Weather;
+    use ascmearc_simulation::snow::{self, Pack, TICKS_PER_HOUR};
+    use ascmearc_simulation::temperature::Temperature;
+    use ascmearc_simulation::weather::Weather;
     let content = content();
     let block = example("weather.md", "a day of heavy snow");
     let def = content.climate().snow().expect("snow");
@@ -1448,8 +1452,8 @@ fn rage_a_berserker_takes_a_heavy_blow() {
 
 #[test]
 fn rage_a_berserker_the_howl_has_blessed() {
-    use ascmearc_core::content::{PietyRules, Standing, TalentEffect};
-    use ascmearc_core::talent::MartialEffect;
+    use ascmearc_simulation::content::{PietyRules, Standing, TalentEffect};
+    use ascmearc_simulation::talent::MartialEffect;
     let content = content();
     let block = example("rage.md", "a berserker the Howl has blessed");
     let talents = content.talents();
@@ -1483,8 +1487,8 @@ fn rage_a_berserker_the_howl_has_blessed() {
 
 #[test]
 fn rage_a_berserker_in_the_bear_shirt() {
-    use ascmearc_core::content::{Power, TalentEffect};
-    use ascmearc_core::talent::MartialEffect;
+    use ascmearc_simulation::content::{Power, TalentEffect};
+    use ascmearc_simulation::talent::MartialEffect;
     let content = content();
     let block = example("rage.md", "a berserker in the bear-shirt");
     let talents = content.talents();
@@ -1579,7 +1583,7 @@ fn spellcasting_a_paladins_kit() {
     says(&block, &format!("is {harder} harder to cast cleanly"));
     let blessing = content.spell(content.spell_id("blessing").expect("blessing"));
     assert!(
-        !(blessing.components).contains(&ascmearc_core::content::Component::Somatic),
+        !(blessing.components).contains(&ascmearc_simulation::content::Component::Somatic),
         "Blessing is words alone"
     );
     says(&block, "Blessing, words alone, costs the same");
@@ -1595,8 +1599,8 @@ fn spellcasting_a_paladins_kit() {
 
 #[test]
 fn weapon_skills_a_warriors_long_blades() {
-    use ascmearc_core::skills::Trained;
-    use ascmearc_core::world::{SkillRef, affinity, skill_roll};
+    use ascmearc_simulation::skills::Trained;
+    use ascmearc_simulation::world::{SkillRef, affinity, skill_roll};
     let content = content();
     let block = example("weapon-skills.md", "a warrior's long blades");
     let table = content.weapon_skills();
@@ -1661,7 +1665,7 @@ fn weapon_skills_a_warriors_long_blades() {
 fn gem_worth(content: &Content, gem: &str, size: &str, cut: &str) -> u32 {
     let gems = content.gems();
     let material = content.material(content.material_id(gem).expect(gem));
-    let cutting = ascmearc_core::content::Cutting {
+    let cutting = ascmearc_simulation::content::Cutting {
         size: gems.size_id(size).expect(size),
         cut: gems.cut_id(cut).expect(cut),
     };
@@ -1672,7 +1676,7 @@ fn gem_worth(content: &Content, gem: &str, size: &str, cut: &str) -> u32 {
 fn gem_asked(content: &Content, spell: &str) -> u32 {
     let def = content.spell(content.spell_id(spell).expect(spell));
     match def.material {
-        Some(ascmearc_core::content::SpellMaterial::Gem(worth)) => worth,
+        Some(ascmearc_simulation::content::SpellMaterial::Gem(worth)) => worth,
         other => panic!("{spell} asks for {other:?}"),
     }
 }

@@ -15,9 +15,9 @@ use crate::looks::{Looks, ParticleTrigger};
 use crate::render::grid::point;
 use crate::render::particles::{Emitters, Placer, Row, key, lasts, linear};
 use crate::settings::Role;
-use ascmearc_core::content::School;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::{Event, Pos};
+use ascmearc_simulation::content::School;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::{Event, Pos};
 
 /// Seed bit that keeps the specks' randomness apart from the spell effect's own.
 const GATHER_KEY: u64 = 1 << 59;
@@ -71,7 +71,7 @@ pub(super) fn emit(
 mod tests {
     use super::*;
     use crate::test_support::LOOKS;
-    use ascmearc_core::{SpellCast, World};
+    use ascmearc_simulation::{SpellCast, World};
 
     fn arena() -> World {
         let content = crate::test_support::CONTENT.clone();
@@ -90,7 +90,7 @@ mod tests {
         Event::Spell {
             effect: "lightning_bolt".into(),
             origin,
-            shape: ascmearc_core::SpellShape::Bolt {
+            shape: ascmearc_simulation::SpellShape::Bolt {
                 path: cells.clone(),
             },
             cells,
@@ -109,7 +109,7 @@ mod tests {
         // A trap's, a breath's, a dev effect's, or an unseen caster's: none.
         assert_eq!(super::school(&bolt(me, None)), None);
         let trap = Event::TrapSprung {
-            trap: ascmearc_core::content::TrapId(0),
+            trap: ascmearc_simulation::content::TrapId(0),
             at: me,
             victim: by,
         };

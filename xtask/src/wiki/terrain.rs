@@ -1,7 +1,9 @@
 //! Terrain: the local and overworld terrain tables and how loud footsteps are on each.
 
 use super::util::{Term, anchored, at_normal_pace, capital, glyph, yes};
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, Trait, price};
+use ascmearc_simulation::content::{
+    ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, Trait, price,
+};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
@@ -65,8 +67,8 @@ pub(super) fn local_terrain(content: &Content) -> String {
             notes.push("door: can be closed".to_string());
         }
         match t.stairs {
-            Some(ascmearc_core::content::StairsDir::Down) => notes.push("stairs down".into()),
-            Some(ascmearc_core::content::StairsDir::Up) => notes.push("stairs up".into()),
+            Some(ascmearc_simulation::content::StairsDir::Down) => notes.push("stairs down".into()),
+            Some(ascmearc_simulation::content::StairsDir::Up) => notes.push("stairs up".into()),
             None => {}
         }
         match (t.light, t.transparent) {
@@ -122,7 +124,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
             yes(!t.transparent),
             step_time,
             footsteps,
-            f64::from(t.height) / f64::from(ascmearc_core::light::HEIGHT_ONE),
+            f64::from(t.height) / f64::from(ascmearc_simulation::light::HEIGHT_ONE),
             notes.join("; ")
         );
     }

@@ -25,9 +25,9 @@ use super::text::{UiText, skills_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::skills::PROGRESS_STEPS;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::skills::PROGRESS_STEPS;
 
 /// Width of the panel.
 const WIDTH: i32 = 52;
@@ -235,7 +235,7 @@ pub fn meter(progress: u8) -> String {
 mod tests {
     use super::*;
     use crate::input::KeyBinding;
-    use ascmearc_core::World;
+    use ascmearc_simulation::World;
 
     fn showcase() -> World {
         let content = crate::test_support::CONTENT.clone();
@@ -351,10 +351,11 @@ mod tests {
 
     fn run(scenario: &str, character: &str, actions: &str) -> World {
         let content = crate::test_support::CONTENT.clone();
-        let spec: ascmearc_core::character::CharacterSpec = character.parse().expect("character");
+        let spec: ascmearc_simulation::character::CharacterSpec =
+            character.parse().expect("character");
         let mut world =
             World::start_run(content, scenario, None, Some(&spec), None, true).expect("world");
-        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
             world.apply(&action);
         }
         world

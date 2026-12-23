@@ -8,8 +8,8 @@
 //! Elsewhere the command says that it has nothing to do.
 
 use crate::ui::text::{desktop_entry as T, ui, ui_with};
-use ascmearc_core::lang::Arg;
 use ascmearc_icon::linux;
+use ascmearc_simulation::lang::Arg;
 use std::path::{Path, PathBuf};
 
 pub use ascmearc_icon::APP_ID;

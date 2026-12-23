@@ -8,8 +8,8 @@
 //! 44.1 and 96 kHz besides 48; the sample is the share of those renderings within 1 dB of the
 //! 48 kHz one's loudness, in every plane, and within a tenth of its brightness.
 
-use ascmearc_core::content::Content;
 use ascmearc_sfx::files::Sounds;
+use ascmearc_simulation::content::Content;
 use ascmearc_synth::stats::Stats;
 use ascmearc_synth::{Loudness, Sound, Wave, render};
 use std::sync::{Arc, LazyLock};

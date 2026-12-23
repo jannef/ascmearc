@@ -5,8 +5,8 @@
 use super::kits::line_text;
 use super::util::word;
 use super::util::{Term, link, percent, signed, signed_or_zero, stat_link, table_text};
-use ascmearc_core::content::{Chapter, Content, Marks, StoryEffect, StoryLine, StoryTier};
-use ascmearc_core::text::or_list;
+use ascmearc_simulation::content::{Chapter, Content, Marks, StoryEffect, StoryLine, StoryTier};
+use ascmearc_simulation::text::or_list;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -35,7 +35,7 @@ const CAMPAIGN: &str = "ascmearc";
 /// told only with a starting beast, and counts for no one's odds).
 fn chapters(content: &Content) -> Vec<&Chapter> {
     (content.view(CAMPAIGN).chapters())
-        .filter(|c| c.when == ascmearc_core::content::ChapterWhen::default())
+        .filter(|c| c.when == ascmearc_simulation::content::ChapterWhen::default())
         .collect()
 }
 
@@ -318,7 +318,7 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
 }
 
 /// What an epilogue's line asks of the end, a clause each: "leaving by The road home; a victory".
-fn deeds_text(content: &Content, d: &ascmearc_core::content::DeedsWhen) -> Vec<String> {
+fn deeds_text(content: &Content, d: &ascmearc_simulation::content::DeedsWhen) -> Vec<String> {
     let mut parts = Vec::new();
     let endings: Vec<String> = (d.ending.iter())
         .map(|id| content.ending(id).map_or(id.clone(), |e| e.title.clone()))

@@ -6,7 +6,7 @@
 //! least 0 and its fall above 0, together at most 1; the highlights' numbers finite and at
 //! least 0, their `size` and `full` above 0.
 
-use ascmearc_core::content::ContentError;
+use ascmearc_simulation::content::ContentError;
 use serde::Deserialize;
 
 /// Shape light's numbers: how readily a side lights its half, and each scene's tilt (0: off).

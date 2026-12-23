@@ -3,9 +3,9 @@
 
 use super::order;
 use super::util::{capital, percent_of, times};
-use ascmearc_core::content::{Content, GemDef, ItemClassId, PartId};
-use ascmearc_core::item_parts::ItemPart;
-use ascmearc_core::object::Stack;
+use ascmearc_simulation::content::{Content, GemDef, ItemClassId, PartId};
+use ascmearc_simulation::item_parts::ItemPart;
+use ascmearc_simulation::object::Stack;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

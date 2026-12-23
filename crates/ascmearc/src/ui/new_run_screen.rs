@@ -17,10 +17,10 @@ use super::scroll::Scroll;
 use super::text::{label_in, new_run_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{CampaignKind, Content};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::{CampaignKind, Content};
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::time::GameTime;
 
 /// A scenario as listed on the screen.
 #[derive(Clone, Debug)]
@@ -81,7 +81,7 @@ impl NewRunScreen {
                     id: s.id.clone(),
                     name: label_in(
                         content,
-                        Arg::from(ascmearc_core::content::place_word::scenario(&s.id)),
+                        Arg::from(ascmearc_simulation::content::place_word::scenario(&s.id)),
                     ),
                     description: super::text::description("scenario", &s.id),
                     seed: s.seed,
@@ -122,11 +122,11 @@ impl NewRunScreen {
     }
 
     /// The seed a run of scenario `info` gets: the fresh one, else the typed one (a number as-is,
-    /// a word hashed: `ascmearc_core::rng::parse_seed`), else the scenario's.
+    /// a word hashed: `ascmearc_simulation::rng::parse_seed`), else the scenario's.
     fn seed(&self, info: &ScenarioInfo) -> u64 {
         match &self.seed {
             Seed::Fresh(seed) => *seed,
-            Seed::Field(text) => ascmearc_core::rng::parse_seed(text).unwrap_or(info.seed),
+            Seed::Field(text) => ascmearc_simulation::rng::parse_seed(text).unwrap_or(info.seed),
         }
     }
 
@@ -388,7 +388,7 @@ mod tests {
         for ch in "jolly".chars() {
             s.handle(&Press::typed(ch));
         }
-        let seed = ascmearc_core::rng::parse_seed("jolly").expect("a seed");
+        let seed = ascmearc_simulation::rng::parse_seed("jolly").expect("a seed");
         assert_eq!(s.pick().map(|p| p.seed), Some(seed));
     }
 

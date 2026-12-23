@@ -9,22 +9,22 @@ use super::util::{
     signed_or_zero, the_trait, yes,
 };
 use super::util::{stat_abbrev, stat_name};
-use ascmearc_core::action::AttackKind;
-use ascmearc_core::burden::{self, Burden};
-use ascmearc_core::combat::Category;
-use ascmearc_core::content::{
+use ascmearc_simulation::action::AttackKind;
+use ascmearc_simulation::burden::{self, Burden};
+use ascmearc_simulation::combat::Category;
+use ascmearc_simulation::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
     CorrodesWhat, CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
     NaturalAttack, OnHit, Species, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId,
     harms_an_area, price, spoken,
 };
-use ascmearc_core::geom::Pos;
-use ascmearc_core::object::format_weight;
-use ascmearc_core::skills::Effect;
-use ascmearc_core::stats::{AVERAGE, Stat};
-use ascmearc_core::talent::MovementEffect;
-use ascmearc_core::text::article;
-use ascmearc_core::world::{Actor, ActorId, ActorKind, Mind};
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::skills::Effect;
+use ascmearc_simulation::stats::{AVERAGE, Stat};
+use ascmearc_simulation::talent::MovementEffect;
+use ascmearc_simulation::text::article;
+use ascmearc_simulation::world::{Actor, ActorId, ActorKind, Mind};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -569,7 +569,7 @@ fn blow_price(content: &Content, actor: &Actor) -> i64 {
 
 /// A score with its modifier: `13 (+1)`.
 fn score(score: u8) -> String {
-    let modifier = ascmearc_core::stats::modifier(i32::from(score));
+    let modifier = ascmearc_simulation::stats::modifier(i32::from(score));
     format!("{score} ({})", signed(modifier))
 }
 
@@ -1409,9 +1409,9 @@ pub(super) fn creature_auras(content: &Content) -> String {
 }
 
 /// Grades: how often a creature comes greater or lesser than its kind, and
-/// what that changes, from `ascmearc_core::grade`'s own numbers.
+/// what that changes, from `ascmearc_simulation::grade`'s own numbers.
 pub(super) fn creature_grades(_: &Content) -> String {
-    use ascmearc_core::grade::{DAMAGE, HP_PERCENT, ONE_IN, SPEED_PERCENT, TO_HIT};
+    use ascmearc_simulation::grade::{DAMAGE, HP_PERCENT, ONE_IN, SPEED_PERCENT, TO_HIT};
     let mut out = String::from(
         "| Grade | Chance | Maximum hit points | To hit | Damage | Speed |\n\
          |---|:---:|:---:|:---:|:---:|:---:|\n",
@@ -1645,7 +1645,7 @@ pub(super) fn creature_species_rules(content: &Content) -> String {
 /// What a body cannot do, in words: "read, cast spells, and talk".
 fn blocks(content: &Content, kinds: &[ActionKind]) -> String {
     let words: Vec<String> = (kinds.iter())
-        .map(|kind| ascmearc_core::messages::english_msg(content, &kind.doing().into()))
+        .map(|kind| ascmearc_simulation::messages::english_msg(content, &kind.doing().into()))
         .collect();
     match words.split_last() {
         Some((last, [])) => last.clone(),

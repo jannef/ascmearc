@@ -1,9 +1,9 @@
-//! What the sign talents do, in the wiki's words (`ascmearc_core::talent::SignEffect`): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/sign.rs`.
+//! What the sign talents do, in the wiki's words (`ascmearc_simulation::talent::SignEffect`): one
+//! arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/sign.rs`.
 
 use super::{cooldown_for, sign_cooldown};
-use ascmearc_core::content::{Content, Ref, SignActive, StatusDef};
-use ascmearc_core::talent::SignEffect;
+use ascmearc_simulation::content::{Content, Ref, SignActive, StatusDef};
+use ascmearc_simulation::talent::SignEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
@@ -111,7 +111,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
                  every hostile that hears it and whose level is below yours suffers {} at \
                  {severity} degrees (it runs from you while a step takes it farther{eases}); \
                  no check; then {}",
-                ascmearc_core::noise::HOWL_NOISE,
+                ascmearc_simulation::noise::HOWL_NOISE,
                 status(&id),
                 cooldown_for(content, cooldown, 1)
             )

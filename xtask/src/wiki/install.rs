@@ -1,6 +1,6 @@
 //! The introduction's install command, naming the release the wiki is built for.
 
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[("install.md", install)];

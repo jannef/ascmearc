@@ -16,11 +16,11 @@ use crate::client::Client;
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 use crate::game::Game;
 use crate::input::InputMode;
-use ascmearc_core::action::parse_actions;
-use ascmearc_core::content::Content;
-use ascmearc_core::dump::{Layer, layer_rows};
-use ascmearc_core::perception::CellView;
-use ascmearc_core::{Action, Dir, Pos, World};
+use ascmearc_simulation::action::parse_actions;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::dump::{Layer, layer_rows};
+use ascmearc_simulation::perception::CellView;
+use ascmearc_simulation::{Action, Dir, Pos, World};
 use clap::Parser;
 use std::sync::{Arc, LazyLock};
 

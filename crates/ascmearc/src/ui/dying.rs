@@ -34,11 +34,11 @@ use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::ObjectId;
-use ascmearc_core::perception::CellView;
-use ascmearc_core::world::ActorId;
-use ascmearc_core::{Event, Pos};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::ObjectId;
+use ascmearc_simulation::perception::CellView;
+use ascmearc_simulation::world::ActorId;
+use ascmearc_simulation::{Event, Pos};
 use glam::Vec2;
 
 /// How long a dead creature's glyph takes to become its corpse, in seconds of visual time.
@@ -355,7 +355,7 @@ mod tests {
     use crate::client::Client;
     use crate::frontend::{GlyphInstance, InputEvent};
     use crate::test_support::LOOKS;
-    use ascmearc_core::Action;
+    use ascmearc_simulation::Action;
     use clap::Parser;
 
     fn died(actor: u32, at: (i32, i32)) -> Event {
@@ -412,14 +412,14 @@ mod tests {
         assert!(dying.fades.is_empty());
     }
 
-    fn killed(kind: ascmearc_core::AttackKind, from: (i32, i32)) -> Event {
+    fn killed(kind: ascmearc_simulation::AttackKind, from: (i32, i32)) -> Event {
         Event::Attacked {
             attacker: ActorId(4),
             target: ActorId(3),
             kind,
             from: Pos::new(from.0, from.1),
             to: Pos::new(5, 6),
-            strike: Some(ascmearc_core::combat::Strike::Hit { critical: false }),
+            strike: Some(ascmearc_simulation::combat::Strike::Hit { critical: false }),
             with: None,
             damage: None,
             natural: None,
@@ -432,7 +432,7 @@ mod tests {
     // the map draws the corpse.
     #[test]
     fn a_morph_starts_when_the_killing_blow_lands_and_ends_on_the_corpse() {
-        use ascmearc_core::{AttackKind, MissileEnd};
+        use ascmearc_simulation::{AttackKind, MissileEnd};
         let shot = Event::Missile {
             object: ObjectId(0),
             from: Some(Pos::new(0, 6)),
@@ -522,7 +522,7 @@ mod tests {
     // that died elsewhere than it stood leaves nothing hidden. A morph holds its whole pile.
     #[test]
     fn what_a_death_left_shows_when_the_blow_lands() {
-        use ascmearc_core::AttackKind;
+        use ascmearc_simulation::AttackKind;
         let (corpse, dagger, bone) = (ObjectId(7), ObjectId(2), ObjectId(5));
         let events = vec![killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
         let lands = moments::moments(&LOOKS, &events, true)[1].lands;
@@ -594,7 +594,7 @@ mod tests {
     /// said to be the death of the first creature in sight other than the player.
     fn glyph_frames(death: bool, flags: &[&str], later: f32) -> [Vec<GlyphInstance>; 2] {
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
+        let world = ascmearc_simulation::World::new(content.clone(), "arena", None).expect("a run");
         let game = crate::game::Game::from_world(world, "dying".into());
         let args =
             crate::cli::Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags));
@@ -636,7 +636,7 @@ mod tests {
     /// that nothing dead stands on as the player plays on.
     #[test]
     fn a_new_turn_lands_the_deaths_still_waiting() {
-        use ascmearc_core::AttackKind;
+        use ascmearc_simulation::AttackKind;
         let events = [killed(AttackKind::Melee, (4, 6)), died(3, (5, 6))];
         let mut dying = Dying {
             seen: vec![last(3, 'r')],

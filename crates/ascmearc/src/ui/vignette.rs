@@ -24,8 +24,8 @@ use crate::frontend;
 use crate::game::Game;
 use crate::looks::Looks;
 use crate::render::{Effects, Rect};
-use ascmearc_core::Event;
-use ascmearc_core::combat::Strike;
+use ascmearc_simulation::Event;
+use ascmearc_simulation::combat::Strike;
 use glam::Vec2;
 
 /// The vignette's opacity at the view's corners (black: how much darker they look).
@@ -257,17 +257,18 @@ mod tests {
     fn frame_tints(critical: bool, blows: usize, flags: &[&str]) -> Vec<frontend::Tint> {
         use crate::client::Client;
         use crate::frontend::InputEvent;
-        use ascmearc_core::AttackKind;
+        use ascmearc_simulation::AttackKind;
         use clap::Parser;
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("a run");
+        let world =
+            ascmearc_simulation::World::new(content.clone(), "showcase", None).expect("a run");
         let mut game = Game::from_world(world, "vignette".into());
         let at = game.world.perception().viewer();
         let blow = Event::Attacked {
             attacker: game.world.player_id(),
             target: game.world.player_id(),
             kind: AttackKind::Ranged,
-            from: ascmearc_core::Pos::new(at.x - 3, at.y),
+            from: ascmearc_simulation::Pos::new(at.x - 3, at.y),
             to: at,
             strike: Some(Strike::Hit { critical }),
             with: None,

@@ -20,10 +20,10 @@ use crate::graveyard::{Departed, Fallen, PROFANE, STONE};
 use crate::render::console::Console;
 use crate::save::played_text;
 use crate::settings::Clock;
-use ascmearc_core::character::MAX_NAME;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::data_line::status_death;
-use ascmearc_core::lang::{Arg, Phrase};
+use ascmearc_simulation::character::MAX_NAME;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::data_line::status_death;
+use ascmearc_simulation::lang::{Arg, Phrase};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The widest the panel gets.
@@ -444,7 +444,10 @@ score = 300
     fn the_longest_name_stays_clear_of_the_race() {
         let name = "Brakka Stonefist of ";
         let name = name.replace(' ', "x");
-        assert_eq!(name.chars().count(), ascmearc_core::character::MAX_NAME);
+        assert_eq!(
+            name.chars().count(),
+            ascmearc_simulation::character::MAX_NAME
+        );
         let fallen = Fallen {
             name: name.clone(),
             race: "dwarf".into(),

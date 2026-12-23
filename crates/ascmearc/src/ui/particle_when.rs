@@ -8,8 +8,8 @@
 //! a point emitter's arrives with the first placement that needs it (the design's §10, PR 9).
 
 use crate::looks::{PlacementWhen, Sun};
-use ascmearc_core::Pos;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Whether every condition of `when` that is about the level, its sky, and its air holds now:
 /// the same for every source on the level.
@@ -37,7 +37,7 @@ pub(super) fn holds_at(when: &PlacementWhen, view: &PerceptionView<'_>, at: Pos)
 mod tests {
     use super::*;
     use crate::looks::particles::Span;
-    use ascmearc_core::content::LevelKind;
+    use ascmearc_simulation::content::LevelKind;
 
     #[test]
     fn no_condition_always_holds() {
@@ -90,7 +90,7 @@ mod tests {
         // A weather the player does not know never holds.
         if view.weather().is_none() {
             let rain = PlacementWhen {
-                weather: Some(vec![ascmearc_core::weather::Weather::Rain]),
+                weather: Some(vec![ascmearc_simulation::weather::Weather::Rain]),
                 ..PlacementWhen::default()
             };
             assert!(!holds_here(&rain, &view));

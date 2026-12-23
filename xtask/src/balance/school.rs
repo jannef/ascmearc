@@ -11,9 +11,9 @@
 
 use super::rig::{self, LIT, START};
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::skills::Skills;
-use ascmearc_core::{Action, Pos, World};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::skills::Skills;
+use ascmearc_simulation::{Action, Pos, World};
 use std::sync::Arc;
 
 const SPELL: &str = "fireball";
@@ -67,7 +67,7 @@ fn wizard(content: &Arc<Content>, seed: u64, school: bool) -> World {
     })
 }
 
-fn skill(content: &Content, id: &str) -> ascmearc_core::skills::SkillId {
+fn skill(content: &Content, id: &str) -> ascmearc_simulation::skills::SkillId {
     content.skill_id(id).expect("the skill")
 }
 
@@ -81,7 +81,7 @@ fn cast(content: &Arc<Content>, seed: u64, school: bool, name: &str, far: i32) -
             .get_mut(&player)
             .expect("the player")
             .spells
-            .insert(spell, ascmearc_core::skills::Trained::at(10));
+            .insert(spell, ascmearc_simulation::skills::Trained::at(10));
     });
     let before = w.messages().len();
     let turn = w.turn();

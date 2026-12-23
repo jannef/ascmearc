@@ -4,7 +4,7 @@
 //! Ascmearc's engine seam: what a host hands the client each frame ([`InputEvent`]) and what
 //! the client hands back ([`Frame`]) (`docs/dev/client.md` has the whole picture).
 //!
-//! **It depends on nothing but `std`**: no `ascmearc-core`, no other crate (its `Cargo.toml`
+//! **It depends on nothing but `std`**: no `ascmearc-simulation`, no other crate (its `Cargo.toml`
 //! has no dependencies). The client depends on it and names it as `crate::frontend`, a
 //! re-export; the engine's other crates depend on it, each for its part: the loop every host
 //! shares (`ascmearc-pump`), the renderer (`ascmearc-render`), the sound (`ascmearc-audio`),

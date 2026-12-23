@@ -23,10 +23,10 @@ use super::screens::{ScreenAction, ScreenName};
 use super::text::{chargen_talents_screen as T, label, ui, ui_with};
 use super::{ACCENT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::World;
-use ascmearc_core::content::{Content, TalentId, TreeId};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::world::pick_text;
+use ascmearc_simulation::World;
+use ascmearc_simulation::content::{Content, TalentId, TreeId};
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::world::pick_text;
 use std::sync::Arc;
 
 /// Rows besides the list: the frame, a margin, a gap, the description (three lines), a gap,
@@ -404,7 +404,7 @@ mod tests {
     use super::*;
     use crate::test_support::CONTENT;
     use crate::ui::chargen_screen::ScenarioPick;
-    use ascmearc_core::character::CharacterSpec;
+    use ascmearc_simulation::character::CharacterSpec;
 
     fn draft(content: &Content, character: &str) -> Draft {
         let showcase = content.scenario("showcase").expect("showcase");

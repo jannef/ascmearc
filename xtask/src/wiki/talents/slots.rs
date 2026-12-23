@@ -1,8 +1,8 @@
-//! What the slot talents do, in the wiki's words (`ascmearc_core::talent::SlotEffect`): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/slots.rs`.
+//! What the slot talents do, in the wiki's words (`ascmearc_simulation::talent::SlotEffect`): one
+//! arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/slots.rs`.
 
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::SlotEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::SlotEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SlotEffect) -> String {

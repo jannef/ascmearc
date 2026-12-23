@@ -7,10 +7,10 @@
 
 use super::rig;
 use super::{Probe, Unit};
-use ascmearc_core::burden::Burden;
-use ascmearc_core::content::{Content, ContentFiles};
-use ascmearc_core::skills::Trained;
-use ascmearc_core::{Action, Dir, Pos};
+use ascmearc_simulation::burden::Burden;
+use ascmearc_simulation::content::{Content, ContentFiles};
+use ascmearc_simulation::skills::Trained;
+use ascmearc_simulation::{Action, Dir, Pos};
 use std::sync::Arc;
 
 const POOL: &str = "balance_pool";

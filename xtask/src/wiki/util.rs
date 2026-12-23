@@ -2,10 +2,10 @@
 //! numbers (signs, ordinals, factors, percentages), damage, durations, and the terms' anchors
 //! and links. A helper one topic alone uses stays in its module.
 
-use ascmearc_core::content::{Content, DamageTypeId, NORMAL_SPEED, TraitId};
-use ascmearc_core::dice::Roll;
-use ascmearc_core::stats::Stat;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::content::{Content, DamageTypeId, NORMAL_SPEED, TraitId};
+use ascmearc_simulation::dice::Roll;
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::time::Duration;
 use std::sync::{Arc, LazyLock};
 
 /// The built-in content, whose English the wiki says core's words in, and which the tests share.
@@ -46,18 +46,18 @@ pub(super) fn exact_time_words(duration: Duration) -> String {
 
 /// A word core picks (a message id: a hunger's name, how hurt a creature looks) in English in
 /// `form`.
-pub(super) fn word(id: ascmearc_core::lang::MessageId, form: &str) -> String {
+pub(super) fn word(id: ascmearc_simulation::lang::MessageId, form: &str) -> String {
     builtin().english_word(id, form)
 }
 
 /// A spell ladder in words: `Intelligence 13: 3d6, 16: 4d6`.
-pub(super) fn ladder_words(ladder: &ascmearc_core::content::SpellLadder) -> String {
+pub(super) fn ladder_words(ladder: &ascmearc_simulation::content::SpellLadder) -> String {
     ladder.words(builtin())
 }
 
 /// Only where `ladder`'s rungs start, as the wiki prints them: `Presence 14, 18, 22` (a ladder
 /// whose values say nothing, a familiar spell's).
-pub(super) fn ladder_scores(ladder: &ascmearc_core::content::SpellLadder) -> String {
+pub(super) fn ladder_scores(ladder: &ascmearc_simulation::content::SpellLadder) -> String {
     let scores: Vec<String> = ladder.rungs.iter().map(|(at, _)| at.to_string()).collect();
     let stat = builtin().english_word(ladder.stat.name(), "Bare");
     format!("{stat} {}", scores.join(", "))
@@ -95,7 +95,7 @@ pub(super) fn thousands(n: u32) -> String {
 }
 
 /// A name for a player-facing table, first letter capitalized: the game's own helper.
-pub(super) use ascmearc_core::text::capitalized as capital;
+pub(super) use ascmearc_simulation::text::capitalized as capital;
 
 /// A percentage, `p` in percent, as every table writes one: `0%`, `25%`, `12.5%`, `0.35%`; a
 /// tenth from 1% up and two significant digits below, trailing zeros left out, and `under
@@ -140,7 +140,7 @@ pub(super) fn table_text(text: &str) -> String {
 }
 
 /// `a` or `an` for a noun: the game's own helper.
-pub(super) use ascmearc_core::text::article;
+pub(super) use ascmearc_simulation::text::article;
 
 /// A signed number with a real minus sign: `+1`, `−1`.
 pub(super) fn signed(n: i32) -> String {
@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn a_time_that_rounds_up_to_a_minute_says_a_minute() {
         // 59.97 seconds is 60.0 to the tenth: a minute, not the 59 seconds it rounds down to.
-        let minute = super::time_words(ascmearc_core::time::Duration::seconds(60));
+        let minute = super::time_words(ascmearc_simulation::time::Duration::seconds(60));
         assert_eq!(at_speed(59_970, 1000), minute);
     }
 }

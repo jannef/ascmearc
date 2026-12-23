@@ -3,9 +3,9 @@
 //! The manifest is the directory `tests/golden/manifest/`: every `*.toml` directly in it, read in
 //! file-name order (one file per showcase room or feature, so feature branches add entries without
 //! conflicting). Exactly one file may set `[defaults]` (`defaults.toml`); each `[[golden]]` entry
-//! names a scenario plus either a text action sequence (turned into a replay with `ascmearc-core`)
-//! or an existing replay file, and its name is unique across the files. The game renders each
-//! entry headlessly (`--replay … --capture …`) and the result is compared with
+//! names a scenario plus either a text action sequence (turned into a replay with
+//! `ascmearc-simulation`) or an existing replay file, and its name is unique across the files. The
+//! game renders each entry headlessly (`--replay … --capture …`) and the result is compared with
 //! `tests/golden/<name>.png`.
 //!
 //! Every entry is tried: one whose walk is blocked (an action that takes no turn), that the game
@@ -18,11 +18,11 @@
 //! drivers rasterize slightly differently. On other platforms use `--local` to just capture.
 
 use crate::{run_game, target_dir, workspace_root};
-use ascmearc_core::action::parse_actions;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::Content;
-use ascmearc_core::replay::Replay;
-use ascmearc_core::{Action, Event, World};
+use ascmearc_simulation::action::parse_actions;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::replay::Replay;
+use ascmearc_simulation::{Action, Event, World};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

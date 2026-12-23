@@ -12,7 +12,7 @@ use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::{MapGrid, point};
 use crate::settings::{Role, Settings};
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 
 /// The mark of objects sensed (`*`), as an unknown object is drawn.
 pub const MARK: char = '*';

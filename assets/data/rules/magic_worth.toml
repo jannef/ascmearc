@@ -1,5 +1,5 @@
-# What magic adds to an item's worth (crates/ascmearc-core/src/content/ magic_worth.rs, read by
-# `Stack::worth` in object.rs). A shop's prices (asking and paying) and the craftsperson's patron
+# What magic adds to an item's worth (crates/ascmearc-simulation/src/content/ magic_worth.rs, read
+# by `Stack::worth` in object.rs). A shop's prices (asking and paying) and the craftsperson's patron
 # read the worth: the item as it is made (its parts, an anvil's grade), then its magic, then a
 # maker's mark's half again on top of it all.
 #

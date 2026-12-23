@@ -7,11 +7,11 @@
 
 use super::order;
 use super::util::{Term, anchored, capital, link};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Benefit, ClassDef, Content, Grip, MOST_PERCENT, Role, STEP, TwoShields, TwoWeapons,
     WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
-use ascmearc_core::dice::Dice;
+use ascmearc_simulation::dice::Dice;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

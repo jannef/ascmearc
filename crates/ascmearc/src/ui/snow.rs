@@ -8,9 +8,9 @@
 //! and what the player acts on or finds the way by (an object, a trap, a flat feature, a door,
 //! stairs) is left as it is ([`left_whole`]). It is gameplay information, so no switch hides it.
 //!
-//! [`PerceptionView::snow`]: ascmearc_core::perception::PerceptionView::snow
+//! [`PerceptionView::snow`]: ascmearc_simulation::perception::PerceptionView::snow
 
-use ascmearc_core::content::{Form, TerrainDef};
+use ascmearc_simulation::content::{Form, TerrainDef};
 
 /// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
 const KEEP: u8 = 255;
@@ -81,7 +81,7 @@ mod tests {
         ]
         .concat();
         files.insert("data/terrain/999-snow.toml", &text);
-        let content = ascmearc_core::content::Content::load(&files).expect("content");
+        let content = ascmearc_simulation::content::Content::load(&files).expect("content");
         let def = |id: &str| content.terrain(content.terrain_id(id).expect(id));
         for id in ["steps", "gate"] {
             assert!(def(id).stands_up() && left_whole(def(id)), "{id}");

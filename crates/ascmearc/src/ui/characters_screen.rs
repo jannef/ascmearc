@@ -19,8 +19,8 @@ use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::save::{SavedCharacter, Summary, played_text};
 use crate::settings::Clock;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::{Arg, Phrase};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::{Arg, Phrase};
 
 /// The panel's width.
 const WIDTH: i32 = 72;
@@ -235,7 +235,7 @@ mod tests {
                 place: Arg::text("the Hub"),
                 campaign: "The Showcase".into(),
                 played: 1_781_654_400,
-                version: ascmearc_core::GAME_VERSION.into(),
+                version: ascmearc_simulation::GAME_VERSION.into(),
             }),
         }
     }

@@ -2,11 +2,11 @@
 //! adds, items as they are named: the classes in the wiki's order, the races in the order New run
 //! offers them.
 
-use ascmearc_core::content::{ClassDef, Content, Keep, Kit, KitItem};
-use ascmearc_core::equipment::{self, Equipment};
-use ascmearc_core::magic::LootGrade;
-use ascmearc_core::object::Stack;
-use ascmearc_core::text::or_list;
+use ascmearc_simulation::content::{ClassDef, Content, Keep, Kit, KitItem};
+use ascmearc_simulation::equipment::{self, Equipment};
+use ascmearc_simulation::magic::LootGrade;
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::text::or_list;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -39,10 +39,10 @@ pub(super) fn class_kit(content: &Content, c: &ClassDef) -> String {
 }
 
 /// The highest difficulty among the spells `scrolls` cast.
-fn highest_difficulty(content: &Content, scrolls: &[ascmearc_core::content::ObjectId]) -> u8 {
+fn highest_difficulty(content: &Content, scrolls: &[ascmearc_simulation::content::ObjectId]) -> u8 {
     (scrolls.iter())
         .filter_map(|&o| match &content.object(o).read {
-            Some(ascmearc_core::content::Reading::Cast(cast)) => {
+            Some(ascmearc_simulation::content::Reading::Cast(cast)) => {
                 Some(content.spell(cast.spell).difficulty)
             }
             _ => None,

@@ -1,9 +1,9 @@
-//! What the senses talents do, in the wiki's words (`ascmearc_core::talent::SensesEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/senses.rs`.
+//! What the senses talents do, in the wiki's words (`ascmearc_simulation::talent::SensesEffect`):
+//! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/senses.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, Ref, StatusDef};
-use ascmearc_core::talent::SensesEffect;
+use ascmearc_simulation::content::{Content, Ref, StatusDef};
+use ascmearc_simulation::talent::SensesEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {

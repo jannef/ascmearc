@@ -3,8 +3,8 @@
 
 use super::order;
 use super::util::capital;
-use ascmearc_core::Pos;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::Content;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 

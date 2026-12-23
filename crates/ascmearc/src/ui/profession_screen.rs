@@ -16,11 +16,11 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::content::{RecipeId, RecipeUse};
-use ascmearc_core::lang::{Arg, Msg};
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::skills::SkillId;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::content::{RecipeId, RecipeUse};
+use ascmearc_simulation::lang::{Arg, Msg};
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::skills::SkillId;
 
 /// Panel width: room for a recipe's name with what it takes.
 const WIDTH: i32 = 76;
@@ -213,7 +213,7 @@ impl ProfessionScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
+    use ascmearc_simulation::World;
 
     fn world(scenario: &str) -> World {
         let content = crate::test_support::CONTENT.clone();

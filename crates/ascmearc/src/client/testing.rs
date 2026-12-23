@@ -19,7 +19,7 @@ use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::test_support::GAME;
 use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::sync::{Arc, LazyLock};
 
 /// The font, parsed once for every test's client.

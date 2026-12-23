@@ -45,7 +45,7 @@ use crate::render::post::{self, ScreenTints};
 use crate::render::title::Easel;
 use crate::render::{ConsoleLayout, Effects, Rendering, VisualTime};
 use crate::settings::{Palette, Role, Settings};
-use ascmearc_core::Pos;
+use ascmearc_simulation::Pos;
 use glam::IVec2;
 
 /// What the map's presentation reads of the rest of the client's rendering: the UI console

@@ -14,7 +14,7 @@ use crate::game::Game;
 use crate::looks::{ParticleTrigger, Placement, PlacementWhen, Sun};
 use crate::render::Effects;
 use crate::render::particles::{Emitters, Placer, Row, key};
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::perception::PerceptionView;
 use glam::IVec2;
 
 /// The seed salt that keeps these fields apart from the weather's and from a cell's own
@@ -83,8 +83,8 @@ mod tests {
     use crate::looks::MaskSet;
     use crate::settings::Palette;
     use crate::test_support::LOOKS;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
 
     fn rows(scenario: &str, actions: &str) -> Vec<seam::EmitterRow> {
         let content = crate::test_support::CONTENT.clone();

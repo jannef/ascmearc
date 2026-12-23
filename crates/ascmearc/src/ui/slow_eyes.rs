@@ -22,7 +22,7 @@ use super::presentation::Beat;
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::Effects;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::perception::PerceptionView;
 use glam::Vec3;
 
 /// How much darker the view looks at first after the sharpest step into the dark (on screen,
@@ -248,13 +248,13 @@ mod tests {
     /// the windows, and back out to the doorway, each turn shown at the visual time `at`
     /// gives it; the factor at `when` seconds after each turn.
     fn into_the_tower_and_out(effects: &Effects, frozen: bool, when: f32) -> Vec<f32> {
-        use ascmearc_core::World;
+        use ascmearc_simulation::World;
 
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "wedertorr", None).expect("a run");
         // Midsummer's day at 10:00, under a clear sky: the sun high (a low winter sun's long
         // shadows, or clouds coming and going, would change the light on the way).
-        let actions = ascmearc_core::action::parse_actions("skip:5280h weather:clear");
+        let actions = ascmearc_simulation::action::parse_actions("skip:5280h weather:clear");
         for action in actions.expect("actions") {
             world.apply(&action);
         }

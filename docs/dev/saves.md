@@ -32,7 +32,7 @@ Replays are not pinned: they play in any build and compare state hashes step by 
 
 ## The format
 
-Postcard, gzipped (`ascmearc-core/src/save.rs`). It writes every field in order with no name
+Postcard, gzipped (`ascmearc-simulation/src/save.rs`). It writes every field in order with no name
 and is not self-describing, so a type reads back only what it wrote. Every saved type keeps to:
 
 - **No field is left out when written** (no `skip_serializing_if`), but for what the state hash
@@ -75,4 +75,4 @@ departed are never buried** nor named on a statue: a loss stands on a burial gro
 victory on Cēaptūn's pedestals (`world.md`). The core never reads the file: the run is given
 its dead as it begins, kept in the state, and left out of the state hash, so a replay verifies
 under any graveyard. The run's score is a pure function of its state
-(`ascmearc-core/src/perception/score.rs`).
+(`ascmearc-simulation/src/perception/score.rs`).

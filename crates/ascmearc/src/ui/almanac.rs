@@ -1,18 +1,18 @@
 //! The pause menu's line on the world: the date, the weather, and the temperature as one
 //! short sentence ending ", the world waits." in place of the status bar's old segments, and
 //! under it the sky as the almanac tells it: each moon's phase and whether it is up, and
-//! any event of the sky under way (`ascmearc_core::light::almanac`). Drawn from what the player
-//! perceives only: the weather only under the open sky, where they know it; the sky from the
+//! any event of the sky under way (`ascmearc_simulation::light::almanac`). Drawn from what the
+//! player perceives only: the weather only under the open sky, where they know it; the sky from the
 //! clock, as an almanac knows it. The words are `assets/lang/en/ui/almanac.toml`'s and
 //! `messages/sky.toml`'s.
 
 use super::text::{UiText, almanac as T, ui, ui_msg, ui_with};
 use crate::settings::TemperatureUnit;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::temperature::Temperature;
-use ascmearc_core::time::GameTime;
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::temperature::Temperature;
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::weather::Weather;
 
 /// What the pause menu tells of the world, read when it opens (no time passes while it is open).
 #[derive(Debug, Clone, PartialEq)]
@@ -33,7 +33,7 @@ impl Almanac {
             date: date(time),
             sky: view.weather().map(|w| (w, view.snows())),
             temperature: view.temperature(),
-            heavens: (ascmearc_core::light::almanac::now(view.content(), time).into_iter())
+            heavens: (ascmearc_simulation::light::almanac::now(view.content(), time).into_iter())
                 .map(ui_msg)
                 .collect(),
         }
@@ -78,7 +78,7 @@ impl Almanac {
 /// `The 11th of Darkening, 1444`: the language gives the day's ordinal, and the month's name
 /// is its line of data (`calendar:months.<n>`, Finnish's in the partitive: "11. hämäräkuuta").
 fn date(time: GameTime) -> String {
-    let month = ascmearc_core::content::data_line::month(time.month());
+    let month = ascmearc_simulation::content::data_line::month(time.month());
     let args = [
         ("day", Arg::Number(i64::from(time.day()))),
         ("month", Arg::said(month)),
@@ -102,7 +102,7 @@ fn sky_words((weather, snows): (Weather, bool)) -> UiText {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::{Action, World};
+    use ascmearc_simulation::{Action, World};
 
     #[test]
     fn days_take_their_ordinals() {

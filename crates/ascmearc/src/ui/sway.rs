@@ -17,7 +17,7 @@ use crate::frontend;
 use crate::game::Game;
 use crate::looks::{SwayMotion, ViewSway};
 use crate::render::Effects;
-use ascmearc_core::perception::CellView;
+use ascmearc_simulation::perception::CellView;
 use std::f32::consts::TAU;
 
 /// What the sway remembers: each state's easing in or out.

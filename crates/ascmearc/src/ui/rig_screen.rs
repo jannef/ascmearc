@@ -13,9 +13,9 @@ use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::text::{rig_screen as T, ui, ui_msg, ui_with};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::RigRow;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::RigRow;
 
 /// Panel width: room for a name, what it takes, and the time, or what is lacking.
 const WIDTH: i32 = 76;
@@ -94,8 +94,8 @@ impl RigScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::character::CharacterSpec;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::character::CharacterSpec;
 
     #[test]
     fn a_letter_picks_its_rig_and_a_lacking_one_stays() {

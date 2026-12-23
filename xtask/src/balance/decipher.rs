@@ -7,8 +7,8 @@
 
 use super::rig::{self, LIT};
 use super::{Probe, Unit};
-use ascmearc_core::Action;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::content::Content;
 use std::sync::Arc;
 
 const SCROLL: &str = "scroll_of_haste";
