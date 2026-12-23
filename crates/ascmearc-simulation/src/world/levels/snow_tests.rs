@@ -4,12 +4,13 @@
 
 use crate::action::{Breach, Event};
 use crate::chunk::Chunk;
-use crate::content::{Content, Trait};
+use crate::content::Content;
 use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
-use crate::skills::{SkillId, Trained};
 use crate::snow::{Cover, Mark, Pack, falls};
-use crate::test_support::{Scene, chunked_world, run, scene};
+use crate::test_support::{
+    Noticed, Scene, chunked_world, lay_terrain, run, scene, spawn_at, trained,
+};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::weather::snowfall;
 use crate::world::levels::ice_curve::IceCurves;
@@ -128,18 +129,6 @@ fn lay(w: &mut World, cm: u32) {
     w.ice_curves.lay_snow(k, pack(cm));
 }
 
-/// The player trained in Balance at `value` (untrained with `None`).
-fn set_balance(w: &mut World, value: Option<u8>) {
-    let id: SkillId = w.content().skill_id("balance").expect("balance");
-    let mut player = w.edit_player();
-    let skills = &mut player.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((id, Trained { value, marks: 0 }));
-    }
-    *skills = all.into_iter().collect();
-}
-
 /// The water that fell as snow, by the weather alone, in ticks `from` to `to` (both included),
 /// in the run with `seed`: summed tick by tick, apart from the curve.
 fn fell(content: &Content, seed: u64, from: u64, to: u64) -> u64 {
@@ -232,7 +221,7 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
 #[test]
 fn a_step_costs_its_bands_percent_more() {
     let mut w = field();
-    set_balance(&mut w, None);
+    trained(&mut w, "balance", None);
     let player = w.state.player;
     let grass = w
         .content()
@@ -250,7 +239,7 @@ fn a_step_costs_its_bands_percent_more() {
 fn a_weightless_step_costs_nothing_more_in_the_snow() {
     for kind in ["kite", "ghost"] {
         let mut w = field();
-        let id = creature_at(&mut w, Pos::new(6, 2), |d| d.id == kind);
+        let id = creature_at(&mut w, Pos::new(6, 2), kind);
         lay(&mut w, 0);
         let bare = w.step_price_at(id, GRASS, false);
         lay(&mut w, 35);
@@ -264,9 +253,9 @@ fn balance_spares_a_part_of_snows_surcharge() {
     let mut w = field();
     lay(&mut w, 35);
     let player = w.state.player;
-    set_balance(&mut w, None);
+    trained(&mut w, "balance", None);
     let unspared = w.step_price_at(player, GRASS, false);
-    set_balance(&mut w, Some(150));
+    trained(&mut w, "balance", Some(150));
     let spared = w.step_price_at(player, GRASS, false);
     lay(&mut w, 0);
     let plain = w.step_price_at(player, GRASS, false);
@@ -377,10 +366,8 @@ fn each_step_compacts_the_snow_and_never_clears_it() {
 #[test]
 fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
     let mut w = field();
-    let content = w.content.clone();
     let pond = Pos::new(6, 1);
-    let water = content.terrain_id("water").expect("water");
-    w.set_terrain(pond, water);
+    lay_terrain(&mut w, pond, "water");
     run(&mut w, "skip:1h");
     assert!(w.state.current().ice_at(pond).is_some(), "the pond froze");
     // At most two hours of heavy snow (12 mm as it falls) on it, the field beside it all of it.
@@ -395,10 +382,8 @@ fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
 #[test]
 fn ice_formed_out_of_the_sky_leaves_no_mark() {
     let mut cellar = snowed(cellar()).world();
-    let content = cellar.content.clone();
     let p = Pos::new(1, 1);
-    let water = content.terrain_id("water").expect("water");
-    cellar.set_terrain(p, water);
+    lay_terrain(&mut cellar, p, "water");
     assert_eq!(cellar.frost(p, 0, 1000), 1);
     assert!(cellar.state.current().snow_marks.is_empty());
 }
@@ -543,41 +528,17 @@ fn the_player_sees_no_buried_blood() {
     assert!(view.blood(Pos::new(4, 2)).is_some(), "fresh");
 }
 
-/// A creature of the first kind `which` picks, at `p` on the field.
-fn creature_at(
-    w: &mut World,
-    p: Pos,
-    which: impl Fn(&crate::content::CreatureDef) -> bool,
-) -> ActorId {
-    let content = w.content.clone();
-    let index = (content.creature_defs().iter())
-        .position(which)
-        .expect("such a creature");
-    let id = crate::content::CreatureId(u16::try_from(index).expect("an id"));
-    let spawn = crate::content::CreatureSpawn {
-        creature: id,
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let level = w.state.current_level.clone();
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+/// A creature of type `kind` at `p` on the field.
+fn creature_at(w: &mut World, p: Pos, kind: &str) -> ActorId {
+    spawn_at(w, kind, p, 10, Noticed::ByPlayer)
 }
 
-/// Whether a creature of the first kind `which` picks, stepping east across the field, leaves
-/// a mark in the snow.
-fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool {
+/// Whether a creature of type `kind`, stepping east across the field, leaves a mark in the snow.
+fn marks_the_snow(kind: &str) -> bool {
     let mut w = field();
     lay(&mut w, 20);
     let (from, to) = (Pos::new(6, 2), Pos::new(7, 2));
-    let id = creature_at(&mut w, from, which);
+    let id = creature_at(&mut w, from, kind);
     let stepped = w.creature_steps(id, crate::geom::Dir::E, &mut Vec::new());
     assert!(matches!(
         stepped,
@@ -588,24 +549,11 @@ fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool 
 }
 
 #[test]
-fn a_walking_creature_leaves_a_footprint() {
-    assert!(marks_the_snow(|d| !d.traits.has(Trait::Weightless)
-        && !d.traits.has(Trait::Rooted)
-        && d.animated.is_none()));
-}
-
-#[test]
-fn a_flying_creature_leaves_no_footprint() {
-    assert!(!marks_the_snow(
-        |d| d.traits.has(Trait::Airborne) && !d.traits.has(Trait::Incorporeal)
-    ));
-}
-
-#[test]
-fn an_incorporeal_creature_leaves_no_footprint() {
-    assert!(!marks_the_snow(
-        |d| !d.traits.has(Trait::Airborne) && d.traits.has(Trait::Incorporeal)
-    ));
+fn only_what_walks_leaves_a_footprint() {
+    // A kobold walks, a kite flies, a ghost is incorporeal.
+    for (kind, marks) in [("kobold", true), ("kite", false), ("ghost", false)] {
+        assert_eq!(marks_the_snow(kind), marks, "{kind}");
+    }
 }
 
 #[test]

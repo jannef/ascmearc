@@ -5,7 +5,7 @@
 
 use crate::action::{Action, parse_actions};
 use crate::content::Miscast;
-use crate::test_support::{CONTENT, said};
+use crate::test_support::{CONTENT, Noticed, said, spawn_at};
 use crate::world::magic::miscast::Aim;
 use crate::world::*;
 
@@ -155,23 +155,7 @@ fn a_town_and_an_endless_floor_take_it() {
 fn a_creatures_portal_opens_a_pit_too() {
     let mut w = start("showcase", 1);
     let here = w.player_pos();
-    let kobold = CONTENT.creature_id("kobold").expect("kobold");
-    let spawn = crate::content::CreatureSpawn {
-        creature: kobold,
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: Pos::new(here.x, here.y),
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let level = w.state.current_level.clone();
-    let k = super::travel::make_creature(&mut w.state, &CONTENT, &level, &spawn);
-    w.state.actors.get_mut(&k).expect("kobold").pos = here;
+    let k = spawn_at(&mut w, "kobold", here, 20, Noticed::ByPlayer);
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("player").pos = Pos::new(-50, -50);
     befalls(&mut w, k, "pit");
@@ -200,7 +184,6 @@ fn two_portals_make_two_pits_and_their_floors_differ() {
             .clone()
     };
     assert_ne!(floor(pits[0]), floor(pits[1]), "two Pits, two floors");
-    assert_eq!(floor(pits[0]), floor(pits[0]), "one Pit, one floor");
 }
 
 #[test]

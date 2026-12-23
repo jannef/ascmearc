@@ -72,6 +72,17 @@ pub(crate) fn object(w: &World, id: &str) -> ObjectId {
     w.content().object_id(id).unwrap_or_else(|| panic!("{id}"))
 }
 
+/// The id of the terrain at `p` of the current level.
+pub(crate) fn terrain_at(w: &World, p: Pos) -> &str {
+    &w.content().terrain(w.state.current().terrain[p]).id
+}
+
+/// Terrain `id` put at `p` of the current level.
+pub(crate) fn lay_terrain(w: &mut World, p: Pos, id: &str) {
+    let terrain = w.content().terrain_id(id).expect(id);
+    w.set_terrain(p, terrain);
+}
+
 pub(crate) fn status(w: &World, id: &str) -> StatusId {
     w.content().status_id(id).unwrap_or_else(|| panic!("{id}"))
 }

@@ -2,12 +2,11 @@
 //! shown in their phase, sight through a bare wood, the sums kept up with the clock, and the
 //! plants underground left as they are.
 
-use crate::action::{Action, Rest, parse_actions};
+use crate::action::{Action, Rest};
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::leaves::{Sums, advance, autumn_from, year_start};
-use crate::replay::Replay;
-use crate::test_support::{Scene, run, scene};
+use crate::test_support::{Scene, replays_and_saves, run, scene, terrain_at as terrain};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::world::World;
 use crate::world::levels::ice_curve::IceCurves;
@@ -99,12 +98,6 @@ fn world(place: Scene) -> World {
 const TREE: Pos = Pos::new(3, 1);
 const BEYOND: Pos = Pos::new(10, 1);
 
-/// The id of the terrain at `p` on the player's level.
-fn terrain(w: &World, p: Pos) -> String {
-    let t = *w.state.current().terrain.get(p).expect("on the level");
-    w.content().terrain(t).id.clone()
-}
-
 /// The clock moved on `days` days by hand, and a turn waited so the world catches up.
 fn later(w: &mut World, days: u64) {
     w.state.time = GameTime::from_seconds(w.state.time.seconds() + days * DAY);
@@ -169,7 +162,7 @@ fn the_grass_and_the_flowers_follow_the_trees_year() {
             w.content().terrain(year.look(phase)).id.clone()
         })
     };
-    let shown = |w: &World| plants.map(|p| terrain(w, p));
+    let shown = |w: &World| plants.map(|p| terrain(w, p).to_owned());
     let winter = looks(&w, crate::leaves::Phase::Bare);
     assert!(winter.iter().zip(own).all(|(w, o)| w != o), "{winter:?}");
     assert_eq!(shown(&w), winter);
@@ -266,7 +259,7 @@ fn a_campaigns_cold_span_holds_the_leaves_back() {
     let content = Arc::new(Content::load(&files).expect("content"));
     let w = World::new(content.clone(), "later", Some(1)).expect("world");
     assert!(
-        ["bare_tree", "budding_tree"].contains(&terrain(&w, TREE).as_str()),
+        ["bare_tree", "budding_tree"].contains(&terrain(&w, TREE)),
         "{}",
         terrain(&w, TREE)
     );
@@ -345,18 +338,10 @@ fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
 
 #[test]
 fn a_rest_across_the_leaves_fall_replays() {
-    let mut w = world(glade());
-    let mut replay = Replay::new(&w);
-    let text = format!("{} rest:6h wait rest:2h", skip_to_the_fall(&w));
-    for action in parse_actions(&text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let w = world(glade());
+    let actions = format!("{} rest:6h wait rest:2h", skip_to_the_fall(&w));
+    let (after, _) = replays_and_saves(w, &actions);
+    assert_eq!(terrain(&after, TREE), "bare_tree");
 }
 
 /// The sums at `time` in the run with `seed` under the shared climate (no campaign's
