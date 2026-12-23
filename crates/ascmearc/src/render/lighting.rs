@@ -520,6 +520,8 @@ impl VisualLight {
                 d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
             };
             // A caster past the grid stands in its margin, as much lower as its shadow has sunk.
+            // The line goes on from the margin's cell, so its rounding may take the caster beside the
+            // game's: seen only under a tree near the edge that the game lights.
             let steps_a_quarter = self.sky_shadow.length / f32::from(HEIGHT_ONE);
             let past = |p: Pos| {
                 let way = ShadowSteps::new(shadow, content.tallest_terrain());
