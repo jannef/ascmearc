@@ -299,8 +299,8 @@ bewegter": Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
 passage, and nothing is cut.
 
 **Status: transcribed and read a second time by the same reader**, every bar of every voice, the
-second time without the first at hand; the two agree. The places the print leaves in doubt are in
-the file's header.
+second time without the first at hand; the two agree. A second reader read 782 of the 3344 bars of
+voices independently. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
