@@ -8,7 +8,7 @@ use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::test_support::{
     Scene, actor_at, builtin, carried, draws, gives, gold, last_text as last, refuses,
-    replays_and_saves, rig_contest, run, scene, shop, skill_marks, times_said_part,
+    replays_and_saves, rig_contest, scene, shop, skill_marks, times_said_part,
 };
 use crate::world::*;
 
@@ -241,9 +241,6 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
 #[test]
 fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     let (mut w, keeper) = in_shop();
-    // Owing for a dagger first: the bill becomes theft.
-    run(&mut w, "move:E pickup move:W");
-    assert!(!w.state.current().shops[0].unpaid.is_empty());
     rig(&mut w, keeper, false);
     w.apply(&Action::Steal(Dir::N));
     assert!(said(&w, "Orvald catches you stealing. \"Stop, thief!\""));
@@ -253,7 +250,6 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     );
     let shop = &w.state.current().shops[0];
     assert_eq!(shop.status, ShopStatus::Outraged);
-    assert!(shop.unpaid.is_empty());
     assert_eq!(w.stance(w.player_id(), keeper), Stance::Hostile);
     assert_eq!(gold(&w, w.player_id()), 60);
 }

@@ -9,8 +9,8 @@
 //!   `tilt_knock`, `knock_back`), which kills nothing of itself and so ends the chain.
 //! - **The step**: into the cell left, if it would not stop a drive (`World::stops_at`: nobody
 //!   there, walkable, no brink, no ice), but a trap there stops it only when the player knows of
-//!   it, so stopping gives none away; not when they stand fast (planted), could not move under
-//!   their load there, or a shopkeeper they owe would turn them back. Then one draw against the
+//!   it, so stopping gives none away; not when they stand fast (planted), or could not move
+//!   under their load there. Then one draw against the
 //!   effect's `chance`, `fury/trample/<player>`. Made, they step: a step onto a cell like any
 //!   other (`enter.rs`'s `Entry`), taken unwillingly (a hidden trap there goes off) and at no
 //!   price (the attack's price pays for it, as for the cleave's blows; a pit's climb is still
@@ -103,7 +103,6 @@ impl World {
             || self.stops_at(player, to, |trap| trap.known).is_some()
             || self.stands_fast(player)
             || !load.can_move()
-            || self.owing_exit(from, to).is_some()
         {
             return;
         }

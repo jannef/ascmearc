@@ -95,7 +95,7 @@ cases! {
         character: Some("human,ranger"),
         run: true,
         screen: Some("abilities"),
-        keys: Some("f p"),
+        keys: Some("g p"),
         ..BASE
     },
     // A ranger's Whittle list: the wooden weapons carried (the bow), not the knife.

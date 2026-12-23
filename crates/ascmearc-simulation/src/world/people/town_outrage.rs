@@ -76,7 +76,6 @@ impl World {
             let shops = level.shops.iter_mut().zip(ours).filter(|(_, o)| *o);
             for (shop, _) in shops.filter(|(s, _)| s.status == ShopStatus::Open) {
                 shop.status = ShopStatus::Outraged;
-                shop.unpaid.clear();
             }
         }
         let name = (town.levels.first())

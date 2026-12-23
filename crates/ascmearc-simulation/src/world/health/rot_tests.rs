@@ -3,7 +3,7 @@
 //! frozen on another level), piles cleaned as they are perceived, stacks keeping the oldest age,
 //! eating rotten food of any kind, shops and rotten food, the dev dump, saves, and replays.
 
-use crate::action::{Meal, Positions};
+use crate::action::Meal;
 use crate::object::Stack;
 use crate::rot::{self, Stage as Age};
 use crate::test_support::{Scene, object, replays_and_saves, run, scene, texts, times_said};
@@ -457,13 +457,15 @@ fn in_the_store(rotten: bool) -> (World, Stack) {
         let made = w.time().seconds() - 61 * 24 * 3600;
         meat.set_died(Some(GameTime::from_seconds(made)));
         w.state.current_mut().set_pile(MEAT_AT, vec![meat.clone()]);
+        let offer = |w: &World| w.perception().shop_at(MEAT_AT).and_then(|v| v.offer(&meat));
+        assert_eq!(offer(&w), None, "nor taken");
     }
     w.perceive(&mut Vec::new());
     (w, meat)
 }
 
 fn asked(w: &World, s: &Stack) -> Option<u32> {
-    w.perception().shop_here().and_then(|v| v.price(s))
+    w.perception().shop_at(MEAT_AT).and_then(|v| v.price(s))
 }
 
 #[test]
@@ -478,45 +480,10 @@ fn rotten_food_is_not_for_sale() {
     assert_eq!(asked(&w, &meat), None);
 }
 
-/// Not for sale, it is free to take: nothing is owed for it.
+/// Not for sale, it is free to take.
 #[test]
-fn rotten_food_taken_in_a_shop_is_owed_nothing() {
+fn rotten_food_in_a_shop_is_picked_up() {
     let (mut w, _) = in_the_store(true);
     run(&mut w, "pickup");
     assert!(find(&w, &w.state.player().inventory, "dried_meat").is_some());
-    assert!(w.state.current().shops[0].unpaid.is_empty());
-}
-
-/// [`in_the_store`] with the meat in the player's pack instead, rotten or not: its place there.
-fn carried_in_the_store(rotten: bool) -> (World, usize) {
-    let content = crate::test_support::builtin();
-    let (mut w, meat) = in_the_store(rotten);
-    w.state.current_mut().set_pile(MEAT_AT, Vec::new());
-    let at = w.edit_player().inventory.push(meat, &content);
-    w.perceive(&mut Vec::new());
-    (w, at)
-}
-
-#[test]
-fn a_shopkeeper_buys_no_rotten_food() {
-    let (mut w, at) = carried_in_the_store(true);
-    assert_eq!(w.perception().sale(&Positions::of([at])), None);
-    let letter = crate::action::letter(at).expect("a letter");
-    run(&mut w, &format!("sell:{letter}"));
-    assert_eq!(
-        times_said(
-            &w,
-            "Grimbold sniffs at 6 strips of dried meat and says: \"Not at any price.\""
-        ),
-        1,
-        "{:#?}",
-        texts(&w)
-    );
-    assert!(find(&w, &w.state.player().inventory, "dried_meat").is_some());
-}
-
-#[test]
-fn a_shopkeeper_buys_the_same_food_fresh() {
-    let (w, at) = carried_in_the_store(false);
-    assert!(w.perception().sale(&Positions::of([at])).is_some());
 }

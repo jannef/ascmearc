@@ -67,7 +67,8 @@ pub fn key_bound(binding: &KeyBinding) -> Option<KeyInput> {
 }
 
 /// The keys the hint line `text` names, each with the characters that stand for it. Hints are
-/// two spaces or more apart. An arrow or a page key (`↑↓`, `> <`) stands for itself; any other
+/// two spaces or more apart. An arrow or a page key (`↑↓`, `> <`), and a character beside another
+/// (`+/-`), stands for itself; any other
 /// key (`Enter choose`, `C or Esc close`, `D drop`) has its whole hint, the first named key
 /// before a letter, since a letter may be one of a list's (`a or Enter`).
 fn hints(text: &str) -> Vec<(Range<i32>, KeyInput)> {
@@ -95,7 +96,8 @@ fn hints(text: &str) -> Vec<(Range<i32>, KeyInput)> {
         for word in hint.split(' ') {
             // `↑↓` and `↑/↓`, but not the arrows of `Shift+↑↓`.
             let parts: Vec<String> = word.chars().map(String::from).collect();
-            if (parts.iter()).all(|c| c == "/" || ITSELF.contains(&c.as_str())) {
+            let pair = matches!(&parts[..], [_, by, _] if by == "/");
+            if pair || (parts.iter()).all(|c| c == "/" || ITSELF.contains(&c.as_str())) {
                 let keys = parts.iter().zip(word_at..);
                 let keys = keys.filter(|(c, _)| *c != "/");
                 found.extend(keys.filter_map(|(c, x)| Some((x..x + 1, key_named(c)?))));
@@ -103,7 +105,8 @@ fn hints(text: &str) -> Vec<(Range<i32>, KeyInput)> {
             word_at += len(word) + 1;
         }
         let mut words = hint.split([' ', '/']).filter(|word| !word.is_empty());
-        let letter = words.clone().next().filter(|word| len(word) == 1);
+        let first = hint.trim_start().split(' ').next();
+        let letter = first.filter(|word| len(word) == 1);
         let key = (words.find(|word| NAMED.contains(word))).or(letter);
         if let Some(key) = key.filter(|key| !ITSELF.contains(key)).and_then(key_named) {
             let blank = len(hint) - len(hint.trim_start());
@@ -124,11 +127,23 @@ pub struct HotRow {
     pub selected: bool,
 }
 
+/// Of the rows drawn, those of a list beside the one with the cursor.
+#[derive(Debug)]
+struct Beside {
+    rows: Range<usize>,
+    /// The key that goes over to it.
+    key: KeyInput,
+    /// Which of them the cursor comes to there.
+    at: usize,
+}
+
 /// What of the console answers to the mouse, noted as it is drawn and gone when it is cleared.
 #[derive(Debug, Default)]
 pub struct Hot {
-    /// The rows of the one list drawn, in the order ↑ and ↓ go through them.
+    /// The rows of the list drawn, in the order ↑ and ↓ go through them, and those of one
+    /// beside it, before or after.
     pub rows: Vec<HotRow>,
+    beside: Option<Beside>,
     /// The cells `x` of row `y` that stand for a key.
     pub keys: Vec<(i32, Range<i32>, KeyInput)>,
     /// The list goes on above, and below, what is drawn.
@@ -166,6 +181,14 @@ impl Hot {
         self.rows.pop();
     }
 
+    /// The rows noted from `from` on are a list without the cursor beside the one with it: the key
+    /// named `key` goes over to it, onto its row `at`.
+    pub fn beside(&mut self, from: usize, key: &str, at: usize) {
+        let rows = from..self.rows.len();
+        self.beside = key_named(key).map(|key| Beside { rows, key, at });
+        self.pages = false;
+    }
+
     /// Notes that the cells `x` of row `y` stand for the key named `key`.
     pub fn key(&mut self, x: Range<i32>, y: i32, key: &str) {
         self.keys.extend(key_named(key).map(|key| (y, x, key)));
@@ -190,12 +213,18 @@ impl Hot {
 
     /// The presses that take the selection to row `to`; none where nothing is selected.
     fn steps(&self, to: usize) -> Vec<KeyInput> {
-        let Some(from) = self.rows.iter().position(|row| row.selected) else {
+        let beside = self.beside.as_ref().filter(|list| list.rows.contains(&to));
+        let from = match beside {
+            Some(list) => Some(list.rows.start + list.at),
+            None => self.rows.iter().position(|row| row.selected),
+        };
+        let Some(from) = from else {
             return Vec::new();
         };
         let name = if to > from { fixed::DOWN } else { fixed::UP };
-        (key_named(name).into_iter().cycle())
-            .take(to.abs_diff(from))
+        let steps = key_named(name).into_iter().cycle().take(to.abs_diff(from));
+        (beside.map(|list| list.key.clone()).into_iter())
+            .chain(steps)
             .collect()
     }
 
@@ -212,7 +241,17 @@ impl Hot {
         }
         if let Some(from) = self.rows.iter().position(|row| row.selected) {
             // ↑ and ↓ wrap at a list's ends; the wheel stops there.
-            let left = if up { from } else { self.rows.len() - 1 - from };
+            let mut own = 0..self.rows.len();
+            match &self.beside {
+                Some(list) if list.rows.start > from => own.end = list.rows.start,
+                Some(list) => own.start = list.rows.end,
+                None => {}
+            }
+            let left = if up {
+                from - own.start
+            } else {
+                own.end - 1 - from
+            };
             n = n.min(left + usize::from(self.hidden[usize::from(!up)]));
         }
         let name = if up { fixed::UP } else { fixed::DOWN };
@@ -323,6 +362,7 @@ mod tests {
                 ",:,_all D:D_drop -:-_none",
             ),
             ("↑/↓ choose  Enter select", "↑:↑ ↓:↓ Enter:Enter_select"),
+            ("+/- how many   Esc leave", "+:+ -:- Escape:Esc_leave"),
             // Held with Shift, or no key at all: nothing to click.
             (
                 "Enter/Space on/off   Shift+↑↓ order   1–5 page   Level 3 next",
