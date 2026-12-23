@@ -4,7 +4,8 @@
 //! turns the town
 //! ([`World::outrage_town_here`]), a town being its data's `levels` (`Content::town_at`); so
 //! does any attack of the player's on one of its folk, the first blow enough, a kill too
-//! ([`World::outrage_town`], from `World::provoke`).
+//! ([`World::outrage_town`], from `World::provoke`), and a theft caught or a glass case broken in
+//! one of its shops (`shoplift.rs`).
 //!
 //! The town's folk are its own faction (its data's `faction`: `ceaptun`, `gimmwic`; placed there
 //! by its level's legend and shops), so turning it is one fact: the faction goes into

@@ -57,7 +57,7 @@ fn away_from_a_door_there_is_none_to_open_close_or_pick() {
     // Listen and Wedge are not listed away from a closed door (the owner); Pick lock is greyed.
     assert_eq!(own(&w, Ability::Listen), None);
     assert_eq!(own(&w, Ability::Wedge), None);
-    let no_lock = Unavailable::NoTarget(Target::Lock);
+    let no_lock = Unavailable::NoTarget(Target::Pickable);
     assert_eq!(own(&w, Ability::PickLock), Some(Some(no_lock)));
     assert_eq!(
         crate::test_support::english_of(w.content(), &no_lock.reason(w.content())),

@@ -94,6 +94,7 @@ pay_gold = { text = "Maksat {who:all} {gold:bare} kultaa.", of = "8fb3ca" }
 pay_gold_for = { text = "Maksat {who:all} {gold:bare} kultaa {what:counted_ela}.", of = "8a5453" }
 quest_complete = { text = "Tehtävä suoritettu: {quest:bare}.", of = "a6f766" }
 quest_failed = { text = "Tehtävä epäonnistui: {quest:bare}.", of = "b07eaa" }
+sees_stolen = { text = "{who:Nom} huomaa, mitä olet varastanut. \"Seis, varas!\"", of = "aa43ed" }
 sell = { text = "Myyt {give:counted_acc} {who:all} hintaan {gold:bare} kultaa.", of = "750ecd" }
 short_of_gold = { text = "Sinulta puuttuu {gold:bare} kultaa.", of = "3c05c9" }
 # The next step of a quest whose goal is met (in `next_step`, `updated_step`): `who`, whoever

@@ -88,7 +88,7 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
             s.attack_shopkeeper,
         ),
         (
-            "Leaving a shop with goods you have not paid for, or stealing unnoticed",
+            "Stealing unnoticed, or breaking a shop's glass case",
             s.theft,
         ),
         (

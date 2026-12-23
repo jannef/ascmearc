@@ -10,7 +10,7 @@ expression: shown
                     │   b  Inspire            not enough inspiration           │
                     │   c  Lullaby            you have too little mana         │
                     │   d  Pick lock          no lock beside you               │
-                    │   e  Steal              no one beside you to rob         │
+                    │   e  Steal              nothing beside you to steal      │
                     │   f  Forage             not usable here                  │
                     │   g  Woodcraft…                                          │
                     │   h  Rig a trap         a trap beside you                │

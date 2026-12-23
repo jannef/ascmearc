@@ -601,6 +601,7 @@ impl Fi {
                         .collect();
                     format!("({})", tags.join(", "))
                 }
+                Note::Stolen(from) => format!("(varastettu: {})", self.word(from, lex).fallback),
                 Note::Charges(0) => "(tyhjä)".to_string(),
                 Note::Charges(1) => "(1 lataus)".to_string(),
                 Note::Charges(n) => format!("({n} latausta)"),
