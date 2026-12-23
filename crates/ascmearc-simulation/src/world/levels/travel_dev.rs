@@ -9,8 +9,9 @@ use crate::world::{Spent, World};
 
 impl World {
     /// Moves the player to level `id` (made on the first visit): on its stairs back to where
-    /// they were, else at its start, else on its first staircase. Takes no time; refused for a
-    /// level that cannot be entered so (unknown, or with nowhere to arrive).
+    /// they were, else at its start, else on its first staircase (never a world-sized level's).
+    /// Takes no time; refused for a level that cannot be entered so (unknown, or with nowhere to
+    /// arrive).
     pub(in crate::world) fn travel_dev(&mut self, id: &str) -> Spent {
         if id == self.state.current_level {
             return self.refuse(Msg::new(msg::levels::ALREADY_ON_DEV).role("id", Arg::id(id)));

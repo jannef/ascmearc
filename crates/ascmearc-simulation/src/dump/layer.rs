@@ -93,9 +93,9 @@ pub enum Layer {
     /// each was, how long ago it caught, and how long it burns on (`(12, 5) tall_grass caught 6
     /// s ago, out in 12 s`); `no fire in sight` without one.
     Fire,
-    /// Not a map: the overworld locations the player knows, one a line by position (`(45, 23)
-    /// The Hall`), from what they see and remember (a hidden location only once revealed);
-    /// `no known locations` elsewhere or when there are none.
+    /// Not a map: the locations under the open sky the player knows, one a line by position
+    /// (`(45, 23) The Hall`), from what they see and remember (a hidden location only once
+    /// revealed); `no known locations` underground or when there are none.
     Locations,
     /// Not a map: the player's background story, a paragraph a
     /// line as the story screen tells it, a blank line between; `no story` without one.

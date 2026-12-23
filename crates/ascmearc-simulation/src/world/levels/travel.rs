@@ -387,8 +387,9 @@ impl World {
 
     /// Moves the player to level `to` (generating it on the first visit), arriving at `at` if
     /// given, else on the stairs that lead back, else at the level's start, else on its first
-    /// staircase, and does everything an arrival brings: the level left freezes and is stored,
-    /// allies come along, quests, spawner, gates, and lures take note, and its lines are said.
+    /// staircase (never a world-sized level's), and does everything an arrival brings: the level
+    /// left freezes and is stored, allies come along, quests, spawner, gates, and lures take note,
+    /// and its lines are said.
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
@@ -425,7 +426,11 @@ impl World {
                     .map(|s| s.pos)
             })
             .or(target.start)
-            .or_else(|| target.stairs().next().map(|s| s.pos))
+            .or_else(|| {
+                // A world's first would be whichever is made: no place to arrive.
+                target.terrain.dense()?;
+                target.stairs().next().map(|s| s.pos)
+            })
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
         // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
         // (`anchor.rs`, `world/turn/freeze.rs`).

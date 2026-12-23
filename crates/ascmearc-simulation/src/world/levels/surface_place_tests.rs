@@ -9,7 +9,7 @@ use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use crate::test_support::{placed_cell, run, scene, stand_and_look, stand_at, texts};
 use crate::world::turn::record::Residency;
-use crate::world::{Stage, World};
+use crate::world::{Stage, World, WorldError};
 use std::sync::{Arc, LazyLock};
 
 /// The shipped content with nobody met on the way.
@@ -166,8 +166,8 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
     );
 }
 
-#[test]
-fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
+/// The player come down beside Fyrdelf's way in, revealed, and the cell it is on.
+fn at_fyrdelf() -> (World, Pos) {
     let mut w = campaign();
     let content = w.content.clone();
     let (_, at, _) = (content.hidden_locations("ascmearc"))
@@ -176,9 +176,28 @@ fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
     run(&mut w, "reveal:fyrdelf");
-    stand_and_look(&mut w, middle(square));
+    (w, middle(square))
+}
+
+#[test]
+fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
+    let (mut w, way_in) = at_fyrdelf();
+    stand_and_look(&mut w, way_in);
     let known = w.perception().known_locations();
-    assert!(known.iter().any(|(p, _)| *p == middle(square)), "{known:?}");
+    assert!(known.iter().any(|(p, _)| *p == way_in), "{known:?}");
+}
+
+#[test]
+fn a_travel_to_the_surface_with_nowhere_to_arrive_is_refused_whatever_stairs_are_made() {
+    let (mut w, _) = at_fyrdelf();
+    let map = CONTENT.overworld_of("ascmearc").expect("a map");
+    w.travel(&map.id, Some(Pos::new(0, 0))).expect("up");
+    assert!(w.state.levels[SURFACE].stairs().next().is_some());
+    let refused = w.travel(SURFACE, None);
+    assert!(
+        matches!(refused, Err(WorldError::NoPlayerStart(_))),
+        "{refused:?}"
+    );
 }
 
 #[test]
