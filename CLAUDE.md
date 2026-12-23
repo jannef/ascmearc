@@ -57,7 +57,7 @@ screen, a scenario, a dump layer, or an action. For example:
 
 ```
 crates/ascmearc-fi     plain Rust, no dependency: Finnish nominal inflection by Kotus class, a typed API (Word, Case, Number, Possessive); lang's `fi` uses it (docs/dev/localization.md)
-crates/ascmearc-floors plain Rust, no dependency: positions and grids, and the pure part of the map generators, rooms pushed apart, corridors, loops, grid searches (docs/dev/mapgen.md)
+crates/ascmearc-floors plain Rust, no dependency: positions and grids, and the pure part of the map generators, rooms pushed apart, corridors, loops, caves and their styles, noise, grid searches (docs/dev/mapgen.md)
 crates/ascmearc-lang   plain Rust below core: the message model, templates, renderer, morphology (docs/dev/localization.md)
 crates/ascmearc-score  plain Rust, no dependency, no floats: scores, ABC 2.1 text to an event list, and its MIDI export (docs/dev/music.md; sfx's music loader and xtask use it)
 crates/ascmearc-music  plain Rust between score and synth: a piece packed, timed for a rate, and walked into the player (docs/dev/music.md; used by sfx, the client's audio, the worklet, and xtask)

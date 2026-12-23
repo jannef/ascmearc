@@ -8,10 +8,11 @@
 //! pillars, walls, heaps, courts, breaches. Rubble, marsh, and reeds are walked over, so nothing
 //! here blocks a way; a fallen wall only opens one.
 
-use super::{Canvas, growth};
+use super::Canvas;
 use crate::content::TerrainId;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
+use ascmearc_floors::growth::blob;
 
 /// The terrain a ruin is made of.
 #[derive(Clone, Copy, Debug)]
@@ -108,11 +109,18 @@ pub(super) fn lay(
         };
         let size = rng.range(2, 3 + ruin / 6) as usize;
         let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        growth::blob(rng, start, size, |p| {
-            free(canvas, p)
-                .then(|| canvas.set(p, stones.rubble))
-                .is_some()
-        });
+        blob(
+            |n| rng.below(n),
+            start,
+            size,
+            |p| {
+                let free = free(canvas, p);
+                if free {
+                    canvas.set(p, stones.rubble);
+                }
+                free
+            },
+        );
     }
     // The fen in the courts.
     for &court in site.courts {
@@ -201,11 +209,18 @@ fn fen_breaches(
         let start = p.step(out.opposite());
         let size = rng.range(3, 8) as usize;
         let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        growth::blob(rng, start, size, |p| {
-            free(canvas, p)
-                .then(|| canvas.set(p, stones.marsh))
-                .is_some()
-        });
+        blob(
+            |n| rng.below(n),
+            start,
+            size,
+            |p| {
+                let free = free(canvas, p);
+                if free {
+                    canvas.set(p, stones.marsh);
+                }
+                free
+            },
+        );
     }
     broken
 }

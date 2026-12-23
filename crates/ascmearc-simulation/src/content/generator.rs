@@ -563,7 +563,7 @@ pub struct HiddenCaves {
     /// Chance (percent) that a cave is a system: one to three more pockets behind the first.
     pub system: u32,
     /// The weight of the cell straight ahead of a pocket's branch tip, against 1 where it turns
-    /// or forks (`mapgen/growth.rs`).
+    /// or forks (`ascmearc_floors::growth`).
     pub tip_weight: u32,
     /// The dead it holds, `[[creature, weight], ...]`, in place of the hidden cave effect's own
     /// `dwellers` list (a dwarven branch's skeletons); empty: the effect's.

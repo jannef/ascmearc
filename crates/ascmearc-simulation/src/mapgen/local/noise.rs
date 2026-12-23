@@ -1,6 +1,4 @@
-//! Smooth integer value noise for the outdoor generators: random values on a coarse lattice,
-//! eased between lattice points, so woods, meadows, and pools come in natural blobs rather than
-//! speckle. Integer-only, like all generation.
+//! The outdoor generators' noise (`ascmearc_floors::noise`) over the whole world.
 //!
 //! A **world field** ([`World::field`]) takes its lattice values from a hash of the run seed, the
 //! field's name, and the lattice point's world coordinates ([`crate::rng::lattice`]), never from
@@ -10,149 +8,11 @@
 
 use crate::geom::Pos;
 use crate::grid::Grid;
-use crate::rng::{Lattice, Rng};
+use crate::rng::Lattice;
+use ascmearc_floors::noise::{Octave, sum};
 use std::ops::Range;
 
-/// Noise values run from 0 to this.
-pub(in crate::mapgen) const MAX: i32 = 1000;
-
-/// Fixed-point one for the easing weights.
-const ONE: i32 = 1024;
-
-/// One octave: lattice values every `step` rows and `2 · step` columns (a cell is about twice as
-/// tall as it is wide on screen, so blobs come out round), from `base` (the lattice point of the
-/// map's top-left cell) on.
-struct Octave {
-    step: i32,
-    base: (i32, i32),
-    cols: i32,
-    values: Vec<i32>,
-}
-
-impl Octave {
-    fn new(rng: &mut Rng, width: i32, height: i32, step: i32) -> Self {
-        Self::with(Pos::new(0, 0), width, height, step, |_, _| {
-            rng.below(MAX as u32 + 1) as i32
-        })
-    }
-
-    /// The octave of a map whose top-left cell lies at `origin`, each lattice value `value(x,
-    /// y)` of the lattice point `(x, y)`, row by row.
-    fn with(
-        origin: Pos,
-        width: i32,
-        height: i32,
-        step: i32,
-        mut value: impl FnMut(i32, i32) -> i32,
-    ) -> Self {
-        Self::of_rows(origin, (width, height), step, |xs, ys| {
-            let mut values = Vec::with_capacity(xs.len() * ys.len());
-            for y in ys {
-                values.extend(xs.clone().map(|x| value(x, y)));
-            }
-            values
-        })
-    }
-
-    /// [`Octave::with`], its lattice values `values(xs, ys)`: the lattice points' columns `xs`
-    /// and rows `ys`, the values row by row.
-    fn of_rows(
-        origin: Pos,
-        (width, height): (i32, i32),
-        step: i32,
-        values: impl FnOnce(Range<i32>, Range<i32>) -> Vec<i32>,
-    ) -> Self {
-        let step = step.max(1);
-        let (sx, sy) = (2 * step, step);
-        let base = (origin.x.div_euclid(sx), origin.y.div_euclid(sy));
-        let cols = (origin.x + width).div_euclid(sx) - base.0 + 2;
-        let rows = (origin.y + height).div_euclid(sy) - base.1 + 2;
-        let values = values(base.0..base.0 + cols, base.1..base.1 + rows);
-        Self {
-            step,
-            base,
-            cols,
-            values,
-        }
-    }
-
-    /// Adds `weight` times the octave's value at each cell of the `width`×`height` map whose
-    /// top-left cell lies at `origin` (in the coordinates the lattice was made in) to `sums`, row
-    /// by row. A cell's value is its two lattice rows, each eased across to its column, eased
-    /// down between them: every lattice row is eased across once for every column (`across`),
-    /// so a row of cells is one straight pass over two rows of `across`, the same lerps of the
-    /// same four lattice values as one cell's alone.
-    fn add(&self, sums: &mut [i32], origin: Pos, (width, height): (i32, i32), weight: i32) {
-        let (sx, sy) = (2 * self.step, self.step);
-        let w = width.max(0) as usize;
-        let columns: Vec<(usize, i32)> = (0..width)
-            .map(|x| {
-                let x = origin.x + x;
-                let gx = x.div_euclid(sx) - self.base.0;
-                (gx as usize, ease(x.rem_euclid(sx), sx))
-            })
-            .collect();
-        let mut across = Vec::with_capacity(self.values.len() / self.cols as usize * w);
-        for lattice in self.values.chunks_exact(self.cols as usize) {
-            across.extend((columns.iter()).map(|&(gx, ex)| lerp(lattice[gx], lattice[gx + 1], ex)));
-        }
-        for (y, row) in (0..height).zip(sums.chunks_exact_mut(w.max(1))) {
-            let y = origin.y + y;
-            let gy = (y.div_euclid(sy) - self.base.1) as usize;
-            let ey = ease(y.rem_euclid(sy), sy);
-            let (upper, lower) = (&across[gy * w..][..w], &across[(gy + 1) * w..][..w]);
-            for ((sum, &top), &bottom) in row.iter_mut().zip(upper).zip(lower) {
-                *sum += lerp(top, bottom, ey) * weight;
-            }
-        }
-    }
-}
-
-/// Smoothstep of `t / span` in [`ONE`]ths.
-fn ease(t: i32, span: i32) -> i32 {
-    let t = t * ONE / span;
-    t * t / ONE * (3 * ONE - 2 * t) / ONE
-}
-
-fn lerp(a: i32, b: i32, weight: i32) -> i32 {
-    a + (b - a) * weight / ONE
-}
-
-/// A field of noise over a `width`×`height` map: octaves with lattice steps (rows) and weights,
-/// summed and scaled back to 0..=[`MAX`].
-pub(in crate::mapgen) fn field(
-    rng: &mut Rng,
-    width: i32,
-    height: i32,
-    octaves: &[(i32, i32)],
-) -> Grid<i32> {
-    let layers: Vec<(Octave, i32)> = octaves
-        .iter()
-        .map(|&(step, weight)| (Octave::new(rng, width, height, step), weight))
-        .collect();
-    sum(&layers, Pos::new(0, 0), width, height)
-}
-
-/// The octaves summed over the map whose top-left cell lies at `origin`.
-fn sum(layers: &[(Octave, i32)], origin: Pos, width: i32, height: i32) -> Grid<i32> {
-    let total: i32 = layers.iter().map(|(_, w)| w).sum::<i32>().max(1);
-    let mut sums = vec![0; (width * height) as usize];
-    for (octave, weight) in layers {
-        octave.add(&mut sums, origin, (width, height), *weight);
-    }
-    let cells = sums.into_iter().map(divide_by(total)).collect();
-    Grid::from_vec(width, height, cells)
-}
-
-/// `t / total` for `0 ≤ t ≤ MAX · total`, `total ≥ 1` (a sum: lattice values 0..=[`MAX`], weights
-/// never negative), by one reciprocal: with `m = ⌈2⁵⁴ / total⌉ = (2⁵⁴ + e) / total`, `0 ≤ e <
-/// total`, `t m / 2⁵⁴ = t / total + t e / (total 2⁵⁴)`, and `t e < 1000 total² < 2⁵⁴` for any
-/// `total` whose sums fit an `i32`, so the floor is `t / total`'s; `t m < 1000 · 2⁵⁴ + 1000 total`
-/// fits a `u64` (as `fields.rs`'s blend).
-fn divide_by(total: i32) -> impl Fn(i32) -> i32 {
-    let m = (1_u64 << 54).div_ceil(total as u64);
-    move |t| ((t as u64 * m) >> 54) as i32
-}
+pub(in crate::mapgen) use ascmearc_floors::noise::MAX;
 
 /// Where a square lies in the world: the run seed and the world coordinates of its top-left
 /// cell (the overworld cell `(cx, cy)`'s square starts at `(cx × 120, cy × 120)`, `SIZE`).
@@ -187,8 +47,9 @@ impl World {
             .collect()
     }
 
-    /// The world field `name` over a `width`×`height` square: as [`field`], each octave's lattice
-    /// values a hash of the seed, the name, the octave, and the lattice point.
+    /// The world field `name` over a `width`×`height` square: as
+    /// [`ascmearc_floors::noise::field`], each octave's lattice values a hash of the seed, the
+    /// name, the octave, and the lattice point.
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
         let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
             .map(|(i, &(step, weight))| {
@@ -200,54 +61,20 @@ impl World {
                         .map(|h| (h % (MAX as u64 + 1)) as i32)
                         .collect()
                 };
-                let size = (width, height);
-                (Octave::of_rows(self.origin, size, step, values), weight)
+                (
+                    Octave::of_rows(self.origin, (width, height), step, values),
+                    weight,
+                )
             })
             .collect();
-        sum(&layers, self.origin, width, height)
-    }
-}
-
-/// The values of a field in ascending order, to turn a share of the map into a threshold.
-pub(super) struct Quantiles(Vec<i32>);
-
-impl Quantiles {
-    pub fn of(field: &Grid<i32>) -> Self {
-        let mut values = field.cells().to_vec();
-        values.sort_unstable();
-        Self(values)
-    }
-
-    /// The value that `share` permille of the field lies above (none for 0, all for 1000).
-    pub fn cut(&self, share: i32) -> i32 {
-        let n = self.0.len() as i32;
-        if n == 0 || share <= 0 {
-            return MAX + 1;
-        }
-        if share >= 1000 {
-            return -1;
-        }
-        let i = (n - n * share / 1000).clamp(0, n - 1);
-        self.0[i as usize]
+        sum(&layers, self.origin, (width, height))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn noise_is_smooth_and_in_range() {
-        let mut rng = Rng::stream(1, "noise");
-        let f = field(&mut rng, 80, 40, &[(6, 2), (2, 1)]);
-        for (p, v) in f.iter() {
-            assert!((0..=MAX).contains(v), "{p}: {v}");
-            let right = Pos::new(p.x + 1, p.y);
-            if let Some(r) = f.get(right) {
-                assert!((v - r).abs() <= 300, "{p}: jump from {v} to {r}");
-            }
-        }
-    }
+    use crate::rng::Rng;
 
     #[test]
     fn world_fields_run_on_across_squares() {
@@ -273,23 +100,10 @@ mod tests {
         assert!(west.cells().iter().all(|v| (0..=MAX).contains(v)));
     }
 
-    /// One octave's value at the cell `p`, worked out for that cell alone: the reading the sum
-    /// by rows and columns must give, bit for bit.
-    fn at(o: &Octave, p: Pos) -> i32 {
-        let (sx, sy) = (2 * o.step, o.step);
-        let (gx, gy) = (p.x.div_euclid(sx) - o.base.0, p.y.div_euclid(sy) - o.base.1);
-        let (ex, ey) = (ease(p.x.rem_euclid(sx), sx), ease(p.y.rem_euclid(sy), sy));
-        let v = |x: i32, y: i32| o.values[(y * o.cols + x) as usize];
-        let top = lerp(v(gx, gy), v(gx + 1, gy), ex);
-        let bottom = lerp(v(gx, gy + 1), v(gx + 1, gy + 1), ex);
-        lerp(top, bottom, ey)
-    }
-
     #[test]
-    fn world_fields_equal_the_per_cell_sum() {
+    fn world_fields_hash_each_lattice_point() {
         // Random squares anywhere in the world (negative coordinates too), sizes, seeds, and
-        // octaves: the field is each cell's octaves summed one cell at a time, each lattice value
-        // hashed whole.
+        // octaves: hashing a column once for all its rows gives what hashing each point whole does.
         let mut rng = Rng::stream(3, "noise-sum");
         for _ in 0..200 {
             let seed = u64::from(rng.below(u32::MAX)) << 8 | u64::from(rng.below(256));
@@ -306,48 +120,19 @@ mod tests {
                         let h = crate::rng::lattice(seed, name, i as u32 + 1, (x, y));
                         (h % (MAX as u64 + 1)) as i32
                     };
-                    (Octave::with(origin, width, height, step, value), weight)
+                    let values = |xs: Range<i32>, ys: Range<i32>| {
+                        ys.flat_map(|y| xs.clone().map(move |x| value(x, y)))
+                            .collect()
+                    };
+                    let size = (width, height);
+                    (Octave::of_rows(origin, size, step, values), weight)
                 })
                 .collect();
-            let total: i32 = octaves.iter().map(|(_, w)| w).sum();
-            for (p, v) in field.iter() {
-                let world = Pos::new(origin.x + p.x, origin.y + p.y);
-                let sum: i32 = layers.iter().map(|(o, w)| at(o, world) * w).sum();
-                assert_eq!(*v, sum / total, "seed {seed}, origin {origin}, cell {p}");
-            }
-        }
-    }
-
-    /// The reciprocal divides as `/` does: every sum for every weight total up to 64 (the fields'
-    /// totals are under 10), and each quotient's first sum and the one before it for the largest
-    /// totals whose sums fit an `i32`.
-    #[test]
-    fn the_reciprocal_divides_exactly() {
-        for total in 1..=64 {
-            let divide = divide_by(total);
-            assert!((0..=MAX * total).all(|t| divide(t) == t / total), "{total}");
-        }
-        for total in i32::MAX / MAX - 64..=i32::MAX / MAX {
-            let divide = divide_by(total);
-            let mut sums = (1..=MAX).flat_map(|q| [q * total - 1, q * total]);
-            assert!(sums.all(|t| divide(t) == t / total), "{total}");
-        }
-    }
-
-    #[test]
-    fn quantiles_cut_the_asked_share() {
-        let mut rng = Rng::stream(2, "noise");
-        let f = field(&mut rng, 80, 40, &[(5, 1)]);
-        let q = Quantiles::of(&f);
-        for share in [100, 300, 700] {
-            let cut = q.cut(share);
-            let above = f.cells().iter().filter(|v| **v > cut).count() as i32;
-            assert!(
-                (above - 3200 * share / 1000).abs() <= 80,
-                "{share}: {above}"
+            assert_eq!(
+                field,
+                sum(&layers, origin, (width, height)),
+                "seed {seed}, origin {origin}"
             );
         }
-        assert!(f.cells().iter().all(|v| *v < q.cut(0)));
-        assert!(f.cells().iter().all(|v| *v > q.cut(1000)));
     }
 }

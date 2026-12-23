@@ -1,8 +1,8 @@
 //! `data/rules/cave_styles.toml`: the styles a cave grown from regions is worn into
-//! (`mapgen/voronoi/wear.rs`), each the weights of its net.
+//! (`ascmearc_floors::wear`), each the weights of its net.
 
 use super::table::{Rules, Table, record};
-use crate::mapgen::Net;
+use ascmearc_floors::wear::Net;
 use serde::Deserialize;
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]

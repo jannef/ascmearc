@@ -78,7 +78,7 @@ second_vault_chance = 15
 # Hidden caves (`mapgen/hidden_cave.rs`): small caves sealed in the rock beside the level, made
 # once the floor is otherwise valid; nothing leads to them but one thin wall. `chance` of a floor
 # having any, `count` tried for, a pocket's cells `size`, `system` the chance that one is a chain of
-# two to four pockets, and `tip_weight` how it grows (`mapgen/growth.rs`). `dead`, a list of
+# two to four pockets, and `tip_weight` how it grows (`ascmearc_floors::growth`). `dead`, a list of
 # `[creature, weight]`, swaps the hidden cave's own dwellers (room_effects/300-hidden_cave.toml)
 # on a branch that gives it; a branch that gives `hidden_caves` gives the whole table.
 hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }

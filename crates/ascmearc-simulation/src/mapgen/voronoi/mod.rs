@@ -16,11 +16,9 @@
 //! Every step of it finds what it needs by construction, so the generator's own first attempt
 //! stands; the attempts of `mapgen/mod.rs` are insurance.
 //!
-//! Caves grow from the same regions (`caves.rs`, `rock.rs`).
+//! Caves grow from the same regions (`caves.rs`).
 
 pub(super) mod caves;
-mod rock;
-pub(super) mod wear;
 
 use super::rooms::{self, Room};
 use super::stairs::Given;
