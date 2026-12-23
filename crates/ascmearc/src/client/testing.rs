@@ -6,9 +6,10 @@ use super::queue::Queue;
 use super::watch::{Seen, Tracked};
 use super::{Client, steps};
 use crate::cli::Args;
-use crate::frontend::KeyInput;
+use crate::frontend::{InputEvent, KeyInput};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
+use crate::input::pointer::Pointer;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::render::Rendering;
 use crate::render::atlas::Font;
@@ -54,6 +55,8 @@ impl Client {
             keys: FrameInput::default(),
             startup_keys: FrameInput::default(),
             held: Held::default(),
+            pointer: Pointer::default(),
+            late_click: 0.0,
             mode: Tracked::default(),
             last_target: LastTarget::default(),
             overlays: Tracked::default(),
@@ -91,6 +94,14 @@ impl Client {
     /// A key event of the next frame.
     pub(crate) fn key(&mut self, key: KeyInput) {
         self.keys.0.push(key);
+    }
+
+    /// What the mouse did in the next frame.
+    pub(crate) fn mouse(&mut self, events: &[InputEvent]) {
+        let cell = self.rendering.layout.cell.y;
+        events
+            .iter()
+            .for_each(|event| self.pointer.read(event, cell));
     }
 
     /// The keys held down, to set.
@@ -161,9 +172,11 @@ impl Client {
         &self.map.grid
     }
 
-    /// The same client with a UI console of `cols` by `rows` cells, as a layout would fit it.
+    /// The same client with a UI console of `cols` by `rows` cells, as a layout would fit it
+    /// on a surface with a pixel a cell.
     pub(crate) fn with_console(mut self, cols: u32, rows: u32) -> Self {
         self.console.resize(cols, rows);
+        self.rendering.layout.cell = glam::UVec2::ONE;
         self
     }
 }

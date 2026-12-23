@@ -141,6 +141,11 @@ impl<T> PagedList<T> {
         self.items.get(index).map(|(_, item)| item)
     }
 
+    /// The selected item, to change.
+    pub fn selected_mut(&mut self) -> Option<&mut T> {
+        self.items.get_mut(self.cursor).map(|(_, item)| item)
+    }
+
     /// Every item, in list order.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.items.iter().map(|(_, item)| item)
@@ -358,6 +363,11 @@ impl<T> PagedList<T> {
                 console.print(x, panel.y, &label, TEXT);
             }
         }
+        let (pages, page) = (self.page_count(), self.page());
+        console.hot.pages = !cursor && pages > 1;
+        if cursor {
+            console.hot.hidden = [page.start > 0, page.end < self.len()];
+        }
         let x = panel.inner_x();
         if self.is_empty() && !ys.is_empty() {
             console.print_in(x + 2, ys.start, none, TEXT_DIM, panel.inner_w() - 2);
@@ -374,9 +384,7 @@ impl<T> PagedList<T> {
                 }
                 Row::Item { index, letter } => {
                     let selected = cursor && index == self.cursor;
-                    if selected {
-                        console.print(x, y, ">", ACCENT);
-                    }
+                    panel.mark(console, (x, y), selected, Some(&letter.to_string()));
                     let listed = Listed {
                         item: &self.items[index].1,
                         letter,
@@ -387,6 +395,11 @@ impl<T> PagedList<T> {
                 }
             }
         }
+    }
+
+    /// Which item of its page the cursor is at.
+    pub fn at_on_page(&self) -> usize {
+        self.cursor - self.page().start
     }
 
     /// The headings written above item `index` on the page that starts at `start`.

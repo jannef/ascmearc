@@ -123,16 +123,12 @@ impl SkillsScreen {
         // A list taller than the panel scrolls to keep the chosen row in view, and up to a
         // section's first with its headings.
         let chosen = self.skills.get(self.selected).copied();
-        self.scroll
-            .fit((panel.h - 9).max(1), self.lines.len() as i32);
-        if let Some(chosen) = chosen {
-            if chosen < self.scroll.rows().start {
-                let above = (self.lines[..chosen].iter().rev())
-                    .take_while(|l| matches!(l, Line::Heading { .. }))
-                    .count();
-                self.scroll.show((chosen - above) as i32);
-            }
-            self.scroll.show(chosen as i32);
+        let (room, len) = (panel.h - 9, self.lines.len());
+        match chosen {
+            Some(chosen) => (self.scroll).follow(chosen, room, len, |i| {
+                matches!(self.lines[i], Line::Skill(_))
+            }),
+            None => self.scroll.fit(room.max(1), len as i32),
         }
         let top = panel.y + 2;
         if self.lines.is_empty() && panel.fits(top) {
@@ -169,7 +165,7 @@ impl SkillsScreen {
                 Line::Skill(skill) => {
                     let selected = chosen == Some(i);
                     let color = if selected { ACCENT } else { TEXT };
-                    console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+                    panel.mark(console, (x, y), selected, None);
                     let step = skill.indent() as i32;
                     console.print_in(x + 2 + step, y, skill.name(), color, name_w - 1 - step);
                     console.print(x + 2 + name_w, y, &format!("{:>3}", skill.value), color);

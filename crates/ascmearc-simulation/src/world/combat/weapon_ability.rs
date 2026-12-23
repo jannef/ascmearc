@@ -402,9 +402,6 @@ impl World {
             self.loose(by, at, loose, events);
             return;
         }
-        if self.shop_here().is_some() {
-            return;
-        }
         // In another's turn: said after that turn's reports, as a free blow is.
         self.told_after(|w| w.player_looses(at, loose, events));
     }

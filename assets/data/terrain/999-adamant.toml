@@ -12,3 +12,17 @@ fg = "#7d8894"
 bg = "#1d2126"
 walkable = false
 transparent = false
+
+# The masonry round a stair that passes a depth of the world without stopping there (mapgen/fill.rs):
+# nothing breaks it, so no tunnel cuts the stair.
+[[terrain]]
+id = "stairwell"
+form = "wall"
+name = "stairwell wall"
+description = "Dressed blocks, close-fitted from floor to roof. Behind them runs a stair with no door here."
+stone = true
+glyph = "#"
+fg = "#b8ae9c"
+bg = "#2a2723"
+walkable = false
+transparent = false

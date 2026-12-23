@@ -5,7 +5,7 @@
 //! **The throw** ([`World::throw_flask`], from `throw:c:X,Y` through [`World::throw`]): any
 //! potion may be thrown, a flask as far as its `range`, any other as far as an improvised
 //! weapon, each plus the thrower's `throw_range` talents and items' range. Refused, with no time,
-//! as every throw is: on the overworld, at oneself, out of range, unpaid goods, or while
+//! as every throw is: on the overworld, at oneself, out of range, or while
 //! Engulfed (`blocks = ["throw"]`). Priced as a throw (`attack_price(Throw)`, stance and burden
 //! counted, no weapon skill's speed: glass, not a weapon), one taken from the stack (never kept:
 //! it broke), "You throw the fizzy pink potion." by the name the player knows, the throw's noise
@@ -55,7 +55,7 @@ impl World {
         let Some(range) = self.state.player().throw_range(item, &content) else {
             return Spent::Nothing;
         };
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {

@@ -41,6 +41,7 @@ cfg_if! {
         mod commit_tests;
         mod crossing_tests;
         mod depart_tests;
+        mod depths_tests;
         mod encounter_tests;
         mod endless_tests;
         mod escape_tests;

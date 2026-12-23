@@ -1,0 +1,65 @@
+# The barter with a keeper (`crates/ascmearc/src/ui/barter_screen.rs`): the player's things on the
+# left, the goods on the right, 34 columns each; the lines under them take 72. Ids alphabetical.
+
+# What the marked sides come to, on the bottom line: even. `keeper`, the name.
+[agree_even]
+text = "An even trade. {keeper:bare} agrees."
+
+# The keeper pays: `gold`, how much.
+[agree_gets]
+text = "You get {gold:bare} gold. {keeper:bare} agrees."
+
+# The keeper has no gold left for it: `lost`, how much in gold the player gives for nothing.
+[agree_gift]
+text = "You give away {lost:bare} gold's worth. {keeper:bare} agrees."
+
+# The keeper pays all in the purse: `gold`, `lost`.
+[agree_less]
+text = "You get {gold:bare} gold and give away {lost:bare} gold's worth. {keeper:bare} agrees."
+
+# The player pays: `gold`.
+[agree_pay]
+text = "You pay {gold:bare} gold. {keeper:bare} agrees."
+
+# The footer: `turn`, the keys that go to the other side; `letters`, `count`, the keys that
+# mark; `confirm`.
+[footer]
+text = "{turn:bare} side   {letters:bare} mark   +/- how many   {confirm:bare} trade   Esc leave"
+
+# An empty side: the keeper's, the player's.
+[no_goods]
+text = "Nothing for sale."
+
+[no_own]
+text = "Nothing to offer."
+
+# `--screen barter` where nobody trades.
+[nobody]
+text = "There is nobody here to trade with."
+
+# The bottom line with nothing marked.
+[nothing]
+text = "Mark what you give and what you take."
+
+# Part of a stack: `name`, as many as are marked; `count`, how many there are.
+[of]
+text = "{name:bare} (of {count:bare})"
+
+# What the `*` at a price means: the shop does not deal in it. `keeper`; the second when the
+# keeper is in a mood to deal.
+[outside]
+text = "* Not {keeper:poss} trade: fetches much less."
+
+[outside_dealing]
+text = "* Not {keeper:poss} trade: fetches a little less."
+
+# The player cannot pay: `gold`, how much is missing.
+[short]
+text = "You are {gold:bare} gold short."
+
+# The heads of the two sides: `keeper`, the name; `gold`, what each carries.
+[theirs]
+text = "{keeper:bare}: {gold:bare} gold"
+
+[yours]
+text = "You: {gold:bare} gold"

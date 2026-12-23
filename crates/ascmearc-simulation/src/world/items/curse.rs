@@ -64,7 +64,7 @@ impl World {
         !bound.is_empty()
     }
 
-    /// `chosen` less the stacks that are bound, each said to stay (a drop or a sale).
+    /// `chosen` less the stacks that are bound, each said to stay (a drop).
     pub(in crate::world) fn leave_bound_on(&mut self, chosen: &Positions) -> Positions {
         let bound: Vec<usize> = chosen.iter().filter(|&i| self.bound(i)).collect();
         self.refuse_bound(bound.iter().copied());

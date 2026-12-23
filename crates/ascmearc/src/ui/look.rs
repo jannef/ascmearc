@@ -292,6 +292,10 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
         ),
         None => named(t),
     };
+    let in_case = |things: &Arg, t| {
+        let case = Arg::from(terrain_phrase(content, t));
+        [("things", things.clone()), ("case", case)]
+    };
     match (view.cell(p), heard) {
         (CellView::Visible(t), _) => match (view.actor_at(p), &things) {
             (Some(_), _) if p == view.viewer() => {
@@ -305,6 +309,9 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
                     ("here", here),
                 ],
             ),
+            (None, Some(things)) if content.terrain(t).case => {
+                clause(T::SEEN_THINGS_IN, in_case(things, t))
+            }
             (None, Some(things)) => clause(
                 T::SEEN_THINGS,
                 [("things", things.clone()), ("ground", terrain(t))],
@@ -316,6 +323,9 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
             [("heard", heard), ("memory", memory(t))],
         ),
         (CellView::Remembered(t), None) => match &things {
+            Some(things) if content.terrain(t).case => {
+                clause(T::REMEMBER_THINGS_IN, in_case(things, t))
+            }
             Some(things) => clause(
                 T::REMEMBER_THINGS,
                 [("things", things.clone()), ("ground", terrain(t))],

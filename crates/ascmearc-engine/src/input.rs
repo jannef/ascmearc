@@ -5,7 +5,8 @@
 //! settings files** (`"ArrowUp"`, `"Numpad8"`: `KeyBinding::to_text` writes the `Debug` name),
 //! so a variant is never renamed.
 //!
-//! The game reads the keyboard only: there is no pointer event until something reads one.
+//! The mouse is told in framebuffer pixels, as the frame is drawn: what is under it is the
+//! client's to say.
 
 /// One thing that happened at the window, in the order it happened.
 #[derive(Clone, Debug, PartialEq)]
@@ -25,6 +26,14 @@ pub enum InputEvent {
     SurfaceLost,
     /// A key went down (or repeats, held) or up.
     Key(KeyInput),
+    /// The pointer moved to this place on the surface, in framebuffer pixels from its top left.
+    PointerMoved([f32; 2]),
+    /// The pointer left the surface.
+    PointerLeft,
+    /// A button went down where the pointer is.
+    PointerPressed(PointerButton),
+    /// The wheel turned, or fingers scrolled.
+    Wheel(WheelDelta),
     /// The window lost the keyboard: every key held counts as let go (the system may never
     /// send their releases).
     FocusLost,
@@ -83,6 +92,22 @@ pub enum GpuKind {
     /// A virtual machine's, or unknown.
     #[default]
     Other,
+}
+
+/// The pointer's buttons a client reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PointerButton {
+    Primary,
+    Secondary,
+}
+
+/// How far a wheel turned: positive shows what is above.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum WheelDelta {
+    /// In lines: a wheel's notches.
+    Lines(f32),
+    /// In framebuffer pixels: a touchpad's, and a browser's.
+    Pixels(f32),
 }
 
 /// A key going down or up.

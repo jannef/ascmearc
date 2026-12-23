@@ -23,6 +23,11 @@ fixed in its code.
 - **A screen that becomes the top again shows the run as it is now, never as it was when it
   opened**: every screen showing what an action can change rebuilds it in its `refresh`,
   keeping its selection. A `Dialog` is never left beneath another, so it needs none.
+- **The mouse presses keys** (`input/pointer.rs`), so a screen has no code of its own for it: it
+  draws every row that can be selected through `Panel::mark` (`Panel::row` and `PagedList` do),
+  its keys through `Panel::footer`, and scrolls by `Scroll::follow`. Rows stand where they stood
+  whichever is selected, or they would slip from under the pointer: a panel is as tall as its
+  tallest details. A test tries every row of every snapshot case.
 - `ui::draw` is the one step that writes the UI console. Footers name keys as bound
   (`ui::menu::Hints`), never a literal key.
 - **Every lettered list of stacks is the one `PagedList`** (inventory, pick up, drop, throw,
@@ -42,8 +47,8 @@ fixed in its code.
 - Prompts in the message line (directions, the go menu, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
   ask (a `move` steps onto whatever is there).
-- A step asks at most one dialog, the first that applies: deep water, leaving a shop owing, a
-  known trap, a journey while hungry, an offer, leaving by an ending. Deep water comes first: it
+- A step asks at most one dialog, the first that applies: deep water, a known trap,
+  a journey while hungry, an offer, leaving by an ending. Deep water comes first: it
   always asks, and any other answer would step in unasked.
 
 ## The one dialog

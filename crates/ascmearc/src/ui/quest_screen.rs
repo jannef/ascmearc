@@ -31,6 +31,8 @@ pub struct QuestScreen {
     /// Active quests first, then done ones.
     quests: Vec<Logged>,
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
 }
 
 /// A quest of the log, its words rendered in the language shown (`text::language_code`).
@@ -72,6 +74,7 @@ impl QuestScreen {
                 .map(|q| Logged::of(view.content(), q))
                 .collect(),
             selected: 0,
+            scroll: Scroll::default(),
         }
     }
 
@@ -110,12 +113,9 @@ impl QuestScreen {
         lines
     }
 
-    /// The selected quest's details, wrapped to `width`: what it asks, how far it has got, a
+    /// A quest's details, wrapped to `width`: what it asks, how far it has got, a
     /// gap, and who gave it in their words (at most [`WORDS`] lines).
-    fn details(&self, width: i32) -> Vec<(String, bool)> {
-        let Some(quest) = self.quests.get(self.selected) else {
-            return Vec::new();
-        };
+    fn details(quest: &Logged, width: i32) -> Vec<(String, bool)> {
         let mut lines: Vec<(String, bool)> = Vec::new();
         lines.extend(wrap(&quest.objective, width).into_iter().map(|l| (l, true)));
         lines.extend(wrap(&quest.status, width).into_iter().map(|l| (l, true)));
@@ -138,10 +138,12 @@ impl QuestScreen {
         let width = super::info_tabs::panel_width(WIDTH).min(console.cols() as i32);
         let inner = width - 4;
         let list = self.list();
-        let details = self.details(inner);
+        let details = |quest| Self::details(quest, inner);
         // Rows: margin, the list (or a line saying there is none), a gap, the details, a gap,
-        // the footer, the frame.
-        let body = list.len().max(1) as i32 + 1 + details.len() as i32;
+        // the footer, the frame. As tall for every quest, so the list stays put.
+        let longest = self.quests.iter().map(|q| details(q).len()).max();
+        let longest = longest.unwrap_or(0) as i32;
+        let body = list.len().max(1) as i32 + 1 + longest;
         let panel = Panel::new(console, &ui(T::TITLE), width, body + 5);
         info_tabs_line(console, &panel);
         let x = panel.inner_x();
@@ -151,9 +153,10 @@ impl QuestScreen {
             y += 1;
         }
         // A list taller than the panel scrolls to keep the selection in view.
-        let room = panel.h - 6 - details.len() as i32;
+        let room = panel.h - 6 - longest;
         let at = list.iter().position(|(i, _)| *i == Some(self.selected));
-        for (i, text) in &list[Scroll::showing(at.unwrap_or(0), room, list.len()).rows()] {
+        (self.scroll).follow(at.unwrap_or(0), room, list.len(), |i| list[i].0.is_some());
+        for (i, text) in &list[self.scroll.rows()] {
             if panel.fits(y) {
                 match i {
                     None => {
@@ -162,7 +165,7 @@ impl QuestScreen {
                     Some(i) => {
                         let selected = *i == self.selected;
                         let color = if selected { ACCENT } else { TEXT };
-                        console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+                        panel.mark(console, (x, y), selected, None);
                         console.print(x + 2, y, text, color);
                     }
                 }
@@ -170,9 +173,9 @@ impl QuestScreen {
             y += 1;
         }
         y += 1;
-        for (line, strong) in &details {
+        for (line, strong) in self.quests.get(self.selected).into_iter().flat_map(details) {
             if panel.fits(y) {
-                console.print(x, y, line, if *strong { TEXT } else { TEXT_DIM });
+                console.print(x, y, &line, if strong { TEXT } else { TEXT_DIM });
             }
             y += 1;
         }
@@ -300,6 +303,7 @@ mod tests {
         let mut screen = QuestScreen {
             quests,
             selected: 0,
+            scroll: Scroll::default(),
         };
         let shown = drawn(&screen, 80, 30);
         let at = |what: &str| {
@@ -338,6 +342,7 @@ mod tests {
         let mut screen = QuestScreen {
             quests,
             selected: 0,
+            scroll: Scroll::default(),
         };
         for _ in 0..55 {
             screen.handle(&Press::nav(Nav::Down), &b);
@@ -368,6 +373,7 @@ mod tests {
         let none = QuestScreen {
             quests: Vec::new(),
             selected: 0,
+            scroll: Scroll::default(),
         };
         assert!(drawn(&none, 80, 30).contains("You have taken up no quests."));
     }

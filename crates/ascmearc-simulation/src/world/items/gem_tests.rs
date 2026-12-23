@@ -5,15 +5,13 @@
 //! a purse holds a gem and loot sets an item with one: the balance probes `purse_drop_gem_*` and
 //! `loot_set_*` (`cargo xtask balance`).
 
-use crate::action::Positions;
 use crate::content::{Cutting, ObjectId, dull};
 use crate::item_parts::{GemCut, ItemPart};
 use crate::magic::LootGrade;
 use crate::magic::describe::lines;
 use crate::object::Stack;
 use crate::test_support::{
-    Scene, act, affixed, builtin, gives_stack, last_text as last, refused, replays_and_saves,
-    scene, world,
+    Scene, act, affixed, builtin, gives_stack, refused, replays_and_saves, scene, world,
 };
 use crate::world::*;
 
@@ -562,20 +560,6 @@ fn store(cuttings: &[(&str, &str)]) -> (World, i32, Vec<Stack>) {
 fn a_store_pays_for_a_gem_by_its_size_and_cut() {
     let (w, favour, gems) = store(&[("medium", "fine"), ("tiny", "uncut")]);
     let (shops, kind) = (w.content().shops(), w.state.current().shops[0].kind);
-    let offer = |gem| shops.offer(w.content(), kind, gem, favour);
+    let offer = |gem| shops.offer(w.content(), kind, gem, favour, false);
     assert!(offer(&gems[0]) > offer(&gems[1]));
-}
-
-#[test]
-fn a_gem_sold_and_taken_back_owes_its_own_price() {
-    let (mut w, favour, gems) = store(&[("medium", "fine")]);
-    let at = w.state.player().inventory.len() - 1;
-    w.apply(&Action::Sell(Positions::of([at])));
-    assert!(last(&w).contains("medium fine garnet"), "{}", last(&w));
-    act(&mut w, "pickup");
-    let content = w.content().clone();
-    let (shops, shop) = (content.shops(), &w.state.current().shops[0]);
-    let owed = shop.owed(shops, &content, favour);
-    assert_eq!(owed, shops.price(&content, shop.kind, &gems[0], favour));
-    assert!(owed > shops.offer(&content, shop.kind, &gems[0], favour));
 }

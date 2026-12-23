@@ -209,8 +209,7 @@ pub struct LevelState {
     /// (`world/levels/snow.rs`). Kept for loaded chunks only.
     #[serde(with = "by_pos")]
     pub(crate) snow_marks: BTreeMap<Pos, crate::snow::Mark>,
-    /// Shops, none overlapping another: who keeps each, what the player owes
-    /// there, and how its keeper stands toward them.
+    /// Shops, none overlapping another: who keeps each and how its keeper stands toward them.
     pub(crate) shops: Vec<Shop>,
     /// A floor above the ground (docs/dev/world.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
@@ -489,9 +488,8 @@ impl LevelState {
         &self.rooms
     }
 
-    /// The shops of the level as they are now (ground truth: what the player owes, how each
-    /// keeper stands). Only reachable through [`crate::World::ground_truth`], **for developer
-    /// tools only**; the player knows a shop by what they see of it
+    /// The shops of the level as they are now (ground truth: how each keeper stands). Only
+    /// reachable through [`crate::World::ground_truth`], **for developer tools only**; the player knows a shop by what they see of it
     /// ([`crate::perception::PerceptionView::shop_at`]).
     pub fn shops(&self) -> &[Shop] {
         &self.shops
