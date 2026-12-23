@@ -117,6 +117,7 @@ impl World {
             moment: Moments::on(Trigger::SpellBlocked),
             other: caster,
             made: Made::handless(AttackKind::Spell, self.held_skills(reflector)),
+            power: None,
             blow: Some(Blow::missed(Some(Category::Shield))),
         };
         self.trigger(fired, events);

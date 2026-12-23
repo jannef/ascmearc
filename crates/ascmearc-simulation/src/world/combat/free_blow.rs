@@ -205,6 +205,7 @@ impl World {
                 moment: Moments::on(Trigger::Parried),
                 other: attacker,
                 made: Made::handless(AttackKind::Melee, self.held_skills(target)),
+                power: None,
                 blow: None,
             };
             self.trigger(fired, events);

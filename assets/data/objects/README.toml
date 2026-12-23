@@ -109,6 +109,10 @@
 #   penetration how much of a target's Protection a blow or a shot with it ignores (
 #              weapons and ammunition: a shot's is its launcher's and its ammunition's together;
 #              picks, war hammers, stilettos, crossbow bolts). Never shown as a number
+#   powers     what it does by itself at a moment of its wearer's fights, magic or not: a list in the
+#              form of ../weapon_abilities/README.toml's `power`, each with an `id` where there are
+#              two or more (the thorn ring, the targe), and
+#   phrase     what they do in words, a line of its description
 # Within a category of Defence only the best bonus counts.
 #
 # Damage types (damage_types.toml):

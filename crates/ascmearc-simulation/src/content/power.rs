@@ -10,8 +10,8 @@
 //! effect = { kind = "status", status = "staggered" }   # [`PowerDoes`]
 //! ```
 //!
-//! A creature type, a talent, and a unique item hold a list of them (`[[creature.powers]]`,
-//! `[[talent.powers]]`, `[[unique.powers]]`), each with an `id` where there are two or more: a
+//! A creature type, a talent, an object, and a unique item hold a list of them
+//! (`[[creature.powers]]`, `[[talent.powers]]`, `[[object.powers]]`, `[[unique.powers]]`), each with an `id` where there are two or more: a
 //! power is named by its owner's id and its own (`battle_rhythm.kill`), or by its owner's alone.
 //!
 //! One that can never come to anything is refused: a moment no attack of its `how` has, or one
@@ -82,11 +82,15 @@ pub enum Trigger {
     Wounded,
     /// A blow, shot, or throw of the actor's does harm and leaves the target alive.
     Wounds,
+    /// An attack of the actor's misses, whatever turned it.
+    Miss,
+    /// The actor is hit by a sneak attack: by one it was unaware of, or does not see.
+    Ambushed,
 }
 
 impl Trigger {
     /// Every trigger, in the wiki's order.
-    pub const ALL: [Trigger; 14] = [
+    pub const ALL: [Trigger; 16] = [
         Trigger::Hit,
         Trigger::Critical,
         Trigger::BigHit,
@@ -101,6 +105,8 @@ impl Trigger {
         Trigger::Approaches,
         Trigger::Wounded,
         Trigger::Wounds,
+        Trigger::Miss,
+        Trigger::Ambushed,
     ];
 
     /// When it fires, in words (the wiki).
@@ -120,6 +126,8 @@ impl Trigger {
             Trigger::Approaches => "a hostile steps up beside you",
             Trigger::Wounded => "a blow, shot, or throw does you harm",
             Trigger::Wounds => "a blow, shot, or throw of yours does harm and leaves the foe alive",
+            Trigger::Miss => "an attack of yours misses",
+            Trigger::Ambushed => "a sneak attack hits you",
         }
     }
 
@@ -135,13 +143,19 @@ impl Trigger {
                 | Trigger::SpellBlocked
                 | Trigger::Approaches
                 | Trigger::Wounded
+                | Trigger::Ambushed
         )
     }
 
     /// The kinds of attack it is ever raised for.
     const fn ways(self) -> Ways {
         match self {
-            Trigger::Hit | Trigger::Critical | Trigger::SneakAttack | Trigger::Struck => Ways::ANY,
+            Trigger::Hit
+            | Trigger::Critical
+            | Trigger::SneakAttack
+            | Trigger::Struck
+            | Trigger::Miss
+            | Trigger::Ambushed => Ways::ANY,
             Trigger::BigHit | Trigger::Kill | Trigger::Wounded | Trigger::Wounds => {
                 Ways::MELEE.and(Ways::MISSILE)
             }
@@ -415,6 +429,22 @@ mod tests {
         ] {
             let e = load(&powers).expect_err(&powers).to_string();
             assert!(e.contains(why), "{e}");
+        }
+    }
+    #[test]
+    fn an_objects_powers_need_a_slot_and_words() {
+        let hall = || scene("###\n#@#\n###\n");
+        let phrase = "phrase = \"Its thorns catch at whoever wounds its wearer in melee, and may \
+                      stagger them.\"\n";
+        let apple = "id = \"apple\"\npowers = [{ when = \"hit\", effect = { kind = \"status\", \
+                     status = \"staggered\" } }]\n";
+        for (file, from, to, why) in [
+            ("apple", "id = \"apple\"\n", apple, "it needs a `slot`"),
+            ("thorn_ring", phrase, "", "go together"),
+        ] {
+            let hall = hall().edit(&format!("data/objects/{file}.toml"), from, to);
+            let e = hall.load().expect_err(why);
+            assert!(e.to_string().contains(why), "{e}");
         }
     }
 }

@@ -65,6 +65,7 @@ fn hits(w: &mut World, (attacker, target): (ActorId, ActorId), n: usize) {
                 moment,
                 other,
                 made: made(w, attacker, AttackKind::Melee),
+                power: None,
                 blow: None,
             };
             w.trigger(on, &mut Vec::new());

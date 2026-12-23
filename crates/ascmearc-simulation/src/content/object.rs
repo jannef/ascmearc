@@ -241,6 +241,10 @@ pub(super) struct ObjectSpec {
     /// missile weapon, ammunition).
     #[serde(default)]
     pub penetration: i32,
+    /// Its powers in its wearer's fights (`content/power.rs`), and what they do in words.
+    #[serde(default)]
+    pub powers: Vec<super::power::PowerSpec>,
+    pub phrase: Option<String>,
     /// The kind of damage a weapon does, or two of which a blow does
     /// the better: `damage_type = "slashing"`, `["slashing", "piercing"]`. A shield's is its
     /// bash's.
@@ -394,6 +398,10 @@ pub struct ObjectDef {
     /// How much of a target's Protection an attack with it ignores (a weapon, a missile weapon,
     /// ammunition: a shot's is its launcher's and its ammunition's together). Rules only.
     pub penetration: i32,
+    /// Its powers in its wearer's fights, while it is worn or wielded (`content/power.rs`).
+    pub powers: Vec<super::PowerDef>,
+    /// What they do in words, for its description.
+    pub phrase: Option<String>,
     /// What a blow with it does to its target, if it says ("cleaves"); else its damage type's
     /// verb, else "hits".
     pub verb: Option<String>,
@@ -550,6 +558,8 @@ impl ObjectDef {
             bulk: 0,
             bash: None,
             penetration: 0,
+            powers: Vec::new(),
+            phrase: None,
             verb: None,
             added: None,
             resist: Vec::new(),
@@ -871,6 +881,17 @@ impl ObjectSpec {
             || drink.is_some()
             || (self.scrolls(content) && self.frequency.is_some());
         let plural = self.plural.unwrap_or_else(|| content.plural(&self.name));
+        let powers = super::power::PowerSpec::all(self.powers, &self.id).map_err(err)?;
+        if !powers.is_empty() && (self.slot.is_none() || self.ammo.is_some()) {
+            return Err(err(
+                "`powers` work while it is worn or wielded: it needs a `slot`".into(),
+            ));
+        }
+        if powers.is_empty() == self.phrase.is_some() {
+            return Err(err(
+                "`powers` and a `phrase` that says them go together".into()
+            ));
+        }
         let def = ObjectDef {
             id: self.id,
             written_name: self.name.clone(),
@@ -902,6 +923,8 @@ impl ObjectSpec {
             bulk: self.bulk.unwrap_or(0),
             bash,
             penetration: self.penetration,
+            powers,
+            phrase: self.phrase,
             verb: self.verb,
             added: self.added,
             resist: self.resist,

@@ -499,6 +499,7 @@ impl World {
                 moment,
                 other,
                 made,
+                power: None,
                 blow: None,
             };
             self.trigger(on, events);
