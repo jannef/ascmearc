@@ -41,9 +41,10 @@ The passive skills help you more the higher they are:
   [plunge through the ice](temperature.md#falling-in), you make a check on your [Toughness](stats.md#stat-toughness) plus the table's points against 11; if you
   make it, you lose half the hit points. In [deep water](terrain.md#deep-water) the table's points are added to every turn's check,
   and anyone not trained in Swim at all finds that check much harder.
-- **[Negotiation](skills.md#skill-negotiation)** gets you better prices in [shops](shops.md): you pay less and are offered more. A healer
+- **[Negotiation](skills.md#skill-negotiation)** gets you better prices in [shops](shops.md): you pay less and are offered more,
+  and a keeper may take what they [do not deal in](shops.md#selling) for nearer its worth. A healer
   or a sage who sells a [service](npcs.md#services) asks less too, though a temple never haggles. A deal made (goods
-  paid for, your own sold, or a service paid) trains it.
+  traded, or a service paid) trains it.
 - **[Appraise](skills.md#skill-appraise)** now and then tells you what something you carry or wear really is.
   - Every hour of game time ([resting](resting.md#how-resting-works) too), if you carry anything you do not fully know, you have
     a small chance to learn one of those things, picked at random. That covers an [unidentified](magic-items.md#unidentified-items)

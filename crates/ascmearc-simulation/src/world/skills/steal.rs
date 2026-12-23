@@ -23,8 +23,7 @@
 //! Refused, taking no time: untrained ("You do not know how to steal."), with no one seen there,
 //! or at someone hostile. Nothing limits trying again: a victim that caught
 //! the player stays angry. Shop goods are not stolen this way: what lies
-//! in a shop is the shop's (`shop.rs`: picking it up is owing for it, and leaving owing any way
-//! but the door is theft).
+//! in a shop is the shop's and only a deal gets it (`barter.rs`).
 
 use crate::check;
 use crate::content::{ActionKind, Stance};

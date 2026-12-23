@@ -197,6 +197,36 @@ fn the_wheel_moves_a_cursor_to_the_ends_and_scrolls_a_page() {
     assert_eq!(find(&app, "Move north").1, y - 2);
 }
 
+/// Of the barter's two lists a click marks the row under it, whichever side has the cursor, and
+/// the wheel stays on the side that has it.
+#[test]
+fn a_click_marks_on_either_side_of_the_barter() {
+    let mut app = app(Case {
+        scenario: "courtyard",
+        actions: "wish:arrow:12 goto:56,13",
+        screen: Some("barter"),
+        ..BASE
+    });
+    click(&mut app, "b - )");
+    find(&app, "b + )");
+    click(&mut app, "a - /");
+    find(&app, "a + /");
+    find(&app, "b + )");
+    // One arrow fewer, by the hint line; and the wheel comes to the end of the pack.
+    let (x, y) = find(&app, "+/- how many");
+    let press = [PointerPressed(PointerButton::Primary)];
+    mouse(&mut app, (x + 2, y), &press);
+    find(&app, "11 arrows (of 12)");
+    let of_pack = |app: &App| {
+        let split = find(app, "b + )").0;
+        let row = app.console().hot.rows.iter().find(|row| row.selected);
+        row.is_some_and(|row| row.x.end <= split)
+    };
+    assert!(of_pack(&app));
+    mouse(&mut app, (0, 0), &[Wheel(WheelDelta::Lines(-50.0))]);
+    assert!(of_pack(&app));
+}
+
 /// Controls waiting for a key takes none from the mouse: the wheel and a click would be bound.
 #[test]
 fn a_key_awaited_is_never_the_mouses() {

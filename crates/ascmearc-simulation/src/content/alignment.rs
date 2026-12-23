@@ -68,10 +68,10 @@ pub struct Shifts {
     pub kill_hostile: ByAlignment,
     /// Attacking a shopkeeper who trades with you.
     pub attack_shopkeeper: i32,
-    /// Leaving a shop with goods you have not paid for.
+    /// Stealing from someone unnoticed.
     pub theft: i32,
-    /// Paying a shopkeeper what you owe.
-    pub pay_debt: i32,
+    /// Buying something from a shopkeeper for gold.
+    pub buy: i32,
     /// Eating the corpse of one of your own race, or of a peaceful creature who talks.
     pub eat_kin: i32,
     /// Eating a profane corpse (a layer boss's).
@@ -208,7 +208,7 @@ impl super::table::Rules for AlignmentRules {
             s.kill_hostile.evil,
             s.attack_shopkeeper,
             s.theft,
-            s.pay_debt,
+            s.buy,
             s.eat_kin,
             s.eat_profane,
             s.craving_threshold,

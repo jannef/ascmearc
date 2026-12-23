@@ -1,7 +1,6 @@
 //! The dialogs and screens input opens before an action: what a step asks first
-//! (deep water, leaving a shop owing, a known trap, a hungry journey, an offer, an anvil's
-//! screen), selling what is dropped in a shop, the Heal ability's choice, a burst that may
-//! catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
+//! (deep water, a known trap, a hungry journey, an offer, an anvil's screen), the
+//! Heal ability's choice, a burst that may catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
 //! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
@@ -10,9 +9,9 @@ use crate::ui::{Aim, AimKind, Dialog, ScreenAction, ScreenName};
 use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::content::{LevelKind, Offer, RecipeUse, TerrainId};
 use ascmearc_simulation::hunger::Hunger;
-use ascmearc_simulation::lang::{Arg, Phrase};
-use ascmearc_simulation::perception::{CellView, PerceptionView, ShopView};
-use ascmearc_simulation::{Action, Dir, Positions};
+use ascmearc_simulation::lang::Phrase;
+use ascmearc_simulation::perception::{CellView, PerceptionView};
+use ascmearc_simulation::{Action, Dir};
 
 /// What a step in `dir` asks first, if anything: a dialog ([`step_dialog`]) or the screen it opens
 /// instead ([`step_screen`]).
@@ -21,14 +20,12 @@ pub(crate) fn step_asks(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenAct
         .or_else(|| step_screen(view, dir).map(ScreenAction::Open))
 }
 
-/// The dialog a step in `dir` asks first, if any: diving into deep water, leaving a shop owing,
-/// stepping onto a known trap, setting out hungry on the overworld, an offer, or going out
-/// where an ending is offered. One dialog a step, the first that applies: the dive comes first
+/// The dialog a step in `dir` asks first, if any: diving into deep water, stepping onto a known
+/// trap, setting out hungry on the overworld, an offer, or going out where an ending is offered. One dialog a step, the first that applies: the dive comes first
 /// because it always asks, and any other dialog's "go on" would step in unasked; its own "Dive in"
-/// is a plain move, which the rules still judge (the keeper turns back one who owes).
+/// is a plain move.
 fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     (deep_water_dialog(view, dir))
-        .or_else(|| leaving_dialog(view, dir))
         .or_else(|| trap_dialog(view, dir))
         .or_else(|| hunger_dialog(view, dir))
         .or_else(|| offer_dialog(view, dir))
@@ -63,103 +60,6 @@ pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
     let ask = super::text::data_line(row.ask(view.motive()));
     let stay = ui(T::DEPART_STAY);
     Some(Dialog::yes_no(title, ask, leave, Action::Depart, stay))
-}
-
-/// A shop's sign, its dialogs' title, in the language shown: "Grimbold's General Store".
-fn sign(view: &PerceptionView<'_>, shop: &ShopView<'_>) -> String {
-    let code = super::text::language_code();
-    ascmearc_simulation::messages::arg_in(view.content(), &code, &shop.sign(), "bare")
-}
-
-/// The dialog a step in `dir` opens first, if it leaves the shop the player stands in owing
-/// anything. Out of its door: pay and leave in one action (offered only with
-/// the gold; else the dialog says what they owe and have), or not, and the keeper turns them
-/// back one step (declining and Esc send the step, which the rules turn back). Any other way
-/// out (a wall dug open), or the door once the keeper has warned a player short of gold
-/// ([`ShopView::warned`]): pay and leave, leave without paying (theft), or stay.
-fn leaving_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
-    let to = view.viewer().step(dir);
-    let (shop, owed) = view.owed_on_leaving(to)?;
-    let gold = view.own_gold();
-    let (keeper, owed_arg) = (
-        ("keeper", Arg::text(shop.keeper())),
-        ("owed", Arg::Number(owed.into())),
-    );
-    let owing = [keeper.clone(), owed_arg.clone()];
-    let pay = ui_with(T::PAY_LEAVE, std::slice::from_ref(&owed_arg));
-    let turned_back = gold >= owed || !shop.warned();
-    let dialog = if shop.is_exit(to) && turned_back {
-        if gold >= owed {
-            Dialog::new(sign(view, &shop), ui_with(T::OWE, &owing))
-                .accept(pay, Action::Pay(Some(dir)))
-                .decline(ui(T::DONT_PAY), Action::Move(dir))
-        } else {
-            let text = match gold {
-                0 => ui_with(T::OWE_NONE, &owing),
-                n => {
-                    let have = ("gold", Arg::Number(n.into()));
-                    ui_with(T::OWE_ONLY, &[keeper, owed_arg, have])
-                }
-            };
-            Dialog::new(sign(view, &shop), text).decline(ui(T::GO_BACK), Action::Move(dir))
-        }
-    } else {
-        let pay = (pay, Action::Pay(Some(dir)));
-        theft_dialog(view, (&shop, owed), pay, Action::Move(dir))
-    };
-    Some(dialog)
-}
-
-/// The question before the player leaves `shop` owing it `owed` by a way its keeper does not
-/// stand in: `pay` (its label and its action; only with the gold), `leave` without paying
-/// (theft), or stay.
-fn theft_dialog(
-    view: &PerceptionView<'_>,
-    (shop, owed): (&ShopView<'_>, u32),
-    (pay, paying): (String, Action),
-    leave: Action,
-) -> Dialog {
-    let owing = [
-        ("keeper", Arg::text(shop.keeper())),
-        ("owed", Arg::Number(owed.into())),
-    ];
-    let dialog = Dialog::new(sign(view, shop), ui_with(T::THEFT, &owing));
-    let dialog = match view.own_gold() >= owed {
-        true => dialog.accept(pay, paying),
-        false => dialog,
-    };
-    dialog
-        .plain(ui(T::LEAVE_UNPAID), ScreenAction::LeaveUnpaid(leave))
-        .cancel(ui(T::STAY), ScreenAction::Close)
-}
-
-/// The dialog `action`, any but a step, asks first if it could carry the player out of a shop
-/// they owe ([`PerceptionView::owed_if_done`]: the stairs, a blink, a charge).
-pub(crate) fn carried_out_dialog(view: &PerceptionView<'_>, action: &Action) -> Option<Dialog> {
-    let (shop, owed) = view.owed_if_done(action)?;
-    let pay = ui_with(T::PAY, &[("owed", Arg::Number(owed.into()))]);
-    let pay = (pay, Action::Pay(None));
-    Some(theft_dialog(view, (&shop, owed), pay, action.clone()))
-}
-
-/// The dialog dropping the inventory stacks `letters` opens first, if the shop the player stands
-/// in would buy some of them: sell them, or keep them (nothing is dropped).
-pub(crate) fn sale_dialog(view: &PerceptionView<'_>, letters: &Positions) -> Option<Dialog> {
-    let sale = view.sale(letters)?;
-    let shop = view.shop_here()?;
-    let what = ascmearc_simulation::object::phrase(&sale.stacks, view.lore());
-    let offer = ("offer", Arg::Number(sale.offer.into()));
-    let args = [
-        ("keeper", Arg::text(shop.keeper())),
-        offer.clone(),
-        ("what", Arg::text(what)),
-    ];
-    let sell = ui_with(T::SELL, &[offer]);
-    Some(
-        Dialog::new(sign(view, &shop), ui_with(T::SALE, &args))
-            .accept(sell, Action::Sell(letters.clone()))
-            .cancel(ui(T::KEEP_IT), ScreenAction::Close),
-    )
 }
 
 /// The Heal ability's choice when the player may treat several things: one
@@ -352,110 +252,6 @@ mod tests {
     use super::*;
     use ascmearc_simulation::Pos;
     use ascmearc_simulation::ability;
-
-    /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (
-    /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
-    fn in_the_store(then: &str) -> ascmearc_simulation::World {
-        let content = crate::test_support::CONTENT.clone();
-        let mut world = ascmearc_simulation::World::new(content, "courtyard", None).expect("run");
-        let actions = format!("goto:42,10 pickup goto:44,8 pickup:b {then} goto:54,14 open:W");
-        for action in ascmearc_simulation::action::parse_actions(&actions).expect("actions") {
-            world.apply(&action);
-        }
-        world
-    }
-
-    /// [`in_the_store`] with an unpaid dagger (c), the store's at `56,13`.
-    fn owing_a_dagger() -> ascmearc_simulation::World {
-        in_the_store("goto:56,13 pickup")
-    }
-
-    #[test]
-    fn leaving_a_shop_owing_nothing_asks_nothing() {
-        let world = in_the_store("");
-        assert!(leaving_dialog(&world.perception(), Dir::W).is_none());
-    }
-
-    /// Pay and leave in one action, or not (the step, which the rules turn back).
-    #[test]
-    fn leaving_a_shop_owing_what_the_purse_holds_asks_to_pay_and_leave() {
-        let world = owing_a_dagger();
-        let view = world.perception();
-        let owed = view.shop_here().map(|s| s.owed()).expect("owing");
-        assert!(owed <= view.own_gold());
-        assert_eq!(
-            leaving_dialog(&view, Dir::W),
-            Some(
-                Dialog::new(
-                    "Grimbold's General Store",
-                    format!("You owe Grimbold {owed} gold.")
-                )
-                .accept(
-                    format!("Pay {owed} gold and leave"),
-                    Action::Pay(Some(Dir::W))
-                )
-                .decline("Don't pay", Action::Move(Dir::W))
-            )
-        );
-    }
-
-    #[test]
-    fn a_step_inside_a_shop_owing_asks_nothing() {
-        let world = owing_a_dagger();
-        assert!(leaving_dialog(&world.perception(), Dir::E).is_none());
-    }
-
-    /// Unread, the scroll goes by its label.
-    #[test]
-    fn selling_asks_with_the_offer() {
-        let world = owing_a_dagger();
-        let view = world.perception();
-        let offer = view.sale(&Positions::of([2])).expect("an offer").offer;
-        let scroll = view.lore().describe(&view.inventory()[2]);
-        assert!(scroll.starts_with("a scroll labelled "), "{scroll}");
-        assert_eq!(
-            sale_dialog(&view, &Positions::of([2])),
-            Some(
-                Dialog::new(
-                    "Grimbold's General Store",
-                    format!("Grimbold offers {offer} gold for {scroll}.")
-                )
-                .accept(
-                    format!("Sell for {offer} gold"),
-                    Action::Sell(Positions::of([2]))
-                )
-                .cancel("Keep it", ScreenAction::Close)
-            )
-        );
-    }
-
-    #[test]
-    fn putting_back_what_is_unpaid_asks_nothing() {
-        let world = owing_a_dagger();
-        assert!(sale_dialog(&world.perception(), &Positions::of([3])).is_none());
-    }
-
-    /// With the short sword too (`58,13`), more than the purse holds: no way to pay, only back.
-    #[test]
-    fn owing_more_than_the_purse_holds_offers_only_to_go_back() {
-        let world = in_the_store("goto:56,13 pickup goto:58,13 pickup");
-        let view = world.perception();
-        let owed = view.shop_here().map(|s| s.owed()).expect("owing");
-        assert!(owed > view.own_gold());
-        assert_eq!(
-            leaving_dialog(&view, Dir::W),
-            Some(
-                Dialog::new(
-                    "Grimbold's General Store",
-                    format!(
-                        "You owe Grimbold {owed} gold and have only 60. Put something back, or \
-                         bring more gold."
-                    )
-                )
-                .decline("Go back", Action::Move(Dir::W))
-            )
-        );
-    }
 
     #[test]
     fn stepping_onto_a_known_trap_asks_first() {

@@ -88,6 +88,7 @@ impl World {
                     (self.state.levels.get_mut(&id)).and_then(|l| l.shops.get_mut(i))
                 {
                     shop.stocked = player;
+                    shop.dealing = None;
                 }
             }
         }
@@ -124,7 +125,7 @@ impl World {
             .filter(|(p, _)| shop.contains(**p))
             .flat_map(|(&p, pile)| {
                 (pile.iter().enumerate())
-                    .filter(|(_, s)| shops.trades(content, s) && !def.always.contains(&s.object))
+                    .filter(|(_, s)| s.is_for_sale() && !def.always.contains(&s.object))
                     .map(move |(k, _)| (p, k))
             })
             .collect();
@@ -161,8 +162,9 @@ impl World {
         state.objects.retain(|_, pile| !pile.is_empty());
         // What comes: what the kind always has and is missing, then goods drawn.
         let on_floor = |o| {
-            (state.objects.iter())
-                .any(|(p, pile)| shop.contains(*p) && pile.iter().any(|s| s.object == o))
+            (state.objects.iter()).any(|(p, pile)| {
+                shop.contains(*p) && pile.iter().any(|s| s.is_for_sale() && s.object == o)
+            })
         };
         let missing: Vec<_> = (def.always.iter().copied())
             .filter(|&o| !on_floor(o))
@@ -194,6 +196,7 @@ impl World {
             };
             let mut stack = shops.lay_out(content, &mut rng, object, made_at);
             crate::rot::made_at([&mut stack], content, now);
+            stack.set_for_sale(true);
             state.objects.insert(p, vec![stack]);
         }
     }

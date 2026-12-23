@@ -30,6 +30,8 @@ pub(super) struct Rare {
     pub(super) light: LightMode,
     pub(super) worked: Option<Box<Worked>>,
     pub(super) scars: Option<Box<Scars>>,
+    /// The goods of the shop it lies in ([`Stack::is_for_sale`]).
+    pub(super) for_sale: bool,
 }
 
 /// The block every stack without one reads.
@@ -42,6 +44,7 @@ static EMPTY: Rare = Rare {
     light: LightMode::Unlit,
     worked: None,
     scars: None,
+    for_sale: false,
 };
 
 impl Rare {
@@ -119,6 +122,7 @@ impl fmt::Debug for Stack {
             .field("light", &r.light)
             .field("worked", &r.worked)
             .field("scars", &r.scars)
+            .field("for_sale", &r.for_sale)
             .finish()
     }
 }

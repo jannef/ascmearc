@@ -248,8 +248,8 @@ impl World {
         if self.item_protected(&pack[item]) || self.item_protected(&pack[gem]) {
             return Err(msg::crafting::DARE_NOT_WORK_ON_IT.into());
         }
-        self.may_loose(item)?;
-        self.may_loose(gem)?;
+        self.may_use_up(item)?;
+        self.may_use_up(gem)?;
         let pack = &self.state.player().inventory;
         let (stone, thing) = (
             self.lore().title_phrase(&pack[gem]),

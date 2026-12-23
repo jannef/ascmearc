@@ -2,11 +2,11 @@
 //! and [`crate::action::Action::Drop`], the positions they name, and the burden news a changed
 //! load is said with. `world/mod.rs` has only the dispatch line.
 
-use super::{stacks_arg, stacks_arg_with};
-use crate::action::Positions;
+use super::stacks_arg;
+use crate::action::{Event, Positions};
 use crate::burden::Burden;
 use crate::content::ActionKind;
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::Msg;
 use crate::msg;
 use crate::object::{self, Stack};
 use crate::world::{Spent, World};
@@ -14,10 +14,31 @@ use crate::world::{Spent, World};
 impl World {
     /// [`crate::action::Action::PickUp`]: picks up what `positions` names ([`World::pick_up`])
     /// and returns what it cost.
-    pub(in crate::world) fn pick_up_objects(&mut self, positions: &Positions) -> Spent {
+    ///
+    /// A shop's goods are not picked up: where nothing else is named, the player barters for them
+    /// (`world/people/barter.rs`).
+    pub(in crate::world) fn pick_up_objects(
+        &mut self,
+        positions: &Positions,
+        events: &mut Vec<Event>,
+    ) -> Spent {
         if let Err(why) = self.not_afloat(msg::items::IT_WOULD_SINK) {
             return self.refuse(why);
         }
+        let here = self.player_pos();
+        let pile = self.state.current().objects_at(here);
+        let for_sale = |i: usize| {
+            (pile.get(i))
+                .and_then(|s| self.asking_price(here, s))
+                .is_some()
+        };
+        let named = chosen(positions, pile.len()).unwrap_or_default();
+        let own = Positions::of(named.iter().filter(|&i| !for_sale(i)));
+        let positions = match (own.is_empty(), named.is_empty()) {
+            (true, false) => return self.barter(true, events),
+            (_, true) => positions,
+            _ => &own,
+        };
         // Priced at the load the player has as they begin.
         let price = self.price_of(self.state.player, ActionKind::PickUp);
         if self.pick_up(positions) {
@@ -67,31 +88,18 @@ impl World {
         }
         let mut player = self.edit_player();
         let places: Vec<usize> = (chosen.iter())
-            .map(|i| player.inventory.add(pile[i].clone(), &content))
+            .map(|i| {
+                let mut stack = pile[i].clone();
+                // The goods of a shop that trades no more.
+                stack.set_for_sale(false);
+                player.inventory.add(stack, &content)
+            })
             .collect();
         drop(player);
         let (got, left) = split(&pile, &chosen);
         self.state.current_mut().set_pile(here, left);
-        // In a shop, goods for sale are now owed for.
-        let prices = self.picked_up_goods(&got);
-        let tag = |i: usize, what: &Phrase| {
-            let unpaid = Msg::new(msg::items::UNPAID).role("what", what.clone());
-            prices[i].map(|p| unpaid.role("price", i64::from(p)))
-        };
-        let got_arg = stacks_arg_with(&got, self.lore(), tag);
-        let line = Msg::new(msg::items::PICK_UP).role("what", got_arg);
-        let shown: u32 = prices.iter().flatten().sum();
-        let priced = prices.iter().flatten().count();
-        match self.owing() {
-            Some((name, owed)) if priced > 0 && (priced > 1 || owed != shown) => {
-                let owe = Msg::new(msg::items::YOU_OWE)
-                    .role("name", Phrase::literal(name))
-                    .role("owed", i64::from(owed));
-                let lines = Arg::List(vec![line.into(), owe.into()]);
-                self.say(Msg::new(msg::world::LINES).role("lines", lines));
-            }
-            _ => self.say(line),
-        }
+        let what = stacks_arg(&got, self.lore());
+        self.say(Msg::new(msg::items::PICK_UP).role("what", what));
         // Ammunition goes into an empty quiver by itself (`quiver.rs`).
         self.quiver_picked_up(&places);
         self.train_haul(&got);
@@ -107,10 +115,6 @@ impl World {
     pub(in crate::world) fn drop_objects(&mut self, positions: &Positions) -> Spent {
         if let Err(why) = self.not_afloat(msg::items::IT_WOULD_SINK) {
             return self.refuse(why);
-        }
-        // In an open shop, unpaid goods go back and the player's own are offered for.
-        if let Some(spent) = self.trade(positions, false) {
-            return spent;
         }
         let len = self.state.player().inventory.len();
         if len == 0 {

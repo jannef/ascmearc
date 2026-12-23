@@ -721,7 +721,7 @@ mod tests {
         def
     }
 
-    /// The shipped rules with a fixture goodly base: theft −7, a paid debt 3, a hostile killed
+    /// The shipped rules with a fixture goodly base: theft −7, a thing bought 3, a hostile killed
     /// 4; a `zz_beast` killed −2; any kill while under the first status 6; coin and food taken
     /// whole and at half.
     fn fixture_rules(content: &Content) -> (PietyRules, String) {
@@ -730,7 +730,7 @@ mod tests {
         rules.good = DeedTable {
             deeds: BTreeMap::from([
                 (Deed::Theft, -7),
-                (Deed::PaidDebt, 3),
+                (Deed::Bought, 3),
                 (Deed::KilledHostile, 4),
             ]),
             kills: KillTable {
@@ -759,7 +759,7 @@ mod tests {
         let content = content();
         let (rules, status) = fixture_rules(&content);
         let own = FaithPiety {
-            deeds: BTreeMap::from([(Deed::PaidDebt, 9), (Deed::KilledHostile, 0)]),
+            deeds: BTreeMap::from([(Deed::Bought, 9), (Deed::KilledHostile, 0)]),
             kills: KillTable {
                 tags: BTreeMap::from([("zz_beast".to_string(), 5), ("zz_dead".to_string(), 1)]),
                 while_status: BTreeMap::new(),
@@ -768,7 +768,7 @@ mod tests {
         };
         let def = faith(&content, Some(Alignment::Good), Some(own));
         let table = merge(&content, &rules, &def).expect("a table");
-        let worths = [Deed::Theft, Deed::PaidDebt, Deed::KilledHostile].map(|d| table.worth(d));
+        let worths = [Deed::Theft, Deed::Bought, Deed::KilledHostile].map(|d| table.worth(d));
         assert_eq!(worths, [-7, 9, 0], "the base's, its own over it, cancelled");
         let tags: Vec<(&str, i32)> = table.tags.iter().map(|(t, &w)| (t.as_str(), w)).collect();
         assert_eq!(tags, [("zz_beast", 5), ("zz_dead", 1)]);
@@ -781,13 +781,13 @@ mod tests {
         let content = content();
         let (rules, _) = fixture_rules(&content);
         let own = FaithPiety {
-            deeds: BTreeMap::from([(Deed::PaidDebt, 9)]),
+            deeds: BTreeMap::from([(Deed::Bought, 9)]),
             offerings: vec![class("gems", 150)],
             ..FaithPiety::default()
         };
         let def = faith(&content, None, Some(own));
         let table = merge(&content, &rules, &def).expect("a table");
-        assert_eq!(table.deeds, BTreeMap::from([(Deed::PaidDebt, 9)]));
+        assert_eq!(table.deeds, BTreeMap::from([(Deed::Bought, 9)]));
         assert!(table.tags.is_empty() && table.statuses.is_empty());
         let gems = content.item_class_id("gems").expect("a class");
         assert_eq!(table.offerings.classes, BTreeMap::from([(gems, 150)]));

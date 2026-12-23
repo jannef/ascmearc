@@ -161,13 +161,16 @@ fn text(vocab: &Vocab, verb: &str, (a, b, c): (u32, u32, u32)) -> String {
     let argument = match verb {
         "wait" | "ascend" | "descend" | "depart" | "use_tool" | "pray" | "drink" | "forage"
         | "rest" | "spawn" => return verb.into(),
-        "move" | "open" | "close" | "kick" | "pick" | "pay" | "chat" | "steal" | "tame" | "dig"
+        "move" | "open" | "close" | "kick" | "pick" | "chat" | "steal" | "tame" | "dig"
         | "disarm" | "listen" | "wedge" | "gather" => d.into(),
         "run" => one(&[d, d, d, "<", ">"], c).into(),
         "fire" | "intimidate" | "mark" | "throw_voice" | "goto" | "blood" => at,
-        "pickup" | "drop" | "sell" | "identify" | "decipher" | "temper" | "whittle" | "salvage" => {
-            s
-        }
+        "pickup" | "drop" | "identify" | "decipher" | "temper" | "whittle" | "salvage" => s,
+        "deal" => match c % 3 {
+            0 => format!("{s}:"),
+            1 => format!(":{s}"),
+            _ => format!("{s}={}:{}", 1 + a % 5, stack(a)),
+        },
         "eat" => match c % 2 {
             0 => s,
             _ => format!("floor:{s}"),

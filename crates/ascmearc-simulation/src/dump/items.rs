@@ -36,7 +36,6 @@ pub(super) fn known_flask_range(view: &PerceptionView<'_>, item: usize) -> Optio
 
 pub(super) fn inventory_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let content = view.content();
-    let unpaid = view.unpaid();
     let inventory = view.inventory();
     let mut rows: Vec<String> = Vec::new();
     let mut class = None;
@@ -60,13 +59,11 @@ pub(super) fn inventory_rows(view: &PerceptionView<'_>) -> Vec<String> {
         let mark = equipment::mark(content, view.equipment(), i).map_or(String::new(), |m| {
             format!(" ({})", content.english_word(m, "bare"))
         });
-        let owed = (unpaid.get(i).copied().flatten())
-            .map_or(String::new(), |p| format!(" (unpaid, {p} gold)"));
         // Last, the affixes it holds against its capacity, as they truly are
         // (docs/dev/items.md).
         let holds = s.holds_text(content).unwrap_or_default();
         rows.push(format!(
-            "{} - {name}{mark}{owed} ({weight}){holds}",
+            "{} - {name}{mark} ({weight}){holds}",
             position_text(i)
         ));
     }

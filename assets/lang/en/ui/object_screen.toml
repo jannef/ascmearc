@@ -96,9 +96,6 @@ text = "{name:bare} ({mark:bare})"
 [mark_deepening]
 text = "deepening: {chance:bare}"
 
-[mark_for_sale]
-text = "for sale, {gold:bare} gold"
-
 [mark_learning]
 text = "learning: {chance:bare}"
 
@@ -110,9 +107,6 @@ text = "lying here"
 
 [mark_smells]
 text = "smells {word:bare}"
-
-[mark_unpaid]
-text = "unpaid, {gold:bare} gold"
 
 # What the page's letters do on a one-pick list.
 [verb_choose]
