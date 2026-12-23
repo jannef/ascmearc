@@ -114,6 +114,7 @@ fn every_builtin_scroll_can_be_read() {
         };
         let mut w = base.clone();
         let item = gives(&mut w, &def.id, 2);
+        let held = count(&w, &def.id);
         let target = match reading {
             _ if reading.on_item() => Some(ReadTarget::Item(0)),
             _ if reading.aimed() => Some(ReadTarget::Cell(beside)),
@@ -130,7 +131,7 @@ fn every_builtin_scroll_can_be_read() {
             );
         }
         if w.apply(&Action::Read { item, target }).took_turn {
-            assert_eq!(count(&w, &def.id), 1, "{}: one used up", def.id);
+            assert_eq!(count(&w, &def.id), held - 1, "{}: one used up", def.id);
             read += 1;
         } else {
             let why = refusal.unwrap_or_else(|| panic!("{}: {}", def.id, said(&w)));

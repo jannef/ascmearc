@@ -4,82 +4,46 @@
 //! (peaceful kobolds) with fixture spells (the druid's calls themselves:
 //! `caster_tests.rs`).
 
-use crate::test_support::{Scene, last as last_said, run, said, scene};
+use crate::test_support::{
+    Scene, last as last_said, learn, refuses, replays_and_saves, run, said, scene,
+};
 use crate::world::*;
 
-/// Two rats for five minutes, three of them at once.
-const RATS: &str = r#"
-[[spell]]
-components = ["verbal", "somatic"]
-id = "zz_call_rats"
-name = "Call rats"
-description = "x"
-difficulty = 9
-school = "enchantment"
-kind = "summon"
-shape = "self"
-resolution = "auto"
-effect = { summon = { creatures = ["rat"], count = "2", most = 3, minutes = 5 } }
+/// The fixture spell `id` named `name`: a call on oneself, its `summon` table and what follows.
+fn call(id: &str, name: &str, summon: &str, more: &str) -> String {
+    format!(
+        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"{id}\"\nname = \"{name}\"\n\
+         description = \"x\"\ndifficulty = 9\nschool = \"enchantment\"\nkind = \"summon\"\n\
+         shape = \"self\"\nresolution = \"auto\"\neffect = {{ summon = {{ {summon} }} }}\n{more}"
+    )
+}
 
-[spell.cast]
-message = "You call, and the vermin answer."
-noise = { sound = "chanting", loudness = 20 }
-"#;
-
-/// One rat for a minute, one at once.
-const ONE: &str = r#"
-[[spell]]
-components = ["verbal", "somatic"]
-id = "zz_call_one"
-name = "Call one"
-description = "x"
-difficulty = 9
-school = "enchantment"
-kind = "summon"
-shape = "self"
-resolution = "auto"
-effect = { summon = { creatures = ["rat"], count = "1", most = 1, minutes = 1 } }
-"#;
-
-/// A rat (tagged `vermin`) or a bat, one at a time, twelve kept.
-const MIXED: &str = r#"
-[[spell]]
-components = ["verbal", "somatic"]
-id = "zz_call_mixed"
-name = "Call mixed"
-description = "x"
-difficulty = 9
-school = "enchantment"
-kind = "summon"
-shape = "self"
-resolution = "auto"
-effect = { summon = { creatures = ["rat", "bat"], count = "1", most = 12, minutes = 5 } }
-"#;
-
-/// A buff (once made very hard to learn; the spell difficulty design §4 retired that).
-const HARD: &str = r#"
-[[spell]]
-components = ["verbal", "somatic"]
-id = "zz_hard"
-name = "Hard"
-description = "x"
-difficulty = 9
-school = "transmutation"
-kind = "buff"
-shape = "self"
-resolution = "auto"
-effect = { status = "hasted" }
-"#;
-
+/// Three calls: two rats for five minutes, three of them at once; one rat for a minute, one at
+/// once; and a rat (tagged `vermin`) or a bat, one at a time, twelve kept.
 fn fixtures() -> Scene {
-    [
-        ("data/spells/zz_call_rats.toml", RATS),
-        ("data/spells/zz_call_one.toml", ONE),
-        ("data/spells/zz_call_mixed.toml", MIXED),
-        ("data/spells/zz_hard.toml", HARD),
-    ]
-    .into_iter()
-    .fold(scene(""), |s, (path, text)| s.file(path, text))
+    fixtures_on("")
+}
+
+/// [`fixtures`] with a level of `map`.
+fn fixtures_on(map: &str) -> Scene {
+    let rats = call(
+        "zz_call_rats",
+        "Call rats",
+        "creatures = [\"rat\"], count = \"2\", most = 3, minutes = 5",
+        "[spell.cast]\nmessage = \"You call, and the vermin answer.\"\n\
+         noise = { sound = \"chanting\", loudness = 20 }\n",
+    );
+    let one = "creatures = [\"rat\"], count = \"1\", most = 1, minutes = 1";
+    let mixed = "creatures = [\"rat\", \"bat\"], count = \"1\", most = 12, minutes = 5";
+    (scene(map).file("data/spells/zz_call_rats.toml", &rats))
+        .file(
+            "data/spells/zz_call_one.toml",
+            &call("zz_call_one", "Call one", one, ""),
+        )
+        .file(
+            "data/spells/zz_call_mixed.toml",
+            &call("zz_call_mixed", "Call mixed", mixed, ""),
+        )
 }
 
 fn content() -> Arc<Content> {
@@ -95,10 +59,7 @@ fn world_on(scenario: &str) -> World {
     let content = content();
     let mut w = World::new(content.clone(), scenario, None).expect("world");
     for id in ["zz_call_rats", "zz_call_one", "zz_call_mixed"] {
-        let spell = content.spell_id(id).expect("a fixture spell");
-        w.player_mut()
-            .spells
-            .insert(spell, crate::skills::Trained::at(10));
+        learn(&mut w, id);
     }
     w.player_mut().mana = 300;
     w
@@ -181,10 +142,11 @@ fn at_the_cap() -> World {
 #[test]
 fn a_call_past_the_global_cap_is_refused_with_no_time_or_mana() {
     let mut w = at_the_cap();
-    let (time, mana) = (w.time(), w.state.player().mana);
-    run(&mut w, "use:zz_call_rats");
-    assert_eq!(last_said(&w), "You cannot lead more than this.");
-    assert_eq!((w.time(), w.state.player().mana), (time, mana));
+    refuses(
+        &mut w,
+        "use:zz_call_rats",
+        "You cannot lead more than this.",
+    );
 }
 
 #[test]
@@ -202,11 +164,8 @@ fn nothing_answers_a_call_on_the_overworld() {
     let mut w = world_on("world");
     let max = w.state.player().max_mana();
     w.player_mut().mana = max;
-    let time = w.time();
-    run(&mut w, "use:zz_call_rats");
-    assert!(calls(&w).is_empty());
-    assert_eq!(last_said(&w), "Nothing answers your call out here.");
-    assert_eq!((w.time(), w.state.player().mana), (time, max));
+    let line = "Nothing answers your call out here.";
+    refuses(&mut w, "use:zz_call_rats", line);
 }
 
 /// One rat-or-bat called, the draw rigged to the pool's `index` (rat 0, bat 1): what came.
@@ -228,10 +187,7 @@ fn a_call_draws_from_the_whole_pool() {
 #[test]
 fn a_slain_call_leaves_no_corpse_and_nothing_else() {
     let mut w = world();
-    let missile = w.content().spell_id("magic_missile").expect("shipped");
-    w.player_mut()
-        .spells
-        .insert(missile, crate::skills::Trained::at(10));
+    learn(&mut w, "magic_missile");
     run(&mut w, "use:zz_call_one");
     let rat = calls(&w)[0].id;
     let at = w.state.actors[&rat].pos;
@@ -245,79 +201,59 @@ fn a_slain_call_leaves_no_corpse_and_nothing_else() {
 
 #[test]
 fn a_summon_spell_is_checked_as_it_loads() {
-    let refused = |text: &str, says: &str| {
-        let err = fixtures().file("data/spells/zz_bad.toml", text).refusal();
+    let bad = |creatures: &str, count: &str| {
+        let summon =
+            format!("creatures = [{creatures}], count = \"{count}\", most = 1, minutes = 5");
+        call("zz_bad", "Bad", &summon, "")
+    };
+    let touch = bad("\"rat\"", "1")
+        .replace("\"self\"", "\"touch\"")
+        .replace("\"auto\"", "\"touch\"");
+    let buff = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz_bad\"\nname = \"Bad\"\n\
+                description = \"x\"\ndifficulty = 9\nschool = \"transmutation\"\nkind = \"buff\"\n\
+                shape = \"self\"\nresolution = \"auto\"\neffect = { status = \"hasted\" }\n\
+                [spell.grows]\ncount = \"willpower 14 2\"\n";
+    for (text, says) in [
+        (touch, "cast on `self`"),
+        (bad("\"rat\"", "1x"), "bad roll `1x`"),
+        (bad("", "1"), "`creatures` names at least one"),
+        (bad("\"dragonish\"", "1"), "unknown creature `dragonish`"),
+        (bad("\"player\"", "1"), "cannot be called"),
+        // The count ladder is a summon's alone; its minutes grow on `degrees`.
+        (buff.to_string(), "`count` is for a `summon` spell's count"),
+    ] {
+        let err = fixtures().file("data/spells/zz_bad.toml", &text).refusal();
         assert!(err.contains(says), "{says}: {err}");
-    };
-    let call = |effect: &str, more: &str| {
-        format!(
-            "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zz_bad\"\nname = \"Bad\"\ndescription = \"x\"\ndifficulty = 9\n\
-             school = \"enchantment\"\nkind = \"summon\"\nshape = \"self\"\n\
-             resolution = \"auto\"\neffect = {{ summon = {{ {effect} }} }}\n{more}"
-        )
-    };
-    let fine = "creatures = [\"rat\"], count = \"1\", most = 1, minutes = 5";
-    refused(
-        &call(fine, "")
-            .replace("shape = \"self\"", "shape = \"touch\"")
-            .replace("resolution = \"auto\"", "resolution = \"touch\""),
-        "cast on `self`",
-    );
-    refused(
-        &call(
-            "creatures = [\"rat\"], count = \"1x\", most = 1, minutes = 5",
-            "",
-        ),
-        "bad roll `1x`",
-    );
-    refused(
-        &call("creatures = [], count = \"1\", most = 1, minutes = 5", ""),
-        "`creatures` names at least one",
-    );
-    refused(
-        &call(
-            "creatures = [\"dragonish\"], count = \"1\", most = 1, minutes = 5",
-            "",
-        ),
-        "unknown creature `dragonish`",
-    );
-    refused(
-        &call(
-            "creatures = [\"player\"], count = \"1\", most = 1, minutes = 5",
-            "",
-        ),
-        "cannot be called",
-    );
-    // The count ladder is a summon's alone; its minutes grow on `degrees`.
-    refused(
-        &format!("{HARD}\n[spell.grows]\ncount = \"willpower 14 2\"\n")
-            .replace("zz_hard", "zz_bad"),
-        "`count` is for a `summon` spell's count",
-    );
-    let grows =
-        "[spell.grows]\ncount = \"willpower 14 1d2, 18 2d2\"\ndegrees = \"presence 14 8\"\n";
-    let good = call(fine, grows).replace("zz_bad", "zz_good");
-    let content = fixtures().file("data/spells/zz_good.toml", &good).content();
-    let good = content.spell(content.spell_id("zz_good").expect("the spell"));
-    assert!(good.grows.count.is_some() && good.grows.degrees.is_some());
-    assert_eq!(
-        good.tags(&content),
-        ["enchantment", "summon", "self", "zz_good"]
-    );
+    }
 }
 
 #[test]
-fn a_call_survives_a_save_and_runs_the_same_twice() {
+fn a_summon_spell_may_grow_its_count_and_its_minutes() {
+    let good = call(
+        "zz_good",
+        "Good",
+        "creatures = [\"rat\"], count = \"1\", most = 1, minutes = 5",
+        "[spell.grows]\ncount = \"willpower 14 1d2, 18 2d2\"\ndegrees = \"presence 14 8\"\n",
+    );
+    let content = fixtures().file("data/spells/zz_good.toml", &good).content();
+    let good = content.spell(content.spell_id("zz_good").expect("the spell"));
+    assert!(good.grows.count.is_some() && good.grows.degrees.is_some());
+    let tags = ["enchantment", "summon", "self", "zz_good"];
+    assert_eq!(good.tags(&content), tags);
+}
+
+#[test]
+fn a_call_replays_and_saves() {
     let actions = "use:zz_call_rats wait*5 use:zz_call_mixed wait*3";
-    let mut a = world();
-    run(&mut a, actions);
-    let mut b = world();
-    run(&mut b, actions);
-    assert_eq!(a.state_hash(), b.state_hash());
-    let bytes = crate::save::encode(&a);
-    let loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), a.state_hash());
-    for (x, y) in calls(&a).into_iter().zip(calls(&loaded)) {
-        assert_eq!(x.rare().ally, y.rare().ally);
-    }
+    let w = fixtures_on("#######\n#.....#\n#..@..#\n#.....#\n#######")
+        .start("mana = 300\nspells = [\"zz_call_rats\", \"zz_call_mixed\"]")
+        .world();
+    let (w, loaded) = replays_and_saves(w, actions);
+    let allies = |w: &World| {
+        (calls(w).into_iter())
+            .map(|a| a.rare().ally.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(!calls(&w).is_empty());
+    assert_eq!(allies(&loaded), allies(&w));
 }

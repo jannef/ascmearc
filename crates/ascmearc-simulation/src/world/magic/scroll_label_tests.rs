@@ -53,6 +53,8 @@ fn every_scroll_wand_and_rod_type_has_its_own_label() {
         assert!(!types.is_empty(), "{name}");
         assert_eq!(labels.len(), types.len(), "{name}s: {labels:?}");
     }
+    let scroll = label(&w, "scroll_of_fireball");
+    assert_eq!(scroll.to_uppercase(), scroll);
     // A scroll that cannot be read has none: a sealed letter is known on sight.
     assert_eq!(w.labels.get(id(&w, "sealed_letter")), None);
 }

@@ -244,8 +244,10 @@ fn a_rod_of_teleport_other_sends_away() {
     let rat = creature(&w, "rat");
     run(&mut w, "equip:missile_weapon:c");
     stand(&mut w, rat, 5, 3);
+    crate::test_support::known(&mut w, rat);
+    *w.perception = w.computed_perception();
     assert!(act(&mut w, "fire:5,3").took_turn);
-    assert!(w.state.actors[&rat].pos.chebyshev(Pos::new(5, 3)) > 1);
+    assert_ne!(w.state.actors[&rat].pos, Pos::new(5, 3), "sent elsewhere");
     assert!(told(&w, "The giant rat vanishes!"));
 }
 

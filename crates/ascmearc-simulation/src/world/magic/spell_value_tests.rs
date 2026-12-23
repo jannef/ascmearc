@@ -373,6 +373,15 @@ fn the_dumps_and_the_read_list_say_the_value() {
     assert!(studies.iter().all(|s| s.deepens == (s.spell == frost)));
 }
 
+/// At the most a value may be there is nothing left to read for.
+#[test]
+fn a_spell_known_fully_is_offered_no_study() {
+    let w = knowing_frost(40, 255);
+    let frost = spell_id("frost");
+    assert_eq!(w.player_study_odds(frost), None);
+    assert!(w.perception().studies().iter().all(|s| s.spell != frost));
+}
+
 #[test]
 fn a_grimoires_description_says_what_it_would_teach_its_reader() {
     for (item, value, stands) in [

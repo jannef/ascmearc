@@ -5,17 +5,17 @@ use crate::test_support::{Scene, act, actor_at, scene, severity, spell_id};
 use crate::world::turn::light_tests::check_creature_sight;
 use crate::world::*;
 
-/// Where the marked kobold stands, in line with the player.
+/// Where the marked rat stands, in line with the player.
 const MARKED: (i32, i32) = (6, 1);
 
-/// A hall lit by white `ambient` light alone: the player knows three spells, and a peaceful kobold
-/// has a buff and a hex.
+/// A hall lit by white `ambient` light alone: the player knows three spells, and a peaceful rat
+/// has a buff and a hex (a rat: it carries no torch).
 fn hall(ambient: u8) -> Scene {
     scene("######################\n#@....k..............#\n######################")
         .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
         .legend(
             'k',
-            "creature = \"kobold\", faction = \"peaceful\", status = [\"barkskin\", \"ill_wished\"]",
+            "creature = \"rat\", faction = \"peaceful\", status = [\"barkskin\", \"ill_wished\"]",
         )
         .start(
             "mana = 300\nspells = [\"blessing\", \"sleep\", \"light\"]\n\
@@ -39,11 +39,11 @@ fn a_chosen_character_knows_the_scenarios_spells_too() {
 #[test]
 fn a_creature_starts_with_its_legends_statuses_and_the_player_sees_them() {
     let w = hall(255).world();
-    let kobold = marked(&w);
-    let seen: Vec<StatusId> = w.perception().effects_of(kobold).collect();
+    let rat = marked(&w);
+    let seen: Vec<StatusId> = w.perception().effects_of(rat).collect();
     assert_eq!(seen.len(), 2);
     for status in ["barkskin", "ill_wished"] {
-        assert_eq!(severity(&w, kobold, status), Some(1), "{status}");
+        assert_eq!(severity(&w, rat, status), Some(1), "{status}");
         assert!(seen.contains(&w.content.status_id(status).expect(status)));
     }
 }
@@ -53,12 +53,15 @@ fn a_creature_starts_with_its_legends_statuses_and_the_player_sees_them() {
 fn a_buffed_creature_in_the_dark_sheds_no_light() {
     let mut w = hall(0).world();
     // Out of any darkvision's reach.
-    let kobold = marked(&w);
+    let rat = marked(&w);
     let at = Pos::new(MARKED.0 + 12, MARKED.1);
-    w.state.actors.get_mut(&kobold).expect("there").pos = at;
+    w.state.actors.get_mut(&rat).expect("there").pos = at;
     *w.perception = w.computed_perception();
     let view = w.perception();
-    assert!(view.actor_at(at).is_none() && !view.is_visible(at));
+    assert_eq!(
+        (view.actor_at(at).is_some(), view.is_visible(at)),
+        (false, false)
+    );
     assert!(view.light_sources().is_empty());
     check_creature_sight(&w).expect("creature sight agrees");
 }
@@ -67,11 +70,11 @@ fn a_buffed_creature_in_the_dark_sheds_no_light() {
 fn a_cast_buff_or_hex_lights_nothing_and_light_does() {
     let mut w = hall(255).world();
     let lights = |w: &World| w.perception().light_sources().len();
-    let (before, kobold, player) = (lights(&w), marked(&w), w.player_id());
+    let (before, rat, player) = (lights(&w), marked(&w), w.player_id());
     act(&mut w, "use:blessing");
     assert!(severity(&w, player, "blessed").is_some(), "cast");
     act(&mut w, &format!("use:sleep:{},{}", MARKED.0, MARKED.1));
-    assert!(severity(&w, kobold, "drowsy").is_some(), "cast");
+    assert!(severity(&w, rat, "drowsy").is_some(), "cast");
     assert_eq!(lights(&w), before);
     act(&mut w, "use:light");
     assert_eq!(lights(&w), before + 1);

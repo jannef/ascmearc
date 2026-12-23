@@ -450,7 +450,7 @@ fn wand_data_is_checked() {
             (
                 "spell = \"haste\"
 charges = 7",
-                "haste",
+                "a wand's spell is aimed",
             ),
             (
                 "spell = \"nothing\"

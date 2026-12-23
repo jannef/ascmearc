@@ -4,30 +4,14 @@
 
 use super::learn_tests::set_decipher;
 use crate::content::School;
-use crate::skills::{Effect, SkillId, Skills};
-use crate::test_support::{builtin, run, scene, showcase_caster, spell_id};
+use crate::skills::{Effect, SkillId};
+use crate::test_support::{
+    builtin, learn, run, scene, showcase_caster, skill_marks, spell_id, trained,
+};
 use crate::world::*;
 
 fn skill(content: &Content, id: &str) -> SkillId {
     content.skill_id(id).expect("a school skill")
-}
-
-/// The player trained in `id` at `value`, or untrained in it (`None`).
-fn set(w: &mut World, id: &str, value: Option<u16>) {
-    let id = skill(&w.content, id);
-    let rest: Skills = (w.state.player().skills.iter())
-        .filter(|&(s, _)| s != id)
-        .collect();
-    w.edit_player().skills = rest;
-    if let Some(value) = value {
-        w.edit_player().skills.add(id, i32::from(value));
-    }
-}
-
-/// The marks the player's skill `id` holds; `None` untrained.
-fn marks(w: &World, id: &str) -> Option<u8> {
-    let id = skill(&w.content, id);
-    w.state.player().skills.get(id).map(|t| t.marks)
 }
 
 /// What skill `id` at its value gives the player of the `school` effect.
@@ -44,9 +28,9 @@ fn fireball_cast_bonus(w: &World) -> i32 {
 #[test]
 fn evocation_adds_its_school_points_to_a_wizards_fireball_cast_check() {
     let mut w = showcase_caster(builtin(), "wizard");
-    set(&mut w, "evocation", None);
+    trained(&mut w, "evocation", None);
     let without = fireball_cast_bonus(&w);
-    set(&mut w, "evocation", Some(17));
+    trained(&mut w, "evocation", Some(17));
     assert!(points(&w, "evocation") > 0);
     assert_eq!(fireball_cast_bonus(&w) - without, points(&w, "evocation"));
 }
@@ -54,9 +38,9 @@ fn evocation_adds_its_school_points_to_a_wizards_fireball_cast_check() {
 #[test]
 fn necromancy_adds_nothing_to_a_wizards_fireball_cast_check() {
     let mut w = showcase_caster(builtin(), "wizard");
-    set(&mut w, "necromancy", None);
+    trained(&mut w, "necromancy", None);
     let without = fireball_cast_bonus(&w);
-    set(&mut w, "necromancy", Some(17));
+    trained(&mut w, "necromancy", Some(17));
     assert!(points(&w, "necromancy") > 0);
     assert_eq!(fireball_cast_bonus(&w), without);
 }
@@ -104,12 +88,8 @@ fn hall(map: &str) -> World {
     set_decipher(&mut w, 0);
     let spellcraft = content.skill_id("spellcraft").expect("spellcraft");
     w.edit_player().skills.add(spellcraft, 999);
-    w.player_mut()
-        .spells
-        .insert(spell_id("grave_breath"), crate::skills::Trained::at(10));
-    w.player_mut()
-        .spells
-        .insert(spell_id("spark"), crate::skills::Trained::at(10));
+    learn(&mut w, "grave_breath");
+    learn(&mut w, "spark");
     w
 }
 
@@ -127,37 +107,37 @@ const EMPTY: &str = "#######\n#.....#\n#..@..#\n#.....#\n#######\n";
 #[test]
 fn a_wizard_without_necromancy_who_casts_grave_breath_gains_no_necromancy() {
     let mut w = hall(RAT);
-    set(&mut w, "necromancy", None);
+    trained(&mut w, "necromancy", None);
     grave_breath(&mut w);
-    assert_eq!(marks(&w, "necromancy"), None);
+    assert_eq!(skill_marks(&w, "necromancy"), None);
 }
 
 #[test]
 fn a_cast_of_grave_breath_marks_necromancy_once() {
     let mut w = hall(RAT);
-    set(&mut w, "necromancy", Some(10));
+    trained(&mut w, "necromancy", Some(10));
     grave_breath(&mut w);
-    assert_eq!(marks(&w, "necromancy"), Some(1));
+    assert_eq!(skill_marks(&w, "necromancy"), Some(1));
 }
 
 #[test]
 fn a_cast_of_grave_breath_gives_evocation_no_marks() {
     let mut w = hall(RAT);
-    set(&mut w, "evocation", Some(10));
+    trained(&mut w, "evocation", Some(10));
     grave_breath(&mut w);
-    assert_eq!(marks(&w, "evocation"), Some(0));
+    assert_eq!(skill_marks(&w, "evocation"), Some(0));
 }
 
 #[test]
 fn evocation_adds_its_school_points_to_the_study_check_of_fireball() {
     let mut w = hall(EMPTY);
-    set(&mut w, "evocation", None);
+    trained(&mut w, "evocation", None);
     let without = w
         .player_study_odds(spell_id("fireball"))
         .expect("odds")
         .check
         .0;
-    set(&mut w, "evocation", Some(17));
+    trained(&mut w, "evocation", Some(17));
     let with = w
         .player_study_odds(spell_id("fireball"))
         .expect("odds")
@@ -169,15 +149,15 @@ fn evocation_adds_its_school_points_to_the_study_check_of_fireball() {
 #[test]
 fn a_study_of_fireball_marks_evocation() {
     let mut w = hall(EMPTY);
-    set(&mut w, "evocation", Some(10));
+    trained(&mut w, "evocation", Some(10));
     run(&mut w, "read:a");
-    assert_eq!(marks(&w, "evocation"), Some(1));
+    assert_eq!(skill_marks(&w, "evocation"), Some(1));
 }
 
 #[test]
 fn a_study_of_fireball_gives_necromancy_no_marks() {
     let mut w = hall(EMPTY);
-    set(&mut w, "necromancy", Some(10));
+    trained(&mut w, "necromancy", Some(10));
     run(&mut w, "read:a");
-    assert_eq!(marks(&w, "necromancy"), Some(0));
+    assert_eq!(skill_marks(&w, "necromancy"), Some(0));
 }
