@@ -4,7 +4,7 @@
 //! - **A bargain** ([`World::strike_bargain`]), an old altar's: a talent of the `bargain` tree,
 //!   kept for life among [`Actor::boons`](crate::world::Actor). What it does is its talent effects,
 //!   each read where the game decides the thing it changes; Death's debtor's rising is here
-//!   ([`World::rise_indebted`]).
+//!   ([`World::rise_indebted`]), and the Follower sets out as it is struck.
 //! - **A spring's gift** ([`World::gift_stat`]): a random stat's score and potential rise
 //!   by the roll, for good (a Toughness rise brings its hit points at once).
 //! - **Unmade** ([`World::lose_level`]): experience to the start of the level below; the hit
@@ -21,13 +21,14 @@
 //! [`Progress::peak`]: crate::world::Progress
 
 use crate::action::Event;
-use crate::content::TalentId;
+use crate::content::{TalentEffect, TalentId};
 use crate::dice::Dice;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::talent::Taken;
+use crate::talent::{FortuneEffect, Taken};
+use crate::time::Duration;
 use crate::world::{ActorId, World, classes::class};
 
 impl World {
@@ -35,7 +36,13 @@ impl World {
     /// life.
     pub(in crate::world) fn strike_bargain(&mut self, bargain: TalentId, events: &mut Vec<Event>) {
         let content = self.content.clone();
-        self.bestow(self.state.player, &content.talents().get(bargain).id, None);
+        let def = content.talents().get(bargain);
+        self.bestow(self.state.player, &def.id, None);
+        for effect in &def.effects {
+            if let TalentEffect::Fortune(FortuneEffect::Pursued { creature, minutes }) = effect {
+                self.sets_out(creature.id(), Duration::minutes(*minutes));
+            }
+        }
         let name = content.talent_phrase(bargain);
         self.say(Msg::new(msg::fixtures::BARGAIN_STRUCK).role("talent", name));
         self.shed_magic(events);

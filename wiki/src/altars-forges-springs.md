@@ -291,6 +291,9 @@ marked "altar", and cost none of your picks.
   wants. Your other hand stays free for a shield or a second weapon.
 - Echo is only offered to someone who knows a [spell](magic.md) and can cast it. An echo asks for no
   [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
+- [The Follower](creature-behaviour.md#the-follower) gives you an hour. It comes up where you stood
+  when you prayed, so be far away by then. Only a Blind prophet has it beside them unseen, until it
+  strikes: listen for its steps. A Glass saint takes its blows doubled, and the second one kills.
 - The game can be won with any of them.
 
 ### The rite at an altar

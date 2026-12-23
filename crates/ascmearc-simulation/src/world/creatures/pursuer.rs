@@ -6,6 +6,9 @@
 //! ([`World::creature_steps`]). Nothing turns it aside: it rests for no resting player
 //! (`world/turn/stride.rs`), shuns no sanctuary, and looks at nothing.
 //!
+//! **It sets out** ([`World::sets_out`]) after a bargain (The Follower, `world/fixtures/boons.rs`):
+//! left behind, as it were, by the altar.
+//!
 //! **Left behind** (the player left its level, its chunk froze, or no way leads to them) it leaves
 //! the world and is an [`Away`]: it stands at `at` of the player's level at the moment `when`.
 //! Each level the player leaves meanwhile adds the walk across it from `at` to where they left it,
@@ -134,6 +137,13 @@ impl World {
     fn at_pace_of(&self, creature: CreatureId, energy: i64) -> Duration {
         let speed = u64::from(self.content.creature(creature).speed.max(1));
         Duration::seconds(u64::try_from(energy).unwrap_or(0).div_ceil(speed))
+    }
+
+    /// A pursuer of type `creature` sets out after the player from where they stand, `lead` from
+    /// now.
+    pub(in crate::world) fn sets_out(&mut self, creature: CreatureId, lead: Duration) {
+        let (at, when) = (self.player_pos(), self.state.time + lead);
+        self.state.away.push(Away { creature, at, when });
     }
 
     /// Pursuer `id` leaves the world, to stand at `at` of the player's level at `when`.

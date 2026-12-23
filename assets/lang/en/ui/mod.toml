@@ -14,6 +14,10 @@ text = "{item:counted} ({does:bare})"
 [averted]
 text = "Averted"
 
+# A condition in the status bar: a player who sees nothing, for good (Blind prophet).
+[blind]
+text = "Blind"
+
 # The status bar's reminder of where the keys are: `own`, the help key as bound.
 [controls]
 text = "{own:bare} controls"

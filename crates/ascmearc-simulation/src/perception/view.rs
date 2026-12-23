@@ -396,6 +396,11 @@ impl<'a> PerceptionView<'a> {
         &self.snapshot.eye
     }
 
+    /// Whether the player sees nothing, for good (Blind prophet).
+    pub fn blind(&self) -> bool {
+        self.player.is_blind()
+    }
+
     /// Whether strong light dazzles the player (light-blind eyes in glare): they see less far,
     /// and fight worse. Only that it does, never how much.
     pub fn dazzled(&self) -> bool {

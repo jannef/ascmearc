@@ -5,6 +5,7 @@
 //! in [`FortuneMods::add`] here, its wiki text in `xtask/src/wiki/talents/fortune.rs`, and its one
 //! read.
 
+use crate::content::{CreatureDef, Ref};
 use crate::dice::Dice;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -44,6 +45,12 @@ pub enum FortuneEffect {
     /// What it kills turns to coins, `dice` of them for each of its level (at least one's), in
     /// place of its corpse and all it carried but a quest's (Gold-touched).
     GoldTouch { dice: Dice },
+    /// Begun once, as the bargain is struck (The Follower): `creature`, a pursuer, sets out after
+    /// it from where it stands `minutes` later (`world/creatures/pursuer.rs`).
+    Pursued {
+        creature: Ref<CreatureDef>,
+        minutes: u64,
+    },
     /// Handed out once, as it is taken (a talent only for character creation: Family wealth):
     /// gold coins, `percent` of those the character carries more, at least `at_least` and at
     /// most `at_most` (`world/character/heirloom.rs`).
@@ -126,8 +133,10 @@ impl FortuneMods {
             }
             FortuneEffect::Invest => self.invest = true,
             FortuneEffect::Patron => self.patron = true,
-            // Handed out as the talent is taken (`World::take_talent`), never read after.
-            FortuneEffect::StartingGold { .. }
+            // Handed out as the talent is taken (`World::take_talent`) or begun as the bargain is
+            // struck (`World::strike_bargain`), never read after.
+            FortuneEffect::Pursued { .. }
+            | FortuneEffect::StartingGold { .. }
             | FortuneEffect::StartingGems { .. }
             | FortuneEffect::Heirloom { .. } => {}
             FortuneEffect::LootMagicPercent { value } => self.loot_magic_percent += value,

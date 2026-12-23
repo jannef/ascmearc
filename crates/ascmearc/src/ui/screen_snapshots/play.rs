@@ -907,3 +907,19 @@ fn a_long_craft_amid_chatter_asks_for_no_more() {
     assert!(chatter >= 3, "chatter during the work: {texts:?}");
     check_with(&case, content);
 }
+
+#[test]
+fn the_status_bar_of_a_blind_prophet() {
+    for (name, lang) in [
+        ("status-bar-blind", None),
+        ("status-bar-blind-finnish", Some("fi")),
+    ] {
+        check(&Case {
+            name,
+            lang,
+            actions: "gift:blind_prophet",
+            status_bar: true,
+            ..BASE
+        });
+    }
+}

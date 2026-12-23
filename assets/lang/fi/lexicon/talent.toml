@@ -306,6 +306,7 @@ swimmer = "Uimari/6"
 sworn_foe = "Vannoutunut/47 vihollinen/38"
 tempered = "Karkaistu/1"
 tentacles = { word = "Lonkero/2", plural_only = true }
+the_follower = "Seuraaja/10"
 thick_skin = "Paksu/1 nahka/9*D"
 thin_skinned = "Ohut|ihoinen/38"
 thrifty_drinker = "Siemailija/12"

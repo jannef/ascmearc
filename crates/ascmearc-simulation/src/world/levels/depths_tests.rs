@@ -9,7 +9,10 @@ use crate::content::{Mined, SURFACE, StairsDir, Turn};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::{Lay, plan::Plan};
 use crate::test_support::walk::{cell, go, go_and_settle, middle};
-use crate::test_support::{CONTENT, gives, put_in, quiet, run, stand_at, times_said, trained};
+use crate::test_support::{
+    CONTENT, all_of, gives, put_in, quiet, run, stand_at, times_said, trained,
+};
+use crate::time::Duration;
 use crate::world::World;
 use crate::world::turn::record::Residency;
 
@@ -178,45 +181,53 @@ fn digging_into_a_floor_is_arriving_there() {
     assert_eq!(w.player_pos(), edge);
 }
 
-/// The way down Lytelscræf and back, its depths in the run: every stair is taken on one cell, from
-/// the land above the cave to its bottom and out again.
+/// On the land above Lytelscræf, its depths in the run, nothing hostile about; its square.
+fn above_the_cave() -> (World, Chunk) {
+    let def = CONTENT.dungeon("lytelscraef").expect("the cave");
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let mut w = quiet("ascmearc");
+    for d in 1..=def.depth {
+        let z = world.place(&def.level_id(d)).expect("placed").z;
+        let level = world_level(&CONTENT, ("ascmearc", z, w.state.time));
+        w.state.insert_level(level.expect("a level"));
+    }
+    assert!(w.make_surface());
+    let c = world.place(&def.level_id(1)).expect("placed").chunk();
+    w.travel(SURFACE, Some(middle(c))).expect("on the land");
+    (w, c)
+}
+
+/// The player takes the stairs of square `c` that go `dir`, and comes out on the same cell.
+fn take(w: &mut World, c: Chunk, dir: StairsDir) {
+    let stairs = &w.state.current().chunks[&c].stairs;
+    let at = stairs.iter().find(|s| s.dir == dir).expect("stairs").pos;
+    stand_at(w, at);
+    let way = match dir {
+        StairsDir::Down => "descend",
+        StairsDir::Up => "ascend",
+    };
+    run(w, way);
+    assert_eq!(w.player_pos(), at, "{}", w.state.here().id);
+}
+
+/// The way down Lytelscræf and back: every stair is taken on one cell, from the land above the cave
+/// to its bottom and out again.
 #[test]
 fn a_walk_down_a_dungeon_and_back_keeps_its_place_at_each_stair() {
     let def = CONTENT.dungeon("lytelscraef").expect("the cave");
     let world = CONTENT.world_of("ascmearc").expect("a world");
-    let mut w = quiet("ascmearc");
-    let place = |d| *world.place(&def.level_id(d)).expect("placed");
+    let z = |d| world.place(&def.level_id(d)).expect("placed").z;
+    let (mut w, c) = above_the_cave();
     for d in 1..=def.depth {
-        let level = world_level(&CONTENT, ("ascmearc", place(d).z, w.state.time));
-        w.state.insert_level(level.expect("a level"));
-    }
-    assert!(w.make_surface());
-    let c = place(1).chunk();
-    w.travel(SURFACE, Some(middle(c))).expect("on the land");
-    let take = |w: &mut World, dir: StairsDir| {
-        let stairs = &w.state.current().chunks[&c].stairs;
-        let at = stairs.iter().find(|s| s.dir == dir).expect("stairs").pos;
-        stand_at(w, at);
-        run(
-            w,
-            if dir == StairsDir::Down {
-                "descend"
-            } else {
-                "ascend"
-            },
-        );
-        assert_eq!(w.player_pos(), at, "{}", w.state.here().id);
-    };
-    for d in 1..=def.depth {
-        take(&mut w, StairsDir::Down);
+        take(&mut w, c, StairsDir::Down);
         assert_eq!(w.state.here().id.as_str(), def.level_id(d));
-        assert_eq!(w.state.current_level, format!("world:{}", place(d).z));
+        assert_eq!(w.state.current_level, format!("world:{}", z(d)));
     }
     for d in (1..def.depth).rev() {
-        take(&mut w, StairsDir::Up);
+        take(&mut w, c, StairsDir::Up);
         assert_eq!(w.state.here().id.as_str(), def.level_id(d));
     }
-    take(&mut w, StairsDir::Up);
+    take(&mut w, c, StairsDir::Up);
     assert_eq!(w.state.current_level, SURFACE);
     let saved = crate::save::encode(&w);
     let loaded = crate::save::decode(&saved, w.content.clone()).expect("loads");
@@ -262,4 +273,28 @@ fn a_turned_crypts_graves_turn_with_it() {
         }
     }
     assert!(graves > 0);
+}
+
+/// The Follower comes after the player from the land to a dungeon's floors in the world, down their
+/// stairs and up them.
+#[test]
+fn the_follower_takes_the_stairs_between_the_depths_of_the_world() {
+    let (mut w, c) = above_the_cave();
+    let follower = w.content.creature_id("follower").expect("a type");
+    w.sets_out(follower, Duration::minutes(1));
+    for dir in [StairsDir::Down, StairsDir::Down, StairsDir::Up] {
+        take(&mut w, c, dir);
+        assert!(all_of(&w, "follower").is_empty(), "left behind");
+        let arrived = w.player_pos();
+        for _ in 0..200 {
+            if w.state.away.is_empty() {
+                break;
+            }
+            run(&mut w, "wait");
+        }
+        let came = all_of(&w, "follower");
+        let f = &w.state.actors[came.first().expect("it came")];
+        assert!(f.pos.chebyshev(arrived) <= 2, "{:?} by {arrived:?}", f.pos);
+        assert_eq!(f.level, w.state.current_level.as_str());
+    }
 }

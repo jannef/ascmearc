@@ -4,7 +4,7 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::{Action, Event, Meal, ReadTarget};
-use crate::combat::Strike;
+use crate::combat::{Strike, roll_natural};
 use crate::content::{ItemHarm, OutcomeDef, OutcomeKind, TalentId, ZoneKind};
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
@@ -107,7 +107,8 @@ fn a_bargain_struck_is_drawn_no_more() {
     let all = bargains(&w);
     let total: u32 = table.kinds.iter().sum();
     let mut struck = Vec::new();
-    for _ in &all {
+    let offered = |w: &World| (table.of(OutcomeKind::Bargain)).any(|o| w.may_befall(o));
+    while offered(&w) {
         rig(&mut w, "outcome/kind/player", |r| {
             r.below(total) == total - 1
         });
@@ -117,6 +118,8 @@ fn a_bargain_struck_is_drawn_no_more() {
         w.strike_bargain(drawn, &mut Vec::new());
         struck.push(drawn);
     }
+    // All of them, but for Echo where the Hole in the world came first.
+    assert!(struck.len() + 1 >= all.len(), "{struck:?}");
     // With none left the altar answers in the other kinds alone.
     let others = total - table.weight(OutcomeKind::Bargain);
     rig(&mut w, "outcome/kind/player", |r| {
@@ -742,7 +745,11 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     let kobold = creature_at(&mut w, "kobold", Pos::new(12, 2), Vec::new());
     train(&mut w, kobold, "stealth", Some(255));
     let skeleton = creature_at(&mut w, "skeleton", Pos::new(9, 2), Vec::new());
-    run(&mut w, "wait");
+    // A noticing check, were there one, would fail.
+    let key = |id| w.state.actors[&id].key;
+    let check = format!("notice/{}/{}", key(w.state.player), key(kobold));
+    rig(&mut w, &check, |rng| roll_natural(rng) == 2);
+    w.perceive(&mut Vec::new());
     assert!(
         w.perception.shows(kobold),
         "noticed with no check, through the wall"
@@ -771,6 +778,8 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     assert!(w.perception().gear(kobold).next().is_none());
     assert_eq!(w.state.current().terrain.remembered(at), None);
     assert!(w.perception().light_sources().is_empty());
+    let light = w.perception().light(here).expect("felt");
+    assert_eq!(light.brightness(), 0, "bright as the hall is");
     assert!(
         !w.perception.dazzled(),
         "a drow's eyes no longer mind the light"

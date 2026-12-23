@@ -1201,12 +1201,14 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let dev_tail = dev.then(|| {
         let pos = view.viewer();
         let light = view.light(pos).map_or(0, |l| l.brightness());
+        // The blind have neither light nor eyes to tell of.
+        let sees = |segment: Segment| (!view.blind()).then_some(segment);
         [
-            Segment::new(6, format!("Turn {}", view.turn())),
-            Segment::new(10, format!("{},{}", pos.x, pos.y)),
-            Segment::new(7, format!("Light {light}")),
-            Segment::new(8, format!("{} vision", view.vision().name)),
-            Segment::new(11, format!("Seed {}", view.seed())),
+            Some(Segment::new(6, format!("Turn {}", view.turn()))),
+            Some(Segment::new(10, format!("{},{}", pos.x, pos.y))),
+            sees(Segment::new(7, format!("Light {light}"))),
+            sees(Segment::new(8, format!("{} vision", view.vision().name))),
+            Some(Segment::new(11, format!("Seed {}", view.seed()))),
         ]
     });
     (head.into_iter())
@@ -1215,7 +1217,7 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
         .chain(rest.into_iter().flatten())
         .chain(kept)
         .chain(tail.into_iter().flatten())
-        .chain(dev_tail.into_iter().flatten())
+        .chain(dev_tail.into_iter().flatten().flatten())
         .collect()
 }
 
@@ -1243,17 +1245,18 @@ fn number(n: impl Into<i64>) -> Arg {
 
 /// The conditions on the character, in display order, as the status bar's segments: the status
 /// effects the player suffers (by name, never how bad, the most important first: the last gives way
-/// first), Dazzled (strong light on light-blind eyes), Averted (eyes kept from a gaze), hunger
-/// (shown unless the player is Not hungry; from Hungry down it outlasts everything, the level's
-/// name too), and the burden (when there is one), which slows everything the player does. The
-/// Character screen lists the same, all of them, however narrow the window, so the two never
-/// disagree.
+/// first), Blind (for good, Blind prophet), Dazzled (strong light on light-blind eyes), Averted
+/// (eyes kept from a gaze), hunger (shown unless the player is Not hungry; from Hungry down it
+/// outlasts everything, the level's name too), and the burden (when there is one), which slows
+/// everything the player does. The Character screen lists the same, all of them, however narrow
+/// the window, so the two never disagree.
 fn conditions(view: &PerceptionView) -> Vec<Segment> {
     let content = view.content();
     let burden = view.own_load().burden();
     let hunger = view.own_hunger().filter(|h| *h != Hunger::NotHungry);
     let effects = (view.own_effects()).map(|s| Segment::new(1, label(content.status_phrase(s))));
     let rest = [
+        (view.blind()).then(|| Segment::new(1, ui(T::BLIND))),
         (view.dazzled()).then(|| Segment::new(1, ui(T::DAZZLED))),
         (view.averted()).then(|| Segment::new(1, ui(T::AVERTED))),
         view.own_gathered().map(|g| Segment::new(1, gathered(g))),
