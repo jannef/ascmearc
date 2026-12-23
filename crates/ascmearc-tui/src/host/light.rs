@@ -12,7 +12,7 @@ const LIT: u8 = 1;
 /// The light flags' bit of a cell that stops light.
 const BLOCKS: u8 = 8;
 
-/// The most steps walked toward the sun for what shades a cell (`compose_light.wgsl`'s).
+/// The most steps walked toward the sun for what shades a cell (the renderer's `bytes.rs`).
 pub(super) const TIP_STEPS: i32 = 40;
 /// Rounds a step's halves away from zero (`compose_light.wgsl`'s).
 pub(super) const HALF_UP: f32 = 0.50004;

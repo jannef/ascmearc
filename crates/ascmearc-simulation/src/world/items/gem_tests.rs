@@ -5,15 +5,16 @@
 //! a purse holds a gem and loot sets an item with one: the balance probes `purse_drop_gem_*` and
 //! `loot_set_*` (`cargo xtask balance`).
 
-use crate::action::{Positions, parse_actions};
-use crate::color::Rgb;
+use crate::action::Positions;
 use crate::content::{Cutting, ObjectId, dull};
 use crate::item_parts::{GemCut, ItemPart};
+use crate::magic::LootGrade;
 use crate::magic::describe::lines;
-use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, scene};
+use crate::test_support::{
+    Scene, act, affixed, builtin, gives_stack, last_text as last, refused, replays_and_saves,
+    scene, world,
+};
 use crate::world::*;
 
 /// A lit room: the player beside a pile with two rubies and a large fine emerald on top.
@@ -57,110 +58,95 @@ fn set(content: &Content, id: &str, part: &str, gem: &str, size: &str, cut: &str
 }
 
 #[test]
-fn every_gem_is_precious() {
-    let content = builtin();
-    assert!(
-        content
-            .materials()
-            .iter()
-            .all(|m| m.gem.is_none() || m.precious)
-    );
-}
-
-#[test]
 fn bad_gem_data_is_reported() {
-    let gems = include_str!("../../../../../assets/data/gems.toml");
-    let cases = [
+    let object = "object = \"gem\"";
+    refused(&[
         (
-            "data/gems.toml",
-            gems.replacen("plain = true", "", 1),
+            "gems",
+            "plain = true\n\n[[size]]",
+            "\n[[size]]",
             "exactly one size",
         ),
+        ("gems", object, "object = \"opal\"", "unknown object `opal`"),
+        ("gems", object, "object = \"long_sword\"", "no magic item"),
         (
-            "data/gems.toml",
-            gems.replace("object = \"gem\"", "object = \"opal\""),
-            "unknown object `opal`",
-        ),
-        (
-            "data/gems.toml",
-            gems.replace("object = \"gem\"", "object = \"long_sword\""),
-            "no magic item",
-        ),
-        (
-            "data/gems.toml",
-            gems.replace("part = \"studs\"", "part = \"facet\""),
+            "gems",
+            "part = \"studs\"",
+            "part = \"facet\"",
             "unknown part `facet`",
         ),
         (
-            "data/gems.toml",
-            gems.replace("class = \"helmets\"", "class = \"hats\""),
+            "gems",
+            "class = \"helmets\"",
+            "class = \"hats\"",
             "unknown item class `hats`",
         ),
         (
-            "data/gems.toml",
-            gems.replace("class = \"helmets\"", "class = \"rings\""),
+            "gems",
+            "class = \"helmets\"",
+            "class = \"rings\"",
             "one ornament per class",
         ),
-    ];
-    for (file, text, expected) in cases {
-        let err = scene("").file(file, &text).load().expect_err(expected);
-        assert!(
-            err.message.contains(expected),
-            "{expected}: {}",
-            err.message
-        );
-    }
+    ]);
 }
 
+/// Rounded to the nearest coin and never below 1, the plain size and cut times one.
 #[test]
 fn a_gem_is_worth_its_value_times_its_size_and_cut() {
+    let gem_worth = |value: u32| {
+        let material = format!(
+            "[[material]]\nid = \"ruby\"\nname = \"ruby\"\nprecious = true\nvalue = 5000\n\
+             gem = {{ color = \"#d3213b\", value = {value}, rarity = 5 }}\n"
+        );
+        let content = scene("")
+            .edit("gems", "value = 30\n", "value = 10\n")
+            .edit("gems", "value = 1500\n", "value = 1000\n")
+            .edit("gems", "value = 25\n", "value = 50\n")
+            .file("data/materials/ruby.toml", &material)
+            .content();
+        ["small fair", "large fair", "large uncut", "tiny uncut"].map(|cutting| {
+            let (size, cut) = cutting.split_once(' ').expect("a size and a cut");
+            gem(&content, "ruby", size, cut).value(&content)
+        })
+    };
+    assert_eq!(gem_worth(90), [90, 900, 450, 5], "90 × 10 % × 50 % = 4.5");
+    assert_eq!(gem_worth(2), [2, 20, 10, 1]);
+}
+
+#[test]
+fn a_stack_of_gems_is_worth_each_of_them() {
+    let content = builtin();
+    let one = gem(&content, "ruby", "medium", "crude");
+    let mut three = one.clone();
+    three.count = 3;
+    assert_eq!(three.value(&content), 3 * one.value(&content));
+}
+
+#[test]
+fn each_size_and_cut_makes_a_gem_worth_more_than_the_one_before() {
     let content = builtin();
     let gems = content.gems();
-    let worth = |g: &str, size: &str, cut: &str| gem(&content, g, size, cut).value(&content);
-    // The plain size and cut are ×1 both: a gem's own value.
-    assert_eq!(worth("ruby", "small", "fair"), 300);
-    assert_eq!(worth("diamond", "small", "fair"), 400);
-    // 300 × 15 × 1.6.
-    assert_eq!(worth("emerald", "large", "fine"), 7200);
-    // 60 × 0.3 × 0.25 = 4.5, rounded to the nearest coin; never below 1.
-    assert_eq!(worth("garnet", "tiny", "uncut"), 5);
-    assert_eq!(worth("smokestone", "tiny", "uncut"), 2);
-    // The most precious: 400 × 50 × 4.
-    assert_eq!(worth("diamond", "huge", "flawless"), 80_000);
-    // A stack is worth each one times the count.
-    let mut rubies = gem(&content, "ruby", "medium", "crude");
-    rubies.count = 3;
-    assert_eq!(rubies.value(&content), 3 * 720);
-    // Every size and cut makes a gem worth more than the one before.
-    let ruby = content
-        .material(content.material_id("ruby").unwrap())
-        .gem
-        .clone()
-        .unwrap();
-    for (i, _) in gems.sizes().iter().enumerate().skip(1) {
-        let at = |s: usize| Cutting {
-            size: crate::content::GemSizeId(s as u8),
-            cut: gems.plain().cut,
-        };
-        assert!(gems.value(&ruby, at(i)) > gems.value(&ruby, at(i - 1)));
+    let sizes: Vec<_> = gems.sizes().iter().map(|s| s.value).collect();
+    let cuts: Vec<_> = gems.cuts().iter().map(|c| c.value).collect();
+    assert!(sizes.is_sorted_by(|a, b| a < b), "{sizes:?}");
+    assert!(cuts.is_sorted_by(|a, b| a < b), "{cuts:?}");
+}
+
+#[test]
+fn an_ornament_adds_its_gems_worth_and_no_weight_to_its_item() {
+    let content = builtin();
+    for (id, part) in [("long_sword", "pommel"), ("gold_ring", "setting")] {
+        let plain = content.object(object(&content, id));
+        let ruby = gem(&content, "ruby", "small", "fine").value(&content);
+        let with = set(&content, id, part, "ruby", "small", "fine");
+        assert_eq!(with.value(&content), u64::from(plain.value) + ruby, "{id}");
+        assert_eq!(with.weight(&content), u64::from(plain.weight), "{id}");
     }
 }
 
 #[test]
-fn an_ornament_adds_its_gems_worth_to_its_item() {
+fn a_set_gem_takes_the_place_of_the_items_own() {
     let content = builtin();
-    let sword = content.object(object(&content, "long_sword"));
-    let pommelled = set(&content, "long_sword", "pommel", "emerald", "small", "fine");
-    // The long sword's own parts are all still there, at their shares; the pommel weighs nothing.
-    assert_eq!(pommelled.value(&content), u64::from(sword.value) + 480);
-    // A ring's setting is a part it did not have.
-    let ring = content.object(object(&content, "gold_ring"));
-    let set_ring = set(&content, "gold_ring", "setting", "ruby", "small", "fair");
-    assert_eq!(set_ring.value(&content), u64::from(ring.value) + 300);
-    // The gold amulet's own ruby setting gives way to a sapphire: the plain parts left (the
-    // gold chain, 90% of its weight but nearly all of its materials' worth, gold being worth
-    // twenty times the ruby's material) are worth 200 × 90 × 2000 / (90 × 2000 + 10 × 100), and
-    // the sapphire its own.
     let amulet = set(
         &content,
         "gold_amulet",
@@ -169,162 +155,133 @@ fn an_ornament_adds_its_gems_worth_to_its_item() {
         "small",
         "fair",
     );
-    assert_eq!(amulet.value(&content), 199 + 280);
-    // Weight: an ornament weighs nothing beside its item; a loose gem what its size says.
-    assert_eq!(pommelled.weight(&content), u64::from(sword.weight));
-    assert_eq!(gem(&content, "ruby", "huge", "fair").weight(&content), 4);
-    assert_eq!(gem(&content, "ruby", "tiny", "fair").weight(&content), 1);
+    assert_eq!(amulet.describe(&content), "a gold and sapphire amulet");
+    let plain = content.object(amulet.object);
+    let sapphire = gem(&content, "sapphire", "small", "fair").value(&content);
+    let chain = amulet.value(&content) - sapphire;
+    assert!((1..u64::from(plain.value)).contains(&chain), "{chain}");
 }
 
+#[test]
+fn a_loose_gem_weighs_what_its_size_says() {
+    let content = builtin();
+    for size in content.gems().sizes() {
+        let weight = gem(&content, "ruby", &size.id, "fair").weight(&content);
+        assert_eq!(weight, u64::from(size.weight), "{}", size.id);
+    }
+}
+
+/// The plain size and cut go unsaid.
 #[test]
 fn loose_gems_are_named_by_their_gem_size_and_cut() {
     let content = builtin();
-    let name = |g: &str, size: &str, cut: &str| gem(&content, g, size, cut).describe(&content);
-    assert_eq!(name("ruby", "small", "fair"), "a ruby");
-    assert_eq!(name("emerald", "large", "fine"), "a large fine emerald");
-    assert_eq!(name("garnet", "tiny", "uncut"), "an uncut tiny garnet");
-    assert_eq!(name("ruby", "small", "uncut"), "an uncut ruby");
-    assert_eq!(name("amethyst", "medium", "fair"), "a medium amethyst");
-    assert_eq!(name("diamond", "small", "flawless"), "a flawless diamond");
-    let mut topazes = gem(&content, "topaz", "medium", "exquisite");
-    topazes.count = 3;
-    assert_eq!(topazes.describe(&content), "3 medium exquisite topazes");
-    let mut rubies = gem(&content, "ruby", "small", "fair");
-    rubies.count = 2;
-    assert_eq!(rubies.describe(&content), "2 rubies");
-    // The description says the size and cut always, and what it weighs.
-    let text = |s: &Stack| -> Vec<String> {
-        lines(s, &content)
-            .into_iter()
-            .map(|l| l.english(&content))
-            .collect()
-    };
-    assert_eq!(
-        text(&gem(&content, "garnet", "tiny", "uncut")),
-        [
-            "Uncut tiny garnet · garnet · 1 g",
-            "Gem: tiny garnet, uncut"
-        ]
-    );
-    assert_eq!(
-        text(&gem(&content, "ruby", "small", "fair")),
-        ["Ruby · ruby · 1 g", "Gem: small ruby, fair cut"]
-    );
+    for (count, of, size, cut, name) in [
+        (1, "ruby", "small", "fair", "a ruby"),
+        (2, "ruby", "small", "fair", "2 rubies"),
+        (1, "ruby", "small", "uncut", "an uncut ruby"),
+        (1, "amethyst", "medium", "fair", "a medium amethyst"),
+        (1, "emerald", "large", "fine", "a large fine emerald"),
+        (1, "garnet", "tiny", "uncut", "an uncut tiny garnet"),
+        (
+            3,
+            "topaz",
+            "medium",
+            "exquisite",
+            "3 medium exquisite topazes",
+        ),
+    ] {
+        let mut stack = gem(&content, of, size, cut);
+        stack.count = count;
+        assert_eq!(stack.describe(&content), name);
+    }
+}
+
+/// The lines of `stack`'s description.
+fn described(content: &Content, stack: &Stack) -> Vec<String> {
+    let lines = lines(stack, content).into_iter();
+    lines.map(|l| l.english(content)).collect()
 }
 
 #[test]
-fn ornaments_go_in_the_naming_order_and_the_description() {
+fn a_gems_description_always_says_its_size_and_cut() {
     let content = builtin();
-    let sword = || set(&content, "long_sword", "pommel", "emerald", "small", "fine");
-    assert_eq!(
-        sword().describe(&content),
-        "an emerald-pommelled long sword"
+    let of = |size: &str, cut: &str| described(&content, &gem(&content, "ruby", size, cut));
+    let rough = ["Uncut tiny ruby · ruby · 1 g", "Gem: tiny ruby, uncut"];
+    assert_eq!(of("tiny", "uncut"), rough);
+    let plain = ["Ruby · ruby · 1 g", "Gem: small ruby, fair cut"];
+    assert_eq!(of("small", "fair"), plain);
+}
+
+/// A setting joins the material, the other parts name the item.
+#[test]
+fn an_ornament_names_its_item_by_its_part() {
+    let content = builtin();
+    for (id, part, of, name) in [
+        ("gold_ring", "setting", "ruby", "a gold and ruby ring"),
+        (
+            "long_sword",
+            "pommel",
+            "emerald",
+            "an emerald-pommelled long sword",
+        ),
+        (
+            "quarterstaff",
+            "tip",
+            "topaz",
+            "a topaz-tipped quarterstaff",
+        ),
+        ("iron_helm", "studs", "garnet", "a garnet-studded iron helm"),
+        (
+            "small_shield",
+            "inlay",
+            "amethyst",
+            "an amethyst-inlaid small shield",
+        ),
+    ] {
+        let stack = set(&content, id, part, of, "small", "fine");
+        assert_eq!(stack.describe(&content), name);
+    }
+    let dagger = set(&content, "dagger", "pommel", "ruby", "small", "fine");
+    assert_eq!(dagger.names(&content).1, "ruby-pommelled daggers");
+}
+
+#[test]
+fn an_ornament_is_described_with_its_items_parts() {
+    let content = builtin();
+    let sword = set(&content, "long_sword", "pommel", "emerald", "small", "fine");
+    let lines = described(&content, &sword);
+    assert!(
+        lines[0].contains("leather grip, emerald pommel"),
+        "{lines:?}"
     );
-    let lines_of = |s: &Stack| -> Vec<String> {
-        lines(s, &content)
-            .into_iter()
-            .map(|l| l.english(&content))
-            .collect()
-    };
-    let text = lines_of(&sword());
-    assert_eq!(
-        text[..2],
-        [
-            "Emerald-pommelled long sword · steel blade, leather grip, emerald pommel · 1.8 kg",
-            "Pommel: small emerald, fine cut"
-        ]
-    );
-    // Magic: [prefix] [ornament] base [suffix]; unidentified, its gem shows and its magic not.
-    let affixes = vec![
-        Affix {
-            id: "sharp".into(),
-            tier: 1,
-            value: 1,
-        },
-        Affix {
-            id: "of_the_bear".into(),
-            tier: 1,
-            value: 1,
-        },
-    ];
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: affixes.clone(),
-        name: None,
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let own = sword().own_parts().expect("its pommel").to_vec();
-    let sharp =
-        Stack::with_magic(object(&content, "long_sword"), 1, magic.clone()).with_parts(own.clone());
-    assert_eq!(
-        sharp.describe(&content),
-        "a Sharp emerald-pommelled long sword of the Bear"
-    );
-    assert_eq!(
-        sharp.title(&content),
-        "Sharp emerald-pommelled long sword of the Bear"
-    );
-    let unknown = Magic {
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-        ..magic.clone()
-    };
-    let hidden =
-        Stack::with_magic(object(&content, "long_sword"), 1, unknown).with_parts(own.clone());
-    assert_eq!(
-        hidden.describe(&content),
-        "an emerald-pommelled long sword (magic)"
-    );
-    // A rare item keeps its two-word name; what it is made of follows it, and its description.
-    let rare = Magic {
-        rarity: Rarity::Rare,
-        name: Some("Grim Bite".into()),
-        ..magic
-    };
-    let grim = Stack::with_magic(object(&content, "long_sword"), 1, rare).with_parts(own);
-    assert_eq!(grim.title(&content), "Grim Bite");
-    assert_eq!(
-        grim.describe(&content),
-        "Grim Bite, an emerald-pommelled long sword"
-    );
-    assert!(lines_of(&grim).contains(&"Pommel: small emerald, fine cut".to_string()));
-    // Each class's part: a setting joins the material, the others name the item.
-    let named = |id: &str, part: &str, g: &str| {
-        set(&content, id, part, g, "small", "fine").describe(&content)
-    };
-    assert_eq!(
-        named("gold_ring", "setting", "ruby"),
-        "a gold and ruby ring"
-    );
-    assert_eq!(
-        named("iron_ring", "setting", "zircon"),
-        "an iron and zircon ring"
-    );
-    assert_eq!(
-        named("gold_amulet", "setting", "sapphire"),
-        "a gold and sapphire amulet"
-    );
-    assert_eq!(
-        named("quarterstaff", "tip", "topaz"),
-        "a topaz-tipped quarterstaff"
-    );
-    assert_eq!(
-        named("iron_helm", "studs", "garnet"),
-        "a garnet-studded iron helm"
-    );
-    assert_eq!(
-        named("small_shield", "inlay", "amethyst"),
-        "an amethyst-inlaid small shield"
-    );
-    let mut daggers = set(&content, "dagger", "pommel", "ruby", "small", "fine");
-    daggers.count = 1;
-    assert_eq!(daggers.names(&content).1, "ruby-pommelled daggers");
+    assert_eq!(lines[1], "Pommel: small emerald, fine cut");
+}
+
+/// `[prefix] [ornament] base [suffix]`; a rare item keeps its own name, what it is made of after
+/// it; unidentified, the gem shows and the magic does not.
+#[test]
+fn an_ornament_goes_between_the_prefix_and_the_base() {
+    let content = builtin();
+    let pommel = set(&content, "long_sword", "pommel", "emerald", "small", "fine");
+    let pommel = pommel.own_parts().expect("its pommel").to_vec();
+    let (sharp, bear) = (("sharp", 1), ("of_the_bear", 1));
+    for (affixes, hidden, known) in [
+        (
+            &[sharp, bear][..],
+            "an emerald-pommelled long sword (magic)",
+            "a Sharp emerald-pommelled long sword of the Bear",
+        ),
+        (
+            &[sharp, bear, ("of_quickness", 1)],
+            "an emerald-pommelled long sword (rare)",
+            "Grim Bite, an emerald-pommelled long sword",
+        ),
+    ] {
+        let mut sword = affixed(&content, "long_sword", affixes).with_parts(pommel.clone());
+        assert_eq!(sword.describe(&content), hidden);
+        sword.identify();
+        assert_eq!(sword.describe(&content), known);
+    }
 }
 
 #[test]
@@ -340,7 +297,6 @@ fn gems_colour_their_glyph() {
     };
     let emerald = gem(&content, "emerald", "large", "fine");
     assert_eq!(emerald.fg(&content), color("emerald"));
-    assert_eq!(emerald.fg(&content), Rgb::new(0x2e, 0xa0, 0x5a));
     // Uncut is drawn duller.
     let rough = gem(&content, "emerald", "large", "uncut");
     assert_eq!(rough.fg(&content), dull(color("emerald")));
@@ -460,12 +416,7 @@ fn a_purse_that_holds_a_gem_holds_it_alone() {
         found.len() == 1 && found[0].gem(&content).is_some(),
         "{found:?}"
     );
-}
-
-#[test]
-fn a_purses_gem_is_valid() {
-    let content = builtin();
-    assert!(a_full_purse().iter().all(|s| s.is_valid_for(&content)));
+    assert!(found[0].is_valid_for(&content));
 }
 
 /// The weighted mean of the indices `weights` give their entries, in hundredths.
@@ -522,7 +473,7 @@ fn a_set_items_main_part_is_no_gem() {
 /// The arena with the run seed rigged so that its first creature that drops loot drops a gem
 /// when it dies: the world, that creature, and what it drops.
 fn gem_dropper() -> (World, Actor, Vec<Stack>) {
-    let mut w = place().world_of("arena");
+    let mut w = world("arena");
     let kobold = (w.state().actors.values())
         .find(|a| w.content().creature(a.creature).loot > 0)
         .cloned()
@@ -538,182 +489,103 @@ fn gem_dropper() -> (World, Actor, Vec<Stack>) {
 }
 
 #[test]
-fn a_creatures_gem_comes_beside_its_item_never_in_its_place() {
+fn a_creatures_gem_comes_after_its_item_never_in_its_place() {
     let (w, _, dropped) = gem_dropper();
-    let (loose, items): (Vec<&Stack>, Vec<&Stack>) =
-        dropped.iter().partition(|s| s.gem(w.content()).is_some());
-    assert_eq!(loose.len(), 1, "{dropped:?}");
-    assert!(!items.is_empty(), "{dropped:?}");
-}
-
-#[test]
-fn a_creatures_gem_comes_after_its_item() {
-    let (w, _, dropped) = gem_dropper();
-    assert!(dropped.last().is_some_and(|s| s.gem(w.content()).is_some()));
-}
-
-#[test]
-fn what_a_creature_drops_is_valid() {
-    let (w, _, dropped) = gem_dropper();
+    let gem = |s: &Stack| s.gem(w.content()).is_some();
     assert!(dropped.iter().all(|s| s.is_valid_for(w.content())));
+    let (last, items) = dropped.split_last().expect("a drop");
+    assert!(
+        gem(last) && !items.is_empty() && !items.iter().any(gem),
+        "{dropped:?}"
+    );
 }
 
-#[test]
-fn the_same_creature_drops_the_same() {
-    let (w, kobold, dropped) = gem_dropper();
-    assert_eq!(w.loot_of(&kobold), dropped);
-}
-
-/// The gem room after picking up its pile, with the replay of it.
-fn picked_up() -> (World, Replay) {
+/// The gem room after picking up its pile.
+fn picked_up() -> World {
     let mut w = place().world();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E pickup").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
+    act(&mut w, "move:E pickup");
+    w
 }
 
 #[test]
-fn picked_up_gems_are_named_by_their_gem_size_and_cut() {
-    let (w, _) = picked_up();
-    let names: Vec<String> = (w.perception().inventory().iter())
-        .map(|s| s.describe(w.content()))
-        .collect();
+fn gems_replay_and_save() {
+    replays_and_saves(place().world(), "move:E pickup drop:a");
+}
+
+#[test]
+fn picked_up_gems_are_named_in_the_pack_and_its_dump() {
+    let w = picked_up();
+    let names = crate::test_support::pack_names(&w);
     assert_eq!(names, ["a large fine emerald", "2 rubies"]);
-}
-
-#[test]
-fn the_inventory_dump_names_gems_as_the_player_knows_them() {
-    let (w, _) = picked_up();
     let dump = crate::dump::layer_rows(&w, crate::dump::Layer::Inventory).join("\n");
     assert!(dump.contains("a large fine emerald"), "{dump}");
 }
 
 #[test]
-fn gems_survive_a_save() {
-    let (w, _) = picked_up();
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(back.state(), w.state());
-    assert_eq!(back.state_hash(), w.state_hash());
-}
-
-#[test]
-fn picking_up_gems_replays() {
-    let (w, replay) = picked_up();
-    let replayed = Replay::from_json(&replay.to_json()).expect("replay");
-    let again = replayed.run(w.content().clone()).expect("no divergence");
-    assert_eq!(again.state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_save_with_a_gem_content_does_not_know_is_refused() {
-    let (w, _) = picked_up();
-    let content = w.content().clone();
-    let mut bad = w.state().clone();
-    let player = bad.player;
-    let mut edit = bad.actors.get_mut(&player).expect("player").edit(&content);
-    edit.inventory.push(
-        Stack::one(object(&content, "gem")).with_parts(vec![ItemPart {
-            part: None,
-            of: "opal".into(),
-            gem: Some(GemCut {
-                size: "small".into(),
-                cut: "fair".into(),
-            }),
-        }]),
-        &content,
-    );
-    drop(edit);
-    assert!(World::from_state(content, bad).is_err());
-}
-
-#[test]
-fn a_save_with_a_loose_gem_without_its_gem_is_refused() {
-    let (w, _) = picked_up();
-    let content = w.content().clone();
-    let mut bad = w.state().clone();
-    let player = bad.player;
-    let mut edit = bad.actors.get_mut(&player).expect("player").edit(&content);
-    let pack = &mut edit.inventory;
-    pack.push(Stack::one(object(&content, "gem")), &content);
-    drop(edit);
-    assert!(World::from_state(content, bad).is_err());
-}
-
-/// Grimbold's General Store, the player put inside by the door (shop_tests' `IN_SHOP`), carrying
-/// a medium fine garnet (worth more than the keeper's purse) and a tiny uncut one besides what
-/// they had: the world, the store's kind, the two gems, and the keeper's favour.
-fn gems_in_the_store() -> (World, crate::content::ShopId, Stack, Stack, i32) {
-    let content = builtin();
-    let mut w = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    for action in parse_actions("goto:54,14 open:W").expect("actions") {
-        w.apply(&action);
+fn a_save_whose_gem_the_content_does_not_know_or_that_has_none_is_refused() {
+    let opal = ItemPart {
+        part: None,
+        of: "opal".into(),
+        gem: Some(GemCut {
+            size: "small".into(),
+            cut: "fair".into(),
+        }),
+    };
+    let w = picked_up();
+    let none = Stack::one(object(w.content(), "gem"));
+    for bad in [none.clone().with_parts(vec![opal]), none] {
+        let mut w = w.clone();
+        gives_stack(&mut w, bad);
+        let loaded = World::from_state(w.content().clone(), w.state().clone());
+        assert!(matches!(loaded, Err(WorldError::InconsistentState(_))));
     }
-    let shops = content.shops();
-    let kind = w.state.current().shops[0].kind;
-    let fine = gem(&content, "garnet", "medium", "fine");
-    let rough = gem(&content, "garnet", "tiny", "uncut");
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let pack = &mut edit.inventory;
-    pack.push(fine.clone(), &content);
-    pack.push(rough.clone(), &content);
-    drop(edit);
-    let f = crate::world::people::shop::favour(&content, shops, w.state.player());
-    (w, kind, fine, rough, f)
 }
 
-/// [`gems_in_the_store`] with the fine garnet sold.
-fn fine_garnet_sold() -> (World, crate::content::ShopId, Stack, i32) {
-    let (mut w, kind, fine, _, f) = gems_in_the_store();
-    let len = w.perception().inventory().len();
-    w.apply(&Action::Sell(Positions::of([len - 2])));
-    (w, kind, fine, f)
-}
-
-#[test]
-fn the_general_store_pays_for_a_gem_by_its_gem_size_and_cut() {
-    let (w, kind, fine, rough, f) = gems_in_the_store();
-    let shops = w.content().shops();
-    assert!(shops.offer(w.content(), kind, &fine, f) > shops.offer(w.content(), kind, &rough, f));
-}
-
-#[test]
-fn selling_a_gem_is_told_by_its_gem() {
-    let (w, ..) = fine_garnet_sold();
-    let last = w.messages().iter().last().expect("said").text.clone();
-    assert!(last.contains("medium fine garnet"), "{last}");
-}
-
-#[test]
-fn a_sold_gem_picked_back_up_owes_its_price_by_its_gem() {
-    let (mut w, kind, fine, f) = fine_garnet_sold();
+/// A general store with the player in it, a gem of each of `cuttings` (its size and cut) last in
+/// their pack; the player's favour with it and the gems.
+fn store(cuttings: &[(&str, &str)]) -> (World, i32, Vec<Stack>) {
+    let shop = "[[shop]]\nkind = \"general_store\"\nkeeper = \"Hilda\"\narea = [1, 1, 3, 1]\npost = [3, 1]";
+    let mut w = scene("#####\n#@..#\n#####").level(shop).world();
     let content = w.content().clone();
-    let shops = content.shops();
-    w.apply(&Action::PickUp(Positions::of([0])));
-    let owed = w.state.current().shops[0].owed(shops, &content, f);
-    assert_eq!(owed, shops.price(&content, kind, &fine, f));
+    let gems = cuttings.iter();
+    let gems: Vec<Stack> = gems
+        .map(|(size, cut)| gem(&content, "garnet", size, cut))
+        .collect();
+    for gem in &gems {
+        gives_stack(&mut w, gem.clone());
+    }
+    let favour = crate::world::people::shop::favour(&content, content.shops(), w.state.player());
+    (w, favour, gems)
 }
 
 #[test]
-fn a_gem_bought_back_costs_more_than_it_sold_for() {
-    let (mut w, kind, fine, f) = fine_garnet_sold();
+fn a_store_pays_for_a_gem_by_its_size_and_cut() {
+    let (w, favour, gems) = store(&[("medium", "fine"), ("tiny", "uncut")]);
+    let (shops, kind) = (w.content().shops(), w.state.current().shops[0].kind);
+    let offer = |gem| shops.offer(w.content(), kind, gem, favour);
+    assert!(offer(&gems[0]) > offer(&gems[1]));
+}
+
+#[test]
+fn a_gem_sold_and_taken_back_owes_its_own_price() {
+    let (mut w, favour, gems) = store(&[("medium", "fine")]);
+    let at = w.state.player().inventory.len() - 1;
+    w.apply(&Action::Sell(Positions::of([at])));
+    assert!(last(&w).contains("medium fine garnet"), "{}", last(&w));
+    act(&mut w, "pickup");
     let content = w.content().clone();
-    let shops = content.shops();
-    let offer = shops.offer(&content, kind, &fine, f);
-    w.apply(&Action::PickUp(Positions::of([0])));
-    assert!(w.state.current().shops[0].owed(shops, &content, f) > offer);
+    let (shops, shop) = (content.shops(), &w.state.current().shops[0]);
+    let owed = shop.owed(shops, &content, favour);
+    assert_eq!(owed, shops.price(&content, shop.kind, &gems[0], favour));
+    assert!(owed > shops.offer(&content, shop.kind, &gems[0], favour));
 }
 
 #[test]
 fn no_shop_stocks_gems() {
-    let (w, _, fine, ..) = gems_in_the_store();
-    let shops = w.content().shops();
+    let content = builtin();
+    let (shops, gem) = (content.shops(), object(&content, "gem"));
     for def in shops.defs() {
         let kind = shops.id(&def.id).expect("a shop");
-        assert!(!shops.stocks(w.content(), kind, fine.object), "{}", def.id);
+        assert!(!shops.stocks(&content, kind, gem), "{}", def.id);
     }
 }

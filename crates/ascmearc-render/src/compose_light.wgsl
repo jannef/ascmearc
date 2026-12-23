@@ -43,6 +43,9 @@ struct ComposeParams {
     // The sun's or the moon's apparent diameter, in degrees, over the share of its direct light
     // the clouds let through: the penumbra's source, wider the more of the light the sky gives.
     sky_disc: f32,
+    // The most steps walked toward the sun or the moon for what shades a cell
+    // (`bytes.rs::sky_steps`).
+    sky_steps: u32,
     // The viewer's light grid cell.
     viewer: vec2<f32>,
 }
@@ -75,8 +78,6 @@ const CLOUD_SEED: u32 = 0x636c6f75u;
 // The sky's diffuse light on open ground against the direct beam's on ground facing it
 // (`sky_shaded`).
 const DIFFUSE: f32 = 0.1;
-// The most steps walked toward the sun for what shades a cell.
-const TIP_STEPS: i32 = 40;
 // Rounds a step's halves away from zero, as the game's line does: a hair more than its own error.
 const HALF_UP: f32 = 0.50004;
 
@@ -234,7 +235,7 @@ fn sky_hidden(t: vec2<i32>) -> f32 {
     let h = sky_height();
     var hidden = 0.0;
     var known = false;
-    for (var k = 1; k <= TIP_STEPS; k++) {
+    for (var k = 1; k <= i32(compose_params.sky_steps); k++) {
         let off = line.xy * f32(k);
         let caster = caster_at(t - vec2<i32>(sign(off) * floor(abs(off) + HALF_UP)));
         // The steps its shadow is long, the game's.

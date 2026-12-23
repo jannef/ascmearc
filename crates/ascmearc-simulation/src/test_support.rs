@@ -170,6 +170,11 @@ pub(crate) fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
         .collect()
 }
 
+/// [`run`], for what the last action came to.
+pub(crate) fn act(world: &mut World, actions: &str) -> Outcome {
+    run(world, actions).pop().expect("an action")
+}
+
 /// Whether every attack the player makes in `actions` from `world` hits.
 fn all_hit(world: &mut World, actions: &str) -> bool {
     let outcomes = run(world, actions);
@@ -706,6 +711,48 @@ pub(crate) fn made(
     use crate::magic::loot::{self, Finder, Origin, Spec};
     let spec = Spec::new(Origin::Kit, level).grade(grade);
     loot::make(content, &spec, object, count, &Finder::NONE, rng)
+}
+
+/// One of `object` with `affixes` (id and value, each of the first tier, whatever that rolls),
+/// unidentified: a magic item, or a rare one called "Grim Bite" with more than two.
+pub(crate) fn affixed(
+    content: &Content,
+    object: &str,
+    affixes: &[(&str, i32)],
+) -> crate::object::Stack {
+    use crate::magic::{Affix, Rarity};
+    let affix = |&(id, value): &(&str, i32)| Affix {
+        id: id.into(),
+        tier: 1,
+        value,
+    };
+    let rarity = match affixes.len() {
+        ..=2 => Rarity::Magic,
+        _ => Rarity::Rare,
+    };
+    let affixes = affixes.iter().map(affix).collect();
+    enchanted(content, object, (rarity, 1), affixes)
+}
+
+/// One of `object` of `rarity`, made at item level `level`, with `affixes`, unidentified.
+pub(crate) fn enchanted(
+    content: &Content,
+    object: &str,
+    (rarity, level): (crate::magic::Rarity, u8),
+    affixes: Vec<crate::magic::Affix>,
+) -> crate::object::Stack {
+    let object = content.object_id(object).expect(object);
+    let magic = crate::magic::Magic {
+        rarity,
+        level,
+        affixes,
+        name: (rarity == crate::magic::Rarity::Rare).then(|| "Grim Bite".into()),
+        identified: false,
+        carried: 0,
+        curse_known: false,
+        unique: None,
+    };
+    crate::object::Stack::with_magic(object, 1, magic)
 }
 
 /// `docs/dev/cli.md`, the command-line reference.

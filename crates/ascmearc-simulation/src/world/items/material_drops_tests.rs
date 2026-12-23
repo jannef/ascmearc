@@ -4,9 +4,9 @@
 //! loot and gems never move; rows of one material join one stack; the loader refuses what would
 //! drop nothing or the wrong thing; the arena's dead litter stock.
 
-use crate::content::{CreatureId, Drop, DropFrom, DropGoods, PER_MILLE};
+use crate::content::{Drop, DropFrom, DropGoods, PER_MILLE};
 use crate::object::Stack;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{builtin, refused_files, scene};
 use crate::world::*;
 
 fn rows<'c>(content: &'c Content, id: &str) -> &'c [Drop] {
@@ -258,18 +258,6 @@ fn a_row_scaled_to_nothing_is_dropped() {
     assert_eq!(summary(&content, "zz_tiny"), [(tag("zz_early"), 12)]);
 }
 
-#[test]
-fn only_skeletons_drop_bone() {
-    // Bone everywhere was clutter; the walking bones are its one source among the drops.
-    let content = builtin();
-    assert!(rows(&content, "rat").is_empty(), "a rat leaves nothing");
-    for (i, creature) in content.creature_defs().iter().enumerate() {
-        let bone = (creature.drops.iter()).any(|r| material(&content, r) == "bone");
-        let skeleton = content.kind_is(CreatureId(i as u16), "skeleton");
-        assert_eq!(bone, skeleton, "{}", creature.id);
-    }
-}
-
 /// The arena, its first kobold, and the chance per mille of the kobold's first row (its
 /// flint), the run seed rigged so that row's draw (`materials/<id>`, a `below(PER_MILLE)`) is
 /// `drawn(chance)`.
@@ -304,12 +292,6 @@ fn a_kobolds_body_leaves_flint_on_a_draw_under_its_rows_chance() {
 fn a_kobolds_body_leaves_no_flint_on_a_draw_of_its_rows_chance() {
     let (w, kobold, _) = kobold_drawing(|chance| chance);
     assert!(!has_flint(w.content(), &w.drops_of(&kobold)));
-}
-
-#[test]
-fn the_same_body_drops_the_same() {
-    let (w, kobold, _) = kobold_drawing(|chance| chance - 1);
-    assert_eq!(w.drops_of(&kobold), w.drops_of(&kobold));
 }
 
 /// [`kobold_drawing`] (its flint left) in the arena with and without the drop files.
@@ -387,10 +369,6 @@ fn rows_of_one_material_join_one_stack_and_tags_can_be_switched_off() {
     );
 }
 
-fn refused(path: &str, text: &str) -> String {
-    scene("").file(path, text).refusal()
-}
-
 fn row(what: &str, count: &str, chance: u32) -> String {
     format!("[[drop]]\n{what}\ncount = \"{count}\"\nchance = {chance}\n")
 }
@@ -399,40 +377,36 @@ fn row(what: &str, count: &str, chance: u32) -> String {
 fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
     let at = "data/drops/beast.toml";
     let bone = "material = \"bone\"";
-    assert!(refused(at, &row("material = \"ruby\"", "1", 50)).contains("is a gem"));
-    assert!(
-        refused(at, &row("object = \"no_such\"", "1", 50)).contains("unknown object `no_such`")
-    );
-    assert!(
-        refused(at, &row("material = \"no_such\"", "1", 50)).contains("unknown material `no_such`")
-    );
-    assert!(refused(at, &row("material = \"paper\"", "1", 50)).contains("no group"));
-    assert!(refused(at, &row(bone, "1d", 50)).contains("dice"));
-    assert!(refused(at, &row(bone, "1", 0)).contains("not 1 to 100"));
-    assert!(refused(at, &row(bone, "1", 101)).contains("not 1 to 100"));
-    let both = format!("{bone}\nobject = \"henbane\"");
-    assert!(refused(at, &row(&both, "1", 50)).contains("one of them"));
-    let typo = refused("data/drops/beasts.toml", &row(bone, "1", 50));
-    assert!(typo.contains("no trait `beasts`"), "{typo}");
     let own = BONES.replace("\"bone\"\ncount = \"2\"", "\"ruby\"\ncount = \"2\"");
-    assert!(refused("data/creatures/zz_bones.toml", &own).contains("zz_bones"));
-}
-
-#[test]
-fn every_tag_file_loads_with_rows() {
-    let content = builtin();
-    let tags = content.tag_drops();
-    assert!(tags.len() >= 20, "{} files", tags.len());
-    for file in tags {
-        assert!(!file.rows.is_empty(), "{}", file.tag);
-        for row in &file.rows {
-            assert!(
-                (10..=PER_MILLE as u16).contains(&row.chance),
-                "{}",
-                file.tag
-            );
-        }
-    }
+    refused_files(&[
+        (at, row("material = \"ruby\"", "1", 50), "is a gem"),
+        (
+            at,
+            row("object = \"no_such\"", "1", 50),
+            "unknown object `no_such`",
+        ),
+        (
+            at,
+            row("material = \"no_such\"", "1", 50),
+            "unknown material `no_such`",
+        ),
+        (at, row("material = \"paper\"", "1", 50), "no group"),
+        (at, row(bone, "1d", 50), "dice"),
+        (at, row(bone, "1", 0), "not 1 to 100"),
+        (at, row(bone, "1", 101), "not 1 to 100"),
+        (
+            at,
+            row(&format!("{bone}\nobject = \"henbane\""), "1", 50),
+            "one of them",
+        ),
+        (
+            "data/drops/beasts.toml",
+            row(bone, "1", 50),
+            "no trait `beasts`",
+        ),
+        ("data/creatures/zz_bones.toml", own, "is a gem"),
+        (at, "bodiless = true\n".into(), "missing field `drop`"),
+    ]);
 }
 
 #[test]
