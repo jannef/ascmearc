@@ -1,15 +1,14 @@
 //! The sheet's dabs: free glyphs smaller than a cell, set on the title scene's
 //! loose lattice ([`Easel`](crate::render::title::Easel)) as the night is painted, each with its
 //! own moment on the fire's front. Before the fire they are the paper's grain (fibres, foxing, the
-//! creases of its folds), with the ink bled into the paper about the map's glyphs; on the fire they
-//! are the charring ahead of the flames, the flames, the char, and the ash, so the burn reads finer
-//! than the cells.
+//! creases of its folds); on the fire they are the charring ahead of the flames, the flames, the
+//! char, and the ash.
 
-use super::{Brushwork, Moment, Sheet, gradient, lin, nth, pick};
+use super::{Brushwork, Sheet, WARM, gradient, lin, pick, share};
 use crate::looks::DeathScene;
-use crate::render::color::LinearRgba;
 use crate::render::free_glyph::FreeGlyph;
 use crate::render::title::noise::{draw, draw3, folds, hash, smooth, unit};
+use crate::render::title::{Mark, nth};
 use glam::{IVec2, Vec2, Vec3};
 use std::f32::consts::PI;
 
@@ -24,15 +23,9 @@ const MORE: u64 = 0x2f0e_1c3a_0000_000f;
 /// unit of the scene's `glow`.
 const BLAZE: f32 = 1.5;
 
-/// How much of `heat` a charring dab takes at the very front.
-const WARM: f32 = 0.5;
-
 /// How far a flame's dab leaps above its place, and an ash flake drifts up, in its own heights.
 const LEAP: f32 = 0.35;
 const DRIFT: f32 = 0.4;
-
-/// A bled glyph's size against its cell: the ink spread into the paper about it.
-const BLEED: f32 = 1.12;
 
 /// How far either side of a fold its crease lies, in cells across it.
 const CREASE_WIDTH: f32 = 0.4;
@@ -41,7 +34,7 @@ const CREASE_WIDTH: f32 = 0.4;
 /// catches, and what of the paper's grain it shows before then.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Dab {
-    /// Its middle, in pixels.
+    /// Its middle, in cells.
     pub(super) at: Vec2,
     pub(super) cell: usize,
     pub(super) h: u32,
@@ -69,7 +62,7 @@ impl Sheet {
     fn folds(&self, scene: &DeathScene) -> Vec<(bool, f32)> {
         let n = scene.creases as i32;
         let (down, across) = ((n + 1) / 2, n / 2);
-        let size = self.size.as_vec2();
+        let size = self.span;
         let place = |k: i32, of: i32, along: f32, salt: i32| {
             let jitter = (unit(hash(self.seed ^ CREASE, IVec2::new(k, salt))) - 0.5) * 0.06;
             along * ((k + 1) as f32 / (of + 1) as f32 + jitter)
@@ -95,13 +88,13 @@ impl Sheet {
                 let h = hash(self.seed ^ DAB, IVec2::new(i, j));
                 let stray = (Vec2::new(draw(h, 1), draw(h, 2)) - 0.5) * 2.0 * brush.place;
                 let at = (Vec2::new(i as f32, j as f32) - 0.5 + stray) * easel.pitch;
-                let q = (at - self.origin) / self.cell;
+                let q = at / easel.cell;
                 let Some(cell) = self.index(q.floor().as_ivec2()) else {
                     continue;
                 };
                 let turn = (draw(h, 9) - 0.5) * 2.0 * brush.turn;
                 dabs.push(Dab {
-                    at,
+                    at: q,
                     cell,
                     h,
                     scale: easel.scale * (1.0 + (draw(h, 8) - 0.5) * 2.0 * brush.size),
@@ -118,12 +111,12 @@ impl Sheet {
                     let h = hash(self.seed ^ MORE ^ (u64::from(k) << 32), IVec2::new(i, j));
                     let stray = Vec2::new(draw(h, 1), draw(h, 2)) - 0.5;
                     let at = (Vec2::new(i as f32, j as f32) - 0.5 + stray) * easel.pitch;
-                    let q = (at - self.origin) / self.cell;
+                    let q = at / easel.cell;
                     let Some(cell) = self.index(q.floor().as_ivec2()) else {
                         continue;
                     };
                     dabs.push(Dab {
-                        at,
+                        at: q,
                         cell,
                         h,
                         scale: easel.scale * (1.0 + (draw(h, 8) - 0.5) * 2.0 * brush.size),
@@ -196,81 +189,64 @@ impl Sheet {
         }
     }
 
-    /// Every free glyph of the sheet at moment `m` into `out`, bottom to top: the ink bled
-    /// into the paper about the map's glyphs, the paper's grain, the creatures, and the fire's
-    /// dabs. Nothing is brighter than `most` (1 without bloom).
-    pub fn marks(&self, scene: &DeathScene, m: Moment, most: f32, out: &mut Vec<FreeGlyph>) {
-        let glyph = |at, ch, rgb, alpha| self.mark(at, ch, rgb, alpha, most);
-        // The ink bled into the paper: each inked cell's glyph again, a little larger, faint.
-        if scene.bleed > 0.0 {
-            for (i, cell) in self.cells.iter().enumerate() {
-                let (strength, since) = (self.ink[i], m.t - self.catches[i]);
-                if cell.ch == ' ' || strength <= 0.0 || since >= 0.0 {
-                    continue;
-                }
-                let p = self.papered(scene, i, m.t);
-                let alpha = scene.bleed * strength * p * self.unscorched(since);
-                if alpha <= 0.0 {
-                    continue;
-                }
-                let c = IVec2::new(i as i32 % self.size.x, i as i32 / self.size.x) + self.at;
-                let middle = self.origin + (c.as_vec2() + 0.5) * self.cell;
-                out.push(FreeGlyph {
-                    scale: BLEED,
-                    ..glyph(middle, cell.ch, self.paper[i].0 * self.tone[i], alpha)
+    /// Every free glyph of the sheet at `t` into `out`, bottom to top: the paper's grain, and the
+    /// fire's dabs (the flames flickering or not). A cell of the sheet is `texel` pixels, one of
+    /// the glyphs' `cell`. Nothing is brighter than `most` (1 without bloom).
+    pub fn marks(
+        &self,
+        scene: &DeathScene,
+        (t, flicker): (f32, bool),
+        most: f32,
+        (texel, cell): (Vec2, Vec2),
+        out: &mut Vec<FreeGlyph>,
+    ) {
+        let mut mark = |m: Mark| {
+            let at = m.at * texel;
+            out.push(Mark { at, ..m }.glyph(cell, most));
+        };
+        // The paper's grain, with the last of the picture's patches to turn to paper.
+        let [from, to] = scene.paper;
+        let turned = share([from + (to - from) * scene.patchy, to], t);
+        for d in &self.dabs {
+            let Some(grain) = d.grain else { continue };
+            let alpha = grain.alpha * turned * self.unscorched(t - d.catches);
+            if alpha > 0.0 {
+                mark(Mark {
+                    at: d.at,
+                    ch: grain.ch,
+                    rgb: self.paper[d.cell] * grain.shade,
+                    alpha,
+                    scale: d.scale,
+                    turn: grain.turn,
+                    behind: false,
                 });
             }
         }
-        // The paper's grain, as much of it as the cell under it has turned.
-        for d in &self.dabs {
-            let Some(grain) = d.grain else { continue };
-            let since = m.t - d.catches;
-            let p = self.papered(scene, d.cell, m.t);
-            let alpha = grain.alpha * p * self.unscorched(since);
-            if alpha <= 0.0 {
-                continue;
-            }
-            let paper = self.paper[d.cell].1 * self.tone[d.cell];
-            out.push(FreeGlyph {
-                scale: d.scale,
-                turn: grain.turn,
-                ..glyph(d.at, grain.ch, paper * grain.shade, alpha)
-            });
-        }
-        out.extend(self.glyphs(scene, m));
         // The fire: the dabs from those charring to those whose ash is gone.
-        let (first, last) = (m.t - self.gone(scene), m.t + self.scorching);
+        let (first, last) = (t - self.gone(scene), t + self.scorching);
         let from = self.dabs.partition_point(|d| d.catches <= first);
         let to = self.dabs.partition_point(|d| d.catches < last);
-        out.extend((self.dabs[from..to].iter()).filter_map(|d| self.fire(scene, d, m, most)));
+        let fire = self.dabs[from..to].iter();
+        (fire.filter_map(|d| self.fire(scene, d, t, flicker))).for_each(mark);
     }
 
-    /// A glyph with its middle at `at`, its colour `rgb` (linear, no brighter than `most`).
-    fn mark(&self, at: Vec2, ch: char, rgb: Vec3, alpha: f32, most: f32) -> FreeGlyph {
-        let rgb = rgb.max(Vec3::ZERO).min(Vec3::splat(most));
-        let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, alpha);
-        FreeGlyph::upright(at - self.cell / 2.0, ch, color)
-    }
-
-    /// The dab `d` on the fire at moment `m`, if it shows (one of the more flames only while
+    /// The dab `d` on the fire at `t`, if it shows (one of the more flames only while
     /// it is a flame). Ahead of the front a mark of
     /// scorching, browner and denser as the flames near; on the front a flame leaping and
     /// flickering, hot to cooling; behind it char, a few of its marks still smouldering; then a
     /// flake of ash (only `ash_dabs` of them), fading and drifting up as the night comes
     /// through.
-    pub(super) fn fire(
-        &self,
-        scene: &DeathScene,
-        d: &Dab,
-        m: Moment,
-        most: f32,
-    ) -> Option<FreeGlyph> {
-        let dab = |at, ch, rgb, alpha, scale, turn| FreeGlyph {
+    pub(super) fn fire(&self, scene: &DeathScene, d: &Dab, t: f32, flicker: bool) -> Option<Mark> {
+        let dab = |at, ch, rgb, alpha, scale, turn| Mark {
+            at,
+            ch,
+            rgb,
+            alpha,
             scale,
             turn,
-            ..self.mark(at, ch, rgb, alpha, most)
+            behind: false,
         };
-        let since = m.t - d.catches;
+        let since = t - d.catches;
         let h = d.h;
         if d.flame_only && !(0.0..self.burning).contains(&since) {
             return None;
@@ -285,15 +261,16 @@ impl Sheet {
             let alpha = smooth((k - gate) / 0.3);
             let dark = (k + 0.25 * draw(h, 51)).min(1.0);
             let front = ((k - 0.8) / 0.2).max(0.0);
-            let rgb = self.scorch(scene, dark) * self.tone[d.cell]
+            let rgb = self.scorch(scene, dark) * self.paper[d.cell]
+                / lin(scene.parchment).max(Vec3::splat(1e-3))
                 + lin(scene.heat) * WARM * front * front;
             let ch = nth(&scene.scorch_glyphs, k + (draw(h, 52) - 0.5) * 0.3);
             return Some(dab(d.at, ch, rgb, alpha, d.scale, d.turn));
         }
         if since < self.burning {
             let k = since / self.burning.max(1e-3);
-            let beat = if m.flicker {
-                (m.t * scene.flicker + draw(h, 53) * 4.0) as i32
+            let beat = if flicker {
+                (t * scene.flicker + draw(h, 53) * 4.0) as i32
             } else {
                 0
             };
@@ -301,8 +278,8 @@ impl Sheet {
             let ch = pick(&scene.flame_glyphs, b).unwrap_or('^');
             let rgb = gradient(&scene.flame, k) * (1.0 + scene.glow * BLAZE * (1.0 - k));
             let size = d.scale * (1.0 + 0.4 * (1.0 - k));
-            let leap = self.cell.y * size * LEAP * (0.3 + 0.7 * draw(b, 1));
-            let sway = (draw(b, 2) - 0.5) * self.cell.x * size * 0.3;
+            let leap = size * LEAP * (0.3 + 0.7 * draw(b, 1));
+            let sway = (draw(b, 2) - 0.5) * size * 0.3;
             let at = d.at + Vec2::new(sway, -leap);
             let turn = (draw(b, 3) - 0.5) * 0.5;
             return Some(dab(at, ch, rgb, 1.0, size, turn));
@@ -325,7 +302,7 @@ impl Sheet {
         let ch = pick(&scene.ash_glyphs, h).unwrap_or('.');
         let rgb = lin(scene.ash_color) * (0.75 + 0.4 * draw(h, 57));
         let size = d.scale * (1.0 - 0.3 * k);
-        let at = d.at - Vec2::new(0.0, self.cell.y * size * DRIFT * k * draw(h, 58));
+        let at = d.at - Vec2::new(0.0, size * DRIFT * k * draw(h, 58));
         Some(dab(at, ch, rgb, 1.0 - smooth(k), size, d.turn))
     }
 }

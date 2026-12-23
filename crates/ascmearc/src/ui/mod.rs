@@ -41,7 +41,6 @@ mod craft_pick_screen;
 mod creature_particles;
 mod credits_screen;
 mod cursor;
-mod death_burn;
 mod death_scene;
 mod death_screen;
 mod describe_screen;

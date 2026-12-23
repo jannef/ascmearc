@@ -5,10 +5,9 @@
 //! against theirs). Written by hand: the seam's types are plain `std`, and nothing is cast.
 
 use ascmearc_engine::{
-    BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim,
-    GridAnims, KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw,
-    ParticleParams, Tint, Warp,
+    BURN_LOOKS, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost,
+    GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim, GridAnims, KindRow, LightMode,
+    LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PictureParams, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -177,16 +176,8 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .f32("grain", p.grain)
         .u32("on", u32::from(p.on))
         .f32("scorch", p.scorch)
-        .f32("flame", p.flame)
         .f32("cooling", p.cooling)
-        .f32("ash", p.ash)
-        .u32("tint_count", p.tint_count)
         .f32("embers", p.embers)
-        .vec4("heat", rgb(p.heat))
-        .vec4("charcoal", rgb(p.charcoal))
-        .vec4("glow", rgb(p.glow))
-        .vec4s("tints", p.tints.map(rgb))
-        .u32("mode", matches!(p.mode, BurnMode::Map).into())
         .f32("settle", p.settle)
         .f32("flare", p.flare)
         .f32("warmth", p.warmth)
@@ -198,7 +189,34 @@ pub(super) fn burn(p: &BurnParams) -> Packed {
         .end(16)
 }
 
-/// The map mode's looks as five `vec4`s each: the light char and the soot, the heavy char,
+/// `PictureParams` in `picture.wgsl`.
+pub(super) fn picture(p: &PictureParams) -> Packed {
+    Block::default()
+        .vec2("texel", p.texel)
+        .vec2("span", p.span)
+        .vec2("paper", p.paper)
+        .f32("patchy", p.patchy)
+        .f32("time", p.time)
+        .f32("drain", p.drain)
+        .f32("hue", p.hue)
+        .f32("faint", p.faint)
+        .f32("vary", p.vary)
+        .f32("fray", p.fray)
+        .f32("grain", p.grain)
+        .f32("scorch", p.scorch)
+        .f32("flame", p.flame)
+        .f32("cooling", p.cooling)
+        .f32("ash", p.ash)
+        .f32("embers", p.embers)
+        .vec4("ink", rgb(p.ink))
+        .vec4("heat", rgb(p.heat))
+        .vec4("charcoal", rgb(p.charcoal))
+        .vec4("glow", rgb(p.glow))
+        .vec4s("tints", p.tints.map(rgb))
+        .end(16)
+}
+
+/// The burn mask's looks as five `vec4`s each: the light char and the soot, the heavy char,
 /// the paint and the glow, the hot colour, the flame.
 fn burn_looks(looks: &[BurnLook; BURN_LOOKS]) -> [[f32; 4]; BURN_LOOKS * 5] {
     let mut out = [[0.0; 4]; BURN_LOOKS * 5];
