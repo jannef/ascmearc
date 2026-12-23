@@ -258,6 +258,21 @@ fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     refused(&[(MIDDEN, ">", ".", "marks no stairs down")]);
 }
 
+#[test]
+fn a_lair_places_its_keeper_once() {
+    let rat = "creature = \"rat\"";
+    let king = "creature = \"gnaegan\"";
+    refused(&[
+        (MIDDEN, king, rat, "places it 0 times, not once"),
+        (
+            MIDDEN,
+            "b...G...b",
+            "b...G..Gb",
+            "places it 2 times, not once",
+        ),
+    ]);
+}
+
 /// Each row: the Rat King's file edited, its corpse no longer profane, is refused.
 #[test]
 fn a_keeper_is_unique_and_leaves_an_everlasting_profane_corpse() {

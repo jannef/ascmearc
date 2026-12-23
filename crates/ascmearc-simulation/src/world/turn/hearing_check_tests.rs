@@ -131,8 +131,10 @@ fn the_check_is_the_listeners_willpower_against_the_makers_dexterity_and_stealth
     score(&mut w, player, Stat::Dexterity, 12);
     assert_eq!(odds(&w, at, 60).1, plain + modifier(12));
     train(&mut w, player, "stealth", 17);
+    let quiet = w.state.player().quiet(&w.content);
+    assert!(quiet > 0);
     let (_, trained) = odds(&w, at, 60);
-    assert!(trained > plain + modifier(12), "{trained}");
+    assert_eq!(trained, plain + modifier(12) + quiet);
     // Louder, it is easier heard.
     assert!(odds(&w, at, 90).1 < trained);
 }
@@ -176,11 +178,15 @@ fn quiet_counts_on_steps_and_doors_and_on_no_other_noise() {
     light.player_takes("light_step", None);
     let mut both = light.clone();
     both.player_takes("silent_tread", None);
+    let quiet = |w: &World| w.state.player().quiet(&w.content);
+    assert!(quiet(&trained) > quiet(&w) && quiet(&light) > quiet(&w));
+    assert!(quiet(&both) > quiet(&light));
     use SoundKind::{DoorClosed, DoorOpened, Fighting, Footsteps, Voice};
     for kind in [Footsteps, DoorOpened, DoorClosed] {
-        assert!(needed(&trained, kind) > needed(&w, kind), "{kind:?}");
-        assert!(needed(&light, kind) > needed(&w, kind), "{kind:?}");
-        assert!(needed(&both, kind) > needed(&light, kind), "{kind:?}");
+        for quieter in [&trained, &light, &both] {
+            let by = needed(quieter, kind) - needed(&w, kind);
+            assert_eq!(by, quiet(quieter) - quiet(&w), "{kind:?}");
+        }
     }
     for kind in [Fighting, Voice] {
         for quiet in [&trained, &both] {

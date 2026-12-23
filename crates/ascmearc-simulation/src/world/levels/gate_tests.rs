@@ -89,10 +89,9 @@ fn a_monsters_blast_hurts_a_gate_in_it() {
     assert!(w.state.actors[&g].hp < 100_000);
 }
 
-/// The rift opened, and its first turn passed: it has let its first fiends through.
+/// The rift opened: on the turn it does, it lets its first fiends through.
 fn let_through() -> (World, ActorId, ActorId) {
-    let (mut w, k, g) = opened("rift");
-    w.apply(&Action::Wait);
+    let (w, k, g) = opened("rift");
     assert!(!called(&w, g).is_empty(), "something came through");
     (w, k, g)
 }
@@ -134,11 +133,17 @@ fn a_gate_never_moves() {
 
 #[test]
 fn letting_fiends_through_costs_the_gate_nothing() {
-    let (mut w, _, g) = opened("rift");
-    let mana = w.state.actors[&g].mana;
+    let (mut w, _, g) = let_through();
+    let gate = &w.state.actors[&g];
+    let status = (w.content().creature(gate.creature).summon.as_ref()).map(|s| s.status);
+    let before = w.live_summons(g);
+    // Its cooldown over, it lets more through, with not a point to spend.
+    let mut gate = w.edit_actor(g).expect("the gate");
+    gate.effects.remove(status.expect("a summoning"));
+    drop(gate);
+    w.state.actors.get_mut(&g).expect("the gate").mana = 0;
     w.apply(&Action::Wait);
-    assert!(w.live_summons(g) > 0, "it let them through");
-    assert_eq!(w.state.actors[&g].mana, mana);
+    assert!(w.live_summons(g) > before, "it let more through");
 }
 
 #[test]
@@ -161,26 +166,16 @@ fn what_a_gate_lets_through_comes_loosed() {
 }
 
 #[test]
-fn what_a_gate_lets_through_is_at_peace_with_it() {
-    let (w, _, g) = let_through();
-    let gate = &w.state.actors[&g];
-    for fiend in called(&w, g) {
-        assert_eq!(
-            stance_between(&w.state, w.content(), fiend, gate),
-            Stance::Neutral
-        );
-    }
-}
-
-#[test]
-fn what_a_gate_lets_through_is_hostile_to_the_monsters() {
+fn what_a_gate_lets_through_is_hostile_to_all_but_the_gate() {
+    // Any monster is at peace with a gate: that these are says something only as they are at
+    // war with the rest.
     let (w, k, g) = let_through();
-    let kobold = &w.state.actors[&k];
+    let player = w.state.player;
     for fiend in called(&w, g) {
-        assert_eq!(
-            stance_between(&w.state, w.content(), fiend, kobold),
-            Stance::Hostile
-        );
+        let stances = [k, player, g]
+            .map(|id| stance_between(&w.state, w.content(), fiend, &w.state.actors[&id]));
+        let to_all = [Stance::Hostile, Stance::Hostile, Stance::Neutral];
+        assert_eq!(stances, to_all);
     }
 }
 

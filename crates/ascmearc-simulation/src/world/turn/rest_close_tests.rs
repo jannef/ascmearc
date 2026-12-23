@@ -416,6 +416,42 @@ fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
 }
 
 #[test]
+fn a_spell_a_shot_or_a_flash_far_off_does_not_stop_a_long_action() {
+    let far = Pos::new(10, 5);
+    let spell = |_: &mut World, events: &mut Vec<Event>| {
+        events.push(Event::Spell {
+            effect: "fireball".to_owned(),
+            origin: far,
+            shape: crate::action::SpellShape::Bolt { path: vec![far] },
+            cells: vec![far],
+            cast: None,
+        });
+    };
+    let shot = |w: &mut World, events: &mut Vec<Event>| {
+        events.push(Event::Missile {
+            object: w.content.object_id("arrow").expect("arrows"),
+            from: None,
+            path: vec![far],
+            end: crate::action::MissileEnd::Fell,
+        });
+    };
+    let flash = |w: &mut World, _: &mut Vec<Event>| {
+        let kind = w.content.damage_type_id("electricity");
+        w.flash(kind, far, &[]);
+    };
+    let w = world(PEN, "kobold");
+    assert!(far.chebyshev(w.player_pos()) > w.stop_within() && w.perception.is_visible(far));
+    for stir in [
+        &spell as &dyn Fn(&mut World, &mut Vec<Event>),
+        &shot,
+        &flash,
+    ] {
+        let (ended, _, said) = stirred_while_waiting(stir);
+        assert_eq!((ended, said), (Ended::Done, Vec::new()));
+    }
+}
+
+#[test]
 fn a_flash_that_stops_a_long_action_unsaid_is_named() {
     let (ended, _, said) = stirred_while_waiting(|w, _| {
         let kind = w.content.damage_type_id("electricity");

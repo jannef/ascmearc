@@ -428,7 +428,9 @@ fn forager(w: &mut World) {
 #[test]
 fn camping_replays_exactly() {
     for actions in ["rest:24h encounter:pass rest:2h", "rest:dawn wait*3"] {
-        replays_and_saves(camp(25, 1), actions);
+        let (w, _) = replays_and_saves(camp(25, 1), actions);
+        assert!(w.state.encounters.is_some(), "{actions}: a rest rolled");
+        assert!(!said(&w, "You rest for 24 hours."), "a party came");
     }
 }
 

@@ -120,36 +120,27 @@ fn coarse_turns_replay() {
 }
 
 /// The rest's look at who is in view ([`World::watched_in_sight`]) finds whom a perception
-/// finds, turn after turn, with the line of sight it keeps: in the depths, in the arena's fight
-/// by torchlight, and in a lit hall with a rat pacing in and out of sight behind a wall.
+/// finds, turn after turn, with the line of sight it keeps, of a rat pacing in and out of view:
+/// behind a wall in the light, and past the one lit spot of a dark hall.
 #[test]
 fn a_rest_sees_whom_a_perception_sees() {
-    let [depths, arena] = ["depths", "arena"].map(crate::test_support::world);
-    let pacing = scene(
-        "#########
-#@......#
-###.#####
-#.....r.#
-#########",
-    )
-    .legend('r', "creature = \"stride_rat\", route = \"W5 E5\"")
-    .file("data/creatures/stride.toml", CREATURES)
-    .without_noticing()
-    .world();
-    let watched = [depths, arena, pacing].map(|mut w| {
+    let walled = "#########\n#..@....#\n###.#####\n#.....r.#\n#########";
+    let dark = "#########\n#@......#\n#..L....#\n#.....r.#\n#########";
+    for (map, ambient) in [(walled, 255), (dark, 0)] {
+        let mut w = scene(map)
+            .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+            .legend('r', "creature = \"stride_rat\", route = \"W5 E5\"")
+            .legend('L', "light = \"lantern_hooded\"")
+            .file("data/creatures/stride.toml", CREATURES)
+            .without_noticing()
+            .world();
         let (mut kept, mut watched) = (None, 0);
         for turn in 0..40 {
-            let action = if turn % 3 == 0 { "move:E" } else { "wait" };
-            run(&mut w, action);
+            run(&mut w, "wait");
             let seen = w.watched_in_sight(&mut kept);
-            let level = w.state.current_level.clone();
-            assert_eq!(seen, Some(w.watched_in_view()), "{level}, turn {turn}");
+            assert_eq!(seen, Some(w.watched_in_view()), "{map}\nturn {turn}");
             watched += usize::from(!w.watched_in_view().is_empty());
         }
-        watched
-    });
-    assert!(
-        (1..40).contains(&watched[2]),
-        "in view and out: {watched:?}"
-    );
+        assert!((1..40).contains(&watched), "in and out: {watched}\n{map}");
+    }
 }
