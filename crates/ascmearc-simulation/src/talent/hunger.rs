@@ -34,6 +34,9 @@ pub enum HungerEffect {
     /// While Bloated, every `every` points of nutrition it digests are a `bloated` use of stat
     /// training (`StatUse::Bloated`, `World::digest`; Second breakfast).
     BloatedTraining { every: u16 },
+    /// It hungers no more: its nutrition is gone for good, read once as it takes the talent
+    /// (`class::hand_out`), and it may still eat, for whatever else a meal does (Never hungry).
+    NeverHungers,
     /// Hunger never weakens it: Weak, Fainting, and Starving take nothing off its Strength and
     /// Dexterity (`Actor::penalty`), and it never faints (`World::faint`; Long fast). Starving
     /// still costs hit points.
@@ -89,6 +92,8 @@ pub struct HungerMods {
     /// Hunger never weakens it: Weak or worse takes nothing off its stats, and it never faints
     /// (Long fast).
     pub no_hunger_weakness: bool,
+    /// It never hungers, but may eat.
+    pub never_hungers: bool,
     /// Percent more of a fresh corpse's stat training marks and its chances to widen a
     /// potential (`on_eat` `train` and `widen`).
     pub corpse_stats_percent: i32,
@@ -120,6 +125,7 @@ impl HungerMods {
                 let every = every.max(1);
                 self.bloated_training = Some(self.bloated_training.map_or(every, |e| e.min(every)));
             }
+            HungerEffect::NeverHungers => self.never_hungers = true,
             HungerEffect::NoHungerWeakness => self.no_hunger_weakness = true,
             HungerEffect::CorpseStatsPercent { value } => self.corpse_stats_percent += value,
             HungerEffect::IronStomach => self.iron_stomach = true,

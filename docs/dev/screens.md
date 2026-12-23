@@ -39,7 +39,7 @@ fixed in its code.
   close, chat, dig, a direction ability), from the perception only (`ascmearc_simulation::beside`).
   A direction ability with no target is unavailable; Listen and Wedge are left out without one (the
   owner).
-- Prompts in the message line (directions, rest, look, aiming, `--more--`) are `InputMode`s, not
+- Prompts in the message line (directions, the go menu, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
   ask (a `move` steps onto whatever is there).
 - A step asks at most one dialog, the first that applies: deep water, leaving a shop owing, a
@@ -137,7 +137,7 @@ screen_snapshots` and `cargo insta review` (or `INSTA_UPDATE=always`, then read 
 - A case fails on text that does not fit where it is drawn: a line past the console's edge or its
   panel's frame, or a container that cuts its text with `…`. A screen places text in the room its
   layout has (widths are the layout's, never the text's). A known overflow waits in `KNOWN` with
-  its issue; rows that clip by design use `Console::print_clipped`.
+  its issue.
 - `ui/screen_snapshots/languages.rs` runs every case again in each language under `assets/lang/`.
 - The status bar's row is left out where it shows whole, except in cases with `status_bar: true`;
   the game's version is written `[version]`, and the unknown types' labels are pinned

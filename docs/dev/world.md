@@ -52,8 +52,7 @@ Chokepoints:
 Adding one: a new action that takes time is an `ActionKind` with a line in
 `data/actions.toml`, priced through `price_of`, `step_price`, or `price_for`.
 
-Decisions: a long action stops for a hostile come close in view (the owner, #1216). Rest is
-a message-line input mode, not a menu screen.
+Decisions: a long action stops for a hostile come close in view (the owner, #1216).
 
 ## Hearing
 

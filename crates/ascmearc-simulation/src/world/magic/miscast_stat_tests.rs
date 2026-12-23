@@ -2,7 +2,6 @@
 //! a point a day, and the drain's `times` from 71, each its own draw and check.
 
 use super::miscast_tests::{self, does};
-use crate::action::Rest;
 use crate::content::MishapEffect;
 use crate::stats::Stat;
 use crate::test_support::{builtin, said, showcase_caster};
@@ -54,7 +53,7 @@ fn stat_damage_lowers_the_score() {
 fn stat_damage_mends_a_point_a_day() {
     // No disease: it mends all the same.
     let (mut w, _) = weakened();
-    w.apply(&Action::Rest(Rest::For(Duration::seconds(DAY))));
+    w.rest_until(w.time() + Duration::seconds(DAY), &mut Vec::new());
     assert_eq!(w.state.player().rare().damage.get(Stat::Strength), 1);
 }
 
@@ -69,7 +68,7 @@ fn stat_damage_of_two_is_all_mended_by_the_second_days_end() {
             "not before two days"
         );
         let left = end.seconds() - w.time().seconds();
-        w.apply(&Action::Rest(Rest::For(Duration::seconds(left))));
+        w.rest_until(w.time() + Duration::seconds(left), &mut Vec::new());
     }
     assert!(w.state.player().rare().damage.is_none(), "all mended");
     assert_eq!(strength(&w), before);

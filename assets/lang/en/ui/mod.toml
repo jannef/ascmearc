@@ -45,9 +45,9 @@ text = "Gathered {count:bare}"
 [give_way]
 text = "Give it to which side? (Esc to cancel)"
 
-# The go menu: its keys (`Tab`, `l`) are fixed.
+# The go menu: its keys (`Tab`, `w`, `l`) are fixed.
 [go]
-text = "Go: a direction, < >, [Tab] places, [l]ook"
+text = "Go: a direction, < >, [Tab] places, [w]ait an hour, [l]ook"
 
 # The place picked, where it is only the edge of what the player knows.
 [go_edge]
@@ -81,11 +81,11 @@ text = "Listen at which door? (Esc to cancel)"
 
 # The look mode's hint: `own`, the look key as bound.
 [look_hint]
-text = "Looking: direction keys move, Enter walks there, Esc or {own:bare} to stop."
+text = "Looking: Tab or direction keys move, Enter walks there, Esc or {own:bare} to stop."
 
 # The same without a look key.
 [look_hint_esc]
-text = "Looking: direction keys move, Enter walks there, Esc to stop."
+text = "Looking: Tab or direction keys move, Enter walks there, Esc to stop."
 
 # A condition in the status bar: Lēohtfōt's momentum (a unique's), one step built, and two.
 [momentum_one]
@@ -106,10 +106,6 @@ text = "{name:bare} {value:bare}/{max:bare}"
 # The same for a resource shown without its most ("Rage 7").
 [resource_value]
 text = "{name:bare} {value:bare}"
-
-# The rest prompt: `choices`, how long, each with its key marked ("(h)our, until (d)awn").
-[rest]
-text = "Rest: {choices:bare}? (Esc to cancel)"
 
 [rig_way]
 text = "Rig it on which side? (Esc to cancel)"

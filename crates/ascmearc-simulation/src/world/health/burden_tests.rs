@@ -372,7 +372,7 @@ fn putting_on_body_armour_strained_takes_half_again() {
 fn a_rest_burdened_still_ends_exactly_at_its_goal() {
     let mut w = laden_at(20, (2, 1));
     let start = w.time();
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert_eq!(w.time().since(start), Duration::hours(1));
 }
 

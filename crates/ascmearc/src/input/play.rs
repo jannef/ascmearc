@@ -62,21 +62,13 @@ impl Gameplay<'_> {
         let view = game.world.perception();
         let action = match command {
             KeyCommand::Missile => {
-                let kind = if let Some(item) = view.ready_wand().or(view.ready_rod()) {
-                    Some(AimKind::Zap(item))
-                } else if view.ready_to_fire().is_some() {
-                    Some(AimKind::Fire)
-                } else {
-                    view.ready_to_throw().map(AimKind::Throw)
-                };
-                if let Some(kind) = kind {
+                if let Some(kind) = AimKind::readied(&view) {
                     return Some((InputMode::Aim(Aim::start(kind, &view, self.last)), None));
                 }
                 // Nothing ready (or no ammunition): the rules say so, and take no time.
                 Action::Fire(view.viewer())
             }
             KeyCommand::Look => return Some((InputMode::Look(game.world.player_pos()), None)),
-            KeyCommand::Rest => return Some((InputMode::Rest, None)),
             // What a step asks first, a run's first step asks too: the dialog's answer is a plain
             // step; with nothing to ask, the step or the run. A held key stops there (repeats
             // never open the dialog).

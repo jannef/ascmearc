@@ -250,6 +250,7 @@ fire_elemental = "tulen|henki/7*G"
 fire_giant = "tuli|jättiläinen/38"
 fire_salamander = "tuli|salamanteri/6"
 fire_troll = "tuli|peikko/1*A"
+follower = { word = "Seuraaja/10", proper = true }
 footpad = "maantie|rosvo/1"
 footpad_archer = "rosvo|jousi|mies/42"
 forest_troll = "metsä|peikko/1*A"

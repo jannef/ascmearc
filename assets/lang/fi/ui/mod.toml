@@ -45,8 +45,8 @@ of = "5d3e45"
 text = "Mihin suuntaan annat? (Esc peruu)"
 
 [go]
-of = "5e1436"
-text = "Kulje: suunta, < >, [Tab] paikat, [l] katselu"
+of = "5cd49b"
+text = "Kulje: suunta, < >, [Tab] paikat, [w] odota tunti, [l] katso"
 
 [go_edge]
 of = "3bfb35"
@@ -81,12 +81,12 @@ of = "00aef2"
 text = "Minkä oven takaa kuuntelet? (Esc peruu)"
 
 [look_hint]
-of = "c4bb8b"
-text = "Katselet: suuntanäppäimet liikuttavat, Enter kävelee, Esc tai {own:bare} lopettaa."
+of = "91146b"
+text = "Katselu: Tab tai suuntanäppäin liikuttaa, Enter kävelee, Esc tai {own:bare} lopettaa."
 
 [look_hint_esc]
-of = "cce209"
-text = "Katselet: suuntanäppäimet liikuttavat, Enter kävelee sinne, Esc lopettaa."
+of = "bd0053"
+text = "Katselu: Tab tai suuntanäppäin liikuttaa, Enter kävelee sinne, Esc lopettaa."
 
 # Status bar: Lēohtfōt's momentum, one step and two.
 [momentum_one]
@@ -108,11 +108,6 @@ text = "{name:bare} {value:bare}/{max:bare}"
 [resource_value]
 of = "573ead"
 text = "{name:bare} {value:bare}"
-
-# `choices`, each with its key marked: "tunnin (h), aamuun (d), iltaan (n)".
-[rest]
-of = "1a97ea"
-text = "Lepää: {choices:bare}? (Esc peruu)"
 
 [rig_way]
 of = "c6004c"

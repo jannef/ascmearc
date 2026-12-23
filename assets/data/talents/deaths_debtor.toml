@@ -1,0 +1,8 @@
+[[talent]]
+id = "deaths_debtor"
+name = "Death's debtor"
+tree = "bargain"
+granted = true
+description = "Whenever you would die you rise at once, and your greatest health is halved for good. When nothing is left to halve, you die."
+effects = [{ kind = "death_debt", percent = 50 }]
+systems = ["hit_points"]

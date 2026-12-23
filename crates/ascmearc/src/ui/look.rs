@@ -1,19 +1,23 @@
 //! Look mode: a cursor the player moves over the map to read what is there. It is a
-//! free action — no game time passes — and it only describes what the player perceives.
+//! free action — no game time passes — and it only describes what the player perceives, in a
+//! panel beside the cell ([`draw_panel`]) that the go menu and targeting draw too.
 //!
-//! The line is said from `assets/lang/en/ui/look.toml`: a sentence entry per shape of the cell,
+//! It is said from `assets/lang/en/ui/look.toml`: a sentence entry per shape of the cell,
 //! the clauses it holds nested in it as messages (`docs/dev/localization.md` "Nested messages"),
 //! an empty slot for a clause that does not apply. Creatures, things, and the ground are
 //! phrases, so the language gives their articles and numbers.
 
+use super::menu::wrap_hard;
+use super::target::in_view;
 use super::text::{UiText, look as T, ui_msg_in, ui_with};
+use super::{PANEL_BG, Rect2, TEXT, TEXT_DIM};
 use crate::render::console::{Cell, Console};
 use ascmearc_simulation::Pos;
 use ascmearc_simulation::color::Rgb;
 use ascmearc_simulation::content::data_line::{animated_moves, description};
 use ascmearc_simulation::content::{
     ActionKind, Altar, Content, CreatureId, MaterialId, Noun, ServiceKind, Stance, TerrainId,
-    TrapId, ZoneKind,
+    Trait, TrapId, ZoneKind,
 };
 use ascmearc_simulation::damage::ResistanceWord;
 use ascmearc_simulation::lang::{Arg, MessageId, Modifier, Msg, Person, Phrase, Word};
@@ -21,10 +25,80 @@ use ascmearc_simulation::magic::Numbers;
 use ascmearc_simulation::object::Stack;
 use ascmearc_simulation::perception::{BelowView, CellView, PerceptionView, SeenActor};
 use ascmearc_simulation::world::ActorId;
+use std::cmp::Ordering;
+
+/// The widest the panel gets: beside a cursor in the middle of 80 columns.
+const PANEL_W: i32 = 38;
+/// The least room the side away from the player needs, or the panel goes to the other side.
+const PANEL_ROOM: i32 = 24;
 
 /// Cursor colors: dark glyph on a warm highlight, so it reads on any terrain and under any light.
 pub const CURSOR_FG: Rgb = Rgb::new(0x14, 0x12, 0x10);
 pub const CURSOR_BG: Rgb = Rgb::new(0xe0, 0xc0, 0x70);
+
+/// What the panel says of the cell `p`, a paragraph each: what is there ([`describe`]), and what
+/// the player knows of a creature's kind ([`known`]).
+fn about(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Vec<String> {
+    let mut said = vec![describe(view, p, blood)];
+    said.extend(known(view, p));
+    said
+}
+
+/// Draws the panel that tells what is on the cell `p`, shown at console cell `at` of the map's
+/// `area`, beside it and level with it, on the side away from the player, whence a line of fire
+/// comes. With no room there it stands on their side, above or below that line.
+pub(super) fn draw_panel(
+    console: &mut Console,
+    area: Rect2,
+    at: (i32, i32),
+    view: &PerceptionView<'_>,
+    p: Pos,
+    blood: bool,
+) {
+    let me = view.viewer();
+    let room = |right| match right {
+        true => area.x + area.w - at.0 - 2,
+        false => at.0 - 1 - area.x,
+    };
+    let away = p.x >= me.x;
+    let beyond = room(away) >= PANEL_ROOM.min(room(!away));
+    let on_right = away == beyond;
+    let width = PANEL_W.min(room(on_right));
+    if width < 5 || area.h < 3 {
+        return;
+    }
+    let lines: Vec<String> = (about(view, p, blood).iter())
+        .flat_map(|text| wrap_hard(text, width - 4))
+        .take((area.h - 2) as usize)
+        .collect();
+    let widest = lines.iter().map(|l| l.chars().count()).max();
+    let (w, h) = (widest.unwrap_or(0) as i32 + 4, lines.len() as i32 + 2);
+    let x = if on_right { at.0 + 2 } else { at.0 - 1 - w };
+    let last = area.y + area.h - h;
+    let y = match me.y.cmp(&p.y) {
+        _ if beyond => at.1 - 1,
+        Ordering::Less => at.1 + 1,
+        Ordering::Equal if at.1 < last => at.1 + 1,
+        Ordering::Equal | Ordering::Greater => at.1 - h,
+    };
+    let y = y.clamp(area.y, last);
+    console.frame(x, y, w, h, TEXT_DIM, PANEL_BG);
+    for (row, line) in (y + 1..).zip(&lines) {
+        console.print(x + 2, row, line, TEXT);
+    }
+}
+
+/// What Tab goes through in look mode: the creatures the player sees, nearest first, then the
+/// places they know ([`PerceptionView::places`]).
+pub fn interests(view: &PerceptionView<'_>) -> Vec<Pos> {
+    let mut cells: Vec<Pos> = in_view(view).iter().map(|a| a.pos).collect();
+    for place in view.places() {
+        if !cells.contains(&place.at) {
+            cells.push(place.at);
+        }
+    }
+    cells
+}
 
 /// One line describing what the player knows about `p`: who is there, what lies there (as seen
 /// or remembered), on what (a known trap on its terrain: "on a pit on stone floor"), in which
@@ -38,8 +112,8 @@ pub const CURSOR_BG: Rgb = Rgb::new(0xe0, 0xc0, 0x70);
 /// gravestone's inscription.
 pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     let mut lines = vec![describe_cell(view, p, blood)];
-    // A seal's sign next, before any long description: the line is clipped at the console's
-    // edge, and the sign is what the player looks for.
+    lines.extend(keeper(view, p));
+    // A seal's sign next, before any long description: it is what the player looks for.
     lines.extend(view.seal_sign(p));
     if let Some(below) = view.below(p) {
         lines.push(clause(T::FAR_BELOW, [("below", far_below(view, below))]));
@@ -71,10 +145,18 @@ pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     ui_msg_in(view.content(), msg)
 }
 
+/// What a shopkeeper the player sees at `p` is, hinted at.
+fn keeper(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
+    let content = view.content();
+    let actor = (view.actor_at(p)).filter(|a| a.is(content, Trait::Shopkeeper))?;
+    let who = proper_name(content, actor).unwrap_or_else(|| kind(content, actor));
+    Some(clause(T::KEEPER, [("who", who.into())]))
+}
+
 /// What the player's Knowledge tells of the creature at `p`, if it tells anything: "You know the
 /// skeleton is immune to poison, resistant to piercing, and vulnerable to bludgeoning." Words of
 /// the `stats` layer's resistances, never a number (Knowledge).
-pub fn known(view: &PerceptionView<'_>, p: Pos) -> Option<String> {
+fn known(view: &PerceptionView<'_>, p: Pos) -> Option<String> {
     let content = view.content();
     let actor = view.actor_at(p)?;
     let known = view.known_resistances(actor);
@@ -1590,6 +1672,28 @@ map = '''
     }
 
     #[test]
+    fn a_shopkeeper_looks_like_no_easy_mark() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/hall.toml",
+            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@s.#\n#####\n'''\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \"s\" = { terrain = \"floor\", creature = \"shopkeeper\" }\n",
+        );
+        files.insert(
+            "scenarios/hall.toml",
+            "name = \"Hall\"\nstart_level = \"hall\"\n",
+        );
+        let content = Arc::new(Content::load(&files).expect("content"));
+        let w = World::new(content, "hall", None).expect("hall");
+        assert_eq!(
+            describe(&w.perception(), Pos::new(2, 1), true),
+            "A shopkeeper (unhurt), on stone floor. The shopkeeper watches your hands with the \
+             calm of someone who has buried thieves."
+        );
+    }
+
+    #[test]
     fn what_lives_in_a_wormhost_shows_writhing() {
         let hall = r##"
 name = "Hall"
@@ -1739,7 +1843,7 @@ map = '''
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("the quarry");
         // To the staff, wielded, and a wolf called for a minute that stays by the player.
-        let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m rest:3m";
+        let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m wait*30";
         for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }

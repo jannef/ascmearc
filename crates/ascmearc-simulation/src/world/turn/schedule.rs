@@ -574,6 +574,10 @@ impl World {
         if self.state.death.is_none() {
             self.blood_turn();
         }
+        // What walks after the player comes to where they are (`pursuer.rs`).
+        if self.state.death.is_none() {
+            self.pursuers_come(events);
+        }
         self.stamp_kept(events);
     }
 

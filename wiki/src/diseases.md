@@ -132,9 +132,6 @@ A [prayer](prayer.md#prayer-disease) ends every disease, the brewing ones too, o
 [Horn's grace](abilities.md#ability-horns-grace), the gift of those born in the year of the
 Unicorn, shakes off one disease that shows.
 
-Now and then an [altar](altars-forges-springs.md#praying-at-an-altar) answers a prayer by
-cleansing you of every disease.
-
 A temple's **cure** does the same for gold, for every disease. A temple's **mending** gives back
 the [stat damage](#stat-damage) at once, and the points the undead drained (see
 [Services](npcs.md#services) and [Drained stats](stats.md#drained-stats)).

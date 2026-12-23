@@ -3,32 +3,18 @@
 Resting lets time pass quickly, and you heal twice as fast while you rest. Every other way to
 get your health back is on [Healing](healing.md).
 
-Press `b` to rest. The [message line](the-screen.md#messages) asks:
-
-```
-Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)
-```
-
-| Key | Rests |
-|---|---|
-| `h` | for one hour |
-| `d` | until the next sunrise ([dawn](sun.md#the-suns-path)) |
-| `n` | until the next sunset ([dusk](sun.md#the-suns-path)) |
-
-Any other command cancels the prompt. Resting until dawn or dusk always means the next one, even if
-the sun is rising right now. When dawn and dusk come depends on the season: on a winter night you
-rest until about 09:00, on a summer night until about 02:30.
+To rest, wait an hour: press `.` and then `w` in the [go menu](controls-prompts.md#the-go-menu).
+You see the time pass, five minutes at a time, and any key stops you there ("You stop resting after
+20 minutes."). To rest longer, wait another hour.
 
 ## How resting works
 
-Resting is a single action that waits turn after turn, each wait a normal action (6 seconds). It
-works the same on the [overworld](overworld.md#travel). [Creatures](creatures.md) keep acting and
-the world keeps changing. The last wait is cut short, so the rest ends exactly at its goal. A rest's waits do not
-[search](searching.md#how-to-search), as a single wait does. A rest
-until dawn or dusk always reaches it, even when the days lengthen or shorten and the next sunrise
-or sunset lies a few minutes more than a day away.
+An hour's rest is a single action that waits turn after turn, each wait a normal action (6 seconds).
+It works the same on the [overworld](overworld.md#travel). [Creatures](creatures.md) keep acting and
+the world keeps changing. The last wait is cut short, so the rest ends exactly an hour after it
+began. A rest's waits do not [search](searching.md#how-to-search), as a single wait does.
 
-While you rest, creatures away from you take their turns in larger steps, so a night's rest on a
+While you rest, creatures away from you take their turns in larger steps, so an hour's rest on a
 level full of them goes quickly. A creature counts as away unless it is
 [hostile](creatures.md#factions) to you and you (or the spot it is heading for) are within its
 [sight](sight.md#line-of-sight). Away from you:
@@ -48,7 +34,7 @@ rest every creature does.
 A rest stops early when:
 
 - A creature [hostile](creatures.md#factions) to you comes into view within **5 steps** of you
-  ("A kobold comes into view; you stop resting after 2 hours."), or one you could already see
+  ("A kobold comes into view; you stop resting after 25 minutes."), or one you could already see
   farther off comes that close ("The kobold comes close; you stop resting after 10 minutes.").
   Steps count as you move, diagonals too: 5 steps is any cell up to 5 columns and 5 rows away.
   A hostile farther off may be in view and you rest on. Creatures that are not hostile to you
@@ -93,8 +79,7 @@ long task go on turn after turn the same way, and stop early for the same reason
 A rest that stops early always says why, just before "You stop resting after ..."; the line
 stays on the message line with it.
 
-When the rest ends, the game tells you how long you rested ("You rest for 1 hour.", "You rest
-until dawn."). Rest to wait out the night, to wait for the [light](light.md#what-light-is) to
+When the rest ends, the game tells you how long you rested ("You rest for 1 hour."). Rest to wait out the night, to wait for the [light](light.md#what-light-is) to
 change, or to let your wounds heal. [Hit points](hit-points.md#hit-points) come back with time,
 faster the [tougher](stats.md#stat-toughness) you are, and **twice as fast while you rest** (see
 [Healing](healing.md)). [Bleeding](status-effects.md#bleeding) and

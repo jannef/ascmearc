@@ -70,7 +70,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         (
             hir,
             "chunk = [0, 0]",
-            "`skeul_hir:1` at chunk (18, 57), depth 24: `gimmwic` lies there",
+            "`skeul_hir:1` at chunk (18, 57), z = 24: `gimmwic` lies there",
         ),
         (hir, "chunk = [0, -2]", "they do not lie side by side"),
         (
@@ -85,6 +85,11 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),
         (cave, "size = [60, 30]\nchunk = [-20, 0]", "off the map"),
+        (
+            bottom,
+            "from = 3\nsize = [250, 130]",
+            "covers 6 chunks of 120 × 120: a floor covers at most 4",
+        ),
         (
             cave,
             "size = [60, 30]\nchunk = [1, 0]",
@@ -108,7 +113,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         .edit(path, "z = 16", "z = 28")
         .edit(path, "z = 24", "z = 30")
         .refusal();
-    assert!(said.contains("at depth 2, where fyrdelf:1 is"), "{said}");
+    assert!(said.contains("at z = 2, where `fyrdelf:1` is"), "{said}");
 }
 
 #[test]

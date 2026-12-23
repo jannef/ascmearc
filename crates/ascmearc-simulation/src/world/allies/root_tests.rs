@@ -49,7 +49,7 @@ fn stay_off(w: &mut World, cells: i32) {
 #[test]
 fn a_beast_beside_its_wielder_stays_another_minute_again_and_again() {
     let mut w = world(true);
-    run(&mut w, "rest:5m");
+    w.rest_until(w.time() + Duration::minutes(5), &mut Vec::new());
     let ally = rat(&w)
         .expect("still here")
         .rare()
@@ -66,17 +66,17 @@ fn a_beast_beside_its_wielder_stays_another_minute_again_and_again() {
 #[test]
 fn farther_off_or_without_the_staff_it_leaves() {
     let mut w = world(false);
-    run(&mut w, "rest:2m");
+    w.rest_until(w.time() + Duration::minutes(2), &mut Vec::new());
     assert!(rat(&w).is_none(), "without the staff");
     let mut w = world(true);
     stay_off(&mut w, 3);
-    run(&mut w, "rest:2m");
+    w.rest_until(w.time() + Duration::minutes(2), &mut Vec::new());
     assert!(
         rat(&w).is_some_and(|a| a.rare().ally.as_ref().unwrap().rooted),
         "three cells"
     );
     stay_off(&mut w, 4);
-    run(&mut w, "rest:2m");
+    w.rest_until(w.time() + Duration::minutes(2), &mut Vec::new());
     assert!(
         rat(&w).is_none(),
         "four cells off, it leaves when its minute ends"

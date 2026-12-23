@@ -69,6 +69,7 @@ use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
 use crate::object;
 use crate::skills::Use;
+use crate::talent::TalentMods;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
 use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
@@ -195,9 +196,9 @@ pub(in crate::world) enum Harm {
     Actor(ActorId),
     /// A trap: no one killed, and no one earns anything.
     Trap(TrapId),
-    /// Barbed hide's barbs: not a blow, and a death of them earns no one
+    /// The barbs of this actor's Barbed hide: not a blow, and a death of them earns no one
     /// anything.
-    Barbs,
+    Barbs(ActorId),
     /// A status effect's ticks or a disease: a death is
     /// of status `of`, caused by `by` if anyone (a wound they dealt bled it to death), at the
     /// moment `when` of the time passing.
@@ -216,7 +217,7 @@ pub(in crate::world) enum Harm {
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
-    /// that does not kill).
+    /// that does not kill; a protected miscast).
     Spared,
     /// Blood magic's price, paid by the actor itself: not a wound, so no pain or shield soaks it
     /// (a shield would turn Lay on hands' overheal into mana without end). Refused before it
@@ -836,8 +837,8 @@ impl World {
         harm: Harm,
         events: &mut Vec<Event>,
     ) -> bool {
-        // A target dummy takes every blow and loses nothing (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        // A target dummy, or a deathless creature, takes every blow and loses nothing.
+        if self.deathless(id) {
             return false;
         }
         // Any harm finds a disguised mimic out (`mimic.rs`).
@@ -854,6 +855,7 @@ impl World {
             }
             _ => damage,
         };
+        let damage = self.harm_scaled(id, damage, harm);
         // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
         // hit points, but wakes a sleeper.
         let left = match harm {
@@ -903,7 +905,7 @@ impl World {
                 self.die_of(Cause::Starvation, when);
             }
             Harm::Starving(when) => self.dies(id, None, None, when, events),
-            Harm::Barbs | Harm::Price => self.dies(id, None, None, self.state.time, events),
+            Harm::Barbs(_) | Harm::Price => self.dies(id, None, None, self.state.time, events),
             Harm::Drowning if id == self.state.player => {
                 self.die_of(Cause::Drowned, self.state.time);
             }
@@ -923,9 +925,30 @@ impl World {
         true
     }
 
+    /// `damage` of `harm` to actor `id` as its own talents and its dealer's scale it (Glass saint),
+    /// but blood magic's price.
+    fn harm_scaled(&self, id: ActorId, damage: i32, harm: Harm) -> i32 {
+        let dealer = match harm {
+            Harm::Price => return damage,
+            Harm::Actor(by) | Harm::Barbs(by) => Some(by),
+            Harm::Status { by, .. } => by,
+            _ => None,
+        };
+        let mods = |id| Some(self.state.actors.get(&id)?.talent_mods(&self.content));
+        let dealt = (dealer.and_then(mods)).map_or(0, |m| m.offence.harm_dealt_percent);
+        let taken = mods(id).map_or(0, |m| m.defence.harm_taken_percent);
+        [dealt, taken]
+            .into_iter()
+            .filter(|&p| p != 0)
+            .fold(damage, |damage, percent| {
+                let scaled = TalentMods::scaled(u64::try_from(damage).unwrap_or(0), percent);
+                i32::try_from(scaled).unwrap_or(i32::MAX)
+            })
+    }
+
     /// Undoes the death `harm` brings actor `id`, before any of it, by the first that can, spending
     /// it: a Restore power near it (`restore.rs`), else the player's once in a life, Rise from the
-    /// ashes and the reprieves, but never from starving. Whether it lives.
+    /// ashes and the reprieves, but never from starving, else Death's debtor. Whether it lives.
     pub(in crate::world) fn undo_death(
         &mut self,
         id: ActorId,
@@ -934,8 +957,9 @@ impl World {
     ) -> bool {
         self.try_restore(id, events)
             || (id == self.state.player
-                && !matches!(harm, Harm::Starving(_))
-                && (self.rise_from_ashes(events) || self.reprieve(events)))
+                && ((!matches!(harm, Harm::Starving(_))
+                    && (self.rise_from_ashes(events) || self.reprieve(events)))
+                    || self.rise_indebted(events)))
     }
 
     /// The player, if dead by no one else's hand (a trap, a fire, what they themselves cast, read,
@@ -961,8 +985,7 @@ impl World {
         when: GameTime,
         events: &mut Vec<Event>,
     ) {
-        // A target dummy never dies (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        if self.deathless(id) {
             return;
         }
         // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
@@ -996,10 +1019,14 @@ impl World {
             // An ally's kill is its master's (`ally.rs`).
             let player = self.state.player;
             let master = by.and_then(|b| self.master_of(b)).filter(|&m| m == player);
-            // A death the player sees, by any hand, is theirs in full by a Credit power
+            // What a pursuer kills the player answers for in nothing, and earns, but for an ally
+            // of theirs: they could call another into its way for ever (`pursuer.rs`).
+            let pursued = by.is_some_and(|b| self.has_trait(b, Trait::Pursuer));
+            let prey = pursued && self.master_of(id) != Some(player);
+            // A death the player sees, by any other hand, is theirs in full by a Credit power
             // (`credit.rs`).
-            let glory = by != Some(player) && self.glory(at, &level);
-            let credited = by == Some(player) || master.is_some() || glory;
+            let glory = by != Some(player) && !pursued && self.glory(at, &level);
+            let credited = by == Some(player) || master.is_some() || glory || prey;
             // A kill builds the killer's resources.
             if let Some(by) = master.or(by) {
                 self.gain_resource(by, Build::Kill);
@@ -1019,11 +1046,13 @@ impl World {
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).
-                    if master.is_none() || glory {
+                    if !pursued && (master.is_none() || glory) {
                         self.oath_kill(creature);
                     }
                 }
-                self.judge_kill(id);
+                if !pursued {
+                    self.judge_kill(id);
+                }
                 if master.is_some() && self.trains(Use::Handle) {
                     self.train(Use::Handle);
                 }

@@ -100,7 +100,7 @@ text = "(none)"
 text = "Esc always backs out and cancels; it cannot be rebound."
 
 [note_fixed]
-text = "Menus, dialogs, text fields, and info pages have fixed keys,\nas do the rest prompt and aiming: hint lines name them."
+text = "Menus, dialogs, text fields, and info pages have fixed keys,\nas do the go menu and aiming: hint lines name them."
 
 [note_numpad]
 text = "On screens the numpad moves as the arrows do (fixed)."

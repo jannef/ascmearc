@@ -4,13 +4,13 @@
 //! not empty) the press goes to the top screen, as a [`Press`] whose menu meaning comes from the
 //! fixed menu keys (`settings::fixed`; Esc always backs out); otherwise it is a gameplay command,
 //! read through the bindings of the current [`InputMode`]'s contexts. Prompts in the message line (the
-//! direction for open/close/kick, for digging, for a chat, or for an ability, how long to rest,
-//! look mode, aiming a shot or a throw, `--more--` when a turn says more than the message line
-//! holds) are input modes, not screens.
+//! direction for open/close/kick, for digging, for a chat, or for an ability, the go menu, look
+//! mode, aiming a shot or a throw, `--more--` when a turn says more than the message line holds)
+//! are input modes, not screens.
 //!
 //! **Every key read in play is a [`KeyCommand`] in its [`Context`]**, rebindable in
 //! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The
-//! keys of menus, text fields, the dialog, the info pages, the rest prompt, and aiming are fixed
+//! keys of menus, text fields, the dialog, the info pages, the go menu, and aiming are fixed
 //! (`settings::fixed`), but for the back-style commands, as are Esc (it always backs out and
 //! cancels, so no binding can lock the player out) and the letters and digits that name the rows of
 //! a list.
@@ -27,7 +27,7 @@ mod play;
 mod prompts;
 
 pub use self::prompts::Ask;
-use self::prompts::next_place;
+pub(crate) use self::prompts::next_of;
 use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
@@ -44,7 +44,7 @@ use crate::ui::step_dialogs::{
 };
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
-    ScreenAction, ScreenName, Screens,
+    ScreenAction, ScreenName, Screens, interests,
 };
 use ascmearc_sfx::files::UiAct;
 use ascmearc_simulation::ability::{self, Ability};
@@ -68,8 +68,6 @@ pub enum InputMode {
     Normal,
     /// Waiting for a direction.
     Way(Ask),
-    /// Asking how long to rest ([`REST`](crate::settings::fixed::REST)).
-    Rest,
     /// The go menu (`.`): waiting for a direction, a stairs key, or one of its own
     /// ([`GoKey`]); the place picked, if one is.
     Go(Option<Destination>),
@@ -358,8 +356,6 @@ impl Gameplay<'_> {
             InputMode::Look(at) => (self.looking(at, command)?, None),
             InputMode::Way(ask) => self.way(ask, command)?,
             InputMode::Go(_) => self.going(command)?,
-            // Any other command (Esc, or `R` again) cancels the rest prompt.
-            InputMode::Rest => (InputMode::Normal, None),
         };
         if **self.mode != next {
             **self.mode = next;
@@ -557,19 +553,13 @@ impl Gameplay<'_> {
         Some(dialog.into())
     }
 
-    /// The fixed keys of the rest prompt, the go menu, look mode, and aiming
+    /// The fixed keys of the go menu, look mode, and aiming
     /// (`settings::fixed`), read before the bindings: what the press did, if it was one of them
     /// (a key aiming's own rebindable command has goes on to the bindings, and so does a movement
     /// key in the go menu, `l` for one who moves by letters).
     fn fixed_key(&mut self, key: &KeyInput, bindings: &Bindings) -> Option<Option<ScreenAction>> {
         let mods = self.mods();
         match **self.mode {
-            InputMode::Rest => {
-                let rest = fixed::read(key, mods, |_| None, fixed::rest)?;
-                self.actions.write(PlayerAction(Action::Rest(rest)));
-                **self.mode = InputMode::Normal;
-                Some(None)
-            }
             InputMode::Aim(aim) => {
                 let own = |k: &KeyBinding| bindings.owner_in(Context::Aim, k).map(|_| None);
                 match fixed::read(key, mods, own, |k| fixed::aim(k).map(Some))?? {
@@ -592,7 +582,11 @@ impl Gameplay<'_> {
                     GoKey::Walk => self.walk_to(place?.at),
                     GoKey::NextPlace => {
                         let places = self.game.as_ref()?.world.perception().places();
-                        **self.mode = InputMode::Go(next_place(&places, place, !self.shift()));
+                        **self.mode = InputMode::Go(next_of(&places, place, !self.shift()));
+                    }
+                    GoKey::Wait => {
+                        self.actions.write(PlayerAction(Action::Rest));
+                        **self.mode = InputMode::Normal;
                     }
                     GoKey::Look => {
                         let here = self.game.as_ref()?.world.player_pos();
@@ -602,9 +596,16 @@ impl Gameplay<'_> {
                 Some(None)
             }
             InputMode::Look(at) => {
-                let walks = |k: &KeyBinding| fixed::go(k).filter(|k| *k == GoKey::Walk);
-                fixed::read(key, mods, |_| None, walks)?;
-                self.walk_to(at);
+                match fixed::read(key, mods, |_| None, fixed::go)? {
+                    GoKey::Walk => self.walk_to(at),
+                    GoKey::NextPlace => {
+                        let all = interests(&self.game.as_ref()?.world.perception());
+                        let next = next_of(&all, Some(at), !self.shift()).unwrap_or(at);
+                        **self.mode = InputMode::Look(next);
+                    }
+                    // Its own key, as bound, leaves (`Gameplay::looking`); it does not wait.
+                    GoKey::Look | GoKey::Wait => return None,
+                }
                 Some(None)
             }
             _ => None,
@@ -628,9 +629,9 @@ impl Gameplay<'_> {
     }
 }
 
-/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming the
-/// readied missile weapon, as `f` would, so captures show the targeting line; (`--look X,Y`) in
-/// look mode with the cursor there.
+/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming what is
+/// ready, as `t` would (a shot of nothing, with nothing ready), so captures show the targeting
+/// line; (`--look X,Y`) in look mode with the cursor there.
 pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputMode> {
     let game = game?;
     if let Some(at) = args.look {
@@ -638,7 +639,8 @@ pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputM
     }
     args.fire.then(|| {
         let view = game.world.perception();
-        InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()))
+        let kind = AimKind::readied(&view).unwrap_or(AimKind::Fire);
+        InputMode::Aim(Aim::start(kind, &view, &LastTarget::default()))
     })
 }
 
@@ -675,7 +677,7 @@ pub(crate) fn press_keys_at_startup(args: &Args, presses: &mut FrameInput) {
 }
 
 /// The command a key press stands for in input mode `mode`: `--more--`'s keys and aiming's
-/// before play's, which the other modes read alone. The fixed keys of the rest prompt and of
+/// before play's, which the other modes read alone. The fixed keys of the go menu and of
 /// aiming are read before this, the developer keys after it ([`Gameplay::press`]).
 fn command_in(
     mode: InputMode,
@@ -686,11 +688,7 @@ fn command_in(
     let own = match mode {
         InputMode::Aim(_) => Some(Context::Aim),
         InputMode::More(_) => Some(Context::More),
-        InputMode::Rest
-        | InputMode::Normal
-        | InputMode::Way(_)
-        | InputMode::Go(_)
-        | InputMode::Look(_) => None,
+        InputMode::Normal | InputMode::Way(_) | InputMode::Go(_) | InputMode::Look(_) => None,
     };
     (own.and_then(|context| bindings.lookup_in(context, key, mods)))
         .or_else(|| bindings.lookup(key, mods))
@@ -708,7 +706,6 @@ pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_simulation::heal::OwnA
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_simulation::Rest;
 
     fn ailment(ally: Option<Dir>) -> ascmearc_simulation::heal::OwnAilment {
         ascmearc_simulation::heal::OwnAilment {
@@ -771,9 +768,7 @@ mod tests {
         ));
         let read = |mode, key: &KeyInput| command_in(mode, key, Mods::NONE, &b);
         assert_eq!(read(InputMode::Normal, &d), Some(KeyCommand::Drop));
-        // The rest prompt's and aiming's fixed keys are read before this (`fixed_key`).
-        let rest = fixed::read(&d, Mods::NONE, |_| None, fixed::rest);
-        assert_eq!(rest, Some(Rest::Dawn));
+        // Aiming's fixed keys are read before this (`fixed_key`).
         let next = fixed::read(&tab, Mods::NONE, |_| None, fixed::aim);
         assert_eq!(next, Some(AimKey::NextTarget));
         let loose = fixed::read(&enter, Mods::NONE, |_| None, fixed::aim);

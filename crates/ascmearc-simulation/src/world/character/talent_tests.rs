@@ -90,7 +90,7 @@ fn a_third_level_asks_for_a_talent_and_refuses_everything_else_until_it_is_made(
         "the rolls spent"
     );
     let turn = w.turn();
-    for refused in ["move:E", "wait", "rest:1h", "search", "xp:10", "skip:1h"] {
+    for refused in ["move:E", "wait", "rest", "search", "xp:10", "skip:1h"] {
         run(&mut w, refused);
         // The log folds repeats into "(×N)".
         assert!(

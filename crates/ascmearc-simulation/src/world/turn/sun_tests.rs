@@ -459,7 +459,7 @@ fn creatures_in_the_sun_are_seen_from_afar() {
 
 #[test]
 fn sunlight_replays_and_keeps_the_light_invariants() {
-    let actions = "move:E move:E skip:30m move:SE skip:5h move:E skip:6h rest:1h move:W skip:3h";
+    let actions = "move:E move:E skip:30m move:SE skip:5h move:E skip:6h rest move:W skip:3h";
     let courtyard = || crate::test_support::world("courtyard");
     let mut w = courtyard();
     for action in actions.split_whitespace() {
