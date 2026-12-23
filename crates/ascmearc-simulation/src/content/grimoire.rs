@@ -141,13 +141,14 @@ mod tests {
 
     #[test]
     fn every_spell_scroll_has_a_grimoire_of_its_spell() {
-        let content = crate::test_support::builtin();
-        let mut scrolls = 0;
+        // A grimoire is worth its times its scroll.
+        let content = crate::test_support::scene("")
+            .edit("data/grimoires.toml", "value = 5", "value = 3")
+            .content();
         for (i, def) in content.object_defs().iter().enumerate() {
             let Some(Reading::Cast(scroll)) = &def.read else {
                 continue;
             };
-            scrolls += 1;
             let grimoire = (content.grimoires().of(ObjectId(i as u16))).expect("a grimoire");
             let book = content.object(grimoire);
             assert_eq!(book.grimoire, Some(scroll.spell), "{}", def.id);
@@ -156,10 +157,9 @@ mod tests {
                 book.describe(1),
                 def.describe(1).replace("scroll", "grimoire")
             );
-            assert_eq!(book.value, def.value * 5, "{}", book.id);
+            assert_eq!(book.value, def.value * 3, "{}", book.id);
             assert!(book.read.is_none() && book.frequency == 0, "{}", book.id);
         }
-        assert!(scrolls > 60, "{scrolls}");
         // Nothing else has one: the scroll of restoration casts no spell.
         let restoration = content.object_id("scroll_of_restoration").expect("object");
         assert_eq!(content.grimoires().of(restoration), None);

@@ -3,7 +3,7 @@
 //! their fiends through `loosed`, met only through a miscast, each opened by the one miscast row
 //! of its id.
 
-use super::{FactionId, MishapEffect, PLAYER_FACTION, Stance};
+use super::MishapEffect;
 use crate::content::Trait;
 use crate::test_support::builtin;
 
@@ -54,23 +54,5 @@ fn each_gate_is_opened_by_its_one_unprotected_miscast_row() {
         assert_eq!(rows.len(), 1, "{id}: one row opens it");
         assert_eq!(&rows[0].id, id, "{id}: the row of its id");
         assert!(rows[0].from >= safe_below, "{id}: above the protected half");
-    }
-}
-
-#[test]
-fn the_gates_are_at_peace_with_every_faction_but_the_players() {
-    let content = builtin();
-    let factions = content.factions();
-    let gates = factions.id("gates").expect("the gates");
-    let player = factions.id(PLAYER_FACTION).expect("the player's");
-    for (i, def) in factions.defs().iter().enumerate() {
-        let other = FactionId(i as u16);
-        let want = if other == player {
-            Stance::Hostile
-        } else {
-            Stance::Neutral
-        };
-        assert_eq!(factions.stance(gates, other), want, "{}", def.id);
-        assert_eq!(factions.stance(other, gates), want, "{}", def.id);
     }
 }

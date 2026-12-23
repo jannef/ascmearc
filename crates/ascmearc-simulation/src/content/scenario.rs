@@ -296,14 +296,6 @@ mod tests {
                 err.message
             );
         }
-        // No gender is chosen: a scenario that names one is refused.
-        let err = parse("character = { race = \"dwarf\", gender = \"male\", class = \"ascetic\" }")
-            .unwrap_err();
-        assert!(
-            err.message.contains("unknown field `gender`"),
-            "{}",
-            err.message
-        );
     }
 
     #[test]

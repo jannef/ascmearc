@@ -661,10 +661,24 @@ mod tests {
             (path, with(&bars("wings")), "no such slot"),
             (path, with(&format!("{opens} }}")), gated),
             // What waits on a status is checked as the rest is.
+            (path, raging(opens), gated),
             (
                 path,
-                with(&format!("{opens}, while = \"raging\" }}")),
-                gated,
+                raging("{ kind = \"meal_heals\", object = \"no_meal\", dice = \"1d6\""),
+                "unknown object `no_meal`",
+            ),
+            (
+                path,
+                raging(
+                    "{ kind = \"way\", attacks = \"melee\", objects = [\"no_blade\"], to_hit = 1, \
+                     damage = 1, else_to_hit = 0, else_damage = 0",
+                ),
+                "`no_blade` is not a weapon",
+            ),
+            (
+                path,
+                raging("{ kind = \"cheaper_song\", song = \"no_song\", by = 1"),
+                "no song `no_song`",
             ),
         ]);
     }

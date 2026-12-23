@@ -4,7 +4,7 @@ use crate::geom::{Dir, Pos};
 use crate::test_support::{builtin, refused, refused_by, refused_files, scene};
 
 /// The level (`kind`: a `vault`) `text` writes, read alone by the built-in content.
-fn read_level(kind: &str, text: &str) -> Result<LevelTemplate, ContentError> {
+pub(super) fn read_level(kind: &str, text: &str) -> Result<LevelTemplate, ContentError> {
     let (files, content) = (ContentFiles::builtin(), builtin());
     in_builtin(|| {
         let legend = files.get("data/legend.toml").expect("the legend");
@@ -18,7 +18,7 @@ fn read_level(kind: &str, text: &str) -> Result<LevelTemplate, ContentError> {
 }
 
 /// [`read_level`] of `map` with `legend` and what follows it.
-fn mapped(map: &str, legend: &str) -> Result<LevelTemplate, ContentError> {
+pub(super) fn mapped(map: &str, legend: &str) -> Result<LevelTemplate, ContentError> {
     let text = format!("name = \"Test\"\nmap = '''\n{map}'''\n[legend]\n{legend}\n");
     read_level("level", &text)
 }

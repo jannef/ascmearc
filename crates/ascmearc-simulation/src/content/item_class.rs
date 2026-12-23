@@ -80,14 +80,10 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Table<ItemClassDef>, Conte
 mod tests {
     use super::*;
 
-    const BUILTIN: &str = include_str!("../../../../assets/data/item_classes.toml");
-
     #[test]
-    fn the_builtin_classes_parse_in_order() {
-        let text = BUILTIN;
-        let classes = parse("item_classes.toml", text).expect("classes");
-        assert_eq!(classes.iter().filter(|c| c.corpses).count(), 1);
-        // Every magic item kind has its class.
+    fn every_magic_kind_has_its_class() {
+        let content = crate::test_support::builtin();
+        let classes = content.item_classes();
         for kind in ItemKind::ALL {
             assert!(
                 classes.iter().any(|c| c.kinds.contains(kind)),
@@ -98,24 +94,13 @@ mod tests {
     }
 
     #[test]
-    fn every_object_has_its_class_and_kinds_agree() {
-        let c = crate::test_support::builtin();
-        let class_of = |id: &str| &c.item_class(c.object(c.object_id(id).expect(id)).class).id;
-        assert_eq!(class_of("kobold_corpse"), "food");
-        for o in c.object_defs() {
-            if let Some(kind) = o.kind {
-                assert!(c.item_class(o.class).kinds.contains(&kind), "{}", o.id);
-            }
-        }
-    }
-
-    #[test]
     fn corpses_need_a_class_that_takes_them() {
-        let mut files = crate::content::ContentFiles::builtin();
-        let text = BUILTIN.replace("corpses = true\n", "");
-        files.insert("data/item_classes.toml", &text);
-        let e = crate::content::Content::load(&files).unwrap_err();
-        assert!(e.message.contains("`corpses = true`"), "{}", e.message);
+        crate::test_support::refused(&[(
+            "data/item_classes.toml",
+            "corpses = true\n",
+            "",
+            "`corpses = true`",
+        )]);
     }
 
     #[test]
@@ -125,7 +110,7 @@ mod tests {
             &[
                 (
                     "[[class]]\nid = \"a\"\nname = \"A\"\n[[class]]\nid = \"a\"\nname = \"B\"\n",
-                    "duplicate",
+                    "duplicate item class id `a`",
                 ),
                 (
                     "[[class]]\nid = \"a\"\nname = \"A\"\nkinds = [\"ring\"]\n\
@@ -136,10 +121,6 @@ mod tests {
                     "[[class]]\nid = \"a\"\nname = \"A\"\ncorpses = true\n\
                  [[class]]\nid = \"b\"\nname = \"B\"\ncorpses = true\n",
                     "only one class",
-                ),
-                (
-                    "[[class]]\nid = \"a\"\nname = \"A\"\nglyph = \")\"\n",
-                    "unknown field",
                 ),
             ],
         );

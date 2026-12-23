@@ -1367,79 +1367,13 @@ fn placed_gem(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-
     #[test]
-    fn articles_and_plurals() {
-        let def = |name: &str, plural: &str| ObjectDef {
-            id: name.into(),
-            name: name.into(),
-            plural: plural.into(),
-            written_name: name.into(),
-            written_plural: plural.into(),
-            glyph: ')',
-            fg: Rgb::WHITE,
-            class: ItemClassId(0),
-            parts: vec![Part::whole(MaterialId(0))],
-            construction: Vec::new(),
-            ornament: None,
-            weight: 1,
-            value: 0,
-            stackable: false,
-            slot: None,
-            two_handed: false,
-            light_weapon: false,
-            spell_hand: false,
-            ammo: None,
-            launches: None,
-            attack: None,
-            parry: 0,
-            armour: 0,
-            max_dex: None,
-            protection: 0,
-            shield: 0,
-            bulk: 0,
-            bash: None,
-            penetration: 0,
-            verb: None,
-            added: None,
-            resist: Vec::new(),
-            protects: Vec::new(),
-            skill: None,
-            armour_skill: None,
-            range: None,
-            reloads: false,
-            breaks: 0,
-            lit: None,
-            burning: None,
-            carried_light: None,
-            key: None,
-            dig: None,
-            missile: None,
-            spins: false,
-            glow: 0.0,
-            kind: None,
-            attack_cost: None,
-            tier: None,
-            reload_cost: None,
-            level: 1,
-            frequency: 0,
-            food: None,
-            cures: Vec::new(),
-            corpse: None,
-            read: None,
-            grimoire: None,
-            wand: None,
-            rod: None,
-            drink: None,
-            flask: None,
-        };
-        assert_eq!(def("dagger", "daggers").describe(1), "a dagger");
-        assert_eq!(def("iron key", "iron keys").describe(1), "an iron key");
-        assert_eq!(def("arrow", "arrows").describe(12), "12 arrows");
-        assert_eq!(
-            def("scroll of light", "scrolls of light").describe(2),
-            "2 scrolls of light"
-        );
+    fn a_stack_is_described_with_its_article_or_count() {
+        let content = crate::test_support::builtin();
+        let said = |id: &str, n| content.object(content.object_id(id).expect(id)).describe(n);
+        assert_eq!(said("dagger", 1), "a dagger");
+        assert_eq!(said("arrow", 1), "an arrow");
+        assert_eq!(said("arrow", 12), "12 arrows");
+        assert_eq!(said("scroll_of_light", 2), "2 scrolls of light");
     }
 }

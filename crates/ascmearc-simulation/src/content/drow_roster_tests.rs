@@ -1,191 +1,72 @@
 //! The drow: their stance toward the others, and how they fight: venomed bolts and
 //! blades, priestesses calling demons, gear worn and none wielded.
 
-use super::Content;
-use crate::test_support::{builtin, run, said};
+use super::gear_roll_tests::{holds_what_takes_a_slot, rolls_no_weapon};
+use crate::test_support::{builtin, noticing, rig_trial, run, said, scene};
+use crate::world::World;
 
-/// Every drow type.
-const DROW: &[&str] = &[
-    "drow_warrior",
-    "drow_crossbowman",
-    "drow_stalker",
-    "drow_mage",
-    "drow_priestess",
-    "drow_blademaster",
-    "drow_assassin",
-    "drow_arbalester",
-    "drow_captain",
-    "drow_archmage",
-    "drow_high_priestess",
-    "drow_matron",
-];
-
-/// A lit corridor in the shared content with the player at `@` and the drow of `legend` on
-/// its letters; the player is hard to kill.
-fn range(map: &str, legend: &str) -> crate::world::World {
-    let mut files = super::ContentFiles::builtin();
-    files.insert(
-        "campaigns/showcase/levels/drow_range.toml",
-        &format!(
-            "name = \"Range\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n[legend]\n\"@\" \
-             = {{ terrain = \"floor\", spawn = \"player\" }}\n{legend}\n"
-        ),
-    );
-    files.insert(
-        "campaigns/showcase/scenarios/drow_range.toml",
-        "name = \"Range\"\nstart_level = \"drow_range\"\nhp = 1000\n",
-    );
-    let content = std::sync::Arc::new(Content::load(&files).expect("content"));
-    crate::world::World::new(content, "drow_range", Some(7)).expect("world")
-}
-
-/// The crossbowman in its range, eight cells from the player, each aware of the other.
-fn crossbowman() -> crate::world::World {
-    crate::test_support::noticing(range(
-        "##########\n#@.....c.#\n##########\n",
-        "\"c\" = { terrain = \"floor\", creature = \"drow_crossbowman\" }",
-    ))
-}
-
-/// Whether the player has status `status`.
-fn has(w: &crate::world::World, status: &str) -> bool {
-    let id = w.content().status_id(status).expect(status);
-    w.state().player().effects.has(id)
-}
-
-/// From afar the crossbowman shoots poisoned bolts.
-#[test]
-fn a_drow_crossbowman_shoots_poisoned_bolts() {
-    let mut w = crossbowman();
-    crate::test_support::rig_trial(
-        &mut w,
-        |w| run(w, "wait"),
-        |w, _| {
-            said(w)
-                .iter()
-                .any(|m| m == "The drow crossbowman shoots a poisoned bolt.")
-        },
-    );
-    run(&mut w, "wait");
-    assert!(
-        said(&w)
-            .iter()
-            .any(|m| m == "The drow crossbowman shoots a poisoned bolt.")
-    );
-}
-
-/// A bolt that sends the player to sleep is told so.
-#[test]
-fn a_drow_bolt_that_drugs_the_player_is_told() {
-    let mut w = crossbowman();
-    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| has(w, "drowsy"));
-    run(&mut w, "wait");
-    assert!(
-        said(&w).iter().any(|m| m == "You feel terribly drowsy."),
-        "{:?}",
-        said(&w)
-    );
-}
-
-/// Up close, a blow of the warrior's envenomed sword that poisons is told so.
-#[test]
-fn a_drow_warriors_venom_is_told() {
-    let mut w = crate::test_support::noticing(range(
-        "######\n#@w..#\n######\n",
-        "\"w\" = { terrain = \"floor\", creature = \"drow_warrior\" }",
-    ));
-    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| has(w, "poisoned"));
-    run(&mut w, "wait");
-    assert!(
-        said(&w).iter().any(|m| m == "You feel sick."),
-        "{:?}",
-        said(&w)
-    );
-}
-
-/// The priestess in her range, aware of the player, rigged to call forth in her first turn.
-fn calling() -> crate::world::World {
-    let mut w = crate::test_support::noticing(range(
-        "##########\n#@.....p.#\n##########\n",
-        "\"p\" = { terrain = \"floor\", creature = \"drow_priestess\" }",
-    ));
-    crate::test_support::rig_trial(&mut w, |w| run(w, "wait"), |w, _| !called(w).is_empty());
+/// A lit corridor of `map` with the player, hard to kill, at `@` and the drow of type `drow` at
+/// `d`, each aware of the other, rigged so that what the first turn does is `wanted`: the world
+/// after it.
+fn first_turn(map: &str, drow: &str, wanted: impl Fn(&World) -> bool) -> World {
+    let drow = format!("creature = \"{drow}\"");
+    let mut w = noticing(scene(map).legend('d', &drow).world());
+    rig_trial(&mut w, |w| run(w, "wait"), |w, _| wanted(w));
     run(&mut w, "wait");
     w
 }
 
-/// Those the priestess has called forth.
-fn called(w: &crate::world::World) -> Vec<&crate::world::Actor> {
-    let priestess = w.content().creature_id("drow_priestess").expect("type");
-    let by = (w.state().actors.values())
-        .find(|a| a.creature == priestess)
-        .expect("the priestess")
-        .id;
-    (w.state().actors.values())
-        .filter(|a| a.rare().summoner == Some(by))
-        .collect()
+const FAR: &str = "##########\n#@.....d.#\n##########\n";
+
+/// Whether the player has status `status`.
+fn has(w: &World, status: &str) -> bool {
+    let id = w.content().status_id(status).expect(status);
+    w.state().player().effects.has(id)
 }
 
-/// A priestess calling forth is told so.
-#[test]
-fn a_drow_priestess_calling_forth_is_told() {
-    let w = calling();
-    assert!(
-        said(&w).iter().any(|m| m.contains("calls forth")),
-        "{:?}",
-        said(&w)
-    );
+fn is_told(w: &World, line: &str) {
+    assert!(said(w).iter().any(|m| m.contains(line)), "{:?}", said(w));
 }
 
-/// What she calls forth are demons.
+/// A poisoned bolt from afar that sends the player to sleep.
 #[test]
-fn a_drow_priestess_calls_forth_demons() {
-    let w = calling();
-    for a in called(&w) {
-        let def = w.content().creature(a.creature);
-        assert!(w.content().kind_is(a.creature, "demon"), "{}", def.id);
-    }
+fn a_drow_crossbowmans_bolt_and_its_drug_are_told() {
+    let w = first_turn(FAR, "drow_crossbowman", |w| has(w, "drowsy"));
+    is_told(&w, "The drow crossbowman shoots a poisoned bolt.");
+    is_told(&w, "You feel terribly drowsy.");
 }
 
-/// They stand with the drow.
+/// Up close, a blow of the warrior's envenomed sword that poisons.
 #[test]
-fn the_demons_a_drow_priestess_calls_stand_with_the_drow() {
-    let w = calling();
+fn a_drow_warriors_venom_is_told() {
+    let near = "######\n#@d..#\n######\n";
+    let w = first_turn(near, "drow_warrior", |w| has(w, "poisoned"));
+    is_told(&w, "You feel sick.");
+}
+
+/// A priestess calls forth demons, who stand with the drow, and is told so.
+#[test]
+fn a_drow_priestess_calls_forth_demons_of_her_own() {
+    let called = |w: &World| {
+        let actors = w.state().actors.values();
+        let called = actors.filter(|a| a.rare().summoner.is_some());
+        (called.map(|a| (a.creature, a.faction(w.content())))).collect::<Vec<_>>()
+    };
+    let w = first_turn(FAR, "drow_priestess", |w| !called(w).is_empty());
+    is_told(&w, "calls forth");
     let drow = w.content().factions().id("drow");
-    for a in called(&w) {
-        assert_eq!(
-            a.faction(w.content()),
-            drow,
-            "{}",
-            w.content().creature(a.creature).id
-        );
+    for (creature, faction) in called(&w) {
+        assert!(w.content().kind_is(creature, "demon"));
+        assert_eq!(faction, drow);
     }
 }
 
 #[test]
 fn the_drow_wear_their_gear_and_wield_none() {
-    use crate::gear;
-    use crate::rng::Rng;
     let content = builtin();
-    for &id in DROW {
-        let creature = content.creature_id(id).expect(id);
-        for seed in 0..200 {
-            let pack = gear::roll(&content, &mut Rng::gear(seed, "test"), creature, 30);
-            for (i, stack) in pack.items.iter().enumerate() {
-                let object = content.object(stack.object);
-                assert!(
-                    object.attack.is_none() && object.launches.is_none(),
-                    "{id} {seed}: armed with {}",
-                    object.id
-                );
-                if object.slot.is_some() {
-                    assert!(
-                        pack.equipment.holds(i),
-                        "{id} {seed}: {} not worn",
-                        object.id
-                    );
-                }
-            }
-        }
+    for drow in content.kinds_tagged("drow") {
+        let id = &content.creature(drow).id;
+        assert!(rolls_no_weapon(&content, drow), "{id}");
+        assert!(holds_what_takes_a_slot(&content, drow), "{id}");
     }
 }

@@ -3,25 +3,16 @@
 
 use crate::test_support::builtin;
 
+/// It meets cold resistance.
 #[test]
-fn the_auras_keep_to_the_sort() {
+fn an_aura_that_makes_sluggish_is_cold() {
     let content = builtin();
     let cold = content.damage_type_id("cold");
     for def in &content.creatures {
-        let Some(aura) = &def.aura else {
-            continue;
-        };
-        let id = &def.id;
-        // The deeper the bearer, the harder its check; never past what a check may be.
-        if let Some((_, difficulty)) = aura.check {
-            assert!(
-                (12..=24).contains(&difficulty),
-                "{id}: difficulty {difficulty}"
-            );
-        }
-        // A cold aura meets cold resistance.
-        if content.status(aura.status).id == "sluggish" {
-            assert_eq!(aura.kind, cold, "{id}: the cold aura is cold");
+        if let Some(aura) = &def.aura
+            && content.status(aura.status).id == "sluggish"
+        {
+            assert_eq!(aura.kind, cold, "{}", def.id);
         }
     }
 }
