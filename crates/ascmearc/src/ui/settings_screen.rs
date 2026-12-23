@@ -210,6 +210,8 @@ fn numbered(press: &Press) -> Option<Page> {
 pub struct SettingsScreen {
     page: Option<Page>,
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
 }
 
 impl SettingsScreen {
@@ -360,7 +362,10 @@ impl SettingsScreen {
             lines.retain(|line| *line != Line::Gap);
         }
         let at = lines.iter().position(|l| *l == Line::Row(self.selected));
-        let scroll = Scroll::showing(at.unwrap_or(0), room(top), lines.len());
+        let scroll = &self.scroll;
+        scroll.follow(at.unwrap_or(0), room(top), lines.len(), |i| {
+            matches!(lines[i], Line::Row(_))
+        });
         let top = panel.y + top;
         for (line, y) in lines[scroll.rows()].iter().zip(top..) {
             let Line::Row(i) = *line else {
@@ -558,6 +563,7 @@ mod tests {
         let effects = SettingsScreen {
             page: Some(Page::Effects),
             selected: 0,
+            ..SettingsScreen::default()
         };
         let cases = [
             (
@@ -800,6 +806,7 @@ mod tests {
             let mut screen = SettingsScreen {
                 page: Some(page),
                 selected: page.rows().iter().position(|r| *r == row).expect("a row"),
+                ..SettingsScreen::default()
             };
             press(&mut screen, &mut s, Nav::Right);
         }
@@ -808,6 +815,7 @@ mod tests {
         let mut screen = SettingsScreen {
             page: None,
             selected: (LIST.iter().position(|r| *r == Row::Reset)).expect("Reset"),
+            ..SettingsScreen::default()
         };
         press(&mut screen, &mut s, Nav::Enter);
         assert_eq!(s, Settings::default());
@@ -823,6 +831,7 @@ mod tests {
         let mut screen = SettingsScreen {
             page: Some(Page::Effects),
             selected: 0,
+            ..SettingsScreen::default()
         };
         let shown = |screen: &SettingsScreen, console: &mut Console| {
             SettingsScreen::draw(screen, console, &settings, &[], &ParticleLimits::default());

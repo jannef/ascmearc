@@ -245,11 +245,10 @@ impl EquipmentScreen {
             }
             let selected = i == self.cursor;
             let color = if selected { ACCENT } else { TEXT };
-            if selected {
-                console.print(x, y, ">", ACCENT);
-            }
             // `a  Head           [ an iron helm         1.5 kg`
-            console.print(x + 2, y, &letter(i).unwrap_or('?').to_string(), color);
+            let letter = letter(i).unwrap_or('?').to_string();
+            panel.mark(console, (x, y), selected, Some(&letter));
+            console.print(x + 2, y, &letter, color);
             console.print(x + 5, y, &row.name, color);
             let item_x = x + 5 + SLOT_W;
             match &row.item {

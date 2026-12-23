@@ -795,6 +795,14 @@ pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
 }
 
 impl LevelTemplate {
+    /// The cell of its stairs `dir` to level `to`, a burial ground's way down with them.
+    pub(crate) fn way(&self, dir: StairsDir, to: &str) -> Option<Pos> {
+        let opened = self.burial.as_ref().and_then(super::Burial::opened);
+        (self.stairs.iter().chain(&opened))
+            .find(|s| s.dir == dir && s.to.as_deref() == Some(to))
+            .map(|s| s.pos)
+    }
+
     /// A level `id` of `kind` that is `terrain` and nothing else: no creatures, things, or start.
     pub(crate) fn bare(
         content: &Content,

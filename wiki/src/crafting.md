@@ -126,7 +126,7 @@ material's work. A steel sword is 10 to beat, mithril 14, wood 9.
 - **Failed:** nothing happens to it. It stays damaged, and you can try again.
 
 It never destroys anything. You cannot mend something you wear or wield (take it off first), a
-[protected](materials.md#protected-items) item, goods you have not paid for, or something of a
+[protected](materials.md#protected-items) item or something of a
 material no craft works, like cloth or glass. The check may earn the craft a
 [training mark](skills.md#improving-a-skill).
 

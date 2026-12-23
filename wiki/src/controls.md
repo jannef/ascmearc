@@ -1,6 +1,7 @@
 # Controls
 
-The game is played with the keyboard. These are the default keys for play. You can rebind every
+The game is played with the keyboard; on menus and screens [the mouse](controls-menus.md#the-mouse)
+works too. These are the default keys for play. You can rebind every
 one of them (see [Rebinding keys](controls-rebinding.md)), and the hints on screen always name your own
 keys. In the game, `?` shows the list made from your current keys, so trust it over this page.
 [The screen](the-screen.md) explains what the window shows: the map, the message line, the status
@@ -17,7 +18,7 @@ bar, and the info pages.
 > | `a` | the [abilities menu](abilities.md#the-abilities-menu): spells, class abilities, skill uses |
 > | `t` | [shoot or throw](ranged.md#shooting-and-throwing) |
 > | `>` / `<` | down or up [stairs](terrain.md#stairs) |
-> | `.` | [go](controls-prompts.md#the-go-menu): run, or walk to a place you know |
+> | `.` | [go](controls-prompts.md#the-go-menu): run, walk to a place you know, or [wait an hour](resting.md#how-resting-works) |
 > | `l` | [look around](controls-prompts.md#look-mode) |
 > | `?` | every key, as you have bound it |
 > | `Esc` | the [pause menu](the-screen.md#menus): save and quit |
@@ -44,7 +45,6 @@ bar, and the info pages.
 | Go up stairs, or [go back up to the map](overworld.md#leaving-an-area) from the land when no enemy is about | `<` |
 | [Pick up](objects.md#picking-up) | `,` or `;` |
 | [Drop](objects.md#dropping) (your [pack](objects.md#your-pack) in its drop mode; `D` there too) | `d` |
-| [Pay](shops.md#buying) the [shopkeeper](creatures.md#creature-shopkeeper) | `p` |
 | [Equipment](equipment.md) ([wear and wield](equipment.md#what-fits-where)) | `i` |
 | Inventory (your pack) | `I` |
 | [Character](the-screen.md#character) (your [stats](stats.md) and weight) | `@` |
@@ -55,7 +55,7 @@ bar, and the info pages.
 | [Message history](the-screen.md#messages) | `v` |
 | [Info page](the-screen.md#info-pages) 1 to 8 (while an info screen is open) | `1` to `8` |
 | Next / previous info page (wraps) | `Tab` / `Shift`+`Tab` |
-| [Rest](resting.md#how-resting-works) | `b` |
+| [Rest](resting.md#how-resting-works): wait an hour | `.` then `w` |
 | Consume ([eat](food.md#eating)) | `e` |
 | Read a [scroll](scrolls.md) | `r`, choose it, then aim a [spell](magic.md) |
 | [Look around](controls-prompts.md#look-mode) | `l` |
@@ -83,7 +83,7 @@ Controls. Give Kick, Look around, and Use a tool other keys first, since they us
 `u`, as in ADOM.
 
 Some commands ADOM does not have, or has only behind a prefix. They get keys ADOM leaves free:
-the message history `v`, rest `b`, the
+the message history `v`, the
 talents `G`, and repeating an ability `X`. Waiting and searching are
 one command, numpad `5` or `s`, and searching for a while is `Alt` with either. You save and quit from the pause menu (`Esc`), or
 bind a key for it in Controls.

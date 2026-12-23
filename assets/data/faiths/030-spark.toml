@@ -13,9 +13,9 @@ pray = "You strike the stone once, as on the anvil, and wait."
 unheard = "You strike the stone, and no spark answers."
 stranger = "You strike the stone, and it does not know your hand."
 
-# Work, memory, and debts paid: a debt unpaid is a wrong remembered.
+# Work, memory, and fair trade: a theft is a wrong remembered.
 [faith.piety]
-deeds = { crafted = 2, mined = 1, oath_kill = 1, pay_debt = 5, theft = -10, attack_shopkeeper = -10 }
+deeds = { crafted = 2, mined = 1, oath_kill = 1, buy = 5, theft = -10, attack_shopkeeper = -10 }
 offerings = [{ class = "melee_weapons" }, { class = "body_armour" }, { class = "shields" }, { class = "helmets" }, { class = "tools" }, { class = "materials" }]
 
 [faith.piety.words]

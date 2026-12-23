@@ -37,8 +37,7 @@ from the moment the job is given.
    the kinds. Pays 250 gold, two red [potions](objects.md#class-potions), and 500 experience.
    [A little good](alignment.md).
 3. **A [scroll](scrolls.md) for the Gilde**: bring Wat a scroll of a kind drawn from those found as
-   loot. It leaves your [pack](objects.md#your-pack) when you hand it in. One taken from a
-   [shop](shops.md) unpaid stays on that shop's bill. Pays 200 gold and 150 experience.
+   loot. It leaves your [pack](objects.md#your-pack) when you hand it in. Pays 200 gold and 150 experience.
 4. **Wanted**: kill one of four wanted criminals, drawn as Wat gives it. Each has gone to ground
    at the bottom of a lair four floors deep, a [hidden place](overworld.md#hidden-locations) that
    Wat marks on your map as he gives the job. The other three lairs stay hidden for the rest of

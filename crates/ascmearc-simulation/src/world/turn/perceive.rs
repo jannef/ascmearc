@@ -332,6 +332,7 @@ impl World {
             }
             Event::LevelChanged { .. }
             | Event::Talked(_)
+            | Event::Barter { .. }
             | Event::Identified { .. }
             | Event::VoiceThrown { .. }
             | Event::Ordered { .. } => true,

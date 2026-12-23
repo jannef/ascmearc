@@ -9,7 +9,7 @@
 //!   (`StatUse::Consumed`, [`World::train_stat_times`]), and a step toward evil
 //!   ([`Deed::ConsumedCrystal`], `[shift] consume_crystal` in `data/alignment.toml`,
 //!   diminishing as every deed does). Never refused for a full pool, nor for want of hunger.
-//!   In a shop it is bought as a potion drunk is ([`World::drank_goods`]). The rare materials
+//!   The rare materials
 //!   are no crystals: the Consume list leaves them out and `eat` refuses them as any non-food.
 //! - **Salvage's affix checks** ([`World::catch_magic`], called by `world/crafting/salvage.rs` before its
 //!   material checks): a magic or rare item, identified or not (it is destroyed at once, so
@@ -70,9 +70,8 @@ impl World {
         };
         let crystal = object_phrase(&content, colour.object);
         let spent = self.price_for(&[ActionKind::Drink]);
-        let one = self.take_crystal(meal);
+        self.take_crystal(meal);
         self.say(Msg::new(msg::crafting::CRUSH_CRYSTAL).role("crystal", crystal));
-        self.drank_goods(meal, &one);
         let me = self.player_mut();
         let max = me.max_mana();
         me.mana = me
@@ -87,26 +86,22 @@ impl World {
 
     /// Takes one crystal from where `meal` says: from the pack (the last empties its stack, and
     /// what was worn follows its letters) or the pile underfoot.
-    fn take_crystal(&mut self, meal: Meal) -> Stack {
+    fn take_crystal(&mut self, meal: Meal) {
         match meal {
             Meal::Pack(i) => {
                 let content = self.content.clone();
                 let player = self.player_mut();
-                let one = player.inventory[i].single();
                 player.edit(&content).inventory.spend(i, 1, &content);
-                one
             }
             Meal::Floor(i) => {
                 let here = self.player_pos();
                 let level = self.state.current_mut();
                 let mut pile = level.objects_at(here).to_vec();
-                let one = pile[i].single();
                 pile[i].count -= 1;
                 if pile[i].count == 0 {
                     pile.remove(i);
                 }
                 level.set_pile(here, pile);
-                one
             }
         }
     }

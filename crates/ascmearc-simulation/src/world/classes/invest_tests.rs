@@ -217,7 +217,7 @@ fn a_rest_across_the_weeks_turn_takes_its_return() {
     let (mut w, left) = staked();
     act(&mut w, &format!("skip:{}s", left - 1800));
     let mut skipped = w.clone();
-    act(&mut w, "rest:1h");
+    act(&mut w, "rest");
     act(&mut skipped, "skip:1h");
     assert_eq!(w.time(), skipped.time(), "the hour rested out");
     assert_eq!(w.state.fund, skipped.state.fund);

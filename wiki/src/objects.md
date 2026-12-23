@@ -110,8 +110,8 @@ screen lists them, grouped by [class](#item-classes) (see [Lists of objects](#li
 On this screen every letter names a stack, even `h`, `j`, `k`, and `l`.
 
 Picking up is one [action](turns.md#what-actions-cost) (6 seconds), however many stacks you
-take. If there is nothing here, you are told so and no time passes. In a [shop](shops.md), what
-you pick up is not yours until you [pay for it](shops.md#buying).
+take. If there is nothing here, you are told so and no time passes. In a [shop](shops.md),
+picking up what is for sale opens the [trade window](shops.md#the-trade-window) instead.
 
 Ammunition you pick up while your Missiles slot is empty goes straight into it, for no extra time
 (see [Your quiver fills itself](ranged.md#your-quiver-fills-itself)).
@@ -126,8 +126,8 @@ pack, or, if you pressed `d`, back to the game. Dropped objects go on top of the
 the same object already there.
 
 Dropping is one action too. Something you wear or wield is taken off first, which takes its own
-time as well (see [Equipment](equipment.md)). In a [shop](shops.md), dropping puts back what you
-have not paid for, and the keeper offers to buy your own things.
+time as well (see [Equipment](equipment.md)). What you drop in a [shop](shops.md) stays
+yours.
 
 You cannot close a [door](doors.md) while objects lie in its doorway.
 

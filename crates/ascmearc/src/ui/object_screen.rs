@@ -407,7 +407,7 @@ impl ObjectScreen {
         let reading = |s: &Stack| content.object(s.object).read.as_ref();
         let studies = view.studies();
         let items: Vec<Item> = match list.spec().rows {
-            Rows::Pile => (0..pile.len()).map(Item::Floor).collect(),
+            Rows::Pile => view.own_pile().into_iter().map(Item::Floor).collect(),
             Rows::Pack => (0..pack.len()).map(Item::Pack).collect(),
             Rows::Choices(items) => (view.floor_choices(items).into_iter().map(Item::Floor))
                 .chain(view.item_choices(items).into_iter().map(Item::Pack))
@@ -419,7 +419,6 @@ impl ObjectScreen {
                 })
                 .collect(),
         };
-        let unpaid = view.unpaid();
         let entries = (items.into_iter())
             .map(|item| {
                 let s = match item {
@@ -428,20 +427,13 @@ impl ObjectScreen {
                 };
                 let def = content.object(s.object);
                 // The inventory marks what is worn or wielded; a pile has nothing worn, and
-                // what to eat says what lies here. In a shop goods lying
-                // there say their price, and what the player has not paid for what they owe.
+                // what to eat says what lies here.
                 let mark = match (item, list) {
                     (Item::Floor(_), ObjectList::Eat) => Some(ui(T::MARK_LYING_HERE)),
                     (Item::Floor(_), _) => None,
                     (Item::Pack(i), _) => {
                         equipment::mark(content, view.equipment(), i).map(|m| word(m, "bare"))
                     }
-                };
-                let price = match item {
-                    Item::Floor(_) => (view.price_tag(view.viewer(), s))
-                        .map(|g| ui_with(T::MARK_FOR_SALE, &[("gold", Arg::Number(g as i64))])),
-                    Item::Pack(i) => (unpaid.get(i).copied().flatten())
-                        .map(|g| ui_with(T::MARK_UNPAID, &[("gold", Arg::Number(g as i64))])),
                 };
                 // Hound's nose: what to eat says how fresh it smells.
                 let smell = (list == ObjectList::Eat)
@@ -481,7 +473,6 @@ impl ObjectScreen {
                     .chain(mark)
                     .chain(smell)
                     .chain(judged)
-                    .chain(price)
                     .collect();
                 let entry = Entry {
                     item,

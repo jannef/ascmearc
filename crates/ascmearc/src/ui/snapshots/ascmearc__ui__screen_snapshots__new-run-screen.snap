@@ -23,10 +23,6 @@ expression: shown
                     │   Steorratorr                                            │
                     │   Ūtgang                                                 │
                     │   Wedertorr                                              │
-                    │ The Showcase                                             │
-                    │   Showcase                                               │
-                    │   Arena                                                  │
-                    │   Castle                                                 │
                     │                                                        ↓ │
                     │   Come down through Beorggeat into the Ascmearc; the     │
                     │   market town of Cēaptūn lies a short way east along the │
@@ -34,5 +30,9 @@ expression: shown
                     │                                                          │
                     │   Seed: [(default: 1)_]                                  │
                     │   Type a number or a word to set a seed.                 │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
+                    │                                                          │
                     │ ↑↓ scenario   Enter next   Esc back                      │
                     └──────────────────────────────────────────────────────────┘

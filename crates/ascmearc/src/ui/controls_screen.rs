@@ -126,7 +126,7 @@ const WIDEST: i32 = 80;
 #[derive(Debug)]
 pub struct ControlsScreen {
     selected: usize,
-    /// The `?` help's.
+    /// The `?` help's, or moved by drawing, so the chosen row stays in view.
     scroll: Scroll,
     mode: Mode,
     /// The command whose keys are open under it, if one is.
@@ -485,13 +485,13 @@ impl ControlsScreen {
         let value_w = (panel.w - label_w - 11).max(1) as usize;
         let message_rows = if read_only { 0 } else { 6 };
         let room = (panel.body_rows() - message_rows).max(1);
-        let scroll = match read_only {
-            true => {
-                self.scroll.fit(room, count as i32);
-                &self.scroll
-            }
-            false => &Scroll::showing(self.selected, room, count),
-        };
+        let scroll = &self.scroll;
+        match read_only {
+            true => scroll.fit(room, count as i32),
+            false => scroll.follow(self.selected, room, count, |i| {
+                rows[i].selectable(self.open.is_some())
+            }),
+        }
         let capturing = self.mode == Mode::Capture;
         for (i, y) in scroll.rows().zip(panel.y + 2..) {
             let row = &rows[i];
@@ -551,7 +551,14 @@ impl ControlsScreen {
                     panel.row(console, y, selected, &label, "", label_w);
                 }
             }
+            // The help's rows, and those round an open command's keys, are only read.
+            let drawn = row.command().is_some() || row.action().is_some();
+            if drawn && (read_only || !row.selectable(self.open.is_some())) {
+                console.hot.not_a_row();
+            }
         }
+        // A click would be the key waited for.
+        console.hot.deaf = capturing;
         let (x, bottom) = (panel.x + panel.w - 3, panel.y + panel.h - 2);
         scroll.arrows(console, x, panel.y + 1, bottom);
         if !read_only {

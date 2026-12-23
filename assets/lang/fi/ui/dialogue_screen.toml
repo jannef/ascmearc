@@ -8,6 +8,10 @@ text = "1-{last:bare} tai {confirm:bare}  kysy"
 of = "857e51"
 text = "1 tai {confirm:bare}  kysy"
 
+[barter]
+of = "aa4879"
+text = "Käy kauppaa"
+
 [buy_it]
 of = "f21575"
 text = "Osta"

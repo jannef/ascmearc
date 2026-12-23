@@ -52,8 +52,6 @@ pub enum KeyCommand {
     Talents,
     /// Show the messages so far, the newest at the bottom (no time passes).
     Messages,
-    /// Ask how long to rest (an hour, until dawn, until dusk).
-    Rest,
     /// At `--more--`: show the next of this turn's messages.
     MoreNext,
     /// At `--more--`: skip the rest of this turn's messages (Esc always does it; no default key
@@ -110,8 +108,6 @@ pub enum KeyCommand {
     /// Chat with someone next to you: the one in view if there is only one, else in a
     /// direction.
     Chat,
-    /// Pay for what the player took in the shop they stand in (no time passes).
-    Pay,
     /// On a menu or screen: back out, as Esc always does (no default key of its own). The
     /// other menu keys are fixed (`settings::fixed`).
     Back,
@@ -129,7 +125,7 @@ pub enum KeyCommand {
 /// Where a command is read. Keys must be unique within a context, not across contexts, so a key
 /// can mean one thing in play and another on a screen (Tab: next target while aiming, next page
 /// on an info screen; `y` and `n`: moving in play, yes and no in the dialog). A mode or screen
-/// with a context of its own reads it first: the rest prompt and aiming before play's keys, an
+/// with a context of its own reads it first: aiming before play's keys, an
 /// info screen's page keys and the dialog's answers before the menu keys. A text field reads
 /// only its own: every other key types what it types.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -314,7 +310,6 @@ mod tests {
         assert_eq!(keys(&b, KeyCommand::Kick), ["k"]);
         assert_eq!(keys(&b, KeyCommand::Help), ["?"]);
         assert_eq!(keys(&b, KeyCommand::Cancel), ["Esc"]);
-        assert_eq!(keys(&b, KeyCommand::Rest), ["b"]);
         assert_eq!(keys(&b, KeyCommand::Wait), ["Num5", "s"]);
         assert_eq!(keys(&b, KeyCommand::SearchLong), ["Alt+Num5", "S"]);
         assert_eq!(keys(&b, KeyCommand::RunPrefix), [".", "Num."]);
@@ -349,7 +344,6 @@ mod tests {
         assert_eq!(keys(&b, KeyCommand::Eat), ["e"]);
         assert_eq!(keys(&b, KeyCommand::UseTool), ["u"]);
         assert_eq!(keys(&b, KeyCommand::Chat), ["C"]);
-        assert_eq!(keys(&b, KeyCommand::Pay), ["p"]);
     }
 
     #[test]

@@ -72,7 +72,6 @@ impl LevelState {
             shop.min = shifted(shop.min, by);
             shop.max = shifted(shop.max, by);
             shop.post = shifted(shop.post, by);
-            shop.exits = moved(shop.exits, by).collect();
             shop
         }));
     }

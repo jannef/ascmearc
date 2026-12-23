@@ -53,12 +53,12 @@ impl World {
     /// what is no action in the world (settings, trading, the dev actions).
     pub(super) fn kind_of(&self, action: &Action) -> Option<ActionKind> {
         Some(match action {
-            Action::Move(dir) | Action::Run(dir) | Action::Pay(Some(dir)) => self.move_kind(*dir),
+            Action::Move(dir) | Action::Run(dir) => self.move_kind(*dir),
             Action::RunToStairs(_) | Action::RunTo(_) => ActionKind::Step,
             // Fading from sight is a casting, as the duergar monsters' is (Silenced stops it).
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
             Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
-            Action::Rest(_) | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
+            Action::Rest | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
             Action::Open(_) => ActionKind::OpenDoor,
             Action::Close(_) => ActionKind::CloseDoor,
             Action::Kick(_) => ActionKind::Kick,
@@ -66,7 +66,7 @@ impl World {
             Action::Ascend | Action::Descend | Action::Depart => ActionKind::Stairs,
             Action::UseTool => ActionKind::Light,
             Action::PickUp(_) => ActionKind::PickUp,
-            Action::Drop(_) => ActionKind::Drop,
+            Action::Drop(_) | Action::Deal(_) => ActionKind::Drop,
             Action::Equip { slot, .. } | Action::Remove(slot) => {
                 self.content.slot(self.content.slot_id(slot)?).action
             }
@@ -114,9 +114,7 @@ impl World {
             Action::Act(..) => return None,
             Action::Craft { .. } => ActionKind::Craft,
             Action::Cast(..) | Action::CastOn(..) => ActionKind::Cast,
-            Action::Sell(_)
-            | Action::Pay(None)
-            | Action::Order(_)
+            Action::Order(_)
             | Action::Ally { .. }
             | Action::Summon { .. }
             | Action::SetStance(_)

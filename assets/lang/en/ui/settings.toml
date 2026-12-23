@@ -1,8 +1,7 @@
 # The settings module's words (`crates/ascmearc/src/settings/`): the commands' names and the
-# contexts' titles that Controls and `?` show, the palette, clock and temperature settings, the
-# rest prompt's choices, why a key cannot be bound, and what exporting and importing a keymap
-# reports. Ids alphabetical. The ids of the settings file (`wait`, `high-contrast`) are not
-# words and are not here.
+# contexts' titles that Controls and `?` show, the palette, clock and temperature settings,
+# why a key cannot be bound, and what exporting and importing a keymap reports. Ids
+# alphabetical. The ids of the settings file (`wait`, `high-contrast`) are not words and are not here.
 
 # The clock setting's two forms.
 [clock_12h]
@@ -113,9 +112,6 @@ text = "Move west"
 [command_open]
 text = "Open a door"
 
-[command_pay]
-text = "Pay the shopkeeper"
-
 [command_pick_lock]
 text = "Pick a lock"
 
@@ -139,9 +135,6 @@ text = "Read a scroll"
 
 [command_repeat_ability]
 text = "Use the last ability again"
-
-[command_rest]
-text = "Rest"
 
 [command_roundhouse]
 text = "Roundhouse"
@@ -382,17 +375,6 @@ text = "High contrast"
 # keys: keep them.
 [plain_keys_only]
 text = "{name:bare} takes plain keys only: Ctrl, Alt, and Super are for keys in play"
-
-# The rest prompt's choices. Its key (h, d, n) is marked where a word starts with it ("until
-# (d)awn"), else shown after the words: a translation keeps the keys.
-[rest_dawn]
-text = "until dawn"
-
-[rest_hour]
-text = "hour"
-
-[rest_nightfall]
-text = "until nightfall"
 
 # The temperature unit setting.
 [unit_celsius]

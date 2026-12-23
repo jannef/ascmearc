@@ -14,6 +14,10 @@ text = "1-{last:bare} or {confirm:bare}  ask"
 [ask_one]
 text = "1 or {confirm:bare}  ask"
 
+# A keeper's topic that opens the barter.
+[barter]
+text = "Trade"
+
 # A trader's offer, the dialog's row that buys it.
 [buy_it]
 text = "Buy it"

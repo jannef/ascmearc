@@ -139,7 +139,7 @@ those that open by themselves (death, level-up, the end) have none.
 - Item lists: `pick-up`, `drop`, `throw`, `eat`, `read`, `identify`, `decipher`, `temper`,
   `whittle`, `salvage`, `make-do`, `cut`, `give`, `scribe`, `rig`; `profession` (the first
   profession's recipes), `craft-pick` (the first wizard; its steps by `--keys`).
-- `dialogue` over a run whose last action was talk with topics (a replay ending in `chat:SE`).
+- `barter` over a run that stands where a keeper trades; `dialogue` over a run whose last action was talk with topics (a replay ending in `chat:SE`).
 - Over the main menu, or the pause menu when a run is named: `settings` (open a page with
   `--keys 3`), `files`, `controls`, `dialog` (the quit dialog).
 
@@ -278,14 +278,13 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
   (`0,2,30`; mixed, `ac,30`); none means everything. `LETTER` is one (`b` or `27`). Positions are
   where stacks are stored, never the letters a screen's page shows.
 - `SLOT` = an id in `assets/data/slots.toml`; `PROFILE` an id in `assets/data/vision.toml`;
-  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id);
-  `GOAL` = `dawn`, `dusk`, or a duration up to `24h`.
+  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id).
 
 ### Moving, doors, and the level
 
 - `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs;
   `run:X,Y` to a cell by the way the player knows (`world.md`).
-- `wait` is `search` (one turn); `search:N` up to N turns; `rest:GOAL`.
+- `wait` is `search` (one turn); `search:N` up to N turns; `rest` waits an hour.
 - `open:DIR`, `close:DIR`, `kick:DIR`, `pick:DIR` (pick a lock), `wedge:DIR`, `listen:DIR`
   (`world.md`).
 - `ascend`, `descend`; `depart` ends the run on an ending's place (`campaign.md` "Endings").
@@ -294,7 +293,9 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Items
 
-- `pickup[:LETTERS]`, `drop[:LETTERS]`; `sell[:LETTERS]` and `pay[:DIR]` in a shop.
+- `pickup[:LETTERS]`, `drop[:LETTERS]`. `deal:GIVE:TAKE` barters with the
+  keeper beside the player: letters of the pack, then of the goods (the dump's `shop.goods`), each a
+  whole stack's one or `b=5` for five; either side may be empty (`deal:b,c=5:a`).
 - `equip:SLOT:LETTER`, `remove:SLOT`.
 - `eat:LETTER`, `eat:floor:LETTER` (potions and crystals too).
 - `read:LETTER`, `read:LETTER:X,Y` (an aimed scroll), `read:LETTER:LETTER` (on a stack); a grimoire

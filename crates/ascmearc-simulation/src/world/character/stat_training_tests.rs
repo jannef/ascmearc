@@ -13,8 +13,8 @@ use crate::rng::Rng;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    CONTENT as BUILTIN, Rolled, draws, plain_marks, replays_and_saves, rig_blow, rigged_stream,
-    run, said, scene, spoken,
+    CONTENT as BUILTIN, Rolled, draws, plain_marks, replays_and_saves, rest_to_dawn, rig_blow,
+    rigged_stream, run, said, scene, spoken,
 };
 use crate::time::{DAWN, DAY};
 use crate::world::*;
@@ -197,7 +197,10 @@ fn a_long_action_done_to_its_end_trains_willpower_and_a_single_turn_does_not() {
     let mut w = world_with(SURE.clone());
     run(&mut w, "search");
     assert_eq!(marks(&w)[Stat::Willpower], 0, "one turn of searching");
-    run(&mut w, "rest:10m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(10),
+        &mut Vec::new(),
+    );
     assert_eq!(marks(&w)[Stat::Willpower], 1, "{:?}", said(&w));
 }
 
@@ -659,7 +662,7 @@ fn a_rise_at_six_stops_a_rest() {
     let mut expected = w.clone();
     let risen = expected_daily(&mut expected);
     assert_eq!(risen, [Stat::Strength], "near certain");
-    run(&mut w, "rest:24h");
+    rest_to_dawn(&mut w);
     let log = said(&w);
     let rose = log.iter().position(|m| m == "You feel stronger.");
     let stopped = log

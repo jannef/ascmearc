@@ -1,14 +1,17 @@
-//! A run presented step by step: [`World::start`] takes a run's first step (`run.rs`,
-//! to a cell too, `run_to.rs`) and keeps the run under way; [`World::go_on`] takes each
-//! next step, the last one ending the action as [`World::apply`] would; [`World::halt`] ends it
+//! A run, or the player's wait of an hour, presented step by step: [`World::start`] takes the
+//! first step (a cell of a run, `run.rs`, to a cell too, `run_to.rs`; five minutes of a wait,
+//! `rest.rs`) and keeps the run under way; [`World::go_on`] takes each next
+//! step, the last one ending the action as [`World::apply`] would; [`World::halt`] ends it
 //! where it is (a key pressed while it runs). The steps are the run's own stretches of turns
 //! (`World::keep_stretch`) in the same order, so a run taken to its end this way is the one
-//! [`World::apply`] takes in one call: the same state, messages, and hash. A halted run replays
-//! with its steps counted ([`World::apply_halted`], `replay.rs`'s `Step::steps`).
+//! [`World::apply`] takes in one call: the same state, messages, and hash. Below, a run is
+//! either. A halted run replays with its steps counted ([`World::apply_halted`], `replay.rs`'s
+//! `Step::steps`).
 //!
 //! The run under way is not state: a save holds none, and nothing but these calls may act on a
 //! world while one is ([`World::start`] takes it to its end first).
 
+use super::rest::Waiting;
 use super::run::Running;
 use crate::action::{Action, Event, Outcome};
 use crate::burden::Burden;
@@ -28,10 +31,17 @@ pub(in crate::world) struct After {
     pub quests: Vec<(crate::content::QuestId, (u32, u32))>,
 }
 
+/// What is presented step by step.
+#[derive(Clone, Debug)]
+pub(in crate::world) enum Shown {
+    Run(Running),
+    Wait(Waiting),
+}
+
 /// A run under way between its steps, and what follows it.
 #[derive(Clone, Debug)]
 pub(in crate::world) struct Pending {
-    pub run: Running,
+    pub run: Shown,
     pub after: After,
 }
 
@@ -51,14 +61,18 @@ impl World {
         }
     }
 
-    /// Ends the run under way where it is, after the step it took last: as a run ends where
-    /// its way gives out, nothing is said of it. Nothing without a run under way.
+    /// Ends the run under way where it is, after the step it took last: nothing is said of a run,
+    /// and of a wait how long it was. Nothing without a run under way.
     pub fn halt(&mut self) -> Outcome {
         let Some(pending) = self.action.pending.take() else {
             return Outcome::default();
         };
-        let Pending { run, after } = *pending;
-        self.end_run(run);
+        let Pending { mut run, after } = *pending;
+        match &mut run {
+            Shown::Run(run) => run.keep.stirred = true,
+            Shown::Wait(wait) => wait.keep.stirred = true,
+        }
+        self.end_steps(run);
         self.after_action(after, Vec::new())
     }
 
@@ -88,9 +102,12 @@ impl World {
         mut events: Vec<Event>,
         first: bool,
     ) -> Outcome {
-        if !first || self.run_goes_on(&pending.run) {
-            self.run_step(&mut pending.run, &mut events);
-            if self.run_goes_on(&pending.run) {
+        if !first || self.goes_on(&pending.run) {
+            match &mut pending.run {
+                Shown::Run(run) => self.run_step(run, &mut events),
+                Shown::Wait(wait) => self.wait_step(wait, &mut events),
+            }
+            if self.goes_on(&pending.run) {
                 let outcome = Outcome {
                     took_turn: self.state.turn != pending.after.turn,
                     elapsed: self.state.time.since(pending.after.time),
@@ -102,7 +119,21 @@ impl World {
             }
         }
         let Pending { run, after } = pending;
-        self.end_run(run);
+        self.end_steps(run);
         self.after_action(after, events)
+    }
+
+    fn goes_on(&self, run: &Shown) -> bool {
+        match run {
+            Shown::Run(run) => self.run_goes_on(run),
+            Shown::Wait(wait) => self.wait_goes_on(wait),
+        }
+    }
+
+    fn end_steps(&mut self, run: Shown) {
+        match run {
+            Shown::Run(run) => self.end_run(run),
+            Shown::Wait(wait) => self.end_wait(wait),
+        }
     }
 }

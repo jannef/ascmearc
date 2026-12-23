@@ -2,9 +2,7 @@
 //! before what lies there, never again while they stay; ordinary ground says nothing. One that
 //! cannot be stood on (a statue) is named, with its place's note, on arriving beside it.
 
-use crate::action::Rest;
 use crate::test_support::scene;
-use crate::time::Duration;
 use crate::world::*;
 
 /// A hall with an altar (`A`, in a warm room), a faint rune (`R`), an altar with a chalice
@@ -71,7 +69,7 @@ fn stepping_onto_an_altar_names_it_once() {
     assert!(room.is_some() && altar.is_some(), "{texts:?}");
     w.apply(&Action::Wait);
     w.apply(&Action::Search(5));
-    w.apply(&Action::Rest(Rest::For(Duration::minutes(10))));
+    w.apply(&Action::Rest);
     assert_eq!(times(&w, ALTAR), 1, "staying there says nothing more");
     // Off and back on: a new arrival.
     step(&mut w, 1);

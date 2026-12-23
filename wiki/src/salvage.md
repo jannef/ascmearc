@@ -75,7 +75,6 @@ You cannot salvage:
 - something you wear or wield (take it off first),
 - something [protected](materials.md#protected-items): a quest's item, a
   [unique](magic-items.md#unique-items) item, or an item of Proof,
-- goods you have not paid for in a [shop](shops.md#buying),
 - a weapon of spirit,
 - gold coins, the money (they are never melted down; copper coins can be),
 - stock itself (ingots, billets, hides, loose gems), which would only come back smaller;

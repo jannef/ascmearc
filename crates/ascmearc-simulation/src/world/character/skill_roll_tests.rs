@@ -129,7 +129,7 @@ fn rolls_are_due_until_spent_on_trained_skills() {
         })
     );
     let turn = w.turn();
-    for refused in ["move:E", "wait", "rest:1h", "xp:10"] {
+    for refused in ["move:E", "wait", "rest", "xp:10"] {
         run(&mut w, refused);
         assert!(
             last(&w).starts_with("You have skill rolls to spend."),
