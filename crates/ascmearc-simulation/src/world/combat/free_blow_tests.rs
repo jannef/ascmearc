@@ -594,6 +594,50 @@ fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
 }
 
 #[test]
+fn the_gatekeepers_gift_strikes_at_its_stances_odds() {
+    use crate::content::CombatStance as S;
+    let mut w = world("#######\n#.....#\n#.@k..#\n#.....#\n#######\n");
+    arm(&mut w, "fb_axe");
+    let (player, kobold) = (w.player_id(), actor_at(&w, 3, 2));
+    w.player_takes("gatekeeper", None);
+    let mut chances = Vec::new();
+    for stance in [
+        S::Coward,
+        S::Defensive,
+        S::Neutral,
+        S::Aggressive,
+        S::Frenzy,
+    ] {
+        w.player_mut().stance = stance;
+        let (odds, of) = w.gatekeeper_odds(w.state.player()).expect("the gift");
+        chances.push(odds);
+        // Its draw of the approach, one under the odds and one on them.
+        let label = format!(
+            "gatekeeper/{}/{}/{}",
+            player.0,
+            kobold.0,
+            w.state.time.seconds()
+        );
+        for draw in [odds - 1, odds].into_iter().filter(|&d| d < of) {
+            let mut twin = w.clone();
+            twin.state.seed = crate::test_support::rig_seed(&label, |r| r.below(of) == draw);
+            let mut events = Vec::new();
+            twin.step_up(kobold, Pos::new(5, 2), &mut events);
+            assert_eq!(
+                !events.is_empty(),
+                draw < odds,
+                "{stance}: {draw} of {odds} in {of}"
+            );
+        }
+        assert_eq!(odds == of, stance == S::Frenzy, "only a frenzy is sure");
+    }
+    assert!(
+        chances.is_sorted_by(|a, b| a < b),
+        "bolder, likelier: {chances:?}"
+    );
+}
+
+#[test]
 fn a_hostile_walking_up_to_the_gatekeeper_takes_its_blow() {
     // The kobold hunts the player from three cells away: it comes, and is struck as it comes.
     let mut w = world("#######\n#.....#\n#.@..k#\n#.....#\n#######\n");

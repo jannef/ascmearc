@@ -91,10 +91,9 @@ impl World {
             .filter(|s| s.object == gold)
             .map(|s| u64::from(s.count))
             .sum();
-        let more =
-            (carried * u64::from(percent) / 100).clamp(u64::from(at_least), u64::from(at_most));
+        let more = inherited(carried, percent, at_least, at_most);
         if more > 0 {
-            self.carry_new(content, Stack::new(gold, more as u32));
+            self.carry_new(content, Stack::new(gold, more));
         }
     }
 
@@ -124,6 +123,13 @@ impl World {
             player.inventory.put_on(&slots, item, content);
         }
     }
+}
+
+/// What a family leaves one who carries `carried` coins: `percent` of them, between `at_least`
+/// and `at_most`.
+pub(super) fn inherited(carried: u64, percent: u32, at_least: u32, at_most: u32) -> u32 {
+    let share = carried * u64::from(percent) / 100;
+    share.clamp(u64::from(at_least), u64::from(at_most)) as u32
 }
 
 /// A loose gem found at item level `level`: a stack of one.

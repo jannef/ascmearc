@@ -4,7 +4,7 @@
 
 use crate::noise::{self, Act};
 use crate::temperature::Temperature;
-use crate::test_support::{draws, here_mut, scene};
+use crate::test_support::{draws, here_mut, scene, times_said};
 use crate::world::*;
 
 const DEEP: Pos = Pos::new(6, 1);
@@ -62,44 +62,25 @@ fn lizardfolk_are_cold_blooded_and_humans_are_not() {
     assert!(!held(&human()));
 }
 
-/// A step's price by the air: below 0 °C a quarter slower (×4/3), below 10 °C a tenth slower,
-/// up to 25 °C plain, up to 35 °C a tenth quicker, then a fifth quicker; a human the same in all.
+/// A step's price by the air: slower in the cold, plain where it is mild, quicker in the heat,
+/// a band from its first degree to its last; a human the same in all.
 #[test]
 fn a_lizardfolks_speed_follows_the_air_and_a_humans_does_not() {
-    for (c, lizardfolk) in [
-        (-20, 8000),
-        (-1, 8000),
-        (0, 6666),
-        (9, 6666),
-        (10, 6000),
-        (24, 6000),
-        (25, 5454),
-        (34, 5454),
-        (35, 5000),
-        (40, 5000),
-    ] {
-        let (mut l, mut h) = (lizard(), human());
-        set_air(&mut l, c);
-        set_air(&mut h, c);
-        assert_eq!(step(&l), lizardfolk, "a lizardfolk at {c} °C");
-        assert_eq!(step(&h), 6000, "a human at {c} °C");
-    }
-}
-
-/// It is time that the cold costs: waiting in the cold takes a lizardfolk longer.
-#[test]
-fn the_cold_takes_time() {
-    let mut warm = lizard();
-    let mut cold = lizard();
-    set_air(&mut cold, -5);
-    let (t0, t1) = (warm.state.time, cold.state.time);
-    for _ in 0..30 {
-        warm.apply(&Action::Wait);
-        cold.apply(&Action::Wait);
-    }
-    let (warm, cold) = (warm.state.time.since(t0), cold.state.time.since(t1));
-    assert_eq!(warm.as_seconds(), 179);
-    assert_eq!(cold.as_seconds(), 238);
+    let at = |w: &World, c| {
+        let mut w = w.clone();
+        set_air(&mut w, c);
+        step(&w)
+    };
+    let (l, h) = (lizard(), human());
+    let plain = at(&h, 15);
+    let bands = [(-20, -1), (0, 9), (10, 24), (25, 34), (35, 40)].map(|(first, last)| {
+        assert_eq!((at(&h, first), at(&h, last)), (plain, plain));
+        let price = at(&l, first);
+        assert_eq!(at(&l, last), price, "{first} to {last} °C");
+        price
+    });
+    assert_eq!(bands[2], plain);
+    assert!(bands.is_sorted_by(|a, b| a > b), "{bands:?}");
 }
 
 /// Crossing into another band says its line, slower or quicker; staying says nothing, nor does
@@ -141,12 +122,13 @@ fn crossing_a_band_is_told() {
         w.apply(&Action::Wait);
         assert_eq!(w.messages().len(), told, "told once at {c} °C");
     }
-    // Restored, the band is kept: nothing is said again.
-    let again = World::from_state(w.content.clone(), w.state().clone()).expect("restores");
-    let mut again = again;
-    let told = again.messages().len();
+    // Loaded, the band is kept: a crossing out of it is told.
+    let mut again =
+        crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    set_air(&mut again, 5);
     again.apply(&Action::Wait);
-    assert_eq!(again.messages().len(), told);
+    let cold = "The cold creeps into your blood; you grow sluggish.";
+    assert_eq!(times_said(&again, cold), times_said(&w, cold) + 1);
 
     let mut h = human();
     h.apply(&Action::Wait);

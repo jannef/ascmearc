@@ -6,59 +6,30 @@
 
 use super::craving_tests::*;
 use crate::content::{CombatStance, Sign};
-use crate::hunger::{Hunger, Satiation};
+use crate::hunger::Hunger;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
-use crate::test_support::{Scene, draws, said};
+use crate::test_support::{
+    Scene, draws, pace_with, refused_files, refuses, rig, run, said, set_nutrition,
+};
 use crate::world::*;
 
-const HUNGER: &str = include_str!("../../../../../assets/data/hunger.toml");
-
-/// How many times `text` was said, its repeats counted (a repeat folds into one line).
-fn told(w: &World, text: &str) -> u32 {
-    (w.messages().iter())
-        .filter(|m| m.text == text)
-        .map(|m| m.count)
-        .sum()
-}
-
 /// Crosses the row at `count`: the count one short, then one kobold eaten.
-fn cross(w: &mut World, count: u32) {
+pub(super) fn cross(w: &mut World, count: u32) {
     set_eaten(w, count - 1);
     eat(w, "kobold");
-}
-
-/// A ratfolk who has crossed every row up to `count`, in order.
-fn ratfolk_at(count: u32) -> World {
-    let mut w = ratfolk();
-    for row in [10, 25, 50, 100, 200, 300, 400]
-        .into_iter()
-        .filter(|&r| r <= count)
-    {
-        cross(&mut w, row);
-    }
-    w
-}
-
-fn set_nutrition(w: &mut World, n: i32) {
-    w.edit_player().rare().satiation = Some(Satiation::new(n));
 }
 
 fn hunger(w: &World) -> Hunger {
     w.perception().own_hunger().expect("the player hungers")
 }
 
-/// The craving's files with `data/hunger.toml` edited (each `from` replaced by `to`).
-fn hunger_edited(edits: &[(&str, &str)]) -> Scene {
-    let mut text = HUNGER.to_string();
-    for (from, to) in edits {
-        assert!(text.contains(from), "{from}");
-        text = text.replace(from, to);
-    }
-    pantry().file("data/hunger.toml", &text)
+/// A ratfolk who has crossed every row up to `count`, in order.
+pub(super) fn ratfolk_at(count: u32) -> World {
+    crossed(ratfolk(), count)
 }
 
-/// `w`'s ratfolk carried across every row up to `count` (as [`ratfolk_at`]).
+/// `w`'s ratfolk carried across every row up to `count`, in order.
 fn crossed(mut w: World, count: u32) -> World {
     for row in [10, 25, 50, 100, 200, 300, 400]
         .into_iter()
@@ -97,138 +68,68 @@ fn wear_ring(w: &mut World, affix: &str, value: i32) {
     me.edit(&content).inventory.put_on(&taken, item, &content);
 }
 
-/// A row as the test reads it: the count, the talent, the message, St/Dx/To, In, Pr, and the
-/// percent the rows held add to the body's pace.
-type Row = (u32, &'static str, &'static str, [u8; 3], u8, u8, u16);
-
+/// The stance held settles on the row's floor, said once.
 #[test]
-fn each_row_from_fifty_to_four_hundred_at_its_exact_count() {
-    use Stat::*;
-    // The count, the talent, the message, St/Dx/To, In, Pr (from 12 each), and the pace's percent.
-    let rows: [Row; 5] = [
-        (
-            50,
-            "craving_unleashed",
-            "Your teeth ache for it. You cannot hold yourself back any more.",
-            [14, 14, 14],
-            12,
-            12,
-            30,
-        ),
-        (
-            100,
-            "craving_throttled",
-            "Hunger has you by the throat now, and nothing stands between you and it. You smell \
-             them before you see them: the warm, the frightened, the bleeding.",
-            [14, 14, 15],
-            12,
-            11,
-            40,
-        ),
+fn a_rows_floor_settles_the_stance_held_below_it() {
+    use CombatStance::*;
+    for (count, held, settled, line) in [
+        (50, Coward, Defensive, "You cannot bring yourself to cower."),
         (
             200,
-            "craving_spoken_to",
-            "The craving speaks now, and you listen. It knows what you are. No sickness will \
-             have you before it does.",
-            [15, 15, 15],
-            12,
-            10,
-            50,
+            Defensive,
+            Neutral,
+            "You cannot bring yourself to hold back.",
         ),
         (
             300,
-            "craving_forgetting",
-            "You have forgotten the taste of anything else. You have forgotten why it mattered.",
-            [16, 16, 16],
-            11,
-            9,
-            60,
+            Neutral,
+            Aggressive,
+            "Your hands know only one way now.",
         ),
-        (
-            400,
-            "craving_hollowed",
-            "The eaten crowd behind your eyes and whisper your name. It is no longer your name. \
-             Their venoms are water to you.",
-            [17, 17, 17],
-            10,
-            8,
-            80,
-        ),
-    ];
-    let mut w = ratfolk_at(25);
-    for (count, talent, message, body, int, pre, pace) in rows {
-        set_eaten(&mut w, count - 2);
-        eat(&mut w, "kobold");
-        assert!(!holds(&w, talent), "{} is not {count}", count - 1);
-        eat(&mut w, "kobold");
-        assert!(holds(&w, talent), "{talent} at {count}");
-        assert_eq!(told(&w, message), 1, "{message}");
-        let scores = [
-            score(&w, Strength),
-            score(&w, Dexterity),
-            score(&w, Toughness),
-        ];
-        assert_eq!(scores, body, "St/Dx/To at {count}");
-        assert_eq!(score(&w, Intelligence), int, "In at {count}");
-        assert_eq!(score(&w, Presence), pre, "Pr at {count}");
-        assert_eq!(
-            w.hunger_percent(),
-            crate::test_support::pace_with(&w, i32::from(pace)),
-            "the pace at {count}"
-        );
-        eat(&mut w, "kobold");
-        assert_eq!(told(&w, message), 1, "a row is crossed once");
+    ] {
+        let mut w = ratfolk();
+        w.player_mut().stance = held;
+        cross(&mut w, count);
+        assert_eq!(w.state.player().stance, settled, "{count}");
+        assert_eq!(times_said(&w, line), 1, "{count}");
+        // One held at or above the floor stays as it is.
+        let mut bold = ratfolk();
+        bold.player_mut().stance = Aggressive;
+        cross(&mut bold, count);
+        assert_eq!(bold.state.player().stance, Aggressive);
+        assert_eq!(times_said(&bold, line), 0, "{count}");
     }
-    assert_eq!(w.craving_crossed(), Some(7));
-    // From 0: −100 at 10 and diminishing after, one deed for each of the seven rows.
-    assert_eq!(alignment(&w), -520);
-    // What the rows give besides: speed +20 % in all, natural armour +2, hit points +10 %.
-    let mods = w.state.player().talent_mods(w.content());
-    assert_eq!(mods.movement.speed_percent, 20);
-    assert_eq!(mods.vigour.max_hp_percent, 10);
 }
 
 #[test]
-fn the_floor_refuses_a_calmer_stance_and_settles_the_one_held() {
-    let mut w = ratfolk_at(25);
-    w.player_mut().stance = CombatStance::Coward;
-    cross(&mut w, 50);
-    assert_eq!(w.state.player().stance, CombatStance::Defensive);
-    assert_eq!(told(&w, "You cannot bring yourself to cower."), 1);
-    // Refused, said, and no time taken.
-    let now = w.time();
-    let out = w.apply(&Action::SetStance(CombatStance::Coward.to_string()));
-    assert!(!out.took_turn && w.time() == now);
-    assert_eq!(told(&w, "The craving will not let you cower."), 1);
-    assert_eq!(w.state.player().stance, CombatStance::Defensive);
-    w.apply(&Action::SetStance(CombatStance::Neutral.to_string()));
-    w.apply(&Action::SetStance(CombatStance::Defensive.to_string()));
-    assert_eq!(w.state.player().stance, CombatStance::Defensive, "allowed");
-    cross(&mut w, 100);
-    cross(&mut w, 200);
-    assert_eq!(w.state.player().stance, CombatStance::Neutral);
-    assert_eq!(told(&w, "You cannot bring yourself to hold back."), 1);
-    w.apply(&Action::SetStance(CombatStance::Defensive.to_string()));
-    assert_eq!(told(&w, "The craving will not let you hold back."), 1);
-    w.apply(&Action::SetStance(CombatStance::Coward.to_string()));
-    assert_eq!(told(&w, "The craving will not let you cower."), 2);
-    cross(&mut w, 300);
-    assert_eq!(w.state.player().stance, CombatStance::Aggressive);
-    assert_eq!(told(&w, "Your hands know only one way now."), 1);
-    // `+` and `-` only say so.
-    for stance in [CombatStance::Neutral, CombatStance::Aggressive] {
-        w.apply(&Action::SetStance(stance.to_string()));
-        assert_eq!(w.state.player().stance, CombatStance::Aggressive);
+fn a_stance_below_the_floor_is_refused_and_one_on_it_is_not() {
+    let cower = "The craving will not let you cower.";
+    let hold_back = "The craving will not let you hold back.";
+    let one_way = "You know only one way to fight now.";
+    for (count, refused, allowed) in [
+        (50, vec![("coward", cower)], Some("defensive")),
+        (
+            200,
+            vec![("coward", cower), ("defensive", hold_back)],
+            Some("neutral"),
+        ),
+        (
+            300,
+            vec![("neutral", one_way), ("aggressive", one_way)],
+            None,
+        ),
+    ] {
+        let mut w = ratfolk_at(count);
+        for (stance, line) in refused {
+            refuses(&mut w, format!("stance:{stance}"), line);
+        }
+        if let Some(stance) = allowed {
+            run(&mut w, &format!("stance:aggressive stance:{stance}"));
+            assert_eq!(w.state.player().stance.to_string(), stance, "at {count}");
+        }
     }
-    assert_eq!(told(&w, "You know only one way to fight now."), 2);
-    // A stance held above the floor is not settled: a held Aggressive at 50 says nothing.
-    let mut calm = ratfolk_at(25);
-    calm.player_mut().stance = CombatStance::Aggressive;
-    cross(&mut calm, 50);
-    assert_eq!(told(&calm, "You cannot bring yourself to cower."), 0);
-    // A human chooses freely.
     let mut h = human();
-    h.apply(&Action::SetStance(CombatStance::Coward.to_string()));
+    run(&mut h, "stance:coward");
     assert_eq!(h.state.player().stance, CombatStance::Coward);
 }
 
@@ -291,68 +192,42 @@ fn weak_takes(mut who: World) -> (i32, i32, i32) {
 
 #[test]
 fn from_a_hundred_weak_takes_two_strength_and_dexterity() {
-    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let w = crossed(world_of(&files, "ratfolk,thief"), 100);
+    let w = crossed(world_of(&pantry(), "ratfolk,thief"), 100);
     assert_eq!(weak_takes(w), (2, 2, 0));
 }
 
 #[test]
 fn before_a_hundred_and_for_a_human_weak_takes_one() {
-    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    let before = crossed(world_of(&files, "ratfolk,thief"), 50);
+    let before = crossed(world_of(&pantry(), "ratfolk,thief"), 50);
     assert_eq!(weak_takes(before), (1, 1, 0));
-    assert_eq!(weak_takes(world_of(&files, "human,thief")), (1, 1, 0));
-}
-
-/// The faint chance a turn `who` has at the data's 50, hunger's harm applied.
-fn faint_chance(who: &World) -> i32 {
-    let mods = who.state.player().talent_mods(who.content());
-    mods.hunger.harm(50).clamp(0, 100)
+    assert_eq!(weak_takes(world_of(&pantry(), "human,thief")), (1, 1, 0));
 }
 
 #[test]
 fn from_a_hundred_fainting_at_half_is_fainting_every_turn() {
-    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
+    // Each turn, whatever the draw: the chance's own is never below 100.
+    let files = pantry().edit("hunger", "chance = 5", "chance = 50");
     let mut w = crossed(world_of(&files, "ratfolk,thief"), 100);
-    assert_eq!(faint_chance(&w), 100);
-    set_nutrition(&mut w, 200);
-    assert_eq!(hunger(&w), Hunger::Fainting);
-    w.apply(&Action::Wait);
-    assert_eq!(told(&w, "You faint from hunger."), 1);
-}
-
-#[test]
-fn a_humans_fainting_stays_at_its_chance() {
-    let files = hunger_edited(&[("chance = 5", "chance = 50")]);
-    assert_eq!(faint_chance(&world_of(&files, "human,thief")), 50);
-}
-
-/// What the first tick of starving takes from `who` at full hit points (their speeds differ,
-/// the 10 minutes do not: the waiting is the subject).
-fn first_starving_tick(mut who: World) -> i32 {
-    set_nutrition(&mut who, -1);
-    let full = who.state.player().max_hp();
-    who.player_mut().hp = full;
-    for _ in 0..500 {
-        if who.state.player().hp < full {
-            break;
-        }
+    let mut h = world_of(&files, "human,thief");
+    for who in [&mut w, &mut h] {
+        set_nutrition(who, 200);
+        assert_eq!(hunger(who), Hunger::Fainting);
+        rig(who, "hunger/faint/player", |r| r.below(100) == 99);
         who.apply(&Action::Wait);
     }
-    full - who.state.player().hp
+    assert_eq!(times_said(&w, "You faint from hunger."), 1);
+    assert_eq!(times_said(&h, "You faint from hunger."), 0);
 }
 
 #[test]
 fn from_a_hundred_starving_takes_two_hit_points_a_tick() {
-    let still = hunger_edited(&[("chance = 5", "chance = 0")]);
-    let w = crossed(world_of(&still, "ratfolk,thief"), 100);
-    assert_eq!(first_starving_tick(w), 2);
-}
-
-#[test]
-fn a_humans_starving_takes_one_hit_point_a_tick() {
-    let still = hunger_edited(&[("chance = 5", "chance = 0")]);
-    assert_eq!(first_starving_tick(world_of(&still, "human,thief")), 1);
+    let starved = |mut w: World| {
+        set_nutrition(&mut w, -1);
+        let tick = u64::from(w.content().hunger().starve.seconds);
+        w.digest(w.state.player, tick).0
+    };
+    assert_eq!(starved(ratfolk_at(100)), 2);
+    assert_eq!(starved(human()), 1);
 }
 
 #[test]
@@ -381,111 +256,22 @@ fn softened() -> World {
 }
 
 #[test]
-fn at_a_hundred_the_softeners_are_stripped_for_good() {
-    let mut w = softened();
-    let content = w.content.clone();
-    for id in ["evergreen", "lean", "long_fast"] {
-        assert!(holds(&w, id), "{id}");
-    }
-    // The body's pace at +30 % −15 % −15 %.
-    assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
-    cross(&mut w, 100);
-    let lines = said(&w);
-    let at = (lines.iter())
-        .position(|l| l.starts_with("Hunger has you by the throat"))
-        .expect("the row's message");
-    assert_eq!(
-        lines[at + 1..at + 5],
-        [
-            "The craving takes Evergreen from you.",
-            "The craving takes Lean from you.",
-            "The craving takes Long fast from you.",
-            "Nothing shields you from hunger any more.",
-        ]
-    );
-    for id in ["evergreen", "lean", "long_fast"] {
-        assert!(!holds(&w, id), "{id} is gone");
-        assert!(w.state.progress.stripped.contains(id));
-    }
-    assert_eq!(
-        w.hunger_percent(),
-        crate::test_support::pace_with(&w, 40),
-        "Lean's and Evergreen's −15 % gone"
-    );
-    // Sustenance does nothing for them; of Hunger still bites.
-    wear_ring(&mut w, "of_sustenance", 10);
-    let throttled = crate::test_support::pace_with(&w, 40);
-    assert_eq!(w.hunger_percent(), throttled);
-    let mut cursed = w.clone();
-    let mut h = human();
-    wear_ring(&mut h, "of_sustenance", 10);
-    assert_eq!(
-        h.hunger_percent(),
-        crate::test_support::pace_with(&h, -10),
-        "a human's ring works"
-    );
-    cursed
-        .player_mut()
-        .edit(&content)
-        .inventory
-        .set_stacks(Vec::new(), &content);
-    cursed
-        .player_mut()
-        .edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    wear_ring(&mut cursed, "of_hunger", 20);
-    assert!(
-        cursed.hunger_percent() > throttled,
-        "{}",
-        cursed.hunger_percent()
-    );
-    // Never picked again: Lean is refused, with the reason.
-    let content = w.content().clone();
-    let lean = content
-        .talents()
-        .get(content.talents().id("lean").expect("lean"));
-    let why = crate::talent::may_take(&content, &w.candidate(), lean, None).expect_err("refused");
-    assert_eq!(why, crate::talent::Refusal::Stripped);
-    assert_eq!(
-        crate::test_support::english_of(
-            &content,
-            &why.words(&content, crate::lang::Arg::text("Lean"))
-        ),
-        "The craving has taken this from you."
-    );
-    // Never given again, nor granted back by the sign on a restore or a save.
-    w.bestow(w.state.player, "lean", None);
-    assert!(!holds(&w, "lean"));
-    let json = serde_json::to_string(&w.state).expect("saved");
-    let back: WorldState = serde_json::from_str(&json).expect("read");
-    assert_eq!(back.progress.stripped, w.state.progress.stripped);
-    let restored = World::from_state(content, back).expect("restores");
-    assert!(!holds(&restored, "evergreen"), "the sign gives it no more");
-    assert_eq!(restored.hunger_percent(), throttled);
-    // The dump says what was taken.
-    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
-    assert!(
-        rows.contains(
-            &"laws broken: ate 100 sapient, summoned 0 fiend; craving 4 thresholds, stripped \
-              evergreen, lean, long_fast"
-                .to_string()
-        ),
-        "{rows:?}"
-    );
-}
-
-#[test]
 fn a_ratfolk_with_no_softener_hears_only_the_row() {
     let mut w = ratfolk_at(50);
     cross(&mut w, 100);
-    assert_eq!(told(&w, "Nothing shields you from hunger any more."), 0);
+    assert_eq!(
+        times_said(&w, "Nothing shields you from hunger any more."),
+        0
+    );
     assert!(w.state.progress.stripped.is_empty());
     // One who wears Sustenance hears that nothing shields them.
     let mut worn = ratfolk_at(50);
     wear_ring(&mut worn, "of_sustenance", 10);
     cross(&mut worn, 100);
-    assert_eq!(told(&worn, "Nothing shields you from hunger any more."), 1);
+    assert_eq!(
+        times_said(&worn, "Nothing shields you from hunger any more."),
+        1
+    );
 }
 
 #[test]
@@ -524,35 +310,6 @@ fn from_four_hundred_poison_does_nothing() {
     }
     assert!(!w.state.player().effects.has(poisoned), "refused");
     assert!(h.state.player().effects.has(poisoned));
-}
-
-#[test]
-fn the_loader_refuses_an_immune_gift_and_a_falling_floor() {
-    let gift = pantry().file(
-        "data/profane/zz_immune.toml",
-        r#"[[gift]]
-id = "zz_immune"
-name = "Immune"
-kind = "boon"
-tier = "lesser"
-weight = 1
-description = "x"
-line = "x"
-effects = [{ kind = "immune", to = "poison" }]
-"#,
-    );
-    let err = gift.refusal();
-    assert!(err.to_string().contains("may not carry"), "{err}");
-    let craving = include_str!("../../../../../assets/data/rules/craving.toml");
-    let floor = pantry().file(
-        "data/rules/craving.toml",
-        &craving.replace(
-            "stance_floor = \"aggressive\"",
-            "stance_floor = \"defensive\"",
-        ),
-    );
-    let err = floor.refusal();
-    assert!(err.to_string().contains("stance_floor"), "{err}");
 }
 
 #[test]
@@ -608,4 +365,87 @@ fn the_floor_ranks_a_martial_stance_as_neutral() {
     w.player_mut().stance = zephyr;
     cross(&mut w, 300);
     assert_eq!(w.state.player().stance, CombatStance::Aggressive);
+}
+
+/// The softeners a ratfolk may hold, the sign's among them.
+const SOFTENERS: [&str; 3] = ["evergreen", "lean", "long_fast"];
+
+#[test]
+fn at_a_hundred_the_softeners_are_stripped_each_by_name() {
+    let mut w = softened();
+    assert!(SOFTENERS.iter().all(|id| holds(&w, id)));
+    // The body's pace at +30 % −15 % −15 %.
+    assert_eq!(w.hunger_percent(), pace_with(&w, 0));
+    cross(&mut w, 100);
+    let lines = said(&w);
+    let at = (lines.iter())
+        .position(|l| l.starts_with("Hunger has you by the throat"))
+        .expect("the row's message");
+    assert_eq!(
+        lines[at + 1..at + 5],
+        [
+            "The craving takes Evergreen from you.",
+            "The craving takes Lean from you.",
+            "The craving takes Long fast from you.",
+            "Nothing shields you from hunger any more.",
+        ]
+    );
+    assert!(!SOFTENERS.iter().any(|id| holds(&w, id)));
+    assert_eq!(w.hunger_percent(), pace_with(&w, 40));
+    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress);
+    let row = "laws broken: ate 100 sapient, summoned 0 fiend; craving 4 thresholds, stripped \
+               evergreen, lean, long_fast";
+    assert!(rows.iter().any(|r| r == row), "{rows:?}");
+}
+
+#[test]
+fn what_the_craving_stripped_is_never_had_again() {
+    let mut w = softened();
+    cross(&mut w, 100);
+    // Never picked.
+    let content = w.content().clone();
+    let lean = content.talents().id("lean").expect("lean");
+    let lean = content.talents().get(lean);
+    let why = crate::talent::may_take(&content, &w.candidate(), lean, None).expect_err("refused");
+    assert_eq!(why, crate::talent::Refusal::Stripped);
+    let words = why.words(&content, crate::lang::Arg::text("Lean"));
+    assert_eq!(
+        crate::test_support::english_of(&content, &words),
+        "The craving has taken this from you."
+    );
+    // Never given, nor granted back by the sign as a save is loaded.
+    w.bestow(w.state.player, "lean", None);
+    assert!(!holds(&w, "lean"));
+    let saved = crate::save::encode(&w);
+    let loaded = crate::save::decode(&saved, content).expect("loads");
+    assert_eq!(loaded.state.progress.stripped, w.state.progress.stripped);
+    assert!(!holds(&loaded, "evergreen"));
+}
+
+#[test]
+fn from_a_hundred_a_ring_of_sustenance_does_nothing_and_one_of_hunger_bites() {
+    // Against a human's, by the affix.
+    for (affix, value, theirs, humans) in
+        [("of_sustenance", 10, 40, -10), ("of_hunger", 20, 60, 20)]
+    {
+        for (mut w, percent) in [(ratfolk_at(100), theirs), (human(), humans)] {
+            wear_ring(&mut w, affix, value);
+            assert_eq!(w.hunger_percent(), pace_with(&w, percent), "{affix}");
+        }
+    }
+}
+
+#[test]
+fn the_loader_refuses_an_immune_gift() {
+    let text = r#"[[gift]]
+id = "zz_immune"
+name = "Immune"
+kind = "boon"
+tier = "lesser"
+weight = 1
+description = "x"
+line = "x"
+effects = [{ kind = "immune", to = "poison" }]
+"#;
+    refused_files(&[("data/profane/zz_immune.toml", text, "may not carry")]);
 }

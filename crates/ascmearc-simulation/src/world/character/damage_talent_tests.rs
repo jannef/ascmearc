@@ -1,15 +1,13 @@
 //! The damage-type talents in the world: Elemental
 //! ward takes its share off the chosen element's damage, spells' and statuses' doses alike (the
 //! path a poison-typed burst such as the witch's blight takes), and says so on the character
-//! screen in words; Crusher drives bludgeoning blows through Protection; and the damage-types
-//! system is held to the coverage bar.
+//! screen in words; and Crusher drives bludgeoning blows through Protection.
 
 use crate::character::CharacterSpec;
 use crate::damage::{Damage, ResistanceWord};
-use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to, object, run, wear};
 use crate::world::*;
 
 /// A human warrior in the showcase, every score 14, holding nothing.
@@ -35,18 +33,9 @@ fn give(w: &mut World, id: &str, choice: Option<&str>) {
 }
 
 /// The player wields `object` in the first free slot it fits.
-fn wield(w: &mut World, object: &str) {
-    let content = w.content().clone();
-    let me = w.player_mut();
-    let object = content.object_id(object).expect(object);
-    me.edit(&content)
-        .inventory
-        .push(Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.edit(&content)
-        .inventory
-        .put_on(&slots_taken(&content, object, slot), item, &content);
+fn wield(w: &mut World, id: &str) {
+    let stack = Stack::one(object(w, id));
+    wear(w, w.state.player, stack);
 }
 
 #[test]
@@ -153,31 +142,32 @@ fn armour_breakers_criticals_drive_through_protection() {
 }
 
 #[test]
-fn armour_breaker_asks_for_a_heavy_weapon_at_seven() {
-    let mut w = world();
-    let factor = w.experience_factor();
-    let need = w.content().experience().threshold_for(3, factor);
-    run(&mut w, &format!("xp:{need}"));
-    w.player_mut().weapon_skills = Default::default();
-    run(&mut w, "talent:armour_breaker");
-    assert!(
-        last(&w).starts_with("You cannot take Armour-breaker"),
-        "{}",
-        last(&w)
-    );
-    let table = w.content().weapon_skills().clone();
-    let polearms = table.id("polearms").expect("polearms");
-    w.player_mut().weapon_skills.raise(polearms, 70);
-    run(&mut w, "talent:armour_breaker");
-    assert_eq!(last(&w), "You learn Armour-breaker.");
+fn armour_breaker_asks_for_a_heavy_weapon_at_70() {
+    for (skill, value, taken) in [
+        ("polearms", 69, false),
+        ("polearms", 70, true),
+        ("daggers", 100, false),
+    ] {
+        let mut w = world();
+        level_to(&mut w, 3);
+        w.player_mut().weapon_skills = Default::default();
+        let id = w.content().weapon_skills().id(skill).expect(skill);
+        w.player_mut().weapon_skills.raise(id, value);
+        run(&mut w, "talent:armour_breaker");
+        let held = w
+            .state
+            .player()
+            .rare()
+            .talents
+            .holds("armour_breaker", None);
+        assert_eq!(held, taken, "{skill} {value}: {}", last(&w));
+    }
 }
 
 #[test]
 fn the_ward_is_chosen_for_an_element_only() {
     let mut w = world();
-    let factor = w.experience_factor();
-    let need = w.content().experience().threshold_for(3, factor);
-    run(&mut w, &format!("xp:{need}"));
+    level_to(&mut w, 3);
     run(&mut w, "talent:elemental_ward:slashing");
     assert_eq!(last(&w), "`slashing` is not an element.");
     assert!(

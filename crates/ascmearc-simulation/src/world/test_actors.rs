@@ -10,6 +10,7 @@ use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
 use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
+use crate::stats::{PerStat, Stats};
 use crate::test_support::{known, noticed, run, scene};
 
 /// The record of the place the player is in ([`crate::WorldState::here`]), to change.
@@ -408,6 +409,20 @@ pub(crate) fn born_under(w: &mut World, sign: Option<crate::content::Sign>) {
     w.state.character.as_mut().expect("a character").sign = sign;
     w.regrant();
     w.perceive(&mut Vec::new());
+}
+
+/// The player born in the year of the `element` `animal` on `day` of the month, on which alone
+/// a lucky day depends (the 2nd is no sign's): [`born_under`] it, every score 14, whole.
+pub(crate) fn born_on(w: &mut World, (element, animal): (&str, &str), day: u32) {
+    w.state.character.as_mut().expect("a character").born.day = day;
+    let sign = crate::content::Sign {
+        animal: animal.into(),
+        element: element.into(),
+    };
+    born_under(w, Some(sign));
+    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
+    let most = w.state.player().max_hp();
+    w.player_mut().hp = most;
 }
 
 /// Actor `on` takes the sheep's status, as the spell lays it.

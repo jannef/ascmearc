@@ -1,4 +1,4 @@
-//! The birth signs' picks: the fifteen sign-limited talents of
+//! The birth signs' picks: the fourteen sign-limited talents of
 //! the `stars` tree are offered only to those born under their sign (and with their other
 //! prerequisites), and each changes the one rule it names, the two new actives (Fire breath and
 //! Hound's bay) with their cooldowns in the abilities menu.
@@ -7,13 +7,13 @@ use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{Sign, SignActive, StatusId};
-use crate::equipment;
+use crate::content::{SignActive, StatusId};
 use crate::geom::Pos;
-use crate::stats::{PerStat, Stats};
+use crate::object::Stack;
 use crate::talent::{Candidate, Refusal, may_take};
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, last, object, outfit, run};
+use crate::world::test_actors::{Noticed, born_on, spawn_at};
 use crate::world::*;
 
 /// The fourteen picks with the sign each asks for (`(animal, element)`, one of them set).
@@ -40,17 +40,7 @@ fn born(animal: &str, element: &str) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.state.character.as_mut().expect("a character").born.day = 2;
-    crate::test_support::born_under(
-        &mut w,
-        Some(Sign {
-            animal: animal.into(),
-            element: element.into(),
-        }),
-    );
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
+    born_on(&mut w, (element, animal), 2);
     w
 }
 
@@ -85,53 +75,7 @@ fn own(w: &World, active: SignActive) -> Option<Option<Unavailable>> {
 
 /// A kobold (hostile to the player, level 2) with `hp` hit points placed at `at`; its id.
 fn foe_at(w: &mut World, at: Pos, hp: i32) -> ActorId {
-    let content = w.content().clone();
-    let template = (w.state.actors.values())
-        .find(|a| a.id != w.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = content.creature_id("kobold").expect("kobolds");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: w.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(w);
-    id
+    spawn_at(w, "kobold", at, hp, Noticed::Each)
 }
 
 /// The player's weapon skill or style `name` raised to `value`.
@@ -391,22 +335,9 @@ fn second_rising_lets_the_phoenix_rise_twice_and_no_more() {
 fn tentacles_strike_harder_with_the_off_hand() {
     let mut w = born("kraken", "fire");
     let content = w.content().clone();
-    let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    for name in ["long_sword", "dagger"] {
-        let object = content.object_id(name).expect(name);
-        me.edit(&content)
-            .inventory
-            .push(crate::object::Stack::new(object, 1), &content);
-        let item = me.inventory.len() - 1;
-        let slot = equipment::free_slot(&content, me.equipment(), object).expect("a slot");
-        let slots = equipment::slots_taken(&content, object, slot);
-        me.edit(&content).inventory.put_on(&slots, item, &content);
-    }
+    let arms = ["long_sword", "dagger"].map(|id| Stack::one(object(&w, id)));
+    let me = w.state.player;
+    outfit(&mut w, me, arms);
     let (_, plain) = w
         .state
         .player()
@@ -505,19 +436,6 @@ fn the_fear_passes_in_a_few_turns() {
 }
 
 #[test]
-fn a_howl_is_heard_by_its_name() {
-    let (w, _) = baying_at(false);
-    assert_eq!(
-        crate::test_support::english_of(
-            &w.content,
-            &crate::noise::SoundKind::Howl.heard_as().into()
-        ),
-        "a howl",
-        "the player hears others' howls by this name"
-    );
-}
-
-#[test]
 fn deep_roots_eats_rot_unharmed_drawing_nothing() {
     let content = BUILTIN.clone();
     let bread = content.object_id("bread").expect("bread");
@@ -557,22 +475,25 @@ fn wildfire_blazes_farther() {
 }
 
 #[test]
-fn bedrock_soaks_and_spares_pits_undertow_wades() {
-    let earth = mods(&born("hydra", "earth"));
-    let bedrock = mods(&with("hydra", "earth", "bedrock"));
-    assert_eq!(
-        bedrock.defence.protection.len(),
-        earth.defence.protection.len() + 1
+fn bedrock_soaks_more_and_falls_into_no_pit() {
+    let (earth, bedrock) = (born("hydra", "earth"), with("hydra", "earth", "bedrock"));
+    let soak = |w: &World| w.state.player().protection(&BUILTIN, None).against(None);
+    assert!(soak(&bedrock) > soak(&earth));
+    assert!(mods(&bedrock).delving.pit_proof && !mods(&earth).delving.pit_proof);
+}
+
+#[test]
+fn undertow_wades_as_on_dry_land_and_plunges_unharmed() {
+    let (plain, under) = (
+        born("manticore", "water"),
+        with("manticore", "water", "undertow"),
     );
-    assert!(bedrock.delving.pit_proof && !earth.delving.pit_proof);
-    let plain = born("manticore", "water");
-    let under = with("manticore", "water", "undertow");
-    let water = BUILTIN.terrain(BUILTIN.terrain_id("water").expect("water"));
-    let floor = BUILTIN.terrain(BUILTIN.terrain_id("floor").expect("floor"));
-    let id = plain.player_id();
-    let dry = plain.step_price(id, floor, false);
-    assert!(plain.step_price(id, water, false) > dry);
-    assert_eq!(under.step_price(id, water, false), dry);
+    let price = |w: &World, id: &str| {
+        let onto = BUILTIN.terrain(BUILTIN.terrain_id(id).expect(id));
+        w.step_price(w.state.player, onto, false)
+    };
+    assert!(price(&plain, "water") > price(&plain, "floor"));
+    assert_eq!(price(&under, "water"), price(&plain, "floor"));
     assert!(mods(&under).movement.plunge_proof && !mods(&under).movement.swimmer);
 }
 

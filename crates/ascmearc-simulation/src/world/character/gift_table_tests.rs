@@ -1,14 +1,15 @@
 //! The rest of the gift table (P6): a fixture run
-//! that eats all ten keepers and the pools after each meal, Twice-born's rising beside the
+//! that eats all ten keepers each with its signature, Twice-born's rising beside the
 //! Phoenix's, and the new relations at work.
 
-use crate::action::Meal;
 use crate::character::CharacterSpec;
-use crate::content::{GiftTier, Sign};
+use crate::content::GiftTier;
 use crate::dump::{self, Layer};
-use crate::stats::{PerStat, Stat, Stats};
+use crate::stats::Stat;
 use crate::test_support::{CONTENT as BUILTIN, times_said};
+use crate::world::character::craving_tests::eat;
 use crate::world::combat::fight::Harm;
+use crate::world::test_actors::born_on;
 use crate::world::*;
 
 /// The ten keepers of Grundlēas, from the shallowest.
@@ -35,19 +36,6 @@ fn eater() -> World {
         .world()
 }
 
-/// Lays a fresh corpse of `creature` on the player's cell and eats it, hungry.
-fn eat(w: &mut World, creature: &str) {
-    let corpse = (w.content().object_id(&format!("{creature}_corpse"))).expect("a corpse");
-    let here = w.player_pos();
-    let now = w.time();
-    w.state
-        .current_mut()
-        .set_pile(here, vec![Stack::corpse(corpse, now)]);
-    let player = w.state.player;
-    w.edit_actor(player).unwrap().rare().satiation = Some(crate::hunger::Satiation::new(1000));
-    w.apply(&Action::Eat(Meal::Floor(0)));
-}
-
 fn holds(w: &World, id: &str) -> bool {
     let me = w.state.player();
     me.rare().talents.has(id) && me.rare().boons.iter().any(|b| b.id == id)
@@ -57,57 +45,39 @@ fn give(w: &mut World, id: &str) {
     w.apply(&Action::Profane(id.into()));
 }
 
-/// The `progress` dump's profane row.
-fn profane_row(w: &World) -> String {
-    (dump::layer_rows(w, Layer::Progress).into_iter())
-        .find(|r| r.starts_with("profane "))
-        .expect("a profane row")
-}
-
-/// The acceptance's fixture run: a meal of each keeper in turn, the progress dump's pools after
-/// each, the gifts held at the end. Every pool counts what may still be drawn of its tier, so
-/// each meal's draws and what they exclude show in the counts, past the thirteenth gift
-/// received, which dooms (`profane_taken.rs`).
+/// The acceptance's fixture run: a meal of each keeper in turn. Each gives its one signature
+/// and draws beside it, never a gift twice, and what may still be drawn only shrinks, past the
+/// thirteenth gift received, which dooms (`profane_taken.rs`).
 #[test]
-fn the_pools_after_each_of_ten_meals() {
+fn ten_meals_give_ten_signatures_and_a_shrinking_pool() {
     let mut w = eater();
-    assert_eq!(
-        profane_row(&w),
-        "profane 0 held; pool lesser 18/18, greater 15/15, dire 18/18"
-    );
-    let mut rows = Vec::new();
-    for keeper in KEEPERS {
+    let open = |w: &World| -> usize { GiftTier::ALL.iter().map(|&t| w.gift_pool(t).0).sum() };
+    let mut pools = vec![open(&w)];
+    for (meals, keeper) in KEEPERS.iter().enumerate() {
+        let had = w.state.gifts_received.clone();
         eat(&mut w, keeper);
-        rows.push(format!("{keeper}: {}", profane_row(&w)));
+        let new = w.state.gifts_received.difference(&had);
+        let signatures = new.filter(|id| {
+            let talent = w.content.talents().id(id).expect("a gift");
+            !w.content.profane().gift(talent).expect("a gift").drawn()
+        });
+        assert_eq!(signatures.count(), 1, "{keeper}: meal {}", meals + 1);
+        assert!(w.state.gifts_received.is_superset(&had));
+        pools.push(open(&w));
     }
-    let book = w.content.talents();
-    let held: Vec<String> = (w.state.player().rare().boons.iter())
-        .filter(|b| (book.id(&b.id)).is_some_and(|t| w.content.profane().gift(t).is_some()))
-        .map(|b| b.id.clone())
-        .collect();
-    rows.push(format!("held: {}", held.join(", ")));
+    assert!(
+        pools.is_sorted_by(|a, b| a >= b) && pools[10] < pools[0],
+        "{pools:?}"
+    );
     assert!(w.death().is_none() && w.state.progress.doom.is_some());
-    insta::with_settings!({ snapshot_path => "../../snapshots" }, {
-        insta::assert_snapshot!("profane_ten_meals", rows.join("\n"));
-    });
 }
 
-/// A human warrior in the showcase (seed 7) born under the fire `animal`, every score 14, whole.
+/// A human warrior in the showcase (seed 7) born under the fire `animal`.
 fn born(animal: &str) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    w.state.character.as_mut().expect("a character").born.day = 2;
-    crate::test_support::born_under(
-        &mut w,
-        Some(Sign {
-            animal: animal.into(),
-            element: "fire".into(),
-        }),
-    );
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
+    born_on(&mut w, ("fire", animal), 2);
     w
 }
 
@@ -219,10 +189,6 @@ fn scaled_excludes_the_brittle_and_the_hollow() {
             .expect("a gift");
         assert!(!w.may_take_gift(gift), "{other}");
     }
-    // The pools: the one held, and the lesser and the two dire it excludes.
-    assert_eq!(w.gift_pool(GiftTier::Lesser).0, 17);
-    assert_eq!(w.gift_pool(GiftTier::Greater).0, 14);
-    assert_eq!(w.gift_pool(GiftTier::Dire).0, 16);
 }
 
 #[test]

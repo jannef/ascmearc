@@ -240,40 +240,36 @@ fn on(month: u32, day: u32, hour: u32, minute: u32) -> GameTime {
     GameTime::from_calendar(1444, month, day, hour, minute).expect("a date")
 }
 
+/// Seasons of the test's own: wood's within a year, water's over its end.
 #[test]
-fn each_elements_season_holds_its_months_and_wraps_the_years_end() {
-    let flavour = BUILTIN.flavour().expect("the table");
-    // The months in season, by element, and how much stronger the first gift is in them.
-    let seasons: [(&str, &[u32], i32); 5] = [
-        ("wood", &[3, 4, 5], 1),
-        ("fire", &[6, 7], 1),
-        ("earth", &[8], 1),
-        ("metal", &[9, 10], 1),
-        ("water", &[11, 12, 1, 2], 2),
+fn a_season_holds_its_months_whole_and_wraps_the_years_end() {
+    let table = "[flavour]\n\
+        seasons.wood = { from = \"Seedtide\", to = \"Greenleaf\", more = 3 }\n\
+        seasons.water = { from = \"Darkening\", to = \"Thawmonth\", more = 5 }\n";
+    let content = with_flavour(table).content();
+    let flavour = content.flavour().expect("the table");
+    let seasons: [(&str, &[u32], i32); 3] = [
+        ("wood", &[3, 4, 5], 3),
+        ("water", &[11, 12, 1, 2], 5),
+        ("fire", &[], 0),
     ];
     for (element, months, more) in seasons {
         for month in 1..=12 {
             let want = if months.contains(&month) { more } else { 0 };
             // The first moment of the month and the last minute of its last day.
             for time in [on(month, 1, 0, 0), on(month, 30, 23, 59)] {
-                assert_eq!(
-                    flavour.season_more(element, time),
-                    want,
-                    "{element} in month {month}"
-                );
+                let held = flavour.season_more(element, time);
+                assert_eq!(held, want, "{element} in month {month}");
             }
         }
     }
-    // Water's season wraps the year's end: the last minute of Deepwinter and the first of
-    // Frostmere are both in it, and the first of Seedtide is not.
-    let new_year = on(12, 30, 23, 59) + Duration::minutes(1);
-    assert_eq!((new_year.month(), new_year.day()), (1, 1));
-    assert_eq!(flavour.season_more("water", new_year), 2);
-    assert_eq!(flavour.season_more("water", on(3, 1, 0, 0)), 0);
-    assert_eq!(flavour.season_more("nothing", on(3, 1, 0, 0)), 0);
-    // The game says it in words: each first gift's description names its season's months.
-    let horoscope = BUILTIN.horoscope();
-    for element in &horoscope.elements {
+}
+
+/// The game says it in words: each first gift's description names its season's months.
+#[test]
+fn each_elements_first_gift_names_its_season() {
+    let flavour = BUILTIN.flavour().expect("the table");
+    for element in &BUILTIN.horoscope().elements {
         let season = flavour.seasons[&element.id];
         let talents = BUILTIN.talents();
         let gift = talents.get(talents.id(&element.grants[0]).expect("the gift"));
@@ -284,70 +280,72 @@ fn each_elements_season_holds_its_months_and_wraps_the_years_end() {
     }
 }
 
+/// What `read` reads of one born under `element`, in the last minute before its season, its
+/// first and last, and the first after it, each less the reading before it.
+fn over_its_season(element: &str, read: impl Fn(&World) -> i32) -> [i32; 3] {
+    let season = BUILTIN.flavour().expect("the table").seasons[element];
+    let first = on(season.from, 1, 0, 0);
+    let last = on(season.to, 30, 23, 59);
+    let at = |time| read(&born(&BUILTIN, (element, "salamander"), 1, 2, time));
+    let minute = Duration::minutes(1);
+    let before = on(
+        if season.from == 1 {
+            12
+        } else {
+            season.from - 1
+        },
+        30,
+        23,
+        59,
+    );
+    [first, last, last + minute].map(|time| at(time) - at(before))
+}
+
 #[test]
 fn in_its_season_an_elements_first_gift_is_a_little_stronger() {
     use crate::combat::Category;
     use crate::world::skills::search::{Hidden, Look};
     let me = |w: &World| w.state.player;
-    let sign = |element| move |time| born(&BUILTIN, (element, "salamander"), 1, 2, time);
-    // Wood, Supple: Dodge 1 more from Seedtide to Greenleaf.
+    // Wood's Supple dodges, Earth's Stone hide protects, Water's Always a way finds.
     let dodge = |w: &World| w.defence_of(me(w)).bonus(Category::Dodge);
-    let wood = sign("wood");
-    let out = dodge(&wood(on(2, 30, 23, 59)));
-    assert_eq!(dodge(&wood(on(3, 1, 0, 0))), out + 1);
-    assert_eq!(dodge(&wood(on(5, 30, 23, 59))), out + 1);
-    assert_eq!(dodge(&wood(on(6, 1, 0, 0))), out);
-    // Earth, Stone hide: Protection 1 more in Harvestide.
+    assert_eq!(over_its_season("wood", dodge), [1, 1, 0]);
     let pv = |w: &World| w.protection_of(me(w)).base;
-    let earth = sign("earth");
-    let out = pv(&earth(on(7, 30, 23, 59)));
-    assert_eq!(pv(&earth(on(8, 1, 0, 0))), out + 1);
-    assert_eq!(pv(&earth(on(8, 30, 23, 59))), out + 1);
-    assert_eq!(pv(&earth(on(9, 1, 0, 0))), out);
-    // Metal, Keen edge: threat 1 lower from Leaffall to Mistmoon.
+    assert_eq!(over_its_season("earth", pv), [1, 1, 0]);
+    let search = |w: &World| w.search_modifier(Look::Active, Hidden::Door(0));
+    assert_eq!(over_its_season("water", search), [2, 2, 0]);
+    // Metal's Keen edge threatens on one less.
     let threat = |w: &World| {
         let blow = w.state.player().melee(w.content());
-        w.season_threat(me(w), blow).threat
+        i32::from(w.season_threat(me(w), blow).threat)
     };
-    let metal = sign("metal");
-    let out = threat(&metal(on(8, 30, 23, 59)));
-    assert_eq!(threat(&metal(on(9, 1, 0, 0))), out - 1);
-    assert_eq!(threat(&metal(on(10, 30, 23, 59))), out - 1);
-    assert_eq!(threat(&metal(on(11, 1, 0, 0))), out);
-    // Water, Always a way: hidden things 2 easier to find from Darkening to Thawmonth, over
-    // the year's end.
-    let search = |w: &World| w.search_modifier(Look::Active, Hidden::Door(0));
-    let water = sign("water");
-    let out = search(&water(on(10, 30, 23, 59)));
-    assert_eq!(search(&water(on(11, 1, 0, 0))), out + 2);
-    assert_eq!(search(&water(on(1, 1, 0, 0))), out + 2);
-    assert_eq!(search(&water(on(2, 30, 23, 59))), out + 2);
-    assert_eq!(search(&water(on(3, 1, 0, 0))), out);
-    // Fire, Blaze: a die more from Highsun to Emberheat (`element_gift_tests.rs` rolls it).
-    let fire = sign("fire");
-    for (time, more) in [
-        (on(5, 30, 23, 59), 0),
-        (on(6, 1, 0, 0), 1),
-        (on(8, 1, 0, 0), 0),
-    ] {
-        let w = fire(time);
-        assert_eq!(w.in_season(me(&w), "blaze"), more);
-    }
-    // Only the player's own element's first gift, and only in its season.
-    let w = wood(on(6, 1, 0, 0));
-    assert_eq!(w.in_season(me(&w), "supple"), 0, "Wood in Fire's season");
-    let w = fire(on(3, 1, 0, 0));
-    assert_eq!(w.in_season(me(&w), "supple"), 0, "Fire in Wood's season");
-    let w = wood(on(3, 1, 0, 0));
-    assert_eq!(w.in_season(me(&w), "evergreen"), 0, "the second gift");
-    let other = (w.state.actors.keys())
-        .find(|&&id| id != me(&w))
-        .copied()
-        .expect("a creature");
-    assert_eq!(w.in_season(other, "supple"), 0, "not the player");
-    // Without the table, no season.
-    let plain = |time| born(&PLAIN, ("wood", "salamander"), 1, 2, time);
-    let spring = plain(on(3, 1, 0, 0));
-    assert_eq!(spring.in_season(me(&spring), "supple"), 0);
-    assert_eq!(dodge(&spring), dodge(&plain(on(6, 1, 0, 0))));
+    assert_eq!(over_its_season("metal", threat), [-1, -1, 0]);
+    // Fire's Blaze has a die more (`element_gift_tests.rs` rolls it).
+    let dice = |w: &World| w.in_season(me(w), "blaze");
+    assert_eq!(over_its_season("fire", dice), [1, 1, 0]);
+}
+
+#[test]
+fn only_the_players_own_first_gift_has_a_season_and_only_with_the_table() {
+    let more = |content, element, month, who: fn(&World) -> ActorId, gift: &str| {
+        let w = born(content, (element, "salamander"), 1, 2, on(month, 1, 0, 0));
+        w.in_season(who(&w), gift)
+    };
+    let me = |w: &World| w.state.player;
+    let other = |w: &World| {
+        let others = w.state.actors.keys().find(|&&id| id != w.state.player);
+        *others.expect("a creature")
+    };
+    assert_eq!(more(&BUILTIN, "wood", 3, me, "supple"), 1);
+    assert_eq!(more(&BUILTIN, "fire", 3, me, "supple"), 0, "another's");
+    assert_eq!(more(&BUILTIN, "wood", 3, me, "evergreen"), 0, "the second");
+    assert_eq!(
+        more(&BUILTIN, "wood", 3, other, "supple"),
+        0,
+        "not the player"
+    );
+    assert_eq!(
+        more(&PLAIN, "wood", 3, me, "supple"),
+        0,
+        "without the table"
+    );
 }

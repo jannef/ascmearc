@@ -5,11 +5,10 @@
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::talent;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, object, wear};
 use crate::world::*;
 
 const WAYS: [&str; 4] = [
@@ -33,20 +32,11 @@ fn world(character: &str) -> World {
     w
 }
 
-/// The player holds `object` in the first free slot it fits; where in the inventory it is.
-fn wield(w: &mut World, object: &str) -> usize {
-    let content = w.content().clone();
-    let me = w.player_mut();
-    let object = content.object_id(object).expect(object);
-    me.edit(&content)
-        .inventory
-        .push(Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.edit(&content)
-        .inventory
-        .put_on(&slots_taken(&content, object, slot), item, &content);
-    item
+/// The player holds `id` in the first free slot it fits; where in the inventory it is.
+fn wield(w: &mut World, id: &str) -> usize {
+    let stack = Stack::one(object(w, id));
+    wear(w, w.state.player, stack);
+    w.state.player().inventory.len() - 1
 }
 
 /// To hit and damage of `profile`.

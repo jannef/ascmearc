@@ -52,6 +52,16 @@ fn a_gift_is_bestowed_with_its_lines_and_held_as_a_boon() {
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Talents).join("\n");
     assert!(rows.contains("Thick-blooded (profane)"), "{rows}");
     give(&mut w, "hungering");
+    let progress = crate::dump::layer_rows(&w, crate::dump::Layer::Progress).join("\n");
+    let pool = GiftTier::ALL.map(|t| {
+        let (open, all) = w.gift_pool(t);
+        format!("{} {open}/{all}", format!("{t:?}").to_lowercase())
+    });
+    let pool = pool.join(", ");
+    assert!(
+        progress.contains(&format!("profane 2 held; pool {pool}")),
+        "{progress}"
+    );
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Talents).join("\n");
     assert!(rows.contains("Hungering (profane, bane)"), "{rows}");
 }
@@ -161,7 +171,7 @@ fn a_gift_rescinded_is_never_given_again_and_the_record_is_saved() {
     let mut w = world("human,warrior");
     give(&mut w, "thick_blooded");
     assert!(w.rescind(w.state.player, gift(&w, "thick_blooded")));
-    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
     let content = loaded.content.clone();
     let thick = content
@@ -266,26 +276,4 @@ fn a_gift_is_never_drawn_for_a_race_it_is_barred_to() {
     assert!(!w.may_take_gift(midden));
     let w = world("human,warrior");
     assert!(w.may_take_gift(midden));
-}
-
-#[test]
-fn a_save_restores_the_gifts() {
-    let mut w = world("human,warrior");
-    give(&mut w, "oak_hearted");
-    give(&mut w, "paper_skinned");
-    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
-    assert!(holds(&loaded, "oak_hearted") && holds(&loaded, "paper_skinned"));
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(toughness(&loaded), toughness(&w));
-}
-
-#[test]
-fn the_progress_dump_counts_the_gifts_and_the_pools() {
-    let mut w = world("human,warrior");
-    give(&mut w, "oak_hearted");
-    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Progress).join("\n");
-    assert!(
-        rows.contains("profane 1 held; pool lesser 18/18, greater 14/15, dire 18/18"),
-        "{rows}"
-    );
 }

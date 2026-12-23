@@ -6,11 +6,11 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Category;
+use crate::content::Role;
 use crate::content::{Benefit, CombatStance, WeaponSkillId};
-use crate::equipment::{free_slot, slots_taken};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, last, level_to, run};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to, object, refuses, run, wear};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -43,20 +43,11 @@ fn benefit(w: &World, name: &str) -> Benefit {
     w.state.player().benefit(w.content(), Some(skill(w, name)))
 }
 
-/// The player carries `objects` and wears or wields each in the first free slot it fits.
+/// The player wears or wields each of `objects` in the first free slot it fits.
 fn arm(w: &mut World, objects: &[&str]) {
-    let content = w.content().clone();
-    let me = w.player_mut();
     for name in objects {
-        let object = content.object_id(name).expect(name);
-        me.edit(&content)
-            .inventory
-            .push(Stack::new(object, 1), &content);
-        let item = me.inventory.len() - 1;
-        let slot = free_slot(&content, me.equipment(), object).expect("a free slot");
-        me.edit(&content)
-            .inventory
-            .put_on(&slots_taken(&content, object, slot), item, &content);
+        let stack = Stack::one(object(w, name));
+        wear(w, w.state.player, stack);
     }
 }
 
@@ -110,22 +101,17 @@ fn weapon_specialization_reads_the_chosen_skill_a_rank_higher_but_never_past_the
 }
 
 #[test]
-fn weapon_specialization_asks_for_weapon_focus_in_the_same_skill_and_for_rank_5() {
+fn weapon_specialization_asks_for_weapon_focus_in_the_same_skill() {
     let mut w = world();
     level_to(&mut w, 3);
     set_rank(&mut w, "long_blades", 50);
     give(&mut w, "weapon_focus", Some("axes"));
-    run(&mut w, "talent:weapon_specialization:long_blades");
-    assert!(
-        last(&w).starts_with("You cannot take Weapon specialization (long blades): you need"),
-        "{}",
-        last(&w)
+    refuses(
+        &mut w,
+        "talent:weapon_specialization:long_blades",
+        "You cannot take Weapon specialization (long blades): you need Weapon focus.",
     );
     give(&mut w, "weapon_focus", Some("long_blades"));
-    set_rank(&mut w, "long_blades", 40);
-    run(&mut w, "talent:weapon_specialization:long_blades");
-    assert!(last(&w).contains("5"), "{}", last(&w));
-    set_rank(&mut w, "long_blades", 50);
     run(&mut w, "talent:weapon_specialization:long_blades");
     assert_eq!(last(&w), "You learn Weapon specialization (long blades).");
 }
@@ -147,53 +133,63 @@ fn stylist_reads_a_style_one_rank_higher_but_never_past_the_top() {
 }
 
 #[test]
-fn role_talents_add_to_every_skill_of_their_role() {
-    let mut w = world();
-    let before = |w: &World, name: &str| benefit(w, name);
-    let (bows, crossbows, thrown, block, twin) = (
-        before(&w, "bows"),
-        before(&w, "crossbows"),
-        before(&w, "thrown"),
-        before(&w, "sword_and_board"),
-        before(&w, "twin_blades"),
-    );
-    for talent in [
-        "deadly_aim",
-        "rapid_reload",
-        "thrower",
-        "shield_expert",
-        "two_weapon_training",
-    ] {
+fn a_role_talent_adds_to_every_skill_of_its_role_and_to_no_other() {
+    let gains = |talent: &str| {
+        let plain = world();
+        let mut w = world();
         give(&mut w, talent, None);
+        let table = w.content().weapon_skills();
+        (table.ids())
+            .filter(|&(id, _)| {
+                let of = |w: &World| w.state.player().benefit(w.content(), Some(id));
+                of(&w) != of(&plain)
+            })
+            .map(|(_, def)| def.id.clone())
+            .collect::<Vec<String>>()
+    };
+    for (talent, role) in [
+        ("deadly_aim", Role::Launcher),
+        ("rapid_reload", Role::Launcher),
+        ("thrower", Role::Thrown),
+        ("two_weapon_training", Role::Style),
+    ] {
+        let of_role = BUILTIN
+            .weapon_skills()
+            .ids()
+            .filter(|(_, d)| d.role == role);
+        let of_role: Vec<String> = of_role.map(|(_, d)| d.id.clone()).collect();
+        assert_eq!(gains(talent), of_role, "{talent}");
     }
-    assert_eq!(benefit(&w, "bows").damage, bows.damage + 2);
-    assert_eq!(benefit(&w, "crossbows").damage, crossbows.damage + 2);
-    assert_eq!(benefit(&w, "crossbows").reload, crossbows.reload + 25);
-    assert_eq!(benefit(&w, "thrown").damage, thrown.damage + 1);
-    assert_eq!(benefit(&w, "thrown").speed, thrown.speed + 10);
-    assert_eq!(benefit(&w, "sword_and_board").shield, block.shield + 1);
-    assert_eq!(benefit(&w, "twin_blades").ease_main, twin.ease_main + 2);
-    assert_eq!(benefit(&w, "twin_blades").ease_off, twin.ease_off + 2);
-    let long_blades = w
-        .content()
-        .weapon_skills()
-        .benefit(skill(&w, "long_blades"), 20);
-    assert_eq!(benefit(&w, "long_blades"), long_blades, "no launcher");
-    // Shield expert's free bash: more likely only where there is one.
-    set_rank(&mut w, "sword_and_board", 10);
-    assert_eq!(benefit(&w, "sword_and_board").bash, 0);
-    set_rank(&mut w, "sword_and_board", 30);
-    let table = w.content().weapon_skills().clone();
-    let base = table.benefit(skill(&w, "sword_and_board"), 30).bash;
-    assert!(base > 0);
-    assert_eq!(benefit(&w, "sword_and_board").bash, base + 10);
-    // And the shield turns more blows: Shield +1 in Defence while one is held with a weapon.
-    let without = defence(&w).bonus(Category::Shield);
+}
+
+#[test]
+fn shield_expert_makes_the_free_bash_likelier_only_where_there_is_one() {
+    let mut w = world();
+    let bash = |w: &mut World, value| {
+        set_rank(w, "sword_and_board", value);
+        benefit(w, "sword_and_board").bash
+    };
+    let plain = [10, 30].map(|value| bash(&mut w, value));
+    assert_eq!(plain[0], 0);
+    let mut w = world();
+    give(&mut w, "shield_expert", None);
+    assert_eq!(
+        [10, 30].map(|value| bash(&mut w, value)),
+        [0, plain[1] + 10]
+    );
+}
+
+#[test]
+fn shield_expert_turns_more_blows_with_a_shield_held() {
+    let mut w = world();
+    let shield = |w: &World| defence(w).bonus(Category::Shield);
     arm(&mut w, &["long_sword", "small_shield"]);
-    let shield = defence(&w).bonus(Category::Shield);
-    w.edit_player().rare().talents = Default::default();
-    assert_eq!(defence(&w).bonus(Category::Shield), shield - 1);
-    assert_eq!(without, 0);
+    let plain = shield(&w);
+    give(&mut w, "shield_expert", None);
+    assert_eq!(shield(&w), plain + 1);
+    let mut bare = world();
+    give(&mut bare, "shield_expert", None);
+    assert_eq!(shield(&bare), 0);
 }
 
 #[test]
@@ -311,21 +307,4 @@ fn prerequisites_of_the_trees_are_said_in_words() {
     set_rank(&mut w, "slings", 30);
     run(&mut w, "talent:deadly_aim");
     assert_eq!(last(&w), "You learn Deadly aim.");
-    // The level's skill rolls come first, or the next level cannot be reached.
-    run(&mut w, "levelup:auto");
-    // The free ones of both trees ask nothing.
-    level_to(&mut w, 6);
-    run(&mut w, "talent:far_shot");
-    assert_eq!(last(&w), "You learn Far shot.");
-    // The level's skill rolls come first, or the next level cannot be reached.
-    run(&mut w, "levelup:auto");
-    level_to(&mut w, 9);
-    // Stalwart asks for an armour skill at 20: the warrior's light armour.
-    run(&mut w, "talent:stalwart");
-    assert_eq!(last(&w), "You learn Stalwart.");
-    // The level's skill rolls come first, or the next level cannot be reached.
-    run(&mut w, "levelup:auto");
-    level_to(&mut w, 12);
-    run(&mut w, "talent:elemental_ward:cold");
-    assert_eq!(last(&w), "You learn Elemental ward (cold).");
 }

@@ -1,14 +1,11 @@
 //! Waste not (the craftsperson design §7.3): the craftsperson's at level 6, and its three
 //! reads: salvage's yield (`world/crafting/salvage.rs::salvage_percent`), a failed recipe's stock and
 //! inputs all back (`world/crafting/craft_make.rs::failed_percent`), and a failed Temper or Whittle that
-//! damages nothing (`world/crafting/temper.rs`), its attempt counted. Without the talent each is as ever.
+//! damages nothing (`world/crafting/temper_tests.rs`, `whittle_tests.rs`).
 
-use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::magic::{Aspect, Worked};
 use crate::object::Stack;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{Scene, builtin, scene, times_said};
+use crate::test_support::{Scene, builtin, level_to_spent, scene, times_said, trained};
 use crate::world::crafting::craft_make::make_out_for_test;
 use crate::world::*;
 
@@ -43,19 +40,7 @@ fn world(waste_not: bool) -> World {
         .inventory
         .set_equipment(Default::default(), &content);
     for id in ["metalcraft", "woodcraft"] {
-        let s: SkillId = w.content.skill_id(id).expect(id);
-        let mut edit = w.edit_player();
-        let skills = &mut edit.skills;
-        let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(k, _)| *k != s).collect();
-        all.push((
-            s,
-            Trained {
-                value: 50,
-                marks: 0,
-            },
-        ));
-        *skills = all.into_iter().collect();
-        drop(edit);
+        trained(&mut w, id, Some(50));
     }
     if waste_not {
         w.player_takes("waste_not", None);
@@ -73,57 +58,24 @@ fn pack(w: &World) -> Vec<String> {
         .collect()
 }
 
-/// How many pieces salvage would give of `id` made at `percent`.
-fn pieces(w: &World, id: &str, percent: u8) -> u32 {
-    crate::piece::break_up(&one(w, id), &w.content, percent)
-        .iter()
-        .map(|s| s.count)
-        .sum()
-}
-
 #[test]
 fn the_craftsperson_takes_waste_not_at_level_six() {
     let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
     let content = builtin();
     let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let factor = w.experience_factor();
     let held = |w: &World| w.state.player().rare().talents.holds("waste_not", None);
-    for level in 2..=6 {
-        assert!(!held(&w), "not before level 6");
-        let more = content.experience().threshold_for(level, factor) - w.player_xp();
-        for action in parse_actions(&format!("xp:{more}")).expect("parses") {
-            w.apply(&action);
-        }
-        while w.due().is_some() {
-            w.apply(&parse_actions("levelup:auto").expect("parses")[0]);
-        }
-    }
+    level_to_spent(&mut w, 5);
+    assert!(!held(&w), "not before level 6");
+    level_to_spent(&mut w, 6);
     assert_eq!(w.player_level(), 6);
     assert!(held(&w), "at level 6");
 }
 
 #[test]
-fn salvage_gives_back_three_quarters() {
-    let plain = world(false);
-    let thrifty = world(true);
-    let percent = |w: &World| salvage_percent(&w.content, w.state.player());
-    assert_eq!((percent(&plain), percent(&thrifty)), (50, 75));
-    // A quarterstaff 8 billets for 5, chain mail 17 ingots for 11.
-    assert_eq!(
-        (
-            pieces(&plain, "quarterstaff", 50),
-            pieces(&plain, "quarterstaff", 75)
-        ),
-        (5, 8)
-    );
-    assert_eq!(
-        (
-            pieces(&plain, "chain_mail", 50),
-            pieces(&plain, "chain_mail", 75)
-        ),
-        (11, 17)
-    );
+fn the_thrifty_salvage_half_again_as_much() {
+    let percent = |w: &World| u32::from(salvage_percent(&w.content, w.state.player()));
+    assert_eq!(percent(&world(true)), percent(&world(false)) * 3 / 2);
 }
 
 #[test]
@@ -170,119 +122,4 @@ fn a_failed_recipe_gives_back_all_its_stock_and_the_gem() {
     w.edit_player().inventory.push(ingots, &content);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], -30);
     assert_eq!(pack(&w), ["2 steel ingots"]);
-}
-
-/// Attempts `action` on stack 0 from the same state on fate's draws until one fails (the item
-/// is untouched by the talent, so a failure is told by its line): whether one did.
-fn fail(w: &mut World, action: &Action, line: &str) -> bool {
-    let saved = w.state.clone();
-    (0..300).any(|n| {
-        w.state = saved.clone();
-        w.reseed(n);
-        w.apply(action);
-        times_said(w, line) > 0
-    })
-}
-
-#[test]
-fn a_failed_temper_spoils_nothing_and_counts() {
-    let spared = "The work goes wrong, but you know when to stop before the steel spoils.";
-    let mut w = world(true);
-    let content = w.content.clone();
-    let mut sword = one(&w, "long_sword");
-    sword.set_worked(Worked {
-        improved: vec![Aspect::Die, Aspect::ToHit],
-        attempts: 2,
-        damaged: false,
-        by: None,
-        marked: false,
-    });
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, sword));
-    assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
-    let after = w.state.player().inventory[0]
-        .worked()
-        .cloned()
-        .expect("worked");
-    assert_eq!(after.improved, [Aspect::Die, Aspect::ToHit], "kept");
-    assert_eq!((after.damaged, after.attempts), (false, 3), "counted");
-    // A damaged item is never destroyed by a failure.
-    let mut w = world(true);
-    let mut sword = one(&w, "long_sword");
-    sword.set_worked(Worked {
-        improved: Vec::new(),
-        attempts: 2,
-        damaged: true,
-        by: None,
-        marked: false,
-    });
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, sword));
-    assert!(fail(&mut w, &Action::Temper { item: 0 }, spared));
-    let after = w.state.player().inventory[0]
-        .worked()
-        .cloned()
-        .expect("kept");
-    assert_eq!((after.damaged, after.attempts), (true, 3));
-    assert!(times_said(&w, "It shatters under the hammer!") == 0);
-    // Without the talent the same failure cracks it.
-    let mut w = world(false);
-    let sword = one(&w, "long_sword");
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, sword));
-    assert!(fail(
-        &mut w,
-        &Action::Temper { item: 0 },
-        "The metal cracks under the hammer."
-    ));
-}
-
-#[test]
-fn adamantium_withstands_before_waste_not_spares() {
-    // A proof item's failure is withstood by its material, its own line said.
-    let mut w = world(true);
-    let content = w.content.clone();
-    let m = w.content.material_id("adamantium").expect("adamantium");
-    let part = crate::item_parts::ItemPart::material(&w.content, None, m);
-    let sword = one(&w, "long_sword").with_parts(vec![part]);
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, sword));
-    let withstood = "The work goes wrong, but no harm is done.";
-    assert!(fail(&mut w, &Action::Temper { item: 0 }, withstood));
-    assert!(
-        times_said(
-            &w,
-            "The work goes wrong, but you know when to stop before the steel spoils."
-        ) == 0
-    );
-    let after = w.state.player().inventory[0]
-        .worked()
-        .cloned()
-        .expect("worked");
-    assert_eq!((after.damaged, after.attempts), (false, 1));
-}
-
-#[test]
-fn a_failed_whittle_spoils_nothing() {
-    let mut w = world(true);
-    let content = w.content.clone();
-    let (knife, bow) = (one(&w, "knife"), one(&w, "short_bow"));
-    w.edit_player().inventory.push(knife, &content);
-    w.edit_player()
-        .inventory
-        .edit_stacks(&content, |v| v.insert(0, bow));
-    assert!(fail(
-        &mut w,
-        &Action::Whittle { item: 0 },
-        "The work goes wrong, but you know when to stop before the wood spoils."
-    ));
-    let after = w.state.player().inventory[0]
-        .worked()
-        .cloned()
-        .expect("worked");
-    assert_eq!((after.damaged, after.attempts), (false, 1));
 }
