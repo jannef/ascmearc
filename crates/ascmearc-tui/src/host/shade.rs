@@ -92,6 +92,7 @@ pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::light::{HALF_UP, TIP_STEPS};
     use super::*;
 
     #[test]
@@ -107,6 +108,8 @@ mod tests {
             ),
             (lighting, format!("const OVERBRIGHT: f32 = {OVERBRIGHT:?};")),
             (lighting, format!("const GLOW: f32 = {GLOW:?};")),
+            (compose, format!("const TIP_STEPS: i32 = {TIP_STEPS};")),
+            (compose, format!("const HALF_UP: f32 = {HALF_UP:?};")),
             (
                 table,
                 format!("const LUMA: vec3<f32> = vec3({r}, {g}, {b});"),

@@ -55,6 +55,8 @@ pub(super) struct Compose {
     pub flags: Plane,
     pub cells: Plane,
     pub reach: Plane,
+    /// What casts shadows from the sky, which this pass alone reads.
+    casters: Plane,
     /// The lights' modulation: one texel a light.
     pub mods: Texels,
     pub table: Rows,
@@ -87,6 +89,7 @@ impl Compose {
             flags: Plane::new::<u32>(device, "light flags"),
             cells: Plane::new::<LightFacts>(device, "light facts"),
             reach: Plane::new::<[u32; 4]>(device, "light reach"),
+            casters: Plane::new::<i32>(device, "light casters"),
             mods,
             table: Rows::new(device, "light table", bytes::light_table(&none).len()),
             table_bytes: Vec::new(),
@@ -125,6 +128,13 @@ impl Compose {
             let reach = cell_facts::exactly(cells.reach.as_deref().unwrap_or_default(), 16 * n);
             made |= self.reach.set(gpu, size, &reach);
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
+            let casters = &cells.casters;
+            let some = !casters.quarters.is_empty();
+            made |= if some {
+                self.casters.set(gpu, casters.size, &casters.quarters)
+            } else {
+                self.casters.set(gpu, [1, 1], &[0i32])
+            };
             made |= self.light.resize(&gpu.device, size);
             made |= self.taken.resize(&gpu.device, size);
         }
@@ -154,6 +164,7 @@ impl Compose {
         let modulate = [(0, self.params.binding()), (11, table())];
         let compose = [
             (0, self.params.binding()),
+            (1, self.casters.binding()),
             (9, self.flags.binding()),
             (10, super::view(&self.mods)),
             (11, table()),

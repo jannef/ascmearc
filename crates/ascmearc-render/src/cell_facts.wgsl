@@ -38,7 +38,7 @@ struct ReachPlane {
 
 // The rest of the map's light (`LightCells`), which the compose pass and the highlights read.
 struct LightFacts {
-    // The steady light, and the sky's (its alpha: the GPU shades it).
+    // The steady light, and the sky's (its alpha whether the game shades it: `LightCells::sky`).
     base: array<f32, 3>,
     sky: array<f32, 4>,
     // The share of the steady light a running ease starts from, unorm.

@@ -338,6 +338,7 @@ pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), ro
 /// `compose_light.wgsl::compose` with `light_table.wgsl`.
 pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
+    rows(1, F),
     rows(9, F),
     texels(10, F),
     rows(11, F),

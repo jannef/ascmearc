@@ -497,12 +497,27 @@ pub struct LightCells {
     /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
     /// brighter moon's), which the cloud shadows scale; `None` where there is none. Alpha 1 on a
     /// cell under the open sky that the game shades from it (the light is then what would reach
-    /// it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
+    /// it), -1 on one it lights but whose ground, under what stands there, may lie in shadow; 0
+    /// elsewhere. The GPU shades by [`LightParams::sky`] and what casts ([`LightCells::casters`]).
     pub sky: Option<Vec<u8>>,
+    /// What casts shadows from the sky; none without one.
+    pub casters: Casters,
     /// Four bytes a cell, each over 255: the share of the steady light (the base, the sky, the
     /// lights that are not [`PointLight::bright`]) a running ease starts from, per channel
     /// ([`LightParams::ease`]); `None` when nothing eases.
     pub ease: Option<Vec<u8>>,
+}
+
+/// What casts shadows from the sky on a light grid, whole cells or its glyph's shape.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Casters {
+    /// The light grid's size ([`Light::size`]) and as many cells more as its shadows reach, all of
+    /// them on the sides toward the body ([`SkyShadow::step`] points away from it): a caster past
+    /// the grid stands on its own cell, so a shadow is the same wherever the grid lies.
+    pub size: [u32; 2],
+    /// How tall what stands on each cell is, in quarter cells, row-major: below 0 where
+    /// [`Solid::casts`] draws its shape, above where it shades whole cells, 0 for none.
+    pub quarters: Vec<i32>,
 }
 
 /// [`Cells::fg`]'s alpha on a cell whose glyph is an object (an item, a feature): shape light
