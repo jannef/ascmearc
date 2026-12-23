@@ -296,12 +296,14 @@ proptest! {
     }
 }
 
-/// A seed the property above failed on: Fyrdelf 12's way up from Ūtgang stood in its sealed
-/// room (#3817).
+/// Seeds the property above failed on: Fyrdelf 12's way up from Ūtgang stood in its sealed room
+/// (#3817); Heretogaburg 4's treasure room had a breach too wide to hide (#4045).
 #[test]
-fn a_seed_once_failed_holds_its_share() {
-    let seed = 16_041_350_043_853_573_654;
-    every_floor_holds_its_share(&at_chance(100, str::to_string), seed).unwrap();
+fn seeds_once_failed_hold_their_share() {
+    let content = at_chance(100, str::to_string);
+    for seed in [16_041_350_043_853_573_654, 15_770_364_926_505_556_140] {
+        every_floor_holds_its_share(&content, seed).unwrap();
+    }
 }
 
 /// What [`special::fill`] tries on a canvas of depths:1 under the shared odds with one room to

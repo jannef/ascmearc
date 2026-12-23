@@ -76,11 +76,10 @@ pub(super) fn fill(
 }
 
 /// A room of a rooms, castle, minster, or mines floor that may be made special: its box with
-/// its walls and doors, its doors, and its walkable cells.
+/// its walls and doors, and its walkable cells.
 pub(super) struct Spot {
     pub(super) min: Pos,
     pub(super) max: Pos,
-    pub(super) doors: Vec<Pos>,
     pub(super) cells: usize,
 }
 
@@ -97,8 +96,7 @@ pub(super) fn fill_rooms(canvas: &mut Canvas, rng: &mut Rng, budget: usize, spot
                 return super::treasury::stamp(canvas, rng, effect);
             }
             e.eligible(s.cells)
-                && (e.secret_doors.is_none()
-                    || super::treasury::fits_room(canvas, (s.min, s.max), &s.doors))
+                && (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (s.min, s.max)))
                 && place(canvas, rng, SpecialRoom::rect(effect, s.min, s.max))
         },
     );

@@ -935,7 +935,6 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, up: Pos) {
         .map(|chamber| special::Spot {
             min: chamber.min.step(Dir::NW),
             max: chamber.max.step(Dir::SE),
-            doors: vec![chamber.door],
             cells: chamber.cells().filter(|p| canvas.is_walkable(*p)).count(),
         })
         .collect();

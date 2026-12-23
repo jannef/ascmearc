@@ -109,8 +109,7 @@ fn made(
         .filter(|p| canvas.is_walkable(**p))
         .count();
     let (min, max) = (room.min.step(Dir::NW), room.max.step(Dir::SE));
-    let doors: Vec<Pos> = floor.doors(i).iter().map(|d| d.0).collect();
-    let sealable = e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max), &doors);
+    let sealable = e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max));
     e.eligible(cells)
         && special::allowed(canvas, e)
         && sealable

@@ -1391,7 +1391,6 @@ fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, up_room: usize
         .map(|(_, room)| special::Spot {
             min: room.min.step(Dir::NW),
             max: room.max.step(Dir::SE),
-            doors: room.doors.iter().map(|&(p, _)| p).collect(),
             cells: room.cells().filter(|p| canvas.is_walkable(*p)).count(),
         })
         .collect();
