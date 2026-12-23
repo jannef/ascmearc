@@ -11,7 +11,7 @@
 //!    settle (`regions.rs`): only they are ever made smaller or dropped.
 //! 4. **Corridors** join the sides of rooms (`links.rs`), every other entrance of a hand-made room
 //!    is joined to the nearest corridor, and loops are cut where they save a walk (`loops.rs`).
-//! 5. Lights, patrols, locks, special rooms, and shops are the rooms generator's (`rooms.rs`).
+//! 5. Seals, lights, patrols, locks, special rooms, and shops (`rooms.rs`).
 //!
 //! Every step of it finds what it needs by construction, so the generator's own first attempt
 //! stands; the attempts of `mapgen/mod.rs` are insurance.
@@ -183,6 +183,23 @@ pub(super) fn build(
     (needs, given): (Needs, &Given),
     p: &VoronoiParams,
 ) -> Option<()> {
+    let (mut rooms, boxes) = joined(canvas, rng, (needs, given), p)?;
+    rooms::cut_loops(canvas, rng, &mut rooms, given.up[0], &p.loops);
+    rooms::seal(canvas, rng, &mut rooms, (needs, p.backtrack))?;
+    // The stairs' rooms come after the hand-made ones, the arrival's first.
+    let odds = (p.lit_chance, p.max_locked);
+    rooms::furnish(canvas, rng, (&rooms, boxes), needs, odds);
+    Some(())
+}
+
+/// The rooms joined by corridors, without a loop, and how many hand-made ones stand first among
+/// them.
+pub(super) fn joined(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (needs, given): (Needs, &Given),
+    p: &VoronoiParams,
+) -> Option<(Vec<Room>, usize)> {
     let (mut rooms, owner) = lay_out(canvas, rng, (needs, given), p)?;
     let boxes = rooms.iter().filter(|r| r.vault).count();
     let fronts: Vec<Vec<(Pos, Dir)>> = (rooms.iter())
@@ -202,26 +219,20 @@ pub(super) fn build(
         canvas.height(),
         canvas.cells().map(|_| rng.below(p.wander + 1)).collect(),
     );
-    for ends in links::plan(&graph, &owner, p.bend)? {
+    for mut ends in links::plan(&graph, &owner, p.bend)? {
+        // From a hand-made room, else the one with fewer doors: it may end in the other's corridor.
+        ends.sort_by_key(|(room, _)| (*room >= boxes, rooms[*room].doors.len()));
         let rock = |canvas: &Canvas, q: Pos| {
             let own = ends.iter().any(|e| e.0 == usize::from(owner[q]));
             let beside = (CARDINALS.iter()).any(|d| canvas.get(q.step(*d)) == canvas.pal.floor);
             ROCK + uneven[q] + if own { 0 } else { FOREIGN } + if beside { BESIDE } else { 0 }
         };
-        let mut ends = ends.map(|(room, side)| (room, Some(side)));
-        // From a hand-made room, else the one with fewer doors: it may end in the other's corridor.
-        ends.sort_by_key(|(room, _)| (*room >= boxes, rooms[*room].doors.len()));
         if !rooms::join(canvas, &mut rooms, ends, rng, (rock, p.bend)) {
             return None;
         }
     }
     rooms::join_entrances(canvas, &rooms)?;
-    rooms::cut_loops(canvas, rng, &mut rooms, given.up[0], &p.loops);
-    rooms::seal(canvas, rng, &mut rooms, (needs, p.backtrack))?;
-    // The stairs' rooms come after the hand-made ones, the arrival's first.
-    let odds = (p.lit_chance, p.max_locked);
-    rooms::furnish(canvas, rng, (&rooms, boxes), needs, odds);
-    Some(())
+    Some((rooms, boxes))
 }
 
 /// The stairs the floor of `size` gets, the ways up first; `None` for some no floor can take.

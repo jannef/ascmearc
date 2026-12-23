@@ -169,15 +169,13 @@ native).
 
 One line each of what a new one must keep; the module docs list the steps.
 
-- **Rooms** (`mapgen/rooms.rs`): a spanning tree of corridors, then loops; the `>` among the
-  farthest third of the walk; locked rooms' key at least a third of the floor's longest walk
-  from each locked door.
-- **Voronoi** (`mapgen/voronoi/`): replaces rooms, dungeon by dungeon. **Placing stairs is never
-  its job** (the owner): the branch gives each floor its stairs (`mapgen/stairs.rs`), the same cell
-  on both floors a stair joins. The priority is stairs, then hand-made rooms, then ordinary ones: a
-  hand-made room the level names always stands, and only ordinary rooms shrink or drop. It is made
-  to need no second attempt, and its tests fail on one. A dungeon's look is its numbers in
-  `[voronoi]`; no code asks which dungeon it is.
+- **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
+  of rooms and corridors. **Placing stairs is never its job** (the owner): the branch gives each
+  floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins. A locked room's
+  key lies at least a third of the floor's longest walk from each locked door. The priority is
+  stairs, then hand-made rooms, then ordinary ones: a hand-made room the level names always stands,
+  and only ordinary rooms shrink or drop. It is made to need no second attempt, and its tests fail
+  on one. A dungeon's look is its numbers in `[voronoi]`; no code asks which dungeon it is.
 - **Caves** (`mapgen/caves.rs`, `mapgen/voronoi/caves.rs`): by the rule of the voronoi floors
   above, the stairs are given and the first attempt stands. Each region draws one of the floor's
   styles, each the trained weights of one small net (`data/rules/cave_styles.toml`), never written by

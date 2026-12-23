@@ -76,7 +76,7 @@ id = "barrow"
 name = "Barrow"
 depth = 3
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 2
 population = ["kobold", "kobold_archer", "kobold_shaman"]
@@ -456,7 +456,7 @@ fn the_spawn_dev_action_brings_one_and_replays() {
 fn crowded_run() -> World {
     let crowded = format!(
         "{BARROW}\n[[dungeon]]\nid = \"crowded\"\nname = \"Crowded\"\ndepth = 1\n\
-         [dungeon.level]\ngenerator = {{ kind = \"rooms\" }}\n\
+         [dungeon.level]\ngenerator = {{ kind = \"voronoi\" }}\n\
          size = [80, 40]\ndanger = 3\npopulation = [\"kobold\", \"rat\"]\n\
          population_count = 25\nspawn = {{ every = \"1m\", chance = 100 }}\n\
          [[dungeon.levels]]\nfrom = 1\nvaults = [\"crowd\"]\n"
@@ -916,7 +916,7 @@ id = "zz_plain"
 name = "Plain"
 depth = 2
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 1
 population = ["rat"]
@@ -926,7 +926,7 @@ id = "zz_own"
 name = "Own"
 depth = 3
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 1
 population = ["rat"]
@@ -939,7 +939,7 @@ dread_one_in = 13
 id = "zz_endless"
 name = "Endless"
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 1
 population = ["rat"]

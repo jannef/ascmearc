@@ -46,7 +46,7 @@ fn a_tower_refuses_what_belongs_to_a_dungeon() {
     refused(&[(
         BRANCH,
         last,
-        &row("generator = { kind = \"rooms\" }"),
+        &row("generator = { kind = \"voronoi\" }"),
         "a tower's `generator` is \"tower\"",
     )]);
 }
@@ -57,7 +57,7 @@ fn a_tower_takes_the_tower_generator_and_only_a_tower_does() {
         (
             BRANCH,
             "generator = { kind = \"tower\" }",
-            "generator = { kind = \"rooms\" }",
+            "generator = { kind = \"voronoi\" }",
             "a tower's `generator` is \"tower\"",
         ),
         (
@@ -81,7 +81,7 @@ fn a_tower_takes_the_tower_generator_and_only_a_tower_does() {
         // The Depths are no tower.
         (
             "campaigns/showcase/data/dungeons/showcase.toml",
-            "generator = { kind = \"rooms\" }",
+            "generator = { kind = \"voronoi\" }",
             "generator = { kind = \"tower\" }",
             "only `kind = \"tower\"` takes",
         ),

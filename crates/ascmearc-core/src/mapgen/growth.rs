@@ -1,14 +1,12 @@
-//! Branching growth: open ground grown one cell at
-//! a time from where some is open, each new cell drawn from the frontier (the closed cells beside the
-//! open ones, 4-adjacent) by weight, read from the open cells within two steps of it (its 5×5
-//! block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];
+//! Branching growth: open ground grown one cell at a time from where some is open, each new cell
+//! drawn from the frontier (the closed cells beside the open ones, 4-adjacent) by weight, read from
+//! the open cells within two steps of it (its 5×5 block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];
 //! three or four, a turn or a fork at a tip, weighs 1; more, a cell beside a passage or near
 //! another branch, weighs nothing, as does any cell with more than two open cells among its eight
 //! neighbours (so never the fourth of a 2×2 square). Every passage stays one wide, branches keep
 //! rock between them and fork at their tips: thin, forking, coral-like caves with many dead ends.
 //!
-//! Every draw adds exactly one cell, by weight over the frontier: no rejection loop, so a cave of `n` cells costs `n` draws. The
-//! weights sit in a Fenwick tree over the cells in row order, so a draw and the update after it
+//! Every draw adds exactly one cell: no rejection loop, so `n` cells cost `n` draws. The weights sit in a Fenwick tree over the cells in row order, so a draw and the update after it
 //! cost a logarithm of the area. Integers only; ties cannot arise.
 //!
 //! The hidden caves' pockets grow by it (`hidden_cave.rs`), each on a grid of its own.

@@ -30,10 +30,8 @@ use serde::Deserialize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GeneratorKind {
-    /// Rooms joined by corridors, with doors at room entrances (ADOM-like).
-    Rooms,
-    /// Rooms pushed apart round stairs they are given, joined side to side
-    /// (`mapgen/voronoi/`); it replaces `rooms`, dungeon by dungeon (#3962).
+    /// Rooms pushed apart round the stairs they are given, joined side to side by corridors, with
+    /// doors at room entrances (`mapgen/voronoi/`).
     Voronoi,
     /// Caves grown and worn in regions pushed apart round stairs they are given
     /// (`mapgen/voronoi/caves.rs`).
@@ -54,7 +52,7 @@ impl GeneratorKind {
     /// Smallest and largest supported `[width, height]`.
     pub fn size_limits(self) -> ([i32; 2], [i32; 2]) {
         match self {
-            GeneratorKind::Rooms | GeneratorKind::Voronoi => ([40, 15], [200, 100]),
+            GeneratorKind::Voronoi => ([40, 15], [200, 100]),
             GeneratorKind::Caves => ([40, 30], [400, 300]),
             GeneratorKind::Minster => ([90, 36], [200, 100]),
             GeneratorKind::Mines => ([40, 20], [400, 300]),
@@ -82,7 +80,6 @@ impl GeneratorKind {
     /// The kind's name in data (`kind = "..."`).
     pub fn name(self) -> &'static str {
         match self {
-            GeneratorKind::Rooms => "rooms",
             GeneratorKind::Voronoi => "voronoi",
             GeneratorKind::Caves => "caves",
             GeneratorKind::Minster => "minster",
@@ -97,7 +94,6 @@ impl GeneratorKind {
 /// depth of a branch ([`super::LevelPlan::generator`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Generator {
-    Rooms(RoomsParams),
     Voronoi(VoronoiParams),
     Caves(CavesParams),
     Minster(MinsterParams),
@@ -157,7 +153,6 @@ impl Generator {
 
     pub fn kind(&self) -> GeneratorKind {
         match self {
-            Generator::Rooms(_) => GeneratorKind::Rooms,
             Generator::Voronoi(_) => GeneratorKind::Voronoi,
             Generator::Caves(_) => GeneratorKind::Caves,
             Generator::Minster(_) => GeneratorKind::Minster,
@@ -172,7 +167,6 @@ impl Generator {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub(super) enum GeneratorSpec {
-    Rooms(RoomsOver),
     Voronoi(VoronoiOver),
     Caves(CavesOver),
     Minster(MinsterOver),
@@ -184,7 +178,6 @@ pub(super) enum GeneratorSpec {
 impl GeneratorSpec {
     pub(super) fn kind(&self) -> GeneratorKind {
         match self {
-            GeneratorSpec::Rooms(_) => GeneratorKind::Rooms,
             GeneratorSpec::Voronoi(_) => GeneratorKind::Voronoi,
             GeneratorSpec::Caves(_) => GeneratorKind::Caves,
             GeneratorSpec::Minster(_) => GeneratorKind::Minster,
@@ -199,7 +192,6 @@ impl GeneratorSpec {
     pub(super) fn over(&self, under: &Self) -> Self {
         use GeneratorSpec::*;
         match (self, under) {
-            (Rooms(a), Rooms(b)) => Rooms(a.over(b)),
             (Voronoi(a), Voronoi(b)) => Voronoi(a.over(b)),
             (Caves(a), Caves(b)) => Caves(a.over(b)),
             (Minster(a), Minster(b)) => Minster(a.over(b)),
@@ -215,7 +207,6 @@ impl GeneratorSpec {
     /// [`ParamRamp`]s read.
     pub(super) fn resolve(&self, defaults: &GeneratorDefaults, place: (u32, u32)) -> Generator {
         match self {
-            GeneratorSpec::Rooms(o) => Generator::Rooms(o.resolve(&defaults.rooms)),
             GeneratorSpec::Voronoi(o) => Generator::Voronoi(o.resolve(&defaults.voronoi)),
             GeneratorSpec::Caves(o) => Generator::Caves(o.resolve(&defaults.caves)),
             GeneratorSpec::Minster(o) => Generator::Minster(o.resolve(&defaults.minster).at(place)),
@@ -232,7 +223,6 @@ impl GeneratorSpec {
 pub struct GeneratorDefaults {
     /// What a branch keeps to when it places its floors' stairs (`mapgen/stairs.rs`).
     pub stairs: StairsParams,
-    pub rooms: RoomsParams,
     pub voronoi: VoronoiParams,
     pub caves: CavesParams,
     pub minster: MinsterSpec,
@@ -269,7 +259,6 @@ impl GeneratorDefaults {
         }
         // Checked here too, so the error names this file and not the branch that reads it.
         for spec in [
-            GeneratorSpec::Rooms(RoomsOver::default()),
             GeneratorSpec::Voronoi(VoronoiOver::default()),
             GeneratorSpec::Caves(CavesOver::default()),
             GeneratorSpec::Minster(MinsterOver::default()),
@@ -424,25 +413,6 @@ macro_rules! params {
     };
 }
 
-params! {
-    /// The rooms generator's (`mapgen/rooms.rs`).
-    RoomsParams / RoomsOver {
-        /// Rock between rooms, so walls are never shared and corridors fit between them.
-        gap: i32,
-        /// The most rooms a level locks (with the branch's key).
-        max_locked: usize,
-        /// Chance (percent) that a level gets a vault.
-        vault_chance: u32,
-        /// Chance (percent) that a room other than the arrival room has torches.
-        lit_chance: u32,
-        /// Doors cut where they save a long walk (`mapgen/loops.rs`).
-        loops: Loops,
-        /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
-        /// region than the one just before the gate (`mapgen/seals.rs`).
-        backtrack: u32,
-    }
-}
-
 /// `[stairs]`: how a branch places the stairs of the floors that are given them
 /// (`mapgen/stairs.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -467,16 +437,21 @@ params! {
         /// Rounds of evening the regions out before the rooms are fitted: none leaves them as
         /// they fell, in clusters and gaps; ten spread them evenly.
         even: u32,
-        /// As the rooms generator's; none leaves a tree, full of dead ends.
+        /// Doors cut where they save a long walk (`mapgen/loops.rs`); none leaves a tree, full of
+        /// dead ends.
         loops: Loops,
         /// What a bend of a corridor costs, and the most a cell of rock costs beyond its price,
         /// drawn cell by cell: dear bends run straight, uneven rock winds.
         bend: u32,
         wander: u32,
-        /// As the rooms generator's.
+        /// The most rooms a level locks (with the branch's key).
         max_locked: usize,
+        /// Chance (percent) that a level gets a vault.
         vault_chance: u32,
+        /// Chance (percent) that a room other than the arrival room has torches.
         lit_chance: u32,
+        /// On a floor with seals, the chance (percent) that a gate's stone stands in an earlier
+        /// region than the one just before the gate (`mapgen/seals.rs`).
         backtrack: u32,
     }
 }
@@ -1096,10 +1071,10 @@ mod tests {
             same.over(&template),
             spec("{ kind = \"caves\", cover = 50, pull = 7 }")
         );
-        let other = spec("{ kind = \"rooms\", gap = 3 }");
+        let other = spec("{ kind = \"voronoi\", fill = 30 }");
         assert_eq!(other.over(&template), other);
         for bad in [
-            "{ kind = \"caves\", gap = 3 }",
+            "{ kind = \"caves\", fill = 3 }",
             "{ kind = \"lava\" }",
             "{ cover = 50 }",
             "\"caves\"",

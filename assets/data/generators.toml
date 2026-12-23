@@ -1,7 +1,7 @@
 # The generators of dungeon branch levels and their parameters (`content/generator.rs`,
 # docs/dev/mapgen.md "Generator parameters"): one table per kind, every parameter given. A dungeon
 # file picks a kind and overrides any of these, just those, in its `[dungeon.level]` template or a
-# `[[dungeon.levels]]` row: `generator = { kind = "caves", rock = 50 }`. A row's `generator` of the
+# `[[dungeon.levels]]` row: `generator = { kind = "caves", cover = 40 }`. A row's `generator` of the
 # template's kind layers over the template's field by field; one of another kind starts from that
 # kind's table here.
 #
@@ -12,25 +12,6 @@
 # curve = "square" }` by the square of the way down in whole percent (`t = along × 100 / span`,
 # then `from + (to − from) × (t² / 100) / 100`), and a plain number pins the value on every floor
 # (a row may pin one: `generator = { kind = "mines", lava = 0 }`). Every ramp's values are 0 to 100.
-
-# Rooms joined by corridors, with doors at room entrances (`mapgen/rooms.rs`).
-[rooms]
-# Rock between rooms, so walls are never shared and corridors fit between them.
-gap = 2
-# The most rooms a level locks (with the branch's key).
-max_locked = 2
-# Chance that a level gets a vault.
-vault_chance = 20
-# Chance that a room other than the arrival room has torches.
-lit_chance = 80
-# Doors cut after the corridors where they save a long walk (`mapgen/loops.rs`): at most `most`,
-# each only where the walk between its two sides is at least `min_detour` percent of the floor's
-# longest walk more than through it, at least `gap` steps from the one cut before, and through
-# at most `reach` cells of rock in a straight line (a door in each room's wall it crosses).
-loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
-# On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
-# stands in an earlier region than the one just before its gate, so the player walks back for it.
-backtrack = 25
 
 # Where a branch puts the stairs of floors that are given them (`mapgen/stairs.rs`): this far
 # apart at least, the longer of across and down.
@@ -51,16 +32,24 @@ fill = 50
 # Rounds that even the regions out before the rooms are fitted: 0 leaves clusters and wide rock
 # between them, 10 spreads the rooms evenly.
 even = 0
-# As the rooms generator's; with `most = 0` the floor is a tree, full of dead ends.
+# Doors cut after the corridors where they save a long walk (`mapgen/loops.rs`): at most `most`,
+# each only where the walk between its two sides is at least `min_detour` percent of the floor's
+# longest walk more than through it, at least `gap` steps from the one cut before, and through
+# at most `reach` cells of rock in a straight line (a door in each room's wall it crosses). With
+# `most = 0` the floor is a tree, full of dead ends.
 loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
 # What a bend of a corridor costs (a cell of rock costs 3), and the most a cell of rock may cost
 # more, drawn cell by cell: dear bends run straight, uneven rock winds.
 bend = 3
 wander = 0
-# As the rooms generator's.
+# The most rooms a level locks (with the branch's key).
 max_locked = 2
+# Chance that a level gets a vault.
 vault_chance = 20
+# Chance that a room other than the arrival room has torches.
 lit_chance = 80
+# On a floor with seals (a level's `seals`, `mapgen/seals.rs`): the chance that a gate's stone
+# stands in an earlier region than the one just before its gate, so the player walks back for it.
 backtrack = 25
 
 # Caverns (`mapgen/caves.rs`).

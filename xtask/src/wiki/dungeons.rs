@@ -30,7 +30,6 @@ pub(super) fn seal_backtrack(content: &Content) -> String {
         .flat_map(|d| d.plans())
         .filter(|p| p.seals[1] > 0)
         .filter_map(|p| match &p.generator {
-            Generator::Rooms(p) => Some(p.backtrack),
             Generator::Voronoi(p) => Some(p.backtrack),
             _ => None,
         })

@@ -60,7 +60,7 @@
 //! depth = 8                     # or, instead: [dungeon.endless] (below)
 //!
 //! [dungeon.level]               # the template: every level unless a row says otherwise
-//! generator = { kind = "rooms" } # "rooms", "caves", "minster", "mines",
+//! generator = { kind = "voronoi" } # "voronoi", "caves", "minster", "mines",
 //!                               # or a tower's "tower", with any of the kind's parameters
 //!                               # (`super::generator`, data/generators.toml)
 //! size = [80, 21]
@@ -802,7 +802,7 @@ fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
         return Err("`seals` is [fewest, most], at least 1".into());
     }
     let kind = plan.generator.kind();
-    if ![GeneratorKind::Rooms, GeneratorKind::Voronoi].contains(&kind) {
+    if kind != GeneratorKind::Voronoi {
         return Err("`seals` is planned on a floor of rooms only".into());
     }
     if plan.walls.is_none() || !plan.no_teleport {
@@ -1628,7 +1628,7 @@ mod tests {
         };
         format!(
             "[[dungeon]]\nid = \"{id}\"\ndepth = {depth}\n[dungeon.level]\n\
-             generator = {{ kind = \"rooms\" }}\nsize = [80, 21]\n{danger}{more}"
+             generator = {{ kind = \"voronoi\" }}\nsize = [80, 21]\n{danger}{more}"
         )
     }
 
@@ -1772,7 +1772,7 @@ mod tests {
 
     #[test]
     fn a_portal_branch_ends_and_leads_nowhere_else() {
-        let level = "[dungeon.level]\ngenerator = { kind = \"rooms\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
+        let level = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"p\"\n";
         let pits = resolve(&format!("{base}depth = 5\n[dungeon.portal]\n{level}")).unwrap();
         assert_eq!((pits[0].portal, pits[0].depth), (Some(Portal), 5));
@@ -1794,7 +1794,7 @@ mod tests {
     #[test]
     fn only_a_castle_climbs_to_its_roof() {
         let castle = "[dungeon.level]\ngenerator = { kind = \"castle\" }\nsize = [120, 48]\ndanger = 1\npopulation = [\"rat\"]\n";
-        let rooms = "[dungeon.level]\ngenerator = { kind = \"rooms\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
+        let rooms = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"c\"\n";
         let up = "depth = 3\nclimbs = true\nroof_weather = \"heavy_rain\"\n";
         let c = resolve(&format!("{base}{up}{castle}")).unwrap();
@@ -1811,7 +1811,7 @@ mod tests {
             format!("{base}{up}[dungeon.portal]\n{castle}"),
             format!("{base}depth = 3\nroof_weather = \"rain\"\n{castle}"),
             format!(
-                "{base}{up}{castle}[[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"rooms\" }}\nsize = [80, 21]\n"
+                "{base}{up}{castle}[[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"voronoi\" }}\nsize = [80, 21]\n"
             ),
         ] {
             assert!(resolve(&bad).is_err(), "{bad}");
@@ -1820,7 +1820,7 @@ mod tests {
 
     #[test]
     fn a_bottom_is_where_the_deepest_level_leads_and_stands_alone() {
-        let level = "[dungeon.level]\ngenerator = { kind = \"rooms\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
+        let level = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"d\"\n";
         let d = resolve(&format!("{base}depth = 3\nbottom = \"town\"\n{level}")).unwrap();
         let d = &d[0];
@@ -1883,7 +1883,7 @@ mod tests {
         assert_eq!(d.name, "d");
         assert_eq!(
             d.plan(1).map(|p| p.generator.kind()),
-            Some(GeneratorKind::Rooms)
+            Some(GeneratorKind::Voronoi)
         );
         let caves = d.plan(3).unwrap();
         assert_eq!(
@@ -1906,17 +1906,17 @@ mod tests {
     fn a_rows_generator_of_the_templates_kind_layers_over_it() {
         let defs = resolve(
             "[[dungeon]]\nid = \"d\"\ndepth = 3\n[dungeon.level]\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n\
-             generator = { kind = \"rooms\", gap = 3, lit_chance = 50 }\n\
-             [[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"rooms\", lit_chance = 10 }\n\
+             generator = { kind = \"voronoi\", fill = 30, lit_chance = 50 }\n\
+             [[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"voronoi\", lit_chance = 10 }\n\
              [[dungeon.levels]]\nfrom = 3\ngenerator = { kind = \"caves\" }\nsize = [80, 30]\n",
         )
         .unwrap();
         let rooms = |depth| match &defs[0].plan(depth).unwrap().generator {
-            Generator::Rooms(p) => (p.gap, p.lit_chance),
+            Generator::Voronoi(p) => (p.fill, p.lit_chance),
             g => panic!("{g:?}"),
         };
-        assert_eq!(rooms(1), (3, 50));
-        assert_eq!(rooms(2), (3, 10), "the row's field over the template's");
+        assert_eq!(rooms(1), (30, 50));
+        assert_eq!(rooms(2), (30, 10), "the row's field over the template's");
         // Another kind starts from its own defaults.
         assert!(matches!(
             &defs[0].plan(3).unwrap().generator,
@@ -1925,7 +1925,7 @@ mod tests {
         let bad = branch(
             "d",
             3,
-            "[[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"rooms\", rock = 3 }\n",
+            "[[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"voronoi\", rock = 3 }\n",
         );
         assert!(resolve(&bad).unwrap_err().message.contains("unknown field"));
     }
@@ -1933,7 +1933,7 @@ mod tests {
     #[test]
     fn ramps_run_over_the_branchs_floors_of_their_kind_and_a_row_pins_one() {
         let text = "[[dungeon]]\nid = \"m\"\ndepth = 6\n[dungeon.level]\n\
-                    generator = { kind = \"rooms\" }\nsize = [100, 40]\ndanger = 1\npopulation = [\"rat\"]\n\
+                    generator = { kind = \"voronoi\" }\nsize = [100, 40]\ndanger = 1\npopulation = [\"rat\"]\n\
                     [[dungeon.levels]]\nfrom = 5\ngenerator = { kind = \"mines\", lava = 7 }\n\
                     [[dungeon.levels]]\nfrom = 3\nto = 6\ngenerator = { kind = \"mines\" }\n";
         let defs = resolve(text).unwrap();
@@ -1974,7 +1974,7 @@ mod tests {
         // The row keeps the template's generator and size.
         assert_eq!(
             defs[0].plan(4).map(|p| p.generator.kind()),
-            Some(GeneratorKind::Rooms)
+            Some(GeneratorKind::Voronoi)
         );
         assert_eq!(
             resolve(&branch("d", 1, "")).unwrap()[0]
@@ -2020,7 +2020,7 @@ mod tests {
     fn every_floor_needs_a_danger_its_item_level() {
         // No danger anywhere: refused at the first depth, never its depth instead.
         let bare = "[[dungeon]]\nid = \"d\"\ndepth = 2\n[dungeon.level]\n\
-                    generator = { kind = \"rooms\" }\nsize = [80, 21]\ncreatures = [\"rat\"]\n";
+                    generator = { kind = \"voronoi\" }\nsize = [80, 21]\ncreatures = [\"rat\"]\n";
         let err = resolve(bare).unwrap_err().message;
         assert!(
             err.contains("depth 1") && err.contains("needs a `danger`"),
@@ -2034,7 +2034,7 @@ mod tests {
     #[test]
     fn an_endless_branch_reads_its_dread_curve_at_the_true_depth() {
         let text = "[[dungeon]]\nid = \"g\"\n\
-                    [dungeon.level]\ngenerator = { kind = \"rooms\" }\nsize = [80, 21]\n\
+                    [dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\n\
                     creatures = [\"rat\"]\ndanger = 1\n\
                     [dungeon.endless]\ncaves = 20\n\
                     caves_level = { generator = { kind = \"caves\" }, size = [100, 40] }\n\
@@ -2147,7 +2147,7 @@ mod tests {
         // A branch field on the template, a level field on the branch, a row without `from`.
         for (bad, says) in [
             (branch("a", 2, "depth = 3\n"), "unknown field"),
-            ("[[dungeon]]\nid = \"a\"\ndepth = 2\nsize = [80, 21]\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n".to_string(), "unknown field"),
+            ("[[dungeon]]\nid = \"a\"\ndepth = 2\nsize = [80, 21]\n[dungeon.level]\ngenerator = { kind = \"voronoi\" }\n".to_string(), "unknown field"),
             (branch("a", 2, "[[dungeon.levels]]\nto = 2\n"), "missing field `from`"),
             (branch("a", 2, "[[dungeon.levels]]\nfrom = 2\nid = \"x\"\n"), "unknown field"),
         ] {

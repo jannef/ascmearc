@@ -6,7 +6,10 @@ seed 7, unless said; a `pipeline-` GIF is the whole floor in the code's order, t
 generator alone.
 
 - Rooms, `banfeld:1`: [pipeline](pipeline-rooms.gif), [generator](rooms.gif), [loops](loops.gif).
-- Deep water, `wyrtholm:3` seed 10, on a cave of the old kind: [deep-water](deep-water.gif).
+- Automata caves, as `wyrtholm:1` was: [pipeline](pipeline-caves.gif), [generator](caves.gif); deep water,
+  `wyrtholm:3` seed 10: [deep-water](deep-water.gif).
+- Branching caves, as the showcase's `depths:5` was: [pipeline](pipeline-branching-caves.gif),
+  [generator](branching-caves.gif).
 - Minster, `fennmynster:6`: [pipeline](pipeline-minster.gif), [generator](minster.gif),
   [ruin](ruin.gif).
 - Mines, `fyrdelf:10`: [pipeline](pipeline-mines.gif), [generator](mines.gif); `fyrdelf:1`:

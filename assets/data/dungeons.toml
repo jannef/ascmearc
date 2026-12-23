@@ -81,11 +81,10 @@
 # Level fields ([dungeon.level], and each optional in a [[dungeon.levels]] row):
 #   generator  a table with its `kind` and any of the kind's parameters, which override
 #              data/generators.toml's for that level, just those (`generator = { kind = "caves",
-#              rock = 50 }`); a row's generator of the template's kind layers over the template's
+#              cover = 40 }`); a row's generator of the template's kind layers over the template's
 #              field by field, one of another kind starts from that kind's table. The kinds:
-#              "rooms" (rooms and corridors, ADOM-like), "voronoi" (the same round stairs the
-#              branch places, in a look of its own: shapes, sizes, how even, how winding; no endless
-#              or portal branch), "caves" (natural caves, narrow ways,
+#              "voronoi" (rooms and corridors round the stairs the branch places, in a look of its
+#              own: shapes, sizes, how even, how winding), "caves" (natural caves, narrow ways,
 #              or with `one_way` one long way from stairs to stairs and no second route),
 #              "minster" (a drowned church's cellars and crypts, flooding and falling deeper down
 #              the branch, at least 90x36; docs/dev/mapgen.md "The minster"), "mines" (a worked
