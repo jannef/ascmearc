@@ -41,11 +41,11 @@ struct CellLight {
 
 // The solid field at `at` (console cells, fractional): how shut in by solid cells it is, the
 // air's density (smoke, gas, falling snow), and the heat haze, each 0 to 1 and smooth from cell to
-// cell. The first two are for the open cells: on a solid one (`is_solid`) nothing is shut in, and
+// cell; and how shut in it is over a wider reach. The first two are for the open cells: on a solid one (`is_solid`) nothing is shut in, and
 // it holds no air.
-fn field_at(at: vec2<f32>) -> vec3<f32> {
+fn field_at(at: vec2<f32>) -> vec4<f32> {
     let uv = (at + f32(SOLID_MARGIN)) / vec2<f32>(solid_size());
-    return textureSampleLevel(solid_field, smooth_sampler, uv, 0.0).rgb;
+    return textureSampleLevel(solid_field, smooth_sampler, uv, 0.0);
 }
 
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on
