@@ -202,16 +202,91 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
     assert!(shown > 0, "the unmade square is in the map");
 }
 
-/// The run prefix asks the way on the message line.
+/// The go menu offers its keys on the message line, a place picked says what is there, the edge
+/// of what the player knows too, and look mode names the key that walks.
 #[test]
-fn the_run_prefix_asks_the_way_as_text() {
+fn the_go_menu_as_text() {
+    let content = go_content();
+    for (name, keys, lang) in [
+        ("go-menu", ".", None),
+        ("go-menu-finnish", ".", Some("fi")),
+        ("go-place", ". Tab", None),
+        ("go-place-finnish", ". Tab", Some("fi")),
+        ("go-edge", ". Tab Tab", None),
+        ("go-look", ". l", None),
+    ] {
+        let case = Case {
+            name,
+            scenario: "go",
+            run: true,
+            keys: Some(keys),
+            lang,
+            ..BASE
+        };
+        check_with(&case, content.clone());
+    }
+}
+
+/// Scenario `go`: a lit room with a dagger two steps off, stairs beyond it, and a passage out of
+/// it that bends out of sight.
+fn go_content() -> Arc<Content> {
+    let mut files = ascmearc_assets::files();
+    files.insert(
+        "levels/go.toml",
+        "name = \"Go\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
+         ###########\n#.........#\n#@.d...>..#\n#.........#\n####.######\n#.........#\n\
+         ###########\n'''\n[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
+         \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+         \"d\" = { terrain = \"floor\", objects = [\"dagger\"] }\n\
+         \">\" = { terrain = \"stairs_down\", to = \"go\" }\n",
+    );
+    files.insert("scenarios/go.toml", "name = \"G\"\nstart_level = \"go\"\n");
+    Arc::new(Content::load(&files).expect("content"))
+}
+
+/// The go menu's own keys: Tab and Shift+Tab pick a place, Enter walks there as the core action
+/// does, `l` goes on to look mode with the cursor on it, whose Enter walks there too; a
+/// movement key and Esc still answer with a place picked.
+#[test]
+fn the_go_menu_walks_to_the_place_picked() {
+    let content = go_content();
     let case = Case {
-        name: "run-prefix-prompt",
+        scenario: "go",
         run: true,
-        keys: Some("."),
         ..BASE
     };
-    check_with(&case, crate::test_support::CONTENT.clone());
+    let app = |keys: &str| {
+        let mut app = start(&case, content.clone());
+        press_keys(&mut app, keys);
+        while app.game().world.run_pending() {
+            app.client.run_mut().expect("a run").go_on();
+        }
+        app
+    };
+    let at = |keys: &str| {
+        let app = app(keys);
+        assert_eq!(*app.client.mode(), InputMode::Normal, "{keys}");
+        app.game().world.player_pos()
+    };
+    let places = app("").game().world.perception().places();
+    assert!(places.len() > 2);
+    let (first, last) = (places[0], places[places.len() - 1]);
+    for (keys, picked) in [
+        (". Tab", first),
+        (". Tab Tab Shift+Tab", first),
+        (". Shift+Tab", last),
+    ] {
+        assert_eq!(
+            *app(keys).client.mode(),
+            InputMode::Go(Some(picked)),
+            "{keys}"
+        );
+    }
+    assert_eq!(*app(". Tab l").client.mode(), InputMode::Look(first.at));
+    assert_eq!(at(". Tab Enter"), first.at);
+    assert_eq!(at(". Tab l Enter"), first.at);
+    assert_eq!(at(". Tab Down"), at("Alt+Down"));
+    assert_eq!(at(". Tab Esc"), at(""));
 }
 
 /// `.` and a direction run as Alt with it does; so does the numpad's decimal key,

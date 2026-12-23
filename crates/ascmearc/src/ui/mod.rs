@@ -221,8 +221,7 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     // Whether a run exists; in look mode (or aiming) the map origin the cursor is drawn
     // relative to (the map grid is rewritten every frame, so only that origin is watched);
     // and the layout the console was last fitted by.
-    let look =
-        matches!(**mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(shown.level_origin);
+    let look = (cursor(**mode).is_some()).then_some(shown.level_origin);
     let key = (game.is_some(), look, shown.layout);
     let changed = drawn.key.replace(key) != Some(key)
         || run_changed
@@ -314,12 +313,7 @@ fn draw_game(
     let hint = controls_hint(bindings);
     draw_status(console, game, rows - 1, (settings.clock, dev), &hint);
     dev::draw_indicator(console, overlays);
-    let cursor = match mode {
-        InputMode::Look(p) => Some(p),
-        InputMode::Aim(aim) => Some(aim.at),
-        _ => None,
-    };
-    if let Some(p) = cursor
+    if let Some(p) = cursor(mode)
         && let Some(area) = map_area(console.cols() as i32, console.rows() as i32)
     {
         let (x, y) = (p.x - level_origin.x, p.y - level_origin.y);
@@ -334,6 +328,16 @@ fn draw_game(
                 _ => look::draw_cursor(console, at.0, at.1, &view, p),
             }
         }
+    }
+}
+
+/// The level cell the input mode's cursor is on, in a mode with one.
+fn cursor(mode: InputMode) -> Option<Pos> {
+    match mode {
+        InputMode::Look(p) => Some(p),
+        InputMode::Aim(aim) => Some(aim.at),
+        InputMode::Go(place) => place.map(|place| place.at),
+        _ => None,
     }
 }
 
@@ -388,7 +392,7 @@ fn draw_map_layer(
     motion: &Motion,
     spells: &Spells,
     dying: &dying::Dying,
-    mode: &Tracked<InputMode>,
+    path: &[Pos],
     visual: &VisualTime,
     (anims, atlas, looks): (&AnimTable, &GlyphAtlas, &Looks),
     overlays: &Tracked<DevOverlays>,
@@ -430,7 +434,7 @@ fn draw_map_layer(
     };
     let over = (motion.passed())
         .chain(dying.cells(visual.seconds))
-        .chain(target::path_cells(&view, **mode));
+        .chain(path.iter().copied());
     let standing = motion.standing(&view, visual.seconds).map(|(_, p)| p);
     let gives_way = gives_way(&view, &grid.held, over, standing);
     if changed || drawn.as_ref() != Some(&key) {
@@ -969,6 +973,19 @@ fn draw_messages(
     let room = console.cols() as i32 - 2;
     if let InputMode::Way(ask) = mode {
         console.print_in(1, 0, &ask.prompt(bindings), ACCENT, room);
+        return;
+    }
+    if let InputMode::Go(place) = mode {
+        let Some(place) = place else {
+            console.print_in(1, 0, &ui(T::GO), ACCENT, room);
+            return;
+        };
+        let about = match place.edge {
+            true => ui(T::GO_EDGE),
+            false => look::describe(&game.world.perception(), place.at, blood),
+        };
+        console.print_clipped(1, 0, &about, TEXT);
+        console.print_clipped(1, 1, &ui(T::GO_HINT), ACCENT);
         return;
     }
     if mode == InputMode::Rest {

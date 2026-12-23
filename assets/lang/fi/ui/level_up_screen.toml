@@ -37,12 +37,14 @@ of = "a93fba"
 text = "ammatti {n:bare}"
 
 [explain]
-of = "46eaf9"
-text = "Heitto {dice:bare}: taidon {marks:bare} merkinnästä {counted:bare} painaa tällä arvolla."
+of = "61e85a"
+by = "marks.number"
+one = "Heitto {dice:bare}: taidon {marks:bare} merkintä painaa tällä arvolla yhtä paljon kuin {counted:bare}."
+other = "Heitto {dice:bare}: taidon {marks:bare} merkintää painaa tällä arvolla yhtä paljon kuin {counted:bare}."
 
 [explain_one]
-of = "564fac"
-text = "Taito nousee yhdellä: tällä arvolla ensimmäiset {taken:bare} merkintää eivät paina, ja taitoon on kertynyt {marks:bare}."
+of = "acc016"
+text = "Taito nousee yhdellä: merkintöjä ei ole kertynyt."
 
 [title]
 of = "5b93de"

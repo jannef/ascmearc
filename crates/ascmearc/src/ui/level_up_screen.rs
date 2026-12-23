@@ -15,9 +15,9 @@
 //! are one sequence: the frame names the level whose choices are shown, and the levels after it.
 //!
 //! **Numbers on the skill-roll step** (the owner, 2026-10-27): each skill shows the dice a
-//! roll on it adds (`2d4`; `+1` where no mark counts), the description below explains
-//! them (the marks, those the value takes, and the character's affinity for the skill with
-//! what gives it), and a line names where the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
+//! roll on it adds (`2d4`; `+1` with no marks), the description below explains
+//! them (the marks, what they count for at the value, and the character's affinity for the skill
+//! with what gives it), and a line names where the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
 //! (`ascmearc_simulation::world::skill_roll`), never pre-rolled: the roll is drawn when the skill
 //! is chosen. The talent steps stay words. It reads the perception snapshot.
 
@@ -405,20 +405,17 @@ fn roll_sources(count: RollCount) -> Option<String> {
     Some(ui_with(T::SOURCES, &args))
 }
 
-/// The dice explained, before the skill's own description: "Rolls 2d4: 28 of its 37 marks count at
+/// The dice explained, before the skill's own description: "Rolls 2d4: its 37 marks count as 28 at
 /// this value. Affinity +5 (class +4, race +1)."
 fn explain_roll(roll: &SkillRoll) -> String {
-    let marks = ("marks", Arg::Number(i64::from(roll.marks)));
-    let rolls = match roll.counted() {
-        0 => {
-            let taken = ("taken", Arg::Number(i64::from(roll.taken)));
-            ui_with(T::EXPLAIN_ONE, &[taken, marks])
-        }
-        counted => {
-            let dice = ("dice", Arg::text(roll.dice.to_string()));
-            let counted = ("counted", Arg::Number(i64::from(counted)));
-            ui_with(T::EXPLAIN, &[dice, counted, marks])
-        }
+    let args = [
+        ("dice", Arg::text(roll.dice.to_string())),
+        ("counted", Arg::Number(i64::from(roll.counted))),
+        ("marks", Arg::Number(i64::from(roll.marks))),
+    ];
+    let rolls = match roll.marks {
+        0 => ui(T::EXPLAIN_ONE),
+        _ => ui_with(T::EXPLAIN, &args),
     };
     match explain_affinity(&roll.affinity) {
         Some(affinity) => format!("{rolls} {affinity}"),

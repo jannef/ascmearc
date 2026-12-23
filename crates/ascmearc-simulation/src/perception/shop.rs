@@ -7,7 +7,7 @@ use crate::content::{ClassActive, Content, Draught, Shops, StairsDir};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::time::GameTime;
-use crate::world::{Shop, map_above, toward_stairs};
+use crate::world::{Shop, map_above, stairs_toward, way_to};
 
 /// A shop as the player knows it: its sign, its keeper's name, and its prices
 /// for them, in gold. Never the value, the markup, or how their Presence or skills move the
@@ -155,8 +155,12 @@ impl<'a> PerceptionView<'a> {
                 stairs(StairsDir::Up) || map_above(content, self.campaign, level, here).is_some()
             }
             Action::Descend => stairs(StairsDir::Down),
-            Action::RunToStairs(way) => toward_stairs(self, here, self.focus(), *way)
-                .is_some_and(|dir| self.steals_by_step(here.step(dir))),
+            Action::RunToStairs(way) => (stairs_toward(self, *way))
+                .is_some_and(|to| self.may_carry_out(shop, &Action::RunTo(to))),
+            Action::RunTo(to) => way_to(self, *to).is_some_and(|way| {
+                way.first()
+                    .is_some_and(|d| self.steals_by_step(here.step(*d)))
+            }),
             Action::Cast(id, _) => (content.spell_id(id))
                 .is_some_and(|spell| blinks(spell) && usable(Ability::Spell(spell))),
             Action::Read { item, .. } => (self.inventory().get(*item).filter(known))

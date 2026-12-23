@@ -8,7 +8,7 @@ treating a wound; those uses are explained on [Using your skills](skill-uses.md)
 - An untrained skill does not exist for you. It is not shown anywhere, and it gives you nothing.
   That is not the same as a skill at 0: a skill you are trained in at 0 is shown, and it can grow.
 - A trained skill has a **value**, usually between 5 and 30 when you start. 100 is a master. The
-  higher it stands, the slower it grows, and past 100 a point at a time.
+  higher it stands, the slower it grows.
 - `A` shows your **[Skills](the-screen.md#skills)** screen. It lists every skill you are trained in
   under the headings of [the tables below](#the-skills), with your [spells](learning-spells.md#how-well-you-know-a-spell) under their schools, then your
   [weapon skills](weapon-skills.md#seeing-your-skills), armour skills, and fighting styles, each with its value and a
@@ -139,8 +139,8 @@ at once.
 Only skills you are trained in earn marks, and everyone earns them alike. Marks gather until a roll on the
 skill spends them, up to 255; a skill with 255 earns no more until a roll spends some. Marks
 alone never raise a skill: only a skill roll you spend on it does. The
-Skills screen's meter shows how practised a skill is (the step the marks that count have reached on
-the ladder below), never the marks.
+Skills screen's meter shows how practised a skill is (the step its marks have reached on
+the ladder below, as they count at its value), never the marks.
 
 **Skill rolls.** Every level gives you a number of **skill rolls** (see [Experience](experience.md)). You spend each
 one on a trained skill of your choice, before you do anything else. Nothing stops you putting every
@@ -156,16 +156,19 @@ rolls, on the same ladder: you may spend a level's roll on one you have.
 
 ### Why a high skill grows slowly
 
-The higher a skill stands, the more of its marks **do not count**: two and a half for every point
-of its value. Only the marks past those choose the die. When none is left over, the roll adds
-exactly 1. Every skill, weapon skill, fighting style, and spell follows this one rule.
+The higher a skill stands, the less its marks count for: **every 25 points of its value halve
+them**. At 25, 100 marks count as 50. At 50 they count as 25. What they count as chooses the die.
+
+A part of a mark counts as a whole one, so any practice is worth something. Only a skill with no
+marks at all adds exactly 1. Every skill, weapon skill, fighting style, and spell follows this one
+rule.
 
 ### Affinity
 
 Some characters learn a skill more easily than others. Your **affinity** for it says how much. Each
-point of affinity takes a tenth of a mark off the two and a half; each point below zero adds a
-tenth. So a skill you have an affinity for goes on growing by big rolls to a higher value, and
-one you are bad at slows down early.
+point of affinity adds a point to the 25, and each point below zero takes one off. At +5, only
+every 30 points of value halve the marks. So a skill you have an affinity for goes on growing by
+big rolls to a higher value, and one you are bad at slows down early.
 
 Your affinity adds up from:
 
@@ -178,26 +181,25 @@ The sum is never counted as more than +6 or less than −4. A [spell](learning-s
 has the affinity of its [school's skill](schools.md#school-skills). An affinity trains nothing by
 itself: it does nothing for a skill you do not have.
 
-The table shows how many marks do not count.
+The table shows what 100 marks count as.
 
-{{#include generated/skill-drag.md}}
+{{#include generated/skill-halving.md}}
 
-So put a level's rolls on several skills: a roll spends half of all the skill's marks, also those
-that did not count, and the next one on the same skill often adds only 1. Without an affinity, even
-full marks leave nothing over from 102 on, so the last points come one at a time.
+So put a level's rolls on several skills: a roll spends half of the skill's marks, and the next one
+on the same skill mostly throws a smaller die.
 
 > **Example: a thief's stealth.** A [thief](class-thief.md) has
-> [Stealth](skills.md#skill-stealth) at 40 and 180 marks in it.
+> [Stealth](skills.md#skill-stealth) at 40 and 140 marks in it.
 >
 > - A thief's affinity for it is +4, and every human's +1: a human thief's makes +5.
-> - With that, a value of 40 takes the first 80, so 100 count, and the ladder gives `3d4`, 3 to 12.
->   Without any affinity it would take 100, so 80 would count, for `3d3`.
-> - The roll spends 90 marks and leaves 90. After the smallest roll, a second one at 43 rolls `1d2`.
+> - With that, every 30 points halve the marks. At 40, their 140 marks count as 56, and the ladder
+>   gives `3d3`, 3 to 9. Without any affinity they would count as 47, for `2d4`.
+> - The roll spends 70 marks and leaves 70. After the smallest roll, a second one at 43 rolls `2d4`.
 
 The level-up screen shows these numbers before you choose. It lists the same rows as the
 Skills screen, in the same order, but not a spell that stands at 255. Beside each it shows the dice a roll on it
-adds (`1d3`, `2d4`, or a bare `+1` when no mark counts). For the selected skill it explains how
-they came about (`Rolls 1d5: 20 of its 70 marks count at this value. Affinity +3 (class +2, race
+adds (`1d3`, `2d4`, or a bare `+1` when it has no marks). For the selected skill it explains how
+they came about (`Rolls 1d5: its 70 marks count as 20 at this value. Affinity +3 (class +2, race
 +1).`), with a
 line saying where your rolls come from (`3 skill rolls a level: base 2, race 1`). The roll itself
 is thrown only when you choose.

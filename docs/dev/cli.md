@@ -282,7 +282,8 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Moving, doors, and the level
 
-- `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs (`world.md`).
+- `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs;
+  `run:X,Y` to a cell by the way the player knows (`world.md`).
 - `wait` is `search` (one turn); `search:N` up to N turns; `rest:GOAL`.
 - `open:DIR`, `close:DIR`, `kick:DIR`, `pick:DIR` (pick a lock), `wedge:DIR`, `listen:DIR`
   (`world.md`).

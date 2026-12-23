@@ -5,12 +5,12 @@ expression: shown
  Y┌─ Level 2 · Skill rolls 3 ───────────────────────────────────── Page 1/3 ─┐
  Y│                                                                          │
   │ Magic                                                                    │
-  │ > a  Concentration        10  ────  +1                                   │
+  │   a  Concentration        10  ────  +1                                   │
   │ Body                                                                     │
   │   b  Dodging              29  ────  +1                                   │
   │   c  Escape artist         6  ────  +1                                   │
   │ Senses                                                                   │
-  │   d  Detect traps         17  ━━──  3d3                                  │
+  │ > d  Detect traps         17  ━━──  3d3                                  │
   │   e  Listen                7  ────  +1                                   │
   │   f  Search                6  ━━──  3d3                                  │
   │   g  Spot                 25  ━━──  3d3                                  │
@@ -20,10 +20,10 @@ expression: shown
   │                                                                          │
   │ 3 skill rolls a level: base 2, race 1                                    │
   │                                                                          │
-  │ Adds 1: at this value the first 22 marks count for nothing, and the      │
-  │ skill has gathered 0. Affinity +3 (race +1, birth sign +2). Keeping your │
-  │ mind on the task, whatever happens around you: your mana comes back      │
-  │ faster, and your pool runs a little deeper.                              │
+  │ Rolls 3d3: its 100 marks count as 69 at this value. Affinity +6 (class   │
+  │ +3, race +1, birth sign +2). Finding hidden traps before they find you.  │
+  │                                                                          │
+  │                                                                          │
   │                                                                          │
   │ a-i or Enter roll   > < page   Level 3 next                              │
  T└──────────────────────────────────────────────────────────────────────────┘s

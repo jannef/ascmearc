@@ -385,9 +385,10 @@ fn wet(t: TerrainId) -> bool {
 
 /// What is wrong on side `side` of crossing `cell` (`grid`) for `seed` against the square
 /// beside it that the local generator makes (land, a location's, a crossing): ports that differ
-/// from its, a port cell not walkable on either side, or a seam: a rim cell on either side of
-/// the line, off the ports (a road, a bridge, a stream), whose water is not the world's water
-/// there (but a pocket the deep water closes off, made deep), or the two squares' bands reading
+/// from its, a port cell not walkable on either side (a stream's: not water, for nobody needs to
+/// walk it, and where it runs into the river it is as deep as the river), or a seam: a rim cell on
+/// either side of the line, off the ways' ports (a road, a bridge), whose water is not the world's
+/// water there (but a pocket the deep water closes off, made deep), or the two squares' bands reading
 /// the world's water apart on either rim.
 fn crossing_side_faults(
     campaign: &str,
@@ -439,15 +440,20 @@ fn crossing_side_faults(
     let n = rim.len();
     for (i, p) in rim.iter().enumerate() {
         let q = shift(opposite[i]);
-        if facing.iter().any(|port| port.cells(SQUARE).contains(p)) {
-            if !(walk(grid[*p]) && walk(other[q])) {
+        if let Some(port) = facing.iter().find(|port| port.cells(SQUARE).contains(p)) {
+            let stream = port.kind == PortKind::Stream;
+            let right = |t: TerrainId| if stream { wet(t) } else { walk(t) };
+            if !(right(grid[*p]) && right(other[q])) {
                 faults.push(format!(
-                    "{cell} {side:?} port cell {p}: {} against {}",
+                    "{cell} {side:?} {:?} port cell {p}: {} against {}",
+                    port.kind,
                     id(grid[*p]),
                     id(other[q])
                 ));
             }
-            continue;
+            if !stream {
+                continue;
+            }
         }
         for (made, depth, at) in [(grid[*p], here[i], *p), (other[q], there[n + i], q)] {
             // Water where the world's band covers it, and no deep water off it but a pocket the
@@ -469,6 +475,16 @@ fn crossing_side_faults(
     faults
 }
 
+/// What is wrong on the rims of the river's square or crossing `cell` for `seed`.
+fn rim_faults(campaign: &str, seed: u64, cell: Pos) -> Vec<String> {
+    let grid = made(campaign, seed, cell);
+    let mut faults = wet_sides_deep(campaign, cell, &grid);
+    for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
+        faults.extend(crossing_side_faults(campaign, seed, (cell, &grid), side));
+    }
+    faults
+}
+
 /// Every rim of every river's square, crossing, and pass of every campaign's map matches its
 /// neighbour's: a lake-facing rim the fill's deep water, a rim facing a square the generator makes
 /// the same ports and on both sides of the line the world's band (a seam is a rim cell it covers
@@ -480,11 +496,8 @@ fn rims_match(seed: u64) {
             faults.extend(pass_faults(&campaign, cell, seed));
             continue;
         }
-        let grid = made(&campaign, seed, cell);
-        faults.extend(wet_sides_deep(&campaign, cell, &grid));
-        for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            faults.extend(crossing_side_faults(&campaign, seed, (cell, &grid), side));
-        }
+        let of_square = rim_faults(&campaign, seed, cell).into_iter();
+        faults.extend(of_square.map(|f| format!("{campaign} {f}")));
     }
     faults.truncate(40);
     assert!(faults.is_empty(), "seed {seed}: {faults:#?}");
@@ -493,6 +506,16 @@ fn rims_match(seed: u64) {
 #[test]
 fn every_rim_of_a_river_a_crossing_and_the_pass_matches_its_neighbours() {
     rims_match(1);
+}
+
+/// Squares the long sweep found: a stream's port under the river, and a river that covers of a
+/// square only a corner between trees.
+#[test]
+fn the_rims_the_long_sweep_found_match_their_neighbours() {
+    for (campaign, seed, (x, y)) in [("showcase", 7, (83, 31)), ("showcase", 17, (62, 1))] {
+        let faults = rim_faults(campaign, seed, Pos::new(x, y));
+        assert!(faults.is_empty(), "{campaign} seed {seed}: {faults:#?}");
+    }
 }
 
 #[test]

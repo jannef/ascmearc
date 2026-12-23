@@ -20,6 +20,7 @@ clouds_gather = "Clouds gather."
 comes_close = "{who:The} come{who:s} close"
 # `who`: a creature not seen before (said as `came`).
 comes_into_view = "{who:A} come{who:s} into view"
+danger_in_the_way = "Danger lies in the way."
 dazzled = "The bright light dazzles you."
 # `who`: the creature; `dies`: how the status that killed it says it ("bleeds to death").
 dies_of_status = "{who:The} {dies:bare}."
@@ -41,6 +42,7 @@ no_path_up = "You know of no path to a way up."
 # A dev action's: `id` as typed.
 no_vision_profile_dev = "There is no vision profile `{id:bare}`."
 no_way_down = "You know of no way down here."
+no_way_there = "You know of no way there."
 no_way_up = "You know of no way up here."
 # `what`: the stairs' terrain.
 on_stairs_already = "You are on {what:the} already."
@@ -68,6 +70,7 @@ stop_resting = "You stop resting after {time:bare}."
 stop_resting_came = "{came:bare}; you stop resting after {time:bare}."
 # `came`: who came, and how.
 stop_running_came = "{came:bare}; you stop running."
+there_already = "You need go no farther."
 throw_voice = "You throw your voice."
 throw_voice_only_seen = "You can throw your voice only to a place you see."
 throw_voice_unknown = "You do not know how to throw your voice."

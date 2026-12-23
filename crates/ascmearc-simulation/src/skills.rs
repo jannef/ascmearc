@@ -11,12 +11,12 @@
 //! - **Values** start from what the race and the class grant (dice, rolled when the character is
 //!   made, [`roll_grants`]), or what a creature type lists, and grow only by **skill rolls**
 //!   (`world/character/skill_roll.rs`), smaller the higher the value stands
-//!   ([`RollRules::taken`]). At most [`MAX_VALUE`].
+//!   ([`RollRules::counted`]). At most [`MAX_VALUE`].
 //! - **Training marks**: a meaningful use of a skill ([`Use`]) may earn it a mark, with the
 //!   chance its rule in data gives ([`MarkRule`]), drawn from the run's own training stream
 //!   (never the gameplay stream, so training never changes a fight's rolls). Marks are a
 //!   reservoir ([`Skills::mark`]) of 0 to [`MOST_MARKS`], the one scale of every skill, weapon
-//!   skills too: less what the value takes, they set the die of the skill's next level-up roll
+//!   skills too: halved as the value rises, they set the die of the skill's next level-up roll
 //!   on the [`Ladder`],
 //!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
 //!   drains them: no skill rolls by itself. Only the player trains, for now.
@@ -36,7 +36,7 @@
 //! and whittling among them ([`Effect::Craft`]; [`Use::Temper`], [`Use::Whittle`]), and Swim to wading and a plunge through the ice
 //! ([`Effect::Wade`], [`Use::Wade`]; [`Effect::Swim`], [`Use::Swim`], [`Use::Stroke`]).
 
-use crate::content::Content;
+use crate::content::{AFFINITY, Content};
 use crate::dice::Dice;
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
@@ -914,12 +914,12 @@ pub struct RollRules {
     pub intelligence_every: u8,
     /// The percent of a skill's marks a roll on it consumes, rounded up.
     pub spend: u8,
-    /// The marks that do not count for each point of the skill's value, in percent of the value
-    /// (250: two and a half a point): the one brake on growth, the same for every skill.
-    pub drag: u16,
-    /// How much of `drag` each point of the character's affinity for the skill takes off
-    /// (10: a tenth of a mark a point of value; [`crate::world::affinity`]).
-    pub affinity: u16,
+    /// The points of a skill's value that halve what its marks count for: the one brake on
+    /// growth, the same for every skill.
+    pub halving: u8,
+    /// How many points each point of the character's affinity for the skill adds to `halving`
+    /// ([`crate::world::affinity`]).
+    pub affinity: u8,
     /// The affinity a trade gives with its skill ([`crate::talent::CraftEffect::Trade`]).
     pub trade: i32,
     /// The affinity a skill taught gives, with the race's ([`crate::talent::GrowthEffect::Trains`]).
@@ -928,15 +928,15 @@ pub struct RollRules {
 
 impl Default for RollRules {
     /// 2 for everyone; +1 at Intelligence 14, +2 at 18, …; a roll spends half the marks;
-    /// two and a half marks a point of value do not count.
+    /// every 25 points of value halve what the marks count for.
     fn default() -> Self {
         Self {
             base: 2,
             intelligence_from: 14,
             intelligence_every: 4,
             spend: 50,
-            drag: 250,
-            affinity: 10,
+            halving: 25,
+            affinity: 1,
             trade: 2,
             taught: 1,
         }
@@ -944,6 +944,20 @@ impl Default for RollRules {
 }
 
 impl RollRules {
+    /// Checks that a halving takes at least a point of value, at the worst affinity too
+    /// ([`RollRules::counted`] divides by it).
+    pub(crate) fn check(&self) -> Result<(), String> {
+        if self.halved_every(*AFFINITY.start()) < 1 {
+            return Err("rolls: `halving` must stay above 0 at the worst affinity".into());
+        }
+        Ok(())
+    }
+
+    /// The points of value that halve the marks at affinity `affinity`.
+    fn halved_every(&self, affinity: i32) -> i32 {
+        i32::from(self.halving) + i32::from(self.affinity) * affinity
+    }
+
     /// The rolls an Intelligence score of `score` adds to a level's.
     pub fn for_intelligence(&self, score: u8) -> u8 {
         match score.checked_sub(self.intelligence_from) {
@@ -952,11 +966,24 @@ impl RollRules {
         }
     }
 
-    /// The marks that do not count for a roll at value `value` on a skill of affinity
-    /// `affinity` ([`RollRules::drag`]), at most all a skill holds.
-    pub fn taken(&self, value: u8, affinity: i32) -> u8 {
-        let drag = i32::from(self.drag) - i32::from(self.affinity) * affinity;
-        u8::try_from(i32::from(value) * drag.max(0) / 100).unwrap_or(MOST_MARKS)
+    /// What `marks` count for in a roll at value `value` on a skill of affinity `affinity`:
+    /// `marks × ½^(value ÷ halving)`, rounded up, so that any mark counts for something. In fixed
+    /// point, the same on every machine.
+    pub fn counted(&self, marks: u8, value: u8, affinity: i32) -> u8 {
+        const ONE: u64 = 1 << 30;
+        let halving = self.halved_every(affinity) as u32;
+        let mut share = ONE.checked_shr(u32::from(value) / halving).unwrap_or(0);
+        // The part of a halving left over, a binary digit at a time: ½^½, ½^¼, …
+        let (mut rest, mut root) = (u32::from(value) % halving, ONE / 2);
+        for _ in 0..20 {
+            root = (root * ONE).isqrt();
+            rest *= 2;
+            if rest >= halving {
+                rest -= halving;
+                share = share * root / ONE;
+            }
+        }
+        (u64::from(marks) * share.max(1)).div_ceil(ONE) as u8
     }
 
     /// The marks a roll consumes of `marks`: [`RollRules::spend`] percent, rounded up.
@@ -1000,8 +1027,8 @@ impl Trained {
     }
 }
 
-/// How practised a skill whose `counted` marks count at its value is, in [`PROGRESS_STEPS`]:
-/// their step on the ladder ([`Ladder::step`]), scaled to the meter (0 at
+/// How practised a skill whose marks count for `counted` at its value is, in [`PROGRESS_STEPS`]:
+/// its step on the ladder ([`Ladder::step`]), scaled to the meter (0 at
 /// `1d2`, 2 at `2d4`, full near the top). What the player senses of how big their next roll on
 /// it is, never the marks or the die.
 pub fn progress(counted: u8, ladder: &Ladder) -> u8 {
@@ -1372,6 +1399,43 @@ mod tests {
             [0, 1, 2, 3, 49, 50].map(|m| rules.spent(m)),
             [0, 1, 1, 2, 25, 25]
         );
+    }
+
+    /// The one rule of diminishing returns, worked out by hand: a halving every 25 points of
+    /// value, one point more for each point of affinity, rounded up.
+    #[test]
+    fn a_value_halves_what_marks_count_for() {
+        let rules = RollRules {
+            halving: 25,
+            affinity: 1,
+            ..RollRules::default()
+        };
+        for (marks, value, affinity, counted) in [
+            (100, 0, 0, 100),
+            (100, 25, 0, 50),
+            (100, 50, 0, 25),
+            (100, 75, 0, 13), // 12.5
+            (60, 20, 0, 35),  // 60 × 0.574 = 34.5
+            (100, 40, 0, 33), // 100 × 0.330 = 32.99
+            // By the affinity: a halving every 21 points to every 31.
+            (100, 42, -4, 25),
+            (100, 60, 5, 25),
+            (100, 62, 6, 25),
+            // A few marks are not lost, and never grow.
+            (5, 1, 0, 5),
+            (1, 1, 0, 1),
+            (1, 255, -4, 1),
+            // Both ends: full marks, no marks.
+            (255, 0, -4, 255),
+            (255, 0, 6, 255),
+            (255, 255, -4, 1),
+            (255, 255, 6, 1),
+            (0, 0, 6, 0),
+            (0, 255, 0, 0),
+        ] {
+            let why = format!("{marks} marks at {value}, affinity {affinity}");
+            assert_eq!(rules.counted(marks, value, affinity), counted, "{why}");
+        }
     }
 
     #[test]

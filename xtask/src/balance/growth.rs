@@ -280,7 +280,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
             if s == 0
                 && let Some(b) = BANDS.iter().position(|&(a, z)| (a..=z).contains(&level))
             {
-                steps[b].push(content.ladder().step(roll.counted()));
+                steps[b].push(content.ladder().step(roll.counted));
             }
             let rolled = roll.dice.roll(&mut rng);
             t.grow(rolled, content.skill_rolls());

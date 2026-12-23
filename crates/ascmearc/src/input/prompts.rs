@@ -1,6 +1,6 @@
-//! The prompts' key presses (`Gameplay::press`): `--more--`, aiming, look mode, and the
-//! way a command or an ability asks for ([`Ask`]). The rest prompt and aiming's fixed keys are read
-//! before these (`Gameplay::fixed_key`).
+//! The prompts' key presses (`Gameplay::press`): `--more--`, aiming, look mode, the go menu, and
+//! the way a command or an ability asks for ([`Ask`]). The rest prompt and the others' fixed keys
+//! are read before these (`Gameplay::fixed_key`).
 
 use super::{Bindings, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
@@ -10,6 +10,7 @@ use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::beside::Beside;
 use ascmearc_simulation::content::{Content, RigId, StairsDir};
 use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::Destination;
 use ascmearc_simulation::{Action, Dir, Pos};
 
 /// What waits for a way ([`InputMode::Way`]).
@@ -18,8 +19,6 @@ pub enum Ask {
     /// A command or an ability with several things beside the player to act on.
     Beside(Beside),
     Kick,
-    /// The run prefix: the stairs keys run to the nearest known stairs that way.
-    Run,
     /// Heal, with several kept beasts beside the player (`tend_way`): the one that way, or, at the
     /// wait key, the player themselves.
     Tend,
@@ -40,7 +39,6 @@ impl Ask {
             Ask::Beside(Beside::Use(Ability::Listen)) => T::LISTEN_DOOR,
             Ask::Beside(Beside::Use(Ability::Wedge)) => T::WEDGE_DOOR,
             Ask::Beside(_) | Ask::Kick => T::WAY,
-            Ask::Run => T::RUN_WAY,
             Ask::Tend => match bindings.key_name(KeyCommand::Wait) {
                 Some(key) => return ui_with(T::TEND_WAY, &[("own", Arg::text(key))]),
                 None => T::TEND_WAY_ESC,
@@ -50,7 +48,7 @@ impl Ask {
         })
     }
 
-    /// The action toward `dir`; none for a run or Heal, which may ask on (`Gameplay::way`).
+    /// The action toward `dir`; none for Heal, which may ask on (`Gameplay::way`).
     fn action(self, content: &Content, dir: Dir) -> Option<Action> {
         Some(match self {
             Ask::Beside(what) => return what.action(content, dir),
@@ -63,7 +61,7 @@ impl Ask {
                 rig: content.rigs().rig(rig).id.clone(),
                 dir: Some(dir),
             },
-            Ask::Run | Ask::Tend => return None,
+            Ask::Tend => return None,
         })
     }
 }
@@ -122,16 +120,24 @@ impl Gameplay<'_> {
         })
     }
 
+    /// The go menu's bound keys (its own are read before, `Gameplay::fixed_key`): a direction or
+    /// a stairs key runs at once, any other cancels.
+    pub(super) fn going(&mut self, command: KeyCommand) -> Option<Pressed> {
+        let way = match command {
+            // As `Run(dir)`'s own key would, its first step's dialog and all.
+            KeyCommand::Move(dir) => return self.play(KeyCommand::Run(dir), false, None),
+            KeyCommand::Ascend => StairsDir::Up,
+            KeyCommand::Descend => StairsDir::Down,
+            _ => return Some((InputMode::Normal, None)),
+        };
+        self.actions.write(PlayerAction(Action::RunToStairs(way)));
+        Some((InputMode::Normal, None))
+    }
+
     /// The way `ask` waits for: any other key cancels it.
     pub(super) fn way(&mut self, ask: Ask, command: KeyCommand) -> Option<Pressed> {
         let game = self.game.as_ref()?;
         let action = match (ask, command) {
-            // As `Run(dir)`'s own key would, its first step's dialog and all.
-            (Ask::Run, KeyCommand::Move(dir)) => {
-                return self.play(KeyCommand::Run(dir), false, None);
-            }
-            (Ask::Run, KeyCommand::Ascend) => Some(Action::RunToStairs(StairsDir::Up)),
-            (Ask::Run, KeyCommand::Descend) => Some(Action::RunToStairs(StairsDir::Down)),
             (Ask::Tend, KeyCommand::Move(dir)) => {
                 return Some((InputMode::Normal, self.tend(Some(dir))));
             }
@@ -144,4 +150,21 @@ impl Gameplay<'_> {
         }
         Some((InputMode::Normal, None))
     }
+}
+
+/// The place after `picked` in `places` (before it, not `forward`), round from the last to the
+/// first; the first (the last) with none picked, none where there are none.
+pub(super) fn next_place(
+    places: &[Destination],
+    picked: Option<Destination>,
+    forward: bool,
+) -> Option<Destination> {
+    let at = picked.and_then(|picked| places.iter().position(|place| *place == picked));
+    let next = match (at, forward) {
+        (Some(at), true) => (at + 1) % places.len(),
+        (None, true) => 0,
+        (Some(at), false) if at > 0 => at - 1,
+        (_, false) => places.len().checked_sub(1)?,
+    };
+    places.get(next).copied()
 }

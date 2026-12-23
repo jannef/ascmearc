@@ -22,7 +22,7 @@ pub(in crate::world) mod record;
 pub(in crate::world) mod rest;
 mod room_index;
 pub(in crate::world) mod run;
-pub(in crate::world) mod run_stairs;
+pub(in crate::world) mod run_to;
 mod schedule;
 pub(in crate::world) mod scratch;
 pub(in crate::world) mod stamp;
@@ -50,7 +50,7 @@ cfg_if! {
         mod numbers_tests;
         mod rest_close_tests;
         mod room_index_tests;
-        mod run_stairs_tests;
+        mod run_to_tests;
         mod run_tests;
         mod senses_focus_tests;
         mod shield_slow_tests;

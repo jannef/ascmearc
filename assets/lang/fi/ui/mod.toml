@@ -44,6 +44,18 @@ text = "Kertynyt {count:bare}"
 of = "5d3e45"
 text = "Mihin suuntaan annat? (Esc peruu)"
 
+[go]
+of = "5e1436"
+text = "Kulje: suunta, < >, [Tab] paikat, [l] katselu"
+
+[go_edge]
+of = "3bfb35"
+text = "Tähän päättyy tuntemasi maasto."
+
+[go_hint]
+of = "4b078f"
+text = "Enter kävelee sinne, Tab valitsee seuraavan paikan, Esc peruu."
+
 [hp]
 of = "05f9d6"
 text = "OP {hp:bare}/{max:bare}"
@@ -69,12 +81,12 @@ of = "00aef2"
 text = "Minkä oven takaa kuuntelet? (Esc peruu)"
 
 [look_hint]
-of = "15da01"
-text = "Katselet: suuntanäppäimet liikuttavat, Esc tai {own:bare} lopettaa."
+of = "c4bb8b"
+text = "Katselet: suuntanäppäimet liikuttavat, Enter kävelee, Esc tai {own:bare} lopettaa."
 
 [look_hint_esc]
-of = "a66d31"
-text = "Katselet: suuntanäppäimet liikuttavat, Esc lopettaa."
+of = "cce209"
+text = "Katselet: suuntanäppäimet liikuttavat, Enter kävelee sinne, Esc lopettaa."
 
 # Status bar: Lēohtfōt's momentum, one step and two.
 [momentum_one]
@@ -105,10 +117,6 @@ text = "Lepää: {choices:bare}? (Esc peruu)"
 [rig_way]
 of = "c6004c"
 text = "Mihin suuntaan viritat sen? (Esc peruu)"
-
-[run_way]
-of = "afbbe0"
-text = "Mihin suuntaan tai mille portaille juokset? (Esc peruu)"
 
 [talk_way]
 of = "1773a7"

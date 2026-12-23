@@ -813,7 +813,7 @@ impl<'a> PerceptionView<'a> {
 
     /// How practised a skill is whose level-up roll would be `roll` ([`skills::progress`]).
     fn progress(&self, roll: Option<SkillRoll>) -> u8 {
-        roll.map_or(0, |r| skills::progress(r.counted(), self.content.ladder()))
+        roll.map_or(0, |r| skills::progress(r.counted, self.content.ladder()))
     }
 
     /// The player's own status effects, the most important first:
@@ -1304,8 +1304,8 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The weapon skills and fighting styles the player holds, in the table's order:
-    /// each one's value and how practised it is, by the marks that count
-    /// ([`skills::progress`]). Those not held are not here.
+    /// each one's value and how practised it is, by its marks as they count at
+    /// that value ([`skills::progress`]). Those not held are not here.
     pub fn own_weapon_skills_held(&self) -> Vec<OwnWeaponSkill> {
         let table = self.content.weapon_skills();
         let own = &self.player.weapon_skills;

@@ -549,136 +549,136 @@ from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no des
 # 255 held to it.
 
 [growth_fighter_long_blades_l5]
-range = [37, 45]
-from = "measured, #4019 (affinities), 200 seeds: 40.7"
+range = [39, 48]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 43.2"
 
 [growth_fighter_long_blades_l10]
-range = [72, 89]
-from = "measured, #4019 (affinities), 200 seeds: 80.5"
+range = [65, 80]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 72.7"
 
 [growth_fighter_long_blades_l25]
-range = [116, 141]
-from = "measured, #4019 (affinities), 200 seeds: 128.5"
+range = [117, 143]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 130.0"
 
 [growth_fighter_long_blades_l45]
-range = [134, 163]
-from = "measured, #4019 (affinities), 200 seeds: 148.5"
+range = [155, 189]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 172.0"
 
 [growth_fighter_sword_and_board_l5]
-range = [33, 40]
-from = "measured, #4019 (affinities), 200 seeds: 36.2"
+range = [44, 54]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 49.1"
 
 [growth_fighter_sword_and_board_l10]
-range = [72, 88]
-from = "measured, #4019 (affinities), 200 seeds: 80.0"
+range = [85, 104]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 94.5"
 
 [growth_fighter_sword_and_board_l25]
-range = [121, 148]
-from = "measured, #4019 (affinities), 200 seeds: 134.1"
+range = [145, 177]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 161.0"
 
 [growth_fighter_sword_and_board_l45]
-range = [157, 192]
-from = "measured, #4019 (affinities), 200 seeds: 174.1"
+range = [200, 245]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 222.5"
 
 [growth_fighter_long_blades_step_l1_10]
-range = [3.1, 4.5]
-from = "measured, #4019 (affinities), 200 seeds: 3.8"
+range = [2.7, 4.1]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 3.4"
 
 [growth_fighter_long_blades_step_l11_25]
-range = [1.1, 2.5]
-from = "measured, #4019 (affinities), 200 seeds: 1.8"
+range = [1.7, 3.1]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.4"
 
 [growth_fighter_long_blades_step_l26_45]
-range = [0, 0.7]
-from = "measured, #4019 (affinities), 200 seeds: 0.0"
+range = [0.4, 1.8]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.1"
 
 [growth_thief_stealth_l5]
-range = [30, 37]
-from = "measured, #4019 (affinities), 200 seeds: 33.7"
+range = [35, 43]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 39.0"
 
 [growth_thief_stealth_l10]
-range = [65, 79]
-from = "measured, #4019 (affinities), 200 seeds: 71.9"
+range = [62, 76]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 68.8"
 
 [growth_thief_stealth_l25]
-range = [117, 143]
-from = "measured, #4019 (affinities), 200 seeds: 129.9"
+range = [116, 142]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 129.0"
 
 [growth_thief_stealth_l45]
-range = [135, 165]
-from = "measured, #4019 (affinities), 200 seeds: 149.9"
+range = [155, 189]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 171.7"
 
 [growth_thief_daggers_l5]
-range = [29, 35]
-from = "measured, #4019 (affinities), 200 seeds: 31.9"
+range = [42, 52]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 46.9"
 
 [growth_thief_daggers_l10]
-range = [57, 70]
-from = "measured, #4019 (affinities), 200 seeds: 63.6"
+range = [78, 95]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 86.7"
 
 [growth_thief_daggers_l25]
-range = [117, 143]
-from = "measured, #4019 (affinities), 200 seeds: 129.8"
+range = [141, 173]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 157.2"
 
 [growth_thief_daggers_l45]
-range = [153, 187]
-from = "measured, #4019 (affinities), 200 seeds: 170.3"
+range = [198, 242]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 219.7"
 
 [growth_thief_stealth_step_l1_10]
-range = [2.7, 4.1]
-from = "measured, #4019 (affinities), 200 seeds: 3.4"
+range = [2.6, 4]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 3.3"
 
 [growth_thief_stealth_step_l11_25]
-range = [1.6, 3]
-from = "measured, #4019 (affinities), 200 seeds: 2.3"
+range = [1.8, 3.2]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.5"
 
 [growth_thief_stealth_step_l26_45]
-range = [0, 0.7]
-from = "measured, #4019 (affinities), 200 seeds: 0.0"
+range = [0.4, 1.8]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.1"
 
 [growth_caster_spellcraft_l5]
-range = [22, 27]
-from = "measured, #4019 (affinities), 200 seeds: 24.4"
+range = [29, 35]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 31.9"
 
 [growth_caster_spellcraft_l10]
-range = [42, 52]
-from = "measured, #4019 (affinities), 200 seeds: 46.9"
+range = [51, 63]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 57.1"
 
 [growth_caster_spellcraft_l25]
-range = [110, 134]
-from = "measured, #4019 (affinities), 200 seeds: 121.7"
+range = [108, 132]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 120.4"
 
 [growth_caster_spellcraft_l45]
-range = [128, 156]
-from = "measured, #4019 (affinities), 200 seeds: 142.1"
+range = [148, 182]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 165.0"
 
 [growth_caster_sniper_l5]
-range = [24, 29]
-from = "measured, #4019 (affinities), 200 seeds: 26.2"
+range = [38, 46]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 42.0"
 
 [growth_caster_sniper_l10]
-range = [51, 63]
-from = "measured, #4019 (affinities), 200 seeds: 57.1"
+range = [75, 91]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 83.0"
 
 [growth_caster_sniper_l25]
-range = [120, 147]
-from = "measured, #4019 (affinities), 200 seeds: 133.4"
+range = [150, 183]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 166.6"
 
 [growth_caster_sniper_l45]
-range = [169, 207]
-from = "measured, #4019 (affinities), 200 seeds: 188.0"
+range = [219, 255]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 243.4"
 
 [growth_caster_spellcraft_step_l1_10]
-range = [0.8, 2.2]
-from = "measured, #4019 (affinities), 200 seeds: 1.5"
+range = [1.6, 3]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.3"
 
 [growth_caster_spellcraft_step_l11_25]
-range = [2.5, 3.9]
-from = "measured, #4019 (affinities), 200 seeds: 3.2"
+range = [1.9, 3.3]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.6"
 
 [growth_caster_spellcraft_step_l26_45]
-range = [0, 0.7]
-from = "measured, #4019 (affinities), 200 seeds: 0.0"
+range = [0.5, 1.9]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.2"
 
 # The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
 # Helsinki's climate) ± a band for the seeds' scatter.
@@ -716,48 +716,48 @@ range = [0, 2]
 from = "gone before the warm months (the season's reckoning starts bare)"
 
 [growth_mage_spellcraft_l5]
-range = [22, 27]
-from = "measured, #4019 (affinities), 200 seeds: 24.2"
+range = [29, 35]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 32.2"
 
 [growth_mage_spellcraft_l10]
-range = [43, 52]
-from = "measured, #4019 (affinities), 200 seeds: 47.4"
+range = [52, 63]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 57.3"
 
 [growth_mage_spellcraft_l25]
-range = [109, 134]
-from = "measured, #4019 (affinities), 200 seeds: 121.6"
+range = [108, 132]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 119.7"
 
 [growth_mage_spellcraft_l45]
-range = [128, 156]
-from = "measured, #4019 (affinities), 200 seeds: 142.0"
+range = [148, 181]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 164.2"
 
 [growth_mage_magic_missile_l5]
-range = [40, 49]
-from = "measured, #4019 (affinities), 200 seeds: 44.1"
+range = [53, 65]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 59.3"
 
 [growth_mage_magic_missile_l10]
-range = [81, 99]
-from = "measured, #4019 (affinities), 200 seeds: 90.2"
+range = [97, 118]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 107.4"
 
 [growth_mage_magic_missile_l25]
-range = [135, 165]
-from = "measured, #4019 (affinities), 200 seeds: 149.7"
+range = [166, 203]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 184.3"
 
 [growth_mage_magic_missile_l45]
-range = [184, 225]
-from = "measured, #4019 (affinities), 200 seeds: 204.3"
+range = [222, 255]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 246.7"
 
 [growth_mage_spellcraft_step_l1_10]
-range = [0.8, 2.2]
-from = "measured, #4019 (affinities), 200 seeds: 1.5"
+range = [1.6, 3]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.3"
 
 [growth_mage_spellcraft_step_l11_25]
-range = [2.5, 3.9]
-from = "measured, #4019 (affinities), 200 seeds: 3.2"
+range = [1.9, 3.3]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.6"
 
 [growth_mage_spellcraft_step_l26_45]
-range = [0, 0.7]
-from = "measured, #4019 (affinities), 200 seeds: 0.0"
+range = [0.5, 1.9]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.2"
 
 # The conifers' (pines' and spruces') share of the trees a land grows, percent: the woods are mostly
 # conifers, as Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and
@@ -832,45 +832,45 @@ range = [285, 299]
 from = "target bare by Mistmoon 30; measured, #3543, 20 seeds, latest prototype, spread 30: 293.1 (Mistmoon 24), latest 294"
 
 [growth_tinker_disable_device_l5]
-range = [20, 25]
-from = "measured, #4019 (affinities), 200 seeds: 22.7"
+range = [24, 29]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 26.7"
 
 [growth_tinker_disable_device_l10]
-range = [25, 31]
-from = "measured, #4019 (affinities), 200 seeds: 28.2"
+range = [38, 46]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 41.9"
 
 [growth_tinker_disable_device_l25]
-range = [78, 96]
-from = "measured, #4019 (affinities), 200 seeds: 87.0"
+range = [89, 109]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 98.7"
 
 [growth_tinker_disable_device_l45]
-range = [120, 146]
-from = "measured, #4019 (affinities), 200 seeds: 133.1"
+range = [135, 165]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 149.6"
 
 [growth_tinker_listen_l5]
-range = [24, 29]
-from = "measured, #4019 (affinities), 200 seeds: 26.2"
+range = [36, 44]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 40.0"
 
 [growth_tinker_listen_l10]
-range = [53, 65]
-from = "measured, #4019 (affinities), 200 seeds: 58.8"
+range = [72, 88]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 79.7"
 
 [growth_tinker_listen_l25]
-range = [113, 138]
-from = "measured, #4019 (affinities), 200 seeds: 125.5"
+range = [137, 167]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 152.1"
 
 [growth_tinker_listen_l45]
-range = [149, 183]
-from = "measured, #4019 (affinities), 200 seeds: 166.0"
+range = [193, 236]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 214.5"
 
 [growth_tinker_disable_device_step_l1_10]
-range = [0, 0.7]
-from = "measured, #4019 (affinities), 200 seeds: 0.0"
+range = [0.6, 2]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.3"
 
 [growth_tinker_disable_device_step_l11_25]
 range = [1.7, 3.1]
-from = "measured, #4019 (affinities), 200 seeds: 2.4"
+from = "measured, #4207 (a value halves the marks), 200 seeds: 2.4"
 
 [growth_tinker_disable_device_step_l26_45]
-range = [0.3, 1.7]
-from = "measured, #4019 (affinities), 200 seeds: 1.0"
+range = [0.9, 2.3]
+from = "measured, #4207 (a value halves the marks), 200 seeds: 1.6"
