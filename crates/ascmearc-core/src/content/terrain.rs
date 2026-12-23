@@ -824,7 +824,7 @@ mod tests {
             ),
             (
                 "data/terrain/640-pine.toml",
-                "height_noise = 25",
+                "height_noise = 40",
                 "height_noise = 101",
                 "data/terrain/640-pine.toml: terrain `pine`: `height_noise` must be 0 to 100",
             ),
