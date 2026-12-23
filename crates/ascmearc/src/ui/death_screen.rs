@@ -8,16 +8,16 @@
 use super::ending_screen::{EndScreen, Part, facts};
 use super::screens::ScreenName;
 use super::text::{death_screen as T, ui, ui_msg_in, ui_with};
-use ascmearc_core::content::data_line::status_death;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::lang::Phrase;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::content::data_line::status_death;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::lang::Phrase;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::time::GameTime;
 
 /// The date of death, the month's name a line of data: `11 Darkening, Year 1444`, "11.
 /// hämäräkuuta 1444".
 pub(super) fn date(time: GameTime) -> String {
-    let month = ascmearc_core::content::data_line::month(time.month());
+    let month = ascmearc_simulation::content::data_line::month(time.month());
     let args = [
         ("day", Arg::Number(i64::from(time.day()))),
         ("month", Arg::said(month)),
@@ -41,7 +41,7 @@ impl EndScreen {
                 match def.death {
                     Some(_) => ui_msg_in(
                         content,
-                        ascmearc_core::lang::data_line(Arg::said(status_death(&def.id))),
+                        ascmearc_simulation::lang::data_line(Arg::said(status_death(&def.id))),
                     ),
                     None => ui_with(
                         T::DIED_OF,
@@ -91,8 +91,8 @@ mod tests {
     use super::*;
     use crate::render::console::Console;
     use crate::settings::Clock;
-    use ascmearc_core::content::Content;
-    use ascmearc_core::{Action, World};
+    use ascmearc_simulation::content::Content;
+    use ascmearc_simulation::{Action, World};
     use std::sync::Arc;
 
     #[test]
@@ -308,7 +308,7 @@ map = '''
             .expect("world");
         // Starving stops the first rest, and the hit point it costs ends the next.
         for _ in 0..3 {
-            w.apply(&Action::Rest(ascmearc_core::Rest::Dusk));
+            w.apply(&Action::Rest(ascmearc_simulation::Rest::Dusk));
         }
         assert!(w.death().is_some(), "starved");
         // No character's epitaph (a scenario with no character): the cause starts the line.

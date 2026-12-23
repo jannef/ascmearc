@@ -1,12 +1,12 @@
 //! Saving and resuming: one save per character, autosave, dev snapshots, and quit handling.
 //!
-//! The core turns a world into bytes (`ascmearc_core::save`); this module owns where they live.
-//! Every character has its own save, `saves/<id>.sav` in the data folder (`paths::SAVES_DIR`),
-//! with its summary beside it for the list of saved characters ([`characters`]); its dev
-//! snapshot is `snapshots/<id>.sav`. The run in progress knows its id (`Game::save_id`), and
-//! every way of saving writes that character's files only: autosave, quitting, closing the
-//! window, the web page-hide save, and the snapshots. Death deletes that character's files and
-//! no one else's.
+//! The core turns a world into bytes (`ascmearc_simulation::save`); this module owns where they
+//! live. Every character has its own save, `saves/<id>.sav` in the data folder
+//! (`paths::SAVES_DIR`), with its summary beside it for the list of saved characters
+//! ([`characters`]); its dev snapshot is `snapshots/<id>.sav`. The run in progress knows its id
+//! (`Game::save_id`), and every way of saving writes that character's files only: autosave,
+//! quitting, closing the window, the web page-hide save, and the snapshots. Death deletes that
+//! character's files and no one else's.
 //!
 //! Saving never panics or aborts the game: failures become a message in the log. Files live in a
 //! directory natively and in `localStorage` on the web (`storage.rs`); the envelope and checks are
@@ -23,10 +23,10 @@ use crate::game::Game;
 use crate::paths::{SAVES_DIR, SNAPSHOTS_DIR};
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text;
-use ascmearc_core::World;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::{Arg, Msg};
-use ascmearc_core::save;
+use ascmearc_simulation::World;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::{Arg, Msg};
+use ascmearc_simulation::save;
 use std::sync::Arc;
 
 /// Autosave interval, in turns.
@@ -175,7 +175,7 @@ impl SaveStore {
 
     /// Reads character `id`'s save. An unusable save is renamed to `<id>.sav.bad` (never
     /// deleted), and its summary goes, so the list no longer shows it; a save made by another
-    /// version of the game is left as it is (`ascmearc_core::save`: saves are pinned).
+    /// version of the game is left as it is (`ascmearc_simulation::save`: saves are pinned).
     pub fn resume(&self, id: &str, content: &Arc<Content>) -> Resume {
         let Some(backend) = &self.backend else {
             return Resume::NoSave;
@@ -343,7 +343,7 @@ impl Saving {
                     Ok(true) => game.world.notice(text::save::SNAPSHOT_SAVED),
                     Ok(false) => {}
                     // lang: error the store's own words
-                    Err(e) => game.world.notice(ascmearc_core::lang::literal(e)),
+                    Err(e) => game.world.notice(ascmearc_simulation::lang::literal(e)),
                 },
                 SaveCommand::LoadSnapshot => match store.load_snapshot(&id, game.world.content()) {
                     Ok(world) => {
@@ -353,7 +353,7 @@ impl Saving {
                         game.world.notice(text::save::SNAPSHOT_LOADED);
                     }
                     // lang: error the store's own words
-                    Err(e) => game.world.notice(ascmearc_core::lang::literal(e)),
+                    Err(e) => game.world.notice(ascmearc_simulation::lang::literal(e)),
                 },
             }
         }
@@ -373,7 +373,7 @@ impl Saving {
         }
         if let Err(e) = store.save_run(&key.0, &game.world) {
             // lang: error the store's own words
-            game.world.notice(ascmearc_core::lang::literal(e));
+            game.world.notice(ascmearc_simulation::lang::literal(e));
         }
     }
 
@@ -428,7 +428,7 @@ pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
             let mut bytes = std::fs::read(&path).expect("a fixture file");
             if path.extension().is_some_and(|e| e == "toml") {
                 let text = String::from_utf8(bytes).expect("a summary is text");
-                bytes = (text.replace("@VERSION@", ascmearc_core::GAME_VERSION)).into_bytes();
+                bytes = (text.replace("@VERSION@", ascmearc_simulation::GAME_VERSION)).into_bytes();
             }
             std::fs::write(to.join(path.file_name().expect("a name")), bytes).expect("a copy");
         }
@@ -441,8 +441,8 @@ pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
 mod tests {
     use super::*;
     use crate::test_support::CONTENT;
-    use ascmearc_core::character::CharacterSpec;
-    use ascmearc_core::{Action, Dir};
+    use ascmearc_simulation::character::CharacterSpec;
+    use ascmearc_simulation::{Action, Dir};
 
     fn store(name: &str) -> SaveStore {
         let dir = std::env::temp_dir().join(format!("ascmearc-test-{}-{name}", std::process::id()));

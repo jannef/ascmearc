@@ -182,11 +182,11 @@ name = "ascmearc"
 version = "0.29.0"
 dependencies = [
  "ascmearc-assets",
- "ascmearc-core",
  "ascmearc-engine",
  "ascmearc-icon",
  "ascmearc-music",
  "ascmearc-sfx",
+ "ascmearc-simulation",
  "ascmearc-synth",
  "clap",
  "directories",
@@ -224,8 +224,8 @@ dependencies = [
 name = "ascmearc-assets"
 version = "0.29.0"
 dependencies = [
- "ascmearc-core",
  "ascmearc-sfx",
+ "ascmearc-simulation",
  "read-fonts",
  "serde",
  "skera",
@@ -251,28 +251,9 @@ name = "ascmearc-cli"
 version = "0.29.0"
 dependencies = [
  "ascmearc-assets",
- "ascmearc-core",
+ "ascmearc-simulation",
  "clap",
  "serde_json",
- "workspace-hack",
-]
-
-[[package]]
-name = "ascmearc-core"
-version = "0.29.0"
-dependencies = [
- "ascmearc-lang",
- "flate2",
- "insta",
- "libm",
- "postcard",
- "proptest",
- "rand_chacha",
- "rand_core",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "toml",
  "workspace-hack",
 ]
 
@@ -392,6 +373,25 @@ dependencies = [
  "insta",
  "serde",
  "toml",
+]
+
+[[package]]
+name = "ascmearc-simulation"
+version = "0.29.0"
+dependencies = [
+ "ascmearc-lang",
+ "flate2",
+ "insta",
+ "libm",
+ "postcard",
+ "proptest",
+ "rand_chacha",
+ "rand_core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "toml",
+ "workspace-hack",
 ]
 
 [[package]]
@@ -3970,13 +3970,13 @@ version = "0.29.0"
 dependencies = [
  "ascmearc-assets",
  "ascmearc-audio",
- "ascmearc-core",
  "ascmearc-engine",
  "ascmearc-icon",
  "ascmearc-lang",
  "ascmearc-music",
  "ascmearc-score",
  "ascmearc-sfx",
+ "ascmearc-simulation",
  "ascmearc-synth",
  "fontdue",
  "gif",

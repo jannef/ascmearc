@@ -26,10 +26,10 @@ use crate::render::Effects;
 use crate::render::console::Picture;
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{VisualLight, WasLit};
-use ascmearc_core::content::{ObjectId, TerrainId};
-use ascmearc_core::object::Stack;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::{Dir, Event, Pos};
+use ascmearc_simulation::content::{ObjectId, TerrainId};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::{Dir, Event, Pos};
 use glam::IVec2;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -312,13 +312,14 @@ mod tests {
     use crate::frontend::InputEvent;
     use crate::render::console::Cell;
     use crate::test_support::LOOKS;
-    use ascmearc_core::{Action, SpellShape};
+    use ascmearc_simulation::{Action, SpellShape};
     use clap::Parser;
 
     /// A client on `scenario`, its first frame shown.
     fn client(scenario: &str, flags: &[&str]) -> Client {
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content.clone(), scenario, None).expect("a run");
+        let world =
+            ascmearc_simulation::World::new(content.clone(), scenario, None).expect("a run");
         let args = ["ascmearc", "--capture", "shot.png"];
         let args = crate::cli::Args::parse_from(args.iter().chain(flags));
         let run = Game::from_world(world, "held".into());
@@ -398,7 +399,7 @@ mod tests {
     #[test]
     fn nothing_waits_that_was_not_drawn_just_before() {
         let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content.clone(), "traps", None).expect("a run");
+        let world = ascmearc_simulation::World::new(content.clone(), "traps", None).expect("a run");
         let mut run = Game::from_world(world, "held".into());
         let blasts = |run: &Game| {
             let events = &run.last_outcome.events;
@@ -499,10 +500,10 @@ mod tests {
                 object: ObjectId(0),
                 from: Some(Pos::new(at.x + cells, at.y)),
                 path: (0..cells).rev().map(|x| Pos::new(at.x + x, at.y)).collect(),
-                end: ascmearc_core::MissileEnd::Struck,
+                end: ascmearc_simulation::MissileEnd::Struck,
             };
             let died = Event::Died {
-                actor: ascmearc_core::world::ActorId(9999),
+                actor: ascmearc_simulation::world::ActorId(9999),
                 at,
                 of: None,
             };

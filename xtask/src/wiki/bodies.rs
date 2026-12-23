@@ -4,7 +4,7 @@
 
 use super::order;
 use super::util::{Term, capital, link};
-use ascmearc_core::content::{BodyKind, Content, CreatureDef};
+use ascmearc_simulation::content::{BodyKind, Content, CreatureDef};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

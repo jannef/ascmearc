@@ -4,13 +4,13 @@
 //! `sweep`: every branch floor (and, with `--areas`, some local areas) for some seeds, one line
 //! each; with `--time`, instead a table of how long generation took per generator kind and
 //! level size (docs/dev/cli.md "Probes"; the targets in docs/dev/mapgen.md "Generation
-//! time"). Wall-clock time is read here, never in `ascmearc-core`.
+//! time"). Wall-clock time is read here, never in `ascmearc-simulation`.
 
-use ascmearc_core::content::{Content, GeneratorKind, local_area_id};
-use ascmearc_core::geom::Pos;
-use ascmearc_core::magic::loot::Finder;
-use ascmearc_core::mapgen::{self, Effort};
-use ascmearc_core::probe;
+use ascmearc_simulation::content::{Content, GeneratorKind, local_area_id};
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::magic::loot::Finder;
+use ascmearc_simulation::mapgen::{self, Effort};
+use ascmearc_simulation::probe;
 use clap::Args;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -64,7 +64,7 @@ fn make(
     id: &str,
     (finder, size): (Finder, Option<(i32, i32)>),
 ) -> (
-    Result<ascmearc_core::content::LevelTemplate, mapgen::GenError>,
+    Result<ascmearc_simulation::content::LevelTemplate, mapgen::GenError>,
     Effort,
 ) {
     match size {

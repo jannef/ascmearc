@@ -3,8 +3,8 @@
 //! from `magic/worked.rs`.
 
 use super::util::capital;
-use ascmearc_core::content::Content;
-use ascmearc_core::magic::worked::{DAMAGED, GRADES, SIDES_PER_DIE};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::magic::worked::{DAMAGED, GRADES, SIDES_PER_DIE};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -20,7 +20,7 @@ const ATTEMPTS: std::ops::Range<u8> = 0..6;
 
 /// The chance of a check of `modifier` against `against`, in percent (`check::ways`).
 fn chance(modifier: i32, against: i32) -> f64 {
-    f64::from(ascmearc_core::check::ways(modifier, against)) * 100.0 / 144.0
+    f64::from(ascmearc_simulation::check::ways(modifier, against)) * 100.0 / 144.0
 }
 
 /// An attempt's odds by the check's modifier and the attempts already made on the item, then the

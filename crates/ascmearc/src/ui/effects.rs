@@ -28,9 +28,9 @@ use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
 use crate::settings::Palette;
-use ascmearc_core::content::{ObjectId, TerrainId};
-use ascmearc_core::perception::{CellView, PerceptionView};
-use ascmearc_core::{Event, Pos};
+use ascmearc_simulation::content::{ObjectId, TerrainId};
+use ascmearc_simulation::perception::{CellView, PerceptionView};
+use ascmearc_simulation::{Event, Pos};
 use glam::{IVec2, UVec2, Vec2};
 
 /// How long the map takes to fade in from black after a level change, in seconds.
@@ -418,8 +418,8 @@ mod tests {
     use crate::test_support::LOOKS;
     use crate::ui::presentation::LastBeat;
     use crate::ui::{AnimTable, MapKey, draw_map};
-    use ascmearc_core::content::Content;
-    use ascmearc_core::{Action, Dir, World};
+    use ascmearc_simulation::content::Content;
+    use ascmearc_simulation::{Action, Dir, World};
     use std::sync::Arc;
 
     /// A lit room with a brazier and water, and a door to a side room with the same.

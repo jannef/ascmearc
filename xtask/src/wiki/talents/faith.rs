@@ -1,9 +1,9 @@
-//! What the faith talents do, in the wiki's words (`ascmearc_core::talent::FaithEffect`): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/faith.rs`.
+//! What the faith talents do, in the wiki's words (`ascmearc_simulation::talent::FaithEffect`): one
+//! arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/faith.rs`.
 
 use super::super::util::stat_name;
 
-use ascmearc_core::talent::FaithEffect;
+use ascmearc_simulation::talent::FaithEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(effect: &FaithEffect) -> String {

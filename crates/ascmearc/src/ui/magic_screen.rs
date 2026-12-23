@@ -24,9 +24,9 @@ use super::skills_screen::meter;
 use super::text::{label, magic_screen as T, ui, ui_with};
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::ability::Ability;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Width of the name column (a spell's), where the panel has room for it: in a
 /// narrower one it gives way to the spells' details, down to the longest name ([`name_width`]).
@@ -236,9 +236,9 @@ fn draw_row(console: &mut Console, (x, y): (i32, i32), row: &Row, inner: i32, na
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
-    use ascmearc_core::character::CharacterSpec;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
+    use ascmearc_simulation::character::CharacterSpec;
 
     /// A witch of level 18: eight spells (a wizard learns no more past level 1).
     const LEVELLED: &str = "xp:200000 levelup:auto";

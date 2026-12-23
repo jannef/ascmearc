@@ -22,8 +22,8 @@ use crate::client::watch::Tracked;
 use crate::frontend::ButtonState;
 use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::settings::mods::Mods;
-use ascmearc_core::World;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::World;
+use ascmearc_simulation::content::Content;
 use clap::Parser;
 use std::sync::Arc;
 
@@ -304,7 +304,7 @@ pub(super) fn shown(app: &App) -> String {
 
 /// `text` with the game's version written `[version]`, so a release changes no snapshot.
 fn redact(text: String) -> String {
-    text.replace(ascmearc_core::GAME_VERSION, "[version]")
+    text.replace(ascmearc_simulation::GAME_VERSION, "[version]")
 }
 
 /// The status bar's row as the run's UI draws it on its own, trailing blanks trimmed; none
@@ -359,7 +359,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
 
     let game = (case.run || !case.actions.is_empty()).then(|| {
         let kit = case.kit || case.character.is_some();
-        let picks = case.talents.map(ascmearc_core::world::parse_talents);
+        let picks = case.talents.map(ascmearc_simulation::world::parse_talents);
         let character = (args.character.clone()).map(|c| match picks {
             Some(p) => c.with_talents(p),
             None => c,
@@ -375,7 +375,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
         .expect("run");
         labels::pin(&mut world, &content);
         let mut game = Game::from_world(world, "snapshot".into());
-        let actions = ascmearc_core::action::parse_actions(case.actions).expect("actions");
+        let actions = ascmearc_simulation::action::parse_actions(case.actions).expect("actions");
         for action in &actions {
             game.apply(action);
         }

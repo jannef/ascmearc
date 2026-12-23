@@ -1,8 +1,8 @@
 //! Dialogue and quests: who talks and who gives quests.
 
 use super::util::{capital, yes};
-use ascmearc_core::content::{Content, QuestDef, Reward, Speaker};
-use ascmearc_core::world::quest_asks;
+use ascmearc_simulation::content::{Content, QuestDef, Reward, Speaker};
+use ascmearc_simulation::world::quest_asks;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

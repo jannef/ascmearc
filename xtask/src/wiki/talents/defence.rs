@@ -1,9 +1,10 @@
-//! What the defence talents do, in the wiki's words (`ascmearc_core::talent::DefenceEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/defence.rs`.
+//! What the defence talents do, in the wiki's words (`ascmearc_simulation::talent::DefenceEffect`):
+//! one arm a variant, beside the area's enum and sum in
+//! `ascmearc-simulation/src/talent/defence.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::DefenceEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::DefenceEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &DefenceEffect) -> String {

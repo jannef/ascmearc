@@ -9,8 +9,8 @@
 
 use super::title::Check;
 use crate::looks::{ParticleKind, ParticleKindId, Particles};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ContentError, Ref};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{ContentError, Ref};
 use serde::Deserialize;
 
 /// The death scene.

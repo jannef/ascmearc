@@ -4,11 +4,11 @@
 
 use super::util::{Term, anchored, capital, damage_link, factor, link};
 use super::util::{ladder_scores, ladder_words};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     BurstIce, Component, Content, CorpseUse, Resolution, RodDoes, RodShape, RuinOf, Shape,
     SpellData, SpellMaterial, SpellMods, SpellPurpose, TalentEffect, ZoneKind,
 };
-use ascmearc_core::talent::MagicEffect;
+use ascmearc_simulation::talent::MagicEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -665,7 +665,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
         );
     }
     if let Some(n) = spell.effect.arcs {
-        let reach = ascmearc_core::content::ARC_REACH;
+        let reach = ascmearc_simulation::content::ARC_REACH;
         let _ = write!(
             text,
             "; it jumps {n} times for certain, every jump reaching {reach} cells"
@@ -781,7 +781,7 @@ pub(super) fn wands(content: &Content) -> String {
         .filter_map(|o| Some((o, o.wand?)))
         .collect();
     wands.sort_by(|(a, x), (b, y)| {
-        let level = |w: &ascmearc_core::content::Wand| content.spell(w.spell).difficulty;
+        let level = |w: &ascmearc_simulation::content::Wand| content.spell(w.spell).difficulty;
         level(x).cmp(&level(y)).then(a.name.cmp(&b.name))
     });
     let mut out = String::from(

@@ -1,6 +1,6 @@
 //! Part of `cargo xtask hygiene` (`hygiene.rs`): the everyday commands share one build of
-//! ascmearc-core (`docs/dev/merging.md` "One build of ascmearc-core"). Read from Cargo's unit
-//! graph, the units a command would build, so nothing is compiled.
+//! ascmearc-simulation (`docs/dev/merging.md` "One build of ascmearc-simulation"). Read from
+//! Cargo's unit graph, the units a command would build, so nothing is compiled.
 
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -10,7 +10,7 @@ use std::process::Command;
 /// The first is the one the others are held to.
 const COMMANDS: &[&str] = &[
     "test --workspace",
-    "test -p ascmearc-core",
+    "test -p ascmearc-simulation",
     "test -p ascmearc",
     "test -p xtask",
     "build -p xtask",
@@ -19,7 +19,7 @@ const COMMANDS: &[&str] = &[
     "build -p ascmearc-tui --features showcase",
 ];
 
-/// Each command that builds an ascmearc-core of its own, with the features to pin.
+/// Each command that builds an ascmearc-simulation of its own, with the features to pin.
 pub fn check(root: &Path) -> Result<Vec<String>, String> {
     let shared = core_builds(root, COMMANDS[0])?;
     let known: BTreeSet<&str> = shared.iter().flat_map(|build| build.lines()).collect();
@@ -27,7 +27,7 @@ pub fn check(root: &Path) -> Result<Vec<String>, String> {
     for command in &COMMANDS[1..] {
         for own in core_builds(root, command)?.difference(&shared) {
             let mut problem = format!(
-                "`cargo {command}` builds an ascmearc-core of its own: in crates/workspace-hack/Cargo.toml, give each crate below the features `cargo {}` has (after \"there\")",
+                "`cargo {command}` builds an ascmearc-simulation of its own: in crates/workspace-hack/Cargo.toml, give each crate below the features `cargo {}` has (after \"there\")",
                 COMMANDS[0]
             );
             for line in own.lines().filter(|line| !known.contains(line)) {
@@ -41,8 +41,8 @@ pub fn check(root: &Path) -> Result<Vec<String>, String> {
     Ok(problems)
 }
 
-/// Every build of ascmearc-core `command` makes (the library's, its tests'), each as the lines
-/// `package [features] profile` of all it is built from.
+/// Every build of ascmearc-simulation `command` makes (the library's, its tests'), each as the
+/// lines `package [features] profile` of all it is built from.
 fn core_builds(root: &Path, command: &str) -> Result<BTreeSet<String>, String> {
     let output = Command::new(env!("CARGO"))
         .current_dir(root)
@@ -59,7 +59,7 @@ fn core_builds(root: &Path, command: &str) -> Result<BTreeSet<String>, String> {
     let graph: Value = serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
     let units = graph["units"].as_array().ok_or("no units in the graph")?;
     let core =
-        |unit: &Value| unit["target"]["name"] == "ascmearc_core" && unit["mode"] != "doctest";
+        |unit: &Value| unit["target"]["name"] == "ascmearc_simulation" && unit["mode"] != "doctest";
     Ok((units.iter().enumerate())
         .filter(|(_, unit)| core(unit))
         .map(|(i, _)| tree(units, i))

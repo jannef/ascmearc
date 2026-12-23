@@ -243,8 +243,8 @@ cells in sight. Presentation plays the fire's front from them (`rendering.md`).
 Decision: wet ground does not stay wet once the rain stops (not decided by the owner; the issue's
 default).
 
-How-to: `cargo test --release -p ascmearc-core wildfire_cost -- --ignored --nocapture` prints a
-burning field's cost a turn.
+How-to: `cargo test --release -p ascmearc-simulation wildfire_cost -- --ignored --nocapture` prints
+a burning field's cost a turn.
 
 ## Webs
 

@@ -14,9 +14,9 @@ use crate::input::{Context, KeyBinding};
 use crate::settings::mods::{self, Mods};
 use crate::ui::text::{UiText, settings as T, ui_with};
 use crate::ui::{Edit, Nav};
-use ascmearc_core::Rest;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::Rest;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::time::Duration;
 
 /// A fixed key of the dialog.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

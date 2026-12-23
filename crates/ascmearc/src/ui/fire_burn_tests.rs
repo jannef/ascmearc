@@ -3,7 +3,7 @@
 use super::*;
 use crate::settings::Settings;
 use crate::test_support::GAME;
-use ascmearc_core::World;
+use ascmearc_simulation::World;
 
 /// The courtyard, the game as the client tracks it.
 fn courtyard() -> Tracked<Game> {
@@ -46,7 +46,7 @@ fn alight() -> (Tracked<Game>, Fire, f32) {
 /// (`crate::leaves` in core), withered in the courtyard's winter.
 fn grass() -> TerrainId {
     match courtyard().world.perception().cell(LIT) {
-        ascmearc_core::perception::CellView::Visible(t) => t,
+        ascmearc_simulation::perception::CellView::Visible(t) => t,
         other => panic!("the grass is in sight: {other:?}"),
     }
 }

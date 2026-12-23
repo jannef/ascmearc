@@ -8,10 +8,10 @@ use super::creatures::bare;
 use super::order;
 use super::talents::talent_link;
 use super::util::{Term, damage_text, link, signed};
-use ascmearc_core::burden::Burden;
-use ascmearc_core::combat::Category;
-use ascmearc_core::content::{Content, CreatureId, Need, RaceBeasts, Trait};
-use ascmearc_core::world::{Ally, AllySource, CompanionData, Order};
+use ascmearc_simulation::burden::Burden;
+use ascmearc_simulation::combat::Category;
+use ascmearc_simulation::content::{Content, CreatureId, Need, RaceBeasts, Trait};
+use ascmearc_simulation::world::{Ally, AllySource, CompanionData, Order};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -211,7 +211,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
 }
 
 /// A body's Protection by level as a formula: "(level − 10) ÷ 8", "level ÷ 4 + 1".
-fn body_formula(rule: ascmearc_core::content::BodyRule) -> String {
+fn body_formula(rule: ascmearc_simulation::content::BodyRule) -> String {
     let level = if rule.from > 0 {
         format!("(level − {})", rule.from)
     } else {
@@ -302,12 +302,13 @@ const TAME_EDGES: [i32; 7] = [0, 2, 4, 6, 8, 10, 15];
 pub(super) fn taming(content: &Content) -> String {
     let rules = content.companions();
     let t = rules.tame;
-    let handle = (content.skills().iter())
-        .find(|s| (s.benefits.iter()).any(|b| b.effect == ascmearc_core::skills::Effect::Tame));
+    let handle = (content.skills().iter()).find(|s| {
+        (s.benefits.iter()).any(|b| b.effect == ascmearc_simulation::skills::Effect::Tame)
+    });
     let at = |value: u16| {
         handle
             .and_then(|s| {
-                (s.benefits.iter()).find(|b| b.effect == ascmearc_core::skills::Effect::Tame)
+                (s.benefits.iter()).find(|b| b.effect == ascmearc_simulation::skills::Effect::Tame)
             })
             .map_or(0, |b| b.at(value))
     };
@@ -330,7 +331,7 @@ pub(super) fn taming(content: &Content) -> String {
     out.push_str("\n|---|---:|");
     out.push_str(&"---:|".repeat(TAME_EDGES.len()));
     out.push('\n');
-    let mut beasts: Vec<(CreatureId, &ascmearc_core::content::CreatureDef)> =
+    let mut beasts: Vec<(CreatureId, &ascmearc_simulation::content::CreatureDef)> =
         (order::creatures(content).into_iter())
             .filter(|(_, c)| c.traits.has(Trait::Tameable))
             .collect();
@@ -339,7 +340,7 @@ pub(super) fn taming(content: &Content) -> String {
         let difficulty = t.difficulty + t.per_level * i32::from(def.level);
         let _ = write!(out, "| {} | {difficulty} |", beast(content, id));
         for edge in TAME_EDGES {
-            let ways = ascmearc_core::check::ways(edge, difficulty);
+            let ways = ascmearc_simulation::check::ways(edge, difficulty);
             let _ = write!(out, " {} |", super::util::percent_of(ways, 144));
         }
         out.push('\n');

@@ -33,7 +33,7 @@ mod swim;
 mod tables;
 mod woods;
 
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::sync::Arc;

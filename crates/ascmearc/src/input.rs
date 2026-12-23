@@ -45,12 +45,12 @@ use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
     ScreenAction, ScreenName, Screens,
 };
-use ascmearc_core::ability::{self, Ability};
-use ascmearc_core::beside::{Beside, Way};
-use ascmearc_core::item_list::ItemList;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::{Action, Dir, Pos};
 use ascmearc_sfx::files::UiAct;
+use ascmearc_simulation::ability::{self, Ability};
+use ascmearc_simulation::beside::{Beside, Way};
+use ascmearc_simulation::item_list::ItemList;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::{Action, Dir, Pos};
 
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
 /// release builds. They are fixed keys (`input::dev`), never read where this is false.
@@ -489,7 +489,7 @@ impl Gameplay<'_> {
     }
 
     /// A command or an ability that acts on something beside the player (
-    /// [`ascmearc_core::beside`]): with nothing there, its action toward a blank way, so the
+    /// [`ascmearc_simulation::beside`]): with nothing there, its action toward a blank way, so the
     /// rules say why, taking no time; with one thing, its action toward it at once; with
     /// several, the mode that asks which way. Kick never comes here.
     fn beside(&mut self, what: Beside) -> InputMode {
@@ -658,7 +658,7 @@ fn command_in(
 /// Whether Heal asks which way first: more than one kept beast beside the player (`ways`), and
 /// something to treat on one of them among `ailments` (the owner:
 /// "need to select direction if both adjacent"). One kept beast beside needs no asking.
-pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_core::heal::OwnAilment]) -> bool {
+pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_simulation::heal::OwnAilment]) -> bool {
     ways.len() > 1
         && (ailments.iter())
             .any(|a| matches!(a.action, Action::Heal { ally: Some(d), .. } if ways.contains(&d)))
@@ -667,11 +667,11 @@ pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_core::heal::OwnAilment
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::Rest;
+    use ascmearc_simulation::Rest;
 
-    fn ailment(ally: Option<Dir>) -> ascmearc_core::heal::OwnAilment {
-        ascmearc_core::heal::OwnAilment {
-            name: ascmearc_core::msg::health::TREAT_OWN.into(),
+    fn ailment(ally: Option<Dir>) -> ascmearc_simulation::heal::OwnAilment {
+        ascmearc_simulation::heal::OwnAilment {
+            name: ascmearc_simulation::msg::health::TREAT_OWN.into(),
             action: Action::Heal { what: None, ally },
         }
     }
@@ -719,9 +719,13 @@ mod tests {
         };
         let aim = InputMode::Aim(Aim::start(
             AimKind::Fire,
-            &ascmearc_core::World::new(crate::test_support::CONTENT.clone(), "showcase", None)
-                .unwrap()
-                .perception(),
+            &ascmearc_simulation::World::new(
+                crate::test_support::CONTENT.clone(),
+                "showcase",
+                None,
+            )
+            .unwrap()
+            .perception(),
             &LastTarget::default(),
         ));
         let read = |mode, key: &KeyInput| command_in(mode, key, Mods::NONE, &b);

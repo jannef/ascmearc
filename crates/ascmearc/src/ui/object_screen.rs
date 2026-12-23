@@ -50,15 +50,15 @@ use super::text::{UiText, fit_joined, object_screen as T, ui, ui_msg, ui_with, w
 use super::{ScreenName, TEXT, TEXT_DIM, rarity_color};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::burden::{Burden, Load};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Rarity, RecipeUse, SpellId};
-use ascmearc_core::equipment;
-use ascmearc_core::item_list::ItemList;
-use ascmearc_core::lang::{Arg, Phrase};
-use ascmearc_core::object::{Stack, Weight, format_weight};
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::{Action, Meal, Positions, ReadTarget};
+use ascmearc_simulation::burden::{Burden, Load};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Rarity, RecipeUse, SpellId};
+use ascmearc_simulation::equipment;
+use ascmearc_simulation::item_list::ItemList;
+use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::object::{Stack, Weight, format_weight};
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::{Action, Meal, Positions, ReadTarget};
 
 /// Which list the screen shows, and what choosing does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -372,7 +372,7 @@ struct Entry {
     /// A grimoire whose spell may be learned or deepened: what it is ("grimoire of frost"), the
     /// spell it teaches (`spell:<id>`), whether a reading would deepen a spell known (else
     /// teach it), and the chance in words, for the dialog.
-    study: Option<(String, Phrase, bool, ascmearc_core::lang::MessageId)>,
+    study: Option<(String, Phrase, bool, ascmearc_simulation::lang::MessageId)>,
 }
 
 #[derive(Debug)]
@@ -905,8 +905,8 @@ mod tests {
     use super::*;
     use crate::frontend::KeyCode;
     use crate::input::KeyBinding;
-    use ascmearc_core::content::Content;
-    use ascmearc_core::{Dir, World};
+    use ascmearc_simulation::content::Content;
+    use ascmearc_simulation::{Dir, World};
     use std::sync::Arc;
 
     /// The showcase, standing on the start room's pile (a jerkin, a dagger, two candles).
@@ -1585,7 +1585,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         let walk = "drop:a goto:21,13 pickup goto:21,15 pickup goto:18,13 pickup goto:17,14 pickup";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
         }
         let b = Bindings::default();

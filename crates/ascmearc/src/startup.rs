@@ -15,7 +15,7 @@ use crate::game::{Game, GameContent};
 use crate::input::Bindings;
 use crate::settings::{Settings, SettingsStore};
 use crate::{game, graveyard, logging, paths, settings, ui};
-use ascmearc_core::lang::{Arg, Msg};
+use ascmearc_simulation::lang::{Arg, Msg};
 
 /// The start failed, and the player was told why: the binary exits with an error.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

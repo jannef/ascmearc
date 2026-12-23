@@ -2,11 +2,11 @@
 //! in full (the game says them in words), and the talents by system.
 
 use super::util::{Term, anchored, link, signed};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     ClassDef, Content, Keep, KitLineSpec, Need, Ref, ResourceDef, SignActive, SpellData,
     SpellModSpec, StatusDef, StatusId, TalentDef, TalentEffect, TreeId,
 };
-use ascmearc_core::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect};
+use ascmearc_simulation::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect};
 use std::fmt::Write as _;
 
 mod ally;
@@ -430,7 +430,7 @@ pub(super) fn by_system(content: &Content) -> String {
     systems.sort_by(|a, b| a.1.name.cmp(&b.1.name));
     let mut out = String::from("| System | Talents |\n|---|---|\n");
     for (i, system) in systems {
-        let mut names: Vec<String> = (book.of_system(ascmearc_core::content::SystemId(i)))
+        let mut names: Vec<String> = (book.of_system(ascmearc_simulation::content::SystemId(i)))
             // A parked class talent (granted, on no table) is nobody's: left out.
             .filter(|(_, t)| !parked(content, t))
             .map(|(_, t)| {

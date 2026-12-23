@@ -7,10 +7,10 @@
 use super::piety::standing_name;
 use super::util::time_words;
 use super::util::{Term, anchored, at_normal_pace, capital, link, ordinal};
-use ascmearc_core::content::{ActionKind, BASE_TURN, SpellRite, price};
-use ascmearc_core::content::{Content, PrayerRules, PrayerUse, TalentDef, TalentEffect};
-use ascmearc_core::talent::MagicEffect;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::content::{ActionKind, BASE_TURN, SpellRite, price};
+use ascmearc_simulation::content::{Content, PrayerRules, PrayerUse, TalentDef, TalentEffect};
+use ascmearc_simulation::talent::MagicEffect;
+use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -323,7 +323,7 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                 let works = match def.side.or(rite_side) {
                     Some(side) => {
                         let lean = match side {
-                            ascmearc_core::alignment::Alignment::Evil => "evil (−1 or less)",
+                            ascmearc_simulation::alignment::Alignment::Evil => "evil (−1 or less)",
                             _ => "good (1 or more)",
                         };
                         format!("a priest whose [alignment](alignment.md) is {lean}")

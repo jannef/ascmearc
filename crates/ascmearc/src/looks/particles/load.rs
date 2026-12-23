@@ -9,7 +9,7 @@ use super::mask::{CONTENT_MASKS, ContentMask, MaskNames};
 use super::placement::{Host, Placement};
 use super::{ParticleKindId, Particles, chain};
 use crate::looks::EffectLook;
-use ascmearc_core::content::{Content, ContentError, ContentFiles, Ref, Table, duplicate_id};
+use ascmearc_simulation::content::{Content, ContentError, ContentFiles, Ref, Table, duplicate_id};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use toml::Spanned;

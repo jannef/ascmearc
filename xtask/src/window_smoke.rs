@@ -19,7 +19,7 @@
 //! on a desktop; on any other system it refuses.
 
 use crate::{target_dir, workspace_root};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
@@ -366,7 +366,7 @@ fn only_save(dir: &Path, content: &Arc<Content>) -> Result<(String, u64), String
         ));
     };
     let bytes = std::fs::read(dir.join(save)).map_err(|e| format!("cannot read {save}: {e}"))?;
-    let world = ascmearc_core::save::decode(&bytes, content.clone())
+    let world = ascmearc_simulation::save::decode(&bytes, content.clone())
         .map_err(|e| format!("{save} does not load: {e}"))?;
     Ok((save.clone(), world.turn()))
 }

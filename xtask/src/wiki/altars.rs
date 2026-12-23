@@ -4,7 +4,7 @@
 //! `heresy_strain` and `[wrath]`).
 
 use super::util::{Term, link, percent_of};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Altar, AltarKindId, AltarWeights, Content, FaithId, OutcomeTier, table_total,
 };
 use std::fmt::Write as _;
@@ -115,7 +115,7 @@ pub(super) fn altar_faiths(content: &Content) -> String {
         let _ = writeln!(out, "| {name} | {here} | {other} |");
     };
     for (id, def) in content.faiths().list() {
-        let name = ascmearc_core::text::capitalized(&def.name);
+        let name = ascmearc_simulation::text::capitalized(&def.name);
         row(link(Term::Faith, &def.id, &name), &|a: &Altar| {
             a.faith == Some(id)
         });

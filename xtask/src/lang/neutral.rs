@@ -2,7 +2,7 @@
 //! translation cannot reach, said as it is written, may only be language-neutral, and every place
 //! that says it says why.
 //!
-//! In `ascmearc-core` and `ascmearc-cli` (outside tests), every `Arg::text(`, `Arg::Text(`,
+//! In `ascmearc-simulation` and `ascmearc-cli` (outside tests), every `Arg::text(`, `Arg::Text(`,
 //! `lang::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries a
 //! `lang: <kind>` comment: on its line, or in the comment lines right above it. In the app
 //! (`crates/ascmearc`), whose text roles hold what it already rendered in the language shown (a
@@ -35,7 +35,7 @@ pub const KINDS: &[&str] = &[
 /// The crates checked, and whether every text constructor needs a reason (core and the CLI) or
 /// only literal English (the app).
 const CRATES: &[(&str, bool)] = &[
-    ("crates/ascmearc-core/src", true),
+    ("crates/ascmearc-simulation/src", true),
     ("crates/ascmearc-cli/src", true),
     ("crates/ascmearc/src", false),
 ];

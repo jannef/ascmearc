@@ -9,10 +9,10 @@ use crate::game::PlayerAction;
 use crate::save::SaveCommand;
 use crate::settings::fixed::{self, DevKey};
 use crate::settings::mods::Mods;
-use ascmearc_core::content::VisionProfile;
-use ascmearc_core::time::Duration;
-use ascmearc_core::weather::Weather;
-use ascmearc_core::{Action, Positions};
+use ascmearc_simulation::content::VisionProfile;
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::weather::Weather;
+use ascmearc_simulation::{Action, Positions};
 
 impl Gameplay<'_> {
     /// Applies a press no command of the input mode took, if it is a developer key where they

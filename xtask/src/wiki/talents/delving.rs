@@ -1,8 +1,9 @@
-//! What the delving talents do, in the wiki's words (`ascmearc_core::talent::DelvingEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/delving.rs`.
+//! What the delving talents do, in the wiki's words (`ascmearc_simulation::talent::DelvingEffect`):
+//! one arm a variant, beside the area's enum and sum in
+//! `ascmearc-simulation/src/talent/delving.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::talent::DelvingEffect;
+use ascmearc_simulation::talent::DelvingEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(effect: &DelvingEffect) -> String {

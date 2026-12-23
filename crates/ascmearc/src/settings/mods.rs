@@ -23,7 +23,7 @@
 use crate::frontend::{Key, KeyCode, KeyInput};
 use crate::input::{Context, KeyBinding, KeyCommand};
 use crate::ui::text::{UiText, settings as T, ui_with};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// The modifiers held with a key.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -395,7 +395,7 @@ mod tests {
     use super::*;
     use crate::input::Bindings;
     use crate::settings::keys::CODES;
-    use ascmearc_core::Dir;
+    use ascmearc_simulation::Dir;
 
     const ALT: Mods = Mods {
         alt: true,

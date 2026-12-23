@@ -5,10 +5,10 @@
 use super::creatures::on_hit;
 use super::util::stat_abbrev;
 use super::util::{capital, damage_link, glyph, signed};
-use ascmearc_core::content::{Content, CreatureDef, Numbers};
-use ascmearc_core::item_parts::ItemPart;
-use ascmearc_core::object::{Stack, break_up};
-use ascmearc_core::stats::Stat;
+use ascmearc_simulation::content::{Content, CreatureDef, Numbers};
+use ascmearc_simulation::item_parts::ItemPart;
+use ascmearc_simulation::object::{Stack, break_up};
+use ascmearc_simulation::stats::Stat;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -141,10 +141,11 @@ pub(super) fn animated_families(content: &Content) -> String {
          Dies |\n|---|---|---|---|---|---|---|---:|---|---|\n",
     );
     let animated = content.animated();
-    let families: Vec<(usize, &ascmearc_core::content::animated::Tier)> = (animated.tiers.iter())
-        .enumerate()
-        .filter(|(_, t)| t.is_family())
-        .collect();
+    let families: Vec<(usize, &ascmearc_simulation::content::animated::Tier)> =
+        (animated.tiers.iter())
+            .enumerate()
+            .filter(|(_, t)| t.is_family())
+            .collect();
     for &(t, tier) in &families {
         let made: Vec<String> = (animated.lines[t].iter())
             .map(|line| {
@@ -221,8 +222,9 @@ pub(super) fn animated_families(content: &Content) -> String {
          board beside a shield |\n|---|---:|---:|---:|---:|---:|\n",
     );
     for (_, tier) in families {
-        let at =
-            |ramp: Option<ascmearc_core::content::Ramp>, level| ramp.map_or(0, |r| r.at(level));
+        let at = |ramp: Option<ascmearc_simulation::content::Ramp>, level| {
+            ramp.map_or(0, |r| r.at(level))
+        };
         for level in tier.levels[0]..=tier.levels[1] {
             let _ = writeln!(
                 out,
@@ -277,7 +279,8 @@ pub(super) fn animated_loot(content: &Content) -> String {
                 }
                 pieces += odds;
             }
-            let at = |ramp: Option<ascmearc_core::content::Ramp>| ramp.map_or(0, |r| r.at(level));
+            let at =
+                |ramp: Option<ascmearc_simulation::content::Ramp>| ramp.map_or(0, |r| r.at(level));
             let _ = writeln!(
                 out,
                 "| {} | {level} | {pieces:.1} | {:.1} | {} % | {} % |",
@@ -295,7 +298,7 @@ pub(super) fn animated_loot(content: &Content) -> String {
 /// two-handed (as `loot::base` draws them).
 fn two_handed_share(
     content: &Content,
-    classes: &[ascmearc_core::content::ItemClassId],
+    classes: &[ascmearc_simulation::content::ItemClassId],
     level: u8,
 ) -> f64 {
     let (mut two, mut all) = (0u64, 0u64);
@@ -321,15 +324,16 @@ pub(super) fn animated_bodies(content: &Content) -> String {
         "| Creature | Glyph | Level | Rarity | Made of | Speed | Attack | Protection | \
          Resists | Dies |\n|---|:---:|---:|---|---|---:|---|---:|---|---|\n",
     );
-    let mut bodies: Vec<(&CreatureDef, &ascmearc_core::content::Body)> = (content.creature_defs())
-        .iter()
-        .filter_map(|d| {
-            content
-                .animated()
-                .body_of(d.animated.as_ref())
-                .map(|b| (d, b))
-        })
-        .collect();
+    let mut bodies: Vec<(&CreatureDef, &ascmearc_simulation::content::Body)> = (content
+        .creature_defs())
+    .iter()
+    .filter_map(|d| {
+        content
+            .animated()
+            .body_of(d.animated.as_ref())
+            .map(|b| (d, b))
+    })
+    .collect();
     bodies.sort_by(|a, b| (a.0.level, &a.0.name).cmp(&(b.0.level, &b.0.name)));
     for (def, body) in bodies {
         let object = content.object(body.object);
@@ -380,15 +384,16 @@ pub(super) fn animated_bodies(content: &Content) -> String {
 pub(super) fn animated_parts(content: &Content) -> String {
     let mut out = String::from("| Creature | Made of | Breaks into |\n|---|---|---|\n");
     let percent = content.animated().drops.pieces;
-    let mut bodies: Vec<(&CreatureDef, &ascmearc_core::content::Body)> = (content.creature_defs())
-        .iter()
-        .filter_map(|d| {
-            content
-                .animated()
-                .body_of(d.animated.as_ref())
-                .map(|b| (d, b))
-        })
-        .collect();
+    let mut bodies: Vec<(&CreatureDef, &ascmearc_simulation::content::Body)> = (content
+        .creature_defs())
+    .iter()
+    .filter_map(|d| {
+        content
+            .animated()
+            .body_of(d.animated.as_ref())
+            .map(|b| (d, b))
+    })
+    .collect();
     bodies.sort_by(|a, b| (a.0.level, &a.0.name).cmp(&(b.0.level, &b.0.name)));
     for (def, body) in bodies {
         let object = content.object(body.object);

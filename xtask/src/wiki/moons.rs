@@ -1,9 +1,9 @@
 //! The sun's day through the year, the sky's light indoors, and the moons.
 
 use super::sight::percent_of_full;
-use ascmearc_core::content::Content;
-use ascmearc_core::light::{Moon, Sun};
-use ascmearc_core::time::{DAY, GameTime, MINUTE};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::light::{Moon, Sun};
+use ascmearc_simulation::time::{DAY, GameTime, MINUTE};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

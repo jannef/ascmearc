@@ -1,17 +1,17 @@
 //! Abilities: every ability the abilities menu can list, from the one
-//! registry (`ascmearc_core::ability`).
+//! registry (`ascmearc_simulation::ability`).
 
 use super::util::stat_name;
 use super::util::{Term, anchored, at_normal_pace, link, percent_of, word};
-use ascmearc_core::ability::{Ability, Aim, Source};
-use ascmearc_core::check;
-use ascmearc_core::content::{
+use ascmearc_simulation::ability::{Ability, Aim, Source};
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{
     ActionKind, BASE_TURN, ClassActive, Content, Offer, SignActive, SongCost, SongOn, TalentDef,
     TalentEffect, price,
 };
-use ascmearc_core::skills::{Effect, MAX_VALUE};
-use ascmearc_core::stats::Stat;
-use ascmearc_core::talent::{MagicEffect, StealthEffect};
+use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::talent::{MagicEffect, StealthEffect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -241,7 +241,7 @@ pub(super) fn abilities(content: &Content) -> String {
             "| {} | {} | {who} | {asks} | {} | {takes} | {} |",
             anchored(Term::Ability, a.id(content), &a.name(content)),
             word(source(content, a).name(), "Bare"),
-            ascmearc_core::messages::english_msg(content, &a.description(content)),
+            ascmearc_simulation::messages::english_msg(content, &a.description(content)),
             read_more(content, a),
         );
     }

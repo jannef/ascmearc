@@ -7,8 +7,8 @@
 
 use super::rig::{self, LIT};
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::{Action, World};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::{Action, World};
 use std::sync::Arc;
 
 const SPELL: &str = "sleep";
@@ -49,6 +49,6 @@ pub(super) fn read_grimoire(content: &Arc<Content>, mut w: World, spell: &str) -
     (w.turn() > turn).then(|| knows(&w, id))
 }
 
-fn knows(w: &World, spell: ascmearc_core::content::SpellId) -> bool {
+fn knows(w: &World, spell: ascmearc_simulation::content::SpellId) -> bool {
     rig::actor(w, w.player_id()).is_some_and(|me| me.knows_spell(w.content(), spell))
 }

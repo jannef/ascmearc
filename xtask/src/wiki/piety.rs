@@ -3,8 +3,8 @@
 //! score starts. The game shows only the standing; the wiki states every number.
 
 use super::util::{Term, anchored, link, signed};
-use ascmearc_core::content::{Content, DeedTable, FaithId, PietyRules, Standing};
-use ascmearc_core::piety::Deed;
+use ascmearc_simulation::content::{Content, DeedTable, FaithId, PietyRules, Standing};
+use ascmearc_simulation::piety::Deed;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -69,7 +69,7 @@ pub(super) fn standing_name(standing: Standing) -> &'static str {
 
 /// A faith's name at the start of a heading or cell: "The Mynster".
 fn faith_name(content: &Content, id: FaithId) -> String {
-    ascmearc_core::text::capitalized(&content.faith(id).name)
+    ascmearc_simulation::text::capitalized(&content.faith(id).name)
 }
 
 /// A tag as the player reads it, plural: "undead", "fiends".

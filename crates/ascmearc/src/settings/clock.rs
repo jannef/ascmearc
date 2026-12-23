@@ -2,8 +2,8 @@
 
 use super::table::Choice;
 use crate::ui::text::{settings as T, ui, ui_with};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::time::GameTime;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::time::GameTime;
 
 /// 24-hour (`14:32`) or 12-hour (`2:32 PM`) time of day.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

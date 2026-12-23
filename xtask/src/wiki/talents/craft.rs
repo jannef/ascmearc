@@ -1,9 +1,9 @@
-//! What the craft talents do, in the wiki's words (`ascmearc_core::talent::CraftEffect`): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/craft.rs`.
+//! What the craft talents do, in the wiki's words (`ascmearc_simulation::talent::CraftEffect`): one
+//! arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/craft.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::CraftEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::CraftEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {

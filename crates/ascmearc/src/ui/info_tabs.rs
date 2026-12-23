@@ -16,7 +16,7 @@ use super::{ACCENT, TEXT_DIM};
 use crate::input::{Bindings, Context};
 use crate::render::console::Console;
 use crate::settings::fixed::{self, PageKey};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 
 /// The pages, in number order, with their tab labels: a name, and a short one for a console too
 /// narrow for every name (short enough that the line fits an 80-column console). Only screens

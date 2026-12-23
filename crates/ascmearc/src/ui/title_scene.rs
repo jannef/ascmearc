@@ -31,7 +31,7 @@ use crate::render::particles::{Layer, Placer, Row, key};
 use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.

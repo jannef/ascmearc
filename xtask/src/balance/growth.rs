@@ -27,12 +27,12 @@
 //! 11 to 25, and 26 to 45.
 
 use super::{Probe, Unit};
-use ascmearc_core::World;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, SpellId, WeaponSkillId};
-use ascmearc_core::rng::Rng;
-use ascmearc_core::skills::{SkillId, Trained, Use};
-use ascmearc_core::world::{SkillRef, affinity, roll_count, skill_roll};
+use ascmearc_simulation::World;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::{Content, SpellId, WeaponSkillId};
+use ascmearc_simulation::rng::Rng;
+use ascmearc_simulation::skills::{SkillId, Trained, Use};
+use ascmearc_simulation::world::{SkillRef, affinity, roll_count, skill_roll};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;

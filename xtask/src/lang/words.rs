@@ -6,9 +6,9 @@
 //! only the test world names is not asked for (`dev_only`).
 
 use super::{LangFiles, Report};
-use ascmearc_core::ability::Ability;
-use ascmearc_core::content::{Content, KillTarget, TRAIT_TARGET};
 use ascmearc_lang::{Lexicon, MapLexicon};
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::content::{Content, KillTarget, TRAIT_TARGET};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The creature traits a line can say, which alone are owed a word: a kill quest's target or
@@ -68,7 +68,7 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         .iter()
         .for_each(|d| add("disease", &d.id));
     (content.room_effects().defs().iter()).for_each(|d| add("room", &d.id));
-    for kind in ascmearc_core::content::AltarKindId::ALL {
+    for kind in ascmearc_simulation::content::AltarKindId::ALL {
         add("altar", kind.id());
     }
     content.skills().iter().for_each(|d| add("skill", &d.id));
@@ -129,7 +129,7 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
     let seals = content.seals();
     (seals.marks.iter()).for_each(|m| add("seal_mark", &m.id));
     for band in &content.prayer().favour {
-        for face in ascmearc_core::content::Face::ALL {
+        for face in ascmearc_simulation::content::Face::ALL {
             add(
                 "prayer_title",
                 &format!("{}.{}", band.standing.id(), face.id()),

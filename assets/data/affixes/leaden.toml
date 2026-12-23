@@ -1,6 +1,6 @@
 # A curse: the piece is heavier, the reverse of Featherweight (one category, so an item is never
 # both). Rolled only on found loot and creature gear, very rarely; once worn it will not come off
-# (crates/ascmearc-core/src/world/items/curse.rs).
+# (crates/ascmearc-simulation/src/world/items/curse.rs).
 [[prefix]]
 id = "leaden"
 name = "Leaden"

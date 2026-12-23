@@ -9,9 +9,9 @@
 use super::particle_mask;
 use crate::frontend::air_word;
 use crate::looks::{Looks, MaskSet};
-use ascmearc_core::Pos;
-use ascmearc_core::content::{TerrainId, ZoneKind};
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::{TerrainId, ZoneKind};
+use ascmearc_simulation::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
 /// The air on the `size` cells from `origin`, row-major (`Solid::air` and `Solid::air_spread`):
@@ -97,9 +97,10 @@ mod tests {
             "scenarios/bend.toml",
             "name = \"B\"\nstart_level = \"bend\"\n",
         );
-        let content =
-            std::sync::Arc::new(ascmearc_core::content::Content::load(&files).expect("content"));
-        let mut world = ascmearc_core::World::new(content, "bend", None).expect("world");
+        let content = std::sync::Arc::new(
+            ascmearc_simulation::content::Content::load(&files).expect("content"),
+        );
+        let mut world = ascmearc_simulation::World::new(content, "bend", None).expect("world");
         let view = world.perception();
         let (own, words) = of_view((&view, &LOOKS), &[], IVec2::ZERO, UVec2::new(6, 5));
         let (fire, seen) = (Pos::new(2, 3), Pos::new(3, 2));

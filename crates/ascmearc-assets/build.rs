@@ -1,9 +1,9 @@
 //! Embeds the TOML content under `assets/{campaigns,data,lang,vaults}` (subdirectories included:
 //! `data/creatures/kobold.toml`, `campaigns/showcase/levels/hub.toml`), so every binary (the web
-//! build too) is self-contained. It lives in this small crate, not ascmearc-core, so a data edit
-//! rebuilds this crate and the binaries above it, never the core. The walk is ascmearc-core's
-//! `src/content/walk.rs`, the one `ContentFiles::from_dir` takes too, so the list is in sorted
-//! path order, the order it reads a content directory in.
+//! build too) is self-contained. It lives in this small crate, not ascmearc-simulation, so a data
+//! edit rebuilds this crate and the binaries above it, never the core. The walk is
+//! ascmearc-simulation's `src/content/walk.rs`, the one `ContentFiles::from_dir` takes too, so the
+//! list is in sorted path order, the order it reads a content directory in.
 //!
 //! The test world, `campaigns/showcase/`, is embedded only with the `showcase` feature (off by
 //! default, so release builds and the web build embed no file of it; docs/dev/campaign.md, "The
@@ -17,7 +17,7 @@
 mod font_subset;
 #[cfg(feature = "packed-music")]
 mod packed_music;
-#[path = "../ascmearc-core/src/content/walk.rs"]
+#[path = "../ascmearc-simulation/src/content/walk.rs"]
 #[allow(dead_code)]
 mod walk;
 

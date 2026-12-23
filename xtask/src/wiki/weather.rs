@@ -1,10 +1,10 @@
 //! Weather: the chances by month, what each weather does, snow, and the leaves' year.
 
 use super::util::word;
-use ascmearc_core::content::{AirDef, CampaignKind, Content, Trait, YearDef};
-use ascmearc_core::light::{Sky, Sun};
-use ascmearc_core::time::GameTime;
-use ascmearc_core::weather::{Clouds, Conditions, Weather};
+use ascmearc_simulation::content::{AirDef, CampaignKind, Content, Trait, YearDef};
+use ascmearc_simulation::light::{Sky, Sun};
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::weather::{Clouds, Conditions, Weather};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -109,7 +109,7 @@ const LEAF_RUNS: u64 = 9;
 /// lateness (the earlier of the two middle prototypes) in a typical year (the middle one of
 /// [`LEAF_RUNS`] runs' second year).
 pub(super) fn leaves(content: &Content) -> String {
-    use ascmearc_core::leaves::{Phase, year};
+    use ascmearc_simulation::leaves::{Phase, year};
     let Some(def) = content.climate().leaves() else {
         return "The trees keep their leaves all year.\n".to_string();
     };
@@ -119,7 +119,7 @@ pub(super) fn leaves(content: &Content) -> String {
                 seed,
                 GameTime::from_calendar(2, 6, 1, 0, 0).expect("a date"),
                 content,
-                ascmearc_core::leaves::PROTOTYPES / 2 - 1,
+                ascmearc_simulation::leaves::PROTOTYPES / 2 - 1,
             )
         })
         .collect();
@@ -166,12 +166,12 @@ pub(super) fn leaves(content: &Content) -> String {
         // winter's), the middle one of them.
         let mut days: Vec<u64> = (years.iter())
             .filter_map(|y| y.iter().rev().find(|(p, _)| *p == phase))
-            .map(|(_, t)| t.seconds() / ascmearc_core::time::DAY)
+            .map(|(_, t)| t.seconds() / ascmearc_simulation::time::DAY)
             .collect();
         days.sort_unstable();
         let date = match days.get(days.len() / 2) {
             Some(&day) => {
-                let t = GameTime::from_seconds(day * ascmearc_core::time::DAY);
+                let t = GameTime::from_seconds(day * ascmearc_simulation::time::DAY);
                 format!("{} {}", content.calendar().month_name(t), t.day())
             }
             None => "never".to_string(),
@@ -188,7 +188,7 @@ pub(super) fn leaves(content: &Content) -> String {
         def.cool_below,
         def.ruska_day / 60,
         def.ruska_day % 60,
-        ascmearc_core::leaves::PROTOTYPES,
+        ascmearc_simulation::leaves::PROTOTYPES,
         def.spread,
         def.spread,
     );

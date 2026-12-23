@@ -4,7 +4,7 @@ members = [
   "crates/ascmearc-app",
   "crates/ascmearc-assets",
   "crates/ascmearc-audio",
-  "crates/ascmearc-core",
+  "crates/ascmearc-simulation",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
   "crates/ascmearc-fi",
@@ -27,7 +27,7 @@ default-members = [
   "crates/ascmearc-app",
   "crates/ascmearc-assets",
   "crates/ascmearc-audio",
-  "crates/ascmearc-core",
+  "crates/ascmearc-simulation",
   "crates/ascmearc-cli",
   "crates/ascmearc-engine",
   "crates/ascmearc-fi",
@@ -58,7 +58,7 @@ repository = "https://github.com/jannef/ascmearc"
 # Each binary turns the test world on through its own `showcase` feature (docs/dev/campaign.md).
 ascmearc = { path = "crates/ascmearc" }
 ascmearc-assets = { path = "crates/ascmearc-assets" }
-ascmearc-core = { path = "crates/ascmearc-core" }
+ascmearc-simulation = { path = "crates/ascmearc-simulation" }
 ascmearc-audio = { path = "crates/ascmearc-audio" }
 ascmearc-engine = { path = "crates/ascmearc-engine" }
 ascmearc-host = { path = "crates/ascmearc-host" }
@@ -91,7 +91,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 insta = "1.49"
 # The synthesiser's only dependency: pure-Rust maths, the same bits on every platform. No
 # features asked for, so libm is built as naga and fontdue already build it in each tree
-# (docs/dev/merging.md, "One build of ascmearc-core"). That is with libm's `arch` feature, its
+# (docs/dev/merging.md, "One build of ascmearc-simulation"). That is with libm's `arch` feature, its
 # per-architecture routines: they swap exactly rounded operations only, so the synthesiser's
 # bits do not depend on it (the crate's docs, "Bit-exact everywhere").
 # Pinned exactly: the synthesiser's bits are libm's routines, and its guarantee was checked

@@ -4,7 +4,7 @@
 
 use super::talents::effects_text;
 use super::util::{Term, anchored};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

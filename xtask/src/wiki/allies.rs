@@ -4,8 +4,8 @@
 
 use super::spells::grows_with;
 use super::util::{Term, capital, link};
-use ascmearc_core::content::{Content, SpellData, SpellPurpose, TalentEffect};
-use ascmearc_core::talent::AllyEffect;
+use ascmearc_simulation::content::{Content, SpellData, SpellPurpose, TalentEffect};
+use ascmearc_simulation::talent::AllyEffect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

@@ -36,7 +36,7 @@ pub use title::{
     Frost as TitleFrost, Lava as TitleLava, Ridge as TitleRidge, TitleLight, TitleScene,
 };
 
-use ascmearc_core::content::{Content, ContentError, ContentFiles};
+use ascmearc_simulation::content::{Content, ContentError, ContentFiles};
 use std::collections::BTreeMap;
 
 /// The files of `data/looks/`, read and checked.

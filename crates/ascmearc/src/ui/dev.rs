@@ -10,10 +10,10 @@
 
 use crate::render::console::{Cell, Console};
 use crate::render::grid::MapGrid;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::dump::light_digit;
-use ascmearc_core::perception::CellView;
-use ascmearc_core::{Pos, World};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::dump::light_digit;
+use ascmearc_simulation::perception::CellView;
+use ascmearc_simulation::{Pos, World};
 
 /// Which developer overlays are on.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

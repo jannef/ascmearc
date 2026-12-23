@@ -1,9 +1,9 @@
 //! Swimming in deep water: the Swim check's numbers, its odds, and the creatures that swim
 //! (`data/rules/swim.toml`, the creatures' `swims`).
 
-use ascmearc_core::check::makes;
-use ascmearc_core::combat::DIE;
-use ascmearc_core::content::{Content, SwimRules, Trait};
+use ascmearc_simulation::check::makes;
+use ascmearc_simulation::combat::DIE;
+use ascmearc_simulation::content::{Content, SwimRules, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

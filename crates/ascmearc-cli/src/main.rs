@@ -26,20 +26,20 @@ use workspace_hack as _;
 mod sweep;
 
 use ascmearc_assets::mods::{self, Mod};
-use ascmearc_core::action::parse_actions;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, data_line};
-use ascmearc_core::dump;
-use ascmearc_core::geom::Dir;
-use ascmearc_core::magic::loot::Finder;
-use ascmearc_core::mapgen;
-use ascmearc_core::messages::english_msg;
-use ascmearc_core::probe;
-use ascmearc_core::replay::{Replay, ReplayError};
-use ascmearc_core::rng::parse_seed;
-use ascmearc_core::talent::TalentMods;
-use ascmearc_core::world::{Departed, Fallen};
-use ascmearc_core::{Action, World};
+use ascmearc_simulation::action::parse_actions;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::{Content, data_line};
+use ascmearc_simulation::dump;
+use ascmearc_simulation::geom::Dir;
+use ascmearc_simulation::magic::loot::Finder;
+use ascmearc_simulation::mapgen;
+use ascmearc_simulation::messages::english_msg;
+use ascmearc_simulation::probe;
+use ascmearc_simulation::replay::{Replay, ReplayError};
+use ascmearc_simulation::rng::parse_seed;
+use ascmearc_simulation::talent::TalentMods;
+use ascmearc_simulation::world::{Departed, Fallen};
+use ascmearc_simulation::{Action, World};
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -335,9 +335,9 @@ fn start(content: Arc<Content>, args: &RunArgs) -> Result<World, String> {
     let talents = args
         .talents
         .as_deref()
-        .map(ascmearc_core::world::parse_talents);
+        .map(ascmearc_simulation::world::parse_talents);
     let character = match &talents {
-        Some(talents) => ascmearc_core::world::chosen_with_talents(
+        Some(talents) => ascmearc_simulation::world::chosen_with_talents(
             &content,
             &args.scenario,
             args.character.as_ref(),
@@ -450,8 +450,8 @@ fn dump_command(content: Arc<Content>, args: DumpArgs) -> Result<(), String> {
 /// Prints the save in `path` as JSON.
 fn save_command(path: &Path) -> Result<(), String> {
     let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-    let json =
-        ascmearc_core::save::to_json(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let json = ascmearc_simulation::save::to_json(&bytes)
+        .map_err(|e| format!("{}: {e}", path.display()))?;
     println!("{json}");
     Ok(())
 }
@@ -618,7 +618,7 @@ fn print_graph(plan: &mapgen::graph::Plan) {
 
 /// A generated level's seals in the order they open: each gate's mark, cell, and inner side,
 /// and its stone's cell.
-fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate) {
+fn print_seals(content: &Content, level: &ascmearc_simulation::content::LevelTemplate) {
     let seals = &level.seals;
     for (n, mark) in content.seals().marks.iter().enumerate() {
         let gates: Vec<String> = (seals.gates.iter())
@@ -646,7 +646,7 @@ fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate)
 fn finder(content: &Content, talents: Option<&str>) -> Result<Finder, String> {
     let book = content.talents();
     let mut effects = Vec::new();
-    for id in ascmearc_core::world::parse_talents(talents.unwrap_or("")) {
+    for id in ascmearc_simulation::world::parse_talents(talents.unwrap_or("")) {
         let id = id.split(':').next().unwrap_or_default();
         let talent = book
             .id(id)

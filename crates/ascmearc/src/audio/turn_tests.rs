@@ -5,13 +5,13 @@ use super::turn::{Known, Perceived, happenings};
 use super::*;
 use crate::test_support::GAME;
 use crate::ui::moments;
-use ascmearc_core::combat::Strike;
-use ascmearc_core::content::ContentFiles;
-use ascmearc_core::content::ObjectId;
-use ascmearc_core::noise::{SoundKind, Volume};
-use ascmearc_core::world::ActorId;
-use ascmearc_core::{Action, AttackKind, Dir, Event, MissileEnd, Pos, SpellShape, World};
 use ascmearc_sfx::files::{Happening, Key, Trigger};
+use ascmearc_simulation::combat::Strike;
+use ascmearc_simulation::content::ContentFiles;
+use ascmearc_simulation::content::ObjectId;
+use ascmearc_simulation::noise::{SoundKind, Volume};
+use ascmearc_simulation::world::ActorId;
+use ascmearc_simulation::{Action, AttackKind, Dir, Event, MissileEnd, Pos, SpellShape, World};
 
 // Room A and room B, a closed door between them; a rat walks room B.
 const LEVEL: &str = r##"

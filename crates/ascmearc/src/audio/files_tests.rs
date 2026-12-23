@@ -5,9 +5,9 @@
 use super::files::{heard, load, tags};
 use crate::game::GameContent;
 use crate::test_support::{CONTENT, GAME};
-use ascmearc_core::content::{ContentError, ContentFiles, ModStamp};
-use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
+use ascmearc_simulation::content::{ContentError, ContentFiles, ModStamp};
+use ascmearc_simulation::noise::{SoundKind, Volume};
 use std::path::Path;
 
 /// The sounds `happening` plays by the shipped map.
@@ -90,7 +90,7 @@ sound = "step"
 "#,
     )
     .expect("the map loads");
-    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("the arena");
+    let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("the arena");
     let map = sounds.map();
     let view = world.perception();
     let breathes = (view.actors().iter())

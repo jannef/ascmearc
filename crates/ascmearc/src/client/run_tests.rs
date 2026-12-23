@@ -5,8 +5,8 @@ use super::Client;
 use crate::cli::Args;
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
 use crate::game::Game;
-use ascmearc_core::content::Content;
-use ascmearc_core::{Pos, World};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::{Pos, World};
 use clap::Parser;
 use std::sync::Arc;
 

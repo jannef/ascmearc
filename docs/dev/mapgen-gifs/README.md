@@ -31,6 +31,6 @@ generator alone.
 
 To regenerate them: the branch `mapgen-gifs-instrumentation`, local on the owner's Mac (never
 pushed), holds the instrumented generators and the renderer; rebase it onto `main`, run
-`GIFREC_DIR=/tmp/frames cargo test -p ascmearc-core --lib gifrec_ -- --nocapture`, then
+`GIFREC_DIR=/tmp/frames cargo test -p ascmearc-simulation --lib gifrec_ -- --nocapture`, then
 `python3 ops/mapgen-gifs/make.py /tmp/frames docs/dev/mapgen-gifs` (that branch's
 `ops/mapgen-gifs/README.md` has the details).

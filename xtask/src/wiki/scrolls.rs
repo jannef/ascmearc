@@ -2,8 +2,8 @@
 
 use super::traps::sound_text;
 use super::util::{Term, anchored, capital};
-use ascmearc_core::check;
-use ascmearc_core::content::{Content, Reading};
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Content, Reading};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

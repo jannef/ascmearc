@@ -15,8 +15,8 @@
 //! under the open sky, no splashes, no rings. Off with the `weather` effect switch; the darker
 //! light of a rainy day is gameplay light and stays.
 //!
-//! [`PerceptionView::weather`]: ascmearc_core::perception::PerceptionView::weather
-//! [`PerceptionView::snows`]: ascmearc_core::perception::PerceptionView::snows
+//! [`PerceptionView::weather`]: ascmearc_simulation::perception::PerceptionView::weather
+//! [`PerceptionView::snows`]: ascmearc_simulation::perception::PerceptionView::snows
 
 use super::fields;
 use crate::client::watch::Tracked;
@@ -93,7 +93,7 @@ mod tests {
     }
     use crate::frontend::particles::{self as seam, EmitterRow};
     use crate::settings::Palette;
-    use ascmearc_core::weather::Weather;
+    use ascmearc_simulation::weather::Weather;
 
     #[test]
     fn rain_is_fields_while_it_rains_and_heavier_rain_is_denser() {

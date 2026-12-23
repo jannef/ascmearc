@@ -12,10 +12,10 @@
 
 use super::rig;
 use super::{Probe, Unit};
-use ascmearc_core::World;
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, Factor};
-use ascmearc_core::world::{QuestRecord, Stage};
+use ascmearc_simulation::World;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::{Content, Factor};
+use ascmearc_simulation::world::{QuestRecord, Stage};
 use std::sync::Arc;
 
 /// The cell west of Factor Wulfrun in her office, in Cēaptūn.
@@ -153,7 +153,7 @@ fn with_landed_noble(content: &Arc<Content>, spec: CharacterSpec) -> Option<Char
         let (id, ways) = offers
             .iter()
             .find(|(id, _)| book.get(*id).tree != heritage)?;
-        picks.push(ascmearc_core::world::pick_text(
+        picks.push(ascmearc_simulation::world::pick_text(
             &book.get(*id).id,
             ways[0].as_deref(),
         ));

@@ -17,9 +17,9 @@ use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::{MapGrid, point};
 use crate::settings::{Role, Settings};
-use ascmearc_core::Event;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::noise::{PerceivedSound, SoundKind, Volume};
+use ascmearc_simulation::Event;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::noise::{PerceivedSound, SoundKind, Volume};
 
 /// The marker glyph: a dotted ring, "something here, not seen".
 pub const MARKER: char = '◌';
@@ -116,7 +116,7 @@ fn marker(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::Pos;
+    use ascmearc_simulation::Pos;
     use glam::Vec2;
 
     fn sound(volume: Volume) -> PerceivedSound {

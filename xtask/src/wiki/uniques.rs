@@ -3,10 +3,10 @@
 
 use super::order;
 use super::util::capital;
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Affliction, Content, DialogueId, ItemKind, Power, Trait, UniqueDef, ZoneKind,
 };
-use ascmearc_core::magic::describe;
+use ascmearc_simulation::magic::describe;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -29,7 +29,7 @@ pub(super) fn uniques(content: &Content) -> String {
         let affixes: Vec<String> = (magic.rolled(content).iter())
             .map(|r| {
                 let does = describe::phrase(r, kind, content);
-                let does = ascmearc_core::messages::english_msg(content, &does);
+                let does = ascmearc_simulation::messages::english_msg(content, &does);
                 // One its table sets by hand ("mystic=30") is beyond the tiers or the bases, or
                 // rolls dice or gives a light its tier does not.
                 let set = !(r.def.tier(r.tier)).is_some_and(|t| (t.min..=t.max).contains(&r.value))
@@ -559,7 +559,7 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
             stagger,
             difficulty,
         }) => {
-            let (status, loudest) = ("Staggered", ascmearc_core::noise::MAX_REACH);
+            let (status, loudest) = ("Staggered", ascmearc_simulation::noise::MAX_REACH);
             let degrees = if *stagger == 1 { "degree" } else { "degrees" };
             format!(
                 "every hit on its wearer (a blow, a shot, a throw), even one its armour soaks \

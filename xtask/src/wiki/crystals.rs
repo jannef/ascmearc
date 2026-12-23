@@ -5,7 +5,7 @@
 
 use super::util::stat_name;
 use super::util::{Term, anchored, capital};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

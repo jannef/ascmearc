@@ -10,8 +10,8 @@
 
 use super::rig::{self, DARK, START};
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::{Action, Dir, Pos};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::{Action, Dir, Pos};
 use std::sync::Arc;
 
 /// Where the creature stands: beside the player, on their west.

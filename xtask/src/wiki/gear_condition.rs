@@ -2,7 +2,7 @@
 //! `data/gear_condition.toml`, exactly, and what damaged gear of each material is called.
 
 use super::util::per_mille;
-use ascmearc_core::content::{Content, ItemHarm, Odds, PER_MILLE};
+use ascmearc_simulation::content::{Content, ItemHarm, Odds, PER_MILLE};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

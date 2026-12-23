@@ -21,7 +21,7 @@ use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::render::console::{Cell, Console};
 use crate::settings::mods::Mods;
 use crate::settings::{TemperatureUnit, fixed};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 use std::ops::Range;
 
 /// A key press reduced to what menus care about: its fixed menu key (`settings::fixed::menu`),

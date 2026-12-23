@@ -30,11 +30,11 @@ use super::screens::{ScreenAction, ScreenName};
 use super::text::{craft_pick_screen as T, label, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::content::{ItemClassId, RecipeId};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::{CraftOption, CraftStep, CraftStepKind};
+use ascmearc_simulation::Action;
+use ascmearc_simulation::content::{ItemClassId, RecipeId};
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::{CraftOption, CraftStep, CraftStepKind};
 
 /// Panel width: room for a stack's listed name with what the recipe takes of it.
 const WIDTH: i32 = 64;
@@ -454,15 +454,15 @@ impl CraftPickScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::content::Content;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::content::Content;
     use std::sync::Arc;
 
     /// The forge with its stock picked up, beside the anvil.
     fn world() -> World {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "forge", None).expect("world");
-        for action in ascmearc_core::action::parse_actions("move:E pickup").expect("parses") {
+        for action in ascmearc_simulation::action::parse_actions("move:E pickup").expect("parses") {
             world.apply(&action);
         }
         world
@@ -582,7 +582,7 @@ mod tests {
         );
         let content = Arc::new(Content::load(&files).expect("content"));
         let mut world = World::new(content, "test_seal_ui", Some(5)).expect("world");
-        for action in ascmearc_core::action::parse_actions("move:E pickup").expect("parses") {
+        for action in ascmearc_simulation::action::parse_actions("move:E pickup").expect("parses") {
             world.apply(&action);
         }
         world

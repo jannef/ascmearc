@@ -1,7 +1,7 @@
 //! Blood and char: how much a big hit and a kill spill (`data/rules/blood.toml`), how much
 //! each size spills (`data/sizes.toml`), and how much fire leaves where it burns (`data/rules/char.toml`), for hit-points.md's Blood and Char.
 
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

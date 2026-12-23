@@ -1,4 +1,4 @@
-# The aristocrat's stipend (Stipend; crates/ascmearc-core/src/ content/stipend.rs,
+# The aristocrat's stipend (Stipend; crates/ascmearc-simulation/src/ content/stipend.rs,
 # world/classes/stipend.rs). A character with the Stipend class ability (the aristocrat's, from
 # level 1) has their family put something by for them at every level they reach; it waits with their
 # servant (a campaign's town's `servant`, data/towns/) until they speak to them.

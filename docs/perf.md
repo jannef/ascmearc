@@ -6,8 +6,8 @@ turn processing at most 5 ms in the hub and 16 ms in the vast level.
 ## Methodology
 
 - **Turn time**: `cargo xtask bench-turns` (release build). Scripted walk of 400 turns per level
-  through `ascmearc-core` only (no rendering); each `World::apply` that takes a turn is timed. The
-  verdict compares the **max** turn time with the budget; the command fails when over budget.
+  through `ascmearc-simulation` only (no rendering); each `World::apply` that takes a turn is timed.
+  The verdict compares the **max** turn time with the budget; the command fails when over budget.
   After the walk it skips (dev `skip`) to 18:00 and times one `rest:dawn`: 7200 six-second turns
   through the normal pipeline unless a creature interrupts it (budget 500 ms).
 - **Frame time**: `cargo xtask bench-frames [WxH]` (release build, default `2560x1440`, scale 1).

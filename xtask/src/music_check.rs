@@ -34,7 +34,6 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::available_parallelism;
 
-use ascmearc_core::content::Content;
 use ascmearc_music::packed::TIERS;
 use ascmearc_music::{Band, MusicStream, PackedPiece, Part, Quality, TimedScore};
 use ascmearc_score::abc::ast::{
@@ -42,6 +41,7 @@ use ascmearc_score::abc::ast::{
     Mark, Section,
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
+use ascmearc_simulation::content::Content;
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::stats::hash;

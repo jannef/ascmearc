@@ -3,9 +3,9 @@
 //! table with its exact ranges, its fizzles marked.
 
 use super::util::stat_name;
-use ascmearc_core::check;
-use ascmearc_core::content::{Content, MishapEffect, ZoneKind};
-use ascmearc_core::skills::Effect;
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{Content, MishapEffect, ZoneKind};
+use ascmearc_simulation::skills::Effect;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

@@ -10,9 +10,9 @@ use super::*;
 use crate::client::watch::Tracked;
 use crate::frontend::StreamCommand;
 use crate::test_support::GAME;
-use ascmearc_core::noise::Volume;
-use ascmearc_core::{Action, Dir};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
+use ascmearc_simulation::noise::Volume;
+use ascmearc_simulation::{Action, Dir};
 
 /// An eighth of a second, exact in binary.
 const FRAME: f32 = 0.125;
@@ -218,7 +218,7 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
     let content = GAME.clone();
     let settings = AudioSettings::default();
     let fade = content.1.mix().music.placed.fade as f32;
-    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
+    let world = ascmearc_simulation::World::new(content.0.clone(), "ceaptun", None).expect("a run");
     let mut run = Tracked::new(crate::game::Game::from_world(world, "pip-1".into()));
     let mut sound = in_a_run(&content);
     let step = |sound: &mut Sound, run: &mut Tracked<crate::game::Game>, dir: Option<Dir>| {
@@ -297,10 +297,10 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
 /// The run `world` with the player moved to `at` and the effects of actor `id` made
 /// `effects`, through its state's JSON (the client cannot change a world's state otherwise).
 fn altered(
-    world: &ascmearc_core::World,
-    at: ascmearc_core::Pos,
-    id: ascmearc_core::world::ActorId,
-    effects: &ascmearc_core::status::Effects,
+    world: &ascmearc_simulation::World,
+    at: ascmearc_simulation::Pos,
+    id: ascmearc_simulation::world::ActorId,
+    effects: &ascmearc_simulation::status::Effects,
 ) -> Tracked<crate::game::Game> {
     let mut state = serde_json::to_value(world.state()).expect("json");
     let actors = &mut state["actors"];
@@ -309,7 +309,8 @@ fn altered(
     actors[id.0.to_string().as_str()]["inputs"]["effects"] =
         serde_json::to_value(effects).expect("effects");
     let state = serde_json::from_value(state).expect("a state");
-    let world = ascmearc_core::World::from_state(world.content().clone(), state).expect("restored");
+    let world =
+        ascmearc_simulation::World::from_state(world.content().clone(), state).expect("restored");
     Tracked::new(crate::game::Game::from_world(world, "pip-1".into()))
 }
 
@@ -320,8 +321,8 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     let content = GAME.clone();
     let settings = AudioSettings::default();
     let fade = content.1.mix().music.placed.fade as f32;
-    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
-    let inside = ascmearc_core::Pos::new(58, 4);
+    let world = ascmearc_simulation::World::new(content.0.clone(), "ceaptun", None).expect("a run");
+    let inside = ascmearc_simulation::Pos::new(58, 4);
     let organist = content.0.creature_id("organist").expect("an organist");
     let id = (world.ground_truth().1)
         .find(|a| a.creature == organist)
@@ -337,7 +338,7 @@ fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
         "{streams:?}"
     );
     let asleep = content.0.status_id("asleep").expect("a status");
-    let mut effects = ascmearc_core::status::Effects::default();
+    let mut effects = ascmearc_simulation::status::Effects::default();
     effects.add(asleep, content.0.status(asleep), 1, None);
     let asleep = altered(&world, inside, id, &effects);
     assert!(asleep.world.perception().played().is_empty());
@@ -355,7 +356,7 @@ fn a_performer_no_cue_names_is_silent() {
     let mut files = ascmearc_assets::files();
     files.insert("music/cues.toml", places);
     let content = GameContent::load(&files).expect("loads");
-    let world = ascmearc_core::World::new(content.0.clone(), "ceaptun", None).expect("a run");
+    let world = ascmearc_simulation::World::new(content.0.clone(), "ceaptun", None).expect("a run");
     let mut game = crate::game::Game::from_world(world, "pip-1".into());
     // Up the road to the inn's row, then along it to the inn.
     for _ in 0..40 {

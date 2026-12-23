@@ -11,15 +11,15 @@
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
 //! the scenario's start, untimed.
 
-use ascmearc_core::action::Meal;
-use ascmearc_core::chunk::{CHUNK, Chunk};
-use ascmearc_core::content::Content;
-use ascmearc_core::geom::Pos;
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::light::Sun;
-use ascmearc_core::time::Duration;
-use ascmearc_core::world::Residency;
-use ascmearc_core::{Action, Dir, Rest, World};
+use ascmearc_simulation::action::Meal;
+use ascmearc_simulation::chunk::{CHUNK, Chunk};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::light::Sun;
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::world::Residency;
+use ascmearc_simulation::{Action, Dir, Rest, World};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -611,7 +611,7 @@ const TOWN_REST_BUDGET_MS: f64 = 2500.0;
 /// turns rested and the time it took in ms.
 fn night_rest(content: &Arc<Content>, scenario: &str, walk: &str) -> Result<(u64, f64), String> {
     let mut world = World::new(content.clone(), scenario, None).map_err(|e| e.to_string())?;
-    for action in ascmearc_core::action::parse_actions(walk)? {
+    for action in ascmearc_simulation::action::parse_actions(walk)? {
         world.apply(&action);
     }
     let to_dusk = (Sun::next_set(world.time(), content.sky()))
@@ -629,8 +629,8 @@ const GLOW_BUDGET: f64 = 0.2;
 
 /// Writes the replay of the `rain` row to `path`: the forest scenario at noon, in heavy rain.
 fn rain_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
-    use ascmearc_core::action::parse_actions;
-    use ascmearc_core::replay::Replay;
+    use ascmearc_simulation::action::parse_actions;
+    use ascmearc_simulation::replay::Replay;
     let content = Arc::new(ascmearc_assets::content().map_err(|e| e.to_string())?);
     let mut world = World::new(content, "forest", None).map_err(|e| e.to_string())?;
     let mut replay = Replay::new(&world);
@@ -645,8 +645,8 @@ fn rain_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
 /// A replay of a big grass fire in the courtyard: a fire zone of radius 8 in the
 /// meadow and three turns, every cell of it burning in view.
 fn fire_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
-    use ascmearc_core::action::parse_actions;
-    use ascmearc_core::replay::Replay;
+    use ascmearc_simulation::action::parse_actions;
+    use ascmearc_simulation::replay::Replay;
     let content = Arc::new(ascmearc_assets::content().map_err(|e| e.to_string())?);
     let mut world = World::new(content, "courtyard", None).map_err(|e| e.to_string())?;
     let mut replay = Replay::new(&world);

@@ -17,13 +17,13 @@
 //!   screen's count, and, as a run begins, for the run's dead ([`GraveyardStore::dead`], the
 //!   most recent first, the petrified, `cause = "stone"`, marked), which the core keeps with
 //!   the run and names statues (the petrified) and Līctūn's graves (the rest) from
-//!   (`ascmearc_core::world::Fallen`), and every departed ([`GraveyardStore::departed`]),
+//!   (`ascmearc_simulation::world::Fallen`), and every departed ([`GraveyardStore::departed`]),
 //!   whom the core stands on Līctūn's plinths (a loss) or Cēaptūn's pedestals (a victory).
 
 use crate::cli::Args;
 use crate::storage::{self, Backend, Folder};
-use ascmearc_core::World;
-use ascmearc_core::content::{Content, EndingOutcome};
+use ascmearc_simulation::World;
+use ascmearc_simulation::content::{Content, EndingOutcome};
 use serde::{Deserialize, Serialize};
 
 /// The file's name, beside `settings.toml`.
@@ -131,7 +131,7 @@ impl Fallen {
             turn: death.turn,
             age: character.age_on(death.time),
             when,
-            version: ascmearc_core::GAME_VERSION.to_string(),
+            version: ascmearc_simulation::GAME_VERSION.to_string(),
             gifts,
             score: view.own_score(),
         })
@@ -219,7 +219,7 @@ impl Departed {
             turn: ending.turn,
             age: character.age_on(ending.time),
             when,
-            version: ascmearc_core::GAME_VERSION.to_string(),
+            version: ascmearc_simulation::GAME_VERSION.to_string(),
             ending: ending.id.clone(),
             score: view.own_score(),
         })
@@ -243,8 +243,8 @@ impl Departed {
 }
 
 /// A non-creature, non-status death's id (the `cause` field).
-fn cause_id(world: &World, cause: ascmearc_core::world::Cause) -> String {
-    use ascmearc_core::world::Cause;
+fn cause_id(world: &World, cause: ascmearc_simulation::world::Cause) -> String {
+    use ascmearc_simulation::world::Cause;
     let content = world.content();
     match cause {
         Cause::Starvation => "starved".into(),
@@ -391,13 +391,13 @@ impl GraveyardStore {
     /// The dead, the most recent first, as the core names statues from (the petrified) and
     /// lays the rest in Līctūn's graves (`World::set_graveyard`), each with how they died in
     /// the Graveyard screen's words.
-    pub fn dead(&self, content: &Content) -> Vec<ascmearc_core::world::Fallen> {
+    pub fn dead(&self, content: &Content) -> Vec<ascmearc_simulation::world::Fallen> {
         let mut all = self.read();
         // The file is in the order written; an entry's own time breaks no tie it makes.
         all.reverse();
         all.sort_by_key(|f| std::cmp::Reverse(f.when));
         (all.into_iter())
-            .map(|f| ascmearc_core::world::Fallen {
+            .map(|f| ascmearc_simulation::world::Fallen {
                 petrified: f.petrified(),
                 death: crate::ui::graveyard_screen::death_words(&f, content),
                 name: f.name,
@@ -410,9 +410,9 @@ impl GraveyardStore {
     /// Every departed, the most recent first, as the core stands them on a burial ground's
     /// plinths and pedestals by their ending's outcome (`World::set_graveyard`), each with the
     /// row's `record` in the language shown.
-    pub fn departed(&self, content: &Content) -> Vec<ascmearc_core::world::Departed> {
+    pub fn departed(&self, content: &Content) -> Vec<ascmearc_simulation::world::Departed> {
         (self.read_departed().into_iter().rev())
-            .map(|d| ascmearc_core::world::Departed {
+            .map(|d| ascmearc_simulation::world::Departed {
                 record: (content.ending(&d.ending))
                     .map(|row| crate::ui::text::data_line(row.line("record")))
                     .unwrap_or_default(),
@@ -452,7 +452,7 @@ impl GraveyardStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::Action;
+    use ascmearc_simulation::Action;
 
     /// An entry as version 0.11 wrote it, with a field from a later version and one of
     /// its own missing: it must read under every version after.
@@ -515,8 +515,8 @@ name = 12
 
     #[test]
     fn every_cause_has_words() {
-        use ascmearc_core::content::{ObjectId, SpellId, TrapId};
-        use ascmearc_core::world::Cause;
+        use ascmearc_simulation::content::{ObjectId, SpellId, TrapId};
+        use ascmearc_simulation::world::Cause;
         // Exhaustive: a new cause does not compile until it is in the chain.
         let next = |cause: &Cause| {
             Some(match cause {
@@ -818,7 +818,8 @@ cause = "starved"
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("world");
         assert!(Departed::of_ending(&w, 0).is_none(), "not ended yet");
-        for action in ascmearc_core::action::parse_actions("move:W move:W*4 depart").expect("text")
+        for action in
+            ascmearc_simulation::action::parse_actions("move:W move:W*4 depart").expect("text")
         {
             w.apply(&action);
         }
@@ -869,7 +870,8 @@ cause = "starved"
             w.apply(&Action::Profane(id));
         }
         // The thirteenth's doom comes with the first moment lived after its day.
-        for action in ascmearc_core::action::parse_actions("skip:13d wait").expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions("skip:13d wait").expect("actions")
+        {
             w.apply(&action);
         }
         let fallen = Fallen::of_death(&w, 1_793_318_400).expect("taken");

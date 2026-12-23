@@ -531,7 +531,8 @@ mod tests {
     }
 
     fn game() -> Game {
-        let world = ascmearc_core::World::new(CONTENT.clone(), "showcase", None).expect("a run");
+        let world =
+            ascmearc_simulation::World::new(CONTENT.clone(), "showcase", None).expect("a run");
         Game::from_world(world, "tamsin-1".into())
     }
 
@@ -691,7 +692,7 @@ mod tests {
         let plain = start(&[]);
         assert!(plain.screens.is_empty() && *plain.mode == InputMode::Normal);
         assert!(matches!(*start(&["--fire"]).mode, InputMode::Aim(_)));
-        let at = ascmearc_core::Pos::new(3, 4);
+        let at = ascmearc_simulation::Pos::new(3, 4);
         assert_eq!(*start(&["--look", "3,4"]).mode, InputMode::Look(at));
     }
 
@@ -767,7 +768,7 @@ mod tests {
         client.run = Some(run());
         client.frame(&[], 0.0);
         let world = &mut client.run.as_mut().expect("a run").world;
-        world.apply(&ascmearc_core::Action::Wait);
+        world.apply(&ascmearc_simulation::Action::Wait);
         let turn = world.turn();
         client.on_page_hidden();
         let crate::save::Resume::Loaded(saved) = client.saves.resume("tamsin-1", &CONTENT) else {
@@ -890,8 +891,9 @@ mod tests {
     fn the_particles_cross_once_and_time_alone_sends_none_again() {
         use crate::frontend::particles::EMITTER_FIELD;
         use crate::looks::MaskSet;
-        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
-        let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
+        let mut world =
+            ascmearc_simulation::World::new(CONTENT.clone(), "forest", None).expect("a run");
+        let actions = ascmearc_simulation::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
             world.apply(&action);
         }
@@ -952,8 +954,9 @@ mod tests {
     #[test]
     fn the_graphics_quality_cuts_chains_and_reduced_effects_sends_no_emitters_at_any() {
         use crate::settings::GraphicsQuality;
-        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
-        let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
+        let mut world =
+            ascmearc_simulation::World::new(CONTENT.clone(), "forest", None).expect("a run");
+        let actions = ascmearc_simulation::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
             world.apply(&action);
         }
@@ -1383,7 +1386,7 @@ mod tests {
         let start = shown(&mut left, &[resized()]);
         let sent = start.solid.as_ref().expect("the solid field, empty");
         assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
-        let world = ascmearc_core::World::new(CONTENT.clone(), "glow", None).expect("a run");
+        let world = ascmearc_simulation::World::new(CONTENT.clone(), "glow", None).expect("a run");
         left.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
         for _ in 0..8 {
             let played = left.frame(&[], 0.25);
@@ -1651,7 +1654,7 @@ mod tests {
         let mut run = run();
         // A sound's marker, its ring gone, stands still too.
         let at = run.world.perception().viewer();
-        (run.last_outcome.events).push(ascmearc_core::Event::VoiceThrown { at });
+        (run.last_outcome.events).push(ascmearc_simulation::Event::VoiceThrown { at });
         client.run = Some(run);
         client.settings.effects = EffectSwitches {
             motion: true,
@@ -1682,7 +1685,7 @@ mod tests {
         let pace = GAME.3.pace;
         let every = |rate: f32| std::time::Duration::from_secs_f32(1.0 / rate);
         let mut client = client();
-        let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
+        let world = ascmearc_simulation::World::new(CONTENT.clone(), "arena", None).expect("a run");
         client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
         client.settings.effects = EffectSwitches {
             distortion: true,

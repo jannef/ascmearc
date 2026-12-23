@@ -3,7 +3,7 @@
 
 use super::table::Choice;
 use crate::ui::text::{settings as T, ui};
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 
 /// Whether a color is a glyph color or a cell background; high contrast pushes them apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

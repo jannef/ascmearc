@@ -1,8 +1,8 @@
 //! What `data/looks/spell_glow.toml` says, read as it is written: its loader is the client's, which
 //! xtask builds without.
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::School;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::School;
 use serde::Deserialize;
 
 #[derive(Deserialize)]

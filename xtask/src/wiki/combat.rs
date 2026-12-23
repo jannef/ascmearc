@@ -5,13 +5,13 @@ use super::objects::goes_on;
 use super::order;
 use super::util::{Term, anchored, at_normal_pace, capital, percent_of, signed};
 use super::util::{time_words, word};
-use ascmearc_core::combat;
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, Grip, ItemKind, Role, price};
-use ascmearc_core::geom::Pos;
-use ascmearc_core::item_parts::ItemPart;
-use ascmearc_core::object::Stack;
-use ascmearc_core::talent::OffenceEffect;
-use ascmearc_core::text::and_list;
+use ascmearc_simulation::combat;
+use ascmearc_simulation::content::{ActionKind, BASE_TURN, Content, Grip, ItemKind, Role, price};
+use ascmearc_simulation::geom::Pos;
+use ascmearc_simulation::item_parts::ItemPart;
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::talent::OffenceEffect;
+use ascmearc_simulation::text::and_list;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -579,7 +579,7 @@ pub(super) fn to_hit(content: &Content) -> String {
 /// The Gatekeeper gift's chance of a blow in a stance whose `gatekeeper` percent is `percent`:
 /// "1 in 4", "always" (the talent's `one_in` scaled, at most always); "-" without the talent.
 fn gatekeeper_chance(content: &Content, percent: u32) -> String {
-    use ascmearc_core::content::{FreeBlowTrigger, TalentEffect};
+    use ascmearc_simulation::content::{FreeBlowTrigger, TalentEffect};
     let book = content.talents();
     let one_in = (book.id("gatekeeper").map(|t| book.get(t).effects.iter()))
         .into_iter()
@@ -773,17 +773,17 @@ pub(super) fn regeneration(_content: &Content) -> String {
 }
 
 /// What bare hands roll: the Unarmed skill's die untrained, and how far it grows with the value
-/// ([`Benefit::die`](ascmearc_core::content::Benefit)); 1d3 without the curve.
+/// ([`Benefit::die`](ascmearc_simulation::content::Benefit)); 1d3 without the curve.
 fn bare_hands(content: &Content) -> String {
     let skills = content.weapon_skills();
     let die = |value| {
         let sides = (skills.of_role(Role::Unarmed)).map_or(0, |id| skills.benefit(id, value).die);
         match sides {
             0 => combat::unarmed_dice(),
-            sides => ascmearc_core::dice::Dice::of(1, u32::from(sides)),
+            sides => ascmearc_simulation::dice::Dice::of(1, u32::from(sides)),
         }
     };
-    let (low, high) = (die(0), die(ascmearc_core::skills::MAX_VALUE));
+    let (low, high) = (die(0), die(ascmearc_simulation::skills::MAX_VALUE));
     if low == high {
         return low.to_string();
     }

@@ -1,11 +1,11 @@
 //! Mimics: the family's bands and their numbers, stated exactly from
 //! `data/mimics.toml` and the chest bands, read through the generated creature types themselves.
 
-use ascmearc_core::content::Content;
-use ascmearc_core::content::mimic::Mimics;
-use ascmearc_core::content::starter;
-use ascmearc_core::stats::Stat;
-use ascmearc_core::text::and_list;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::mimic::Mimics;
+use ascmearc_simulation::content::starter;
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::text::and_list;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

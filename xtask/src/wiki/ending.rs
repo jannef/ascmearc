@@ -3,7 +3,7 @@
 
 use super::order;
 use super::util::table_text;
-use ascmearc_core::content::{Content, EndingDef, Trait};
+use ascmearc_simulation::content::{Content, EndingDef, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

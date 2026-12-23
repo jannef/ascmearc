@@ -19,9 +19,9 @@ use crate::render::particles::linear;
 use crate::render::post::emissive;
 use crate::render::rng::{Rng, cell_key};
 use crate::render::spells::smoothstep;
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::perception::{CellView, PerceptionView};
 use glam::Vec2;
 
 /// Seed bit that keeps the embers' randomness apart from other sources'.

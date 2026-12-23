@@ -6,7 +6,7 @@ branches, quests, dialogue, and creature types live in its campaign (`campaign.m
 
 ## Chokepoints
 
-- `ascmearc-core` embeds no content: it takes a `ContentFiles` and `Content::load` builds the
+- `ascmearc-simulation` embeds no content: it takes a `ContentFiles` and `Content::load` builds the
   tables. `crates/ascmearc-assets` embeds `assets/` for the binaries (`ascmearc_assets::files()`,
   or `from_dir` for `--content-dir`), so a data edit never rebuilds the core. Core's tests read
   `assets/` from disk and share one parsed copy (`test_support::CONTENT`).
@@ -114,7 +114,7 @@ compiled at load, so a wrong note fails the load with its file and line. What ea
 
 ## Words
 
-The small text helpers live once, in `ascmearc_core::text` (`capitalized`, `article`,
+The small text helpers live once, in `ascmearc_simulation::text` (`capitalized`, `article`,
 `and_list`, `or_list`, `number_word`), for core, the app, and the wiki. Lists take the Oxford
 comma, the owner's choice for all game text. The wiki writes every percentage through
 `xtask/src/wiki/util.rs`.

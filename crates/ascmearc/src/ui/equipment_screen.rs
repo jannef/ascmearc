@@ -27,14 +27,14 @@ use super::text::{UiText, equipment_screen as T, label, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM, rarity_color};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::Action;
-use ascmearc_core::action::letter;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ActionKind, Rarity, SlotId};
-use ascmearc_core::equipment;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::object::{Stack, Weight, format_weight};
-use ascmearc_core::perception::PerceptionView;
+use ascmearc_simulation::Action;
+use ascmearc_simulation::action::letter;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{ActionKind, Rarity, SlotId};
+use ascmearc_simulation::equipment;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::object::{Stack, Weight, format_weight};
+use ascmearc_simulation::perception::PerceptionView;
 
 /// Width of the slot name column: the longest name ("Missile weapon") and a space.
 const SLOT_W: i32 = 15;
@@ -463,7 +463,7 @@ mod tests {
     use super::*;
     use crate::input::KeyBinding;
 
-    use ascmearc_core::{Dir, World};
+    use ascmearc_simulation::{Dir, World};
 
     /// The lantern put down (so the arms are lettered from a), and the storeroom's arms and armor
     /// picked up where they lie (put on each pile): a small shield, a
@@ -475,7 +475,7 @@ mod tests {
     pub(crate) fn armed() -> World {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
-        for action in ascmearc_core::action::parse_actions(ARMED).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(ARMED).expect("actions") {
             world.apply(&action);
         }
         assert_eq!(world.perception().inventory().len(), 9);

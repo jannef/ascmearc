@@ -9,11 +9,11 @@
 
 use crate::spell_glow::SpellGlow;
 use crate::{target_dir, workspace_root};
-use ascmearc_core::World;
-use ascmearc_core::action::parse_actions;
-use ascmearc_core::content::Content;
-use ascmearc_core::replay::Replay;
-use ascmearc_core::world::ActorKind;
+use ascmearc_simulation::World;
+use ascmearc_simulation::action::parse_actions;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::replay::Replay;
+use ascmearc_simulation::world::ActorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -144,7 +144,7 @@ fn glowing(world: &World) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::SpellPurpose;
+    use ascmearc_simulation::content::SpellPurpose;
 
     // The hall is a level the game loads, every kobold in view and glowing, the player with both
     // kinds: fifty glows.

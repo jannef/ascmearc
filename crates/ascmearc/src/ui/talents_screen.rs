@@ -20,10 +20,10 @@ use super::text::{UiText, label, talents_screen as T, ui, ui_msg, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::TreeId;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::perception::{NeedView, PerceptionView};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::TreeId;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::perception::{NeedView, PerceptionView};
 
 /// Width of the panel: the character screen's.
 const WIDTH: i32 = super::info_tabs::panel_width(72);
@@ -265,7 +265,7 @@ fn draw_needs(console: &mut Console, x: i32, y: i32, needs: &[NeedView], panel: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
+    use ascmearc_simulation::World;
 
     fn text(screen: &TalentsScreen, rows: u32) -> String {
         let mut console = Console::default();
@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn lists_the_players_talents_then_the_others_with_their_needs() {
         let content = crate::test_support::CONTENT.clone();
-        let spec = "dwarf,warrior".parse::<ascmearc_core::character::CharacterSpec>();
+        let spec = "dwarf,warrior".parse::<ascmearc_simulation::character::CharacterSpec>();
         let spec = spec.expect("a character").with_talents(vec![
             "sworn_foe:kobold".into(),
             "healthy".into(),

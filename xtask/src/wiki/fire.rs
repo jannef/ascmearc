@@ -3,8 +3,8 @@
 //! (`data/rules/fire.toml`).
 
 use super::util::{Term, capital, damage_link, link, word};
-use ascmearc_core::content::{Burn, Content, TerrainId};
-use ascmearc_core::weather::Weather;
+use ascmearc_simulation::content::{Burn, Content, TerrainId};
+use ascmearc_simulation::weather::Weather;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
