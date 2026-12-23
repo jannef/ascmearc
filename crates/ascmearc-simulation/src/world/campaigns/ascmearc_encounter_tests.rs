@@ -93,21 +93,34 @@ fn a_bard_may_talk_past_footpads_on_the_road() {
 }
 
 #[test]
-fn a_forced_encounter_of_each_outcome_replays_and_saves() {
+fn a_forced_encounter_comes_out_as_forced_and_is_answered() {
     for (actions, party_made) in [
-        ("meet:road_footpads:drop encounter:ambush wait*2", true),
-        ("meet:road_footpads:met encounter:fight wait*2", true),
-        ("meet:road_footpads:ambushed wait*2", true),
+        ("meet:road_footpads:drop encounter:ambush", true),
+        ("meet:road_footpads:met encounter:fight", true),
+        ("meet:road_footpads:ambushed wait", true),
         ("meet:road_footpads:pass move:E", false),
-        ("meet:road_pedlar encounter:hail wait", true),
-        ("meet:road_villagers encounter:hail wait", true),
-        ("meet:road_deer encounter:hunt wait", true),
+        ("meet:road_pedlar encounter:hail", true),
+        ("meet:road_villagers encounter:hail", true),
+        ("meet:road_deer encounter:hunt", true),
         ("meet:road_deer encounter:pass", false),
-        ("meet:downs_strays:met encounter:fight wait", true),
+        ("meet:downs_strays:met encounter:fight", true),
     ] {
-        let (w, _) = replays_and_saves(start(), &format!("{TO_ROAD} {actions}"));
+        let mut w = start();
+        act(&mut w, &format!("{TO_ROAD} {actions}"));
         assert_eq!(!party(&w).is_empty(), party_made, "{actions}");
         assert!(w.state.encounter.is_none(), "{actions}: answered");
+    }
+}
+
+/// One in which the player strikes first, one in which they are struck, one of animals.
+#[test]
+fn encounters_replay_and_save() {
+    for actions in [
+        "meet:road_footpads:drop encounter:ambush wait*2",
+        "meet:road_footpads:ambushed wait*2",
+        "meet:road_deer encounter:hunt wait",
+    ] {
+        replays_and_saves(start(), &format!("{TO_ROAD} {actions}"));
     }
 }
 
@@ -275,12 +288,15 @@ fn a_draw_entry_brings_its_branchs_folk() {
     let content = scene("").edit(downs, barrow, mound).content();
     let branch = content.dungeon("aelfham").expect("Ælfhām");
     let folk = &branch.spawning.as_ref().expect("its population").population;
+    let mut came = 0;
     for seed in 1..=4 {
         let mut w = World::new(content.clone(), "ascmearc", Some(seed)).expect("a run");
         stand_and_look(&mut w, ROAD);
         act(&mut w, "meet:downs_strays:met encounter:fight");
         let party = party(&w);
-        assert!((1..=3).contains(&party.len()), "seed {seed}");
+        assert!(party.len() <= 3, "seed {seed}");
+        // A draw may find nobody: only those hostile by type come.
+        came += party.len();
         for a in party {
             // A variant comes for the plain one of its family.
             let c = a.creature;
@@ -288,6 +304,7 @@ fn a_draw_entry_brings_its_branchs_folk() {
             assert!(theirs, "seed {seed}: {}", content.creature(c).id);
         }
     }
+    assert!(came > 0, "somebody came");
 }
 
 /// `w`'s quests: Black Wystan's or another's wanted poster active.

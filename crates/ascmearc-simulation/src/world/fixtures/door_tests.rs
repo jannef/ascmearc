@@ -596,6 +596,7 @@ fn a_door_unlocked_and_shut_again_is_not_the_state_it_was() {
 
 #[test]
 fn kicks_and_keys_replay_and_save() {
+    let mut kept = 0;
     for (level, actions) in [
         ("average", "kick:E kick:E kick:E kick:E move:E move:E"),
         ("brawl", "kick:E kick:E kick:E kick:N"),
@@ -603,8 +604,11 @@ fn kicks_and_keys_replay_and_save() {
         ("pantry", "open:E wait"),
     ] {
         let (w, loaded) = replays_and_saves(hall(level), actions);
-        assert_eq!(loaded.state().current().locks, w.state().current().locks);
+        let locks = &w.state().current().locks;
+        assert_eq!(&loaded.state().current().locks, locks);
+        kept += locks.len();
     }
+    assert!(kept > 0, "a lock to keep");
 }
 
 /// The showcase, the player put before the hub pantry's west door (the corridor at (23, 14)).
