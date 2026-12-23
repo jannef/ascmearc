@@ -1243,8 +1243,9 @@ struct Bases {
 }
 
 /// The score from which a caster's own stat may pass what a spell's status holds. The ladders'
-/// last degree comes here (`spells/README.toml` [A]), at a score few casters have: a point of the
-/// value that only they lose (Phantasm's) still serves everyone below, so it is no mistake.
+/// last degree comes here (convention A in `spells/README.toml`), at a score few casters have: a
+/// point of the value that only they lose (Phantasm's) still serves everyone below, so it is no
+/// mistake.
 const HIGH_SCORE: i32 = 18;
 
 /// `[spell.grows]` checked against the spell's `bases` (the spell scaling design §6.3): a
