@@ -3,18 +3,18 @@
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
 use crate::ability::{Ability, Unavailable};
-use crate::action::{Action, Meal, ReadTarget};
+use crate::action::{Action, Event, Meal, ReadTarget};
 use crate::combat::Strike;
 use crate::content::{ItemHarm, OutcomeDef, OutcomeKind, TalentId, ZoneKind};
 use crate::damage::Damage;
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::magic::Mods;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::{
     Noticed, affixed, afflict, carried, creature_at, gives, hp_lost, learn, object, rig,
     rig_all_at, rig_hits, run, scene, set_nutrition, severity, spawn_at, spell_id, terrain_at,
-    times_said, times_said_part, wear,
+    times_said, times_said_part, train, wear,
 };
 use crate::world::combat::fight::Harm;
 use crate::world::combat::item_damage::Harmed;
@@ -724,4 +724,89 @@ fn echo_is_offered_only_to_one_who_can_cast_a_spell_they_know() {
     assert!(!hole.may_befall(echo));
     w.player_mut().spells = Default::default();
     assert!(!w.may_befall(echo));
+}
+
+/// A hall and a closet walled off to the east, brightly lit, the player the blind prophet.
+fn blind_hall() -> World {
+    let room = "################\n#.........#....#\n#...@.....#....#\n#.........#....#\n################\n";
+    let mut w = (scene(room).level("ambient = [255, 255, 255, 0]"))
+        .character("drow,warrior")
+        .world();
+    run(&mut w, "gift:blind_prophet");
+    w
+}
+
+#[test]
+fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
+    let mut w = blind_hall();
+    let kobold = creature_at(&mut w, "kobold", Pos::new(12, 2), Vec::new());
+    train(&mut w, kobold, "stealth", Some(255));
+    let skeleton = creature_at(&mut w, "skeleton", Pos::new(9, 2), Vec::new());
+    run(&mut w, "wait");
+    assert!(
+        w.perception.shows(kobold),
+        "noticed with no check, through the wall"
+    );
+    assert!(!w.perception.shows(skeleton));
+    assert!(
+        w.state
+            .player()
+            .noticed
+            .contains_key(&w.state.actors[&kobold].key)
+    );
+    // Lit as the hall is, only the cells beside them are felt.
+    let here = w.player_pos();
+    let felt = (0..5).flat_map(|y| (0..16).map(move |x| Pos::new(x, y)));
+    for p in felt.filter(|&p| p != w.state.actors[&kobold].pos) {
+        assert_eq!(w.perception.in_sight(p), p.chebyshev(here) <= 1, "{p:?}");
+    }
+    // Of the kobold's cell they learn nothing but who is there.
+    let at = w.state.actors[&kobold].pos;
+    let dagger = Stack::one(object(&w, "dagger"));
+    wear(&mut w, kobold, dagger.clone());
+    let pile = vec![dagger];
+    w.state.current_mut().objects.insert(at, pile);
+    w.perceive(&mut Vec::new());
+    assert!(w.perception.shows(kobold) && w.perception().objects(at).is_empty());
+    assert!(w.perception().gear(kobold).next().is_none());
+    assert_eq!(w.state.current().terrain.remembered(at), None);
+    assert!(w.perception().light_sources().is_empty());
+    assert!(
+        !w.perception.dazzled(),
+        "a drow's eyes no longer mind the light"
+    );
+}
+
+#[test]
+fn the_undead_show_to_a_blind_prophet_only_as_they_touch_them() {
+    let mut w = blind_hall();
+    let beside = w.player_pos().step(Dir::E);
+    let skeleton = creature_at(&mut w, "skeleton", beside, Vec::new());
+    w.perceive(&mut Vec::new());
+    assert!(!w.perception.shows(skeleton), "beside them, and not there");
+    let casters = w.perception().unseen_casters();
+    assert!(casters.is_empty(), "nor its shadow");
+    w.glimpse(skeleton, w.state.player, false);
+    w.perceive(&mut Vec::new());
+    assert!(!w.perception.shows(skeleton), "a miss tells nothing");
+    w.glimpse(skeleton, w.state.player, true);
+    w.perceive(&mut Vec::new());
+    assert!(w.perception.shows(skeleton));
+}
+
+#[test]
+fn a_blind_prophet_sees_no_fire_but_beside_them() {
+    let mut w = blind_hall();
+    let here = w.player_pos();
+    let outcomes = run(&mut w, "effect:fireball@6,2");
+    let shown: Vec<Pos> = (outcomes.iter().flat_map(|o| &o.events))
+        .filter_map(|e| match e {
+            Event::Spell { cells, .. } => Some(cells),
+            _ => None,
+        })
+        .flatten()
+        .copied()
+        .collect();
+    assert!(!shown.is_empty());
+    assert!(shown.iter().all(|p| p.chebyshev(here) <= 1), "{shown:?}");
 }

@@ -132,7 +132,7 @@ impl<'a> PerceptionView<'a> {
     /// Whether a corpse lies at `p` where the player sees it now (what a spell aimed at a corpse
     /// asks, `world/magic/corpse_spell.rs`).
     pub fn corpse_at(&self, p: Pos) -> bool {
-        self.snapshot.sees_actors_at(p)
+        self.snapshot.sees_things_at(p)
             && (self.objects(p).iter()).any(|s| self.content.object(s.object).corpse.is_some())
     }
 
@@ -162,7 +162,7 @@ impl<'a> PerceptionView<'a> {
 
     /// Whether the pile at `p` is in sight now (rather than remembered or unknown).
     pub fn sees_objects_at(&self, p: Pos) -> bool {
-        self.snapshot.sees_actors_at(p)
+        self.snapshot.sees_things_at(p)
     }
 
     /// The item class `stack` shows as: its base item's, which

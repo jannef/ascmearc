@@ -122,3 +122,11 @@ id = "echo"
 weight = 1
 effect = { bargain = "echo", becomes = "spent_altar" }
 message = "Something repeats your prayer after you, word for word, in your own voice. It will repeat your spells too, and it does not care where they fall."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "blind_prophet"
+weight = 1
+effect = { bargain = "blind_prophet", becomes = "spent_altar" }
+message = "Two cold thumbs press your eyes shut, and they will not open again. In the dark, one after another, you begin to hear hearts."

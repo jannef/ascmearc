@@ -84,6 +84,9 @@ message = { text = "Tahtosi tuntuu lujalta.", of = "f72233" }
 [draught_of_chance.outcome.weakened]
 message = { text = "Tunnet itsesi heikoksi.", of = "8847d1" }
 
+[dead_altar.outcome.blind_prophet]
+message = { text = "Kaksi kylmää peukaloa painaa silmäsi kiinni, eivätkä ne enää aukea. Pimeässä alat yksi toisensa jälkeen kuulla sydämiä.", of = "c7a98f" }
+
 [dead_altar.outcome.burst]
 message = { text = "Alttari repeää kappaleiksi tulessa!", of = "01b750" }
 

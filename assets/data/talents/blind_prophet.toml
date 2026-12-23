@@ -1,0 +1,8 @@
+[[talent]]
+id = "blind_prophet"
+name = "Blind prophet"
+tree = "bargain"
+granted = true
+description = "You see nothing, and feel only what is beside you. You sense every living thing near you, through any wall. You do not sense the undead or a construct until it touches you."
+effects = [{ kind = "blind", senses = 10 }, { kind = "trait", id = "eyeless" }]
+systems = ["vision", "awareness"]
