@@ -412,6 +412,8 @@ fn a_hole_in_the_world_reads_that_magic_is_dead() {
     let wand = Stack::new(object(&plain, "wand_of_fireball"), 1);
     assert!(!dead(&plain, &sword) && !dead(&struck, &plain_sword));
     assert!(dead(&struck, &sword) && dead(&struck, &wand));
+    let ring = Stack::new(object(&plain, "thorn_ring"), 1);
+    assert!(!dead(&plain, &ring) && dead(&struck, &ring));
 }
 
 /// The objects on [`EAST`] and how many of each.

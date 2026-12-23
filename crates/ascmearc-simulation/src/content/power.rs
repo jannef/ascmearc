@@ -11,8 +11,9 @@
 //! ```
 //!
 //! A creature type, a talent, an object, and a unique item hold a list of them
-//! (`[[creature.powers]]`, `[[talent.powers]]`, `[[object.powers]]`, `[[unique.powers]]`), each with an `id` where there are two or more: a
-//! power is named by its owner's id and its own (`battle_rhythm.kill`), or by its owner's alone.
+//! (`[[creature.powers]]`, `[[talent.powers]]`, `[[object.powers]]`, `[[unique.powers]]`), each
+//! with an `id` where there are two or more: a power is named by its owner's id and its own
+//! (`battle_rhythm.kill`), or by its owner's alone.
 //!
 //! One that can never come to anything is refused: a moment no attack of its `how` has, or one
 //! its effect finds nothing to work on.
@@ -84,7 +85,7 @@ pub enum Trigger {
     Wounds,
     /// An attack of the actor's misses, whatever turned it.
     Miss,
-    /// The actor is hit by a sneak attack: by one it was unaware of, or does not see.
+    /// The actor is hit by a sneak attack: unaware of it, or off its guard.
     Ambushed,
 }
 
@@ -431,6 +432,7 @@ mod tests {
             assert!(e.contains(why), "{e}");
         }
     }
+
     #[test]
     fn an_objects_powers_need_a_slot_and_words() {
         let hall = || scene("###\n#@#\n###\n");

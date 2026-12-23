@@ -376,8 +376,12 @@ fn a_miss_and_an_ambush_are_moments_of_their_own() {
 
 #[test]
 fn a_thorn_ring_staggers_and_a_targe_gives_breath() {
-    let works = |id: &str, slot: &str, moment: Trigger| {
+    let works = |id: &str, slot: &str, moment: Trigger, hole: bool| {
         let mut w = world("ascetic");
+        if hole {
+            w.player_mut()
+                .take_talent(&CONTENT, "hole_in_the_world", None);
+        }
         let object = CONTENT.object_id(id).expect(id);
         let slot = CONTENT.slot_id(slot).expect(slot);
         {
@@ -396,7 +400,11 @@ fn a_thorn_ring_staggers_and_a_targe_gives_breath() {
             named(ids(AttackKind::Ranged)),
         )
     };
-    assert_eq!(works("thorn_ring", "left_ring", Trigger::Wounded), (1, 0));
-    assert_eq!(works("targe", "off_hand", Trigger::Blocked).0, 1);
-    assert_eq!(works("targe", "off_hand", Trigger::Parried).0, 0);
+    let (wounded, blocked) = (Trigger::Wounded, Trigger::Blocked);
+    assert_eq!(works("thorn_ring", "left_ring", wounded, false), (1, 0));
+    assert_eq!(works("targe", "off_hand", blocked, false).0, 1);
+    assert_eq!(works("targe", "off_hand", Trigger::Parried, false).0, 0);
+    // To a hole in the world they are dead.
+    assert_eq!(works("thorn_ring", "left_ring", wounded, true), (0, 0));
+    assert_eq!(works("targe", "off_hand", blocked, true).0, 0);
 }
