@@ -1,7 +1,8 @@
 //! Desktop logging and crash reports.
 //!
-//! Every run writes `ascmearc-<UTC timestamp>.log` into the logs folder (`paths.rs`: `<platform data dir>/logs`, or `logs/` of a portable folder), keeping the
-//! most recent few. A panic hook writes `crash-<UTC timestamp>.txt` next to them (version, OS,
+//! Every run but a capture or a clip writes `ascmearc-<UTC timestamp>.log` into the logs folder
+//! (`paths.rs`: `<platform data dir>/logs`, or `logs/` of a portable folder), keeping the most
+//! recent few. A panic hook writes `crash-<UTC timestamp>.txt` next to them (version, OS,
 //! panic message, backtrace, last log lines) and tells the player where it is. The web build has
 //! no filesystem, so none of this exists there: logs go to the browser console.
 //!
@@ -10,7 +11,7 @@
 //! names ([`create_log_file`]).
 
 /// Creates this run's log file for the host to write the log lines into; `None` where there
-/// is no logs folder (and on the web).
+/// is no logs folder, for a capture or a clip, and on the web.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn create_log_file() -> Option<std::fs::File> {
     desktop::create_log_file()

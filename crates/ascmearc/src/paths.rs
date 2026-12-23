@@ -340,9 +340,17 @@ pub fn init(args: &Args, check_only: bool) -> &'static Locations {
     LOCATIONS.get_or_init(|| found)
 }
 
-/// The locations of this launch. Without [`init`] (tests), the standard ones.
+/// The locations of this launch. Panics before [`init`]: a game that went on would keep the
+/// player's saves nowhere, or not where the command line says.
+#[cfg(not(test))]
 pub fn locations() -> &'static Locations {
-    LOCATIONS.get_or_init(|| resolve(&Inputs::standard(), &|_| false))
+    (LOCATIONS.get()).expect("the folders are found (`startup::locate`) before they are used")
+}
+
+/// This crate's tests never call [`init`]: nowhere.
+#[cfg(test)]
+pub fn locations() -> &'static Locations {
+    LOCATIONS.get_or_init(|| resolve(&Inputs::default(), &|_| false))
 }
 
 impl Inputs {
@@ -428,6 +436,15 @@ pub fn open_folder(_dir: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A test's client, whose process never calls [`init`], keeps nothing in the player's folders.
+    #[test]
+    fn without_a_launch_nothing_is_stored() {
+        let l = locations();
+        for place in [&l.config, &l.data, &l.logs] {
+            assert_eq!(place.dir, None);
+        }
+    }
 
     /// What the opener writes stays off the game's own stdout and stderr, which in a terminal
     /// are the picture. The test binary runs this test again with a fake opener on its path.

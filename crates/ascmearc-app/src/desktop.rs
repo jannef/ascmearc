@@ -175,6 +175,13 @@ mod tests {
         fontdue::Font::from_bytes(ascmearc_assets::FONT, settings).expect("the game's font")
     }
 
+    /// Here, not in the client's crate, whose own tests have folders without a `locate`.
+    #[test]
+    #[should_panic(expected = "the folders are found")]
+    fn a_start_that_never_found_its_folders_fails() {
+        let _ = ascmearc::prepare(&Args::parse_from(["ascmearc"]));
+    }
+
     #[test]
     fn the_window_is_in_points_unless_a_scale_is_given() {
         let args = Args::parse_from(["ascmearc", "--window", "800x600"]);
