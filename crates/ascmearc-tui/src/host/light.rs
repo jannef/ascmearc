@@ -13,7 +13,7 @@ const LIT: u8 = 1;
 const BLOCKS: u8 = 8;
 
 /// The most steps walked toward the sun for what shades a cell (`compose_light.wgsl`'s).
-const TIP_STEPS: i32 = 40;
+pub(super) const TIP_STEPS: i32 = 40;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;

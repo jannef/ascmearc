@@ -108,6 +108,10 @@ mod tests {
             (lighting, format!("const OVERBRIGHT: f32 = {OVERBRIGHT:?};")),
             (lighting, format!("const GLOW: f32 = {GLOW:?};")),
             (
+                compose,
+                format!("const TIP_STEPS: i32 = {};", super::super::light::TIP_STEPS),
+            ),
+            (
                 table,
                 format!("const LUMA: vec3<f32> = vec3({r}, {g}, {b});"),
             ),
