@@ -43,6 +43,8 @@ position shared by the two floors it joins; towers and Heretogaburg stand in the
 | 4 | Where the run starts | "scenario decides. it can be identical to what it is now, it can start on the map." | the scenario's choice: on the map as today, or on the walk | §9.6 |
 | 5 | Mountains | "mountain is diggable sure. that means z=0 mountain tiles are just surface level underground chunks dwarf fortress style i guess" | a mountain or volcano square is a rock chunk at z = 0: underground at surface level | §4, §9.2 |
 | 6 | Lakes and rivers | "sure, but trying to do that is probably death." | deep water, swimmable under today's swim rules, deadly in practice | §9.2 |
+| 7 | Dungeons wider than a chunk | "let dungeon definition control if they want some layers reserve neighbouring chunks, in addition to the column below the entrance. we might want extra large levels, and we might want the dungeon to continue from some other column down after a larger level" | a floor's own data says which chunks it covers | §3.4, §10.2 |
+| 8 | The vertical world's four questions | approved as recommended | Ūtgang's mouth lies beside Fyrdelf's; no cellars under Heretogaburg yet; one staircase between two floors; what hunts the player may follow through the castle's gate and the Skeul Hir's slab | §10.3 to §10.5 |
 
 ## 1. Summary
 
@@ -63,7 +65,7 @@ position shared by the two floors it joins; towers and Heretogaburg stand in the
   worker may make ahead and a store may regenerate; and contents (loot, population, lairs,
   uniques), drawn once, in turn, from the run's state, and never regenerated (§3.2).
 - **A plan says what each chunk at each depth holds** and where every stair and passage lies, so
-  any floor is made alone (§10.2).
+  any floor is made alone (§10.2). A floor lies in one chunk, or covers up to 2 × 2 (§3.4).
 - **A staircase is one cell of the two floors it joins** (§10.3). Two dungeons side by side at one
   depth are joined by a passage that is walked (§10.4). **Portals are the one exception to
   distance.**
@@ -152,11 +154,37 @@ corrupting. The 35 position-keyed layers stay
 keyed by world cells (`BTreeMap::range` takes a chunk's rows out on eviction and puts them back
 on load). **Actors never leave the one actor map** (§7.1).
 
-### 3.4 A future extension: generators over several chunks
+### 3.4 A floor over several chunks
 
-Not designed, not sliced, not ruled out: several chunk records may name one level id;
-addressing, focus, storage, and saves are per chunk whatever fills it. Only the load check "a
-level fits one chunk" would change.
+A floor larger than a chunk is **one level, made whole and stamped into each chunk it covers**
+(`LevelState::stamp`). **At most 2 × 2 chunks, 240 × 240 cells**: with the anchor on such a floor
+all of it is in focus, so it lives and fights as one level.
+
+- **Its chunks are made together**: the first one needed commits them all in that action, the
+  contents drawn once for the whole floor. A stored chunk of it needs the whole floor's terrain
+  again, so that is made once for all its chunks and kept in the cache (§5.1).
+- **Each chunk's record has the floor's id**, name, kind, danger, and item level, and the stairs and
+  seals that stand in it. Walking between them is no arrival (`World::cross_place` compares ids).
+  A place's own cells count from the floor's top-left cell, not the chunk's.
+- **Each chunk has its own spawner** and counts and caps its own creatures, as every chunk does, and
+  the first population is counted chunk by chunk too: a large floor is as full as a small one.
+- **Memory, sight, paths, and noise cost what they do now**: 25 chunks are loaded whatever fills
+  them, and the rest is bounded by reach (§8.2). What grows is the creatures: 320 on 240 × 240, four
+  chunks at the cap of 80, took about 2 ms a turn (one run, the player waiting), of a budget of 16.
+
+**The bound is the time to make one** (measured: a release build on a Mac in use, 6 floors each,
+median and worst; the web takes about 1.7 times as long, §8.3):
+
+| Generator | 120 × 60 | 240 × 120 | 240 × 240 | Largest in the world |
+|---|---|---|---|---|
+| Rooms (`voronoi`) | 7, 15 ms | 123, 158 ms | 479, 637 ms | 2 × 2, its limit raised from 200 × 100 |
+| Mines | 4, 6 ms | 26, 43 ms | 56, 79 ms | 2 × 2 |
+| Caves, by style | 16, 18 ms | 224 to 780, 897 ms | 1.2 to 5.7, 8.7 s | **two chunks**, until they are made faster |
+| Minster, castle | — | — | — | as today, 200 × 100: two chunks side by side |
+
+So the worker makes the floors that the current floor's stairs lead to ahead of time, and natively
+the stair does not wait. The web has no worker: there the stair waits for the
+floor, 1.5 s at the worst of the sizes allowed (computed).
 
 ## 4. Every level in its chunk
 
@@ -168,7 +196,7 @@ level fits one chunk" would change.
 | Bridge, ford, the pass | none | (x, y, 0) | §9.2 |
 | A location's square (cave mouth, barrow, mine, entrance; hidden ones too) | none | (x, y, 0) | land with the entrance in it (§9.3) |
 | Cēaptūn, Holtwīc, Līctūn, three tower clearings | 90 × 32 at most | their square, z = 0 | stamped, the rest land (§9.4) |
-| A branch's floor n | 60 × 30 to 120 × 60 | (entrance x, y, 2n) | under the entrance (§10.2) |
+| A branch's floor n | 60 × 30 to 120 × 60 | (entrance x, y, 2n) | under the entrance, unless its data says otherwise (§10.2) |
 | Līctūn's twenty crypts | 70 × 29 at most | (19, 32), z = 2 to 40 | under the churchyard |
 | The reeve's five cellars | 52 × 26 at most | (18, 28), z = 2 to 10 | under the town |
 | Gimmwīc, Dēopgang's bottom | 72 × 26 | (18, 57, 24) | |
@@ -179,7 +207,8 @@ level fits one chunk" would change.
 | Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.7) |
 | Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | the 400 × 300 kind limits stay for them |
 
-**Load checks**: every world level fits its chunk; one level per chunk and z; an even z.
+**Load checks**: a hand-made level fits one chunk and a generated floor what §3.4 allows its
+generator; one level per chunk and z; an even z.
 
 ## 5. Focus: what simulates, what is frozen
 
@@ -674,23 +703,44 @@ The plan answers two questions for any (chunk, z): what is there, and where its 
 lie. It is worked out from the content and the seed as the run starts and never saved, like the
 run's drainage (`Fall`). Every chunk is made from it alone, in any order.
 
-- **A region is a branch, or a chain of hand-made levels**: the column of chunks at its location's
-  square, floor *n* at z = 2*n* (a tower's or castle's storeys at −2, −4, ...). No data repeats
-  this. Only Ūtgang and the Skeul Hir say where they lie, in a new `[[region]]` table of
-  `data/world.toml`: `branch`, `chunk`, and `z`, a list with one for each floor. A campaign with no
-  such file (the test world) keeps its floors as dense levels.
-- **A branch's floors share one frame**: the box of its widest and its tallest floor, centred in
-  the chunk, each floor in the frame's top-left corner, as `mapgen/stairs.rs` lines them up now.
-- **Nothing is drawn about who owns what**, so "no chunk has two owners" and "every region is
-  reached" are load checks. The seed draws only cells: stairs, and where passages cross. A later
-  region laid by the seed (caves in open rock) takes chunks the plan shows as free.
-- **Two kinds of generator are enough**: one chunk (rock, air, a square), and a floor made whole and
-  stamped in its chunk (`LevelState::stamp`). No level needs more than one chunk (§3.4).
+- **A region is a branch, or a chain of hand-made levels**, in the column of chunks at its
+  location's square: floor *n* at z = 2*n* (a tower's or castle's storeys at −2, −4, ...).
+- **A branch's own definition says where a floor lies otherwise**, in its `[dungeon.level]` and
+  `[[dungeon.levels]]` rows, up as well as down. Its `size` gives how many chunks it covers. Two new
+  fields give the rest: `chunk`, its top-left chunk counted from the entrance's (default `[0, 0]`),
+  and `z` (default 2*n*). A branch with no entrance on the map counts from its `bottom`'s chunk.
+
+  ```toml
+  [[dungeon.levels]]     # a great hall, over the entrance's chunk and three neighbours
+  from = 4
+  to = 4
+  size = [240, 240]
+
+  [[dungeon.levels]]     # and on down from its south-east corner
+  from = 5
+  chunk = [1, 1]
+  ```
+
+  Ūtgang's floors say `z` = 8, 16, and 24, and the Skeul Hir `chunk = [0, -1]` and `z = 24`; no
+  other shipped floor says either. A campaign with no `data/world.toml` (the test world) keeps its
+  floors as dense levels, where neither field moves anything.
+- **Each floor is centred in the chunks it covers.** Two floors of different sizes meet in the cells
+  they share on the world's grid, and the stair between them is drawn from those
+  (`mapgen/stairs.rs`, which lines them up by their top-left corners now).
+- **Load checks**: every chunk a floor covers is on the map, owned by nothing else, and not in
+  Grundlēas's column (§10.7); two floors joined by a stair share a chunk and have a cell for the
+  stair in it (`stairs::check`), the entrance's square and the first floor too, so every floor is
+  reached. A floor is a rectangle, so it is always
+  in one piece.
+- **Nothing is drawn about who owns what**, which is why these can be load checks. The seed draws
+  only cells: stairs, and where passages cross. A later region laid by the seed (caves in open rock)
+  takes chunks the plan shows as free.
 
 ### 10.3 Stairs
 
 A stair belongs to the boundary between two floors and stands on the same cell (X, Y) of both.
-`mapgen/stairs.rs` is that function already; it becomes the one answer for every kind of floor.
+`mapgen/stairs.rs` is that function already; it becomes the one answer for every kind of floor. Two
+floors are joined by one staircase, as today, however large they are.
 
 - **Castles and towers** answer from their site through the same function. **Mines and the minster
   take given stairs**: a mine's station is laid round the `<` it is given; the minster puts a room
@@ -717,12 +767,13 @@ floor it ends on the cell a stair would have been given.
 - **Ūtgang** stands in the chunk east of Fyrdelf, (98, 21), its floors at z = 24, 16, and 8. Its
   lowest is beside Fyrdelf 12: a gap in the east of the drake's floor leads into it, instead of the
   stair by the hoard (`mapgen/way_up.rs`). Three long stairs, four depths each, climb from floor to
-  floor and out. Its hidden mouth moves on the map from (103, 17) to (98, 21), right above
-  (question 1).
+  floor and out. Its hidden mouth moves on the map from (103, 17) to (98, 21), right above.
 - **The Skeul Hir** lies at (18, 56, 24), north of Gimmwīc at the same depth. When Peran gives the
   moot's answer, a slab in the wall of the arrival cave swings open on a tunnel, a little over 100
   cells long, that leads to it. The slab is a hidden location that opens as a doorway and leads to
   no other level. Whoever digs there first gets in early, as decided for hidden places.
+
+Creatures that hunt the player follow through a passage, the slab, and Heretogaburg's gate.
 
 **A portal is the only way that ignores distance:**
 
@@ -747,14 +798,16 @@ floor it ends on the cell a stair would have been given.
   gate in the wall, and the causeway's road is laid to it. The seven storeys above are at z = −2 to
   −14, the last the roof. Its floors shrink from 120 to 104 columns, because a level on the surface
   keeps `MARGIN` of land on each side; the generator makes them at that size (tried: floors 1, 2,
-  4, 7, and 8, 15 seeds each). z = 2 and down under it is kept for its cellars (question 2).
+  4, 7, and 8, 15 seeds each). z = 2 and down under it is kept for its cellars, an
+  issue of their own.
 
 ### 10.6 Digging and arriving
 
 - **Digging goes sideways only**, across chunks. A floor's edge breaks like any wall; the world's
   outer edge does not.
-- **Walking or digging into a place's chunk is arriving there**: `World::cross_place` says its line
-  today, and also counts the branch as entered and reveals a hidden one on the map.
+- **Walking or digging into a place's chunk from another place is arriving there**:
+  `World::cross_place` says its line today, and also counts the branch as entered and reveals a
+  hidden one on the map.
 
 ### 10.7 What stays outside the world
 
@@ -777,21 +830,6 @@ veins. A load check refuses a region there.
 
 The win stays reachable: every floor's stairs are joined by its generator's own checks, no stair can
 be dug away, and no way to the ducal ring uses a passage or a portal.
-
-### 10.9 Questions for the owner
-
-1. **May Ūtgang's hidden mouth move six squares, next to Fyrdelf's?** Recommended: yes. Its three
-   floors stay the size they are. Left where it is, the way out must run six squares underground,
-   about three times as long to walk and with about three times the creatures, and it takes one or
-   two more PRs.
-2. **Should Heretogaburg get its cellars and dungeons in 0.30?** Recommended: not yet. The castle
-   moves into the world as it is, the space below is kept, and the cellars become an issue of their
-   own, since they are new floors to fill.
-3. **One staircase between two floors, or more on the big ones?** Recommended: one, as today. More
-   makes it easier to flee and to skip a floor; the plan can hold several later.
-4. **May creatures come through Heretogaburg's gate and the Skeul Hir's opened slab?** Recommended:
-   yes, when they hunt the player. The castle's dead may then follow onto the causeway, and
-   something from the Skeul Hir into Gimmwīc, which is safe today.
 
 ## 11. Risks and the lasting cost
 
@@ -819,7 +857,8 @@ be dug away, and no way to the ducal ring uses a passage or a portal.
 | Catch-up of any kind | the owner: freeze |
 | Simulating joined floors, sight between floors, walked stairs, falling, creatures' paths between floors, generators of several z | deferred (#3577 to #3582); shared stair cells and even z leave room for them |
 | The summary of which sides of a chunk are open (#3575) | nothing reads it before #3577, so it is built there. It is worked out from the terrain, so adding it later moves no address |
-| A generator over several chunks, and one that lays a path through chunks nobody owns (#3574) | no level needs one unless question 1 is answered no; §3.4 |
+| A generator that lays a path through chunks nobody owns (#3574) | every passage joins two neighbours |
+| A floor larger than 2 × 2 chunks, or not a rectangle | part of it would always be frozen (§3.4); no generator makes another shape |
 | Digging down and up | sideways digging already makes each depth one place |
 | Caves and creatures in open rock | not needed to be seamless |
 
@@ -833,23 +872,26 @@ the clock), S1a to S6b (chunked grids, records, and bounded readers), G1 and G2 
 contents, the generator's version). Encounters on the walk (§9.8) are #3932's.
 
 The surface stays live throughout. V5a to V5c are built in tests only; **V6 puts the
-underground in the world**, and in the same PR its floors stop being levels of their own.
+underground in the world**, and in the same PR its floors stop being levels of their own. No shipped
+dungeon has a floor over several chunks yet, so V5d's is a new one of the test world's.
 
 | | PR | Issue | After | Red test |
 |---|---|---|---|---|
 | V1 | `world:z` for even z, and one lookup from a place's id to its level and cell | #3571 | — | a chunk at z = −2, 0, and 2 comes back the same from a save; a burial ground stamped before the graveyard is given is filled |
 | V2 | Mines take given stairs | #3572 | — | over many seeds, Fyrdelf's floors made in either order have each stair on one cell |
 | V3 | The minster takes given stairs; castles and towers answer through the same function | #3572 | — | the same for Fennmynster, its stairs joined without a swim |
-| V4 | The plan: regions, frames, the entrance over the first `<`, pinned and turned hand-made levels, long stairs, where passages cross; its load checks | #3573 | V1, V2, V3 | the shipped world loads with no (chunk, z) owned twice, and every crypt's `<` lies under the stair above it; two regions on one chunk are refused |
+| V4 | The plan: regions, a floor's `chunk` and `z`, floors centred in their chunks, the entrance over the first `<`, pinned and turned hand-made levels, long stairs, where passages cross; its load checks | #3573 | V1, V2, V3 | the shipped world loads with no (chunk, z) owned twice, and every crypt's `<` lies under the stair above it; two regions on one chunk are refused, and so is a floor that shares no chunk with the one above it |
 | V5a | Rock chunks at every depth, shafts, Grundlēas's column | #3573 | V4 | a cell at (52, 52, 4) breaks to no pick or blast; one under an empty square mines at that square's danger |
 | V5b | Passages: each floor carves its half | #3574 | V4 | Fyrdelf 12 and Ūtgang 3, made in either order, meet at the line with no gap |
 | V5c | Floors stamped in their chunks, their edges breakable; arrival by any way | #3573 | V5a | digging into Fyrdelf 1 from the rock marks it on the map |
+| V5d | Floors over several chunks: made whole, stamped in each; the generators' limits; the floors below made ahead | #3574 | V5c | a test-world dungeon, given a world by the test: one chunk, then 2 × 2, then on down from the south-east chunk. The large floor is the same whichever of its chunks is asked for first, has no seam, and is walked across with one arrival; each stair is one cell of both floors |
 | V6 | **The underground goes live**: stairs between depths, the entrances' places, Ūtgang's mouth, Gimmwīc's slab, the `delve` row | #3572 | V5b, V5c | a walk down Lytelscræf and back keeps (X, Y) at each stair |
 | V7 | The Skeul Hir's portal and its words, in both languages | new | V6 | after Peran's answer, the portal in Lytelscræf 2 leads to the Skeul Hir and back |
 | V8 | Towers: storeys and open air above the clearing, the view over the held surface | #3576 | V6 | from Wedertorr's top the air shows the cell of `world:0` below it, and the land does not tick |
 | V9a | Heretogaburg's gate floor on its square, 104 columns wide | #3924 | V6 | the road joins the gate, and a step through it is a step |
 | V9b | Its storeys above, the roof last; its dense path deleted | #3924 | V8, V9a | from the land to the duke's roof and back without leaving the world |
 
-Twelve PRs. **At the same time**: V1, V2, and V3; then V5a and V5b; then V7, V8, and V9a.
+Thirteen PRs. **At the same time**: V1, V2, and V3; then V5a and V5b; then V5d and V6; then V7, V8,
+and V9a.
 
 Each PR updates the wiki and `docs/dev/` for what it changes; the last one deletes this document.
