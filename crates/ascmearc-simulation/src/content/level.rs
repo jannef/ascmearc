@@ -1630,7 +1630,7 @@ fn parse_place(
 
 /// A legend entry's hidden location on a cell of `terrain`: on
 /// the overworld or a hand-made level (never a vault: `Vault::new`), on a walkable cell that is
-/// no location already, becoming stairs (down, or up: Gimmwīc's long stair). Where it leads is
+/// no location already or in a wall that breaks, becoming stairs (down, or up: Gimmwīc's long stair). Where it leads is
 /// checked with the other stairs' targets.
 fn parse_hidden(
     spec: &HiddenSpec,
@@ -1638,10 +1638,10 @@ fn parse_hidden(
     content: &Content,
 ) -> Result<HiddenLocation, String> {
     let shown = content.terrain(terrain);
-    if !shown.walkable || shown.stairs.is_some() {
+    if !(shown.walkable || shown.breaks.is_some()) || shown.stairs.is_some() {
         return Err(format!(
             "hidden location `{}` lies on terrain `{}`: only on walkable terrain that is no \
-             location already",
+             location already, or in a wall that breaks",
             spec.id, shown.id
         ));
     }

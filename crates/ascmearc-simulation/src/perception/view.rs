@@ -58,8 +58,9 @@ pub struct PerceptionView<'a> {
     pub(crate) snapshot: &'a Perception,
     /// The overworld encounter the player must answer, which they know.
     pub(crate) encounter: Option<&'a crate::world::Pending>,
-    /// The gold of the keeper who trades with the player where they stand, who says so.
-    pub(crate) purse: u32,
+    /// The pack of the keeper who trades with the player where they stand: the trade window tells
+    /// of its goods and gold.
+    pub(crate) trader: &'a [crate::object::Stack],
     /// The parting the player must answer, which they know (`world/people/quarrel.rs`).
     pub(crate) parting: Option<&'a crate::world::Parting>,
     /// The run's seed, for the freshness check (`world/health/freshness.rs`), which only draws a

@@ -1509,6 +1509,11 @@ impl Actor {
         // A status's fire on the blade (Brand), a rider beside the affixes'.
         profile.riders.extend(self.effects.blows(content));
         profile.bonus += talents.offence.melee_damage;
+        if self.main_weapon(content).is_some() {
+            let grown = self.wed_growth(content);
+            profile.to_hit += grown;
+            profile.bonus += grown;
+        }
         profile.penetration += talents.offence.penetration_for(&profile.kinds);
         self.stanced(content, profile)
     }

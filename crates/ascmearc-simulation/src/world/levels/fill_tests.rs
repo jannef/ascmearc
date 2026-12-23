@@ -168,5 +168,5 @@ fn no_still_strip_runs_along_a_chunk_line_inside_one_lake() {
 
 /// The run's fall, what its squares are made with.
 fn fall(w: &World) -> &crate::mapgen::Fall {
-    w.fall.as_deref().expect("the run's fall")
+    &w.lay.as_deref().expect("the run's lay").fall
 }

@@ -5,6 +5,9 @@
 //! - **Bound**: a worn or wielded cursed item ([`World::bound`]) is not taken off, swapped out,
 //!   moved to another slot, dropped, sold, given away, or knocked from the hand. Each refusal
 //!   says "Your long sword will not come off." and takes no time.
+//! - **Wed**: the weapon in the main hand of one wed to the blade ([`World::wed_to`]) is bound the
+//!   same way, cursed or not. No price, prayer, or thief takes it, nothing harms it, and nothing is
+//!   worked on it.
 //! - **Shown**: putting one on (or trying to throw one) shows its curse at once
 //!   ([`crate::object::Stack::show_curse`]): the player knows it is cursed, though not which
 //!   affix is the curse, nor its other affixes, until it is identified.
@@ -26,12 +29,21 @@ use crate::msg;
 use crate::world::{Spent, World};
 
 impl World {
-    /// Whether the player's inventory stack `item` is worn or wielded and cursed: it will not
-    /// come off.
+    /// Whether the player's inventory stack `item` is worn or wielded and cursed, or they are wed
+    /// to it: it will not come off.
     pub(in crate::world) fn bound(&self, item: usize) -> bool {
         let me = self.state.player();
-        me.equipment().holds(item)
-            && (me.inventory.get(item)).is_some_and(|s| s.is_cursed(&self.content))
+        self.wed_to(item)
+            || me.equipment().holds(item)
+                && (me.inventory.get(item)).is_some_and(|s| s.is_cursed(&self.content))
+    }
+
+    /// Whether the player is wed to their inventory stack `item` (Wed to the blade): the weapon in
+    /// their main hand.
+    pub(in crate::world) fn wed_to(&self, item: usize) -> bool {
+        let me = self.state.player();
+        me.talent_mods(&self.content).offence.wed_kills.is_some()
+            && me.main_weapon(&self.content) == Some(item)
     }
 
     /// Says of each bound one of the player's stacks `items` that it will not come off; whether
@@ -130,8 +142,7 @@ impl World {
     /// service is paid for.
     pub fn cursed_worn(&self) -> u32 {
         let me = self.state.player();
-        let held = (me.equipment().items())
-            .filter(|&(_, i)| (me.inventory.get(i)).is_some_and(|s| s.is_cursed(&self.content)));
+        let held = (me.equipment().items()).filter(|&(_, i)| self.bound(i) && !self.wed_to(i));
         u32::try_from(held.count()).unwrap_or(u32::MAX)
     }
 
@@ -143,7 +154,7 @@ impl World {
         let bound = Positions::of(
             (me.equipment().items())
                 .map(|(_, i)| i)
-                .filter(|&i| self.bound(i)),
+                .filter(|&i| self.bound(i) && !self.wed_to(i)),
         );
         if bound.is_empty() {
             return;

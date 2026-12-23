@@ -89,17 +89,19 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Shops
 
-- A shop is a room of goods with a named keeper by its door. Everything traded that lies on its floor is for sale.
+- A shop is a room of goods with a named keeper by its door. Everything traded that it holds is for sale.
+- The dearer a good among the shop's own, the safer it lies: on the floor, in a locked glass case (look mode says what it holds), or in the keeper's pack, which only the trade window shows. All are one stock. What a restock brings and what the player sells is laid by the same rule.
+- Any kick breaks a case. That is loud and robs the shop.
 - Goods change hands only by a deal with the keeper: things and gold on both sides, at once. Picking goods up opens the window; it never takes them. The player may give a bad deal, and the window says so without asking again.
 - A keeper takes what the shop does not deal in for clearly less. One Negotiation check, rolled as the window first opens and kept until the next restock, lessens the loss.
 - What the player drops in a shop stays theirs. Goods are not eaten or drunk where they lie.
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A keeper is no one's prey. Its strength follows the highest level the player has reached, so that at no level is it easy: only a very strong, well prepared character wins. Nothing drives, moves, charms, or holds it. It comes after the player across its level or town and never beyond. Look mode hints at what it is.
-- A dead keeper's shop is abandoned: its goods and purse are free.
+- A dead keeper's shop is abandoned: what lies there is free, and the keeper drops the purse and the goods they kept.
 - The only number the player sees is the price. Presence, Negotiation, talents, and a good keeper's view of the player's alignment move prices within a cap. The player never sees by how much.
 - A magic item is priced for its magic, above its base item: each known affix by its tier's item level, a unique's by the unique's own item level. Rotten food, junk, keys, and quest letters are never traded.
 - A keeper buys from their own purse. Each level the player gains fills it up to an amount that grows with the level and depends on the trade; what is above that stays.
-- The Steal skill takes from a keeper's pack, never from the shop floor.
+- The Steal skill takes from a keeper's pack, never from the shop floor or a case.
 - Generated shops appear only on rooms and mines levels, in a single-door room (a mine's worked chamber) other than the arrival's. Each branch has its own odds, kinds, and keepers. A town's own kinds are never generated.
 - Every shop restocks as the player gains a level: a few goods go, a few of its kind come, their magic made at an item level that climbs slowly with the player's level, the item level (the danger) of a shop's floor outside a town, and its town's trade (quests done, a merchant's stake). A base item comes only once that item level reaches its own, as in loot, so a starting town sells no plate; a potion, scroll, wand, or rod comes once the item level is within two of its own and leaves once it is under half the item level (or half its kind's highest level, if lower), healing, the cures, and identify aside (#2089), and what a shop no longer stocks leaves first. Each level gained counts once, wherever the player is, and the result does not depend on when they look. The game says it only through the townsfolk's talk of hard and better times (#1735).
 

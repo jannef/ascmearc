@@ -48,7 +48,7 @@ impl World {
     pub(super) fn withstand(&self, at: usize, harm: ItemHarm) -> u8 {
         let content = &self.content;
         let stack = &self.state.player().inventory[at];
-        if self.item_protected(stack) || proof(content, stack) {
+        if self.item_protected(stack) || proof(content, stack) || self.wed_to(at) {
             return 100;
         }
         let main = stack.parts(content).first().map(|p| p.material);

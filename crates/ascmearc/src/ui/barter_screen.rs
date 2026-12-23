@@ -16,10 +16,11 @@ use crate::render::console::Console;
 use ascmearc_simulation::action::Deal;
 use ascmearc_simulation::color::Rgb;
 use ascmearc_simulation::content::Rarity;
+use ascmearc_simulation::geom::Pos;
 use ascmearc_simulation::lang::{Arg, Phrase};
 use ascmearc_simulation::object::Stack;
 use ascmearc_simulation::perception::{Barter, PerceptionView};
-use ascmearc_simulation::world::{Terms, part_of, settle};
+use ascmearc_simulation::world::{Place, Terms, part_of, settle};
 use ascmearc_simulation::{Action, equipment};
 
 /// The panel's width, and each side's.
@@ -73,8 +74,8 @@ pub struct BarterScreen {
 }
 
 impl BarterScreen {
-    /// The barter where the player stands, with the goods on their cell marked if `here`.
-    pub fn new(view: &PerceptionView<'_>, here: bool) -> Self {
+    /// The barter where the player stands, with the goods lying on `here` marked.
+    pub fn new(view: &PerceptionView<'_>, here: Option<Pos>) -> Self {
         let content = view.content();
         let Some(barter) = view.barter() else {
             return Self {
@@ -126,10 +127,10 @@ impl BarterScreen {
             )
         });
         let own: Vec<_> = own.collect();
-        let goods = barter.goods.iter().enumerate().map(|(i, &(p, _))| {
+        let goods = barter.goods.iter().enumerate().map(|(i, place)| {
             let stack = barter.good(i).expect("goods lie there");
             let (class, mut good) = entry(i, stack, None, &|s| shop.price(s));
-            if here && p == view.viewer() {
+            if matches!(place, Place::Lies(p, _) if Some(*p) == here) {
                 good.marked = good.counts.len();
             }
             (class, good)
@@ -142,7 +143,7 @@ impl BarterScreen {
         sides[1].select(first.unwrap_or(0));
         Self {
             with: Some((Phrase::literal(shop.keeper()).into(), label(shop.sign()))),
-            side: usize::from(here || sides[0].is_empty()),
+            side: usize::from(here.is_some() || sides[0].is_empty()),
             sides,
             gold: [barter.gold, barter.purse],
             outside: outside.then_some(match shop.dealing() {
@@ -322,7 +323,7 @@ mod tests {
             world.apply(&action);
         }
         let view = world.perception();
-        let mut screen = BarterScreen::new(&view, true);
+        let mut screen = BarterScreen::new(&view, Some(view.viewer()));
         let mut press = |keys: &[Press]| keys.iter().map(|k| screen.handle(k)).last();
         let (enter, right, less) = (
             Press::nav(Nav::Enter),

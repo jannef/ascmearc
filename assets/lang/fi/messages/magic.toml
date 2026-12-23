@@ -111,6 +111,8 @@ scroll_spoiled = { text = "Muste leviää ja tahraa: tyhjä käärö on pilalla.
 shrugs_it_off = { by = "who.person", you = "Karistat sen yltäsi.", other = "{who:Nom} karistaa sen yltään.", of = "0dd687" }
 slip = { text = "Liukastut liukkaassa maassa!", of = "73a616" }
 slips = { text = "{who:Nom} liukastuu.", of = "ced626" }
+spell_echoes = { text = "Loitsusi kaikuu.", of = "e64e36" }
+spell_echoes_at = { by = "who.person", you = "Loitsusi kaikuu ja kääntyy sinua vastaan.", other = "Loitsusi kaikuu ja kohdistuu {who:ill}.", of = "7783b1" }
 spell_improves = { text = "{spell:Nom_si} kehittyy.", of = "798cb1" }
 spell_listed = { text = "{spell:Nom}", of = "ba06db" }
 spell_takes_hold_of = { text = "Loitsusi tarttuukin {who:ill}.", of = "af0c48" }

@@ -929,7 +929,11 @@ fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
 }
 
 /// [`put_on`] in `world`.
-fn put_in(mut world: World, level: crate::world::LevelState, at: crate::geom::Pos) -> World {
+pub(crate) fn put_in(
+    mut world: World,
+    level: crate::world::LevelState,
+    at: crate::geom::Pos,
+) -> World {
     let id = level.id().to_string();
     let state = world.state_mut();
     state.insert_level(level);

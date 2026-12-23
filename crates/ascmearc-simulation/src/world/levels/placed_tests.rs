@@ -35,7 +35,7 @@ fn walk_at(c: Chunk) -> World {
 /// the middle of chunk `c`: its focus made there as an arrival makes it.
 fn ascmearc_at(mut w: World, c: Chunk) -> World {
     let (campaign, now) = (w.state.campaign.clone(), w.state.time);
-    let surface = super::surface::surface(&w.content, (&campaign, now)).expect("a surface");
+    let surface = super::surface::world_level(&w.content, (&campaign, 0, now)).expect("a surface");
     w.state.insert_level(surface);
     w.travel(SURFACE, Some(middle(c))).expect("on the surface");
     w

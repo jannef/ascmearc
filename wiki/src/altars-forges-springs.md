@@ -264,11 +264,19 @@ marked "altar", and cost none of your picks.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
 - To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,
-  or a [unique item](unique-items.md) keeps its material and what an anvil has done to it, and loses
+  or a [unique item](magic-items.md#unique-items) keeps its material and what an anvil has done to it, and loses
   every [affix](affixes.md) and power; a curse still holds it on you.
 - No spell, breath, or trap's blast harms a Hole in the world, no fire or ice laid by a spell does
   either, and nothing teleports them. The healing of an altar or a spring does not reach them. The
   answer of a god does, and so do webs, songs, and a creature's touch and gaze.
+- Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
+  spells, and the bleeding and poison you cause. What it stole from you is gold too.
+- Inside out makes a [healing potion](potions.md) a wound. A
+  [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
+- Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
+  wants. Your other hand stays free for a shield or a second weapon.
+- Echo is only offered to someone who knows a [spell](magic.md) and can cast it. An echo asks for no
+  [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
 
 ### The rite at an altar

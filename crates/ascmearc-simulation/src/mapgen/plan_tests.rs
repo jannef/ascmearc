@@ -28,7 +28,8 @@ fn a_runs_stairs_and_passages_join_their_places() {
                 assert_eq!(plan.stairs_at(c, z).collect::<Vec<_>>(), [stair]);
             }
         }
-        for ((a, b), passage) in world.places().passages.iter().zip(&plan.passages) {
+        for passage in &plan.passages {
+            let (a, b) = &passage.places;
             let (from, to) = passage.cells;
             assert_eq!(from.chebyshev(to), 1, "{a} to {b}");
             for (id, cell) in [(a, from), (b, to)] {

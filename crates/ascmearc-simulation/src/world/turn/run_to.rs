@@ -97,6 +97,7 @@ impl<'a> Ground<'a> {
         let def = self.known(to)?;
         let stands = def.is_closed_door()
             || def.is_shut_chest()
+            || def.case
             || (to != self.view.viewer() && self.view.actor_at(to).is_some())
             || (!def.walkable && self.view.offer_at(to).is_some());
         (stands || def.walkable).then_some(i32::from(stands))

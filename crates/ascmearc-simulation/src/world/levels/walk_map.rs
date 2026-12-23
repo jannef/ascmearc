@@ -78,7 +78,7 @@ impl World {
             return true;
         }
         let (campaign, now) = (self.state.campaign.clone(), self.state.time);
-        match super::surface::surface(&self.content, (&campaign, now)) {
+        match super::surface::world_level(&self.content, (&campaign, 0, now)) {
             Some(surface) => {
                 self.state.insert_level(surface);
                 true

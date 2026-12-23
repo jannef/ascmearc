@@ -325,7 +325,7 @@ impl World {
             | Event::ChestBroken { pos } => perception.is_visible(pos),
             Event::WallBroken { pos, cause } => {
                 let seen = perception.is_visible(pos);
-                if seen && cause == Breach::Blast {
+                if seen && cause == Breach::Blast && !self.is_broken_case(pos) {
                     collapsed += 1;
                 }
                 seen
