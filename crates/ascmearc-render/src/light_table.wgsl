@@ -4,8 +4,9 @@
 // the lights' modulation, with the walk from a light to a point that both take. The cells'
 // flags and reach are their cell facts (`cell_facts.wgsl`'s `light_flags`, `light_reach`):
 // `LIT` on the cells in sight, `OPAQUE` on walls, `BLOCKS` on the walls the player knows, `CASTER`
-// on the cells of the creatures the player has noticed, `FOOTPRINT` on the known things whose glyph's
-// ink casts; a light's bit where it reaches the cell in the game, or would but for shaped things.
+// on the cells of the creatures the player has noticed, `FOOTPRINT` on the known things whose
+// glyph's ink casts; a light's bit where it reaches the cell in the game, or would but for shaped
+// things.
 //
 // `light_mods`: one texel a light, written once a frame by `compose_light.wgsl::modulate`: what
 // its colour is times now (the flicker's hue, its fade, the spells' darkening, slow eyes) and in
@@ -140,9 +141,9 @@ fn adapted(steady: vec3<f32>) -> f32 {
 }
 
 
-// The penumbra's half-width `d` cells along a glyph's shadow, from the sun or a light: `PENUMBRA` at
-// the caster, wider by `SPREAD` a cell over the share `direct` of the light that comes straight, at
-// most `PENUMBRA_MOST`.
+// The penumbra's half-width `d` cells along a glyph's shadow, from the sun or a light: `PENUMBRA`
+// at the caster, wider by `SPREAD` a cell over the share `direct` of the light that comes straight,
+// at most `PENUMBRA_MOST`.
 const PENUMBRA: f32 = 0.02;
 const SPREAD: f32 = 0.05;
 const PENUMBRA_MOST: f32 = 0.2;
