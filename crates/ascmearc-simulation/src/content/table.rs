@@ -498,11 +498,33 @@ pub(crate) use rules;
 #[cfg(test)]
 pub(super) mod tests {
     use super::*;
+    use crate::test_support::refused_by;
 
     /// Runs `load` with the built-in content's tables named (a test's lone file reads its `Ref`s
     /// so).
     pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
         crate::test_support::builtin().naming(load)
+    }
+
+    /// The rules `text` holds, its `Ref`s read by the built-in content's names: a file's own
+    /// checks, with no load of the content.
+    pub(in crate::content) fn read_rules<T: Rules>(text: &str) -> Result<T, String> {
+        in_builtin(|| T::read(text, &crate::test_support::builtin()))
+    }
+
+    /// [`read_rules`] of the shipped file of `T` with `from` replaced by `to`.
+    pub(in crate::content) fn edited_rules<T: Rules>(from: &str, to: &str) -> Result<T, String> {
+        let files = ContentFiles::builtin();
+        let text = files.get(T::PATH).expect("the shipped file");
+        assert!(text.contains(from), "{} holds no {from:?}", T::PATH);
+        read_rules(&text.replace(from, to))
+    }
+
+    /// Each row `(from, to, message)`: [`edited_rules`] refuses the edit and says `message`.
+    pub(in crate::content) fn refused_rules<T: Rules>(rows: &[(&str, &str, &str)]) {
+        for (from, to, message) in rows {
+            refused_by(|to| edited_rules::<T>(from, to), &[(to, *message)]);
+        }
     }
 
     /// Names `rows` in the load running, as their table did.

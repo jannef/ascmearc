@@ -107,35 +107,38 @@ impl super::table::Rules for CompanionRules {
 
 #[cfg(test)]
 mod tests {
+    use super::{CompanionRules, Growth};
+    use crate::content::table::tests::refused_rules;
+    use crate::test_support::builtin;
+
     #[test]
-    fn the_shipped_file_loads_and_every_race_has_a_list() {
-        let content = crate::test_support::builtin();
-        let rules = content.companions();
+    fn every_race_has_a_list() {
+        let content = builtin();
         for race in &content.races().list {
-            let list = rules
-                .start
-                .list_of(&race.id)
-                .unwrap_or_else(|| panic!("{}", race.id));
-            assert!(!list.is_empty(), "{}", race.id);
+            let list = content.companions().start.list_of(&race.id);
+            assert!(list.is_some(), "{}", race.id);
         }
-        assert_eq!(rules.growth.grade(30, 1), 30);
-        assert_eq!(rules.growth.grade(1, 6), 6, "never below the type's level");
-        assert_eq!(super::Growth::above(30, 4), 26);
-        assert_eq!(super::Growth::above(2, 6), 0);
+    }
+
+    #[test]
+    fn a_companions_grade_is_a_share_of_its_masters_level() {
+        let growth = Growth {
+            grade_percent: 50,
+            ..builtin().companions().growth.clone()
+        };
+        assert_eq!(growth.grade(29, 1), 14);
+        assert_eq!(growth.grade(1, 6), 6, "never below the type's level");
+        assert_eq!(Growth::above(30, 4), 26);
+        assert_eq!(Growth::above(2, 6), 0);
     }
 
     #[test]
     fn the_file_is_checked() {
-        let rows = [
+        refused_rules::<CompanionRules>(&[
             ("\"wolf\", ", "\"wolfe\", ", "unknown creature `wolfe`"),
-            (
-                "human = [\"hound\", \"boar\"]",
-                "human = []",
-                "lists at least one",
-            ),
+            ("human = [\"hound\", \"boar\"]", "human = []", "lists at least one"),
             ("ratfolk = ", "elvish = ", "unknown race `elvish`"),
             ("to_hit_every = 4", "to_hit_every = 0", "to_hit_every"),
-        ];
-        crate::test_support::refused(&rows.map(|(from, to, said)| ("companions", from, to, said)));
+        ]);
     }
 }

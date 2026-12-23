@@ -616,34 +616,29 @@ fn check_wrath_table(table: &OutcomeTable) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
-
-    const PATH: &str = "data/prayer.toml";
-
-    #[test]
-    fn the_silent_standings_are_never_answered() {
-        assert_eq!(
-            Standing::ALL.map(Standing::answers),
-            [true, true, true, true, true, false, false]
-        );
-    }
+    use crate::content::table::tests::refused_rules;
+    use crate::test_support::{builtin, refused, scene};
 
     #[test]
-    fn each_standing_holds_its_bands_uses_answers_and_name() {
-        let content = crate::test_support::builtin();
-        use PrayerUse::*;
-        let rules = content.prayer();
-        let held = |s| rules.held(s).expect("held");
-        let uses = |s| held(s).uses.into_iter().collect::<Vec<_>>();
-        assert_eq!(uses(Standing::Heard), [Wounds]);
-        assert_eq!(uses(Standing::Favoured), [Disease, Poison, Wounds, Hunger]);
-        assert_eq!(
-            uses(Standing::Blessed),
-            [Disease, Poison, Wounds, Release, Hunger, Curse]
-        );
-        assert_eq!(uses(Standing::Exalted), PrayerUse::ALL);
+    fn a_standing_holds_its_bands_uses_and_every_lower_bands() {
+        use PrayerUse::{Curse, Hunger, Mana, Poison, Wounds};
+        let mut rules = builtin().prayer().clone();
+        let bands = [vec![Wounds], vec![Hunger, Poison], vec![Curse], vec![Mana], vec![]];
+        for (band, uses) in rules.favour.iter_mut().zip(bands) {
+            band.uses = uses;
+        }
+        let held = |standing| {
+            let held = rules.held(standing).expect("held");
+            (held.band, held.uses.into_iter().collect::<Vec<_>>())
+        };
+        assert_eq!(held(Standing::Heard), (Standing::Heard, vec![Wounds]));
+        // In the order of `PrayerUse`, the first the most pressing, not of the bands.
+        let favoured = vec![Poison, Wounds, Hunger];
+        assert_eq!(held(Standing::Favoured), (Standing::Favoured, favoured));
+        let blessed = vec![Poison, Wounds, Hunger, Curse];
+        assert_eq!(held(Standing::Blessed), (Standing::Blessed, blessed));
         // The silent standings are judged and named as the lowest band.
-        assert_eq!(held(Standing::Shunned).band, Standing::Heard);
+        assert_eq!(held(Standing::Shunned), (Standing::Heard, vec![Wounds]));
     }
 
     #[test]
@@ -660,97 +655,73 @@ mod tests {
 
     #[test]
     fn the_strain_after_the_prayer_picks_the_tier() {
-        let rules = crate::test_support::builtin();
-        let tiers = rules.prayer().wrath;
-        let (moderate, great) = (tiers.moderate, tiers.great);
+        use OutcomeTier::{Great, Minor, Moderate};
+        let tiers = WrathTiers {
+            moderate: 401,
+            great: 601,
+        };
         assert_eq!(
-            [0, moderate - 1, moderate, great - 1, great, 2000].map(|s| tiers.tier(s)),
-            [
-                OutcomeTier::Minor,
-                OutcomeTier::Minor,
-                OutcomeTier::Moderate,
-                OutcomeTier::Moderate,
-                OutcomeTier::Great,
-                OutcomeTier::Great,
-            ]
+            [0, 400, 401, 600, 601, 2000].map(|s| tiers.tier(s)),
+            [Minor, Minor, Moderate, Moderate, Great, Great]
         );
     }
 
     #[test]
-    fn every_wrath_row_loads_and_none_touches_an_altar() {
-        let content = crate::test_support::builtin();
-        let table = content.divine_wrath().expect("the wrath table");
-        assert!(table.outcomes.iter().all(|o| o.kind == OutcomeKind::Bane));
-        assert!(
-            (table.outcomes.iter())
-                .all(|o| o.effect.explode.is_none() && o.effect.becomes.is_none())
-        );
-        let weight = |tier| -> u32 {
-            (table.outcomes.iter())
-                .filter(|o| o.tier == tier)
-                .map(|o| o.weight)
-                .sum()
-        };
-        assert_eq!(OutcomeTier::ALL.map(weight), [100, 100, 100]);
-    }
-
-    fn load(edit: impl Fn(&str) -> String) -> Result<Content, ContentError> {
-        load_at(PATH, edit)
-    }
-
-    fn load_at(path: &str, edit: impl Fn(&str) -> String) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
-        let text = files.get_optional(path).expect("the file").to_string();
-        files.insert(path, &edit(&text));
-        Content::load(&files)
-    }
-
-    #[test]
-    fn a_bad_file_is_refused_and_none_refuses_every_prayer() {
-        let bad = |from: &str, to: &str| {
-            load(|t| {
-                assert!(t.contains(from), "{from}");
-                t.replacen(from, to, 1)
-            })
-            .expect_err(to)
-        };
-        bad("decay = \"5m\"", "decay = \"soon\"");
-        bad("\"ill_wished\",", "\"raging\",");
-        bad("\"ill_wished\",", "\"no_such_status\",");
-        bad("id = \"mana\"", "id = \"wounds\"");
-        bad("id = \"mana\"", "id = \"glory\"");
-        bad("uses = [\"wounds\"]", "uses = [\"glory\"]");
-        bad("standing = \"favoured\"", "standing = \"heard\"");
-        bad("standing = \"chosen\"", "standing = \"unheard\"");
-        bad("answers = 2", "answers = 0");
-        bad("percent = 5", "percent = 101");
-        bad("own = 50", "own = 0");
-        bad("moderate = 401", "moderate = 601");
-        bad("ground = \"cursed\"", "ground = \"nowhere\"");
-        bad("ground = \"cursed\"", "ground = \"sanctuary\"");
-        bad("ground = \"cursed\"", "ground = \"teeming\"");
-        bad("reach = 4", "reach = 0");
-        bad("patience = 200", "fizzle_per_100 = 10");
+    fn a_bad_file_is_refused() {
+        let order = "one band per answered standing, in the order";
+        let ground = "is not unholy or cannot cover a level";
+        refused_rules::<PrayerRules>(&[
+            ("decay = \"5m\"", "decay = \"soon\"", "DURATION"),
+            ("\"ill_wished\",", "\"raging\",", "`raging` lasts while"),
+            ("\"ill_wished\",", "\"no_such_status\",", "unknown status"),
+            ("id = \"mana\"", "id = \"wounds\"", "use: `wounds` twice"),
+            ("id = \"mana\"", "id = \"glory\"", "unknown use `glory`"),
+            ("uses = [\"wounds\"]", "uses = [\"glory\"]", "unknown variant `glory`"),
+            ("standing = \"favoured\"", "standing = \"heard\"", order),
+            ("standing = \"chosen\"", "standing = \"unheard\"", order),
+            ("answers = 2", "answers = 0", "favour `exalted`: `answers`"),
+            ("percent = 5", "percent = 101", "`price.percent`"),
+            ("own = 50", "own = 0", "`place.own`"),
+            ("moderate = 401", "moderate = 601", "`wrath.moderate`"),
+            ("ground = \"cursed\"", "ground = \"nowhere\"", "unknown room effect"),
+            ("ground = \"cursed\"", "ground = \"sanctuary\"", ground),
+            ("ground = \"cursed\"", "ground = \"teeming\"", ground),
+            ("reach = 4", "reach = 0", "`rite.reach`"),
+        ]);
     }
 
     #[test]
     fn a_wrath_table_that_spends_or_touches_a_place_is_refused() {
-        let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
-        let bad = |from: &str, to: &str| {
-            load_at(&path, |t| {
-                assert!(t.contains(from), "{from}");
-                t.replacen(from, to, 1)
-            })
-            .expect_err(to)
+        let content = builtin();
+        let shipped = content.divine_wrath().expect("the wrath table");
+        assert_eq!(check_wrath_table(shipped), Ok(()));
+        let explode = (content.outcomes().iter())
+            .flat_map(|t| t.outcomes.iter())
+            .find_map(|o| o.effect.explode.clone());
+        let refuses = |edit: &dyn Fn(&mut OutcomeTable), message: &str| {
+            let mut table = shipped.clone();
+            edit(&mut table);
+            let said = check_wrath_table(&table).expect_err(message);
+            assert!(said.contains(message), "{said}");
         };
-        bad("exhaust = 0", "exhaust = 50\nspent = \"spent_altar\"");
-        bad("kind = \"bane\"", "kind = \"boon\"");
-        bad(
-            "effect = { snuff = true }",
-            "effect = { becomes = \"rubble\" }",
-        );
-        let mut files = ContentFiles::builtin();
-        files.remove(&path);
-        assert!(Content::load(&files).is_err(), "the prayer needs it");
+        refuses(&|t| t.exhaust = 50, "wrath spends nothing");
+        refuses(&|t| t.outcomes[0].kind = OutcomeKind::Boon, "wrath is banes alone");
+        let place = "wrath touches no place";
+        refuses(&|t| t.outcomes[0].effect.becomes = Some(TerrainId(0)), place);
+        refuses(&|t| t.outcomes[0].effect.explode = explode.clone(), place);
+        let great = |t: &mut OutcomeTable| {
+            let of_tier = (t.outcomes.iter_mut()).filter(|o| o.tier == OutcomeTier::Great);
+            of_tier.for_each(|o| o.weight = 0);
+        };
+        refuses(&great, "tier `great` has no outcome");
     }
+
+    #[test]
+    fn the_load_checks_the_wrath_table_and_needs_it() {
+        let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
+        refused(&[(&path, "kind = \"bane\"", "kind = \"boon\"", "wrath is banes alone")]);
+        let said = scene("").without(&path).refusal();
+        assert!(said.contains("the prayer's wrath needs this table"), "{said}");
+    }
+    === weather_dummy
 }

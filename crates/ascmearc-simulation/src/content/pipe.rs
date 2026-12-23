@@ -45,30 +45,18 @@ impl super::table::Rules for PipeRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/pipe.toml";
+    use super::PipeRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_smoking() {
-        for (text, says) in [
-            (
-                "race = \"nobody\"\nseconds = 1\nleaves = 0\nper = 1\nchance = 1\n",
-                "unknown race",
-            ),
-            (
-                "race = \"halfling\"\nseconds = 0\nleaves = 0\nper = 1\nchance = 1\n",
-                "1 or more",
-            ),
-            (
-                "race = \"halfling\"\nseconds = 1\nleaves = 0\nper = 1\nchance = 101\n",
-                "not 1 to 100",
-            ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, text);
-            let err = Content::load(&files).expect_err(text);
-            assert!(err.message.contains(says), "{}", err.message);
-        }
+    fn bad_rules_are_refused() {
+        let time = "`seconds` and `per` are 1 or more";
+        refused_rules::<PipeRules>(&[
+            ("\"halfling\"", "\"nobody\"", "unknown race `nobody`"),
+            ("seconds = 3600", "seconds = 0", time),
+            ("per = 100", "per = 0", time),
+            ("leaves = 360", "leaves = -1", "`leaves` is 0 or more"),
+            ("chance = 25", "chance = 101", "`chance` 101 is not 1 to 100"),
+        ]);
     }
 }

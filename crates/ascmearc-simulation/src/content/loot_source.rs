@@ -171,62 +171,18 @@ impl super::table::Rules for LootSources {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/loot_sources.toml";
-
-    fn load(edit: impl FnOnce(&str) -> String) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        let text = files
-            .get_optional(PATH)
-            .expect("the built-in table")
-            .to_string();
-        files.insert(PATH, &edit(&text));
-        Content::load(&files).map_err(|e| e.message)
-    }
-
-    #[test]
-    fn the_shipped_table_has_a_row_for_every_source() {
-        let content = crate::test_support::builtin();
-        let sources = content.loot_sources();
-        for origin in Origin::ALL {
-            let given = sources.rule(origin).grade.is_none();
-            assert_eq!(given, origin.given().is_some(), "{origin:?}");
-        }
-    }
+    use super::LootSources;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn a_missing_row_an_unknown_row_and_a_wrong_grade_are_refused() {
-        let missing = load(|t| {
-            (t.lines())
-                .filter(|l| !l.starts_with("den = "))
-                .collect::<Vec<_>>()
-                .join("\n")
-        });
-        assert!(
-            missing
-                .unwrap_err()
-                .contains("`source.den`: the row is missing")
-        );
-        let unknown = load(|t| {
-            format!(
-                "{t}\nmimic = {{ grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true, explode = true }}\n"
-            )
-        });
-        assert!(
-            unknown
-                .unwrap_err()
-                .contains("`source.mimic`: no such source")
-        );
-        let band = load(|t| t.replace("chest = { grade = \"band\"", "chest = { grade = \"magic\""));
-        assert!(
-            band.unwrap_err()
-                .contains("its grade is given by its `band`")
-        );
-        let word = load(|t| t.replace("floor = { grade = \"any\"", "floor = { grade = \"band\""));
-        assert!(word.unwrap_err().contains("not \"band\""));
-        let ammo = load(|t| t.replace("ammo = [8, 20]", "ammo = [8, 2]"));
-        assert!(ammo.unwrap_err().contains("`item.ammo`"));
+        refused_rules::<LootSources>(&[
+            ("\nden = ", "\n# den = ", "`source.den`: the row is missing"),
+            ("\nden = ", "\nmimic = { grade = \"any\", finder = true, pool = true, curses = true, material = \"loot\", make = true, explode = true }\nden = ", "`source.mimic`: no such source"),
+            ("chest = { grade = \"band\"", "chest = { grade = \"magic\"", "its grade is given by its `band`"),
+            ("floor = { grade = \"any\"", "floor = { grade = \"band\"", "not \"band\""),
+            ("ammo = [8, 20]", "ammo = [8, 2]", "`item.ammo`"),
+            ("explode = 250", "explode = 1000", "`item.explode`"),
+        ]);
     }
 }

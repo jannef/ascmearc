@@ -23,18 +23,12 @@ super::table::rules!(StealRules, "data/rules/steal.toml");
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
+    use super::StealRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn a_caught_thief_faces_a_faction_hostile_to_them() {
-        // An unknown faction is refused.
-        let mut files = ContentFiles::builtin();
-        files.insert("data/rules/steal.toml", "caught = \"nobody\"\n");
-        let err = Content::load(&files).expect_err("nobody");
-        assert!(
-            err.message.contains("unknown faction `nobody`"),
-            "{}",
-            err.message
-        );
+    fn an_unknown_faction_is_refused() {
+        let unknown = "unknown faction `nobody`";
+        refused_rules::<StealRules>(&[("\"outraged\"", "\"nobody\"", unknown)]);
     }
 }

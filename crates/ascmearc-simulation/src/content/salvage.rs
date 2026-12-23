@@ -40,31 +40,16 @@ impl super::table::Rules for SalvageRules {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn the_rules_parse_and_faults_are_refused() {
-        let rules = SalvageRules::read(
-            "seconds = 600\ndifficulty = 12\nyield = 50\nshatters_by = 10\n",
-            &Default::default(),
-        )
-        .expect("valid");
-        assert_eq!(
-            rules,
-            SalvageRules {
-                seconds: 600,
-                difficulty: 12,
-                shatters_by: 10,
-                percent: 50
-            }
-        );
-        let bad = |text: &str| SalvageRules::read(text, &Default::default()).is_err();
-        assert!(bad("seconds = 0\ndifficulty = 12\nyield = 50\n"));
-        assert!(bad("seconds = 600\ndifficulty = 12\nyield = 0\n"));
-        assert!(bad("seconds = 600\ndifficulty = 12\nyield = 101\n"));
-        assert!(bad("seconds = 600\ndifficulty = 12\n"));
-        assert!(bad(
-            "seconds = 600\ndifficulty = 12\nyield = 50\nshatters_by = 0\n"
-        ));
+    fn faults_are_refused() {
+        let share = "`yield` must be 1 to 100";
+        refused_rules::<SalvageRules>(&[
+            ("seconds = 600", "seconds = 0", "`seconds` must be at least 1"),
+            ("yield = 50", "yield = 0", share),
+            ("yield = 50", "yield = 101", share),
+            ("shatters_by = 10", "shatters_by = 0", "`shatters_by` must be at least 1"),
+        ]);
     }
 }

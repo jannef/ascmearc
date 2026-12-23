@@ -47,34 +47,16 @@ impl super::table::Rules for BloodRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/blood.toml";
+    use super::BloodRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn an_amount_out_of_range_is_refused_and_none_is_no_blood() {
-        for (text, key) in [
-            (
-                "kill = 0\nbig_hit = 10\nbig_share = 3\nrage_stage = 10\n",
-                "`kill`",
-            ),
-            (
-                "kill = 30\nbig_hit = 101\nbig_share = 3\nrage_stage = 10\n",
-                "`big_hit`",
-            ),
-            (
-                "kill = 30\nbig_hit = 10\nbig_share = 0\nrage_stage = 10\n",
-                "`big_share`",
-            ),
-            (
-                "kill = 30\nbig_hit = 10\nbig_share = 3\nrage_stage = 101\n",
-                "`rage_stage`",
-            ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, text);
-            let err = Content::load(&files).expect_err(text);
-            assert!(err.message.contains(key), "{}", err.message);
-        }
+    fn an_amount_out_of_range_is_refused() {
+        refused_rules::<BloodRules>(&[
+            ("kill = 30", "kill = 0", "`kill` must be from 1"),
+            ("big_hit = 10", "big_hit = 101", "`big_hit` must be from 1"),
+            ("big_share = 3", "big_share = 0", "`big_share` must be from 1"),
+            ("rage_stage = 10", "rage_stage = 101", "`rage_stage` must be from 0"),
+        ]);
     }
 }
