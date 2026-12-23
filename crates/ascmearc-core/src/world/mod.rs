@@ -1068,7 +1068,10 @@ impl World {
         });
         state.actors.insert(ActorId(0), player);
         if let (Some(from), Some((s, _))) = (pit_from, levels::pit::pit_of(&content, &start_id)) {
-            state.pits.insert(s, levels::pit::Pit::new(from));
+            let mut pit = levels::pit::Pit::new(from);
+            // As the start's floor was made above.
+            pit.level = Some(crate::mapgen::Shape::default().player_level);
+            state.pits.insert(s, pit);
         }
         match &start {
             Some(start) => {

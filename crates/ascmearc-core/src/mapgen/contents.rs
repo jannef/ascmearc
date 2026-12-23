@@ -20,8 +20,9 @@ use crate::grid::Grid;
 use crate::magic::LootCell;
 
 /// What of the run a level's terrain reads: the player's level, where a player-scaled danger
-/// picks its vaults and veins, and whether the floor's layer boss is slain (no lair; a sealed
-/// Pit's hall without its warden). [`Shape::default`] for a level made ahead of the run.
+/// picks its vaults and veins (for a Pit's floor, as the Pit was first entered:
+/// `world/levels/pit.rs`), and whether the floor's layer boss is slain (no lair; a sealed Pit's
+/// hall without its warden). [`Shape::default`] for a level made ahead of the run.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Shape {
     pub player_level: u8,
@@ -162,6 +163,11 @@ fn fill_floor(
         mut hollows,
         fell_back: _,
     } = kept;
+    // The floor's level, and so its vaults' chests', is of this visit.
+    template.item_level = content.item_level(&id, visit.player_level);
+    for chest in template.chests.values_mut() {
+        chest.level = template.item_level;
+    }
     let floor = Floor {
         count: plan.loot,
         purse: plan.purse,

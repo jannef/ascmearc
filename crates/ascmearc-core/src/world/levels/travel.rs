@@ -523,7 +523,10 @@ impl World {
         // A Pit's first floor climbs out to its mouth, however it is reached (`pit.rs`).
         let out = self.state.pit_way_out(&self.content, id);
         let from = out.as_deref().or(from);
-        let shape = self.as_now(id, |visit| Shape::of(content, id, visit));
+        let mut shape = self.as_now(id, |visit| Shape::of(content, id, visit));
+        if let Some(level) = self.state.pit_level(content, id) {
+            shape.player_level = level;
+        }
         let place = (
             self.state.campaign.as_str(),
             self.state.level_seed(content, id),

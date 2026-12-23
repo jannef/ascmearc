@@ -46,7 +46,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## The Pits
 
-- The Pits are instances of a shared fiend branch, opened only by a portal miscast. A Pit's danger grows with the player.
+- The Pits are instances of a shared fiend branch, opened only by a portal miscast. A Pit's danger grows with the player; the maps of its floors stay as they were when it was first entered.
 - A Pit's fifth floor has a warden whose death seals that Pit. The player is never sealed in.
 
 ## Danger and spawning

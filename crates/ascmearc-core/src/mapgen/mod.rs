@@ -886,19 +886,6 @@ fn terrain_counting(
             });
         }
         stairs.extend(extra);
-        let item_level = content.item_level(id, shape.player_level);
-        // A vault's chests are of the floor's level.
-        let chests = (canvas.chests.into_iter())
-            .map(|(p, chest)| {
-                (
-                    p,
-                    Chest {
-                        level: item_level,
-                        ..chest
-                    },
-                )
-            })
-            .collect();
         // A tower's floors stand under the sky, and so does a climbing castle's roof.
         let kind = match def.tower.is_some() || def.is_roof(depth) {
             true => LevelKind::Outdoor,
@@ -918,7 +905,7 @@ fn terrain_counting(
             objects: canvas.objects,
             traps: canvas.traps,
             locks: canvas.locks,
-            chests,
+            chests: canvas.chests,
             secrets: canvas.secrets,
             hidden: (boss.zip(canvas.lair))
                 .map(|(b, lair)| layer_boss_stairs(content, b, lair, down_to.clone()))
@@ -927,7 +914,6 @@ fn terrain_counting(
             places: canvas.places,
             rooms: canvas.rooms,
             shops: canvas.shops,
-            item_level,
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
