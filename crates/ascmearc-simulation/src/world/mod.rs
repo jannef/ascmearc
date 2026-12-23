@@ -1660,7 +1660,7 @@ impl World {
             }
             Spent::Explore => {
                 let toward = Toward::Explore(self.begin_exploring());
-                run = Some(self.begin_run(toward));
+                run = Some(Shown::Run(self.begin_run(toward)));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
