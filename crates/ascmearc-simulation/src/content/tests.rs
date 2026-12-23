@@ -83,9 +83,14 @@ fn the_fingerprint_tracks_ids() {
         .expect("hub");
     let slots = files.table_text("slots");
     let wing = "[[slot]]\nid = \"wing\"\nname = \"wing\"\naction = \"wear\"\nmark = \"worn\"\n";
+    let zap = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"zap\"\nname = \"Zap\"\n\
+               description = \"x\"\ndifficulty = 8\nschool = \"evocation\"\nkind = \"damage\"\n\
+               shape = \"bolt\"\nresolution = \"auto\"\ndamage_type = \"electricity\"\nrange = 5\n\
+               damage = \"1d4\"\n";
     for (path, text) in [
         ("campaigns/showcase/levels/hub_copy.toml", hub.to_string()),
         ("data/slots.toml", format!("{slots}\n{wing}")),
+        ("data/spells/zzz_zap.toml", zap.to_string()),
     ] {
         let mut files = files.clone();
         files.insert(path, &text);
@@ -751,6 +756,18 @@ fn creature_types_have_stats_that_default_to_average() {
     let strong = stats("ct_strong");
     assert_eq!(strong.score(Stat::Strength), 18);
     assert_eq!(strong.potential(Stat::Strength), 18, "as the score");
+}
+
+#[test]
+fn a_thing_that_weighs_nothing_is_refused() {
+    let object = "[[object]]\nid = \"ct_key\"\nname = \"key\"\nglyph = \"(\"\nfg = \"#ffffff\"\n\
+                  class = \"tools\"\nmaterials = [\"iron\"]\nvalue = 1\nweight = 0\n";
+    let creature = creature_entry("ct_rat", 'r').replace("weight = 1000", "weight = 0");
+    let why = "`weight` must be 1 gram or more";
+    refused_files(&[
+        ("data/objects/zz_ct.toml", object, why),
+        ("data/creatures/zz_ct.toml", &creature, why),
+    ]);
 }
 
 #[test]

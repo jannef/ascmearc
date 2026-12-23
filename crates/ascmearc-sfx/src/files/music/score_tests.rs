@@ -81,7 +81,7 @@ fn header_texts(tune: &Tune, letter: char) -> Vec<String> {
         .collect()
 }
 
-/// The bar lines written in each voice of the body (each bar of a built-in piece ends in one).
+/// The bars in each voice of the body (each bar of a built-in piece ends in a bar line).
 fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
     let mut bars = BTreeMap::new();
     let mut voice: Option<String> = None;
@@ -103,6 +103,11 @@ fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
                         Element::Bar(_) => {
                             let id = voice.clone().expect("music is in a voice");
                             *bars.entry(id).or_insert(0) += 1;
+                        }
+                        // `Z4` stands for four bars, and the last one's line is written.
+                        Element::BarRest(rest) => {
+                            let id = voice.clone().expect("music is in a voice");
+                            *bars.entry(id).or_insert(0) += rest.bars.unwrap_or(1) as usize - 1;
                         }
                         _ => {}
                     }

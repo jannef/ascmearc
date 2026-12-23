@@ -8,7 +8,7 @@
 //!
 //! The rules are `world/fixtures/seal.rs`; a level keeps its gates and stones as [`Seals`]
 //! (`LevelTemplate::seals`, `LevelState::seals`). The three terrains must exist: the gates solid
-//! and see-through, the open gate walkable, the stone solid, none of them a door or with a `hardness`.
+//! and see-through, the open gate walkable, the stone solid, none of them a door, or with a `hardness` or a `burn`.
 
 use super::TerrainId;
 use super::table::Table;
@@ -96,10 +96,11 @@ impl super::table::Rules for SealRules {
                 (content.terrain_id(id)).ok_or_else(|| format!("seals need the terrain `{id}`"))?;
             let def = content.terrain(t);
             let door = def.opens_to.is_some() || def.closes_to.is_some();
-            if def.walkable != walkable || door || def.breaks.is_some() {
+            let gives = def.breaks.is_some() || def.burn.is_some();
+            if def.walkable != walkable || door || gives {
                 let how = if walkable { "walkable" } else { "solid" };
                 return Err(format!(
-                    "terrain `{id}` is {how}, no door, and has no `hardness`"
+                    "terrain `{id}` is {how}, no door, and has no `hardness` and no `burn`"
                 ));
             }
             Ok(t)

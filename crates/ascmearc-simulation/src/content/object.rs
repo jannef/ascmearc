@@ -718,6 +718,9 @@ impl ObjectSpec {
     ) -> Result<(ObjectDef, Option<ObjectId>), ContentError> {
         let err = |m: String| ContentError::new(file, format!("object `{}`: {m}", self.id));
         self.check_class(content).map_err(err)?;
+        if self.weight == 0 {
+            return Err(err("`weight` must be 1 gram or more".into()));
+        }
         let parts = parts(&self.materials).map_err(err)?;
         if let Some(slot) = &self.slot
             && !slots.iter().any(|s| s.fits == *slot)

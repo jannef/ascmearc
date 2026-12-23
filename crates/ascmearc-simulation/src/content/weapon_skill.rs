@@ -1255,6 +1255,24 @@ mod tests {
         )
     }
 
+    /// The loader lets a table be without these; the game cannot.
+    #[test]
+    fn the_shipped_table_has_every_implicit_role_and_every_weapons_grip() {
+        let content = crate::test_support::builtin();
+        let table = &content.weapon_skills;
+        for role in Role::ALL.into_iter().filter(|r| r.is_implicit()) {
+            assert!(table.of_role(role).is_some(), "{role:?}");
+        }
+        for grip in Grip::ALL.into_iter().filter(|g| *g != Grip::Unarmed) {
+            assert!(table.styles().any(|(_, _, s)| s.grip == Some(grip)), "{grip:?}");
+        }
+        // Untrained gives nothing: the die is what bare hands roll, no bonus.
+        for (id, skill) in table.ids() {
+            let untrained = Benefit { die: 0, ..table.benefit(id, 0) };
+            assert_eq!(untrained, Benefit::default(), "{}", skill.id);
+        }
+    }
+
     #[test]
     fn banes_ease_away_and_never_past_nothing() {
         assert_eq!(
