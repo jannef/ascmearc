@@ -710,6 +710,6 @@ fn a_thing_casts_its_inks_shape_from_a_torch_too() {
     // The ground within it, behind its foot, is lit.
     assert!(red(&u, 15, 33) + 10 > red(&bar, 17, 33));
     // A low thing's shadow lightens along its length.
-    let taken = |y| red(&low, 17, y) - red(&low, 12, y);
+    let taken = |y| i32::from(red(&low, 17, y)) - i32::from(red(&low, 12, y));
     assert!(taken(25) > taken(5) + 10, "{} to {}", taken(25), taken(5));
 }
