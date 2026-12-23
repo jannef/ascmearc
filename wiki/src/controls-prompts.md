@@ -113,8 +113,8 @@ Looking takes no time. Press `l` or `Esc` to leave.
 
 ## The mouse on the map
 
-Point at a cell, and the panel of [look mode](#look-mode) tells what is there, with dots along the
-way you know. It takes no time, and it is gone when you press a key or point off the map.
+Point at a cell, and the panel of [look mode](#look-mode) tells what is there. Once the mouse
+rests, dots mark the way you know. It takes no time, and it is gone when you press a key or point off the map.
 
 Click a cell, and you [walk there](turns.md#going-to-a-place). Another click, or any key, stops you
 on the way. For 0.3 seconds after you stop, clicks do nothing, so a late one never sends you off
