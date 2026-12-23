@@ -249,9 +249,9 @@ fn savage_eases_by_the_minute_with_no_hits() {
     w.state.actors.remove(&foe);
     run(&mut w, "order:follow");
     assert_eq!(savage(&w), 3);
-    run(&mut w, "rest:1m wait");
+    run(&mut w, "wait*11");
     assert_eq!(savage(&w), 2);
-    run(&mut w, "rest:3m wait");
+    run(&mut w, "wait*31");
     assert_eq!(savage(&w), 0);
 }
 

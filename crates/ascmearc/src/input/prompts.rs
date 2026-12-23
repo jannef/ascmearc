@@ -1,5 +1,5 @@
 //! The prompts' key presses (`Gameplay::press`): `--more--`, aiming, look mode, the go menu, and
-//! the way a command or an ability asks for ([`Ask`]). The rest prompt and the others' fixed keys
+//! the way a command or an ability asks for ([`Ask`]). The others' fixed keys
 //! are read before these (`Gameplay::fixed_key`).
 
 use super::{Bindings, Gameplay, InputMode, KeyCommand, Pressed};

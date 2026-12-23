@@ -278,14 +278,13 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
   (`0,2,30`; mixed, `ac,30`); none means everything. `LETTER` is one (`b` or `27`). Positions are
   where stacks are stored, never the letters a screen's page shows.
 - `SLOT` = an id in `assets/data/slots.toml`; `PROFILE` an id in `assets/data/vision.toml`;
-  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id);
-  `GOAL` = `dawn`, `dusk`, or a duration up to `24h`.
+  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id).
 
 ### Moving, doors, and the level
 
 - `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs;
   `run:X,Y` to a cell by the way the player knows (`world.md`).
-- `wait` is `search` (one turn); `search:N` up to N turns; `rest:GOAL`.
+- `wait` is `search` (one turn); `search:N` up to N turns; `rest` waits an hour.
 - `open:DIR`, `close:DIR`, `kick:DIR`, `pick:DIR` (pick a lock), `wedge:DIR`, `listen:DIR`
   (`world.md`).
 - `ascend`, `descend`; `depart` ends the run on an ending's place (`campaign.md` "Endings").

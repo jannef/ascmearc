@@ -156,7 +156,7 @@ cases! {
     // passing are the subject (no dev action moves a disease on; hunger cuts the rests short).
     diseased: Case {
         name: "diseased",
-        actions: "infect:the_shakes rest:24h*4",
+        actions: "infect:the_shakes rest*96",
         screen: Some("character"),
         size: (100, 40),
         ..BASE

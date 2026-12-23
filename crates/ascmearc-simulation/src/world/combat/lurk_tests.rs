@@ -2,9 +2,8 @@
 //! where it stands, aware of it, attacks it once it is beside it, hunts it once hurt, and waits
 //! out a rest the same way; a creature that does not lurk closes in.
 
-use crate::action::{Rest, parse_actions};
+use crate::action::parse_actions;
 use crate::test_support::scene;
-use crate::time::Duration;
 use crate::world::*;
 
 /// A lit corridor: the player at the west end, an Unseelie meenlock at `m`.
@@ -120,7 +119,7 @@ fn lurkers_wait_out_a_rest_away_from_the_player() {
     let mut w = world_with(ROOMS, true);
     let ids = meenlocks(&w);
     let before: Vec<Pos> = ids.iter().map(|&id| pos(&w, id)).collect();
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert!(out.took_turn);
     for (&id, at) in ids.iter().zip(before) {
         let me = &w.state.actors[&id];
@@ -129,7 +128,7 @@ fn lurkers_wait_out_a_rest_away_from_the_player() {
         assert!(me.mind.last_seen.is_some(), "it saw the other court");
     }
     let mut w = world_with(ROOMS, false);
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     let hurt = (meenlocks(&w).iter()).any(|id| {
         let me = &w.state.actors[id];
         me.hp < me.max_hp()

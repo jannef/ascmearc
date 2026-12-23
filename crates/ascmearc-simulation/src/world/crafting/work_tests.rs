@@ -104,7 +104,7 @@ fn a_fight_heard_stops_the_work() {
 #[test]
 fn work_through_footsteps_replays() {
     let w = World::new(world(YARD).content, "scene", Some(3)).expect("world");
-    let (w, _) = replays_and_saves(w, "rest:1h wait");
+    let (w, _) = replays_and_saves(w, "rest wait");
     assert!(texts(&w).iter().any(|m| m.contains("hear footsteps")));
 }
 

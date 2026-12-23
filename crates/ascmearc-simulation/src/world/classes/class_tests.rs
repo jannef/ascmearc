@@ -348,11 +348,11 @@ fn old_lore_identifies_a_magic_item_carried_a_day() {
         .push(magic_sword(&BUILTIN), &content);
     let item = w.state.player().inventory.len() - 1;
     // Without the ability a day of carrying teaches nothing.
-    run(&mut w, "rest:24h");
+    run(&mut w, "rest*24");
     assert!(!w.state.player().inventory[item].is_identified());
     give(&mut w, "old_lore");
     // An hour of rest counts (the time passing for the player), then the rest of the day.
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     w.appraise_carried(22 * crate::time::HOUR);
     assert!(
         !w.state.player().inventory[item].is_identified(),

@@ -45,7 +45,7 @@ fn the_household_keeps_to_the_farm_through_a_day() {
         if w.state.time.seconds() - start.seconds() >= 24 * 3600 {
             break;
         }
-        act(&mut w, "rest:24h");
+        act(&mut w, "rest*24");
     }
     assert!(
         w.state.time.seconds() - start.seconds() >= 24 * 3600,
