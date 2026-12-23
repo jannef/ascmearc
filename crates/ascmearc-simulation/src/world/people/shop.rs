@@ -67,6 +67,10 @@ pub struct Shop {
     /// How the player's haggling over goods outside the trade went, once tried (`barter.rs`):
     /// `Some(true)` with a keeper in a mood to deal. Forgotten at each restock.
     pub dealing: Option<bool>,
+    /// The gold's worth of deals here that has not come to a full one yet (`barter.rs`).
+    pub dealt: u32,
+    /// The same of the purchases alone, for the deed of buying.
+    pub bought: u32,
 }
 
 impl Shop {
@@ -82,6 +86,8 @@ impl Shop {
             status: ShopStatus::Open,
             stocked: 0,
             dealing: None,
+            dealt: 0,
+            bought: 0,
         }
     }
 
@@ -259,12 +265,18 @@ impl World {
         let Some(i) = shops.iter().position(|s| s.is_open() && s.keeper == target) else {
             return;
         };
-        let keeper = Phrase::literal(&shops[i].name);
+        self.robbed(i);
+        self.player_did(Deed::AttackedShopkeeper);
+    }
+
+    /// Shop `i` on the current level is robbed or its keeper attacked: they are outraged, and say
+    /// so after what the player did.
+    pub(super) fn robbed(&mut self, i: usize) {
+        let keeper = Phrase::literal(&self.state.current().shops[i].name);
         self.outrage(i);
         self.action
             .news
             .push(Msg::new(msg::people::PAY_FOR_THAT).role("who", keeper));
-        self.player_did(Deed::AttackedShopkeeper);
     }
 
     /// Actor `victim` caught the player stealing from it: a keeper of an

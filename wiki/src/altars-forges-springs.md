@@ -268,6 +268,14 @@ marked "altar", and cost none of your picks.
   they strike it. On the overworld they sense nothing beyond the cells beside them.
 - No gaze meets a Blind prophet's eyes and no flash dazzles them. If they share the senses of an
   animal companion or a familiar, they see what it sees.
+- Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
+  spells, and the bleeding and poison you cause. What it stole from you is gold too.
+- Inside out makes a [healing potion](potions.md) a wound. A
+  [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
+- Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
+  wants. Your other hand stays free for a shield or a second weapon.
+- Echo is only offered to someone who knows a [spell](magic.md). An echo asks for no
+  [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
 
 ### The rite at an altar

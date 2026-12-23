@@ -326,6 +326,9 @@ description = { text = "Vaikea sairastua: myrkky jättää sinut pikemmin, ja ka
 [early_mastery]
 description = { text = "Mitä asetaitosi ja taistelutyylisi opettavat, tulee sinulle kymmenen pistettä aiemmin.", of = "51d5af" }
 
+[echo]
+description = { text = "Jokainen loitsusi laukeaa kahdesti. Toinen valitsee kohteensa itse, ja se voi valita sinut.", of = "cfda11" }
+
 [elemental_ward]
 description = { text = "Karistat osan yhden alkuaineen vahingosta.", of = "2f465d" }
 
@@ -430,6 +433,9 @@ description = { text = "Jokainen maahinen oppii lapsena vanhan harhan: osaat har
 
 [gnomish_illusionist]
 description = { text = "Harhat tulevat maahisille luonnostaan: harhaloitsusi maksavat sinulle paljon vähemmän manaa.", of = "8778ce" }
+
+[gold_touched]
+description = { text = "Tappamasi muuttuu kullaksi ruumiineen ja kantamuksineen.", of = "fcbb71" }
 
 [gourmand]
 description = { text = "Tuoreet raadot tekevät ruumiillesi kaksin verroin hyvää, etkä koskaan syö itseäsi pöhöön: lopetat, kun olet kylläinen.", of = "9c42ec" }
@@ -550,6 +556,9 @@ description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nop
 
 [inner_light]
 description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näet pimeässä sen, mikä on vierelläsi, ja niin näkee kaikki muukin.", of = "4bc7d4" }
+
+[inside_out]
+description = { text = "Parantava taika repii sinua, ja veressäsi kiertävä myrkky eheyttää sinut. Haavasi sulkeutuvat yhä itsestään.", of = "ed1520" }
 
 [invest]
 description = { text = "Faktori Wulfrun panee Cēaptūnissa kultasi töihin, eikä kenenkään muun. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "9ea808" }
@@ -1219,6 +1228,9 @@ description = { text = "Hallitsemallasi lähitaisteluaseella iskusi löytävät 
 
 [weapon_specialization]
 description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pistettä harjaantuneempi kuin olet.", of = "4eecae" }
+
+[wed_to_the_blade]
+description = { text = "Kädessäsi oleva ase ei enää koskaan irtoa siitä, eikä mikään toinen voi tulla sen tilalle. Se vahvistuu jokaisesta taposta, jonka teet.", of = "385b60" }
 
 [whirling_charge]
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }

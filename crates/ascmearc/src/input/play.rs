@@ -78,6 +78,7 @@ impl Gameplay<'_> {
                 None if command == KeyCommand::Run(dir) => Action::Run(dir),
                 None => Action::Move(dir),
             },
+            KeyCommand::Explore => Action::Explore,
             KeyCommand::Wait => Action::Wait,
             KeyCommand::SearchLong => Action::Search(view.content().search().turns),
             KeyCommand::Descend => Action::Descend,

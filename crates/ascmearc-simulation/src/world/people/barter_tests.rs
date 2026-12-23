@@ -2,7 +2,7 @@
 //! how much, the one roll of the keeper's mood, the ways to open it, and that the player's own
 //! things in a shop stay theirs.
 
-use super::barter::{Terms, settle};
+use super::barter::{Counted, Terms, settle};
 use super::restock_tests::to_level;
 use super::shop_tests::{customer, in_shop};
 use crate::geom::Pos;
@@ -10,8 +10,8 @@ use crate::magic::Affix;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::{
-    act, affixed, builtin, carried, draws, gives, gold, last_text, refuses, replays_and_saves,
-    rig_check, run, skill_marks, texts, times_said, trained, wear,
+    act, affixed, builtin, carried, draws, gives, gold, last_text, profess, refuses,
+    replays_and_saves, rig_check, run, set_gold, skill_marks, texts, times_said, trained, wear,
 };
 use crate::world::*;
 
@@ -47,11 +47,14 @@ fn gold_makes_a_deal_even_as_far_as_each_side_has_it() {
 /// The letter in a deal of the goods lying at `at`.
 fn good(w: &World, at: Pos) -> String {
     let goods = w.perception().barter().expect("a keeper").goods;
-    let i = goods.iter().position(|&(p, _)| p == at).expect("for sale");
+    let i = goods
+        .iter()
+        .position(|&place| place == Place::Lies(at, 0))
+        .expect("for sale");
     crate::action::position_text(i)
 }
 
-fn keeper(w: &World) -> ActorId {
+pub(super) fn keeper(w: &World) -> ActorId {
     w.state.current().shops[0].keeper
 }
 
@@ -130,8 +133,71 @@ fn a_keeper_short_of_gold_is_given_the_rest() {
 fn a_deal_marks_negotiation() {
     let mut w = in_shop();
     trained(&mut w, "negotiation", Some(10));
+    // Worth less than a full deal.
     act(&mut w, "deal:c:");
+    assert_eq!(skill_marks(&w, "negotiation"), Some(0));
+    let armour = gives(&mut w, "plate_armour", 1);
+    act(&mut w, &format!("deal:{armour}:"));
     assert!(skill_marks(&w, "negotiation") > Some(0));
+}
+
+#[test]
+fn a_sale_adds_nothing_to_the_next_purchase() {
+    let mut w = in_shop();
+    act(&mut w, "deal:c:");
+    let shop = &w.state.current().shops[0];
+    assert!(shop.dealt > 0);
+    assert_eq!(shop.bought, 0);
+}
+
+#[test]
+fn small_deals_count_as_one() {
+    let full = std::num::NonZeroU32::new(100).expect("100");
+    // The deals' gold, what a full deal is worth, what they come to, and what is kept.
+    for (deals, worth, points, kept) in [
+        (&[100][..], 10, 10, 0),
+        (&[700], 10, 10, 0),
+        (&[50], 5, 2, 50),
+        (&[50, 50], 5, 5, 0),
+        (&[2; 20], 10, 4, 40),
+        (&[2; 20], 1, 0, 40),
+        (&[1; 250], 10, 25, 50),
+        (&[1; 250], -3, -7, 50),
+    ] {
+        let (mut sum, mut left) = (0, 0);
+        for &gold in deals {
+            let counted = Counted::new(left, gold, full);
+            sum += counted.share(worth);
+            left = counted.left().1;
+        }
+        assert_eq!((sum, left), (points, kept), "{deals:?} at {worth}");
+    }
+}
+
+/// #4234: a bundle bought an arrow at a time was as many purchases.
+#[test]
+fn arrows_bought_one_by_one_count_for_the_gold_they_cost() {
+    let bought = |deals: u32| {
+        let mut w = in_shop();
+        profess(&mut w, "reckoner");
+        trained(&mut w, "negotiation", Some(10));
+        let me = w.player_id();
+        let arrows = gives(&mut w, "arrow", 10);
+        act(&mut w, &format!("deal:{arrows}=10:"));
+        w.state.current_mut().shops[0].dealt = 0;
+        set_gold(&mut w, me, 90);
+        let faith = w.state.player().rare().faith.expect("a god");
+        for _ in 0..deals {
+            let good = good(&w, POST);
+            act(&mut w, &format!("deal::{good}={}", 10 / deals));
+        }
+        assert_eq!(carried(&w, "arrow"), 10, "{}", last_text(&w));
+        let paid = 90 - gold(&w, me) as i32;
+        assert_eq!(w.piety_score(faith), 10 * paid / 100, "{paid} gold");
+        assert_eq!(skill_marks(&w, "negotiation"), Some(0));
+    };
+    bought(1);
+    bought(10);
 }
 
 #[test]
@@ -247,7 +313,7 @@ fn the_keepers_mood_is_rolled_once_until_the_shop_restocks() {
 fn opens(w: &mut World, action: &str) -> Option<bool> {
     let events = act(w, action).events;
     events.iter().find_map(|e| match e {
-        Event::Barter { here } => Some(*here),
+        Event::Barter { marked } => Some(marked.is_some()),
         _ => None,
     })
 }

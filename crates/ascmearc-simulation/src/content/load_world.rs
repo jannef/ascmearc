@@ -185,6 +185,7 @@ impl Content {
                 pieces: None,
                 chest: spec.chest,
                 statue: spec.sturdiness.filter(|_| spec.statue),
+                case: spec.case,
                 grave: spec.grave,
                 burial: spec.burial.map(Ref::id),
                 holds: spec.holds.unwrap_or_default(),
@@ -911,7 +912,8 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
 
 /// Checks a terrain type's kicking fields: only a closed door breaks (its `sturdiness`), and
 /// only a door that breaks leaves `pieces`; a statue has a `sturdiness` of its own, and no
-/// `pieces`, `opens_to`, or `chest` the kick or the chest code would read instead.
+/// `pieces`, `opens_to`, or `chest` the kick or the chest code would read instead; any kick breaks
+/// a glass case.
 fn check_kicking(spec: &terrain::TerrainSpec) -> Result<(), String> {
     if spec.statue {
         return if spec.sturdiness.is_some()
@@ -923,6 +925,9 @@ fn check_kicking(spec: &terrain::TerrainSpec) -> Result<(), String> {
         } else {
             Err("a `statue` has a `sturdiness`, and no `pieces`, `opens_to`, or `chest`".into())
         };
+    }
+    if spec.case && (spec.walkable || spec.hardness.is_none()) {
+        return Err("a `case` is not walkable, and breaks (`hardness`)".into());
     }
     if spec.sturdiness.is_some() && spec.opens_to.is_none() {
         return Err("only closed doors (`opens_to`) break when kicked".into());

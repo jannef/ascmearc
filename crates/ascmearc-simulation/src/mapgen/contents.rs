@@ -117,6 +117,12 @@ impl Terrain {
         fell_back.then(|| (self.template.id.clone(), self.seed))
     }
 
+    /// The level, and the cells of its vaults if it is a branch's floor.
+    pub(super) fn parts(&mut self) -> (&mut LevelTemplate, Option<&Grid<bool>>) {
+        let stamped = self.floor.as_ref().map(|kept| &kept.stamped);
+        (&mut self.template, stamped)
+    }
+
     /// A branch floor's vault cells (`Canvas::stamped`), for tests that measure the floor as its
     /// generator did.
     #[cfg(test)]

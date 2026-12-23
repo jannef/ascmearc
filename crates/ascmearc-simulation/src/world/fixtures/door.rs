@@ -19,7 +19,7 @@
 //!   the door breaks; walking through the doorway never sets it off. A door kicked in takes its
 //!   trap with it ([`World::set_terrain`]).
 
-use crate::action::Event;
+use crate::action::{Breach, Event};
 use crate::content::Effect as ItemEffect;
 use crate::content::{ActionKind, Role};
 use crate::door::kick_breaks;
@@ -95,6 +95,10 @@ impl World {
             return Spent::Turn(price);
         };
         let Some(key) = self.state.player().key_for(&self.content, &lock) else {
+            let keys = self.state.player().keys(&self.content);
+            if let Some(lock) = self.state.current_mut().locks.get_mut(&p) {
+                lock.tried = Some(keys);
+            }
             return self.refuse(msg::doors::LOCKED);
         };
         let price =
@@ -176,6 +180,14 @@ impl World {
             Some(def) if def.is_closed_door() => self.kick_door(at, events),
             Some(def) if def.is_shut_chest() => self.kick_chest(at, events),
             Some(def) if def.statue.is_some() => self.kick_statue(at, events),
+            Some(def) if def.case => {
+                let price = self.price_of(player, ActionKind::Kick);
+                let what = Phrase::id(format!("terrain:{}", def.id));
+                self.make_noise(player, Act::Kick(at));
+                self.say(Msg::new(msg::doors::CASE_SHATTERS).role("what", what));
+                self.break_wall(at, Breach::Kicked, events);
+                Spent::Turn(price)
+            }
             Some(def) if !def.walkable => {
                 let what = Phrase::id(format!("terrain:{}", def.id));
                 self.refuse(Msg::new(msg::doors::KICK_HURTS).role("what", what))

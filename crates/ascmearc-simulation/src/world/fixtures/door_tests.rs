@@ -689,7 +689,11 @@ fn bad_keys_and_doors_are_refused() {
         ],
     );
     let breaks = format!("{floor}sturdiness = 5\n");
-    refused(&[("terrain", floor, &breaks, "only closed doors")]);
+    let case = format!("{floor}case = true\n");
+    refused(&[
+        ("terrain", floor, &breaks, "only closed doors"),
+        ("terrain", floor, &case, "a `case` is not walkable"),
+    ]);
 }
 
 #[test]

@@ -6,7 +6,9 @@ use crate::content::{Content, Shops};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::time::GameTime;
-use crate::world::{Actor, ActorId, LevelState, Shop, Terms, count_of, favour, part_of, settle};
+use crate::world::{
+    Actor, ActorId, LevelState, Place, Shop, Terms, count_of, favour, part_of, settle,
+};
 use std::collections::BTreeMap;
 
 /// A shop as the player knows it: its sign, its keeper's name, and its prices
@@ -104,25 +106,28 @@ pub struct Barter<'a> {
     pub pack: &'a [Stack],
     /// The inventory positions the keeper takes: not a quest's object, nor a cursed thing worn.
     pub own: Vec<usize>,
-    /// The goods for sale: the cell each lies on, and its place in the pile there, by cell.
-    pub goods: Vec<(Pos, usize)>,
+    /// The goods for sale, wherever they lie ([`Shop::goods`](crate::world::Shop::goods)).
+    pub goods: Vec<Place>,
     /// The gold the player carries.
     pub gold: u32,
     /// The gold in the keeper's purse.
     pub purse: u32,
     level: &'a LevelState,
+    kept: &'a [Stack],
 }
 
 impl<'a> Barter<'a> {
     /// The stack of the `i`-th of the goods.
     pub fn good(&self, i: usize) -> Option<&'a Stack> {
-        let &(p, k) = self.goods.get(i)?;
-        self.level.objects_at(p).get(k)
+        match *self.goods.get(i)? {
+            Place::Lies(p, k) => self.level.objects_at(p).get(k),
+            Place::Kept(k) => self.kept.get(k),
+        }
     }
 
-    /// What `deal` gives, what it takes, and its terms; `None` when it names nothing, or anything
-    /// that is not there to be traded in that number.
-    pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, Terms)> {
+    /// What `deal` gives, what it takes and the price of that, and its terms; `None` when it names
+    /// nothing, or anything that is not there to be traded in that number.
+    pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, u32, Terms)> {
         let side = |named: &BTreeMap<usize, u32>, stack: &dyn Fn(usize) -> Option<&'a Stack>| {
             (named.iter())
                 .map(|(&i, &n)| {
@@ -142,7 +147,7 @@ impl<'a> Barter<'a> {
         let sum = |worth: &mut dyn Iterator<Item = u32>| worth.fold(0, u32::saturating_add);
         let (gives, takes) = (sum(&mut { gives }), sum(&mut { takes }));
         let terms = settle(gives, takes, self.gold, self.purse);
-        Some((give, take, terms))
+        Some((give, take, takes, terms))
     }
 }
 
@@ -169,19 +174,18 @@ impl<'a> PerceptionView<'a> {
                 && !crate::world::untakeable_in(self.quests, &pack[i])
                 && view.offer(&pack[i]).is_some()
         });
-        let floor = (self.level.objects.iter()).filter(|(p, _)| shop.contains(**p));
-        let goods = floor.flat_map(|(&p, pile)| {
-            let sold = move |&k: &usize| view.price(&pile[k]).is_some();
-            (0..pile.len()).filter(sold).map(move |k| (p, k))
-        });
+        let goods = (shop.goods(self.level, self.trader))
+            .filter(|(_, s)| view.price(s).is_some())
+            .map(|(place, _)| place);
         Some(Barter {
             shop: view,
             pack,
             own: own.collect(),
             goods: goods.collect(),
             gold: count_of(pack, self.content.shops().currency),
-            purse: self.purse,
+            purse: count_of(self.trader, self.content.shops().currency),
             level: self.level,
+            kept: self.trader,
         })
     }
 }

@@ -1,6 +1,6 @@
-//! A run through the whole client, and a wait: it takes a step a frame, each shown, and a key
-//! pressed while it runs stops it after the step it took, and does nothing else. The mouse on
-//! the map, which starts such runs, is tested here too.
+//! A run through the whole client, and a wait: it takes a step a frame (a wait by the clock),
+//! each shown, and a key pressed while it runs stops it after the step it took, and does nothing
+//! else. The mouse on the map, which starts such runs, is tested here too.
 
 use super::Client;
 use crate::cli::Args;
@@ -102,9 +102,9 @@ fn a_key_stops_a_run_after_its_step_and_does_nothing_else() {
     assert_eq!(at(&client), Pos::new(9, 2), "stopped for good");
 }
 
-/// `.` then `w`: an hour's wait, drawn every five minutes until a key stops it.
+/// `.` then `w`: an hour's wait, each five minutes held by the clock until a key stops it.
 #[test]
-fn a_wait_takes_five_minutes_a_frame_and_a_key_stops_it() {
+fn a_wait_shows_each_five_minutes_by_the_clock_and_a_key_stops_it() {
     let mut client = client();
     let time = |client: &Client| client.run.as_ref().expect("a run").world.time();
     let start = time(&client);
@@ -112,14 +112,36 @@ fn a_wait_takes_five_minutes_a_frame_and_a_key_stops_it() {
         &[press(KeyCode::Period, "."), press(KeyCode::KeyW, "w")],
         0.0,
     );
-    client.frame(&[], 1.0 / 60.0);
+    client.frame(&[], 0.04);
+    assert_eq!(time(&client), start + Duration::minutes(5), "held");
+    client.frame(&[], 0.02);
     assert!(running(&client));
-    assert_eq!(time(&client), start + Duration::minutes(10), "two frames");
+    assert_eq!(time(&client), start + Duration::minutes(10), "the second");
     client.frame(&[press(KeyCode::ArrowLeft, "")], 1.0 / 60.0);
     client.frame(&[], 1.0 / 60.0);
     assert!(!running(&client));
     assert_eq!(time(&client), start + Duration::minutes(10), "stopped");
     assert_eq!(at(&client), Pos::new(10, 2), "the key did nothing else");
+}
+
+/// The hour takes as long however many frames a second there are: its first five minutes are
+/// shown at once, the other eleven after 0.05 s each.
+#[test]
+fn an_hours_wait_is_as_long_at_any_frame_rate() {
+    for rate in [30.0, 60.0, 144.0_f32] {
+        let mut client = client();
+        client.frame(
+            &[press(KeyCode::Period, "."), press(KeyCode::KeyW, "w")],
+            0.0,
+        );
+        let mut frames = 0.0;
+        while running(&client) {
+            client.frame(&[], 1.0 / rate);
+            frames += 1.0;
+        }
+        let seconds = frames / rate;
+        assert!((0.54..0.6).contains(&seconds), "{seconds} s at {rate}");
+    }
 }
 
 /// The world a save takes with a run under way (the web's save as the page is hidden,

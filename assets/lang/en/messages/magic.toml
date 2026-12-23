@@ -159,6 +159,8 @@ shrugs_it_off = "{who:The} shrug{who:s} it off."
 slip = "You slip on the slick ground!"
 slips = "{who:The} slip{who:s}."
 # `spell`: a spell a roll raised (a level-up's, or a deepening's free roll); never the number.
+spell_echoes = "Your spell echoes."
+spell_echoes_at = "Your spell echoes, and turns on {who:the}."
 spell_improves = "Your {spell:Bare} improves."
 # A spell in a list (`forgotten`), with its capital.
 spell_listed = "{spell:Bare}"

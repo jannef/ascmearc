@@ -28,6 +28,8 @@
 # most one terrain, with a `sturdiness` a kick breaks it against, as a door's, and no
 # `pieces`, `opens_to`, or `chest`; the data's is not walkable but transparent, and breaks with
 # `hardness`),
+# case (true: a shop's glass case: not walkable, with a `hardness`, though any kick breaks it;
+# world/people/goods.rs),
 # grave (true: a grave whose inscription look mode reads), burial (a place for
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/world.md), stairs ("up"/"down"),

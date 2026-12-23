@@ -119,13 +119,8 @@ impl Catch {
 }
 
 impl CombatPower for Catch {
-    fn when(&self) -> Moments {
-        Moments::AVERT
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MISSILE
-    }
+    const WHEN: Moments = Moments::AVERT;
+    const HOW: Ways = Ways::MISSILE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         // Negated for nothing (`negate.rs`), it needs no catching.

@@ -355,6 +355,8 @@ tests rig the natural roll at that second, never a seed searched for the outcome
   leaks nothing; prices are true otherwise (a shop's price may hint at a label, as in ADOM).
 - A stack for sale carries a mark (`Stack::is_for_sale`), set as a shop is stocked and by a deal, and
   taken off by a deal: what the player drops in a shop has none and stays theirs.
+- `Shop::goods` is a shop's whole stock, on its floor, in its cases, and in its keeper's pack:
+  whatever asks what a shop has reads it.
 - `perception::Barter` is the one place that says what may change hands and `settle` for what gold:
   the window and `World::deal` both read it.
 - The player's favour is never shown: presentation reads only prices.

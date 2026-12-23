@@ -65,6 +65,10 @@ text = "Nauti"
 of = "b68a3d"
 text = "Varusteet"
 
+[command_explore]
+of = "dde0cc"
+text = "Tutki seutua"
+
 [command_help]
 of = "5724eb"
 text = "Näytä / piilota näppäimet"

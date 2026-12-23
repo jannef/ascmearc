@@ -42,5 +42,5 @@ fn a_bridge_square_in_focus_is_made_as_its_generator_makes_it_under_the_surfaces
 
 /// The run's fall, what its squares are made with.
 fn fall(w: &World) -> &crate::mapgen::Fall {
-    w.fall.as_deref().expect("the run's fall")
+    &w.lay.as_deref().expect("the run's lay").fall
 }

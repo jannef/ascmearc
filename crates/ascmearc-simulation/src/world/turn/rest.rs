@@ -73,9 +73,9 @@ pub(in crate::world) struct Keep {
     last_stretch: u64,
     /// The creatures that would stop it seen close, and the hostiles seen, at the last look.
     in_view: Vec<ActorId>,
-    seen: Vec<ActorId>,
+    pub seen: Vec<ActorId>,
     /// The creature that came close in view, if one did.
-    came: Option<Came>,
+    pub came: Option<Came>,
     /// Whether something stirred the player (an attack, a shot or a spell near, a flash), or a
     /// key they pressed halted it ([`World::halt`]).
     pub stirred: bool,

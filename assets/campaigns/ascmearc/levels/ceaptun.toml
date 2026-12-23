@@ -60,11 +60,11 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 ......#.............e........................,,.......................................↓↓..
 ......#.WWWWWWWW.............................::.WWWWWWWWWWWWWWW................*......↓↓..
 .rrrr.#.WSSpppSW...WWWWWWWWWWWWW..WWWWWWWWWWW::.WpsΠspp○○○ppppW......*........~~~~~...↓↓..
-.rxrr.#.WpppppSW...W≡ppppppppp≡W..WBPpppppppW::.WpppppppppsΠspW...T..........~~~~~~~.T↓↓..
+.rxrr.#.WpppppSW...W≡pppp¤pppp≡W..WBPpppppppW::.WpppppppppsΠspW...T..........~~~~~~~.T↓↓..
 .rrrr.#.WpppCppW...W≡pppplpppp≡W..WAppppppppW::.WpppppppGpppppW..............~~~~~~~..↓↓.T
-.rrrr.#.WppppppW...W≡ppp═══ppppW..WpppplppppW::.WBplppppΠΠΠlppW...............~~~~~...↓↓..
+.rrrr.#.WppppppW...W≡ppp═══ppp¤W..W¤ppplppppW::.WBplppppΠΠΠlppW...............~~~~~...↓↓..
 ......#.WSpppppW...WpppppppppppW..WpppppppppW::.WpsΠΠsppppsΠspW........T.........6....↓↓..
-......#.WWW+WWWW...WpppppppppppW..WpppppppppW::.W♫opppppppppppW.*...........T...**....↓↓..
+......#.WWW+WWWW...W¤ppppppppp¤W..W¤p¤pppp¤pW::.W♫opppppppppppW.*...........T...**....↓↓..
 .T....#............WWWWWŧ'ŧWWWWW..WWWWŧ'ŧWWWW::.WWWWWWŧ+ŧWWWWWW.......................↓↓..
 ......#..........:3::::::::::::::::::::::::::::::::::::::::::::::::::::::::::.........↓↓..
 ...T..#."""""""..:..............::V:V:V:V:V:Q::V:V:V:V:V:.............................↓↓..
@@ -154,6 +154,8 @@ departed_epitaphs = [
 "S" = "sacks"
 "≡" = "wall_shelves"
 "═" = "counter"
+# The shops' glass cases, filled as they are stocked (world/people/goods.rs).
+"¤" = "glass_case"
 "I" = "column"
 "{" = "fountain"
 "╤" = "desk"

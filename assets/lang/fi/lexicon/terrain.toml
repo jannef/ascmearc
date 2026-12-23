@@ -20,6 +20,8 @@ chest_smashed = { word = "rikottu/1*C arkku/1*A", forms = { loc = "ine" } }
 coffer = { word = "kirstu/1", forms = { loc = "ine" } }
 column = "pylväs/41"
 counter = "tiski/5"
+glass_case = { word = "vitriini/5", forms = { loc = "ine" } }
+smashed_case = { word = "rikottu/1*C vitriini/5", forms = { loc = "ine" } }
 cracked_floor = "halkeillut/47 lattia/12"
 dead_tree = { word = "kuollut/47 puu/18", forms = { loc = "ine" } }
 desk = "kirjoitus|pulpetti/5*C"
@@ -146,6 +148,7 @@ spent_altar = "ehtynyt/47 alttari/6"
 dry_spring = "kuivunut/47 lähde/48*F"
 spring = "lähde/48*F"
 spruce = { word = "kuusi/24", forms = { loc = "ine" } }
+stairwell = "porraskuilun seinä/10"
 statue = "kulunut/47 patsas/41"
 steading = "maa|tila/9"
 stubble = "sänki/7*G"

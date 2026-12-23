@@ -38,9 +38,10 @@ Step into a shop and its keeper greets you:
 Welcome to Ælfric's General Store!
 ```
 
-Everything lying on a shop's floor is for sale while its keeper trades with you. [Look
+Everything in a shop is for sale while its keeper trades with you. [Look
 mode](controls-prompts.md#look-mode), and the message when you step onto something, give the price: "a
-dagger (for sale, 45 gold)".
+dagger (for sale, 45 gold)". The better goods are not on the floor: see [Where the goods
+are](#where-the-goods-are).
 
 Nothing changes hands until you and the keeper make a deal. To open the trade window, do any of
 these:
@@ -48,7 +49,8 @@ these:
 - walk into the shopkeeper;
 - [chat](npcs.md#chatting) with them, and pick **Trade** if they have other things to talk about;
 - [pick up](objects.md#picking-up) something for sale. It stays where it lies, and the window opens
-  with it marked.
+  with it marked;
+- walk into a glass case. The window opens with what it holds marked.
 
 Opening the window takes no time, and you can close it with `Esc` as often as you like.
 
@@ -71,10 +73,31 @@ bottom line says how much you give away. It does not ask again.
 
 A deal is one step: everything changes hands at once. It takes the time of
 [dropping](objects.md#dropping) if you give anything, and of picking up if you take anything. What
-you give is laid at the keeper's feet, for sale.
+you give is for sale from then on. It lies at the keeper's feet, unless it is dear enough for a case
+or the keeper's pack.
 
 You cannot [eat](food.md#eating) or drink the shop's goods off its floor: buy them first. What you
 drop in a shop is still yours, and you can pick it up again.
+
+## Where the goods are
+
+The dearer a thing is beside the shop's other goods, the safer it is kept:
+
+- The dearest **10 %** are in the keeper's pack. You see them only in the trade window. A shop with
+  five goods or fewer keeps none there.
+- The next **25 %** lie in locked glass cases (`⊓`), one thing or stack in each. You cannot reach
+  into a case, but look mode tells what is in it and for how much. When no case is empty, the thing
+  lies on the floor.
+- The rest lie on the floor.
+
+The trade window lists them all together. Whatever you buy is handed to you.
+
+In dungeons a shop has one case for every 12 cells of its floor, at most four, so the smallest have
+none.
+
+A [kick](doors.md#kicking-a-door-open) always breaks a case. So does digging through it, or an
+explosion. If you did it, you have robbed the shop: the keeper shouts "You will pay for that!" and
+turns on you (see [Theft](#theft)). What was in the case is then free to take.
 
 ## Selling
 
@@ -116,6 +139,20 @@ The table gives the gold in a full purse at some of your levels. It grows by the
 every level.
 
 {{#include generated/shop-purses.md}}
+
+### What a deal counts for
+
+Buying for gold is a deed that moves your [alignment](alignment.md#what-moves-you) and that some
+[gods](piety.md#what-pleases-your-god) notice, and dealing trains [Negotiation](skills.md#skill-negotiation).
+Both go by the worth of what you get in the deal, goods at the keeper's price and gold together:
+
+- **100 gold or more** counts whole: a purchase is worth what the tables of deeds say, and the deal
+  trains you once.
+- **Less** counts for its share. A purchase of 50 gold is worth half.
+
+What falls short of a whole point is kept for your next purchase in the same shop, and what falls
+short of 100 gold for the training for your next deal there. Buying arrows one at a time comes to
+the same as buying them for the same gold at once.
 
 ## Prices
 
@@ -220,9 +257,11 @@ If Wulfrun dies, your stake dies with her.
 ## Theft
 
 A shopkeeper you attack shouts "You will pay for that!", turns [hostile](creatures.md#factions), and comes
-after you. So does one who catches you picking their pocket with the
+after you. So does one whose [glass case](#where-the-goods-are) you break, and one who catches you
+picking their pocket with the
 [Steal](skills.md#skill-steal) skill ("Ælfric catches you stealing. \"Stop, thief!\""; see
-[Stealing](skill-uses.md#stealing)). A purse lifted unnoticed leaves the shop open, but the
+[Stealing](skill-uses.md#stealing)). Once the purse is gone, the next thing you lift may be one of the
+goods in the keeper's pack. A purse lifted unnoticed leaves the shop open, but the
 shopkeeper has no gold to pay with until they have some again.
 
 The town stays safe unless you make it otherwise. An angry shopkeeper trades no more, and is far
@@ -254,8 +293,9 @@ shopkeepers come close to it.
 
 ## A dead shopkeeper
 
-When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking,
-and so is the keeper's purse.
+When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking. The
+keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: break
+them for what they hold.
 
 ## Magic items
 

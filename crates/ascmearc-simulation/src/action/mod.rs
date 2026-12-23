@@ -43,6 +43,10 @@ pub enum Action {
     /// where something stands on it (a closed door, a chest, a creature): a run's long action,
     /// stopped as a run is. With no known way there, refused with a message, taking no time.
     RunTo(Pos),
+    /// Run to the nearest ground the player knows a way to with something unseen beside it, and
+    /// on to the next, until something is worth stopping for (`world/turn/explore.rs`); with
+    /// nothing left, to the stairs. With no step to take, refused with a message, taking no time.
+    Explore,
     /// Let a turn pass, looking around: the same as `Search(1)`, one code path. Kept as its
     /// own spelling, `wait`, for replays, tests, and the manifests.
     Wait,
@@ -874,10 +878,10 @@ pub enum Event {
     /// The player chatted with a creature, or asked it about a topic, and it answered: what it said
     /// and what the player may ask it about. One with topics opens the dialogue screen.
     Talked(Conversation),
-    /// The player opened the barter with the keeper who trades where they stand, `here` for the
-    /// goods on their own cell: the window opens.
+    /// The player opened the barter with the keeper who trades where they stand, for the goods lying
+    /// on `marked` if any: the window opens.
     Barter {
-        here: bool,
+        marked: Option<Pos>,
     },
     /// The player threw their voice to this cell (a cell they see): where it
     /// sounded.
@@ -968,7 +972,7 @@ pub enum Breach {
     Dug,
     /// Blasted open by an explosion.
     Blast,
-    /// Kicked apart (a statue).
+    /// Kicked apart (a statue, a glass case).
     Kicked,
 }
 

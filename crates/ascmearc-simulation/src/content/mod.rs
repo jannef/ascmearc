@@ -168,6 +168,7 @@ mod plural;
 #[cfg(test)]
 mod population_tests;
 mod potion;
+mod power;
 mod prayer;
 mod profane;
 mod purse;
@@ -454,6 +455,7 @@ pub use plan::{Placement, Stair};
 pub(crate) use plan::{crossings, lies};
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
+pub use power::{ExtraDice, On, PowerDef, PowerDoes, Trigger, Triggers, Ways};
 pub use prayer::{
     DIVINE_WRATH, Face, FaceWords, Faced, Favour, Prayer, PrayerPlace, PrayerRules, PrayerUse,
     Price, RiteRules, Standing, UseDef, WrathTiers,
@@ -496,7 +498,7 @@ pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
 pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
-pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
+pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, Places, Shelf, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef, SkillGroup};
 pub use sky::{
@@ -562,8 +564,8 @@ pub use vault_turn::Turn;
 pub use vision::VisionProfile;
 pub use wand::Wand;
 pub use weapon_ability::{
-    Active, ActiveAim, Categories, ExtraDice, FreeBlowKind, On, STAMINA, Trigger, WeaponAbility,
-    WeaponAbilityId, WeaponDoes,
+    Active, ActiveAim, Categories, FreeBlowKind, STAMINA, WeaponAbility, WeaponAbilityId,
+    WeaponDoes,
 };
 pub use weapon_skill::{
     Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,

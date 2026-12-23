@@ -49,6 +49,8 @@ pub enum GoKey {
     /// The next place the player knows, in look mode after the creatures in sight (with Shift,
     /// the one before).
     NextPlace,
+    /// Explore, as play's own key does.
+    Explore,
     /// Wait an hour.
     Wait,
     /// On to look mode.
@@ -181,12 +183,13 @@ pub fn aim(key: &KeyBinding) -> Option<AimKey> {
     }
 }
 
-/// The go menu's keys: Enter walks, Tab picks the next place, `w` waits an hour,
-/// `l` looks.
+/// The go menu's keys: Enter walks, Tab picks the next place, `e` explores, `w` waits an
+/// hour, `l` looks.
 pub fn go(key: &KeyBinding) -> Option<GoKey> {
     match key {
         k if is_enter(k) => Some(GoKey::Walk),
         KeyBinding::Code(KeyCode::Tab) => Some(GoKey::NextPlace),
+        k if is_char(k, "e") => Some(GoKey::Explore),
         k if is_char(k, "w") => Some(GoKey::Wait),
         k if is_char(k, "l") => Some(GoKey::Look),
         _ => None,

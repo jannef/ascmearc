@@ -546,7 +546,7 @@ impl Screen {
                 Screen::Dialog(DialogScreen::new(craft_dialog(view, beneath.craft)))
             }
             ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, view)),
-            ScreenName::Barter => Screen::Barter(BarterScreen::new(view, false)),
+            ScreenName::Barter => Screen::Barter(BarterScreen::new(view, None)),
             ScreenName::Death => Screen::End(EndScreen::death(view)),
             ScreenName::Ending => Screen::End(EndScreen::ending(view)),
             ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(view)),
@@ -1101,7 +1101,7 @@ pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
         return;
     }
     let barter = (game.last_outcome.events.iter()).find_map(|e| match e {
-        ascmearc_simulation::action::Event::Barter { here } => Some(*here),
+        ascmearc_simulation::action::Event::Barter { marked } => Some(*marked),
         _ => None,
     });
     if let Some(here) = barter {
@@ -1918,7 +1918,16 @@ mod tests {
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
-        // The go menu's `w` waits an hour.
+        // The go menu's `e` explores, as `x` does in play, and its `w` waits an hour.
+        for keys in [
+            &[(KeyCode::Period, "."), (KeyCode::KeyE, "e")][..],
+            &[(KeyCode::KeyX, "x")],
+        ] {
+            let before = actions(&app).len();
+            frame(&mut app, keys);
+            assert_eq!(app.mode(), &InputMode::Normal);
+            assert_eq!(actions(&app)[before..], [Action::Explore]);
+        }
         frame(&mut app, &[(KeyCode::Period, "."), (KeyCode::KeyW, "w")]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert_eq!(actions(&app).last(), Some(&Action::Rest));

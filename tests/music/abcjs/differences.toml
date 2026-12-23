@@ -5,6 +5,12 @@
 # the pieces listed here.
 
 [[difference]]
+case = "siegfried_forging"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes; ties: it strikes the chords tied from bar 32 into 33 again"
+standard = "ours"
+why = "design §6.2; §4.11 ties them, and abcjs too joins the trumpets' when it reads their voice alone"
+
+[[difference]]
 case = "siegfried_horn_call"
 what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bars 15 and 29 on)"
 standard = "ours"

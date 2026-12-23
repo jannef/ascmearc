@@ -1408,6 +1408,15 @@ impl Actor {
         })
     }
 
+    /// How many kinds of key it carries.
+    pub(crate) fn keys(&self, content: &Content) -> u32 {
+        let keys = self
+            .inventory
+            .iter()
+            .filter(|s| content.object(s.object).key.is_some());
+        keys.count() as u32
+    }
+
     /// The key it carries that opens `lock`: the first one made for it, else
     /// the first skeleton key; `None` if it carries none that fits.
     pub fn key_for(&self, content: &Content, lock: &Lock) -> Option<ObjectId> {
@@ -1519,6 +1528,11 @@ impl Actor {
         // A status's fire on the blade (Brand), a rider beside the affixes'.
         profile.riders.extend(self.effects.blows(content));
         profile.bonus += talents.offence.melee_damage;
+        if self.main_weapon(content).is_some() {
+            let grown = self.wed_growth(content);
+            profile.to_hit += grown;
+            profile.bonus += grown;
+        }
         profile.penetration += talents.offence.penetration_for(&profile.kinds);
         self.stanced(content, profile)
     }

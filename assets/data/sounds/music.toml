@@ -4,7 +4,7 @@
 # jitter, at most music/limits.toml's `patch_layers` layers. A patch is never a sound of its own:
 # the event map cannot name one and the sound set holds none.
 #
-# The orchestra of the two shipped pieces, on the synthesiser's sections
+# The orchestra of the shipped pieces, on the synthesiser's sections
 # (docs/design/synth-orchestra/: the strings' unison and pluck, the brass and woodwinds' bright,
 # scoop, breath, and formants, the percussion's partials). Starting from those files' numbers,
 # judged by the pieces' renderings and their spectra. What they cost the audio thread is
@@ -420,6 +420,35 @@ formants = [
 ]
 
 # --- Percussion.
+
+[[sound]]                       # Siegfried's hammer on the anvil: a struck steel block's bending modes with
+id = "anvil"                    # two of its twisting ones between, and a ping gone in a few hundredths
+category = "music"
+root = "F5"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 698.456
+attack = 0.0005
+hold = 1.5
+decay = 1.0
+partials = [
+    { ratio = 1.0, decay = 2.5 },
+    { ratio = 2.756, level = -3, decay = 1.8 },
+    { ratio = 3.93, level = -9, decay = 1.0 },
+    { ratio = 5.404, level = -6, decay = 1.1 },
+    { ratio = 7.15, level = -12, decay = 0.5 },
+    { ratio = 8.933, level = -9, decay = 0.6 },
+    { ratio = 13.34, level = -12, decay = 0.08 },
+]
+
+[[sound.layer]]
+wave = "white"
+attack = 0.0005
+decay = 0.012
+highpass = 3000
+level = -8
 
 [[sound]]                       # the death music's timpani: every note of theirs is a roll (the
 id = "timpani_roll"             # score's !trill!, held as one note: wagner_death.toml's [ornament])

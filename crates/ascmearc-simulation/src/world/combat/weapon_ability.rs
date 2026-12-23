@@ -16,9 +16,9 @@
 //! `ambush.rs::sneak_trigger` for a sneak attack that hits, from `resolve` and the spell attack;
 //! `after_attack` for a parry; the two-weapon attack for both hands;
 //! `step_up` for a hostile approaching; `cast.rs::cast_single` for a spell's attack blocked by
-//! a shield, `reflect.rs`), reads the abilities (a lookup: no draw) and applies
-//! each effect in path order. Deciding never draws: a fight with no qualifying rank keeps its
-//! draws, and an effect draws only as it lands (Pinning shot's turns, Rend's dice, a free shot).
+//! a shield, `reflect.rs`). A fight with no qualifying rank keeps its draws: a power draws its
+//! chance, if it has one, and what it does as it lands (Pinning shot's turns, Rend's dice, a free
+//! shot).
 //!
 //! **Statuses that ease by actions** (Staggered, Pinned, Light-footed): a status with
 //! `per_action` eases a degree with each action its sufferer takes, instead of with time
@@ -34,8 +34,8 @@ use super::shoot::Loose;
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Strike};
 use crate::content::{
-    Content, ExtraDice, FreeBlowKind, LevelKind, On, StatusId, Trigger, WeaponAbilityId,
-    WeaponDoes, WeaponSkillId,
+    Content, ExtraDice, FreeBlowKind, LevelKind, On, PowerDef, PowerDoes, StatusId, Trigger, Ways,
+    WeaponAbilityId, WeaponDoes, WeaponSkillId,
 };
 use crate::damage::Damage;
 use crate::dice::{Dice, Roll};
@@ -46,39 +46,47 @@ use crate::rng::draw;
 use crate::talent::TalentMods;
 use crate::world::{Actor, ActorId, AttackSkills, Spent, World};
 
-/// A triggered weapon ability, and the moments its data's triggers are raised at.
+/// A power the data writes.
 #[derive(Debug)]
-pub(super) struct Triggered {
-    id: WeaponAbilityId,
-    fires: Moments,
-}
+pub(super) struct Written(PowerDef);
 
-impl Triggered {
-    /// Every triggered one `actor` knows, in path order.
-    pub(super) fn all_of(actor: &Actor, content: &Content) -> Vec<Self> {
-        let known = actor.abilities_through(content, actor.weapon_skills.trained().map(|(s, _)| s));
-        let fires = |id| {
-            let triggers = content.weapon_ability(id).triggers.iter();
-            triggers.fold(Moments::default(), |all, &t| all.and(Moments::on(t)))
-        };
-        (known.into_iter().map(|id| (id, fires(id))))
-            .filter(|&(_, fires)| fires != Moments::default())
-            .map(|(id, fires)| Self { id, fires })
-            .collect()
+impl Written {
+    /// `actor`'s that work in `on`, by what they do, then by name: of its weapon abilities, those
+    /// of the skills concerned.
+    pub(super) fn all_of(actor: &Actor, content: &Content, on: &Situation) -> Vec<Self> {
+        let how = Ways::of(on.made.kind);
+        let mut all: Vec<Self> = (content.weapon_abilities().iter())
+            .filter_map(|a| match a.effect {
+                WeaponDoes::Power(p) => Some((a, p)),
+                _ => None,
+            })
+            .filter(|(_, p)| Moments::of(p.when).meets(on.moment) && p.how.meets(how))
+            .filter(|(a, _)| {
+                (on.made.skills.trained())
+                    .any(|s| a.skills.contains(&s) && actor.ability_value(content, s) >= a.value)
+            })
+            .map(|(_, p)| Self(p))
+            .collect();
+        all.sort_by_key(|p| (p.0.effect.order(), p.0.id));
+        all
     }
 }
 
-impl CombatPower for Triggered {
-    fn when(&self) -> Moments {
-        self.fires
-    }
+impl CombatPower for Written {
+    const WHEN: Moments = Moments::OF_DATA;
 
+    /// Its chance is drawn first, whatever comes of it.
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
-        // Only through the skills concerned.
-        let me = world.state.actors.get(&on.owner);
-        let brought = me.map(|me| me.abilities_through(&world.content, on.made.skills.trained()));
-        if brought.is_some_and(|ids| ids.contains(&self.id)) {
-            world.use_ability(self.id, *on, events);
+        let PowerDef { id, chance, .. } = self.0;
+        if chance < 100 {
+            let owner = world.state.actors.key(on.owner);
+            let mut rng = draw!(world, "power/{}/{owner}", id.as_str());
+            if !rng.chance(u32::from(chance)) {
+                return;
+            }
+        }
+        if world.state.actors.contains_key(&on.owner) {
+            world.power_does(self.0.effect, *on, events);
         }
     }
 }
@@ -168,7 +176,7 @@ impl World {
                     }
                 }
                 WeaponDoes::ParryMissiles => switches.parry_missiles = true,
-                // Triggered effects fire, and actives are used: no switch.
+                // Powers fire, and actives are used: no switch.
                 _ => {}
             }
         }
@@ -191,13 +199,12 @@ impl World {
         self.skills_of(id, AttackKind::Melee, None)
     }
 
-    /// Weapon ability `id` of `fired`'s owner fires (the design §4.3). No draw to decide; an
-    /// effect draws as it lands.
-    fn use_ability(&mut self, id: WeaponAbilityId, fired: Situation, events: &mut Vec<Event>) {
+    /// What a power of the data does for `fired`'s owner. It draws only as it lands.
+    fn power_does(&mut self, does: PowerDoes, fired: Situation, events: &mut Vec<Event>) {
         let by = fired.owner;
         let content = self.content.clone();
-        match content.weapon_ability(id).effect {
-            WeaponDoes::Status {
+        match does {
+            PowerDoes::Status {
                 status,
                 severity,
                 turns,
@@ -233,13 +240,11 @@ impl World {
                     self.staggers_from(by, whom, trigger, status);
                 }
             }
-            WeaponDoes::ExtraDamage { dice, kind } => {
+            PowerDoes::ExtraDamage { dice, kind } => {
                 self.extra_damage(by, fired, (dice, kind), events);
             }
-            WeaponDoes::FreeShot => self.free_shot(by, fired, events),
-            WeaponDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
-            // Switches are read where their events are; actives have no trigger.
-            _ => {}
+            PowerDoes::FreeShot {} => self.free_shot(by, fired, events),
+            PowerDoes::ReflectSpell { per_turn } => self.count_reflection(by, per_turn),
         }
     }
 
@@ -429,7 +434,7 @@ impl World {
     /// the mover stands.
     pub(super) fn approached(&mut self, mover: ActorId, from: Pos, events: &mut Vec<Event>) {
         if !(self.content.weapon_abilities().iter())
-            .any(|a| a.triggers.contains(&Trigger::Approaches))
+            .any(|a| matches!(a.effect, WeaponDoes::Power(p) if p.when.has(Trigger::Approaches)))
         {
             return;
         }

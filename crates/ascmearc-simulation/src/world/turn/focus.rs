@@ -34,7 +34,7 @@ pub(crate) const MARGIN: i32 = 20;
 
 impl LevelState {
     /// The whole level.
-    fn whole(&self) -> Area {
+    pub(crate) fn whole(&self) -> Area {
         Area {
             min: Pos::new(0, 0),
             max: Pos::new(self.width() - 1, self.height() - 1),
