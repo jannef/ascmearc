@@ -143,11 +143,16 @@ const ICE: Pos = Pos::new(3, 3);
 const THICK: Pos = Pos::new(4, 3);
 
 #[test]
-fn a_levels_own_temperature_stands_and_the_player_feels_it() {
+fn a_level_has_its_own_temperature_or_the_undergrounds_and_the_player_feels_it() {
     let depths = CONTENT.dungeon("depths").expect("the depths");
     let first = depths.plan(1).and_then(|p| p.temperature).expect("set");
+    let unnamed = scene("###\n#@#\n###").world();
     for (w, degrees) in [
         (world(pond()), Temperature::degrees(-5)),
+        (
+            unnamed,
+            Temperature::degrees(temperature::UNDERGROUND.into()),
+        ),
         (crate::test_support::world("depths"), first),
     ] {
         assert_eq!(w.temperature(), degrees);
@@ -287,6 +292,8 @@ fn falling_through_hurts_and_leaves_a_hole() {
     assert_eq!(w.player_pos(), THIN);
     assert!(said(&w, PLUNGE));
     assert!(fell(&out, player));
+    let there = |e: &Event| matches!(e, Event::FellThroughIce { at, .. } if *at == THIN);
+    assert!(out.events.iter().any(there));
     assert_eq!(hp_lost(&w, player) - hurt, 3);
     // Open water, refreezing from nothing; the step was a step into the water.
     assert_eq!(terrain_at(&w, THIN), "water");

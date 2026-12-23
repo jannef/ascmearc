@@ -339,7 +339,7 @@ fn a_fire_saves_and_hashes_and_burns_on_after_a_load() {
     assert_eq!(terrain(&again, Pos::new(13, 3)), "burning_grass");
 }
 
-/// The turns of a rest are coarse (`world/turn/stride.rs`): the fire keeps its moments in them.
+/// A rest passes many turns in one action: the fire keeps its moments in them.
 #[test]
 fn a_fire_burns_on_through_a_rest() {
     let mut w = hall();

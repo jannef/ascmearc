@@ -1,9 +1,10 @@
 //! Deep water (Swim; `world/levels/swim.rs`).
 
 use crate::burden::Burden;
+use crate::combat::roll_natural;
 use crate::object::{LightMode, Stack};
 use crate::test_support::{
-    Noticed, Scene, afflict, draws, gives, gives_stack, hp_lost, last_text, object, refuses,
+    Noticed, Scene, afflict, draws, gives, gives_stack, hp_lost, last_text, object, refuses, rig,
     rig_check, run, scene, spawn_at, stand_and_look, texts, trained,
 };
 use crate::world::*;
@@ -205,6 +206,30 @@ fn a_wait_whose_check_fails_hurts_and_says_so() {
 }
 
 #[test]
+fn a_check_missed_by_far_hurts_more_and_says_so() {
+    for (action, line) in [
+        ("wait", "You go under and choke."),
+        ("move:E", "You make no headway, go under, and choke."),
+    ] {
+        let mut w = afloat();
+        trained(&mut w, "swim", None);
+        let (modifier, difficulty) = w.swim_odds();
+        let fumble = crate::combat::FUMBLE;
+        rig(&mut w, "swim/player", |r| roll_natural(r) == fumble);
+        let harm = &w.content().swim().harm;
+        let by = u32::try_from(difficulty - modifier - fumble).expect("missed");
+        let percent = (harm.least + harm.per_miss * (by - 1)).min(harm.most);
+        assert!(percent > harm.percent(1), "by {by}");
+        // Rounded up.
+        let taken =
+            (w.state.player().max_hp() * i32::try_from(percent).expect("percent") + 99) / 100;
+        run(&mut w, action);
+        assert_eq!(hp_lost(&w, w.state.player), taken, "{action}");
+        assert_eq!(last_text(&w), line);
+    }
+}
+
+#[test]
 fn a_failed_check_can_drown_the_player() {
     let mut w = afloat();
     w.player_mut().hp = 1;
@@ -311,6 +336,11 @@ fn a_creature_goes_around_and_waits_on_the_shore() {
     }
     let at = w.state.actors[&kobold].pos;
     assert_eq!(at.chebyshev(MIDDLE), 2, "on the shore, at {at:?}");
+    assert_eq!(
+        hp_lost(&w, w.state.player),
+        0,
+        "and strikes from beside only"
+    );
 }
 
 #[test]
