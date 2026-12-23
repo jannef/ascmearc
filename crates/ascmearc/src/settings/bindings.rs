@@ -15,9 +15,9 @@ pub enum KeyCommand {
     /// Run in a direction: step after step until something worth stopping for (
     /// `Action::Run`). Alt with a movement key by default.
     Run(Dir),
-    /// Run, the way asked next (ADOM's run prefix): `.` then a movement key runs as `Run(dir)`
-    /// would; then the stairs keys run to the nearest known stairs that way. For a numpad on its
-    /// own device, whose keys never carry the Alt held on another keyboard.
+    /// The go menu (`InputMode::Go`; ADOM's run prefix): `.` then a movement key runs as
+    /// `Run(dir)` would, for a numpad on its own device too, whose keys never carry the Alt held
+    /// on another keyboard; then a stairs key, a place, or look mode.
     RunPrefix,
     /// Wait a turn, which is searching the cells around the player for secret doors and hidden
     /// traps (one action, `Action::Wait`).

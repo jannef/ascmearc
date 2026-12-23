@@ -322,7 +322,7 @@ mod tests {
             Press::typed('-'),
         );
         assert_eq!(
-            press(&[enter.clone()]),
+            press(std::slice::from_ref(&enter)),
             Some(ScreenAction::Stay),
             "the sword is too dear"
         );

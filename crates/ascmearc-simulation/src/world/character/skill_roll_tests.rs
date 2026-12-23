@@ -1,6 +1,6 @@
 //! Skill rolls at level-up: every level gives everyone's base, the race's, and
 //! Intelligence's rolls, refused around until spent; each throws the die the skill's marks set
-//! on the ladder, less what the value takes by the character's affinity,
+//! on the ladder, as they count at its value by the character's affinity,
 //! spends half the marks, and draws from the levels stream only; replays and saves agree.
 
 use crate::character::CharacterSpec;
@@ -66,53 +66,6 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     assert_eq!(w.level_rolls(), 0);
     reach(&mut w, 2);
     assert_eq!(w.due(), None, "nothing due");
-}
-
-/// The one rule of diminishing returns: two and a half marks for each point of value do not
-/// count, here a quarter less for each point of affinity; what is left sets the die on the ladder, and
-/// with nothing left a roll adds exactly 1.
-#[test]
-fn marks_less_what_the_value_takes_set_the_die() {
-    let quarter = |text: &str| -> String {
-        let line = |l: &str| match l.split_once(" = ") {
-            Some(("drag", _)) => "drag = 250\n".into(),
-            Some(("affinity", _)) => "affinity = 25\n".into(),
-            _ => format!("{l}\n"),
-        };
-        text.lines().map(line).collect()
-    };
-    let content = &scene("").rewrite("skills", quarter).content();
-    let ladder = content.ladder();
-    for (affinity, marks, value, counted) in [
-        (0, 100, 0, 100),
-        (0, 100, 20, 50),
-        (0, 100, 40, 0),
-        (0, 255, 101, 3),
-        (0, 255, 102, 0),
-        (0, 0, 0, 0),
-        // One value and one count of marks, by the affinity.
-        (-4, 160, 40, 20),
-        (0, 160, 40, 60),
-        (4, 160, 40, 100),
-        (6, 160, 40, 120),
-        // Held there, whatever it adds up to.
-        (-9, 160, 40, 20),
-        (9, 160, 40, 120),
-        (6, 255, 255, 0),
-        (-4, 255, 255, 0),
-    ] {
-        let learns = Affinity {
-            class: affinity,
-            ..Affinity::default()
-        };
-        let roll = skill_roll(content, learns, Trained { value, marks });
-        let die = match counted {
-            0 => Dice::fixed(1),
-            _ => ladder.die(ladder.step(counted)),
-        };
-        let why = format!("{marks} marks at {value}, affinity {affinity}");
-        assert_eq!((roll.counted(), roll.dice), (counted, die), "{why}");
-    }
 }
 
 /// The class's, the race's, and the sign's affinities add up, the animal's with the element's, and
@@ -239,8 +192,8 @@ fn a_roll_adds_what_the_dice_shown_roll() {
     let (_, least) = gain_at(0, 50, false);
     assert_eq!(i32::from(least), dice.min());
     assert!(least < most);
-    // The value takes every mark: 1, no dice.
-    assert_eq!(gain_at(200, 200, true), (Dice::fixed(1), 1));
+    // No marks: 1, no dice, however high the value.
+    assert_eq!(gain_at(200, 0, true), (Dice::fixed(1), 1));
 }
 
 #[test]
@@ -261,14 +214,15 @@ fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
         w.state.levels_rng, levels,
         "the rolls drew from the levels stream"
     );
-    // The meter shows the ladder step of the marks that count: 12 is 1d5, a quarter; none at 20.
+    // The meter shows the ladder step of what the marks count for: 12 is 1d5, a quarter; at 100
+    // next to nothing.
     let meter = |w: &World| {
         let own = w.perception().own_skills();
         (own.iter().find(|s| s.skill == skill(w, "athletics"))).map(|s| s.progress)
     };
     set(&mut w, "athletics", 0, 12);
     assert_eq!(meter(&w), Some(1));
-    set(&mut w, "athletics", 20, 12);
+    set(&mut w, "athletics", 100, 12);
     assert_eq!(meter(&w), Some(0));
 }
 

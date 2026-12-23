@@ -21,6 +21,8 @@
 //!   shop floor (plain ground, nothing lying there, no trap or fire, not the keeper's
 //!   post; who stands where does not count, so goods may come to lie under a creature), made at
 //!   the restock's item level (`Shops::lay_out`).
+//! - **The keeper's purse** is filled up to what its kind of shop has for the player's level
+//!   (`ShopPurse::at`); what it holds above that stays.
 //! - **The item level** ([`crate::content::RestockRules::item_level`]): the player's level, the
 //!   level's own item level for a shop in no town (its record's: a floor's danger), and the
 //!   town's bonus ([`World::restock_bonus`]).
@@ -30,8 +32,9 @@
 use crate::content::{Content, Dialogue, DialogueLine, TownDef};
 use crate::geom::Pos;
 use crate::magic::loot::pick_weighted;
+use crate::object::Stack;
 use crate::rng::Rng;
-use crate::world::World;
+use crate::world::{World, count_of};
 
 impl World {
     /// What town `town` adds to its shops' restocking now, in hundredths of an item level: each
@@ -79,6 +82,7 @@ impl World {
                         let made_at = rules.item_level(level, danger, bonus);
                         self.restock(&content, (&id, i), level, made_at);
                     }
+                    self.fill_purse(&content, (&id, i), player);
                 }
                 if let Some(shop) =
                     (self.state.levels.get_mut(&id)).and_then(|l| l.shops.get_mut(i))
@@ -87,6 +91,21 @@ impl World {
                     shop.dealing = None;
                 }
             }
+        }
+    }
+
+    /// The purse of the keeper of shop `i` of level `id` is filled for the player's level `level`
+    /// (the module docs).
+    fn fill_purse(&mut self, content: &Content, (id, i): (&str, usize), level: u8) {
+        let (shops, shop) = (content.shops(), &self.state.levels[id].shops[i]);
+        let full = shops.get(shop.kind).purse.at(level);
+        let Some(keeper) = self.state.actors.get_mut(&shop.keeper) else {
+            return;
+        };
+        let short = full.saturating_sub(count_of(&keeper.inventory, shops.currency));
+        if short > 0 {
+            let gold = Stack::new(shops.currency, short);
+            keeper.edit(content).inventory.add(gold, content);
         }
     }
 

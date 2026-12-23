@@ -15,8 +15,6 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 - [Disarming a trap](traps.md#disarming-traps), with more than one known trap beside you, asks
   `Disarm in which direction? (Esc to cancel)`
   (see [Traps](traps.md#disarming-traps)).
-- [Running](turns.md#running) with `.` asks `Run in which direction, or to which stairs? (Esc to
-  cancel)`: a movement key runs that way, and `>` or `<` [runs to the stairs](turns.md#running-to-the-stairs).
 - [Resting](resting.md#how-resting-works) asks how long (see [Resting](resting.md)).
 
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
@@ -29,6 +27,21 @@ A few things ask first, in a small window over the map: quitting, and stepping o
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind
 them without touching any key of play.
+
+## The go menu
+
+`.` (or the numpad's decimal key) opens the go menu on the message line: `Go: a direction, < >,
+[Tab] places, [l]ook`. It takes no time until you set off.
+
+- A movement key [runs](turns.md#running) that way.
+- `>` or `<` [runs to the nearest stairs](turns.md#running-to-the-stairs) down or up.
+- `Tab` picks the nearest [place you know](turns.md#going-to-a-place), and again the next one;
+  `Shift`+`Tab` picks the one before. The message line says what is there, and dots on the map show
+  the way. `Enter` walks there.
+- `l` goes on to [look mode](#look-mode), with the cursor on the place you picked, or on you.
+- `Esc` cancels.
+
+These keys are fixed. If you have given `l` to a movement key, it runs that way here too.
 
 ## Something beside you
 
@@ -86,6 +99,9 @@ describes what you know about the cell under it:
 If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, a second line says
 what you know of its kind: "You know the skeleton is immune to poison, resistant to piercing, and
 vulnerable to bludgeoning." (see [Skills](skills.md#skill-knowledge)).
+
+Dots on the map show the way you know to the cell under the cursor, and `Enter`
+[walks there](turns.md#going-to-a-place). Without dots, you know no way there.
 
 Looking takes no time. Press `l` or `Esc` to leave.
 

@@ -4,14 +4,14 @@
 
 use super::barter::{Terms, settle};
 use super::restock_tests::to_level;
-use super::shop_tests::{customer, gold, in_shop};
+use super::shop_tests::{customer, in_shop};
 use crate::geom::Pos;
 use crate::magic::Affix;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::test_support::{
-    act, affixed, builtin, carried, draws, gives, last_text, refuses, replays_and_saves, rig_check,
-    run, skill_marks, texts, times_said, trained, wear,
+    act, affixed, builtin, carried, draws, gives, gold, last_text, refuses, replays_and_saves,
+    rig_check, run, skill_marks, texts, times_said, trained, wear,
 };
 use crate::world::*;
 
@@ -137,7 +137,7 @@ fn a_deal_marks_negotiation() {
 #[test]
 fn a_deal_that_cannot_be_made_changes_nothing() {
     let mut w = in_shop();
-    let (rotten, torch) = (gives(&mut w, "dried_meat", 1), gives(&mut w, "torch", 1));
+    let (rotten, candle) = (gives(&mut w, "dried_meat", 1), gives(&mut w, "candle", 1));
     let old = crate::time::GameTime::from_seconds(0);
     let at = w.state.player().inventory.len() - 2;
     let content = w.content.clone();
@@ -156,7 +156,7 @@ fn a_deal_that_cannot_be_made_changes_nothing() {
     ] {
         refuses(&mut w, deal, no_deal);
     }
-    refuses(&mut w, format!("deal:{torch},{rotten}:"), no_deal);
+    refuses(&mut w, format!("deal:{candle},{rotten}:"), no_deal);
     // The sword is dearer than the purse.
     let (sword, short) = (Pos::new(8, 1), asked(&w, Pos::new(8, 1)) - 60);
     let sword = good(&w, sword);

@@ -17,6 +17,7 @@ bar, and the info pages.
 > | `a` | the [abilities menu](abilities.md#the-abilities-menu): spells, class abilities, skill uses |
 > | `t` | [shoot or throw](ranged.md#shooting-and-throwing) |
 > | `>` / `<` | down or up [stairs](terrain.md#stairs) |
+> | `.` | [go](controls-prompts.md#the-go-menu): run, or walk to a place you know |
 > | `l` | [look around](controls-prompts.md#look-mode) |
 > | `?` | every key, as you have bound it |
 > | `Esc` | the [pause menu](the-screen.md#menus): save and quit |
@@ -30,6 +31,7 @@ bar, and the info pages.
 | Move diagonally (also the numpad with Num Lock off) | `Home` north-west, `PageUp` north-east, `End` south-west, `PageDown` south-east |
 | [Run](turns.md#running) (step after step until something stops you) | `Alt` with a movement key (`Option` on a Mac), or `.` (or the numpad's decimal key) then a direction |
 | [Run to the nearest known stairs](turns.md#running-to-the-stairs) down or up | `.` then `>` or `<` |
+| [Go to a place you know](turns.md#going-to-a-place) | `.` then `Tab` to pick it and `Enter` to walk there |
 | Attack | move into a [hostile](creatures.md#factions) [creature](creatures.md) |
 | [Swap places](npcs.md#getting-past) | move into any other creature |
 | [Chat](npcs.md#chatting) with someone next to you | `C` (then a direction, if several are near; see [Something beside you](controls-prompts.md#something-beside-you)) |

@@ -109,6 +109,9 @@ mod make_tests;
 #[cfg(test)]
 mod near_solid_tests;
 mod own;
+mod places;
+#[cfg(test)]
+mod places_tests;
 mod played;
 mod score;
 mod seeing;
@@ -126,6 +129,7 @@ pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
     Progress, TalentView,
 };
+pub use places::Destination;
 pub use played::Played;
 pub use seen::{
     AllyView, CellView, Emitter, PerceivedLight, SeenActor, SeenBlaze, SeenGear, SeenLight, Shape,

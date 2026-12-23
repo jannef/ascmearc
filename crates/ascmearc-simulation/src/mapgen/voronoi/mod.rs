@@ -90,7 +90,7 @@ fn clear_of(room: &Rect, others: &[Rect]) -> bool {
     others.iter().all(|o| room.gap(o) >= BOXES_APART)
 }
 
-fn clear_of_stairs(room: &Rect, stairs: &[Pos]) -> bool {
+pub(super) fn clear_of_stairs(room: &Rect, stairs: &[Pos]) -> bool {
     (stairs.iter()).all(|s| room.gap(&hall(*s)) >= STAIR_APART)
 }
 
@@ -169,7 +169,7 @@ pub(super) fn joined(
 }
 
 /// The stairs the floor of `size` gets, the ways up first; `None` for some no floor can take.
-fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos>> {
+pub(super) fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos>> {
     let down: &[Pos] = if needs.down { &given.down } else { &[] };
     let stairs: Vec<Pos> = given.up.iter().chain(down).copied().collect();
     let clear = |(i, a): (usize, &Pos)| {
@@ -182,7 +182,7 @@ fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos
 }
 
 /// The given stairs on the canvas; the first of each way is its own.
-fn place_stairs(canvas: &mut Canvas, needs: Needs, given: &Given) {
+pub(super) fn place_stairs(canvas: &mut Canvas, needs: Needs, given: &Given) {
     let down: &[Pos] = if needs.down { &given.down } else { &[] };
     for (stairs, dir) in [
         (given.up.as_slice(), StairsDir::Up),
@@ -263,7 +263,7 @@ fn room(r: Rect, doors: Vec<(Pos, Dir)>, vault: bool) -> Room {
 
 /// Step 2: the vaults the level names, and the first `others` more that fit beside them, each with
 /// its spot; with `points`, on the spot nearest one of them. `None` if the named ones do not fit.
-fn hand_made<'c>(
+pub(super) fn hand_made<'c>(
     canvas: &Canvas<'c>,
     rng: &mut Rng,
     (needs, stairs): (Needs, &[Pos]),

@@ -5,12 +5,12 @@ expression: shown
  Wished for┌─ Grimbold's General Store ─────────────────────────────────────────────────┐
  Wished for│ You: 60 gold                          Grimbold: 300 gold                   │
            │  Missiles                              Melee weapons                       │
-           │    a - / 12 arrows                3    > a + ) a dagger                47  │
+           │    a - / 12 arrows                3      a - ) a dagger                47  │
            │  Rings                                   b - ) a short sword           78  │
-           │    b - = a gold ring             21*   Missile weapons                     │
+           │    b + = a gold ring             21*   Missile weapons                     │
            │  Tools                                   c - } a short bow             93  │
-           │    c + ( a lantern                1    Missiles                            │
-           │  Scrolls                                 d - / 20 arrows               31  │
+           │    c - ( a lantern                1    Missiles                            │
+           │  Scrolls                               > d + / 13 arrows               21  │
            │    d - ? a scroll labelled ZUNQ… 14    Shields                             │
            │                                          e - [ a small shield          47  │
            │                                        Body armour                         │
@@ -25,9 +25,9 @@ expression: shown
            │                                        Potions                             │
            │                                          k - ! a tarry red potion      62  │
            │                                                                            │
-           │ a dagger (+0 hit, 1d4, range 5)                                            │
+           │ 13 arrows (of 20)                                                          │
            │ * Not Grimbold's trade: fetches much less.                                 │
-           │ You pay 46 gold. Grimbold agrees.                                          │
+           │ An even trade. Grimbold agrees.                                            │
            │                                                                            │
            │ ←→ side   a-k mark   +/- how many   Enter trade   Esc leave                │
            └────────────────────────────────────────────────────────────────────────────┘

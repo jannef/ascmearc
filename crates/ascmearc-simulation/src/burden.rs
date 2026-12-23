@@ -21,7 +21,8 @@
 //!
 //! A race may shrug off Burdened (dwarves, `ignores_burdened`): Burdened costs it nothing, and
 //! from Strained on it is treated like everyone else ([`Load::penalty`]). Creatures follow the
-//! same rules from their stats and their type's size.
+//! same rules from their stats and their type's size, but for a type that is `unburdened` (the
+//! shopkeepers, whose purses grow heavy): what it carries counts for nothing.
 //!
 //! The player sees their burden in words and their own load in weights (the limit and its thirds
 //! follow from scores they know): never a modifier, never a creature's load.
@@ -221,9 +222,10 @@ pub fn limit(strength: u8, toughness: u8, carry: u16) -> u64 {
 /// The load of `actor`. `race` is the player's race when the run has a character: it gives their
 /// size and whether Burdened costs them anything. Anyone else goes by its creature type's size.
 pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content) -> Load {
-    let (size, ignores_burdened) = match race {
-        Some(race) => (race.size, race.ignores_burdened),
-        None => (content.creature(actor.creature).size, false),
+    let kind = content.creature(actor.creature);
+    let (size, ignores_burdened, unburdened) = match race {
+        Some(race) => (race.size, race.ignores_burdened, false),
+        None => (kind.size, false, kind.unburdened),
     };
     // Magic items that raise Strength or Toughness raise the limit; a status effect that lowers
     // either, or hunger sapping Strength (Weak), lowers it.
@@ -237,7 +239,10 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content) -> Load {
     // to it.
     let talents = actor.talent_mods(content);
     let base = TalentMods::scaled(base, talents.movement.carry_percent);
-    let carried = actor.inventory.carried();
+    let carried = match unburdened {
+        true => 0,
+        false => actor.inventory.carried(),
+    };
     let limit = with_carry(base, actor.mods().get(Effect::Carry));
     Load {
         carried,

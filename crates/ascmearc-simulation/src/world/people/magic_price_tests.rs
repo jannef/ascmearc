@@ -4,7 +4,6 @@
 
 use crate::action::letter;
 use crate::content::{Content, Rarity, Shops};
-use crate::geom::Pos;
 use crate::magic::Affix;
 use crate::object::Stack;
 use crate::test_support::{builtin as content, enchanted, run as apply, scene};

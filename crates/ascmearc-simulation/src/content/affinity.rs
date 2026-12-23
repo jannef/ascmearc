@@ -1,8 +1,8 @@
 //! Skill affinities (the owner, #4019): how easily a class (`data/classes/`), a race
 //! (`data/races.toml`), and a birth sign's animal and element (`data/horoscope.toml`) learn each
 //! skill, weapon skill, and style, as `affinity = { stealth = 2, melee = -1 }`. A character's
-//! add up ([`crate::world::affinity`]), and the sum takes from the marks a skill's value costs at
-//! a level-up roll ([`crate::skills::RollRules::taken`]): their one effect. Nothing is trained
+//! add up ([`crate::world::affinity`]), and the sum moves how fast a skill's value halves its marks
+//! at a level-up roll ([`crate::skills::RollRules::counted`]): their one effect. Nothing is trained
 //! by one.
 
 use super::{Content, SpellId, WeaponSkillDef, WeaponSkillId};

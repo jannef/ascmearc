@@ -116,7 +116,7 @@ impl Gameplay<'_> {
             }
             // Kick asks always: any way may be kicked; so does the run prefix.
             KeyCommand::Kick => return Some((InputMode::Way(Ask::Kick), None)),
-            KeyCommand::RunPrefix => return Some((InputMode::Way(Ask::Run), None)),
+            KeyCommand::RunPrefix => return Some((InputMode::Go(None), None)),
             KeyCommand::Open => return Some((self.beside(Beside::Open), None)),
             KeyCommand::Close => return Some((self.beside(Beside::Close), None)),
             // The one creature in view next to the player, at once; among several, ask which way.

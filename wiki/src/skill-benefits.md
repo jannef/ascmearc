@@ -111,8 +111,8 @@ The passive skills help you more the higher they are:
 ## The numbers
 
 [Skill focus](talents-mind.md#talent-skill-focus) makes one skill you are trained in count 25 higher in the table below, the way a
-magic item's bonus does. It works past 100 too, where a skill itself [grows](skills.md#why-a-high-skill-grows-slowly) by
-single points. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
+magic item's bonus does. It works past 100 too, where a skill itself [grows](skills.md#why-a-high-skill-grows-slowly)
+slowly. It stacks with [Master of none](class-bard.md#talent-master-of-none) and any magic item. Your Skills screen still shows the value
 you trained. On most skills the +25 is worth 2 points of what the skill gives below 100, and 1
 past it. On Stealth's quiet, it is 15 % less noise below 100 and 7 % past it.
 

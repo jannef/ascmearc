@@ -31,10 +31,10 @@ expression: shown
             │                                                                          │
             │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
-            │ Adds 1: at this value the first 17 marks count for nothing, and the      │
-            │ skill has gathered 0. Affinity +3 (race +1, birth sign +2). Keeping your │
-            │ mind on the task, whatever happens around you: your mana comes back      │
-            │ faster, and your pool runs a little deeper.                              │
+            │ Adds 1: the skill has gathered no marks. Affinity +3 (race +1, birth     │
+            │ sign +2). Keeping your mind on the task, whatever happens around you:    │
+            │ your mana comes back faster, and your pool runs a little deeper.         │
+            │                                                                          │
             │                                                                          │
             │ a-l or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

@@ -198,8 +198,8 @@ of = "f213d0"
 text = "Juokse luoteeseen"
 
 [command_run_prefix]
-of = "0c011c"
-text = "Juokse (sitten suunta tai portaat)"
+of = "63c3f7"
+text = "Kulje (sitten suunta tai paikka)"
 
 [command_run_s]
 of = "c012a5"

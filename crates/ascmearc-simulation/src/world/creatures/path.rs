@@ -1,5 +1,6 @@
-//! Shortest paths for creatures: A* over king's moves with integer
-//! costs and fixed tie-breaks, so the same situation always gives the same step.
+//! Shortest paths: A* over king's moves with integer costs and fixed tie-breaks, so the same
+//! situation always gives the same path. Creatures take its first step; the player's run to a
+//! cell takes the whole of it (`world/turn/run_to.rs`).
 
 use crate::geom::{Dir, Pos};
 use std::cmp::Reverse;
@@ -7,7 +8,7 @@ use std::collections::BinaryHeap;
 
 /// What entering a cell costs a path, in steps' worth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Cost {
+pub(in crate::world) enum Cost {
     Impassable,
     /// 1 for a free cell; more where something has to happen first (a door to open) or might
     /// not (another actor in the way).
@@ -18,7 +19,7 @@ pub(super) enum Cost {
 /// (Chebyshev) of `from`. Every goal cell lies within `reach` (Chebyshev) of `target`, which
 /// guides the search.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Search {
+pub(in crate::world) struct Search {
     pub from: Pos,
     pub target: Pos,
     pub reach: i32,
@@ -26,14 +27,23 @@ pub(super) struct Search {
 }
 
 impl Search {
-    /// The first step of a cheapest path to a goal cell other than `from`, or `None` if no goal
-    /// is reachable within the bound. Ties go to the path whose cells lie nearer the target, then
-    /// to the earlier direction in [`Dir::ALL`] order.
+    /// The first step of [`Search::path`].
     pub(super) fn first_step(
         &self,
         cost: impl Fn(Pos) -> Cost,
         goal: impl Fn(Pos) -> bool,
     ) -> Option<Dir> {
+        self.path(cost, goal)?.first().copied()
+    }
+
+    /// The steps of a cheapest path to a goal cell other than `from`, or `None` if no goal
+    /// is reachable within the bound. Ties go to the path whose cells lie nearer the target, then
+    /// to the earlier direction in [`Dir::ALL`] order.
+    pub(in crate::world) fn path(
+        &self,
+        cost: impl Fn(Pos) -> Cost,
+        goal: impl Fn(Pos) -> bool,
+    ) -> Option<Vec<Dir>> {
         let bound = self.bound.max(1);
         let side = 2 * bound + 1;
         let index = |p: Pos| {
@@ -54,7 +64,8 @@ impl Search {
 
         let n = (side * side) as usize;
         let mut spent = vec![u32::MAX; n];
-        let mut first: Vec<Option<Dir>> = vec![None; n];
+        // The step each cell was reached by.
+        let mut by: Vec<Option<Dir>> = vec![None; n];
         let mut done = vec![false; n];
         let mut open = BinaryHeap::new();
         let start = index(self.from)?;
@@ -69,7 +80,14 @@ impl Search {
             done[i] = true;
             let p = pos(i);
             if i != start && goal(p) {
-                return first[i];
+                let mut steps = Vec::new();
+                let mut at = p;
+                while let Some(dir) = index(at).and_then(|i| by[i]) {
+                    steps.push(dir);
+                    at = at.step(dir.opposite());
+                }
+                steps.reverse();
+                return Some(steps);
             }
             for dir in Dir::ALL {
                 let q = p.step(dir);
@@ -81,7 +99,7 @@ impl Search {
                 let total = spent[i].saturating_add(c.max(1));
                 if total < spent[j] {
                     spent[j] = total;
-                    first[j] = if i == start { Some(dir) } else { first[i] };
+                    by[j] = Some(dir);
                     pushed += 1;
                     let h = estimate(q);
                     open.push(Reverse((

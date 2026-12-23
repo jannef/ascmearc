@@ -80,10 +80,6 @@ fn shop(w: &World) -> &Shop {
     &w.state.current().shops[0]
 }
 
-pub(super) fn gold(w: &World, id: ActorId) -> u32 {
-    count_of(&w.state.actors[&id].inventory, shops(w).currency)
-}
-
 fn keeper(w: &World) -> ActorId {
     shop(w).keeper
 }
@@ -117,11 +113,7 @@ fn set_presence(w: &mut World, score: u8) {
 fn the_keeper_talks_trade_by_its_name() {
     let mut w = in_shop();
     apply(&mut w, "chat:N");
-    assert!(
-        last(&w).starts_with("Grimbold says: \"Look around, take your time."),
-        "{}",
-        last(&w)
-    );
+    assert!(said(&w, "Grimbold says: \"Look around, take your time."));
 }
 
 #[test]
@@ -222,11 +214,20 @@ fn a_dead_keepers_shop_is_abandoned_and_sells_nothing() {
 #[test]
 fn a_dead_keepers_goods_are_free_to_take() {
     let mut w = keeper_killed();
-    assert_eq!(w.perception().price_tag(SWORD, &lies(&w, SWORD)), None);
-    apply(&mut w, "goto:8,1 pickup");
-    // As any sword: it joins what the player carries, and is no one's goods.
-    let sword = w.state.player().inventory.last().expect("taken").clone();
-    assert_eq!(sword, object(&w, "short_sword"));
+    // The kill may have gained a level, and so restocked: any of the goods.
+    let goods = w.state.current().objects.iter();
+    let mut goods = goods.filter(|(_, pile)| pile[0].is_for_sale());
+    let (&at, pile) = goods.next().expect("goods");
+    let mut good = pile[0].clone();
+    assert_eq!(w.perception().price_tag(at, &good), None);
+    apply(
+        &mut w,
+        &format!("levelup:auto goto:{},{} pickup", at.x, at.y),
+    );
+    // As any other: it is no one's goods.
+    good.set_for_sale(false);
+    let pack = &w.state.player().inventory;
+    assert!(pack.contains(&good), "{}", last(&w));
 }
 
 #[test]

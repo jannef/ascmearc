@@ -3,7 +3,7 @@
 //! screen's rolls too): the skills under their headings, a skill or a spell indented under the one
 //! it stands under (a dim line if the player lacks it), then the weapon skills, the armour skills,
 //! then the fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
-//! meter of how practised it is (the step of its marks that count on the one skill ladder, in quarters:
+//! meter of how practised it is (the step of its marks, as they count at its value, on the one skill ladder, in quarters:
 //! `━━──`): how big its next level-up roll is. The
 //! fighting styles the player fights or casts in now are marked `•` after the meter, and their
 //! heading carries the legend. Skills not held are not there: they do not exist for the player.

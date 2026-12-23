@@ -53,8 +53,8 @@ your step's time ("You swap places with the deer."). If it will not make way, th
 
 Running moves you step after step in one direction, so you need not press a key for every step.
 Hold `Alt` (`Option` on a Mac) and press a movement key ([Controls](controls.md)), or press `.`
-(or the numpad's decimal key) and then a movement key: the game asks `Run in which direction?`, and
-`Esc` there cancels and takes no time. The second way works on a separate numpad, which may not
+(or the numpad's decimal key) and then a movement key (see
+[the go menu](controls-prompts.md#the-go-menu)); `Esc` there cancels and takes no time. The second way works on a separate numpad, which may not
 see the `Alt` held on another keyboard. Each step takes a step's time, as
 if you had walked it, and you see each step as it is taken. Press any key to stop the run after
 the step it is on. That key only stops the run: it does nothing else.
@@ -90,8 +90,33 @@ stairs up to the next floor, and the way out of the dungeon. The run up makes fo
 the next floor, even when the way out is nearer. It takes you to the way out only when you know
 no way to the other stairs.
 
-You stop on the stairs and do not take them: press `>` or `<` again to go. On the way, the run
-goes around a creature in the way, and stops for everything above that stops a run.
+You stop on the stairs and do not take them: press `>` or `<` again to go. The way there is found
+as the way to [any other place](#going-to-a-place) is.
+
+If you know of no such stairs, or of no way to reach them, the game says so and no time passes.
+
+### Going to a place
+
+You can walk to any place you know in one go: pick it in
+[the go menu](controls-prompts.md#the-go-menu) (`.`, then `Tab`), or point at it in
+[look mode](controls-prompts.md#look-mode) (`l`), and press `Enter`.
+
+`Tab` offers these, the nearest walk first, and those you know no safe walk to last:
+
+- [stairs](terrain.md#stairs) and the ways into other places;
+- [things](objects.md) lying about, but not a [shop's](shops.md) goods: the shop is one place;
+- shut [chests](chests.md) and shut [doors](doors.md);
+- [altars, springs, and anvils](altars-forges-springs.md);
+- people you can [talk](npcs.md#chatting) to;
+- the edges of what you know, where unexplored ground begins. One unbroken edge is one place, at
+  its nearest point.
+
+Under the open sky, only places in the square of the [overworld](overworld.md) you stand in count.
+
+You take the shortest way over the cells you have seen, so it never tells you of a hidden door or
+a trap you have not found. You see each step, and the run stops for everything that stops a
+[run](#running). It goes around a creature in the way. Where something stands on the place itself,
+a door, a chest, a creature, you stop beside it.
 
 The way may lead through a closed [door](doors.md) you know of: the run opens it, which takes the
 time opening a door takes, and goes on. A [locked door](doors.md#locked-doors) you have no key
@@ -100,9 +125,12 @@ for stops it, and the game says the door is locked.
 The run goes around a [trap](traps.md#finding-traps) you know of when there is any other way,
 even a much longer one. When the only way crosses one, the run stops beside it and the game says
 "A trap lies in the way." It never steps onto a known trap for you: step onto it yourself, or
-disarm it, and run again from there.
+disarm it, and run again from there. Fire, webs, [ground a spell has made
+harmful](spell-rules.md#zones), and [ice](temperature.md#walking-on-ice) that may not hold your
+weight are treated the same: "Danger lies in the way."
 
-If you know of no such stairs, or of no way to reach them, the game says so and no time passes.
+If you know no way there, no dots show, and `Enter` says "You know of no way there." and takes no
+time.
 
 ## Creatures act at their own pace
 

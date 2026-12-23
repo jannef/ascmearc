@@ -38,6 +38,7 @@ impl fmt::Display for Action {
             Action::Run(d) => write!(f, "run:{d}"),
             Action::RunToStairs(StairsDir::Up) => f.write_str("run:<"),
             Action::RunToStairs(StairsDir::Down) => f.write_str("run:>"),
+            Action::RunTo(p) => write!(f, "run:{},{}", p.x, p.y),
             Action::Wait => f.write_str("wait"),
             Action::Open(d) => write!(f, "open:{d}"),
             Action::Close(d) => write!(f, "close:{d}"),
@@ -441,11 +442,12 @@ fn plain_id(id: &str) -> bool {
     !id.is_empty() && (id.chars()).all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
 }
 
-/// `run:DIR`, and `run:<` or `run:>` to the nearest known stairs that way.
+/// `run:DIR`, `run:<` or `run:>` to the nearest known stairs that way, and `run:X,Y` to a cell.
 fn run(words: &Words) -> Result<Action, String> {
     match words.arg {
         Some("<") => Ok(Action::RunToStairs(StairsDir::Up)),
         Some(">") => Ok(Action::RunToStairs(StairsDir::Down)),
+        Some(at) if at.contains(',') => parse_cell(at).map(Action::RunTo),
         _ => words.dir().map(Action::Run),
     }
 }
@@ -1243,7 +1245,7 @@ mod tests {
         for (typed, written) in [
             ("", ""),
             ("MOVE:ne  Wait", "move:NE wait"),
-            ("RUN:n run:>", "run:N run:>"),
+            ("RUN:n run:> run:12,5", "run:N run:> run:12,5"),
             ("SEARCH search:1 search:10", "search search search:10"),
             ("move:N*3 wait*0 wait", "move:N move:N move:N wait"),
             ("REST:Dawn rest:1h skip:2H", "rest:dawn rest:1h skip:2h"),
@@ -1421,12 +1423,13 @@ mod tests {
                 Action::Wedge,
                 Action::Gather,
             ];
-            let by_cell: [fn(Pos) -> Action; 7] = [
+            let by_cell: [fn(Pos) -> Action; 8] = [
                 Action::Fire,
                 Action::Intimidate,
                 Action::Mark,
                 Action::ThrowVoice,
                 Action::Goto,
+                Action::RunTo,
                 Action::Blood,
                 |at| Action::Order(Command::SetOn(at)),
             ];

@@ -282,7 +282,8 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Moving, doors, and the level
 
-- `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs (`world.md`).
+- `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs;
+  `run:X,Y` to a cell by the way the player knows (`world.md`).
 - `wait` is `search` (one turn); `search:N` up to N turns; `rest:GOAL`.
 - `open:DIR`, `close:DIR`, `kick:DIR`, `pick:DIR` (pick a lock), `wedge:DIR`, `listen:DIR`
   (`world.md`).
@@ -294,7 +295,7 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 - `pickup[:LETTERS]`, `drop[:LETTERS]`. `deal:GIVE:TAKE` barters with the
   keeper beside the player: letters of the pack, then of the goods (the dump's `shop.goods`), each a
-  whole stack's one or `b=5` for five; either side may be empty (`deal:b,c=5:a`, `deal::a`).
+  whole stack's one or `b=5` for five; either side may be empty (`deal:b,c=5:a`).
 - `equip:SLOT:LETTER`, `remove:SLOT`.
 - `eat:LETTER`, `eat:floor:LETTER` (potions and crystals too).
 - `read:LETTER`, `read:LETTER:X,Y` (an aimed scroll), `read:LETTER:LETTER` (on a stack); a grimoire
