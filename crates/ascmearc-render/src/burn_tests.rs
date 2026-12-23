@@ -4,9 +4,7 @@
 
 use super::tests::frame;
 use super::*;
-use ascmearc_engine::{
-    BURN_LOOKS, Burn, BurnField, BurnLook, BurnParams, MapTexel,
-};
+use ascmearc_engine::{BURN_LOOKS, Burn, BurnField, BurnLook, BurnParams, MapTexel};
 
 const SIZE: [u32; 2] = [4, 4];
 const RED: [u8; 4] = [255, 0, 0, 255];

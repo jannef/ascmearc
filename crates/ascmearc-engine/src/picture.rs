@@ -35,8 +35,8 @@ pub struct PictureParams {
     /// lag the first.
     pub paper: [f32; 2],
     pub patchy: f32,
-    /// The ink; how much of the picture's own colour it keeps; the power of the picture's
-    /// brightness that gives its strength (less than 1: the dim shows too); how unevenly it lies.
+    /// The ink; how much of the picture's own colour it keeps; the strength of the dimmest
+    /// glyph's, a share of the brightest's; how unevenly it lies.
     pub ink: [f32; 3],
     pub hue: f32,
     pub faint: f32,

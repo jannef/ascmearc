@@ -36,7 +36,13 @@ struct PictureParams {
 // How far the ink has sunk into the paper at the scorching's end.
 const SINK: f32 = 0.9;
 // The brightness whose ink is full.
-const FULL: f32 = 0.5;
+const FULL: f32 = 0.25;
+// The step between the places about a pixel where its ground is looked for, in texels' widths: two
+// of them are wider than a glyph's stroke.
+const STEP: f32 = 0.2;
+// How much brighter than the ground about it a place is, a share of its own brightness, from which
+// it is ink, and where all of it is.
+const EDGE: vec2<f32> = vec2(0.3, 0.7);
 
 fn luma(rgb: vec3<f32>) -> f32 {
     return dot(rgb, vec3(0.2126, 0.7152, 0.0722));
@@ -61,24 +67,40 @@ fn field_at(at: vec2<f32>) -> vec4<f32> {
     return sum;
 }
 
-// The picture on `paper`: its colour drained, then drawn in ink where it is brighter than the
-// ground about it (the darkest of the places half a texel off), so that a glyph is as dark in a
-// lamp's light as out of it, and the light itself leaves no ink; `left` of the ink is still there.
+// How bright the picture's ground is under the strokes `at`, `bright` there: the darkest place of
+// each of the four squares that have it at a corner, and the brightest of these. Every square
+// about a stroke has some of its ground, and one at the edge of a light lies all within it.
+fn ground_at(at: vec2<f32>, bright: f32) -> f32 {
+    var darkest = vec4(bright);
+    let step = STEP * vec2(1.0, params.texel.x / params.texel.y);
+    for (var i = 0; i < 25; i++) {
+        let d = vec2(i % 5, i / 5) - 2;
+        let place = luma(kept(at + step * vec2<f32>(d)));
+        let within = vec4(d.x <= 0, d.x >= 0, d.x <= 0, d.x >= 0)
+            & vec4(d.y <= 0, d.y <= 0, d.y >= 0, d.y >= 0);
+        darkest = select(darkest, min(darkest, vec4(place)), within);
+    }
+    return max(max(darkest.x, darkest.y), max(darkest.z, darkest.w));
+}
+
+// The picture on `paper`: its colour drained, then its strokes drawn in ink, stronger for a
+// brighter glyph; `left` of the ink is still there. The light on the ground leaves no ink.
 fn drawn(at: vec2<f32>, paper: vec3<f32>, left: f32) -> vec3<f32> {
     let rgb = kept(at);
     let bright = luma(rgb);
-    var ground = bright;
-    for (var i = 0; i < 9; i++) {
-        ground = min(ground, luma(kept(at + 0.5 * vec2<f32>(vec2(i % 3, i / 3) - 1))));
-    }
+    let ground = ground_at(at, bright);
     let uneven = 1.0 + params.vary * (2.0 * level_noise(at * vec2(0.5, 1.0)) - 1.0);
-    let ink = clamp(pow((bright - ground) / FULL, params.faint) * uneven, 0.0, 1.0) * left;
+    let drawn = smoothstep(EDGE.x, EDGE.y, (bright - ground) / max(bright, 0.004));
+    let strength = mix(params.faint, 1.0, min(bright / FULL, 1.0));
+    let ink = clamp(drawn * strength * uneven, 0.0, 1.0) * left;
     let inked = mix(paper, params.ink.rgb, ink) + (rgb - bright) * params.hue * left;
     let length = params.paper.y - params.paper.x;
-    let lag = length * params.patchy * level_noise(at * vec2(0.1, 0.2));
-    let turned = (params.time - params.paper.x - lag) / max(length * (1.0 - params.patchy), 1e-3);
-    let drained = mix(rgb, vec3(bright), params.drain);
-    return mix(drained, max(inked, vec3(0.0)), smoothstep(0.0, 1.0, turned));
+    let lag = length * params.patchy * level_noise(at * vec2(0.05, 0.1));
+    let on = params.time - params.paper.x - lag;
+    let turned = smoothstep(0.0, 1.0, on / max(length * (1.0 - params.patchy), 1e-3));
+    // The paper comes up as drained as the picture was, and takes its colour as it turns.
+    let shown = mix(rgb, max(inked, vec3(0.0)), turned);
+    return mix(vec3(luma(shown)), shown, mix(1.0 - params.drain, 1.0, turned));
 }
 
 @fragment

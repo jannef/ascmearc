@@ -42,12 +42,10 @@
 //! client's own (`LightMode::Flat`).
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
-//! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
+//! centers (`light_table.wgsl`). A neighbor only contributes if it is lit and transparent,
 //! so light never bleeds across walls or into unseen or remembered cells. Unlit cells
 //! (remembered terrain, the UI console) are drawn as they are. Free glyphs are lit by the same
-//! functions in `free_glyph.wgsl`; the death scene's sheet lights them on the CPU by
-//! [`VisualLight::sample`] (the snapshot's steady light) and [`ascmearc_shade::shade`]
-//! (`FreeGlyph::resolved`), which mirror the shader's shading: change both together.
+//! functions in `free_glyph.wgsl`.
 
 use super::VisualTime;
 use super::casts;
@@ -66,7 +64,7 @@ use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
-use ascmearc_shade::{CellLight, solid_light};
+use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 use std::cell::OnceCell;
 
@@ -390,7 +388,7 @@ impl VisualLight {
             )
         };
 
-        // `sums` is the perceived light, which darkvision measures and the death sheet takes;
+        // `sums` is the perceived light, which darkvision measures;
         // `base` what of it is drawn steady and is no light of the table; `steady` what rising
         // light eases: all of it but the flashes.
         let mut flags = vec![0; n];
@@ -748,55 +746,6 @@ impl VisualLight {
     fn flags_at(&self, cell: IVec2) -> u8 {
         cell_index(IVec2::ZERO, self.size, cell).map_or(0, |i| self.flags[i])
     }
-
-    fn is_open(&self, cell: IVec2) -> bool {
-        self.flags_at(cell) & (LIT | OPAQUE) == LIT
-    }
-
-    /// The steady light at level position `at` (fractional; cell `p` spans `p` to `p + 1`):
-    /// the snapshot's, as the game has it (solid terrain's from beside it), read between the
-    /// cells' centres as the console shader reads the grid (`grid_light_at`); `None` if that cell
-    /// is not lit. Nothing of what the GPU adds is in it (flicker, shadows, the client's own
-    /// lights): the death scene's sheet takes it once, when the player dies.
-    pub fn sample(&self, at: Vec2) -> Option<CellLight> {
-        let pos = at - self.origin.as_vec2();
-        let cell = pos.floor().as_ivec2();
-        let flags = self.flags_at(cell);
-        if flags & LIT == 0 {
-            return None;
-        }
-        let own = |c: IVec2| cell_index(IVec2::ZERO, self.size, c).map(|i| self.cells[i]);
-        // Solid terrain takes the light of the open cells beside it.
-        let light = |c: IVec2| {
-            if self.flags_at(c) & BLOCKS == 0 {
-                return own(c);
-            }
-            let open = |q| own(q).filter(|_| self.flags_at(q) & (LIT | BLOCKS) == LIT);
-            let viewer = IVec2::new(self.viewer.x, self.viewer.y);
-            let toward = viewer - self.origin - c;
-            own(c).map(|c0| solid_light(c0.saturation, toward, |d| open(c + d)))
-        };
-        if flags & OPAQUE != 0 {
-            return light(cell);
-        }
-        let mut out = CellLight {
-            rgb: Vec3::ZERO,
-            saturation: 0.0,
-            gain: 0.0,
-        };
-        for (offset, weight) in
-            interpolation_weights(pos - cell.as_vec2(), |d| self.is_open(cell + d))
-        {
-            if weight > 0.0
-                && let Some(c) = light(cell + offset)
-            {
-                out.rgb += c.rgb * weight;
-                out.saturation += c.saturation * weight;
-                out.gain += c.gain * weight;
-            }
-        }
-        Some(out)
-    }
 }
 
 fn cell_index(origin: IVec2, size: UVec2, p: IVec2) -> Option<usize> {
@@ -829,32 +778,6 @@ pub fn darkvision_saturation(lit: f32, far: f32) -> f32 {
     1.0 - dark * (1.0 - DARKVISION_COLOR * (1.0 - far.clamp(0.0, 1.0)))
 }
 
-/// Weights for lighting a point at `frac` (its position inside its cell, 0 to 1 on each axis)
-/// from the light at the centers of its cell and of the three neighbors nearest to it, as
-/// `(cell offset, weight)` summing to 1. Bilinear, except that neighbors that are not `open`
-/// (lit and transparent) get no weight, and neither does the diagonal unless an orthogonal
-/// neighbor next to it is open, so light never crosses a wall or a wall corner. The point's own
-/// cell always has weight. Mirrored in `lighting.wgsl`.
-pub fn interpolation_weights(frac: Vec2, open: impl Fn(IVec2) -> bool) -> [(IVec2, f32); 4] {
-    let f = frac - Vec2::splat(0.5);
-    let step = IVec2::new(
-        if f.x < 0.0 { -1 } else { 1 },
-        if f.y < 0.0 { -1 } else { 1 },
-    );
-    let a = f.abs();
-    let (dx, dy) = (IVec2::new(step.x, 0), IVec2::new(0, step.y));
-    let (open_x, open_y) = (open(dx), open(dy));
-    let open_d = (open_x || open_y) && open(step);
-    let weights = [
-        (IVec2::ZERO, (1.0 - a.x) * (1.0 - a.y)),
-        (dx, if open_x { a.x * (1.0 - a.y) } else { 0.0 }),
-        (dy, if open_y { (1.0 - a.x) * a.y } else { 0.0 }),
-        (step, if open_d { a.x * a.y } else { 0.0 }),
-    ];
-    let total: f32 = weights.iter().map(|(_, w)| w).sum();
-    weights.map(|(d, w)| (d, w / total))
-}
-
 /// A colour saturation as the light flags' green byte: 255 is full colour. Decoded in
 /// `lighting.wgsl`.
 pub fn saturation_byte(saturation: f32) -> u8 {
@@ -885,22 +808,11 @@ pub fn update(
 impl VisualLight {
     /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
     /// are the light of the `size` cells from level position `origin` on, every one of them
-    /// lit, and open but where `walls` (row-major too, or empty) says: a wall takes its own
-    /// light flat, and its neighbours' light does not ease into it nor its into theirs (the
-    /// death scene's night against the paper, `ui/death_scene.rs`). It is the base light of a
-    /// light with no table: the GPU draws it as it is.
-    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight], walls: &[bool]) {
+    /// lit and open. It is the base light of a light with no table: the GPU draws it as it is.
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
         let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
-        let flags = (0..cells.len())
-            .map(|i| {
-                if walls.get(i) == Some(&true) {
-                    LIT | OPAQUE
-                } else {
-                    LIT
-                }
-            })
-            .collect();
+        let flags = vec![LIT; cells.len()];
         let packed = frontend::LightCells {
             base: f32_bytes(cells.iter().map(|c| c.rgb.extend(0.0).to_array())),
             ..frontend::LightCells::default()
@@ -1050,48 +962,6 @@ mod tests {
         assert!(light.is_dirty());
     }
 
-    fn all_open(_: IVec2) -> bool {
-        true
-    }
-
-    #[test]
-    fn interpolation_is_bilinear_in_the_open() {
-        let center = interpolation_weights(Vec2::splat(0.5), all_open);
-        assert_eq!(center[0], (IVec2::ZERO, 1.0));
-        let corner = interpolation_weights(Vec2::new(0.0, 0.0), all_open);
-        assert_eq!(corner.map(|(_, w)| w), [0.25; 4]);
-        assert_eq!(corner[3].0, IVec2::new(-1, -1));
-        let side = interpolation_weights(Vec2::new(0.9, 0.5), all_open);
-        assert_eq!(side[1].0, IVec2::new(1, 0));
-        assert!((side[0].1 - 0.6).abs() < 1e-6 && (side[1].1 - 0.4).abs() < 1e-6);
-        for frac in [
-            Vec2::new(0.1, 0.8),
-            Vec2::new(0.7, 0.2),
-            Vec2::new(0.99, 0.01),
-        ] {
-            let total: f32 = interpolation_weights(frac, all_open)
-                .iter()
-                .map(|w| w.1)
-                .sum();
-            assert!((total - 1.0).abs() < 1e-6);
-        }
-    }
-
-    #[test]
-    fn interpolation_never_crosses_walls_or_corners() {
-        let wall_east = |d: IVec2| d.x != 1;
-        let w = interpolation_weights(Vec2::new(0.95, 0.5), wall_east);
-        assert_eq!(w[0], (IVec2::ZERO, 1.0), "nothing from behind the wall");
-        // A wall corner: east and south are walls, so the south-east diagonal is cut off too.
-        let corner = |d: IVec2| d == IVec2::new(1, 1);
-        let w = interpolation_weights(Vec2::new(0.9, 0.9), corner);
-        assert_eq!(w[0].1, 1.0);
-        assert_eq!(w[3], (IVec2::new(1, 1), 0.0));
-        // One open orthogonal neighbor connects the diagonal.
-        let w = interpolation_weights(Vec2::new(0.9, 0.9), |d| d != IVec2::new(1, 0));
-        assert!(w[3].1 > 0.0 && w[1].1 == 0.0);
-    }
-
     #[test]
     fn darkvision_greys_out_with_darkness_and_distance() {
         assert_eq!(darkvision_saturation(1.0, 0.0), 1.0);
@@ -1137,10 +1007,6 @@ mod tests {
         light
     }
 
-    fn center(p: Pos) -> Vec2 {
-        Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5)
-    }
-
     fn floats(bytes: &[u8], i: usize) -> Vec3 {
         let at = |k: usize| f32::from_ne_bytes(bytes[i * 16 + k * 4..][..4].try_into().unwrap());
         Vec3::new(at(0), at(1), at(2))
@@ -1174,8 +1040,7 @@ mod tests {
 
     /// The agreement with the game: at every lit cell's centre, the base light
     /// and the table's lights by the cell's reach and share add up to the perceived light, so
-    /// the GPU's steady sum is the game's light; and the steady light kept for the death sheet
-    /// is the perceived light itself.
+    /// the GPU's steady sum is the game's light; and the light kept is the perceived light itself.
     #[test]
     fn the_packed_light_is_the_perceived_light() {
         let world = showcase(&[]);
@@ -1188,16 +1053,18 @@ mod tests {
             for x in 0..view.width() {
                 let p = Pos::new(x, y);
                 let i = (y * view.width() + x) as usize;
-                let cell = light.sample(center(p));
                 let Some(seen) = view.light(p) else {
-                    assert_eq!(cell, None, "{p}");
+                    assert_eq!(light.flags[i] & LIT, 0, "{p}");
                     continue;
                 };
                 let expected = Vec3::from_array(seen.rgb.map(f32::from)) / 255.0;
-                let cell = cell.expect("visible cells are lit");
-                // Solid terrain's own light is none; it is sampled in its neighbours'.
+                assert_eq!(light.flags[i] & LIT, LIT, "{p}: visible cells are lit");
+                // Solid terrain's own light is none: it takes its neighbours'.
                 if light.flags[i] & BLOCKS == 0 {
-                    assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                    assert!(
+                        (light.cells[i].rgb - expected).abs().max_element() < 1e-4,
+                        "{p}"
+                    );
                 }
                 // A share is a byte over 128: half a step of it at most off.
                 let off = (summed(&light, i) - expected).abs();
@@ -1786,9 +1653,9 @@ mod tests {
             rgb: Vec3::splat(level),
             ..CellLight::DARK
         });
-        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells, &[false, true]);
+        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells);
         assert_eq!(floats(&light.packed.base, 1), Vec3::splat(2.0));
-        assert_eq!(light.flags, [LIT, LIT | OPAQUE]);
+        assert_eq!(light.flags, [LIT; 2]);
         assert_eq!(light.packed.reach, None);
         let moment = Moment {
             transients: &Transients::default(),
@@ -1797,10 +1664,6 @@ mod tests {
         };
         let params = light.params(world.content(), moment, Setup::PLAIN);
         assert_eq!(params, LightParams::default());
-        assert_eq!(
-            light.sample(Vec2::new(1.5, 0.5)).expect("lit").rgb,
-            Vec3::splat(2.0)
-        );
     }
 
     /// The light is packed again when a setting it reads changes, with no turn between: from
@@ -1933,30 +1796,6 @@ mod tests {
         showcase(&actions)
     }
 
-    /// A wall seen with darkvision is as bright and as colourful on the death scene's sheet as the
-    /// open cell it takes its light from, as the GPU and the terminal draw it: in full colour
-    /// beside the start room's torches.
-    #[test]
-    fn a_wall_is_sampled_in_the_light_of_the_open_cells_beside_it() {
-        let world =
-            showcase(&ascmearc_core::action::parse_actions("vision:darkvision").expect("ok"));
-        let view = world.perception();
-        let light = whole_level(&world);
-        let me = view.viewer();
-        // The first wall seen straight up from the player, and the floor before it.
-        let up = |n| Pos::new(me.x, me.y - n);
-        let n = (1..).find(|&n| light.flags_at(IVec2::new(me.x, me.y - n)) & BLOCKS != 0);
-        let wall = up(n.expect("a wall above"));
-        let of = |p: Pos| light.sample(center(p)).expect("lit");
-        let beside = (-1..=1).map(|dx| of(Pos::new(wall.x + dx, wall.y + 1)));
-        let brightest = beside.max_by(|a, b| {
-            let luma = |c: &CellLight| c.rgb.dot(ascmearc_shade::LUMA);
-            luma(a).total_cmp(&luma(b))
-        });
-        assert_eq!(Some(of(wall)), brightest);
-        assert_eq!(of(wall).saturation, 1.0);
-    }
-
     #[test]
     fn darkvision_fades_cells_seen_in_the_dark() {
         // The cells around the player are seen only through darkvision, greyer and dimmer toward
@@ -1968,9 +1807,7 @@ mod tests {
         let at = |p: Pos| {
             let seen = view.light(p).expect("in view");
             assert!(seen.darkvision, "{p} is seen through darkvision");
-            light
-                .sample(Vec2::new(p.x as f32 + 0.5, p.y as f32 + 0.5))
-                .expect("darkvision cells are lit")
+            light.cells[(p.y * view.width() + p.x) as usize]
         };
         let (near, far) = (at(Pos::new(36, 7)), at(Pos::new(33, 7)));
         assert!(near.saturation < 1.0 && far.saturation < near.saturation);

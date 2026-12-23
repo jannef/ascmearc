@@ -5,10 +5,9 @@
 //! against theirs). Written by hand: the seam's types are plain `std`, and nothing is cast.
 
 use ascmearc_engine::{
-    BURN_LOOKS, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff,
-    FreeGlyphParams, Frost, GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim,
-    GridAnims, KindRow, LightMode, LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw,
-    ParticleParams, PictureParams, Tint, Warp,
+    BURN_LOOKS, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost,
+    GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim, GridAnims, KindRow, LightMode,
+    LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PictureParams, Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of

@@ -23,17 +23,6 @@ pub fn emissive(color: LinearRgba, glow: f32) -> LinearRgba {
     LinearRgba::new(color.red * k, color.green * k, color.blue * k, color.alpha)
 }
 
-/// `color` with red, green, and blue at most 1: lit colors may be overbright, but only glowing
-/// glyphs should bloom.
-pub fn in_range(color: LinearRgba) -> LinearRgba {
-    LinearRgba::new(
-        color.red.min(1.0),
-        color.green.min(1.0),
-        color.blue.min(1.0),
-        color.alpha,
-    )
-}
-
 /// A full-screen color that fades out: `color` (its alpha is the peak opacity) at `start`,
 /// gone `duration` seconds later.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -193,7 +182,5 @@ mod tests {
         assert!(c.red > 1.0 && (c.green - 0.5 * (1.0 + GLOW_GAIN)).abs() < 1e-6);
         assert_eq!(c.alpha, 0.25);
         assert_eq!(emissive(LinearRgba::WHITE, 0.0), LinearRgba::WHITE);
-        let bright = LinearRgba::new(1.4, 0.5, 2.0, 0.5);
-        assert_eq!(in_range(bright), LinearRgba::new(1.0, 0.5, 1.0, 0.5));
     }
 }

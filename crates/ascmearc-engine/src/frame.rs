@@ -38,8 +38,7 @@ pub struct Frame {
     /// The map console's burn mask: off unless the client turns it on.
     pub burn: Burn,
     /// Asks the renderer to keep a picture of the scene as this frame draws it, with its halos
-    /// and warp but without the frosts and the UI, for the next frame's [`Frame::picture`]. A host
-    /// with no window draws such a frame too.
+    /// and warp but without the frosts and the UI, for the next frame's [`Frame::picture`].
     pub keep: bool,
     /// The kept picture over the scene, burning away. The renderer frees it with the first frame
     /// that has none.

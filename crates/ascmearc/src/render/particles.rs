@@ -278,6 +278,12 @@ impl Emitters {
         self.far.push(None);
     }
 
+    /// Puts every row so far in the layer `under`.
+    pub fn sink(&mut self) {
+        let rows = self.rows.iter_mut();
+        rows.for_each(|row| row.flags &= !seam::EMITTER_OVER);
+    }
+
     /// An ambient terrain emitter, `far` cells (squared) from the player: the farthest give
     /// way first when the frame is over its budget.
     pub fn push_ambient(&mut self, row: EmitterRow, far: u32) {

@@ -23,8 +23,6 @@ pub struct DeathScene {
     pub drain: [f32; 2],
     /// [from, to]: it turns to ink on parchment.
     pub paper: [f32; 2],
-    /// [from, to]: the night comes up where there is no paper.
-    pub night: [f32; 2],
     /// When the first cell catches fire.
     pub burn: f32,
     /// The window as a sheet of paper this wide, in cm.
@@ -47,7 +45,7 @@ pub struct DeathScene {
     pub hue: f32,
     /// The ink of the dimmest glyph, a share of the darkest.
     pub faint: f32,
-    /// How unevenly the cells turn to paper, a share of `paper`'s length.
+    /// How unevenly the picture turns to paper, a share of `paper`'s length.
     pub patchy: f32,
     /// How much darker the sheet's very edge is than its browning.
     pub edge_dark: f32,
@@ -64,9 +62,8 @@ pub struct DeathScene {
     pub creases: u32,
     pub crease_glyphs: String,
     pub crease: f32,
-    /// How unevenly the ink lies, and how much of it bleeds into the paper about a glyph.
+    /// How unevenly the ink lies.
     pub ink_vary: f32,
-    pub bleed: f32,
     /// The band of charring ahead of the flames, in cm.
     pub scorch: f32,
     /// What the paper chars through ahead of the flames: brown to scorched black.
@@ -130,7 +127,6 @@ pub(super) fn check(
     c.within("death.settle", death.settle, 0.0, 10.0)?;
     c.range("death.drain", death.drain, 0.0, 120.0)?;
     c.range("death.paper", death.paper, 0.0, 120.0)?;
-    c.range("death.night", death.night, 0.0, 120.0)?;
     c.within("death.burn", death.burn, 0.0, 60.0)?;
     c.within("death.sheet_width", death.sheet_width, 1.0, 200.0)?;
     c.within("death.spread", death.spread, 0.1, 20.0)?;
@@ -151,7 +147,6 @@ pub(super) fn check(
     c.glyphs("death.crease_glyphs", &death.crease_glyphs, 2)?;
     c.within("death.crease", death.crease, 0.0, 1.0)?;
     c.within("death.ink_vary", death.ink_vary, 0.0, 1.0)?;
-    c.within("death.bleed", death.bleed, 0.0, 1.0)?;
     c.within("death.scorch", death.scorch, 0.0, 10.0)?;
     c.colors("death.scorched", &death.scorched, 4)?;
     c.within("death.flame_band", death.flame_band, 0.05, 5.0)?;

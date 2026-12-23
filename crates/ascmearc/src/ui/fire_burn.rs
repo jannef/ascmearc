@@ -1,6 +1,6 @@
 //! Fire on the ground, finer than a cell (docs/dev/rendering.md "Fire transitions"): the
-//! engine's burn mask in its map mode
-//! (`BurnMode::Map`) plays each turn's fire a little behind the game, so a front creeps through
+//! engine's burn mask
+//! (`Frame::burn`) plays each turn's fire a little behind the game, so a front creeps through
 //! the cells, ragged, instead of whole cells swapping at the turn's end.
 //!
 //! - **The field** is made from the perception whenever a turn has been applied
@@ -31,9 +31,7 @@
 
 use super::held::{self, HeldCell};
 use crate::client::watch::Tracked;
-use crate::frontend::{
-    BURN_LOOKS, Burn, BurnField, BurnLook, BurnMode, BurnParams, MAP_SPAN_MOST, MapTexel,
-};
+use crate::frontend::{BURN_LOOKS, Burn, BurnField, BurnLook, BurnParams, MAP_SPAN_MOST, MapTexel};
 use crate::game::Game;
 use crate::looks::FireLook;
 use crate::render::grid::MapGrid;
@@ -575,7 +573,6 @@ impl Fire {
         let glow = if effects.glow { 1.0 } else { 0.0 };
         self.params = BurnParams {
             on: true,
-            mode: BurnMode::Map,
             origin: grid.origin.to_array(),
             texel: grid.cell.to_array(),
             level: grid.level_origin.to_array(),
@@ -592,7 +589,6 @@ impl Fire {
             warmth: look.warmth * glow,
             embers: look.embers * glow,
             looks: self.table(content, look, palette),
-            ..BurnParams::default()
         };
     }
 

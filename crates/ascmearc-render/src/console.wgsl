@@ -12,8 +12,8 @@
 // In-cell animation is evaluated here from visual time: `wave` bobs the glyph inside its cell
 // (sampling the supersampled atlas with linear filtering), `flow` moves it downstream along the
 // cell's flow (running water), `shimmer` moves the foreground toward a color, `cycle` steps through
-// glyph frames. Water may also glint in the color of the light on it. The curves mirror
-// `render/anim.rs` and `render/water.rs`.
+// glyph frames. Water may also glint in the color of the light on it. The curves are
+// `anim.wgsl`'s; the water's mirror `render/water.rs`.
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
 // hot cells by shifting where their coverage is read. The glow comes from a per-cell byte next to
@@ -234,7 +234,7 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     return slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, local * ss);
 }
 
-// `cycle_frame` in anim.rs, returning the frame's atlas slot.
+// `cycle_frame`, returning the frame's atlas slot.
 fn cycle_glyph(anim: GridAnim, t: f32, phase: f32) -> u32 {
     return cycle_slot(anim.frames, cycle_frame(t, anim.speed, phase, anim.frame_count));
 }

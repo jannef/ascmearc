@@ -31,8 +31,7 @@
 // its colour times `keep`. One flagged `IS_LIGHT` (a burning missile) is only darkened by
 // `keep`. Then one flagged `GLOWS` is kept at most 1 and multiplied by its gain, for bloom.
 // The colour and the bands all take the one light. So the instance carries the unlit colour
-// and stays the same while the light under it flickers (the client's `FreeGlyph::resolved` is
-// this on the CPU, for the death scene's sheet).
+// and stays the same while the light under it flickers.
 //
 // A glyph on a curve (`CURVE_WAVE`, `CURVE_PULSE`: a creature's bob, an altar's heartbeat) is
 // animated here from the frame's visual time, so its instance stays the same frame after frame

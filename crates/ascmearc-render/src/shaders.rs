@@ -439,8 +439,16 @@ pub(crate) mod tests {
     /// added, dropped, or moved on one side alone fails here.
     #[test]
     fn the_uniforms_are_laid_out_as_their_structs() {
-        let [console, free_glyph, glow, tint, bloom, frost, particles, picture] =
-            modules().map(|(name, source)| compile(name, &source));
+        let [
+            console,
+            free_glyph,
+            glow,
+            tint,
+            bloom,
+            frost,
+            particles,
+            picture,
+        ] = modules().map(|(name, source)| compile(name, &source));
         let none = Tint {
             clip: Default::default(),
             color: [0.0; 4],

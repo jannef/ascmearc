@@ -153,7 +153,7 @@ fn the_field_is_laid_on_the_grid_and_sent_when_it_changes() {
     );
     let burn = fire.pack(true, false);
     let p = burn.params;
-    assert!(p.on && p.mode == BurnMode::Map);
+    assert!(p.on);
     assert_eq!((p.texel, p.level), ([10.0, 20.0], [0, 0]));
     let field = burn.field.expect("the field");
     assert_eq!(field.size, [30, 12]);

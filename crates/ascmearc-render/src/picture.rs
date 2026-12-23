@@ -44,9 +44,10 @@ impl Kept {
         let field = picture.field.take();
         let made = field.is_some_and(|f| self.field.set(gpu, f.size, &f.texels));
         if made || self.group.is_none() {
+            let picture = view(&self.texture);
             let resources = [
                 self.params.binding(),
-                wgpu::BindingResource::TextureView(&view(&self.texture)),
+                wgpu::BindingResource::TextureView(&picture),
                 wgpu::BindingResource::Sampler(sampler),
                 super::view(&self.field),
             ];

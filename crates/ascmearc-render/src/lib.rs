@@ -84,7 +84,8 @@ mod warp_tests;
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
 use ascmearc_engine::{
-    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post, Rect,
+    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Picture, Post,
+    Rect,
 };
 use bloom::Bloom;
 use cell_facts::{DrawFacts, LightFacts, Plane};
@@ -501,6 +502,16 @@ impl Renderer {
     /// it has because it changed, out of the frame and into the textures and buffers. Every
     /// frame of the client is given here, in order, whether or not it is drawn.
     pub fn take(&mut self, frame: &mut Frame) {
+        if self.keep
+            && let Some(Picture { params, .. }) = &frame.picture
+        {
+            // The frame to keep was never drawn (a hidden window, a capture of a later one):
+            // drawn now, for its picture alone.
+            let size = [0, 1].map(|i| ((params.texel[i] * params.span[i]).round() as u32).max(1));
+            let used = wgpu::TextureUsages::empty();
+            let unseen = bloom::texture(&self.gpu, "unseen", size, self.output, used);
+            self.draw(&bloom::view(&unseen), size);
+        }
         let gpu = &self.gpu;
         // Something a bind group names was made anew.
         let mut made = false;
@@ -905,7 +916,11 @@ impl Renderer {
             if std::mem::take(&mut self.keep) {
                 let kept = Kept::new(&self.gpu, size);
                 let (from, to) = (screen.view.texture(), &kept.texture);
-                encoder.copy_texture_to_texture(from.as_image_copy(), to.as_image_copy(), to.size());
+                encoder.copy_texture_to_texture(
+                    from.as_image_copy(),
+                    to.as_image_copy(),
+                    to.size(),
+                );
                 self.kept = Some(kept);
                 // The exposure is in the picture: the next frame's starts anew.
                 self.drawn = None;
