@@ -68,7 +68,7 @@ pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content)
 /// on (ring search, in row order); `None` if there is none, or the place is out of focus. On its
 /// level as made: itself, or the surface where the level is stamped (`surface.rs::level_at`).
 pub(super) fn spot(state: &WorldState, content: &Content, waits: &Waits) -> Option<Pos> {
-    let (on, by) = level_at(state, content, &waits.level)?;
+    let (on, lies) = level_at(state, content, &waits.level)?;
     let here = &state.levels[&on];
     let named = |places: &std::collections::BTreeMap<Pos, crate::content::Place>| {
         (places.iter())
@@ -77,7 +77,7 @@ pub(super) fn spot(state: &WorldState, content: &Content, waits: &Waits) -> Opti
     };
     let at = named(&here.places).or_else(|| {
         let at = content.level(&waits.level).and_then(|l| named(&l.places))?;
-        Some(Pos::new(by.x + at.x, by.y + at.y))
+        Some(lies.cell(at))
     })?;
     // Put in focus on a world (`docs/design/continuous-world.md` §5.2).
     if !here.in_focus(at) {

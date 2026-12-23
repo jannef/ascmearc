@@ -100,7 +100,7 @@ impl World {
         }
     }
 
-    /// What stairs up on level `level` say as the player steps onto them: where they lead, by the
+    /// What stairs up in place `level` say as the player steps onto them: where they lead, by the
     /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (a
     /// climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
     fn up_here(&self, level: &str, stairs: &StairsLink) -> Msg {
@@ -130,7 +130,7 @@ impl World {
                     Msg::new(msg::levels::WAY_INTO_HERE).role("place", name)
                 }
                 (_, StairsDir::Down, _) => msg::levels::STAIRCASE_DOWN_HERE.into(),
-                (_, StairsDir::Up, _) => self.up_here(level.id(), stairs),
+                (_, StairsDir::Up, _) => self.up_here(self.place_at(to), stairs),
             });
         }
         parts.extend(self.tell_features());

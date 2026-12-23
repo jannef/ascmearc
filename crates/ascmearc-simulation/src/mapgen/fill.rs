@@ -26,7 +26,7 @@ use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_rock};
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
@@ -124,6 +124,27 @@ pub(super) fn deep_rock(
     }
     let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
     Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// Cuts a place's tunnels, `cells` of the world's grid, through the `rock` of chunk `c` before its
+/// map is laid there; the rock they bare is its face.
+pub(super) fn cut(
+    content: &Content,
+    rock: &mut Terrain,
+    (c, cells): (Chunk, &[Pos]),
+) -> Result<(), GenError> {
+    let pal = Palette::resolve(content)?;
+    let (o, terrain) = (c.origin(), &mut rock.parts().0.terrain);
+    for cell in cells {
+        let p = Pos::new(cell.x - o.x, cell.y - o.y);
+        terrain.set(p, pal.floor);
+        for q in Dir::ALL.map(|d| p.step(d)) {
+            if terrain.get(q) == Some(&pal.void) {
+                terrain.set(q, pal.wall);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// **The pass** (§9.2, the design's O15), square `id` at `pos`: the rock chunk's rock with a

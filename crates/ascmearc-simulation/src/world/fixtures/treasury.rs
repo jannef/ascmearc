@@ -8,12 +8,14 @@ use crate::content::{Content, RoomEffectId, data_line};
 use crate::lang::Msg;
 use crate::world::WorldState;
 
-/// The lines said as the player arrives on the current level (see the module docs).
+/// The lines said as the player arrives in the place they are in (see the module docs).
 pub(in crate::world) fn arrive_lines(state: &WorldState, content: &Content) -> Vec<Msg> {
     let here = state.player().pos;
     let mut effects: Vec<RoomEffectId> = Vec::new();
-    for room in state.current().rooms() {
-        if room.entered || room.contains(here) {
+    let level = state.current();
+    for room in level.rooms() {
+        let elsewhere = level.record_at(room.min).id != level.record_at(here).id;
+        if elsewhere || room.entered || room.contains(here) {
             continue;
         }
         if content.room_effect(room.effect).arrive.is_some() && !effects.contains(&room.effect) {

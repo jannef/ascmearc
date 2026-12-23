@@ -75,6 +75,7 @@ pub(crate) use fall::Fall;
 pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
 pub use placed::embed;
+pub(super) use placed::paste;
 pub use ports::{Port, PortKind};
 pub use reach::arrival;
 pub(crate) use steading::MARGIN as OUTSKIRTS_MARGIN;
