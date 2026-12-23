@@ -128,8 +128,8 @@ which is the path reduced effects take, to the byte.
   that much (the owner, 2026-12-21).
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,
   or easing, so their specks change only when the turn's light does.
-- **The CPU's shading mirrors the shader's**: `shade` in `crates/ascmearc-shade` is the one CPU
-  shading (the terminal's); change both together.
+- **The CPU's shading mirrors the shader's**: `crates/ascmearc-tui/src/host/shade.rs` is the one
+  CPU shading; change both together.
 - **A constant copied between Rust and WGSL** is held by a `shader_constants_match` test in the
   Rust module (`render::shader_source`, `render::shader_const`): a one-sided edit fails
   `cargo test`. Animation curves live in `render/anim.rs` and the engine's `anim.wgsl`.

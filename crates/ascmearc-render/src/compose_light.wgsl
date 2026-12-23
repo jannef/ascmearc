@@ -288,8 +288,8 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // A solid cell in sight carries no light of the game's: it takes the light of the brightest
     // open cell seen beside a face it shows the viewer, the table's lights and all, so a wall
     // lit only on its far side stays dark on the near one, also where the far side shows
-    // through a door; with none it is dark, in its own saturation (`ascmearc_shade::solid_light`
-    // on the CPU: change both together).
+    // through a door; with none it is dark, in its own saturation (the terminal's
+    // `solid_light` on the CPU: change both together).
     let toward = vec2<i32>(sign(compose_params.viewer - vec2<f32>(t)));
     var brightest = vec4(0.0, 0.0, 0.0, pack_look(light_saturation(t), 1.0));
     for (var k = 0; k < 9; k++) {

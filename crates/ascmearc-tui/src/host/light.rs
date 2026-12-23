@@ -1,10 +1,10 @@
 //! The map's light in the terminal (docs/design/tui-client.md §4): one flat light a cell, made
 //! on the CPU from what the frame carries for the GPU's compose pass. Steady: no flicker,
 //! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is
-//! `ascmearc_shade::shade`.
+//! `shade.rs`.
 
+use super::shade::{CellLight, DIFFUSE, LUMA, solid_light};
 use ascmearc_engine::{Light, LightCells, LightParams, SkyShadow};
-use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};
 use glam::{IVec2, Vec2, Vec3, Vec4};
 
 /// The light flags' bit of a lit cell (`cell_facts.wgsl`'s `LIT`).
@@ -105,7 +105,6 @@ impl MapLight {
         CellLight {
             rgb: light,
             saturation: saturation(flags),
-            gain: 1.0,
         }
     }
 }
@@ -220,7 +219,7 @@ mod tests {
         let steady = 0.25 * 0.8 * 0.5;
         let expected = Vec3::new(steady + 0.3, steady + 0.15, steady + 0.1875);
         assert!((light.rgb - expected).length() < 1e-6, "{light:?}");
-        assert_eq!((light.saturation, light.gain), (0.2, 1.0));
+        assert_eq!(light.saturation, 0.2);
     }
 
     /// Ground the game shades from the sky (its alpha 1) keeps the grey a whole shadow leaves of

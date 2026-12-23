@@ -908,7 +908,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) 
 const PETALS: u8 = 0x80;
 
 /// Remembered terrain: dim and desaturated, so it never reads as "in view" (visible terrain in
-/// the dark stays a little brighter; see `ascmearc_shade::TERRAIN_FLOOR`).
+/// the dark stays a little brighter; see `render::lighting::TERRAIN_FLOOR`).
 fn remembered(c: Rgb) -> Rgb {
     let luma = (u32::from(c.r) * 54 + u32::from(c.g) * 183 + u32::from(c.b) * 19) / 256;
     let f = |v: u8| ((u32::from(v) + luma) / 2 * 35 / 100) as u8;

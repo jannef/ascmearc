@@ -16,7 +16,6 @@ members = [
   "crates/ascmearc-render",
   "crates/ascmearc-score",
   "crates/ascmearc-sfx",
-  "crates/ascmearc-shade",
   "crates/ascmearc-synth",
   "crates/ascmearc-tui",
   "crates/ascmearc-worklet",
@@ -41,7 +40,6 @@ default-members = [
   "crates/ascmearc-render",
   "crates/ascmearc-score",
   "crates/ascmearc-sfx",
-  "crates/ascmearc-shade",
   "crates/ascmearc-synth",
   "crates/ascmearc-worklet",
   "crates/ascmearc",
@@ -73,7 +71,6 @@ ascmearc-lang = { path = "crates/ascmearc-lang" }
 ascmearc-music = { path = "crates/ascmearc-music" }
 ascmearc-score = { path = "crates/ascmearc-score" }
 ascmearc-sfx = { path = "crates/ascmearc-sfx" }
-ascmearc-shade = { path = "crates/ascmearc-shade" }
 ascmearc-synth = { path = "crates/ascmearc-synth" }
 workspace-hack = { path = "crates/workspace-hack" }
 # The synthesiser's tests: its streaming voice allocates nothing (docs/design/audio.md §8).
