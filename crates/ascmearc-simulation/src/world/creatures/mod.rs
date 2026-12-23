@@ -15,7 +15,7 @@ mod gaze;
 mod incorporeal;
 pub(in crate::world) mod mimic;
 pub(in crate::world) mod parley;
-mod path;
+pub(in crate::world) mod path;
 mod rooted;
 pub(in crate::world) mod snatch;
 pub(in crate::world) mod spawn;

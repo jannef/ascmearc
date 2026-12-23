@@ -1,7 +1,7 @@
 //! The fixed keys: the keys of menus and screens, text fields, the dialog, the info pages, the rest
-//! prompt, and aiming, and the developer keys F2 to F9. Only play commands are rebindable
-//! (CLAUDE.md, "Hard rules"); these keys are the same for everyone, so every hint line names them
-//! as written here. The back-style commands of those places (`Back`, `TextBack`, `PrevPage`,
+//! prompt, the go menu, look mode, and aiming, and the developer keys F2 to F9. Only play
+//! commands are rebindable (CLAUDE.md, "Hard rules"); these keys are the same for everyone, so
+//! every hint line names them as written here. The back-style commands of those places (`Back`, `TextBack`, `PrevPage`,
 //! `PrevTarget`) stay rebindable, unbound by default, and may not take a key that is fixed where
 //! they are read ([`refusal`]).
 //!
@@ -41,6 +41,17 @@ pub enum AimKey {
     Loose,
     /// The cursor to the next creature in view (with Shift, the one before).
     NextTarget,
+}
+
+/// A fixed key of the go menu (`.`), and of look mode, which reads [`GoKey::Walk`] alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GoKey {
+    /// Walk to the place, or to the look cursor.
+    Walk,
+    /// The next place the player knows (with Shift, the one before).
+    NextPlace,
+    /// On to look mode.
+    Look,
 }
 
 /// A developer key (debug builds, or `--dev`; `input::dev_keys`), read in plain play after
@@ -172,6 +183,16 @@ pub fn aim(key: &KeyBinding) -> Option<AimKey> {
     match key {
         k if is_enter(k) => Some(AimKey::Loose),
         KeyBinding::Code(KeyCode::Tab) => Some(AimKey::NextTarget),
+        _ => None,
+    }
+}
+
+/// The go menu's keys: Enter walks, Tab picks the next place, `l` looks.
+pub fn go(key: &KeyBinding) -> Option<GoKey> {
+    match key {
+        k if is_enter(k) => Some(GoKey::Walk),
+        KeyBinding::Code(KeyCode::Tab) => Some(GoKey::NextPlace),
+        k if is_char(k, "l") => Some(GoKey::Look),
         _ => None,
     }
 }

@@ -204,7 +204,13 @@ impl Picture {
                 rgb = rgb.min(Vec3::ONE);
             }
             let under = &mut grid.cells[k];
-            (under.ch, under.fg) = (ch, under.bg.lerp(rgb, g.color[3].clamp(0.0, 1.0)));
+            let alpha = g.color[3].clamp(0.0, 1.0);
+            if ch == '█' {
+                // A full block is a wash over the cell and what it shows.
+                (under.fg, under.bg) = (under.fg.lerp(rgb, alpha), under.bg.lerp(rgb, alpha));
+            } else {
+                (under.ch, under.fg) = (ch, under.bg.lerp(rgb, alpha));
+            }
         }
     }
 

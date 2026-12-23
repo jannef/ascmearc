@@ -35,11 +35,14 @@ pub enum Action {
     /// the direction; landing in a corridor, it follows it to an intersection or a room. A first
     /// step a run cannot take is a plain [`Action::Move`].
     Run(Dir),
-    /// Run to the nearest stairs going this way that the player knows of: by the
-    /// shortest walk over the level as they know it, stopping on the stairs without taking them;
-    /// a run's long action, stopped as a run is. With no such stairs to walk to, refused with a
-    /// message, taking no time.
+    /// [`Action::RunTo`] the nearest stairs going this way that the player knows of, by the
+    /// walk there, stopping on them without taking them. With no such stairs to walk to, refused
+    /// with a message, taking no time.
     RunToStairs(StairsDir),
+    /// Run to this cell by the shortest walk over the level as the player knows it, or beside it
+    /// where something stands on it (a closed door, a chest, a creature): a run's long action,
+    /// stopped as a run is. With no known way there, refused with a message, taking no time.
+    RunTo(Pos),
     /// Let a turn pass, looking around: the same as `Search(1)`, one code path. Kept as its
     /// own spelling, `wait`, for replays, tests, and the manifests.
     Wait,

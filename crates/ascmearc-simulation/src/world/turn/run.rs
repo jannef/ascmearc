@@ -20,13 +20,12 @@
 //! `world/mod.rs` has only the dispatch lines.
 
 use super::rest::{Ended, Keep};
-use super::run_stairs::toward_stairs;
+use super::run_to::{Ground, way_to};
 use super::scratch::Long;
 use crate::action::Event;
 use crate::burden::Burden;
-use crate::content::StairsDir;
 use crate::geom::{Dir, Pos};
-use crate::lang::Msg;
+use crate::lang::{MessageId, Msg};
 use crate::perception::{CellView, PerceptionView};
 use crate::skills::Use;
 use crate::world::{Spent, World};
@@ -139,9 +138,9 @@ pub(in crate::world) enum Toward {
     /// In a direction (see the module): in the open or along a corridor, as its first step
     /// found.
     Way(Dir, Option<Mode>),
-    /// To the nearest stairs going this way (`run_stairs.rs`): whether its next step is onto a
-    /// known trap, and [`World::said`] as it began.
-    Stairs(StairsDir, bool, u64),
+    /// To this cell (`run_to.rs`): what lies in the way if its next step is one a run never
+    /// takes, and [`World::said`] as it began.
+    Cell(Pos, Option<MessageId>, u64),
 }
 
 /// A run under way between its steps (`World::start`, `World::go_on`): its watch, as a long
@@ -166,7 +165,7 @@ struct Steps {
 
 impl Steps {
     /// Finds the next step from the perception, by where the run goes: along the way (see the
-    /// module) or toward the stairs (`run_stairs.rs`), never onto a known trap.
+    /// module) or toward the cell (`run_to.rs`), never onto a known danger.
     fn look(&mut self, view: &PerceptionView) {
         let (at, from) = (view.viewer(), self.from);
         self.next = match &mut self.toward {
@@ -182,10 +181,10 @@ impl Steps {
                     Mode::Corridor => corridor_step(view, at, from, self.heading),
                 }
             }
-            Toward::Stairs(way, trapped, _) => {
-                let step = toward_stairs(view, at, view.focus(), *way);
-                *trapped = step.is_some_and(|d| view.trap(at.step(d)).is_some());
-                step.filter(|_| !*trapped)
+            Toward::Cell(to, danger, _) => {
+                let step = way_to(view, *to).and_then(|way| way.first().copied());
+                *danger = step.and_then(|d| Ground::of(view).danger(at.step(d)));
+                step.filter(|_| danger.is_none())
             }
         };
         // Its first step was asked about; a later one never makes a thief of a debtor.
@@ -195,14 +194,14 @@ impl Steps {
     }
 
     /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run
-    /// goes on (only a run to the stairs is given one).
+    /// goes on (only a run to a cell is given one).
     fn act(&mut self, w: &mut World, events: &mut Vec<Event>) -> i64 {
         let Some(dir) = self.next else {
             return 0;
         };
         let load = w.load_of(w.state.player);
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
-        // A closed door in the way (a run to the stairs goes through one): the step opens it as
+        // A closed door in the way (a run to a cell goes through one): the step opens it as
         // a bump does, and the run goes on through it; its line passes by as the steps do,
         // unless more was said or happened (a trap on it went off).
         let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
@@ -246,7 +245,7 @@ impl World {
         Spent::Run(dir)
     }
 
-    /// A run in `dir` (see the module) or to the stairs (`run_stairs.rs`) as it begins: its
+    /// A run in `dir` (see the module) or to a cell (`run_to.rs`) as it begins: its
     /// steps follow one by one ([`World::run_step`]) while it goes on ([`World::run_goes_on`]),
     /// then it ends ([`World::end_run`]).
     pub(in crate::world) fn begin_run(&self, toward: Toward) -> Running {
@@ -291,7 +290,7 @@ impl World {
 
     /// The end of `run`. Ended by a creature coming close, it says so ("A kobold comes into
     /// view; you stop running."); ended by a message, that message says why; ended where the way
-    /// gives out, nothing more is said, but for a run to the stairs stopped beside a known trap
+    /// gives out, nothing more is said, but for a run to a cell stopped beside a known danger
     /// in its way ("A trap lies in the way.").
     pub(in crate::world) fn end_run(&mut self, run: Running) {
         self.action.long = Long::Run;
@@ -301,10 +300,10 @@ impl World {
             let came = self.came_msg(came);
             self.say(Msg::new(crate::msg::turn::STOP_RUNNING_CAME).role("came", came));
         }
-        if let Toward::Stairs(_, true, said) = run.steps.toward
+        if let Toward::Cell(_, Some(danger), said) = run.steps.toward
             && self.counts.said == said
         {
-            self.say(super::run_stairs::TRAP_IN_THE_WAY);
+            self.say(danger);
         }
     }
 

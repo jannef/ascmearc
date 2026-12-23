@@ -9,6 +9,7 @@ clouds_gather = { text = "Pilviä kerääntyy.", of = "c136ca" }
 comes_close = { text = "{who:Nom} tulee lähelle", of = "0aa0a4" }
 # `who`: a creature not seen before (said as `came`).
 comes_into_view = { text = "{who:Counted_nom} tulee näkyviin", of = "bd39b8" }
+danger_in_the_way = { text = "Tiellä vaanii vaara.", of = "f7eb9e" }
 dazzled = { text = "Kirkas valo häikäisee sinut.", of = "580ad3" }
 dies_of_status = { text = "{who:Nom} {dies:bare}.", of = "e15a11" }
 do_not_rest = { text = "Et lepää.", of = "765d34" }
@@ -21,6 +22,7 @@ no_path_down = { text = "Et tunne reittiä mihinkään, mistä pääsisi alas.",
 no_path_up = { text = "Et tunne reittiä mihinkään, mistä pääsisi ylös.", of = "977e80" }
 no_vision_profile_dev = { text = "Näköprofiilia `{id:bare}` ei ole.", of = "faae52" }
 no_way_down = { text = "Et tiedä täältä yhtään tietä alas.", of = "86b792" }
+no_way_there = { text = "Et tunne reittiä sinne.", of = "e08825" }
 no_way_up = { text = "Et tiedä täältä yhtään tietä ylös.", of = "f7ac13" }
 on_stairs_already = { text = "Olet jo {what:ade}.", of = "545a6a" }
 rain_eases = { text = "Sade hellittää.", of = "ee07b4" }
@@ -43,6 +45,7 @@ starts_to_snow = { text = "Alkaa sataa lunta.", of = "c681ab" }
 stop_resting = { text = "Nouset, kun olet levännyt {time:gen}.", of = "59ebbb" }
 stop_resting_came = { text = "{came:bare}; lopetat lepäämisen. Lepäsit {time:gen}.", of = "51239a" }
 stop_running_came = { text = "{came:bare}; lopetat juoksemisen.", of = "a9f67e" }
+there_already = { text = "Pidemmälle ei tarvitse mennä.", of = "089861" }
 throw_voice = { text = "Heität äänesi.", of = "6dae5f" }
 throw_voice_only_seen = { text = "Voit heittää äänesi vain paikkaan, jonka näet.", of = "8ef8f6" }
 throw_voice_unknown = { text = "Et osaa heittää ääntäsi.", of = "177013" }

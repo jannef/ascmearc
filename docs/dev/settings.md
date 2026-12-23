@@ -60,7 +60,7 @@ The fixed-key rule and the owner's rulings are `screens.md` "Fixed and rebindabl
 - Default keys with modifiers hold Alt, never Ctrl: macOS keeps Ctrl+arrows for Mission Control
   and Spaces (#1385). Shortcuts the system or browser keeps are refused (`mods::refusal`).
 - A separate numpad on macOS never carries the Option held on the laptop's keyboard, so running
-  also has ADOM's run prefix (`.` and the numpad's decimal key, #1750).
+  also starts from the go menu (`.` and the numpad's decimal key, #1750).
 - Changing defaults never rewrites a player's file; a command the file does not list gets its
   defaults minus any key its context already uses.
 - Nothing can lock the player out: what reaches Controls and Reset all keys, and what gets a new
