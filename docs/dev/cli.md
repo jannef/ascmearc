@@ -356,8 +356,8 @@ do with a dev message.
 - `meet:ENTRY[:OUTCOME]`: an encounter table's entry met now on the overworld.
 - `effect:ID@X,Y[>X,Y]`: a spell effect shown, with no rules effect.
 - `identify[:LETTERS]` (F8 records it), `afflict:STATUS`, `drain:N` (mana spent through
-  `World::spend_mana`), `resource:ID`, `infect:DISEASE`, `gift:ID` and `rescind:ID` (profane
-  gifts).
+  `World::spend_mana`), `resource:ID`, `infect:DISEASE`, `gift:ID` (a profane gift, or an old
+  altar's bargain) and `rescind:ID` (a profane gift).
 - `reveal:ID` (a hidden location), `lure:ID` (a lure quest's creature beside the player),
   `quest_done:ID`, `quest_given:ID`, `quest_roll:ID:TARGET` (`creatures.md`).
 - `travel:LEVEL` (`travel:steorratorr_tower:5`), `goto:X,Y`: move the player at once, meeting

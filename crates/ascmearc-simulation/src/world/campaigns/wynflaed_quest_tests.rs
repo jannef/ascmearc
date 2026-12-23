@@ -132,7 +132,7 @@ fn failed() -> World {
     let mut w = given();
     w.travel(BOTTOM, None).expect("down");
     let girl = aelfrun(&w).id;
-    assert!(w.hurt(girl, 10_000, Harm::Barbs, &mut Vec::new()));
+    assert!(w.hurt(girl, 10_000, Harm::Barbs(w.state.player), &mut Vec::new()));
     assert_eq!(stage(&w, QUEST), Some(Stage::Failed));
     w.travel("holtwic", None).expect("home");
     w
