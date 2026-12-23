@@ -6,8 +6,8 @@ use crate::content::ZoneKind;
 use crate::light::Light;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    cast_untrained, draws, here_mut, kobold_at, no_miscasts, pond_hall, run, scene, spell_id,
-    status, wizard_in,
+    cast_untrained, draws, here_mut, kobold_at, no_miscasts, pond_hall, replays_and_saves, rig,
+    run, scene, severity, spell_id, wizard_in,
 };
 use crate::world::*;
 
@@ -41,12 +41,6 @@ fn dummy(w: &mut World, offset: (i32, i32)) -> ActorId {
     id
 }
 
-fn severity(w: &World, id: ActorId, name: &str) -> u16 {
-    let status = status(w, name);
-    let actor = &w.state.actors[&id];
-    actor.effects.get(status).map_or(0, |e| e.severity)
-}
-
 /// The hall with a dev fouled zone of radius 1 laid on (12, 3).
 fn fouled() -> World {
     let mut w = hall(1);
@@ -66,20 +60,15 @@ fn a_dev_zone_is_laid_on_its_cells_in_no_time() {
 }
 
 #[test]
-fn a_zone_is_in_the_state_hash() {
-    let w = hall(1);
-    assert_ne!(fouled().state_hash(), w.state_hash());
-}
-
-#[test]
-fn a_saved_zone_comes_back_the_same() {
-    let w = fouled();
-    let saved = serde_json::to_string(&w.state).expect("saves");
-    assert!(saved.contains("zones"));
-    let state: WorldState = serde_json::from_str(&saved).expect("loads");
-    let again = World::from_state(w.content.clone(), state).expect("restores");
-    assert_eq!(again.state_hash(), w.state_hash());
-    assert_eq!(again.zones(), w.zones());
+fn zones_are_hashed_and_replay_and_save() {
+    let w = scene("########\n#@.....#\n#......#\n########").world();
+    let mut zoned = w.clone();
+    run(&mut zoned, "zone:slick@3,2,0");
+    assert_ne!(zoned.state_hash(), w.state_hash());
+    let (w, loaded) =
+        replays_and_saves(w, "zone:fire@6,1,0 zone:slick@2,1,0 move:E wait*3 move:SE");
+    assert_eq!(w.zones().len(), 2);
+    assert_eq!(loaded.zones(), w.zones());
 }
 
 #[test]
@@ -189,20 +178,27 @@ struct Balefire {
 }
 
 fn balefire() -> Balefire {
+    balefire_burning(None)
+}
+
+/// [`balefire`], its fire's roll rigged to come to `harm`.
+fn balefire_burning(harm: Option<i32>) -> Balefire {
     let mut w = hall(1);
     let here = on_dry_floor(&mut w);
     let kobold = dummy(&mut w, (2, 0));
     here_mut(&mut w).ambient = Light::DARK;
+    if let Some(harm) = harm {
+        let def = w.content.spell(spell_id("balefire"));
+        let roll = w.state.player().spell_roll(&w.content, def, CastBy::Own);
+        let roll = roll.expect("a roll");
+        rig(&mut w, "zone/fire/player", |rng| roll.roll(rng, 0) == harm);
+    }
     *w.perception = w.computed_perception();
     let line: Vec<Pos> = (1..=6).map(|dx| Pos::new(here.x + dx, here.y)).collect();
     let before = bright(&w, line[2]);
     let began = w.time();
-    let struck = cast_untrained(
-        &mut w,
-        "balefire",
-        Pos::new(here.x + 2, here.y),
-        Some(kobold),
-    );
+    let at = Pos::new(here.x + 2, here.y);
+    let struck = cast_untrained(&mut w, "balefire", at, Some(kobold));
     Balefire {
         w,
         kobold,
@@ -236,15 +232,18 @@ fn balefire_lies_on_its_line_from_the_cell_before_the_caster() {
 
 #[test]
 fn balefires_fire_harms_by_its_roll() {
-    let b = balefire();
-    let harm = b.w.zones()[0].harm();
-    assert!(harm >= 3, "3d6 at intelligence 14: {harm}");
+    for harm in [6, 15] {
+        assert_eq!(balefire_burning(Some(harm)).w.zones()[0].harm(), harm);
+    }
 }
 
 #[test]
-fn balefire_lies_ten_turns() {
+fn balefire_lies_its_spells_turns() {
     let b = balefire();
-    assert_eq!(b.w.zones()[0].until().since(b.began).as_seconds(), 60);
+    let zone = b.w.content.spell(spell_id("balefire")).effect.zone.as_ref();
+    let turns = u64::from(zone.expect("a zone").turns);
+    let lies = b.w.zones()[0].until().since(b.began);
+    assert_eq!(lies.as_seconds(), 6 * turns);
 }
 
 #[test]
@@ -302,9 +301,9 @@ fn the_reek_poisons_per_turn_and_the_immune_walk_through() {
         w.state.actors.get_mut(&zombie).expect("there").pos = Pos::new(9, 3);
         run(&mut w, "wait");
     }
-    let poisoned = severity(&w, id, "poisoned");
+    let poisoned = severity(&w, id, "poisoned").unwrap_or(0);
     assert!(poisoned >= 3, "a degree a turn: {poisoned}");
-    assert_eq!(severity(&w, zombie, "poisoned"), 0);
+    assert_eq!(severity(&w, zombie, "poisoned").unwrap_or(0), 0);
     // It does not block sight: the player sees through it.
     assert!(w.perception().is_visible(Pos::new(8, 3)));
     assert!(w.perception().is_visible(Pos::new(10, 3)));
@@ -318,42 +317,31 @@ fn reek_harms_at_the_cast_and_lies_where_it_went_off() {
     assert_eq!(cast_untrained(&mut w, "reek", at, Some(id)).len(), 1);
     assert_eq!(zone_kind(&w, at), Some(ZoneKind::Fouled));
     assert_eq!(w.zones()[0].harm(), 0, "the cast's roll is all its harm");
-    assert!(severity(&w, id, "poisoned") >= 1);
+    assert!(severity(&w, id, "poisoned").unwrap_or(0) >= 1);
 }
 
 #[test]
-fn no_light_reaches_the_mirk_and_a_source_inside_sheds_none() {
+fn no_light_reaches_the_mirk() {
     let mut w = hall(1);
-    run(&mut w, "zone:fouled@40,40,0");
-    let dark_cell = Pos::new(10, 3);
-    assert!(w.perception().is_visible(dark_cell), "lit, before");
+    let (inside, outside) = (Pos::new(10, 3), Pos::new(13, 3));
+    assert!(w.perception().is_visible(inside), "lit, before");
     run(&mut w, "zone:dark@10,3,1 wait");
-    assert!(!w.perception().is_visible(dark_cell), "ambient light gone");
-    assert_eq!(w.perception().zone_at(dark_cell), None, "dark by the dark");
-    assert!(
-        w.perception().is_visible(Pos::new(13, 3)),
-        "the rest still lit"
-    );
+    assert!(!w.perception().is_visible(inside), "ambient light gone");
+    assert_eq!(w.perception().zone_at(inside), None, "dark by the dark");
+    assert!(w.perception().is_visible(outside), "the rest still lit");
+}
 
-    // A fire inside lights nothing outside it; the same fire outside does.
+#[test]
+fn a_source_inside_the_mirk_sheds_no_light_out_of_it() {
     let mut w = hall(1);
     here_mut(&mut w).ambient = Light::DARK;
     let light = w.content.light_id("arrow_fire").expect("a light");
-    let until = w.state.time + Duration::hours(1);
-    w.state
-        .current_mut()
-        .fires
-        .insert(Pos::new(10, 3), Fire { light, until });
+    w.lay_fire(Pos::new(10, 3), light, 3600);
+    let near = Pos::new(12, 3);
     run(&mut w, "wait");
-    assert!(
-        w.perception().is_visible(Pos::new(12, 3)),
-        "the fire lights it"
-    );
+    assert!(w.perception().is_visible(near), "the fire lights it");
     run(&mut w, "zone:dark@10,3,0 wait");
-    assert!(
-        !w.perception().is_visible(Pos::new(12, 3)),
-        "inside: no light"
-    );
+    assert!(!w.perception().is_visible(near));
 }
 
 #[test]
@@ -399,7 +387,7 @@ fn slips(dexterity: u8, natural: i32) -> bool {
         "it still moved"
     );
     let player = w.state.player;
-    severity(&w, player, "staggered") > 0
+    severity(&w, player, "staggered").unwrap_or(0) > 0
 }
 
 /// The natural roll that just makes slick's check at Dexterity `dexterity`.
@@ -452,7 +440,7 @@ fn a_step_off_slick_ground_may_trip_too() {
     });
     run(&mut w, "move:E");
     let player = w.state.player;
-    assert!(severity(&w, player, "staggered") > 0);
+    assert!(severity(&w, player, "staggered").unwrap_or(0) > 0);
 }
 
 #[test]
@@ -564,17 +552,6 @@ fn the_dev_action_round_trips_and_refuses_what_is_no_zone() {
 }
 
 #[test]
-fn a_run_with_zones_replays_the_same() {
-    let actions = "zone:slick@3,3,0 zone:fire@5,1,1 move:E wait*3 move:NE move:E wait*12";
-    let play = || {
-        let mut w = wizard_in(pond_hall(), 9);
-        run(&mut w, actions);
-        w.state_hash()
-    };
-    assert_eq!(play(), play());
-}
-
-#[test]
 fn one_killed_by_the_fire_they_step_into_does_not_slip() {
     let mut w = hall(1);
     let here = w.player_pos();
@@ -588,5 +565,5 @@ fn one_killed_by_the_fire_they_step_into_does_not_slip() {
     run(&mut w, "move:E");
     assert!(w.death().is_some());
     let player = w.state.player;
-    assert_eq!(severity(&w, player, "staggered"), 0);
+    assert_eq!(severity(&w, player, "staggered").unwrap_or(0), 0);
 }

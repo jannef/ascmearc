@@ -4,16 +4,16 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::content::StatusId;
-use crate::test_support::{last, no_miscasts, run, scene, showcase_caster, spell_id};
+use crate::test_support::{
+    act, last, learn, no_miscasts, refuses, run, scene, showcase_caster, spell_id,
+};
 use crate::world::*;
 
 /// A human wizard who knows `spells`, with plenty of mana, suffering `status` (none when empty).
 fn caster(spells: &[&str], status: &str) -> World {
     let mut w = showcase_caster(no_miscasts(), "wizard");
     for spell in spells {
-        w.player_mut()
-            .spells
-            .insert(spell_id(spell), crate::skills::Trained::at(10));
+        learn(&mut w, spell);
     }
     if !status.is_empty() {
         run(&mut w, &format!("afflict:{status}"));
@@ -37,7 +37,7 @@ fn greyed(w: &World, spell: &str) -> Option<Unavailable> {
 /// Casts `action`; whether it took time, and whether mana was spent.
 fn cast(w: &mut World, action: &str) -> (bool, bool) {
     let mana = w.state.player().mana;
-    let out = run(w, action).remove(0);
+    let out = act(w, action);
     (out.took_turn, w.state.player().mana < mana)
 }
 
@@ -56,10 +56,8 @@ fn a_silenced_player_is_refused_spark() {
     let mut w = caster(&["spark"], "silenced");
     let silenced = id(&w, "silenced");
     assert_eq!(greyed(&w, "spark"), Some(Unavailable::While(silenced)));
-    let (turn, time) = (w.state.turn, w.state.time);
-    assert_eq!(cast(&mut w, "use:spark"), (false, false));
-    assert_eq!((w.state.turn, w.state.time), (turn, time), "no time");
-    assert_eq!(last(&w), "You cannot cast Spark while silenced.");
+    let line = "You cannot cast Spark while silenced.";
+    refuses(&mut w, "use:spark", line);
 }
 
 #[test]
@@ -73,36 +71,27 @@ fn webbed_refuses_gestures_and_leaves_words() {
             "{spell}"
         );
     }
-    assert_eq!(cast(&mut w, "use:blink"), (false, false));
-    assert_eq!(last(&w), "You cannot cast Blink while webbed.");
+    let line = "You cannot cast Blink while webbed.";
+    refuses(&mut w, "use:blink", line);
     assert_eq!(greyed(&w, "blessing"), None, "words only");
     assert_eq!(cast(&mut w, "use:blessing"), (true, true));
 }
 
 #[test]
-fn engulfed_takes_the_voice_and_swallowed_every_spell() {
+fn engulfed_takes_the_voice() {
     let w = caster(&["blink", "spark"], "engulfed");
     let engulfed = id(&w, "engulfed");
     assert_eq!(greyed(&w, "spark"), Some(Unavailable::While(engulfed)));
     assert_eq!(greyed(&w, "blink"), None, "a sign still goes");
-    let w = caster(&["blink", "spark"], "swallowed");
-    let swallowed = id(&w, "swallowed");
-    for spell in ["blink", "spark"] {
-        assert_eq!(
-            greyed(&w, spell),
-            Some(Unavailable::While(swallowed)),
-            "{spell}"
-        );
-    }
 }
 
+/// It blocks `cast`, as Raging does: even a sign. Its hold makes the try a struggle
+/// (`world/health/hold.rs`), so time passes, but no spell goes and no mana is spent.
 #[test]
-fn a_status_that_blocks_casting_still_refuses_every_spell() {
-    // Swallowed blocks `cast`, as Raging does: even a sign. Its hold makes the try a struggle
-    // (`world/health/hold.rs`), so time passes, but no spell goes and no mana is spent.
-    let mut w = caster(&["blink"], "swallowed");
-    let swallowed = id(&w, "swallowed");
-    assert_eq!(greyed(&w, "blink"), Some(Unavailable::While(swallowed)));
+fn swallowed_takes_every_spell() {
+    let mut w = caster(&["blink", "spark"], "swallowed");
+    let swallowed = Some(Unavailable::While(id(&w, "swallowed")));
+    assert_eq!([greyed(&w, "blink"), greyed(&w, "spark")], [swallowed; 2]);
     let here = w.player_pos();
     let (_, spent) = cast(&mut w, "use:blink");
     assert!(!spent, "no mana");
@@ -110,26 +99,17 @@ fn a_status_that_blocks_casting_still_refuses_every_spell() {
 }
 
 #[test]
-fn a_spell_without_components_does_not_load() {
+fn a_spells_components_are_checked_as_it_loads() {
     let spark = include_str!("../../../../../assets/data/spells/spark.toml");
-    for (body, error) in [
-        (
-            spark.replacen("components = [\"verbal\", \"somatic\"]\n", "", 1),
-            "components",
-        ),
-        (
-            spark.replacen("[\"verbal\", \"somatic\"]", "[]", 1),
-            "at least one",
-        ),
-        (
-            spark.replacen("[\"verbal\", \"somatic\"]", "[\"verbal\", \"verbal\"]", 1),
-            "twice",
-        ),
-        (
-            spark.replacen("[\"verbal\", \"somatic\"]", "[\"material\"]", 1),
-            "material",
-        ),
+    let line = "components = [\"verbal\", \"somatic\"]\n";
+    assert!(spark.contains(line));
+    for (with, error) in [
+        ("", "components"),
+        ("components = []\n", "at least one"),
+        ("components = [\"verbal\", \"verbal\"]\n", "twice"),
+        ("components = [\"material\"]\n", "material"),
     ] {
+        let body = spark.replacen(line, with, 1);
         let err = scene("").file("data/spells/spark.toml", &body).refusal();
         assert!(err.contains(error), "{err}");
     }

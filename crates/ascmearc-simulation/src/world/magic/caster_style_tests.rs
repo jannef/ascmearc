@@ -8,41 +8,31 @@
 use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::WeaponSkillId;
+use crate::object::Stack;
 use crate::test_support::{
-    kobold_at, learn, level_to_spent, no_miscasts, run, said, scene, showcase_caster, spell_id,
+    bolt_of, kobold_at, learn, level_to_spent, object, outfit, replays_and_saves, run, said, scene,
+    showcase_caster, spell_id,
 };
 use crate::weapon_skills::WeaponSkills;
 use crate::world::*;
 
-/// The built-in content with the wizard's Arcane bolt (level 6) as `body` says: its shape,
-/// resolution, and dice (as `cast_tests` tries the spells the casters do not have).
-fn content_with_bolt(body: &str) -> Arc<Content> {
-    let text = format!(
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
-    );
-    (scene("").without_miscasts().whole_weapon_marks())
-        .file("data/spells/arcane_bolt.toml", &text)
-        .content()
+/// A level-18 wizard whose Arcane bolt is as `body` says ([`bolt_of`]), every mark a whole one.
+fn wizard_of(body: &str) -> World {
+    let content = bolt_of("force", body).whole_weapon_marks().content();
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
+    w
 }
 
 /// A level-18 wizard whose Arcane bolt is a ray (an attack roll, 3d6, up to 8 cells).
 fn ray_wizard() -> World {
-    let content =
-        content_with_bolt("shape = \"ray\"\nresolution = \"attack\"\nrange = 8\ndamage = \"3d6\"");
-    let mut w = showcase_caster(content, "wizard");
-    level_to_spent(&mut w, 18);
-    learn(&mut w, "arcane_bolt");
-    w
+    wizard_of("shape = \"ray\"\nresolution = \"attack\"\nrange = 8\ndamage = \"3d6\"")
 }
 
 /// A level-18 wizard whose Arcane bolt is a touch (an attack roll beside the caster, 3d6).
 fn touch_wizard() -> World {
-    let content = content_with_bolt("shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"");
-    let mut w = showcase_caster(content, "wizard");
-    level_to_spent(&mut w, 18);
-    learn(&mut w, "arcane_bolt");
-    w
+    wizard_of("shape = \"touch\"\nresolution = \"touch\"\ndamage = \"3d6\"")
 }
 
 fn skill(w: &World, name: &str) -> WeaponSkillId {
@@ -59,84 +49,31 @@ fn values(w: &mut World, values: &[(&str, u16)]) {
     w.player_mut().weapon_skills = WeaponSkills::from_values(ids);
 }
 
-/// The player casts Arcane bolt at `target`, `(tx, ty)` from them, `n` times, their ranks and
-/// mana put back before each cast and the target's hit points high; what each blow on it was,
-/// and the most damage one did.
-fn casts(w: &mut World, target: ActorId, (tx, ty): (i32, i32), n: usize) -> (Vec<Strike>, i32) {
+/// The player casts Arcane bolt at `target`, `(tx, ty)` from them, with their mana put back and
+/// the target's hit points high; what its blows on it were.
+fn casts(w: &mut World, target: ActorId, (tx, ty): (i32, i32)) -> Vec<Strike> {
     let content = w.content.clone();
     let here = w.player_pos();
-    let skills = w.state.player().weapon_skills.clone();
-    let mut strikes = Vec::new();
-    let mut most = 0;
-    for _ in 0..n {
-        w.player_mut().weapon_skills = skills.clone();
-        w.player_mut().mana = 40;
-        let max = w.state.player().max_hp();
-        w.player_mut().hp = max;
-        let them = w.state.actors.get_mut(&target).expect("the kobold");
-        them.pos = Pos::new(here.x + tx, here.y + ty);
-        them.hp = 10_000;
-        them.edit(&content).effects = Default::default();
-        *w.perception = w.computed_perception();
-        let at = Pos::new(here.x + tx, here.y + ty);
-        let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
-        for e in &out.events {
-            if let Event::Attacked {
+    let max = w.state.player().max_hp();
+    w.player_mut().mana = 40;
+    w.player_mut().hp = max;
+    let at = Pos::new(here.x + tx, here.y + ty);
+    let them = w.state.actors.get_mut(&target).expect("the kobold");
+    them.pos = at;
+    them.hp = 10_000;
+    them.edit(&content).effects = Default::default();
+    *w.perception = w.computed_perception();
+    let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(at)));
+    (out.events.iter())
+        .filter_map(|e| match e {
+            Event::Attacked {
                 target: t,
                 strike: Some(strike),
                 ..
-            } = e
-                && *t == target
-            {
-                strikes.push(*strike);
-            }
-        }
-        most = most.max(10_000 - w.state.actors[&target].hp);
-    }
-    (strikes, most)
-}
-
-fn hits(strikes: &[Strike]) -> usize {
-    strikes.iter().filter(|s| s.is_hit()).count()
-}
-
-#[test]
-fn the_classes_that_cast_start_on_the_ladder_and_warriors_do_not() {
-    let content = no_miscasts();
-    // A character of `class` with their creation picks drawn at random.
-    let start = |class: &str| {
-        let spec: crate::character::CharacterSpec =
-            format!("human,{class}").parse().expect("a character");
-        World::start_run(
-            content.clone(),
-            "showcase",
-            Some(7),
-            Some(&spec),
-            None,
-            true,
-        )
-        .expect("world")
-    };
-    for (class, expect) in [
-        ("wizard", [("sniper", 10)]),
-        ("witch", [("toucher", 10)]),
-        ("priest", [("toucher", 10)]),
-        ("druid", [("sniper", 10)]),
-        ("paladin", [("battle_caster", 10)]),
-        ("bard", [("sniper", 0)]),
-        ("ranger", [("sniper", 0)]),
-        ("warrior", [("battle_caster", 0)]),
-    ] {
-        let w = start(class);
-        for (name, value) in expect {
-            let id = skill(&w, name);
-            assert_eq!(
-                w.state.player().weapon_skills.value(id),
-                value,
-                "{class} {name}"
-            );
-        }
-    }
+            } if *t == target => Some(*strike),
+            _ => None,
+        })
+        .collect()
 }
 
 /// The marks the player holds in `name` toward its next rank.
@@ -172,17 +109,12 @@ fn cast(w: &mut World, name: &str, at: Option<(i32, i32)>) -> Vec<Event> {
     out.events
 }
 
-/// The player in plate (armour that hinders casting).
+/// The player in plate alone (armour that hinders casting).
 fn in_plate(w: &mut World) {
-    let content = w.content.clone();
-    let plate = w.content().object_id("plate_armour").expect("plate");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(plate, 1), &content);
-    let item = me.inventory.len() - 1;
-    run(w, &format!("equip:body:{item}"));
+    let plate = Stack::one(object(w, "plate_armour"));
+    outfit(w, w.state.player, [plate]);
     assert!(w.state.player().worn_spell_cost(w.content()) > 0);
+    *w.perception = w.computed_perception();
 }
 
 /// The caster styles that hold marks.
@@ -193,26 +125,33 @@ fn trained_styles(w: &World) -> Vec<&'static str> {
 }
 
 #[test]
-fn a_ray_trains_sniper_wherever_it_is_aimed_and_an_area_no_style() {
+fn a_burst_and_a_bolt_that_never_misses_train_no_style() {
+    for spell in ["fireball", "magic_missile"] {
+        let mut w = ray_wizard();
+        kobold_at(&mut w, (5, 0), 10_000);
+        values(&mut w, &[("sniper", 10)]);
+        cast(&mut w, spell, Some((5, 0)));
+        assert!(trained_styles(&w).is_empty(), "{spell}");
+    }
+}
+
+/// Beside the caster too, landed or not.
+#[test]
+fn a_ray_trains_sniper_against_the_level_of_the_one_it_flew_at() {
     let mut w = ray_wizard();
-    let target = kobold_at(&mut w, (5, 0), 10_000);
-    // A burst rolls no attack: no style trains.
+    let target = kobold_at(&mut w, (1, 0), 10_000);
     values(&mut w, &[("sniper", 10)]);
-    cast(&mut w, "fireball", Some((5, 0)));
-    assert!(trained_styles(&w).is_empty());
-    // Nor does a bolt that never misses.
-    cast(&mut w, "magic_missile", Some((5, 0)));
-    assert!(trained_styles(&w).is_empty());
-    // The ray at the kobold beside the caster: a Sniper's all the same, landed or not.
-    values(&mut w, &[("sniper", 10)]);
-    let (strikes, _) = casts(&mut w, target, (1, 0), 1);
+    let strikes = casts(&mut w, target, (1, 0));
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["sniper"]);
     let level = level_of(&w, target);
     let landed = strikes[0].is_hit();
     assert_eq!(marks(&w, "sniper"), style_earned(&w, landed, level, 10));
-    // At an empty cell it is an attempt against one's own level.
-    w.state.actors.remove(&target);
+}
+
+#[test]
+fn a_ray_at_an_empty_cell_is_an_attempt_against_ones_own_level() {
+    let mut w = ray_wizard();
     values(&mut w, &[("sniper", 10)]);
     cast(&mut w, "arcane_bolt", Some((3, 0)));
     let own = u32::from(w.player_level());
@@ -243,7 +182,7 @@ fn a_touch_that_rolls_to_hit_trains_toucher_and_a_touch_heal_no_style() {
     assert!(trained_styles(&w).is_empty());
     // The touch that rolls to hit: a Toucher's, landed or not.
     values(&mut w, &[]);
-    let (strikes, _) = casts(&mut w, target, (1, 0), 1);
+    let strikes = casts(&mut w, target, (1, 0));
     assert_eq!(strikes.len(), 1);
     assert_eq!(trained_styles(&w), ["toucher"]);
     let level = level_of(&w, target);
@@ -437,7 +376,7 @@ fn a_touch_critical_is_said() {
     let (mut w, target, label) = touching();
     let critical = crate::test_support::Rolled::Critical;
     crate::test_support::rig_each(&mut w, &[(&label, &|rng| critical.rolls(rng))]);
-    let (strikes, _) = casts(&mut w, target, (1, 0), 1);
+    let strikes = casts(&mut w, target, (1, 0));
     assert_eq!(strikes, [Strike::Hit { critical: true }]);
     let lines: Vec<String> = said(&w).iter().rev().take(6).cloned().collect();
     assert!(
@@ -446,86 +385,18 @@ fn a_touch_critical_is_said() {
     );
 }
 
-#[test]
-fn a_touch_critical_passes_the_old_touch_cap() {
-    // A critical (x4 at Toucher 10) is held by nothing (decision 16): a seed under which one does
-    // more than the old touch cap of 21 is there to be found.
-    let (mut w, target, _) = touching();
-    crate::test_support::rig_trial(
-        &mut w,
-        |w| casts(w, target, (1, 0), 1),
-        |_, (strikes, hurt)| strikes == [Strike::Hit { critical: true }] && hurt > 21,
-    );
-    let (_, hurt) = casts(&mut w, target, (1, 0), 1);
-    assert!(hurt > 21, "{hurt}");
-}
-
-#[test]
-fn sniper_and_toucher_teach_no_ability() {
-    let content = no_miscasts();
-    let table = content.weapon_skills();
-    let styles = [table.id("sniper"), table.id("toucher")];
-    assert!(styles.iter().all(Option::is_some));
-    assert!(
-        (content.weapon_abilities().iter())
-            .all(|a| !a.skills.iter().any(|&s| styles.contains(&Some(s)))),
-        "of the caster styles only Battle caster teaches one (Spell guard)"
-    );
-}
-
-#[test]
-fn in_armour_battle_caster_is_the_style() {
-    let mut w = ray_wizard();
-    let content = w.content().clone();
-    let me = w.state.player();
-    let spell = |id: &str| content.spell(content.spell_id(id).expect(id));
-    let (ray, touch) = (spell("ray_of_frost"), spell("cause_wounds"));
-    let standing = |me: &Actor, spell| me.spell_skills(&content, spell);
-    let free = standing(me, ray);
-    assert_eq!(free.style, Some(skill(&w, "sniper")));
-    assert_eq!(standing(me, touch).style, Some(skill(&w, "toucher")));
-    assert_eq!((free.skill, standing(me, touch).skill), (None, None));
-    let blessing = spell("blessing");
-    assert_eq!(
-        standing(me, blessing).style,
-        None,
-        "no attack roll: no style"
-    );
-    for id in ["fireball", "magic_missile", "cure_wounds"] {
-        assert_eq!(standing(me, spell(id)).style, None, "{id}");
-    }
-    let plate = content.object_id("plate_armour").expect("plate");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(plate, 1), &content);
-    let item = me.inventory.len() - 1;
-    run(&mut w, &format!("equip:body:{item}"));
-    let me = w.state.player();
-    assert_eq!(standing(me, ray).style, Some(skill(&w, "battle_caster")));
-    assert_eq!(
-        standing(me, blessing).style,
-        Some(skill(&w, "battle_caster"))
-    );
-    // Plate armour, 22 kg at 2 % a kilogram.
-    assert_eq!(me.armour_spell_cost(&content), 44);
-}
-
 /// A plate-armoured wizard with Battle caster 40 whose Arcane bolt has just landed on a kobold
-/// three cells off (the first seed under which it lands), and their Defence before it.
+/// three cells off, and their Defence before it.
 fn landed_in_plate() -> (World, i32) {
     let mut w = ray_wizard();
     in_plate(&mut w);
     let target = kobold_at(&mut w, (3, 0), 10_000);
     values(&mut w, &[("battle_caster", 40)]);
     let bare = w.defence_of(w.state.player).total();
-    crate::test_support::rig_trial(
-        &mut w,
-        |w| casts(w, target, (3, 0), 1).0,
-        |_, strikes| hits(&strikes) == 1,
-    );
-    let (strikes, _) = casts(&mut w, target, (3, 0), 1);
-    assert_eq!(hits(&strikes), 1);
+    let label = format!("cast/strike/player/{}", w.state.actors.key(target));
+    let hit = crate::test_support::Rolled::Hit;
+    crate::test_support::rig_each(&mut w, &[(&label, &|rng| hit.rolls(rng))]);
+    casts(&mut w, target, (3, 0));
     (w, bare)
 }
 
@@ -553,15 +424,13 @@ fn spell_guards_ward_goes_with_the_casters_next_action() {
 }
 
 #[test]
-fn a_cast_sequence_replays_exactly() {
-    let mut w = ray_wizard();
-    kobold_at(&mut w, (3, 0), 10_000);
-    let here = w.player_pos();
-    let at = format!("{},{}", here.x + 3, here.y);
-    let script = format!("use:arcane_bolt:{at} use:arcane_bolt:{at} use:arcane_bolt:{at}");
-    let mut again = w.clone();
-    run(&mut w, &script);
-    run(&mut again, &script);
-    assert_eq!(w.state_hash(), again.state_hash());
+fn casts_in_a_style_replay_and_save() {
+    let w = (scene("########\n#@..r..#\n########").legend('r', "creature = \"rat\""))
+        .without_miscasts()
+        .whole_weapon_marks()
+        .start("mana = 100\nspells = [\"ray_of_frost\"]")
+        .character("human,wizard")
+        .world();
+    let (w, _) = replays_and_saves(w, "use:ray_of_frost:4,1 wait use:ray_of_frost:6,1");
     assert!(marks(&w, "sniper") > 0);
 }

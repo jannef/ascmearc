@@ -33,7 +33,7 @@ pub(crate) use crate::world::test_actors::{
     skill_marks, spawn_at, stand_and_look, status, take, train, trained, weapon_values, wear,
 };
 pub(crate) use crate::world::test_casters::{
-    cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
+    bolt_of, cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
     showcase_caster, showcase_caster_of, spell_id, wizard_in,
 };
 pub(crate) use scene::{Scene, scene};

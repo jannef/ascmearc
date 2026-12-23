@@ -4,11 +4,12 @@
 //! Sense the quick's heartbeats.
 
 use crate::action::{Action, Event};
-use crate::content::{Trait, ZoneKind};
+use crate::content::ZoneKind;
 use crate::noise::SoundKind;
-use crate::stats::{PerStat, Stats};
+use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    Scene, kobold_at, no_miscasts, run, said, scene, spell_id, status, wizard_in,
+    Rolled, Scene, afflict, gives, kobold_at, learn, rig_check, rig_each, run, said, scene,
+    severity, spell_id, status, times_said, wizard_in,
 };
 use crate::world::*;
 
@@ -92,24 +93,23 @@ fn struck(events: &[Event]) -> Vec<ActorId> {
         .collect()
 }
 
-/// The hit points a Leech took and gave, its attack rigged to hit, from `before` hit points.
-fn leeched(before: i32) -> (i32, i32) {
+/// The hit points a Leech took from `creature`, its attack rigged to hit, and gave the player, who
+/// had `before`.
+fn leeched(creature: &str, before: i32) -> (i32, i32) {
     let mut w = hall(1);
-    let far = stander(&mut w, Pos::new(6, 3), "kobold");
+    let far = stander(&mut w, Pos::new(6, 3), creature);
     w.player_mut().hp = before;
     see(&mut w);
     let label = format!("cast/strike/player/{}", w.state.actors.key(far));
-    let hit = crate::test_support::Rolled::Hit;
-    crate::test_support::rig_each(&mut w, &[(&label, &|rng| hit.rolls(rng))]);
+    rig_each(&mut w, &[(&label, &|rng| Rolled::Hit.rolls(rng))]);
     w.apply(&Action::Cast("leech".into(), Some(Pos::new(6, 3))));
-    let taken = 1000 - hp(&w, far);
-    assert!(taken > 0, "it hit");
-    (taken, w.state.player().hp - before)
+    (1000 - hp(&w, far), w.state.player().hp - before)
 }
 
 #[test]
 fn a_leech_gives_back_half_of_what_it_took() {
-    let (taken, back) = leeched(1);
+    let (taken, back) = leeched("kobold", 1);
+    assert!(taken > 1, "it hit");
     assert_eq!(back, taken / 2);
 }
 
@@ -117,23 +117,15 @@ fn a_leech_gives_back_half_of_what_it_took() {
 fn a_leech_gives_back_nothing_past_the_maximum() {
     let w = hall(0);
     let most = w.state.player().max_hp();
-    let (_, back) = leeched(most - 1);
+    let (_, back) = leeched("kobold", most - 1);
     assert_eq!(back, 1, "held at the maximum");
-    let (_, back) = leeched(most);
+    let (_, back) = leeched("kobold", most);
     assert_eq!(back, 0);
 }
 
 #[test]
 fn a_leech_on_the_undead_gives_nothing() {
-    for seed in 0..12 {
-        let mut w = hall(seed);
-        let dead = stander(&mut w, Pos::new(6, 3), "zombie");
-        w.player_mut().hp = 1;
-        see(&mut w);
-        w.apply(&Action::Cast("leech".into(), Some(Pos::new(6, 3))));
-        assert_eq!(hp(&w, dead), 1000, "immune");
-        assert_eq!(w.state.player().hp, 1);
-    }
+    assert_eq!(leeched("zombie", 1), (0, 0), "immune");
 }
 
 #[test]
@@ -367,41 +359,43 @@ fn rebuke_takes_a_mindless_dead_whatever_its_will() {
     assert!(w.state.actors[&bones].effects.get(frightened).is_some());
 }
 
-/// Fear by the fear rule: the mindless pay it no heed, and a will of 40 (+15, and 2 at
-/// least on the dice) always holds against its 17; a feeble one (-5) mostly breaks.
-#[test]
-fn a_fear_spell_passes_the_mindless_by_and_a_firm_will_holds() {
+/// The hall after `spell` of fright at a kobold at (6, 3), its check rigged to be `made`, a
+/// skeleton beside it: the world, the kobold, and the skeleton.
+fn frightened_by(spell: &str, made: bool) -> (World, ActorId, ActorId) {
     let mut w = hall(7);
-    let bones = stander(&mut w, Pos::new(9, 3), "skeleton");
-    let steady = stander(&mut w, Pos::new(9, 4), "kobold");
-    let set_will = |w: &mut World, score: u8| {
-        w.edit_actor(steady).expect("there").stats =
-            Stats::new(PerStat::splat(score), PerStat::splat(score));
-    };
-    set_will(&mut w, 40);
+    learn(&mut w, spell);
+    let foe = stander(&mut w, Pos::new(6, 3), "kobold");
+    let bones = stander(&mut w, Pos::new(6, 4), "skeleton");
+    let effect = &w.content().spell(spell_id(spell)).effect;
+    let difficulty = effect.difficulty.expect("a fear's difficulty");
+    let modifier = w.state.actors[&foe].check_modifier(w.content(), Stat::Willpower);
+    let label = format!("fear/spell/{}", w.state.actors.key(foe));
+    rig_check(&mut w, &label, modifier, difficulty, made);
     see(&mut w);
-    w.apply(&Action::Cast("fear".into(), Some(Pos::new(9, 3))));
-    let frightened = status(&w, "frightened");
-    assert!(w.state.actors[&bones].effects.get(frightened).is_none());
-    assert!(w.state.actors[&steady].effects.get(frightened).is_none());
-    let lines = said(&w);
-    assert!(
-        lines.contains(&"The kobold's will holds.".to_string()),
-        "{lines:?}"
-    );
-    // A feeble will (-5) breaks but on a natural 22 or better (1 in 24): of three casts one
-    // takes it, whatever the dice (1 in 13,824 not).
-    set_will(&mut w, 1);
-    for _ in 0..3 {
-        if w.state.actors[&steady].effects.get(frightened).is_some() {
-            break;
-        }
-        w.player_mut().mana = 400;
-        see(&mut w);
-        w.apply(&Action::Cast("fear".into(), Some(Pos::new(9, 3))));
+    w.apply(&Action::Cast(spell.into(), Some(Pos::new(6, 3))));
+    (w, foe, bones)
+}
+
+/// Phantasm is Fear's fright on a ray.
+#[test]
+fn a_spell_of_fright_takes_a_minded_foe_whose_check_fails() {
+    for spell in ["fear", "phantasm"] {
+        let (w, foe, _) = frightened_by(spell, false);
+        assert!(severity(&w, foe, "frightened").is_some(), "{spell}");
     }
-    assert!(w.state.actors[&steady].effects.get(frightened).is_some());
-    assert!(w.state.actors[&bones].effects.get(frightened).is_none());
+}
+
+#[test]
+fn a_will_that_holds_is_not_frightened_and_says_so() {
+    let (w, foe, _) = frightened_by("fear", true);
+    assert_eq!(severity(&w, foe, "frightened"), None);
+    assert!(times_said(&w, "The kobold's will holds.") > 0);
+}
+
+#[test]
+fn a_fear_spell_passes_the_mindless_by() {
+    let (w, _, bones) = frightened_by("fear", false);
+    assert_eq!(severity(&w, bones, "frightened"), None);
 }
 
 #[test]
@@ -492,52 +486,45 @@ fn a_gale_tears_clouds_fire_and_darkness_off_its_line_and_leaves_slick_ground() 
 }
 
 #[test]
-fn a_cloudburst_needs_the_open_sky_rains_for_an_hour_and_puts_out_what_burns() {
+fn a_cloudburst_under_a_roof_is_refused_for_nothing() {
     let mut w = hall(8);
-    w.player_mut()
-        .spells
-        .insert(spell_id("cloudburst"), crate::skills::Trained::at(10));
+    learn(&mut w, "cloudburst");
     let mana = w.state.player().mana;
-    see(&mut w);
     w.apply(&Action::Cast("cloudburst".into(), None));
-    assert_eq!(w.state.player().mana, mana, "a hall has no sky");
+    assert_eq!(w.state.player().mana, mana);
     assert!(w.state.weather_override.is_none());
+}
 
-    let content = no_miscasts();
-    let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("a character");
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let mut w = World::start_run(content, "courtyard", Some(9), Some(&spec), None, true)
-        .expect("the courtyard");
-    w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
-    w.player_mut()
-        .spells
-        .insert(spell_id("cloudburst"), crate::skills::Trained::at(10));
-    w.edit_player().mana_base = 400;
-    w.player_mut().mana = 400;
-    // Its herbs (`material.rs`).
-    run(&mut w, "wish:glowcap:5");
-    let player = w.state.player;
-    let burning = status(&w, "burning");
-    let mut events = Vec::new();
-    w.afflict(player, burning, 1, None, &mut events);
+/// A field under the sky, the player burning beside a fire, once they have cast Cloudburst; and
+/// the fire's cell.
+fn rained_on() -> (World, Pos) {
+    let field = scene("\n#######\n#..@..#\n#....K#\n#######").level("kind = \"outdoor\"");
+    let mut w = world(9, field);
+    learn(&mut w, "cloudburst");
+    gives(&mut w, "glowcap", 5);
+    let player = w.player_id();
+    afflict(&mut w, player, "burning", 1);
+    let beside = w.player_pos().step(Dir::W);
     let light = w.content().light_id("arrow_fire").expect("a light");
-    let here = w.player_pos();
-    let beside = crate::geom::Dir::ALL
-        .into_iter()
-        .map(|d| here.step(d))
-        .find(|&p| w.state.current().is_walkable(w.content(), p))
-        .expect("somewhere to lay it");
     w.lay_fire(beside, light, 600);
     assert!(w.state.current().fires.contains_key(&beside));
-    let began = w.state.time;
-    see(&mut w);
     w.apply(&Action::Cast("cloudburst".into(), None));
+    (w, beside)
+}
+
+#[test]
+fn a_cloudburst_rains_for_an_hour() {
+    let (w, _) = rained_on();
     let over = w.state.weather_override.as_ref().expect("the rain");
     assert_eq!(over.weather, crate::weather::Weather::Rain);
-    assert_eq!(over.since, began);
-    assert_eq!(over.until, began + crate::time::Duration::hours(1));
+    assert_eq!(over.until, over.since + Duration::hours(1));
+}
+
+#[test]
+fn a_cloudburst_puts_out_what_burns() {
+    let (w, beside) = rained_on();
     assert!(!w.state.current().fires.contains_key(&beside));
-    assert!(w.state.player().effects.get(burning).is_none());
+    assert_eq!(severity(&w, w.player_id(), "burning"), None);
 }
 
 /// The heartbeats the player perceives now.
@@ -586,7 +573,8 @@ fn a_heartbeat_is_felt_near_the_creature_in_its_room() {
 #[test]
 fn a_heartbeat_is_heard_and_told() {
     let (w, _) = sensing();
-    assert!(w.state.player().heard.iter().all(|h| h.loudness > 0));
+    let heard = &w.state.player().heard;
+    assert!((heard.iter()).any(|h| h.kind == SoundKind::Heartbeat && h.loudness > 0));
     assert!((said(&w).iter()).any(|m| m.contains("a heartbeat")));
 }
 
@@ -634,35 +622,19 @@ fn a_heartbeat_is_not_felt_past_its_reach_or_where_the_player_sees() {
 #[test]
 fn a_shatter_breaks_a_wall_and_a_door_where_it_lands() {
     let mut w = hall(11);
-    w.player_mut().pos = Pos::new(20, 3);
+    w.player_mut().pos = Pos::new(8, 5);
+    let [wall, door] = [Pos::new(4, 1), Pos::new(4, 2)];
+    let shut = w.content().terrain_id("door_closed").expect("a door");
+    w.set_terrain(door, shut);
     see(&mut w);
-    let out = w.apply(&Action::Cast("shatter".into(), Some(Pos::new(22, 3))));
-    assert!(
-        (out.events.iter())
-            .any(|e| matches!(e, Event::DoorBroken { pos, .. } if *pos == Pos::new(23, 3))),
-        "force's rule breaks the shut door in it"
-    );
-}
-
-/// Phantasm (#2795 §4.2) is Fear's fright on a ray, the first hex ray with one: a
-/// minded foe whose Willpower check against its difficulty fails, rigged one short of its edge,
-/// is frightened, and so runs.
-#[test]
-fn phantasm_sends_a_minded_foe_running() {
-    let mut w = hall(12);
-    w.player_mut()
-        .spells
-        .insert(spell_id("phantasm"), crate::skills::Trained::at(10));
-    let foe = stander(&mut w, Pos::new(6, 3), "kobold");
-    assert!(!w.has_trait(foe, Trait::Mindless));
-    let def = w.content().spell(spell_id("phantasm"));
-    let difficulty = def.effect.difficulty.expect("a fear's difficulty");
-    let modifier =
-        (w.state.actors[&foe]).check_modifier(w.content(), crate::stats::Stat::Willpower);
-    let label = format!("fear/spell/{}", w.state.actors.key(foe));
-    crate::test_support::rig_check(&mut w, &label, modifier, difficulty, false);
-    see(&mut w);
-    w.apply(&Action::Cast("phantasm".into(), Some(Pos::new(6, 3))));
-    let frightened = status(&w, "frightened");
-    assert!(w.state.actors[&foe].effects.get(frightened).is_some());
+    let out = w.apply(&Action::Cast("shatter".into(), Some(Pos::new(5, 1))));
+    let broke = |what: &dyn Fn(&Event) -> bool| out.events.iter().any(what);
+    assert!(broke(
+        &|e| matches!(e, Event::DoorBroken { pos, .. } if *pos == door)
+    ));
+    assert!(broke(
+        &|e| matches!(e, Event::WallBroken { pos, .. } if *pos == wall)
+    ));
+    let walkable = |p| w.state.current().is_walkable(w.content(), p);
+    assert!(walkable(wall) && walkable(door));
 }

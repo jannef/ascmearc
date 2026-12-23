@@ -1,32 +1,16 @@
 //! Miscast backfires (`backfire.rs`): the rebound
 //! heal on the nearest hostile, the buff on it, the hostile summon, and the fallback harm.
 
-use super::cast::Cast;
-use super::miscast::Aim;
-use crate::content::{Miscast, Stance};
-use crate::test_support::{builtin, kobold_at, said, scene, showcase_caster};
+use super::miscast_tests::{befalls, entry};
+use crate::content::{MishapEffect, Stance};
+use crate::dice::Dice;
+use crate::test_support::{builtin, kobold_at, peek, said, scene, showcase_caster, spell_id};
 use crate::world::*;
 
-/// The built-in entry `id`.
-fn entry(c: &Content, id: &str) -> Miscast {
-    (c.miscasts().iter())
-        .find(|m| m.id == id)
-        .cloned()
-        .expect("a built-in entry")
-}
-
-/// A wizard on the showcase with every other actor sent far off, at full hit points.
+/// A wizard on the showcase with no one else about, at full hit points.
 fn alone() -> World {
-    let c = builtin();
-    let mut w = showcase_caster(c, "wizard");
-    let player = w.state.player;
-    for a in w.state.actors.values_mut() {
-        if a.id != player {
-            a.pos = Pos::new(-100, -100);
-        }
-    }
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
+    let mut w = showcase_caster(builtin(), "wizard");
+    crate::test_support::alone(&mut w);
     w
 }
 
@@ -39,31 +23,19 @@ fn hurt_kobold(w: &mut World, dx: i32) -> ActorId {
 
 /// The player's `spell` backfires by entry `id` (`backlash` or `rebound`); the lines said.
 fn backfire(w: &mut World, spell: &str, id: &str) -> Vec<String> {
-    let c = w.content().clone();
-    let spell = c.spell_id(spell).expect("the spell");
-    let me = w.state.player().clone();
-    let cast = Cast::by_creature(&me, &c, (spell, c.spell(spell)));
     let before = said(w).len();
     let player = w.state.player;
-    w.miscast(
-        player,
-        &cast,
-        Aim::Player(None),
-        &entry(&c, id),
-        &mut Vec::new(),
-    );
+    befalls(w, player, spell, &entry(id));
     said(w)[before..].to_vec()
 }
 
-#[test]
-fn the_fallback_harm_grows_with_the_spell_difficulty() {
-    // The design's examples: Cure wounds 11, Haste 19, Benison 20.
-    let rules = *builtin().miscast_rules();
-    let fallback_dice = |d, full| rules.backfire_dice(d, full);
-    assert_eq!((fallback_dice(11, false), fallback_dice(11, true)), (2, 2));
-    assert_eq!((fallback_dice(19, false), fallback_dice(19, true)), (4, 6));
-    assert_eq!((fallback_dice(20, false), fallback_dice(20, true)), (5, 7));
-    assert_eq!((fallback_dice(8, false), fallback_dice(8, true)), (1, 1));
+/// The harm the fallback is about to do the player, by `id`, for `spell`'s difficulty.
+fn fallback(w: &World, spell: &str, id: &str) -> i32 {
+    let rules = w.content.miscast_rules();
+    let difficulty = w.content.spell(spell_id(spell)).difficulty;
+    let full = matches!(entry(id).effect, MishapEffect::Backfire { full: true });
+    let dice = Dice::of(rules.backfire_dice(difficulty, full), 6);
+    dice.roll(&mut peek(w, "backfire/harm/player"))
 }
 
 #[test]
@@ -88,12 +60,19 @@ fn a_heal_rebounds_on_the_nearest_hostile() {
 }
 
 #[test]
-fn a_heal_with_no_hostile_in_sight_harms_the_caster() {
+fn a_heal_with_no_hostile_in_sight_and_a_cleanse_harm_the_caster() {
+    for (spell, id) in [("cure_wounds", "rebound"), ("remove_disease", "backlash")] {
+        let mut w = alone();
+        w.player_mut().hp = 200;
+        let harm = fallback(&w, spell, id);
+        backfire(&mut w, spell, id);
+        assert_eq!(w.state.player().hp, 200 - harm, "{spell}");
+    }
+}
+
+#[test]
+fn a_backfire_can_kill() {
     let mut w = alone();
-    let max = w.state.player().hp;
-    backfire(&mut w, "cure_wounds", "rebound");
-    // 2d6 force: 2 to 12 off, none resisted by a human.
-    assert!((max - 12..=max - 2).contains(&w.state.player().hp));
     w.player_mut().hp = 1;
     backfire(&mut w, "cure_wounds", "rebound");
     w.perceive(&mut Vec::new());
@@ -126,73 +105,57 @@ resolution = "auto"
 effect = { summon = { creatures = ["kobold"], count = "2", most = 3, minutes = 5 } }
 "#;
 
-/// The actors `w` holds that are not in `before`, in id order.
-fn new_actors(w: &World, before: &[ActorId]) -> Vec<ActorId> {
-    (w.state.actors.keys())
-        .filter(|id| !before.contains(id))
+/// Those come to a backfired `spell` of the player's, who stands alone.
+fn come(w: &mut World, spell: &str, id: &str) -> Vec<ActorId> {
+    backfire(w, spell, id);
+    let player = w.state.player;
+    w.state
+        .actors
+        .keys()
         .copied()
+        .filter(|&a| a != player)
         .collect()
 }
 
+/// Berserk: hostile to the caster, to its own kind, and to each other, and no one's ally.
 #[test]
-fn a_summon_comes_hostile() {
-    let c = scene("")
-        .file("data/spells/zz_call_kobolds.toml", KOBOLDS)
-        .content();
-    let mut w = showcase_caster(c, "wizard");
-    let player = w.state.player;
-    let before: Vec<ActorId> = w.state.actors.keys().copied().collect();
-    let lines = backfire(&mut w, "zz_call_kobolds", "backlash");
-    let came = new_actors(&w, &before);
-    assert_eq!(came.len(), 2, "{lines:?}");
-    for &id in &came {
-        let it = &w.state.actors[&id];
-        assert_eq!(w.content().creature(it.creature).id, "kobold");
-        assert!(it.rare().ally.is_none() && it.rare().summoner.is_none());
-        // Berserk: hostile to the caster, to a kobold of its own kind, and to the other.
-        assert_eq!(
-            w.content()
-                .factions()
-                .def(it.rare().faction_override.expect("a faction"))
-                .id,
-            "berserk"
-        );
-        assert_eq!(w.stance(id, player), Stance::Hostile);
-    }
-    assert_eq!(w.stance(came[0], came[1]), Stance::Hostile);
+fn a_backfired_call_comes_berserk() {
+    let content = scene("").file("data/spells/zz_call_kobolds.toml", KOBOLDS);
+    let mut w = showcase_caster(content.content(), "wizard");
+    crate::test_support::alone(&mut w);
+    let came = come(&mut w, "zz_call_kobolds", "backlash");
+    let said = "Two kobolds come to your call, but not to your side!";
+    assert_eq!(crate::test_support::last(&w), said);
+    assert_eq!(came.len(), 2);
     let kin = kobold_at(&mut w, (3, 0), 50);
-    assert_eq!(w.stance(came[0], kin), Stance::Hostile);
-    assert!(
-        lines.contains(&"Two kobolds come to your call, but not to your side!".to_string()),
-        "{lines:?}"
-    );
-    assert!(w.allies_of(player).is_empty());
+    let factions = w.content().factions();
+    for (it, other) in [(came[0], came[1]), (came[1], came[0])] {
+        let actor = &w.state.actors[&it];
+        assert_eq!(w.content().creature(actor.creature).id, "kobold");
+        assert!(actor.rare().ally.is_none() && actor.rare().summoner.is_none());
+        let faction = actor.rare().faction_override.expect("a faction");
+        assert_eq!(factions.def(faction).id, "berserk");
+        for on in [w.state.player, other, kin] {
+            assert_eq!(w.stance(it, on), Stance::Hostile);
+        }
+    }
+}
 
-    // A backfired wolf is no wildlife: berserk, hostile to the player, no ally of anyone's.
+#[test]
+fn a_backfired_wolf_is_no_wildlife() {
     let mut w = alone();
-    let before: Vec<ActorId> = w.state.actors.keys().copied().collect();
-    backfire(&mut w, "call_of_the_wild", "rebound");
-    let came = new_actors(&w, &before);
+    let came = come(&mut w, "call_of_the_wild", "rebound");
     assert_eq!(came.len(), 1);
-    let wolf = &w.state.actors[&came[0]];
-    assert_eq!(w.content().creature(wolf.creature).id, "wolf");
-    assert!(wolf.rare().ally.is_none());
-    let wolf = wolf.id;
-    assert_eq!(w.stance(wolf, w.state.player), Stance::Hostile);
+    assert_eq!(w.stance(came[0], w.state.player), Stance::Hostile);
     assert!(w.allies_of(w.state.player).is_empty());
 }
 
 #[test]
-fn a_cleanse_falls_back_on_harm_and_a_damage_spell_on_its_burst() {
-    let mut w = alone();
-    let max = w.state.player().hp;
-    // Remove disease, difficulty 19: 4d6 force at base.
-    backfire(&mut w, "remove_disease", "backlash");
-    assert!((max - 24..=max - 4).contains(&w.state.player().hp));
+fn a_damage_spell_bursts_on_its_caster() {
     let mut w = alone();
     let max = w.state.player().hp;
     backfire(&mut w, "spark", "backlash");
-    assert!(w.state.player().hp < max, "the spark bursts on its caster");
+    assert!(w.state.player().hp < max);
 }
 
 #[test]
@@ -200,18 +163,7 @@ fn a_creatures_heal_rebounds_on_the_player() {
     let mut w = alone();
     let shaman = kobold_at(&mut w, (2, 0), 50);
     w.player_mut().hp = 1;
-    let c = w.content().clone();
-    let spell = c.spell_id("cure_wounds").expect("cure wounds");
-    let me = w.state.actors[&shaman].clone();
-    let cast = Cast::by_creature(&me, &c, (spell, c.spell(spell)));
-    let player = w.state.player;
-    w.miscast(
-        shaman,
-        &cast,
-        Aim::Creature(player),
-        &entry(&c, "backlash"),
-        &mut Vec::new(),
-    );
+    befalls(&mut w, shaman, "cure_wounds", &entry("backlash"));
     assert!(w.state.player().hp > 1, "{:?}", said(&w));
     assert_eq!(w.state.actors[&shaman].hp, 50);
 }

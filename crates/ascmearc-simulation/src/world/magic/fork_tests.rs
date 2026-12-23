@@ -5,25 +5,9 @@
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::test_support::{
-    Rolled, kobold_at, learn, level_to_spent, rig_each, run, scene, showcase_caster,
+    Rolled, bolt_of, kobold_at, learn, level_to_spent, rig_each, run, showcase_caster,
 };
 use crate::world::*;
-
-/// The built-in content (no miscasts) with the wizard's Arcane bolt as `body` says.
-fn content_with_bolt(body: &str) -> Arc<Content> {
-    content_with_bolt_of("force", body)
-}
-
-/// [`content_with_bolt`] with the bolt of damage type `kind`.
-fn content_with_bolt_of(kind: &str, body: &str) -> Arc<Content> {
-    let text = format!(
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"{kind}\"\n{body}\n"
-    );
-    (scene("").without_miscasts())
-        .file("data/spells/arcane_bolt.toml", &text)
-        .content()
-}
 
 const AUTO: &str = "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6\ndamage = \"2d6\"";
 const ATTACK: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamage = \"2d6\"";
@@ -31,7 +15,7 @@ const ATTACK: &str = "shape = \"ray\"\nresolution = \"attack\"\nrange = 6\ndamag
 /// A level-18 wizard with Arcane bolt as `body` says, wielding Twifeald (or, `staff` false, a
 /// plain quarterstaff).
 fn wizard(body: &str, staff: bool) -> World {
-    wizard_with(content_with_bolt(body), staff)
+    wizard_with(bolt_of("force", body).content(), staff)
 }
 
 /// [`wizard`] with `content`.
@@ -188,7 +172,7 @@ fn the_fork_can_hit_where_the_ray_missed() {
 #[test]
 fn a_lightning_fork_flashes_on_its_way_as_the_bolt_did() {
     for staff in [true, false] {
-        let mut w = wizard_with(content_with_bolt_of("electricity", AUTO), staff);
+        let mut w = wizard_with(bolt_of("electricity", AUTO).content(), staff);
         let first = kobold_at(&mut w, (2, 0), 10_000);
         let second = kobold_at(&mut w, (4, 1), 10_000);
         cast(&mut w, &[(first, (2, 0)), (second, (4, 1))]);
