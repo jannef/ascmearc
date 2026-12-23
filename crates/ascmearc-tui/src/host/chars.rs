@@ -1,4 +1,4 @@
-//! The characters a terminal is given (docs/design/tui-client.md §4): the atlas's own, trusted
+//! The characters a terminal is given: the atlas's own, trusted
 //! to the terminal's font, but for one it would not draw a column wide, and every character but
 //! ASCII under `--ascii`; those go through [`FALLBACK`], and a character it lacks is `?`.
 

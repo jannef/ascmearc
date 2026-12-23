@@ -1,4 +1,4 @@
-//! The terminal's keys as the seam's (docs/design/tui-client.md §5, "Keys"). A terminal sends
+//! The terminal's keys as the seam's. A terminal sends
 //! a key with its modifiers and, but for the kitty protocol, no release; the client reads the
 //! physical keys held at the end of a frame for its modifiers. So each frame takes one key:
 //! the last frame's key and modifiers are let go, then this one's modifiers go down, then the
@@ -51,12 +51,10 @@ pub fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
     if event.kind == KeyEventKind::Release {
         return None;
     }
-    let mut mods = event.modifiers;
-    // Windows says AltGr as Control and Alt: a character no letter or digit is the one it typed.
-    let altgr = KeyModifiers::CONTROL | KeyModifiers::ALT;
-    if mods.contains(altgr) && matches!(event.code, Term::Char(c) if !c.is_ascii_alphanumeric()) {
-        mods.remove(altgr);
-    }
+    let mods = match cfg!(windows) {
+        true => without_altgr(event),
+        false => event.modifiers,
+    };
     let shift = mods.contains(KeyModifiers::SHIFT) || event.code == Term::BackTab;
     let mut keys: Vec<KeyInput> = [
         (shift, Code::ShiftLeft, Key::Shift),
@@ -109,6 +107,18 @@ pub fn presses(event: &KeyEvent) -> Option<Vec<KeyInput>> {
     key.repeat = event.kind == KeyEventKind::Repeat;
     keys.push(key);
     Some(keys)
+}
+
+/// A key's modifiers on Windows, which says AltGr as Control and Alt: a character that is no
+/// letter or digit is the one AltGr typed. Elsewhere Ctrl+Alt+/ is what it says.
+fn without_altgr(event: &KeyEvent) -> KeyModifiers {
+    let altgr = KeyModifiers::CONTROL | KeyModifiers::ALT;
+    match event.code {
+        Term::Char(c) if event.modifiers.contains(altgr) && !c.is_ascii_alphanumeric() => {
+            event.modifiers - altgr
+        }
+        _ => event.modifiers,
+    }
 }
 
 /// A named key, or with `pad` the numpad's key that stands for it.
@@ -445,25 +455,15 @@ mod tests {
         assert_eq!(frame(&mut keys)[1].0, Code::Digit7);
     }
 
-    /// AltGr+2 on a Finnish keyboard on Windows is `@`, which types; Ctrl+Alt+h is a key held
-    /// with both.
+    /// AltGr+2 on a Finnish keyboard on Windows is `@`, with nothing held; Ctrl+Alt+h is a key
+    /// held with both.
     #[test]
     fn altgr_is_the_character_it_types() {
         let both = KeyModifiers::CONTROL | KeyModifiers::ALT;
-        let sent = |c| {
-            (presses(&event(Term::Char(c), both)).unwrap().into_iter())
-                .map(|key| (key.key_code, key.text))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(sent('@'), [(Code::Digit2, Some("@".into()))]);
-        assert_eq!(
-            sent('h'),
-            [
-                (Code::ControlLeft, None),
-                (Code::AltLeft, None),
-                (Code::KeyH, None)
-            ]
-        );
+        let held = |c, mods| without_altgr(&event(Term::Char(c), mods));
+        assert_eq!(held('@', both), KeyModifiers::NONE);
+        assert_eq!(held('h', both), both);
+        assert_eq!(held('/', KeyModifiers::CONTROL), KeyModifiers::CONTROL);
     }
 
     /// The kitty protocol's numpad (Ghostty sends it only when every key is reported as an

@@ -1,4 +1,4 @@
-//! The terminal's screen (docs/design/tui-client.md §4): of the grid of cells composed
+//! The terminal's screen: of the grid of cells composed
 //! (`compose.rs`), only the cells that changed since the last are written.
 
 use crossterm::style::{Color, Print, SetBackgroundColor, SetForegroundColor};

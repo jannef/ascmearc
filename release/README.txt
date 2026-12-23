@@ -14,7 +14,8 @@ Run
   settings, drawn as text. The terminal must show 24-bit colour; Apple's Terminal does so from
   macOS 26. If characters look wrong, add `--ascii`. If macOS refuses to start it, `xattr -d
   com.apple.quarantine ascmearc-tui` takes away the mark a download gets. On Windows, leave the
-  game with Save and quit: closing the terminal's window can lose your last turns.
+  game with Save and quit: closing the terminal's window can lose your last turns. Nobody has
+  played this one on Windows yet: please report what goes wrong.
 
 To build a version from source instead, see the README on GitHub ("Install a specific version
 from source": `cargo install --git ... --tag vX.Y.Z --locked ascmearc-app`).
