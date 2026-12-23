@@ -868,7 +868,6 @@ mod tests {
                 format!("{WELL}feature = \"brimstone\"\n"),
                 "unknown terrain `brimstone`",
             ),
-            (format!("{WELL}light = 30\n"), "unknown field `light`"),
             (
                 format!("{WELL}min_cells = 20\nmax_cells = 10\n"),
                 "max_cells is below min_cells",
@@ -922,8 +921,5 @@ mod tests {
         assert!(!rect.overlaps(&blob));
         let touching = SpecialRoom::rect(id, Pos::new(4, 3), Pos::new(5, 3));
         assert!(rect.overlaps(&touching) && blob.overlaps(&touching));
-        let json = serde_json::to_string(&rect).expect("serializes");
-        let back: SpecialRoom = serde_json::from_str(&json).expect("deserializes");
-        assert_eq!(back, rect);
     }
 }

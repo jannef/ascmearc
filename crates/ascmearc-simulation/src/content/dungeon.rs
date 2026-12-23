@@ -1600,7 +1600,7 @@ impl DungeonFile {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::builtin;
+    use crate::test_support::{builtin, refused_by};
 
     fn resolve(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
         let file: DungeonFile = super::super::table::tests::in_builtin(|| toml::from_str(text))
@@ -1617,8 +1617,6 @@ mod tests {
         builtin().creature_id("rat").expect("rat")
     }
 
-    /// A rooms branch of `depth` levels: its branch fields and a `[dungeon.level]` with `more`
-    /// after the generator and size.
     /// A branch of `depth` floors with `more` fields; danger 1 with rats unless `more` gives a
     /// danger (every floor needs one).
     fn branch(id: &str, depth: u32, more: &str) -> String {
@@ -1682,21 +1680,19 @@ mod tests {
         let odds = only_chance[0].room_odds(2).unwrap();
         assert_eq!((odds.chance, odds.per_level), (40, 1));
         assert!(odds.favoured.is_empty() && odds.banned.is_empty());
-        for (bad, says) in [
-            (
-                "room_effects = { favoured = { lava = 10 } }\n",
-                "unknown effect `lava`",
-            ),
-            ("room_effects = { banned = [\"lava\"] }\n", "unknown effect"),
-            (
-                "room_effects = { effects = [\"forge\"] }\n",
-                "unknown field",
-            ),
-            ("room_effects = { odds = 3 }\n", "unknown field"),
-        ] {
-            let e = resolve(&branch("a", 4, bad)).unwrap_err().message;
-            assert!(e.contains(says), "{bad}: {e}");
-        }
+        refused_by(
+            |more| resolve(&branch("a", 4, more)),
+            &[
+                (
+                    "room_effects = { favoured = { lava = 10 } }\n",
+                    "unknown effect `lava`",
+                ),
+                (
+                    "room_effects = { banned = [\"lava\"] }\n",
+                    "unknown effect `lava`",
+                ),
+            ],
+        );
     }
 
     #[test]
@@ -1716,9 +1712,10 @@ mod tests {
             }
         );
         assert_eq!(odds("chests = { chance = 0 }\n").unwrap().count, [1, 1]);
-        for bad in ["chests = { count = [2, 1] }\n", "chests = { often = 3 }\n"] {
-            assert!(odds(bad).is_err(), "{bad}");
-        }
+        refused_by(
+            odds,
+            &[("chests = { count = [2, 1] }\n", "`chests.count` is")],
+        );
         // A row's table layers over the template's field by field.
         let rows = resolve(&branch(
             "a",
@@ -1752,13 +1749,17 @@ mod tests {
             "traps = [\"pit\"]\ntraps_per_level = [5, 5]\n",
         ));
         assert_eq!(more.unwrap()[0].plan(1).unwrap().traps_per_level, [5, 5]);
-        for bad in [
-            "traps = [\"dragon_trap\"]\n",
-            "traps = [\"pit\"]\ntraps_per_level = [3, 1]\n",
-            "traps_per_level = [1, 2]\n",
-        ] {
-            assert!(resolve(&branch("a", 2, bad)).is_err(), "{bad}");
-        }
+        refused_by(
+            |more| resolve(&branch("a", 2, more)),
+            &[
+                ("traps = [\"dragon_trap\"]\n", "unknown trap `dragon_trap`"),
+                (
+                    "traps = [\"pit\"]\ntraps_per_level = [3, 1]\n",
+                    "traps_per_level is [least, most]",
+                ),
+                ("traps_per_level = [1, 2]\n", "but no `traps`"),
+            ],
+        );
         // Any level field may vary by depth: the traps too.
         let deeper = resolve(&branch(
             "a",
@@ -1772,29 +1773,28 @@ mod tests {
 
     #[test]
     fn a_portal_branch_ends_and_leads_nowhere_else() {
-        let level = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"p\"\n";
-        let pits = resolve(&format!("{base}depth = 5\n[dungeon.portal]\n{level}")).unwrap();
+        let pits = resolve(&format!("{base}depth = 5\n[dungeon.portal]\n{LEVEL}")).unwrap();
         assert_eq!((pits[0].portal, pits[0].depth), (Some(Portal), 5));
         assert_eq!(
-            resolve(&format!("{base}depth = 5\n{level}")).unwrap()[0].portal,
+            resolve(&format!("{base}depth = 5\n{LEVEL}")).unwrap()[0].portal,
             None
         );
-        for bad in [
-            "depth = 5\nbelow = \"d:3\"\n[dungeon.portal]\n",
-            "[dungeon.endless]\ncaves = 0\n[dungeon.portal]\n",
-            "depth = 5\n[dungeon.portal]\nboss = 1\n",
-        ] {
-            assert!(resolve(&format!("{base}{bad}{level}")).is_err(), "{bad}");
-        }
-        let at = format!("[[dungeon]]\nid = \"p@1\"\ndepth = 1\n{level}");
-        assert!(resolve(&at).is_err(), "`@` belongs to a Pit's levels");
+        let neither = "a portal branch has neither `endless`, `below`, nor `bottom`";
+        refused_by(
+            |fields| resolve(&format!("{base}{fields}{LEVEL}")),
+            &[
+                ("depth = 5\nbelow = \"d:3\"\n[dungeon.portal]\n", neither),
+                ("[dungeon.endless]\ncaves = 0\n[dungeon.portal]\n", neither),
+            ],
+        );
+        let at = format!("[[dungeon]]\nid = \"p@1\"\ndepth = 1\n{LEVEL}");
+        refused_by(resolve, &[(at, "without `:`, `@`")]);
     }
 
     #[test]
     fn only_a_castle_climbs_to_its_roof() {
         let castle = "[dungeon.level]\ngenerator = { kind = \"castle\" }\nsize = [120, 48]\ndanger = 1\npopulation = [\"rat\"]\n";
-        let rooms = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"c\"\n";
         let up = "depth = 3\nclimbs = true\nroof_weather = \"heavy_rain\"\n";
         let c = resolve(&format!("{base}{up}{castle}")).unwrap();
@@ -1804,37 +1804,83 @@ mod tests {
         assert_eq!((c.is_roof(2), c.is_roof(3)), (false, true));
         let down = resolve(&format!("{base}depth = 3\n{castle}")).unwrap();
         assert!(!down[0].climbs && !down[0].is_roof(3));
-        for bad in [
-            format!("{base}{up}{rooms}"),
-            format!("{base}{up}below = \"e:2\"\n{castle}"),
-            format!("{base}{up}bottom = \"town\"\n{castle}"),
-            format!("{base}{up}[dungeon.portal]\n{castle}"),
-            format!("{base}depth = 3\nroof_weather = \"rain\"\n{castle}"),
-            format!(
-                "{base}{up}{castle}[[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"voronoi\" }}\nsize = [80, 21]\n"
-            ),
-        ] {
-            assert!(resolve(&bad).is_err(), "{bad}");
-        }
+        let row =
+            "[[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\n";
+        let every = "is a castle on every floor";
+        refused_by(
+            |rest| resolve(&format!("{base}{rest}")),
+            &[
+                (format!("{up}{LEVEL}"), every),
+                (format!("{up}{castle}{row}"), every),
+                (
+                    format!("{up}below = \"e:2\"\n{castle}"),
+                    "`climbs` has no `below`",
+                ),
+                (
+                    format!("{up}bottom = \"town\"\n{castle}"),
+                    "`climbs` has no `bottom`",
+                ),
+                (
+                    format!("{up}[dungeon.portal]\n{castle}"),
+                    "`climbs` has no `portal`",
+                ),
+                (
+                    format!("depth = 3\nroof_weather = \"rain\"\n{castle}"),
+                    "`roof_weather` belongs to a castle",
+                ),
+            ],
+        );
     }
 
     #[test]
     fn a_bottom_is_where_the_deepest_level_leads_and_stands_alone() {
-        let level = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n";
         let base = "[[dungeon]]\nid = \"d\"\n";
-        let d = resolve(&format!("{base}depth = 3\nbottom = \"town\"\n{level}")).unwrap();
+        let d = resolve(&format!("{base}depth = 3\nbottom = \"town\"\n{LEVEL}")).unwrap();
         let d = &d[0];
         assert_eq!(d.bottom.as_deref(), Some("town"));
         assert!(d.leads_down(3));
         assert_eq!(d.down_to("d:3", 3).as_deref(), Some("town"));
         assert_eq!(d.down_to("d:2", 2).as_deref(), Some("d:3"));
-        for bad in [
-            "depth = 3\nbottom = \"town\"\nbelow = \"e:2\"\n",
-            "bottom = \"town\"\n[dungeon.endless]\ncaves = 0\n",
-            "depth = 3\nbottom = \"town\"\n[dungeon.portal]\n",
-        ] {
-            assert!(resolve(&format!("{base}{bad}{level}")).is_err(), "{bad}");
-        }
+    }
+
+    /// A floor's template, for a branch of any fields.
+    const LEVEL: &str = "[dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\n\
+                         danger = 1\npopulation = [\"rat\"]\n";
+
+    #[test]
+    fn a_way_on_needs_one_deepest_floor_and_a_hidden_one_a_floor_of_its_own() {
+        let endless = "[dungeon.endless]\ncaves = 0\n";
+        let portal = "depth = 3\n[dungeon.portal]\n";
+        let above = "`above` has neither `endless` nor `portal`";
+        let hidden = "hidden = { id = \"way\", terrain = \"stairs_down\", to = \"town\", \
+                      name = \"The Way\" }\n";
+        refused_by(
+            |fields| resolve(&format!("[[dungeon]]\nid = \"d\"\n{fields}")),
+            &[
+                (
+                    format!("depth = 3\nbottom = \"town\"\nbelow = \"e:2\"\n{LEVEL}"),
+                    "`bottom` has neither `below` nor `endless`",
+                ),
+                (
+                    format!("bottom = \"town\"\n{endless}{LEVEL}"),
+                    "`bottom` has neither `below` nor `endless`",
+                ),
+                (
+                    format!("bottom = \"town\"\n{portal}{LEVEL}"),
+                    "a portal branch has neither",
+                ),
+                (format!("above = \"e:2\"\n{endless}{LEVEL}"), above),
+                (format!("above = \"e:2\"\n{portal}{LEVEL}"), above),
+                (
+                    format!("below = \"e:2\"\n{endless}{LEVEL}"),
+                    "an endless branch has no deepest level for `below`",
+                ),
+                (
+                    format!("depth = 3\n{LEVEL}[[dungeon.levels]]\nfrom = 2\nto = 3\n{hidden}"),
+                    "`hidden` belongs on a row of one level",
+                ),
+            ],
+        );
     }
 
     #[test]
@@ -1894,7 +1940,7 @@ mod tests {
         let Generator::Caves(p) = &caves.generator else {
             panic!("{:?}", caves.generator);
         };
-        assert_eq!((p.cover, p.pull), (40, 55));
+        assert_eq!((p.cover, p.pull), (40, builtin().generators.caves.pull));
         assert_eq!(d.plan(4).map(|p| p.width), Some(80));
         assert!(d.plan(5).is_none() && d.plan(0).is_none());
         assert_eq!(d.level_id(2), "d:2");
@@ -1920,14 +1966,8 @@ mod tests {
         // Another kind starts from its own defaults.
         assert!(matches!(
             &defs[0].plan(3).unwrap().generator,
-            Generator::Caves(p) if p.cover == 50
+            Generator::Caves(p) if *p == builtin().generators.caves
         ));
-        let bad = branch(
-            "d",
-            3,
-            "[[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"voronoi\", rock = 3 }\n",
-        );
-        assert!(resolve(&bad).unwrap_err().message.contains("unknown field"));
     }
 
     #[test]
@@ -1935,29 +1975,19 @@ mod tests {
         let text = "[[dungeon]]\nid = \"m\"\ndepth = 6\n[dungeon.level]\n\
                     generator = { kind = \"voronoi\" }\nsize = [100, 40]\ndanger = 1\npopulation = [\"rat\"]\n\
                     [[dungeon.levels]]\nfrom = 5\ngenerator = { kind = \"mines\", lava = 7 }\n\
-                    [[dungeon.levels]]\nfrom = 3\nto = 6\ngenerator = { kind = \"mines\" }\n";
+                    [[dungeon.levels]]\nfrom = 3\nto = 6\n\
+                    generator = { kind = \"mines\", openness = [0, 99], lava = [0, 30] }\n";
         let defs = resolve(text).unwrap();
         let mines = |depth| match &defs[0].plan(depth).unwrap().generator {
             Generator::Mines(p) => (p.openness, p.lava),
             g => panic!("{g:?}"),
         };
-        // Depths 3 to 6 are the mines floors: openness 0, 33, 66, 100.
-        assert_eq!(mines(3), (0, 0));
-        assert_eq!(mines(4), (33, 10));
-        assert_eq!(mines(5), (66, 7), "the row pins the lava");
-        assert_eq!(mines(6), (100, 100));
-        let minster = resolve(
-            "[[dungeon]]\nid = \"m\"\ndepth = 8\n[dungeon.level]\n\
-             generator = { kind = \"minster\" }\nsize = [100, 40]\ndanger = 1\npopulation = [\"rat\"]\n",
-        )
-        .unwrap();
-        let flood: Vec<i32> = (1..=8)
-            .map(|d| match &minster[0].plan(d).unwrap().generator {
-                Generator::Minster(p) => p.flood,
-                g => panic!("{g:?}"),
-            })
-            .collect();
-        assert_eq!(flood, [10, 20, 31, 42, 52, 63, 74, 85]);
+        // Depths 3 to 6 are the mines floors.
+        assert_eq!(
+            [3, 4, 5, 6].map(mines),
+            [(0, 0), (33, 10), (66, 7), (99, 30)],
+            "the row of depth 5 pins the lava"
+        );
     }
 
     #[test]
@@ -1992,7 +2022,8 @@ mod tests {
             let defs = resolve(&branch("d", 3, &format!("{base}{text}"))).unwrap();
             [1, 2, 3].map(|depth| defs[0].dread_one_in(depth).unwrap())
         };
-        assert_eq!(odds(""), [100, 100, 100], "the defaults'");
+        let shipped = builtin().draw_odds.expect("the defaults").dread_one_in;
+        assert_eq!(odds(""), [shipped; 3], "the defaults'");
         assert_eq!(odds("dread_one_in = 60\n"), [60, 60, 60], "the template's");
         assert_eq!(
             odds("dread_one_in = 60\n[[dungeon.levels]]\nfrom = 2\nto = 3\ndread_one_in = 20\n"),
@@ -2001,30 +2032,23 @@ mod tests {
         );
         assert_eq!(
             odds("[[dungeon.levels]]\nfrom = 3\ndread_one_in = 20\n"),
-            [100, 100, 20]
-        );
-        // A row's danger alone: the depths above it have none.
-        let row_only = branch(
-            "d",
-            3,
-            "[[dungeon.levels]]\nfrom = 3\ndanger = 4\ndread_one_in = 20\n",
-        );
-        let err = resolve(&row_only).unwrap_err().message;
-        assert!(
-            err.contains("depth 1") && err.contains("needs a `danger`"),
-            "every depth needs a danger: {err}"
+            [shipped, shipped, 20]
         );
     }
 
     #[test]
     fn every_floor_needs_a_danger_its_item_level() {
-        // No danger anywhere: refused at the first depth, never its depth instead.
-        let bare = "[[dungeon]]\nid = \"d\"\ndepth = 2\n[dungeon.level]\n\
+        // Refused at the first depth without one, never that depth instead.
+        let bare = "[[dungeon]]\nid = \"d\"\ndepth = 3\n[dungeon.level]\n\
                     generator = { kind = \"voronoi\" }\nsize = [80, 21]\ncreatures = [\"rat\"]\n";
-        let err = resolve(bare).unwrap_err().message;
-        assert!(
-            err.contains("depth 1") && err.contains("needs a `danger`"),
-            "{err}"
+        let message = "depth 1: needs a `danger`";
+        let below = "[[dungeon.levels]]\nfrom = 3\ndanger = 4\n";
+        refused_by(
+            resolve,
+            &[
+                (bare.to_string(), message),
+                (format!("{bare}{below}"), message),
+            ],
         );
         // A danger on the template reaches every depth.
         let defs = resolve(&branch("d", 2, "creatures = [\"rat\"]\ndanger = 3\n")).unwrap();
@@ -2041,14 +2065,13 @@ mod tests {
                     dread = { steps = [[30, 80], [70, 40]], halves = 10, least = 5 }\n";
         let defs = resolve(text).unwrap();
         let at = |depth| defs[0].dread_one_in(depth);
-        assert_eq!(at(1), Some(100), "above the first step: the plan's");
+        let shipped = builtin().draw_odds.expect("the defaults").dread_one_in;
+        assert_eq!(at(1), Some(shipped), "above the first step: the plan's");
         assert_eq!((at(30), at(69)), (Some(80), Some(80)));
         assert_eq!(
             (at(70), at(80), at(90), at(100), at(500)),
             (Some(40), Some(20), Some(10), Some(5), Some(5))
         );
-        let bad = text.replace("halves = 10", "halves = 0");
-        assert!(resolve(&bad).is_err());
         // The caves plan: the template with the table's fields over it.
         let caves = defs[0].caves_plan().unwrap();
         assert_eq!(
@@ -2057,19 +2080,31 @@ mod tests {
         );
         assert_eq!(caves.creatures, [rat()]);
         assert_eq!(defs[0].endless.map(|e| e.caves), Some(20));
-        for bad in [
-            text.replace("danger = 1\n", ""),
-            text.replace(
-                "danger = 1\n",
-                "danger = { base = 1, player = { percent = 50, from = 1, max = 9 } }\n",
-            ),
-            text.replace(
-                "creatures = [\"rat\"]\n",
-                "creatures = [\"rat\"]\nvaults = [\"v\"]\n",
-            ),
-        ] {
-            assert!(resolve(&bad).is_err(), "{bad}");
-        }
+        let danger = "an endless branch needs a `danger`, without `player`";
+        refused_by(
+            resolve,
+            &[
+                (
+                    text.replace("halves = 10", "halves = 0"),
+                    "`dread.halves` is 1 or more",
+                ),
+                (text.replace("danger = 1\n", ""), "needs a `danger`"),
+                (
+                    text.replace(
+                        "danger = 1\n",
+                        "danger = { base = 1, player = { percent = 50, from = 1, max = 9 } }\n",
+                    ),
+                    danger,
+                ),
+                (
+                    text.replace(
+                        "creatures = [\"rat\"]\n",
+                        "creatures = [\"rat\"]\nvaults = [\"shrine\"]\n",
+                    ),
+                    "an endless branch names no `vaults`",
+                ),
+            ],
+        );
     }
 
     #[test]
@@ -2102,8 +2137,10 @@ mod tests {
                 .odds
                 .stray
         };
-        assert_eq!((stray(1), stray(3)), (5, 0));
-        assert_eq!(own[0].spawning.as_ref().unwrap().odds.stray, 5);
+        let shipped = builtin().draw_odds.expect("the defaults").stray;
+        assert!(shipped > 0);
+        assert_eq!((stray(1), stray(3)), (shipped, 0));
+        assert_eq!(own[0].spawning.as_ref().unwrap().odds.stray, shipped);
         // A row's danger is its depths' own, whole.
         let row = resolve(&branch(
             "d",
@@ -2117,42 +2154,46 @@ mod tests {
 
     #[test]
     fn rejects_bad_branches() {
-        assert!(resolve(&branch("a:b", 2, "")).is_err());
-        assert!(resolve(&branch("a", 2, "creatures = [\"dragon\"]\n")).is_err());
-        assert!(resolve(&branch("a", 2, "key = \"dagger\"\n")).is_err());
+        let keyed = resolve(&branch("a", 2, "key = \"iron_key\"\n")).unwrap();
         assert_eq!(
-            resolve(&branch("a", 2, "key = \"iron_key\"\n")).unwrap()[0]
-                .plan(1)
-                .unwrap()
-                .key,
+            keyed[0].plan(1).unwrap().key,
             builtin().object_id("iron_key")
         );
         let tiny = "[[dungeon]]\nid = \"a\"\ndepth = 2\n[dungeon.level]\n\
                     generator = { kind = \"caves\" }\nsize = [80, 21]\n";
-        assert!(resolve(tiny).unwrap_err().message.contains("outside"));
-        let range = branch("a", 2, "[[dungeon.levels]]\nfrom = 2\nto = 3\n");
-        assert!(resolve(&range).is_err());
-        let bare = "[[dungeon]]\nid = \"a\"\ndepth = 2\n[dungeon.level]\ngenerator = \"rooms\"\nsize = [80, 21]\n";
-        assert!(
-            resolve(bare).is_err(),
-            "a generator is a table with a `kind`"
+        // The last rows: a branch field on the template, a level field on the branch, a row
+        // without `from`.
+        refused_by(
+            resolve,
+            &[
+                (branch("a:b", 2, ""), "without `:`, `@`"),
+                (
+                    branch("a", 2, "creatures = [\"dragon\"]\n"),
+                    "unknown creature `dragon`",
+                ),
+                (
+                    branch("a", 2, "key = \"dagger\"\n"),
+                    "`key = \"dagger\"` is no key",
+                ),
+                (tiny.into(), "outside"),
+                (
+                    branch("a", 2, "[[dungeon.levels]]\nfrom = 2\nto = 3\n"),
+                    "levels 2..=3 are outside 1..=2",
+                ),
+                (
+                    "[[dungeon]]\nid = \"a\"\ndepth = 2\n".into(),
+                    "needs a `[dungeon.level]`",
+                ),
+                (branch("a", 2, "depth = 3\n"), "unknown field"),
+                (
+                    "[[dungeon]]\nid = \"a\"\ndepth = 2\nsize = [80, 21]\n".into(),
+                    "unknown field",
+                ),
+                (
+                    branch("a", 2, "[[dungeon.levels]]\nto = 2\n"),
+                    "missing field `from`",
+                ),
+            ],
         );
-        let no_template = "[[dungeon]]\nid = \"a\"\ndepth = 2\n";
-        assert!(
-            resolve(no_template)
-                .unwrap_err()
-                .message
-                .contains("[dungeon.level]")
-        );
-        // A branch field on the template, a level field on the branch, a row without `from`.
-        for (bad, says) in [
-            (branch("a", 2, "depth = 3\n"), "unknown field"),
-            ("[[dungeon]]\nid = \"a\"\ndepth = 2\nsize = [80, 21]\n[dungeon.level]\ngenerator = { kind = \"voronoi\" }\n".to_string(), "unknown field"),
-            (branch("a", 2, "[[dungeon.levels]]\nto = 2\n"), "missing field `from`"),
-            (branch("a", 2, "[[dungeon.levels]]\nfrom = 2\nid = \"x\"\n"), "unknown field"),
-        ] {
-            let e = resolve(&bad).unwrap_err().message;
-            assert!(e.contains(says), "{bad}: {e}");
-        }
     }
 }

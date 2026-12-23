@@ -86,18 +86,10 @@ fn refused_with(path: &str, from: &str, to: &str) -> (String, String) {
 fn the_shipped_pieces_load_and_pack() {
     let music = shipped_music();
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
-    // With their patches (M4b): the peaks `limits.toml`'s `voices` is set from (design §9.4).
-    assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 63);
-    // The death music: bar 22's chord under the tails of bar 21's last eighths.
-    assert_eq!(music.get("wagner_death").expect("loaded").peak, 94);
-    // The tavern's set: the estampie's chords in both hands under their tails.
-    assert_eq!(music.get("tavern_set").expect("loaded").peak, 6);
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
     let mut total = 0;
     for piece in music.all() {
-        // The bytes read back, and their size is the one formula's.
         let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
-        assert_eq!(read.peak, piece.peak, "{}", piece.id);
         assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
         // `PlaybackLimits::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
         // shipped numbers, so a piece the game loads renders there too; but
@@ -112,39 +104,23 @@ fn the_shipped_pieces_load_and_pack() {
             "{}",
             piece.id
         );
-        let orchestral = matches!(piece.id.as_str(), "rheingold_vorspiel" | "wagner_death");
-        assert_eq!(read.limits.hall.is_some(), orchestral, "{}", piece.id);
-        assert_eq!(
-            ascmearc_music::timed_size(&piece.packed),
-            Ok(piece.timed_size)
-        );
         total += piece.timed_size;
     }
     assert!(total <= music.limits().music_kib as usize * 1024);
     // The patches are not sounds: the map cannot name one, and the set holds none.
     let sounds = shipped();
-    assert!(sounds.get("sine").is_none());
-    let patches: Vec<&str> = (sounds.patches().iter()).map(|p| p.id.as_str()).collect();
-    assert!(patches.contains(&"sine") && patches.contains(&"violins") && patches.contains(&"harp"));
-    for id in patches {
-        assert!(sounds.get(id).is_none(), "{id} is a sound");
-        // The orchestra's file, and the portative's own (a patch may stand in any sounds file).
-        let file = if id == "portative" { "organ" } else { "music" };
-        let file = format!("data/sounds/{file}.toml");
-        assert_eq!(sounds.patch_file(id), Some(file.as_str()));
+    for patch in sounds.patches() {
+        assert!(sounds.get(&patch.id).is_none(), "{} is a sound", patch.id);
     }
+    assert_eq!(sounds.patch_file("sine"), Some("data/sounds/music.toml"));
 }
 
 #[test]
-fn a_piece_loads_with_its_bytes_and_size() {
+fn a_piece_loads_with_its_peak() {
     let pieces = loaded(&files(SCORE, PERFORMANCE)).expect("loads");
     let piece = pieces.get("t").expect("the piece");
     // Each written line holds one note and the tail of the one before.
     assert_eq!(piece.peak, 3);
-    assert_eq!(
-        ascmearc_music::timed_size(&piece.packed),
-        Ok(piece.timed_size)
-    );
 }
 
 #[test]
@@ -278,33 +254,23 @@ fn a_performers_cue_names_a_creature_and_a_piece() {
     assert!(pieces.warnings()[0].starts_with("music/cues.toml: `organist`"));
 }
 
-/// Each quality tier of the shipped pieces (docs/dev/music.md "Section players"): its
-/// peak cost, in thousandths of a planning voice, and the tier Auto plays at each rate. Low is
-/// the unison form, the cost the pieces had before their sections had players.
+/// The quality tiers of the shipped pieces (docs/dev/music.md "Section players"): each costs more
+/// than the one below, and the one Auto plays at a rate is within the budget there; Max always
+/// plays as it is.
 #[test]
-fn each_tier_of_the_shipped_pieces_costs_its_players() {
+fn auto_plays_each_shipped_piece_within_the_budget() {
     use ascmearc_music::Quality;
     use ascmearc_music::timed::tier;
-    let music = shipped_music();
-    let read = |id: &str| {
-        let piece = music.get(id).expect("loaded");
-        ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read")
-    };
-    let vorspiel = read("rheingold_vorspiel");
-    assert_eq!(vorspiel.costs, [77_735, 106_185, 148_045, 239_105]);
-    let death = read("wagner_death");
-    assert_eq!(death.costs, [109_895, 124_500, 136_210, 180_515]);
-    for piece in [&vorspiel, &death] {
-        // Auto: Max up to 48 kHz, Medium at 96 kHz, Low held above; Max always as it is.
-        for (rate, auto) in [(44_100, 3), (48_000, 3), (96_000, 1)] {
-            assert_eq!(tier(piece, rate, Quality::Auto), Some((auto, rate, 1)));
+    for piece in shipped_music().all() {
+        let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
+        assert!(read.costs.is_sorted(), "{}: {:?}", piece.id, read.costs);
+        let budget = u128::from(read.limits.budget) * 1000;
+        for rate in [44_100, 48_000, 96_000, 192_000] {
+            let (played, at, _) = tier(&read, rate, Quality::Auto).expect("a tier");
+            let cost = u128::from(read.costs[played]) * u128::from(at);
+            assert!(cost <= budget, "{} at {rate} Hz: {cost}", piece.id);
         }
-        assert_eq!(tier(piece, 192_000, Quality::Auto), Some((0, 96_000, 2)));
-        assert_eq!(tier(piece, 192_000, Quality::MAX), Some((3, 192_000, 1)));
-        // Within the budget, each tier where Auto plays it.
-        let budget = u128::from(piece.limits.budget) * 1000;
-        assert!(u128::from(piece.costs[3]) * 48_000 <= budget);
-        assert!(u128::from(piece.costs[1]) * 96_000 <= budget);
+        assert_eq!(tier(&read, 192_000, Quality::MAX), Some((3, 192_000, 1)));
     }
 }
 

@@ -10,7 +10,7 @@
 //! shape of `data/purses.toml` (the purse table's `stipend` row, [`crate::wealth`]), for the same
 //! finder: its gold, and now and then a loose gem, kept.
 
-use super::{ItemClassDef, ItemClassId, Ref};
+use super::{ItemClassDef, ItemClassId, Rarity, Ref};
 use crate::magic::finder::Finder;
 use crate::wealth::Purse;
 use serde::Deserialize;
@@ -27,6 +27,14 @@ pub struct StipendRules {
     pub finder: Finder,
     /// The item classes kept whatever their rarity (potions, scrolls, gems).
     pub keep: Vec<ItemClassId>,
+}
+
+impl StipendRules {
+    /// Whether a find of `rarity` and `class` is kept: magic or better, or of a class kept
+    /// whatever its rarity.
+    pub fn keeps(&self, rarity: Rarity, class: ItemClassId) -> bool {
+        rarity != Rarity::Normal || self.keep.contains(&class)
+    }
 }
 
 #[derive(Deserialize)]
@@ -63,27 +71,28 @@ impl super::table::Rules for StipendRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/stipend.toml";
+    use super::*;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn the_stipend_keeps_potions_scrolls_and_gems() {
-        let content = crate::test_support::builtin();
-        let rules = content.stipend();
-        assert!(rules.purse.coins.is_some_and(|c| c.dice.min() > 0) && rules.finder.rarity > 0);
+    fn a_find_is_kept_for_its_magic_or_its_class() {
+        let (kept, other) = (ItemClassId(1), ItemClassId(2));
+        let rules = StipendRules {
+            keep: vec![kept],
+            ..crate::test_support::builtin().stipend().clone()
+        };
+        for (rarity, class, keeps) in [
+            (Rarity::Normal, kept, true),
+            (Rarity::Normal, other, false),
+            (Rarity::Magic, other, true),
+        ] {
+            assert_eq!(rules.keeps(rarity, class), keeps, "{rarity:?} {class:?}");
+        }
     }
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_stipend() {
-        let text = "purse = { coins = { dice = \"1d4+1\" } }\nloot = { chance = 50, keep = [\"nothing\"] }\n";
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, text);
-        let err = Content::load(&files).expect_err(text);
-        assert!(
-            err.message.contains("unknown item class"),
-            "{}",
-            err.message
-        );
+    fn an_unknown_class_is_refused() {
+        let unknown = "unknown item class `nothing`";
+        refused_rules::<StipendRules>(&[("\"potions\"", "\"nothing\"", unknown)]);
     }
 }

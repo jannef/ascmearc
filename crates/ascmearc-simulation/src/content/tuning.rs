@@ -338,15 +338,12 @@ impl super::table::Rules for Tuning {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/tuning.toml";
+    use super::Tuning;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
     fn a_number_out_of_bounds_is_refused() {
-        let files = ContentFiles::builtin();
-        let text = files.get(PATH).expect("the file").to_string();
-        for (from, to, says) in [
+        refused_rules::<Tuning>(&[
             ("range = 6", "range = 0", "throw_voice.range"),
             ("to_hit = -2", "to_hit = 3", "flurry.to_hit"),
             ("from = 50", "from = 0", "merchants_eye.from"),
@@ -365,11 +362,6 @@ mod tests {
                 "least_percent = 0",
                 "read.least_percent",
             ),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, &text.replacen(from, to, 1));
-            let err = Content::load(&files).expect_err(to);
-            assert!(err.message.contains(says), "{}", err.message);
-        }
+        ]);
     }
 }

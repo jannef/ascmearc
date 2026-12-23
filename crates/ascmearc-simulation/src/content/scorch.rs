@@ -47,22 +47,16 @@ impl super::table::Rules for CharRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/char.toml";
+    use super::CharRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn an_amount_out_of_range_is_refused_and_none_is_no_char() {
-        for (text, key) in [
-            ("area = 0\nzone = 24\nwall = 75\nblow = 3\n", "`area`"),
-            ("area = 20\nzone = 101\nwall = 75\nblow = 3\n", "`zone`"),
-            ("area = 20\nzone = 24\nwall = 101\nblow = 3\n", "`wall`"),
-            ("area = 20\nzone = 24\nwall = 75\nblow = 0\n", "`blow`"),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, text);
-            let err = Content::load(&files).expect_err(text);
-            assert!(err.message.contains(key), "{}", err.message);
-        }
+    fn an_amount_out_of_range_is_refused() {
+        refused_rules::<CharRules>(&[
+            ("area = 20", "area = 0", "`area` must be from 1"),
+            ("zone = 24", "zone = 101", "`zone` must be from 1"),
+            ("wall = 75", "wall = 101", "`wall` must be from 1"),
+            ("blow = 3", "blow = 0", "`blow` must be from 1"),
+        ]);
     }
 }

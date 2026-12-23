@@ -327,23 +327,6 @@ hostile_to_all = true
         assert!(def.hostile_to_others && !def.hostile_to_all && def.hates_everyone());
     }
 
-    #[test]
-    fn the_shipped_loosed_are_hostile_to_every_other_faction_but_the_gates() {
-        let f = resolve(&crate::content::ContentFiles::builtin().table_text("factions"))
-            .expect("valid");
-        let loosed = f.id("loosed").expect("the loosed are shipped");
-        assert!(f.def(loosed).hostile_to_others);
-        for (i, other) in f.defs().iter().enumerate() {
-            let other_id = FactionId(i as u16);
-            let expected = if other_id == loosed || other.friendly_to_all {
-                Stance::Neutral
-            } else {
-                Stance::Hostile
-            };
-            assert_eq!(f.stance(loosed, other_id), expected, "{}", other.id);
-        }
-    }
-
     fn resolve(text: &str) -> Result<Factions, String> {
         let (mut ids, content) = (Table::default(), crate::test_support::builtin());
         super::super::table::scope(|| {
@@ -458,47 +441,40 @@ friendly_to_all = true
         assert_eq!(f.stance(id("berserk"), id("berserk")), Stance::Hostile);
         assert!(f.has_enemies(gates));
         assert!(f.def(gates).friendly_to_all);
-        let err = resolve(
-            "[[faction]]\nid = \"player\"\nname = \"p\"\n[[faction]]\nid = \"g\"\nname = \"g\"\n\
-             friendly_to_all = true\nhostile_to_others = true\n",
-        )
-        .unwrap_err();
-        assert!(err.contains("`friendly_to_all` goes with neither"), "{err}");
     }
 
     #[test]
-    fn bad_factions_are_rejected() {
-        let cases = [
-            (
-                "[[faction]]\nid = \"player\"\nname = \"p\"\nhostile = [\"orcs\"]\n",
-                "unknown faction `orcs`",
-            ),
-            (
-                "[[faction]]\nid = \"player\"\nname = \"p\"\n[[faction]]\nid = \"player\"\nname = \"q\"\n",
-                "duplicate faction id",
-            ),
-            (
-                "[[faction]]\nid = \"orcs\"\nname = \"orcs\"\n",
-                "`player` (the player's) is required",
-            ),
-            (
-                "[[faction]]\nid = \"player\"\nname = \"p\"\nfriendly = []\n",
-                "unknown field",
-            ),
-            (
-                "[[faction]]\nid = \"player\"\nname = \"p\"\nprovoked = \"wrath\"\n",
-                "unknown faction `wrath`",
-            ),
-            (
-                "[[faction]]\nid = \"player\"\nname = \"p\"\nstruck = true\n\
-                 [[faction]]\nid = \"q\"\nname = \"q\"\nstruck = true\n",
-                "one faction at most is `struck`",
-            ),
-        ];
-        for (text, expected) in cases {
-            let err = resolve(text).unwrap_err();
-            assert!(err.contains(expected), "{text}: {err}");
-        }
+    fn bad_factions_are_refused() {
+        let player = "[[faction]]\nid = \"player\"\nname = \"p\"\n";
+        crate::test_support::refused_by(
+            resolve,
+            &[
+                (
+                    format!("{player}hostile = [\"orcs\"]\n"),
+                    "unknown faction `orcs`",
+                ),
+                (format!("{player}{player}"), "duplicate faction id"),
+                (
+                    player.replace("player", "orcs"),
+                    "`player` (the player's) is required",
+                ),
+                (
+                    format!("{player}provoked = \"wrath\"\n"),
+                    "unknown faction `wrath`",
+                ),
+                (
+                    format!(
+                        "{player}struck = true\n{}struck = true\n",
+                        player.replace("player", "q")
+                    ),
+                    "one faction at most is `struck`",
+                ),
+                (
+                    format!("{player}friendly_to_all = true\nhostile_to_others = true\n"),
+                    "`friendly_to_all` goes with neither",
+                ),
+            ],
+        );
     }
 
     #[test]

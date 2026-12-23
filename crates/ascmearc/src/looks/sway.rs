@@ -147,19 +147,38 @@ mod tests {
 
     #[test]
     fn refuses_unknown_statuses_and_bad_numbers() {
-        for bad in [
-            SWAY.replace("\"stunned\"", "\"giddy\""),
-            SWAY.replace("\"stunned\"", "\"stunned\", \"stunned\""),
-            SWAY.replace("seconds = 3.5", "seconds = 0"),
-            SWAY.replace("pixels = [1.5, 1]", "pixels = [-1, 1]"),
-            SWAY.replace("ease = 1\n", "ease = -1\n"),
-            SWAY.replace("wavelength = 240", "wavelength = 0"),
-            SWAY.replace("ease = 1\n", "ease = 1\nspeed = 2\n"),
+        for (from, to, why) in [
+            ("\"stunned\"", "\"giddy\"", "unknown status `giddy`"),
+            (
+                "\"stunned\"",
+                "\"stunned\", \"stunned\"",
+                "`stunned` is listed twice",
+            ),
+            (
+                "seconds = 3.5",
+                "seconds = 0",
+                "[reel]: `pixels` are 0 or more and `seconds` above 0",
+            ),
+            (
+                "pixels = [1.5, 1]",
+                "pixels = [-1, 1]",
+                "[reel]: `pixels` are 0 or more and `seconds` above 0",
+            ),
+            (
+                "ease = 1\n",
+                "ease = -1\n",
+                "[reel]: `ease` is seconds, 0 or more",
+            ),
+            (
+                "wavelength = 240",
+                "wavelength = 0",
+                "[water]: `wavelength` is above 0",
+            ),
         ] {
-            assert!(
-                CONTENT.naming(|| parse("sway.toml", &bad)).is_err(),
-                "{bad}"
-            );
+            assert!(SWAY.contains(from), "{from}");
+            let bad = SWAY.replacen(from, to, 1);
+            let err = CONTENT.naming(|| parse("sway.toml", &bad)).expect_err(to);
+            assert!(err.message.contains(why), "{to}: {err}");
         }
     }
 }

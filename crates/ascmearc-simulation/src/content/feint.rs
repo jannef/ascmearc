@@ -27,16 +27,12 @@ super::table::rules!(FeintRules, "data/rules/feint.toml");
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/feint.toml";
+    use super::FeintRules;
+    use crate::content::table::tests::refused_rules;
 
     #[test]
-    fn a_bad_file_is_refused_and_none_is_no_feinting() {
-        let text = "difficulty = 10\nstatus = \"nobody\"\ntalk_past_difficulty = 10\n";
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, text);
-        let err = Content::load(&files).expect_err(text);
-        assert!(err.message.contains("unknown status"), "{}", err.message);
+    fn an_unknown_status_is_refused() {
+        let unknown = "unknown status `nobody`";
+        refused_rules::<FeintRules>(&[("\"staggered\"", "\"nobody\"", unknown)]);
     }
 }

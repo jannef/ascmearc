@@ -607,18 +607,6 @@ mod tests {
     }
 
     #[test]
-    fn an_attack_speed_cap_over_90_is_refused() {
-        let err = parse("", 91, 0).unwrap_err();
-        assert!(err.contains("`most`"), "{}", err);
-    }
-
-    #[test]
-    fn a_shield_slow_per_kg_over_10_is_refused() {
-        let err = parse("", 50, 11).unwrap_err();
-        assert!(err.contains("`slow_per_kg`"), "{}", err);
-    }
-
-    #[test]
     fn costs_parse_default_and_name_actions() {
         let costs = parse("wait = 1000\nmelee = 1400\n", 50, 0).expect("valid");
         assert_eq!(costs.cost(ActionKind::Melee), 1400);
@@ -627,13 +615,18 @@ mod tests {
             NORMAL_COST,
             "left out: normal"
         );
-        for (text, message) in [
-            ("sleep = 1000", "unknown action `sleep`"),
-            ("wait = \"slow\"", "invalid type"),
+        for (costs, most, slow_per_kg, message) in [
+            ("sleep = 1000", 50, 0, "unknown action `sleep`"),
+            ("", 91, 0, "`most`"),
+            ("", 50, 11, "`slow_per_kg`"),
         ] {
-            let err = parse(text, 50, 0).unwrap_err();
-            assert!(err.contains(message), "{text}: {}", err);
+            let err = parse(costs, most, slow_per_kg).expect_err(message);
+            assert!(err.contains(message), "{err}");
         }
+    }
+
+    #[test]
+    fn an_action_is_one_of_all_by_its_index_and_id() {
         let ids: Vec<_> = ActionKind::ALL.iter().map(|k| k.id()).collect();
         let mut unique = ids.clone();
         unique.sort_unstable();

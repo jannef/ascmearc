@@ -311,6 +311,7 @@ fn check_tiles(table: &[Miscast]) -> Result<(), (&Miscast, String)> {
 mod tests {
     use super::*;
     use crate::content::table::Rules as _;
+    use crate::content::table::tests::refused_rules;
 
     fn entry(id: &str, from: i32, to: Option<i32>) -> Miscast {
         Miscast {
@@ -353,13 +354,11 @@ mod tests {
 
     #[test]
     fn the_backfire_faction_is_a_known_one() {
-        let c = crate::test_support::builtin();
-        let rules = c.miscast_rules();
-        assert!(rules.backfire_faction.is_some(), "the built-in names one");
-        let text = "stat = \"intelligence\"\narmour_percent = 10\n\
-            rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\
-            backfire_faction = \"nobody\"\n";
-        assert!(MiscastRules::read(text, &c).is_err());
+        refused_rules::<MiscastRules>(&[(
+            "backfire_faction = \"berserk\"",
+            "backfire_faction = \"nobody\"",
+            "unknown faction `nobody`",
+        )]);
     }
 
     #[test]
@@ -367,13 +366,35 @@ mod tests {
         let good = [entry("a", 1, Some(5)), entry("b", 6, None)];
         assert!(check_tiles(&good).is_ok());
         assert!(good[1].covers(1000) && good[0].covers(5) && !good[0].covers(6));
-        let gap = [entry("a", 1, Some(5)), entry("b", 7, None)];
-        assert!(check_tiles(&gap).is_err());
-        let late = [entry("a", 2, None)];
-        assert!(check_tiles(&late).is_err());
-        let closed = [entry("a", 1, Some(5))];
-        assert!(check_tiles(&closed).is_err());
-        let open_early = [entry("a", 1, None), entry("b", 2, None)];
-        assert!(check_tiles(&open_early).is_err());
+        for (table, id, why) in [
+            (
+                vec![entry("a", 1, Some(5)), entry("b", 7, None)],
+                "b",
+                "it starts at 7, but the table's next total is 6",
+            ),
+            (
+                vec![entry("a", 2, None)],
+                "a",
+                "it starts at 2, but the table's next total is 1",
+            ),
+            (
+                vec![entry("a", 1, Some(0))],
+                "a",
+                "it ends before it starts",
+            ),
+            (
+                vec![entry("a", 1, Some(5))],
+                "a",
+                "the last must leave out `to`",
+            ),
+            (
+                vec![entry("a", 1, None), entry("b", 2, None)],
+                "a",
+                "it has no `to` but is not the last",
+            ),
+        ] {
+            let (at, said) = check_tiles(&table).expect_err(why);
+            assert_eq!((at.id.as_str(), said.as_str()), (id, why));
+        }
     }
 }

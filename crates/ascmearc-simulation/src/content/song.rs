@@ -183,51 +183,43 @@ impl super::table::Rules for Songs {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::{Content, ContentFiles};
-
-    const PATH: &str = "data/rules/songs.toml";
+    use super::Songs;
+    use crate::content::table::tests::read_rules;
+    use crate::test_support::refused_by;
 
     #[test]
     fn a_bad_song_is_refused() {
-        let song = |fields: &str| {
-            format!(
-                "[[song]]\nid = \"x\"\nname = \"X\"\ndescription = \"d\"\nstatus = \"inspired\"\n{fields}\n"
-            )
+        let read = |fields: &str| {
+            read_rules::<Songs>(&format!(
+                "[[song]]\nid = \"x\"\nname = \"X\"\ndescription = \"d\"\n\
+                 status = \"inspired\"\n{fields}\n"
+            ))
         };
-        for (fields, why) in [
-            ("on = \"self\"", "costs one thing"),
-            (
-                "on = \"self\"\nmana = 6\nresource = \"inspiration\"\ncost = 3",
-                "costs one thing",
-            ),
-            (
-                "on = \"self\"\nresource = \"nerve\"\ncost = 3",
-                "unknown resource `nerve`",
-            ),
-            (
-                "on = \"self\"\nmana = 6\ncheck = \"willpower\"",
-                "no `check`",
-            ),
-            ("on = \"hearers\"\nmana = 6", "needs a `check`"),
-            (
-                "on = \"self\"\nmana = 6\nseverity = 0",
-                "`severity` is 1 to 10",
-            ),
-            ("on = \"self\"\nmana = 6\nleast = 201", "at most 200"),
-        ] {
-            let mut files = ContentFiles::builtin();
-            files.insert(PATH, &song(fields));
-            let err = Content::load(&files).expect_err(fields);
-            assert!(err.message.contains(why), "{fields}: {}", err.message);
-        }
-        // The bard's Rousing song names Inspire: without the song it names nothing.
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &song("on = \"self\"\nmana = 6"));
-        let err = Content::load(&files).expect_err("no Inspire");
-        assert!(
-            err.message.contains("names no song `inspire`"),
-            "{}",
-            err.message
+        refused_by(
+            read,
+            &[
+                ("on = \"self\"", "costs one thing"),
+                (
+                    "on = \"self\"\nmana = 6\nresource = \"inspiration\"\ncost = 3",
+                    "costs one thing",
+                ),
+                (
+                    "on = \"self\"\nresource = \"nerve\"\ncost = 3",
+                    "unknown resource `nerve`",
+                ),
+                (
+                    "on = \"self\"\nmana = 6\ncheck = \"willpower\"",
+                    "no `check`",
+                ),
+                ("on = \"hearers\"\nmana = 6", "needs a `check`"),
+                (
+                    "on = \"self\"\nmana = 6\nseverity = 0",
+                    "`severity` is 1 to 10",
+                ),
+                ("on = \"self\"\nmana = 6\nleast = 201", "at most 200"),
+                // The bard's Rousing song names Inspire: without the song it names nothing.
+                ("on = \"self\"\nmana = 6", "names no song `inspire`"),
+            ],
         );
     }
 }

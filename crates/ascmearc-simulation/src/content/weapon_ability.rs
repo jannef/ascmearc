@@ -799,22 +799,22 @@ fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::content::table::tests::read_table;
 
-    fn load_with(file: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
-        files.insert("data/weapon_abilities/zz_test.toml", file);
-        Content::load(&files)
+    fn read(file: &str) -> Result<Table<WeaponAbility>, ContentError> {
+        read_table(file, |files, content| parse(files, content))
     }
 
     #[test]
-    fn the_shipped_abilities_load() {
-        let content = crate::test_support::builtin();
-        assert_eq!(Trigger::SneakAttack.id(), "sneak_attack");
-        // Every trigger has an id the parser reads back.
+    fn every_trigger_reads_back_from_its_id() {
         for t in Trigger::ALL {
             assert_eq!(Trigger::parse(t.id()), Ok(t));
         }
+    }
+
+    #[test]
+    fn a_shipped_ability_names_known_systems_and_is_no_aimed_shot() {
+        let content = crate::test_support::builtin();
         // Every system named is one of the talent table's.
         let book = content.talents();
         for a in content.weapon_abilities() {
@@ -933,14 +933,14 @@ mod tests {
             ),
         ];
         for (body, want) in cases {
-            let err = load_with(&format!("{base}{body}\n"))
+            let err = read(&format!("{base}{body}\n"))
                 .expect_err(body)
                 .to_string();
             assert!(err.contains(want), "{body}: {err}");
         }
         // `use:ID` reads a spell or another ability first: an active never takes its id.
         for id in ["blessing", "rage", "blaze", "vigour", "rig", "field_forge"] {
-            let err = load_with(&format!(
+            let err = read(&format!(
                 "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
                  skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
                  stamina = 3\nenergy = {{ action = \"hold_back\", percent = 100 }}\n\
