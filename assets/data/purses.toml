@@ -7,7 +7,7 @@
 # Fields:
 #   purse    the purse; or, for a source whose own data gives it, that data's name: a dungeon's
 #            `dungeon`, a chest band's `band` (chests.toml), a room effect's `room`
-#            (room_effects/), an outcome's `outcome`, the stipend's `own` (rules/stipend.toml),
+#            (room_effects/), the stipend's `own` (rules/stipend.toml),
 #            a quest's hoard's `quest` (quests.toml). Data that names no purse gives none
 #   finder   whether the finder counts (the player's, for what they find; the stipend's own)
 #
@@ -37,8 +37,6 @@ hoard = { purse = "room", finder = true }
 den = { purse = "room", finder = true }
 # What a creature drops when it dies, by its type's `loot` percent.
 drop = { purse = { gems = { chance = 5 } }, finder = true }
-# What a feature leaves.
-feature = { purse = "outcome", finder = true }
 # The aristocrat's stipend, after its loot roll.
 stipend = { purse = "own", finder = true }
 # A quarrel's hoard, after its rares and grimoires: a quest's pay.

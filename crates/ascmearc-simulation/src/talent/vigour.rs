@@ -103,6 +103,9 @@ pub enum VigourEffect {
         by: i32,
         message: String,
     },
+    /// Whenever it would die it rises, whole, its maximum hit points `percent` of what they were
+    /// for good, until 1 is all it has (Death's debtor; `World::rise_indebted`).
+    DeathDebt { percent: i32 },
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one
@@ -165,6 +168,8 @@ pub struct VigourMods {
     pub reprieves: Vec<Reprieve>,
     /// It may rise from the ashes once more (Second rising).
     pub second_rising: bool,
+    /// What percent of its maximum hit points each rising from death leaves it (Death's debtor).
+    pub death_debt: Option<i32>,
     /// Its hit points come back while it is Starving too (Another head).
     pub starving_heals: bool,
 }
@@ -251,6 +256,7 @@ impl VigourMods {
             VigourEffect::RebornWhole => self.reborn_whole = true,
             VigourEffect::SecondRising => self.second_rising = true,
             VigourEffect::InsideOut { status, hp } => self.mended_by = Some((status.id(), hp)),
+            VigourEffect::DeathDebt { percent } => self.death_debt = Some(percent),
             VigourEffect::StarvingHeals => self.starving_heals = true,
             VigourEffect::DiseaseImmune => self.disease_immune = true,
             VigourEffect::Immune { to } => {
@@ -298,6 +304,13 @@ impl VigourMods {
             every = every * lasts / 100;
         }
         u32::try_from(every).unwrap_or(u32::MAX).max(1)
+    }
+
+    /// Maximum hit points `max` after `owed` risings, each leaving `death_debt` percent of them.
+    pub fn indebted(&self, max: i32, owed: u8) -> i32 {
+        let percent = i64::from(self.death_debt.unwrap_or(100));
+        let left = (0..owed).fold(i64::from(max), |max, _| max * percent / 100);
+        i32::try_from(left).unwrap_or(max)
     }
 
     /// What its talents add to a check of `stat`.

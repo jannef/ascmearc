@@ -1,0 +1,6 @@
+# The bargains struck at old altars (../../outcomes/dead_altar.toml): each changes the rules for one
+# life, for good and for ill. Each is granted, never picked. Listed last.
+[[tree]]
+id = "bargain"
+name = "Bargains"
+description = "What you agreed to at the old altars."

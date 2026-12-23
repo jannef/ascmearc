@@ -2,7 +2,7 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/vigour.rs`.
 
 use super::super::util::stat_name;
-use crate::wiki::util::signed;
+use crate::wiki::util::{Term, link, signed};
 use ascmearc_simulation::content::{Content, Ref, StatusDef};
 use ascmearc_simulation::talent::VigourEffect;
 
@@ -81,6 +81,12 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
                 link(Term::Status, &status.id, &status.name)
             )
         }
+        VigourEffect::DeathDebt { percent } => format!(
+            "whenever you would die, starved, drowned, or choked too, you rise at once with all your \
+             hit points, and your maximum is {percent} % of what it was (rounded down) for good; \
+             later gains count at that share too. Once your maximum is 1, you die. Other ways to \
+             cheat death are used up first"
+        ),
         VigourEffect::StarvingHeals => {
             "hit points come back while you are Starving too (at your usual pace)".to_string()
         }

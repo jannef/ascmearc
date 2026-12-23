@@ -1,0 +1,8 @@
+[[talent]]
+id = "glass_saint"
+name = "Glass saint"
+tree = "bargain"
+granted = true
+description = "All the harm you do is doubled, and so is all you suffer."
+effects = [{ kind = "harm_dealt_percent", value = 100 }, { kind = "harm_taken_percent", value = 100 }]
+systems = ["combat", "hit_points"]

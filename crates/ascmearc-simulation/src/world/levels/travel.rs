@@ -893,6 +893,8 @@ pub(in crate::world) fn make_creature(
     }
     actor.hp = actor.max_hp();
     actor.mana = actor.max_mana();
+    let level = state.highest_level(content);
+    crate::world::people::keeper::keep_pace(&mut actor, content, level);
     // A teeming den's sleeper (`den.rs`).
     if let Some(asleep) = content.sleep_status().filter(|_| spawn.asleep) {
         actor

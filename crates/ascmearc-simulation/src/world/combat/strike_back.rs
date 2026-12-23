@@ -100,6 +100,6 @@ impl CombatPower for Barbs {
             let who = world.called_phrase(attacker);
             world.say(Msg::new(msg::character::CUT_BY_BARBS).role("who", who));
         }
-        world.hurt(on.other, self.0, Harm::Barbs, events);
+        world.hurt(on.other, self.0, Harm::Barbs(on.owner), events);
     }
 }
