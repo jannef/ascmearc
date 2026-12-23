@@ -424,9 +424,9 @@ pub struct WorldState {
     /// The band of the player's blood (a talent's `temperature_speed`, Cold-blooded) as it was
     /// last told (`world/character/cold_blood.rs`); none without one.
     pub(crate) blood_band: Option<u8>,
-    /// The weapon skill or style, and its value, a target dummy last said it teaches nothing more
-    /// of (`world/combat/dummy.rs`): said once until the skill or its value changes.
-    pub(crate) dummy_told: Option<(crate::content::WeaponSkillId, u8)>,
+    /// The weapon skills and styles a target dummy said it teaches nothing more of
+    /// (`world/combat/dummy.rs`): said once of each.
+    pub(crate) dummy_told: BTreeSet<crate::content::WeaponSkillId>,
     /// Dev: the weather set by hand (`weather:rain`), until it runs out.
     pub(crate) weather_override: Option<weather::Override>,
     /// The last one that ran out or gave way to another: the ground is still damp of its rain
@@ -962,7 +962,7 @@ impl World {
             patron: crafting::patron::Patron::default(),
             recent_sounds: Vec::new(),
             blood_band: None,
-            dummy_told: None,
+            dummy_told: BTreeSet::new(),
             weather_override: None,
             past_weather: None,
             death: None,

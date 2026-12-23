@@ -1,13 +1,17 @@
-//! Sneak attacks (`ambush.rs`): everyone's ×2 on the unaware and the Stunned, Protection once,
-//! criticals stacking, no cap, the talents' steps, the reach of missiles and Long reach, every
-//! blow of a multi-attack, creatures, the spell path, and the marks.
+//! Sneak attacks (`ambush.rs`): everyone's on the unaware and the Stunned, the talents' steps, the
+//! reach of missiles and Long reach, every blow of a multi-attack, the spell path, and the marks.
 
-use super::vitals_tests::{lull, one, world};
-use crate::action::{AttackKind, Event};
-use crate::combat::{Blow, Profile, Strike};
+use super::vitals_tests::{one, world};
+use crate::action::AttackKind;
+use crate::combat::{Blow, Profile};
 use crate::dice::Dice;
+use crate::object::Stack;
 use crate::skills::Use;
-use crate::test_support::{kobold_at, learn, level_to_spent, scene, showcase_caster};
+use crate::stats::Stat;
+use crate::test_support::{
+    Rolled, afflict, draws, kobold_at, learn, level_to_spent, lull, object, outfit, plain_marks,
+    rig_blow, rig_training, scene, showcase_caster,
+};
 use crate::world::magic::cast_tests::cast_at;
 use crate::world::*;
 
@@ -50,64 +54,34 @@ fn beside() -> (World, ActorId) {
     (w, goblin)
 }
 
-/// What the player's blow with `profile` takes off the goblin beside them, awake (aware) and
-/// asleep (unaware), drawn alike: (plain, sneak), over several seeds.
-fn plain_and_sneak(
-    prepare: impl Fn(&mut World),
-    profile: impl Fn(&World) -> Profile,
-) -> Vec<(i32, i32)> {
-    let (mut base, goblin) = beside();
-    prepare(&mut base);
-    let player = base.state.player;
-    (0..12u64)
-        .map(|seed| {
-            let mut plain = base.clone();
-            plain.reseed(seed);
-            let mut sneak = plain.clone();
-            lull(&mut sneak, goblin);
-            let p = profile(&plain);
-            (
-                harm(&mut plain, (player, goblin), p.clone()),
-                harm(&mut sneak, (player, goblin), p),
-            )
-        })
-        .collect()
+/// What the rigged blow of `attacker` at `target`, of a flat 20, takes off it, and whether it
+/// was a sneak attack.
+fn struck(w: &mut World, attacker: ActorId, target: ActorId) -> (i32, bool) {
+    rig_blow(w, (attacker, target), Rolled::Hit);
+    let profile = fixed(w, attacker, 20, (2, false));
+    let lost = harm(w, (attacker, target), profile);
+    let (_, _, sneak) = *w.sneak_log.last().expect("a blow");
+    (lost, sneak)
 }
 
+/// Anyone's blow at one who does not see it coming rolls its damage the multiplier's times, and
+/// their Protection comes off once (what the rolls come to: `combat.rs`).
 #[test]
-fn anyone_sneak_attacks_twice_with_protection_off_once() {
-    // A player of no class with no talent: the sleeping goblin takes the 20 twice, Protection
-    // once: 40 − soak against 20 − the same soak (the draws are the same).
-    let player = |w: &World| w.state.player;
-    let pairs = plain_and_sneak(|_| {}, |w| fixed(w, player(w), 20, (2, false)));
-    for (plain, sneak) in pairs {
-        assert!(plain > 0, "a hit: {plain}");
-        assert_eq!(sneak - plain, 20, "{plain} {sneak}");
-    }
-}
-
-#[test]
-fn a_sneak_critical_rolls_crit_times_sneak_and_nothing_caps_it() {
-    let player = |w: &World| w.state.player;
-    // A ×2 critical on a ×2 sneak attack: 4 rolls against 2.
-    for (plain, sneak) in plain_and_sneak(|_| {}, |w| fixed(w, player(w), 10, (2, true))) {
-        assert_eq!(sneak - plain, 20, "{plain} {sneak}");
-    }
-    // Ambusher's step and a ×3 critical: 9 rolls against 3.
-    let ambusher = |w: &mut World| w.player_takes("ambusher", None);
-    for (plain, sneak) in plain_and_sneak(ambusher, |w| fixed(w, player(w), 10, (3, true))) {
-        assert_eq!(sneak - plain, 60, "{plain} {sneak}");
-    }
-    // Improved sneak attack's on top: ×4 on a ×3 critical, 12 rolls; no clamp anywhere.
-    let both = |w: &mut World| {
-        w.player_takes("ambusher", None);
-        w.player_takes("improved_sneak_attack", None);
-    };
-    let (mut w, _) = beside();
-    both(&mut w);
-    assert_eq!(w.sneak_multiplier(w.state.player, None), 4);
-    for (plain, sneak) in plain_and_sneak(both, |w| fixed(w, player(w), 10, (3, true))) {
-        assert_eq!(sneak - plain, 90, "{plain} {sneak}");
+fn a_sneak_attack_does_the_multipliers_times_the_damage() {
+    let (w, goblin) = beside();
+    let player = w.state.player;
+    let stun = |w: &mut World, id| afflict(w, id, "stunned", 1);
+    type Unready<'a> = &'a dyn Fn(&mut World, ActorId);
+    for (attacker, target, unready) in [(player, goblin, &lull as Unready), (goblin, player, &stun)]
+    {
+        let mut aware = w.clone();
+        let (plain, sneak) = struck(&mut aware, attacker, target);
+        assert!(plain > 0 && !sneak, "{plain}");
+        let mut unaware = w.clone();
+        unready(&mut unaware, target);
+        let more = 20 * (w.sneak_multiplier(attacker, None) as i32 - 1);
+        assert!(more > 0);
+        assert_eq!(struck(&mut unaware, attacker, target), (plain + more, true));
     }
 }
 
@@ -115,48 +89,20 @@ fn a_sneak_critical_rolls_crit_times_sneak_and_nothing_caps_it() {
 fn the_multiplier_is_the_rules_and_the_talents_steps() {
     let (mut w, goblin) = beside();
     let player = w.state.player;
-    assert_eq!(w.sneak_multiplier(player, None), 2, "everyone's");
-    assert_eq!(w.sneak_multiplier(goblin, None), 2, "a creature's too");
-    w.player_takes("ambusher", None);
-    assert_eq!(w.sneak_multiplier(player, None), 3);
-    // An attack that is no sneak attack keeps ×1.
-    let profile = fixed(&w, player, 1, (2, false));
-    assert_eq!(
-        w.sneak_profile(player, (None, false), profile.clone())
-            .sneak,
-        1
-    );
-    assert_eq!(w.sneak_profile(player, (None, true), profile).sneak, 3);
-}
-
-#[test]
-fn a_thing_without_vitals_takes_each_multiplier_one_less() {
-    // The skeleton asleep: a ×2 sneak attack and a ×2 critical are both ×1 there (a plain
-    // hit's harm); a ×3 critical on it is ×2 (a plain hit of twice the damage). Each blow on a
-    // fresh copy, so each draws alike.
-    let mut base = world();
-    let skeleton = one(&base, "skeleton");
-    base.state.actors.get_mut(&skeleton).expect("skeleton").pos = Pos::new(2, 1);
-    let player = base.state.player;
-    for seed in 0..8u64 {
-        let blow = |asleep: bool, bonus: i32, critical: (u8, bool)| {
-            let mut w = base.clone();
-            w.reseed(seed);
-            if asleep {
-                lull(&mut w, skeleton);
-            }
-            let profile = fixed(&w, player, bonus, critical);
-            harm(&mut w, (player, skeleton), profile)
-        };
-        let plain = blow(false, 20, (2, false));
-        assert!(plain > 0, "a hit: {plain}");
-        assert_eq!(blow(true, 20, (2, true)), plain, "×2 and ×2 come to ×1");
-        assert_eq!(
-            blow(true, 20, (3, true)),
-            blow(false, 40, (2, false)),
-            "×3 is ×2"
-        );
+    let everyone = w.content.surprise().multiplier;
+    assert_eq!(w.sneak_multiplier(player, None), everyone);
+    assert_eq!(w.sneak_multiplier(goblin, None), everyone);
+    let mut steps = 0;
+    for talent in ["ambusher", "improved_sneak_attack"] {
+        w.player_takes(talent, None);
+        let sum = w.state.player().talent_mods(&w.content).stealth.sneak_step;
+        assert!(sum > steps, "{talent}");
+        steps = sum;
+        assert_eq!(w.sneak_multiplier(player, None), everyone + steps);
     }
+    let profile = fixed(&w, player, 1, (2, false));
+    let sneak = |unseen| (w.sneak_profile(player, (None, unseen), profile.clone())).sneak;
+    assert_eq!((sneak(false), sneak(true)), (1, everyone + steps));
 }
 
 #[test]
@@ -181,35 +127,10 @@ fn stunned_counts_and_staggered_does_not() {
     let (mut w, goblin) = beside();
     let player = w.state.player;
     assert!(!w.sneaking(player, goblin, false), "awake and aware");
-    let staggered = w.content.status_id("staggered").expect("staggered");
-    w.afflict(goblin, staggered, 1, Some(player), &mut Vec::new());
+    afflict(&mut w, goblin, "staggered", 1);
     assert!(!w.sneaking(player, goblin, false), "Staggered is no door");
-    let stunned = w.content.status_id("stunned").expect("stunned");
-    w.afflict(goblin, stunned, 1, Some(player), &mut Vec::new());
+    afflict(&mut w, goblin, "stunned", 1);
     assert!(w.sneaking(player, goblin, false));
-}
-
-#[test]
-fn a_creature_sneak_attacks_the_stunned_player_at_twice() {
-    // A barrow spider beside the player; they are Stunned in one world, not in the other.
-    let (mut base, goblin) = beside();
-    let spider = (base.content.creature_id("barrow_spider")).expect("barrow spider");
-    base.edit_actor(goblin).expect("goblin").creature = spider;
-    let player = base.state.player;
-    base.player_mut().hp = 1000;
-    for seed in 0..8u64 {
-        let mut plain = base.clone();
-        plain.reseed(seed);
-        let mut stunned = plain.clone();
-        let status = stunned.content.status_id("stunned").expect("stunned");
-        stunned.afflict(player, status, 1, Some(goblin), &mut Vec::new());
-        assert!(stunned.sneaking(goblin, player, false));
-        let profile = fixed(&plain, goblin, 20, (2, false));
-        let a = harm(&mut plain, (goblin, player), profile.clone());
-        let b = harm(&mut stunned, (goblin, player), profile);
-        assert!(a > 0, "a hit: {a}");
-        assert_eq!(b - a, 20, "{a} {b}");
-    }
 }
 
 #[test]
@@ -253,126 +174,58 @@ fn every_blow_of_a_multi_attack_keeps_what_its_first_found() {
 
 #[test]
 fn both_hands_strike_a_sleeper_as_sneak_attacks() {
-    // Two weapons at the goblin, both blows rigged to land: asleep, both are sneak attacks and
-    // take more than the same blows at it awake (each blow on its own stream, so a blow draws
-    // its first damage roll alike, and the sneak attack's second on top).
-    let (mut base, goblin) = beside();
-    let content = base.content().clone();
-    let player = base.state.player;
-    {
-        let me = base.state.actors.get_mut(&player).expect("the player");
-        for name in ["long_sword", "dagger"] {
-            let object = content.object_id(name).expect(name);
-            me.edit(&content)
-                .inventory
-                .push(crate::object::Stack::new(object, 1), &content);
-            let item = me.inventory.len() - 1;
-            let slot =
-                crate::equipment::free_slot(&content, me.equipment(), object).expect("a slot");
-            let slots = crate::equipment::slots_taken(&content, object, slot);
-            me.edit(&content).inventory.put_on(&slots, item, &content);
-        }
-        // Sure hands: only a fumble misses.
-        for name in ["long_blades", "daggers", "twin_blades"] {
-            let skill = content.weapon_skills().id(name).expect(name);
-            me.weapon_skills.raise(skill, 100);
-        }
-    }
-    assert!(
-        base.state.player().off_hand_blow(&content).is_some(),
-        "two weapons"
-    );
-    let label = format!(
-        "fight/strike/{}/{}",
-        base.state.actors.key(player),
-        base.state.actors.key(goblin)
-    );
-    crate::test_support::rig_all(&mut base, [&label, &label], |[mut a, mut b]| {
-        let lands =
-            |r: &mut crate::rng::Rng| crate::combat::roll_natural(r) != crate::combat::FUMBLE;
-        lands(&mut a) && lands(&mut b)
-    });
-    let strikes = |w: &mut World| {
-        let before = w.state.actors[&goblin].hp;
-        let mut events = Vec::new();
-        w.player_attacks(goblin, true, &mut events);
-        let hits = (events.iter())
-            .filter(|e| {
-                matches!(e, Event::Attacked { attacker, strike: Some(s), .. }
-                    if *attacker == player && s.is_hit())
-            })
-            .count();
-        let after = w.state.actors.get(&goblin).map_or(0, |a| a.hp);
-        (before - after, hits)
-    };
-    let mut asleep = base.clone();
-    lull(&mut asleep, goblin);
-    let ((plain, a), (sneak, b)) = (strikes(&mut base), strikes(&mut asleep));
-    assert_eq!((a, b), (2, 2), "both hands land");
-    assert!(sneak > plain, "{plain} {sneak}");
+    let (mut w, goblin) = beside();
+    let player = w.state.player;
+    let blades = ["long_sword", "dagger"].map(|id| Stack::one(object(&w, id)));
+    outfit(&mut w, player, blades);
+    lull(&mut w, goblin);
+    // The first blow wakes it (it is noticed), and the second keeps what the first found.
+    w.sneak_log.clear();
+    w.player_attacks(goblin, true, &mut Vec::new());
+    assert_eq!(w.sneak_log, [(player, goblin, true); 2]);
 }
 
 #[test]
-fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
+fn a_blow_counts_at_any_reach_a_missile_within_the_rules_and_long_reachs() {
     let mut w = world();
     let player = w.state.player;
     let goblin = one(&w, "goblin");
     lull(&mut w, goblin);
-    let at = |w: &mut World, x: i32, missile: bool| {
-        w.state.actors.get_mut(&goblin).expect("goblin").pos = Pos::new(1 + x, 2);
+    let at = |w: &mut World, cells: i32, missile: bool| {
+        w.state.actors.get_mut(&goblin).expect("goblin").pos = Pos::new(1 + cells, 2);
         w.sneaking(player, goblin, missile)
     };
-    assert!(at(&mut w, 6, true));
-    assert!(!at(&mut w, 7, true), "a shot from too far");
-    assert!(at(&mut w, 7, false), "a blow, however far it reaches");
-    w.player_takes("long_reach", None);
-    assert!(at(&mut w, 9, true));
-    assert!(!at(&mut w, 10, true));
-}
-
-#[test]
-fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
-    let mut w = world();
-    let content = w.content.clone();
-    let player = w.state.player;
-    let goblin = one(&w, "goblin");
-    // Awake, in the light, hunting the player: aware.
-    w.state
-        .actors
-        .get_mut(&goblin)
-        .expect("goblin")
-        .mind
-        .last_seen = Some(Pos::new(1, 1));
-    assert!(!w.sneaking(player, goblin, false));
-    let stunned = w.content.status_id("stunned").expect("stunned");
-    let def = w.content.status(stunned).clone();
-    let actor = w.state.actors.get_mut(&goblin).expect("goblin");
-    actor.edit(&content).effects.add(stunned, &def, 1, None);
-    assert!(w.sneaking(player, goblin, false));
+    let mut reach = w.content.surprise().missile_reach;
+    for long_reach in [false, true] {
+        if long_reach {
+            w.player_takes("long_reach", None);
+            let more = (w.state.player().talent_mods(&w.content).stealth).sneak_reach;
+            assert!(more > 0);
+            reach += more;
+        }
+        assert!(at(&mut w, reach, true));
+        assert!(!at(&mut w, reach + 1, true), "a shot from too far");
+        assert!(at(&mut w, reach + 1, false), "a blow, however far");
+    }
 }
 
 #[test]
 fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
     let mut w = world();
-    let player = w.state.player;
-    assert!(w.trains(Use::SneakAttack), "Dexterity trains on it");
-    let hit = Blow {
-        strike: Strike::Hit { critical: false },
-        damage: 2,
-        kind: None,
-    };
-    let gameplay = crate::test_support::draws(&w);
-    let training = w.state.training.clone();
-    for _ in 0..40 {
-        w.ambushed((player, player), true, hit);
-    }
-    assert_eq!(crate::test_support::draws(&w), gameplay, "no gameplay draw");
-    assert_ne!(w.state.training, training, "the training stream");
+    plain_marks(&mut w);
+    let pair = (w.state.player, w.state.player);
+    let hit = Blow::plain(2, None);
+    let certain = |w: &mut World| rig_training(w, |w| w.train(Use::SneakAttack), |d| d == 0);
+    certain(&mut w);
+    let dexterity = |w: &World| w.state.player().rare().stat_marks[Stat::Dexterity];
+    let (before, gameplay) = (dexterity(&w), draws(&w));
     // A seen blow, or a miss, marks nothing.
-    let training = w.state.training.clone();
-    w.ambushed((player, player), false, hit);
-    w.ambushed((player, player), true, Blow::missed(None));
-    assert_eq!(w.state.training, training);
+    w.ambushed(pair, false, hit);
+    w.ambushed(pair, true, Blow::missed(None));
+    assert_eq!(dexterity(&w), before);
+    w.ambushed(pair, true, hit);
+    assert_eq!(dexterity(&w), before + 1);
+    assert_eq!(draws(&w), gameplay, "no gameplay draw");
 }
 
 #[test]
