@@ -1623,10 +1623,10 @@ fn parse_hidden(
     content: &Content,
 ) -> Result<HiddenLocation, String> {
     let shown = content.terrain(terrain);
-    if !shown.walkable || shown.stairs.is_some() {
+    if !(shown.walkable || shown.breaks.is_some()) || shown.stairs.is_some() {
         return Err(format!(
             "hidden location `{}` lies on terrain `{}`: only on walkable terrain that is no \
-             location already",
+             location already, or in a wall that breaks",
             spec.id, shown.id
         ));
     }

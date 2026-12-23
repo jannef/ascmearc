@@ -58,6 +58,7 @@ mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
+pub mod passage;
 mod place;
 pub mod plan;
 mod population;
