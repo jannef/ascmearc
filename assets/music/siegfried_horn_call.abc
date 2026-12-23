@@ -48,13 +48,16 @@
 %    38  Hr      "sehr schnell und schmetternd" (very fast and blaring)
 %    54  all     "Allmaehlich immer gedehnter" (gradually ever broader)
 %
-% READINGS STILL OPEN (best reading given):
-%   - 27: the pp stands under the tied eighth and the quarter after it; given to the quarter
+% READINGS THE PRINT LEAVES IN DOUBT, as both readers settled them:
+%   - 27: the pp stands under the quarter, its first letter near the tied eighth before it; given
+%     to the quarter
 %   - 46: the dot of the low F (written C4) has run into its ledger line; the beams need it
-%   - 56: the slur ends between the triplet and the eighth after it; given to the triplet alone
+%   - 56: the slur ends between the triplet and the eighth after it; given to the eighth, as the
+%     same figure's slurs in the next bars of the print reach it
 %
 % PROOFREADING: every bar of every voice was read against the scan again after writing, and the
-% exported MIDI compared with that reading note by note.
+% exported MIDI compared with that reading note by note. A second reader then read every bar of
+% every voice against the scan: the slur of 56 is theirs.
 X:1
 T:Siegfrieds Hornruf
 C:Richard Wagner (1813-1883)
@@ -133,7 +136,7 @@ z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 | % bar 45
 z6 | z6 | z6 | z6 | % bar 49
-z6 | z6 | z6 | z21/4 !p!!<(!(_A,,/4=A,,/4B,,/4)!<)! | !>(!!wedge!_C,3/2!>)! z9/2 |] % bar 53
+z6 | z6 | z6 | z21/4 !p!!<(!(_A,,/4=A,,/4B,,/4!<)! | !>(!!wedge!_C,3/2)!>)! z9/2 |] % bar 53
 %
 [V:CB] % Contrabasses
 z6 | z6 | z6 | z6 | % bar 1
@@ -149,4 +152,4 @@ z6 | z6 | z6 | z6 | % bar 37
 z6 | z6 | z6 | z6 | % bar 41
 z6 | z6 | z6 | z6 | % bar 45
 z6 | z6 | z6 | z6 | % bar 49
-z6 | z6 | z6 | z21/4 !p!!<(!(_A,,,/4=A,,,/4B,,,/4)!<)! | !>(!!wedge!_C,,3/2!>)! z9/2 |] % bar 53
+z6 | z6 | z6 | z21/4 !p!!<(!(_A,,,/4=A,,,/4B,,,/4!<)! | !>(!!wedge!_C,,3/2)!>)! z9/2 |] % bar 53

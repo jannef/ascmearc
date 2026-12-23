@@ -225,9 +225,9 @@ BSB's others are: no image of it is in the repository. No scan of Schott's study
 **Ours:** the tempo values and the stop after bar 57. The call's last note falls on the first beat of
 a phrase of the tubas, so the piece runs to that phrase's end.
 
-**Status: transcribed and proofread by one reader** against the scan at several times its size,
-the exported MIDI compared note by note with a second reading. The readings still open are listed
-in the file's header; none is a pitch.
+**Status: transcribed and proofread by two readers** against the scan at several times its size,
+the exported MIDI compared note by note with the first's second reading. The places the print
+leaves in doubt are in the file's header; none is a pitch.
 
 **Conventions,** besides the *Vorspiel*'s: `K:F`, the horn's sounding key. The tubas' 4/4 against the
 horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does with 12/8.
