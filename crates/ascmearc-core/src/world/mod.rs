@@ -1791,7 +1791,8 @@ impl World {
         (action.held.as_mut().unwrap_or(&mut action.news)).extend(lines);
     }
 
-    /// Says `why` the player's action is refused: it takes no time.
+    /// Says `why` the player's action is refused, which takes no time. A refusal made before
+    /// anything has happened goes through here.
     fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
         self.say(why);
         Spent::Nothing
