@@ -145,6 +145,12 @@ rule_traits! {
     NoCorpse = "no-corpse",
     /// Its corpse never rots and is always laid.
     Everlasting = "everlasting",
+    /// Nothing drives, holds, charms, slows, or stops it.
+    Unyielding = "unyielding",
+    /// Nothing harms or kills it.
+    Deathless = "deathless",
+    /// It walks after the player wherever they go (`world/creatures/pursuer.rs`).
+    Pursuer = "pursuer",
 }
 
 impl From<Trait> for TraitId {

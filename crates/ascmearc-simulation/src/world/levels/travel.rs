@@ -239,6 +239,7 @@ impl World {
         // Who is met on the way is rolled once the step's time has passed (`encounter.rs`).
         if overworld {
             self.encounter_step(step);
+            self.pursuers_journey(to, step);
         }
         Spent::Turn(step + climb)
     }
@@ -435,6 +436,8 @@ impl World {
                 target.stairs().next().map(|s| s.pos)
             })
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
+        // What walks after the player leaves this level by the way they do (`pursuer.rs`).
+        self.pursuers_cross(old, arrival);
         // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
         // (`anchor.rs`, `world/turn/freeze.rs`).
         let thawed = self.anchor_arrival(to, arrival);

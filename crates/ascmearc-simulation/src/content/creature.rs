@@ -515,6 +515,10 @@ impl CorpseGifts {
 #[serde(deny_unknown_fields)]
 pub(super) struct NaturalAttackSpec {
     pub damage: Dice,
+    /// Percent of the target's maximum hit points a hit takes, whatever it wears, in place of
+    /// `damage` and what adds to it (0: `damage` counts).
+    #[serde(default)]
+    pub share: u16,
     /// The kind of damage it does: a bite piercing, a claw slashing,
     /// a slam bludgeoning.
     #[serde(default, deserialize_with = "super::object::kinds")]
@@ -565,6 +569,9 @@ impl<'de> Deserialize<'de> for NaturalAttacks {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NaturalAttack {
     pub attack: Attack,
+    /// Percent of the target's maximum hit points a hit takes instead of the attack's damage; 0
+    /// for none.
+    pub share: u16,
     /// What it is called: "bite" ("You dodge the giant rat's bite.").
     pub name: String,
     /// What it does to its target: "bites" ("The giant rat bites you.").
@@ -638,6 +645,7 @@ impl NaturalAttackSpec {
                 finesse: false,
                 kinds: self.damage_type,
             },
+            share: self.share,
             name: self.name,
             verb: self.verb,
             on_hit,

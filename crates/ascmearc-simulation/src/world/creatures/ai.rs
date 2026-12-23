@@ -68,11 +68,11 @@ use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 /// detour of up to this many more steps around someone in its way, else waits behind them.
 const CROWD: u32 = 4;
 /// Extra cost of a closed door on a path: opening it takes an action.
-const DOOR: u32 = 1;
+pub(super) const DOOR: u32 = 1;
 /// Extra cost of a locked door on top of [`DOOR`], for a creature with the key: unlocking it.
 const UNLOCK: u32 = 1;
 /// Extra cost of a wedged door on top of [`DOOR`]: kicking it in takes several actions.
-const WEDGE: u32 = 6;
+pub(super) const WEDGE: u32 = 6;
 /// Path searches look this many cells beyond the distance to their target...
 const SEARCH_MARGIN: i32 = 12;
 /// ...and at most this far from the creature.
@@ -169,6 +169,10 @@ impl World {
         if !self.state.actors.contains_key(&id) {
             return 0;
         }
+        // One that walks after the player does nothing else (`pursuer.rs`).
+        if self.has_trait(id, Trait::Pursuer) {
+            return self.pursuer_turn(id, events);
+        }
         // Asleep (a teeming den's sleeper, `den.rs`), it takes no turn.
         if let Some(price) = self.sleep_on(id) {
             return price;
@@ -213,14 +217,7 @@ impl World {
                 kind: AttackKind::Melee,
                 ..
             } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, .. } => {
-                let kind = AttackKind::Melee;
-                let skills = self.skills_of(id, kind, None);
-                let with = self.state.actors[&id].blow_item(&self.content);
-                let price = self.attack_price(id, kind.action(), with, skills);
-                self.attack(id, target, events);
-                price
-            }
+            Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),
             Plan::Gaze(target) => self.creature_gazes(id, target, events),
@@ -242,6 +239,21 @@ impl World {
         } else {
             price
         }
+    }
+
+    /// Creature `id`'s melee attack on `target`; returns its price.
+    pub(super) fn creature_strikes(
+        &mut self,
+        id: ActorId,
+        target: ActorId,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let kind = AttackKind::Melee;
+        let skills = self.skills_of(id, kind, None);
+        let with = self.state.actors[&id].blow_item(&self.content);
+        let price = self.attack_price(id, kind.action(), with, skills);
+        self.attack(id, target, events);
+        price
     }
 
     /// Creature `id` steps in `dir` ([`World::creature_steps`]); returns what it did and its
@@ -622,11 +634,12 @@ impl World {
 
     /// Which cells creature `id` keeps out of on the current level: a creature hostile to the
     /// player does not step into a special room whose effect it shuns (a sanctuary) from outside
-    /// it; one already inside may move about in it, and leave. A shopkeeper keeps out of every
-    /// place but its own (its town's chunk on the walk).
+    /// it; one already inside may move about in it, and leave. A pursuer shuns nothing; a
+    /// shopkeeper keeps out of every place but its own (its town's chunk on the walk).
     pub(in crate::world) fn shuns(&self, id: ActorId) -> impl Fn(Pos) -> bool + '_ {
         let level = self.state.current();
-        let hostile = self.stance(id, self.state.player) == Stance::Hostile;
+        let hostile = self.stance(id, self.state.player) == Stance::Hostile
+            && !self.has_trait(id, Trait::Pursuer);
         let me = self.state.actors.get(&id);
         let inside = me.and_then(|me| level.room_at(me.pos));
         let home = (me.filter(|me| me.is(Trait::Shopkeeper))).map(|me| level.record_at(me.pos).id);
@@ -666,12 +679,17 @@ impl World {
         let through = actor.is(Trait::Incorporeal) && level.phaseable(&self.content, to);
         if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
             let open = self.price_of(id, ActionKind::OpenDoor);
-            // A wedged door it cannot open: it kicks at it (`wedge.rs`).
+            // A wedged door it cannot open: it kicks at it (`wedge.rs`), and so does a pursuer
+            // at a locked one.
             let openable = level
                 .locks
                 .get(&to)
                 .is_none_or(|lock| actor.key_for(&self.content, lock).is_some());
-            if level.wedged.contains_key(&to) && openable {
+            let kicks = match openable {
+                true => level.wedged.contains_key(&to),
+                false => actor.is(Trait::Pursuer),
+            };
+            if kicks {
                 let price = self.creature_kicks_wedge(id, to, events);
                 return Stepped::Opened(price);
             }

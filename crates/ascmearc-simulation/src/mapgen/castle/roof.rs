@@ -11,13 +11,14 @@
 use super::site::{BAILEY, CastleSite, INNER, NONE, PASSAGE};
 use super::stamp_vaults;
 use crate::content::{StairsDir, tower};
+use crate::mapgen::stairs::Given;
 use crate::mapgen::{Canvas, Needs};
 use crate::rng::Rng;
 
 pub(in crate::mapgen) fn build(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    (needs, site, depth): (Needs, &CastleSite, u32),
+    (needs, given, site, depth): (Needs, &Given, &CastleSite, u32),
 ) -> Option<()> {
     let turret = canvas.content.terrain_id(tower::FLOOR)?;
     let (open, void) = (canvas.pal.floor, canvas.pal.void);
@@ -57,7 +58,7 @@ pub(in crate::mapgen) fn build(
             cut += 1;
         }
     }
-    let (up, _) = site.stairs(depth);
+    let up = given.up[0];
     if canvas.get(up) != turret {
         return None;
     }

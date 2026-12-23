@@ -16,6 +16,7 @@ mod incorporeal;
 pub(in crate::world) mod mimic;
 pub(in crate::world) mod parley;
 pub(in crate::world) mod path;
+pub(in crate::world) mod pursuer;
 mod rooted;
 pub(in crate::world) mod snatch;
 pub(in crate::world) mod spawn;
@@ -48,6 +49,7 @@ cfg_if! {
         mod incorporeal_tests;
         mod mimic_tests;
         mod parley_tests;
+        mod pursuer_tests;
         mod rooted_tests;
         mod spawn_tests;
         mod spin_tests;

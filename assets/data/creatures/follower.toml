@@ -1,0 +1,34 @@
+# The Follower (#3934): an altar's bargain sets it after the player for the rest of the run
+# (crates/ascmearc-simulation/src/world/creatures/pursuer.rs). A little slower than the player:
+# who walks on gets away, who waits is caught, and its blows take the same part of anyone, so
+# three kill whoever they hit. In no population: only a bargain (or `summon:follower`) makes one.
+[[creature]]
+id = "follower"
+level = 40
+rarity = "very_rare"
+stray = false
+grades = false
+dread = true
+name = "the Follower"
+plural = "Followers"
+glyph = "F"
+fg = "#8a8f96"
+speed = 850
+faction = "followers"
+traits = ["pursuer", "deathless", "unyielding", "mindless", "lifeless", "no-vitals", "no-corpse", "web-proof"]
+first_sight = "The Follower. It will not stop."
+vision = "darkvision"
+sight = 40
+footsteps = 100
+weight = 200000
+budge = "never"
+stats = { strength = 40, dexterity = 10, toughness = 40, intelligence = 1, willpower = 40, presence = 1 }
+immune = ["fire"]
+blood = "none"
+[creature.attack]
+damage = "1d2"
+share = 35
+damage_type = "bludgeoning"
+name = "hand"
+verb = "strikes"
+to_hit = 60

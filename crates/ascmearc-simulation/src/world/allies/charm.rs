@@ -106,7 +106,7 @@ impl World {
         let actor = &self.state.actors[&id];
         let def = self.content.creature(actor.true_type());
         let who = self.called_phrase(actor);
-        if def.unique || actor.rare().npc.is_some() || actor.is(Trait::Shopkeeper) {
+        if def.unique || actor.rare().npc.is_some() || actor.is(Trait::Unyielding) {
             return Some(Msg::new(msg::allies::NO_ONES_FOOL).role("who", who));
         }
         let mindless = actor.rare().risen.is_some() || actor.is(Trait::Mindless);

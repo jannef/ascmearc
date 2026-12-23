@@ -289,6 +289,57 @@ fn the_go_menu_walks_to_the_place_picked() {
     assert_eq!(at(". Tab Esc"), at(""));
 }
 
+/// The map stays still while look mode's cursor is on the screen, scrolls to it when it goes off,
+/// or starts off it on a place the go menu picked, stays there while it moves back over what is
+/// shown, and returns to the player when look mode ends.
+#[test]
+fn the_map_scrolls_to_a_cursor_off_the_screen() {
+    let mut files = ascmearc_assets::files();
+    let row = format!("#@{}>#", ".".repeat(196));
+    let wall = "#".repeat(row.len());
+    files.insert(
+        "levels/long.toml",
+        &format!(
+            "name = \"Long\"\nambient = [255, 255, 255, 0]\nmap = '''\n{wall}\n{row}\n{wall}\n'''\n\
+             [legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
+             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+             \">\" = {{ terrain = \"stairs_down\", to = \"long\" }}\n"
+        ),
+    );
+    files.insert(
+        "scenarios/long.toml",
+        "name = \"L\"\nstart_level = \"long\"\n",
+    );
+    let case = Case {
+        scenario: "long",
+        actions: "goto:197,1 wait goto:1,1 wait",
+        ..BASE
+    };
+    let mut app = start(&case, Arc::new(Content::load(&files).expect("content")));
+    let resized = crate::frontend::InputEvent::Resized {
+        size: [960, 540],
+        scale: 1.0,
+    };
+    app.client.frame(&[resized], 0.0);
+    let cols = app.console().cols() as i32;
+    let mut left = |keys: &str| {
+        press_keys(&mut app, keys);
+        // The scroll begins, and is over.
+        app.client.frame(&[], 1.0);
+        app.client.frame(&[], 1.0);
+        app.client.map_grid().level_origin.x
+    };
+    // The cursor starts on the player's cell, 1.
+    assert_eq!(left(&format!("l{}", " Right".repeat(cols as usize - 2))), 0);
+    let scrolled = left("Right");
+    assert!((1..=cols).contains(&scrolled), "{scrolled}");
+    assert_eq!(left("Left Left Left"), scrolled);
+    assert_eq!(left("Esc"), 0);
+    // The stairs remembered at the far end, the last of the places.
+    assert_eq!(left(". Shift+Tab"), 200 - cols);
+    assert_eq!(left("Esc"), 0);
+}
+
 /// `.` and a direction run as Alt with it does; so does the numpad's decimal key,
 /// whatever it types. Esc at the prompt takes no time.
 #[test]

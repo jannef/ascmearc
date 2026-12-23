@@ -330,9 +330,9 @@ impl World {
             return Err(Stopped::Held);
         }
         let from = (self.state.actors.get(&target)).ok_or(Stopped::Held)?.pos;
-        // A rooted one is never driven (`rooted.rs`), nor a shopkeeper, nor one planted
+        // A rooted one is never driven (`rooted.rs`), nor an unyielding one, nor one planted
         // (`plant.rs`).
-        if self.has_trait(target, Trait::Rooted) || self.has_trait(target, Trait::Shopkeeper) {
+        if self.has_trait(target, Trait::Rooted) || self.has_trait(target, Trait::Unyielding) {
             return Err(Stopped::Held);
         }
         if self.stands_fast(target) {
