@@ -124,7 +124,7 @@ description = { text = "Vanha, sileäksi kulunut kiviallas, jonka pohjalla vain 
 description = { text = "Vanha, sileäksi kulunut kiviallas, jossa kirkas vesi kumpuaa alhaalta ja valuu pois sen reunan halkeamasta.", of = "a741e3" }
 
 [stairwell]
-description = { text = "Tiiviisti sovitettuja kiviharkkoja lattiasta kattoon. Niiden takana kulkevat portaat, joille täältä ei ole ovea." }
+description = { text = "Tiiviisti sovitettuja kiviharkkoja lattiasta kattoon. Niiden takana kulkevat portaat, joille täältä ei ole ovea.", of = "cca6aa" }
 
 [statue]
 description = { text = "Kiveä, vanhaa ja sileäksi kulunutta sieltä, mihin kädet ovat koskeneet.", of = "b82198" }
