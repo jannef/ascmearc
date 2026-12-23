@@ -3,12 +3,14 @@
 //! weapon, ranks in the weapon's skill and in Sword and board), and the powers of what they wear
 //! and wield, which work for them as for anyone.
 
+use crate::action::AttackKind;
 use crate::damage::Damage;
 use crate::magic::Rarity;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::{
-    Scene, actor_at, builtin, first_of, magic_item, object, outfit, replays_and_saves, scene,
+    Rolled, Scene, actor_at, builtin, first_of, hp_lost, magic_item, object, outfit,
+    replays_and_saves, rig_blow, scene,
 };
 use crate::world::*;
 
@@ -166,13 +168,20 @@ fn what_a_panoply_wears_and_wields_works_for_it() {
         let me = &w.state.actors[&id];
         (me.melee(w.content()), me.max_hp())
     };
+    // The same hit, its draws the same, by a sword of `affixes`: what it cost the player.
+    let hurt = |affixes: &[(&str, u8)]| {
+        let (mut w, id) = dressed(&[("long_sword", affixes)]);
+        let player = w.player_id();
+        let profile = w.state.actors[&id].melee(w.content());
+        rig_blow(&mut w, (id, player), Rolled::Hit);
+        w.attack_with(id, player, AttackKind::Melee, profile, &mut Vec::new());
+        hp_lost(&w, player)
+    };
+    let cut = hurt(&[]);
+    assert!(cut > 0 && hurt(&[("flaming", 9)]) > cut);
     let sword = ("long_sword", &[][..]);
     let (plain, life) = fights(&[sword]);
-    assert!(plain.riders.is_empty());
-    let (flaming, _) = fights(&[("long_sword", &[("flaming", 9)])]);
     let fire = builtin().damage_type_id("fire").expect("fire");
-    let riders: Vec<_> = flaming.riders.iter().map(|r| r.kind).collect();
-    assert_eq!(riders, [fire]);
     let (strong, _) = fights(&[sword, ("iron_ring", &[("of_the_bear", 6)])]);
     assert!(strong.bonus > plain.bonus, "{strong:?} {plain:?}");
     let (_, more) = fights(&[sword, ("gold_amulet", &[("of_the_ox", 6)])]);

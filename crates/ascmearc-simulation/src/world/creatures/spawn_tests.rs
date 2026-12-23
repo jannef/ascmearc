@@ -187,10 +187,10 @@ fn only_levels_with_a_danger_keep_a_spawner() {
 }
 
 /// The property test of the design (§9.6): over many seeds, nothing comes in view or within
-/// the `[spawn]` `away` cells, nothing above the danger but out-of-depth draws within 3, a unique
-/// type once, and the cap holds.
+/// the `[spawn]` `away` cells, nothing above the danger but out-of-depth draws within 3, and a
+/// unique type once.
 #[test]
-fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
+fn what_comes_comes_out_of_sight_and_near_the_danger() {
     for seed in 0..3 {
         let mut w = haunt(seed);
         let danger = w.danger("scene");

@@ -5,7 +5,7 @@
 //! hearing and striking at it).
 
 use crate::geom::Pos;
-use crate::noise::{PerceivedSound, SoundKind};
+use crate::noise::SoundKind;
 use crate::perception::Perception;
 use crate::test_support::{
     Rolled, attacks, events, first_of, rig_blow, run, said, scene, status, times_said,
@@ -249,18 +249,18 @@ fn the_glimpse_a_hit_gives_ends_with_the_turn() {
 
 #[test]
 fn an_unseen_blow_is_something_and_heard_where_it_came_from() {
-    let (mut w, stalker) = room_with('i', Pos::new(2, 1), 255);
-    let player = w.state.player;
+    // Heard loud: with a hearing check, the sound's place is a guess (`hearing.rs`).
+    let room = scene("#####\n#@i.#\n#...#\n#####").without_hearing_checks();
+    let mut w = room.legend('i', "creature = \"invisible_stalker\"").world();
+    let (player, stalker) = (w.player_id(), first_of(&w, "invisible_stalker"));
     rig_blow(&mut w, (stalker, player), Rolled::Hit);
     run(&mut w, "wait");
-
     let told = said(&w).iter().any(|m| m.starts_with("Something "));
     assert!(told, "{:?}", said(&w));
-    // Placed as the unseen are: on its cell or one beside it.
     let at = w.state.actors[&stalker].pos;
     let sounds = w.perception().sounds();
-    let near = |s: &PerceivedSound| s.kind == SoundKind::Fighting && s.pos.chebyshev(at) <= 1;
-    assert!(sounds.iter().any(near), "{sounds:?}");
+    let heard = (sounds.iter()).any(|s| s.kind == SoundKind::Fighting && s.pos == at);
+    assert!(heard, "{sounds:?}");
 }
 
 // ---- the self-buff step --------------------------------------------------------------------
