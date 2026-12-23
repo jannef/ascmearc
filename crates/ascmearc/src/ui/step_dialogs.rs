@@ -250,9 +250,8 @@ fn offer_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ascmearc_simulation::Pos;
     use ascmearc_simulation::ability;
-    use ascmearc_simulation::time::Duration;
-    use ascmearc_simulation::{Pos, Rest};
 
     #[test]
     fn stepping_onto_a_known_trap_asks_first() {
@@ -289,7 +288,7 @@ mod tests {
             std::sync::Arc::new(ascmearc_simulation::content::Content::load(&files).unwrap());
         let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("a run");
         if nutrition < 0 {
-            world.apply(&Action::Rest(Rest::For(Duration::minutes(2))));
+            world.apply_halted(&Action::Rest, 1);
         }
         world
     }

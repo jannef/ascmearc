@@ -213,7 +213,7 @@ fn bloated_training_does_not_depend_on_how_time_is_cut() {
 #[test]
 fn a_halfling_eating_and_resting_bloated_replays() {
     let w = pantry().character(HALFLING).world();
-    let actions = "eat:floor:a eat:floor:a eat:floor:a eat:floor:a eat:floor:a rest:6h wait";
+    let actions = "eat:floor:a eat:floor:a eat:floor:a eat:floor:a eat:floor:a rest*6 wait";
     let (w, _) = replays_and_saves(w, actions);
     assert_eq!(hunger(&w), Hunger::Bloated);
 }

@@ -993,10 +993,6 @@ fn draw_messages(console: &mut Console, game: &Game, mode: InputMode, bindings: 
         }
         return;
     }
-    if mode == InputMode::Rest {
-        console.print_in(1, 0, &rest_prompt(), ACCENT, room);
-        return;
-    }
     if let InputMode::Aim(aim) = mode {
         let view = game.world.perception();
         if let Some(refusal) = aim.line(&view).refusal {
@@ -1062,25 +1058,6 @@ fn message_key(bindings: &Bindings, id: &str) -> String {
         KeyCommand::Help => "Esc".to_string(),
         other => other.name(),
     })
-}
-
-/// The rest prompt, naming each choice's fixed key (`settings::fixed::REST`) where a word starts
-/// with it: `Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)`.
-fn rest_prompt() -> String {
-    let choices: Vec<String> = (crate::settings::fixed::REST.iter())
-        .map(|(key, _, words)| {
-            let words = &ui(*words);
-            let mut starts = std::iter::once(0).chain(words.match_indices(' ').map(|(i, _)| i + 1));
-            match starts.find(|&at| words[at..].starts_with(key)) {
-                Some(at) => {
-                    let rest = &words[at + key.len()..];
-                    format!("{}({key}){rest}", &words[..at])
-                }
-                None => format!("{words} ({key})"),
-            }
-        })
-        .collect();
-    ui_with(T::REST, &[("choices", Arg::text(choices.join(", ")))])
 }
 
 /// The status bar's reminder of where the keys are: the help key, else the pause menu (which
@@ -1669,9 +1646,9 @@ mod tests {
         );
         // The shakes show within a day, and are known a day later: still just "Diseased".
         for _ in 0..2 {
-            world.apply(&Action::Rest(ascmearc_simulation::Rest::For(
-                ascmearc_simulation::time::Duration::hours(24),
-            )));
+            for _ in 0..24 {
+                world.apply(&Action::Rest);
+            }
             assert_eq!(
                 texts(&world)[..4],
                 ["Hoard", "HP 10/10", "MP 0/0", "Diseased"]
@@ -1898,10 +1875,6 @@ mod tests {
     #[test]
     fn prompts_name_the_keys_as_bound() {
         let mut b = Bindings::default();
-        assert_eq!(
-            rest_prompt(),
-            "Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)"
-        );
         assert_eq!(controls_hint(&b), "? controls");
         b.0.retain(|(_, c)| *c != KeyCommand::Help);
         assert_eq!(controls_hint(&b), "Esc menu");

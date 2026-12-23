@@ -1,14 +1,17 @@
 //! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner).
-//! Two floors share the stair between them, so a stair stands at the same cell of both, and its
+//! Two floors share the stair between them, so a stair stands on one cell of both, and its
 //! place is a function of the seed, the branch, and which two floors it joins. A castle's and a
-//! tower's come from the site their floors share; the others' are drawn:
+//! tower's come from the site their floors share; the others' are drawn, on the world's grid as
+//! the branch lies on it, counted from its entrance's chunk ([`LevelPlan::lies`]):
 //!
 //! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
-//! From the last boundary up, [`open`] keeps the cells a stair may stand on: those from which the
-//! floor below has a cell left for its own way down, far enough off, with a spot beside the two for
-//! every vault the floor names. Then the stairs are drawn from the first boundary down, each among
-//! the cells its boundary keeps that suit the stair before it. So no draw ever leads into a corner,
-//! and a branch with no such cells is refused as it loads ([`check`]).
+//! From the last boundary up, [`Stack::open`] keeps the cells a stair may stand on: those from
+//! which the floor below has a cell left for its own way down, far enough off, with a spot beside
+//! the two for every vault the floor names. Then the stairs are drawn from the first boundary down,
+//! each among the cells its boundary keeps that suit the stair before it. So no draw ever leads
+//! into a corner, and a branch with no such cells is refused as it loads ([`check`]). The entrance
+//! stands over boundary 0, and a hand-made level below the last floor has the last boundary's one
+//! cell.
 //!
 //! A floor of an endless branch shares no stair, as every one leads to a floor that has never been:
 //! it is drawn as a branch of its own, one floor deep. A Pit's floors share theirs within the Pit.
@@ -16,9 +19,11 @@
 use super::castle::site::castle_site;
 use super::minster;
 use super::voronoi::{self, Stands};
-use crate::content::{Content, DungeonDef, Generator, LevelPlan};
+use crate::chunk::{Chunk, chunks_of};
+use crate::content::{Content, DungeonDef, Generator, LevelPlan, MARGIN, StairsDir, lies};
 use crate::geom::Pos;
 use crate::rng::Rng;
+use ascmearc_floors::Rect;
 
 /// The stairs a floor is given, the one the player arrives by first.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -31,55 +36,94 @@ pub(crate) struct Given {
 /// no site passes for.
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
-    let (up, down) = match &plan.generator {
-        Generator::Castle(_) => {
-            let (way_in, on) = castle_site(content, seed, def)?.stairs(depth);
-            (way_in, def.leads_down(depth).then_some(on))
-        }
-        Generator::Tower(_) => {
-            let (down, up) = def.tower.as_ref()?.stairs_at(depth)?;
-            (up, Some(down))
-        }
-        _ => drawn(content, seed, id, (def, depth, plan))?,
-    };
+    let branch = id.rsplit_once(':')?.0;
+    if def.endless.is_none() {
+        return of_branch(content, seed, (def, branch)).swap_remove(depth as usize - 1);
+    }
+    let drawn = draw(
+        seed,
+        branch,
+        &Stack::alone(given(content, def, (depth, plan))?),
+    );
     Some(Given {
-        up: vec![up],
-        down: down.into_iter().collect(),
+        up: vec![on_floor(plan, drawn[0])],
+        down: vec![on_floor(plan, drawn[1])],
     })
 }
 
-/// [`of_floor`] where they are drawn: the way up, and the way down if there is one.
-fn drawn(
+/// The stairs of every floor of bounded `def`, a Pit's too (`branch`: its own id), in a run of
+/// `seed`, as [`of_floor`] gives each.
+pub(crate) fn of_branch(
     content: &Content,
     seed: u64,
-    id: &str,
-    (def, depth, plan): (&DungeonDef, u32, &LevelPlan),
-) -> Option<(Pos, Option<Pos>)> {
-    let floor = given(content, def, (depth, plan))?;
-    let (floors, depth) = match def.endless {
-        Some(_) => (vec![Some(floor)], 1),
-        None => (of_branch(content, def), depth as usize),
+    (def, branch): (&DungeonDef, &str),
+) -> Vec<Option<Given>> {
+    let site = castle_site(content, seed, def);
+    let drawn = draw(seed, branch, &Stack::of(content, def));
+    let floor = |depth: u32| {
+        let plan = def.plan(depth)?;
+        let (up, down) = match &plan.generator {
+            Generator::Castle(_) => {
+                let (way_in, on) = site.as_ref()?.stairs(depth);
+                (way_in, def.leads_down(depth).then_some(on))
+            }
+            Generator::Tower(_) => {
+                let (down, up) = def.tower.as_ref()?.stairs_at(depth)?;
+                (up, Some(down))
+            }
+            _ => {
+                let d = depth as usize;
+                let on = drawn.get(d).map(|p| on_floor(plan, *p));
+                (on_floor(plan, drawn[d - 1]), on)
+            }
+        };
+        Some(Given {
+            up: vec![up],
+            down: down.into_iter().collect(),
+        })
     };
-    let open = open(&floors, def.leads_down(def.depth), usize::MAX);
-    let branch = id.rsplit_once(':')?.0;
+    (1..=def.depth).map(floor).collect()
+}
+
+/// Cell `p` of the branch's grid on the floor of `plan`.
+fn on_floor(plan: &LevelPlan, p: Pos) -> Pos {
+    let lies = plan.lies();
+    Pos::new(p.x - lies.x, p.y - lies.y)
+}
+
+/// The cell of each boundary of `stack`, from boundary 0, by the streams of `name`.
+fn draw(seed: u64, name: &str, stack: &Stack) -> Vec<Pos> {
     let mut at: Vec<Pos> = Vec::new();
-    for (b, cells) in open.iter().enumerate().take(depth + 1) {
-        let above = b.checked_sub(1).and_then(|above| floors[above].as_ref());
+    for (b, cells) in stack.open(usize::MAX).iter().enumerate() {
+        let above = b
+            .checked_sub(1)
+            .and_then(|above| stack.floors[above].as_ref());
         let suited: Vec<Pos> = match above {
             Some(floor) => (cells.iter().copied())
-                .filter(|p| floor.suits(&[at[b - 1], *p]))
+                .filter(|p| floor.suits([at[b - 1], *p]))
                 .collect(),
             None => cells.clone(),
         };
-        let mut rng = Rng::stream(seed, &format!("stairs/{branch}/{b}"));
+        let mut rng = Rng::stream(seed, &format!("stairs/{name}/{b}"));
         // Only a boundary between floors of a site has no cells: nobody asks for it.
         at.push(rng.pick(&suited).copied().unwrap_or(Pos::new(0, 0)));
     }
-    Some((at[depth - 1], at.get(depth).copied()))
+    at
 }
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
 pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
+    // An endless branch's one floor is every floor.
+    for depth in 2..=def.depth {
+        let lies = |d| def.plan(d).map(LevelPlan::lies);
+        if let (Some(above), Some(below)) = (lies(depth - 1), lies(depth))
+            && !chunks_of(below).any(|c| chunks_of(above).any(|o| o == c))
+        {
+            return Err(format!(
+                "floor {depth} shares no chunk with the floor above it, so no stair joins them"
+            ));
+        }
+    }
     // The first floor shut, with at most `most` cells kept a boundary.
     let shut = |most: usize| {
         if def.endless.is_some() {
@@ -94,12 +138,12 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
             plans.find_map(|p| {
                 let floor = given(content, def, p)?;
                 let apart = floor.apart;
-                (open(&[Some(floor)], true, most)[0].is_empty()).then_some((p.0, apart))
+                (Stack::alone(floor).open(most)[0].is_empty()).then_some((p.0, apart))
             })
         } else {
-            let floors = of_branch(content, def);
-            let open = open(&floors, def.leads_down(def.depth), most);
-            let mut floors = (1..).zip(floors.iter().zip(&open));
+            let stack = Stack::of(content, def);
+            let open = stack.open(most);
+            let mut floors = (1..).zip(stack.floors.iter().zip(&open));
             floors.find_map(|(depth, (floor, cells))| {
                 let apart = floor.as_ref()?.apart;
                 cells.is_empty().then_some((depth, apart))
@@ -122,18 +166,25 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
 /// A floor whose stairs are drawn.
 struct Floor<'a> {
     generator: &'a Generator,
-    size: (i32, i32),
+    /// Where it lies on the grid its branch's stairs are drawn on.
+    lies: Rect,
     /// How the vaults it names may stand.
     vaults: Stands,
     /// The least distance between its stairs.
     apart: i32,
 }
 
-/// The floors of `def` from the first down, each if it is given its stairs.
-fn of_branch<'a>(content: &Content, def: &'a DungeonDef) -> Vec<Option<Floor<'a>>> {
-    (1..=def.depth)
-        .map(|d| given(content, def, (d, def.plan(d)?)))
-        .collect()
+/// Floors whose stairs are drawn together.
+struct Stack<'a> {
+    /// From the first down, each if it is given its stairs.
+    floors: Vec<Option<Floor<'a>>>,
+    /// Whether the last has a way down.
+    on: bool,
+    /// The cells of the entrance's square the way out may stand on, where the first floor lies
+    /// under it.
+    mouth: Option<Rect>,
+    /// The way down's cell, where the `<` of a hand-made level below has it.
+    foot: Option<Pos>,
 }
 
 /// The floor of `def` at a depth with its plan, if it is given its stairs. A boss's stands round
@@ -155,7 +206,7 @@ fn given<'a>(
     let vaults: Vec<_> = vaults.map(|v| (v.width(), v.height())).collect();
     Some(Floor {
         generator: &plan.generator,
-        size,
+        lies: plan.lies(),
         vaults: Stands::new(size, &vaults),
         apart: match plan.generator.is_one_way() {
             true => size.0 * 2 / 3,
@@ -167,46 +218,85 @@ fn given<'a>(
 impl Floor<'_> {
     /// Whether it takes `stairs`: far enough apart, with a spot for its vaults, and where its
     /// generator has a room for each.
-    fn suits(&self, stairs: &[Pos]) -> bool {
+    fn suits<const N: usize>(&self, stairs: [Pos; N]) -> bool {
+        let stairs = stairs.map(|s| Pos::new(s.x - self.lies.x, s.y - self.lies.y));
         (stairs.windows(2)).all(|s| s[0].chebyshev(s[1]) >= self.apart)
-            && self.vaults.beside(stairs).is_some()
+            && self.vaults.beside(&stairs).is_some()
             && match self.generator {
-                Generator::Minster(p) => minster::takes(self.size, stairs, p),
+                Generator::Minster(p) => minster::takes((self.lies.w, self.lies.h), &stairs, p),
                 _ => true,
             }
     }
 }
 
-/// The cells each boundary of a branch of `floors` keeps (module docs), from boundary 0; none
-/// where no floor beside it is given its stairs. `on`: whether the last floor has a way down.
-/// The first `most` a boundary: cells it does keep, though fewer than all may leave the one above
-/// none.
-fn open(floors: &[Option<Floor>], on: bool, most: usize) -> Vec<Vec<Pos>> {
-    let mut open: Vec<Vec<Pos>> = Vec::new();
-    for b in (0..floors.len() + usize::from(on)).rev() {
-        let above = b.checked_sub(1).and_then(|above| floors[above].as_ref());
-        let below = floors.get(b).and_then(Option::as_ref);
-        // The cells both floors have for a stair.
-        let size = (above.iter().chain(&below))
-            .map(|f| f.size)
-            .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1)));
-        let next = open.last();
-        open.push(
-            (size.into_iter().flat_map(voronoi::stair_cells))
-                .filter(|p| match (below, next) {
-                    // A cell the floor takes for no stair is not tried with each cell below.
-                    (Some(floor), Some(next)) => {
-                        floor.suits(&[*p]) && next.iter().any(|q| floor.suits(&[*p, *q]))
-                    }
-                    (Some(floor), None) => floor.suits(&[*p]),
-                    (None, _) => true,
-                })
-                .take(most)
-                .collect(),
-        );
+impl<'a> Stack<'a> {
+    fn alone(floor: Floor<'a>) -> Self {
+        Self {
+            floors: vec![Some(floor)],
+            on: true,
+            mouth: None,
+            foot: None,
+        }
     }
-    open.reverse();
-    open
+
+    fn of(content: &Content, def: &'a DungeonDef) -> Self {
+        let entrance = Chunk::new(0, 0);
+        let over = def
+            .plan(1)
+            .is_some_and(|p| chunks_of(p.lies()).any(|c| c == entrance));
+        // The level at the bottom lies centred in the last floor's chunk (`content/plan.rs`).
+        let foot = || {
+            let (last, bottom) = (def.plan(def.depth)?, content.level(def.bottom.as_deref()?)?);
+            let up = bottom.way(StairsDir::Up, &def.level_id(def.depth))?;
+            let at = lies(
+                last.chunk,
+                (bottom.terrain.width(), bottom.terrain.height()),
+            );
+            Some(Pos::new(at.x + up.x, at.y + up.y))
+        };
+        Self {
+            floors: (1..=def.depth)
+                .map(|d| given(content, def, (d, def.plan(d)?)))
+                .collect(),
+            on: def.leads_down(def.depth),
+            mouth: over.then(|| entrance.cells().grown(-MARGIN)),
+            foot: foot(),
+        }
+    }
+
+    /// The cells each boundary keeps (module docs), from boundary 0; none where no floor beside
+    /// it is given its stairs. The first `most` a boundary: cells it does keep, though fewer than
+    /// all may leave the one above none.
+    fn open(&self, most: usize) -> Vec<Vec<Pos>> {
+        let floors = &self.floors;
+        let mut open: Vec<Vec<Pos>> = Vec::new();
+        for b in (0..floors.len() + usize::from(self.on)).rev() {
+            let above = b.checked_sub(1).and_then(|above| floors[above].as_ref());
+            let below = floors.get(b).and_then(Option::as_ref);
+            // The cells both floors have for a stair.
+            let common = (above.iter().chain(&below))
+                .map(|f| voronoi::stair_cells(f.lies))
+                .chain(self.mouth.filter(|_| b == 0))
+                .reduce(|a, b| a.common(&b));
+            let next = open.last();
+            open.push(
+                (common.into_iter().flat_map(Rect::cells))
+                    .filter(|p| b < floors.len() || self.foot.is_none_or(|foot| foot == *p))
+                    .filter(|p| match (below, next) {
+                        // A cell the floor takes for no stair is not tried with each cell below.
+                        (Some(floor), Some(next)) => {
+                            floor.suits([*p]) && next.iter().any(|q| floor.suits([*p, *q]))
+                        }
+                        (Some(floor), None) => floor.suits([*p]),
+                        (None, _) => true,
+                    })
+                    .take(most)
+                    .collect(),
+            );
+        }
+        open.reverse();
+        open
+    }
 }
 
 #[cfg(test)]

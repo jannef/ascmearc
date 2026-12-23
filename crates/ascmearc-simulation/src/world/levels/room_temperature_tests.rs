@@ -86,7 +86,7 @@ fn the_player_feels_it_where_they_stand_and_nothing_else_happens() {
     assert_eq!(w.perception().temperature(), Temperature::degrees(-15));
     // An hour's rest in the cold: no status, no harm (what the cold does is the environment's).
     let hp = w.state.player().hp;
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert!(
         w.state.player().effects.is_empty(),
         "the room gives no status"
@@ -111,7 +111,7 @@ fn a_cold_rooms_pool_is_frozen_on_a_mild_level_and_the_water_beside_it_is_not() 
     );
     // And it keeps growing there, and only there.
     let before = mm(&w, COLD);
-    run(&mut w, "rest:24h");
+    run(&mut w, "rest*24");
     assert!(mm(&w, COLD) > before);
     assert_eq!((mm(&w, PLAIN), mm(&w, HOT)), (0, 0));
 }
@@ -126,7 +126,7 @@ fn a_hot_room_melts_its_ice_while_the_frost_holds_outside() {
     run(&mut w, "freeze:14,2,1");
     assert_eq!(mm(&w, HOT), 100);
     let outside = mm(&w, PLAIN);
-    run(&mut w, "rest:24h");
+    run(&mut w, "rest*24");
     assert_eq!(w.state.current().ice_at(HOT), None);
     assert!(mm(&w, PLAIN) > outside, "the frost outside goes on");
 }
@@ -149,7 +149,7 @@ fn the_ice_is_alike_however_the_time_passes() {
     let (time, ice, w) = passed("skip:5h skip:19h");
     assert!(mm(&w, COLD) > mm(&w, PLAIN) && mm(&w, PLAIN) > 0);
     assert_eq!(mm(&w, HOT), 0);
-    for text in ["rest:24h", "wait*10 rest:1439m"] {
+    for text in ["rest*24", "wait*600 rest*23"] {
         let (then, there, _) = passed(text);
         assert_eq!((then, there), (time, ice.clone()), "{text}");
     }

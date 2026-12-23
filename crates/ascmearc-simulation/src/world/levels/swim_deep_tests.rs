@@ -272,7 +272,7 @@ fn what_cannot_be_done_in_the_water_is_refused() {
     for (action, line) in [
         ("drop", "It would sink."),
         ("pickup", "It would sink."),
-        ("rest:1m", "You cannot rest in deep water."),
+        ("rest", "You cannot rest in deep water."),
         ("search:10", "You cannot search in deep water."),
         ("dig:E", "You cannot dig in deep water."),
         ("use_tool", "The water would only put it out."),

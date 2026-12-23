@@ -479,8 +479,8 @@ fn a_loaded_game_goes_on_as_the_saved_one() {
     let mut a = mid_track();
     let content = a.content().clone();
     let mut b = crate::save::decode(&crate::save::encode(&a), content).expect("loads");
-    run(&mut a, "wait move:E move:E rest:1h");
-    run(&mut b, "wait move:E move:E rest:1h");
+    run(&mut a, "wait move:E move:E rest");
+    run(&mut b, "wait move:E move:E rest");
     assert_eq!(b.state(), a.state());
 }
 
@@ -508,6 +508,6 @@ fn a_player_not_ready_to_act_is_no_state_the_game_loads() {
 fn replays_reproduce_every_action_of_every_creature() {
     replays_and_saves(
         at("track"),
-        "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend",
+        "move:E move:E wait rest skip:1h move:W move:S move:W descend wait ascend",
     );
 }

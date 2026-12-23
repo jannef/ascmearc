@@ -21,7 +21,7 @@
 
 use super::craft::terrain;
 use super::work::Begun;
-use crate::action::{Breach, Event, MAX_REST};
+use crate::action::{Breach, Event};
 use crate::content::StatUse;
 use crate::content::{ActionKind, Content, Effect, LevelKind};
 use crate::geom::{Dir, Pos};
@@ -32,7 +32,7 @@ use crate::sight::LineOfSight;
 use crate::skills::{Effect as SkillEffect, Use};
 use crate::stats::Stat;
 use crate::talent::TalentMods;
-use crate::time::Duration;
+use crate::time::{DAY, Duration};
 use crate::world::combat::fight::word;
 use crate::world::{Ended, LevelState, Spent, World};
 
@@ -40,8 +40,8 @@ use crate::world::{Ended, LevelState, Spent, World};
 /// power × (Strength + 10) / 20, needs no rounding.
 pub const WORK_SCALE: u32 = 20;
 
-/// The longest one dig goes on: a day, like the longest rest.
-pub const MAX_DIG: Duration = MAX_REST;
+/// The longest one dig goes on: a day.
+pub const MAX_DIG: Duration = Duration::seconds(DAY);
 
 /// The work one turn of digging does with a tool of `power` at Strength `strength` (the score),
 /// in [`WORK_SCALE`]ths of a point of hardness: power × (Strength + 10). A pick-axe (power 10)

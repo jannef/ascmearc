@@ -39,7 +39,7 @@ fixed in its code.
   close, chat, dig, a direction ability), from the perception only (`ascmearc_simulation::beside`).
   A direction ability with no target is unavailable; Listen and Wedge are left out without one (the
   owner).
-- Prompts in the message line (directions, rest, look, aiming, `--more--`) are `InputMode`s, not
+- Prompts in the message line (directions, the go menu, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
   ask (a `move` steps onto whatever is there).
 - A step asks at most one dialog, the first that applies: deep water, a known trap,

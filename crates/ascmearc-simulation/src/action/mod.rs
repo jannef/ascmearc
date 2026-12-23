@@ -6,7 +6,7 @@ use crate::content::{
     StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
-use crate::time::{DAY, Duration};
+use crate::time::Duration;
 use crate::weather::Weather;
 use crate::world::{ActorId, Conversation};
 use serde::{Deserialize, Serialize};
@@ -105,9 +105,9 @@ pub enum Action {
         item: usize,
         at: Pos,
     },
-    /// Wait turn after turn (creatures act) until the goal, stopping early when a creature comes
-    /// into view or a message is logged.
-    Rest(Rest),
+    /// Wait an hour, turn after turn (creatures act), stopping early when a creature comes into
+    /// view or a message is logged.
+    Rest,
     /// Answer the overworld encounter that is pending (`encounter:ambush`, `evade`, `fight`,
     /// `hail`, `hunt`, `pass`): lie in wait (ten minutes), slip away (a check; half the step's time
     /// again), or fight, hail, or hunt (the area opens as `>` opens it), or pass by (no time).
@@ -585,21 +585,6 @@ pub enum Command {
     /// Set on: go to that cell and fight what is near it.
     SetOn(Pos),
 }
-
-/// How long to rest.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Rest {
-    /// For this long (at most a day).
-    For(Duration),
-    /// Until the next sunrise (the sun's path: [`crate::light::Sun::next_rise`]).
-    Dawn,
-    /// Until the next sunset ([`crate::light::Sun::next_set`]).
-    Dusk,
-}
-
-/// The longest rest for a while, and a rest until a dawn or dusk that never comes.
-pub const MAX_REST: Duration = Duration::seconds(DAY);
 
 /// Where the food of a meal is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -230,7 +230,7 @@ fn rested_across(change: GameTime) -> (World, Vec<String>) {
     let mut w = rainy("courtyard");
     let before = GameTime::from_seconds(change.seconds() - 30 * 60);
     w.apply(&Action::SkipTime(before.since(w.time())));
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     let said = texts(&w);
     (w, said)
 }
@@ -294,7 +294,7 @@ fn the_override_lasts_three_hours() {
 fn the_override_replays_and_saves() {
     replays_and_saves(
         world("courtyard"),
-        "skip:330m weather:heavy wait move:E rest:1h weather:overcast wait skip:2h wait \
+        "skip:330m weather:heavy wait move:E rest weather:overcast wait skip:2h wait \
          skip:1h wait move:W",
     );
     // Still running, a save keeps it, and so the weather.
@@ -330,7 +330,7 @@ fn rain_that_ran_out_leaves_damp_ground_and_nothing_else() {
     let mut twin = loaded;
     twin.state.past_weather = None;
     for w in [&mut w, &mut twin] {
-        run(w, "wait move:E move:W rest:1h wait");
+        run(w, "wait move:E move:W rest wait");
     }
     assert!(w.perception().damp(here) > 0);
     assert_eq!(twin.perception().damp(here), 0);

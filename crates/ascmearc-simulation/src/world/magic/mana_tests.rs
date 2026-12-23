@@ -134,7 +134,7 @@ fn suffer(w: &mut World, id: &str, degrees: u16) {
 fn an_hour(w: &mut World, rest: bool) -> i32 {
     set_mana(w, 10);
     if rest {
-        w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+        w.apply(&Action::Rest);
     } else {
         run(w, "wait*600");
     }
@@ -276,7 +276,7 @@ fn an_hours_rest_in_one_action_makes_up_for_a_daze_and_waits_do_not() {
         set_mana(w, 20);
         suffer(w, "dazed", 1);
     }
-    rested.apply(&Action::Rest(Rest::For(Duration::minutes(30))));
+    rested.apply_halted(&Action::Rest, 6);
     run(&mut waited, "wait*300");
     assert_eq!(rested.time(), waited.time());
     assert_eq!(mana(&waited) - 20, 30 * 60 / 240 / 2, "half as fast dazed");
@@ -481,7 +481,7 @@ fn mana_is_in_the_state_hash() {
 
 #[test]
 fn spending_and_resting_replay_and_save() {
-    let (w, _) = replays_and_saves(world(), "drain:40 wait*3 rest:30m drain:5 wait*20");
+    let (w, _) = replays_and_saves(world(), "drain:40 wait*3 rest drain:5 wait*20");
     assert!(mana(&w) < 102, "spent");
 }
 
