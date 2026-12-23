@@ -16,5 +16,4 @@ or a doc names that is not in this folder is one of those: the game is described
 ## The files
 
 Each file's opening lines give its state: `audio.md`, `continuous-world.md`, `fx-eye-candy.md`,
-`music.md` (the orchestra's notes in `synth-orchestra/`), `particles.md`, `religions.md`,
-`tui-client.md`.
+`music.md` (the orchestra's notes in `synth-orchestra/`), `particles.md`, `religions.md`.

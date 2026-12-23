@@ -78,7 +78,7 @@ fn main() -> ExitCode {
     let errors = log.as_ref().and_then(|file| file.try_clone().ok());
     install_log(log);
     // A terminal draws none of what the effects add: the client packs none of it, and paces
-    // as when still (docs/design/tui-client.md §5).
+    // as when still.
     args.reduced_effects = true;
     let Ok(prepared) = ascmearc::prepare(&args) else {
         return ExitCode::FAILURE;

@@ -260,7 +260,10 @@ The same `ascmearc-host` built for wasm32 runs the `App` on a `<canvas>` with We
   terminal on quit, on an error, and on a panic of the host's thread (a helper's, which the
   game survives, only goes to the log). SIGTERM, SIGHUP, and SIGINT from outside are
   `CloseRequested`, and an error gives the client its last frame, so the run is saved. Ctrl+C
-  in raw mode is a key.
+  in raw mode is a key. **On Windows** a closed console window ends the process before it can
+  save, so the run is as its last autosave left it: holding the process open takes `unsafe`. Nor
+  is stderr put aside there: a helper thread's panic is written over the picture. Nobody has
+  played it on Windows yet: what is said of it here is read from the code.
 - **Sound is the window host's output** (`ascmearc-audio`'s `sound.rs`), never hushed for
   focus. **No sound over SSH, by design** (the owner, 2026-12-15): the game sounds on the
   machine it runs on.

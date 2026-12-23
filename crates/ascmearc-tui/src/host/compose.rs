@@ -1,4 +1,4 @@
-//! The terminal's picture (docs/design/tui-client.md §4): what the host keeps of the frames,
+//! The terminal's picture: what the host keeps of the frames,
 //! composed into a grid of terminal cells back to front. The map console under its flat light;
 //! the free glyphs snapped to the cells under their centres; the tints and the frosts' tints;
 //! the UI console over all. What only a GPU draws (glow, particles, bloom, the burn, the warp,

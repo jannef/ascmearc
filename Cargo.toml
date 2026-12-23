@@ -23,7 +23,6 @@ members = [
   "crates/workspace-hack",
   "xtask",
 ]
-# Without the terminal game: its crossterm does not build on Windows (no `windows` feature).
 default-members = [
   "crates/ascmearc-app",
   "crates/ascmearc-assets",
@@ -41,6 +40,7 @@ default-members = [
   "crates/ascmearc-score",
   "crates/ascmearc-sfx",
   "crates/ascmearc-synth",
+  "crates/ascmearc-tui",
   "crates/ascmearc-worklet",
   "crates/ascmearc",
 ]

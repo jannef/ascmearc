@@ -73,7 +73,7 @@ static ROWS: &[KeyRow] = &{
     [
         // Movement is ADOM's: the numpad and the arrows (its letters are other commands: `k` kick,
         // `l` look, `u` use a tool), and for the diagonals the numpad's with Num Lock off, as a
-        // plain terminal sends them (NetHack's; docs/design/tui-client.md §9).
+        // plain terminal sends them (NetHack's).
         play(Move(N), T::COMMAND_MOVE_N, &["Numpad8", "ArrowUp"]),
         play(Move(NE), T::COMMAND_MOVE_NE, &["Numpad9", "PageUp"]),
         play(Move(E), T::COMMAND_MOVE_E, &["Numpad6", "ArrowRight"]),

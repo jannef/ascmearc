@@ -1,4 +1,4 @@
-//! The terminal host (docs/dev/client.md, "The terminal host"; docs/design/tui-client.md): the
+//! The terminal host (docs/dev/client.md, "The terminal host"): the
 //! engine's seam drawn as character cells, on the loop every host shares (`ascmearc_pump`). It
 //! names the seam (`ascmearc_engine`), the loop, and crossterm, and nothing of the client (the
 //! test below keeps it so); the engine's window host and its renderer are not among its

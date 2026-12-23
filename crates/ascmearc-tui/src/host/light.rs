@@ -1,4 +1,4 @@
-//! The map's light in the terminal (docs/design/tui-client.md §4): one flat light a cell, made
+//! The map's light in the terminal: one flat light a cell, made
 //! on the CPU from what the frame carries for the GPU's compose pass. Steady: no flicker,
 //! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is
 //! `shade.rs`.

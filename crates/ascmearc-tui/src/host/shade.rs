@@ -1,4 +1,4 @@
-//! A colour under the map's light, on the CPU (docs/design/tui-client.md §4). Mirrored on the
+//! A colour under the map's light, on the CPU. Mirrored on the
 //! GPU in `lighting.wgsl`: change both together.
 
 use glam::{IVec2, Vec3};
