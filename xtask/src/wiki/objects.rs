@@ -12,6 +12,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("objects.md", objects),
     ("item-classes.md", item_classes),
     ("shops.md", shops),
+    ("shop-purses.md", shop_purses),
     ("restock.md", restock),
     ("shop-levels.md", shop_levels),
     ("magic-worth.md", magic_worth),
@@ -234,6 +235,24 @@ pub(super) fn shops(content: &Content) -> String {
             def.markup,
             def.pays
         );
+    }
+    out
+}
+
+/// How much gold each kind of shop's keeper has to buy with, by the player's level.
+pub(super) fn shop_purses(content: &Content) -> String {
+    let levels = [1, 10, 25, 50];
+    let mut out = String::from("| Shop |");
+    for level in levels {
+        let _ = write!(out, " Level {level} |");
+    }
+    out.push_str("\n|---|---:|---:|---:|---:|\n");
+    for def in content.shops().defs() {
+        let _ = write!(out, "| {} |", capital(&def.name));
+        for level in levels {
+            let _ = write!(out, " {} |", def.purse.at(level));
+        }
+        out.push('\n');
     }
     out
 }

@@ -101,7 +101,7 @@ pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, candidates: &[Candidate]
         let stack = shops.lay_out(content, rng, object, made_at);
         canvas.objects.insert(p, vec![stack]);
     }
-    let mut spawn = shops.keeper_spawn(post);
+    let mut spawn = shops.keeper_spawn(kind, post);
     spawn.creature = odds.keeper;
     canvas.creatures.push(spawn);
     canvas.shops.push(ShopPlan {

@@ -7,8 +7,8 @@ use crate::geom::Dir;
 use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::test_support::{
-    Scene, actor_at, builtin, carried, draws, gives, last_text as last, refuses, replays_and_saves,
-    rig_contest, run, scene, shop, skill_marks, times_said_part,
+    Scene, actor_at, builtin, carried, draws, gives, gold, last_text as last, refuses,
+    replays_and_saves, rig_contest, run, scene, shop, skill_marks, times_said_part,
 };
 use crate::world::*;
 
@@ -215,11 +215,6 @@ fn in_shop() -> (World, ActorId) {
     gives(&mut w, "gold_coin", 60);
     let keeper = w.state.current().shops[0].keeper;
     (w, keeper)
-}
-
-fn gold(w: &World, id: ActorId) -> u32 {
-    let currency = w.content().shops().currency;
-    count_of(&w.state.actors[&id].inventory, currency)
 }
 
 #[test]
