@@ -27,7 +27,7 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
         Deed::KilledHostile => "Killing someone hostile to you",
         Deed::AttackedShopkeeper => "Attacking a shopkeeper",
         Deed::Theft => "Stealing",
-        Deed::PaidDebt => "Paying a shopkeeper what you owe",
+        Deed::Bought => "Buying from a shopkeeper for gold",
         Deed::AteKin => "Eating one of your own kind, or a peaceful creature that talks",
         Deed::AteSapient => "Eating the flesh of a thinking creature",
         Deed::EatProfane => "Eating a profane corpse",

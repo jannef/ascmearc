@@ -4,6 +4,7 @@
 //! `ModalScreen` impl here (most are one `modal!` line).
 
 use super::abilities_screen::AbilitiesScreen;
+use super::barter_screen::BarterScreen;
 use super::character_screen::CharacterScreen;
 use super::characters_screen::CharactersScreen;
 use super::chargen_screen::{ChoiceScreen, SummaryScreen};
@@ -153,6 +154,7 @@ modal!(ScribeScreen => Scribe, handle(), draw(), fit);
 modal!(RigScreen => Rig, handle(), draw(), fit);
 modal!(StanceScreen => Stances, handle(), draw(), fit);
 modal!(LevelUpScreen => LevelUp, handle(), draw(), fit);
+modal!(BarterScreen => Barter, handle(), draw(), fit);
 modal!(DialogScreen => Dialog, handle(), draw());
 
 /// The main menu, or the pause menu over a run; it shows the stack's notice.

@@ -52,6 +52,7 @@ throw_voice = { text = "Heität äänesi.", of = "6dae5f" }
 throw_voice_only_seen = { text = "Voit heittää äänesi vain paikkaan, jonka näet.", of = "8ef8f6" }
 throw_voice_unknown = { text = "Et osaa heittää ääntäsi.", of = "177013" }
 time_skips_dev = { text = "Aika hyppää eteenpäin: {time:bare} (dev).", of = "90dee4" }
+too_dark_to_explore = { text = "On liian pimeää nähdä, mitä edempänä on.", of = "6b5fb6" }
 trap_in_the_way = { text = "Tiellä on ansa.", of = "206982" }
 vision_dev = { text = "Näkö: {name:label}.", of = "0bff1e" }
 wall_collapses = { text = "Seinä sortuu!", of = "d8e454" }

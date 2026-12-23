@@ -191,12 +191,8 @@ impl Steps {
                 *danger = step.and_then(|d| Ground::of(view).danger(at.step(d)));
                 step.filter(|_| danger.is_none())
             }
-            Toward::Explore(exploring) => exploring.look(view, &self.visited),
+            Toward::Explore(exploring) => exploring.look(view),
         };
-        // Its first step was asked about; a later one never makes a thief of a debtor.
-        if at != from {
-            self.next = (self.next).filter(|&d| !view.steals_by_step(at.step(d)));
-        }
     }
 
     /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run
@@ -318,7 +314,10 @@ impl World {
         let ended = self.keep_end(run.keep);
         self.action.long = Long::None;
         let (came_line, over) = match run.steps.toward {
-            Toward::Explore(exploring) => (msg::turn::STOP_EXPLORING_CAME, exploring.over),
+            Toward::Explore(exploring) => {
+                self.state.gloom = exploring.gloom;
+                (msg::turn::STOP_EXPLORING_CAME, exploring.over)
+            }
             Toward::Cell(_, danger, said) if self.counts.said == said => {
                 (msg::turn::STOP_RUNNING_CAME, danger)
             }

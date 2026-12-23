@@ -37,7 +37,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 - One key walks the player to the nearest ground with something unseen beside it, and on to the next, by what they see and remember alone (the owner, as DCSS's `o`). On the surface it keeps to the square they stand in.
 - It only walks and opens unlocked doors: no fighting, no picking up, no step into a known hazard.
-- It stops for all a rest stops for, and for any creature coming into view or heard, a thing seen for the first time, hit points under a share, and a locked door or a hazard on the only way. With nothing left it says so at the stairs.
+- It stops for all a rest stops for, and for any creature coming into view or heard, a thing seen for the first time, hit points under a share, and a locked door or a hazard on the only way. With nothing left it says so at the stairs, and where only the dark hides the rest it says that instead, and goes round such ground no second time by the same light.
 
 ## Dice and events
 

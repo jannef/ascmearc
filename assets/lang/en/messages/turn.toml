@@ -80,6 +80,7 @@ throw_voice_only_seen = "You can throw your voice only to a place you see."
 throw_voice_unknown = "You do not know how to throw your voice."
 # A dev action's: `time` how far.
 time_skips_dev = "Time skips ahead {time:bare} (dev)."
+too_dark_to_explore = "It is too dark to see what lies further on."
 trap_in_the_way = "A trap lies in the way."
 # A dev action's: `name` the vision profile's.
 vision_dev = "Vision: {name:label}."

@@ -3,19 +3,22 @@
 //! perception, never ground truth), by the way-finding of a run to a cell (`run_to.rs`). On the
 //! surface it keeps to the square the player stands in (`LevelState::place_area`).
 //!
-//! With nothing left that a safe walk reaches, it runs to the stairs, and says so there. A known
+//! Ground that shows nothing more to a player standing on it lies in the dark: it is not made for
+//! again until they carry another light or the sun rises or sets ([`Gloom`]). With only such
+//! ground left the run ends and says so; with nothing left that a safe walk reaches, it runs to
+//! the stairs, and says so there. A known
 //! danger or a door found locked ([`Ground::danger`]) on the only way ends it beside it.
 //!
 //! It stops for whatever a run stops for, and besides ([`World::explore_sees`]) for a creature
 //! coming into view at any distance, one heard (`World::hear`), a thing not known of before, and
 //! hit points falling under a share of all of them.
 //!
-//! It ends: each step is nearer the ground it makes for or shows something new, and ground the
-//! player has stood on in this run is not made for again (in the dark it may show nothing).
+//! It ends: each step is nearer the ground it makes for or shows something new, and dark ground
+//! is made for once.
 
 use super::rest::{Came, Keep};
 use super::run_to::{Ground, stairs, stairs_toward, way_to};
-use crate::content::StairsDir;
+use crate::content::{LightId, StairsDir};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::light::Area;
@@ -23,7 +26,18 @@ use crate::msg;
 use crate::perception::PerceptionView;
 use crate::world::turn::actor::ActorKind;
 use crate::world::{ActorId, World};
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+
+/// The ground from which the player could not see all that lies beside it, for the dark, by an
+/// exploring run ([`crate::world::WorldState::gloom`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Gloom {
+    /// The level, the light they carried, and whether the sun was up: with any other, all is
+    /// tried again.
+    under: (String, Option<LightId>, bool),
+    cells: BTreeSet<Pos>,
+}
 
 /// What an exploring run keeps from step to step.
 #[derive(Clone, Debug)]
@@ -35,14 +49,19 @@ pub(in crate::world) struct Exploring {
     things: BTreeSet<Pos>,
     met: Vec<ActorId>,
     hurt: bool,
+    /// The dark ground found, in this run and before.
+    pub gloom: Gloom,
     /// Why it has no next step.
     pub over: Option<MessageId>,
 }
 
 impl Exploring {
-    /// Its next step from what the player sees and remembers, having stood on `stood`.
-    pub fn look(&mut self, view: &PerceptionView, stood: &BTreeSet<Pos>) -> Option<Dir> {
-        match next_step(view, self.area, stood) {
+    /// Its next step from what the player sees and remembers.
+    pub fn look(&mut self, view: &PerceptionView) -> Option<Dir> {
+        if view.beside_the_unknown(view.viewer(), self.area) {
+            self.gloom.cells.insert(view.viewer());
+        }
+        match next_step(view, self.area, &self.gloom.cells) {
             Ok(step) => Some(step),
             Err(why) => {
                 self.over = Some(why);
@@ -52,10 +71,11 @@ impl Exploring {
     }
 }
 
-/// The next step of a run exploring `area`, or why there is none.
-fn next_step(view: &PerceptionView, area: Area, stood: &BTreeSet<Pos>) -> Result<Dir, MessageId> {
+/// The next step of a run exploring `area`, where `dark` ground shows nothing more, or why there
+/// is none.
+fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<Dir, MessageId> {
     let (ground, at) = (Ground::of(view), view.viewer());
-    let unseen = |p: Pos| !stood.contains(&p) && view.beside_the_unknown(p, area);
+    let unseen = |p: Pos| view.beside_the_unknown(p, area);
     let to_stairs = || {
         let way = [StairsDir::Down, StairsDir::Up]
             .into_iter()
@@ -65,18 +85,38 @@ fn next_step(view: &PerceptionView, area: Area, stood: &BTreeSet<Pos>) -> Result
             });
         way_to(view, way?)
     };
-    let way = (ground.walk(area, at, i32::MAX, unseen)).or_else(to_stairs);
+    let to_unseen = |p: Pos| p != at && !dark.contains(&p) && unseen(p);
+    let way = ground.walk(area, at, i32::MAX, to_unseen);
+    if way.is_none() && (unseen(at) || dark.iter().any(|&p| unseen(p))) {
+        return Err(msg::turn::TOO_DARK_TO_EXPLORE);
+    }
+    let way = way.or_else(to_stairs);
     let step = way.and_then(|way| way.first().copied());
     let step = step.ok_or(msg::turn::NOTHING_LEFT_TO_EXPLORE)?;
     ground.danger(at.step(step)).map_or(Ok(step), Err)
 }
 
-/// The first step of the player's exploring from where they stand, or why there is none.
-pub(crate) fn first_step(view: &PerceptionView) -> Result<Dir, MessageId> {
-    next_step(view, view.level.place_area(view.viewer()), &BTreeSet::new())
-}
-
 impl World {
+    /// The first step of the player's exploring from where they stand, or why there is none.
+    pub(in crate::world) fn explore_step(&self) -> Result<Dir, MessageId> {
+        let view = self.perception();
+        let area = view.level.place_area(view.viewer());
+        next_step(&view, area, &self.gloom().cells)
+    }
+
+    /// The dark ground known of here, by the light the player has now.
+    fn gloom(&self) -> Gloom {
+        let view = self.perception();
+        let sun = view.sun().is_some_and(|sun| sun.is_up());
+        let light = self.state.carried_light(&self.content);
+        let under = (view.level_id().to_owned(), light, sun);
+        let known = Some(&self.state.gloom).filter(|gloom| gloom.under == under);
+        known.cloned().unwrap_or(Gloom {
+            under,
+            cells: BTreeSet::new(),
+        })
+    }
+
     /// The player's exploring as it begins (`run.rs`, `World::begin_run`).
     pub(in crate::world) fn begin_exploring(&self) -> Exploring {
         let view = self.perception();
@@ -85,6 +125,7 @@ impl World {
             things: view.things(),
             met: view.actors().iter().map(|a| a.id).collect(),
             hurt: self.badly_hurt(),
+            gloom: self.gloom(),
             over: None,
         }
     }

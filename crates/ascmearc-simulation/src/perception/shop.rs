@@ -1,38 +1,45 @@
-//! Shops as the player knows them: their signs, keepers, and prices.
+//! Shops as the player knows them: their signs, keepers, and prices, and the barter with a keeper.
 
-use super::{CellView, PerceptionView};
-use crate::ability::Ability;
-use crate::action::{Action, Meal};
-use crate::content::{ClassActive, Content, Draught, Shops, StairsDir};
+use super::PerceptionView;
+use crate::action::Deal;
+use crate::content::{Content, Shops};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::time::GameTime;
-use crate::world::{Shop, explore_step, map_above, stairs_toward, way_to};
+use crate::world::{Actor, ActorId, LevelState, Shop, Terms, count_of, favour, part_of, settle};
+use std::collections::BTreeMap;
 
 /// A shop as the player knows it: its sign, its keeper's name, and its prices
 /// for them, in gold. Never the value, the markup, or how their Presence or skills move the
 /// prices.
 #[derive(Clone, Copy, Debug)]
 pub struct ShopView<'a> {
-    pub(super) shop: &'a Shop,
-    pub(super) shops: &'a Shops,
-    pub(super) content: &'a Content,
+    shop: &'a Shop,
+    shops: &'a Shops,
+    content: &'a Content,
     /// The player's favour (`world::favour`), hidden: only prices come of it.
-    pub(super) favour: i32,
+    favour: i32,
     /// The moment it is: rotten food is worth nothing, which only the
     /// prices tell.
-    pub(super) now: GameTime,
+    now: GameTime,
 }
 
 impl<'a> ShopView<'a> {
-    /// Whether `stack` is rotten food, which the shop neither sells nor buys.
-    fn spoilt(&self, stack: &Stack) -> bool {
-        crate::rot::stage(self.content, stack, self.now).is_some_and(|s| s.is_rotten())
+    /// `shop` as it trades with `player` at `now`: the one place its prices for them come from.
+    pub(crate) fn of(shop: &'a Shop, content: &'a Content, player: &Actor, now: GameTime) -> Self {
+        let shops = content.shops();
+        Self {
+            shop,
+            shops,
+            content,
+            favour: favour(content, shops, player),
+            now,
+        }
     }
 
-    /// What `stack` costs on the bill (what the player took is priced as it was).
-    pub(super) fn bill(&self, stack: &Stack) -> u32 {
-        (self.shops).price(self.content, self.shop.kind, stack, self.favour)
+    /// Whether `stack` is rotten food, which the shop neither sells nor takes.
+    fn spoilt(&self, stack: &Stack) -> bool {
+        crate::rot::stage(self.content, stack, self.now).is_some_and(|s| s.is_rotten())
     }
 
     /// Its sign, by its key: "Grimbold's General Store".
@@ -45,63 +52,101 @@ impl<'a> ShopView<'a> {
         &self.shop.name
     }
 
+    pub(crate) fn keeper_id(&self) -> ActorId {
+        self.shop.keeper
+    }
+
+    pub(crate) fn post(&self) -> Pos {
+        self.shop.post
+    }
+
     /// Whether `p` is on its floor.
     pub fn contains(&self, p: Pos) -> bool {
         self.shop.contains(p)
     }
 
-    /// Whether `p` is one of its ways out (its door, in plain sight): a step out there owing
-    /// anything is turned back, any other way out is theft.
-    pub fn is_exit(&self, p: Pos) -> bool {
-        self.shop.is_exit(p)
+    /// Whether the keeper is in a mood to deal, as the player was told (`world/people/barter.rs`).
+    pub fn dealing(&self) -> bool {
+        self.shop.dealing == Some(true)
     }
 
-    /// Whether its keeper has warned the player, owing more than they carry, that walking out
-    /// is theft: the next step out of the door, still short, is (`World::turned_back`).
-    pub fn warned(&self) -> bool {
-        self.shop.warned
-    }
-
-    /// What it asks for `stack` lying on its floor, if it is for sale (worth something, not the
-    /// currency, not rotten food).
+    /// What it asks for `stack` of the goods on its floor, if it is for sale (the shop's own, worth
+    /// something, not rotten food).
     pub fn price(&self, stack: &Stack) -> Option<u32> {
-        let price = if self.spoilt(stack) {
-            0
-        } else {
-            self.bill(stack)
-        };
+        if !stack.is_for_sale() || self.spoilt(stack) {
+            return None;
+        }
+        let price = (self.shops).price(self.content, self.shop.kind, stack, self.favour);
         (price > 0).then_some(price)
     }
 
-    /// What it offers for `stack`, if it buys it (never rotten food).
+    /// Whether the shop deals in things like `stack`; its keeper takes others for less.
+    pub fn deals_in(&self, stack: &Stack) -> bool {
+        self.shops.buys(self.content, self.shop.kind, stack)
+    }
+
+    /// What the keeper gives for `stack` of the player's, if they take it (never rotten food).
     pub fn offer(&self, stack: &Stack) -> Option<u32> {
         if self.spoilt(stack) {
             return None;
         }
-        let offer = (self.shops).offer(self.content, self.shop.kind, stack, self.favour);
+        let (kind, dealing) = (self.shop.kind, self.dealing());
+        let offer = (self.shops).offer(self.content, kind, stack, self.favour, dealing);
         (offer > 0).then_some(offer)
-    }
-
-    /// What the player owes it.
-    pub fn owed(&self) -> u32 {
-        self.shop.owed(self.shops, self.content, self.favour)
     }
 }
 
-/// What a shop would pay for the player's own things among the stacks they chose to drop there: the
-/// offer and what it is for.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Sale {
-    pub offer: u32,
-    pub stacks: Vec<Stack>,
+/// The barter with someone who trades with the player where they stand: what may change hands,
+/// which a [`Deal`] names by its place in these lists. The window and the rules both read it.
+#[derive(Clone, Debug)]
+pub struct Barter<'a> {
+    pub shop: ShopView<'a>,
+    pub pack: &'a [Stack],
+    /// The inventory positions the keeper takes: not a quest's object, nor a cursed thing worn.
+    pub own: Vec<usize>,
+    /// The goods for sale: the cell each lies on, and its place in the pile there, by cell.
+    pub goods: Vec<(Pos, usize)>,
+    /// The gold the player carries.
+    pub gold: u32,
+    /// The gold in the keeper's purse.
+    pub purse: u32,
+    level: &'a LevelState,
+}
+
+impl<'a> Barter<'a> {
+    /// The stack of the `i`-th of the goods.
+    pub fn good(&self, i: usize) -> Option<&'a Stack> {
+        let &(p, k) = self.goods.get(i)?;
+        self.level.objects_at(p).get(k)
+    }
+
+    /// What `deal` gives, what it takes, and its terms; `None` when it names nothing, or anything
+    /// that is not there to be traded in that number.
+    pub(crate) fn settle(&self, deal: &Deal) -> Option<(Vec<Stack>, Vec<Stack>, Terms)> {
+        let side = |named: &BTreeMap<usize, u32>, stack: &dyn Fn(usize) -> Option<&'a Stack>| {
+            (named.iter())
+                .map(|(&i, &n)| {
+                    let stack = stack(i).filter(|s| (1..=s.count).contains(&n))?;
+                    Some(part_of(stack, n))
+                })
+                .collect::<Option<Vec<Stack>>>()
+        };
+        let own = |i: usize| self.pack.get(i).filter(|_| self.own.contains(&i));
+        let give = side(&deal.give, &own)?;
+        let take = side(&deal.take, &|i| self.good(i))?;
+        if give.is_empty() && take.is_empty() {
+            return None;
+        }
+        let gives = give.iter().map(|s| self.shop.offer(s).unwrap_or(0));
+        let takes = take.iter().map(|s| self.shop.price(s).unwrap_or(0));
+        let sum = |worth: &mut dyn Iterator<Item = u32>| worth.fold(0, u32::saturating_add);
+        let (gives, takes) = (sum(&mut { gives }), sum(&mut { takes }));
+        let terms = settle(gives, takes, self.gold, self.purse);
+        Some((give, take, terms))
+    }
 }
 
 impl<'a> PerceptionView<'a> {
-    /// The open shop the player stands in.
-    pub fn shop_here(&self) -> Option<ShopView<'a>> {
-        self.shop_at(self.snapshot.viewer)
-    }
-
     /// The price of `stack` lying at `p`, a cell in sight, if it is for sale there (look mode:
     /// "a dagger (for sale, 45 gold)").
     pub fn price_tag(&self, p: Pos, stack: &Stack) -> Option<u32> {
@@ -111,78 +156,32 @@ impl<'a> PerceptionView<'a> {
         self.shop_at(p)?.price(stack)
     }
 
-    /// What the player owes, and to whom, if a step onto `to` leaves the open shop they stand in
-    /// (onto ground they know is walkable): by a way out ([`ShopView::is_exit`]) the keeper turns
-    /// them back, any other way is theft, so presentation asks first.
-    pub fn owed_on_leaving(&self, to: Pos) -> Option<(ShopView<'a>, u32)> {
-        let view = self.shop_here()?;
-        let walkable = match self.cell(to) {
-            CellView::Visible(t) | CellView::Remembered(t) => self.content.terrain(t).walkable,
-            CellView::Unknown => false,
-        };
-        let owed = view.owed();
-        (!view.contains(to) && walkable && owed > 0).then_some((view, owed))
-    }
-
-    /// Whether a step onto `to` leaves the shop owing by no way out of it, where no keeper turns
-    /// the player back: theft.
-    pub(crate) fn steals_by_step(&self, to: Pos) -> bool {
-        (self.owed_on_leaving(to)).is_some_and(|(shop, _)| !shop.is_exit(to))
-    }
-
-    /// What the player owes, and to whom, if `action`, as far as they know, could carry them out
-    /// of the open shop they stand in and so make a thief of them: presentation asks first. A
-    /// step, and a run's first, is asked about by its cell ([`Self::owed_on_leaving`]). What an
-    /// unknown scroll or potion does is a gamble, asked about by nobody.
-    pub fn owed_if_done(&self, action: &Action) -> Option<(ShopView<'a>, u32)> {
-        let shop = self.shop_here()?;
-        let owed = shop.owed();
-        (owed > 0 && self.may_carry_out(&shop, action)).then_some((shop, owed))
-    }
-
-    /// Whether `action` could carry the player off `shop`'s floor past its keeper.
-    fn may_carry_out(&self, shop: &ShopView<'_>, action: &Action) -> bool {
-        let (content, here) = (self.content, self.viewer());
-        let stairs = |way| (self.level.stairs_at(here)).is_some_and(|s| s.dir == way);
-        let blinks = |spell| content.spell(spell).effect.blink.is_some();
-        let known = |stack: &&Stack| self.lore.is_identified(stack.object);
-        let usable = |ability| {
-            (self.abilities().iter()).any(|a| a.ability == ability && a.unavailable.is_none())
-        };
-        match action {
-            Action::Ascend => {
-                let level = self.level.id();
-                stairs(StairsDir::Up) || map_above(content, self.campaign, level, here).is_some()
-            }
-            Action::Descend => stairs(StairsDir::Down),
-            Action::RunToStairs(way) => (stairs_toward(self, *way))
-                .is_some_and(|to| self.may_carry_out(shop, &Action::RunTo(to))),
-            Action::RunTo(to) => way_to(self, *to).is_some_and(|way| {
-                way.first()
-                    .is_some_and(|d| self.steals_by_step(here.step(*d)))
-            }),
-            Action::Explore => explore_step(self).is_ok_and(|d| self.steals_by_step(here.step(d))),
-            Action::Cast(id, _) => (content.spell_id(id))
-                .is_some_and(|spell| blinks(spell) && usable(Ability::Spell(spell))),
-            Action::Read { item, .. } => (self.inventory().get(*item).filter(known))
-                .and_then(|s| content.object(s.object).read.as_ref()?.spell())
-                .is_some_and(blinks),
-            Action::Eat(meal) => {
-                let stack = match *meal {
-                    Meal::Pack(i) => self.inventory().get(i),
-                    Meal::Floor(i) => self.objects(here).get(i),
-                };
-                (stack.filter(known))
-                    .and_then(|s| content.object(s.object).drink.as_ref())
-                    .is_some_and(|drink| drink.does == Draught::Blink)
-            }
-            // The keeper steps into the way of a charge out of the door (`charge.rs`).
-            Action::UseAt(ClassActive::Charge, at) => {
-                (here.line_between(*at).find(|&p| !shop.contains(p)))
-                    .is_some_and(|p| self.steals_by_step(p))
-                    && usable(Ability::Class(ClassActive::Charge))
-            }
-            _ => false,
-        }
+    /// The barter the player may have where they stand, if someone trades with them there: a
+    /// shop's keeper, for now.
+    pub fn barter(&self) -> Option<Barter<'a>> {
+        let here = self.viewer();
+        let shop = (self.level.shops.iter()).find(|s| s.serves(here))?;
+        let view = ShopView::of(shop, self.content, self.player, self.time);
+        let pack: &[Stack] = &self.player.inventory;
+        let own = (0..pack.len()).filter(|&i| {
+            let bound = self.player.equipment().holds(i) && pack[i].is_cursed(self.content);
+            !bound
+                && !crate::world::untakeable_in(self.quests, &pack[i])
+                && view.offer(&pack[i]).is_some()
+        });
+        let floor = (self.level.objects.iter()).filter(|(p, _)| shop.contains(**p));
+        let goods = floor.flat_map(|(&p, pile)| {
+            let sold = move |&k: &usize| view.price(&pile[k]).is_some();
+            (0..pile.len()).filter(sold).map(move |k| (p, k))
+        });
+        Some(Barter {
+            shop: view,
+            pack,
+            own: own.collect(),
+            goods: goods.collect(),
+            gold: count_of(pack, self.content.shops().currency),
+            purse: self.purse,
+            level: self.level,
+        })
     }
 }

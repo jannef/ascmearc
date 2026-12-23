@@ -115,10 +115,6 @@ text = "{name:bare} ({mark:bare})"
 of = "9cdecc"
 text = "syventäminen: {chance:bare}"
 
-[mark_for_sale]
-of = "bebf62"
-text = "myynnissä, {gold:bare} kultaa"
-
 [mark_learning]
 of = "e393da"
 text = "oppiminen: {chance:bare}"
@@ -134,10 +130,6 @@ text = "maassa"
 [mark_smells]
 of = "8b1bc1"
 text = "hajultaan {word:bare}"
-
-[mark_unpaid]
-of = "848bf2"
-text = "maksamatta, {gold:bare} kultaa"
 
 [verb_choose]
 of = "396e48"

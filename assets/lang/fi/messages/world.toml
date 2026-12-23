@@ -2,7 +2,6 @@
 
 lines = { text = "{lines:lines}", of = "9db848" }
 no_stance_named = { text = "Asentoa `{id:bare}` ei ole.", of = "56f52c" }
-nobody_to_sell_to = { text = "Täällä ei ole ketään, jolle myydä.", of = "da847e" }
 not_a_stance_you_know = { text = "Et osaa {stance:par}.", of = "63a8cb" }
 
 take_stance_aggressive = { text = "Otat hyökkäävän asennon.", of = "8ba5fd" }

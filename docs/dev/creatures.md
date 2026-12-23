@@ -308,7 +308,7 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
   said through one place, `World::apply`'s before-and-after of the active quests.
 - Every change to the records goes through `Quests::edit`, which keeps the protected quest
   objects. **Nothing takes a quest's object** from the player, and they cannot part with it:
-  `World::untakeable` and `World::may_loose` are the checks every taking and parting makes.
+  `World::untakeable` and `World::may_use_up` are the checks every taking and parting makes.
 - **Rolled quests** draw once at the giving, saved in the record; Beast-friend's calmed kinds
   leave the pool then only.
 - **Kill quests by trait**: `target = "trait:goblin"` counts every type with it, by type only,

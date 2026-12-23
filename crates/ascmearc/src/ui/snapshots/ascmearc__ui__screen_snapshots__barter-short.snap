@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ You pick u┌─ Grimbold's General Store ─────────────────────────────────────────────────┐
+ Grimbold d│ You: 60 gold                          Grimbold: 300 gold                   │
+           │  Tools                                 Melee weapons                       │
+           │    a - ( a lantern                1      a - ) a dagger                47  │
+           │  Scrolls                               > b + ) a short sword           78  │
+           │    b - ? a scroll labelled ZUNQ… 14    Missile weapons                     │
+           │                                          c - } a short bow             93  │
+           │                                        Missiles                            │
+           │                                          d - / 20 arrows               31  │
+           │                                        Shields                             │
+           │                                          e - [ a small shield          47  │
+           │                                        Body armour                         │
+           │                                          f - [ a leather jerkin        62  │
+           │                                        Cloaks                              │
+           │                                          g - [ a wool cloak            31  │
+           │                                        Tools                               │
+           │                                          h - ( a coil of rope          16  │
+           │                                        Food                                │
+           │                                          i - % an angelica root        47  │
+           │                                          j - % 6 strips of dried meat  28  │
+           │                                        Potions                             │
+           │                                          k - ! a tarry red potion      62  │
+           │                                                                            │
+           │ a short sword (+0 hit, 1d6)                                                │
+           │                                                                            │
+           │ You are 18 gold short.                                                     │
+           │                                                                            │
+           │ ←→ side   a-k mark   +/- how many   Enter trade   Esc leave                │
+           └────────────────────────────────────────────────────────────────────────────┘

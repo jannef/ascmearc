@@ -14,7 +14,7 @@
 //!   all its improvements ([`workable`] is what the list offers). Ammunition is refused first,
 //!   by its own line ([`AMMUNITION`]), and so by Whittle: its make (Fine arrows) is set where it
 //!   is found or fletched, never at the anvil or with the knife (`magic/worked.rs::ammunition`).
-//!   A quest's object and unpaid shop goods are refused last (`may_loose`).
+//!   A quest's object is refused last (`may_use_up`).
 //! - **Time**: `seconds` (ten minutes), in turns of the `temper` action ([`World::work`], the
 //!   rest's machinery): a creature coming into view, a message, or a blow stops it, and an
 //!   interrupted attempt does nothing to the item and counts for nothing, but the time is spent.
@@ -320,7 +320,7 @@ impl World {
         if finished(&self.content, stack) {
             return Err(msg::crafting::MADE_NO_FINER.into());
         }
-        self.may_loose(item)?;
+        self.may_use_up(item)?;
         let stack = &self.state.player().inventory[item];
         let name = self.lore().title_phrase(stack);
         let said = Msg::new(begin).role("item", name);

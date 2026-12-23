@@ -42,6 +42,9 @@ use serde::{Deserialize, Serialize};
 /// How near the player a creature mutters, in cells (Chebyshev): as far as its voice carries.
 pub const MUTTER_REACH: i32 = (noise::VOICE_NOISE / noise::STEP_LOSS) as i32;
 
+/// The topic that opens the barter with a keeper (`ask:E:barter`).
+const BARTER: &str = "barter";
+
 /// How far an actor's talk has got (saved).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Talk {
@@ -90,6 +93,8 @@ pub enum TopicName {
     /// (`dialogue:<scope>.topic_name.<id>`, `content/dialogue_line.rs`), or a quest's name
     /// (`quest:<id>.name`, `QuestDef::name_arg`).
     Line(String),
+    /// Bartering with a keeper (`barter.rs`).
+    Barter,
     /// Taking the side of the wizard spoken to, in a quarrel (`quarrel.rs`): "Take Mistress
     /// Stormwell's side".
     Side(Phrase),
@@ -269,7 +274,17 @@ impl World {
         let Some(id) = self.dialogue_of(actor) else {
             return Vec::new();
         };
-        let mut topics = self.quest_topics(id);
+        let mut topics = Vec::new();
+        if self.trades_with(actor.id) {
+            topics.push(TopicView {
+                id: BARTER.into(),
+                name: TopicName::Barter,
+                price: None,
+                items: None,
+                ware: None,
+            });
+        }
+        topics.extend(self.quest_topics(id));
         let dialogue = self.content.dialogue(id);
         topics.extend(dialogue.topics.iter().map(|t| TopicView {
             id: t.id.clone(),
@@ -331,6 +346,12 @@ impl World {
         if !talk.met {
             self.train_stat(StatUse::Greeted);
         }
+        // A keeper with nothing else to talk about gets to business.
+        if let [only] = &self.topics(id)[..]
+            && only.id == BARTER
+        {
+            self.barter(false, events);
+        }
         Spent::Turn(price)
     }
 
@@ -374,6 +395,9 @@ impl World {
             Ok(dialogue) => dialogue,
             Err(why) => return self.refuse(why),
         };
+        if topic == BARTER && self.trades_with(id) {
+            return self.barter(false, events);
+        }
         if let Some(spent) = self.ask_quest(id, dialogue, topic, events) {
             return spent;
         }

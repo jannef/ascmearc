@@ -3,7 +3,7 @@
 //! An ability that asks for a stack names its list ([`crate::ability::Aim::Item`]); the app's
 //! item-list screens read their rows from here.
 //!
-//! The rules still refuse what they refuse (a worn stack, a protected one, an unpaid one); a list
+//! The rules still refuse what they refuse (a worn stack, a protected one); a list
 //! leaves out only what its rules always refuse (Salvage and Make do and mend never work on what
 //! is worn or wielded).
 
@@ -40,6 +40,14 @@ pub enum ItemList {
 }
 
 impl PerceptionView<'_> {
+    /// The stacks on the player's cell that are not a shop's goods for sale: what may be picked up.
+    pub fn own_pile(&self) -> Vec<usize> {
+        let here = self.viewer();
+        let own = |(_, s): &(usize, &Stack)| self.price_tag(here, s).is_none();
+        let pile = self.objects(here).iter().enumerate();
+        pile.filter(own).map(|(i, _)| i).collect()
+    }
+
     /// The positions of the stacks the player carries that `list` offers, in inventory order.
     pub fn item_choices(&self, list: ItemList) -> Vec<usize> {
         let pack = self.inventory();
@@ -49,11 +57,15 @@ impl PerceptionView<'_> {
     }
 
     /// The positions of the stacks lying on the player's cell that `list` offers: food, potions,
-    /// and crystals for the eat list (it asks about the floor first); none for any other.
+    /// and crystals for the eat list (it asks about the floor first), but a shop's goods; none for
+    /// any other.
     pub fn floor_choices(&self, list: ItemList) -> Vec<usize> {
         let pile = self.objects(self.viewer());
         match list {
-            ItemList::Eat => (0..pile.len()).filter(|&i| self.edible(&pile[i])).collect(),
+            ItemList::Eat => {
+                let edible = |&i: &usize| self.edible(&pile[i]);
+                self.own_pile().into_iter().filter(edible).collect()
+            }
             _ => Vec::new(),
         }
     }

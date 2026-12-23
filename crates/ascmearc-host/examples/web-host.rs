@@ -52,6 +52,7 @@ mod page {
                     }
                     InputEvent::Key(_)
                     | InputEvent::PointerMoved(_)
+                    | InputEvent::PointerLeft
                     | InputEvent::PointerPressed(_)
                     | InputEvent::Wheel(_)
                     | InputEvent::FocusLost

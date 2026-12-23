@@ -174,7 +174,9 @@ pub(crate) fn wait(
     waited.paged = Some(key);
     let stops = stops(game, cols, bindings);
     let next = match **mode {
-        InputMode::Normal | InputMode::More(_) if turn && stops > 0 => InputMode::More(0),
+        InputMode::Normal | InputMode::Point(_) | InputMode::More(_) if turn && stops > 0 => {
+            InputMode::More(0)
+        }
         InputMode::More(_) if turn || stops == 0 => InputMode::Normal,
         InputMode::More(page) => InputMode::More(page.min(stops - 1)),
         other => other,

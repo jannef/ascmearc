@@ -487,7 +487,7 @@ impl World {
             return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {

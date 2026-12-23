@@ -8,9 +8,11 @@
 
 use super::Client;
 use super::watch::{Seen, Tracked};
-use crate::input::{self, Gameplay};
+use crate::input::{self, FrameInput, Gameplay, InputMode, pointer};
 use crate::ui::screens::{self, Chosen, Screens};
 use crate::ui::{Shown, controls_screen, encounter, more, parting};
+use ascmearc_simulation::Pos;
+use glam::Vec2;
 
 /// What the screens that follow the run remember between frames: the run, the settings, and
 /// the screen stack as each of them last saw them (`client/watch.rs`).
@@ -83,12 +85,34 @@ impl Client {
         chosen
     }
 
-    /// The keys the mouse pressed this frame (`input::pointer`), before the keyboard's.
+    /// What the mouse did this frame (`input::pointer`): the keys it pressed, before the
+    /// keyboard's, and on the map where it points and clicked.
     pub(crate) fn point(&mut self) {
         let (layout, hot) = (&self.rendering.layout, &self.console.hot);
-        let screen = !self.screens.is_empty();
-        let pressed = (self.pointer).presses(layout, hot, &self.held, screen);
-        self.keys.0.splice(0..0, pressed);
+        let mode = self.screens.is_empty().then_some(*self.mode);
+        let FrameInput(keys, click) = &mut self.keys;
+        let (run, grid, own) = (self.run.as_ref(), &self.map.grid, &mut self.mode);
+        let on_map = |at: Option<Vec2>, clicked| {
+            let Some(run) = run else { return };
+            let view = run.world.perception();
+            let on_level =
+                |p: &Pos| (0..view.width()).contains(&p.x) && (0..view.height()).contains(&p.y);
+            let at = at.and_then(|at| grid.pos_at(at)).filter(on_level);
+            // A click anywhere stops a run.
+            let at = if run.world.run_pending() {
+                Some(run.world.player_pos())
+            } else {
+                pointer::hover(own, at);
+                at
+            };
+            *click = at.filter(|_| clicked);
+        };
+        let pressed = (self.pointer).presses(layout, hot, &self.held, mode, on_map);
+        keys.splice(0..0, pressed);
+        // The line of fire is found at once, a way to walk once the mouse rests.
+        if mode.is_some_and(|was| was != *self.mode) && !matches!(*self.mode, InputMode::Aim(_)) {
+            self.map.mouse_moved(self.rendering.visual.seconds);
+        }
     }
 
     /// Routes the frame's key presses (`input::route_keys`, their one reader).

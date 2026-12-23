@@ -105,7 +105,7 @@ impl World {
 
     pub(in crate::world) fn player_moves(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let from = self.player_pos();
-        let mut to = from.step(dir);
+        let to = from.step(dir);
         // A seal gate or seal-stone (`seal.rs`).
         if let Some(spent) = self.bump_seal((from, to), events) {
             return spent;
@@ -156,6 +156,10 @@ impl World {
             }
             // One that swims may take the swimmer's place in the water (`swim.rs`).
             let water = self.swimming() && !self.has_trait(target, Trait::Aquatic);
+            // Walking into a keeper who trades with them opens the barter (`barter.rs`).
+            if seen && self.trades_with(target) {
+                return self.barter(false, events);
+            }
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {
@@ -183,16 +187,6 @@ impl World {
         if let Some(price) = self.swim_stroke(events) {
             return Spent::Turn(price);
         }
-        // Out of a shop's door owing anything: the keeper turns the player back, a step the other
-        // way, or none at all if the shop floor is full; whoever stood in the door stays there.
-        // Turned back, the player did not choose the cell they step onto: no sidestepping a
-        // trap there (`sidestep.rs`).
-        let mut willing = true;
-        if let Some(back) = self.turned_back(from, to) {
-            to = back;
-            swap = None;
-            willing = false;
-        }
         let player = self.state.player;
         let fleeing = self.flees(player, to);
         // Stepping away from beside a hostile opportunist, they are struck as they turn to go
@@ -211,10 +205,6 @@ impl World {
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().kind() == LevelKind::Overworld;
         self.state.overworld_step = overworld.then_some(dir);
-        if to == from {
-            // Turned back with nowhere to go: the step's time, spent at the door.
-            return Spent::Turn(step);
-        }
         // A step on the map goes on from the surface held below (`walk_map.rs`).
         if overworld {
             self.let_walk_go();
@@ -227,7 +217,7 @@ impl World {
             fleeing,
             noise: 100,
             price: step,
-            willing,
+            willing: true,
             swap,
         };
         let climb = self.enter_cell(entry, events);
@@ -442,14 +432,13 @@ impl World {
         // (`anchor.rs`, `world/turn/freeze.rs`).
         let thawed = self.anchor_arrival(to, arrival);
         let arrival = self.free_cell_near(to, arrival);
-        self.shop_step(Some(old), None);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
-        self.shop_step(None, Some(arrival));
+        self.shop_step(None, arrival);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         self.state.overworld_step = None;
@@ -744,7 +733,8 @@ pub(in crate::world) fn made_place(
         let spawned = (template.creatures.iter()).position(|c| c.pos == plan.post);
         if let Some(k) = spawned {
             let keeper = ActorId(first + u32::try_from(k).unwrap_or(u32::MAX));
-            let shop = Shop::from_plan(plan, keeper, &template.terrain, content);
+            let shop = Shop::from_plan(plan, keeper);
+            shop.mark_goods(&mut level);
             level.shops.push(shop);
         }
     }

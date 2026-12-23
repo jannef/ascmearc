@@ -291,7 +291,7 @@ fn on_the_surface_it_keeps_to_the_players_square() {
         }
         let o = home.origin();
         let w = on_chunked_world(level, Pos::new(o.x + 60, o.y + 60));
-        explore_step(&w.perception())
+        w.explore_step()
     };
     let o = home.origin();
     assert_eq!(step(Pos::new(o.x + 119, o.y + 60)), Ok(Dir::E));
@@ -299,4 +299,21 @@ fn on_the_surface_it_keeps_to_the_players_square() {
         step(Pos::new(o.x + 121, o.y + 60)),
         Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE)
     );
+}
+
+/// In the dark the edge of a lit room shows nothing more: tried once, and said; a second press
+/// takes no time. With a light in hand it is tried again.
+#[test]
+fn dark_ground_is_tried_once_for_each_light() {
+    let map = "####################\n#@.................#\n####################";
+    let mut w = scene(map)
+        .level("ambient = [0, 0, 0, 0]")
+        .without_hunger()
+        .start("wield = [\"lantern\"]")
+        .world();
+    let dark = "It is too dark to see what lies further on.";
+    assert_eq!(refused(&mut w), dark);
+    w.apply(&Action::UseTool);
+    assert_eq!(explore(&mut w), DONE);
+    assert!(w.player_pos().x > 10, "it walked: {:?}", w.player_pos());
 }

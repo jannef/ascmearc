@@ -1,0 +1,187 @@
+//! Bartering with a keeper: the player's things and gold on one side, the shop's goods and its
+//! keeper's purse on the other.
+//!
+//! **Opening** it takes no time ([`World::barter`]; [`Event::Barter`] opens the window): the
+//! player walks into the keeper, chats with them, asks about it, or goes to pick up goods for
+//! sale. What may change hands, and for how much, is [`crate::perception::Barter`], which the
+//! window and the rules both read. The keeper takes what the shop does not deal in too, for
+//! clearly less (`data/shops.toml`'s `[outside]`): how much less is settled by one Negotiation
+//! check, rolled as the player first opens the barter and kept until the next restock
+//! ([`Shop::dealing`](super::shop::Shop)), so opening it again changes nothing.
+//!
+//! **The deal** ([`Action::Deal`](crate::Action::Deal)) is one action: [`settle`] says what gold
+//! makes the sides even, and nothing changes hands unless everything does. The player may give
+//! more than they get. What the keeper takes lies at their feet for sale; what the player gets
+//! goes into the pack. It takes the time of `drop` for giving anything (and of taking off what
+//! was worn), and of `pick_up` for taking anything.
+
+use crate::action::{Deal, Event, Positions};
+use crate::check;
+use crate::content::ActionKind;
+use crate::lang::{Msg, Phrase};
+use crate::msg;
+use crate::object::{self, Stack};
+use crate::rng::draw;
+use crate::skills::Effect;
+use crate::stats::Stat;
+use crate::world::items::stacks_arg;
+use crate::world::{ActorId, Deed, Spent, World, count_of, part_of};
+
+/// What gold makes a deal's sides even.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Terms {
+    /// The player lacks this much gold: no deal.
+    Short(u32),
+    /// The player pays this much (0 for an even deal).
+    Pays(u32),
+    /// The keeper pays `gold`, and the player gives away `lost` more than the purse holds.
+    Gets { gold: u32, lost: u32 },
+}
+
+/// The terms of giving what is worth `give` to the keeper for goods that cost `take`, when the
+/// player carries `own` gold and the keeper `purse`.
+pub fn settle(give: u32, take: u32, own: u32, purse: u32) -> Terms {
+    match take.checked_sub(give) {
+        Some(owed) if owed > own => Terms::Short(owed - own),
+        Some(owed) => Terms::Pays(owed),
+        None => {
+            let gold = (give - take).min(purse);
+            let lost = give - take - gold;
+            Terms::Gets { gold, lost }
+        }
+    }
+}
+
+impl World {
+    /// Whether creature `id` keeps a shop that trades with the player where they stand.
+    pub(in crate::world) fn trades_with(&self, id: ActorId) -> bool {
+        let (level, here) = (self.state.current(), self.player_pos());
+        (level.shops.iter()).any(|s| s.keeper == id && s.serves(here))
+    }
+
+    /// The gold of the keeper who trades with the player where they stand (0 with none).
+    pub(in crate::world) fn trader_purse(&self) -> u32 {
+        let (level, here) = (self.state.current(), self.player_pos());
+        (level.shops.iter().find(|s| s.serves(here)))
+            .and_then(|s| self.state.actors.get(&s.keeper))
+            .map_or(0, |k| count_of(&k.inventory, self.content.shops().currency))
+    }
+
+    /// Opens the barter with the keeper who trades where the player stands (the module docs);
+    /// `here` with the goods on the player's cell marked.
+    pub(in crate::world) fn barter(&mut self, here: bool, events: &mut Vec<Event>) -> Spent {
+        let at = self.player_pos();
+        let Some(i) = (self.state.current().shops.iter()).position(|s| s.serves(at)) else {
+            return self.refuse(msg::people::NOBODY_TO_TRADE_WITH);
+        };
+        let shop = &self.state.current().shops[i];
+        if shop.dealing.is_none() {
+            let (keeper, me) = (Phrase::literal(&shop.name), self.state.player());
+            let modifier = me.check_modifier(&self.content, Stat::Presence)
+                + me.skill_effect(&self.content, Effect::Bargain);
+            let difficulty = self.content.shops().outside.difficulty;
+            let key = self.state.actors.key(shop.keeper);
+            let made = check::check(&mut draw!(self, "barter/{}", key), modifier, difficulty);
+            self.state.current_mut().shops[i].dealing = Some(made);
+            let line = match made {
+                true => msg::people::MOOD_TO_DEAL,
+                false => msg::people::NO_MOOD_TO_DEAL,
+            };
+            self.say(Msg::new(line).role("who", keeper));
+        }
+        events.push(Event::Barter { here });
+        Spent::NoTime
+    }
+
+    /// [`crate::action::Action::Deal`]: makes `deal` with the keeper who trades where the player
+    /// stands (the module docs). Refused, and nothing changes, if any of it may not change hands
+    /// or the player cannot pay.
+    pub(in crate::world) fn deal(&mut self, deal: &Deal) -> Spent {
+        let Some(barter) = self.perception().barter() else {
+            return self.refuse(msg::people::NOBODY_TO_TRADE_WITH);
+        };
+        let Some((give, take, terms)) = barter.settle(deal) else {
+            return self.refuse(msg::people::NO_SUCH_DEAL);
+        };
+        let (post, keeper) = (barter.shop.post(), barter.shop.keeper_id());
+        let name = Phrase::literal(barter.shop.keeper());
+        let cells: Vec<_> = (deal.take.iter())
+            .map(|(&i, &n)| (barter.goods[i], n))
+            .collect();
+        let (paid, got) = match terms {
+            Terms::Short(gold) => {
+                let short = Msg::new(msg::people::SHORT_OF_GOLD).role("gold", i64::from(gold));
+                return self.refuse(short);
+            }
+            Terms::Pays(gold) => (gold, 0),
+            Terms::Gets { gold, .. } => (0, gold),
+        };
+        let pack = self.state.player().inventory.clone();
+        let left = |i: usize| pack[i].count - deal.give.get(&i).copied().unwrap_or(0);
+        let gone = Positions::of((0..pack.len()).filter(|&i| left(i) == 0));
+        if self.refuse_bound(gone.iter()) {
+            return Spent::Nothing;
+        }
+        let mut kinds = self.take_off_before_dropping(gone.iter());
+        kinds.extend((!give.is_empty()).then_some(ActionKind::Drop));
+        kinds.extend((!take.is_empty()).then_some(ActionKind::PickUp));
+        // Priced at the load the player has as they begin.
+        let spent = self.price_for(&kinds);
+        let content = self.content.clone();
+        let kept = (0..pack.len()).filter(|&i| left(i) > 0);
+        let kept: Vec<Stack> = kept.map(|i| part_of(&pack[i], left(i))).collect();
+        self.edit_player().inventory.keep(kept, &gone, &content);
+        let level = self.state.current_mut();
+        for ((p, k), n) in cells {
+            level.objects.get_mut(&p).expect("goods lie there")[k].count -= n;
+        }
+        level.objects.retain(|_, pile| {
+            pile.retain(|s| s.count > 0);
+            !pile.is_empty()
+        });
+        let sold: Vec<Stack> = (give.iter().cloned())
+            .map(|mut s| {
+                s.set_for_sale(true);
+                s
+            })
+            .collect();
+        let mut pile = level.objects_at(post).to_vec();
+        object::add_to_pile(&mut pile, &sold, &content);
+        level.set_pile(post, pile);
+        self.hand_over(self.state.player, keeper, paid);
+        self.hand_over(keeper, self.state.player, got);
+        let mut player = self.edit_player();
+        let places: Vec<usize> = (take.iter().cloned())
+            .map(|mut s| {
+                s.set_for_sale(false);
+                player.inventory.add(s, &content)
+            })
+            .collect();
+        drop(player);
+        let line = match (give.is_empty(), take.is_empty(), paid, got) {
+            (_, true, _, 0) => msg::people::GIVE_AWAY,
+            (_, true, ..) => msg::people::SELL,
+            (true, ..) => msg::people::BUY,
+            (_, _, 0, 0) => msg::people::SWAP,
+            (_, _, _, 0) => msg::people::SWAP_AND_PAY,
+            _ => msg::people::SWAP_AND_GET,
+        };
+        let line = Msg::new(line)
+            .role("who", name)
+            .role("give", stacks_arg(&give, self.lore()))
+            .role("take", stacks_arg(&take, self.lore()))
+            .role("gold", i64::from(paid.max(got)));
+        self.say(line);
+        // Ammunition goes into an empty quiver by itself (`quiver.rs`).
+        self.quiver_picked_up(&places);
+        self.train_haul(&take);
+        if paid > 0 {
+            self.player_did(Deed::Bought);
+        }
+        // Something given away is no bargain.
+        if !take.is_empty() || got > 0 {
+            self.train_deal();
+        }
+        spent
+    }
+}

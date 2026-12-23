@@ -99,7 +99,8 @@ If you know of no such stairs, or of no way to reach them, the game says so and 
 
 You can walk to any place you know in one go: pick it in
 [the go menu](controls-prompts.md#the-go-menu) (`.`, then `Tab`), or point at it in
-[look mode](controls-prompts.md#look-mode) (`l`), and press `Enter`.
+[look mode](controls-prompts.md#look-mode) (`l`), and press `Enter`. Or
+[click it](controls-prompts.md#the-mouse-on-the-map).
 
 `Tab` offers these, the nearest walk first, and those you know no safe walk to last:
 
@@ -161,6 +162,10 @@ Press `x` again to go on.
 
 When nothing is left to explore, you walk to the stairs you know of, down if there are any, and the
 game says "There is nothing left here that you can explore." There may still be something hidden.
+
+In the dark you may see nothing of what lies beside you, even where you stand. Exploring tries each
+such spot once, then says "It is too dark to see what lies further on." and stops. It tries them again
+when you carry another [light](light.md), or when the sun has risen or set.
 
 ## Creatures act at their own pace
 

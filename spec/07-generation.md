@@ -89,17 +89,15 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Shops
 
-- A shop is a room of goods with a named keeper by its door, ADOM-like. Everything traded that lies on its floor is for sale.
-- Picking goods up adds them to a debt. Paying takes no time.
-- What the player uses up, they have bought. Only paying, putting goods back, theft, and the keeper's death clear a debt.
-- Walking out of the door is never theft by accident. The keeper turns the player back, at a step's cost, and the game asks first: pay and leave, or go back. A player who owes more gold than they carry (goods used up cannot be put back) is turned back once more with the keeper's warning; after it, still short, a step out of the door goes through and is theft, asked first as any other way out. A debt never locks the player in a shop (#2669).
-- Leaving any other way while owing is theft, whatever takes the player out (a teleport, a blow, another level). The game always asks before a step out, and before any other command of the player's own that they know could take them out (the stairs, a blink).
+- A shop is a room of goods with a named keeper by its door. Everything traded that lies on its floor is for sale.
+- Goods change hands only by a deal with the keeper: things and gold on both sides, at once. Picking goods up opens the window; it never takes them. The player may give a bad deal, and the window says so without asking again.
+- A keeper takes what the shop does not deal in for clearly less. One Negotiation check, rolled as the window first opens and kept until the next restock, lessens the loss.
+- What the player drops in a shop stays theirs. Goods are not eaten or drunk where they lie.
 - A keeper who is robbed, attacked, or catches the player stealing joins `outraged` and comes after them. That shop never trades again.
 - A keeper is no one's prey. Its strength follows the highest level the player has reached, so that at no level is it easy: only a very strong, well prepared character wins. Nothing drives, moves, charms, or holds it. It comes after the player across its level or town and never beyond. Look mode hints at what it is.
 - A dead keeper's shop is abandoned: its goods and purse are free.
 - The only number the player sees is the price. Presence, Negotiation, talents, and a good keeper's view of the player's alignment move prices within a cap. The player never sees by how much.
 - A magic item is priced for its magic, above its base item: each known affix by its tier's item level, a unique's by the unique's own item level. Rotten food, junk, keys, and quest letters are never traded.
-- Unpaid goods cannot be shot or thrown.
 - A keeper buys from their own purse. Each level the player gains fills it up to an amount that grows with the level and depends on the trade; what is above that stays.
 - The Steal skill takes from a keeper's pack, never from the shop floor.
 - Generated shops appear only on rooms and mines levels, in a single-door room (a mine's worked chamber) other than the arrival's. Each branch has its own odds, kinds, and keepers. A town's own kinds are never generated.
