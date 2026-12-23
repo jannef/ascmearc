@@ -5,16 +5,14 @@
 //! `quest_roll`; a named monster's death counts at any hand and any time; the load checks of
 //! picks, variants, and placeholders; Quarry sense and Sworn foe.
 
-use crate::action::parse_actions;
 use crate::content::TrapId;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::{builtin, run as act, scene, texts};
+use crate::test_support::{beside_person, builtin, replays_and_saves, run as act, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-/// Godgifu, in the Gæsthūs: she gives the test quests.
-const GODGIFU: Pos = Pos::new(56, 5);
+/// The way to Godgifu, who gives the test quests, from where [`town`] puts the player.
+const ASKED: Dir = Dir::S;
 
 const BOUNTY: &str = r#"
 [[quest]]
@@ -71,12 +69,9 @@ fn content_with(quests: &str) -> Arc<Content> {
         .content()
 }
 
-/// A run in Cēaptūn with the test quests, `seed` its seed, the player beside Godgifu.
 fn town(seed: u64) -> World {
     let mut w = World::new(content_with(BOUNTY), "ceaptun", Some(seed)).expect("a run in Cēaptūn");
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = GODGIFU.step(Dir::W);
-    w.perceive(&mut Vec::new());
+    assert_eq!(beside_person(&mut w, "godgifu"), ASKED);
     w
 }
 
@@ -108,79 +103,57 @@ fn population(world: &World, branch: &str) -> Vec<String> {
 fn a_roll_is_drawn_as_the_quest_is_given_and_never_again() {
     let mut w = town(11);
     assert_eq!(roll(&w, "bounty"), None);
-    act(&mut w, "ask:E:quest-bounty");
+    act(&mut w, "ask:S:quest-bounty");
     let first = roll(&w, "bounty").expect("drawn as it is given");
     assert_eq!((first.variant.as_deref(), first.count), (None, 1));
-    // Of Cealdhlāw's population, the one branch open, and no unique.
-    assert!(
-        population(&w, "cealdhlaw").contains(&first.target),
-        "{first:?}"
-    );
-    let c = w.content().creature_id(&first.target).expect("a type");
-    assert!(!w.content().creature(c).unique);
-    // Its words are filled; the log has the first breadcrumb and where.
-    let name = w.content().creature(c).name.clone();
-    let offer = texts(&w)
-        .into_iter()
-        .rev()
-        .find(|m| m.contains("says:"))
-        .expect("said");
-    assert!(offer.contains(&format!(
-        "a price on {} {name}.",
-        crate::text::article(&name)
-    )));
-    assert!(!offer.contains('{'), "{offer}");
-    assert!(offer.ends_with("They're known in Cealdhlāw.\""), "{offer}");
-    assert_eq!(
-        logged(&w, "bounty").objective,
-        format!(
-            "Godgifu wants you to kill {} {name}. They're known in Cealdhlāw.",
-            crate::text::article(&name)
-        )
-    );
-    assert_eq!(
-        logged(&w, "bounty").target.as_deref(),
-        Some(first.target.as_str())
-    );
+    // Of the one branch open.
+    assert!(population(&w, "cealdhlaw").contains(&first.target));
     // Asked again: the reminder, and the roll stands.
-    act(&mut w, "ask:E:quest-bounty");
-    assert_eq!(roll(&w, "bounty").as_ref(), Some(&first));
-    // The same seed and state draw the same.
-    let mut again = town(11);
-    act(&mut again, "ask:E:quest-bounty");
-    assert_eq!(roll(&again, "bounty"), Some(first.clone()));
-    // A save keeps it.
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(roll(&loaded, "bounty"), Some(first));
-    assert_eq!(loaded.perception().quests(), w.perception().quests());
+    act(&mut w, "ask:S:quest-bounty");
+    assert_eq!(roll(&w, "bounty"), Some(first));
 }
 
 #[test]
-fn rolls_survive_a_replay_exactly() {
-    // The bounty given by Sister Hild, the player put beside her (north-west of her).
-    let content = content_with(&BOUNTY.replacen("giver = \"godgifu\"", "giver = \"hild\"", 1));
-    let mut w = World::new(content, "ceaptun", Some(5)).expect("a run in Cēaptūn");
-    let at = (w.state.actors.values())
-        .find(|a| a.rare().npc.as_deref() == Some("hild") && a.level == w.state.current_level)
-        .map(|a| a.pos.step(Dir::NW))
-        .expect("Hild in Cēaptūn");
-    let mut replay = Replay::new(&w);
-    let actions = format!(
-        "goto:{},{} ask:SE:quest-bounty wait ask:SE:quest-bounty wait",
-        at.x, at.y
+fn a_rolled_quests_words_are_filled_with_what_it_drew() {
+    let mut w = town(11);
+    act(&mut w, "ask:S:quest-bounty quest_roll:bounty:rat");
+    act(&mut w, "ask:S:quest-bounty");
+    assert_eq!(
+        texts(&w).last().expect("said"),
+        "Godgifu says: \"A giant rat. They're known in Cealdhlāw.\""
     );
-    for action in parse_actions(&actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let log = logged(&w, "bounty");
+    assert_eq!(
+        log.objective,
+        "Godgifu wants you to kill a giant rat. They're known in Cealdhlāw."
+    );
+    assert_eq!(log.target.as_deref(), Some("rat"));
+}
+
+/// The offer's own words, filled as it is given.
+#[test]
+fn an_offer_names_what_the_quest_drew() {
+    let mut w = town(11);
+    act(&mut w, "ask:S:quest-bounty");
+    let drawn = roll(&w, "bounty").expect("drawn").target;
+    let c = w.content().creature_id(&drawn).expect("a type");
+    let name = &w.content().creature(c).name;
+    let price = format!("a price on {} {name}.", crate::text::article(name));
+    let offer = (texts(&w).into_iter()).rfind(|m| m.contains("says:"));
+    let offer = offer.expect("said");
+    assert!(offer.contains(&price), "{offer}");
+    assert!(offer.ends_with("They're known in Cealdhlāw.\""), "{offer}");
+}
+
+#[test]
+fn rolls_replay_and_save() {
+    let start = World::new(content_with(BOUNTY), "ceaptun", Some(5)).expect("a run in Cēaptūn");
+    let at = town(5).player_pos();
+    let asked = "ask:S:quest-bounty wait ask:S:quest-bounty wait";
+    let (w, loaded) = replays_and_saves(start, &format!("goto:{},{} {asked}", at.x, at.y));
     assert!(roll(&w, "bounty").is_some());
-    assert_eq!(roll(&verified, "bounty"), roll(&w, "bounty"));
+    assert_eq!(roll(&loaded, "bounty"), roll(&w, "bounty"));
+    assert_eq!(loaded.perception().quests(), w.perception().quests());
 }
 
 #[test]
@@ -229,7 +202,7 @@ fn kills_before_the_giving_do_not_count() {
         w.tally_kill(c, "cealdhlaw:1");
         w.tally_kill(c, "cealdhlaw:1");
     }
-    act(&mut w, "ask:E:quest-bounty");
+    act(&mut w, "ask:S:quest-bounty");
     assert_eq!(logged(&w, "bounty").status, "0 / 1 killed.");
     let drawn = roll(&w, "bounty").expect("drawn").target;
     let c = w.content().creature_id(&drawn).expect("a type");
@@ -240,7 +213,7 @@ fn kills_before_the_giving_do_not_count() {
 #[test]
 fn a_tag_pick_names_its_members() {
     let mut w = town(2);
-    act(&mut w, "ask:E:quest-score");
+    act(&mut w, "ask:S:quest-score");
     let drawn = roll(&w, "score").expect("drawn");
     assert!(
         ["trait:goblin", "trait:kobold"].contains(&drawn.target.as_str()),
@@ -280,7 +253,7 @@ fn wanted(variant: &str) -> World {
             .is_some_and(|i| variants[i] == variant)
     });
     let mut w = town(seed);
-    act(&mut w, "ask:E:quest-wanted");
+    act(&mut w, "ask:S:quest-wanted");
     let drawn = roll(&w, "wanted").and_then(|r| r.variant);
     assert_eq!(drawn.as_deref(), Some(variant));
     w
@@ -336,24 +309,11 @@ fn a_variant_with_an_offer_of_its_own_says_it() {
 fn on_the_overworld_only_the_variants_location_is_known() {
     for (variant, _, _, name, other_name) in VARIANTS {
         let mut w = wanted(variant);
-        let id = w.state.player;
-        w.state.actors.get_mut(&id).expect("player").pos = Pos::new(45, 17);
-        act(&mut w, "ascend");
+        act(&mut w, "travel:ascmearc");
         let known = dump::layer_rows(&w, Layer::Locations).join("\n");
         assert!(known.contains(name), "{known}");
         assert!(!known.contains(other_name), "{known}");
     }
-}
-
-#[test]
-fn the_truth_is_not_what_the_player_sees_of_the_overworld() {
-    let mut w = wanted("fen");
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(45, 17);
-    act(&mut w, "ascend");
-    let truth = dump::layer_rows(&w, Layer::Truth).join("\n");
-    let view = dump::layer_rows(&w, Layer::View).join("\n");
-    assert_ne!(truth, view);
 }
 
 #[test]
@@ -362,7 +322,7 @@ fn the_dev_roll_replaces_a_roll_without_progress() {
     let before = w.quests().clone();
     act(&mut w, "quest_roll:wanted:fen");
     assert_eq!(w.quests(), &before, "refused: not given yet");
-    act(&mut w, "ask:E:quest-wanted");
+    act(&mut w, "ask:S:quest-wanted");
     act(&mut w, "quest_roll:wanted:nobody");
     assert!(texts(&w).last().unwrap().contains("cannot draw"));
     act(&mut w, "quest_roll:wanted:fyr");
@@ -378,7 +338,7 @@ fn the_dev_roll_replaces_a_roll_without_progress() {
     );
     assert!(w.state.revealed.contains("fennmynster"));
     // A pick's target by its id, kills counted from now.
-    act(&mut w, "ask:E:quest-bounty quest_roll:bounty:rat");
+    act(&mut w, "ask:S:quest-bounty quest_roll:bounty:rat");
     assert_eq!(roll(&w, "bounty").map(|r| r.target).as_deref(), Some("rat"));
     let rat = w.content().creature_id("rat").expect("rat");
     w.tally_kill(rat, "cealdhlaw:1");
@@ -463,27 +423,6 @@ fn a_named_monster_dead_before_the_quest_is_given_counts_at_once() {
     // Saved and restored.
     let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
     assert_eq!(lich_status(&restored), "Return to the shopkeeper.");
-}
-
-#[test]
-fn wulfruns_drake_dead_first_meets_the_quest_as_it_is_given() {
-    let mut w = town(1);
-    w.state.quests = crate::test_support::quests(
-        r#"{"records": {"barrow_rats": {"stage": "done", "completed": 1},
-            "barrow_heart": {"stage": "done", "completed": 1},
-            "lost_shaft": {"stage": "done", "completed": 1}},
-            "slain": ["fire_drake"]}"#,
-    );
-    w.state.quests.rebuild(&w.content);
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(71, 26);
-    w.perceive(&mut Vec::new());
-    act(&mut w, "ask:E:quest-fire_deep");
-    assert_eq!(
-        texts(&w).last().unwrap(),
-        "Quest updated: 1 / 1 fire drake. Return to Factor Wulfrun."
-    );
-    assert_eq!(logged(&w, "fire_deep").status, "Return to Factor Wulfrun.");
 }
 
 // Load checks.

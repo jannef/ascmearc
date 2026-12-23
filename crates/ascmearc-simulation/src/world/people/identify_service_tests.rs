@@ -2,8 +2,7 @@
 //! everything the player carries for 100 gold per unidentified stack; the count, the refusals,
 //! magic items and scroll types identified, Pious left out, saves, and replays.
 
-use crate::magic::{Affix, Magic, Rarity};
-use crate::test_support::{Scene, run, scene, texts};
+use crate::test_support::{Scene, affixed, carried, gives_stack, run, scene, texts};
 use crate::world::*;
 
 /// The appraiser's words and service, added to the built-in dialogue.
@@ -40,32 +39,10 @@ fn world(gold: u32, carry: &[&str]) -> World {
 
 const SCROLLS: &[&str] = &["scroll_of_fireball*3", "scroll_of_lightning*2"];
 
-fn gold(w: &World) -> u32 {
-    let coin = w.content().object_id("gold_coin").expect("gold");
-    super::shop::count_of(&w.state().player().inventory, coin)
-}
-
 /// The player carries an unidentified iron ring of the Bear.
 fn carry_ring(w: &mut World) {
-    let content = w.content.clone();
-    let ring = w.content().object_id("iron_ring").expect("ring");
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: "of_the_bear".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    w.edit_player()
-        .inventory
-        .push(crate::object::Stack::with_magic(ring, 1, magic), &content);
+    let ring = affixed(w.content(), "iron_ring", &[("of_the_bear", 1)]);
+    gives_stack(w, ring);
 }
 
 /// Whether the player knows everything they carry.
@@ -100,7 +77,11 @@ fn everything_is_identified_for_the_total_and_it_takes_a_chats_time() {
     let out = run(&mut w, "ask:E:identify").pop().expect("asked");
     assert!(out.took_turn);
     assert!(w.time() > before, "it takes time");
-    assert_eq!(gold(&w), 200, "three stacks at 100 gold each");
+    assert_eq!(
+        carried(&w, "gold_coin"),
+        200,
+        "three stacks at 100 gold each"
+    );
     assert!(knows_all(&w), "magic items and scroll types alike");
     let fireball = w
         .content()
@@ -137,7 +118,7 @@ fn nothing_to_identify_or_too_little_gold_is_refused_for_nothing() {
     let mut w = world(500, &[]);
     let out = run(&mut w, "ask:E:identify").pop().expect("asked");
     assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(gold(&w), 500);
+    assert_eq!(carried(&w, "gold_coin"), 500);
     assert_eq!(
         texts(&w).last().map(String::as_str),
         Some("The old hermit says: \"You know all you carry.\"")
@@ -147,7 +128,7 @@ fn nothing_to_identify_or_too_little_gold_is_refused_for_nothing() {
     let mut w = world(150, SCROLLS);
     let out = run(&mut w, "ask:E:identify").pop().expect("asked");
     assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(gold(&w), 150);
+    assert_eq!(carried(&w, "gold_coin"), 150);
     assert_eq!(w.unidentified().len(), 2, "nothing identified");
     assert_eq!(
         texts(&w).last().map(String::as_str),
@@ -163,7 +144,7 @@ fn nothing_to_identify_or_too_little_gold_is_refused_for_nothing() {
     // Once everything is known, the next asking is free and refused.
     let mut w = world(200, SCROLLS);
     run(&mut w, "ask:E:identify ask:E:identify");
-    assert_eq!(gold(&w), 0);
+    assert_eq!(carried(&w, "gold_coin"), 0);
     assert_eq!(
         texts(&w).last().map(String::as_str),
         Some("The old hermit says: \"You know all you carry.\"")

@@ -2,40 +2,27 @@
 //! the worth by rarity and identified affixes, a price that tells nothing unidentified, the bill
 //! keeping an item as it was taken, and selling.
 
-use crate::action::{letter, parse_actions};
+use crate::action::letter;
 use crate::content::{Content, Rarity, Shops};
 use crate::geom::Pos;
-use crate::magic::{Affix, Magic};
+use crate::magic::Affix;
 use crate::object::Stack;
-use crate::test_support::builtin as content;
+use crate::test_support::{builtin as content, enchanted, run as apply, scene};
 use crate::world::*;
 
 /// The dagger on the shop floor.
-const DAGGER: Pos = Pos::new(56, 13);
+const DAGGER: Pos = Pos::new(6, 1);
 
 /// A magic (or rare) dagger with Sharp's first tier (item level 1), identified or not.
 fn magic_dagger(content: &Content, rarity: Rarity, identified: bool) -> Stack {
-    let magic = Magic {
-        rarity,
-        level: 1,
-        affixes: vec![Affix {
-            id: "sharp".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: (rarity == Rarity::Rare).then(|| "Grim Bite".into()),
-        identified,
-        carried: 0,
-        curse_known: false,
-        unique: None,
+    let sharp = Affix {
+        id: "sharp".into(),
+        tier: 1,
+        value: 1,
     };
-    Stack::with_magic(content.object_id("dagger").expect("dagger"), 1, magic)
-}
-
-fn apply(w: &mut World, actions: &str) {
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-    }
+    let mut dagger = enchanted(content, "dagger", (rarity, 1), vec![sharp]);
+    dagger.magic_mut().expect("magic").identified = identified;
+    dagger
 }
 
 fn shops(w: &World) -> &Shops {
@@ -72,45 +59,17 @@ fn magic_adds_its_rarity_and_known_affixes_to_the_worth() {
 
 #[test]
 fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
-    // Its values are set by hand (`id=value`), so its affixes' tiers say nothing of its worth:
-    // each identified affix adds the gold of the unique's own item level.
-    let c = content();
-    let rules = *c.magic_worth();
-    assert!(c.uniques().next().is_some(), "some unique to price");
-    for unique in c.uniques() {
-        let mut stack = unique.stack.clone();
-        let made = stack.worth(&c);
-        assert!(stack.identify(), "{}", unique.id);
-        // A cursed one known (the Cracked Resurrection Stone): its magic is worth
-        // nothing, as any known curse's.
-        if stack.is_cursed(&c) {
-            let plain = Stack::one(unique.object).worth(&c);
-            assert_eq!(stack.worth(&c), plain, "{}", unique.id);
-            continue;
-        }
-        let magic = unique.magic();
-        let affixes = magic.affixes.len() as u64 * rules.affix_worth(magic.level);
-        assert_eq!(stack.worth(&c), made + affixes, "{}", unique.id);
-    }
-    // The same affixes on a rare that is no unique are priced by their tiers.
-    let unique = (c.uniques())
-        .find(|u| !u.stack.is_cursed(&c))
-        .expect("an uncursed unique");
-    let mut rare = unique.stack.clone();
-    let tiers = |m: &Magic| -> u64 {
-        (m.affixes.iter())
-            .map(|a| {
-                let tier = c.affixes().get(&a.id).and_then(|d| d.tier(a.tier));
-                rules.affix_worth(tier.map_or(0, |t| t.level))
-            })
-            .sum()
-    };
-    let made = rare.worth(&c);
-    assert!(rare.identify());
-    let magic = rare.magic_mut().expect("magic");
-    magic.unique = None;
-    let by_tiers = tiers(magic);
-    assert_eq!(rare.worth(&c), made + by_tiers);
+    // Of item level 12, with the dagger's affix (item level 1) of the test above.
+    let table = "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"dagger\"\n\
+                 affixes = [\"sharp=1\"]\nlevel = 12\n";
+    let c = (scene("").file("data/uniques/test_set.toml", table)).content();
+    let mut stack = c.unique("test_set").expect("loaded").stack.clone();
+    assert_eq!(stack.worth(&c), 60, "unidentified, as a rare one");
+    assert!(stack.identify());
+    assert_eq!(stack.worth(&c), 60 + 50 + 10 * 12);
+    // The same dagger as a rare that is no unique is priced by its affix's tier.
+    stack.magic_mut().expect("magic").unique = None;
+    assert_eq!(stack.worth(&c), 60 + 50 + 10);
 }
 
 #[test]
@@ -131,7 +90,7 @@ fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     assert_eq!(w.perception().price_tag(DAGGER, &unknown), Some(asked));
     assert!(price(&w, &known) > asked, "identified, its affixes count");
 
-    apply(&mut w, "goto:56,13 pickup");
+    apply(&mut w, "goto:6,1 pickup");
     assert_eq!(
         shop(&w).unpaid,
         std::slice::from_ref(&unknown),

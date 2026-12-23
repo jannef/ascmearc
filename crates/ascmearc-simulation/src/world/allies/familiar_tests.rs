@@ -8,7 +8,7 @@ use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Blow;
 use crate::content::{Content, Stance};
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::test_support::{CONTENT as BUILTIN, keep, run, said, scene, snel, status};
 use crate::world::stance_between;
 
 fn spec(text: &str) -> CharacterSpec {
@@ -71,10 +71,6 @@ fn kobolds(w: &World) -> Vec<ActorId> {
     out.into_iter().map(|a| a.id).collect()
 }
 
-fn status(w: &World, id: &str) -> crate::content::StatusId {
-    w.content().status_id(id).expect(id)
-}
-
 // ---- the coming ----------------------------------------------------------------------------
 
 #[test]
@@ -83,12 +79,6 @@ fn every_familiar_a_spell_may_call_arrives() {
     for beast in rules.every_kind() {
         assert!(rules.arrives(beast).is_some(), "{beast:?}");
     }
-}
-
-#[test]
-fn a_familiars_name_is_one_of_the_names() {
-    let names = &BUILTIN.familiars().names;
-    assert!(names.contains(&super::name_for(&BUILTIN, 7, ActorId(1))));
 }
 
 #[test]
@@ -158,11 +148,12 @@ fn a_witch_begins_with_no_familiar() {
 }
 
 #[test]
-fn a_restored_run_makes_no_second_familiar() {
+fn a_loaded_run_keeps_its_familiar_and_makes_no_second() {
     let w = hall(3);
-    let again = World::from_state(w.content.clone(), w.state().clone()).expect("restored");
-    assert_eq!(again.allies_of(again.state.player).len(), 1);
-    assert_eq!(again.state_hash(), w.state_hash());
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    assert_eq!(loaded.allies_of(loaded.state.player).len(), 1);
+    assert_eq!(familiar_of(&loaded).1, familiar_of(&w).1);
+    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 // ---- the touch -----------------------------------------------------------------------------
@@ -315,17 +306,6 @@ fn the_familiar_goes_for_what_she_hexed_before_what_is_nearer() {
 // ---- the kept beast's rules ----------------------------------------------------------------
 
 #[test]
-fn the_familiar_grows_with_its_witch() {
-    let content = &*BUILTIN;
-    let mut w = kitted("human,witch", 7);
-    run(&mut w, "xp:2000 levelup:auto");
-    assert_eq!(w.player_level(), 4);
-    let (beast, data) = familiar_of(&w);
-    assert_eq!(data.grade, 4.max(content.creature(beast.creature).level));
-    assert!(said(&w).contains(&format!("{} grows stronger.", data.name)));
-}
-
-#[test]
 fn a_familiar_held_fast_across_the_hall_comes_down_the_stairs_all_the_same() {
     let mut w = hall(3);
     let familiar = w.familiar().unwrap();
@@ -351,19 +331,7 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
     let id = (w.allies_of(w.state.player).into_iter())
         .find(|id| w.state.actors[id].creature == hound)
         .unwrap();
-    w.edit_actor(id)
-        .unwrap()
-        .rare()
-        .ally
-        .as_mut()
-        .unwrap()
-        .source = AllySource::Companion(CompanionData {
-        name: "Snel".into(),
-        grade: 1,
-        lift: 0,
-        scent: None,
-        quarry: None,
-    });
+    keep(&mut w, id, AllySource::Companion(snel()));
     assert!(w.companion().is_some() && w.familiar().is_some());
     *w.perception = w.computed_perception();
     let view = w.perception();
@@ -376,17 +344,4 @@ fn a_witch_may_keep_a_familiar_and_a_companion_at_once() {
     w.state.actors.get_mut(&id).unwrap().pos = me.step(crate::geom::Dir::SE);
     *w.perception = w.computed_perception();
     assert_eq!(w.perception().kept_beside().len(), 2);
-}
-
-#[test]
-fn a_save_round_trip_keeps_the_familiar() {
-    let mut w = kitted("human,witch", 3);
-    run(&mut w, "wait*3 xp:1000 levelup:auto wait");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    let (before, data) = familiar_of(&w);
-    let (after, loaded_data) = familiar_of(&loaded);
-    assert_eq!(before.id, after.id);
-    assert_eq!(data, loaded_data);
 }

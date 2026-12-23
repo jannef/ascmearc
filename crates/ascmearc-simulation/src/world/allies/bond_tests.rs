@@ -8,7 +8,9 @@ use crate::content::Content;
 use crate::geom::Pos;
 use crate::perception::Perception;
 use crate::sight::{self, LineOfSight};
-use crate::test_support::{CONTENT as BUILTIN, Scene, run, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Scene, afflict, first_of, in_retinue, keep, run, scene, severity, snel,
+};
 use crate::world::*;
 
 /// Two dim rooms, a wall between them and a closed door in it: the player in the west room
@@ -24,26 +26,6 @@ fn hall(kobold: bool, door: char) -> World {
     let id = w.allies_of(w.state.player)[0];
     keep(&mut w, id, AllySource::Companion(snel()));
     w
-}
-
-fn snel() -> CompanionData {
-    CompanionData {
-        name: "Snel".into(),
-        grade: 1,
-        lift: 0,
-        scent: None,
-        quarry: None,
-    }
-}
-
-fn keep(w: &mut World, id: ActorId, source: AllySource) {
-    w.edit_actor(id)
-        .unwrap()
-        .rare()
-        .ally
-        .as_mut()
-        .unwrap()
-        .source = source;
 }
 
 /// The fixture with an ally of type `beast`, a summon as yet.
@@ -75,24 +57,6 @@ fn compute(w: &mut World) -> Perception {
     w.computed_perception()
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("the status")
-}
-
-fn has(w: &World, actor: ActorId, id: &str) -> Option<u16> {
-    let status = status(w, id);
-    w.state.actors[&actor]
-        .effects
-        .get(status)
-        .map(|e| e.severity)
-}
-
-fn afflict(w: &mut World, actor: ActorId, id: &str, severity: u16) {
-    let status = status(w, id);
-    let mut events = Vec::new();
-    w.afflict(actor, status, severity, None, &mut events);
-}
-
 // ---- shared sight ----------------------------------------------------------------------------
 
 #[test]
@@ -100,10 +64,7 @@ fn the_shared_sight_is_the_companions_eyes_plus_its_nose() {
     let mut w = world(true);
     let hound = w.companion().expect("the companion");
     put(&mut w, hound, Pos::new(9, 1));
-    let kobold = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "kobold")
-        .map(|a| (a.id, a.pos))
-        .expect("the kobold");
+    let kobold = w.state.actors[&first_of(&w, "kobold")].pos;
     let alone = compute(&mut w);
     bond(&mut w);
     let shared = compute(&mut w);
@@ -141,8 +102,8 @@ fn the_shared_sight_is_the_companions_eyes_plus_its_nose() {
     }
     // The room is too dim for human eyes, not for a hound's.
     assert!(by_hound > 10, "the hound sees cells the player does not");
-    assert!(!alone.in_sight(kobold.1) && shared.in_sight(kobold.1));
-    assert!(shared.sees_actors_at(kobold.1) && !alone.sees_actors_at(kobold.1));
+    assert!(!alone.in_sight(kobold) && shared.in_sight(kobold));
+    assert!(shared.sees_actors_at(kobold) && !alone.sees_actors_at(kobold));
 }
 
 #[test]
@@ -151,10 +112,7 @@ fn the_nose_shows_a_hostile_behind_a_closed_door() {
     let hound = w.companion().expect("the companion");
     // West of the door, in the player's room: the kobold three cells beyond the door.
     put(&mut w, hound, Pos::new(5, 2));
-    let at = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "kobold")
-        .map(|a| a.pos)
-        .expect("the kobold");
+    let at = w.state.actors[&first_of(&w, "kobold")].pos;
     let alone = compute(&mut w);
     assert!(!alone.in_sight(at));
     bond(&mut w);
@@ -172,10 +130,7 @@ fn the_nose_stops_at_a_wall() {
     let mut w = hall(true, '#');
     let hound = w.companion().expect("the companion");
     put(&mut w, hound, Pos::new(5, 2));
-    let at = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "kobold")
-        .map(|a| a.pos)
-        .expect("the kobold");
+    let at = w.state.actors[&first_of(&w, "kobold")].pos;
     bond(&mut w);
     assert!(
         !compute(&mut w).in_sight(at),
@@ -223,24 +178,6 @@ fn a_dazzled_player_keeps_the_companions_view() {
     assert!(shared.dazzled() && shared.in_sight(far));
 }
 
-#[test]
-fn a_companion_in_the_retinue_lends_no_eyes() {
-    // The showcase's overworld: Osric's beast travels in the retinue.
-    let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
-    let beast = w.companion().expect("the companion");
-    assert!(w.state.actors[&beast].in_retinue());
-    let alone = compute(&mut w);
-    bond(&mut w);
-    let shared = compute(&mut w);
-    let level = w.state.current();
-    for y in 0..level.height() {
-        for x in 0..level.width() {
-            let p = Pos::new(x, y);
-            assert_eq!(alone.in_sight(p), shared.in_sight(p), "cell {p:?}");
-        }
-    }
-}
-
 // ---- A greater familiar's senses -------------------------------------------------------------
 
 /// The fixture with a witch's familiar of type `beast`, a greater one (tier 2, its senses hers)
@@ -251,10 +188,7 @@ fn familiar_hall(door: char, beast: &str, sight: bool) -> (World, ActorId, Pos) 
     let id = w.allies_of(w.state.player)[0];
     keep(&mut w, id, AllySource::Familiar(snel()));
     w.set_familiar_tier(if sight { 2 } else { 1 });
-    let at = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "kobold")
-        .map(|a| a.pos)
-        .expect("the kobold");
+    let at = w.state.actors[&first_of(&w, "kobold")].pos;
     (w, id, at)
 }
 
@@ -317,22 +251,20 @@ fn a_familiars_nose_reaches_the_rules_or_its_kinds_if_farther() {
 }
 
 #[test]
-fn a_familiar_in_the_retinue_lends_no_eyes() {
-    let spec = "human,witch".parse().expect("a character");
-    let content = BUILTIN.clone();
-    let mut w = World::start_run(content, "world", Some(7), Some(&spec), None, true).unwrap();
-    w.give_familiar();
-    let beast = w.familiar().expect("her familiar");
-    assert!(w.state.actors[&beast].in_retinue());
-    let alone = compute(&mut w);
-    w.set_familiar_tier(2);
-    let shared = compute(&mut w);
-    let level = w.state.current();
-    for y in 0..level.height() {
-        for x in 0..level.width() {
-            let p = Pos::new(x, y);
-            assert_eq!(alone.in_sight(p), shared.in_sight(p), "cell {p:?}");
-        }
+fn a_beast_in_the_retinue_lends_no_eyes() {
+    let far = Pos::new(12, 3);
+    let mut ranger = world(false);
+    bond(&mut ranger);
+    let hound = ranger.companion().expect("the companion");
+    let (witch, cat, _) = familiar_hall('#', "cat", true);
+    for (mut w, beast) in [(ranger, hound), (witch, cat)] {
+        put(&mut w, beast, Pos::new(9, 1));
+        assert!(
+            compute(&mut w).in_sight(far),
+            "the far room, from the level"
+        );
+        in_retinue(&mut w, beast);
+        assert!(!compute(&mut w).in_sight(far));
     }
 }
 
@@ -364,10 +296,10 @@ fn a_greater_familiars_senses_share_no_buff() {
     let (mut w, cat, _) = familiar_hall('.', "cat", true);
     let player = w.state.player;
     afflict(&mut w, player, "hasted", 2);
-    assert!(has(&w, player, "hasted").is_some());
-    assert_eq!(has(&w, cat, "hasted"), None);
+    assert!(severity(&w, player, "hasted").is_some());
+    assert_eq!(severity(&w, cat, "hasted"), None);
     afflict(&mut w, cat, "fortified", 1);
-    assert_eq!(has(&w, player, "fortified"), None);
+    assert_eq!(severity(&w, player, "fortified"), None);
 }
 
 // ---- shared buffs ----------------------------------------------------------------------------
@@ -379,12 +311,15 @@ fn a_buff_is_shared_both_ways_and_a_hex_never() {
     let player = w.state.player;
     // Without the bond nothing crosses.
     afflict(&mut w, player, "barkskin", 2);
-    assert_eq!(has(&w, hound, "barkskin"), None);
+    assert_eq!(severity(&w, hound, "barkskin"), None);
     bond(&mut w);
     // A buff spell's status, with its severity; said for the companion.
     afflict(&mut w, player, "hasted", 2);
-    assert_eq!(has(&w, hound, "hasted"), has(&w, player, "hasted"));
-    assert!(has(&w, hound, "hasted").is_some());
+    assert_eq!(
+        severity(&w, hound, "hasted"),
+        severity(&w, player, "hasted")
+    );
+    assert!(severity(&w, hound, "hasted").is_some());
     run(&mut w, "wait");
     let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
     assert!(
@@ -393,14 +328,14 @@ fn a_buff_is_shared_both_ways_and_a_hex_never() {
     );
     // A potion's status (a boost), the other way round: from the companion to the player.
     afflict(&mut w, hound, "fortified", 1);
-    assert_eq!(has(&w, player, "fortified"), Some(1));
+    assert_eq!(severity(&w, player, "fortified"), Some(1));
     // A hex and a harm never cross, either way.
     afflict(&mut w, player, "weakened", 1);
     afflict(&mut w, hound, "sluggish", 1);
     afflict(&mut w, player, "bleeding", 1);
-    assert_eq!(has(&w, hound, "weakened"), None);
-    assert_eq!(has(&w, player, "sluggish"), None);
-    assert_eq!(has(&w, hound, "bleeding"), None);
+    assert_eq!(severity(&w, hound, "weakened"), None);
+    assert_eq!(severity(&w, player, "sluggish"), None);
+    assert_eq!(severity(&w, hound, "bleeding"), None);
 }
 
 /// A form is a buff spell's status, but no body crosses: the companion keeps its own (Bear shape),
@@ -412,7 +347,7 @@ fn a_form_is_never_shared() {
     let player = w.state.player;
     bond(&mut w);
     afflict(&mut w, player, "bear_shaped", 1);
-    assert_eq!(has(&w, hound, "bear_shaped"), None);
+    assert_eq!(severity(&w, hound, "bear_shaped"), None);
 }
 
 #[test]
@@ -423,5 +358,5 @@ fn a_buff_reaches_the_companion_in_the_retinue() {
     let player = w.state.player;
     afflict(&mut w, player, "barkskin", 1);
     assert!(w.state.actors[&beast].in_retinue());
-    assert_eq!(has(&w, beast, "barkskin"), Some(1));
+    assert_eq!(severity(&w, beast, "barkskin"), Some(1));
 }

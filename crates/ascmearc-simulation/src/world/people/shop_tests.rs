@@ -3,53 +3,91 @@
 
 use super::shop::pushed_back;
 use crate::action::{Positions, letter, parse_actions};
+use crate::combat::Strike;
 use crate::content::Shops;
 use crate::messages::english_arg;
 use crate::object::Stack;
 use crate::perception::Sale;
-use crate::replay::Replay;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    Rolled, builtin as content, draws, here_mut, last_text as last, rig_blow, rig_level, scene,
+    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, here_mut,
+    last_text as last, replays_and_saves, rig_blow, rig_level, scene, skill_marks, trained, wear,
 };
 use crate::world::*;
 
 /// The shop's door, the cell inside it, and where Grimbold stands.
-const DOOR: Pos = Pos::new(53, 14);
-const FRONT: Pos = Pos::new(54, 14);
-const POST: Pos = Pos::new(54, 13);
+const DOOR: Pos = Pos::new(3, 2);
+const FRONT: Pos = Pos::new(4, 2);
+const POST: Pos = Pos::new(4, 1);
 /// The cell outside the door, on the path.
-const OUTSIDE: Pos = Pos::new(52, 14);
+const OUTSIDE: Pos = Pos::new(2, 2);
 /// Where a debtor turned back at the door lands: a step back in.
-const TURNED_BACK: Pos = Pos::new(55, 14);
+const TURNED_BACK: Pos = Pos::new(5, 2);
 /// Goods on the shop floor.
-const DAGGER: Pos = Pos::new(56, 13);
-const SWORD: Pos = Pos::new(58, 13);
+const DAGGER: Pos = Pos::new(6, 1);
+const SWORD: Pos = Pos::new(8, 1);
 /// The angelica root on the shop floor, the strips of dried meat, and the rope.
-const ROOT: Pos = Pos::new(60, 14);
-const MEAT: Pos = Pos::new(62, 15);
-const ROPE: Pos = Pos::new(60, 15);
+const ROOT: Pos = Pos::new(10, 2);
+const MEAT: Pos = Pos::new(12, 3);
+const ROPE: Pos = Pos::new(10, 3);
 /// Inside the hut's east wall, and the wall cell a test opens (as a wall dug open would).
-const EAST_END: Pos = Pos::new(62, 14);
-const HOLE: Pos = Pos::new(63, 14);
+const EAST_END: Pos = Pos::new(12, 2);
+const HOLE: Pos = Pos::new(13, 2);
 
-/// Into the shop: a purse of 60 gold (b) and a scroll of light (c) beside the lantern (a), the
-/// player put inside by the door, and the door opened (as walking in would leave it).
-const IN_SHOP: &str = "wish:gold_coin:60 wish:scroll_of_light goto:54,14 open:W";
+/// Into the shop: the player put inside by the door, and the door opened (as walking in would
+/// leave it).
+const IN_SHOP: &str = "goto:4,2 open:W";
 
 /// A debtor: in the shop with no purse, the dried meat eaten where it lies (5 gold
 /// owed), the lantern sold (1 gold), paying refused, and out of the door: the keeper turns them
 /// back with a warning.
-const BROKE_DEBTOR: &str = "goto:54,14 open:W goto:62,15 eat:floor:a goto:54,14 sell:a pay move:W";
+const BROKE_DEBTOR: &str = "goto:4,2 open:W goto:12,3 eat:floor:a goto:4,2 sell:a pay move:W";
 
-fn courtyard() -> World {
-    World::new(content(), "courtyard", None).expect("courtyard")
+/// Grimbold's General Store: a lit hut with one door, the player outside it.
+fn hut() -> Scene {
+    let goods = [
+        ('d', "dagger"),
+        ('s', "short_sword"),
+        ('j', "leather_jerkin"),
+        ('p', "potion_of_healing"),
+        ('r', "angelica_root"),
+        ('a', "arrow*20"),
+        ('b', "short_bow"),
+        ('o', "rope"),
+        ('m', "dried_meat*6"),
+    ];
+    let map = "
+################
+#>.#..d.s.j..#.#
+#.@+..p...r..#.#
+#..#..a.b.o.m#.#
+################";
+    let shop = "[[shop]]\nkind = \"general_store\"\nkeeper = \"Grimbold\"\n\
+                area = [4, 1, 12, 3]\npost = [4, 1]";
+    let hut = (scene(map).level(shop))
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"hub\"");
+    goods.iter().fold(hut, |hut, (glyph, id)| {
+        hut.legend(*glyph, &format!("objects = [\"{id}\"]"))
+    })
 }
 
-/// The courtyard with the player in Grimbold's General Store ([`IN_SHOP`]), on `FRONT`,
-/// carrying their lantern (a), 60 gold (b), and a scroll of light (c).
+/// The player outside the store with a purse of 60 gold (b) and a scroll of light (c) beside
+/// their lantern (a).
+fn customer() -> World {
+    let pack = "carry = [\"lantern\", \"gold_coin*60\", \"scroll_of_light\"]";
+    hut().start(pack).world()
+}
+
+/// The player outside the store with their lantern alone.
+fn broke() -> World {
+    hut().start("carry = [\"lantern\"]").world()
+}
+
+/// The player in the store ([`IN_SHOP`]), on `FRONT`, carrying their lantern (a), 60 gold (b),
+/// and a scroll of light (c).
 pub(super) fn in_shop() -> World {
-    let mut w = courtyard();
+    let mut w = customer();
     apply(&mut w, IN_SHOP);
     assert_eq!(w.player_pos(), FRONT, "in the shop");
     w
@@ -58,25 +96,17 @@ pub(super) fn in_shop() -> World {
 /// [`in_shop`] with the player carrying what lay on `at` (unpaid), put back on `FRONT`.
 fn holding(at: Pos) -> World {
     let mut w = in_shop();
-    apply(&mut w, &format!("goto:{},{} pickup goto:54,14", at.x, at.y));
+    apply(&mut w, &format!("goto:{},{} pickup goto:4,2", at.x, at.y));
     assert!(!shop(&w).unpaid.is_empty(), "owing for it");
     w
 }
 
 /// The broke debtor turned back and warned ([`BROKE_DEBTOR`]).
 fn warned_debtor() -> World {
-    let mut w = courtyard();
+    let mut w = broke();
     apply(&mut w, BROKE_DEBTOR);
     assert_eq!(w.player_pos(), TURNED_BACK, "turned back one step");
     w
-}
-
-fn apply(w: &mut World, actions: &str) -> Outcome {
-    let mut last = Outcome::default();
-    for action in parse_actions(actions).expect("actions") {
-        last = w.apply(&action);
-    }
-    last
 }
 
 fn said(w: &World, text: &str) -> bool {
@@ -121,7 +151,7 @@ fn carried_letter(w: &World, id: &str) -> char {
 /// Puts the player inside the hut's east wall, opens the wall beside them (as a wall dug open
 /// would), and steps out through it.
 fn out_through_the_wall(w: &mut World) {
-    apply(w, "goto:62,14");
+    apply(w, "goto:12,2");
     assert_eq!(w.player_pos(), EAST_END);
     let floor = w.content().terrain_id("plank_floor").expect("plank floor");
     w.set_terrain(HOLE, floor);
@@ -131,27 +161,9 @@ fn out_through_the_wall(w: &mut World) {
 
 /// The player's Presence score, set as base and current.
 fn set_presence(w: &mut World, score: u8) {
-    let content = w.content.clone();
-    let player = w.player_id();
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    let mut scores = me.stats.scores();
+    let mut scores = w.state.player().stats.scores();
     scores[Stat::Presence] = score;
-    me.edit(&content).stats = Stats::new(scores, scores);
-}
-
-#[test]
-fn the_courtyard_has_a_general_store_kept_by_grimbold() {
-    let w = courtyard();
-    let shop = shop(&w);
-    let sign = english_arg(w.content(), &shop.sign(w.content()), "bare");
-    assert_eq!(sign, "Grimbold's General Store");
-    assert_eq!((shop.post, shop.status), (POST, ShopStatus::Open));
-    let keeper = &w.state.actors[&shop.keeper];
-    assert_eq!(keeper.pos, POST);
-    assert_eq!(w.content().creature(keeper.creature).id, "shopkeeper");
-    // A merchant fights no one: the showcase stays safe.
-    assert_eq!(w.stance(w.player_id(), shop.keeper), Stance::Neutral);
-    assert!(gold(&w, shop.keeper) > 0, "a purse to buy with");
+    w.edit_player().stats = Stats::new(scores, scores);
 }
 
 #[test]
@@ -177,25 +189,17 @@ fn the_keeper_talks_trade_by_its_name() {
 
 #[test]
 fn entering_the_shop_greets_with_its_sign() {
-    let mut w = courtyard();
-    apply(&mut w, "goto:52,14 open:E move:E");
+    let mut w = customer();
+    let greeting = "Welcome to Grimbold's General Store!";
+    apply(&mut w, "goto:2,2 open:E move:E");
     assert_eq!(w.player_pos(), DOOR);
-    assert!(
-        !said(&w, "Welcome to Grimbold's General Store!"),
-        "not in yet"
-    );
+    assert!(!said(&w, greeting), "not in yet");
     apply(&mut w, "move:E");
     assert_eq!(w.player_pos(), FRONT);
-    assert_eq!(last(&w), "Welcome to Grimbold's General Store!");
-}
-
-#[test]
-fn the_greeting_reads_the_same_once_loaded() {
-    // The sign is kept by its key.
-    let mut w = courtyard();
-    apply(&mut w, "goto:52,14 open:E move:E move:E");
+    assert_eq!(last(&w), greeting);
+    // The sign is kept by its key: it reads the same once loaded.
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert!(said(&loaded, "Welcome to Grimbold's General Store!"));
+    assert!(said(&loaded, greeting));
 }
 
 #[test]
@@ -227,7 +231,7 @@ fn goods_inside_show_their_price_and_nothing_outside_is_for_sale() {
 fn stepping_on_goods_says_their_price() {
     let mut w = in_shop();
     let asked = price(&w, &object(&w, "dagger"));
-    apply(&mut w, "goto:55,14 move:NE");
+    apply(&mut w, "goto:5,2 move:NE");
     assert_eq!(w.player_pos(), DAGGER);
     assert_eq!(
         last(&w),
@@ -239,7 +243,7 @@ fn stepping_on_goods_says_their_price() {
 fn picking_up_goods_puts_them_on_the_bill() {
     let mut w = in_shop();
     let asked = price(&w, &object(&w, "dagger"));
-    apply(&mut w, "goto:56,13 pickup");
+    apply(&mut w, "goto:6,1 pickup");
     assert_eq!(
         last(&w),
         format!("You pick up a dagger (unpaid, {asked} gold).")
@@ -404,7 +408,7 @@ fn what_is_sold_is_for_sale_like_the_rest() {
 #[test]
 fn outside_a_shop_there_is_nobody_to_sell_to() {
     let mut w = in_shop();
-    apply(&mut w, "goto:52,14 sell:a");
+    apply(&mut w, "goto:2,2 sell:a");
     assert_eq!(w.player_pos(), OUTSIDE);
     assert_eq!(last(&w), "There is nobody here to sell to.");
 }
@@ -552,7 +556,7 @@ fn an_outraged_keeper_comes_after_the_thief() {
 #[test]
 fn unpaid_goods_are_not_thrown() {
     let mut w = holding(DAGGER);
-    let thrown = apply(&mut w, "throw:d:58,14");
+    let thrown = apply(&mut w, "throw:d:8,2");
     assert!(!thrown.took_turn);
     assert_eq!(last(&w), "You have not paid for a dagger.");
     assert_eq!(shop(&w).unpaid, [object(&w, "dagger")]);
@@ -565,8 +569,7 @@ fn unpaid_goods_are_neither_tempered_nor_whittled() {
     let content = w.content.clone();
     let anvil = content.terrain_id("anvil").expect("anvil");
     w.set_terrain(FRONT.step(Dir::E), anvil);
-    let woodcraft = content.skill_id("woodcraft").expect("woodcraft");
-    w.edit_player().skills.add(woodcraft, 10);
+    trained(&mut w, "woodcraft", Some(10));
     let goods = ["dagger", "short_bow"].map(|id| object(&w, id));
     apply(&mut w, "wish:knife");
     for (stack, work) in goods.iter().zip(["temper", "whittle"]) {
@@ -582,30 +585,23 @@ fn unpaid_goods_are_neither_tempered_nor_whittled() {
     }
 }
 
-/// The dagger, paid for, thrown at Grimbold with the throw rigged to come to `rolled`.
-fn dagger_thrown_at_the_keeper(rolled: Rolled) -> World {
-    let mut w = holding(DAGGER);
-    apply(&mut w, "pay");
-    let (player, keeper) = (w.player_id(), keeper(&w));
-    rig_blow(&mut w, (player, keeper), rolled);
-    apply(&mut w, "throw:d:54,13");
-    w
-}
-
 #[test]
-fn a_throw_that_misses_the_keeper_outrages_him() {
-    let w = dagger_thrown_at_the_keeper(Rolled::Miss);
-    assert!(said(&w, "\"You will pay for that!\" shouts Grimbold."));
-    assert_eq!(shop(&w).status, ShopStatus::Outraged);
-    assert_eq!(w.stance(w.player_id(), keeper(&w)), Stance::Hostile);
-}
-
-#[test]
-fn a_throw_that_hits_the_keeper_outrages_him() {
-    let w = dagger_thrown_at_the_keeper(Rolled::Hit);
-    assert!(said(&w, "\"You will pay for that!\" shouts Grimbold."));
-    assert_eq!(shop(&w).status, ShopStatus::Outraged);
-    assert_eq!(w.stance(w.player_id(), keeper(&w)), Stance::Hostile);
+fn a_throw_at_the_keeper_hit_or_miss_outrages_him() {
+    for rolled in [Rolled::Hit, Rolled::Miss] {
+        let mut w = holding(DAGGER);
+        apply(&mut w, "pay");
+        let (player, keeper) = (w.player_id(), keeper(&w));
+        assert_eq!(w.stance(player, keeper), Stance::Neutral);
+        rig_blow(&mut w, (player, keeper), rolled);
+        let thrown = apply(&mut w, "throw:d:4,1");
+        let struck = attacks(&thrown.events, player, keeper);
+        let missed = matches!(struck[..], [(_, Some(Strike::Missed { .. }))]);
+        let premise = (struck.len(), missed);
+        assert_eq!(premise, (1, rolled == Rolled::Miss), "{struck:?}");
+        assert!(said(&w, "\"You will pay for that!\" shouts Grimbold."));
+        assert_eq!(shop(&w).status, ShopStatus::Outraged);
+        assert_eq!(w.stance(player, keeper), Stance::Hostile);
+    }
 }
 
 #[test]
@@ -613,7 +609,7 @@ fn unpaid_food_eaten_stays_on_the_bill() {
     let mut w = in_shop();
     let root = object(&w, "angelica_root");
     let asked = price(&w, &root);
-    apply(&mut w, "goto:60,14 pickup");
+    apply(&mut w, "goto:10,2 pickup");
     assert_eq!(w.player_pos(), ROOT);
     assert_eq!(
         last(&w),
@@ -633,7 +629,7 @@ fn unpaid_food_eaten_stays_on_the_bill() {
 /// The angelica root picked up and eaten unpaid, the player back on `FRONT`.
 fn root_eaten_unpaid() -> World {
     let mut w = in_shop();
-    apply(&mut w, "goto:60,14 pickup eat:d goto:54,14");
+    apply(&mut w, "goto:10,2 pickup eat:d goto:4,2");
     w
 }
 
@@ -667,7 +663,7 @@ fn food_bought_and_paid_for_is_eaten_owing_nothing() {
     let mut w = in_shop();
     let meat = Stack::new(object(&w, "dried_meat").object, 6);
     let for_meat = price(&w, &meat);
-    apply(&mut w, "goto:62,15 pickup pay");
+    apply(&mut w, "goto:12,3 pickup pay");
     assert_eq!(w.player_pos(), MEAT);
     assert_eq!(last(&w), format!("You pay Grimbold {for_meat} gold."));
     apply(&mut w, "eat:d");
@@ -682,7 +678,7 @@ fn food_eaten_off_the_shop_floor_is_bought_with_the_rest() {
     let mut w = in_shop();
     let (root, rope) = (object(&w, "angelica_root"), object(&w, "rope"));
     let (for_root, for_rope) = (price(&w, &root), price(&w, &rope));
-    apply(&mut w, "goto:60,15 pickup goto:60,14 eat:floor:a");
+    apply(&mut w, "goto:10,3 pickup goto:10,2 eat:floor:a");
     assert!(said(
         &w,
         &format!(
@@ -699,7 +695,7 @@ fn food_eaten_off_the_shop_floor_is_bought_with_the_rest() {
 #[test]
 fn walking_out_owing_for_food_eaten_off_the_floor_is_theft() {
     let mut w = in_shop();
-    apply(&mut w, "goto:60,14 eat:floor:a");
+    apply(&mut w, "goto:10,2 eat:floor:a");
     out_through_the_wall(&mut w);
     assert!(said(
         &w,
@@ -728,7 +724,7 @@ fn a_debtor_who_cannot_pay_is_warned_at_the_door() {
 fn a_warned_debtor_walking_out_again_is_a_thief() {
     let mut w = warned_debtor();
     let (player, keeper) = (w.player_id(), keeper(&w));
-    apply(&mut w, "goto:54,14");
+    apply(&mut w, "goto:4,2");
     let out = apply(&mut w, "move:W");
     assert!(out.took_turn);
     assert_eq!(w.player_pos(), DOOR, "out of the door");
@@ -765,7 +761,7 @@ fn owing_nothing_after_putting_back_the_player_walks_out() {
     let mut w = warned_over_the_sword();
     let drop = format!("drop:{}", carried_letter(&w, "short_sword"));
     apply(&mut w, &drop);
-    apply(&mut w, "goto:54,14 move:W");
+    apply(&mut w, "goto:4,2 move:W");
     assert_eq!(w.player_pos(), DOOR, "out, owing nothing");
     assert_eq!(shop(&w).status, ShopStatus::Open);
     assert!(!said(&w, "Stop, thief!"));
@@ -784,66 +780,34 @@ fn a_debtor_with_the_gold_is_turned_back_every_time_and_never_warned() {
     assert_eq!(shop(&w).status, ShopStatus::Open);
 }
 
-/// Plays `actions` from the courtyard's start, recording each, and checks that the replay
-/// verifies to the same state; returns the world played.
-fn replayed(actions: &str) -> World {
-    let mut w = courtyard();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (again, divergence) = replay.play(content()).expect("plays");
-    assert!(divergence.is_none(), "the replay verifies");
-    assert_eq!(again.state_hash(), w.state_hash());
-    w
-}
-
 #[test]
-fn a_debtors_walk_out_replays_exactly() {
-    let w = replayed(&format!("{BROKE_DEBTOR} move:W*2 wait*2"));
+fn a_debtors_walk_out_replays_and_saves() {
+    let (w, warned) = replays_and_saves(broke(), BROKE_DEBTOR);
+    assert!(shop(&w).warned && shop(&warned).warned);
+    let (w, _) = replays_and_saves(broke(), &format!("{BROKE_DEBTOR} move:W*2 wait*2"));
     assert_eq!(shop(&w).status, ShopStatus::Outraged);
 }
 
 #[test]
-fn a_warning_survives_a_save() {
-    let warned = warned_debtor();
-    let bytes = crate::save::encode_state(warned.state(), warned.fingerprint());
-    let mut loaded = crate::save::decode(&bytes, content()).expect("loads");
-    assert_eq!(loaded.state_hash(), warned.state_hash());
-    assert!(shop(&loaded).warned);
-    apply(&mut loaded, "move:W*2");
-    assert_eq!(shop(&loaded).status, ShopStatus::Outraged);
-}
-
-#[test]
-fn a_shop_visit_replays_exactly() {
+fn a_shop_visit_replays_and_saves() {
     // The dagger taken, a scroll sold, turned back at the door, then paid and out in one action.
-    let w = replayed(&format!(
-        "{IN_SHOP} goto:56,13 pickup goto:54,14 sell:c move:W move:W pay:W"
-    ));
-    assert_eq!(w.player_pos(), DOOR, "paid and out");
-    assert!(said(&w, "Grimbold steps into your way: you haven't paid."));
-}
-
-#[test]
-fn a_shop_survives_a_save() {
-    let w = holding(DAGGER);
-    let bytes = crate::save::encode_state(w.state(), w.fingerprint());
-    let loaded = crate::save::decode(&bytes, content()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
+    let visit = format!("{IN_SHOP} goto:6,1 pickup goto:4,2 sell:c move:W");
+    let (w, loaded) = replays_and_saves(customer(), &visit);
+    assert_eq!(last(&w), "Grimbold steps into your way: you haven't paid.");
     assert_eq!(loaded.state().current().shops, w.state().current().shops);
+    let (w, _) = replays_and_saves(customer(), &format!("{visit} move:W pay:W"));
+    assert_eq!(w.player_pos(), DOOR, "paid and out");
 }
 
 #[test]
 fn unpaid_missiles_are_not_shot_so_none_is_used_up() {
     let mut w = in_shop();
-    apply(&mut w, "goto:56,15 pickup goto:58,15 pickup");
+    apply(&mut w, "goto:6,3 pickup goto:8,3 pickup");
     let (arrows, bow) = (object(&w, "arrow"), object(&w, "short_bow"));
     let owed = shop(&w).unpaid.clone();
     assert_eq!(owed, [Stack::new(arrows.object, 20), bow]);
     apply(&mut w, "equip:missile_weapon:e equip:missiles:d");
-    let shot = apply(&mut w, "fire:58,13");
+    let shot = apply(&mut w, "fire:8,1");
     assert!(!shot.took_turn);
     assert_eq!(last(&w), "You have not paid for 20 arrows.");
     assert_eq!(w.perception().inventory()[3].count, 20);
@@ -871,22 +835,17 @@ fn a_dead_keepers_goods_are_free_to_take() {
     let mut w = keeper_killed();
     let sword = object(&w, "short_sword");
     assert_eq!(w.perception().price_tag(SWORD, &sword), None);
-    apply(&mut w, "goto:58,13 pickup");
+    apply(&mut w, "goto:8,1 pickup");
     assert!(shop(&w).unpaid.is_empty(), "no debt");
 }
 
 #[test]
 fn a_deal_marks_negotiation() {
     let mut w = in_shop();
-    let content = w.content.clone();
-    let negotiation = w.content().skill_id("negotiation").expect("negotiation");
-    let me = w.player_mut();
-    me.edit(&content).skills = crate::skills::Skills::default();
-    me.edit(&content).skills.add(negotiation, 10);
-    apply(&mut w, "goto:56,13 pickup pay");
+    trained(&mut w, "negotiation", Some(10));
+    apply(&mut w, "goto:6,1 pickup pay");
     assert!(shop(&w).unpaid.is_empty(), "a deal made");
-    let trained = w.state.player().skills.get(negotiation).expect("trained");
-    assert!(trained.marks > 0);
+    assert!(skill_marks(&w, "negotiation") > Some(0));
 }
 
 #[test]
@@ -906,16 +865,10 @@ fn presence_lowers_and_raises_the_price() {
 }
 
 /// The shop with the player at Presence 10, Negotiation at 100 or untrained.
-fn haggler(trained: bool) -> World {
+fn haggler(skilled: bool) -> World {
     let mut w = in_shop();
-    let content = w.content.clone();
     set_presence(&mut w, 10);
-    let negotiation = w.content().skill_id("negotiation").expect("negotiation");
-    let me = w.player_mut();
-    me.edit(&content).skills = crate::skills::Skills::default();
-    if trained {
-        me.edit(&content).skills.add(negotiation, 100);
-    }
+    trained(&mut w, "negotiation", skilled.then_some(100));
     w
 }
 
@@ -936,14 +889,10 @@ fn perception_asks_the_price_the_store_does() {
     );
 }
 
-/// Prices read Presence as every rule does: a ring of the Lion worn raises it, and the
-/// keeper's price follows.
 #[test]
 fn a_presence_ring_worn_prices_as_the_score_it_gives() {
-    use crate::magic::{Affix, Magic, Rarity};
     let mut w = in_shop();
     let dagger = object(&w, "dagger");
-    let content = w.content().clone();
     set_presence(&mut w, 14);
     let charming = price(&w, &dagger);
     // Back to 10, a ring of the Lion (+4 Presence) on a finger: as charming as a 14.
@@ -952,30 +901,9 @@ fn a_presence_ring_worn_prices_as_the_score_it_gives() {
         price(&w, &dagger) > charming,
         "without the ring it is dearer"
     );
-    let ring = content.object_id("iron_ring").expect("iron ring");
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 30,
-        affixes: vec![Affix {
-            id: "of_the_lion".into(),
-            tier: 6,
-            value: 4,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    (magic.check(content.object(ring), &content)).expect("a valid ring");
-    let me = w.player_mut();
-    let slot = content.slot_id("left_ring").expect("left ring");
-    let mut edit = me.edit(&content);
-    let at = edit
-        .inventory
-        .push(Stack::with_magic(ring, 1, magic), &content);
-    edit.inventory.put_on(&[slot], at, &content);
-    drop(edit);
+    let ring = affixed(w.content(), "iron_ring", &[("of_the_lion", 4)]);
+    let player = w.player_id();
+    wear(&mut w, player, ring);
     assert_eq!(price(&w, &dagger), charming);
 }
 
@@ -1064,19 +992,7 @@ fn wriggle_past_the_keeper(at: Pos, dir: &str) {
     let mut w = holding(DAGGER);
     let keeper = keeper(&w);
     w.state.actors.get_mut(&keeper).expect("keeper").pos = at;
-    let id = w.content().skill_id("escape_artist").expect("skill");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != id).collect();
-    all.push((
-        id,
-        crate::skills::Trained {
-            value: 200,
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
+    trained(&mut w, "escape_artist", Some(200));
     let rng = (draws(&w), w.state.training.clone());
     let out = apply(&mut w, dir);
     assert!(!out.took_turn);
@@ -1085,8 +1001,7 @@ fn wriggle_past_the_keeper(at: Pos, dir: &str) {
     assert_eq!((draws(&w), w.state.training.clone()), rng);
     assert_eq!(shop(&w).status, ShopStatus::Open, "no theft");
     assert_eq!(shop(&w).unpaid.len(), 1, "still owed");
-    let trained = w.state.player().skills.get(id).expect("trained");
-    assert_eq!(trained.marks, 0);
+    assert_eq!(skill_marks(&w, "escape_artist"), Some(0));
 }
 
 #[test]
@@ -1099,30 +1014,18 @@ fn a_keeper_at_its_post_is_immune_to_wriggling_past() {
     wriggle_past_the_keeper(POST, "move:N");
 }
 
-/// The warned debtor with the lantern picked up again (so nothing on the floor stops a run
-/// before the door) and two steps further in, then `run`: a run never carries a warned debtor
-/// out unasked.
-fn warned_debtors_run(run: &str) -> World {
-    let mut w = warned_debtor();
-    apply(&mut w, "goto:54,14 pickup goto:56,14");
-    apply(&mut w, run);
-    w
-}
-
+/// A run never carries a warned debtor out unasked: with nothing on the floor to stop it (the
+/// lantern picked up again), it is turned back at the door, or stops in front of it.
 #[test]
 fn a_warned_debtors_run_stops_at_the_door() {
-    let w = warned_debtors_run("run:W");
-    assert!(shop(&w).contains(w.player_pos()), "still in the shop");
-    assert_eq!(shop(&w).status, ShopStatus::Open, "no theft");
-    assert!(!said(&w, "Stop, thief!"));
-}
-
-#[test]
-fn a_warned_debtors_run_to_the_stairs_stops_at_the_door() {
-    let w = warned_debtors_run("run:>");
-    assert!(shop(&w).contains(w.player_pos()), "still in the shop");
-    assert_eq!(shop(&w).status, ShopStatus::Open, "no theft");
-    assert!(!said(&w, "Stop, thief!"));
+    for (run, end) in [("run:W", TURNED_BACK), ("run:>", FRONT)] {
+        let mut w = warned_debtor();
+        apply(&mut w, "goto:4,2 pickup goto:6,2");
+        apply(&mut w, run);
+        assert_eq!(w.player_pos(), end, "{run}");
+        assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
+        assert!(!said(&w, "Stop, thief!"), "{run}");
+    }
 }
 
 #[test]
@@ -1144,7 +1047,7 @@ fn whatever_carries_a_debtor_out_makes_a_thief() {
     for (way, leave) in ways {
         let mut w = holding(DAGGER);
         leave(&mut w);
-        let level = &w.state.levels["courtyard"];
+        let level = &w.state.levels["scene"];
         assert_eq!(level.shops[0].status, ShopStatus::Outraged, "{way}");
         assert!(level.shops[0].unpaid.is_empty(), "{way}");
         assert!(said(&w, "Stop, thief!"), "{way}");
@@ -1157,7 +1060,7 @@ fn a_teleport_within_the_shop_is_no_theft_and_one_into_it_is_greeted() {
     let me = w.state.player;
     w.teleport(&[(me, ROOT)], &mut Vec::new());
     assert!(shop(&w).is_open() && !shop(&w).unpaid.is_empty());
-    let mut w = courtyard();
+    let mut w = customer();
     w.teleport(&[(me, FRONT)], &mut Vec::new());
     assert!(said(&w, "Welcome to Grimbold's General Store!"));
 }
@@ -1213,13 +1116,13 @@ fn a_debtor_goes_through_a_hole_only_asked() {
         w.set_terrain(at, terrain);
     }
     for run in ["run:E", "run:>"] {
-        apply(&mut w, &format!("goto:60,14 {run}"));
+        apply(&mut w, &format!("goto:10,2 {run}"));
         assert_eq!(w.player_pos().x, EAST_END.x, "{run}: beside the hole");
         assert_eq!(shop(&w).status, ShopStatus::Open, "{run}: no theft");
     }
     assert!(asks(&w, "run:>"));
     w.player_takes("charge", None);
-    apply(&mut w, "goto:60,14 summon:kobold@64,14");
-    assert!(asks(&w, "use:charge:64,14"));
-    assert!(!asks(&w, "use:charge:62,14"), "within the shop");
+    apply(&mut w, "goto:10,2 summon:kobold@14,2");
+    assert!(asks(&w, "use:charge:14,2"));
+    assert!(!asks(&w, "use:charge:12,2"), "within the shop");
 }

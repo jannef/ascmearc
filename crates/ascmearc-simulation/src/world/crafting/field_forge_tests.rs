@@ -146,6 +146,9 @@ fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
     assert!(out[0].took_turn);
     assert_eq!(w.state.time.since(start).as_seconds(), 3600);
     assert_eq!(terrain_at(&w, Pos::new(3, 2)), "makeshift_anvil");
+    let level = w.state.current();
+    let known = level.terrain.remembered(Pos::new(3, 2));
+    assert_eq!(known, level.terrain_at(Pos::new(3, 2)), "seen at once");
     assert_eq!(carried(&w), 1);
     assert_eq!(
         last(&w),
