@@ -25,10 +25,7 @@ impl World {
         victim: ActorId,
         events: &mut Vec<Event>,
     ) {
-        if killer != self.state.player
-            || self.state.death.is_some()
-            || self.player_hunger().is_none()
-        {
+        if killer != self.state.player || self.state.death.is_some() || !self.may_eat() {
             return;
         }
         let Some(fallen) = self.actor_or_fallen(victim) else {

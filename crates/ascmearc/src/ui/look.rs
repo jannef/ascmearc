@@ -17,7 +17,7 @@ use ascmearc_simulation::color::Rgb;
 use ascmearc_simulation::content::data_line::{animated_moves, description};
 use ascmearc_simulation::content::{
     ActionKind, Altar, Content, CreatureId, MaterialId, Noun, ServiceKind, Stance, TerrainId,
-    TrapId, ZoneKind,
+    Trait, TrapId, ZoneKind,
 };
 use ascmearc_simulation::damage::ResistanceWord;
 use ascmearc_simulation::lang::{Arg, MessageId, Modifier, Msg, Person, Phrase, Word};
@@ -112,6 +112,7 @@ pub fn interests(view: &PerceptionView<'_>) -> Vec<Pos> {
 /// gravestone's inscription.
 pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     let mut lines = vec![describe_cell(view, p, blood)];
+    lines.extend(keeper(view, p));
     // A seal's sign next, before any long description: it is what the player looks for.
     lines.extend(view.seal_sign(p));
     if let Some(below) = view.below(p) {
@@ -142,6 +143,14 @@ pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     // The run's content renders it: the names nested in it are its lines of data.
     let msg = Msg::new(MessageId::new(T::LINES.id)).role("lines", Arg::List(lines));
     ui_msg_in(view.content(), msg)
+}
+
+/// What a shopkeeper the player sees at `p` is, hinted at.
+fn keeper(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
+    let content = view.content();
+    let actor = (view.actor_at(p)).filter(|a| a.is(content, Trait::Shopkeeper))?;
+    let who = proper_name(content, actor).unwrap_or_else(|| kind(content, actor));
+    Some(clause(T::KEEPER, [("who", who.into())]))
 }
 
 /// What the player's Knowledge tells of the creature at `p`, if it tells anything: "You know the
@@ -1659,6 +1668,28 @@ map = '''
         assert_eq!(
             describe(&view, Pos::new(4, 1), true),
             "An animated rug of wool (hostile, unhurt), rippling, on stone floor."
+        );
+    }
+
+    #[test]
+    fn a_shopkeeper_looks_like_no_easy_mark() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/hall.toml",
+            "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n#####\n#@s.#\n#####\n'''\n\
+             [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \"s\" = { terrain = \"floor\", creature = \"shopkeeper\" }\n",
+        );
+        files.insert(
+            "scenarios/hall.toml",
+            "name = \"Hall\"\nstart_level = \"hall\"\n",
+        );
+        let content = Arc::new(Content::load(&files).expect("content"));
+        let w = World::new(content, "hall", None).expect("hall");
+        assert_eq!(
+            describe(&w.perception(), Pos::new(2, 1), true),
+            "A shopkeeper (unhurt), on stone floor. The shopkeeper watches your hands with the \
+             calm of someone who has buried thieves."
         );
     }
 

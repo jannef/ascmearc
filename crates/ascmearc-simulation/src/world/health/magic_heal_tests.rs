@@ -122,7 +122,7 @@ fn rise_bleeding(w: &mut World) -> (bool, u16) {
     run(w, "afflict:bleeding*5");
     assert_eq!(bleeding(w, player), 5);
     let mut events = Vec::new();
-    let died = w.hurt(player, 999, Harm::Barbs, &mut events);
+    let died = w.hurt(player, 999, Harm::Barbs(w.state.player), &mut events);
     (!died, bleeding(w, player))
 }
 

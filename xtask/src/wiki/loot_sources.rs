@@ -29,7 +29,6 @@ fn place(origin: Origin) -> &'static str {
             "A special room's own loot (a [scriptorium](special-rooms.md#room-scriptorium)'s scrolls)"
         }
         Origin::Drop => "Dropped by a creature where it dies",
-        Origin::Feature => "Left by a [feature](altars-forges-springs.md)",
         Origin::Stipend => "The [aristocrat's stipend](class-aristocrat.md#stipend)",
         Origin::Quarrel => "The hoard of [the wizards' quarrel](quests.md#the-wizards-quarrel)",
         Origin::Gear => "A creature's magic [gear](creature-gear.md)",
@@ -49,7 +48,6 @@ fn short(origin: Origin) -> &'static str {
         Origin::Den => "in a den's hoard",
         Origin::RoomLoot => "in a special room's own loot",
         Origin::Drop => "dropped by a creature",
-        Origin::Feature => "left by a feature",
         Origin::Stipend => "of the stipend",
         Origin::Quarrel => "of the quarrel's hoard",
         Origin::Gear => "of a creature's gear",

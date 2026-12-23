@@ -537,7 +537,15 @@ mod tests {
 
     /// A run of `scenario` after `walk`.
     fn walked_to(scenario: &str, walk: &str) -> ascmearc_simulation::World {
-        let content = crate::test_support::CONTENT.clone();
+        walked_in(crate::test_support::CONTENT.clone(), scenario, walk)
+    }
+
+    /// [`walked_to`] in a run of `content`.
+    fn walked_in(
+        content: std::sync::Arc<ascmearc_simulation::content::Content>,
+        scenario: &str,
+        walk: &str,
+    ) -> ascmearc_simulation::World {
         let mut world = ascmearc_simulation::World::new(content, scenario, None).expect("a run");
         for action in ascmearc_simulation::action::parse_actions(walk).unwrap() {
             world.apply(&action);
@@ -617,7 +625,15 @@ mod tests {
     /// on it; spent, it offers nothing.
     #[test]
     fn an_altar_never_asks_and_a_spent_one_offers_nothing() {
-        let mut world = walked_to("shrine", "move:N open:N move:N*3");
+        // Every prayer strikes a bargain, which spends the altar.
+        let altars = include_str!("../../../../assets/data/outcomes/dead_altar.toml");
+        let kinds = "boon = 3, nothing = 4, bane = 3, bargain = 2";
+        assert!(altars.contains(kinds));
+        let mut files = ascmearc_assets::files();
+        let certain = altars.replace(kinds, "boon = 0, nothing = 0, bane = 0, bargain = 1");
+        files.insert("data/outcomes/dead_altar.toml", &certain);
+        let content = ascmearc_simulation::content::Content::load(&files).expect("content");
+        let mut world = walked_in(content.into(), "shrine", "move:N open:N move:N*3");
         let altar = Pos::new(13, 3);
         assert_eq!(world.perception().offer_at(altar), Some(Offer::Pray));
         assert!(offer_dialog(&world.perception(), Dir::N).is_none());
@@ -628,9 +644,7 @@ mod tests {
                 .any(|own| own.ability == Ability::Pray && own.unavailable.is_none())
         };
         assert!(pray(&world.perception()));
-        for _ in 0..8 {
-            world.apply(&Action::Pray);
-        }
+        world.apply(&Action::Pray);
         let view = world.perception();
         assert!(matches!(
             view.cell(altar),

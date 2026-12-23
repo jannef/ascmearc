@@ -40,6 +40,7 @@ pub(super) fn content() -> Result<Arc<Content>, String> {
         );
     }
     super::fixtures::insert(&mut files);
+    super::keeper::insert(&mut files);
     super::swim::insert(&mut files);
     super::hunger::insert(&mut files);
     // #2552's figures leave the thief's Skulk out: so does the fixture.

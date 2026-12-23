@@ -183,12 +183,12 @@ cases! {
     },
     alignment_band_character: Case {
         // A band crossed (the `fall` line) and the Alignment row: seed 9's Basilisk-born warrior
-        // starts Neutral, so the kick takes him down to Callous. A warrior.
+        // starts Neutral, so killing a villager takes him down to Callous. A warrior.
         name: "alignment-band-character",
         scenario: "courtyard",
         character: Some("human,warrior"),
         seed: Some(9),
-        actions: "goto:54,14 kick:N",
+        actions: "goto:54,14 summon:villager@54,15 kick:S*4",
         screen: Some("character"),
         size: (100, 40),
         ..BASE

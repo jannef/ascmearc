@@ -796,7 +796,7 @@ fn a_tick_that_costs_no_hit_points_is_no_harm() {
 fn nothing_comes_over_the_dead_player() {
     let mut w = suffered(&[], 1, 0);
     let player = w.state.player;
-    let harm = crate::world::combat::fight::Harm::Barbs;
+    let harm = crate::world::combat::fight::Harm::Barbs(w.state.player);
     assert!(w.hurt(player, 1, harm, &mut Vec::new()));
     let death = w.death().cloned();
     let stiffening = w.content().status_id("stiffening").expect("stiffening");

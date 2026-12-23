@@ -131,6 +131,9 @@ read the floor's rising danger.
 - `mapgen::spaced_vaults` deals a branch's random vaults round phases, so no vault comes within
   four floors of itself in a branch, with no saved state. A vault's `danger` keeps it off floors
   whose pools could draw outside it.
+- A vault is told its size and its doors (`content/vault.rs`): the drawing is the smallest room,
+  and a repeated strip makes the larger ones, read from the file at load. Every way to stamp a
+  random vault goes through `mapgen/vault.rs` `turned`, or `sized` and `doored`.
 - Vaults hold their own keys, and every stamp is tested: every shared dungeon vault onto every
   kind of floor that stamps random vaults. **A new shared vault joins the test by being in
   `assets/vaults/`**. The old "every vault stamps in 600 seeds" statistical bound was dropped

@@ -457,7 +457,7 @@ fn the_hags_bargain_costs_presence_for_good() {
     assert!(!w.hurt(
         player,
         999,
-        crate::world::combat::fight::Harm::Barbs,
+        crate::world::combat::fight::Harm::Barbs(w.state.player),
         &mut events
     ));
     assert_eq!(w.state.player().hp, 1);

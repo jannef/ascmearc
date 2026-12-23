@@ -1,5 +1,5 @@
 //! `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--quality Q]
-//! [--seconds S]`:
+//! [--seconds S] [--against READING]`:
 //! compile the game's pieces (or the named `.abc` files) with the score crate, print each
 //! one's event list (`--dump`), export it as a Standard MIDI File (`--midi`), and render it to
 //! a WAV file (`--wav`) into `target/music/` (docs/design/music.md §10.6, §13;
@@ -17,6 +17,8 @@
 //! its lead and two passes, unless given). Its patches are the sounds of `assets/data/sounds/`
 //! that are patches, and a plain sine at A4 named `sine` when no sound has that name. It
 //! writes the WAV only: it never plays a sound.
+//!
+//! `--against` proofreads one piece against a second reading of its print (`music_compare`).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -37,7 +39,7 @@ use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... | --check [--bless | --threads N] | --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... | PIECE.abc --against READING | --check [--bless | --threads N] | --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// Seconds a `--zoom` sheet shows.
@@ -55,6 +57,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
     let mut threads = None;
     let mut bench = false;
     let mut surround = false;
+    let mut against = None;
     let mut ring = crate::music_bench::Ring::default();
     let mut pieces = Vec::new();
     let mut words = args.iter();
@@ -85,6 +88,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--threads" => threads = Some(number("--threads")?),
             "--bench-ahead" => bench = true,
             "--surround" => surround = true,
+            "--against" => {
+                let path = words
+                    .next()
+                    .ok_or(format!("{USAGE}: --against takes a file"))?;
+                against = Some(PathBuf::from(path));
+            }
             "--lead" => ring.lead = Some(number("--lead")?),
             "--qos" => {
                 ring.qos = Some(
@@ -99,6 +108,21 @@ pub fn run(args: &[String]) -> Result<(), String> {
             flag if flag.starts_with("--") => return Err(format!("{USAGE}: unknown {flag}")),
             path => pieces.push(PathBuf::from(path)),
         }
+    }
+    if let Some(reading) = against {
+        let [piece] = &pieces[..] else {
+            return Err(format!("{USAGE}: --against takes one piece"));
+        };
+        let (differ, summary) = crate::music_compare::compare(&read(piece)?, &read(&reading)?)?;
+        for line in &differ {
+            println!("{line}");
+        }
+        println!("{summary}");
+        return if differ.is_empty() {
+            Ok(())
+        } else {
+            Err("music: the reading and the score differ".into())
+        };
     }
     if surround {
         return crate::music_surround::surround(seconds, rate, quality, sheets.whole);
