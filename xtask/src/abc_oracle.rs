@@ -105,7 +105,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 }
 
 /// The `.abc` files of a folder, sorted.
-fn abc_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn abc_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut files: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
         .filter_map(|e| e.ok().map(|e| e.path()))

@@ -20,8 +20,8 @@ use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::Pieces;
 use std::sync::{Arc, LazyLock};
 
-/// The built-in content's pieces, packed: by id.
-fn packed(id: &str) -> Arc<[u8]> {
+/// The built-in content's pieces, packed, with their ids.
+fn pieces() -> &'static [(String, Arc<[u8]>)] {
     static PIECES: LazyLock<Vec<(String, Arc<[u8]>)>> = LazyLock::new(|| {
         let files = ascmearc_assets::files();
         let sounds = Sounds::load(files.table("sounds")).expect("the sounds load");
@@ -30,7 +30,12 @@ fn packed(id: &str) -> Arc<[u8]> {
             .map(|piece| (piece.id.clone(), Arc::clone(&piece.packed)))
             .collect()
     });
-    let (_, packed) = (PIECES.iter())
+    &PIECES
+}
+
+/// The built-in piece `id`, packed.
+fn packed(id: &str) -> Arc<[u8]> {
+    let (_, packed) = (pieces().iter())
         .find(|(name, _)| name == id)
         .unwrap_or_else(|| panic!("no piece {id}"));
     Arc::clone(packed)
@@ -482,21 +487,14 @@ fn a_piece_or_a_stream_with_no_room_is_silence_and_a_line_not_a_trap() {
 
 #[test]
 fn the_shipped_pieces_streams_fit_the_room_at_every_rate() {
-    for id in [
-        "fixture",
-        "rheingold_vorspiel",
-        "siegfried_horn_call",
-        "tavern_set",
-        "wagner_death",
-    ] {
-        let packed = packed(id);
+    for (id, packed) in pieces() {
         // Auto at every rate; Max, the largest pool (every section's players, #2451), up to
         // 96 kHz (`STREAM_ROOM`).
         let auto =
             [8000, 44100, 48000, 96000, 192_000, 384_000, 768_000].map(|r| (r, Quality::Auto));
         let max = [8000, 44100, 48000, 96000].map(|r| (r, Quality::MAX));
         for (rate, quality) in auto.into_iter().chain(max) {
-            let timed = TimedScore::build(&packed, rate, quality).expect("it builds");
+            let timed = TimedScore::build(packed, rate, quality).expect("it builds");
             let (stream, need) = counting::measure(|| MusicStream::new(timed).expect("a stream"));
             drop(stream);
             // Natively (pointers of 8 bytes) a stream is at least as large as in wasm.
@@ -520,19 +518,13 @@ fn every_quality_asked_for_plays_on_the_web() {
         Quality::Tier(2),
         Quality::MAX,
     ];
-    for id in [
-        "rheingold_vorspiel",
-        "wagner_death",
-        "tavern_set",
-        "siegfried_horn_call",
-    ] {
-        let packed = packed(id);
+    for (id, packed) in pieces() {
         for rate in [44100, 48000, 96000, 192_000] {
             for quality in qualities {
                 let mut worker = Worker::new(rate, 32.0);
                 let mut worklet = Worklet::new(rate, 2, 32.0, room(16384)).expect("a worklet");
                 levels(&mut worklet);
-                load_at(&mut worker, 7, &packed, quality);
+                load_at(&mut worker, 7, packed, quality);
                 streams(&mut worker, &[play(0, 7, 0.0)]);
                 let lines = deliver(&mut worker, &mut worklet);
                 assert!(
