@@ -1402,11 +1402,11 @@ mod tests {
             Action::Whittle { item: 3 },
             Action::Salvage { item: 2 },
             Action::Rig {
-                rig: "tripwire".into(),
+                rig: Some("tripwire".into()),
                 dir: Some(Dir::E),
             },
             Action::Rig {
-                rig: "pitfall".into(),
+                rig: Some("pitfall".into()),
                 dir: None,
             },
             Action::Give {

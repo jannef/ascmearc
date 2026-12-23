@@ -1,7 +1,7 @@
 //! Merchant's eye: Appraise's use, had from `rules/tuning.toml`'s
 //! `[merchants_eye] from` (`Ability::had_by`), `use:merchants_eye:c`
-//! ([`crate::action::Action::MerchantsEye`]), from the abilities menu's Skill group through the identify
-//! list. It tells one stack the player carries for what it is, as the
+//! ([`crate::action::Action::MerchantsEye`]), from the abilities menu's Skill group
+//! through the identify list. It tells one stack the player carries for what it is, as the
 //! scroll of identify and the Identify spell do ([`World::identify`]: its magic, a labelled
 //! scroll's or wand's type, a wand's charges), for the time of a reading (`read`; a status that
 //! blocks reading blocks it too). It costs nothing else: no mana, no cooldown, no check, and no

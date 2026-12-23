@@ -320,8 +320,8 @@ impl World {
         None
     }
 
-    /// `rig:ID:DIR`: the rigging of a trap of rig `name` (bare `use:rig`: none) on the cell `dir` of the player, or why it
-    /// is refused (module docs).
+    /// `rig:ID:DIR`: the rigging of a trap of rig `name` on the cell `dir` of the player, or why it
+    /// is refused (module docs); a bare `use:rig` names none.
     pub(in crate::world) fn plan_rig(&self, name: Option<&str>, dir: Option<Dir>) -> Begun {
         self.may_use(Ability::Rig)?;
         let name = name.ok_or(msg::classes::RIG_WHAT_WHERE)?;
