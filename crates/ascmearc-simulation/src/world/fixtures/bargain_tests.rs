@@ -464,8 +464,8 @@ fn poison_mends_one_inside_out_whose_wounds_still_close() {
         run(w, "wait*30");
         assert!(severity(w, me, "poisoned").is_none(), "worn off");
     }
-    // One tick: 5 given in place of 1 taken.
-    assert_eq!(struck.state.player().hp, plain.state.player().hp + 6);
+    // One tick: 10 given in place of 1 taken.
+    assert_eq!(struck.state.player().hp, plain.state.player().hp + 11);
     for w in [&mut plain, &mut struck] {
         w.player_mut().hp = 1;
         run(w, "rest rest");
@@ -518,21 +518,21 @@ fn a_wed_weapon_grows_by_its_bearers_own_kills() {
         let blow = w.state.player().melee(&w.content);
         (blow.to_hit, blow.bonus)
     };
-    let (to_hit, bonus) = edge(&w);
     let me = Harm::Actor(w.state.player);
     let kill = |w: &mut World, harm| {
         let foe = spawn_at(w, "kobold", EAST, 1, Noticed::ByPlayer);
         w.hurt(foe, 1, harm, &mut Vec::new());
     };
-    // Five for the first, ten more for the second; what another cause kills counts for nothing.
-    for kills in 1..=15 {
+    // Ten for the first, twenty more for the second; what another cause kills counts for nothing.
+    for kills in 1..=30 {
         kill(&mut w, me);
         kill(&mut w, Harm::Fire);
-        let grown = i32::from(kills >= 5) + i32::from(kills >= 15);
-        assert_eq!(edge(&w), (to_hit + grown, bonus + grown), "{kills}");
+        let grown = i32::from(kills >= 10) + i32::from(kills >= 30);
+        // Beside one of as many kills and no bargain.
         kill(&mut plain, me);
+        let (to_hit, bonus) = edge(&plain);
+        assert_eq!(edge(&w), (to_hit + grown, bonus + grown), "{kills}");
     }
-    assert_eq!(edge(&plain), (to_hit, bonus));
 }
 
 #[test]
