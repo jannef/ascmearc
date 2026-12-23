@@ -5,7 +5,8 @@
 //! (the sky's colour, the air the lights light, the clouds' veil) as the light on the map
 //! grid's white cells, its dabs as free glyphs much smaller than a cell, and its particles as
 //! emitter rows the engine draws. The menu's window is the UI console over it, as over a run.
-//! The painting is made by `render/title/`; this module puts it on the layers.
+//! The painting is made by `render/title/`; this module puts it on the layers. The wash is made
+//! on the CPU for both hosts: the terminal draws it as the title's background.
 //!
 //! Behind the death screen it lies whole under the burning picture (`death_scene.rs`).
 //!
