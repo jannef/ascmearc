@@ -31,7 +31,7 @@ use super::abilities_screen::AbilitiesScreen;
 use super::almanac::Almanac;
 use super::character_screen::CharacterScreen;
 use super::characters_screen::CharactersScreen;
-use super::chargen_screen::{ChoiceScreen, Draft, Picks, Step, SummaryScreen};
+use super::chargen_screen::{ChoiceScreen, Draft, Step, SummaryScreen};
 use super::chargen_talents_screen::ChargenTalentsScreen;
 use super::controls_screen::ControlsScreen;
 use super::craft_pick_screen::{CraftPickScreen, craft_dialog};
@@ -478,9 +478,9 @@ impl Screen {
             ScreenName::Race => choice(Step::Race),
             ScreenName::Sign => Screen::Sign(Box::new(SignScreen::new(content, draft))),
             ScreenName::Class => choice(Step::Class),
-            ScreenName::ChargenTalents => Screen::ChargenTalents(Box::new(
-                ChargenTalentsScreen::new(content, draft, draft.remembered.talents.as_deref()),
-            )),
+            ScreenName::ChargenTalents => {
+                Screen::ChargenTalents(Box::new(ChargenTalentsScreen::new(content, draft)))
+            }
             ScreenName::Name => Screen::Name(NameScreen::new(content, draft)),
             ScreenName::Summary => Screen::Summary(Box::new(SummaryScreen::new(content, draft))),
             ScreenName::Settings => Screen::Settings(SettingsScreen::default()),
@@ -625,9 +625,6 @@ pub struct ScreenStack {
     /// Something the player should know, shown by the main or pause menu: why a choice failed,
     /// or that the run was saved. It lasts until the player picks something.
     notice: Option<String>,
-    /// Character creation choices made before going back to an earlier step, preselected when
-    /// their steps open again.
-    picks: Picks,
     /// The UI console's size (columns, rows), if known: item lists page by it, so a letter
     /// names the stack drawn there even before the screen is first drawn.
     console: Option<(u32, u32)>,
@@ -702,7 +699,6 @@ impl ScreenStack {
     fn clear(&mut self) {
         self.screens.clear();
         self.notice = None;
-        self.picks = Picks::default();
         self.last_ability = None;
     }
 
@@ -717,13 +713,9 @@ impl ScreenStack {
     }
 
     /// What New run has chosen so far: the scenario and seed, and each character creation
-    /// step's selection, read off the open screens; plus the choices remembered from steps since
-    /// left.
+    /// step's selection, read off the open screens.
     pub fn draft(&self) -> Draft {
-        let mut draft = Draft {
-            remembered: self.picks.clone(),
-            ..Draft::default()
-        };
+        let mut draft = Draft::default();
         for screen in &self.screens {
             match screen {
                 Screen::NewRun(screen) => draft.scenario = screen.pick(),
@@ -733,7 +725,7 @@ impl ScreenStack {
                     }
                 }
                 Screen::Name(screen) => draft.chosen.set(Step::Name, screen.text()),
-                Screen::ChargenTalents(screen) => draft.talents = Some(screen.picks().to_vec()),
+                Screen::ChargenTalents(screen) => draft.chosen.talents = screen.picks().to_vec(),
                 _ => {}
             }
         }
@@ -858,26 +850,6 @@ impl ScreenStack {
                 limits,
             },
         );
-        // Character creation remembers the choices made on a step left forward (or back, for
-        // the talents), preselected when it opens again.
-        match screen {
-            Screen::Choice(screen) => {
-                if let (ScreenAction::Open(_), Some(id)) = (&action, screen.chosen()) {
-                    self.picks.set(screen.step(), id);
-                }
-            }
-            Screen::ChargenTalents(screen) => {
-                if matches!(action, ScreenAction::Open(_) | ScreenAction::Close) {
-                    self.picks.talents = Some(screen.picks().to_vec());
-                }
-            }
-            Screen::Name(screen) => {
-                if let ScreenAction::Open(_) = action {
-                    self.picks.set(Step::Name, screen.text());
-                }
-            }
-            _ => {}
-        }
         if action == ScreenAction::Stay {
             return action;
         }
@@ -1387,6 +1359,7 @@ mod tests {
     use crate::game::PlayerAction;
     use crate::input::Ask;
     use crate::test_support::CONTENT;
+    use crate::ui::chargen_screen::Picks;
     use crate::ui::menu::{Edit, Nav};
     use ascmearc_simulation::beside::Beside;
     use ascmearc_simulation::{Action, Dir, Pos};
@@ -2302,7 +2275,11 @@ mod tests {
                 assert_eq!(app.client.screens().draft().chosen, kept, "row {i}");
             }
             // On with another race, or from the class step with another class.
-            let race = if to == ScreenName::Race { "halfling" } else { "dwarf" };
+            let race = if to == ScreenName::Race {
+                "halfling"
+            } else {
+                "dwarf"
+            };
             let again = go_forward(&mut app, race);
             let new = go_forward(&mut at_the_race(), race);
             assert_eq!(again, new[new.len() - again.len()..], "row {i}");

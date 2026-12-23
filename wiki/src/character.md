@@ -23,7 +23,8 @@ You do not choose a faith: you start with none (see [Your faith](#your-faith)).
 
 Each step lists its options with a short description. Races and classes also show how they change
 your stats. Move with the arrow keys (or `j` and `k`), press `Enter` to choose and go on, and
-`Esc` to go back one step. The steps remember what you chose when you go back and forward again.
+`Esc` to go back one step. The step you return to still shows your choice; the steps after it
+forget theirs and start afresh.
 
 Every step also has **Random**, which leaves the choice to chance. Come back and press it again
 for another pick. On the Talents step, Random always gives the same picks for the same character.
