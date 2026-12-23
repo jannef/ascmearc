@@ -15,6 +15,8 @@
 avert_eyes = "You avert your eyes."
 # `beside`: the one it came to stand beside, the player as "you".
 blinks_beside = "{who:The} is suddenly beside {beside:the}."
+# On the map, as something that walks after the player catches up and brings them down to the land.
+pursuer_nears = "Slow, even footsteps come up behind you. You stop and look back."
 # `verb`: the breath as the data writes it ("breathes fire").
 breathes = "{who:The} {verb:bare}!"
 # `who`: a creature that stepped into one it did not see (the stealth design's bump), seen by

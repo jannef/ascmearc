@@ -248,7 +248,7 @@ the anchor, headed `window (X0, Y0) to (X1, Y1)`.
   `ground` (the ground each known feature stands on), `fire` (burning cells in sight and when
   their neighbours catch), `locations`, `quests`, `messages` (the last ten, in `--lang`'s
   language), `story` (and the epilogue once ended), `companion`, `familiar`.
-- Ground truth: `truth` (the map as it is, chests, graves, zones), `actors` (every actor's
+- Ground truth: `truth` (the map as it is, chests, graves, zones, what walks after the player from out of it), `actors` (every actor's
   numbers, gear, effects, allies, food stages), `progress` (level-up choices, takeable talents,
   quest draws, oaths, laws, piety, craving, stat marks, spell rungs, profane pools, study points),
   `rooms` (special rooms), `ice` (thickness in centimetres).
@@ -349,7 +349,8 @@ do with a dev message.
 - `skip:DURATION` (F6 records `skip:1h`); `weather:KIND` (`clear`, `overcast`, `rain`, `heavy`;
   F7).
 - `spawn` (one spawn attempt), `ally:CREATURE[:N[:DURATION]]` (allies beside the player),
-  `summon:CREATURE[@X,Y][:N]` (creatures placed as the level would make them).
+  `summon:CREATURE[@X,Y][:N]` (creatures placed as the level would make them; `summon:follower@X,Y`
+  starts the Follower's chase).
 - `wish:ITEM[:N]`: an item as a level file names it (`dagger:bronze`, `gem:ruby:2`,
   `unique:widowmaker`, `corpse:kobold`), unidentified.
 - `meet:ENTRY[:OUTCOME]`: an encounter table's entry met now on the overworld.

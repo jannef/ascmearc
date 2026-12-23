@@ -1,0 +1,4 @@
+[[trait]]
+id = "pursuer"
+means = "It always knows where you are and walks there by the shortest way, over stairs, land, and water, through doors, locked ones too, and through whoever stands in its way."
+implies = ["opens-doors", "water-walker"]
