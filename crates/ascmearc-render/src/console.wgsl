@@ -155,8 +155,8 @@ const TRODDEN_COVER: f32 = 4.5;
 // terminal draws none.
 const SNOW_DRIFT: f32 = 1.1;
 
-// Ground damp after rain (`cell_damp`) lies in patches a few cells wide, darker by `DAMP_DARK`, with
-// drier ground between them. It gathers about the solid (the field's alpha, by `DAMP_DRIFT`), where
+// Ground damp after rain or a thaw (`cell_damp`) lies in patches a few cells wide, darker by
+// `DAMP_DARK`, with drier ground between them. It gathers about the solid (the field's alpha, by `DAMP_DRIFT`), where
 // the last of it dries. The terminal draws none.
 const DAMP_DARK: f32 = 0.45;
 const DAMP_DRIFT: f32 = 25.0;

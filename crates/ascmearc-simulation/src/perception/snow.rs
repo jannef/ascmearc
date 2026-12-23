@@ -2,8 +2,8 @@
 //! under the open sky only, as the weather is, whether it snows, the pack's depth, and each seen
 //! cell's snow with its mark counted. A remembered cell shows today's pack on its remembered
 //! terrain, without marks: the pack is the same everywhere, so nothing leaks. Seen blood the
-//! snow has buried is left out ([`crate::snow::buries`]). How damp the open ground is after rain is
-//! perceived with it, the same everywhere too ([`weather::damp`]).
+//! snow has buried is left out ([`crate::snow::buries`]). How damp the open ground is after rain or a
+//! thaw is perceived with it, the same everywhere too ([`weather::damp`]).
 
 use super::{Seeing, Sight, Viewing};
 use crate::geom::Pos;
@@ -43,7 +43,7 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
     let (seed, now, climate) = (state.seed, state.time, state.climate(content));
     let snows = weather::snows(seed, now, climate, over.as_ref());
     let set = [over.as_ref(), state.past_weather.as_ref()];
-    let damp = weather::damp(seed, now, climate, set);
+    let damp = weather::damp(seed, now, climate, set, cover);
     let marks = &v.level.snow_marks;
     let seen = |p: &Pos| seeing.sight.get(*p) == Some(&Sight::Seen);
     // Whichever is fewer, the marks or the cells in view, is walked.
