@@ -493,7 +493,7 @@ mod tests {
             since: hours(from),
             until: hours(to),
         };
-        // Eleven hours of heavy rain, soaked long since, then whatever is set over it.
+        // Ten hours of heavy rain, soaked long since, then whatever is set over it.
         let rain = set(Weather::HeavyRain, 0, 40);
         let damp = |mean, weather, at| {
             let over = set(weather, 10, 40);
