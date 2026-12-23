@@ -5,27 +5,8 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::CreatureSpawn;
 use crate::geom::{Dir, Pos};
-use crate::test_support::chunked_run;
+use crate::test_support::{chunked_run, rat_at};
 use crate::world::{ActorId, World};
-
-/// A rat at `p` on the current level.
-pub(crate) fn rat_at(w: &mut World, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
-}
 
 /// The fixture's level with its anchor at `anchor`: focus is the 3 × 3 around it.
 pub(crate) fn anchor_at(w: &mut World, anchor: Chunk) {

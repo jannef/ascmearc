@@ -588,6 +588,25 @@ mod tests {
     }
 
     #[test]
+    fn the_weight_moves_a_cost_by_its_share_within_the_bound() {
+        // A share of 30 % of the change, at most 15 either way.
+        let costs = parse("", 50, 0).expect("reads");
+        for (weight, percent) in [
+            (100, 100),
+            (70, 91),
+            (99, 99),
+            (50, 85),
+            (10, 85),
+            (130, 109),
+            (150, 115),
+            (300, 115),
+        ] {
+            let swing = costs.weapon_tiers().swing(weight);
+            assert_eq!(swing, percent, "{weight} %");
+        }
+    }
+
+    #[test]
     fn costs_parse_default_and_name_actions() {
         let costs = parse("wait = 1000\nmelee = 1400\n", 50, 0).expect("valid");
         assert_eq!(costs.cost(ActionKind::Melee), 1400);

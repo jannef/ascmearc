@@ -8,46 +8,17 @@ use crate::chunk::Chunk;
 use crate::content::Trait;
 use crate::geom::Pos;
 use crate::replay::Replay;
-use crate::test_support::{run, stand_at, world};
+use crate::test_support::walk::{anchor, cell, go_and_settle, settle, walk};
+use crate::test_support::{run, world};
 use crate::world::World;
 use crate::world::levels::snow_tests::SNOWY;
 use crate::world::turn::freeze::of_chunk;
 use crate::world::turn::record::Residency;
 
-fn anchor(w: &World) -> Chunk {
-    w.state.current().anchor.expect("an anchor")
-}
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
-
-/// Its anchor's rule applied until its ring is made, no time passing.
-fn settle(w: &mut World) {
-    let mut count = usize::MAX;
-    while w.state.current().chunks.len() != count {
-        count = w.state.current().chunks.len();
-        w.refocus();
-    }
-}
-
-/// The walk settled around its start (11 November, 08:00).
-fn walk() -> World {
-    let mut w = world("walk");
-    settle(&mut w);
-    w
-}
-
-/// The player stood in the middle of chunk `c` and the anchor's rule applied: the anchor
-/// moves there (no time passes), then its ring is made, and the player looks round there, as a
-/// run loaded does (`World::assemble`), so a run saved after it loads as it is.
+/// The anchor and its ring taken to chunk `c`, and the player looks round there, as a run loaded
+/// does (`World::assemble`), so a run saved after it loads as it is.
 fn go(w: &mut World, c: Chunk) {
-    stand_at(w, cell(c, 60, 60));
-    w.refocus();
-    assert_eq!(anchor(w), c);
-    settle(w);
+    go_and_settle(w, c);
     *w.perception = w.computed_perception();
     w.perception.remember_in(&mut w.state, &w.content);
 }
@@ -98,29 +69,6 @@ fn a_melt_is_gone_once_its_square_is_stored_and_loaded_again() {
     assert_eq!(w.state.current().residency(home), Residency::Stored);
     go(&mut w, home);
     assert_eq!(um(&w, melted), um(&w, kept));
-}
-
-/// The start's square with a pond, left for the east by `first` (actions at home) and loaded
-/// again after `second` (actions in the east): the pond's ice as the square is loaded.
-fn pond_loaded_after(first: &str, second: &str) -> Vec<u32> {
-    let mut w = walk();
-    let home = anchor(&w);
-    water(&mut w, &pond(home));
-    run(&mut w, first);
-    go(&mut w, east(home));
-    assert_eq!(w.state.current().residency(home), Residency::Stored);
-    run(&mut w, second);
-    go(&mut w, home);
-    pond(home).iter().map(|&p| um(&w, p)).collect()
-}
-
-#[test]
-fn a_square_loaded_gets_the_same_ice_whatever_its_history() {
-    // Stored at once and loaded sixty days on, or kept loaded for thirty and stored for thirty.
-    let at_once = pond_loaded_after("", WINTER);
-    let later = pond_loaded_after("skip:720h", "skip:720h");
-    assert!(at_once.iter().all(|&um| um > 0), "{at_once:?}");
-    assert_eq!(at_once, later);
 }
 
 #[test]

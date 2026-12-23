@@ -3,33 +3,18 @@
 //! floor under it, and a `kick_die` (Mighty kick) the bigger of the two, its bonus on top when
 //! the bare hands' die is at least as big.
 
-use crate::character::CharacterSpec;
 use crate::content::Role;
 use crate::dice::Dice;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, bare_warrior};
 use crate::weapon_skills::Trained;
 use crate::world::*;
 
 /// A human warrior with nothing in hand, no talents, and Unarmed at `value`.
 fn bare(value: u16) -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.weapon_skills = Default::default();
-    me.edit(&content).rare().talents = Default::default();
-    me.weapon_skills.set(
-        unarmed(),
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    );
+    let mut w = bare_warrior();
+    let value = u8::try_from(value).expect("a value");
+    let trained = Trained { value, marks: 0 };
+    w.player_mut().weapon_skills.set(unarmed(), trained);
     w
 }
 

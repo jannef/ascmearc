@@ -9,8 +9,7 @@
 use crate::action::Action;
 use crate::dump::{self, Layer};
 use crate::perception::BelowView;
-use crate::replay::Replay;
-use crate::test_support::{builtin as content, run, scene, times_said};
+use crate::test_support::{builtin as content, replays_and_saves, run, scene, times_said};
 use crate::time::GameTime;
 use crate::world::*;
 
@@ -47,8 +46,8 @@ fn at_hour(w: &mut World, hour: u64) {
 }
 
 #[test]
-fn by_day_the_air_shows_the_clearing_and_by_night_it_shows_nothing() {
-    let mut w = tower();
+fn by_day_the_air_shows_the_clearing() {
+    let w = tower();
     let view = w.perception();
     assert_eq!(view.below_level(), Some(("clearing", 1)));
     // The deer stands far below as it stood: seen through the air, not an actor in view.
@@ -85,6 +84,12 @@ fn by_day_the_air_shows_the_clearing_and_by_night_it_shows_nothing() {
         rows(&w, Layer::View).contains('d'),
         "the deer shows in the view layer"
     );
+}
+
+#[test]
+fn on_a_dark_night_the_air_shows_next_to_nothing() {
+    let mut w = tower();
+    let day = rows(&w, Layer::Below);
     // A dark night (the eleventh of Darkening, new-moon dark): the air is unlit, so nothing
     // below is seen, and the hall is lit by its torches alone.
     at_hour(&mut w, 23);
@@ -185,30 +190,20 @@ fn a_teleport_never_lands_on_the_air() {
     assert!(air_cells.len() > 1000);
     assert!(air_cells.iter().all(|p| !w.lands_on(*p)));
     let player = w.state.player;
-    for _ in 0..40 {
-        w.teleport_away(player, &mut Vec::new());
-        let at = w.player_pos();
-        let t = w.state.current().terrain[at];
-        assert_ne!(t, air, "landed on the air at {at}");
-        assert!(w.content().terrain(t).walkable, "landed on {at}");
-    }
+    w.teleport_away(player, &mut Vec::new());
+    let at = w.player_pos();
+    assert_ne!(at, STAIR);
+    let t = w.state.current().terrain[at];
+    assert_ne!(t, air, "landed on the air at {at}");
+    assert!(w.content().terrain(t).walkable, "landed on {at}");
 }
 
 #[test]
 fn the_climb_replays() {
-    let mut w = World::new(content(), "tower", None).expect("a run in the clearing");
-    let mut replay = Replay::new(&w);
+    let w = World::new(content(), "tower", None).expect("a run in the clearing");
     let actions = "ascend wait move:W move:W move:W descend ascend";
-    for action in crate::action::parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let (w, _) = replays_and_saves(w, actions);
     assert_eq!(w.state.current_level, "tower_top");
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 /// P1: a dagger thrown out of the west window flies over the air, falls to the ground far

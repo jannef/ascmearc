@@ -94,6 +94,23 @@ pub(crate) fn take(w: &mut World, id: &str) {
     w.player_takes(id, None);
 }
 
+/// A run of the showcase as a human warrior with nothing carried or worn, no weapon skill
+/// trained, and no talent.
+pub(crate) fn bare_warrior() -> World {
+    let content = crate::test_support::builtin();
+    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
+    let mut w = World::with_character(content.clone(), "showcase", Some(7), Some(&spec))
+        .expect("the showcase");
+    let me = w.player_mut();
+    let mut edit = me.edit(&content);
+    edit.inventory.set_stacks(Vec::new(), &content);
+    edit.inventory.set_equipment(Default::default(), &content);
+    edit.rare().talents = Default::default();
+    drop(edit);
+    me.weapon_skills = Default::default();
+    w
+}
+
 /// Actor `id` gets `stack` and puts it on, in the first free slot it fits: a weapon in a hand.
 pub(crate) fn wear(w: &mut World, id: ActorId, stack: Stack) {
     let content = w.content().clone();
@@ -373,23 +390,16 @@ pub(crate) enum Noticed {
     Each,
 }
 
-/// A creature of type `creature` at `at` of the player's level, made as a level makes its own
-/// (`make_creature`), neither greater nor lesser, with `hp` hit points and nothing carried; its
-/// id. The player sees it at once.
-pub(crate) fn spawn_at(
-    w: &mut World,
-    creature: &str,
-    at: Pos,
-    hp: i32,
-    notice: Noticed,
-) -> ActorId {
+/// A creature of type `creature` at `at` of the player's level, walking `route`, made as a level
+/// makes its own (`make_creature`), carrying nothing; its id.
+pub(crate) fn creature_at(w: &mut World, creature: &str, at: Pos, route: Vec<Dir>) -> ActorId {
     let spawn = CreatureSpawn {
         creature: w.content.creature_id(creature).expect(creature),
         faction: None,
         alignment: None,
         npc: None,
         pos: at,
-        route: Vec::new(),
+        route,
         carry: Vec::new(),
         equipment: Default::default(),
         rolls_gear: false,
@@ -397,7 +407,23 @@ pub(crate) fn spawn_at(
         status: Vec::new(),
     };
     let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let id = levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+}
+
+/// A rat at `at` ([`creature_at`]).
+pub(crate) fn rat_at(w: &mut World, at: Pos) -> ActorId {
+    creature_at(w, "rat", at, Vec::new())
+}
+
+/// [`creature_at`], neither greater nor lesser, with `hp` hit points. The player sees it at once.
+pub(crate) fn spawn_at(
+    w: &mut World,
+    creature: &str,
+    at: Pos,
+    hp: i32,
+    notice: Noticed,
+) -> ActorId {
+    let id = creature_at(w, creature, at, Vec::new());
     let mut edit = w.edit_actor(id).expect("made");
     (edit.grade, edit.hp_base) = (0, hp);
     drop(edit);

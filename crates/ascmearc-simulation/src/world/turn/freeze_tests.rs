@@ -11,7 +11,8 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
-use crate::test_support::{chunked_run_now, run, stand_at};
+use crate::test_support::walk::cell;
+use crate::test_support::{chunked_run_now, rat_at, run, stand_at};
 use crate::time::{Duration, GameTime};
 use crate::world::{ActorId, Ally, AllySource, Order, Rising, Shield, World, Zone};
 
@@ -21,12 +22,6 @@ const FROZEN: Chunk = Chunk::new(3, 1);
 const ANCHOR: Chunk = Chunk::new(2, 1);
 /// A day, a frozen chunk's time away.
 const DAY: Duration = Duration::hours(24);
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
 
 /// What lies where in [`FROZEN`] (module docs): the fire's cell first.
 fn fire_cell() -> Pos {
@@ -64,21 +59,7 @@ fn row() -> World {
 
 /// A rat at `p` on the current level that never acts.
 fn still_rat(w: &mut World, p: Pos) -> ActorId {
-    let spawn = crate::content::CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let id = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    let id = rat_at(w, p);
     w.state.actors.get_mut(&id).expect("the rat").energy = -1_000_000_000;
     id
 }

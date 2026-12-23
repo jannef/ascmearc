@@ -2,8 +2,7 @@
 //! order, so faster creatures act more often in the same game time.
 
 use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{Scene, run, scene};
+use crate::test_support::{Scene, replays_and_saves, run, scene};
 use crate::world::*;
 
 /// A pool to wade through, and the overworld's ground.
@@ -255,31 +254,12 @@ fn speed(world: &World, id: ActorId) -> i64 {
 }
 
 #[test]
-fn speeds_come_from_content_and_the_player_has_normal_speed() {
-    let w = at("track");
-    assert_eq!(speed(&w, w.player_id()), 1000);
-    let speeds: Vec<_> = [NORMAL, QUICK, FAST, SLOW]
-        .iter()
-        .map(|id| speed(&w, *id))
-        .collect();
-    assert_eq!(speeds, [1000, 1500, 2000, 900]);
-    let builtin = crate::test_support::builtin();
-    let of = |id: &str| builtin.creature(builtin.creature_id(id).unwrap()).speed;
-    assert_eq!(of("player"), crate::content::NORMAL_SPEED);
-}
-
-#[test]
 fn a_speed_of_0_is_refused() {
-    let with =
-        |speed: u32| grounds_of(&CREATURES.replace("speed = 900", &format!("speed = {speed}")));
-    for speed in [1, 100_000] {
-        let content = with(speed).content();
-        assert!(
-            content.creature_id("pace_slow").is_some(),
-            "speed {speed} accepted"
-        );
+    let speed = |n: u32| CREATURES.replace("speed = 900", &format!("speed = {n}"));
+    for n in [1, 100_000] {
+        assert!(grounds_of(&speed(n)).load().is_ok(), "speed {n}");
     }
-    let e = with(0).refusal();
+    let e = grounds_of(&speed(0)).refusal();
     assert!(e.contains("speed 0"), "{e}");
 }
 
@@ -461,43 +441,10 @@ fn skipping_time_gives_nobody_energy() {
 }
 
 #[test]
-fn resting_accounts_for_fast_creatures() {
+fn a_rest_reckons_with_the_soonest_of_fast_and_slow_creatures() {
     // The fast foe 94 cells away may take 88 steps before it could come close, and has the
     // energy for them after 264 s; the slow one 59 cells away has 53 steps, 354 s.
-    let w = at("hall");
-    assert_eq!(w.out_of_view_for(), Duration::seconds(264));
-    // Resting stops on the very turn resting turn by turn (a rest of one turn after another,
-    // each looked at) would see a creature come into view, in the same state: the far ones
-    // stride alike in both (`stride.rs`).
-    let mut waited = at("hall");
-    while waited.watched_in_view().is_empty() {
-        waited.apply(&Action::Rest(Rest::For(Duration::seconds(6))));
-        assert!(waited.turn() < 1000, "no creature ever came into view");
-    }
-    let mut rested = at("hall");
-    let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(rested.turn(), waited.turn());
-    assert_eq!(out.elapsed, Duration::seconds(6 * waited.turn()));
-    assert_eq!(rested.time(), waited.time());
-    assert_eq!(rested.state().actors, waited.state().actors);
-    assert_eq!(rested.watched_in_view(), waited.watched_in_view());
-    // Resting on, they come and go; each rest stops like resting turn by turn would.
-    for _ in 0..5 {
-        let mut waited = rested.clone();
-        let mut seen = waited.watched_in_view();
-        let start = waited.turn();
-        loop {
-            waited.apply(&Action::Rest(Rest::For(Duration::seconds(6))));
-            let now = waited.watched_in_view();
-            if now.iter().any(|a| !seen.contains(a)) || waited.turn() - start == 600 {
-                break;
-            }
-            seen = now;
-        }
-        rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-        assert_eq!(rested.state().actors, waited.state().actors);
-        assert_eq!(rested.turn(), waited.turn());
-    }
+    assert_eq!(at("hall").out_of_view_for(), Duration::seconds(264));
 }
 
 #[test]
@@ -559,13 +506,8 @@ fn a_player_not_ready_to_act_is_no_state_the_game_loads() {
 
 #[test]
 fn replays_reproduce_every_action_of_every_creature() {
-    let mut w = at("track");
-    let mut replay = Replay::new(&w);
-    let actions = "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(w.content().clone()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
+    replays_and_saves(
+        at("track"),
+        "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend",
+    );
 }

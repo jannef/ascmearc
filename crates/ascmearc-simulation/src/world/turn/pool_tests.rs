@@ -4,50 +4,17 @@
 //! unburdened, in the plain stance: an energy price is the cost times 6.
 
 use crate::action::AttackKind;
-use crate::character::CharacterSpec;
 use crate::content::ActionKind;
-use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, affixed, bare_warrior};
 use crate::world::*;
-
-/// A human warrior carrying nothing, untrained.
-fn world() -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.weapon_skills = Default::default();
-    me.edit(&content).rare().talents = Default::default();
-    w
-}
 
 /// One `object`, of Celerity `celerity` if that is more than 0.
 fn item(object: &str, celerity: i32) -> Stack {
-    let object = CONTENT.object_id(object).expect(object);
-    if celerity == 0 {
-        return Stack::one(object);
+    match celerity {
+        0 => Stack::one(CONTENT.object_id(object).expect(object)),
+        _ => affixed(&CONTENT, object, &[("of_celerity", celerity)]),
     }
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: "of_celerity".into(),
-            tier: 1,
-            value: celerity,
-        }],
-        name: None,
-        identified: true,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    Stack::with_magic(object, 1, magic)
 }
 
 /// The player carries `stack`; its inventory position.
@@ -100,7 +67,7 @@ fn speed(w: &World, skills: AttackSkills) -> i64 {
 
 #[test]
 fn a_dagger_masters_skill_and_celerity_add() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let plain = carry(&mut w, item("dagger", 0));
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
@@ -116,7 +83,7 @@ fn a_dagger_masters_skill_and_celerity_add() {
 
 #[test]
 fn the_pool_is_capped() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let plain = carry(&mut w, item("dagger", 0));
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
@@ -131,7 +98,7 @@ fn the_pool_is_capped() {
 
 #[test]
 fn iron_grip_joins_the_pool() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let plain = carry(&mut w, item("great_sword", 0));
     let blow = skills(&w, AttackKind::Melee, plain);
     let base = price(&w, ActionKind::Melee, plain, blow);
@@ -153,7 +120,7 @@ fn iron_grip_joins_the_pool() {
 
 #[test]
 fn thrower_joins_the_pool() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let dagger = carry(&mut w, item("dagger", 0));
     let throw = skills(&w, AttackKind::Thrown, dagger);
     let base = price(&w, ActionKind::Throw, dagger, throw);
@@ -171,7 +138,7 @@ fn thrower_joins_the_pool() {
 /// daggers at 50 take half their mastery's speed off (7 of 15, rounded down).
 #[test]
 fn daggers_at_50_take_half_their_speed_at_100_off() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let dagger = carry(&mut w, item("dagger", 0));
     let blow = skills(&w, AttackKind::Melee, dagger);
     let base = price(&w, ActionKind::Melee, dagger, blow);

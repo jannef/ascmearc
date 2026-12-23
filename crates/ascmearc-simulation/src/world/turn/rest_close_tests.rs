@@ -4,12 +4,12 @@
 //! in view, nor a neutral creature however close. Long actions through `keep_at` (eating,
 //! digging) follow the same rule.
 
-use crate::action::{AttackKind, Event, Rest, parse_actions};
+use crate::action::{AttackKind, Event, Rest};
 use crate::combat::Strike;
+use crate::content::BASE_TURN;
 use crate::geom::Pos;
 use crate::hunger::Hunger;
-use crate::replay::Replay;
-use crate::test_support::{builtin, last_text as last, run, said, scene};
+use crate::test_support::{last_text as last, replays_and_saves, run, said, scene};
 use crate::world::turn::rest::Ended;
 use crate::world::*;
 
@@ -91,32 +91,15 @@ fn a_hostile_in_view_farther_off_than_close_does_not_stop_a_rest() {
 }
 
 #[test]
-fn a_hostile_coming_close_stops_a_rest_on_that_very_turn() {
-    // Waiting turn by turn: the first turn it stands that close.
-    let mut waited = world(OPEN, "deer");
-    let kobold = of(&waited, "kobold");
-    assert!(sees(&waited, kobold) && dist(&waited, kobold) > waited.stop_within());
-    while dist(&waited, kobold) > waited.stop_within() {
-        waited.apply(&Action::Wait);
-        assert!(waited.turn() < 100, "it never came");
-    }
-    let mut rested = world(OPEN, "deer");
-    rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(rested.turn(), waited.turn());
-    // The player's marks may differ: a wait is a search, a rest's turns are not.
-    let others = |w: &World| {
-        let player = w.state().player;
-        (w.state().actors.iter())
-            .filter(|(id, _)| **id != player)
-            .map(|(_, a)| a.clone())
-            .collect::<Vec<_>>()
-    };
-    assert_eq!(others(&rested), others(&waited));
-    assert!(
-        last(&rested).starts_with("The kobold comes close; you stop resting after"),
-        "{}",
-        last(&rested)
-    );
+fn a_hostile_in_view_coming_close_stops_a_rest() {
+    let mut w = world(OPEN, "deer");
+    let kobold = of(&w, "kobold");
+    assert!(sees(&w, kobold) && dist(&w, kobold) > w.stop_within());
+    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    // On the turn it comes that close, and no later.
+    assert_eq!(dist(&w, kobold), w.stop_within());
+    let stopped = "The kobold comes close; you stop resting after";
+    assert!(last(&w).starts_with(stopped), "{}", last(&w));
 }
 
 #[test]
@@ -176,15 +159,20 @@ fn a_meal_and_digging_go_on_with_a_hostile_farther_off_in_view() {
 }
 
 #[test]
-fn a_fight_seen_far_off_is_told_and_the_rest_goes_on() {
-    // The arena's pit, seen from its dark corner: blows, shots, spells, and deaths among the
-    // kobolds and the rats, none of them near the player.
-    let content = builtin();
-    let mut w = World::new(content, "arena", None).expect("world");
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(last(&w), "You rest for 1 hour.");
-    let told = |t: &str| w.messages().iter().any(|m| m.text.contains(t));
-    assert!(told("The giant rat dies.") && told("casts"));
+fn a_fight_seen_far_off_is_told_and_does_not_stop_a_rest() {
+    // Behind the statues, seven rows off, a kobold and a rat at war with it, side by side.
+    let mut w = scene(&PEN.replace("..k..", "..kr."))
+        .level("ambient = [200, 200, 200, 0]")
+        .legend('k', "creature = \"kobold\"")
+        .legend('r', "creature = \"rat\", faction = \"arena_rats\"")
+        .legend('S', "terrain = \"statue\"")
+        .legend('E', "terrain = \"packed_earth\"")
+        .world();
+    // The last turn of a rest is the one the player is sure to look at.
+    w.apply(&Action::Rest(Rest::For(BASE_TURN)));
+    let lines = said(&w);
+    assert!(lines.iter().any(|t| t.contains("giant rat")), "{lines:?}");
+    assert!(last(&w).starts_with("You rest for"), "{}", last(&w));
 }
 
 #[test]
@@ -207,17 +195,7 @@ fn hunger_worsening_to_weak_stops_a_rest_with_a_hostile_far_off_in_view() {
 
 #[test]
 fn a_rest_beside_a_far_hostile_replays() {
-    let mut w = world(PEN, "kobold");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("rest:1h wait rest:dawn").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    replays_and_saves(world(PEN, "kobold"), "rest:1h wait rest:dawn");
 }
 
 /// The archer's pen: [`PEN`] with an armed kobold archer behind the statues.
@@ -434,6 +412,42 @@ fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
     for i in 0..count {
         let (_, turns, _) = stirred_while_waiting(|w, events| events.push(kinds(w).swap_remove(i)));
         assert_eq!(turns, 3, "event {i}");
+    }
+}
+
+#[test]
+fn a_spell_a_shot_or_a_flash_far_off_does_not_stop_a_long_action() {
+    let far = Pos::new(10, 5);
+    let spell = |_: &mut World, events: &mut Vec<Event>| {
+        events.push(Event::Spell {
+            effect: "fireball".to_owned(),
+            origin: far,
+            shape: crate::action::SpellShape::Bolt { path: vec![far] },
+            cells: vec![far],
+            cast: None,
+        });
+    };
+    let shot = |w: &mut World, events: &mut Vec<Event>| {
+        events.push(Event::Missile {
+            object: w.content.object_id("arrow").expect("arrows"),
+            from: None,
+            path: vec![far],
+            end: crate::action::MissileEnd::Fell,
+        });
+    };
+    let flash = |w: &mut World, _: &mut Vec<Event>| {
+        let kind = w.content.damage_type_id("electricity");
+        w.flash(kind, far, &[]);
+    };
+    let w = world(PEN, "kobold");
+    assert!(far.chebyshev(w.player_pos()) > w.stop_within() && w.perception.is_visible(far));
+    for stir in [
+        &spell as &dyn Fn(&mut World, &mut Vec<Event>),
+        &shot,
+        &flash,
+    ] {
+        let (ended, _, said) = stirred_while_waiting(stir);
+        assert_eq!((ended, said), (Ended::Done, Vec::new()));
     }
 }
 

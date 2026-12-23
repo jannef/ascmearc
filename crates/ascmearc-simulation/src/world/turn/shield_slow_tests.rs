@@ -4,31 +4,20 @@
 //! takes its percent of that off; a bash and two shields are not slowed so. Priced untrained,
 //! unburdened, in the plain stance: an energy price is the cost times 6.
 
-use crate::character::CharacterSpec;
 use crate::content::{ActionKind, Grip};
 use crate::equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, bare_warrior};
 use crate::world::*;
 
-/// A human warrior carrying nothing, untrained, strong enough that no shield burdens them.
+/// [`bare_warrior`], strong enough that no shield burdens them.
 fn world() -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.weapon_skills = Default::default();
-    me.edit(&content).rare().talents = Default::default();
-    me.edit(&content).stats = me
-        .stats
-        .raised(|s| if s == Stat::Strength { 40 } else { 0 });
+    let mut w = bare_warrior();
+    let mut me = w.edit_player();
+    me.stats = (me.stats).raised(|s| if s == Stat::Strength { 40 } else { 0 });
+    drop(me);
     w
 }
 

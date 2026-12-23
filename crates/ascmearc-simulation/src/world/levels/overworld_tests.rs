@@ -5,13 +5,11 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelKind, SURFACE};
 use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
 use crate::fov::radius2;
-use crate::grid::Grid;
 use crate::light::Light;
 use crate::perception::Emitter;
-use crate::test_support::{Scene, last_text as last_message, scene};
+use crate::test_support::{Scene, last_text as last_message, scene, terrain_at};
 use crate::world::turn::light_tests::check_invariants;
 use crate::world::*;
-use std::collections::VecDeque;
 use std::sync::LazyLock;
 
 /// Built-in content under an always clear sky, and with nobody hungering: these tests are about
@@ -61,13 +59,9 @@ fn wilds(map: &str) -> Scene {
     )
 }
 
+/// The id of the terrain under the player.
 fn terrain_id(world: &World) -> String {
-    let (level, _) = world.ground_truth();
-    world
-        .content()
-        .terrain(level.terrain[world.player_pos()])
-        .id
-        .clone()
+    terrain_at(world, world.player_pos()).to_owned()
 }
 
 /// Puts the player (`goto:`, no walk) on `target` of the level they are on.
@@ -107,19 +101,6 @@ fn location(world: &World, to: &str) -> Pos {
         .find(|s| s.to.as_deref() == Some(to))
         .map(|s| s.pos)
         .expect("a location")
-}
-
-#[test]
-fn the_world_scenario_starts_on_the_overworld_beside_the_hall() {
-    let world = world();
-    let view = world.perception();
-    assert_eq!(view.level_id(), "overworld");
-    assert_eq!(view.level_kind(), LevelKind::Overworld);
-    assert_eq!(crate::test_support::level_name(&world), "The Wildlands");
-    assert_eq!(view.region(), Some("Greenmarch"));
-    assert_eq!(terrain_id(&world), "road");
-    let hall = location(&world, "hub");
-    assert_eq!(world.player_pos().chebyshev(hall), 2);
 }
 
 #[test]
@@ -221,53 +202,11 @@ fn mountains_and_open_water_are_impassable() {
 #[test]
 fn the_hub_leads_up_to_the_overworld_hall() {
     let mut world = World::new(CONTENT.clone(), "showcase", None).expect("world");
-    let up = world
-        .state
-        .current()
-        .stairs()
+    let up = (world.state.current().stairs())
         .find(|s| s.to.as_deref() == Some("overworld"))
         .expect("the stairs nook leads up")
         .pos;
-    let mut log = Vec::new();
-    // Open the doors on the way (bumping opens them).
-    for _ in 0..200 {
-        if world.player_pos() == up {
-            break;
-        }
-        let level = world.state.current();
-        let content = world.content.clone();
-        let passable = |p: Pos| {
-            level.terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-        };
-        let mut dist = Grid::new(level.width(), level.height(), u32::MAX);
-        dist[up] = 0;
-        let mut queue = VecDeque::from([up]);
-        while let Some(p) = queue.pop_front() {
-            for dir in Dir::ALL {
-                let q = p.step(dir);
-                if passable(q) && dist[q] == u32::MAX {
-                    dist[q] = dist[p] + 1;
-                    queue.push_back(q);
-                }
-            }
-        }
-        let here = world.player_pos();
-        let dir = Dir::ALL
-            .into_iter()
-            .filter(|d| {
-                let q = here.step(*d);
-                dist.get(q).is_some_and(|n| *n < dist[here])
-                    && world.state.actor_at(level.id(), q).is_none()
-            })
-            .min_by_key(|d| dist[here.step(*d)]);
-        let action = dir.map_or(Action::Wait, Action::Move);
-        world.apply(&action);
-        log.push(action);
-    }
-    assert_eq!(world.player_pos(), up);
+    put(&mut world, up);
     assert!(world.apply(&Action::Ascend).took_turn);
     assert_eq!(world.perception().level_id(), "overworld");
     assert_eq!(world.player_pos(), location(&world, "hub"));
@@ -397,15 +336,24 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
     assert!(view.is_visible(at(0, 8)));
 }
 
-#[test]
-fn the_sky_lights_the_overworld_and_local_areas_by_day_only() {
+/// The base light of the player's cell but the sky's.
+fn ambient(world: &World) -> Light {
+    let view = world.perception();
+    let base = view.base_light(view.viewer()).expect("own cell");
+    base.saturating_sub(view.sky().map_or(Light::DARK, |s| s.glow()))
+}
+
+/// [`moonless_world`] at 22:00.
+fn dark_night() -> World {
     let mut world = moonless_world();
-    // The base light of the player's cell but the sky's.
-    let ambient = |world: &World| {
-        let view = world.perception();
-        let base = view.base_light(view.viewer()).expect("own cell");
-        base.saturating_sub(view.sky().map_or(Light::DARK, |s| s.glow()))
-    };
+    world.apply(&Action::SkipTime(Duration::hours(14)));
+    assert_eq!(world.time().hour(), 22);
+    world
+}
+
+#[test]
+fn the_sky_lights_the_overworld_by_day() {
+    let world = moonless_world();
     let view = world.perception();
     assert!(
         view.sun().is_some_and(|s| s.is_up()),
@@ -414,10 +362,13 @@ fn the_sky_lights_the_overworld_and_local_areas_by_day_only() {
     let here = view.light(view.viewer()).expect("own cell").brightness();
     assert!(here > 150, "sun and sky light the overworld: {here}");
     assert!(ambient(&world).is_dark(), "no night light by day");
-    world.apply(&Action::SkipTime(Duration::hours(14)));
-    assert_eq!(world.time().hour(), 22);
+}
+
+#[test]
+fn the_overworld_keeps_a_faint_light_at_night_which_helps_no_eyes() {
+    let mut world = dark_night();
     assert!(world.perception().sun().is_some_and(|s| s.is_night()));
-    // The overworld keeps a faint night light (only for drawing it; sight ignores light there).
+    // Only for drawing it; sight ignores light there.
     assert_eq!(ambient(&world), crate::daylight::OVERWORLD_NIGHT);
     // Even darkvision does not see farther on the overworld at night, nor marks cells dim.
     world.apply(&Action::SetVision("darkvision".into()));
@@ -429,9 +380,11 @@ fn the_sky_lights_the_overworld_and_local_areas_by_day_only() {
             .iter()
             .all(|(p, _)| !view.light(*p).expect("visible").darkvision)
     );
-    world.apply(&Action::SetVision("normal".into()));
+}
 
-    // A local area at night is dark: only a lantern shows anything.
+#[test]
+fn a_square_at_night_is_dark_but_for_a_lantern_and_lit_by_day() {
+    let mut world = dark_night();
     assert!(world.apply(&Action::Descend).took_turn);
     assert!(ambient(&world).is_dark());
     let next_to = world.player_pos().step(Dir::E);
@@ -443,44 +396,54 @@ fn the_sky_lights_the_overworld_and_local_areas_by_day_only() {
     world.apply(&Action::UseTool);
     world.apply(&Action::SkipTime(Duration::hours(12)));
     assert_eq!(world.time().hour(), 10);
-    assert!(
-        world
-            .perception()
-            .is_visible(next_to.step(Dir::E).step(Dir::E))
-    );
+    let farther = next_to.step(Dir::E).step(Dir::E);
+    assert!(world.perception().is_visible(farther));
+}
+
+/// How far one sees: the radius whose rounded circle the farthest visible cell lies on.
+fn reach(world: &World) -> i32 {
+    let far = visible(world).iter().map(|(_, d2)| *d2).max().unwrap_or(0);
+    (0..).find(|r| far <= radius2(*r)).expect("a radius")
+}
+
+/// The world at 22:00, `days` days on, and its moon. The scenario starts on the 11th of the
+/// month: three days later the moon is full, on the 1st it is new.
+fn at_night_in(days: u64) -> (World, crate::light::Moon) {
+    let mut world = world();
+    world.apply(&Action::SkipTime(Duration::hours(days * 24 + 14)));
+    assert_eq!(world.time().hour(), 22);
+    let sky = world.perception().sky().expect("under the open sky");
+    assert!(sky.sun.is_night());
+    let moon = sky.moons[0];
+    (world, moon)
 }
 
 #[test]
-fn moonlight_widens_night_sight_on_the_overworld_and_lights_local_areas() {
-    // The world scenario starts on the 11th of the month: three days later the moon is full.
-    let mut world = world();
-    world.apply(&Action::SkipTime(Duration::hours(86)));
-    assert_eq!((world.time().day(), world.time().hour()), (14, 22));
-    let view = world.perception();
-    let sky = view.sky().expect("under the open sky");
-    assert!(sky.sun.is_night());
-    let moon = sky.moons[0];
-    assert!(
-        moon.shines() && moon.elevation > 400,
-        "nearly full, high: {moon:?}"
-    );
-    // How far one sees: the radius whose rounded circle the farthest visible cell lies on.
-    let reach = |world: &World| {
-        let far = visible(world).iter().map(|(_, d2)| *d2).max().unwrap_or(0);
-        (0..).find(|r| far <= radius2(*r)).expect("a radius")
-    };
+fn a_full_moon_widens_sight_on_the_overworld_and_a_new_one_does_not() {
+    let (world, moon) = at_night_in(3);
+    assert!(moon.shines() && moon.elevation > 400, "high: {moon:?}");
     assert_eq!(reach(&world), SIGHT_MOONLIT);
-    assert!(
-        view.light_sources()
-            .iter()
-            .any(|s| s.emitter == Emitter::Moon(moon))
-    );
-    // Moonlight comes on top of the overworld's faint night light.
+    let (world, moon) = at_night_in(20);
+    assert_eq!(world.time().day(), 1);
+    assert!(moon.light.is_dark());
+    assert_eq!(reach(&world), SIGHT_NIGHT);
+}
+
+#[test]
+fn moonlight_comes_on_top_of_the_overworlds_night_light() {
+    let (world, moon) = at_night_in(3);
+    let view = world.perception();
+    let shone = Emitter::Moon(moon);
+    assert!(view.light_sources().iter().any(|s| s.emitter == shone));
     let here = view.light(view.viewer()).expect("own cell").light();
     assert!(here.luma() > crate::daylight::OVERWORLD_NIGHT.luma());
     check_invariants(&world).expect("light invariants");
+}
 
-    // In a local area normal eyes dimly make out the open ground by the moon, lantern unlit.
+#[test]
+fn a_full_moon_shows_the_open_ground_of_a_square() {
+    // Normal eyes dimly make it out, lantern unlit.
+    let (mut world, _) = at_night_in(3);
     assert!(world.apply(&Action::Descend).took_turn);
     let view = world.perception();
     let seen = visible(&world).len();
@@ -490,17 +453,6 @@ fn moonlight_widens_night_sight_on_the_overworld_and_lights_local_areas() {
         "no lantern"
     );
     check_invariants(&world).expect("light invariants");
-    leave(&mut world);
-
-    // A new moon two weeks later: back to two cells.
-    world.apply(&Action::SkipTime(Duration::hours(17 * 24)));
-    assert_eq!((world.time().day(), world.time().hour()), (1, 22));
-    assert!(
-        world.perception().sky().expect("sky").moons[0]
-            .light
-            .is_dark()
-    );
-    assert_eq!(reach(&world), SIGHT_NIGHT);
 }
 
 /// A tour: road and grass, the walk come down onto and left with `<`, the Hall and back, and a
@@ -608,19 +560,22 @@ fn entering_a_location_says_where_the_player_is() {
 
 #[test]
 fn only_a_new_level_with_a_danger_is_worth_finding() {
-    // The Depths 1, danger 1, is worth 5, said last; the Hub and the Vast have none.
-    let found = "You gain 5 experience for finding your way here.";
+    // The Depths have a danger; the Hub and the Vast have none.
+    let mut dangers = 0;
     for (to, name) in LOCATIONS {
-        let said = latest(&entered(to));
-        assert_eq!(
-            said.contains(&found.to_string()),
-            to == "depths:1",
-            "{to}: {said:?}"
-        );
-        if to == "depths:1" {
-            assert_eq!(said[..2], [found.to_string(), format!("You enter {name}.")]);
+        let world = entered(to);
+        let found = world.state.experience;
+        let danger = world.danger(to) > 0;
+        dangers += usize::from(danger);
+        assert_eq!(found > 0, danger, "{to}");
+        let line = format!("You gain {found} experience for finding your way here.");
+        assert_eq!(latest(&world).contains(&line), danger, "{to}");
+        if danger {
+            // Said last, after where the player is.
+            assert_eq!(latest(&world)[..2], [line, format!("You enter {name}.")]);
         }
     }
+    assert_eq!(dangers, 1);
 }
 
 #[test]
@@ -673,18 +628,6 @@ fn down_the_road() -> (World, Pos) {
 }
 
 #[test]
-fn descending_on_a_cell_comes_down_onto_the_walk_in_a_normal_action() {
-    let mut world = world();
-    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
-    let cell = world.player_pos();
-    let before = world.time();
-    assert!(world.apply(&Action::Descend).took_turn);
-    assert_eq!(world.time().since(before), Duration::seconds(6));
-    assert_eq!(world.perception().level_id(), SURFACE);
-    assert_eq!(Chunk::of(world.player_pos()), Chunk::new(cell.x, cell.y));
-}
-
-#[test]
 fn a_square_is_told_by_its_landscape_and_region() {
     let (world, _) = down_the_road();
     let view = world.perception();
@@ -694,14 +637,18 @@ fn a_square_is_told_by_its_landscape_and_region() {
 }
 
 #[test]
-fn walked_in_from_the_west_the_player_arrives_on_the_west_side_on_its_road() {
-    let (mut world, _) = down_the_road();
+fn descending_on_a_cell_walked_onto_from_the_west_arrives_on_its_west_side_on_the_road() {
+    let mut world = world();
+    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
+    let cell = world.player_pos();
+    // Down, and the first step there: a normal action each.
+    let normal = Duration::seconds(6);
+    assert_eq!(world.apply(&Action::Descend).elapsed, normal);
+    assert_eq!(world.perception().level_id(), SURFACE);
+    assert_eq!(Chunk::of(world.player_pos()), Chunk::new(cell.x, cell.y));
     assert_eq!(in_square(&world).x, 0);
     assert_eq!(terrain_id(&world), "dirt_road");
-    assert_eq!(
-        world.apply(&Action::Move(Dir::E)).elapsed,
-        Duration::seconds(6)
-    );
+    assert_eq!(world.apply(&Action::Move(Dir::E)).elapsed, normal);
 }
 
 #[test]

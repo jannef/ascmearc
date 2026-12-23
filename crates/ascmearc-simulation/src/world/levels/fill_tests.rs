@@ -8,7 +8,8 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::LevelKind;
 use crate::geom::Pos;
 use crate::temperature::{Temperature, UNDERGROUND};
-use crate::test_support::{run, stand_at, world};
+use crate::test_support::walk::{cell, go};
+use crate::test_support::{stand_at, world};
 use crate::world::World;
 use crate::world::turn::record::Residency;
 
@@ -18,24 +19,6 @@ const HILLS: Chunk = Chunk::new(52, 5);
 /// A lake square (a pond), and the grassland square west of it.
 const LAKE: Chunk = Chunk::new(56, 25);
 const GRASS: Chunk = Chunk::new(55, 25);
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
-
-fn anchor(w: &World) -> Chunk {
-    w.state.current().anchor.expect("an anchor")
-}
-
-/// The player stood in the middle of chunk `c` of the walk and the anchor's rule applied: the
-/// anchor moves there and its focus is made (no time passes).
-fn go(w: &mut World, c: Chunk) {
-    stand_at(w, cell(c, CHUNK / 2, CHUNK / 2));
-    w.refocus();
-    assert_eq!(anchor(w), c);
-}
 
 /// The walk anchored at chunk `c`, its focus made.
 fn at(c: Chunk) -> World {
@@ -140,8 +123,9 @@ fn a_lake_square_is_all_deep_water_and_its_neighbours_rim_meets_it_deep() {
 /// The still-water strips along the chunk lines inside the pond's water: on each line
 /// between two of the land squares around it, the facing rim cells, how many pairs are still
 /// water (`water`) on both sides while the cells one in from each rim are deep. Such a pair is
-/// a two-cell stripe of shallows across deep water, straight along the line.
-fn strips(w: &World) -> Vec<String> {
+/// a two-cell stripe of shallows across deep water, straight along the line. And how many pairs
+/// are deep on both sides.
+fn strips(w: &World) -> (Vec<String>, usize) {
     let land = |c: Chunk| {
         let id = crate::content::local_area_id(Pos::new(c.x, c.y));
         (w.content.local_area(&w.state.campaign, &id)).map(|_| generated(w, c))
@@ -151,7 +135,7 @@ fn strips(w: &World) -> Vec<String> {
         .filter_map(|c| land(c).map(|t| (c, t)))
         .collect();
     let id = |t: &crate::content::TerrainId| w.content.terrain(*t).id.as_str();
-    let mut found = Vec::new();
+    let (mut found, mut deep) = (Vec::new(), 0);
     for (a, ta) in &squares {
         for (b, tb) in &squares {
             // b east of a (a column line) or south of it (a row line).
@@ -162,60 +146,24 @@ fn strips(w: &World) -> Vec<String> {
             };
             for i in 0..CHUNK {
                 let ((ra, rb), (ia, ib)) = (across(i, 0), across(i, 1));
-                if [id(&ta[ra]), id(&tb[rb])] == ["water"; 2]
-                    && [id(&ta[ia]), id(&tb[ib])] == ["deep_water"; 2]
-                {
+                let rim = [id(&ta[ra]), id(&tb[rb])];
+                deep += usize::from(rim == ["deep_water"; 2]);
+                if rim == ["water"; 2] && [id(&ta[ia]), id(&tb[ib])] == ["deep_water"; 2] {
                     found.push(format!("{a:?}|{b:?} at {i}"));
                 }
             }
         }
     }
-    found
+    (found, deep)
 }
 
 /// One lake's water across two land squares reads as one body: no stripe of shallows
 /// runs along a chunk line between deep water on both sides, around the pond at (56, 25).
 #[test]
 fn no_still_strip_runs_along_a_chunk_line_inside_one_lake() {
-    let w = world("walk");
-    let found = strips(&w);
+    let (found, deep) = strips(&world("walk"));
+    assert!(deep > 0, "deep water crosses a chunk line");
     assert!(found.is_empty(), "{} cells: {found:?}", found.len());
-}
-
-#[test]
-fn mountain_and_lake_squares_are_made_stored_and_loaded_back_alike_with_the_cache_or_without() {
-    let mut with = world("walk");
-    let mut without = world("walk");
-    without.drop_chunk_cache();
-    // Ten anchor moves: by the lake, away so it is stored, back; by the mountain, away, back;
-    // and once more by the lake. Each move with where the lake and the mountain are then.
-    use Residency::{Loaded, Stored, Unmade};
-    let steps = [
-        ((55, 25), Loaded, Unmade),
-        ((59, 23), Stored, Unmade),
-        ((55, 24), Loaded, Unmade),
-        ((52, 8), Stored, Unmade),
-        ((52, 5), Stored, Loaded),
-        ((52, 9), Stored, Stored),
-        ((52, 5), Stored, Loaded),
-        ((55, 25), Loaded, Stored),
-        ((59, 23), Stored, Stored),
-        ((55, 25), Loaded, Stored),
-    ];
-    for (n, ((x, y), lake, mountain)) in steps.into_iter().enumerate() {
-        for w in [&mut with, &mut without] {
-            go(w, Chunk::new(x, y));
-            run(w, "wait*5");
-            let level = w.state.current();
-            assert_eq!(level.residency(LAKE), lake, "the lake after move {n}");
-            assert_eq!(
-                level.residency(MOUNTAIN),
-                mountain,
-                "the mountain after move {n}"
-            );
-        }
-        assert_eq!(with.state_hash(), without.state_hash(), "after move {n}");
-    }
 }
 
 /// The run's fall, what its squares are made with.

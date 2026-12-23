@@ -4,7 +4,7 @@
 use crate::action::Action;
 use crate::content::Content;
 use crate::geom::Pos;
-use crate::test_support::{run, scene, times_said, world};
+use crate::test_support::{gives, refuses, run, scene, stand_and_look, world};
 use crate::world::World;
 use std::sync::Arc;
 
@@ -14,14 +14,8 @@ const ROAD: Pos = Pos::new(3, 8);
 /// The quarry run with the player moved onto `at`.
 fn quarry_at(at: Pos) -> World {
     let mut w = world("quarry");
-    put_player(&mut w, at);
+    stand_and_look(&mut w, at);
     w
-}
-
-fn put_player(w: &mut World, at: Pos) {
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = at;
-    w.perceive(&mut Vec::new());
 }
 
 /// The ids of the rows met where the player stands, best first.
@@ -32,15 +26,10 @@ fn here(w: &World) -> Vec<&str> {
 #[test]
 fn depart_off_a_place_is_refused_with_no_time() {
     let mut w = world("quarry");
-    let (turn, time, hash) = (w.state.turn, w.state.time, w.state_hash());
     assert!(here(&w).is_empty());
     assert_eq!(w.perception().departure(), None);
-    let outcome = w.apply(&Action::Depart);
-    assert!(!outcome.took_turn);
-    assert_eq!((w.state.turn, w.state.time), (turn, time));
+    refuses(&mut w, "depart", "You see no way up here.");
     assert!(w.ending().is_none() && !w.run_over());
-    assert!(times_said(&w, "You see no way up here.") > 0);
-    assert_ne!(w.state_hash(), hash, "only the message was added");
 }
 
 #[test]
@@ -114,7 +103,7 @@ record = "Left, she slain."
 #[test]
 fn slain_and_lives_choose_the_row() {
     let mut w = World::new(with_deeds(), "quarry", None).expect("a run");
-    put_player(&mut w, ROAD);
+    stand_and_look(&mut w, ROAD);
     assert_eq!(
         here(&w),
         ["the_cart_road"],
@@ -139,18 +128,11 @@ fn slain_and_lives_choose_the_row() {
 fn an_overloaded_player_cannot_depart() {
     // Too much to move is too much to leave: refused as taking stairs is (`can_move`).
     let mut w = quarry_at(ROAD);
-    let content = w.content.clone();
-    let rock = w.content.object_id("rock").expect("rock");
-    w.edit_player()
-        .inventory
-        .push(crate::object::Stack::new(rock, 1000), &content);
+    gives(&mut w, "rock", 1000);
     let load = w.actor_load(w.state.player).expect("the player");
     assert_eq!(load.burden(), crate::burden::Burden::Overloaded);
-    let (turn, time) = (w.state.turn, w.state.time);
-    let outcome = w.apply(&Action::Depart);
-    assert!(!outcome.took_turn && !w.run_over());
-    assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert!(times_said(&w, "You carry too much to move.") > 0);
+    refuses(&mut w, "depart", "You carry too much to move.");
+    assert!(!w.run_over());
 }
 
 #[test]
@@ -208,72 +190,48 @@ fn kitted_quarry(character: &str, seed: u64) -> World {
     .expect("a run")
 }
 
-/// The epilogue told as `w` ended, as the player reads it.
-fn epilogue(w: &World) -> Vec<String> {
-    let c = w.state.character.as_ref().expect("a character");
+/// The lines of the epilogue told as `w` ended, by id.
+fn told(w: &World) -> Vec<String> {
     let told = &w.ending().expect("ended").told;
-    crate::background::retell_epilogue(w.view(), c, told)
+    told.iter().map(|t| t.id()).collect()
+}
+
+/// The epilogue is one line of each of the test world's chapters (`data/epilogue/`), by how the
+/// run ended and by the opening story's tags: the dwarf's story has them an orphan.
+#[test]
+fn leaving_tells_the_epilogue() {
+    let kitted = || kitted_quarry("dwarf,warrior", 0);
+    let mut loss = kitted();
+    stand_and_look(&mut loss, ROAD);
+    let mut victory = kitted();
+    run(&mut victory, "move:W pickup move:W move:W move:W move:W");
+    // The scenario's own character has no story, so no tags.
+    let plain = quarry_at(ROAD);
+    let story = |w: &World| w.state.character.as_ref().map(|c| c.story.is_empty());
+    assert_eq!(story(&plain), Some(true));
+    for (mut w, lines) in [
+        (loss, ["crossing/empty_handed", "remembered/no_one_waiting"]),
+        (
+            victory,
+            ["crossing/with_stonebiter", "remembered/no_one_waiting"],
+        ),
+        (plain, ["crossing/empty_handed", "remembered/plain"]),
+    ] {
+        w.apply(&Action::Depart);
+        assert_eq!(told(&w), lines);
+        assert_eq!(w.perception().epilogue().len(), 2, "two paragraphs");
+    }
 }
 
 #[test]
-fn leaving_tells_the_epilogue() {
-    // A pinned sample per outcome: a loss on the cart road, and Stonebiter's victory. A pool
-    // edit that moves a line fails here: read the new epilogue before pinning it.
-    let mut w = kitted_quarry("dwarf,warrior", 0);
-    put_player(&mut w, ROAD);
+fn the_epilogue_is_read_with_its_words_filled_in() {
+    let mut w = quarry_at(ROAD);
     w.apply(&Action::Depart);
-    let ids: Vec<String> = w
-        .ending()
-        .expect("ended")
-        .told
-        .iter()
-        .map(|t| t.id())
-        .collect();
-    assert_eq!(ids, ["crossing/empty_handed", "remembered/no_one_waiting"]);
+    let c = w.state.character.as_ref().expect("a character");
+    let lines = crate::background::retell_epilogue(w.view(), c, &w.ending().expect("ended").told);
     assert_eq!(
-        epilogue(&w),
-        [
-            "You walked out of the quarry by the cart road with nothing to show for it, and \
-             nobody stopped you.",
-            // The opening story's `orphan` tag holds in the epilogue.
-            "Nobody waited for you at the end of the road, as nobody had at its start.",
-        ]
-    );
-    assert_eq!(w.perception().epilogue().len(), 2, "two paragraphs");
-    let mut w = kitted_quarry("dwarf,warrior", 0);
-    run(&mut w, "move:W pickup move:W move:W move:W move:W");
-    w.apply(&Action::Depart);
-    assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
-    assert_eq!(
-        epilogue(&w),
-        [
-            "You walked out of the quarry by the cart road with Stonebiter on your shoulder, and \
-             the carters stood aside.",
-            "Nobody waited for you at the end of the road, as nobody had at its start.",
-        ]
-    );
-    // The scenario's own character, without a story, is told the epilogue too (no opening tags,
-    // the chapters' default words).
-    let mut plain = quarry_at(ROAD);
-    assert!(
-        plain
-            .state
-            .character
-            .as_ref()
-            .is_some_and(|c| c.story.is_empty())
-    );
-    plain.apply(&Action::Depart);
-    let told: Vec<String> = plain
-        .ending()
-        .expect("ended")
-        .told
-        .iter()
-        .map(|t| t.id())
-        .collect();
-    assert_eq!(told, ["crossing/empty_handed", "remembered/plain"]);
-    assert_eq!(
-        epilogue(&plain)[1],
-        "Of home you said little, and of the quarry less."
+        lines[1], "Of home you said little, and of the quarry less.",
+        "`{{home}}` by the chapters' default word"
     );
 }
 
@@ -286,11 +244,7 @@ fn a_doomed_victor_wins_and_the_epilogue_tells_the_doom() {
     w.apply(&Action::Depart);
     assert!(w.death().is_none());
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("stonebiters_road"));
-    assert_eq!(
-        epilogue(&w)[1],
-        "The Profane took you on the road, on the day it had set, and the carters never learned \
-         your name."
-    );
+    assert_eq!(told(&w)[1], "remembered/taken_on_the_road");
 }
 
 #[test]
