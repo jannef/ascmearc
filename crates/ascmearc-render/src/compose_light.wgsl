@@ -358,7 +358,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
             }
             let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
             var lit = light.color.rgb * mods.rgb
-                * (falloff * light_way(light.place.xy, centre, free) * shows);
+                * (falloff * light_way(light.place.xy, centre, free || switched(DYNAMIC)) * shows);
             if !free {
                 lit *= shares * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }

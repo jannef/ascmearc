@@ -101,6 +101,11 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
     view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
+/// Whether the player knows a thing at `p` whose glyph's ink casts its shadow, and it is drawn.
+pub fn shaped(view: &PerceptionView<'_>, p: Pos) -> bool {
+    caster(view, &[], p).is_some_and(|c| c.glyph_height > 0) && bare(view, p)
+}
+
 /// How tall what casts at `p` stands, in quarter cells, as `frontend::Casters` has it: below 0 for a glyph whose shadow's shape the GPU draws (where `shaped`),
 /// above for what shades whole cells, a box or any other glyph.
 pub fn shade_height(
