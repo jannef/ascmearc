@@ -57,7 +57,6 @@ fn a_broken_seals_file_is_refused() {
         )]);
     }
 }
-    }
 }
 
 const GRUNDLEAS: &str = "campaigns/ascmearc/data/dungeons/grundleas.toml";
