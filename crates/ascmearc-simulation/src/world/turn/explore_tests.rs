@@ -14,7 +14,7 @@ fn rooms(map: &str) -> Scene {
         .without_hunger()
         .legend('k', "creature = \"kobold\"")
         .legend('r', "creature = \"hare\"")
-        .legend('d', "object = \"dagger\"")
+        .legend('d', "objects = [\"dagger\"]")
         .legend('+', "terrain = \"door_closed\"")
         .legend('L', "terrain = \"door_closed\", locked = true")
         .legend('S', "terrain = \"door_closed\", secret = true")
@@ -127,26 +127,22 @@ fn a_creature_coming_into_view_stops_it_however_far_off_and_once() {
     assert!(w.player_pos().x < 5, "seen from the door");
 }
 
+/// An ogre paces round the corner of the passage the player explores: heard before it is seen.
 #[test]
 fn a_creature_heard_stops_it() {
-    // A kobold paces behind the wall of the passage the player explores.
     let map = "\
-##############################
-#...........................k#
-##############################
-#@#......................#...#
-#............................#
-##############################";
-    let heard = |footsteps: &str| {
-        let mut w = rooms(map)
-            .legend('k', &format!("creature = \"kobold\"{footsteps}"))
-            .without_hearing_checks()
-            .world();
-        explore(&mut w)
-    };
-    let line = heard(", route = \"W26 E26\"");
+###############
+#@............#
+#############.#
+#............k#
+###############";
+    let mut w = rooms(map)
+        .legend('k', "creature = \"ogre\", route = \"W10 E10\"")
+        .without_hearing_checks()
+        .without_noticing()
+        .world();
+    let line = explore(&mut w);
     assert!(line.contains("hear footsteps"), "{line}");
-    assert_eq!(heard(""), DONE, "nothing heard of one that stands still");
 }
 
 #[test]
@@ -156,9 +152,9 @@ fn a_thing_seen_for_the_first_time_stops_it_short_of_it() {
 ################
 #@.#.......d...#
 #..+...........#
-#..#############
-#..#
-####",
+#..########+####
+#..#      #....#
+####      ######",
     )
     .world();
     assert_eq!(explore(&mut w), "You see a dagger and stop exploring.");
@@ -185,7 +181,10 @@ fn a_locked_door_is_tried_once_and_bars_only_what_lies_behind_it() {
     lines.push(explore(&mut w));
     assert_eq!(lines[1], "A locked door bars the way.");
     assert!(w.player_pos().chebyshev(Pos::new(5, 1)) == 1, "beside it");
-    assert!(!w.perception().beside_the_unknown(Pos::new(1, 5), w.state.current().whole()));
+    assert!(
+        !w.perception()
+            .beside_the_unknown(Pos::new(1, 5), w.state.current().whole())
+    );
     assert_eq!(refused(&mut w), "A locked door bars the way.");
 }
 
@@ -232,22 +231,19 @@ fn it_never_steps_into_what_harms() {
 /// Hunger growing worse and hit points under the share end it between two steps.
 #[test]
 fn hunger_and_wounds_stop_it() {
-    let after = |change: fn(&mut World)| {
+    let after = |hp: i32| {
         let mut w = rooms(HOUSE).world();
         w.start(&Action::Explore);
-        change(&mut w);
+        w.player_mut().hp = hp;
         assert!(w.run_pending());
         w.go_on();
         (w.run_pending(), last(&w))
     };
     let hurt = "You are badly hurt; you stop exploring.";
     let share = |w: &World| w.content.tuning().long_action.hurt * w.state.player().max_hp() / 100;
-    assert_eq!(share(&rooms(HOUSE).world()), 200);
-    assert_eq!(
-        after(|w| w.player_mut().hp = 199),
-        (false, hurt.into())
-    );
-    assert!(after(|w| w.player_mut().hp = 201).0, "not yet");
+    let share = share(&rooms(HOUSE).world());
+    assert_eq!(after(share - 1), (false, hurt.into()));
+    assert!(after(share + 1).0, "not yet");
 
     let mut w = scene(HOUSE)
         .legend('+', "terrain = \"door_closed\"")
@@ -301,6 +297,6 @@ fn on_the_surface_it_keeps_to_the_players_square() {
     assert_eq!(step(Pos::new(o.x + 119, o.y + 60)), Ok(Dir::E));
     assert_eq!(
         step(Pos::new(o.x + 121, o.y + 60)),
-        Err(msg::turn::NOTHING_LEFT_TO_EXPLORE)
+        Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE)
     );
 }

@@ -50,7 +50,7 @@ impl Lock {
     pub fn new(id: Option<&str>) -> Self {
         Self {
             id: id.map(str::to_string),
-            difficulty: None,
+            ..Self::default()
         }
     }
 

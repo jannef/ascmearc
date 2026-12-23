@@ -49,7 +49,6 @@ use crate::object::{self, Stack};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::world::items::{carry::chosen, stacks_arg};
-use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Deed, Spent, World};
 use serde::{Deserialize, Serialize};
 

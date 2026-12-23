@@ -42,25 +42,27 @@ pub(in crate::world) struct Exploring {
 impl Exploring {
     /// Its next step from what the player sees and remembers, having stood on `stood`.
     pub fn look(&mut self, view: &PerceptionView, stood: &BTreeSet<Pos>) -> Option<Dir> {
-        let step = next_step(view, self.area, stood);
-        self.over = step.err();
-        step.ok()
+        match next_step(view, self.area, stood) {
+            Ok(step) => Some(step),
+            Err(why) => {
+                self.over = Some(why);
+                None
+            }
+        }
     }
 }
 
 /// The next step of a run exploring `area`, or why there is none.
-fn next_step(
-    view: &PerceptionView,
-    area: Area,
-    stood: &BTreeSet<Pos>,
-) -> Result<Dir, MessageId> {
+fn next_step(view: &PerceptionView, area: Area, stood: &BTreeSet<Pos>) -> Result<Dir, MessageId> {
     let (ground, at) = (Ground::of(view), view.viewer());
     let unseen = |p: Pos| !stood.contains(&p) && view.beside_the_unknown(p, area);
     let to_stairs = || {
-        let way = [StairsDir::Down, StairsDir::Up].into_iter().find_map(|way| {
-            let here = stairs(view, at, way).then_some(at);
-            here.or_else(|| stairs_toward(view, way).filter(|&p| area.contains(p)))
-        });
+        let way = [StairsDir::Down, StairsDir::Up]
+            .into_iter()
+            .find_map(|way| {
+                let here = stairs(view, at, way).then_some(at);
+                here.or_else(|| stairs_toward(view, way).filter(|&p| area.contains(p)))
+            });
         way_to(view, way?)
     };
     let way = (ground.walk(area, at, i32::MAX, unseen)).or_else(to_stairs);

@@ -57,10 +57,9 @@ impl PerceptionView<'_> {
                 .collect()
         };
         let shops = nearest(&|p| area.contains(p) && self.shop_at(p).is_some());
-        let edges =
-            nearest(&|p| {
-                area.contains(p) && walk(p) != u32::MAX && self.beside_the_unknown(p, level_area)
-            });
+        let edges = nearest(&|p| {
+            area.contains(p) && walk(p) != u32::MAX && self.beside_the_unknown(p, level_area)
+        });
         for (cells, edge) in [(shops, false), (edges, true)] {
             for at in cells {
                 if places.iter().all(|place| place.at != at) {
@@ -97,10 +96,14 @@ impl PerceptionView<'_> {
 
     /// The cells where the player knows things to lie, a shop's goods left out.
     pub(crate) fn things(&self) -> BTreeSet<Pos> {
-        (self.level.objects.keys().chain(self.level.object_memory.keys()))
-            .filter(|&&p| !self.objects(p).is_empty() && self.shop_at(p).is_none())
-            .copied()
-            .collect()
+        (self
+            .level
+            .objects
+            .keys()
+            .chain(self.level.object_memory.keys()))
+        .filter(|&&p| !self.objects(p).is_empty() && self.shop_at(p).is_none())
+        .copied()
+        .collect()
     }
 
     /// Whether a step into `actor` swaps places with it, as far as the player knows: it is no foe

@@ -17,7 +17,7 @@ falls_below = { by = "what.number", one = "{what:Nom} putoaa kauas alas maahan."
 falls_through_ice = { text = "{who:Nom} putoaa jään läpi!", of = "e1badb" }
 flies_past = { text = "Jokin viuhahtaa ohitsesi.", of = "3a0095" }
 hear_nothing_beyond_door = { text = "Oven takaa ei kuulu mitään.", of = "3ee9f8" }
-locked_door_in_the_way = { text = "Lukittu ovi sulkee tien.", of = "0" }
+locked_door_in_the_way = { text = "Lukittu ovi sulkee tien.", of = "6b4c88" }
 magic_flares = { text = "Taika leimahtaa lähellä.", of = "8bc34d" }
 no_path_down = { text = "Et tunne reittiä mihinkään, mistä pääsisi alas.", of = "e2269a" }
 no_path_up = { text = "Et tunne reittiä mihinkään, mistä pääsisi ylös.", of = "977e80" }
@@ -25,7 +25,7 @@ no_vision_profile_dev = { text = "Näköprofiilia `{id:bare}` ei ole.", of = "fa
 no_way_down = { text = "Et tiedä täältä yhtään tietä alas.", of = "86b792" }
 no_way_there = { text = "Et tunne reittiä sinne.", of = "e08825" }
 no_way_up = { text = "Et tiedä täältä yhtään tietä ylös.", of = "f7ac13" }
-nothing_left_to_explore = { text = "Täällä ei ole enää mitään, mitä voisit tutkia.", of = "0" }
+nothing_left_to_explore = { text = "Täällä ei ole enää mitään, mitä voisit tutkia.", of = "c5c0d0" }
 on_stairs_already = { text = "Olet jo {what:ade}.", of = "545a6a" }
 rain_eases = { text = "Sade hellittää.", of = "ee07b4" }
 rain_grows_heavy = { text = "Sade yltyy.", of = "daef75" }
@@ -44,9 +44,9 @@ snow_turns_to_rain = { text = "Lumisade muuttuu vesisateeksi.", of = "ede004" }
 starts_to_pour = { text = "Alkaa sataa kaatamalla.", of = "54f2d7" }
 starts_to_rain = { text = "Alkaa sataa.", of = "d509c3" }
 starts_to_snow = { text = "Alkaa sataa lunta.", of = "c681ab" }
-stop_exploring_came = { text = "{came:bare}; lopetat tutkimisen.", of = "0" }
-stop_exploring_hurt = { text = "Olet pahasti haavoittunut; lopetat tutkimisen.", of = "0" }
-stop_exploring_thing = { text = "Näet {what:counted_gen} ja lopetat tutkimisen.", of = "0" }
+stop_exploring_came = { text = "{came:bare}; lopetat tutkimisen.", of = "b44213" }
+stop_exploring_hurt = { text = "Olet pahasti haavoittunut; lopetat tutkimisen.", of = "006588" }
+stop_exploring_thing = { text = "Näet {what:counted_gen} ja lopetat tutkimisen.", of = "766887" }
 stop_resting = { text = "Nouset, kun olet levännyt {time:gen}.", of = "59ebbb" }
 stop_resting_came = { text = "{came:bare}; lopetat lepäämisen. Lepäsit {time:gen}.", of = "51239a" }
 stop_running_came = { text = "{came:bare}; lopetat juoksemisen.", of = "a9f67e" }

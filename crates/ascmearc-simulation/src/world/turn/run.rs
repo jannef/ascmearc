@@ -27,6 +27,7 @@ use crate::action::Event;
 use crate::burden::Burden;
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
+use crate::msg;
 use crate::perception::{CellView, PerceptionView};
 use crate::skills::Use;
 use crate::world::{Spent, World};
@@ -300,7 +301,9 @@ impl World {
         if let Toward::Explore(exploring) = &steps.toward {
             self.explore_sees(keep, exploring);
         }
-        if steps.next.is_some() {
+        // Stopped, it looks no further, but for the stairs' own line: those may be its end.
+        let on_stairs = (self.state.current().stairs_at(self.player_pos())).is_some();
+        if steps.next.is_some() && (on_stairs || self.keeps_on(keep, |_| true)) {
             steps.look(&self.perception());
         }
         self.action.long = Long::None;
@@ -314,24 +317,20 @@ impl World {
         self.action.long = Long::Run;
         let ended = self.keep_end(run.keep);
         self.action.long = Long::None;
-        let toward = run.steps.toward;
-        let over = match (ended, &toward) {
-            (Ended::Died, _) => None,
-            (Ended::Came(came), _) => {
-                let line = match toward {
-                    Toward::Explore(_) => crate::msg::turn::STOP_EXPLORING_CAME,
-                    _ => crate::msg::turn::STOP_RUNNING_CAME,
-                };
-                Some(Msg::new(line).role("came", self.came_msg(came)))
+        let (came_line, over) = match run.steps.toward {
+            Toward::Explore(exploring) => (msg::turn::STOP_EXPLORING_CAME, exploring.over),
+            Toward::Cell(_, danger, said) if self.counts.said == said => {
+                (msg::turn::STOP_RUNNING_CAME, danger)
             }
-            (_, Toward::Cell(_, danger, said)) if self.counts.said == *said => {
-                danger.map(Msg::from)
-            }
-            (_, Toward::Explore(exploring)) => exploring.over.map(Msg::from),
-            _ => None,
+            _ => (msg::turn::STOP_RUNNING_CAME, None),
         };
-        if let Some(line) = over {
-            self.say(line);
+        match (ended, over) {
+            (Ended::Came(came), _) => {
+                let came = self.came_msg(came);
+                self.say(Msg::new(came_line).role("came", came));
+            }
+            (Ended::Said | Ended::Done, Some(why)) => self.say(why),
+            _ => {}
         }
     }
 

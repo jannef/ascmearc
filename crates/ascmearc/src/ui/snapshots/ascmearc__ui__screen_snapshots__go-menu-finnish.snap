@@ -2,4 +2,4 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Kulje: suunta, < >, [Tab] paikat, [l] katselu
+ Kulje: suunta, < >, [Tab] paikat, [e] tutki, [l] katso

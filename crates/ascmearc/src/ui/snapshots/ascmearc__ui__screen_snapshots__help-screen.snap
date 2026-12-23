@@ -27,6 +27,7 @@ expression: shown
                            │   Run west                             Alt+Num4 Alt+←         │
                            │   Run northwest                        Alt+Num7 Alt+Home      │
                            │   Go (then a direction or a place)     . Num.                 │
+                           │   Explore                              x                      │
                            │   Wait/search                          Num5 s                 │
                            │   Search for a while                   Alt+Num5 S             │
                            │   Open a door                          o                      │
@@ -43,6 +44,5 @@ expression: shown
                            │   Weapon skills                        W                      │
                            │   Quest log                            q                      │
                            │   Talents                              G                      │
-                           │   Message history                      v                      │
                            │ ↑↓ scroll   ? or Esc close                                  ↓ │
  The Hub  HP 15/15  MP 5/5 └───────────────────────────────────────────────────────────────┘                 ? controls

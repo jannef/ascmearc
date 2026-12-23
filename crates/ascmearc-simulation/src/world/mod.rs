@@ -253,13 +253,13 @@ pub use turn::actor::{
 };
 pub use turn::actor_rare::{Rare, RareMut};
 pub use turn::actors::{Actors, KeyOf};
+pub(crate) use turn::explore::first_step as explore_step;
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
 pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
 pub(crate) use turn::run::terrain_at;
-pub(crate) use turn::explore::first_step as explore_step;
 pub(crate) use turn::run_to::{Ground, stairs_toward, way_to};
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};

@@ -1396,7 +1396,10 @@ impl Actor {
 
     /// How many kinds of key it carries.
     pub(crate) fn keys(&self, content: &Content) -> u32 {
-        let keys = self.inventory.iter().filter(|s| content.object(s.object).key.is_some());
+        let keys = self
+            .inventory
+            .iter()
+            .filter(|s| content.object(s.object).key.is_some());
         keys.count() as u32
     }
 

@@ -31,13 +31,13 @@ expression: shown
                            │   Run west                             Alt+Num4 Alt+←         │
                            │   Run northwest                        Alt+Num7 Alt+Home      │
                            │   Go (then a direction or a place)     . Num.                 │
+                           │   Explore                              x                      │
                            │   Wait/search                          Num5                   │
                            │   Search for a while                   Alt+Num5 S             │
                            │   Open a door                          o                      │
                            │   Close a door                         c                      │
                            │   Kick                                 k                      │
                            │   Go down stairs                       >                      │
-                           │   Go up stairs                         <                      │
                            │                                                               │
                            │ s moved to Move north (was Wait/search).                      │
                            │                                                               │
