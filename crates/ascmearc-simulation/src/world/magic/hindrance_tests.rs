@@ -199,7 +199,7 @@ fn a_leather_jerkin_hinders_but_leaves_a_ray_in_the_sniper_grip() {
         .as_ref()
         .expect("[somatic]")
         .grip_at;
-    assert!((1..u32::from(grip_at)).contains(&me.armour_spell_cost(&content)));
+    assert!((1..grip_at).contains(&me.armour_spell_cost(&content)));
     let grip = me.spell_grip(&content, spell(&w, "ray_of_frost"));
     assert_eq!(grip, Some(Grip::RangedSpell));
 }
