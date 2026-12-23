@@ -402,6 +402,31 @@ fn killing_an_imp_a_level_made_good_is_no_good_deed() {
     );
 }
 
+#[test]
+fn a_peaceful_beast_may_be_hunted() {
+    let mut w = (yard_of("#####\n#d@.#\n#####\n"))
+        .legend('d', "creature = \"align_deer\"")
+        .world();
+    kick_to_death(&mut w, Dir::W);
+    assert_eq!(score(&w), shift().kill_beast);
+    assert_ne!(shift().kill_beast, murder(Alignment::Neutral));
+}
+
+#[test]
+fn a_kill_counts_by_how_far_along_its_way_the_player_is() {
+    let from_halfway_to_good = |map: &str| {
+        let mut w = yard(map);
+        set_score(&mut w, 500);
+        kick_to_death(&mut w, Dir::W);
+        score(&w) - 500
+    };
+    // Along the lean half counts, against it all.
+    let imp = shift().kill_hostile.evil;
+    assert_eq!(from_halfway_to_good("#####\n#i@.#\n#####\n"), imp / 2);
+    let priest = murder(Alignment::Good);
+    assert_eq!(from_halfway_to_good("#####\n#P@.#\n#####\n"), priest);
+}
+
 /// A Kind player (155) who kills the priest: down into Neutral.
 fn cooled() -> World {
     let mut w = yard("#####\n#P@.#\n#####\n");

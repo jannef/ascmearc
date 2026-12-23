@@ -1,8 +1,7 @@
 //! Deeds that cost stat marks, and the drop (the design's §7): each deed takes
 //! its marks at its hook, a pile within reach of a drop is warned of in words first, a check
 //! drops the stat with its odds and pays the drop's price back, never past zero, never below the
-//! floors, and never lowers the potential; noise cancels, and a round trip costs more than it
-//! gives.
+//! floors, and never lowers the potential; a round trip costs more than it gives.
 
 use super::stat_training_tests::{checked, rig_check};
 use crate::character::CharacterSpec;
@@ -375,8 +374,7 @@ fn a_toughness_drop_cuts_the_hit_points_to_the_new_maximum() {
 #[test]
 fn a_round_trip_costs_more_than_it_gives() {
     let rules = BUILTIN.stat_training();
-    // Losing a point costs fewer marks of deeds than winning it back of use (the potential
-    // stays, `a_drop_lowers_the_score_and_leaves_the_potential`).
+    // Losing a point costs fewer marks of deeds than winning it back of use (the potential stays).
     for score in 4..=18 {
         assert!(
             rules.drop_price(score) < rules.price(score - 1, score),

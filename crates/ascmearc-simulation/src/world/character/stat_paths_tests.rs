@@ -417,7 +417,7 @@ fn beside_in_town(who: impl Fn(&World, &Actor) -> bool) -> World {
 fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
     // Anyone, and the business partner.
     for partner in [false, true] {
-        let mut w = beside_in_town(|_, a| !partner || a.rare().npc.as_deref() == Some("wulfrun"));
+        let mut w = beside_in_town(|_, a| (a.rare().npc.as_deref() == Some("wulfrun")) == partner);
         let first = earned(&mut w, |w| run(w, "chat:E"));
         let again = earned(&mut w, |w| run(w, "chat:E"));
         assert_eq!(first[Stat::Presence], 2, "{:#?}", w.messages());

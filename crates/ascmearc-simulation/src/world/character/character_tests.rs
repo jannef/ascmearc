@@ -89,7 +89,6 @@ fn the_birth_counts_back_from_the_scenarios_start_date() {
 
 #[test]
 fn a_scenario_that_starts_a_year_later_makes_the_same_character_a_year_later() {
-    // A scenario that starts a year later makes the same character a year later.
     let from = |year: u16| {
         scene("#@#")
             .start(&format!("start_date = [{year}, 11, 11]"))
