@@ -117,15 +117,16 @@ pub(super) struct Pipelines {
     output: TextureFormat,
     samples: u32,
     /// Bloom's compute steps into the smaller targets, and its passes: the exposure, the screen
-    /// pass, and the last into the output.
+    /// pass, into the output and into the screen (`screen.rs`), and the screen into the output.
     pub bright: ComputePipeline,
     pub blur: ComputePipeline,
     pub reduce: ComputePipeline,
     pub adapt: RenderPipeline,
     pub composite: RenderPipeline,
+    pub composite_screen: RenderPipeline,
     pub present: RenderPipeline,
-    /// The UI console over the screen pass's result, at one sample a pixel (a triangle over the
-    /// screen gains nothing from more): nothing of bloom touches it.
+    /// The UI console over the screen pass's result in the output, at one sample a pixel (a
+    /// triangle over the screen gains nothing from more): nothing of bloom touches it.
     pub ui: RenderPipeline,
     /// A frost over the screen, under the UI, at one sample a pixel as the UI is.
     pub frost: RenderPipeline,
@@ -596,8 +597,17 @@ impl Pipelines {
             build(Recipe::cover(label, layer, module, fragment, format))
         };
         // Over the screen pass's result.
-        let screen = |label, layer, module| {
-            build(Recipe::cover(label, layer, module, "fragment", HDR_FORMAT).over())
+        let over = |label, layer, module, format| {
+            build(Recipe::cover(label, layer, module, "fragment", format).over())
+        };
+        let composite = |label, format, write_mask| {
+            let after = Some(&sight_layout);
+            let cover = Recipe::cover(label, &bloom_layout, &bloom, "composite", format);
+            build(Recipe {
+                after,
+                write_mask,
+                ..cover
+            })
         };
         // The least light any caster leaves a pixel.
         let least = wgpu::BlendComponent {
@@ -661,19 +671,12 @@ impl Pipelines {
                 "adapt",
                 EXPOSURE_FORMAT,
             ),
-            composite: build(Recipe {
-                after: Some(&sight_layout),
-                ..Recipe::cover(
-                    "bloom composite",
-                    &bloom_layout,
-                    &bloom,
-                    "composite",
-                    HDR_FORMAT,
-                )
-            }),
+            // The scene's alpha is the glyphs' ink, and the output is opaque.
+            composite: composite("bloom composite", output, wgpu::ColorWrites::COLOR),
+            composite_screen: composite("bloom to screen", HDR_FORMAT, wgpu::ColorWrites::ALL),
             present: pass("bloom present", &bloom_layout, &bloom, "present", output),
-            ui: screen("ui console", &console_layout, &modules.console),
-            frost: screen("frost", &frost_layout, &frost),
+            ui: over("ui console", &console_layout, &modules.console, output),
+            frost: over("frost", &frost_layout, &frost, HDR_FORMAT),
             modules,
             device: device.clone(),
             output,

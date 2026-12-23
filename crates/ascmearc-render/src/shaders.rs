@@ -510,7 +510,7 @@ pub(crate) mod tests {
             (
                 &bloom,
                 "BloomParams",
-                bytes::bloom([0.0; 2], [0.0; 2], 0.0, 0, [0.0; 2], [0.0; 2]),
+                bytes::bloom([0.0; 2], [0.0; 2], (0.0, 0), [0.0; 2]),
             ),
             (
                 &frost,

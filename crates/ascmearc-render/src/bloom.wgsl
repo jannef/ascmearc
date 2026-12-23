@@ -14,13 +14,12 @@
 // And three of a triangle over the target:
 //   `adapt`      the exposure (eye adaptation, `exposure.rs`), into one texel;
 //   `composite`  the screen pass: the scene times the exposure, plus the two halos, into the
-//                screen (`screen.rs`), that the frosts and the UI are then drawn over; read
+//                output, or into the screen (`screen.rs`) when something reads it back; read
 //                where the warp (`Post::warp`) moves it. The halos only over the map's cells
 //                in sight (the LOS mask, `sight.wgsl`, joined before this; group 2). Without
-//                bloom it runs alone, with no halos and an exposure of 1 (`warp.rs`), while a
-//                warp is set;
-//   `present`    the screen into the output, with bloom or without (`screen.rs`). No
-//                tonemapping: the output clamps what is still over 1.
+//                bloom it runs alone, with no halos and an exposure of 1, while a warp is set;
+//   `present`    the screen into the output, with bloom or without (`screen.rs`).
+// No tonemapping: the output clamps what is still over 1.
 
 struct BloomParams {
     // One texel of the pass's target, in uv.
@@ -40,6 +39,8 @@ struct BloomParams {
     // in the screen pass without a warp, so nothing moves.
     clip_min: vec2<f32>,
     clip_max: vec2<f32>,
+    // `composite`: the exposure is at least this: 0, or 1 without bloom.
+    least_exposure: f32,
     // The sway: its amplitude across and down, its phase, and its wave number (2π over the
     // wavelength; 0: the clip moves as one).
     sway: vec4<f32>,
@@ -228,7 +229,7 @@ fn scene_at(at: vec2<f32>) -> vec4<f32> {
     return mix(mix(a, b, f.x), mix(c, e, f.x), f.y);
 }
 
-// The screen pass, into the output: the scene times the exposure (what is over white less, the
+// The screen pass: the scene times the exposure (what is over white less, the
 // flash not at all), then the two halos added undimmed (the wide one filtered up from its quarter
 // size), where the LOS mask lets them (`halo_shown`). Each term is neutral when nothing glows: an
 // exposure of exactly 1 and halos of 0 leave the scene as it was drawn. Where the warp moves
@@ -248,14 +249,14 @@ fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     let uv = at * params.texel;
     let tight = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
     let broad = textureSampleLevel(wide, halo_sampler, uv, 0.0).rgb;
-    let exposed = textureLoad(exposure, vec2(0), 0).r;
+    let exposed = max(textureLoad(exposure, vec2(0), 0).r, params.least_exposure);
     let lit = clamp((max(base.r, max(base.g, base.b)) - 1.0) / EXPOSURE_KNEE, 0.0, 1.0);
     let dim = exposed + (1.0 - exposed) * lit;
     let halos = (params.gain * tight + params.wide_gain * broad) * halo_shown(at);
     return vec4(base.rgb * dim + halos, base.a);
 }
 
-// The screen pass's result (`scene` here), the UI drawn over it, into the output as it is, opaque.
+// The screen (`scene` here) into the output as it is, opaque.
 @fragment
 fn present(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(textureLoad(scene, vec2<i32>(in.position.xy), 0).rgb, 1.0);

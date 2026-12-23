@@ -111,8 +111,8 @@ impl Frosts {
         for (frost, passes) in frosts.iter().zip(&mut self.passes) {
             let blur = blur_size(frost.sigma, cell_height, TIGHT_SCALE);
             let steps = [(none, (1.0, 0)), ([u, 0.0], blur), ([0.0, v], blur)];
-            for (blur, (step, (sigma, reach))) in passes.blurs.iter_mut().zip(steps) {
-                let params = bytes::bloom([u, v], step, sigma, reach, none, none);
+            for (blur, (step, size)) in passes.blurs.iter_mut().zip(steps) {
+                let params = bytes::bloom([u, v], step, size, none);
                 blur.pass.params.write(gpu, &params);
             }
             (passes.params).write(gpu, &bytes::frost(frost, pixel));

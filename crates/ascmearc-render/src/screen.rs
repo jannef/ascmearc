@@ -1,8 +1,7 @@
 //! The screen: a texture of the output's size in [`HDR_FORMAT`] that a frame is put together in
-//! when something reads it back (bloom, a frost, a picture kept), and the `present` pass that copies it to the
-//! output. Bloom's screen pass draws into it, or with bloom off the scene's pass resolves into it;
-//! the frosts and the UI console are drawn over it. A frame with none of them does
-//! without it and draws straight into the output.
+//! when something reads it back (a frost, a picture kept), and the `present` pass that copies it
+//! to the output, under the UI. Bloom's screen pass draws into it, or with bloom off the scene's
+//! pass resolves into it; the frosts are drawn over it. A frame with neither does without it.
 
 use super::bloom::{Pass, texture, view};
 use super::gpu::Gpu;
@@ -12,11 +11,10 @@ use super::pipelines::{HDR_FORMAT, Pipelines};
 #[derive(Debug)]
 pub(super) struct Screen {
     size: [u32; 2],
-    /// The screen, in [`HDR_FORMAT`]: blended into there as into the scene, the UI is the same
-    /// to the byte with nothing glowing.
+    /// The screen, in [`HDR_FORMAT`].
     pub view: wgpu::TextureView,
     /// The screen into the output.
-    present: Pass,
+    pub present: Pass,
 }
 
 impl Screen {
@@ -40,16 +38,5 @@ impl Screen {
 
     pub(super) fn size(&self) -> [u32; 2] {
         self.size
-    }
-
-    /// The screen, with all of the frame drawn over it, into `output`.
-    pub(super) fn present(
-        &self,
-        pipelines: &Pipelines,
-        encoder: &mut wgpu::CommandEncoder,
-        frame: &wgpu::BindGroup,
-        output: &wgpu::TextureView,
-    ) {
-        (self.present).draw(encoder, &pipelines.present, frame, output);
     }
 }
