@@ -45,6 +45,8 @@ pub(crate) struct Ground<'a> {
     burning: Vec<TerrainId>,
     /// What the player puts on ice ([`load_on_ice`]).
     load: u64,
+    /// Every creature counts as making way, to find who holds a way.
+    through: bool,
 }
 
 impl<'a> Ground<'a> {
@@ -54,7 +56,14 @@ impl<'a> Ground<'a> {
             view: *view,
             burning: defs.filter_map(|d| Some(d.burn?.burning)).collect(),
             load: load_on_ice(view.content(), view.player, view.character),
+            through: false,
         }
+    }
+
+    /// The same ground as if every creature made way.
+    pub(super) fn through_all(mut self) -> Self {
+        self.through = true;
+        self
     }
 
     fn known(&self, p: Pos) -> Option<&'a TerrainDef> {
@@ -88,7 +97,8 @@ impl<'a> Ground<'a> {
     pub(crate) fn steps(&self, p: Pos) -> Option<u32> {
         let def = self.known(p)?;
         let actor = self.view.actor_at(p);
-        if def.swim || def.is_shut_chest() || actor.is_some_and(|a| !self.view.makes_way(a)) {
+        let holds = actor.is_some_and(|a| !self.through && !self.view.makes_way(a));
+        if def.swim || def.is_shut_chest() || holds {
             return None;
         }
         match (def.walkable, def.is_closed_door()) {
