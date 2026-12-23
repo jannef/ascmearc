@@ -124,6 +124,11 @@ where = { text = "Mihin?", of = "76a927" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
 you_die = { text = "Kuolet...", of = "d1e389" }
 
+# A power's `spell` effect goes off (`world/combat/free_spell.rs`), before the spell's own lines.
+# `who`: its owner, whom the player sees; `spell`: the spell.
+spell_from = { text = "{who:Ela} purkautuu itsestään {spell:nom}!", of = "47e75d" }
+spell_from_you = { text = "Sinusta purkautuu itsestään {spell:nom}!", of = "ecc63d" }
+
 [attacks]
 of = "f163fc"
 by = "actor.person"

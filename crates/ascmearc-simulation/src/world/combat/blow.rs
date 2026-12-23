@@ -504,8 +504,9 @@ impl World {
         }
         // Drowning grip: a hit holds, a miss or another target lets go.
         self.grip(attacker, target, made.kind, &blow, events);
-        // A unique shield's free spell, on a block beside or a bash (`unique_spell.rs`).
-        let cells = (on.from, on.to);
-        self.unique_spell((attacker, target), made, cells, blow, events);
+        if (made.with).is_some_and(|o| self.content.object(o).bash.is_some()) {
+            let bash = Moments::on(Trigger::Bash);
+            self.trigger(on.attacker_at(bash, (profile, blow)), events);
+        }
     }
 }

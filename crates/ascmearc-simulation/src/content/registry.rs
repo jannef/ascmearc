@@ -492,6 +492,7 @@ content! {
             content.recipes = recipe::parse(settings, files.table("recipes"), &content)?;
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
             content.uniques = unique::parse(files.table("uniques"), &content)?;
+            power::check(&content)?;
             content.load_gear()?;
             content.load_summons()?;
             content.load_splits()?;

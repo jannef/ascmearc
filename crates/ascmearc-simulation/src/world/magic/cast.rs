@@ -909,8 +909,8 @@ impl World {
                 let blow = combat::strike(&profile, &against, &mut rng);
                 self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
-                self.spell_practised(target, skills, blow, made);
                 let spell = Made::handless(AttackKind::Spell, skills);
+                self.resolve_triggers((by, target), (spell, None), blow, made);
                 self.sneak_trigger((by, target), (spell, None), (unseen, blow), made);
                 (blow.damage, blow.strike, caught)
             }
@@ -944,26 +944,6 @@ impl World {
     }
 }
 
-impl World {
-    /// The player's spell that rolls to hit came to `blow` against `target`, made with
-    /// `skills`: the weapon abilities of `skills` fire on a hit and a critical (Spell guard). Its
-    /// marks are the whole cast's ([`World::practise_cast`]).
-    fn spell_practised(
-        &mut self,
-        target: ActorId,
-        skills: AttackSkills,
-        blow: combat::Blow,
-        made: &mut Vec<Event>,
-    ) {
-        if skills.skill.is_none() && skills.style.is_none() {
-            return;
-        }
-        let player = self.state.player;
-        let spell = Made::handless(AttackKind::Spell, skills);
-        self.resolve_triggers((player, target), (spell, None), blow, made);
-    }
-}
-
 /// Who pays for a cast.
 #[derive(Clone, Copy, Debug)]
 enum Pay {
@@ -977,7 +957,7 @@ enum Pay {
     Creature,
     /// A flask, thrown and shattered (`flask.rs`): gone before the cast.
     Flask,
-    /// A unique's power, free (`unique_spell.rs`).
+    /// A power of the data, free (`free_spell.rs`).
     Power,
     /// The player's own spell again, by a miscast (`miscast.rs`) or the bargain Echo (`echo.rs`):
     /// paid for already.
@@ -1126,27 +1106,27 @@ impl<'c> Cast<'c> {
         }
     }
 
-    /// The free cast of a unique's Cast power by `by` (`unique_spell.rs`): the spell
-    /// it names at the power's own reach and roll, with no caster's stats, hooks, school, or
+    /// The free cast of a power of the data by `by` (`free_spell.rs`): `spell` at the power's
+    /// own reach and roll, with no caster's stats, hooks, school, or
     /// style (the item's fire, not the bearer's skill), as a flask's splash is.
     pub(in crate::world) fn by_power(
         by: ActorId,
         content: &'c Content,
-        power: &crate::content::CastPower,
+        (spell, length, damage): (SpellId, u8, Roll),
     ) -> Self {
-        let def = content.spell(power.spell);
+        let def = content.spell(spell);
         Cast {
-            spell: power.spell,
+            spell,
             def,
             by,
             pay: Pay::Power,
             skills: AttackSkills::default(),
             reach: Reach {
-                range: Some(i32::from(power.length)),
+                range: Some(i32::from(length)),
                 radius: None,
                 jumps: def.effect.arcs.map(i32::from),
             },
-            roll: Some(power.damage),
+            roll: Some(damage),
             reroll: 0,
             degrees: None,
             riders: Vec::new(),

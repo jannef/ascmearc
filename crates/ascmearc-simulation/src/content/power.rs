@@ -20,9 +20,12 @@
 
 use super::de::{self, OneOrMany};
 use super::table::Ref;
-use super::{DamageTypeDef, DamageTypeId, ResourceDef, ResourceId, StatusDef, StatusId};
+use super::{
+    Content, ContentError, DamageTypeDef, DamageTypeId, ResourceDef, ResourceId, SpellData,
+    SpellId, SpellPurpose, StatusDef, StatusId,
+};
 use crate::action::AttackKind;
-use crate::dice::Dice;
+use crate::dice::{Dice, Roll};
 use crate::ident::Ident;
 use serde::Deserialize;
 
@@ -87,11 +90,14 @@ pub enum Trigger {
     Miss,
     /// The actor is hit by a sneak attack: unaware of it, or off its guard.
     Ambushed,
+    /// The actor has bashed with a shield, hit or miss. Of the powers of what it holds, only that
+    /// shield's own work.
+    Bash,
 }
 
 impl Trigger {
     /// Every trigger, in the wiki's order.
-    pub const ALL: [Trigger; 16] = [
+    pub const ALL: [Trigger; 17] = [
         Trigger::Hit,
         Trigger::Critical,
         Trigger::BigHit,
@@ -108,6 +114,7 @@ impl Trigger {
         Trigger::Wounds,
         Trigger::Miss,
         Trigger::Ambushed,
+        Trigger::Bash,
     ];
 
     /// When it fires, in words (the wiki).
@@ -129,6 +136,9 @@ impl Trigger {
             Trigger::Wounds => "a blow, shot, or throw of yours does harm and leaves the foe alive",
             Trigger::Miss => "an attack of yours misses",
             Trigger::Ambushed => "a sneak attack hits you",
+            Trigger::Bash => {
+                "you bash with a shield, hit or miss (a shield's own power: only with that shield)"
+            }
         }
     }
 
@@ -160,9 +170,11 @@ impl Trigger {
             Trigger::BigHit | Trigger::Kill | Trigger::Wounded | Trigger::Wounds => {
                 Ways::MELEE.and(Ways::MISSILE)
             }
-            Trigger::Parried | Trigger::Blocked | Trigger::Dodged | Trigger::BothHandsHit => {
-                Ways::MELEE
-            }
+            Trigger::Parried
+            | Trigger::Blocked
+            | Trigger::Dodged
+            | Trigger::BothHandsHit
+            | Trigger::Bash => Ways::MELEE,
             Trigger::SpellBlocked => Ways::of(AttackKind::Spell),
             Trigger::Approaches => Ways::MISSILE,
         }
@@ -267,6 +279,21 @@ pub enum PowerDoes {
     /// The weapon in the player's main hand, if they are the other end, is knocked away unless a
     /// Dexterity check against `difficulty` holds it (`world/combat/knock_away.rs`).
     Disarm { difficulty: i32 },
+    /// A damage spell from the actor's cell toward the other end's, free, `length` cells far and
+    /// for `damage`, with none of the actor's own magic in it. At a defending moment, only toward
+    /// one beside the actor (`world/combat/free_spell.rs`).
+    Spell {
+        #[serde(deserialize_with = "Ref::<SpellData>::read")]
+        spell: SpellId,
+        length: u8,
+        #[serde(deserialize_with = "roll")]
+        damage: Roll,
+    },
+}
+
+fn roll<'de, D: serde::Deserializer<'de>>(text: D) -> Result<Roll, D::Error> {
+    let text = String::deserialize(text)?;
+    text.parse().map_err(serde::de::Error::custom)
 }
 
 impl PowerDoes {
@@ -279,6 +306,7 @@ impl PowerDoes {
             PowerDoes::ReflectSpell { .. } => 3,
             PowerDoes::Resource { .. } => 4,
             PowerDoes::Disarm { .. } => 5,
+            PowerDoes::Spell { .. } => 6,
         }
     }
 
@@ -291,8 +319,13 @@ impl PowerDoes {
             PowerDoes::ReflectSpell { per_turn: 0 } => {
                 return Some("a `per_turn` of 0 turns nothing back");
             }
+            PowerDoes::Spell { length: 0, .. } => {
+                return Some("a `length` of 0 reaches no one");
+            }
             PowerDoes::Status { on, .. } => on == On::Target,
-            PowerDoes::ExtraDamage { .. } | PowerDoes::Disarm { .. } => true,
+            PowerDoes::ExtraDamage { .. } | PowerDoes::Disarm { .. } | PowerDoes::Spell { .. } => {
+                true
+            }
             PowerDoes::Resource { .. } => false,
             PowerDoes::FreeShot {} => {
                 return (when != Trigger::Approaches)
@@ -399,6 +432,51 @@ impl PowerSpec {
     }
 }
 
+/// Refuses a power that could never come to anything for what only the whole content tells: a
+/// spell that does no damage, and the bash of a thing nobody bashes with.
+pub(super) fn check(content: &Content) -> Result<(), ContentError> {
+    let idle = |p: &PowerDef, bashes: bool| {
+        if let PowerDoes::Spell { spell, .. } = p.effect
+            && content.spell(spell).kind != SpellPurpose::Damage
+        {
+            let id = &content.spell(spell).id;
+            return Some(format!("power `{}`: `{id}` is no damage spell", &*p.id));
+        }
+        (p.when.has(Trigger::Bash) && !bashes)
+            .then(|| format!("power `{}`: `bash` needs a shield to bash with", &*p.id))
+    };
+    let first = |powers: &[PowerDef], bashes| powers.iter().find_map(|p| idle(p, bashes));
+    for d in content.weapon_abilities() {
+        if let super::WeaponDoes::Power(p) = d.effect
+            && let Some(m) = idle(&p, true)
+        {
+            return Err(content.weapon_abilities.err(&d.id, m));
+        }
+    }
+    for (_, d) in content.talents.iter() {
+        if let Some(m) = first(&d.powers, true) {
+            return Err(content.talents.list.err(&d.id, m));
+        }
+    }
+    for d in content.creatures.iter() {
+        if let Some(m) = first(&d.powers, true) {
+            return Err(content.creatures.err(&d.id, m));
+        }
+    }
+    for d in content.objects.iter() {
+        if let Some(m) = first(&d.powers, d.bash.is_some()) {
+            return Err(content.objects.err(&d.id, m));
+        }
+    }
+    for d in content.uniques.iter() {
+        let bashes = content.object(d.stack.object).bash.is_some();
+        if let Some(m) = first(&d.powers, bashes) {
+            return Err(content.uniques.defs.err(&d.id, m));
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use crate::test_support::scene;
@@ -446,6 +524,30 @@ mod tests {
         ] {
             let hall = hall().edit(&format!("data/objects/{file}.toml"), from, to);
             let e = hall.load().expect_err(why);
+            assert!(e.to_string().contains(why), "{e}");
+        }
+    }
+
+    #[test]
+    fn a_spell_that_does_no_damage_and_a_bash_with_no_shield_are_refused() {
+        let ring = "when = \"wounded\"";
+        let edited = |when: &str, effect: &str| {
+            let hall = scene("###\n#@#\n###\n").edit("data/objects/thorn_ring.toml", ring, when);
+            let old = "{ kind = \"status\", status = \"staggered\" }";
+            hall.edit("data/objects/thorn_ring.toml", old, effect)
+                .load()
+        };
+        let spell = |id: &str, length: u8| {
+            format!("{{ kind = \"spell\", spell = \"{id}\", length = {length}, damage = \"1d6\" }}")
+        };
+        assert!(edited(ring, &spell("arcane_bolt", 3)).is_ok());
+        for (when, effect, why) in [
+            (ring, spell("bless", 3), "bless"),
+            (ring, spell("blessing", 3), "no damage spell"),
+            (ring, spell("arcane_bolt", 0), "reaches no one"),
+            ("when = \"bash\"", spell("arcane_bolt", 3), "needs a shield"),
+        ] {
+            let e = edited(when, &effect).expect_err(why);
             assert!(e.to_string().contains(why), "{e}");
         }
     }

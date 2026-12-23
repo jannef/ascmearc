@@ -1,6 +1,6 @@
 //! What a spell does once it goes off ([`World::spell_goes_off`]): one place for the player's
 //! spells, scrolls and wands (`cast.rs`), a creature's spells (`creature_cast.rs`), a unique's
-//! power (`unique_spell.rs`), and a flask's splash (`flask.rs`). Each of them keeps only its own
+//! power (`free_spell.rs`), and a flask's splash (`flask.rs`). Each of them keeps only its own
 //! front: the aim and what refuses it, the choice and the payment, or the flask's flight.
 //!
 //! A flask goes off from where it broke, a corpse burst from its corpse: at the cell it comes

@@ -345,31 +345,6 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                  hit points once the ability is done. Nothing protects you: it may kill you"
             )
         }
-        Some(Power::Cast(cast)) => {
-            let def = content.spell(cast.spell);
-            let kind = (def.damage_type).map_or(String::new(), |k| {
-                format!(" {}", content.damage_type(k).name)
-            });
-            let what = format!(
-                "a free {} ({} cells long, {}{kind} damage, whatever the bearer's own magic)",
-                def.name, cast.length, cast.damage
-            );
-            let mut when = Vec::new();
-            if cast.on_block > 0 {
-                when.push(format!(
-                    "{}% of the melee blows it blocks from beside its bearer cast {what} at the \
-                     attacker (a missile, or a blow from farther off, never)",
-                    cast.on_block
-                ));
-            }
-            if cast.on_bash > 0 {
-                when.push(format!(
-                    "{}% of its bashes, hit or miss, cast it at the one bashed",
-                    cast.on_bash
-                ));
-            }
-            when.join("; ")
-        }
         Some(Power::Wakes {
             below,
             every,

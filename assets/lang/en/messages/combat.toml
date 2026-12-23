@@ -164,6 +164,11 @@ where = "Where?"
 which_way = "Which way?"
 you_die = "You die..."
 
+# A power's `spell` effect goes off (`world/combat/free_spell.rs`), before the spell's own lines.
+# `who`: its owner, whom the player sees; `spell`: the spell.
+spell_from = "{spell:Bare} bursts from {who:the} unbidden!"
+spell_from_you = "{spell:Bare} bursts from you unbidden!"
+
 [parries]
 by = "target.person"
 you = "You parry {weapon:the}."

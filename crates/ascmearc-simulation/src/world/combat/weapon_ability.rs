@@ -71,7 +71,13 @@ impl Written {
                 add(2, &[p]);
             }
         }
+        // Of what it holds, a bash asks only the shield it was made with.
+        let bash = Moments::on(Trigger::Bash) == on.moment;
+        let bashed = actor.struck_with(on.made.hand);
         for (slot, item) in actor.equipment().items() {
+            if bash && bashed != Some(item) {
+                continue;
+            }
             let held = if content.slot(slot).hand { 256 } else { 0 };
             let source = 3 + held + u16::from(slot.0);
             add(source, actor.object_powers(item, content));
@@ -270,6 +276,11 @@ impl World {
                     self.knock_away(by, difficulty);
                 }
             }
+            PowerDoes::Spell {
+                spell,
+                length,
+                damage,
+            } => self.free_spell(fired, (spell, length, damage), events),
         }
     }
 

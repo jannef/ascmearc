@@ -214,6 +214,26 @@ fn power_does(content: &Content, p: &PowerDef) -> String {
             let critical = critical.map_or_else(String::new, |n| format!(", {n} for a critical"));
             format!("{amount} {name}{critical}, up to your most")
         }
+        PowerDoes::Spell {
+            spell,
+            length,
+            damage,
+        } => {
+            let def = content.spell(spell);
+            let kind = (def.damage_type).map_or(String::new(), |k| {
+                format!(" {}", content.damage_type(k).name.to_lowercase())
+            });
+            let whom = if defending {
+                "your attacker, if they are beside you"
+            } else {
+                "the one you struck at"
+            };
+            format!(
+                "a free {} at {whom} ({length} cells long, {damage}{kind} damage, whatever your \
+                 own magic)",
+                def.name
+            )
+        }
         PowerDoes::Disarm { difficulty } => format!(
             "the weapon in the player's main hand is knocked onto a cell beside them, unless a \
              Dexterity check against {difficulty} holds it"
