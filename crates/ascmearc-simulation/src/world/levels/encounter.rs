@@ -423,9 +423,7 @@ impl World {
         u64,
     )> {
         let rules = content.meetings()?;
-        if self.state.encounter.is_some()
-            || self.state.current().record.kind != LevelKind::Overworld
-        {
+        if self.state.encounter.is_some() || self.state.current().kind() != LevelKind::Overworld {
             return None;
         }
         let view = content.view(&self.state.campaign);
@@ -555,7 +553,7 @@ impl World {
     /// The ids of the tables that match the player's overworld cell now (dev dumps).
     pub fn encounter_tables_here(&self) -> Vec<String> {
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().record.kind == LevelKind::Overworld => {
+            Some(here) if self.state.current().kind() == LevelKind::Overworld => {
                 (self.matching(self.view(), &here).into_iter())
                     .map(|t| t.id.clone())
                     .collect()
@@ -569,7 +567,7 @@ impl World {
     #[cfg(test)]
     pub fn encounter_entries_here(&self) -> Vec<String> {
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().record.kind == LevelKind::Overworld => {
+            Some(here) if self.state.current().kind() == LevelKind::Overworld => {
                 (self.matching(self.view(), &here).into_iter())
                     .flat_map(|t| &t.entries)
                     .filter(|e| self.when_holds(&e.when, &here))
@@ -587,7 +585,7 @@ impl World {
         let rules = content.meetings()?;
         let view = content.view(&self.state.campaign);
         let tabled = view.encounter_tables().next().is_some();
-        if !tabled || self.state.current().record.kind != LevelKind::Overworld {
+        if !tabled || self.state.current().kind() != LevelKind::Overworld {
             return None;
         }
         let here = (self.here(self.player_pos())).filter(|h| !self.location(h))?;
@@ -1048,7 +1046,7 @@ impl World {
         };
         let cell = self.player_pos();
         let local = content.local_area(&self.state.campaign, &local_area_id(cell));
-        if self.state.current().record.kind != LevelKind::Overworld || local.is_none() {
+        if self.state.current().kind() != LevelKind::Overworld || local.is_none() {
             return self.refuse(msg::levels::NO_LOCAL_AREA_DEV);
         }
         if content.meetings().is_none() {

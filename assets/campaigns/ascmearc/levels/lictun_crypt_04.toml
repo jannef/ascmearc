@@ -50,7 +50,6 @@ epitaph = "Here lies {name}, {death}. Laid in the chapmen's hall, though they ne
 "N" = "empty_niche"
 "O" = "open_sarcophagus"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_03" }
 "S" = { terrain = "floor", statue_place = true }

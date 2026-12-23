@@ -6,7 +6,7 @@
 use crate::content::{SealGate, SealStone};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{builtin, last_text, run, times_said};
+use crate::test_support::{builtin, here_mut, last_text, run, times_said};
 use crate::world::*;
 
 const HOLDS: &str = "The gate does not move. It bears the sign of the hand.";
@@ -30,7 +30,7 @@ fn gate(w: &mut World, p: Pos, mark: &str, inner: Dir) {
     let shut = terrain(w, "seal_gate");
     w.set_terrain(p, shut);
     let mark = mark.to_string();
-    (w.state.current_mut().record.seals_mut().gates).insert(p, SealGate { mark, inner });
+    (here_mut(w).seals_mut().gates).insert(p, SealGate { mark, inner });
 }
 
 /// A stone of `mark` at `p`.
@@ -38,7 +38,7 @@ fn stone(w: &mut World, p: Pos, mark: &str) {
     let t = terrain(w, "seal_stone");
     w.set_terrain(p, t);
     let mark = mark.to_string();
-    (w.state.current_mut().record.seals_mut().stones).insert(
+    (here_mut(w).seals_mut().stones).insert(
         p,
         SealStone {
             mark,
@@ -119,7 +119,7 @@ fn a_stone_opens_exactly_the_gates_of_its_mark_and_only_once() {
     assert_eq!(at(&w, g2), "seal_gate_open");
     assert_eq!(at(&w, eye), "seal_gate", "another mark's gate stays shut");
     assert_eq!(at(&w, s), "seal_stone", "the stone stays");
-    assert!(w.state.current().record.seals().stones[&s].struck);
+    assert!(w.state.here().seals().stones[&s].struck);
     let time = w.state.time;
     w.apply(&Action::Move(Dir::W));
     assert_eq!(
@@ -159,15 +159,21 @@ fn the_seals_are_saved() {
     let mut w = world();
     let (here, _) = east_gate(&mut w);
     stone(&mut w, here.step(Dir::W), "eye");
-    w.state.current_mut().record.no_teleport = true;
+    here_mut(&mut w).no_teleport = true;
     w.apply(&Action::Move(Dir::W));
     let level = w.state.current();
     let saved = serde_json::to_string(level).expect("saves");
     let back: LevelState = serde_json::from_str(&saved).expect("loads");
     assert_eq!(&back, level);
-    assert_eq!(back.record.seals().gates.len(), 1);
-    assert!(back.record.seals().stones.values().all(|s| s.struck));
-    assert!(back.record.no_teleport);
+    assert_eq!(back.record_at(Pos::new(0, 0)).seals().gates.len(), 1);
+    assert!(
+        back.record_at(Pos::new(0, 0))
+            .seals()
+            .stones
+            .values()
+            .all(|s| s.struck)
+    );
+    assert!(back.record_at(Pos::new(0, 0)).no_teleport);
 }
 
 #[test]
@@ -186,7 +192,7 @@ fn a_run_that_strikes_a_stone_and_walks_through_plays_the_same() {
 /// The chest hall with teleports failing, everyone on it anchored.
 fn barred() -> World {
     let mut w = world();
-    w.state.current_mut().record.no_teleport = true;
+    here_mut(&mut w).no_teleport = true;
     w
 }
 

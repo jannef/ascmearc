@@ -166,10 +166,10 @@ impl World {
     /// Why a portal at `here` on the current level opens no Pit, if it does not.
     pub(in crate::world) fn pit_refused(&self, here: Pos) -> Option<Refused> {
         let level = self.state.current();
-        if self.content.is_portal_floor(&level.record.id) {
+        if self.content.is_portal_floor(level.id()) {
             return Some(Refused::InPit);
         }
-        if level.record.kind == LevelKind::Overworld || self.pit_mouth(here).is_none() {
+        if level.kind() == LevelKind::Overworld || self.pit_mouth(here).is_none() {
             return Some(Refused::Ground);
         }
         None
@@ -188,7 +188,7 @@ impl World {
                 && !level.lights.contains_key(&p)
         };
         let reach = self.content.tuning().pit.mouth_reach;
-        self.free_cell_within(&level.record.id, here, reach, plain)
+        self.free_cell_within(level.id(), here, reach, plain)
     }
 
     /// A `portal` miscast by `caster` at `here` (module docs): a Pit opened with `gate` at its

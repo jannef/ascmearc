@@ -48,7 +48,6 @@ epitaph = "Here lies {name}, {death}. Laid by the spring, to hear it."
 "N" = "empty_niche"
 "{" = "spring"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_13" }
 "S" = { terrain = "floor", statue_place = true }

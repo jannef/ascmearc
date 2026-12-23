@@ -44,7 +44,7 @@ impl World {
             return false;
         };
         let rules = content.allies();
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
             return false;
         }

@@ -23,8 +23,8 @@ fn lit(chunks: &[Chunk], lamp: Pos) -> (WorldState, LightCache) {
     let brazier = content.terrain_id("brazier").expect("brazier");
     let mut lights = LightCache::default();
     level.set_terrain((&content, &mut lights), [(lamp, brazier)]);
-    state.current_level = level.record.id.to_string();
-    state.levels.insert(level.record.id.to_string(), level);
+    state.current_level = level.id().to_string();
+    state.levels.insert(level.id().to_string(), level);
     (state, lights)
 }
 

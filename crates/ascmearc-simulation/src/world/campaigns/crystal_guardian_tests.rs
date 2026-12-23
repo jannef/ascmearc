@@ -71,7 +71,7 @@ fn given() -> World {
 
 /// The cell of level `level`'s staircase going `dir`.
 fn stairs(world: &World, level: &str, dir: StairsDir) -> Pos {
-    (world.state.levels[level].record.stairs.iter())
+    (world.state.levels[level].stairs())
         .find(|s| s.dir == dir)
         .map(|s| s.pos)
         .expect("stairs")

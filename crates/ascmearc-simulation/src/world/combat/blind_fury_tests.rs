@@ -28,7 +28,7 @@ fn open_way(w: &World) -> Dir {
     (Dir::ALL.into_iter())
         .find(|&d| {
             let p = here.step(d);
-            level.is_walkable(w.content(), p) && w.state.actor_at(&level.record.id, p).is_none()
+            level.is_walkable(w.content(), p) && w.state.actor_at(level.id(), p).is_none()
         })
         .expect("an open cell beside the player")
 }
@@ -181,7 +181,7 @@ fn two_off(w: &World) -> (Pos, Pos) {
         .map(|d| (here.step(d), here.step(d).step(d)))
         .find(|&(near, far)| {
             [near, far].iter().all(|&p| {
-                level.is_walkable(w.content(), p) && w.state.actor_at(&level.record.id, p).is_none()
+                level.is_walkable(w.content(), p) && w.state.actor_at(level.id(), p).is_none()
             })
         })
         .expect("two open cells in a line")

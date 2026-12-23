@@ -4,7 +4,7 @@
 
 use crate::noise::{self, Act};
 use crate::temperature::Temperature;
-use crate::test_support::{draws, scene};
+use crate::test_support::{draws, here_mut, scene};
 use crate::world::*;
 
 const DEEP: Pos = Pos::new(6, 1);
@@ -30,13 +30,7 @@ fn human() -> World {
 
 /// The level's air at `c` °C.
 fn set_air(w: &mut World, c: i32) {
-    let id = w.state.current_level.clone();
-    w.state
-        .levels
-        .get_mut(&id)
-        .expect("the level")
-        .record
-        .temperature = Some(Temperature::degrees(c));
+    here_mut(w).temperature = Some(Temperature::degrees(c));
 }
 
 fn step(w: &World) -> i64 {

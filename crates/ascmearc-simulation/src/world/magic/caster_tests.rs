@@ -9,7 +9,8 @@ use crate::content::{LevelKind, SpellId};
 use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::test_support::{
-    kobold_at, last, level_to_spent, no_miscasts, run, said, showcase_caster, spell_id, status,
+    here_mut, kobold_at, last, level_to_spent, no_miscasts, run, said, showcase_caster, spell_id,
+    status,
 };
 use crate::world::*;
 
@@ -322,7 +323,7 @@ fn call_lightning_wants_the_open_sky() {
     w.apply(&Action::Cast("call_lightning".into(), Some(at)));
     assert_eq!(last(&w), "You need the open sky above you for that.");
     assert_eq!((w.state.turn, w.state.player().mana), (turn, 40));
-    w.state.current_mut().record.kind = LevelKind::Outdoor;
+    here_mut(&mut w).kind = LevelKind::Outdoor;
     let floor = w.content().terrain_id("floor").expect("floor");
     w.set_terrain(here, floor);
     w.apply(&Action::Cast("call_lightning".into(), Some(at)));

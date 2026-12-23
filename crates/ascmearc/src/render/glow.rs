@@ -61,16 +61,12 @@ pub struct GlowInstance {
     pub seed: u32,
 }
 
-/// The glows to draw this frame, and where the map is.
+/// The glows to draw this frame.
 #[derive(Debug, Default)]
 pub struct Glows {
     instances: Vec<GlowInstance>,
     /// The cell height in pixels (the font size): a glyph's square.
     pub cell_height: f32,
-    /// Framebuffer position of the map grid's cell (0, 0) and the cell size: where the shader
-    /// finds a pixel's cell in the map's `light_flags` (`lighting.rs`).
-    pub grid_origin: Vec2,
-    pub cell: Vec2,
     /// The map font's size in pixels: the glowing glyphs are rasterised at it.
     pub glyph_px: f32,
     /// Whether the glints move (`motion`), and whether they bloom (the `glow` switch).
@@ -136,8 +132,6 @@ pub(crate) fn compose(
         }
     }
     let params = frontend::GlowParams {
-        grid_origin: glows.grid_origin.to_array(),
-        cell_size: glows.cell.to_array(),
         glyph_slot: glow.slot,
         glyph_pad: glow.pad,
         columns: glyph_glow::COLUMNS,

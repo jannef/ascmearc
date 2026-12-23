@@ -22,7 +22,7 @@ fn jump(world: &mut World, id: &str) {
 
 /// The player, set on the staircase `dir` whole and hale, takes it.
 fn take(world: &mut World, dir: StairsDir) {
-    let at = (world.state.current().record.stairs.iter())
+    let at = (world.state.current().stairs())
         .find(|s| s.dir == dir)
         .expect("stairs")
         .pos;
@@ -105,7 +105,7 @@ fn a_pits_loot_is_of_the_danger_it_was_made_at() {
     jump(&mut w, "hellegeat@7:5");
     // Fewer levels since change nothing: it is of the danger then.
     w.state.experience = 0;
-    assert_eq!(u32::from(w.state.current().record.item_level), made_at);
+    assert_eq!(u32::from(w.state.here().item_level), made_at);
 }
 
 /// Two vaults stop between the two dangers (`smithy`, `delving`): a map drawn at the second has
@@ -120,12 +120,19 @@ fn a_pit_visited_again_at_a_higher_level_has_the_same_map_and_new_loot() {
         w.state.experience = w.content.experience().threshold_for(level, factor);
         jump(w, id);
         let here = w.state.current();
-        assert_eq!(u32::from(here.record.item_level), danger, "{id}: its loot");
+        assert_eq!(
+            u32::from(here.record_at(Pos::new(0, 0)).item_level),
+            danger,
+            "{id}: its loot"
+        );
         // A chest is loot: the floor under it is the map's.
         let floor = w.content.terrain_id("floor").expect("floor");
         let shut = |t| w.content.terrain(t).is_shut_chest();
         let map = (here.terrain.iter()).map(|(_, &t)| if shut(t) { floor } else { t });
-        (map.collect::<Vec<_>>(), here.record.stairs.clone())
+        (
+            map.collect::<Vec<_>>(),
+            here.record_at(Pos::new(0, 0)).stairs.clone(),
+        )
     };
     for s in 1..=25 {
         (w.state.pits).insert(s, levels::pit::Pit::new("grundleas:1".into()));

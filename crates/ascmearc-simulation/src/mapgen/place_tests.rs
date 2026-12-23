@@ -278,3 +278,65 @@ proptest! {
         }
     }
 }
+
+/// Chests, the floor's finds and purse, and leavings are laid on an open floor, and none where the
+/// whole floor is a room that keeps its own.
+#[test]
+fn nothing_of_the_floors_is_laid_in_a_room_that_keeps_its_own() {
+    let id = "depths:7";
+    let visit = Visit::default();
+    let (_, _, plan) = floor_plan(&CONTENT, 0, id).expect("a floor");
+    let mut plan = plan.clone();
+    plan.chests.chance = 100;
+    let mut bare = generate(&CONTENT, ("showcase", 0), id, None).expect("generates");
+    (bare.objects, bare.chests) = Default::default();
+    (bare.creatures, bare.rooms) = Default::default();
+    let stamped = Grid::new(bare.terrain.width(), bare.terrain.height(), false);
+    let (_, _, spawning) = CONTENT.spawning(id).expect("a population");
+    let basilisk = CONTENT.creature_id("basilisk").expect("the basilisk");
+    let spots: Vec<Pos> = (bare.terrain.iter())
+        .map(|(p, _)| p)
+        .filter(|&p| bare.free_for(Thing::Creature, p))
+        .collect();
+    let laid = |room: Option<&str>| {
+        let mut level = bare.clone();
+        let end = Pos::new(stamped.width() - 1, stamped.height() - 1);
+        level.rooms = (room.iter())
+            .map(|id| CONTENT.room_effects().id(id).expect("the effect"))
+            .map(|effect| SpecialRoom::rect(effect, Pos::new(0, 0), end))
+            .collect();
+        let mut finds = level.clone();
+        let floor = Floor {
+            count: [5, 5],
+            purse: plan.purse,
+        };
+        let mut loot = Loot::new(0, id, &visit);
+        place_loot(&mut finds, &CONTENT, &mut loot, &[], (Some(floor), &visit));
+        let mut chests = level.clone();
+        let chest = (0, &visit, &mut loot.taken);
+        chest::fill(&mut chests, &CONTENT, chest, &plan, &stamped);
+        let placed: Vec<CreatureSpawn> = (spots.iter())
+            .map(|&p| population::spawn_of(basilisk, p, Vec::new()))
+            .step_by(40)
+            .collect();
+        let rng = &mut crate::rng::Rng::stream(0, "place_tests");
+        leavings::lay(&mut level, &CONTENT, rng, (spawning, &stamped), &placed);
+        [
+            finds.objects.len(),
+            chests.chests.len() + chests.creatures.len(),
+            level.statues.len(),
+        ]
+    };
+    assert!(laid(None).iter().all(|n| *n > 0), "{:?}", laid(None));
+    let rooms = [
+        "teeming",
+        "hoard",
+        "treasury",
+        "great_treasury",
+        "hidden_cave",
+    ];
+    assert_eq!(
+        rooms.map(|r| (r, laid(Some(r)))),
+        rooms.map(|r| (r, [0; 3]))
+    );
+}

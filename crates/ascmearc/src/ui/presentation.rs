@@ -30,7 +30,7 @@ use crate::game::{Game, GameContent};
 use crate::input::InputMode;
 use crate::looks::Looks;
 use crate::render::anim::AnimTable;
-use crate::render::atlas::{self, Font, GlyphAtlas};
+use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::clouds;
 use crate::render::console::Console;
 use crate::render::death::{Brushwork, Sheet};
@@ -698,12 +698,7 @@ impl MapPresentation {
         let cells = grid.console.cols() * grid.console.rows();
         let budget = Budget::of(kinds.limits(), settings.graphics_quality, cells);
         let params = frontend::particles::ParticleParams {
-            origin: grid.origin.to_array(),
-            cell_size: grid.cell.to_array(),
-            level_origin: grid.level_origin.to_array(),
             mask_origin: self.particles.mask_origin.to_array(),
-            atlas_columns: atlas.columns,
-            supersample: atlas::SUPERSAMPLE,
             glow_gain: if shared.effects.glow {
                 post::GLOW_GAIN
             } else {

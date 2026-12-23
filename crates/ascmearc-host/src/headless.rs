@@ -116,8 +116,7 @@ fn save_png(pixels: &[u8], size: [u32; 2], path: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
     use ascmearc_engine::{
-        Atlas, Bitmap, CaptureRequest, Cells, Console, ConsoleParams, Frame, FreeGlyphParams,
-        InputEvent,
+        Atlas, Bitmap, CaptureRequest, Cells, Console, ConsoleParams, Frame, InputEvent,
     };
 
     /// A first frame: everything a host needs, a map of two by two cells of two pixels each,
@@ -139,7 +138,7 @@ mod tests {
             size: [4, 2],
             pixels: [0, 0, 255, 255].repeat(2),
         };
-        let mut frame = Frame {
+        Frame {
             atlas: Some(Atlas {
                 crisp: bitmap.clone(),
                 smooth: bitmap.clone(),
@@ -158,14 +157,7 @@ mod tests {
                 cells: Some(cells),
             },
             ..Frame::default()
-        };
-        frame.glyphs.params = FreeGlyphParams {
-            cell_size: [2.0; 2],
-            atlas_columns: 2,
-            supersample: 1,
-            ..FreeGlyphParams::default()
-        };
-        frame
+        }
     }
 
     #[test]

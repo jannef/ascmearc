@@ -14,9 +14,7 @@ fn stairs(world: &World, dir: StairsDir) -> &crate::content::StairsLink {
     world
         .state
         .current()
-        .record
-        .stairs
-        .iter()
+        .stairs()
         .find(|s| s.dir == dir)
         .expect("stairs")
 }

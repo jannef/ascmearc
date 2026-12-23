@@ -72,6 +72,7 @@ use crate::looks::QualityLimits;
 use crate::looks::ShapeLight;
 use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
+use ascmearc_simulation::color::Rgb;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -464,7 +465,17 @@ fn pack_cells(
             ]
         })
         .collect();
-    let ground = console.ground().as_flattened().to_vec();
+    let mut ground = console.ground().as_flattened().to_vec();
+    // A stain is part of the background it lies on.
+    for g in ground
+        .as_chunks_mut::<12>()
+        .0
+        .iter_mut()
+        .filter(|g| g[11] > 0)
+    {
+        let c = palette.apply(Rgb::new(g[8], g[9], g[10]), Role::Bg);
+        g[8..11].copy_from_slice(&[c.r, c.g, c.b]);
+    }
     // An empty console still needs one (transparent) texel.
     let size = [console.cols().max(1), console.rows().max(1)];
     let bytes = (size[0] * size[1] * 4) as usize;
@@ -483,5 +494,27 @@ fn pack_cells(
         anims,
         ground,
         shiny,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stain_goes_through_the_palette_as_its_background_does() {
+        let blood = Rgb::new(110, 14, 12);
+        let mut console = Console::default();
+        console.resize(1, 1);
+        console.set_ground(
+            0,
+            0,
+            [0, 0, 0, 0, 0, 0, 0, 0, blood.r, blood.g, blood.b, 200],
+        );
+        for palette in Palette::ALL {
+            let cells = pack_cells(&console, &GlyphAtlas::default(), palette, false);
+            let want = palette.apply(blood, Role::Bg);
+            assert_eq!(cells.ground[8..], [want.r, want.g, want.b, 200]);
+        }
     }
 }

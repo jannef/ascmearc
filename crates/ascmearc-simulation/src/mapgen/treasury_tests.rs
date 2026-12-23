@@ -130,51 +130,34 @@ fn a_cave_s_treasure_room_is_floor_and_chests_inside() {
     }
 }
 
-/// depths:2 with a treasure room (whose treasure stream rolls `chests` chests, when given) and
-/// the same seed's level without treasure, with the room.
-fn with_and_without(chests: Option<i32>) -> (LevelTemplate, LevelTemplate, SpecialRoom) {
-    let (with, without) = (content(true), content(false));
-    let effect = with.room_effects().id("treasury").expect("treasury");
-    let dice = with.room_effect(effect).treasure.expect("treasure").chests;
-    let (seed, level, room) = with_room(&with, ("depths:2", "treasury"), |seed, _| {
+/// depths:2 with a treasure room, whose treasure stream rolls `chests` chests, when given.
+fn with_treasure(content: &Content, chests: Option<i32>) -> (u64, LevelTemplate, SpecialRoom) {
+    let effect = content.room_effects().id("treasury").expect("treasury");
+    let dice = (content.room_effect(effect).treasure.expect("treasure")).chests;
+    with_room(content, ("depths:2", "treasury"), |seed, _| {
         chests.is_none_or(|n| dice.roll(&mut Rng::treasure(seed, "depths:2")) == n)
-    });
-    let plain = generate(&without, ("showcase", seed), "depths:2", None).expect("level");
-    (level, plain, room)
+    })
 }
 
 #[test]
-fn a_treasure_room_leaves_the_chests_and_objects_outside_it_as_they_were() {
-    let (level, plain, room) = with_and_without(None);
-    assert_eq!(outside(&level.chests, &room), outside(&plain.chests, &room));
-    assert_eq!(
-        outside(&level.objects, &room),
-        outside(&plain.objects, &room)
-    );
-}
-
-/// The chests `level` has in `room` and `plain` not (a mimic counts as the chest it stands in
-/// for, design §5.3).
-fn chests_laid(
-    content: &Content,
-    (level, plain): (&LevelTemplate, &LevelTemplate),
-    room: &SpecialRoom,
-) -> usize {
-    let cells = room.cells();
-    let mimics = (level.creatures.iter())
-        .filter(|c| room.contains(c.pos) && content.is_mimic(c.creature))
-        .count();
-    let chests = |l: &LevelTemplate| cells.iter().filter(|p| l.chests.contains_key(p)).count();
-    chests(level) + mimics - chests(plain)
+fn a_treasure_room_takes_none_of_the_floors_chests_and_finds() {
+    let (seed, level, room) = with_treasure(&content(true), None);
+    let plain = generate(&content(false), ("showcase", seed), "depths:2", None).expect("level");
+    assert_eq!(outside(&level.chests, &room).len(), plain.chests.len());
+    assert_eq!(outside(&level.objects, &room).len(), plain.objects.len());
 }
 
 #[test]
 fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
     let content = content(true);
     for n in [1, 2] {
-        let (level, plain, room) = with_and_without(Some(n));
-        let laid = chests_laid(&content, (&level, &plain), &room);
-        assert_eq!(laid, n as usize, "{n} rolled");
+        let (_, level, room) = with_treasure(&content, Some(n));
+        // A mimic counts as the chest it stands in for (design §5.3).
+        let mimics = (level.creatures.iter())
+            .filter(|c| room.contains(c.pos) && content.is_mimic(c.creature))
+            .count();
+        let chests = level.chests.keys().filter(|p| room.contains(**p)).count();
+        assert_eq!(chests + mimics, n as usize, "{n} rolled");
     }
 }
 
@@ -182,12 +165,10 @@ fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
 fn a_treasure_rooms_gold_and_gems_are_within_their_dice() {
     let content = content(true);
     let gold = content.object_id("gold_coin").expect("gold");
-    let gems = content.gems().object;
-    let (level, plain, room) = with_and_without(None);
-    let cells = room.cells();
-    let coins = count_in(&level, &cells, gold) - count_in(&plain, &cells, gold);
+    let (_, level, room) = with_treasure(&content, None);
+    let coins = count_in(&level, &room.cells(), gold);
     assert!((12..=180).contains(&coins), "{coins} gold");
-    let stones = count_in(&level, &cells, gems) - count_in(&plain, &cells, gems);
+    let stones = count_in(&level, &room.cells(), content.gems().object);
     assert!((1..=3).contains(&stones), "{stones} gems");
 }
 

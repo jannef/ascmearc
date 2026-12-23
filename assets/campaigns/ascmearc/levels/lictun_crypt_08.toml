@@ -55,7 +55,6 @@ epitaph = "Here lies {name}, {death}. Laid where the roof still holds."
 "N" = "empty_niche"
 "O" = "open_sarcophagus"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_07" }
 "S" = { terrain = "floor", statue_place = true }

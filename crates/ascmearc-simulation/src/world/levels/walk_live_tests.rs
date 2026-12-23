@@ -211,7 +211,7 @@ fn up_from_below_a_placed_level_comes_out_on_its_square_of_the_walk() {
     let (_, yard) = map_place(&w, "Līctūn");
     w.travel("lictun_crypt_01", None).expect("in the crypt");
     let (campaign, crypt) = (w.state.campaign.clone(), w.state.current().clone());
-    let up = (crypt.record.stairs.iter())
+    let up = (crypt.stairs())
         .find(|s| s.to.as_deref() == Some("lictun"))
         .map(|s| s.pos)
         .expect("the crypt's way up");

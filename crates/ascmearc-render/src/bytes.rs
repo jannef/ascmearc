@@ -336,19 +336,19 @@ pub(super) fn anim(a: &GridAnim) -> Packed {
         .end(16)
 }
 
-/// `FreeGlyphParams` in `free_glyph.wgsl`.
-pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
+/// `FreeGlyphParams` in `free_glyph.wgsl`, over the map console `map`.
+pub(super) fn glyphs(p: &FreeGlyphParams, map: &ConsoleParams) -> Packed {
     Block::default()
-        .vec2("cell_size", p.cell_size)
-        .u32("atlas_columns", p.atlas_columns)
-        .u32("supersample", p.supersample)
+        .vec2("cell_size", map.cell_size)
+        .u32("atlas_columns", map.atlas_columns)
+        .u32("supersample", map.supersample)
         .vec2("ink", p.ink)
         .vec2("sky_origin", p.sky_origin)
         .vec2("sky_cell", p.sky_cell)
-        .vec2("sdf_cell", p.sdf_cell)
-        .f32("sdf_scale", p.sdf_scale)
-        .vec2("grid_origin", p.grid_origin)
-        .vec2("grid_cell", p.grid_cell)
+        .vec2("sdf_cell", map.sdf_cell)
+        .f32("sdf_scale", map.sdf_scale)
+        .vec2("grid_origin", map.origin)
+        .vec2("grid_cell", map.cell_size)
         .f32("shape_lean", p.shape_lean)
         .f32("keep", p.keep)
         .f32("air_dim", p.air_dim)
@@ -357,11 +357,11 @@ pub(super) fn glyphs(p: &FreeGlyphParams) -> Packed {
         .end(16)
 }
 
-/// `GlowParams` in `glow.wgsl`.
-pub(super) fn glow(p: &GlowParams) -> Packed {
+/// `GlowParams` in `glow.wgsl`, over the map console `map`.
+pub(super) fn glow(p: &GlowParams, map: &ConsoleParams) -> Packed {
     Block::default()
-        .vec2("grid_origin", p.grid_origin)
-        .vec2("cell_size", p.cell_size)
+        .vec2("grid_origin", map.origin)
+        .vec2("cell_size", map.cell_size)
         .u32("glyph_slot", p.glyph_slot)
         .u32("glyph_pad", p.glyph_pad)
         .u32("columns", p.columns)
@@ -461,15 +461,15 @@ pub(super) fn frost(f: &Frost, texel: [f32; 2]) -> Packed {
         .end(16)
 }
 
-/// `ParticleParams` in `particles.wgsl`.
-pub(super) fn particles(p: &ParticleParams) -> Packed {
+/// `ParticleParams` in `particles.wgsl`, over the map console `map`.
+pub(super) fn particles(p: &ParticleParams, map: &ConsoleParams) -> Packed {
     Block::default()
-        .vec2("origin", p.origin)
-        .vec2("cell_size", p.cell_size)
-        .ivec2("level_origin", p.level_origin)
+        .vec2("origin", map.origin)
+        .vec2("cell_size", map.cell_size)
+        .ivec2("level_origin", map.level_origin)
         .ivec2("mask_origin", p.mask_origin)
-        .u32("atlas_columns", p.atlas_columns)
-        .u32("supersample", p.supersample)
+        .u32("atlas_columns", map.atlas_columns)
+        .u32("supersample", map.supersample)
         .f32("glow_gain", p.glow_gain)
         .f32("dim", p.dim)
         .u32("chain_depth", p.chain_depth)

@@ -27,21 +27,14 @@ pub struct Particles {
     pub mask: Option<CellMask>,
 }
 
-/// The particle shader's parameters (its uniform).
+/// The particle shader's parameters (its uniform). Where the particles are is the map console's
+/// place ([`ConsoleParams`](super::ConsoleParams)): the camera's slide and a shake move them
+/// through it alone.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ParticleParams {
-    /// Framebuffer position of the map console's cell (0, 0), and a cell's size in pixels: the
-    /// camera's slide and a shake move the particles through these alone.
-    pub origin: [f32; 2],
-    pub cell_size: [f32; 2],
-    /// Level position shown in that cell; the light's first texel is its margin before it.
-    pub level_origin: [i32; 2],
     /// Level position of the mask's first texel.
     pub mask_origin: [i32; 2],
-    /// The atlas's slots per row, and the smooth atlas's size against the crisp one.
-    pub atlas_columns: u32,
-    pub supersample: u32,
     /// HDR gain of glowing particles (`1 + glow × glow_gain`); 0 with the glow switch off.
     pub glow_gain: f32,
     /// How much a spell effect darkens the map, as [`ConsoleParams::dim`](super::ConsoleParams).

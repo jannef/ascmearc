@@ -169,7 +169,7 @@ impl World {
         if self.content.terrain(terrain).is_closed_door() {
             return ActionKind::OpenDoor;
         }
-        match self.state.actor_at(&level.record.id, to) {
+        match self.state.actor_at(level.id(), to) {
             Some(other) if self.may_strike(self.state.player, other.id) => ActionKind::Melee,
             _ => ActionKind::Step,
         }

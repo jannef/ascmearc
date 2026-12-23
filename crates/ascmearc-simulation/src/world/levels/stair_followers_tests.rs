@@ -132,8 +132,8 @@ fn a_followed_vault_monster_counts_toward_the_new_levels_cap() {
     let k = beside(&w);
     let spawner = Spawner::new(1, "scene", w.state.time, Duration::seconds(60), 0);
     let top = w.state.levels.get_mut("scene").expect("top");
-    top.record.spawner = Some(Box::new(spawner));
-    top.record
+    top.record_at_mut(Pos::new(0, 0)).spawner = Some(Box::new(spawner));
+    top.record_at_mut(Pos::new(0, 0))
         .spawner
         .as_mut()
         .expect("spawner")
@@ -144,7 +144,7 @@ fn a_followed_vault_monster_counts_toward_the_new_levels_cap() {
     assert_eq!(w.hostiles_here(), 1, "it counts on the new level");
     let top = &w.state.levels["scene"];
     assert!(
-        top.record
+        top.record_at(Pos::new(0, 0))
             .spawner
             .as_ref()
             .expect("spawner")

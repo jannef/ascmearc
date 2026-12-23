@@ -199,7 +199,7 @@ impl World {
     pub(in crate::world) fn hostiles_beside(&self) -> Vec<(ActorId, bool)> {
         let player = self.state.player;
         let here = self.player_pos();
-        let level = &self.state.current().record.id;
+        let level = self.state.current().id();
         (Dir::ALL.iter())
             .filter_map(|&d| self.state.actor_at(level, here.step(d)))
             .filter(|a| self.may_strike(player, a.id))
@@ -214,7 +214,7 @@ impl World {
 
     /// The one at `at` whom the player may strike and whether they see it, else why not.
     pub(in crate::world) fn foe_at(&self, at: Pos) -> Result<(ActorId, bool), Msg> {
-        let level = &self.state.current().record.id;
+        let level = self.state.current().id();
         let Some(them) = self.state.actor_at(level, at) else {
             return Err(msg::combat::NOBODY_THERE.into());
         };

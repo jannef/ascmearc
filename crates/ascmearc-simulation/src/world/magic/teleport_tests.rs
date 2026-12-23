@@ -2,7 +2,7 @@
 //! harms both by the rule; the anchor holds everyone; a teleport frees a rooted type and ends
 //! every hold.
 
-use crate::test_support::{kobold_at, pond_hall, run, said, stand_at, wizard_in, world};
+use crate::test_support::{here_mut, kobold_at, pond_hall, run, said, stand_at, wizard_in, world};
 use crate::world::*;
 use proptest::prelude::*;
 
@@ -63,7 +63,7 @@ fn the_anchor_holds_everyone_a_swap_would_move() {
 fn a_level_where_teleports_fail_anchors_everyone_on_it() {
     let mut w = wizard_in(pond_hall(), 1);
     let kobold = kobold_at(&mut w, (6, 0), 1000);
-    w.state.current_mut().record.no_teleport = true;
+    here_mut(&mut w).no_teleport = true;
     assert!(w.anchored(w.state.player) && w.anchored(kobold));
     // Held through stretches as long as its easing while they stay; eased that long after.
     let anchor = w.content().tuning().teleport.expect("the rule").anchor;
@@ -71,7 +71,7 @@ fn a_level_where_teleports_fail_anchors_everyone_on_it() {
     let player = w.state.player;
     let mut now = w.state.time;
     for no_teleport in [true, false] {
-        w.state.current_mut().record.no_teleport = no_teleport;
+        here_mut(&mut w).no_teleport = no_teleport;
         for _ in 0..2 {
             w.pass_time(std::iter::once(player), now, eases, &mut Vec::new());
             now += crate::time::Duration::seconds(eases);
@@ -138,13 +138,13 @@ fn a_level_where_teleports_fail_says_so_on_arrival() {
     let hub = w.state.current_level.clone();
     let down = w.content().terrain_id("stairs_down").expect("stairs");
     let level = w.state.current();
-    let (at, to) = (level.record.stairs.iter())
+    let (at, to) = (level.stairs())
         .filter(|s| level.terrain.get(s.pos) == Some(&down))
         .find_map(|s| Some((s.pos, s.to.as_deref()?.to_owned())))
         .expect("a way down");
     w.visit(&to, Some(&hub)).expect("a level");
     let below = w.state.levels.get_mut(&to).expect("made");
-    below.record.no_teleport = true;
+    below.record_at_mut(Pos::new(0, 0)).no_teleport = true;
     stand_at(&mut w, at);
     run(&mut w, "descend");
     assert_eq!(w.state.current_level, to);

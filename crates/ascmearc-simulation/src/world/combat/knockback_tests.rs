@@ -104,7 +104,7 @@ fn world(map: &str) -> World {
 
 /// The post east of the player.
 fn rock(w: &World) -> ActorId {
-    let level = &w.state.current().record.id;
+    let level = w.state.current().id();
     let at = w.state.player().pos.step(Dir::E);
     w.state.actor_at(level, at).expect("the post").id
 }

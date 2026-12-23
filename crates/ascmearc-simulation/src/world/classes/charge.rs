@@ -108,7 +108,7 @@ impl World {
         let mut time = 0;
         let mut from = self.player_pos();
         for to in path {
-            let level = &self.state.current().record.id;
+            let level = self.state.current().id();
             if self.state.actor_at(level, to).is_some() {
                 self.say(msg::classes::RUN_INTO_SOMETHING);
                 return Spent::Turn(time.max(self.price_of(player, ActionKind::Step)));
@@ -154,7 +154,7 @@ impl World {
     fn whirl(&mut self, target: ActorId, struck: &mut Vec<ActorId>, events: &mut Vec<Event>) {
         let player = self.state.player;
         let here = self.player_pos();
-        let level = self.state.current().record.id;
+        let level = *self.state.current().id();
         for dir in Dir::ALL {
             if self.state.death.is_some() {
                 return;
@@ -186,7 +186,7 @@ impl World {
     fn charge_path(&self, at: Pos) -> Result<(ActorId, Vec<Pos>), Msg> {
         let content = &self.content;
         let player = self.state.player;
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             return Err(msg::classes::CANNOT_CHARGE_ON_OVERWORLD.into());
         }
         if self.swimming() {
@@ -197,7 +197,7 @@ impl World {
         }
         let here = self.player_pos();
         let level = self.state.current();
-        let target = (self.state.actor_at(&level.record.id, at))
+        let target = (self.state.actor_at(level.id(), at))
             .filter(|a| a.id != player)
             .filter(|a| self.perception.sees_actors_at(at) && !a.effects.hides(content))
             .map(|a| a.id);
@@ -217,7 +217,7 @@ impl World {
                 def.walkable && !def.swim
             });
             let trap = level.traps.get(&cell).is_some_and(|t| t.known);
-            let seen = (self.state.actor_at(&level.record.id, cell))
+            let seen = (self.state.actor_at(level.id(), cell))
                 .is_some_and(|_| self.perception.sees_actors_at(cell));
             !open || level.ice_at(cell).is_some() || trap || seen
         });

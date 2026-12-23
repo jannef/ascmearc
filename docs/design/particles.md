@@ -427,12 +427,11 @@ pub struct Particles {
 }
 ```
 
-`ParticleParams`: the framebuffer position and size
-of a level cell (so the camera's slide and a spell's shake move particles without resending
-anything), the level position of the mask's and the light's first texel, the atlas's slot
-grid, the glow gain (0 with the `glow` switch off), the spell darkening (`keep` and
-`dim`, as the console has), and `chain_depth` (§4.4), which bounds the shader's walk down a
-chain. The visual time is the frame's own (`FrameParams`).
+`ParticleParams`: the level position of the mask's first texel, the glow gain (0 with the `glow`
+switch off), the spell darkening (`dim`, as the console has), and `chain_depth` (§4.4), which
+bounds the shader's walk down a chain. Where the particles are, and the atlas's slot grid, are the
+map console's (`ConsoleParams`), so the camera's slide and a spell's shake move particles without
+resending anything. The visual time is the frame's own (`FrameParams`).
 
 `CellMask`: one `Rg8Uint` texel a cell over the map grid and a margin of 4 cells (`margin`,
 §4.4; rain is

@@ -10,7 +10,7 @@ use super::*;
 /// sounds, known traps (`known_traps`: position, trap id, and whether in sight), the hollow walls
 /// found (`known_hollows`: positions), the chests seen
 /// or remembered (`chests`: position, band id, state, and, with Chest-wise, whether a shut one
-/// in sight is locked, else null), known overworld
+/// in sight is locked, else null), known
 /// locations (`known_locations`: position and name), the player's inventory (with what of each
 /// stack is unpaid, priced), equipment (by slot id), weight, scores (by stat id), status effects
 /// (by id), the diseases they know (by id), recent messages, the requested layers as arrays of

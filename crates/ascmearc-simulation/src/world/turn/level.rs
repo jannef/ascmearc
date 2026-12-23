@@ -3,20 +3,20 @@
 //! level's special rooms and whether the player has been inside each;
 //! its shops.
 
-use super::record::ChunkRecord;
+use super::record::{ChunkRecord, OwnRecord};
 use crate::blood::{Spatter, Stain};
 use crate::chest::Chest;
 use crate::chunk::Chunk;
 use crate::color::Rgb;
 use crate::content::{
-    Altar, CharColors, Content, Flow, Here, HiddenLocation, LevelKind, LevelTemplate, LightId,
-    Place, RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
+    Altar, CharColors, Content, Flow, Here, HiddenLocation, LevelTemplate, LightId, Place,
+    RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::ice::Ice;
 use crate::ident::{Ident, Name};
-use crate::lang::{Arg, Phrase};
+use crate::lang::Phrase;
 use crate::level_grid::LevelGrid;
 use crate::light::Light;
 use crate::object::Stack;
@@ -45,8 +45,9 @@ pub struct Fire {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LevelState {
     /// What it knows of itself as a whole (`world/turn/record.rs`): its id, name, kind, light,
-    /// floor, seals, stairs, ...; a world's, while its chunks have their own.
-    pub(crate) record: ChunkRecord,
+    /// floor, seals, stairs, ...; a world's, while its chunks have their own. Read by the place
+    /// ([`LevelState::record_at`]) or a named question of the whole level.
+    pub(crate) record: OwnRecord,
     /// A world's chunks made so far, each with its record (`world/turn/record.rs`); none on a
     /// dense level.
     #[serde(with = "by_chunk")]
@@ -289,14 +290,6 @@ impl LevelState {
         level
     }
 
-    pub fn id(&self) -> &str {
-        &self.record.id
-    }
-
-    pub fn name(&self) -> &Arg {
-        &self.record.name
-    }
-
     pub fn width(&self) -> i32 {
         self.terrain.width()
     }
@@ -305,14 +298,10 @@ impl LevelState {
         self.terrain.height()
     }
 
-    pub fn kind(&self) -> LevelKind {
-        self.record.kind
-    }
-
     /// The named place at `p` (a legend's `name` and `note`): a generated level's from its
     /// vaults, a hand-made level's from its template.
     pub fn place<'a>(&'a self, content: &'a Content, p: Pos) -> Option<&'a Place> {
-        (self.places.get(&p)).or_else(|| content.level(&self.record.id)?.places.get(&p))
+        (self.places.get(&p)).or_else(|| content.level(self.id())?.places.get(&p))
     }
 
     /// The energy price of stepping onto `terrain` here for an actor whose step costs `step`
@@ -323,7 +312,7 @@ impl LevelState {
     /// percent (content validation guarantees walkable overworld terrain has a `walk_percent`).
     /// The actor's speed then decides how long it takes.
     pub fn step_price(&self, terrain: &TerrainDef, step: u32) -> i64 {
-        terrain.step_price(step, self.record.kind)
+        terrain.step_price(step, self.kind())
     }
 
     /// The terrain at `p` as it is now (ground truth, `None` out of bounds). Only reachable
@@ -609,10 +598,9 @@ impl LevelState {
         self.record_at(p).stairs.iter().find(|s| s.pos == p)
     }
 
-    /// Every staircase of the level: its own record's, and on a world-sized one its chunks', the
-    /// stored ones' too.
+    /// Every staircase of the whole level ([`LevelState::records`]).
     pub(crate) fn stairs(&self) -> impl Iterator<Item = &StairsLink> {
-        (std::iter::once(&self.record).chain(self.chunks.values())).flat_map(|r| &r.stairs)
+        self.records().flat_map(|r| &r.stairs)
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,
@@ -625,8 +613,7 @@ impl LevelState {
             usize::from(r.effect.0) < effects
                 && r.is_valid_within(self.width(), self.height())
                 && self.rooms[..i].iter().all(|o| !o.overlaps(r))
-        }) && std::iter::once(&self.record)
-            .chain(self.chunks.values())
+        }) && (self.records())
             .all(|r| r.pervading.is_none_or(|e| usize::from(e.0) < effects));
         let terrain = content.terrain_defs().len();
         let lights = content.light_presets().len();

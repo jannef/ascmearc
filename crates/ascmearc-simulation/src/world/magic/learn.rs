@@ -496,13 +496,12 @@ impl World {
         let level = self.state.current();
         let here = self.player_pos();
         let free = (Dir::ALL.iter().map(|&d| here.step(d))).find(|&p| {
-            level.is_walkable(&self.content, p)
-                && self.state.actor_at(&level.record.id, p).is_none()
+            level.is_walkable(&self.content, p) && self.state.actor_at(level.id(), p).is_none()
         });
         let Some(pos) = free else {
             return;
         };
-        let id = level.record.id;
+        let id = *level.id();
         let spawn = CreatureSpawn {
             creature,
             faction: None,

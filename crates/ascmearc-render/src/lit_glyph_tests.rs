@@ -54,6 +54,8 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
     });
     let p = &mut frame.map.params;
     p.cell_size = [4.0; 2];
+    p.sdf_cell = [4.0; 2];
+    p.sdf_scale = 1.0;
     p.grid_size = [4, 1];
     p.clip_max = [16.0, 4.0];
     frame.map.cells = Some(Cells {
@@ -67,10 +69,6 @@ fn scene(light: TestLight, glyph: GlyphInstance) -> Frame {
     });
     light.put(&mut frame);
     let g = &mut frame.glyphs.params;
-    g.cell_size = [4.0; 2];
-    g.sdf_cell = [4.0; 2];
-    g.sdf_scale = 1.0;
-    g.grid_cell = [4.0; 2];
     g.ink = [0.0, 4.0];
     g.keep = 1.0;
     frame.glyphs.instances = Some(vec![glyph]);

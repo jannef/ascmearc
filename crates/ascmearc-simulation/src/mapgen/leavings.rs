@@ -143,14 +143,7 @@ fn fits(
     leaving: Leaving,
     p: Pos,
 ) -> bool {
-    let kept_clear = (template.rooms.iter()).any(|r| {
-        let effect = content.room_effect(r.effect);
-        r.contains(p)
-            && (effect.shunned
-                || effect.swarm.is_some()
-                || effect.hoard.is_some()
-                || effect.treasure.is_some())
-    });
+    let kept_clear = template.in_room(content, p, |e| e.shunned || e.keeps_its_own());
     let plain = template.free_for(Thing::Laid, p) && !claimed.contains(&p) && !kept_clear;
     plain
         && (leaving != Leaving::Statue

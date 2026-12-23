@@ -16,6 +16,7 @@ use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
+use crate::lang::Arg;
 use crate::light::{Area, Light, LightCache};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
@@ -82,6 +83,12 @@ pub struct ChunkRecord {
     pub(crate) stored: Option<Box<super::stored::Stored>>,
 }
 
+/// A level's own record, closed to all but this file, so that a rule cannot ask the level where it
+/// means the place: a rule asks [`LevelState::record_at`], or a question of the whole level by
+/// its name ([`LevelState::kind`], [`LevelState::records`], ...).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct OwnRecord(ChunkRecord);
+
 /// No seals: what a record without its box reads.
 static NO_SEALS: Seals = Seals {
     gates: BTreeMap::new(),
@@ -136,13 +143,36 @@ pub enum Residency {
 }
 
 impl LevelState {
+    pub fn id(&self) -> &Ident {
+        &self.record.0.id
+    }
+
+    pub fn name(&self) -> &Arg {
+        &self.record.0.name
+    }
+
+    pub fn kind(&self) -> LevelKind {
+        self.record.0.kind
+    }
+
+    /// How strongly its ground's colours vary, in hundredths: one look over the whole level.
+    pub(crate) fn ground_noise_pct(&self) -> u16 {
+        self.record.0.ground_noise_pct
+    }
+
+    /// The records of the whole level: its own, and on a world-sized one its chunks', the stored
+    /// ones' too.
+    pub(crate) fn records(&self) -> impl Iterator<Item = &ChunkRecord> {
+        std::iter::once(&self.record.0).chain(self.chunks.values())
+    }
+
     /// The record of the place `p` is in: a dense level's own; on a chunked level, the record of
     /// the chunk at `p` (`Chunk::of`), or the level's own where that chunk is not made. A dense
     /// level reads one field: the chunked work is out of line.
     #[inline]
     pub fn record_at(&self, p: Pos) -> &ChunkRecord {
         if self.chunks.is_empty() {
-            &self.record
+            &self.record.0
         } else {
             self.chunk_record_at(p)
         }
@@ -157,7 +187,7 @@ impl LevelState {
         such: impl Fn(&ChunkRecord) -> bool,
     ) -> bool {
         match self.chunks.is_empty() {
-            true => such(&self.record),
+            true => such(&self.record.0),
             false => (self.terrain.loaded())
                 .filter(|c| within.is_none_or(|a| a.contains(c.origin())))
                 .filter_map(|c| self.chunks.get(&c))
@@ -169,7 +199,7 @@ impl LevelState {
     #[inline]
     pub(crate) fn record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
         if self.chunks.is_empty() {
-            &mut self.record
+            &mut self.record.0
         } else {
             self.chunk_record_at_mut(p)
         }
@@ -178,7 +208,7 @@ impl LevelState {
     #[cold]
     #[inline(never)]
     fn chunk_record_at(&self, p: Pos) -> &ChunkRecord {
-        self.chunks.get(&Chunk::of(p)).unwrap_or(&self.record)
+        self.chunks.get(&Chunk::of(p)).unwrap_or(&self.record.0)
     }
 
     #[cold]
@@ -186,7 +216,7 @@ impl LevelState {
     fn chunk_record_at_mut(&mut self, p: Pos) -> &mut ChunkRecord {
         match self.chunks.get_mut(&Chunk::of(p)) {
             Some(record) => record,
-            None => &mut self.record,
+            None => &mut self.record.0,
         }
     }
 
@@ -208,7 +238,7 @@ impl LevelState {
             if old.walkable != new.walkable {
                 self.recount(p, new.walkable);
             }
-            let (chunks, record) = (&self.chunks, &self.record);
+            let (chunks, record) = (&self.chunks, &self.record.0);
             let floor = || chunks.get(&Chunk::of(p)).unwrap_or(record).floor;
             let ground = (&mut self.ground, floor);
             crate::ground::keep(content, ground, p, (was, terrain));
@@ -271,7 +301,7 @@ impl LevelState {
     /// A level of `terrain` with `record` and no chunk made: everything on it empty.
     pub(crate) fn empty(record: ChunkRecord, terrain: Terrain) -> Self {
         Self {
-            record,
+            record: OwnRecord(record),
             chunks: BTreeMap::new(),
             anchor: None,
             terrain,

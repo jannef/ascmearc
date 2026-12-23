@@ -20,7 +20,6 @@ map = '''
 '''
 
 [legend]
-"¡" = "sconce"
 "ŧ" = "wall_sconce"
 "f" = "flagstones"
 ":" = "rubble"

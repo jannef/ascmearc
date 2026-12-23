@@ -121,7 +121,6 @@ departed_epitaphs = [
 "W" = "timber_wall"
 "p" = "plank_floor"
 "l" = { terrain = "plank_floor", light = "lamp" }
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "B" = "brazier"
 # The square's two braziers, on its flagstones.

@@ -78,7 +78,7 @@ impl World {
             .filter(|&p| p != me.pos && los.contains(p))
             // A summon is put in focus (`docs/design/continuous-world.md` §5.2).
             .filter(|&p| level.in_focus(p) && level.is_walkable(&self.content, p))
-            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none() && !shuns(p))
+            .filter(|&p| self.state.actor_at(level.id(), p).is_none() && !shuns(p))
             .collect();
         cells.sort_by_key(|p| (p.chebyshev(me.pos), p.dist2(me.pos), p.y, p.x));
         cells

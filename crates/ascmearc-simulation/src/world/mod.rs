@@ -1215,7 +1215,7 @@ impl World {
         if let Some(level) = state.levels.values().find(|l| !l.ids_valid_for(&content)) {
             return Err(WorldError::InconsistentState(format!(
                 "level `{}` uses terrain, lights, or objects this content does not have",
-                level.record.id
+                *level.id()
             )));
         }
         let creatures = content.creature_defs().len();
@@ -1301,7 +1301,7 @@ impl World {
         let (leaf_hour, leaves_shown) =
             levels::leaves::bring(&mut ice_curves, &mut state, (&content, &mut lights));
         let cover = ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
-        let sky = state.current().record.kind.is_sky_exposed();
+        let sky = state.current().kind().is_sky_exposed();
         let leaves = leaf_hour.map(|(_, s)| s).filter(|_| sky);
         let perception = Box::new(Perception::compute(
             &state,
@@ -1520,7 +1520,7 @@ impl World {
     /// dumps). Gameplay presentation must use [`World::perception`].
     pub fn ground_truth(&self) -> (&LevelState, impl Iterator<Item = &Actor>) {
         let level = self.state.current();
-        (level, self.state.actors.on_level(&level.record.id))
+        (level, self.state.actors.on_level(level.id()))
     }
 
     /// What the special rooms do at `pos` on level `level`: the effect

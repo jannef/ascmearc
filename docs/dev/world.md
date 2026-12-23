@@ -276,8 +276,9 @@ a burning field's cost a turn.
   sight read it together: change both together.
 - Sleepers wake only by a hearing at their den's `wake` stage or louder, a hurt, or a
   neighbour's waking cry (`World::wake`), never by time; the cascade is deterministic.
-- A den, a hoard, or a treasure room is never made where a generator patrol walks, and the
-  population keeps out of it. The dens' hoards, the tempting hoards, the rooms' own loot, and a
+- A den, a hoard, or a treasure room is never made where a generator patrol walks, and what it
+  holds is its own: the floor's population, finds, chests, and leavings keep out of it
+  (`RoomEffectDef::keeps_its_own`). The dens' hoards, the tempting hoards, the rooms' own loot, and a
   hidden cave's finds share the level's one loot stream, never restarted (the owner,
   2026-11-26, #2161).
 - A walk into a feature that offers something asks first (`ui::step_dialogs::offer_dialog`): a

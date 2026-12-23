@@ -40,11 +40,11 @@ pub struct Atlas {
     pub smooth: Bitmap,
     /// The slots' signed distance field, read with linear filtering by the free glyphs that
     /// morph ([`GLYPH_MORPH`](super::GLYPH_MORPH)) and by the painted highlights
-    /// ([`Cells::shiny`]): the same slots, as many a row, each
-    /// [`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell) texels. A byte `b` is
-    /// the distance from the texel to the edge of its slot's ink, `(`[`SDF_EDGE`]` - b / 255)
-    /// × `[`SDF_RANGE`] slot widths: positive outside the ink, clamped at both ends. A host
-    /// starts with one texel, and a client that morphs and paints nothing may send one.
+    /// ([`Cells::shiny`]): the same slots, as many a row, each [`ConsoleParams::sdf_cell`]
+    /// texels. A byte `b` is the distance from the texel to the edge of its slot's ink,
+    /// `(`[`SDF_EDGE`]` - b / 255) × `[`SDF_RANGE`] slot widths: positive outside the ink,
+    /// clamped at both ends. A host starts with one texel, and a client that morphs and paints
+    /// nothing may send one.
     pub sdf: Bitmap,
     /// The character each slot draws, one a slot in slot order: what a host that draws
     /// characters, not bitmaps, shows for a cell (the terminal's, `crates/ascmearc-tui`). The
@@ -67,7 +67,7 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five grids of four bytes a cell (the ground's eight), row-major, and its
+/// A console's cells as five grids of four bytes a cell (the ground's twelve), row-major, and its
 /// shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
@@ -91,7 +91,9 @@ pub struct Cells {
     /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
     /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none; the
     /// glyph's with 128 added for petals, which keep their hue. Then how far the snow is packed,
-    /// from as it fell (0) to trodden firm (255), and three bytes of none. Empty: all none.
+    /// from as it fell (0) to trodden firm (255), and three bytes of none. Then
+    /// the blood or char on it, which the shader lays over ground and snow: its sRGB colour, and
+    /// the share of them it hides (0 none). Empty: all none.
     pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
@@ -101,7 +103,8 @@ pub struct Cells {
     pub shiny: Vec<[u16; 4]>,
 }
 
-/// The console shader's parameters (its uniform; a host lays them out as its shader wants).
+/// The console shader's parameters (its uniform; a host lays them out as its shader wants). The
+/// map's place and its atlas's numbers are those of every layer over the map too.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ConsoleParams {
@@ -142,9 +145,8 @@ pub struct ConsoleParams {
     /// off to none (together at most 1). Read only with `shape_tilt` above 0.
     pub shape_face_band: f32,
     pub shape_face_fall: f32,
-    /// A slot of the atlas's distance field in texels, and its texels a pixel of a cell
-    /// ([`FreeGlyphParams::sdf_cell`](super::FreeGlyphParams::sdf_cell)): where the painted
-    /// highlights read the ink's slope.
+    /// A slot of the atlas's distance field ([`Atlas::sdf`]) in texels, and its texels a pixel of
+    /// a cell.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
     /// Ambient occlusion on the map: the share of its colour an open pixel shut in by solid

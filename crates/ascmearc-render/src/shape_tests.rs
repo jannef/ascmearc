@@ -54,6 +54,8 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     });
     let p = &mut frame.map.params;
     p.cell_size = [4.0; 2];
+    p.sdf_cell = [4.0; 2];
+    p.sdf_scale = 1.0;
     p.grid_size = [4, 1];
     p.clip_max = [16.0, 4.0];
     p.shape_lean = LEAN;
@@ -79,10 +81,6 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
     frame.map.cells = Some(cells);
     TestLight::Grid(grid(FROM_LEFT)).put(&mut frame);
     let g = &mut frame.glyphs.params;
-    g.cell_size = [4.0; 2];
-    g.sdf_cell = [4.0; 2];
-    g.sdf_scale = 1.0;
-    g.grid_cell = [4.0; 2];
     g.shape_lean = LEAN;
     frame
 }
@@ -186,8 +184,13 @@ fn snow_on_a_wall_leaves_its_body_dim() {
     let snowy = |tilt| {
         let mut frame = map(true, false, tilt);
         frame.map.params.snow_color = [1.0; 3];
-        frame.map.cells.as_mut().unwrap().ground =
-            [[0; 8], [255, 0, 0, 0, 0, 0, 0, 0], [0; 8], [0; 8]].concat();
+        frame.map.cells.as_mut().unwrap().ground = [
+            [0; 12],
+            [255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            [0; 12],
+            [0; 12],
+        ]
+        .concat();
         let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], WALL)]);
         TestLight::Grid(grid).put(&mut frame);
         drawn(&gpu, &frame)[16 + 4][0]
