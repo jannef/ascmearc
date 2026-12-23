@@ -1190,8 +1190,10 @@ impl World {
         let mut rng = draw!(self, "gold_touch/{}", actor.id.0);
         let coins: i32 = (0..level).map(|_| dice.roll(&mut rng)).sum();
         let (share, _) = Split::share(actor.rare().split_from, 100);
-        let coins = u32::try_from(coins * i32::from(share) / 100).unwrap_or(0);
-        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins.max(1)));
+        let coins = u32::try_from(coins * i32::from(share) / 100)
+            .unwrap_or(0)
+            .max(1);
+        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins));
         let seen =
             actor.level == self.state.current_level && self.perception.sees_actors_at(actor.pos);
         (seen.then(|| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", self.called_phrase(actor))))
