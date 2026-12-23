@@ -48,6 +48,8 @@ pub(super) enum Layer {
     /// The map's painted highlights, a quad a shiny cell over its console (`console.wgsl`'s
     /// `sheen_vertex`); flat light draws none.
     Sheens,
+    /// The fire's flames, dabs over the map (`burn.wgsl`'s `dab_vertex`).
+    Dabs,
     Glyphs,
     /// The glow's halos under the free glyphs, and its glints over them.
     Halos,
@@ -59,9 +61,10 @@ pub(super) enum Layer {
     Ink,
 }
 
-const LAYERS: [Layer; 9] = [
+const LAYERS: [Layer; 10] = [
     Layer::Console,
     Layer::Sheens,
+    Layer::Dabs,
     Layer::Glyphs,
     Layer::Halos,
     Layer::Glints,
@@ -248,8 +251,8 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     filtered(2, F),
     sampler(3, VF),
     uniform(4, VF),
-    uniform(5, F),
-    texels(6, F),
+    uniform(5, VF),
+    texels(6, VF),
     filtered(7, VF),
     texels(8, VF),
     rows(9, VF),
@@ -729,6 +732,10 @@ impl Pipelines {
                 let shiny = instances(8, &SHINY_ATTRIBUTES);
                 console("highlights").quads(["sheen_vertex", "sheen_fragment"], Some(shiny))
             }
+            Layer::Dabs => {
+                let cells = instances(8, &SHINY_ATTRIBUTES);
+                console("flames").quads(["dab_vertex", "dab_fragment"], Some(cells))
+            }
             Layer::Glyphs | Layer::Ink => cover("free glyphs", &self.glyphs_layout, &m.glyphs)
                 .quads(quads, Some(instances(GLYPH_INSTANCE, &GLYPH_ATTRIBUTES))),
             Layer::Halos => glow("glow halos", "halo"),
@@ -752,11 +759,11 @@ impl Pipelines {
             ..recipe.over()
         };
         // The scene's alpha is the glyphs' ink, for a kept picture: the map's, and in a frame that
-        // is kept the free glyphs' over it. Nothing else adds to it.
+        // is kept the free glyphs' over it, and the flames'. Nothing else adds to it.
         let inked = [constants, &[("INK_ALPHA", 1.0)]].concat();
         match layer {
             Layer::Console if hdr => (recipe.constants, recipe.blend) = (&inked, None),
-            Layer::Console => {}
+            Layer::Console | Layer::Dabs => {}
             Layer::Ink => {
                 (recipe.constants, recipe.write_mask) = (&inked, wgpu::ColorWrites::ALPHA);
             }
@@ -802,9 +809,9 @@ mod tests {
         };
         assert_eq!(built(&renderer), 0);
         // Into each of the two targets: the console in the three lights, the highlights, the free
-        // glyphs, and the particles in two, and the halos, the glints, the tint, the kept
-        // picture, and the ink in one.
-        let all = 2 * (3 + 3 * 2 + 5);
+        // glyphs, and the particles in two, and the flames, the halos, the glints, the tint, the
+        // kept picture, and the ink in one.
+        let all = 2 * (3 + 3 * 2 + 6);
         renderer.take(&mut frame());
         drawn(&gpu, &mut renderer, [16; 2]);
         let first = built(&renderer);

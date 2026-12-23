@@ -5,7 +5,7 @@
 //!
 //! Load-time checks: every number finite and at least 0; `catch_up`, `grain`, `settle`, and
 //! `cooling` above 0; `edge`, `body`, and `flame` at most 1; `replay` at most `jump`; each soot
-//! share above 0 and at most 1; `dabs` at most 32 and `dab_size` at most 2; `dab_glyphs` 1 to 16
+//! share above 0 and at most 1; `dabs` at most 32 and `dab_size` at most 2; `dab_glyphs` 1 to 8
 //! glyphs, none of them a blank.
 
 use ascmearc_simulation::content::ContentError;
@@ -120,9 +120,9 @@ pub(super) fn parse(path: &str, text: &str) -> Result<FireLook, ContentError> {
         return Err(err("`dabs` is at most 32 and `dab_size` at most 2".into()));
     }
     let n = f.dab_glyphs.chars().count();
-    if n == 0 || n > 16 || f.dab_glyphs.chars().any(char::is_whitespace) {
+    if n == 0 || n > 8 || f.dab_glyphs.chars().any(char::is_whitespace) {
         return Err(err(
-            "`dab_glyphs` is 1 to 16 glyphs, none of them a blank".into()
+            "`dab_glyphs` is 1 to 8 glyphs, none of them a blank".into()
         ));
     }
     if f.replay > f.jump {
@@ -153,7 +153,7 @@ mod tests {
 
     #[test]
     fn refuses_bad_numbers() {
-        let glyphs = "`dab_glyphs` is 1 to 16 glyphs, none of them a blank";
+        let glyphs = "`dab_glyphs` is 1 to 8 glyphs, none of them a blank";
         for (from, to, why) in [
             ("catch_up = 0.5", "catch_up = 0", "`catch_up` is above 0"),
             (
@@ -183,6 +183,7 @@ mod tests {
             ("dabs = 4", "dabs = 40", "`dabs` is at most 32"),
             ("\"^*\"", "\"\"", glyphs),
             ("\"^*\"", "\"^ *\"", glyphs),
+            ("\"^*\"", "\"123456789\"", glyphs),
         ] {
             assert!(LOOK.contains(from), "{from}");
             let err = parse("fire_look.toml", &LOOK.replace(from, to)).expect_err(to);
