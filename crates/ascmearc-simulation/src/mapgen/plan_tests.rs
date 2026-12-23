@@ -1,6 +1,8 @@
 use super::*;
 use crate::chunk::chunks_of;
 use crate::content::{MARGIN, TerrainId};
+use crate::geom::Dir;
+use crate::mapgen::passage;
 use crate::test_support::{CONTENT, scene};
 use std::collections::BTreeMap;
 
@@ -59,33 +61,40 @@ fn a_floor_over_a_hand_made_level_has_its_stair_there() {
 }
 
 /// Every place under the Ascmearc's map lies in the rock of its chunk as it is made alone, closed in
-/// by its own walls, its stairs on the plan's cells.
+/// by its own walls, its stairs on the plan's cells, and its tunnels cut on through that rock.
 #[test]
 fn a_place_lies_whole_in_the_rock_of_its_chunk() {
     let (at, world) = (("ascmearc", 1), CONTENT.world_of("ascmearc"));
     let world = world.expect("a world");
     let lay = Lay::of_run(&CONTENT, at.0, at.1).expect("a lay");
+    let void = CONTENT.terrain_id("void").expect("rock");
     let open = |t: &TerrainId| {
         let t = CONTENT.terrain(*t);
         t.walkable || t.transparent
     };
     let floors = (CONTENT.dungeons()).flat_map(|d| (1..=d.depth).map(|n| d.level_id(n)));
     let levels = CONTENT.levels().map(|l| l.id.clone());
-    let mut turned = 0;
+    let (mut turned, mut tunnels) = (0, 0);
     for id in floors.chain(levels) {
         let Some(place) = world.place(&id).filter(|p| p.z > 0) else {
             continue;
         };
         let c = place.chunk();
         assert_eq!(CONTENT.world_square(at.0, (c, place.z)), Some(id.clone()));
-        let alone = match CONTENT.level(&id) {
-            Some(level) => level.terrain.clone(),
+        let mut alone = match CONTENT.level(&id) {
+            Some(level) => Terrain::local(at.1, turned_template(level, place.turn), Vec::new()),
             None => {
                 let made = crate::mapgen::terrain(&CONTENT, at, &id, None, Shape::default());
-                made.expect("made").template().terrain.clone()
+                made.expect("made")
             }
         };
-        let map: BTreeMap<_, _> = (alone.iter()).map(|(p, t)| (place.cell(p), *t)).collect();
+        let cut = passage::open(&CONTENT, &mut alone, (&lay.plan, place)).expect("a way");
+        tunnels += usize::from(!cut.is_empty());
+        let alone = &alone.template().terrain;
+        let corner = Pos::new(place.cells.x, place.cells.y);
+        let map: BTreeMap<_, _> = (alone.iter())
+            .map(|(p, t)| (Pos::new(corner.x + p.x, corner.y + p.y), *t))
+            .collect();
         assert_eq!(map.len(), alone.cells().len());
         let made = lay.terrain(&CONTENT, at, &id).expect("made");
         let made: BTreeMap<_, _> = c
@@ -94,9 +103,16 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
             .zip(made.cells().iter().copied())
             .collect();
         for (p, t) in &made {
-            assert!(map.get(p).is_none_or(|own| own == t), "{id} at {p}");
-            let inside = place.cells.grown(-1).contains(*p);
-            assert!(inside || !open(t), "{id} is open at {p}");
+            match map.get(p) {
+                Some(own) => assert_eq!(own, t, "{id} at {p}"),
+                None => assert_eq!(open(t), cut.contains(p), "{id} at {p}"),
+            }
+            // Nothing open shows the rock behind the walls, and only a tunnel leaves the map.
+            let mut round = Dir::ALL.iter().filter_map(|d| made.get(&p.step(*d)));
+            assert!(*t != void || !round.any(open), "{id}: bare rock at {p}");
+            let edge = map.contains_key(p) && !place.cells.grown(-1).contains(*p);
+            let shut = !edge || !open(t) || cut.contains(p);
+            assert!(shut, "{id} is open at {p}");
         }
         assert!(map.keys().all(|p| made.contains_key(p)), "{id}");
         for stair in lay.plan.stairs_at(c, place.z) {
@@ -107,6 +123,7 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
         turned += usize::from(place.turn != crate::content::Turn::NONE);
     }
     assert!(turned > 0);
+    assert_eq!(tunnels, 2 * lay.plan.passages.len());
 }
 
 /// A dungeon goes on down in another column from a floor of several chunks: one stair joins it to

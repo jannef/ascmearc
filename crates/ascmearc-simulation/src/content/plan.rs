@@ -262,8 +262,8 @@ impl Places {
             });
             let (cells, turn) = laid.ok_or_else(|| {
                 format!(
-                    "level `{}`: turned any way it may be, it leaves chunk ({}, {}) with its `<` under the \
-                     way down of `{id}`",
+                    "level `{}`: turned any way it may be, it leaves chunk ({}, {}) with its `<` \
+                     under the way down of `{id}`",
                     level.id, chunk.x, chunk.y
                 )
             })?;

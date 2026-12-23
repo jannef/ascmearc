@@ -1,6 +1,6 @@
 //! The plan of a campaign's world (`content/plan.rs`): the shipped one, and the load checks.
 
-use super::{StairsDir, lies};
+use super::{StairsDir, Turn, lies};
 use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::test_support::{CONTENT, scene};
 
@@ -101,6 +101,14 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         let said = scene("").edit(&path, from, to).refusal();
         assert!(said.contains(refusal), "{file}, {to}: {said}");
     }
+    // A level with a special room stands as it is drawn, though it would fit turned.
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let turned = |id: &str| world.place(id).is_some_and(|p| p.turn != Turn::NONE);
+    let crypt = CONTENT.levels().find(|l| turned(&l.id)).expect("a crypt");
+    let path = format!("campaigns/ascmearc/levels/{}.toml", crypt.id);
+    let room = "[[room]]\neffect = \"hearth\"\narea = [2, 2, 8, 8]\n\n[burial]";
+    let said = scene("").edit(&path, "[burial]", room).refusal();
+    assert!(said.contains("turned any way it may be"), "{said}");
     // Under the drake, its stairs would pass through every floor of the mine.
     let path = "campaigns/ascmearc/data/dungeons/utgang.toml";
     let said = (scene("").edit(path, "chunk = [-5, 4]", "chunk = [-6, 4]"))

@@ -3,7 +3,7 @@
 //! of the content and the seed, worked out as the run starts and never saved.
 
 use super::local::Fall;
-use super::{GenError, Shape, Terrain, fill, square_terrain, stairs};
+use super::{GenError, Shape, Terrain, fill, passage, square_terrain, stairs};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, Placement, Stair, crossings, parse_rock, rock_id, turned_template};
 use crate::geom::Pos;
@@ -42,19 +42,21 @@ impl Lay {
     }
 
     /// The chunk of place `id` under the map, which lies at `place`: a floor of a branch or a
-    /// hand-made level, in the rock that would be there without it.
+    /// hand-made level, in the rock that would be there without it, its tunnels cut on through it.
     fn place(
         &self,
         content: &Content,
         at: (&str, u64),
         (id, place): (&str, &Placement),
     ) -> Result<Terrain, GenError> {
-        let made = match content.level(id) {
+        let mut made = match content.level(id) {
             Some(level) => Terrain::local(at.1, turned_template(level, place.turn), Vec::new()),
             None => super::terrain(content, at, id, content.way_into(id), Shape::default())?,
         };
         let (c, z, cells) = (place.chunk(), place.z, place.in_chunk().cells);
-        let rock = fill::deep_rock(content, at, (&rock_id(c, z), c, z), &self.plan)?;
+        let tunnels = passage::open(content, &mut made, (&self.plan, place))?;
+        let mut rock = fill::deep_rock(content, at, (&rock_id(c, z), c, z), &self.plan)?;
+        fill::cut(content, &mut rock, (c, &tunnels))?;
         Ok(made.laid_in(content, rock, Pos::new(cells.x, cells.y)))
     }
 }

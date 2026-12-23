@@ -32,6 +32,31 @@ fn square_of(level: &str) -> Chunk {
         .expect("placed on the surface")
 }
 
+/// Walking over the land into a hidden tower's clearing marks the tower on the map.
+#[test]
+fn a_hidden_place_walked_into_is_marked() {
+    let (_, _, hidden) = (CONTENT.hidden_locations("ascmearc"))
+        .find(|(_, _, h)| {
+            h.to.as_deref()
+                .is_some_and(|to| CONTENT.level(to).is_some())
+        })
+        .expect("a hidden clearing");
+    let place = hidden.to.as_deref().expect("a way in");
+    let c = square_of(place);
+    let mut w = campaign();
+    come_down(&mut w, Chunk::new(c.x - 1, c.y));
+    let line = Pos::new(c.origin().x, c.origin().y + CHUNK / 2);
+    for p in [line, line.step(Dir::W)] {
+        let ground = CONTENT.terrain_id("grass").expect("grass");
+        w.set_terrain(p, ground);
+    }
+    stand_at(&mut w, line.step(Dir::W));
+    assert!(!w.state.revealed.contains(&hidden.id));
+    run(&mut w, "move:E");
+    assert_eq!(w.state.here().id.as_str(), place);
+    assert!(w.state.revealed.contains(&hidden.id));
+}
+
 /// The player come down from the map onto its cell of chunk `c`.
 fn come_down(w: &mut World, c: Chunk) {
     stand_at(w, Pos::new(c.x, c.y));
