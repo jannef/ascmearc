@@ -458,7 +458,7 @@ pub enum LightMode {
     /// place and shadows along the walls the player knows; the grid carries the rest. A light
     /// lights only cells the flags mark lit and its bit in [`LightCells::reach`] names, weighed
     /// between cells as the grid's light is: the visual light never lights a cell the game
-    /// calls dark.
+    /// calls dark, except past a thing in sight that casts by its glyph's shape.
     Dynamic,
 }
 

@@ -112,7 +112,7 @@ fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
         if level <= ways[SHEEN_LIGHTS - 1].z || dot(d, d) < 0.25 {
             continue;
         }
-        if !named {
+        if !named || REAL_LIGHTS {
             level *= light_way(light.place.xy, p, true);
         }
         // Into its place among the strongest.
@@ -309,4 +309,101 @@ fn sheen_lit(color: vec3<f32>, light: vec3<f32>, amount: f32) -> vec3<f32> {
     let peak = max(max(color.r, max(color.g, color.b)), 1e-4);
     let lit = color + amount * light * mix(vec3(1.0), color / peak, look.tint);
     return min(lit, vec3(max(peak + look.rise * amount, max(peak, 1.0))));
+}
+
+// How high a point light burns, in cells: a thing as tall or taller casts to the light's reach.
+const LIGHT_HEIGHT: f32 = 2.0;
+// The most of a light its shadow takes, at the thing's foot, less along it to none at its tip: a
+// flame is wide, and the ground gives some of its light back.
+const SHADE_MOST: f32 = 0.66;
+// The most reads along a light's way over one thing's cell.
+const INK_STEPS: i32 = 40;
+// The least way between two of them, in cell widths: half a thin glyph's stroke.
+const INK_STRIDE: f32 = 0.05;
+// How deep in a shadow, in cells, no light is left: less than half a glyph's stroke, so a ring or
+// an arch casts the whole of its width, as from the sky.
+const INK_DEEP: f32 = 0.02;
+// Half the width of what joins a plant or a run to the one beside it, in cell widths.
+const JOIN_WIDE: f32 = 0.1;
+
+// Whether a thing the player knows on light grid cell `t` joins its shadow to group `group`'s.
+fn joins(t: vec2<i32>, group: u32) -> bool {
+    return (light_flags(t) & FOOTPRINT) != 0u && cast_join(t + vec2(SOLID_MARGIN - LIGHT_MARGIN)) == group;
+}
+
+// How far `at`, a place in a cell, is from the ink of the glyph in slot `slot`, in cell widths
+// (negative inside).
+fn off_ink(slot: vec2<f32>, at: vec2<f32>) -> f32 {
+    return sdf_outside(sdf, smooth_sampler, slot, params.sdf_cell, 1.0, at * params.sdf_cell) / params.sdf_cell.x;
+}
+
+// How high the pixel at `at` in light grid cell `t` stands (`stands`).
+fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
+    if !REAL_LIGHTS || (light_flags(t) & FOOTPRINT) == 0u {
+        return 0.0;
+    }
+    let slot = slot_of(standing_slot(draw_cell(t - vec2(LIGHT_MARGIN))), params.atlas_columns);
+    let tall = f32(cast_quarters(t + vec2(SOLID_MARGIN - LIGHT_MARGIN))) / 4.0;
+    return tall * (1.0 - smoothstep(0.0, PENUMBRA, off_ink(slot, at)));
+}
+
+// The share of a light at `start` that the thing on light grid cell `cell` leaves the point `d`
+// from it, whose way crosses the cell between the shares `enter` and `leave` of `d`: its glyph's
+// ink is a footprint stood up as tall as it is, as for the sky's shadows (`sky_shadow.wgsl`), so
+// its shadow has their edge and ends where the light clears its top (none falls on ink as high).
+// The way is followed through the glyph's distance field, in strides as long as the ink is far.
+fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
+    let solid = cell + vec2(SOLID_MARGIN - LIGHT_MARGIN);
+    let tall = f32(cast_quarters(solid)) / 4.0;
+    let slot = slot_of(standing_slot(draw_cell(cell - vec2(LIGHT_MARGIN))), params.atlas_columns);
+    let from_corner = start - vec2<f32>(cell);
+    let long = length(d);
+    // How far past the thing's middle the point is, of the shadow's length: a cell of the way from
+    // the light to the thing gives so many of shadow. On the thing's own cell only what lies behind
+    // it is shaded, not the ground within its glyph.
+    let reach = (tall - stands) / max(LIGHT_HEIGHT - tall, 1e-3);
+    let to_middle = dot(vec2(0.5) - from_corner, d) / long;
+    let past = long - to_middle;
+    let own = select(1.0, smoothstep(0.2, 0.5, past), leave >= 1.0);
+    let along = max(past, 0.0) / max(reach * to_middle, 1e-6);
+    let deep = SHADE_MOST * own * (1.0 - along * along);
+    if deep <= 0.0 {
+        return 1.0;
+    }
+    let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
+    // Plants side by side, or a fence's lengths, cast one shadow, with no light through the gap
+    // between their inks: a bar joins them, from the cell's middle to its sides.
+    let group = cast_join(solid);
+    var bars = vec4(0.5);
+    if group != 0u {
+        bars = select(bars, vec4(0.0, 0.0, 1.0, 1.0), vec4(
+            joins(cell - vec2(1, 0), group),
+            joins(cell - vec2(0, 1), group),
+            joins(cell + vec2(1, 0), group),
+            joins(cell + vec2(0, 1), group),
+        ));
+    }
+    let joined = any(bars != vec4(0.5));
+    // The way's length in cell widths, and what a width off the way is across it, in cells.
+    let widths = max(length(d * aspect), 1e-6);
+    let across = length(d.yx / aspect) / long;
+    // How far past the shadow's side the point is, 1 in full light and -1 in full shadow.
+    var lit = 1.0;
+    var t = enter;
+    for (var i = 0; i <= INK_STEPS && lit > -1.0; i++) {
+        let at = from_corner + d * t;
+        var off = off_ink(slot, at);
+        if joined {
+            let near = abs(at - clamp(at, bars.xy, bars.zw)) * aspect;
+            let away = abs(at - vec2(0.5)) * aspect;
+            off = min(off, min(length(vec2(near.x, away.y)), length(vec2(away.x, near.y))) - JOIN_WIDE);
+        }
+        let aside = off * across / max(t, 1e-3);
+        lit = min(lit, aside / select(widened((1.0 - t) * long, 1.0), INK_DEEP, aside < 0.0));
+        if t >= leave {
+            break;
+        }
+        t = min(t + max(off, INK_STRIDE) / widths, leave);
+    }
+    return 1.0 - deep * smoothstep(-1.0, 1.0, -lit);
 }

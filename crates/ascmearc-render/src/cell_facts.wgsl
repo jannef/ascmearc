@@ -113,7 +113,8 @@ const SOLID_MARGIN: i32 = 2;
 // or as opaque; another glyph is on it; it is terrain the player knows to stop light; it is a
 // solid feature set in a wall (a wall torch), whose background is lit as the wall is; it is out of
 // sight, seen in the dark by a spell effect or a burning missile over it this frame; a creature
-// stands there, shown or not, and shades the light behind it.
+// stands there, shown or not, and shades the light behind it; a thing the player knows stands
+// there whose glyph's ink casts its shadow.
 const LIT: u32 = 1u;
 const OPAQUE: u32 = 2u;
 const OCCUPIED: u32 = 4u;
@@ -121,6 +122,7 @@ const BLOCKS: u32 = 8u;
 const IN_WALL: u32 = 16u;
 const MARKED: u32 = 32u;
 const CASTER: u32 = 64u;
+const FOOTPRINT: u32 = 128u;
 const SATURATION_SHIFT: u32 = 8u;
 const FIELD_SHIFT: u32 = 16u;
 const SOLID_BIT: u32 = 1u;

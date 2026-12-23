@@ -106,7 +106,14 @@ which is the path reduced effects take, to the byte.
   fade never changes which cells are lit. Light does not bounce (#3373).
 - **Dynamic light is never brighter than basic light** (`settings/lighting.rs`): a light lights
   only the cells the game says it reaches, and its 2D shadows stop at walls the player knows.
-  The two modes agree at every open cell's centre while every light is steady.
+  The two modes agree at every open cell's centre while every light is steady, but in the shadow
+  of a thing with a shape (`shadow` other than `box`): a light shines past its ink
+  (`shape.wgsl`'s `ink_kept`), on cells the game leaves without it too, where the player sees
+  every cell on the way. The shadow has the sky's edge, joins, and heights, takes at most two
+  thirds of the light, and lightens to none at its tip (a flame is wide); a thing not seen keeps
+  the whole cells, and nothing of it shows. Creatures, items, and other free glyphs take the
+  lamps' light as the game has it, so no letter flickers in thin shadows. Measured on an
+  integrated GPU at 1440p, it costs 0.05 to 0.2 ms a frame, most among many lamps and things.
 - **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
   has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls

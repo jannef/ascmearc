@@ -93,6 +93,9 @@ Some effects look like light but never change what you can see:
 - **Creature shadows.** [Creatures](creatures.md), you included, cast soft shadows. They are only
   drawn: a creature cannot hide in another creature's shadow, and nobody sees you any less for
   standing in one.
+- **The shape of a shadow.** With Lighting set to dynamic, a tree, a stone, a statue, or a fence
+  casts the shadow of its own shape from every lamp and fire. For the rules a shadow covers whole
+  squares, and only things that block sight cast one: a statue hides nobody from the light.
 - **Shadowed corners.** Floor right beside a wall, a closed [door](doors.md), or a tree is drawn
   darker, darkest in a corner, fading out within a third of a square, so a room has depth. Only
   daylight and a room's own light are shaded: a torch or a lantern lights a corner as fully as
