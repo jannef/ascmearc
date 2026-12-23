@@ -14,27 +14,28 @@ use crate::character::Character;
 use crate::content::{ClassDef, Content, TalentDef, TalentEffect, TalentId, data_line};
 use crate::lang::Msg;
 use crate::msg;
-use crate::talent::GrowthEffect;
-use crate::talent::TalentMods;
+use crate::talent::{GrowthEffect, HungerEffect, TalentMods};
 use crate::world::{Actor, World};
 
 /// Hands out what holding `def` gives once, as it is taken or given at character
 /// `level`: its hit points by level, into `actor`'s base hit points and hit points, its mana by
-/// level likewise (Deep well), and its stat gifts, into its scores and potentials (a gift of
-/// Toughness raises its hit points with its maximum).
+/// level likewise (Deep well), its stat gifts, into its scores and potentials (a gift of
+/// Toughness raises its hit points with its maximum), and the end of hunger (Never hungry).
 pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &TalentDef, level: u8) {
     let mods = TalentMods::of(content, def.effects.iter().cloned());
     let before = actor.max_hp();
     for (stat, by) in mods.vigour.stats.iter().filter(|&(_, by)| by != 0) {
         actor.edit(content).stats.gift(stat, by);
     }
-    let hp = mods.vigour.hp_at(level) + actor.max_hp() - before;
-    actor.edit(content).hp_base += mods.vigour.hp_at(level);
-    actor.hp += hp;
+    actor.hp += actor.max_hp() - before;
+    actor.grow_hp_base(content, mods.vigour.hp_at(level));
     actor.grow_mana_base(content, mods.magic.mana_at(level));
     for effect in &def.effects {
         if let TalentEffect::Growth(GrowthEffect::WeaponValues { to, skills, .. }) = effect {
             raise_values(content, actor, *to, skills);
+        }
+        if let TalentEffect::Hunger(HungerEffect::NeverHungers) = effect {
+            actor.edit(content).rare().satiation = None;
         }
     }
 }

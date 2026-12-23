@@ -3,7 +3,7 @@
 You rebind the keys of play in the Controls screen: open the main menu or the pause menu, then
 Controls (it is also the first page of [Settings](settings.md#controls)). The keys of [menus and screens](controls-menus.md#menus-and-screens), [text fields](controls-menus.md#text-fields), the
 question windows (`y` and `n`), the [info pages](the-screen.md#info-pages) (the digits and `Tab`),
-the [rest prompt](resting.md#how-resting-works) (`h`, `d`, `n`), and [aiming](controls-prompts.md#aiming) (`Tab` and
+the [go menu](controls-prompts.md#the-go-menu) (`Tab`, `w`, `l`), and [aiming](controls-prompts.md#aiming) (`Tab` and
 `Enter`) are fixed. The hints on screen name them.
 
 Controls lists the commands in groups, by where they are used: in play, while aiming, at
@@ -34,9 +34,8 @@ cannot be bound, and the screen says why. The back commands of menus, screens, a
 no modifiers.
 
 The same key can mean different things in different places. `Tab` is the next target while
-[aiming](controls-prompts.md#aiming) and the next page on an [info screen](the-screen.md#info-pages). `d`
-[drops](objects.md#dropping) in play but [rests](resting.md#how-resting-works) until dawn in the
-rest prompt.
+[aiming](controls-prompts.md#aiming) and the next page on an [info screen](the-screen.md#info-pages). `l`
+[looks around](controls-prompts.md#look-mode) in play and moves right in a menu.
 
 You cannot lock yourself out. `Esc` always backs out of every screen and cancels every prompt, and
 it cannot be taken. The keys of the menus, which you need to get back to Controls, and of text

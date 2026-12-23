@@ -56,8 +56,6 @@ pub enum Source {
     Den,
     /// What a creature drops when it dies.
     Drop,
-    /// What a feature leaves.
-    Feature,
     /// The aristocrat's stipend.
     Stipend,
     /// A quarrel's hoard.
@@ -66,7 +64,7 @@ pub enum Source {
 
 impl Source {
     /// Every source, in the order of the table's rows.
-    pub const ALL: [Source; 10] = [
+    pub const ALL: [Source; 9] = [
         Source::Floor,
         Source::VaultCell,
         Source::Chest,
@@ -74,7 +72,6 @@ impl Source {
         Source::Hoard,
         Source::Den,
         Source::Drop,
-        Source::Feature,
         Source::Stipend,
         Source::Quarrel,
     ];
@@ -89,21 +86,19 @@ impl Source {
             Source::Hoard => "hoard",
             Source::Den => "den",
             Source::Drop => "drop",
-            Source::Feature => "feature",
             Source::Stipend => "stipend",
             Source::Quarrel => "quarrel",
         }
     }
 
     /// The name of the caller's data that gives its purse (a dungeon's, a chest band's, a
-    /// room effect's, an outcome's, the stipend's own file, a quest's hoard), for a source whose
+    /// room effect's, the stipend's own file, a quest's hoard), for a source whose
     /// every caller gives one; its row's `purse` is then that name.
     pub const fn given(self) -> Option<&'static str> {
         match self {
             Source::Floor => Some("dungeon"),
             Source::Chest => Some("band"),
             Source::Treasury | Source::Hoard | Source::Den => Some("room"),
-            Source::Feature => Some("outcome"),
             Source::Stipend => Some("own"),
             Source::Quarrel => Some("quest"),
             Source::VaultCell | Source::Drop => None,

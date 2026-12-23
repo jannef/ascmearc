@@ -16,8 +16,8 @@
 //!   highest);
 //! - **alignment**: the starting score moved, the start's fourth term (never `shift_alignment`:
 //!   nothing has happened yet);
-//! - **talent** and **flaw**: `World::bestow` (`world/fixtures/boons.rs`, the old altar's Chosen
-//!   and Forsaken with the id fixed): with what it hands out, kept in `Actor::boons` (the roll
+//! - **talent** and **flaw**: `World::bestow` (`world/fixtures/boons.rs`, as an old altar's
+//!   bargain): with what it hands out, kept in `Actor::boons` (the roll
 //!   never draws a line giving what is held).
 //!
 //! Then hit points and mana to their maxima. A run that nobody chose (no kit) has no story.

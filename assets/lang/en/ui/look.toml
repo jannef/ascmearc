@@ -104,6 +104,10 @@ text = "immune to {kinds:and}"
 [in_room]
 text = "in {room:a}"
 
+# A shopkeeper, after the cell's sentence: `who`, the keeper.
+[keeper]
+text = "{who:The} watches your hands with the calm of someone who has buried thieves."
+
 # What the player's Knowledge tells of a creature: `who`, the creature; `parts`, the
 # `immune_to`, `resistant_to`, and `vulnerable_to` that apply.
 [known]

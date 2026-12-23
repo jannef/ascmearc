@@ -45,8 +45,8 @@ of = "5d3e45"
 text = "Mihin suuntaan annat? (Esc peruu)"
 
 [go]
-of = "e71746"
-text = "Kulje: suunta, < >, [Tab] paikat, [e] tutki, [l] katso"
+of = "5cd49b"
+text = "Kulje: suunta, < >, [Tab] paikat, [e] tutki, [w] odota tunti, [l] katso"
 
 [go_edge]
 of = "3bfb35"
@@ -108,11 +108,6 @@ text = "{name:bare} {value:bare}/{max:bare}"
 [resource_value]
 of = "573ead"
 text = "{name:bare} {value:bare}"
-
-# `choices`, each with its key marked: "tunnin (h), aamuun (d), iltaan (n)".
-[rest]
-of = "1a97ea"
-text = "Lepää: {choices:bare}? (Esc peruu)"
 
 [rig_way]
 of = "c6004c"

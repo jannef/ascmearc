@@ -27,7 +27,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Rest
 
-- Rest (an hour, until dawn, until dusk) passes turns through the normal pipeline and ends exactly at its goal.
+- The player rests by waiting an hour (the owner: no other length, and no rest until dawn or dusk). It passes turns through the normal pipeline and ends exactly an hour on. It is shown every five minutes, and any key stops it there.
 - A rest stops for: a hostile coming close in view (the owner: 5 steps; neutrals and allies never stop it), an attack, a missile or spell nearby, a message that is news, or death.
 - Resting heals twice as fast.
 - Skipping perception or coarsening far creatures' turns during a rest is an optimization. It never changes when the rest stops or what happens.

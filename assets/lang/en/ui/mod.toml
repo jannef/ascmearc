@@ -45,9 +45,9 @@ text = "Gathered {count:bare}"
 [give_way]
 text = "Give it to which side? (Esc to cancel)"
 
-# The go menu: its keys (`Tab`, `e`, `l`) are fixed.
+# The go menu: its keys (`Tab`, `e`, `w`, `l`) are fixed.
 [go]
-text = "Go: a direction, < >, [Tab] places, [e]xplore, [l]ook"
+text = "Go: a direction, < >, [Tab] places, [e]xplore, [w]ait an hour, [l]ook"
 
 # The place picked, where it is only the edge of what the player knows.
 [go_edge]
@@ -106,10 +106,6 @@ text = "{name:bare} {value:bare}/{max:bare}"
 # The same for a resource shown without its most ("Rage 7").
 [resource_value]
 text = "{name:bare} {value:bare}"
-
-# The rest prompt: `choices`, how long, each with its key marked ("(h)our, until (d)awn").
-[rest]
-text = "Rest: {choices:bare}? (Esc to cancel)"
 
 [rig_way]
 text = "Rig it on which side? (Esc to cancel)"

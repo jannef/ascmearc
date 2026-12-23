@@ -4,7 +4,7 @@
 use super::*;
 
 /// Text syntax for scripting: `move:E wait open:E close:W kick:N pick:E ascend descend use_tool
-/// rest:1h rest:dawn rest:dusk pickup pickup:ac drop:b sell:b pay pay:W equip:body:b remove:body
+/// rest pickup pickup:ac drop:b sell:b pay pay:W equip:body:b remove:body
 /// fire:12,5 throw:c:12,5 dig:E search search:10 disarm:E eat:b eat:floor:a read:b
 /// read:b:12,5 read:b:c
 /// chat:E ask:E:TOPIC steal:E throw_voice:12,5 vision:ID
@@ -74,9 +74,7 @@ impl fmt::Display for Action {
                 }
             }
             Action::Scribe { spell } => write!(f, "scribe:{spell}"),
-            Action::Rest(Rest::For(d)) => write!(f, "rest:{d}"),
-            Action::Rest(Rest::Dawn) => f.write_str("rest:dawn"),
-            Action::Rest(Rest::Dusk) => f.write_str("rest:dusk"),
+            Action::Rest => f.write_str("rest"),
             Action::Encounter(choice) => write!(f, "encounter:{}", choice.id()),
             Action::Parting(choice) => write!(f, "parting:{}", choice.id()),
             Action::Chat(d) => write!(f, "chat:{d}"),
@@ -256,7 +254,7 @@ impl FromStr for Action {
             Some((_, shape)) => shape.read(&words),
             None => Err(format!(
                 "unknown action `{s}` (expected move:DIR, wait, open:DIR, close:DIR, kick:DIR, \
-                 pick:DIR, ascend, descend, use_tool, rest:1h|dawn|dusk, pickup[:LETTERS], \
+                 pick:DIR, ascend, descend, use_tool, rest, pickup[:LETTERS], \
                  drop[:LETTERS], \
                  sell[:LETTERS], pay[:DIR], equip:SLOT:LETTER, remove:SLOT, fire:X,Y, \
                  throw:LETTER:X,Y, dig:DIR, eat:LETTER, eat:floor:LETTER, \
@@ -295,7 +293,7 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("remove", Shape::Id(Action::Remove, "a slot, e.g. `remove:body`")),
     ("fire", Shape::Cell(Action::Fire)),
     ("throw", Shape::Own(throw)),
-    ("rest", Shape::Own(rest)),
+    ("rest", Shape::Bare(|| Action::Rest)),
     ("encounter", Shape::Own(encounter)),
     ("parting", Shape::Own(parting)),
     ("chat", Shape::Dir(Action::Chat)),
@@ -352,7 +350,7 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("travel", Shape::Own(travel)),
     ("goto", Shape::Cell(Action::Goto)),
     ("blood", Shape::Cell(Action::Blood)),
-    ("gift", Shape::Id(Action::Profane, "a profane gift's id, e.g. `gift:oak_hearted`")),
+    ("gift", Shape::Id(Action::Profane, "a profane gift's id or an old altar's bargain, e.g. `gift:oak_hearted`")),
     ("rescind", Shape::Id(Action::Rescind, "a profane gift's id, e.g. `rescind:oak_hearted`")),
     ("quest_roll", Shape::Own(quest_roll)),
     ("levelup", Shape::Own(level_up)),
@@ -491,19 +489,6 @@ fn throw(words: &Words) -> Result<Action, String> {
         item: parse_position(item).ok_or_else(usage)?,
         at: parse_cell(at).map_err(|_| usage())?,
     })
-}
-
-/// `rest:DURATION`, `rest:dawn`, `rest:dusk`.
-fn rest(words: &Words) -> Result<Action, String> {
-    match words.arg {
-        Some("dawn") => Ok(Action::Rest(Rest::Dawn)),
-        Some("dusk") => Ok(Action::Rest(Rest::Dusk)),
-        Some(d) => match d.parse::<Duration>()? {
-            d if d.is_zero() || d > MAX_REST => Err(format!("`rest:{d}`: rest from 1s up to 24h")),
-            d => Ok(Action::Rest(Rest::For(d))),
-        },
-        None => Err("`rest` needs a goal: `rest:1h`, `rest:dawn`, or `rest:dusk`".into()),
-    }
 }
 
 /// `encounter:CHOICE`.
@@ -1232,7 +1217,7 @@ mod tests {
             ("RUN:n run:> run:12,5", "run:N run:> run:12,5"),
             ("SEARCH search:1 search:10", "search search search:10"),
             ("move:N*3 wait*0 wait", "move:N move:N move:N wait"),
-            ("REST:Dawn rest:1h skip:2H", "rest:dawn rest:1h skip:2h"),
+            ("REST skip:2H", "rest skip:2h"),
             ("PICKUP:CA drop:2,0", "pickup:ac drop:ac"),
             ("eat:1 equip:body:1", "eat:b equip:body:b"),
             ("EAT:Floor:27 eat:floor:0", "eat:floor:27 eat:floor:a"),
@@ -1284,7 +1269,7 @@ mod tests {
             scribe scribe: scribe:fire-ball scribe:a:b fire fire: fire:3 fire:a,b
             remove remove: remove:a:b weather weather:snow
             drain drain: drain:0 drain:-1 drain:x drain:65536
-            piety piety: piety:x piety:2147483648 pay:Q rest rest:noon rest:0m rest:25h
+            piety piety: piety:x piety:2147483648 pay:Q rest: rest:1h
             skip skip:0s skip:x spawn:3 ask ask:E ask:E: ask:up:rooms ask:E:a:b
             temper temper: temper:ab run run:up
         ";
@@ -1298,6 +1283,7 @@ mod tests {
         //! from all the text may hold.
 
         use super::*;
+        use crate::time::DAY;
         use crate::world::{
             EncounterChoice, EncounterForced, MAX_DEV_ALLIES, MAX_DEV_SUMMONS, MAX_DEV_WISH,
         };
@@ -1381,8 +1367,7 @@ mod tests {
                 Action::LevelUpAuto,
                 Action::Order(Command::Heel),
                 Action::Order(Command::Hold),
-                Action::Rest(Rest::Dawn),
-                Action::Rest(Rest::Dusk),
+                Action::Rest,
                 Action::Heal {
                     what: None,
                     ally: None,
@@ -1465,9 +1450,6 @@ mod tests {
                 (item(), cell())
                     .prop_map(|(item, at)| Action::Throw { item, at })
                     .boxed(),
-                duration(MAX_REST.as_seconds())
-                    .prop_map(|d| Action::Rest(Rest::For(d)))
-                    .boxed(),
                 select(EncounterChoice::ALL.to_vec())
                     .prop_map(Action::Encounter)
                     .boxed(),
@@ -1542,16 +1524,14 @@ mod tests {
                 (cased(), proptest::option::of(cased()))
                     .prop_map(|(id, choice)| Action::Talent { id, choice })
                     .boxed(),
-                duration(10 * MAX_REST.as_seconds())
-                    .prop_map(Action::SkipTime)
-                    .boxed(),
+                duration(10 * DAY).prop_map(Action::SkipTime).boxed(),
                 select(Weather::ALL.to_vec())
                     .prop_map(Action::SetWeather)
                     .boxed(),
                 (
                     id(),
                     1..=MAX_DEV_ALLIES,
-                    proptest::option::of(duration(MAX_REST.as_seconds())),
+                    proptest::option::of(duration(DAY)),
                 )
                     .prop_map(|(creature, count, lasts)| Action::Ally {
                         creature,

@@ -44,6 +44,8 @@ pub enum DefenceEffect {
     /// Every hit on the actor (a blow, a shot, a throw, a trap) does this much less after its
     /// Protection soaked it, never below 1.
     Pain { value: i32 },
+    /// All the harm done to it, whatever does it, this percent more (Glass saint).
+    HarmTakenPercent { value: i32 },
     /// A creature whose melee blow hits it takes `damage` (Barbed hide): no blow, no roll, and
     /// no experience if it dies of it.
     Barbs { damage: i32 },
@@ -80,6 +82,8 @@ pub struct DefenceMods {
     pub slip_percent: i32,
     /// Taken off every hit after the soak, never below 1.
     pub pain: i32,
+    /// Percent more harm it takes, whatever does it.
+    pub harm_taken_percent: i32,
     /// Damage a creature whose melee blow hits it takes (0: none).
     pub barbs: i32,
     /// Resistances in percent, by element id.
@@ -122,6 +126,7 @@ impl DefenceMods {
             }
             DefenceEffect::SlipPercent { value } => self.slip_percent += value,
             DefenceEffect::Pain { value } => self.pain += value,
+            DefenceEffect::HarmTakenPercent { value } => self.harm_taken_percent += value,
             DefenceEffect::Barbs { damage } => self.barbs += damage,
             DefenceEffect::Resist { value, damage } => {
                 let element = damage.as_deref().or(choice).unwrap_or_default();

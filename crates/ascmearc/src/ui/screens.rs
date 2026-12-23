@@ -1902,19 +1902,19 @@ mod tests {
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
-        // The rest prompt: Esc cancels it; a letter answers it.
-        let rest = (KeyCode::KeyB, "b");
-        frame(&mut app, &[rest]);
-        assert_eq!(app.mode(), &InputMode::Rest);
-        frame(&mut app, &[ESC]);
+        // The go menu's `e` explores, as `x` does in play, and its `w` waits an hour.
+        for keys in [
+            &[(KeyCode::Period, "."), (KeyCode::KeyE, "e")][..],
+            &[(KeyCode::KeyX, "x")],
+        ] {
+            let before = actions(&app).len();
+            frame(&mut app, keys);
+            assert_eq!(app.mode(), &InputMode::Normal);
+            assert_eq!(actions(&app)[before..], [Action::Explore]);
+        }
+        frame(&mut app, &[(KeyCode::Period, "."), (KeyCode::KeyW, "w")]);
         assert_eq!(app.mode(), &InputMode::Normal);
-        assert!(names(&app).is_empty());
-        frame(&mut app, &[rest, (KeyCode::KeyH, "h")]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-        assert!(matches!(
-            actions(&app).last(),
-            Some(Action::Rest(ascmearc_simulation::Rest::For(_)))
-        ));
+        assert_eq!(actions(&app).last(), Some(&Action::Rest));
     }
 
     #[test]

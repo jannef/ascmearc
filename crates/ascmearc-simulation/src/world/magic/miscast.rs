@@ -295,12 +295,13 @@ impl World {
                     ))
                     .max(1);
                 let kind = damage.or(cast.def.damage_type);
-                let mut amount = self.resisted(caster, Damage::new(amount, kind));
-                if protected && let Some(me) = self.state.actors.get(&caster) {
-                    amount = amount.min(me.hp - 1);
-                }
+                let amount = self.resisted(caster, Damage::new(amount, kind));
                 if amount > 0 {
-                    self.hurt(caster, amount, Harm::Place, events);
+                    let harm = match protected {
+                        true => Harm::Spared,
+                        false => Harm::Place,
+                    };
+                    self.hurt(caster, amount, harm, events);
                 }
             }
             MishapEffect::Refund => {

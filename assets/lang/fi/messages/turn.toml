@@ -12,7 +12,6 @@ comes_into_view = { text = "{who:Counted_nom} tulee näkyviin", of = "bd39b8" }
 danger_in_the_way = { text = "Tiellä vaanii vaara.", of = "f7eb9e" }
 dazzled = { text = "Kirkas valo häikäisee sinut.", of = "580ad3" }
 dies_of_status = { text = "{who:Nom} {dies:bare}.", of = "e15a11" }
-do_not_rest = { text = "Et lepää.", of = "765d34" }
 falls_below = { by = "what.number", one = "{what:Nom} putoaa kauas alas maahan.", other = "{what:Nom} putoavat kauas alas maahan.", of = "444038" }
 falls_through_ice = { text = "{who:Nom} putoaa jään läpi!", of = "e1badb" }
 flies_past = { text = "Jokin viuhahtaa ohitsesi.", of = "3a0095" }
@@ -32,8 +31,6 @@ rain_grows_heavy = { text = "Sade yltyy.", of = "daef75" }
 rain_stops = { text = "Sade lakkaa.", of = "3a2e01" }
 rain_stops_sky_clears = { text = "Sade lakkaa ja taivas kirkastuu.", of = "50d81b" }
 rain_turns_to_snow = { text = "Sade muuttuu lumeksi.", of = "4aaef1" }
-rest_until_dawn = { text = "Lepäät aamunkoittoon asti.", of = "3c5701" }
-rest_until_dusk = { text = "Lepäät iltahämärään asti.", of = "d4eace" }
 rested_for = { text = "Lepäät {time:gen}.", of = "b553f3" }
 sky_clears = { text = "Taivas kirkastuu.", of = "add038" }
 snow_eases = { text = "Lumisade heikkenee.", of = "ad9ac0" }

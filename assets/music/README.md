@@ -22,6 +22,27 @@ Owner, 2026-12-01:
 A score here is the score as printed, at sounding pitch, one voice per printed part. The reduction
 onto synth channels (patches, swells, loop points) is a separate performance file.
 
+## Making the next one
+
+**The *Ring*'s first editions** are all on the Bayerische Staatsbibliothek's servers, open to any client.
+A page is `https://api.digitale-sammlungen.de/iiif/image/v2/<id>_<scan, 5 digits>/full/full/0/default.jpg`;
+`full/500,/0` gives it 500 pixels wide. The ids: *Rheingold* `bsb11134046` (from the catalogue, not
+opened yet), *Walküre* `bsb11176021`, *Siegfried* `bsb11307367` (scan = page + 14),
+*Götterdämmerung* `bsb11326151`.
+
+**Finding a passage:** contact sheets of 12 pages at 500 pixels show the tempo words, the thick and
+the thin pages and the stage directions. Read the notes from crops enlarged two or three times.
+
+**Proofreading:** type a second reading from the scan, as printed, and let `cargo xtask music
+PIECE.abc --against READING` compare it (`xtask/src/music_compare.rs` has its form). The reading
+stays out of the repository.
+
+**Traps:**
+- A fermata on a tied note's first part holds the whole tied note, and a second one inside it is
+  refused. To hold only the end, mark only the last part.
+- abcjs scales its times after a `Q:` inside a tune, so a piece with one differs from it and is
+  listed in `tests/music/abcjs/differences.toml`.
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
@@ -209,3 +230,28 @@ the file's header.
 **Performance.** `tavern_set.toml`: every voice on the `portative` (`data/sounds/organ.toml`:
 four harmonic partials, a gentle chiff of the octave and the twelfth at the attack, a little
 wind), the hands placed close together, the low voices 4 dB under the tune; no cue yet.
+
+## `siegfried_horn_call.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: Siegfried's long horn call,
+which wakes Fafner. 57 bars, 5 voices, about 100 seconds. The horn is alone for 43 bars; the two
+tubas wake under its last eleven, the cellos and basses stir once, and the piece turns back to
+the horn.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, page 221, from
+"Mässig bewegt" to the second bar of the last system. Bayerische Staatsbibliothek, 2 Mus.pr.
+2859-3, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11307367-7> (scan 235), marked as the
+BSB's others are: no image of it is in the repository. No scan of Schott's study score was found.
+
+**Ours:** the tempo values and the stop after bar 57. The call's last note falls on the first beat of
+a phrase of the tubas, so the piece runs to that phrase's end.
+
+**Status: transcribed and proofread by two readers** against the scan at several times its size,
+the exported MIDI compared note by note with the first's second reading. The places the print
+leaves in doubt are in the file's header; none is a pitch.
+
+**Conventions,** besides the *Vorspiel*'s: `K:F`, the horn's sounding key. The tubas' 4/4 against the
+horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does with 12/8.
+
+**Performance.** `siegfried_horn_call.toml`: the horn in the middle, since the print has it on the
+stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of rest; no cue yet.

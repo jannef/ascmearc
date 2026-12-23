@@ -152,7 +152,7 @@ pub(in crate::world) enum Toward {
 /// action's ([`Keep`]), and its steps.
 #[derive(Clone, Debug)]
 pub(in crate::world) struct Running {
-    keep: Keep,
+    pub keep: Keep,
     steps: Steps,
 }
 

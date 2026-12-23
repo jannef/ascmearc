@@ -235,8 +235,7 @@ impl World {
             .map(|_| self.level_hp(&content))
             .sum();
         if let Some(player) = self.state.actors.get_mut(&self.state.player) {
-            player.edit(&content).hp_base += hp;
-            player.hp += hp;
+            player.grow_hp_base(&content, hp);
         }
         self.level_up_mana(before, after);
         self.action

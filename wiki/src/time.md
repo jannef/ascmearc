@@ -54,7 +54,7 @@ or taking a step, takes 6 seconds. Costlier actions take longer, and a step thro
 [overworld](overworld.md#travel) are journeys of minutes or hours. Creatures that are
 [quicker](turns.md#speed) than you take less time for the same action, so they act more often. See
 [Turns and movement](turns.md) for what each action costs, and [Resting](resting.md) for passing
-a long time at once.
+an hour at once.
 
 Actions that do not change the world, such as looking around, opening menus, and reading help, take
 no time. Refused actions, such as walking into a wall, take no time either.

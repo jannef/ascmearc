@@ -15,11 +15,9 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 - [Disarming a trap](traps.md#disarming-traps), with more than one known trap beside you, asks
   `Disarm in which direction? (Esc to cancel)`
   (see [Traps](traps.md#disarming-traps)).
-- [Resting](resting.md#how-resting-works) asks how long (see [Resting](resting.md)).
 
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
-cancels the prompt. The [rest prompt's](resting.md#how-resting-works) keys (`h`, `d`, `n`) are its
-own and fixed: in play `d` still drops.
+cancels the prompt.
 
 A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
 (see [Traps](traps.md)), leaving a [shop](shops.md) owing money, and dropping something a shop
@@ -32,7 +30,7 @@ them without touching any key of play.
 ## The go menu
 
 `.` (or the numpad's decimal key) opens the go menu on the message line: `Go: a direction, < >,
-[Tab] places, [e]xplore, [l]ook`. It takes no time until you set off.
+[Tab] places, [e]xplore, [w]ait an hour, [l]ook`. It takes no time until you set off.
 
 - A movement key [runs](turns.md#running) that way.
 - `>` or `<` [runs to the nearest stairs](turns.md#running-to-the-stairs) down or up.
@@ -40,10 +38,11 @@ them without touching any key of play.
   `Shift`+`Tab` picks the one before. A [panel](#look-mode) beside it says what is there, and dots on
   the map show the way. `Enter` walks there.
 - `e` [explores](turns.md#exploring).
+- `w` [waits an hour](resting.md#how-resting-works).
 - `l` goes on to [look mode](#look-mode), with the cursor on the place you picked, or on you.
 - `Esc` cancels.
 
-These keys are fixed. If you have given `e` or `l` to a movement key, it runs that way here too.
+These keys are fixed. If you have given `e`, `w` or `l` to a movement key, it runs that way here too.
 
 ## Something beside you
 

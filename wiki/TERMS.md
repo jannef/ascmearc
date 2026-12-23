@@ -90,7 +90,7 @@ above.
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |
-| Resting, rest until dawn | `resting.md#how-resting-works` |
+| Resting, waiting an hour | `resting.md#how-resting-works` |
 | Running | `turns.md#running` |
 | Exploring | `turns.md#exploring` |
 | Going to a place you know, the go menu | `turns.md#going-to-a-place`, `controls-prompts.md#the-go-menu` |
@@ -167,6 +167,7 @@ above.
 | Heresy, apostasy, conversion: praying at the other side's altar | `altars-forges-springs.md#heresy-the-other-sides-altar` |
 | Taking up a faith, the faithless at a living altar | `altars-forges-springs.md#taking-up-a-faith` |
 | An old altar, the gamble | `altars-forges-springs.md#old-altars` |
+| A bargain, struck at an old altar | `altars-forges-springs.md#bargains` |
 | The rite at an altar (Consecrate, Defile leaving an altar old) | `altars-forges-springs.md#the-rite-at-an-altar` |
 | Forge, tempering, Fine, Marvellous, Masterwork, damaged items | `altars-forges-springs.md#forges` |
 | Makeshift anvil, Field forge | `altars-forges-springs.md#the-makeshift-anvil` |

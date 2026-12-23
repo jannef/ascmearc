@@ -69,7 +69,6 @@ impl Gameplay<'_> {
                 Action::Fire(view.viewer())
             }
             KeyCommand::Look => return Some((InputMode::Look(game.world.player_pos()), None)),
-            KeyCommand::Rest => return Some((InputMode::Rest, None)),
             // What a step asks first, a run's first step asks too: the dialog's answer is a plain
             // step; with nothing to ask, the step or the run. A held key stops there (repeats
             // never open the dialog).

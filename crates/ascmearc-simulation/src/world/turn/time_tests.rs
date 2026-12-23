@@ -159,17 +159,61 @@ fn cellar_at_camp(grounds: &Scene) -> World {
 }
 
 #[test]
-fn resting_passes_turns_until_the_goal() {
+fn a_wait_passes_the_turns_of_an_hour() {
     let mut w = cellar_at_camp(&grounds());
     let turn = w.turn();
     let rat = w.state().actors[&ActorId(1)].clone();
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert!(out.took_turn);
     assert_eq!(out.elapsed, Duration::hours(1));
     assert_eq!(w.turn(), turn + 600, "one turn per six seconds");
     assert_eq!(last_message(&w), "You rest for 1 hour.");
     let still = &w.state().actors[&ActorId(1)];
     assert_eq!(*still, rat, "other levels stand still");
+}
+
+/// Taken in steps, taken by [`World::apply`], and rested through with no step on the way: the
+/// same hour, with a creature about.
+#[test]
+fn an_hour_waited_in_twelve_steps_is_the_hour_waited_at_once() {
+    let mut camp = world_at("camp");
+    camp.player_mut().hp = 1;
+    let mut whole = camp.clone();
+    whole.apply(&Action::Rest);
+    let mut w = camp.clone();
+    let mut shown = Vec::new();
+    w.start(&Action::Rest);
+    while w.run_pending() {
+        shown.push(w.time().since(camp.time()));
+        w.go_on();
+    }
+    let every_five: Vec<_> = (1..12).map(|n| Duration::minutes(5 * n)).collect();
+    assert_eq!(shown, every_five, "and the twelfth ends it");
+    assert_eq!(w.state_hash(), whole.state_hash());
+    assert_eq!(w.messages(), whole.messages());
+
+    let mut unbroken = camp.clone();
+    unbroken.rest_until(camp.time() + Duration::hours(1), &mut Vec::new());
+    // What an action of the player's leaves.
+    unbroken.player_mut().waited = true;
+    assert_eq!((w.time(), w.turn()), (unbroken.time(), unbroken.turn()));
+    assert_eq!(w.state().actors, unbroken.state().actors);
+}
+
+/// A key stops the wait after the step it took: it says how long it was, trains nothing, and
+/// replays with its steps counted.
+#[test]
+fn a_wait_halted_ends_there_and_says_how_long_it_was() {
+    let mut w = cellar_at_camp(&grounds());
+    let mut replayed = w.clone();
+    let before = w.state().player().rare().stat_marks;
+    w.start(&Action::Rest);
+    w.go_on();
+    w.halt();
+    assert_eq!(last_message(&w), "You stop resting after 10 minutes.");
+    assert_eq!(w.state().player().rare().stat_marks, before);
+    replayed.apply_halted(&Action::Rest, 2);
+    assert_eq!(replayed.state_hash(), w.state_hash());
 }
 
 #[test]
@@ -185,14 +229,14 @@ fn a_rest_is_sure_of_no_one_coming_for_as_long_as_the_nearest_hostile_needs() {
 fn a_rest_stopped_says_who_came_into_view_and_after_how_long() {
     // On which turn: `cost_tests.rs`.
     let mut w = world_at("hall");
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert!(out.elapsed < Duration::hours(1) && w.turn() > 1);
     let rested = (w.content).english_word(out.elapsed.spoken(), "bare");
     let said = format!("A giant rat comes into view; you stop resting after {rested}.");
     assert_eq!(last_message(&w), said);
     // Resting on with the rat in view goes on until it leaves and comes back.
     let before = w.turn();
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert!(w.turn() > before + 1);
 }
 
@@ -211,46 +255,10 @@ fn skipping_time_moves_only_the_clock() {
 
 #[test]
 fn time_is_part_of_the_state_and_replays_reproduce_it() {
-    let actions = "move:E move:E rest:1h skip:2h move:E rest:dawn wait";
+    let actions = "move:E move:E rest skip:2h move:E rest*8 wait";
     let (w, _) = replays_and_saves(world_at("camp"), actions);
     // The state hash covers the clock.
     let mut state = w.state().clone();
     state.time += secs(1);
     assert_ne!(state.hash(), w.state_hash());
-}
-
-#[test]
-fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
-    // From a start in the day and one in the night, a second before the crossing, and on it
-    // (then the next is a day away), a rest nothing stops ends at the sun's next rising or
-    // setting and says so, on the equator of an untilted world and under the built-in sky.
-    let equator = grounds().edit(
-        "sky",
-        "latitude = 60.17\ntilt = 23.44",
-        "latitude = 0.0\ntilt = 0.0",
-    );
-    for grounds in [equator, grounds()] {
-        let start = cellar_at_camp(&grounds);
-        let sky = start.content().sky().clone();
-        for (goal, said) in [
-            (Rest::Dawn, "You rest until dawn."),
-            (Rest::Dusk, "You rest until dusk."),
-        ] {
-            let crossing = |t: GameTime| match goal {
-                Rest::Dawn => crate::light::Sun::next_rise(t, &sky).expect("it rises"),
-                _ => crate::light::Sun::next_set(t, &sky).expect("it sets"),
-            };
-            let next = crossing(start.time()).since(start.time()).as_seconds();
-            for skip in [0, 12 * 3600, next - 1, next] {
-                let mut w = start.clone();
-                w.apply(&Action::SkipTime(secs(skip)));
-                let want = crossing(w.time());
-                assert!(want > w.time());
-                w.apply(&Action::Rest(goal));
-                let from = (sky.latitude, goal, skip);
-                assert_eq!(w.time(), want, "{from:?}: {}", last_message(&w));
-                assert_eq!(last_message(&w), said, "{from:?}");
-            }
-        }
-    }
 }

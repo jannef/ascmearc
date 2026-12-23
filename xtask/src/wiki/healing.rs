@@ -45,7 +45,7 @@ pub(super) fn pace(percent: u32) -> String {
 pub(super) fn healing(content: &Content) -> String {
     let mut out = String::from("| While | Hit points come back |\n|---|---|\n");
     let resting = u32::from(content.healing().resting);
-    let _ = writeln!(out, "| Resting (`R`) | {} |", pace(resting));
+    let _ = writeln!(out, "| Resting | {} |", pace(resting));
     for def in content.status_defs().iter().filter(|s| s.regen != 100) {
         let _ = writeln!(out, "| {} | {} |", def.name, pace(u32::from(def.regen)));
     }
@@ -687,7 +687,7 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
 /// Every way to end status `status` sooner than it wears off, from the data: what you
 /// drink or eat that names one of its `cured_by` means, any magical healing, the scroll of restoration and a
 /// temple's cure by theirs, the spells that cleanse it, a prayer, the Heal skill's
-/// treatment, the talents' actives that end it, and an altar's answers.
+/// treatment, and the talents' actives that end it.
 fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String> {
     let id = StatusId(status as u16);
     let named = |cures: &[String]| cures.iter().any(|c| def.cured_by.contains(c));
@@ -749,15 +749,6 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
                 _ => {}
             }
         }
-    }
-    let altar = (content.outcomes().iter())
-        .flat_map(|t| t.outcomes.iter())
-        .any(|o| {
-            o.effect.cure.contains(&id)
-                || (o.effect.cure_by.as_ref()).is_some_and(|c| def.cured_by.contains(c))
-        });
-    if altar {
-        out.push("now and then an [altar](altars-forges-springs.md#praying-at-an-altar)".into());
     }
     out
 }

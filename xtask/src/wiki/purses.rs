@@ -1,10 +1,10 @@
 //! Coins and loose gems (`data/purses.toml`, docs/dev/items.md): every place's purse, from its
-//! row of the purse table and the data the row defers to (a dungeon's, a room's, an outcome's,
+//! row of the purse table and the data the row defers to (a dungeon's, a room's,
 //! the stipend's, a quest's), and the floors' purses by dungeon.
 
 use ascmearc_simulation::content::{Content, RowCoins};
 use ascmearc_simulation::dice::Dice;
-use ascmearc_simulation::wealth::{Coins, Gems, Purse, Source};
+use ascmearc_simulation::wealth::{Coins, Gems, Source};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -53,25 +53,6 @@ pub(super) fn gems_text(gems: Option<Gems>) -> String {
         _ => dice_text(g.dice),
     };
     by_chance(g.chance, count)
-}
-
-/// A purse in a few words, for a sentence: "a loose gem 5 times in 100".
-pub(super) fn purse_words(purse: &Purse) -> String {
-    let mut parts = Vec::new();
-    if purse.coins.is_some() {
-        parts.push(format!("{} coins", coins_text(purse.coins)));
-    }
-    if let Some(g) = purse.gems {
-        let what = match (g.dice.is_fixed(), g.dice.bonus()) {
-            (true, 1) => "a loose gem".to_string(),
-            _ => format!("{} loose gems", dice_text(g.dice)),
-        };
-        parts.push(by_chance(g.chance, what));
-    }
-    match parts.is_empty() {
-        true => "nothing".into(),
-        false => parts.join(" and "),
-    }
 }
 
 /// Whether the finder's talents count for `source`: yes, no, or (the stipend) its own.
@@ -188,21 +169,6 @@ pub(super) fn purses(content: &Content) -> String {
         gems_text(drop.gems),
         Source::Drop,
     );
-    // A feature's: the outcomes that leave loot with a purse.
-    let mut features: Vec<Purse> = (content.outcomes().iter())
-        .flat_map(|t| t.outcomes.iter())
-        .filter_map(|o| o.effect.purse)
-        .collect();
-    features.dedup();
-    if let [purse] = features.as_slice() {
-        row(
-            "Left by a [feature](altars-forges-springs.md) beside its item, where it leaves one \
-             of any rarity",
-            coins_text(purse.coins),
-            gems_text(purse.gems),
-            Source::Feature,
-        );
-    }
     let rules = content.stipend();
     row(
         "The [aristocrat's stipend](class-aristocrat.md#stipend), each level",

@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 pub(in crate::world) enum Long {
     #[default]
     None,
-    /// A rest or a smoke (`World::rest`, `World::smoke`): the player heals faster.
+    /// A wait of an hour or a smoke (`World::rest_on`): the player heals faster.
     Rest,
     /// A search, which is waiting: sounds heard then train Listen.
     Search,
@@ -76,7 +76,7 @@ pub(in crate::world) struct ActionState {
     /// The price of the turns the player sleeps on through this turn (`den.rs` `World::doze`):
     /// 0 when they do not; a blow before they are ready gives back what is left.
     pub dozing: i64,
-    /// The run under way between its steps (`world/turn/stepwise.rs`).
+    /// The run or the wait under way between its steps (`world/turn/stepwise.rs`).
     pub pending: Option<Box<Pending>>,
     /// The player's weapon active: what its attack does beyond a plain one, read where that is
     /// resolved (`weapon_active.rs`).

@@ -119,7 +119,7 @@ enchantments.", or how many more it could bear.
 ## Finding them
 
 Items are found in a few places: on the floor, in vaults, in chests and treasure rooms, in
-hoards and dens, dropped by creatures, and left by features. Each place has its own number of
+hoards and dens, and dropped by creatures. Each place has its own number of
 items and the least [rarity](#rarity) they may be. Every item then rolls its rarity by the same
 odds everywhere, with the rarities below the place's least left out, and a rare item may be a
 unique of [the drop pool](#the-drop-pool) instead. Talents that make finds better work the same
@@ -620,8 +620,8 @@ Some uniques are never placed anywhere. Instead, any [rare](#rarity) item you fi
 one of them: **1 in 50** rare finds is a unique of the pool in its place.
 
 - **Where**: anything found as loot. Items lying on a floor or in a vault, in a [chest](chests.md) (or the
-  [mimic](mimics.md) in its place), in a treasure room or a creature's hoard, what a creature drops when it
-  dies, and what a feature such as an altar leaves you. What creatures wear, shops sell, traders
+  [mimic](mimics.md) in its place), in a treasure room or a creature's hoard, and what a creature drops when it
+  dies. What creatures wear, shops sell, traders
   offer, and quests pay never is.
 - **Which**: only a unique whose own item level the find's [item level](affixes.md#base-items)
   reaches. A find's item level follows the [danger](dungeons.md#who-lives-there-and-how-many) of where it lies or of the creature that

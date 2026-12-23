@@ -40,6 +40,9 @@
 #   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries besides its shop's
 #             purse (`carry`, as in level legends), and what of that it wields and wears
 #             (`wield`, `wear`)
+#   [keeper.growth]  how every creature with the trait `shopkeeper` keeps pace with the highest
+#             level the player has reached, by companions.toml's `[growth]`: its grade is
+#             `grade_percent` of it, never below its type's level
 #
 # Each [[shop]]:
 #   id        the kind's id (level files name it: `[[shop]] kind = "general_store"`)
@@ -90,6 +93,15 @@ creature = "shopkeeper"
 carry = ["spear", "small_shield", "chain_mail", "iron_helm"]
 wield = ["spear", "small_shield"]
 wear = ["chain_mail", "iron_helm"]
+
+[keeper.growth]
+grade_percent = 200
+hp_per_level = 7
+to_hit_every = 10
+damage_bonus_every = 6
+damage_dice_every = 16
+defence_every = 12
+stat_every = 16
 
 [[shop]]
 id = "general_store"

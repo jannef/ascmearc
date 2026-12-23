@@ -176,7 +176,7 @@ fn only_levels_with_a_danger_keep_a_spawner() {
     // The showcase's hand-made levels have none, so their states are as they were.
     let content = builtin();
     let mut d = World::new(content, "arena", Some(3)).expect("world");
-    run(&mut d, "rest:24h spawn");
+    run(&mut d, "rest*24 spawn");
     assert!(
         d.state
             .levels
