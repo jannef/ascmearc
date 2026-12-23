@@ -247,8 +247,8 @@ pub struct GlowInstance {
     /// The glow's colour, linear RGB, and its strength.
     pub color: [f32; 4],
     /// The glyph's slot in [`Glow::atlas`] and a seed for its glints' beats: `slot << 16 | seed`.
-    /// Nothing in an instance changes with the time ([`GlowParams::time`]), so unchanged glows
-    /// are not sent again.
+    /// Nothing in an instance changes with the time ([`Frame::time`](super::Frame::time)), so
+    /// unchanged glows are not sent again.
     pub glyph: u32,
 }
 
@@ -268,9 +268,7 @@ pub struct GlowParams {
     pub glyph_square: f32,
     /// 1: the glints are overbright, so they bloom.
     pub bloom: f32,
-    /// The visual time in seconds, for the glints' beats, and whether the glints move (0 or 1:
-    /// none without motion).
-    pub time: f32,
+    /// Whether the glints move (0 or 1: none without motion).
     pub motion: f32,
 }
 

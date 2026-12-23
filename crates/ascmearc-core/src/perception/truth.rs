@@ -919,9 +919,7 @@ impl<'a> PerceptionView<'a> {
                 Some(crate::ability::Unavailable::NoUnknownScroll)
             }
             // Make do and mend needs a damaged thing carried, not worn (`world/crafting/make_do.rs`).
-            Ability::Class(crate::content::ClassActive::MakeDo)
-                if !crate::world::mends_any(self.player) =>
-            {
+            Ability::MakeDo if !crate::world::mends_any(self.player) => {
                 Some(crate::ability::Unavailable::NothingToMend)
             }
             // Sic 'em needs its beast on the level (`world/allies/sic.rs`).
@@ -929,12 +927,10 @@ impl<'a> PerceptionView<'a> {
                 Some(crate::ability::Unavailable::NoCompanion)
             }
             // Rigging is on a level, never the overworld (`world/crafting/rig.rs`).
-            Ability::Class(crate::content::ClassActive::Rig) => {
-                (ability.unavailable(self.player, self.content)).or_else(|| {
-                    (self.level.kind() == crate::content::LevelKind::Overworld)
-                        .then_some(crate::ability::Unavailable::NotHere)
-                })
-            }
+            Ability::Rig => (ability.unavailable(self.player, self.content)).or_else(|| {
+                (self.level.kind() == crate::content::LevelKind::Overworld)
+                    .then_some(crate::ability::Unavailable::NotHere)
+            }),
             // A companion is one at a time (Tame).
             Ability::Tame if self.companion().is_some() => {
                 Some(crate::ability::Unavailable::HaveCompanion)
@@ -947,9 +943,7 @@ impl<'a> PerceptionView<'a> {
                 .unavailable(self.player, self.content))
             .filter(|&why| why != crate::ability::Unavailable::NothingToTreat),
             // Field forge sets an anvil on a level, never the overworld (`world/crafting/field_forge.rs`).
-            Ability::Class(crate::content::ClassActive::FieldForge)
-                if self.level.kind() == crate::content::LevelKind::Overworld =>
-            {
+            Ability::FieldForge if self.level.kind() == crate::content::LevelKind::Overworld => {
                 Some(crate::ability::Unavailable::NotHere)
             }
             // On or beside an altar Pray prays at it (`world/faith/altar.rs`): an old one's gamble

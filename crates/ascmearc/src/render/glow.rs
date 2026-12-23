@@ -73,8 +73,6 @@ pub struct Glows {
     pub cell: Vec2,
     /// The map font's size in pixels: the glowing glyphs are rasterised at it.
     pub glyph_px: f32,
-    /// Visual time, for the glints.
-    pub time: f32,
     /// Whether the glints move (`motion`), and whether they bloom (the `glow` switch).
     pub motion: bool,
     pub bloom: bool,
@@ -145,7 +143,6 @@ pub(crate) fn compose(
         columns: glyph_glow::COLUMNS,
         glyph_square: glow.cell_height.ceil(),
         bloom: if glows.bloom { 1.0 } else { 0.0 },
-        time: if glows.motion { glows.time } else { 0.0 },
         motion: if glows.motion { 1.0 } else { 0.0 },
     };
     let key = h.to_bits();
@@ -335,25 +332,6 @@ mod tests {
         let resized = composed(&mut world, false);
         assert!(resized.atlas.is_some() && resized.instances.is_some());
         assert!(resized.params.glyph_slot > slot);
-    }
-
-    // The time is the parameters', so glows that stay as they were are not sent again
-    // while their glints move.
-    #[test]
-    fn the_glows_stay_while_the_time_moves() {
-        let mut world = world();
-        world.glows.motion = true;
-        world.glows.time = 1.0;
-        let first = composed(&mut world, false);
-        assert!(first.instances.is_some());
-        assert_eq!((first.params.time, first.params.motion), (1.0, 1.0));
-        world.glows.time = 1.25;
-        let later = composed(&mut world, false);
-        assert_eq!(later.instances, None, "the glows stay");
-        assert_eq!(later.params.time, 1.25);
-        world.glows.motion = false;
-        let still = composed(&mut world, false);
-        assert_eq!((still.params.time, still.params.motion), (0.0, 0.0));
     }
 
     // Nothing made of the glyphs is older than the consoles' atlas.

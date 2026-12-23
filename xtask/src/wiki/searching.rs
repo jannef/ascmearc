@@ -90,11 +90,7 @@ pub(super) fn search_depths(content: &Content) -> String {
             let generator = plan.generator.kind();
             let doors = match plan.secret_doors {
                 _ if generator == GeneratorKind::Tower => "none (a tower hides no doors)".into(),
-                _ if matches!(
-                    generator,
-                    GeneratorKind::Caves | GeneratorKind::Tunnels | GeneratorKind::Passage
-                ) =>
-                {
+                _ if generator == GeneratorKind::Caves => {
                     "none (these floors have no doors)".into()
                 }
                 [0, 0] => "none".to_string(),

@@ -45,6 +45,7 @@ use super::{
     ActionKind, Content, ContentError, DamageTypeDef, StatusDef, StatusId, WeaponSkillDef,
     WeaponSkillId,
 };
+use crate::action::Action;
 use crate::combat::Category;
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -538,14 +539,14 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
     if matches!(effect, WeaponDoes::ReflectSpell { .. }) && triggers != [Trigger::SpellBlocked] {
         return Err("a `reflect_spell` fires on `spell_blocked`".into());
     }
-    // `use:ID` names an active: never a spell's, a class active's, or a birth sign gift's id,
-    // which the action text reads first.
-    if active.is_some()
-        && (content.spell_id(&spec.id).is_some()
-            || super::ClassActive::from_id(&spec.id).is_some()
-            || super::SignActive::from_id(&spec.id).is_some())
-    {
-        return Err("an active's id is no spell's, class active's, or birth sign gift's".into());
+    // `use:ID` names an active: never a spell's id, nor one the action text reads as another
+    // ability's (one it knows not is a [`Action::Cast`]).
+    let free = |id: &str| {
+        content.spell_id(id).is_none()
+            && matches!(format!("use:{id}").parse(), Ok(Action::Cast(..)))
+    };
+    if active.is_some() && !free(&spec.id) {
+        return Err("an active's id is no spell's nor another ability's".into());
     }
     Ok(WeaponAbility {
         id: spec.id,
@@ -937,15 +938,17 @@ mod tests {
                 .to_string();
             assert!(err.contains(want), "{body}: {err}");
         }
-        // `use:ID` reads a spell first: an active never takes a spell's id.
-        let err = load_with(
-            "[[weapon_ability]]\nid = \"blessing\"\nname = \"X\"\ndescription = \"x\"\n\
-             skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
-             stamina = 3\nenergy = { action = \"hold_back\", percent = 100 }\n\
-             [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\n",
-        )
-        .expect_err("a spell's id")
-        .to_string();
-        assert!(err.contains("no spell's"), "{err}");
+        // `use:ID` reads a spell or another ability first: an active never takes its id.
+        for id in ["blessing", "rage", "blaze", "vigour", "rig", "field_forge"] {
+            let err = load_with(&format!(
+                "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
+                 skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
+                 stamina = 3\nenergy = {{ action = \"hold_back\", percent = 100 }}\n\
+                 [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\n"
+            ))
+            .expect_err(id)
+            .to_string();
+            assert!(err.contains("no spell's"), "{id}: {err}");
+        }
     }
 }

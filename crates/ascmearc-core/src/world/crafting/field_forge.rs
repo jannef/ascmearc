@@ -1,6 +1,6 @@
 //! Field forge (the craftsperson design §7.7):
 //! Metalcraft's active (anyone trained in `data/rules/mend.toml`'s `skill` has it),
-//! [`crate::content::ClassActive::FieldForge`], aimed in a direction (`use:field_forge:E`).
+//! [`crate::ability::Ability::FieldForge`], aimed in a direction (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
 //!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
@@ -24,6 +24,7 @@
 //! No draws at all.
 
 use super::work::{Begun, Job, Task};
+use crate::ability::Ability;
 use crate::action::Event;
 use crate::content::{Content, LevelKind, TerrainId};
 use crate::geom::{Dir, Pos};
@@ -149,7 +150,9 @@ impl World {
     /// The setting of an ingot on a heap of stones the way `dir`, or why it is refused: on the
     /// overworld, without an ingot, with a quest's object as the ingot, or where the ground will
     /// not take it (module docs).
-    pub(in crate::world) fn plan_field_forge(&self, dir: Dir) -> Begun {
+    pub(in crate::world) fn plan_field_forge(&self, dir: Option<Dir>) -> Begun {
+        self.may_use(Ability::FieldForge)?;
+        let dir = dir.ok_or(msg::classes::WHICH_WAY)?;
         let seconds = self.content.mend().forge_seconds;
         if self.state.current().kind() == LevelKind::Overworld {
             return Err(msg::crafting::CANNOT_FORGE_OUT_HERE.into());

@@ -8,6 +8,9 @@
 //!   is also how narrow ways come about: a cave closes down to the last cell that joins it);
 //! - a cell opens only beside its own cave, and where no cave that is not linked with it touches.
 //!
+//! On a floor that is one way, two more keep every rock joined to the rock outside, so that no ring
+//! closes: a cell opens only where the floor round it hangs together, and closes only beside rock.
+//!
 //! The stairs with the cells round them and the ground of hand-made rooms are not asked. All of it
 //! is whole numbers, 12 bits after the point.
 
@@ -134,11 +137,12 @@ impl Rock<'_> {
                     let beside = CARDINALS.map(|d| self.cave[q.step(d)]);
                     if let Some(cave) = beside.into_iter().find(|c| *c != NOBODY)
                         && self.walled(usize::from(cave), q)
+                        && self.is_loose(q)
                     {
                         self.cave[q] = cave;
                         count(&mut floor, q, 1);
                     }
-                } else if said[0] <= -SURE && is && self.joined_without(q) {
+                } else if said[0] <= -SURE && is && self.joined_without(q) && self.is_rim(q) {
                     self.cave[q] = NOBODY;
                     count(&mut floor, q, -1);
                 }

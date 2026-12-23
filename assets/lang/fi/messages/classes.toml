@@ -68,4 +68,3 @@ use_it_on_what = { text = "Mihin käytät sen?", of = "6d114a" }
 warmth_flows_from_hands = { text = "Lämpö virtaa käsistäsi.", of = "80bff0" }
 which_way = { text = "Mihin suuntaan?", of = "bd07cf" }
 will_holds = { text = "{who:Gen} tahto kestää.", of = "f4cbb2" }
-works_on_nothing_carried = { text = "`{id:bare}` ei toimi millään kantamallasi.", of = "f3e5c4" }

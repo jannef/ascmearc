@@ -1,5 +1,5 @@
 //! Loops that cut a detour: the pass on a drawn floor, and the check the kinds' tests
-//! (`rooms_tests.rs`, `tunnels_tests.rs`) run on their own floors.
+//! (`rooms_tests.rs`) run on their own floors.
 
 use super::*;
 use crate::content::{Content, Loops};

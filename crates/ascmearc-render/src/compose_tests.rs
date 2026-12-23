@@ -101,7 +101,7 @@ fn made(gpu: &Gpu, row: &Row, params: &LightParams, time: f32) -> Renderer {
 /// `frame` with `params` at `time`, taken and drawn.
 fn again(gpu: &Gpu, renderer: &mut Renderer, mut frame: Frame, params: &LightParams, time: f32) {
     frame.light_params = params.clone();
-    frame.map.params.time = time;
+    frame.time = time;
     renderer.take(&mut frame);
     drawn(gpu, renderer, [4, 4]);
 }

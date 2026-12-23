@@ -1909,8 +1909,15 @@ impl World {
             Action::Decipher { item } => return self.start_decipher(*item),
             Action::Temper { item } => return self.set_to(self.plan_temper(*item)),
             Action::Whittle { item } => return self.set_to(self.plan_whittle(*item)),
+            Action::MerchantsEye(item) => return self.merchants_eye(*item),
+            Action::MakeDo(item) => return self.set_to(self.plan_make_do(*item)),
+            Action::FieldForge(dir) => return self.set_to(self.plan_field_forge(*dir)),
             Action::Salvage { item } => return self.set_to(self.plan_salvage(*item)),
             Action::Rig { rig, dir } => return self.set_to(self.plan_rig(rig, *dir)),
+            Action::BareRig => {
+                let why = self.may_use(crate::ability::Ability::Rig).err();
+                return self.refuse(why.unwrap_or(crate::msg::classes::RIG_WHAT_WHERE.into()));
+            }
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
             Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
@@ -1918,7 +1925,6 @@ impl World {
             Action::Resume => return self.resume_shape(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
             Action::UseAt(active, at) => return self.use_class_at(*active, *at, events),
-            Action::UseOn(active, item) => return self.use_class_on(*active, *item),
             Action::Gift(active, at) => return self.use_gift(*active, *at, events),
             // A `use:ID` that names no spell but a weapon active is that active.
             Action::Cast(id, at)

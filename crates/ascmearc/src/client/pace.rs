@@ -3,7 +3,7 @@
 //! `still` while nothing does (`data/looks/pace.toml`; docs/dev/client.md, `wait`).
 //!
 //! A frame moves when it sends what the host does not hold (a payload sent only when it
-//! changed was sent; a layer's parameters but its clock differ from the last frame's), when its
+//! changed was sent; a layer's parameters differ from the last frame's), when its
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
 //! host holds moves by itself on the GPU with the visual time: an animated or hot cell, a
 //! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask. With
@@ -37,45 +37,26 @@ pub(super) struct Motion {
     curves: bool,
     /// The last frame's part of the light (`Frame::light_params`): no clock in it.
     light: LightParams,
-    /// The last frame's layer parameters, with their clocks stopped.
+    /// The last frame's layer parameters.
     params: Option<Params>,
     /// The visual time of the last frame that moved by itself.
     moved: f32,
 }
 
-/// The layers' parameters with their clocks stopped: plain numbers that change when the view
-/// does (a camera's slide, a shake, the darkening), never with the time alone. The burn's are
-/// left out: the burn moves whenever it is on.
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Params {
-    map: ConsoleParams,
-    ui: ConsoleParams,
-    glyphs: FreeGlyphParams,
-    glow: GlowParams,
-    particles: ParticleParams,
-}
-
-impl Params {
-    fn of(frame: &Frame) -> Self {
-        let mut params = Params {
-            map: frame.map.params,
-            ui: frame.ui.params,
-            glyphs: frame.glyphs.params,
-            glow: frame.glow.params,
-            particles: frame.particles.params,
-        };
-        params.map.time = 0.0;
-        params.ui.time = 0.0;
-        params.glow.time = 0.0;
-        params
-    }
-}
+/// The layers' parameters: plain numbers that change when the view does (a camera's slide, a
+/// shake, the darkening), never with the time alone. The burn's are left out: the burn moves
+/// whenever it is on.
+type Params = (
+    [ConsoleParams; 2],
+    FreeGlyphParams,
+    GlowParams,
+    ParticleParams,
+);
 
 impl Motion {
     /// Takes in `frame`, and says whether anything in it moves: it changed what the host holds,
     /// its tints are `fading`, it has a warp, or what the host holds moves with the time.
     pub(super) fn moves(&mut self, frame: &Frame, fading: bool) -> bool {
-        let time = frame.map.params.time;
         let mut changed = frame.atlas.is_some() || frame.anims.is_some();
         if let Some(cells) = &frame.map.cells {
             self.map = animated(cells);
@@ -92,7 +73,7 @@ impl Motion {
         changed |= frame.light.is_some() || frame.burn.field.is_some();
         // The light's own motion (a flicker, the clouds, light easing in) is made on the GPU:
         // nothing of it crosses, so the frame says it moves.
-        let lit = frame.light_params.moves(time);
+        let lit = frame.time < frame.light_params.moves_until();
         if self.light != frame.light_params {
             self.light.clone_from(&frame.light_params);
             changed = true;
@@ -112,7 +93,12 @@ impl Motion {
             self.curves = glyphs.iter().any(on_curve);
             changed = true;
         }
-        let params = Some(Params::of(frame));
+        let params = Some((
+            [frame.map.params, frame.ui.params],
+            frame.glyphs.params,
+            frame.glow.params,
+            frame.particles.params,
+        ));
         if self.params != params {
             self.params = params;
             changed = true;
@@ -122,10 +108,10 @@ impl Motion {
         let post = fading || frame.post.warp.is_some();
         let gpu = self.curves || glints || self.emitters || frame.burn.params.on;
         if changed || post || animated || gpu || lit {
-            self.moved = time;
+            self.moved = frame.time;
             return true;
         }
-        frame.post.bloom && time - self.moved < EXPOSURE_SETTLES
+        frame.post.bloom && frame.time - self.moved < EXPOSURE_SETTLES
     }
 }
 

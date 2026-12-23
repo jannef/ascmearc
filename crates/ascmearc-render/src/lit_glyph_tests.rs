@@ -244,7 +244,7 @@ fn a_look_is_lit_as_the_glyph_is() {
     let at = |glyph: GlyphInstance, looks: Vec<GlyphLook>| {
         let mut frame = scene(light(), glyph);
         // Halfway through a breath of `BREATH_PERIOD`: its far end.
-        frame.map.params.time = 3.0;
+        frame.time = 3.0;
         frame.glyphs.looks = Some(looks);
         rows(&gpu, &frame)
     };

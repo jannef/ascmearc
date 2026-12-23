@@ -24,7 +24,7 @@ fn ink(min: [f32; 2], max: [f32; 2], flags: u32, curve: [u32; 4]) -> GlyphInstan
 /// The picture of `glyph` at visual time `time`.
 fn drawn(gpu: &Gpu, glyph: GlyphInstance, time: f32) -> Vec<[u8; 4]> {
     let mut frame = frame();
-    frame.map.params.time = time;
+    frame.time = time;
     frame.glyphs.instances = Some(vec![glyph]);
     fresh(gpu, &frame, SIZE)
 }

@@ -115,6 +115,21 @@ pub enum Ability {
     /// [`Action::Salvage`], every profession's at once, listed after the skills' own uses while
     /// `data/rules/salvage.toml` exists. Everyone has it; it asks which item ([`Aim::Item`]).
     Salvage,
+    /// Merchant's eye, a careful look that tells a thing the player carries for what it is, as the
+    /// scroll of identify would (`world/classes/merchants_eye.rs`): [`Action::MerchantsEye`],
+    /// Appraise's use. Had by whoever holds `rules/tuning.toml`'s `[merchants_eye] from` of it.
+    MerchantsEye,
+    /// Make do and mend, a damaged thing the player carries mended without an anvil
+    /// (`world/crafting/make_do.rs`): [`Action::MakeDo`]. Had by whoever is trained in a
+    /// profession; unavailable ([`Unavailable::NothingToMend`], the perception knows) with
+    /// nothing damaged to mend.
+    MakeDo,
+    /// Field forge, an ingot set on a heap of stones beside the player: a makeshift anvil, for
+    /// good (`world/crafting/field_forge.rs`): [`Action::FieldForge`], Metalcraft's.
+    FieldForge,
+    /// Rig a trap on a cell beside the player (`world/crafting/rig.rs`): [`Action::Rig`], the use
+    /// of the rigs' skill (Disable device).
+    Rig,
     /// Forage for food in the wild: [`Action::Forage`], Survival's use (the
     /// skill with the `forage` benefit, listed as this in its place, while `data/forage.toml`
     /// exists). Had by whoever is trained in it; unavailable ([`Unavailable::NotHere`]) anywhere
@@ -524,7 +539,7 @@ impl Ability {
             }
         });
         // Rigging traps: the use of the rigs' skill (Disable device).
-        let rig = Ability::Class(ClassActive::Rig);
+        let rig = Ability::Rig;
         // Woodcraft's second use: wedging a door, while some skill gives it.
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
@@ -532,17 +547,12 @@ impl Ability {
         // Survival's second use: marking a foe.
         let mark = Ability::Mark;
         // Appraise's use: the identification look, while the tuning names its skill.
-        let eye =
-            (content.tuning().merchants_eye).map(|_| Ability::Class(ClassActive::MerchantsEye));
+        let eye = (content.tuning().merchants_eye).map(|_| Ability::MerchantsEye);
         // Writing scrolls, while there are blank scrolls.
         let scribe = content.blank_scroll().map(|_| Ability::Scribe);
         // Mending in the field (the material's profession's) and the field forge (Metalcraft's),
         // and every profession's salvage.
-        let crafts = [
-            Ability::Salvage,
-            Ability::Class(ClassActive::MakeDo),
-            Ability::Class(ClassActive::FieldForge),
-        ];
+        let crafts = [Ability::Salvage, Ability::MakeDo, Ability::FieldForge];
         // Birth sign: the active gifts some sign grants, in their order.
         let signs = (SignActive::ALL.iter())
             .filter(|&&a| content.sign_active(a).is_some())
@@ -701,18 +711,16 @@ impl Ability {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
             // Rigging is the rigs' skill's: anyone trained in it rigs.
-            Ability::Class(ClassActive::Rig) => actor.skills.get(content.rigs().skill).is_some(),
+            Ability::Rig => actor.skills.get(content.rigs().skill).is_some(),
             // Mending is the professions', each its materials'.
-            Ability::Class(ClassActive::MakeDo) => {
+            Ability::MakeDo => {
                 (actor.skills.iter()).any(|(s, _)| content.stock().profession(s).is_some())
             }
             // The field forge is Metalcraft's.
-            Ability::Class(ClassActive::FieldForge) => {
-                actor.skills.get(content.mend().forge_skill).is_some()
-            }
+            Ability::FieldForge => actor.skills.get(content.mend().forge_skill).is_some(),
             // The identification look is Appraise's from the tuning's `from`, what lifts the
             // skill counted.
-            Ability::Class(ClassActive::MerchantsEye) => (content.tuning().merchants_eye)
+            Ability::MerchantsEye => (content.tuning().merchants_eye)
                 .is_some_and(|bar| actor.skill_value_of(content, bar.skill) >= bar.from),
             // A power held for a side is had only while the user leans to it (Smite).
             Ability::Class(active) => {
@@ -801,6 +809,10 @@ impl Ability {
             Ability::Mark => "mark",
             Ability::Forage => "forage",
             Ability::Salvage => "salvage",
+            Ability::MerchantsEye => "merchants_eye",
+            Ability::MakeDo => "make_do_and_mend",
+            Ability::FieldForge => "field_forge",
+            Ability::Rig => "rig",
             Ability::Decipher => "decipher",
             Ability::Scribe => "scribe",
             Ability::Heal => "heal",
@@ -835,12 +847,6 @@ impl Ability {
                 // A gift's breath is named apart from its gift (Frost breath, Frost-breathed).
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
             }),
-            Ability::Class(
-                ClassActive::Rig
-                | ClassActive::MakeDo
-                | ClassActive::FieldForge
-                | ClassActive::MerchantsEye,
-            ) => return own_word(content, self),
             Ability::Class(active) => content.class_active(active).map_or("", |a| {
                 // Stillness is named apart from Still mind, its talent.
                 (a.effects.iter().find_map(TalentEffect::active_name)).unwrap_or(&a.name)
@@ -863,10 +869,10 @@ impl Ability {
         };
         let id = match self {
             Ability::Sign(active) => return talent(content.sign_active(active)),
-            Ability::Class(ClassActive::Rig) => msg::ability_description::RIG,
-            Ability::Class(ClassActive::MakeDo) => msg::ability_description::MAKE_DO_AND_MEND,
-            Ability::Class(ClassActive::FieldForge) => msg::ability_description::FIELD_FORGE,
-            Ability::Class(ClassActive::MerchantsEye) => msg::ability_description::MERCHANTS_EYE,
+            Ability::Rig => msg::ability_description::RIG,
+            Ability::MakeDo => msg::ability_description::MAKE_DO_AND_MEND,
+            Ability::FieldForge => msg::ability_description::FIELD_FORGE,
+            Ability::MerchantsEye => msg::ability_description::MERCHANTS_EYE,
             Ability::Class(active) => return talent(content.class_active(active)),
             Ability::Song(id) => return said(description("song", &content.songs().get(id).id)),
             Ability::Spell(spell) => {
@@ -922,14 +928,6 @@ impl Ability {
             Ability::Sign(_) => Source::Sign,
             // Sic 'em is an order to one's companion, anyone's with the talent.
             Ability::Class(ClassActive::Sic) => Source::Ally,
-            // Rigging is Disable device's; mending and the field forge are the
-            // professions'; the identification look is Appraise's.
-            Ability::Class(
-                ClassActive::MakeDo
-                | ClassActive::FieldForge
-                | ClassActive::Rig
-                | ClassActive::MerchantsEye,
-            ) => Source::Skill,
             Ability::Class(_) => Source::Class,
             Ability::Spell(_) => Source::Spell,
             Ability::Skill(_)
@@ -945,6 +943,10 @@ impl Ability {
             | Ability::Forage
             | Ability::Profession(_)
             | Ability::Salvage
+            | Ability::MerchantsEye
+            | Ability::MakeDo
+            | Ability::FieldForge
+            | Ability::Rig
             | Ability::Decipher
             | Ability::ThrowVoice
             | Ability::Scribe
@@ -1006,9 +1008,6 @@ impl Ability {
             Ability::Spell(spell) if aimed(content, spell) => Aim::Cell,
             Ability::Spell(_) => Aim::Nothing,
             Ability::Class(active) if active.aims_cell() => Aim::Cell,
-            Ability::Class(ClassActive::MakeDo) => Aim::Item(ItemList::MakeDo),
-            Ability::Class(active) if active.aims_item() => Aim::Item(ItemList::Identify),
-            Ability::Class(active) if active.aims_rig() => Aim::Rig,
             Ability::Weapon(_, id) => match content.weapon_ability(id).active.map(|a| a.aim) {
                 Some(ActiveAim::Direction) => Aim::Direction,
                 Some(ActiveAim::Cell) => Aim::Cell,
@@ -1027,6 +1026,9 @@ impl Ability {
             | Ability::Hold
             | Ability::Drink => Aim::Nothing,
             Ability::Salvage => Aim::Item(ItemList::Salvage),
+            Ability::MerchantsEye => Aim::Item(ItemList::Identify),
+            Ability::MakeDo => Aim::Item(ItemList::MakeDo),
+            Ability::Rig => Aim::Rig,
             Ability::Give => Aim::Item(ItemList::Give),
             Ability::Decipher => Aim::Item(ItemList::Decipher),
             Ability::Scribe => Aim::Spell,
@@ -1039,6 +1041,7 @@ impl Ability {
             | Ability::Steal
             | Ability::Wedge
             | Ability::Tame
+            | Ability::FieldForge
             | Ability::Gather => Aim::Direction,
         }
     }
@@ -1067,6 +1070,9 @@ impl Ability {
             Ability::Mark => Some(ActionKind::Wait),
             Ability::Forage => Some(ActionKind::Forage),
             Ability::Salvage => Some(ActionKind::Salvage),
+            Ability::MerchantsEye => Some(ActionKind::Read),
+            // A turn of it; each takes its own `seconds` of them.
+            Ability::MakeDo | Ability::FieldForge | Ability::Rig => Some(ActionKind::Craft),
             Ability::Decipher => Some(ActionKind::Decipher),
             Ability::Scribe => Some(ActionKind::Scribe),
             Ability::Heal => Some(ActionKind::Heal),
@@ -1165,6 +1171,7 @@ impl Ability {
             (Ability::Wedge, Some(dir)) => Some(Action::Wedge(dir)),
             (Ability::Tame, Some(dir)) => Some(Action::Tame(dir)),
             (Ability::Gather, Some(dir)) => Some(Action::Gather(dir)),
+            (Ability::FieldForge, Some(dir)) => Some(Action::FieldForge(Some(dir))),
             (
                 Ability::Disarm
                 | Ability::Listen
@@ -1172,6 +1179,7 @@ impl Ability {
                 | Ability::Steal
                 | Ability::Wedge
                 | Ability::Tame
+                | Ability::FieldForge
                 | Ability::Gather,
                 None,
             ) => None,
@@ -1179,6 +1187,10 @@ impl Ability {
             (Ability::Pray, _) => Some(Action::Pray),
             (Ability::Drink, _) => Some(Action::Drink),
             (Ability::Forage, _) => Some(Action::Forage),
+            // Bare, the rules ask what for.
+            (Ability::MerchantsEye, _) => Some(Action::MerchantsEye(None)),
+            (Ability::MakeDo, _) => Some(Action::MakeDo(None)),
+            (Ability::Rig, _) => Some(Action::BareRig),
             // It asks for an item ([`Ability::action_on`]).
             (Ability::Salvage | Ability::Decipher, _) => None,
             // It asks for a spell (the scribe list).
@@ -1197,7 +1209,8 @@ impl Ability {
             Ability::Decipher => Some(Action::Decipher { item }),
             Ability::Salvage => Some(Action::Salvage { item }),
             Ability::Give => Some(Action::Give { item, ally: None }),
-            Ability::Class(active) if active.aims_item() => Some(Action::UseOn(active, item)),
+            Ability::MerchantsEye => Some(Action::MerchantsEye(Some(item))),
+            Ability::MakeDo => Some(Action::MakeDo(Some(item))),
             Ability::Spell(spell) if aims_item(content, spell) => {
                 Some(Action::CastOn(spell_name(content, spell)?, item))
             }
@@ -1237,6 +1250,10 @@ impl Ability {
             | Ability::Forage
             | Ability::Profession(_)
             | Ability::Salvage
+            | Ability::MerchantsEye
+            | Ability::MakeDo
+            | Ability::FieldForge
+            | Ability::Rig
             | Ability::Decipher
             | Ability::Scribe
             | Ability::Heal
@@ -1308,6 +1325,10 @@ impl Ability {
             | Ability::Intimidate
             | Ability::Mark
             | Ability::Forage
+            | Ability::MerchantsEye
+            | Ability::MakeDo
+            | Ability::FieldForge
+            | Ability::Rig
             | Ability::BloodMagic
             // Had only while it can be used.
             | Ability::Resume
@@ -1406,10 +1427,6 @@ pub(crate) fn class_cooldown(
         | ClassActive::StepOfTheWind
         | ClassActive::Stillness
         | ClassActive::Cackle
-        | ClassActive::MerchantsEye
-        | ClassActive::FieldForge
-        | ClassActive::MakeDo
-        | ClassActive::Rig
         | ClassActive::Sic
         | ClassActive::Charge => Vec::new(),
     };
@@ -1750,14 +1767,9 @@ mod tests {
     fn the_trade_actives_are_listed_under_skill() {
         let content = crate::test_support::builtin();
         let every = Ability::every(&content);
-        for active in [
-            ClassActive::MakeDo,
-            ClassActive::FieldForge,
-            ClassActive::Rig,
-        ] {
-            let ability = Ability::Class(active);
-            assert!(every.contains(&ability), "{active:?}");
-            assert_eq!(ability.source(), Source::Skill, "{active:?}");
+        for ability in [Ability::MakeDo, Ability::FieldForge, Ability::Rig] {
+            assert!(every.contains(&ability), "{ability:?}");
+            assert_eq!(ability.source(), Source::Skill, "{ability:?}");
         }
     }
 

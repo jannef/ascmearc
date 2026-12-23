@@ -8,7 +8,9 @@
 //!    rather off the way between them.
 //! 3. The regions push each other, the caves grow in them towards each other, and what has not met
 //!    is dug, the entrances of the hand-made rooms too.
-//! 4. Each region is worn into its style, one of those the floor names (`wear.rs`).
+//! 4. On a floor that is `one_way`, only the caves on the way between the stairs and those beside
+//!    it are kept, and no cell is ever opened that would close a ring.
+//! 5. Each region is worn into its style, one of those the floor names (`wear.rs`).
 
 use super::regions;
 use super::rock::{LEAST, NOBODY, Rock};
@@ -58,6 +60,10 @@ fn lay_out<'a>(
     (needs, given): (Needs, &Given),
     p: &CavesParams,
 ) -> Option<(Rock<'a>, Vec<(Pos, Dir)>)> {
+    if p.one_way {
+        // One with two would open a second route.
+        canvas.vaults.retain(|v| v.entrances.len() == 1);
+    }
     let size = (canvas.width(), canvas.height());
     let stairs = given_stairs(size, needs, given)?;
     let ask = |rng: &mut Rng| {
@@ -93,7 +99,10 @@ fn lay_out<'a>(
     for ((v, _), b) in made.iter().zip(&rock.boxes) {
         doors.extend(vault::stamp(canvas, v, Pos::new(b.x, b.y)));
     }
-    rock.link(p.loops, |n| rng.below(n));
+    rock.link(if p.one_way { 0 } else { p.loops }, |n| rng.below(n));
+    if p.one_way {
+        rock.one_way();
+    }
     rock.grow(p.pull);
     Some((rock, doors))
 }

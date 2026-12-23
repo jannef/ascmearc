@@ -400,8 +400,6 @@ impl TalentMods {
             A::StepOfTheWind => self.martial.wind_step.is_some(),
             A::Stillness => self.martial.stillness.is_some(),
             A::Sic => self.ally.sic.is_some(),
-            // No talent gives them: they are their skills' (`Ability::had_by`).
-            A::FieldForge | A::MakeDo | A::Rig | A::MerchantsEye => false,
         }
     }
 

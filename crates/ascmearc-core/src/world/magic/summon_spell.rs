@@ -14,7 +14,7 @@
 //! spell's roll at the caster's rung (its `count` ladder, the rung and dice hooks: worn rungs and Brimming
 //! act on it), at least 1, then held to the spell's room, the global
 //! cap's, and the free cells. Each comes from the pool by [`World::summon_draw`] (the enemy
-//! summoner's draw, weighed by the caster's `summon_bias`), made by `World::make_ally` beside
+//! summoner's draw), made by `World::make_ally` beside
 //! the caster, nearest first, with no gear.
 //!
 //! **Its time**: the spell's minutes (its `degrees` ladder, Lingering's degrees; at least 1) set
@@ -88,10 +88,9 @@ impl World {
             .min(cells.len());
         let minutes = cast.degrees.unwrap_or(call.minutes).max(1);
         let until = Some(self.state.time + Duration::minutes(u64::from(minutes)));
-        let mods = self.state.player().talent_mods(&content).clone();
         let mut came: Vec<(CreatureId, u32)> = Vec::new();
         for &at in cells.iter().take(count) {
-            let creature = self.summon_draw(player, &call.pool, &mods.ally.summon_bias);
+            let creature = self.summon_draw(player, &call.pool);
             let source = AllySource::Summoned {
                 spell: Some(cast.spell),
             };
