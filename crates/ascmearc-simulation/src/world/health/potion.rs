@@ -82,9 +82,6 @@ impl World {
         let kept = self.take_draught(meal);
         self.say(Msg::new(msg::health::DRINK).role("what", title));
         if (self.state.player().talent_mods(&content).magic).potions_inert {
-            if !kept {
-                self.drank_goods(meal, &one);
-            }
             self.say(msg::health::POTION_INERT);
             return Spent::Turn(price);
         }
