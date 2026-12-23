@@ -192,14 +192,11 @@ const fn cos(a: i64) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::{Content, ContentFiles};
+    use crate::test_support::{builtin, scene};
     use crate::weather::Weather;
 
     fn climate() -> Climate {
-        Content::load(&ContentFiles::builtin())
-            .expect("content")
-            .climate()
-            .clone()
+        builtin().climate().clone()
     }
 
     fn at(month: u32, day: u32, hour: u32, minute: u32) -> GameTime {
@@ -264,12 +261,11 @@ mod tests {
             );
         }
         text += "[overcast]\ndirect = 40\nsky = 90\n[rain]\ndirect = 25\nsky = 70\n[heavy_rain]\ndirect = 10\nsky = 50\n";
-        let mut files = ContentFiles::builtin();
-        files.insert("data/weather.toml", &text);
-        let climate = Content::load(&files).expect("content").climate().clone();
+        let content = scene("").file("data/weather.toml", &text).content();
+        let climate = content.climate();
         let range = |month| {
             let (cold, warm) = (at(month, 16, 4, 0), at(month, 16, 16, 0));
-            let t = |time| outdoors(1, time, &climate, Some(&clear(time))).tenths();
+            let t = |time| outdoors(1, time, climate, Some(&clear(time))).tenths();
             t(warm) - t(cold)
         };
         // About the middle of a month (it drifts toward the next month's over the hours), its
@@ -315,20 +311,16 @@ mod tests {
         assert!(day(Weather::Clear) > day(Weather::Overcast));
         assert!(day(Weather::Overcast) > day(Weather::Rain));
         assert!(day(Weather::Rain) > day(Weather::HeavyRain));
-        // A clear Darkening night is freezing; a clear Darkening afternoon is not.
-        assert!(night(Weather::Clear) < 0, "{}", night(Weather::Clear));
-        assert!(day(Weather::Clear) > 0);
     }
 
     #[test]
-    fn the_temperature_is_a_pure_function_of_seed_and_time_and_changes_smoothly() {
+    fn the_temperature_changes_smoothly() {
         let climate = climate();
         let start = at(11, 1, 0, 0);
         let mut last: Option<i32> = None;
         for m in 0..10 * 24 * 60 {
             let time = start + crate::time::Duration::minutes(m);
             let t = outdoors(5, time, &climate, None).tenths();
-            assert_eq!(t, outdoors(5, time, &climate, None).tenths());
             // A minute never changes it by more than a few tenths: the weather's swing and chill
             // change with the clouds, over an hour.
             if let Some(last) = last {

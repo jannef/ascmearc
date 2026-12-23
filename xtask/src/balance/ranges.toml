@@ -792,6 +792,10 @@ from = "reported, not tuned (birch on the hummocks); measured, #3543, 6 seeds, s
 # mouse-ear early in Greenleaf, full leaf by its end, the ruska from the middle of Leaffall, the
 # woods bare by the end of Mistmoon.
 
+[leaves_least_prototype]
+range = [9, 10]
+from = "even, a tenth each; measured 9.5 (2026-12-23, 200 seeds)"
+
 [leaves_buds_day]
 range = [105, 125]
 from = "target Rainmoon 16 to Greenleaf 6; measured, #3543, 20 seeds, ten prototypes, spread 30: 119.2 (Rainmoon 30)"

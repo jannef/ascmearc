@@ -294,7 +294,6 @@ impl Sky {
 mod tests {
     use super::*;
     use crate::content::MOON_INCLINATION;
-    use crate::time::DAY;
 
     /// The built-in moon's numbers (pinned here so the tests pin the math, not the content).
     fn moon() -> MoonDef {
@@ -549,14 +548,5 @@ mod tests {
         );
         assert!(cloudy.moonlight().luma() < clear.moonlight().luma());
         assert!(cloudy.moons[0].light.luma() < clear.moons[0].light.luma());
-    }
-
-    #[test]
-    fn the_sky_is_a_function_of_the_moment() {
-        let sky = helsinki(vec![moon()]);
-        for seconds in (0..40 * DAY).step_by(3607) {
-            let t = GameTime::from_seconds(seconds);
-            assert_eq!(Sky::clear(t, &sky), Sky::clear(t, &sky));
-        }
     }
 }

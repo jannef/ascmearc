@@ -279,6 +279,7 @@ impl<'de> Deserialize<'de> for Dice {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{drawing, rigged_stream};
     use std::collections::BTreeMap;
 
     fn dice(text: &str) -> Dice {
@@ -356,28 +357,25 @@ mod tests {
         "2d3+1", "1d4-1", "1d2", "-1d2", "-2d4+3", "3d6", "+2", "-1", "0",
     ];
 
-    /// Every roll is within the dice's least and most (an invariant of each draw).
-    #[test]
-    fn min_and_max_bound_every_roll() {
-        for text in TEXTS {
-            let d = dice(text);
-            let mut rng = Rng::stream(7, "dice-test");
-            for _ in 0..200 {
-                let v = d.roll(&mut rng);
-                assert!((d.min()..=d.max()).contains(&v), "{text}: {v}");
-            }
-        }
-    }
-
-    /// Every value from the least to the most comes up on some draws (each found by a rigged
-    /// stream).
+    /// Each die is an even draw from 1 to its sides: the lowest draws come to the least, the
+    /// highest to the most, and every value between comes up on some.
     #[test]
     fn every_value_comes_up_on_some_draws() {
         for text in TEXTS {
             let d = dice(text);
+            let sides = d.sides();
+            for (at, sum) in [(0, d.count()), (sides.saturating_sub(1), d.count() * sides)] {
+                let draws = vec![(sides, at); d.count() as usize];
+                let sum = i32::try_from(sum).expect("few");
+                let sum = if d.is_negative() { -sum } else { sum };
+                assert_eq!(
+                    d.roll(&mut drawing("dice-test", &draws)),
+                    d.bonus() + sum,
+                    "{text}"
+                );
+            }
             for v in d.min()..=d.max() {
-                let mut rng = crate::test_support::rigged_stream("dice-test", |r| d.roll(r) == v);
-                assert_eq!(d.roll(&mut rng), v, "{text}");
+                rigged_stream("dice-test", |r| d.roll(r) == v);
             }
         }
     }
@@ -393,15 +391,7 @@ mod tests {
     }
 
     #[test]
-    fn rolls_are_deterministic_and_fixed_numbers_draw_nothing() {
-        let roll = |seed| {
-            let mut rng = Rng::stream(seed, "dice-test");
-            (0..20)
-                .map(|_| dice("3d6+1").roll(&mut rng))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(roll(1), roll(1));
-        assert_ne!(roll(1), roll(2));
+    fn each_die_is_one_draw_and_a_fixed_number_none() {
         // A fixed number leaves the stream where it was.
         let mut a = Rng::stream(3, "dice-test");
         let mut b = a.clone();

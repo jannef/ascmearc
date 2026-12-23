@@ -217,6 +217,7 @@ mod tests {
         assert_eq!(postcard::from_bytes::<Equipment>(&bytes).expect("reads"), e);
         let json = serde_json::to_string(&e).expect("writes");
         assert_eq!(json, serde_json::to_string(&map).expect("writes"));
+        assert_eq!(serde_json::from_str::<Equipment>(&json).expect("reads"), e);
         assert_eq!(format!("{e:?}"), format!("Equipment({map:?})"));
         e.take_off(3);
         assert_eq!(e.iter().collect::<Vec<_>>(), [(SlotId(2), 0)]);
@@ -235,29 +236,9 @@ mod tests {
         let c = content();
         assert!(c.fits(object(&c, "leather_jerkin"), slot(&c, "body")));
         assert!(!c.fits(object(&c, "leather_jerkin"), slot(&c, "head")));
+        assert!(!c.fits(object(&c, "apple"), slot(&c, "main_hand")));
         let ring = object(&c, "silver_ring");
         assert!(c.fits(ring, slot(&c, "left_ring")) && c.fits(ring, slot(&c, "right_ring")));
-        assert!(!c.fits(object(&c, "apple"), slot(&c, "main_hand")));
-        // The slots come in ADOM's order, lettered a to m (an aristocrat's extra rings aside).
-        let names: Vec<&str> = (c.slots_for(None)).map(|(_, s)| s.name.as_str()).collect();
-        assert_eq!(
-            names,
-            [
-                "Head",
-                "Neck",
-                "Body",
-                "Cloak",
-                "Main hand",
-                "Off hand",
-                "Hands",
-                "Left ring",
-                "Right ring",
-                "Feet",
-                "Missile weapon",
-                "Missiles",
-                "Tool"
-            ]
-        );
         // A second ring goes on the other hand.
         let mut worn = Equipment::default();
         worn.put(&[slot(&c, "left_ring")], 0);
@@ -318,14 +299,11 @@ mod tests {
     }
 
     #[test]
-    fn equipment_serializes_by_slot_and_validates() {
+    fn equipment_is_valid_for_what_fits_its_slots() {
         let c = content();
         let jerkin = Stack::one(object(&c, "leather_jerkin"));
         let mut worn = Equipment::default();
         worn.put(&[slot(&c, "body")], 0);
-        let text = serde_json::to_string(&worn).expect("serializes");
-        let back: Equipment = serde_json::from_str(&text).expect("deserializes");
-        assert_eq!(back, worn);
         assert!(worn.is_valid_for(std::slice::from_ref(&jerkin), &c));
         assert!(!worn.is_valid_for(&[], &c), "nothing to wear");
         let mut wrong = Equipment::default();

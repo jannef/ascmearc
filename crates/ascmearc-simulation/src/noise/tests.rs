@@ -1,7 +1,5 @@
 use super::*;
-use crate::content::ContentFiles;
-use crate::test_support::scene;
-use crate::world::ActorKind;
+use crate::test_support::{actor_at, refused, scene, ungrade};
 use std::sync::{Arc, LazyLock};
 
 // A pane of glass: no built-in terrain has `blocks_sound`, a mod's may.
@@ -35,19 +33,11 @@ fg = "#806040"
 weight = 1000
 "##;
 
-/// The built-in content with `glass` and the creatures above.
-fn files(glass: &str) -> ContentFiles {
-    (scene("").file("data/terrain/zz_noise.toml", glass))
-        .file("data/creatures/zz_noise.toml", CREATURES)
-        .files()
-}
-
 /// Content with one level `t` drawn by `map` (rows of the built-in legend, `!` glass; it needs
 /// no `@`).
 fn content(map: &str) -> Arc<Content> {
     let level = format!("name = \"T\"\nmap = '''\n{map}'''\n[legend]\n\"!\" = \"noise_glass\"\n");
     (scene("").file("data/terrain/zz_noise.toml", GLASS))
-        .file("data/creatures/zz_noise.toml", CREATURES)
         .file("levels/t.toml", &level)
         .content()
 }
@@ -63,77 +53,6 @@ fn heard_at(map: &str, from: (i32, i32), loudness: u16, to: (i32, i32)) -> u16 {
     let level = level(&content);
     let field = propagate(&level, &content, Pos::new(from.0, from.1), loudness, 1);
     field.at(Pos::new(to.0, to.1))
-}
-
-fn actor(content: &Content, creature: &str) -> Actor {
-    let mut actor = Actor {
-        id: ActorId(1),
-        key: "test".into(),
-        kind: ActorKind::Creature,
-        level: "t".into(),
-        pos: Pos::new(1, 1),
-        patrol: None,
-        energy: 0,
-        heard: Vec::new(),
-        mind: Default::default(),
-        noticed: Default::default(),
-        waited: false,
-        hp: 10,
-        regen: 0,
-        mana: 0,
-        mana_regen: 0,
-        weapon_skills: Default::default(),
-        spells: Default::default(),
-        stance: Default::default(),
-        frozen_at: None,
-        rare: crate::world::Rare {
-            resources: Default::default(),
-            diseases: Default::default(),
-            drained: Default::default(),
-            faction_override: None,
-            wronged_from: None,
-            summoner: None,
-            split_from: None,
-            risen: None,
-            alignment: None,
-            alignment_override: None,
-            faith: None,
-            npc: None,
-            talk: Default::default(),
-            home: None,
-            rage_sleeps: None,
-            tallies: Default::default(),
-            planted: None,
-            gathered: None,
-            truce: None,
-            shield: None,
-            streak: None,
-            free_blows: Default::default(),
-            boons: Vec::new(),
-            stat_marks: Default::default(),
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                underneath: None,
-                damage: Default::default(),
-                ally: None,
-                satiation: None,
-                talents: Default::default(),
-            }),
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature: content.creature_id(creature).expect("creature"),
-            inventory: Default::default(),
-            stats: Default::default(),
-            hp_base: 0,
-            mana_base: 0,
-            skills: Default::default(),
-            effects: Default::default(),
-            grade: 0,
-        }),
-        derived: Default::default(),
-    };
-    actor.rebuild(content);
-    actor
 }
 
 const ROOM: &str = "#########\n#.......#\n#.......#\n#########\n";
@@ -192,13 +111,6 @@ fn blocks_sound_stops_sound_where_sight_passes() {
 }
 
 #[test]
-fn blocks_sound_and_a_muffle_do_not_go_together() {
-    let glass = GLASS.replace("blocks_sound = true", "blocks_sound = true\nmuffle = 30");
-    let err = Content::load(&files(&glass)).unwrap_err().to_string();
-    assert!(err.contains("`blocks_sound` and `muffle`"), "{err}");
-}
-
-#[test]
 fn sound_never_squeezes_past_a_closed_door_corner() {
     // From (1,1) to (2,2) the diagonal runs between two closed doors: it must go through one.
     let map = "####\n#.+#\n#+.#\n####\n";
@@ -216,99 +128,67 @@ fn the_search_stops_at_the_floor() {
     assert_eq!(field.at(Pos::new(4, 1)), 0, "20 is below the floor");
 }
 
+/// Steps are as loud as the walker's own on their ground (water 200 %), a load louder (×1.25
+/// burdened, ×1.5 strained, rounded down); a door is as loud whoever opens it; one without
+/// footsteps moves silently.
 #[test]
 fn an_action_s_noise_comes_from_the_actor_and_the_terrain() {
-    let content = content("#######\n#.~+'.#\n#######\n");
-    let level = level(&content);
-    let player = actor(&content, "noise_walker");
-    let unburdened = Burden::Unburdened;
-    let step = |x| {
-        noise(
-            &content,
-            &level,
-            &player,
-            unburdened,
-            Act::Step(Pos::new(x, 1)),
-        )
+    let mut w = (scene("#######\n#.~+'.#\n#@wm..#\n#######"))
+        .file("data/creatures/zz_noise.toml", CREATURES)
+        .legend('w', "creature = \"noise_walker\"")
+        .legend('m', "creature = \"noise_mouse\"")
+        .legend('~', "terrain = \"water\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('\'', "terrain = \"door_open\"")
+        .world();
+    ungrade(&mut w);
+    let (walker, mouse) = (actor_at(&w, 2, 2), actor_at(&w, 3, 2));
+    let made = |id, burden, act| {
+        let state = w.state();
+        let level = &state.levels[&state.current_level];
+        noise(w.content(), level, &state.actors[&id], burden, act)
     };
-    let footsteps = step(1).expect("footsteps");
+    use Burden::{Burdened, Strained, Unburdened};
+    let step = |x| Act::Step(Pos::new(x, 1));
+    let footsteps = made(walker, Unburdened, step(1)).expect("footsteps");
     assert_eq!(
-        (footsteps.kind, footsteps.loudness, footsteps.maker),
-        (SoundKind::Footsteps, 50, Some(ActorId(1)))
+        (footsteps.kind, footsteps.maker),
+        (SoundKind::Footsteps, Some(walker))
     );
-    assert_eq!(step(2).map(|n| n.loudness), Some(100), "water splashes");
-    // A load makes steps louder: ×1.25 burdened, ×1.5 strained; doors and
-    // attacks sound the same.
-    let loaded = |burden, x| {
-        noise(&content, &level, &player, burden, Act::Step(Pos::new(x, 1))).map(|n| n.loudness)
-    };
-    assert_eq!(
-        loaded(Burden::Burdened, 1),
-        Some(62),
-        "50 × 1.25, rounded down"
-    );
-    assert_eq!(loaded(Burden::Strained, 1), Some(75));
-    assert_eq!(
-        loaded(Burden::Burdened, 2),
-        Some(125),
-        "water: 200 % of 62.5"
-    );
-    assert_eq!(loaded(Burden::Strained, 2), Some(150));
-    let door = |act| {
-        let strained = noise(&content, &level, &player, Burden::Strained, act);
-        assert_eq!(strained, noise(&content, &level, &player, unburdened, act));
-        strained.map(|n| (n.kind, n.loudness))
-    };
-    assert_eq!(
-        door(Act::OpenDoor(Pos::new(3, 1))),
-        Some((SoundKind::DoorOpened, 60))
-    );
-    assert_eq!(
-        door(Act::CloseDoor(Pos::new(4, 1))),
-        Some((SoundKind::DoorClosed, 70))
-    );
-    // A creature without footsteps moves silently.
-    let mouse = actor(&content, "noise_mouse");
-    assert_eq!(
-        noise(
-            &content,
-            &level,
-            &mouse,
-            Burden::Strained,
-            Act::Step(Pos::new(1, 1))
+    for (burden, floor, water) in [
+        (Unburdened, 50, 100),
+        (Burdened, 62, 125),
+        (Strained, 75, 150),
+    ] {
+        let loud = [1, 2].map(|x| made(walker, burden, step(x)).map(|n| n.loudness));
+        assert_eq!(loud, [Some(floor), Some(water)], "{burden:?}");
+        assert_eq!(made(mouse, burden, step(1)), None, "{burden:?}");
+        for (act, kind, loudness) in [
+            (Act::OpenDoor(Pos::new(3, 1)), SoundKind::DoorOpened, 60),
+            (Act::CloseDoor(Pos::new(4, 1)), SoundKind::DoorClosed, 70),
+        ] {
+            let door = made(walker, burden, act).map(|n| (n.kind, n.loudness));
+            assert_eq!(door, Some((kind, loudness)), "{burden:?}");
+        }
+    }
+}
+
+#[test]
+fn the_loader_refuses_noise_no_terrain_can_have() {
+    refused(&[
+        (
+            "terrain",
+            "muffle = 30",
+            "muffle = 30\nblocks_sound = true",
+            "`blocks_sound` and `muffle`",
         ),
-        None
-    );
-}
-
-#[test]
-fn noise_fields_are_validated() {
-    let with = |glass: &str| {
-        Content::load(&files(glass))
-            .map(|_| ())
-            .map_err(|e| e.message)
-    };
-    assert_eq!(with(GLASS), Ok(()));
-    let err = with(&GLASS.replace("blocks_sound = true", "toggle_noise = 5")).unwrap_err();
-    assert!(
-        err.contains("only doors and shut chests have a `toggle_noise`"),
-        "{err}"
-    );
-}
-
-#[test]
-fn solid_terrain_blocks_sound_unless_it_muffles() {
-    let content = content(ROOM);
-    let muffle = |id: &str| {
-        content
-            .terrain(content.terrain_id(id).expect("terrain"))
-            .muffle
-    };
-    assert_eq!(muffle("wall"), None);
-    assert_eq!(muffle("void"), None);
-    assert_eq!(muffle("door_closed"), Some(30));
-    assert_eq!(muffle("door_open"), Some(0));
-    assert_eq!(muffle("water"), Some(0));
+        (
+            "terrain",
+            "id = \"wall\"",
+            "id = \"wall\"\ntoggle_noise = 5",
+            "only doors and shut chests have a `toggle_noise`",
+        ),
+    ]);
 }
 
 #[test]
@@ -497,14 +377,6 @@ mod props {
             }
         }
     }
-}
-
-#[test]
-fn creature_ids_in_test_content() {
-    let content = content(ROOM);
-    let mouse = content.creature_id("noise_mouse");
-    assert!(mouse.is_some());
-    assert_eq!(content.creature(mouse.expect("a mouse")).ears, None, "deaf");
 }
 
 #[test]

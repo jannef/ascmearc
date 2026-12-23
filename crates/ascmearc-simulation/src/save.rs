@@ -288,8 +288,9 @@ pub fn to_json(bytes: &[u8]) -> Result<String, SaveError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::with_mods;
     use crate::world::ActorId;
-    use crate::{Action, Dir, GAME_VERSION};
+    use crate::{Action, GAME_VERSION};
     use std::io::Write;
 
     fn content() -> Arc<Content> {
@@ -298,9 +299,7 @@ mod tests {
 
     fn world() -> World {
         let mut w = World::new(content(), "showcase", None).expect("world");
-        for _ in 0..5 {
-            w.apply(&Action::Move(Dir::E));
-        }
+        w.apply(&Action::Wait);
         w
     }
 
@@ -368,18 +367,6 @@ mod tests {
         let w = world();
         let state = postcard::to_allocvec(w.state()).expect("state");
         assert_eq!(plain(&encode(&w)), plain(&save_of(&header(&w), &state)));
-    }
-
-    /// The same state gives the same bytes, also once read back: the format is canonical (every
-    /// map is ordered, a number has one encoding), which the state hash rests on
-    /// (`world/turn/hash.rs`).
-    #[test]
-    fn the_same_state_gives_the_same_bytes() {
-        let w = world();
-        let bytes = encode(&w);
-        assert_eq!(encode(&w), bytes);
-        let restored = decode(&bytes, content()).expect("decode");
-        assert_eq!(encode(&restored), bytes);
     }
 
     /// A loaded actor's inventory holds room for its stacks and no more: each list's
@@ -458,18 +445,17 @@ mod tests {
         ));
     }
 
+    /// A save reads back as its state, and that state writes the same bytes, as does the state
+    /// parked without its world: the format is canonical (every map is ordered, a number has
+    /// one encoding), which the state hash rests on (`world/turn/hash.rs`).
     #[test]
-    fn round_trip_preserves_state() {
+    fn round_trip_preserves_state_and_bytes() {
         let w = world();
-        let restored = decode(&encode(&w), content()).expect("decode");
+        let bytes = encode(&w);
+        let restored = decode(&bytes, content()).expect("decode");
         assert_eq!(restored.state(), w.state());
-    }
-
-    #[test]
-    fn encode_state_matches_encode() {
-        let w = world();
-        let parked = (w.state().clone(), w.fingerprint());
-        assert_eq!(encode_state(&parked.0, parked.1), encode(&w));
+        assert_eq!(encode(&restored), bytes);
+        assert_eq!(encode_state(w.state(), w.fingerprint()), bytes);
     }
 
     #[test]
@@ -531,23 +517,6 @@ mod tests {
             decode(&save_of(&other, &[]), content()).err(),
             Some(SaveError::ContentMismatch)
         );
-    }
-
-    /// The content with the repository's mods `ids` (`mods/<id>/`) laid over, in order; a mod
-    /// given as `(id, files)` lays those files.
-    fn with_mods(mods: &[(&str, Vec<(String, String)>)]) -> Arc<Content> {
-        let mut files = crate::content::ContentFiles::builtin();
-        for (id, mod_files) in mods {
-            let stamp = ModStamp {
-                id: (*id).into(),
-                version: "1.0.0".into(),
-            };
-            files.overlay(
-                stamp,
-                mod_files.iter().map(|(p, t)| (p.as_str(), t.as_str())),
-            );
-        }
-        Arc::new(Content::load(&files).expect("the mods load"))
     }
 
     /// The content with the repository's example mod, `mods/pride_month/`, laid over.

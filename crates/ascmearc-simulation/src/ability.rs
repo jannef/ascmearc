@@ -1572,110 +1572,43 @@ fn own_word(content: &Content, ability: Ability) -> Cow<'static, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::{scene, trained};
 
-    #[test]
-    fn sources_are_in_menu_order_and_named() {
-        let mut sorted = Source::ALL.to_vec();
-        sorted.sort();
-        assert_eq!(sorted, Source::ALL, "the menu's order is the enum's");
-    }
-
+    /// The menu's groups come in [`Source`]'s order; a skill with a use of its own or a recipe
+    /// directory is listed as that alone; the weapon skills' come by skill, then by the value
+    /// that teaches them.
     #[test]
     fn every_ability_is_registered_in_menu_order() {
         let content = crate::test_support::builtin();
+        assert!(Source::ALL.is_sorted());
         let every = Ability::every(&content);
-        assert!(every.windows(2).all(|w| w[0].source() <= w[1].source()));
-        assert_eq!(every.first(), Some(&Ability::Fade), "the race's first");
-        let sign = every.iter().find(|a| a.source() == Source::Sign);
-        assert_eq!(
-            sign,
-            Some(&Ability::Sign(SignActive::HornsGrace)),
-            "the birth sign's first"
-        );
-        // The skills used as actions, in skill order (Disable device and Open lock as their uses,
-        // disarming and picking locks; Survival, a passive skill, as its use, foraging; then
-        // rigging, the rigs' skill's; mending and the field forge after salvage, the
-        // professions').
-        let skills: Vec<&str> = (every.iter())
-            .filter(|a| a.source() == Source::Skill)
-            .map(|a| a.id(&content))
-            .collect();
-        assert_eq!(
-            skills,
-            [
-                "alchemy",
-                "throw_voice",
-                "decipher",
-                "disarm",
-                "enchanting",
-                "tame",
-                "heal",
-                "intimidate",
-                "jewelcraft",
-                "listen",
-                "metalcraft",
-                "inspire",
-                "lullaby",
-                "pick_lock",
-                "steal",
-                "forage",
-                "woodcraft",
-                "rig",
-                "wedge",
-                "mark",
-                "merchants_eye",
-                "scribe",
-                "salvage",
-                "make_do_and_mend",
-                "field_forge",
-            ]
-        );
-        // Metalcraft and Woodcraft are professions (a recipe directory each), in their skills'
-        // places; Temper, Whittle, and the arrows are their recipes, no rows of their own.
-        for skill in ["metalcraft", "woodcraft"] {
-            let id = content.skill_id(skill).expect("a skill");
-            assert!(every.contains(&Ability::Profession(id)), "{skill}");
-            assert!(!every.contains(&Ability::Skill(id)), "{skill}");
+        assert!(every.is_sorted_by_key(|a| a.source()));
+        for (i, a) in every.iter().enumerate() {
+            assert!(!every[..i].contains(a), "{a:?} twice");
         }
-        // Pray is the Faith group's, after the class's.
-        let pray = every
-            .iter()
-            .position(|&a| a == Ability::Pray)
-            .expect("pray");
-        assert_eq!(every[pray + 1].source(), Source::Spell);
-        assert_eq!(every.iter().filter(|&&a| a == Ability::Pray).count(), 1);
-        // Sic 'em is the Allies group's, before the orders.
-        let last: Vec<Ability> = every.iter().rev().take(7).rev().copied().collect();
-        assert_eq!(
-            last,
-            [
-                Ability::Drink,
-                Ability::Gather,
-                Ability::Class(ClassActive::Sic),
-                Ability::Heel,
-                Ability::Hold,
-                Ability::SetOn,
-                Ability::Give
-            ],
-            "then what a place offers, then the Allies group"
-        );
-        // The weapon skills' group: what the values teach, by skill in file order, then
-        // value.
-        let weapon: Vec<Ability> = (every.iter())
-            .filter(|a| a.source() == Source::WeaponSkill)
-            .copied()
-            .collect();
-        let keys: Vec<(WeaponSkillId, u16)> = (weapon.iter())
-            .map(|a| match a {
-                Ability::Weapon(skill, id) => (*skill, content.weapon_ability(*id).value),
-                other => panic!("{other:?} among the weapon abilities"),
+        let skill = |id: &str| content.skill_id(id).expect(id);
+        for (id, listed) in [
+            ("steal", Ability::Steal),
+            ("disable_device", Ability::Disarm),
+            ("open_lock", Ability::PickLock),
+            ("metalcraft", Ability::Profession(skill("metalcraft"))),
+            ("woodcraft", Ability::Profession(skill("woodcraft"))),
+        ] {
+            assert_eq!(every.iter().filter(|&&a| a == listed).count(), 1, "{id}");
+            assert!(!every.contains(&Ability::Skill(skill(id))), "{id}");
+            assert_eq!(listed.source(), Source::Skill, "{id}");
+        }
+        for trade in [Ability::MakeDo, Ability::FieldForge, Ability::Rig] {
+            assert!(every.contains(&trade), "{trade:?}");
+            assert_eq!(trade.source(), Source::Skill, "{trade:?}");
+        }
+        let taught: Vec<(WeaponSkillId, u16)> = (every.iter())
+            .filter_map(|a| match a {
+                Ability::Weapon(skill, id) => Some((*skill, content.weapon_ability(*id).value)),
+                _ => None,
             })
             .collect();
-        assert!(keys.windows(2).all(|w| w[0] <= w[1]), "{keys:?}");
-        // Stealing is in the game: the Steal skill is listed as its use.
-        assert!(every.contains(&Ability::Steal));
-        let steal = content.skill_id("steal").expect("steal");
-        assert!(!every.contains(&Ability::Skill(steal)));
+        assert!(taught.len() > 1 && taught.is_sorted(), "{taught:?}");
     }
 
     #[test]
@@ -1710,114 +1643,70 @@ mod tests {
         }
     }
 
+    /// A skill's use asks for a direction or a cell, is no action without one, and costs its
+    /// action's kind.
     #[test]
-    fn stealing_asks_for_a_direction_and_is_had_by_those_trained_in_it() {
+    fn a_use_asks_for_where_and_becomes_its_action() {
         let content = crate::test_support::builtin();
-        let steal = Ability::Steal;
-        assert_eq!(steal.aim(&content), Aim::Direction);
-        assert_eq!(steal.source(), Source::Skill);
-        assert_eq!(steal.cost(), Some(ActionKind::Steal));
-        assert_eq!(
-            steal.action(&content, Some(Dir::N)),
-            Some(Action::Steal(Dir::N))
-        );
-        assert_eq!(
-            steal.action(&content, None),
-            None,
-            "not without a direction"
-        );
-        assert_eq!(steal.id(&content), "steal");
-        // The showcase's thief is trained in Steal; a warrior is not.
-        let thief = crate::World::new(content.clone(), "showcase", None).expect("thief");
-        let mine = thief.perception().abilities();
-        // Nobody beside them to rob at the start.
-        let none = Unavailable::NoTarget(crate::beside::Target::Mark);
-        assert!(
-            mine.iter()
-                .any(|a| a.ability == steal && a.unavailable == Some(none))
-        );
-        let spec = "human,warrior".parse().expect("spec");
-        let warrior =
-            crate::World::with_character(content, "showcase", None, Some(&spec)).expect("warrior");
-        let theirs = warrior.perception().abilities();
-        assert!(!theirs.iter().any(|a| a.ability == steal));
-    }
-
-    #[test]
-    fn throw_your_voice_is_listed_as_a_skill_use() {
-        assert_eq!(Ability::ThrowVoice.source(), Source::Skill);
-    }
-
-    #[test]
-    fn throwing_a_voice_aims_at_a_cell() {
-        let content = crate::test_support::builtin();
-        let voice = Ability::ThrowVoice;
-        assert_eq!(
-            (voice.aim(&content), voice.source()),
-            (Aim::Cell, Source::Skill)
-        );
-        assert_eq!(voice.cost(), Some(ActionKind::ThrowVoice));
-        assert!(voice.reach(&content).is_some());
-        assert_eq!(voice.action(&content, None), None, "not without a cell");
         let at = Pos::new(3, 4);
-        assert_eq!(voice.action_at(&content, at), Some(Action::ThrowVoice(at)));
-    }
-
-    #[test]
-    fn the_trade_actives_are_listed_under_skill() {
-        let content = crate::test_support::builtin();
-        let every = Ability::every(&content);
-        for ability in [Ability::MakeDo, Ability::FieldForge, Ability::Rig] {
-            assert!(every.contains(&ability), "{ability:?}");
-            assert_eq!(ability.source(), Source::Skill, "{ability:?}");
+        for (ability, id, cost, action) in [
+            (
+                Ability::Steal,
+                "steal",
+                ActionKind::Steal,
+                Action::Steal(Dir::W),
+            ),
+            (
+                Ability::Disarm,
+                "disarm",
+                ActionKind::Disarm,
+                Action::Disarm(Dir::W),
+            ),
+            (
+                Ability::PickLock,
+                "pick_lock",
+                ActionKind::PickLock,
+                Action::PickLock(Dir::W),
+            ),
+            (
+                Ability::ThrowVoice,
+                "throw_voice",
+                ActionKind::ThrowVoice,
+                Action::ThrowVoice(at),
+            ),
+        ] {
+            let voice = ability == Ability::ThrowVoice;
+            let aim = if voice { Aim::Cell } else { Aim::Direction };
+            let became = match voice {
+                true => ability.action_at(&content, at),
+                false => ability.action(&content, Some(Dir::W)),
+            };
+            assert_eq!(became, Some(action), "{id}");
+            assert_eq!(ability.action(&content, None), None, "{id}: without one");
+            assert_eq!((ability.id(&content), ability.aim(&content)), (id, aim));
+            assert_eq!(
+                (ability.source(), ability.cost()),
+                (Source::Skill, Some(cost)),
+                "{id}"
+            );
+            assert_eq!(ability.reach(&content).is_some(), voice, "{id}");
         }
     }
 
+    /// Only one trained in Steal has it to use, greyed with nobody beside them to rob.
     #[test]
-    fn disarming_is_disable_devices_use_and_asks_for_a_direction() {
-        let content = crate::test_support::builtin();
-        let disable = (content.skills().iter())
-            .find(|s| s.id == "disable_device")
-            .expect("Disable device");
-        assert_eq!(Ability::use_of(disable), Some(Ability::Disarm));
-        let disarm = Ability::Disarm;
-        assert_eq!(disarm.aim(&content), Aim::Direction);
-        assert_eq!(disarm.source(), Source::Skill);
-        assert_eq!(disarm.cost(), Some(ActionKind::Disarm));
-        assert_eq!(
-            disarm.action(&content, Some(Dir::W)),
-            Some(Action::Disarm(Dir::W))
-        );
-        assert_eq!(
-            disarm.action(&content, None),
-            None,
-            "not without a direction"
-        );
-        // Its skill is listed as it, not as a skill with no use yet.
-        let every = Ability::every(&content);
-        assert!(every.contains(&Ability::Disarm));
-        let listed_as_skill = every
-            .iter()
-            .any(|a| matches!(a, Ability::Skill(id) if content.skill(*id).id == "disable_device"));
-        assert!(!listed_as_skill);
-    }
-
-    #[test]
-    fn picking_locks_is_open_locks_use_and_asks_for_a_direction() {
-        let content = crate::test_support::builtin();
-        let open_lock = (content.skills().iter())
-            .find(|s| s.id == "open_lock")
-            .expect("Open lock");
-        assert_eq!(Ability::use_of(open_lock), Some(Ability::PickLock));
-        let pick = Ability::PickLock;
-        assert_eq!(pick.aim(&content), Aim::Direction);
-        assert_eq!(pick.source(), Source::Skill);
-        assert_eq!(pick.cost(), Some(ActionKind::PickLock));
-        assert_eq!(
-            pick.action(&content, Some(Dir::W)),
-            Some(Action::PickLock(Dir::W))
-        );
-        assert_eq!(pick.action(&content, None), None, "not without a direction");
+    fn stealing_is_had_by_those_trained_in_it() {
+        let nobody = Unavailable::NoTarget(crate::beside::Target::Mark);
+        for (value, had) in [(None, None), (Some(10), Some(Some(nobody)))] {
+            let mut w = scene("###\n#@#\n###").character("human,warrior").world();
+            trained(&mut w, "steal", value);
+            let listed = w
+                .perception()
+                .abilities()
+                .into_iter()
+                .find(|a| a.ability == Ability::Steal);
+            assert_eq!(listed.map(|a| a.unavailable), had, "{value:?}");
+        }
     }
 
     /// A class active that only a profane gift gives is listed under Profane (the rage design

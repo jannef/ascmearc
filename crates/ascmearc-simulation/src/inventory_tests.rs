@@ -4,7 +4,6 @@
 
 use super::*;
 use crate::content::{Effect, ObjectId};
-use crate::magic::{Affix, Magic, Rarity};
 
 fn content() -> std::sync::Arc<Content> {
     crate::test_support::UNEXPLODED.clone()
@@ -18,25 +17,9 @@ fn slot(c: &Content, id: &str) -> SlotId {
     c.slot_id(id).unwrap_or_else(|| panic!("slot {id}"))
 }
 
-/// A magic `id` with one affix: `nimble` (Dodge) at `value`, 1 (its first tier) or 2 (its
-/// last).
+/// A magic `id` with one affix: `nimble` (Dodge) at `value`.
 fn nimble(c: &Content, id: &str, value: i32) -> Stack {
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: "nimble".into(),
-            tier: if value == 1 { 1 } else { 3 },
-            value,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    magic.check(c.object(object(c, id)), c).expect("valid");
-    Stack::with_magic(object(c, id), 1, magic)
+    crate::test_support::affixed(c, id, &[("nimble", value)])
 }
 
 fn plain(c: &Content, id: &str, count: u32) -> Stack {
@@ -115,15 +98,20 @@ fn taking_off_the_last_thing_drops_the_sum() {
     assert!(i.equipment().is_empty() && i.worn.is_none());
 }
 
+/// Arrows join the readied ones only with the same magic, so the sum holds as it is.
 #[test]
-fn adding_to_a_worn_stack_sums_again() {
+fn adding_to_a_worn_stack_leaves_its_sum() {
     let c = content();
+    let nimble = |count| {
+        let mut arrows = nimble(&c, "arrow", 1);
+        arrows.count = count;
+        arrows
+    };
     let mut i = dressed(&c);
-    let at = i.add(nimble(&c, "leather_boots", 2), &c);
-    assert_eq!(at, 3, "boots are not stackable: a place of their own");
-    let apples = i.add(plain(&c, "apple", 1), &c);
-    assert_eq!((apples, i[1].count), (1, 3), "apples join");
-    assert_eq!(dodge(&i), 3, "nothing new is worn");
+    let at = i.push(nimble(8), &c);
+    i.put_on(&[slot(&c, "missiles")], at, &c);
+    assert_eq!((i.add(nimble(2), &c), i[at].count), (at, 10), "they join");
+    assert_eq!(dodge(&i), 4);
     assert!(fresh(&i, &c));
 }
 

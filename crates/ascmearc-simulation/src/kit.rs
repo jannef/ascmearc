@@ -266,9 +266,11 @@ pub fn starting_pack(content: &Content, scenario: &ScenarioDef, kit: Option<&Pac
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::burden::{self, Burden, Load};
     use crate::character::{CharacterSpec, Start};
     use crate::content::{ClassDef, KitItem, KitLineSpec, Rarity};
     use crate::replay::Replay;
+    use crate::stats::{AVERAGE, Stat, adjusted};
     use crate::test_support::{CONTENT, Scene, drawing, replays_and_saves, rig_seed, scene};
     use crate::world::World;
 
@@ -446,6 +448,86 @@ mod tests {
             }
         }
         out
+    }
+
+    /// The most `line` could weigh: its heaviest alternative, each spell scroll its grimoire where
+    /// that is heavier.
+    fn heaviest(line: &KitItem) -> u64 {
+        let most = |s: &Stack| match CONTENT.grimoires().of(s.object) {
+            Some(book) => s
+                .weight(&CONTENT)
+                .max(Stack::new(book, s.count).weight(&CONTENT)),
+            None => s.weight(&CONTENT),
+        };
+        (line.one_of.iter())
+            .map(|stacks| stacks.iter().map(most).sum())
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// The most the kit of `character` could weigh, whichever weapon skills their class trains and
+    /// though a slot be taken or bare: every line's item is counted.
+    fn heaviest_kit(character: &Character, class: &ClassDef) -> u64 {
+        let scrolls = class.random_scrolls.as_ref().map_or(0, |r| {
+            let one = |&o: &ObjectId| Stack::one(CONTENT.grimoires().of(o).unwrap_or(o));
+            let most = r.scrolls.iter().map(|o| one(o).weight(&CONTENT)).max();
+            most.unwrap_or(0) * u64::try_from(r.count.max()).expect("a count")
+        });
+        let kits = kits_of(&CONTENT, character);
+        let of = |trained: Vec<WeaponSkillId>| -> u64 {
+            let lines = kits.iter().flat_map(|k| k.items());
+            lines.filter(|l| l.applies(&trained)).map(heaviest).sum()
+        };
+        scrolls + (trained_sets(class).into_iter().map(of).max()).expect("a set")
+    }
+
+    /// Nobody starts Strained by their kit and the scenario's pack: for every race, class, and
+    /// birth sign, the heaviest they may come to against the least Strength and Toughness the
+    /// dice may. What a background story adds, and how many start Burdened, are balance probes
+    /// (`cargo xtask balance --only kit_starts`).
+    #[test]
+    fn the_heaviest_kit_strains_not_even_the_weakest() {
+        let pack = |s: &ScenarioDef| s.carry.iter().map(|i| i.weight(&CONTENT)).sum::<u64>();
+        let carry = CONTENT.scenarios().map(pack).max().expect("a scenario");
+        let signs = CONTENT.horoscope();
+        for race in &CONTENT.races().list {
+            for class in CONTENT.classes() {
+                let mut character =
+                    start(&CONTENT, &format!("{},{}", race.id, class.id), 1).character;
+                // The race its size goes by: a lineage's character is of another.
+                let size = CONTENT.size(CONTENT.race(&character.spec.race).expect("a race").size);
+                character.spec.race.clone_from(&race.id);
+                for (animal, element) in
+                    (signs.animals.iter()).flat_map(|a| signs.elements.iter().map(move |e| (a, e)))
+                {
+                    character.sign = Some(crate::content::Sign {
+                        animal: animal.id.clone(),
+                        element: element.id.clone(),
+                    });
+                    let least = |stat: Stat| {
+                        let dice = [&race.stats, &class.stats, &animal.stats, &element.stats];
+                        adjusted(AVERAGE, dice.iter().map(|d| d[stat].min()).sum())
+                    };
+                    let load = Load {
+                        carried: heaviest_kit(&character, class) + carry,
+                        limit: burden::limit(
+                            least(Stat::Strength),
+                            least(Stat::Toughness),
+                            size.carry,
+                        ),
+                        ignores_burdened: false,
+                        stout: false,
+                    };
+                    assert!(
+                        load.burden() < Burden::Strained,
+                        "{},{} under {:?}: {load:?}",
+                        race.id,
+                        class.id,
+                        character.sign
+                    );
+                }
+            }
+        }
     }
 
     #[test]

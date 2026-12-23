@@ -394,27 +394,17 @@ mod tests {
         assert!(all.windows(2).all(|w| w[0].phase >= w[1].phase), "{all:?}");
     }
 
+    /// Every prototype has some of the plants, and another run deals them out anew. That each
+    /// has about a tenth is a balance probe (`leaves_least_prototype`).
     #[test]
     fn a_plant_s_prototype_is_its_place_and_the_run_s() {
-        let (a, b) = (salt(1), salt(2));
-        let p = Pos::new(1234, -56);
-        assert_eq!(prototype(p, a), prototype(Pos::new(1234, -56), a));
-        // Over a square of the world every prototype has about a tenth of the plants.
-        let mut counts = [0usize; PROTOTYPES];
-        for x in 0..100 {
-            for y in 0..100 {
-                counts[prototype(Pos::new(x, y), a)] += 1;
-            }
-        }
-        assert!(
-            counts.iter().all(|&n| (900..1100).contains(&n)),
-            "{counts:?}"
-        );
-        // Another run deals them out anew.
-        let moved = (0..100)
-            .filter(|&x| prototype(Pos::new(x, 3), a) != prototype(Pos::new(x, 3), b))
-            .count();
-        assert!(moved > 50, "{moved}");
+        let row = |run| -> Vec<usize> {
+            let cells = (0..100).map(|x| Pos::new(x, 3));
+            cells.map(|p| prototype(p, salt(run))).collect()
+        };
+        let dealt: std::collections::BTreeSet<usize> = row(1).into_iter().collect();
+        assert_eq!(dealt.len(), PROTOTYPES);
+        assert_ne!(row(1), row(2));
     }
 
     #[test]

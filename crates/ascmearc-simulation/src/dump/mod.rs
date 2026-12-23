@@ -210,7 +210,10 @@ pub fn ascii_in(world: &World, layers: &[Layer], code: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::action::{Action, parse_actions};
+    use crate::skills::Skills;
+    use crate::stats::{Stat, Stats};
+    use crate::test_support::{actor_at, born_under, run, scene};
+    use crate::weapon_skills::WeaponSkills;
 
     /// Walks north out of the start room and through the first door, then along the corridor.
     const SHOWCASE_RUN: &str = "move:N move:N move:N move:N move:N move:N move:E move:E";
@@ -218,12 +221,6 @@ mod tests {
     fn showcase() -> World {
         let content = crate::test_support::builtin();
         World::new(content, "showcase", None).expect("world")
-    }
-
-    fn run(world: &mut World, actions: &str) {
-        for action in parse_actions(actions).expect("actions") {
-            world.apply(&action);
-        }
     }
 
     /// A dump with its state hash redacted, for the insta snapshots: the hash covers every
@@ -265,92 +262,157 @@ mod tests {
 
     #[test]
     fn view_hides_unseen_actors_that_truth_shows() {
-        let world = showcase();
-        let view = layer_rows(&world, Layer::View).join("\n");
-        let truth = layer_rows(&world, Layer::Truth).join("\n");
-        assert!(truth.contains('r') || truth.contains('k'));
-        assert_eq!(view.matches('@').count(), 1);
-        assert!(view.chars().filter(|c| *c != '\n').all(|c| c != 'k'));
+        let world = (scene("#######\n#@k#k.#\n#######"))
+            .legend('k', "creature = \"kobold\"")
+            .world();
+        let shown = |layer| layer_rows(&world, layer)[1].clone();
+        assert_eq!(shown(Layer::Truth), "#@k#k⋅#");
+        assert_eq!(shown(Layer::View).trim_end(), "#@k#");
     }
 
+    /// A human warrior beside a closed door with a shaman in sight, their name, birth, sign, and
+    /// scores and both's skills set by hand.
+    fn known() -> World {
+        let mut w = (scene("#####\n#k@+#\n#####"))
+            .legend('k', "creature = \"kobold_shaman\"")
+            .legend('+', "terrain = \"door_closed\"")
+            .character("human,warrior")
+            .world();
+        let content = w.content().clone();
+        let skill = |id: &str| content.skill_id(id).expect(id);
+        let weapon = |id: &str| content.weapon_skills().id(id).expect(id);
+        let kobold = actor_at(&w, 1, 1);
+        let state = w.state_mut();
+        let who = state.character.as_mut().expect("a character");
+        who.name = "Ada".into();
+        who.born = crate::character::BirthDate {
+            year: 1410,
+            month: 5,
+            day: 29,
+        };
+        let mut both = [state.player, kobold].map(|id| (id, Skills::default()));
+        for (id, value) in [("open_lock", 17), ("bluff", 11), ("listen", 7)] {
+            both[0].1.add(skill(id), value);
+        }
+        both[1].1.add(skill("spellcraft"), 25);
+        for (id, skills) in both {
+            let actor = state.actors.get_mut(&id).expect("actor");
+            actor.weapon_skills = WeaponSkills::from_values([(weapon("daggers"), 20)]);
+            actor.weapon_skills.add_marks(weapon("daggers"), 102);
+            let mut inputs = actor.edit(&content);
+            inputs.stats = Stats::default();
+            inputs.stats.gift(Stat::Dexterity, 3);
+            inputs.skills = skills;
+        }
+        let sign = crate::content::Sign {
+            animal: "basilisk".into(),
+            element: "water".into(),
+        };
+        born_under(&mut w, Some(sign));
+        run(&mut w, "wait");
+        w
+    }
+
+    /// The player's own numbers show in their layers and the JSON, trained skills only; a
+    /// creature's in the dev layer alone. Marks show as a share of the most, 255.
     #[test]
-    fn json_has_documented_fields() {
-        let mut world = showcase();
-        world.apply(&Action::Wait);
-        let value = json(&world, &[Layer::View, Layer::Fov], true);
-        assert_eq!(value["turn"], 1);
-        assert_eq!(value["time"]["text"], "1444-11-11 08:00:06");
-        assert_eq!(value["time"]["month_name"], "Darkening");
-        assert_eq!(value["level"], "hub");
-        assert_eq!(value["layers"]["fov"].as_array().map(Vec::len), Some(21));
-        assert!(value["layers"].get("memory").is_none());
-        assert_eq!(value["state"]["turn"], 1);
-        assert!(value["room"].is_null(), "not in a special room");
-        assert!(value["shop"].is_null(), "not in a shop");
-        assert!(value["seen_actors"][0]["kind"] == "player");
-        // The player's character, and their own scores by stat id; nothing else about stats.
+    fn the_players_numbers_show_and_a_creatures_in_the_dev_layer_alone() {
+        let mut w = known();
+        let stats = [
+            "Name Ada",
+            "Race Human",
+            "Class Warrior",
+            "Age 34",
+            "Born 29 Greenleaf 1410",
+            "Sign Water Basilisk",
+            "Strength 10",
+            "Dexterity 13",
+            "Toughness 10",
+            "Intelligence 10",
+            "Willpower 10",
+            "Presence 10",
+            "Alignment Neutral",
+        ];
+        assert_eq!(layer_rows(&w, Layer::Stats), stats);
+        assert_eq!(
+            layer_rows(&w, Layer::Skills),
+            ["Bluff 11", "Listen 7", "Open lock 17"]
+        );
+        assert_eq!(
+            layer_rows(&w, Layer::WeaponSkills),
+            ["Daggers and knives 20 (40%)"]
+        );
+        let actors = layer_rows(&w, Layer::Actors);
+        let row = |who: &str| actors.iter().find(|r| r.contains(who)).expect(who);
+        for (who, skills, more) in [
+            (" player ", "bluff 11 (marks 0), listen 7", "(not_hungry)"),
+            (" kobold_shaman ", "spellcraft 25 (marks 0)", "resists fire"),
+        ] {
+            let row = row(who);
+            assert!(
+                row.contains("weapon skills daggers 20 (marks 102)"),
+                "{row}"
+            );
+            assert!(row.contains(more), "{row}");
+            assert!(
+                row.contains(" Dx 13/13 ") && row.contains(&format!("; skills {skills}")),
+                "{row}"
+            );
+        }
+        let own = [
+            Layer::Stats,
+            Layer::Skills,
+            Layer::WeaponSkills,
+            Layer::Abilities,
+        ];
+        assert!(Layer::Actors.is_dev_only() && !own.iter().any(|l| l.is_dev_only()));
+        assert!(!ascii(&w, &own).contains("pellcraft"));
+        let value = json(&w, &[], false);
         assert_eq!(
             value["character"],
-            json!({ "name": "Tamsin", "race": "human", "class": "thief", "age": 34,
+            json!({ "name": "Ada", "race": "human", "class": "warrior", "age": 34,
                     "born": { "year": 1410, "month": 5, "day": 29 },
                     "sign": { "animal": "basilisk", "element": "water" } })
         );
         assert_eq!(
             value["stats"],
-            json!({ "strength": 10, "dexterity": 13, "toughness": 10, "intelligence": 11,
-                    "willpower": 12, "presence": 9 })
+            json!({ "strength": 10, "dexterity": 13, "toughness": 10, "intelligence": 10,
+                    "willpower": 10, "presence": 10 })
         );
-        // Their own trained skills by skill id, with their values: no marks, nothing untrained.
         assert_eq!(
             value["skills"],
-            json!({ "bluff": 11, "concentration": 10, "detect_traps": 17, "disable_device": 22, "dodging": 29, "escape_artist": 6, "listen": 7, "negotiation": 8, "open_lock": 17, "search": 6, "spot": 25, "steal": 12, "stealth": 15 })
+            json!({ "bluff": 11, "listen": 7, "open_lock": 17 })
         );
-        assert!(json(&world, &[], false).get("state").is_none());
+        let daggers = &value["weapon_skills"]["daggers"];
+        assert_eq!(
+            (&daggers["value"], &daggers["progress"]),
+            (&json!(20), &json!(40))
+        );
+        assert!(value["weapon_skills"]["bows"].is_null(), "not held");
+        assert_eq!(value["styles_in_use"], json!([]));
+        // The faith's rows come with one taken up.
+        crate::test_support::profess(&mut w, "mynster");
+        let rows = layer_rows(&w, Layer::Stats);
+        for row in ["Faith the Mynster", "Standing heard"] {
+            assert!(rows.contains(&row.to_string()), "{row}: {rows:?}");
+        }
     }
 
     #[test]
-    fn skills_show_the_players_trained_skills_only() {
-        let content = crate::test_support::builtin();
-        let world = showcase();
-        assert_eq!(
-            layer_rows(&world, Layer::Skills),
-            [
-                "Bluff 11",
-                "Concentration 10",
-                "Detect traps 17",
-                "Disable device 22",
-                "Dodging 29",
-                "Escape artist 6",
-                "Listen 7",
-                "Negotiation 8",
-                "Open lock 17",
-                "Search 6",
-                "Spot 25",
-                "Steal 12",
-                "Stealth 15",
-            ]
-        );
-        assert_eq!(
-            parse_layers("skills,stats"),
-            Ok(vec![Layer::Skills, Layer::Stats])
-        );
-        assert!(!Layer::Skills.is_dev_only());
-        // A creature's skills show only in the dev layer: the arena's shaman's.
-        let arena = World::new(content, "arena", None).expect("world");
-        let actors = layer_rows(&arena, Layer::Actors);
-        let shaman = actors.iter().find(|a| a.contains(" kobold_shaman at "));
-        assert!(
-            shaman.is_some_and(|s| s.ends_with(
-                "; skills concentration 20 (marks 0), spellcraft 25 (marks 0); unaware of player; \
-                 resists fire 25"
-            )),
-            "{actors:#?}"
-        );
-        let text = ascii(&arena, &[Layer::Skills, Layer::View]);
-        assert!(
-            !text.contains("spellcraft") && !text.contains("Spellcraft"),
-            "{text}"
-        );
+    fn json_has_documented_fields() {
+        let world = known();
+        let value = json(&world, &[Layer::View, Layer::Fov], true);
+        assert_eq!(value["turn"], 1);
+        assert_eq!(value["time"]["text"], world.time().to_string());
+        assert_eq!(value["time"]["month_name"], "Darkening");
+        assert_eq!(value["level"], "scene");
+        assert_eq!(value["layers"]["fov"].as_array().map(Vec::len), Some(3));
+        assert!(value["layers"].get("memory").is_none());
+        assert_eq!(value["state"]["turn"], 1);
+        assert!(value["room"].is_null(), "not in a special room");
+        assert!(value["shop"].is_null(), "not in a shop");
+        assert_eq!(value["seen_actors"][0]["kind"], "player");
+        assert!(json(&world, &[], false).get("state").is_none());
     }
 
     #[test]
@@ -368,170 +430,57 @@ mod tests {
         );
     }
 
-    #[test]
-    fn stats_show_the_players_scores_and_actors_show_everyones() {
-        let mut world = showcase();
-        // Everyone starts faithless: the faith's rows come with one taken up.
-        assert!(
-            !(layer_rows(&world, Layer::Stats).iter()).any(|r| r.starts_with("Faith")),
-            "no faith row"
-        );
-        run(&mut world, "profess:mynster");
-        assert_eq!(
-            layer_rows(&world, Layer::Stats),
-            [
-                "Name Tamsin",
-                "Race Human",
-                "Class Thief",
-                "Age 34",
-                "Born 29 Greenleaf 1410",
-                "Sign Water Basilisk",
-                "Strength 10",
-                "Dexterity 13",
-                "Toughness 10",
-                "Intelligence 11",
-                "Willpower 12",
-                "Presence 9",
-                "Alignment Callous",
-                "Faith the Mynster",
-                "Standing heard"
-            ]
-        );
-        let actors = layer_rows(&world, Layer::Actors);
-        // Every actor's stats, then its trained skills with their marks.
-        assert!(
-            actors[0].contains(
-                "stats St 10/24 Dx 13/26 To 10/26 In 11/24 Wi 12/26 Pr 9/24; skills bluff 11 (marks 0), concentration 10 (marks 0), detect_traps 17 (marks 0), disable_device 22 (marks 0), dodging 29 (marks 0), escape_artist 6 (marks 0), listen 7 (marks 0), negotiation 8 (marks 0), open_lock 17 (marks 0), search 6 (marks 0), spot 25 (marks 0), steal 12 (marks 0), stealth 15 (marks 0); \
-                 nutrition 3600 (not_hungry)"
-            ),
-            "{}",
-            actors[0]
-        );
-        let kobold = actors.iter().find(|a| a.contains(" kobold at "));
-        assert!(
-            kobold
-                .is_some_and(|k| k
-                    .ends_with("St 9/9 Dx 13/13 To 6/6 In 10/10 Wi 9/9 Pr 8/8; unaware of player")),
-            "{actors:#?}"
-        );
-        assert!(Layer::Actors.is_dev_only() && !Layer::Stats.is_dev_only());
-    }
-
-    #[test]
-    fn weapon_skills_show_the_players_values_and_progress_and_actors_show_everyones() {
-        // The showcase thief: daggers 20, thrown 10, and light armour 10 from the class, and (the
-        // seed's pick) Duelist 10. With nothing in their hands and in no martial stance they fight in no
-        // style.
-        let mut world = showcase();
-        let rows = layer_rows(&world, Layer::WeaponSkills);
-        assert_eq!(
-            rows,
-            [
-                "Daggers and knives 20 (0%)",
-                "Thrown weapons 10 (0%)",
-                "Light armour 10 (0%)",
-                "Duelist 10 (0%)"
-            ]
-        );
-        let actors = layer_rows(&world, Layer::Actors);
-        assert!(
-            actors[0].contains(
-                "; weapon skills daggers 20 (marks 0), thrown 10 (marks 0), light_armour 10 \
-                 (marks 0), duelist 10 (marks 0); stats"
-            ),
-            "{}",
-            actors[0]
-        );
-        let kobold = actors.iter().find(|a| a.contains(" kobold at "));
-        assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (marks 0)")));
-        // Marks show as a share of the most, 255.
-        let content = world.content().clone();
-        let table = content.weapon_skills();
-        let daggers = table.id("daggers").expect("daggers");
-        let mut state = world.state().clone();
-        let me = state.actors.get_mut(&world.player_id()).expect("player");
-        me.weapon_skills.add_marks(daggers, 102);
-        world = World::from_state(content.clone(), state).expect("valid");
-        assert_eq!(
-            layer_rows(&world, Layer::WeaponSkills)[0],
-            "Daggers and knives 20 (40%)"
-        );
-        let value = json(&world, &[], false);
-        assert_eq!(value["weapon_skills"]["daggers"]["value"], 20);
-        assert_eq!(value["weapon_skills"]["daggers"]["progress"], 40);
-        assert!(value["weapon_skills"]["bows"].is_null(), "not held");
-        assert_eq!(value["weapon_skills"]["duelist"]["value"], 10);
-        assert_eq!(value["styles_in_use"], json!([]));
-        assert!(!Layer::WeaponSkills.is_dev_only());
-    }
-
-    /// The showcase thief: the class's skills used as actions (Bluff's, throwing their voice at a
-    /// cell; Disable device's, disarming a
-    /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
-    /// with nothing beside the player to use them on; Listen's left out away from a
-    /// closed door; Disable device's rigging); first their birth sign's stare (a Basilisk).
+    /// Each ability with what it asks for, or why it cannot be used: beside a door they are
+    /// trained to listen at and to pick, and before anyone is robbed or a god is had.
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {
-        let world = showcase();
-        assert_eq!(
-            layer_rows(&world, Layer::Abilities),
-            [
-                "Transfixing stare (sign): a cell",
-                "Pray (faith): you have no god yet",
-                "Throw your voice (skill): a cell",
-                "Disarm a trap (skill): no known trap beside you",
-                "Pick lock (skill): no lock beside you",
-                "Steal (skill): no one beside you to rob",
-                "Rig a trap (skill): a rig and a direction",
-                "Salvage (skill): an item you carry",
-            ]
-        );
-    }
-
-    /// The JSON dump gives each ability's id, source, aim, and why not.
-    #[test]
-    fn the_json_dump_gives_each_abilitys_id_source_aim_and_why_not() {
-        let value = json(&showcase(), &[], false);
-        assert_eq!(
-            value["abilities"][7],
-            json!({"id": "salvage", "source": "skill", "aim": "an item you carry",
-                   "unavailable": null})
-        );
-        assert_eq!(
-            value["abilities"][3],
-            json!({"id": "disarm", "source": "skill", "aim": "a direction",
-                   "unavailable": "no_target:trap"})
-        );
-        assert_eq!(
-            value["abilities"][4],
-            json!({"id": "pick_lock", "source": "skill", "aim": "a direction",
-                   "unavailable": "no_target:lock"})
-        );
-        assert_eq!(value["abilities"][0]["aim"], "a cell");
-        assert_eq!(
-            value["abilities"][5],
-            json!({"id": "steal", "source": "skill", "aim": "a direction",
-                   "unavailable": "no_target:mark"})
-        );
-    }
-
-    /// Below the hall's door (put there, three cells north of the start): Pick lock may be
-    /// used, in a direction, and Listen, every thief being trained in it (the thief design
-    /// §4.4).
-    #[test]
-    fn below_a_door_pick_lock_and_listen_may_be_used() {
-        let mut world = showcase();
-        let at = world.state().player().pos;
-        crate::test_support::stand_at(&mut world, crate::geom::Pos::new(at.x, at.y - 3));
-        run(&mut world, "wait");
+        let mut world = known();
+        crate::test_support::trained(&mut world, "disable_device", Some(10));
         let rows = layer_rows(&world, Layer::Abilities);
-        assert_eq!(rows[4], "Listen at a door (skill): a direction");
-        assert_eq!(rows[5], "Pick lock (skill): a direction");
-    }
-
-    #[test]
-    fn the_abilities_layer_is_not_dev_only() {
-        assert!(!Layer::Abilities.is_dev_only());
+        let value = json(&world, &[], false);
+        let listed = value["abilities"].as_array().expect("abilities");
+        for (row, id, source, aim, unavailable) in [
+            (
+                "Listen at a door (skill): a direction",
+                "listen",
+                "skill",
+                "a direction",
+                None,
+            ),
+            (
+                "Pick lock (skill): a direction",
+                "pick_lock",
+                "skill",
+                "a direction",
+                None,
+            ),
+            (
+                "Throw your voice (skill): a cell",
+                "throw_voice",
+                "skill",
+                "a cell",
+                None,
+            ),
+            (
+                "Disarm a trap (skill): no known trap beside you",
+                "disarm",
+                "skill",
+                "a direction",
+                Some("no_target:trap"),
+            ),
+        ] {
+            assert!(rows.iter().any(|r| r == row), "{row}: {rows:#?}");
+            let own = json!({"id": id, "source": source, "aim": aim, "unavailable": unavailable});
+            assert!(listed.contains(&own), "{own}: {listed:#?}");
+        }
+        for row in [
+            "Transfixing stare (sign): a cell",
+            "Pray (faith): you have no god yet",
+            "Rig a trap (skill): a rig and a direction",
+            "Salvage (skill): an item you carry",
+        ] {
+            assert!(rows.contains(&row.to_string()), "{row}: {rows:#?}");
+        }
     }
 
     #[test]

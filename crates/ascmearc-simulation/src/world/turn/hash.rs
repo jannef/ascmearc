@@ -64,7 +64,7 @@ pub(crate) fn fnv1a(bytes: &[u8]) -> u64 {
 impl WorldState {
     /// FNV-1a over the state's encoding in a save's format, postcard (`save.rs`), streamed into
     /// the hasher (no buffer of the whole state). It is canonical: every map is a `BTreeMap`, and
-    /// a number has one encoding (`save::tests::the_same_state_gives_the_same_bytes`).
+    /// a number has one encoding (`save::tests::round_trip_preserves_state_and_bytes`).
     /// Decoration marked [`crate::unhashed::unhashed`] is left out. The hash therefore also rests
     /// on postcard's format and `rand_chacha`'s serde form (`docs/dev/merging.md`, "Random
     /// streams").

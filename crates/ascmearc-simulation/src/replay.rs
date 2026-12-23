@@ -314,6 +314,7 @@ mod hash_hex {
 mod tests {
     use super::*;
     use crate::action::parse_actions;
+    use crate::test_support::with_mods;
 
     fn content() -> Arc<Content> {
         crate::test_support::builtin()
@@ -343,17 +344,7 @@ mod tests {
     fn replays_record_their_mods() {
         let plain = recorded("wait");
         assert!(!plain.to_json().contains("\"mods\""));
-        let stamp = ModStamp {
-            id: "pride_month".into(),
-            version: "1.0.0".into(),
-        };
-        let mod_files = crate::content::pride_month();
-        let mut files = crate::content::ContentFiles::builtin();
-        files.overlay(
-            stamp,
-            mod_files.iter().map(|(p, t)| (p.as_str(), t.as_str())),
-        );
-        let modded = Arc::new(Content::load(&files).expect("the mod loads"));
+        let modded = with_mods(&[("pride_month", crate::content::pride_month())]);
         let err = plain.run(modded.clone()).expect_err("other mods");
         assert_eq!(
             err.to_string(),
@@ -375,17 +366,7 @@ mod tests {
     /// text mod plays with it, and one made with it plays without it.
     #[test]
     fn a_text_mod_never_refuses_a_replay() {
-        let mod_files = crate::content::test_mod("creaky_doors");
-        let mut files = crate::content::ContentFiles::builtin();
-        let stamp = ModStamp {
-            id: "creaky_doors".into(),
-            version: "1.0.0".into(),
-        };
-        files.overlay(
-            stamp,
-            mod_files.iter().map(|(p, t)| (p.as_str(), t.as_str())),
-        );
-        let text = Arc::new(Content::load(&files).expect("the mod loads"));
+        let text = with_mods(&[("creaky_doors", crate::content::test_mod("creaky_doors"))]);
         recorded("wait move:N")
             .run(text.clone())
             .expect("plays with it");
