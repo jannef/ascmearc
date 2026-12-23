@@ -1,7 +1,7 @@
 # The settings module's words (`crates/ascmearc/src/settings/`): the commands' names and the
 # contexts' titles that Controls and `?` show, the palette, clock and temperature settings,
-# why a key cannot be bound, and what exporting and importing a keymap reports. Ids alphabetical. The ids of the settings file (`wait`, `high-contrast`) are not
-# words and are not here.
+# why a key cannot be bound, and what exporting and importing a keymap reports. Ids
+# alphabetical. The ids of the settings file (`wait`, `high-contrast`) are not words and are not here.
 
 # The clock setting's two forms.
 [clock_12h]
