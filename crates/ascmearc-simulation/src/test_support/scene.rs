@@ -128,6 +128,23 @@ impl Scene {
         )
     }
 
+    /// Every use of a stat, and every deed against one, marks it for certain: each `chance` of
+    /// `data/stats.toml` 100, so a mark comes without a draw.
+    pub(crate) fn sure_stat_marks(self) -> Self {
+        self.rewrite("stats", |text| {
+            (text.lines())
+                .map(|l| {
+                    if l.starts_with("chance = ") {
+                        "chance = 100"
+                    } else {
+                        l
+                    }
+                })
+                .map(|l| format!("{l}\n"))
+                .collect()
+        })
+    }
+
     /// Nobody hides from anyone (`[notice] enabled = false`): sight alone decides who sees whom,
     /// and whoever a noise reaches hears it where it was made.
     pub(crate) fn without_noticing(self) -> Self {

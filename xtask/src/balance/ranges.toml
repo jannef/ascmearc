@@ -457,6 +457,16 @@ from = "measured 32.5 (2026-12-05, 200 seeds); a band for the scatter, a halved 
 range = [8, 26]
 from = "measured 16.0 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
 
+# Every race and class in turn: some start Burdened (wealth, a small warrior's armour), next to
+# none Strained.
+[kit_starts_burdened]
+range = [11, 28]
+from = "measured 19.2 (2026-12-23, 8000 seeds); a band for the scatter of 200 seeds"
+
+[kit_starts_strained]
+range = [0, 1]
+from = "measured 0.0 (2026-12-23, 8000 seeds)"
+
 [kit_aristocrat_rapier_magic]
 range = [1, 8]
 from = "measured 3.5 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"

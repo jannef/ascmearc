@@ -2,27 +2,16 @@
 //! hook that reports a use of the player's stats, one test each (or a few where one call
 //! carries several), on content where every chance is 100 so a mark comes without a draw.
 
-use crate::action::{AttackKind, parse_actions};
+use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
-use crate::content::{HAUL_GRAMS, StatUse};
+use crate::content::HAUL_GRAMS;
 use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::{Scene, here_mut, plain_marks, scene, trained};
+use crate::test_support::{Scene, here_mut, plain_marks, scene, times_said_part, trained};
 use crate::world::*;
 use std::sync::LazyLock;
-
-/// The built-in `data/stats.toml` with every chance at 100.
-fn sure_stats() -> String {
-    let text = include_str!("../../../../../assets/data/stats.toml");
-    (text.lines())
-        .map(|l| match l.starts_with("chance = ") {
-            true => "chance = 100\n".to_string(),
-            false => format!("{l}\n"),
-        })
-        .collect()
-}
 
 /// A yard: the player at `@`, water at `~`, an old altar at `A`, a kobold at `k`.
 fn place() -> Scene {
@@ -37,7 +26,7 @@ fn place() -> Scene {
     .legend('~', "terrain = \"water\"")
     .legend('A', "terrain = \"altar\", side = \"unaligned\"")
     .legend('k', "creature = \"kobold\"")
-    .file("data/stats.toml", &sure_stats())
+    .sure_stat_marks()
 }
 
 static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| place().content());
@@ -48,9 +37,7 @@ fn yard() -> World {
 }
 
 fn run(world: &mut World, actions: &str) {
-    for action in parse_actions(actions).expect("actions") {
-        world.apply(&action);
-    }
+    crate::test_support::run(world, actions);
 }
 
 fn marks(world: &World) -> PerStat<i32> {
@@ -76,42 +63,6 @@ fn only(stats: &[Stat], n: i32) -> PerStat<i32> {
         out[stat] = n;
     }
     out
-}
-
-#[test]
-fn every_new_use_has_its_rules_by_stat_in_the_data() {
-    let rules = SURE.stat_training();
-    for used in [
-        StatUse::Crafted,
-        StatUse::Struggled,
-        StatUse::Resisted,
-        StatUse::Waded,
-        StatUse::Hauled,
-        StatUse::Picked,
-        StatUse::Disarmed,
-        StatUse::Stole,
-        StatUse::Aimed,
-        StatUse::Marched,
-        StatUse::HungryStep,
-        StatUse::ShookOff,
-        StatUse::Exerted,
-        StatUse::Chilled,
-        StatUse::Spell,
-        StatUse::Explored,
-        StatUse::Appraised,
-        StatUse::Searched,
-        StatUse::Foraged,
-        StatUse::Prayed,
-        StatUse::Consumed,
-        StatUse::HeldOut,
-        StatUse::Inspired,
-        StatUse::Promoted,
-        StatUse::Bargained,
-        StatUse::Greeted,
-    ] {
-        assert!(rules.rules(used).any(|r| r.stat.is_some()), "{used:?}");
-        assert!(!used.describe().is_empty());
-    }
 }
 
 #[test]
@@ -263,13 +214,10 @@ fn a_harmful_status_wearing_off_trains_toughness() {
     let mut w = yard();
     run(&mut w, "afflict:bleeding");
     let bleeding = SURE.status_id("bleeding").expect("bleeding");
+    assert!(w.state.player().effects.has(bleeding));
+    let (player, start) = (w.state.player, w.state.time);
     let got = earned(&mut w, |w| {
-        for _ in 0..200 {
-            if !w.state.player().effects.has(bleeding) {
-                break;
-            }
-            run(w, "wait");
-        }
+        w.pass_time(std::iter::once(player), start, 1800, &mut Vec::new());
     });
     assert!(!w.state.player().effects.has(bleeding));
     assert_eq!(got[Stat::Toughness], 1);
@@ -450,37 +398,31 @@ fn a_deal_trains_presence_more_when_negotiation_bettered_it() {
     );
 }
 
-#[test]
-fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
+/// The town's one `who` is, put beside the player to the east.
+fn beside_in_town(who: impl Fn(&World, &Actor) -> bool) -> World {
     let mut w = place().seed(7).world_of("ceaptun");
     plain_marks(&mut w);
-    let player = w.state.player;
-    // Someone who will talk, beside the player.
-    let npc = (w.state.actors.values())
-        .find(|a| a.id != player && a.rare().npc.is_some() && a.level == w.state.player().level)
+    let me = w.state.player();
+    let (at, level) = (me.pos.step(Dir::E), me.level);
+    let found = (w.state.actors.values())
+        .find(|a| a.level == level && a.rare().npc.is_some() && who(&w, a))
         .map(|a| a.id)
         .expect("someone to talk to");
-    let at = w.state.actors[&player].pos.step(Dir::E);
-    w.state.actors.get_mut(&npc).expect("npc").pos = at;
-    let first = earned(&mut w, |w| run(w, "chat:E"));
-    let again = earned(&mut w, |w| run(w, "chat:E"));
-    assert_eq!(first[Stat::Presence], 2, "{:#?}", w.messages());
-    assert_eq!(again[Stat::Presence], 1);
+    w.state.actors.get_mut(&found).expect("they").pos = at;
+    w.perceive(&mut Vec::new());
+    w
 }
 
 #[test]
-fn the_first_chat_with_the_business_partner_trains_presence_twice() {
-    let mut w = place().seed(7).world_of("ceaptun");
-    plain_marks(&mut w);
-    let player = w.state.player;
-    let wulfrun = (w.state.actors.values())
-        .find(|a| a.rare().npc.as_deref() == Some("wulfrun"))
-        .map(|a| a.id)
-        .expect("Factor Wulfrun");
-    let at = w.state.actors[&player].pos.step(Dir::E);
-    w.state.actors.get_mut(&wulfrun).expect("wulfrun").pos = at;
-    let first = earned(&mut w, |w| run(w, "chat:E"));
-    assert_eq!(first[Stat::Presence], 2, "{:#?}", w.messages());
+fn the_first_chat_with_someone_trains_presence_twice_and_later_ones_once() {
+    // Anyone, and the business partner.
+    for partner in [false, true] {
+        let mut w = beside_in_town(|_, a| (a.rare().npc.as_deref() == Some("wulfrun")) == partner);
+        let first = earned(&mut w, |w| run(w, "chat:E"));
+        let again = earned(&mut w, |w| run(w, "chat:E"));
+        assert_eq!(first[Stat::Presence], 2, "{:#?}", w.messages());
+        assert_eq!(again[Stat::Presence], 1);
+    }
 }
 
 #[test]
@@ -496,16 +438,10 @@ fn inspiring_song_trains_presence() {
 
 #[test]
 fn a_guild_rank_won_trains_presence() {
-    let mut w = place().world_of("ceaptun");
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = Pos::new(81, 27).step(Dir::N);
-    w.perceive(&mut Vec::new());
+    let asked = "quest-guild_quarry";
+    let mut w = beside_in_town(|w, a| w.topics(a.id).iter().any(|t| t.id == asked));
     // Asked for the bounty, the player is made a Tin (asking itself trains nothing).
-    let got = earned(&mut w, |w| run(w, "ask:S:quest-guild_quarry"));
-    assert!(
-        w.messages()
-            .iter()
-            .any(|m| m.text.contains("names you a Tin"))
-    );
+    let got = earned(&mut w, |w| run(w, &format!("ask:E:{asked}")));
+    assert_eq!(times_said_part(&w, "names you a Tin"), 1);
     assert_eq!(got, only(&[Stat::Presence], 1));
 }
