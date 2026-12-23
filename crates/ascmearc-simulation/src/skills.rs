@@ -21,7 +21,7 @@
 //!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
 //!   drains them: no skill rolls by itself. Only the player trains, for now.
 //! - **Benefits**: a skill may give passive effects ([`Effect`]) that grow with its value
-//!   ([`Benefit`]). The rules ask an actor's skills for an effect ([`Skills::effect`]); its
+//!   ([`Benefit`]). The rules ask an actor's skills for an effect (`Actor::skill_effect`); its
 //!   untrained skills add nothing.
 //!
 //! What the player sees: their own trained skills with their values, and a coarse sense of how
@@ -1066,12 +1066,6 @@ impl Skills {
     pub fn roll(&mut self, id: SkillId, rolled: i32, rules: &RollRules) -> Option<u16> {
         let trained = self.0.get_mut(&id)?;
         Some(trained.grow(rolled, rules))
-    }
-
-    /// What the trained skills give of `effect`, added up: each trained skill's benefits of
-    /// that effect at its value ([`Benefit::at`]). Untrained skills give nothing.
-    pub fn effect(&self, content: &Content, effect: Effect) -> i32 {
-        self.effect_above(content, effect, &[], 0)
     }
 
     /// Whether a skill with a benefit of `effect` is trained, whatever it gives at its value

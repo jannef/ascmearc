@@ -6,7 +6,7 @@ use crate::action::Action;
 use crate::content::ZoneKind;
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{run, scene};
+use crate::test_support::{refused_files, run, scene};
 use crate::world::*;
 
 // The player and an open hall east, lit; a kobold far off east on the row below.
@@ -126,4 +126,27 @@ fn only_its_shots_smoke() {
         at: Pos::new(6, 2),
     });
     assert!(smoke(&w).is_empty(), "a throw is no shot");
+}
+
+#[test]
+fn a_zone_power_out_of_place_is_refused() {
+    let bad = |object: &str, power: &str| {
+        format!(
+            "[[unique]]\nid = \"zz_bad\"\nname = \"Bad\"\nlevel = 20\n{object}\n\
+             power = {{ {power}, phrase = \"x\" }}\n"
+        )
+    };
+    let boots = "object = \"leather_boots\"\naffixes = [\"nimble=1\"]";
+    let bow = "object = \"heavy_crossbow\"\naffixes = [\"keen=1\"]";
+    let rows = [
+        (
+            boots,
+            "zone = \"smoke\", radius = 1, turns = 8",
+            "missile weapon",
+        ),
+        (bow, "zone = \"fire\", radius = 1, turns = 8", "no harm"),
+        (bow, "zone = \"smoke\", radius = 1", "`turns`"),
+    ];
+    let path = "data/uniques/zz_bad.toml";
+    refused_files(&rows.map(|(object, power, why)| (path, bad(object, power), why)));
 }

@@ -24,7 +24,7 @@ use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
 use crate::damage::Kinds;
 use crate::dice::Dice;
-use crate::skills::Skills;
+use crate::skills::{Effect, Skills};
 use crate::stats::{Stat, Stats};
 use crate::weapon_skills::WeaponSkills;
 use serde::{Deserialize, Serialize};
@@ -801,6 +801,12 @@ impl CreatureDef {
     /// then the rest.
     pub fn natural_attacks(&self) -> impl Iterator<Item = &NaturalAttack> {
         self.attack.iter().chain(&self.more_attacks)
+    }
+
+    /// What its type's skills give of `effect`. An actor's, with what it wears and its talents, is
+    /// `Actor::skill_effect`: `Skills` has no reading of its own that would leave those out.
+    pub fn skill_effect(&self, content: &super::Content, effect: Effect) -> i32 {
+        self.skills.effect_above(content, effect, &[], 0)
     }
 
     /// The verb of its death line: its type's `dies`, else "dies".

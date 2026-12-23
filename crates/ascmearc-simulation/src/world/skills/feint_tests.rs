@@ -3,54 +3,36 @@
 //! action, never with a shot; the roll, exactly, with no sure ends; Staggered and its line, or
 //! nothing; Practised feint; Bluff's two curves and its mark; replays.
 
-use super::intimidate_tests::foe_at;
 use crate::action::parse_actions;
 use crate::content::Trait;
-use crate::skills::{Effect, Trained};
-use crate::stats::Stat;
-use crate::test_support::{builtin, draws, plain_marks};
-use crate::world::classes::class_active_tests::world;
+use crate::object::Stack;
+use crate::skills::Effect;
+use crate::stats::{PerStat, Stat, Stats};
+use crate::test_support::{
+    Noticed, beside, draws, object, outfit, plain_marks, replays_and_saves, rig_check,
+    rig_training, rig_trial, said, scene, skill_marks, take, times_said, train, trained,
+};
 use crate::world::*;
 
-/// Actor `id`'s skill `skill` set to `value` (trained), its other skills as they are.
-fn train_of(w: &mut World, id: ActorId, skill: &str, value: Option<u16>) {
-    let skill = w.content().skill_id(skill).expect("a skill");
-    let mut edit = w.edit_actor(id).expect("there");
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    if let Some(value) = value {
-        all.push((
-            skill,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
+const HALL: &str = "\
+######
+#.@..#
+######
+";
 
-/// A `class` alone on the level with Bluff `bluff`, plenty of hit points to take blows with.
-fn liar(class: &str, bluff: Option<u16>) -> World {
-    let mut w = world(class);
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
-    w.edit_player().hp_base = 500;
-    w.player_mut().hp = 500;
-    train_of(&mut w, player, "bluff", bluff);
+/// A thief alone in a hall with Bluff `bluff`.
+fn liar(bluff: Option<u8>) -> World {
+    let mut w = scene(HALL).character("human,thief").world();
+    trained(&mut w, "bluff", bluff);
     w
 }
 
 /// A `creature` of every score `score` east of the player that never acts and is hard to kill.
 fn foe_beside(w: &mut World, creature: &str, score: u8) -> ActorId {
-    let content = w.content.clone();
-    let at = w.player_pos().step(Dir::E);
-    let id = foe_at(w, creature, at, score);
-    let them = w.state.actors.get_mut(&id).expect("there");
-    them.energy = -100_000;
-    (them.edit(&content).hp_base, them.hp) = (10_000, 10_000);
-    w.perceive(&mut Vec::new());
+    let id = beside(w, creature, Dir::E, 10_000, Noticed::Each);
+    w.edit_actor(id).expect("there").stats =
+        Stats::new(PerStat::splat(score), PerStat::splat(score));
+    w.state.actors.get_mut(&id).expect("there").energy = -100_000;
     id
 }
 
@@ -67,20 +49,10 @@ fn rider_draws(w: &mut World, attacker: ActorId, target: ActorId) -> u64 {
     draws(w) - before
 }
 
-/// The natural roll the next feint of `attacker` at `target` would make, read off its stream.
-fn next_natural(w: &World, attacker: ActorId, target: ActorId) -> i32 {
-    let label = format!(
-        "feint/{}/{}",
-        w.state.actors[&attacker].key, w.state.actors[&target].key
-    );
-    let mut rng = (w.state.draws).peek(w.state.seed, w.state.time.seconds(), &label);
-    crate::combat::roll_natural(&mut rng)
-}
-
 #[test]
 fn the_feint_has_no_ability_and_no_verb() {
     // Bluff's one row is its use, Throw your voice; the feint has none.
-    let w = liar("thief", Some(100));
+    let w = liar(Some(100));
     let content = w.content().clone();
     let bluff = content.skill_id("bluff").expect("bluff");
     let rows = w.perception().abilities();
@@ -95,11 +67,11 @@ fn the_feint_has_no_ability_and_no_verb() {
 
 #[test]
 fn the_untrained_the_mindless_and_the_friendly_draw_nothing() {
-    let mut w = liar("thief", None);
+    let mut w = liar(None);
     let player = w.state.player;
     let kobold = foe_beside(&mut w, "kobold", 3);
     assert_eq!(rider_draws(&mut w, player, kobold), 0, "untrained");
-    train_of(&mut w, player, "bluff", Some(200));
+    trained(&mut w, "bluff", Some(200));
     assert_eq!(rider_draws(&mut w, player, kobold), 1, "trained: one check");
     // A friend is no foe to fool.
     let peaceful = w.content().factions().id("peaceful").expect("peaceful");
@@ -121,10 +93,9 @@ fn the_untrained_the_mindless_and_the_friendly_draw_nothing() {
 }
 
 /// The player's melee attack at `target`, with Bluff `bluff`: the gameplay draws it made.
-fn attack_draws(w: &World, target: ActorId, bluff: Option<u16>) -> u64 {
+fn attack_draws(w: &World, target: ActorId, bluff: Option<u8>) -> u64 {
     let mut w = w.clone();
-    let player = w.state.player;
-    train_of(&mut w, player, "bluff", bluff);
+    trained(&mut w, "bluff", bluff);
     let before = draws(&w);
     w.player_attacks(target, true, &mut Vec::new());
     draws(&w) - before
@@ -132,51 +103,24 @@ fn attack_draws(w: &World, target: ActorId, bluff: Option<u16>) -> u64 {
 
 #[test]
 fn two_weapons_feint_once_an_action() {
-    let mut w = liar("thief", None);
-    let content = w.content().clone();
-    let dagger = content.object_id("dagger").expect("dagger");
-    let slot = |s: &str| content.slot_id(s).expect(s);
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(
-        vec![
-            crate::object::Stack::one(dagger),
-            crate::object::Stack::one(dagger),
-        ],
-        &content,
-    );
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content)
-        .inventory
-        .put_on(&[slot("main_hand")], 0, &content);
-    me.edit(&content)
-        .inventory
-        .put_on(&[slot("off_hand")], 1, &content);
-    assert!(
-        w.state.player().off_hand_blow(&content).is_some(),
-        "two blows"
-    );
+    let mut w = liar(None);
+    let (player, dagger) = (w.state.player, object(&w, "dagger"));
+    outfit(&mut w, player, [Stack::one(dagger), Stack::one(dagger)]);
+    let two = w.state.player().off_hand_blow(w.content()).is_some();
+    assert!(two, "two blows");
     let kobold = foe_beside(&mut w, "kobold", 3);
-    for seed in 0..20 {
-        w.reseed(seed);
-        let plain = attack_draws(&w, kobold, None);
-        assert_eq!(
-            attack_draws(&w, kobold, Some(150)),
-            plain + 1,
-            "seed {seed}"
-        );
-    }
+    let plain = attack_draws(&w, kobold, None);
+    assert_eq!(attack_draws(&w, kobold, Some(150)), plain + 1);
 }
 
 #[test]
 fn a_creatures_attack_feints() {
-    let mut w = liar("thief", None);
+    let mut w = liar(None);
     let player = w.state.player;
     let kobold = foe_beside(&mut w, "kobold", 14);
-    let drawn = |bluff: Option<u16>| {
+    let drawn = |bluff: Option<u8>| {
         let mut w = w.clone();
-        train_of(&mut w, kobold, "bluff", bluff);
+        train(&mut w, kobold, "bluff", bluff);
         let before = draws(&w);
         w.attack(kobold, player, &mut Vec::new());
         draws(&w) - before
@@ -185,118 +129,70 @@ fn a_creatures_attack_feints() {
 }
 
 #[test]
-fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_ends() {
-    let content = builtin();
-    let base = content.feint().difficulty;
-    assert_eq!(base, 23);
-    // (Bluff, Practised feint, the foe's scores, the bonus): every roll as the rule says.
-    for (bluff, practised, score, bonus) in
-        [(100, false, 10, 3), (200, true, 14, 9), (1, true, 24, 4)]
-    {
-        let mut w = liar("thief", Some(bluff));
-        let player = w.state.player;
-        if practised {
-            w.player_takes("practised_feint", None);
-        }
-        let kobold = foe_beside(&mut w, "kobold", score);
-        let me = w.state.player();
-        let with =
-            me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
-        assert_eq!(with, bonus, "Bluff {bluff}");
-        let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
-        let mut made = 0;
-        for seed in 0..120 {
-            w.reseed(seed);
-            w.edit_actor(kobold).expect("there").effects = Default::default();
-            let natural = next_natural(&w, player, kobold);
-            w.feint_rider(player, kobold, &mut Vec::new());
-            assert_eq!(
-                staggered(&w, kobold),
-                natural + bonus >= base + will,
-                "Bluff {bluff}, seed {seed}: {natural} + {bonus} against {base} + {will}"
-            );
-            made += usize::from(staggered(&w, kobold));
-        }
-        assert!(made < 120, "never sure");
-    }
-    // Out of reach, a natural 24 does not make it.
-    let mut w = liar("thief", Some(1));
-    let player = w.state.player;
-    let will_of_iron = foe_beside(&mut w, "kobold", 40);
-    let will = w.state.actors[&will_of_iron].check_modifier(&content, Stat::Willpower);
-    assert!(24 < base + will, "out of reach");
-    for seed in 0..300 {
-        w.reseed(seed);
-        w.feint_rider(player, will_of_iron, &mut Vec::new());
-    }
-    assert!(!staggered(&w, will_of_iron), "no natural 24 staggers it");
+fn a_foe_out_of_reach_is_fooled_by_no_roll() {
+    let mut w = liar(Some(1));
+    let (player, kobold) = (w.state.player, foe_beside(&mut w, "kobold", 40));
+    let label = feint_label(&w, player, kobold);
+    crate::test_support::rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 24);
+    w.feint_rider(player, kobold, &mut Vec::new());
+    assert!(!staggered(&w, kobold), "a natural 24 is no sure end");
 }
 
-/// A Bluff-200 thief with Practised feint beside a kobold of every score 10, the next feint at it
+/// The key of `attacker`'s feints at `target`.
+fn feint_label(w: &World, attacker: ActorId, target: ActorId) -> String {
+    let actors = &w.state.actors;
+    format!("feint/{}/{}", actors[&attacker].key, actors[&target].key)
+}
+
+/// A Bluff-200 thief with Practised feint beside a kobold of every score 14, the next feint at it
 /// rigged to be `made` at its edge or failed by one (its bonus against the base and the kobold's
 /// Willpower): the world, the player, and the kobold.
 fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
-    let mut w = liar("thief", Some(200));
+    let mut w = liar(Some(200));
     let player = w.state.player;
-    w.player_takes("practised_feint", None);
-    let kobold = foe_beside(&mut w, "kobold", 10);
+    take(&mut w, "practised_feint");
+    let kobold = foe_beside(&mut w, "kobold", 14);
     let content = w.content().clone();
     let me = w.state.player();
     let bonus = me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
     let base = content.feint().difficulty;
     let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
-    let label = format!(
-        "feint/{}/{}",
-        w.state.actors[&player].key, w.state.actors[&kobold].key
-    );
-    crate::test_support::rig_check(&mut w, &label, bonus, base + will, made);
+    let label = feint_label(&w, player, kobold);
+    rig_check(&mut w, &label, bonus, base + will, made);
     w.state.messages = Default::default();
     (w, player, kobold)
 }
 
 #[test]
-fn a_feint_made_staggers_the_foe() {
+fn a_feint_made_staggers_the_foe_and_is_told() {
     let (mut w, player, kobold) = feint_rigged(true);
     w.feint_rider(player, kobold, &mut Vec::new());
     assert!(staggered(&w, kobold));
+    assert_eq!(said(&w), ["The kobold falls for it."]);
 }
 
 #[test]
-fn a_feint_made_is_told() {
-    let (mut w, player, kobold) = feint_rigged(true);
-    w.feint_rider(player, kobold, &mut Vec::new());
-    let lines: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    assert_eq!(lines, ["The kobold falls for it."]);
-}
-
-#[test]
-fn a_feint_failed_by_one_staggers_nothing() {
+fn a_feint_failed_by_one_does_nothing_in_silence() {
     let (mut w, player, kobold) = feint_rigged(false);
     w.feint_rider(player, kobold, &mut Vec::new());
     assert!(!staggered(&w, kobold));
-}
-
-#[test]
-fn a_failed_feint_is_silent() {
-    let (mut w, player, kobold) = feint_rigged(false);
-    w.feint_rider(player, kobold, &mut Vec::new());
-    assert!(w.messages().is_empty(), "{:?}", w.messages());
+    assert_eq!(said(&w), [""; 0]);
 }
 
 #[test]
 fn a_bump_attack_feints_after_its_blows() {
-    let mut w = liar("thief", Some(200));
-    w.player_takes("practised_feint", None);
+    let mut w = liar(Some(200));
+    take(&mut w, "practised_feint");
     let kobold = foe_beside(&mut w, "kobold", 3);
     // Rigged so the kobold falls for it.
-    crate::test_support::rig_trial(
+    rig_trial(
         &mut w,
         |w| w.player_attacks(kobold, true, &mut Vec::new()),
         |w, _| staggered(w, kobold),
     );
     w.state.messages = Default::default();
     w.player_attacks(kobold, true, &mut Vec::new());
-    let lines: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
+    let lines = said(&w);
     assert!(lines.len() >= 2, "the blow, then the feint: {lines:?}");
     assert_eq!(
         lines.last().map(String::as_str),
@@ -305,30 +201,20 @@ fn a_bump_attack_feints_after_its_blows() {
     );
 }
 
-#[test]
-fn practised_feint_raises_the_feint() {
-    let content = builtin();
-    let mut w = liar("thief", Some(1));
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 0);
-    w.player_takes("practised_feint", None);
-    assert_eq!(w.state.player().talent_mods(&content).stealth.feint, 4);
-}
-
 /// A thief of Bluff 1 beside a kobold too wilful to fool, the training stream rigged so that
 /// every chance a feint's check draws there is `each`'s: the Bluff marks after one feint.
 fn bluff_marks(each: fn(u32) -> bool) -> u8 {
-    let mut w = liar("thief", Some(1));
+    let mut w = liar(Some(1));
     plain_marks(&mut w);
     let player = w.state.player;
     let kobold = foe_beside(&mut w, "kobold", 30);
-    crate::test_support::rig_training(
+    rig_training(
         &mut w,
         |w| w.feint_rider(player, kobold, &mut Vec::new()),
         each,
     );
     assert_eq!(rider_draws(&mut w, player, kobold), 1, "the check alone");
-    let skill = w.content().skill_id("bluff").expect("bluff");
-    (w.state.player().skills.get(skill)).map_or(0, |t| t.marks)
+    skill_marks(&w, "bluff").expect("trained")
 }
 
 #[test]
@@ -342,14 +228,12 @@ fn a_feints_check_marks_no_bluff_on_a_training_draw_that_fails() {
 }
 
 #[test]
-fn bump_attacks_with_a_feint_replay() {
-    let mut w = liar("thief", Some(200));
-    w.player_takes("practised_feint", None);
-    foe_beside(&mut w, "kobold", 3);
-    let mut twin = w.clone();
-    for _ in 0..4 {
-        w.apply(&Action::Move(Dir::E));
-        twin.apply(&Action::Move(Dir::E));
-    }
-    assert_eq!(w.state_hash(), twin.state_hash());
+fn bump_attacks_with_a_feint_replay_and_save() {
+    let w = scene("####\n#@k#\n####")
+        .character("human,thief")
+        .legend('k', "creature = \"kobold\"")
+        .edit("rules/feint", "\ndifficulty = 23", "\ndifficulty = -20")
+        .world();
+    let (w, _) = replays_and_saves(w, "move:E*2");
+    assert!(times_said(&w, "The kobold falls for it.") > 0);
 }

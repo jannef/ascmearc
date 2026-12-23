@@ -329,19 +329,22 @@ fn whatever_becomes_of_the_wall_takes_the_secret_with_it() {
 }
 
 #[test]
-fn hidden_features_are_harder_the_more_dangerous_the_floor() {
+fn a_hidden_feature_is_as_hard_as_itself_and_a_share_of_the_floors_danger() {
     let content = builtin();
     let def = content.dungeon("depths").expect("depths");
-    assert_eq!(def.plan(8).expect("a floor").hidden_danger_percent, 90);
-    // Its percent of the danger, rounded down, whatever the depth.
-    assert_eq!(def.hidden_at(1, 1), 0);
-    assert_eq!(def.hidden_at(8, 8), 7);
-    assert_eq!(def.hidden_at(1, 20), 18, "the danger, not the depth");
-    let w = World::new(content, "depths", None).expect("world");
-    assert_eq!(
-        w.difficulty_of(super::search::Hidden::Door(14), w.player_pos()),
-        14
-    );
+    let percent = i32::from(def.plan(2).expect("a floor").hidden_danger_percent);
+    assert!(percent > 0, "the Depths' secrets deepen");
+    assert_eq!(def.hidden_at(2, 20), 20 * percent / 100);
+    let w = scene("")
+        .file(
+            "scenarios/deep.toml",
+            "name = \"deep\"\nstart_level = \"depths:2\"\n",
+        )
+        .world_of("deep");
+    let harder = def.hidden_at(2, content.floor_danger("depths:2", w.player_level()));
+    assert!(harder > 0);
+    let door = super::search::Hidden::Door(14);
+    assert_eq!(w.difficulty_of(door, w.player_pos()), 14 + harder);
 }
 
 #[test]

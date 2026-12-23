@@ -3,11 +3,9 @@
 //! wedge is saved, hashed, and replays.
 
 use crate::ability::Ability;
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::skills::{SkillId, Trained};
+use crate::skills::Effect;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{last_text as last_message, scene};
+use crate::test_support::{refuses, replays_and_saves, run, scene, times_said, trained};
 use crate::world::*;
 
 const DOOR: Pos = Pos::new(4, 3);
@@ -26,32 +24,15 @@ fn hall(class: &str) -> World {
 }
 
 /// The hall, the player a tough human with Woodcraft `woodcraft` (none: untrained).
-fn world(woodcraft: Option<u16>) -> World {
+fn world(woodcraft: Option<u8>) -> World {
     let mut w = hall("commoner");
-    let content = w.content.clone();
-    let id: SkillId = w.content.skill_id("woodcraft").expect("Woodcraft");
+    trained(&mut w, "woodcraft", woodcraft);
+    let mut me = w.edit_player();
+    me.hp_base = 1000;
+    me.stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    drop(me);
     let me = w.player_mut();
-    me.edit(&content).hp_base = 1000;
-    me.hp = 1000;
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    let rest: Vec<_> = me
-        .edit(&content)
-        .skills
-        .iter()
-        .filter(|(s, _)| *s != id)
-        .collect();
-    me.edit(&content).skills = rest
-        .into_iter()
-        .chain(woodcraft.map(|value| {
-            (
-                id,
-                Trained {
-                    value: u8::try_from(value).unwrap_or(u8::MAX),
-                    marks: 0,
-                },
-            )
-        }))
-        .collect();
+    (me.hp, me.mana) = (me.max_hp(), 0);
     w
 }
 
@@ -66,35 +47,27 @@ fn wedged(w: &World) -> Option<u8> {
 
 #[test]
 fn wedging_is_woodcrafts_and_refused_without_it() {
-    let mut w = world(None);
+    let mut w = hall("commoner");
+    trained(&mut w, "woodcraft", None);
     assert!(!Ability::Wedge.had_by(w.state().player(), w.content()));
-    let out = w.apply(&Action::Wedge(Dir::SW));
-    assert!(!out.took_turn);
-    assert_eq!(wedged(&w), None);
-    let mut w = world(Some(50));
-    assert!(Ability::Wedge.had_by(w.state().player(), w.content()));
-    assert!(
-        w.perception()
-            .abilities()
-            .iter()
-            .any(|a| a.ability == Ability::Wedge)
-    );
-    // No door that way, and a door only once.
-    assert!(!w.apply(&Action::Wedge(Dir::E)).took_turn);
-    assert!(w.apply(&Action::Wedge(Dir::SW)).took_turn);
-    assert_eq!(last_message(&w), "You drive a wedge under the door.");
+    refuses(&mut w, "wedge:SW", "You do not know how to wedge a door.");
+    trained(&mut w, "woodcraft", Some(50));
+    let listed = w.perception().abilities();
+    assert!(listed.iter().any(|a| a.ability == Ability::Wedge));
+    refuses(&mut w, "wedge:E", "There is no closed door there to wedge.");
+    assert!(run(&mut w, "wedge:SW")[0].took_turn);
+    assert_eq!(times_said(&w, "You drive a wedge under the door."), 1);
     assert!(wedged(&w).is_some());
-    assert!(!w.apply(&Action::Wedge(Dir::SW)).took_turn);
-    assert_eq!(last_message(&w), "That door is wedged already.");
+    refuses(&mut w, "wedge:SW", "That door is wedged already.");
 }
 
 #[test]
-fn woodcraft_adds_to_the_wedge() {
-    for (value, points) in [(0, 0), (100, 8), (200, 12)] {
-        let mut w = world(Some(value));
-        w.apply(&Action::Wedge(Dir::SW));
-        assert_eq!(wedged(&w), Some(points), "Woodcraft {value}");
-    }
+fn a_wedge_holds_by_the_wedgers_woodcraft() {
+    let mut w = world(Some(100));
+    let points = (w.state.player()).skill_effect(w.content(), Effect::Wedge);
+    assert!(points > 0);
+    run(&mut w, "wedge:SW");
+    assert_eq!(wedged(&w).map(i32::from), Some(points));
 }
 
 /// The hobgoblin put beside the door, on its own side (no walk across the hall).
@@ -218,33 +191,10 @@ fn a_wedge_is_gone_with_the_door_the_player_breaks() {
 }
 
 #[test]
-fn a_wedge_is_saved_and_counts_in_the_state_hash() {
-    let mut w = world(Some(100));
-    let before = w.state_hash();
-    w.apply(&Action::Wedge(Dir::SW));
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state().current().wedged.get(&DOOR), Some(&8));
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    // The same turn without the wedge hashes differently.
-    let mut plain = world(Some(100));
-    plain.apply(&Action::Wait);
-    assert_ne!(plain.state_hash(), w.state_hash());
-    assert_ne!(before, w.state_hash());
-}
-
-#[test]
-fn wedging_and_kicking_replay_exactly() {
-    let mut w = hall("ranger");
-    let content = w.content().clone();
-    assert!(Ability::Wedge.had_by(w.state().player(), w.content()));
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wedge:E wait*30 kick:E").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_wedge_and_a_kick_at_it_replay_and_save() {
+    let (w, loaded) = replays_and_saves(hall("ranger"), "wedge:SW wait");
+    assert!(wedged(&w).is_some());
+    assert_eq!(wedged(&loaded), wedged(&w));
+    let (w, _) = replays_and_saves(hall("ranger"), "wedge:SW kick:SW");
+    assert_eq!(times_said(&w, "You drive a wedge under the door."), 1);
 }

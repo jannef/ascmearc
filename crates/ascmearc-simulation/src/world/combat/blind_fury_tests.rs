@@ -5,7 +5,7 @@
 use crate::combat::roll_natural;
 use crate::test_support::{Rolled, rig, rig_blow, run};
 use crate::world::classes::class_active_tests::{suffers, world};
-use crate::world::skills::intimidate_tests::foe_at;
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
 /// A berserker who holds Kinbane, alone on the level, raging if `raging`.
