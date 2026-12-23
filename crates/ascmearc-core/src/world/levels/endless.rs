@@ -30,8 +30,8 @@
 //! **A Pit's floors** (`hellegeat@S:N`) are forgotten and paid the same way
 //! ([`Content::is_endless_floor`] is true of them), each Pit a place of its own (`hellegeat@S`,
 //! the parsed branch), so each pays its floors once. They are not made from the `endless/<n>`
-//! stream: a Pit's floor is a pure function of the run seed and its id, the same each time it is
-//! made, and the count of floors made does not go on.
+//! stream: a Pit's map is the same each time it is made (`pit.rs`), and the count
+//! of floors made does not go on.
 
 use crate::action::Event;
 use crate::content::{Content, parse_branch_level};

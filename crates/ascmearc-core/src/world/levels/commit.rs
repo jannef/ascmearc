@@ -5,6 +5,7 @@
 //! the other: the second sees the first's unique as met. Until a queue commits them one an
 //! action, a level is committed when it is first visited (`travel.rs`).
 
+use super::pit::pit_of;
 use super::travel::instantiate_level;
 use crate::content::LevelTemplate;
 use crate::magic::loot::Finder;
@@ -39,6 +40,12 @@ impl World {
             Unmade::Terrain(terrain) => {
                 self.action.fallbacks.extend(terrain.fallback());
                 let id = terrain.id().to_string();
+                let level = self.player_level();
+                if let Some((s, _)) = pit_of(&content, &id)
+                    && let Some(pit) = self.state.pits.get_mut(&s)
+                {
+                    pit.player_level.get_or_insert(level);
+                }
                 let made = self.as_now(&id, |visit| {
                     crate::mapgen::contents(&content, *terrain, visit)
                 });

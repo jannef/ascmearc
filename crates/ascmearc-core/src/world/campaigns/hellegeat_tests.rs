@@ -107,3 +107,31 @@ fn a_pits_loot_is_of_the_danger_it_was_made_at() {
     w.state.experience = 0;
     assert_eq!(u32::from(w.state.current().record.item_level), made_at);
 }
+
+/// Two vaults stop between the two dangers (`smithy`, `delving`): a map drawn at the second has
+/// other vaults in it.
+#[test]
+fn a_pit_visited_again_at_a_higher_level_has_the_same_map_and_new_loot() {
+    let mut w = start(3);
+    let at_danger = |w: &mut World, id: &str, danger: u32| {
+        let level = (1..=60).find(|&l| w.content.floor_danger(id, l) == danger);
+        let level = level.expect("a level of the danger");
+        let factor = w.experience_factor();
+        w.state.experience = w.content.experience().threshold_for(level, factor);
+        jump(w, id);
+        let here = w.state.current();
+        assert_eq!(u32::from(here.record.item_level), danger, "{id}: its loot");
+        // A chest is loot: the floor under it is the map's.
+        let floor = w.content.terrain_id("floor").expect("floor");
+        let shut = |t| w.content.terrain(t).is_shut_chest();
+        let map = (here.terrain.iter()).map(|(_, &t)| if shut(t) { floor } else { t });
+        (map.collect::<Vec<_>>(), here.record.stairs.clone())
+    };
+    for s in 1..=25 {
+        (w.state.pits).insert(s, levels::pit::Pit::new("grundleas:1".into()));
+        let id = format!("hellegeat@{s}:4");
+        let first = at_danger(&mut w, &id, 39);
+        jump(&mut w, &format!("hellegeat@{s}:3"));
+        assert!(at_danger(&mut w, &id, 41) == first, "{id}: another map");
+    }
+}
