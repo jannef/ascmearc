@@ -96,7 +96,7 @@ impl World {
             return Err(why.into());
         }
         let level = self.state.current();
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             return Err(msg::crafting::CANNOT_DIG_HERE.into());
         }
         let at = player.pos.step(dir);

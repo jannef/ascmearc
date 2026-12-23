@@ -280,7 +280,7 @@ fn a_save_keeps_the_statues() {
 fn way_down_of<'w>(w: &'w World, level: &str) -> Option<&'w str> {
     let at = burial_of(level).stairs.as_ref().expect("a way down").pos;
     let state = &w.state.levels[level];
-    let link = (state.record.stairs.iter()).find(|s| s.pos == at)?;
+    let link = (state.stairs()).find(|s| s.pos == at)?;
     assert!(w.content().terrain(state.terrain[at]).stairs.is_some());
     link.to.as_deref()
 }
@@ -434,7 +434,7 @@ fn past_the_fifth_cellar_the_lowest_scores_are_not_shown_and_never_the_first() {
     }
     shown.sort_unstable();
     assert_eq!(shown, (0..=170).collect::<Vec<_>>());
-    let deepest = &w.state.levels[CHAIN[5]].record.stairs;
+    let deepest = &w.state.levels[CHAIN[5]].record_at(Pos::new(0, 0)).stairs;
     assert!(
         deepest.iter().all(|s| s.to.as_deref() == Some(CHAIN[4])),
         "the fifth cellar leads only up: {deepest:?}"

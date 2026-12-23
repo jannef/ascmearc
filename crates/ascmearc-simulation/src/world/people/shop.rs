@@ -717,7 +717,7 @@ impl World {
         let level = self.state.current();
         let free = |p: Pos| {
             (level.terrain.get(p)).is_some_and(|&t| self.content.terrain(t).walkable)
-                && self.state.actor_at(&level.record.id, p).is_none()
+                && self.state.actor_at(level.id(), p).is_none()
         };
         let land = pushed_back((shop.min, shop.max), (from, to), free);
         let keeper = Phrase::literal(&shop.name);

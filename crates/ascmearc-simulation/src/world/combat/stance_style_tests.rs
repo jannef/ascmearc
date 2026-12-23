@@ -185,7 +185,7 @@ fn strikes_twice(mut w: World) -> bool {
         .set(skill("zephyr_style"), trained);
     let at = w.state().player().pos.step(Dir::E);
     run(&mut w, &format!("summon:kobold@{},{}", at.x, at.y));
-    let level = &w.state().current().record.id;
+    let level = w.state().current().id();
     let kobold = w.state().actor_at(level, at).expect("the kobold").id;
     let player = w.player_id();
     w.flurry(player, kobold, &mut Vec::new()).is_some()

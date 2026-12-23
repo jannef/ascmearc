@@ -373,7 +373,7 @@ impl World {
                 break;
             }
             path.push(cell);
-            let someone = self.state.actor_at(&level.record.id, cell).map(|a| a.id);
+            let someone = self.state.actor_at(level.id(), cell).map(|a| a.id);
             if let Some(someone) = someone {
                 let source = (slit, true);
                 let blow = self.trap_strikes(trap, someone, source, &profile, &mut struck_events);
@@ -419,7 +419,7 @@ impl World {
         if level.is_shut_chest(&self.content, at) {
             return at;
         }
-        let mut key = level.record.id.as_bytes().to_vec();
+        let mut key = level.id().as_bytes().to_vec();
         key.extend_from_slice(&at.x.to_le_bytes());
         key.extend_from_slice(&at.y.to_le_bytes());
         let first = (fnv1a(&key) % 8) as usize;

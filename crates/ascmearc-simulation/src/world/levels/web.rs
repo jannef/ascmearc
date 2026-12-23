@@ -55,7 +55,7 @@ impl World {
     pub(in crate::world) fn holds_web(&self, p: Pos) -> bool {
         let level = self.state.current();
         let content = &self.content;
-        level.record.kind != LevelKind::Overworld
+        level.kind() != LevelKind::Overworld
             && !level.is_burning(p)
             && (level.terrain_at(p)).is_some_and(|t| {
                 crate::ground::bare(content, level, t, p)

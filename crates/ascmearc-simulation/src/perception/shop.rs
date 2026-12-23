@@ -151,7 +151,7 @@ impl<'a> PerceptionView<'a> {
         };
         match action {
             Action::Ascend => {
-                let level = &self.level.record.id;
+                let level = self.level.id();
                 stairs(StairsDir::Up) || map_above(content, self.campaign, level, here).is_some()
             }
             Action::Descend => stairs(StairsDir::Down),

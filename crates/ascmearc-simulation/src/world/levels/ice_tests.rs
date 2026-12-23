@@ -215,7 +215,7 @@ fn water_freezes_lazily_and_alike_however_the_time_passes() {
     assert!(thin > 50 && thin - 20 < 50, "{thin}");
     // Up to the last tick of the clock.
     assert_eq!(
-        rested.state.current().ice_until(),
+        rested.state.here().ice_until,
         ice::tick_floor(rested.time())
     );
 }

@@ -6,8 +6,8 @@ use crate::content::ZoneKind;
 use crate::light::Light;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
-    cast_untrained, draws, kobold_at, no_miscasts, pond_hall, run, scene, spell_id, status,
-    wizard_in,
+    cast_untrained, draws, here_mut, kobold_at, no_miscasts, pond_hall, run, scene, spell_id,
+    status, wizard_in,
 };
 use crate::world::*;
 
@@ -192,7 +192,7 @@ fn balefire() -> Balefire {
     let mut w = hall(1);
     let here = on_dry_floor(&mut w);
     let kobold = dummy(&mut w, (2, 0));
-    w.state.current_mut().record.ambient = Light::DARK;
+    here_mut(&mut w).ambient = Light::DARK;
     *w.perception = w.computed_perception();
     let line: Vec<Pos> = (1..=6).map(|dx| Pos::new(here.x + dx, here.y)).collect();
     let before = bright(&w, line[2]);
@@ -337,7 +337,7 @@ fn no_light_reaches_the_mirk_and_a_source_inside_sheds_none() {
 
     // A fire inside lights nothing outside it; the same fire outside does.
     let mut w = hall(1);
-    w.state.current_mut().record.ambient = Light::DARK;
+    here_mut(&mut w).ambient = Light::DARK;
     let light = w.content.light_id("arrow_fire").expect("a light");
     let until = w.state.time + Duration::hours(1);
     w.state

@@ -57,7 +57,7 @@ pub(super) fn played(v: &Viewing, seeing: &Seeing) -> Vec<Played> {
     }
     let mut heard: Vec<(u16, Played)> = Vec::new();
     // A performer outside focus is frozen: it does not play.
-    let near = state.in_focus(&v.level.record.id);
+    let near = state.in_focus(v.level.id());
     for actor in state.actors.of(&near) {
         let Some(performs) = content.creature(actor.creature).performs else {
             continue;

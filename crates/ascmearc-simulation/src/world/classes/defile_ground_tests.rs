@@ -5,7 +5,7 @@
 use crate::alignment::Score;
 use crate::content::{CreatureSpawn, LevelKind};
 use crate::piety::Piety;
-use crate::test_support::{Scene, run, scene, times_said};
+use crate::test_support::{Scene, here_mut, run, scene, times_said};
 use crate::world::*;
 
 /// Two rooms joined by a door at (8, 2); the player at (6, 3), so the wall and the door stand
@@ -64,7 +64,10 @@ fn cursed(w: &World) -> crate::content::RoomEffectId {
 /// Defile is refused free: the line, no time, no mana, the level's rooms and effect unchanged.
 fn refused(w: &mut World) {
     let level = w.state.current();
-    let before = (level.rooms().len(), level.record.pervading);
+    let before = (
+        level.rooms().len(),
+        level.record_at(Pos::new(0, 0)).pervading,
+    );
     let (turn, mana) = (w.state.turn, w.state.player().mana);
     run(w, "use:defile");
     assert!(
@@ -74,7 +77,13 @@ fn refused(w: &mut World) {
     );
     assert_eq!((w.state.turn, w.state.player().mana), (turn, mana), "free");
     let level = w.state.current();
-    assert_eq!((level.rooms().len(), level.record.pervading), before);
+    assert_eq!(
+        (
+            level.rooms().len(),
+            level.record_at(Pos::new(0, 0)).pervading
+        ),
+        before
+    );
 }
 
 #[test]
@@ -99,7 +108,7 @@ fn defile_curses_the_ground_up_to_a_wall_and_a_door() {
     assert_eq!(room.cells(), west_cells(2));
     assert!(!room.contains(Pos::new(8, 2)) && !room.contains(Pos::new(9, 2)));
     assert!(room.entered, "the player stands in it");
-    assert_eq!(level.record.pervading, None);
+    assert_eq!(level.record_at(Pos::new(0, 0)).pervading, None);
     // Look mode names it.
     let named = w.perception().room(Pos::new(6, 3)).map(|r| r.name.clone());
     assert_eq!(named.as_deref(), Some("cursed room"));
@@ -115,7 +124,7 @@ fn cursed_again_inside_it_the_whole_level_is_cursed() {
         "{:?}",
         w.messages()
     );
-    assert_eq!(w.state.current().record.pervading, Some(cursed(&w)));
+    assert_eq!(w.state.here().pervading, Some(cursed(&w)));
     assert_eq!(w.state.current().rooms().len(), 1, "the room stays");
     // A level a whole curse covers is refused.
     refused(&mut w);
@@ -139,7 +148,7 @@ fn defile_is_refused_where_it_cannot_curse() {
     ));
     // On the overworld.
     let mut w = priest("");
-    w.state.current_mut().record.kind = LevelKind::Overworld;
+    here_mut(&mut w).kind = LevelKind::Overworld;
     refused(&mut w);
     // Inside an unholy room made by the level, it curses the level.
     let mut w = priest("[[room]]\neffect = \"cursed\"\narea = [1, 1, 7, 4]\n");

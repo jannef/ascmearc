@@ -295,7 +295,7 @@ impl World {
         let mut cell = self.player_pos();
         for pace in 1..=reach {
             cell = cell.step(dir);
-            if self.state.actor_at(&level.record.id, cell).is_some() {
+            if self.state.actor_at(level.id(), cell).is_some() {
                 let (target, seen) = self.foe_at(cell)?;
                 return Ok((target, seen, pace == 1));
             }
@@ -365,7 +365,7 @@ impl World {
         trap_stops: impl Fn(&Trap) -> bool,
     ) -> Option<Stopped> {
         let level = self.state.current();
-        if self.state.actor_at(&level.record.id, to).is_some() {
+        if self.state.actor_at(level.id(), to).is_some() {
             return Some(Stopped::Hard);
         }
         let flies = self.has_trait(who, Trait::Airborne);

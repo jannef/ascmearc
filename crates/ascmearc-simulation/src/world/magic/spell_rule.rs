@@ -92,7 +92,7 @@ impl World {
         let level = self.state.current();
         let opaque = |p: Pos| p != here && level.is_opaque(&content, p);
         let cells = burst_cells(here, cast.reach.radius.unwrap_or(1), opaque);
-        let near = self.state.in_focus(&level.record.id);
+        let near = self.state.in_focus(level.id());
         let within: Vec<&Actor> = (self.state.actors.of(&near))
             .filter(|a| cells.contains(&a.pos) && !a.in_retinue())
             .collect();
@@ -160,7 +160,7 @@ impl World {
                 cast: None,
             });
         }
-        let level = self.state.current().record.id;
+        let level = *self.state.current().id();
         let caught: Vec<ActorId> = (path.iter())
             .filter_map(|p| self.state.actor_at(&level, *p).map(|a| a.id))
             .collect();
@@ -279,7 +279,7 @@ impl World {
         let open =
             |p: Pos| level.record_at(p).kind.is_sky_exposed() && !level.roofed_at(&content, p);
         let fires: Vec<Pos> = level.fires.keys().copied().filter(|&p| open(p)).collect();
-        let near = self.state.in_focus(&level.record.id);
+        let near = self.state.in_focus(level.id());
         let wet: Vec<ActorId> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue() && open(a.pos))
             .map(|a| a.id)

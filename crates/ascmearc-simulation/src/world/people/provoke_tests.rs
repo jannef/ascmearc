@@ -25,7 +25,7 @@ fn open_way(w: &World, n: i32) -> Dir {
             let mut p = here;
             (0..n).all(|_| {
                 p = p.step(d);
-                level.is_walkable(w.content(), p) && w.state.actor_at(&level.record.id, p).is_none()
+                level.is_walkable(w.content(), p) && w.state.actor_at(level.id(), p).is_none()
             })
         })
         .expect("an open way from the player")
@@ -41,7 +41,7 @@ fn townsfolk(w: &World) -> FactionId {
 fn beside_a_villager() -> (World, ActorId, Dir) {
     let mut w = World::new(no_miscasts(), "ceaptun", None).expect("Cēaptūn");
     let faction = townsfolk(&w);
-    let level = w.state.current().record.id;
+    let level = *w.state.current().id();
     let player = w.state.player;
     let shopkeepers: Vec<ActorId> = (w.state.current().shops.iter()).map(|s| s.keeper).collect();
     let folk: Vec<(ActorId, Pos)> = (w.state.actors.on_level(&level))

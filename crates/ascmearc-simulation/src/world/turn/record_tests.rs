@@ -124,7 +124,7 @@ fn a_chunk_record_is_small() {
 fn a_records_seals_save_as_seals() {
     use crate::content::{SealGate, Seals};
     use crate::geom::Dir;
-    let mut record = chunked_world(&[SQUARE]).record.clone();
+    let mut record = chunked_world(&[SQUARE]).record_at(Pos::new(0, 0)).clone();
     record.seals = None;
     let bytes = postcard::to_stdvec(&record).expect("saves");
     let mut empty = record.clone();

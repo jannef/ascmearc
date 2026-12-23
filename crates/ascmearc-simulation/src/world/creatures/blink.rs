@@ -58,7 +58,7 @@ impl World {
             .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(at.x + dx, at.y + dy)))
             .filter(|&p| p != at && p.chebyshev(me.pos) <= range && los.contains(p))
             .filter(|&p| self.lands_on(p) && !shuns(p))
-            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none())
+            .filter(|&p| self.state.actor_at(level.id(), p).is_none())
             .collect()
     }
 

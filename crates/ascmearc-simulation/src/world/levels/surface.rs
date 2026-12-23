@@ -306,7 +306,7 @@ impl World {
         // A hand-made level's named places are the square's own, in its cells there.
         part.places = template.places.clone();
         let by = c.origin();
-        let mut record = part.record.clone();
+        let mut record = part.record_at(Pos::new(0, 0)).clone();
         // A fill, rock, crossing, or the pass is no local area, nor a location's square: each goes
         // by its map square's name, an entrance by its location's if it has one.
         let named = match holds {

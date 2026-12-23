@@ -372,7 +372,7 @@ fn viewing<'a>(
         sky,
         // On the overworld, daylight (and moonlight, and rain) sets how far one sees; light
         // does not matter.
-        overworld: level.record.kind == LevelKind::Overworld,
+        overworld: level.kind() == LevelKind::Overworld,
     }
 }
 

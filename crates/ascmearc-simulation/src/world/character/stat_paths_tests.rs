@@ -9,7 +9,7 @@ use crate::object::Stack;
 use crate::skills::Use;
 use crate::stats::{PerStat, Stat};
 use crate::temperature::Temperature;
-use crate::test_support::{Scene, plain_marks, scene, trained};
+use crate::test_support::{Scene, here_mut, plain_marks, scene, trained};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -321,7 +321,7 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
 fn a_dawn_below_freezing_trains_toughness_at_that_check() {
     for (degrees, want) in [(-5, 1), (5, 0)] {
         let mut w = yard();
-        w.state.current_mut().record.temperature = Some(Temperature::degrees(degrees));
+        here_mut(&mut w).temperature = Some(Temperature::degrees(degrees));
         let got = earned(&mut w, World::daily_stat_check);
         assert_eq!(got[Stat::Toughness], want, "{degrees} °C");
     }

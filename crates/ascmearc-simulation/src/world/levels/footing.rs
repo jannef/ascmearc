@@ -17,7 +17,7 @@ impl World {
     /// Whether a step onto `to` on the current level is onto rough ground: off the overworld,
     /// onto terrain that slows and is not wading ([`World::wading_step`]).
     pub(in crate::world) fn rough_step(&self, to: &TerrainDef) -> bool {
-        self.state.current().record.kind != LevelKind::Overworld
+        self.state.current().kind() != LevelKind::Overworld
             && to.move_cost > 100
             && !self.wading_step(to)
     }
@@ -26,8 +26,7 @@ impl World {
     /// off the overworld (`snow.rs`), may mark Balance.
     pub(in crate::world) fn train_rough_step(&mut self, onto: TerrainId, to: Pos) {
         let terrain = self.content.terrain(onto);
-        let snowy =
-            self.state.current().record.kind != LevelKind::Overworld && self.snow_step(to) > 0;
+        let snowy = self.state.current().kind() != LevelKind::Overworld && self.snow_step(to) > 0;
         if (self.rough_step(terrain) || snowy) && self.trains(Use::RoughStep) {
             self.train(Use::RoughStep);
         }

@@ -23,7 +23,7 @@ fn gate() -> (World, Pos, Pos) {
     act(&mut w, "descend levelup:auto");
     assert_eq!(w.perception().level_id(), "heretogaburg:1");
     let up = |to: &str| {
-        (w.state.current().record.stairs.iter())
+        (w.state.current().stairs())
             .find(|s| s.dir == StairsDir::Up && s.to.as_deref() == Some(to))
             .map(|s| s.pos)
     };
@@ -68,7 +68,7 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
     alone(&mut w);
     let level = w.state.current_mut();
     // Nor does anyone come to it during the run.
-    level.record.spawner = None;
+    level.record_at_mut(Pos::new(0, 0)).spawner = None;
     level.locks.clear();
     for y in 0..level.terrain.height() {
         for x in 0..level.terrain.width() {
@@ -95,7 +95,7 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
 fn a_towers_stair_to_its_top_is_not_a_way_out() {
     let mut w = World::new(builtin(), "ascmearc", None).expect("a run of the Ascmearc");
     act(&mut w, "travel:drytorr_tower:2 levelup:auto");
-    let up = (w.state.current().record.stairs.iter())
+    let up = (w.state.current().stairs())
         .find(|s| s.dir == StairsDir::Up)
         .map(|s| s.pos)
         .expect("the stair up to the top");

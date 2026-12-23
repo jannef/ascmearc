@@ -313,8 +313,7 @@ impl World {
         if level.traps.get(&at).is_some_and(|t| t.known) {
             return Some(msg::crafting::TRAP_THERE_ALREADY);
         }
-        if self.perception.sees_actors_at(at) && self.state.actor_at(&level.record.id, at).is_some()
-        {
+        if self.perception.sees_actors_at(at) && self.state.actor_at(level.id(), at).is_some() {
             return Some(msg::crafting::SOMEONE_IN_THE_WAY);
         }
         None
@@ -335,7 +334,7 @@ impl World {
         let Some(dir) = dir else {
             return Err(msg::crafting::WHICH_WAY.into());
         };
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             return Err(msg::crafting::CANNOT_RIG_HERE.into());
         }
         self.not_afloat(msg::crafting::CANNOT_RIG_IN_DEEP_WATER)?;
@@ -397,7 +396,7 @@ impl World {
             events.extend(news);
             return;
         }
-        let level = &self.state.current().record.id;
+        let level = self.state.current().id();
         if self.state.actor_at(level, at).is_some() {
             self.say(msg::crafting::IN_THE_WAY_UNFINISHED);
             return;
