@@ -1,8 +1,7 @@
 # Controls
 
-The game is played with the keyboard; on menus and screens [the mouse](controls-menus.md#the-mouse)
-works too. These are the default keys for play. You can rebind every
-one of them (see [Rebinding keys](controls-rebinding.md)), and the hints on screen always name your own
+The game is played with the keyboard; [the mouse](controls-menus.md#the-mouse) works too. These are
+the default keys for play. You can rebind every one of them (see [Rebinding keys](controls-rebinding.md)), and the hints on screen always name your own
 keys. In the game, `?` shows the list made from your current keys, so trust it over this page.
 [The screen](the-screen.md) explains what the window shows: the map, the message line, the status
 bar, and the info pages.
