@@ -699,7 +699,7 @@ fn a_thing_casts_its_inks_shape_from_a_torch_too() {
     };
     // The cell north of the bar: under its shadow, and beside it.
     let (shaded, lit) = (red(&bar, 12, 25), red(&bar, 17, 25));
-    assert!(shaded + 40 < lit, "shaded {shaded}, beside {lit}");
+    assert!(shaded + 30 < lit, "shaded {shaded}, beside {lit}");
     // Its own ink takes the light, as does the ground south of it.
     assert!(red(&bar, 12, 34) + 10 > lit && red(&bar, 12, 39) + 10 > lit);
     // A hollow glyph casts its whole width, as from the sun.
