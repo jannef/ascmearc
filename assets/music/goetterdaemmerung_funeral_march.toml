@@ -1,0 +1,746 @@
+# Siegfried's funeral march: which patch plays each voice (data/sounds/music.toml), where it sits,
+# how loud it is, and the tempo (the transcriber's: the print has no metronome mark). It loops
+# whole: the end thins out into the moonlight, and after 3 s of silence the timpani begin again.
+#
+# THE SEATS are the death music's (wagner_death.toml, which says why). The strings' `players` are a
+# note's share of Wagner's 16/16/12/12/8: the sections strike chords of two to four notes in the
+# great bars, and with whole sections on every note the stream would not fit the web's room.
+#
+# THE WOODWINDS IN THREES are three voices each, a player's own; so each sits lower than the one
+# voice of three players in the other pieces.
+#
+# THE TIMPANI: each player has two voices, the strokes on `timpani` and the rolls on
+# `timpani_roll`, held as one note as wagner_death.toml's are. Triangle, cymbals and tenor drum have
+# one pitch each, the patch's root. A long note of triangle or drum is a roll (their patches), a short one a stroke.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    4  CB and others  "pizz.": a voice has one patch for the whole piece, so the plucked notes are the
+#                      section's bow, short ([[expression]] below). It lasts to the voice's next
+#                      dynamic, which stands where the bow comes back
+#   15  all            "Zurueckhaltend": the tempo ramp into 16, "Feierlich"
+#   57  horns          "verdoppelt": the first [[lane]] below, to 63
+#   71  horns          "gestopft": 4 dB softer ([[expression]]); there is no stopped patch
+#   73  BTr            "gut betont": 6 dB louder ([[expression]])
+#   75  all            "Noch etwas zurueckhaltend": the second ramp
+
+[score.piece]
+gain = -10.3          # the whole orchestra at ff: brought to about -22 LUFS, as the other pieces are
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[[score.tempo.ramp]]    # "Zurueckhaltend", to "Feierlich"
+from = "15"
+to = "16"
+bpm = 42
+step = "1/4"
+
+[[score.tempo.ramp]]    # "Noch etwas zurueckhaltend"
+from = "75"
+to = "76"
+bpm = 38
+step = "1/4"
+
+[score.loop]
+from = "1"
+rest = 3
+
+[[score.expression]]
+word = "pizz."
+at = "4"
+voices = ["CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "9"
+voices = ["CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "19"
+voices = ["CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "25"
+voices = ["CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "29:3"
+voices = ["Br", "Vc", "CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "47:2"
+voices = ["Vl1"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "47:4"
+voices = ["Vc", "CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "64:2+3/4"
+voices = ["Vc", "CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "64:3"
+voices = ["Vc", "CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "67"
+voices = ["Vl1"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "73"
+voices = ["Vc"]
+gate = "2/5"
+
+[[score.expression]]
+word = "pizz."
+at = "75"
+voices = ["Vl2", "Br", "Vc", "CB"]
+gate = "2/5"
+
+[[score.expression]]
+word = "gestopft"
+at = "71:2"
+voices = ["HrA", "HrC", "HrB", "HrD"]
+gain = -4.0
+
+[[score.expression]]
+word = "gut betont"
+at = "73"
+voices = ["BTr"]
+gain = 6.0
+
+# THE LEADING VOICE is brought to about 3 dB under the whole orchestra, measured on the parts rendered
+# alone (K-weighted, bar by bar): the tune is raised and what covers it lowered. The tune is
+# 26 to 29 TrA with BTr; 41 (last quaver) to 44 the sword, TrA alone; 48 to 50 HrA, HrB and BTr;
+# 54 to 56 TrA with TrB; 57 to 62 the trumpets, HrA, HrB ("verdoppelt") and BTr.
+[[score.lane]]
+voices = ["HrA", "HrB"]
+param = "gain"
+points = [
+  { at = "41:4", value = 0.0 },
+  { at = "42", value = -3.0 },
+  { at = "44:4", value = -3.0 },
+  { at = "45", value = 0.0 },
+  { at = "47:4", value = 0.0 },
+  { at = "48", value = 4.0 },
+  { at = "51", value = 4.0 },
+  { at = "51:3", value = 0.0 },
+  { at = "56:4", value = 0.0 },
+  { at = "57", value = 8.0 },
+  { at = "63:2", value = 8.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["TrA"]
+param = "gain"
+points = [
+  { at = "25:4", value = 0.0 },
+  { at = "26", value = 6.0 },
+  { at = "29:4", value = 6.0 },
+  { at = "30", value = 0.0 },
+  { at = "41:3", value = 0.0 },
+  { at = "41:4", value = 10.0 },
+  { at = "45", value = 10.0 },
+  { at = "45:3", value = 0.0 },
+  { at = "53:4", value = 0.0 },
+  { at = "54", value = 7.0 },
+  { at = "56:4", value = 7.0 },
+  { at = "57", value = 6.0 },
+  { at = "63", value = 6.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["TrB"]
+param = "gain"
+points = [
+  { at = "53:4", value = 0.0 },
+  { at = "54", value = 6.0 },
+  { at = "56:4", value = 6.0 },
+  { at = "57", value = 4.0 },
+  { at = "63", value = 4.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["TrC"]
+param = "gain"
+points = [
+  { at = "56:4", value = 0.0 },
+  { at = "57", value = 4.0 },
+  { at = "63", value = 4.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["BTr"]
+param = "gain"
+points = [
+  { at = "25:4", value = 0.0 },
+  { at = "26", value = 5.0 },
+  { at = "29:4", value = 5.0 },
+  { at = "30", value = 0.0 },
+  { at = "47:4", value = 0.0 },
+  { at = "48", value = 5.0 },
+  { at = "51", value = 5.0 },
+  { at = "51:3", value = 0.0 },
+  { at = "56:4", value = 0.0 },
+  { at = "57", value = 4.0 },
+  { at = "63", value = 4.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["TT", "BT", "CBT"]
+param = "gain"
+points = [
+  { at = "25:4", value = 0.0 },
+  { at = "26", value = -3.0 },
+  { at = "29:4", value = -3.0 },
+  { at = "30", value = 0.0 },
+  { at = "41:4", value = 0.0 },
+  { at = "42", value = -3.0 },
+  { at = "44:4", value = -3.0 },
+  { at = "45", value = 0.0 },
+  { at = "47:4", value = 0.0 },
+  { at = "48", value = -3.0 },
+  { at = "50:4", value = -3.0 },
+  { at = "51", value = 0.0 },
+  { at = "53:4", value = 0.0 },
+  { at = "54", value = -3.0 },
+  { at = "62:4", value = -3.0 },
+  { at = "63", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["PosA", "PosB", "PosC"]
+param = "gain"
+points = [
+  { at = "56:4", value = 0.0 },
+  { at = "57", value = -3.0 },
+  { at = "62:4", value = -3.0 },
+  { at = "63", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Vl1", "Vl2", "Br", "Vc", "CB"]
+param = "gain"
+points = [
+  { at = "25:4", value = 0.0 },
+  { at = "26", value = -2.0 },
+  { at = "29:4", value = -2.0 },
+  { at = "30", value = 0.0 },
+  { at = "41:4", value = 0.0 },
+  { at = "42", value = -3.0 },
+  { at = "44:4", value = -3.0 },
+  { at = "45", value = 0.0 },
+  { at = "47:4", value = 0.0 },
+  { at = "48", value = -2.0 },
+  { at = "50:4", value = -2.0 },
+  { at = "51", value = 0.0 },
+  { at = "53:4", value = 0.0 },
+  { at = "54", value = -3.0 },
+  { at = "62:4", value = -3.0 },
+  { at = "63", value = 0.0 },
+]
+
+[[score.lane]]          # the solos ("ausdrucksvoll")
+voices = ["EH", "ClA"]
+param = "gain"
+points = [
+  { at = "30", value = 0.0 },
+  { at = "30:2", value = 6.0 },
+  { at = "35:4", value = 6.0 },
+  { at = "37", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "64:2", value = 8.0 },
+  { at = "71:3", value = 8.0 },
+  { at = "72", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["ObA"]
+param = "gain"
+points = [
+  { at = "31", value = 0.0 },
+  { at = "32", value = 6.0 },
+  { at = "35:4", value = 6.0 },
+  { at = "37", value = 0.0 },
+]
+
+[[score.lane]]          # the death rhythm, soft and alone or nearly
+voices = ["Pk", "PkB"]
+param = "gain"
+points = [
+  { at = "1", value = 6.0 },
+  { at = "15", value = 6.0 },
+  { at = "16", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "67", value = 5.0 },
+]
+
+[[score.voice]]
+id = "Pic"
+pan = -0.02
+gain = -6.0
+gm = 72
+
+[[score.voice]]
+id = "FlA"
+pan = -0.1
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "FlB"
+pan = -0.16
+gain = -3.0
+gm = 73
+
+[[score.voice]]
+id = "ObA"
+pan = 0.06
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "ObB"
+pan = 0.09
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "ObC"
+pan = 0.12
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = -5.0
+gm = 69
+
+[[score.voice]]
+id = "ClA"
+pan = -0.08
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "ClB"
+pan = -0.13
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "ClC"
+pan = -0.18
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.24
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "HrA"
+pan = -0.58
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "HrC"
+pan = -0.54
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "HrB"
+pan = -0.46
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "HrD"
+pan = -0.42
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "FagA"
+pan = 0.12
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "FagB"
+pan = 0.16
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "FagC"
+pan = 0.2
+gain = -5.0
+gm = 70
+
+[[score.voice]]
+id = "TT"
+pan = -0.3
+gain = -2.0
+gm = 60
+
+[[score.voice]]
+id = "BT"
+pan = -0.2
+gain = -2.0
+gm = 58
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "TrA"
+pan = 0.18
+gain = -1.0
+gm = 56
+
+[[score.voice]]
+id = "TrB"
+pan = 0.24
+gain = -4.0
+gm = 56
+
+[[score.voice]]
+id = "TrC"
+pan = 0.3
+gain = -4.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = -1.0
+gm = 56
+
+[[score.voice]]
+id = "PosA"
+pan = 0.44
+gain = -3.0
+gm = 57
+
+[[score.voice]]
+id = "PosC"
+pan = 0.5
+gain = -3.0
+gm = 57
+
+[[score.voice]]
+id = "PosB"
+pan = 0.58
+gain = -3.0
+gm = 57
+
+[[score.voice]]
+id = "Hrf1R"
+pan = -0.72
+gain = -2.0
+gm = 46
+
+[[score.voice]]
+id = "Hrf1L"
+pan = -0.72
+gain = -2.0
+gm = 46
+
+[[score.voice]]
+id = "Hrf2R"
+pan = -0.66
+gain = -2.0
+gm = 46
+
+[[score.voice]]
+id = "Hrf2L"
+pan = -0.66
+gain = -2.0
+gm = 46
+
+[[score.voice]]
+id = "Pk"
+pan = -0.04
+gain = -2.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = -0.04
+gain = -4.0
+gm = 47
+
+[[score.voice]]
+id = "PkB"
+pan = 0.04
+gain = -2.0
+gm = 47
+
+[[score.voice]]
+id = "PkBR"
+pan = 0.04
+gain = -4.0
+gm = 47
+
+[[score.voice]]
+id = "Tri"
+pan = 0.1
+gain = -14.0
+gm = 9
+
+[[score.voice]]
+id = "Bck"
+pan = 0.12
+gain = -6.0
+gm = 9
+
+[[score.voice]]
+id = "RT"
+pan = 0.08
+gain = -10.0
+gm = 9
+
+[[score.voice]]
+id = "Vl1"
+players = 6
+pan = -0.65
+gain = 1.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 4
+pan = -0.35
+gm = 40
+
+[[score.voice]]
+id = "Br"
+players = 2
+pan = 0.2
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+players = 3
+pan = 0.42
+gm = 42
+
+[[score.voice]]
+id = "CB"
+players = 4
+pan = 0.65
+gain = -3.0
+gm = 43
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "FlA"
+patch = "flute"
+
+[[play.voice]]
+id = "FlB"
+patch = "flute"
+
+[[play.voice]]
+id = "ObA"
+patch = "oboe"
+
+[[play.voice]]
+id = "ObB"
+patch = "oboe"
+
+[[play.voice]]
+id = "ObC"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "ClA"
+patch = "clarinet"
+
+[[play.voice]]
+id = "ClB"
+patch = "clarinet"
+
+[[play.voice]]
+id = "ClC"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "HrA"
+patch = "horn"
+
+[[play.voice]]
+id = "HrC"
+patch = "horn"
+
+[[play.voice]]
+id = "HrB"
+patch = "horn"
+
+[[play.voice]]
+id = "HrD"
+patch = "horn"
+
+[[play.voice]]
+id = "FagA"
+patch = "bassoon"
+
+[[play.voice]]
+id = "FagB"
+patch = "bassoon"
+
+[[play.voice]]
+id = "FagC"
+patch = "bassoon"
+
+[[play.voice]]
+id = "TT"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BT"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "TrA"
+patch = "trumpet"
+
+[[play.voice]]
+id = "TrB"
+patch = "trumpet"
+
+[[play.voice]]
+id = "TrC"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "PosA"
+patch = "trombone"
+
+[[play.voice]]
+id = "PosC"
+patch = "trombone"
+
+[[play.voice]]
+id = "PosB"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "Hrf1R"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "Hrf1L"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "Hrf2R"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "Hrf2L"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "PkB"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkBR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Tri"
+patch = "triangle"
+
+[[play.voice]]
+id = "Bck"
+patch = "cymbals"
+
+[[play.voice]]
+id = "RT"
+patch = "tenor_drum"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
