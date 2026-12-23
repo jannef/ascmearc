@@ -55,6 +55,7 @@ pub(in crate::world) fn stacks_arg_with(
 cfg_if! {
     if #[cfg(test)] {
         mod affix_draught_tests;
+        mod affix_effect_tests;
         mod affix_spell_tests;
         mod affix_stamina_tests;
         mod affix_utility_tests;

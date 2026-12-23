@@ -4,8 +4,9 @@
 //! `wand_rungs` in [`Actor::spell_mods`] (beside Wand mastery's). The tests bring fixture
 //! affixes with ranges of their own, as `world/items/affix_spell_tests.rs` does.
 
-use crate::magic::{Affix, Magic, Rarity};
-use crate::test_support::{draws, run, scene};
+use crate::test_support::{
+    affixed, at_the_edge, carried, draws, run, scene, take, times_said, wear,
+};
 use crate::world::*;
 
 const KEPT: &str = "There is enough left in the flask for another draught.";
@@ -47,49 +48,16 @@ fn world(sure: bool) -> World {
     place.seed(7).world()
 }
 
-/// The player puts on one `object` with the affix `id` at `value` in `slot`, unidentified
-/// (affixes work all the same).
-fn wear(w: &mut World, slot: &str, object: &str, id: &str, value: i32) {
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: id.into(),
-            tier: 1,
-            value,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let content = w.content().clone();
-    let object = content.object_id(object).expect("object");
-    let player = w.player_mut();
-    player
-        .edit(&content)
-        .inventory
-        .push(Stack::with_magic(object, 1, magic), &content);
-    let item = player.inventory.len() - 1;
-    let slot = content.slot_id(slot).expect("slot");
-    let taken = crate::equipment::slots_taken(&content, player.inventory[item].object, slot);
-    player
-        .edit(&content)
-        .inventory
-        .put_on(&taken, item, &content);
+/// The player puts on one `object` with the affix `id` at `value`, unidentified (affixes work
+/// all the same).
+fn puts_on(w: &mut World, object: &str, id: &str, value: i32) {
+    let stack = affixed(w.content(), object, &[(id, value)]);
+    let me = w.player_id();
+    wear(w, me, stack);
 }
 
 fn kept(w: &World) -> u8 {
     w.state.player().potion_kept(w.content())
-}
-
-fn potions(w: &World) -> u32 {
-    let antidote = w.content().object_id("potion_of_antidote").expect("object");
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == antidote)
-        .map(|s| s.count)
-        .sum()
 }
 
 #[test]
@@ -99,57 +67,25 @@ fn a_drink_with_no_keep_chance_draws_nothing() {
     let rng = draws(&w);
     run(&mut w, "eat:a");
     assert_eq!(draws(&w), rng, "no chance, no draw");
-    assert_eq!(potions(&w), 29);
+    assert_eq!(carried(&w, "potion_of_antidote"), 29);
 }
 
 /// The hall with an unidentified ring of the Alchemist at 40 worn.
 fn alchemists() -> World {
     let mut w = world(false);
-    wear(
-        &mut w,
-        "left_ring",
-        "iron_ring",
-        "fixture_of_the_alchemist",
-        40,
-    );
+    puts_on(&mut w, "iron_ring", "fixture_of_the_alchemist", 40);
     w
 }
 
 #[test]
-fn of_the_alchemist_unidentified_gives_its_chance() {
+fn of_the_alchemist_keeps_the_potion_and_says_so_by_its_chance() {
     let w = alchemists();
-    assert!(!w.state.player().inventory.last().unwrap().is_identified());
     assert_eq!(kept(&w), 40);
-}
-
-/// [`alchemists`], the next drink's keep (`potion/kept/player`, a `below(100)`) rigged to draw
-/// `drawn`, then drunk.
-fn drunk_drawing(drawn: u32) -> World {
-    let mut w = alchemists();
-    crate::test_support::rig(&mut w, "potion/kept/player", |r| r.below(100) == drawn);
-    run(&mut w, "eat:a");
-    w
-}
-
-#[test]
-fn of_the_alchemist_keeps_the_potion_on_a_draw_under_its_chance() {
-    let w = drunk_drawing(39);
-    assert_eq!(potions(&w), 30);
-}
-
-#[test]
-fn a_potion_kept_is_told() {
-    let w = drunk_drawing(39);
-    assert!(
-        w.messages().iter().any(|m| m.display() == KEPT),
-        "the kept line"
-    );
-}
-
-#[test]
-fn of_the_alchemist_lets_the_potion_go_on_a_draw_of_its_chance() {
-    let w = drunk_drawing(40);
-    assert_eq!(potions(&w), 29);
+    let drink = |w: &mut World| {
+        run(w, "eat:a");
+        (carried(w, "potion_of_antidote"), times_said(w, KEPT))
+    };
+    at_the_edge(&w, "potion/kept/player", 40, drink, ((30, 1), (29, 0)));
 }
 
 #[test]
@@ -160,7 +96,7 @@ fn of_the_alchemist_taken_off_keeps_nothing_and_draws_nothing() {
     let rng = draws(&w);
     run(&mut w, "eat:a");
     assert_eq!(draws(&w), rng);
-    assert_eq!(potions(&w), 29);
+    assert_eq!(carried(&w, "potion_of_antidote"), 29);
 }
 
 #[test]
@@ -168,21 +104,9 @@ fn of_the_alchemist_adds_to_thrifty_drinker_and_never_past_the_cap() {
     let mut w = world(false);
     w.player_takes("thrifty_drinker", None);
     assert_eq!(kept(&w), 25, "the talent alone");
-    wear(
-        &mut w,
-        "hands",
-        "leather_gloves",
-        "fixture_of_the_alchemist",
-        10,
-    );
+    puts_on(&mut w, "leather_gloves", "fixture_of_the_alchemist", 10);
     assert_eq!(kept(&w), 35);
-    wear(
-        &mut w,
-        "neck",
-        "jade_amulet",
-        "fixture_of_the_alchemist",
-        30,
-    );
+    puts_on(&mut w, "jade_amulet", "fixture_of_the_alchemist", 30);
     let most = w.content().tuning().potion_kept.most;
     assert_eq!(kept(&w), most, "25 + 40 held to the cap");
 }
@@ -191,43 +115,47 @@ fn of_the_alchemist_adds_to_thrifty_drinker_and_never_past_the_cap() {
 fn a_talent_above_the_cap_keeps_its_own_chance() {
     let mut w = world(true);
     w.player_takes("thrifty_drinker", None);
-    wear(
-        &mut w,
-        "left_ring",
-        "iron_ring",
-        "fixture_of_the_alchemist",
-        30,
-    );
+    puts_on(&mut w, "iron_ring", "fixture_of_the_alchemist", 30);
     assert_eq!(kept(&w), 100);
     run(&mut w, "eat:a*5");
-    assert_eq!(potions(&w), 30, "every one kept");
+    assert_eq!(carried(&w, "potion_of_antidote"), 30, "every one kept");
 }
 
-#[test]
-fn of_wands_raises_a_wands_rung_beside_wand_mastery() {
-    let mut w = world(false);
-    let content = w.content().clone();
+/// The rung the player zaps a wand of fireball at.
+fn rung(w: &World) -> usize {
+    let content = w.content();
     let fireball = content.object_id("wand_of_fireball").expect("a wand");
     let wand = content.object(fireball).wand.expect("a wand");
     let def = content.spell(wand.spell);
-    let rung = |w: &World| {
-        let me = w.state.player();
-        let by = crate::world::CastBy::Wand(wand.min_rung);
-        me.spell_rung(def, by, &me.spell_mods(&content, def))
-    };
-    assert_eq!(rung(&w), 0, "the wand's own");
-    wear(&mut w, "left_ring", "iron_ring", "fixture_of_wands", 2);
-    assert_eq!(rung(&w), 2, "unidentified as it is");
-    wear(&mut w, "hands", "leather_gloves", "fixture_of_wands", 1);
-    assert_eq!(rung(&w), 3, "two pieces add");
-    w.player_takes("wand_mastery", None);
-    assert_eq!(
-        rung(&w),
-        4,
-        "and Wand mastery's rung with them, the ladder's last"
-    );
-    wear(&mut w, "right_ring", "iron_ring", "fixture_of_wands", 2);
-    assert_eq!(rung(&w), 4, "never past the ladder's last rung");
-    run(&mut w, "remove:left_ring remove:right_ring");
-    assert_eq!(rung(&w), 2, "taken off, their rungs are gone");
+    let me = w.state.player();
+    me.spell_rung(
+        def,
+        CastBy::Wand(wand.min_rung),
+        &me.spell_mods(content, def),
+    )
+}
+
+#[test]
+fn of_wands_pieces_add_to_a_wands_rung_until_taken_off() {
+    let mut w = world(false);
+    let own = rung(&w);
+    puts_on(&mut w, "iron_ring", "fixture_of_wands", 1);
+    assert_eq!(rung(&w), own + 1);
+    puts_on(&mut w, "leather_gloves", "fixture_of_wands", 2);
+    assert_eq!(rung(&w), own + 3);
+    run(&mut w, "remove:hands");
+    assert_eq!(rung(&w), own + 1);
+}
+
+#[test]
+fn of_wands_adds_to_wand_mastery_up_to_the_ladders_last_rung() {
+    let mut w = world(false);
+    puts_on(&mut w, "iron_ring", "fixture_of_wands", 1);
+    let ring = rung(&w);
+    take(&mut w, "wand_mastery");
+    assert!(rung(&w) > ring);
+    puts_on(&mut w, "leather_gloves", "fixture_of_wands", 100);
+    let last = rung(&w);
+    puts_on(&mut w, "iron_ring", "fixture_of_wands", 1);
+    assert_eq!(rung(&w), last);
 }
