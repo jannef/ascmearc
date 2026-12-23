@@ -96,10 +96,12 @@ fn the_criminals_items_work_for_them() {
     let base = &content.vision_profiles()[def.vision];
     assert_eq!(base.darkvision, 0, "his own eyes are a man's");
     assert!(osrick.eyes(&content, base).darkvision > 0, "the Bedes'");
-    // The Turncoat wards Sergeant Herrick off fear.
-    let herrick = first_of(&w, "herrick");
-    afflict(&mut w, herrick, "frightened", 1);
-    assert_eq!(severity(&w, herrick, "frightened"), None);
+    // The Turncoat wards Sergeant Herrick off fear, which takes a footpad.
+    for (id, frightened) in [("herrick", None), ("footpad", Some(1))] {
+        let outlaw = first_of(&w, id);
+        afflict(&mut w, outlaw, "frightened", 1);
+        assert_eq!(severity(&w, outlaw, "frightened"), frightened, "{id}");
+    }
 }
 
 #[test]

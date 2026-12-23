@@ -591,6 +591,7 @@ fn a_throw_at_the_keeper_hit_or_miss_outrages_him() {
         let mut w = holding(DAGGER);
         apply(&mut w, "pay");
         let (player, keeper) = (w.player_id(), keeper(&w));
+        assert_eq!(w.stance(player, keeper), Stance::Neutral);
         rig_blow(&mut w, (player, keeper), rolled);
         let thrown = apply(&mut w, "throw:d:4,1");
         let struck = attacks(&thrown.events, player, keeper);
