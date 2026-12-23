@@ -294,6 +294,8 @@ pub enum Note {
     Charges(u32),
     /// What a named thing is, counted (", a long sword").
     Base(Box<Phrase>),
+    /// Whom a stolen thing was taken from: "(stolen from Orvald)".
+    Stolen(Word),
 }
 
 #[cfg(all(test, feature = "toml"))]

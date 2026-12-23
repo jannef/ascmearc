@@ -96,6 +96,8 @@ pay_gold = "You pay {who:the} {gold:bare} gold."
 pay_gold_for = "You pay {who:the} {gold:bare} gold for {what:a}."
 quest_complete = "Quest complete: {quest:bare}."
 quest_failed = "Quest failed: {quest:bare}."
+# `who`: a keeper, of goods stolen from them that the player carries or offers.
+sees_stolen = "{who:The} see{who:s} what you stole. \"Stop, thief!\""
 sell = "You sell {give:a} to {who:the} for {gold:bare} gold."
 short_of_gold = "You are {gold:bare} gold short."
 # The next step of a quest whose goal is met (in `next_step`, `updated_step`): `who`, whoever

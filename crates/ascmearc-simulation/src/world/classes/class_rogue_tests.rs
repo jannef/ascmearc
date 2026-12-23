@@ -270,7 +270,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     let w = world("thief");
     let none = |target| Some(Some(Unavailable::NoTarget(target)));
     assert_eq!(own(&w, Ability::Disarm), none(Target::Trap));
-    assert_eq!(own(&w, Ability::PickLock), none(Target::Lock));
+    assert_eq!(own(&w, Ability::PickLock), none(Target::Pickable));
     assert_eq!(own(&w, Ability::Steal), none(Target::Mark));
 }
 

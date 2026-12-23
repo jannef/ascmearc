@@ -9,7 +9,7 @@
 //! eaten, or drunk where it lies. Rotten food is worth nothing, so it is not for sale.
 //!
 //! - **Entering** the shop floor the keeper greets the player with the shop's sign.
-//! - **An outrage**: a keeper the player attacks, or who catches them stealing, joins the outraged
+//! - **An outrage**: a keeper the player attacks, or who catches them stealing (`shoplift.rs`), joins the outraged
 //!   faction (hostile to the player) and trades no more ([`ShopStatus::Outraged`]). A keeper's
 //!   death leaves its goods free to take ([`ShopStatus::Abandoned`]).
 //!
@@ -244,11 +244,14 @@ impl World {
             let sign = shop.sign(&self.content);
             self.say(Msg::new(msg::people::WELCOME_SHOP).role("shop", sign));
         }
+        if let Some(from) = from {
+            self.carry_past(from, to);
+        }
     }
 
     /// The keeper of shop `i` on the current level turns on the player: it joins the outraged
     /// faction and trades no more.
-    fn outrage(&mut self, i: usize) {
+    pub(super) fn outrage(&mut self, i: usize) {
         let outraged = self.shop_kinds().outraged;
         let shop = &mut self.state.current_mut().shops[i];
         shop.status = ShopStatus::Outraged;
@@ -269,28 +272,14 @@ impl World {
         self.player_did(Deed::AttackedShopkeeper);
     }
 
-    /// Shop `i` on the current level is robbed or its keeper attacked: they are outraged, and say
-    /// so after what the player did.
-    pub(super) fn robbed(&mut self, i: usize) {
+    /// The keeper of shop `i` on the current level is attacked: they are outraged, and say so after
+    /// what the player did.
+    fn robbed(&mut self, i: usize) {
         let keeper = Phrase::literal(&self.state.current().shops[i].name);
         self.outrage(i);
         self.action
             .news
             .push(Msg::new(msg::people::PAY_FOR_THAT).role("who", keeper));
-    }
-
-    /// Actor `victim` caught the player stealing from it: a keeper of an
-    /// open shop on the current level is outraged, as a robbed one is, and says so. Returns
-    /// whether it was one.
-    pub(in crate::world) fn caught_stealing(&mut self, victim: ActorId) -> bool {
-        let shops = &self.state.current().shops;
-        let Some(i) = shops.iter().position(|s| s.is_open() && s.keeper == victim) else {
-            return false;
-        };
-        let keeper = Phrase::literal(&shops[i].name);
-        self.outrage(i);
-        self.say(Msg::new(msg::people::CATCHES_STEALING).role("who", keeper));
-        true
     }
 
     /// Actor `id` on level `level` died: a shop it kept is abandoned, its goods free to take.

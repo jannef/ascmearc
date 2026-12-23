@@ -33,13 +33,14 @@ use crate::content::{
     Content, Cutting, DamageTypeId, MaterialId, ObjectId, Part, Power, Rarity, UniqueDef,
 };
 use crate::item_parts::{self, ItemPart};
-use crate::lang::{Modifier, Phrase, Word};
+use crate::lang::{Modifier, Note, Phrase, Word};
 use crate::magic::scars::{Scar, Scars};
 use crate::magic::{Effect, Magic, Mods, Worked, name};
 use crate::rng::Rng;
 use crate::scroll_label::Lore;
 use crate::time::GameTime;
 use crate::variant;
+use crate::world::ActorKey;
 
 pub use crate::piece::break_up;
 use serde::{Deserialize, Serialize};
@@ -70,6 +71,14 @@ pub struct Stack {
     /// The fields most stacks leave empty (`object/rare.rs`); `None` while every one is.
     #[serde(deserialize_with = "rare::read")]
     rare: Option<Box<rare::Rare>>,
+}
+
+/// Whom a stack was stolen from ([`Stack::stolen`]): a shopkeeper, who knows it again.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Stolen {
+    pub keeper: ActorKey,
+    /// The keeper's name.
+    pub name: String,
 }
 
 /// The mode of a carried light ([`Stack`]'s `light`): what `u`, the
@@ -155,6 +164,18 @@ impl Stack {
         self.rare_mut().for_sale = for_sale;
     }
 
+    /// The shopkeeper it was stolen from, if it was (`world/people/shoplift.rs`).
+    pub fn stolen(&self) -> Option<&Stolen> {
+        self.rare().stolen.as_deref()
+    }
+
+    /// Marks it stolen, or no longer.
+    pub(crate) fn set_stolen(&mut self, stolen: Option<Stolen>) {
+        if self.stolen() != stolen.as_ref() {
+            self.rare_mut().stolen = stolen.map(Box::new);
+        }
+    }
+
     /// Moves its moments on by `by`, as its chunk of a world thaws (`world/turn/freeze.rs`): when
     /// it died, so it rots from where it froze. One destructure names every field, so a field
     /// added here does not compile until it is shifted or named as untimed.
@@ -172,6 +193,7 @@ impl Stack {
             worked: _,
             scars: _,
             for_sale: _,
+            stolen: _,
         } = rare;
         if let Some(died) = died {
             *died += by;
@@ -694,8 +716,12 @@ impl Stack {
         let made = self.made_phrase(content);
         let (word, count, magic) = (self.worked_word(), self.count, self.magic());
         let phrase = name::phrase(made, word, count, magic, (known, cursed), content);
-        match self.rare().light.word() {
+        let phrase = match self.rare().light.word() {
             Some(mode) => phrase.note(name::tag(mode)),
+            None => phrase,
+        };
+        match self.stolen() {
+            Some(s) => phrase.with_note(Note::Stolen(Word::literal(&s.name))),
             None => phrase,
         }
     }
@@ -813,6 +839,7 @@ impl Stack {
     pub fn same_item(&self, other: &Stack) -> bool {
         self.same_goods(other)
             && self.is_for_sale() == other.is_for_sale()
+            && self.stolen() == other.stolen()
             && match (self.magic(), other.magic()) {
                 (None, None) => true,
                 (Some(a), Some(b)) => a.same_roll(b),

@@ -105,12 +105,11 @@ Only the difference between the two sides matters, your **edge**:
   come away empty-handed ("You find nothing to take from the gardener."), and they notice nothing
   all the same.
 - **Caught**: they turn on you and come after you, for good ("The kobold catches you stealing and
-  turns on you!"). A shopkeeper who catches you is as outraged as a robbed one. The [shop](shops.md) trades no
-  more.
+  turns on you!").
 
-Stealing from a shopkeeper takes from their purse, never from the [shop](shops.md) floor. What lies there is for
-sale, and only a [trade](shops.md#the-trade-window) gets it. A shopkeeper whose purse
-you lifted unnoticed still trades with you, but cannot pay for what you sell.
+In a [shop](shops.md) you can also steal what lies on the floor or in a glass case, and the
+shopkeeper is not robbed like other folk: they watch you. See
+[Theft](shops.md#theft).
 
 You may try as often as you like. Someone who caught you stays angry, and that is the price.
 

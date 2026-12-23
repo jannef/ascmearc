@@ -446,6 +446,9 @@ impl En {
                     notes += &format!(" ({})", tags.join(", "));
                 }
                 Note::Charges(n) => notes += &format!(" ({})", charges(*n)),
+                Note::Stolen(from) => {
+                    notes += &format!(" (stolen from {})", self.text(from, lex));
+                }
                 Note::Base(base) => {
                     let base = self.phrase(base, "counted", lex, reg).unwrap_or_default();
                     notes += &format!(", {base}");

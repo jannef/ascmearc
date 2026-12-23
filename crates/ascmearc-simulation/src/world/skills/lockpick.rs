@@ -41,6 +41,10 @@ impl World {
         let modifier =
             me.check_modifier(&content, Stat::Dexterity) + me.skill_effect(&content, Effect::Pick);
         let at = self.player_pos().step(dir);
+        // A shop's glass case (`shoplift.rs`).
+        if self.filled_case(at) {
+            return self.steal_good(at);
+        }
         // What they take for a chest is a mimic (`mimic.rs`).
         if let Some(spent) = self.touch_chest(at, events) {
             return spent;

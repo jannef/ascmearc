@@ -9,7 +9,7 @@ use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::check::{CONTEST_WAYS, contest_ways, ways};
 use ascmearc_simulation::content::{
     Affinities, AffinityGroup, Content, Learnt, OptionalSkill, RecipeCount, SkillDef, Stance,
-    TalentEffect, Trait,
+    TalentEffect, Theft, Trait,
 };
 use ascmearc_simulation::dice::Dice;
 use ascmearc_simulation::skills::{Effect, SkillId, Use};
@@ -34,6 +34,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("affinities-signs.md", sign_affinities),
     ("noticing.md", noticing),
     ("stealing.md", stealing),
+    ("shop-theft.md", shop_theft),
     ("feinting.md", feinting),
     ("intimidating.md", intimidating),
     ("marking.md", marking),
@@ -500,6 +501,41 @@ pub(super) fn stealing(_content: &Content) -> String {
             percent_of(won, CONTEST_WAYS),
             percent_of(CONTEST_WAYS - won, CONTEST_WAYS)
         );
+    }
+    out
+}
+
+/// How often a shopkeeper who sees the thief notices them (`data/rules/steal.toml`'s `[shop]`),
+/// by the thief's passive.
+pub(super) fn shop_theft(content: &Content) -> String {
+    let rules = content.steal().shop;
+    let base = content.surprise().notice.map_or(0, |n| n.base);
+    let keeper = content.creature(content.creature_id("shopkeeper").expect("a shopkeeper"));
+    let will = keeper.stats.modifier(Stat::Willpower);
+    let need = |theft| rules.needed(theft, base, 0);
+    let mut out = format!(
+        "The shopkeeper notices you on this number + your passive or more: {} for a thing on the \
+         floor, {} for one in a case, {} for what they carry, {} for a step with stolen goods. \
+         What your Steal gives is added too, but not for a step. The lock of a case needs {} on \
+         2d12 + your Dexterity modifier + your Open lock.\n\n\
+         How often a human shopkeeper (Willpower modifier {}) notices you, by your passive (and, but \
+         for a step, your Steal):\n\n\
+         | You have | Floor | Case | What they carry | A step |\n\
+         |:---:|:---:|:---:|:---:|:---:|\n",
+        need(Theft::Display),
+        need(Theft::Case),
+        need(Theft::Keeper),
+        need(Theft::Step),
+        rules.lock,
+        signed_or_zero(will),
+    );
+    for hidden in (-9..=15).step_by(3) {
+        let _ = write!(out, "| {} |", signed_or_zero(hidden));
+        for theft in [Theft::Display, Theft::Case, Theft::Keeper, Theft::Step] {
+            let noticed = ways(will, rules.needed(theft, base + hidden, 0));
+            let _ = write!(out, " {} |", percent_of(noticed, 144));
+        }
+        out.push('\n');
     }
     out
 }

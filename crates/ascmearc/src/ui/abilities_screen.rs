@@ -495,7 +495,7 @@ mod tests {
             "  c  Throw your voice   at a place you see",
             "  d  Disarm a trap      no known trap beside you",
             "  e  Pick lock          no lock beside you",
-            "  f  Steal              no one beside you to rob",
+            "  f  Steal              nothing beside you to steal",
             "  g  Rig a trap         a trap beside you",
             "  h  Salvage            on something you carry",
             "a-h or Enter use   Esc close",
