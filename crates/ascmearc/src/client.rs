@@ -282,8 +282,7 @@ impl Client {
         self.point();
 
         // A run under way takes its next step, one a frame (a wait's by the clock), so each is
-        // shown; a key pressed
-        // stops it after the step it took, and only stops it.
+        // shown; a key pressed stops it after the step it took, and only stops it.
         self.run_on(passed);
 
         // The input: the keys are routed, and a menu's choice is applied.

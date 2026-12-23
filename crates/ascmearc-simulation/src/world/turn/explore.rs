@@ -1,7 +1,7 @@
 //! Exploring: [`crate::action::Action::Explore`], a run (`run.rs`) to the nearest ground with
 //! something unseen beside it, again and again, over the level as the player knows it (the
 //! perception, never ground truth), by the way-finding of a run to a cell (`run_to.rs`). On the
-//! surface it keeps to the square the player stands in ([`LevelState::place_area`]).
+//! surface it keeps to the square the player stands in (`LevelState::place_area`).
 //!
 //! With nothing left that a safe walk reaches, it runs to the stairs, and says so there. A known
 //! danger or a door found locked ([`Ground::danger`]) on the only way ends it beside it.

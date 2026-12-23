@@ -12,8 +12,9 @@
 //! It goes round a creature seen in the way (swapping places with one that makes way where that
 //! is shorter, [`PerceptionView::makes_way`]), through a closed door the player knows of (which
 //! the run opens as a bump does and goes on; a locked one stops it, as a bump says), and over a
-//! known danger or through a door found locked ([`Ground::danger`]) only when there is no other way: the run never steps onto
-//! one itself, it stops beside it ("A trap lies in the way.") and leaves the step to the player.
+//! known danger or through a door found locked ([`Ground::danger`]) only when there is no other
+//! way: the run never steps onto one itself, it stops beside it ("A trap lies in the way.") and
+//! leaves the step to the player.
 //!
 //! The run ([`World::begin_run`], `run.rs`) stops for whatever a run stops for, and finds the
 //! way again after each step. Equal ways never make it swing: a step along a shortest way
@@ -61,9 +62,8 @@ impl<'a> Ground<'a> {
     }
 
     /// What is said of `p` in the way when a run never steps there: a known trap, a door that
-    /// would not open, or ground
-    /// that harms or holds (fire, a zone that does damage, a web) or that, by its look, may give
-    /// way under them (ice).
+    /// would not open, or ground that harms or holds (fire, a zone that does damage, a web) or
+    /// that, by its look, may give way under them (ice).
     pub(crate) fn danger(&self, p: Pos) -> Option<MessageId> {
         if self.view.trap(p).is_some() {
             return Some(msg::turn::TRAP_IN_THE_WAY);
