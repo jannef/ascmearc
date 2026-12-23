@@ -152,8 +152,8 @@ fn widened(d: f32, direct: f32) -> f32 {
 }
 
 // How high the pixel being lit stands, in cells: 0 on the ground, a shaped thing's ink as high as
-// its top. Below 0 (none said) the light is a whole glyph's, which what stands on its own cell does
-// not shade.
+// its top. Below 0 (none said) the light is a whole glyph's (a creature's, an item's), which takes
+// it as the game has it, so it never flickers as it walks through thin shadows.
 var<private> stands: f32 = -1.0;
 
 // How much of a light gets past a creature to a point `behind` cells from it: the shadow's keep
@@ -167,10 +167,11 @@ fn caster_keep(behind: f32) -> f32 {
 // The share of a light at `start` that reaches `stop` (cells of the light grid) over the cells
 // the straight way between them crosses, in order, past the light's own cell and before
 // `stop`'s. With `walls`, none where a cell that blocks (`BLOCKS`: a wall the player knows) is
-// in the way, but what a shaped thing (`FOOTPRINT`) there leaves of it by its ink (`ink_kept`); a light in a wall shines from its face (the walls the way leaves first stop
-// nothing), and through a corner exactly the cells beside it stop nothing. Each creature in the
-// way (`CASTER`) keeps `caster_keep` of it, by how far behind the creature `stop` is. `way` in
-// light_sources.rs.
+// in the way; a shaped thing (`FOOTPRINT`) leaves the ground and what stands on it, and `stop`'s
+// own cell too, what its ink does (`ink_kept`). A light in a wall shines from its face (the walls
+// the way leaves first stop nothing), and through a corner exactly the cells beside it stop
+// nothing. Each creature in the way (`CASTER`) keeps `caster_keep` of it, by how far behind the
+// creature `stop` is. `way` in light_sources.rs.
 fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
     let casters = light_table.casters != 0u;
     if !walls && !casters {
@@ -206,9 +207,9 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
             return kept;
         }
         let flags = light_flags(cell);
-        if walls && (flags & FOOTPRINT) != 0u {
+        if walls && stands >= 0.0 && (flags & FOOTPRINT) != 0u {
             leaving = false;
-            kept *= ink_kept(cell, flags, start, d, enter, min(min(t.x, t.y), 1.0));
+            kept *= ink_kept(cell, start, d, enter, min(min(t.x, t.y), 1.0));
             if kept <= 0.0 {
                 return 0.0;
             }

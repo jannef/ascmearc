@@ -316,7 +316,7 @@ const LIGHT_HEIGHT: f32 = 1.5;
 // The most reads along a light's way over one thing's cell.
 const INK_STEPS: i32 = 40;
 // The least way between two of them, in cell widths: half a thin glyph's stroke.
-const INK_STRIDE: f32 = 0.04;
+const INK_STRIDE: f32 = 0.05;
 // How deep in a shadow, in cells, no light is left: less than half a glyph's stroke, so a ring or
 // an arch casts the whole of its width, as from the sky.
 const INK_DEEP: f32 = 0.03;
@@ -349,7 +349,7 @@ fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
 // is a footprint stood up as tall as it is, as for the sky's shadows (`sky_shadow.wgsl`), so its
 // shadow has their edge and ends where the light clears its top (none falls on ink as high). The
 // way is followed through the glyph's distance field, in strides as long as the ink is far.
-fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
+fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
     let solid = cell + vec2(SOLID_MARGIN - LIGHT_MARGIN);
     let tall = f32(cast_quarters(solid)) / 4.0;
     let slot = slot_of(standing_slot(draw_cell(cell - vec2(LIGHT_MARGIN))), params.atlas_columns);
@@ -357,7 +357,7 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
     let long = length(d);
     // A cell of the way to the thing gives so many of shadow behind it; none reaches this far where
     // even the far end of its cell's does not.
-    let reach = (tall - max(stands, 0.0)) / max(LIGHT_HEIGHT - tall, 1e-3);
+    let reach = (tall - stands) / max(LIGHT_HEIGHT - tall, 1e-3);
     let ground = select(1.0, 1.0 - stands / tall, leave >= 1.0);
     if ground <= 0.0 || (1.0 - leave * (1.0 + reach)) * long > PENUMBRA_MOST {
         return 1.0;
@@ -380,7 +380,7 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
     let widths = max(length(d * aspect), 1e-6);
     let across = length(d.yx / aspect) / long;
     // How far the point is from being shaded, 1 in full light and -1 in full shadow: past the
-    // shadow's side and past its tip.
+    // shadow's side and past its tip, softer the longer the shadow is for its thing's height.
     var lit = 1.0;
     var t = enter;
     for (var i = 0; i <= INK_STEPS && lit > -1.0; i++) {
@@ -394,7 +394,7 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
         let behind = (1.0 - t) * long;
         let soft = widened(behind, 1.0);
         let aside = off * across / max(t, 1e-3);
-        lit = min(lit, max(aside / select(soft, INK_DEEP, aside < 0.0), (behind - reach * t * long) / soft));
+        lit = min(lit, max(aside / select(soft, INK_DEEP, aside < 0.0), (behind - reach * t * long) / (soft * (1.0 + reach))));
         if t >= leave {
             break;
         }

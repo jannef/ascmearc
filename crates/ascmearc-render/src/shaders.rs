@@ -20,11 +20,11 @@ const BLOOM_FACTS: &str = include_str!("cell_facts.wgsl");
 /// The game's light as the client sends it: the table of lights, the lights' modulation, and a
 /// light's way to a point.
 const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
-/// [`SHAPE`]'s `ink_kept` for the shaders that light whole cells and specks: a shaped thing stops
-/// a light by its cell, as a wall does.
+/// [`SHAPE`]'s `ink_kept` for the shaders that light whole cells and specks (`stands` below 0),
+/// which never ask it.
 const WHOLE_CELLS: &str =
-    "fn ink_kept(c: vec2<i32>, flags: u32, s: vec2<f32>, d: vec2<f32>, a: f32, b: f32) -> f32 {
-    return select(1.0, 0.0, (flags & BLOCKS) != 0u);
+    "fn ink_kept(c: vec2<i32>, s: vec2<f32>, d: vec2<f32>, a: f32, b: f32) -> f32 {
+    return 1.0;
 }";
 const LIGHTING: &str = include_str!("lighting.wgsl");
 /// The compose pass: the lights' modulation and the map's light, made on the GPU.
