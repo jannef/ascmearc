@@ -3,9 +3,12 @@
 //! break, for its terrain's `catch` time under the weather over it. Rain puts nothing out, but in
 //! rain a grass fire dies out while a tree still lights the grass around it.
 
+use super::fire_tests::{at, burns, catch, lit};
 use crate::content::LevelKind;
-use crate::test_support::{here_mut, pond_hall, wizard_in};
-use crate::time::{Duration, GameTime};
+use crate::test_support::{
+    here_mut, lay_terrain as lay, pond_hall, terrain_at as terrain, wizard_in,
+};
+use crate::time::Duration;
 use crate::weather::{Override, Weather};
 use crate::world::*;
 
@@ -16,16 +19,6 @@ fn outdoors(weather: Weather) -> World {
     here_mut(&mut w).kind = LevelKind::Outdoor;
     w.state.weather_override = Some(Override::lasting(weather, w.time(), Duration::hours(24)));
     w
-}
-
-fn terrain(w: &World, p: Pos) -> String {
-    let t = w.state.current().terrain_at(p).expect("on the level");
-    w.content().terrain(t).id.clone()
-}
-
-fn lay(w: &mut World, p: Pos, id: &str) {
-    let t = w.content().terrain_id(id).expect("a terrain");
-    w.set_terrain(p, t);
 }
 
 /// Terrain `id` on every cell from (x0, y0) to (x1, y1).
@@ -39,28 +32,6 @@ fn field(w: &mut World, (x0, y0): (i32, i32), (x1, y1): (i32, i32), id: &str) {
 
 fn ignite(w: &mut World, cells: &[Pos]) {
     w.ignite(w.content().damage_type_id("fire"), cells);
-}
-
-/// Game time moves to `seconds` after `from`, and the fires catch up.
-fn at(w: &mut World, from: GameTime, seconds: u64) {
-    w.state.time = from + Duration::seconds(seconds);
-    w.fires_burn(&mut Vec::new());
-}
-
-fn lit(w: &World, p: Pos) -> Option<GameTime> {
-    w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit)
-}
-
-/// The catch time of terrain `id` under `weather`, from the data.
-fn catch(w: &World, id: &str, weather: Weather) -> u64 {
-    let t = w.content().terrain_id(id).expect(id);
-    let burn = w.content().terrain(t).burn.expect("burns");
-    u64::from(burn.catch.under(weather))
-}
-
-fn burns(w: &World, id: &str) -> u64 {
-    let t = w.content().terrain_id(id).expect(id);
-    u64::from(w.content().terrain(t).burn.expect("burns").burns)
 }
 
 /// The data tells the story the owner asked for: in rain a grass fire is out before the grass
@@ -391,7 +362,10 @@ fn the_fire_layer_shows_the_cells_waiting_to_catch() {
     assert_eq!(
         crate::dump::layer_rows(&w, crate::dump::Layer::Fire),
         [
-            "(10, 1) tall_grass caught 0 s ago, out in 18 s".to_string(),
+            format!(
+                "(10, 1) tall_grass caught 0 s ago, out in {} s",
+                burns(&w, "tall_grass")
+            ),
             format!("(11, 1) grass catches in {wait} s"),
         ]
     );

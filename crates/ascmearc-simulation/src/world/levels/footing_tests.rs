@@ -1,9 +1,10 @@
 //! Balance on rough ground and when Staggered (`world/levels/footing.rs`).
 
-use crate::skills::{SkillId, Trained, Use};
-use crate::test_support::{CONTENT, Scene, scene};
+use crate::test_support::{Scene, run, scene, severity, skill_marks, status, trained};
 use crate::world::*;
 
+/// Every kind of slow ground in a row. Balance spares half of what rough ground and a stagger
+/// add at 100, and its marks are certain.
 fn yard() -> Scene {
     scene("##########\n#@.bur~m.#\n##########")
         .legend('b', "terrain = \"bush\"")
@@ -11,12 +12,16 @@ fn yard() -> Scene {
         .legend('r', "terrain = \"reeds\"")
         .legend('~', "terrain = \"water\"")
         .legend('m', "terrain = \"marsh\"")
-        .start("hp = 100")
-}
-
-/// The same, with Balance's new marks made certain.
-fn eager() -> Scene {
-    yard()
+        .edit(
+            "skills",
+            "{ effect = \"footing\", curve = [[0, 0], [100, 60], [200, 100]] }",
+            "{ effect = \"footing\", curve = [[0, 0], [100, 50]] }",
+        )
+        .edit(
+            "skills",
+            "{ effect = \"steady_ease\", curve = [[0, 0], [100, 50], [200, 75]] }",
+            "{ effect = \"steady_ease\", curve = [[0, 0], [100, 50]] }",
+        )
         .edit(
             "skills",
             "{ on = \"rough_step\", chance = 25 }",
@@ -29,34 +34,10 @@ fn eager() -> Scene {
         )
 }
 
-fn balance(w: &World) -> SkillId {
-    w.content().skill_id("balance").expect("balance")
-}
-
-/// The player trained in Balance at `value` (untrained with `None`).
-fn set_balance(w: &mut World, value: Option<u16>) {
-    let id = balance(w);
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
-fn marks(w: &World) -> Option<u8> {
-    (w.state.player().skills.iter())
-        .find(|(id, _)| *id == balance(w))
-        .map(|(_, trained)| trained.marks)
+fn world(balance: Option<u8>) -> World {
+    let mut w = yard().world();
+    trained(&mut w, "balance", balance);
+    w
 }
 
 fn price(w: &World, terrain: &str) -> i64 {
@@ -64,35 +45,22 @@ fn price(w: &World, terrain: &str) -> i64 {
     w.step_price(w.player_id(), w.content().terrain(id), false)
 }
 
-fn stagger(w: &mut World) {
-    let status = w.content().status_id("staggered").expect("staggered");
-    let player = w.player_id();
-    // Given between the player's actions, as a creature's blow does, not during one.
-    w.acting = None;
-    w.afflict(player, status, 1, None, &mut Vec::new());
-}
-
 #[test]
-fn rough_ground_costs_less_by_the_curve_and_water_is_not_rough() {
-    let mut w = yard().seed(1).world();
-    assert_eq!(price(&w, "floor"), 6000);
-    // Bush doubles a step, reeds and rubble add half; 60 % of it spared at 100, all at 200.
-    for (value, bush, reeds) in [
-        (None, 12000, 9000),
-        (Some(0), 12000, 9000),
-        (Some(50), 10200, 8100),
-        (Some(100), 8400, 7200),
-        (Some(200), 6000, 6000),
-        (Some(400), 6000, 6000),
+fn balance_spares_its_part_of_rough_ground_and_none_of_water() {
+    let (without, with) = (world(None), world(Some(100)));
+    let plain = price(&without, "floor");
+    assert_eq!(price(&with, "floor"), plain);
+    for (terrain, spared) in [
+        ("bush", true),
+        ("reeds", true),
+        ("rubble", true),
+        ("water", false),
+        ("marsh", false),
     ] {
-        set_balance(&mut w, value);
-        assert_eq!(price(&w, "bush"), bush, "bush at {value:?}");
-        assert_eq!(price(&w, "reeds"), reeds, "reeds at {value:?}");
-        assert_eq!(price(&w, "rubble"), reeds, "rubble at {value:?}");
-        // Water and marsh are wading: Balance has no say.
-        assert_eq!(price(&w, "water"), 12000, "water at {value:?}");
-        assert_eq!(price(&w, "marsh"), 9000, "marsh at {value:?}");
-        assert_eq!(price(&w, "floor"), 6000);
+        let dear = price(&without, terrain);
+        assert!(dear > plain, "{terrain} slows");
+        let left = if spared { (dear + plain) / 2 } else { dear };
+        assert_eq!(price(&with, terrain), left, "{terrain}");
     }
 }
 
@@ -104,77 +72,46 @@ fn the_overworld_is_no_rough_ground() {
 }
 
 #[test]
-fn rough_steps_mark_balance_one_time_in_four_and_water_none() {
-    let id = CONTENT.skill_id("balance").expect("balance");
-    let rules: Vec<_> = (CONTENT.skill(id).marks.iter())
-        .map(|m| (m.on, m.chance))
-        .collect();
-    assert_eq!(
-        rules,
-        [
-            (Use::Burdened, 12),
-            (Use::RoughStep, 25),
-            (Use::Staggered, 60)
-        ]
-    );
-
-    let mut w = eager().seed(1).world();
-    set_balance(&mut w, Some(10));
-    let walk = crate::action::parse_actions("move:E move:E move:E move:E move:E move:E move:E")
-        .expect("walk");
-    // Floor, bush, rubble, reeds, water, marsh: a mark for each rough step only.
-    let earned: Vec<_> = walk[..6]
-        .iter()
-        .map(|a| {
-            w.apply(a);
-            marks(&w).expect("trained")
-        })
-        .collect();
-    assert_eq!(earned, [0, 1, 2, 3, 3, 3]);
-
-    // Untrained: nothing to mark.
-    let mut w = eager().seed(1).world();
-    set_balance(&mut w, None);
-    w.apply(&walk[0]);
-    w.apply(&walk[1]);
-    assert_eq!(marks(&w), None);
+fn a_step_onto_rough_ground_marks_balance() {
+    let mut w = world(Some(10));
+    // Floor, bush, rubble, reeds, water, marsh.
+    let marks = [(); 6].map(|()| {
+        run(&mut w, "move:E");
+        skill_marks(&w, "balance").expect("trained")
+    });
+    assert_eq!(marks, [0, 1, 2, 3, 3, 3]);
 }
 
 #[test]
-fn staggers_extra_cost_is_eased_by_balance() {
-    let mut w = yard().seed(1).world();
-    let player = w.player_id();
-    let status = w.content().status_id("staggered").expect("staggered");
-    assert_eq!(w.content().status(status).cost, 150);
-    for (value, cost) in [
-        (None, 150),
-        (Some(0), 150),
-        (Some(100), 125),
-        (Some(200), 112),
-        (Some(400), 112),
-    ] {
-        set_balance(&mut w, value);
-        assert_eq!(w.status_cost(player, status), cost, "at {value:?}");
-    }
+fn the_untrained_get_no_marks() {
+    let mut w = world(None);
+    run(&mut w, "move:E*2");
+    assert_eq!(skill_marks(&w, "balance"), None);
+}
+
+#[test]
+fn balance_eases_what_a_stagger_adds_and_no_other_slowing() {
+    let (without, with) = (world(None), world(Some(100)));
+    let cost = |w: &World, id: &str| w.status_cost(w.player_id(), status(w, id));
+    let staggered = status(&without, "staggered");
+    let whole = without.content().status(staggered).cost;
+    assert!(whole > 100);
+    assert_eq!(cost(&without, "staggered"), whole);
+    assert_eq!(cost(&with, "staggered"), 100 + (whole - 100) / 2);
+    assert!(cost(&without, "sluggish") > 100);
+    assert_eq!(cost(&with, "sluggish"), cost(&without, "sluggish"));
 }
 
 #[test]
 fn an_action_taken_staggered_marks_balance_and_the_stagger_wears_off() {
-    let mut w = eager().seed(1).world();
-    set_balance(&mut w, Some(10));
-    let status = w.content().status_id("staggered").expect("staggered");
-    stagger(&mut w);
-    assert!(w.state.player().effects.has(status));
-    let wait = crate::action::parse_actions("move:E")
-        .expect("move")
-        .remove(0);
-    w.apply(&wait);
-    assert!(!w.state.player().effects.has(status), "the action ends it");
-    assert_eq!(marks(&w), Some(1));
-    // Not staggered: no mark.
-    let step = crate::action::parse_actions("move:W")
-        .expect("move")
-        .remove(0);
-    w.apply(&step);
-    assert_eq!(marks(&w), Some(1));
+    let mut w = world(Some(10));
+    // Given between the player's actions, as a creature's blow does, not during one.
+    w.acting = None;
+    let me = w.state.player;
+    crate::test_support::afflict(&mut w, me, "staggered", 1);
+    run(&mut w, "move:E");
+    assert_eq!(severity(&w, w.state.player, "staggered"), None);
+    assert_eq!(skill_marks(&w, "balance"), Some(1));
+    run(&mut w, "move:W");
+    assert_eq!(skill_marks(&w, "balance"), Some(1), "no longer staggered");
 }

@@ -45,59 +45,62 @@ fn every_everlasting_corpse_keeps_and_lasts_for_ever() {
     assert!(kobold.food.expect("food").lasts.is_some());
 }
 
+/// A keeper's corpse a month old, and a kobold's.
+fn month_old(w: &World) -> (Stack, Stack) {
+    let died = GameTime::from_seconds(w.state.time.seconds() - 30 * DAY);
+    let corpse = |id| Stack::corpse(corpse_of(w, id), died);
+    (corpse("gnaegan"), corpse("kobold"))
+}
+
 #[test]
-fn a_keepers_corpse_a_month_old_is_fresh_stays_put_and_is_judged_fresh() {
+fn a_keepers_corpse_is_fresh_at_any_age() {
+    let w = world();
+    let (keeper, kobold) = month_old(&w);
+    assert_eq!(w.stage(&keeper), Some(Stage::Fresh));
+    assert_eq!(crate::rot::gone_at(w.content(), &keeper), None);
+    assert_eq!(w.stage(&kobold), Some(Stage::Gone), "an ordinary one");
+}
+
+#[test]
+fn a_keepers_corpse_never_rots_out_of_a_pile() {
     let mut w = world();
-    let content = w.content.clone();
-    let now = w.state.time;
-    let died = GameTime::from_seconds(now.seconds() - 30 * DAY);
-    let corpse = Stack::corpse(corpse_of(&w, "gnaegan"), died);
-    let rat = Stack::corpse(corpse_of(&w, "kobold"), died);
-    assert_eq!(w.stage(&corpse), Some(Stage::Fresh));
-    assert_eq!(
-        w.stage(&rat),
-        Some(Stage::Gone),
-        "an ordinary one is long gone"
-    );
-    assert_eq!(crate::rot::gone_at(w.content(), &corpse), None);
-    // On the floor: perception's clean-up leaves it, and takes the kobold's.
+    let (keeper, kobold) = month_old(&w);
     let at = w.player_pos();
-    w.state
-        .current_mut()
-        .set_pile(at, vec![corpse.clone(), rat.clone()]);
+    (w.state.current_mut()).set_pile(at, vec![keeper.clone(), kobold]);
     w.rot_away();
-    let pile: Vec<_> = w.state.current().objects_at(at).to_vec();
-    assert_eq!(pile, vec![corpse.clone()]);
-    // In a pack: it never rots away, and no step of time ends at it.
+    assert_eq!(w.state.current().objects_at(at), [keeper]);
+}
+
+#[test]
+fn a_keepers_corpse_never_rots_out_of_a_pack() {
+    let mut w = world();
+    let (keeper, _) = month_old(&w);
     let player = w.state.player;
-    w.edit_player()
-        .inventory
-        .set_stacks(vec![corpse.clone()], &content);
-    let later = now + Duration::seconds(365 * DAY);
+    crate::test_support::outfit(&mut w, player, []);
+    crate::test_support::gives_stack(&mut w, keeper.clone());
+    let later = w.state.time + Duration::seconds(365 * DAY);
     w.rot_pack(player, later);
-    assert_eq!(*w.state.player().inventory, vec![corpse.clone()]);
-    assert_eq!(
-        crate::world::health::rot::until_rots(
-            &w.state.player().inventory,
-            w.content(),
-            later,
-            &Default::default()
-        ),
-        None
-    );
-    // A trained eye judges it fresh whenever its check passes, never anything else.
-    let appraise = w.content().skill_id("appraise").expect("appraise");
-    w.edit_player().skills.add(appraise, 50);
-    let content = w.content().clone();
-    let seed = w.state.seed;
-    let told: Vec<Option<Stage>> = (0..200u64)
-        .map(|h| {
-            let at = GameTime::from_seconds(now.seconds() + h * 3600);
-            crate::world::health::freshness::judged(&content, w.state.player(), seed, &corpse, at)
+    let pack = &w.state.player().inventory;
+    assert_eq!(**pack, vec![keeper]);
+    let rots = crate::world::health::rot::until_rots(pack, w.content(), later, &Default::default());
+    assert_eq!(rots, None, "no step of time ends at it");
+}
+
+#[test]
+fn a_trained_eye_judges_a_keepers_corpse_fresh() {
+    let mut w = world();
+    let (keeper, _) = month_old(&w);
+    // The skill certain to tell, on whatever hour.
+    crate::test_support::trained(&mut w, "appraise", Some(200));
+    let told: Vec<Option<Stage>> = (0..24)
+        .map(|hour| {
+            let at = w.state.time + Duration::hours(hour);
+            let (me, seed) = (w.state.player(), w.state.seed);
+            crate::world::health::freshness::judged(w.content(), me, seed, &keeper, at)
         })
         .collect();
-    assert!(told.iter().all(|t| matches!(t, None | Some(Stage::Fresh))));
-    assert!(told.contains(&Some(Stage::Fresh)), "told at least once");
+    assert!(told.contains(&Some(Stage::Fresh)), "told in a day's hours");
+    assert!(told.iter().flatten().all(|&stage| stage == Stage::Fresh));
 }
 
 #[test]

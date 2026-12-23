@@ -70,23 +70,25 @@ fn burden_above(burden: Burden) -> i32 {
     }
 }
 
-/// The Swim check's difficulty for `me` under `burden` (module docs): the rules' base, more
-/// untrained, more for each level of burden, and 1 more for every `worn` grams worn and wielded.
-pub(crate) fn difficulty(content: &Content, rules: &SwimRules, me: &Actor, burden: Burden) -> i32 {
-    let untrained = !me.skills.trains_effect(content, Effect::Swim);
-    let worn: u64 = (me.equipment().items())
-        .filter_map(|(_, at)| me.inventory.get(at))
-        .map(|stack| stack.weight(content))
-        .sum();
-    let worn = i32::try_from(worn / u64::from(rules.worn.max(1))).unwrap_or(i32::MAX);
+/// The Swim check's difficulty for one `trained` in Swim or not, under `burden`, with `grams`
+/// worn and wielded (module docs): the rules' base, more untrained, more for each level of
+/// burden, and 1 more for every `worn` grams.
+fn difficulty(rules: &SwimRules, trained: bool, burden: Burden, grams: u64) -> i32 {
+    let worn = i32::try_from(grams / u64::from(rules.worn.max(1))).unwrap_or(i32::MAX);
     (rules.difficulty)
-        .saturating_add(if untrained { rules.untrained } else { 0 })
+        .saturating_add(if trained { 0 } else { rules.untrained })
         .saturating_add(rules.per_burden.saturating_mul(burden_above(burden)))
         .saturating_add(worn)
 }
 
+/// What `me` adds to a check in the water, a stroke's and a plunge's (`ice.rs`): Toughness and
+/// Swim's points.
+pub(super) fn stroke(content: &Content, me: &Actor) -> i32 {
+    me.check_modifier(content, Stat::Toughness) + me.skill_effect(content, Effect::Swim)
+}
+
 /// The harm of a failed check that takes `percent` of `max_hp`, rounded up, at least 1.
-pub(super) fn choked(max_hp: i32, percent: u32) -> i32 {
+fn choked(max_hp: i32, percent: u32) -> i32 {
     let taken = (i64::from(max_hp) * i64::from(percent) + 99) / 100;
     i32::try_from(taken.max(1)).unwrap_or(i32::MAX)
 }
@@ -187,6 +189,21 @@ impl World {
         self.swim_check(false, events);
     }
 
+    /// The modifier and the difficulty of the player's Swim check now (module docs).
+    pub(super) fn swim_odds(&self) -> (i32, i32) {
+        let (content, me) = (&self.content, self.state.player());
+        let grams = (me.equipment().items())
+            .filter_map(|(_, at)| me.inventory.get(at))
+            .map(|stack| stack.weight(content))
+            .sum();
+        let trained = me.skills.trains_effect(content, Effect::Swim);
+        let burden = self.load_of(self.state.player).penalty();
+        (
+            stroke(content, me),
+            difficulty(content.swim(), trained, burden, grams),
+        )
+    }
+
     /// The player's Swim check in deep water, and what comes of it (module docs): whether it was
     /// made. `stroke`: it was a step's, which a failure stops.
     fn swim_check(&mut self, stroke: bool, events: &mut Vec<Event>) -> bool {
@@ -198,9 +215,7 @@ impl World {
         if me.is(Trait::WaterWalker) {
             return true;
         }
-        let modifier =
-            me.check_modifier(&content, Stat::Toughness) + me.skill_effect(&content, Effect::Swim);
-        let difficulty = difficulty(&content, rules, me, self.load_of(player).penalty());
+        let (modifier, difficulty) = self.swim_odds();
         let checked = crate::check::roll(&mut draw!(self, "swim/player"), modifier, difficulty);
         if self.trains(Use::Stroke) {
             self.train(Use::Stroke);
@@ -301,5 +316,40 @@ impl World {
             .map(route)
             .find(|r| !matches!(r, Route::Unreachable))
             .unwrap_or(first)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
+        let rules = SwimRules {
+            difficulty: 11,
+            untrained: 3,
+            per_burden: 6,
+            worn: 2000,
+            ..crate::test_support::CONTENT.swim().clone()
+        };
+        for (trained, burden, grams, against) in [
+            (true, Burden::Unburdened, 0, 11),
+            (false, Burden::Unburdened, 0, 11 + 3),
+            (true, Burden::Burdened, 0, 11 + 6),
+            (true, Burden::Overloaded, 0, 11 + 18),
+            (true, Burden::Unburdened, 1999, 11),
+            (true, Burden::Unburdened, 22_000, 11 + 11),
+            (false, Burden::Strained, 4000, 11 + 3 + 12 + 2),
+        ] {
+            let row = format!("{trained}, {burden:?}, {grams} g");
+            assert_eq!(difficulty(&rules, trained, burden, grams), against, "{row}");
+        }
+    }
+
+    #[test]
+    fn choking_takes_its_percent_rounded_up_and_never_nothing() {
+        for (max_hp, percent, taken) in [(40, 10, 4), (41, 10, 5), (3, 10, 1), (0, 10, 1)] {
+            assert_eq!(choked(max_hp, percent), taken, "{percent} % of {max_hp}");
+        }
     }
 }

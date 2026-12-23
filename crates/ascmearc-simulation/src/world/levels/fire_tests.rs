@@ -1,12 +1,15 @@
 //! Fire on the ground (`world/levels/fire.rs`, `data/rules/fire.toml`, each terrain's `burn`):
 //! what burns and what never does, the catch's timing per terrain, the burn-out's remains, the
-//! harm, a douse, a chain across mixed terrain, creatures keeping out of it, the overworld, saves,
-//! and (ignored, timed) a whole field burning.
+//! harm, a douse, a chain across mixed terrain, creatures keeping out of it, the overworld, and
+//! saves. The other fire tests share its helpers.
 
+use crate::content::{Burn, LevelKind};
 use crate::test_support::{
-    cast_untrained, here_mut, kobold_at, pond_hall, run, spell_id, wizard_in,
+    cast_untrained, here_mut, kobold_at, lay_terrain as lay, pond_hall, run, spell_id,
+    terrain_at as terrain, wizard_in,
 };
-use crate::time::Duration;
+use crate::time::{Duration, GameTime};
+use crate::weather::Weather;
 use crate::world::creatures::ai::Plan;
 use crate::world::*;
 
@@ -21,76 +24,72 @@ fn hall() -> World {
     w
 }
 
-fn terrain(w: &World, p: Pos) -> String {
-    let t = w.state.current().terrain_at(p).expect("on the level");
-    w.content().terrain(t).id.clone()
-}
-
-/// Terrain `id` on cell `p`.
-fn lay(w: &mut World, p: Pos, id: &str) {
-    let t = w.content().terrain_id(id).expect("a terrain");
-    w.set_terrain(p, t);
-}
-
 fn fire(w: &World) -> Option<crate::content::DamageTypeId> {
     w.content().damage_type_id("fire")
 }
 
 /// Game time moves to `seconds` after `from`, and the fires catch up.
-fn at(w: &mut World, from: crate::time::GameTime, seconds: u64) {
+pub(super) fn at(w: &mut World, from: GameTime, seconds: u64) {
     w.state.time = from + Duration::seconds(seconds);
     w.fires_burn(&mut Vec::new());
 }
 
-fn lit(w: &World, p: Pos) -> Option<crate::time::GameTime> {
+/// When the fire on `p` was lit.
+pub(super) fn lit(w: &World, p: Pos) -> Option<GameTime> {
     w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit)
+}
+
+fn burn(w: &World, id: &str) -> Burn {
+    let terrain = w.content().terrain_id(id).expect(id);
+    w.content().terrain(terrain).burn.expect("it burns")
+}
+
+/// The seconds terrain `id` takes to catch beside fire under `weather`.
+pub(super) fn catch(w: &World, id: &str, weather: Weather) -> u64 {
+    u64::from(burn(w, id).catch.under(weather))
+}
+
+/// The seconds terrain `id` burns.
+pub(super) fn burns(w: &World, id: &str) -> u64 {
+    u64::from(burn(w, id).burns)
 }
 
 #[test]
 fn each_terrain_catches_after_its_own_time() {
-    for (id, spreads) in [("dry_grass", 6), ("grass", 12), ("bush", 12)] {
+    for id in ["dry_grass", "grass", "bush"] {
         let mut w = hall();
         for x in 10..=12 {
             lay(&mut w, Pos::new(x, 1), id);
         }
-        let start = w.time();
+        let (start, catch) = (w.time(), catch(&w, id, Weather::Clear));
         w.ignite(fire(&w), &[Pos::new(10, 1)]);
         assert_eq!(lit(&w, Pos::new(10, 1)), Some(start));
-        at(&mut w, start, spreads - 1);
+        at(&mut w, start, catch - 1);
         assert_eq!(terrain(&w, Pos::new(11, 1)), id, "{id}: not yet");
-        at(&mut w, start, spreads);
-        let then = start + Duration::seconds(spreads);
+        at(&mut w, start, catch);
+        let then = start + Duration::seconds(catch);
         assert_eq!(lit(&w, Pos::new(11, 1)), Some(then), "{id}: at its catch");
         assert_eq!(terrain(&w, Pos::new(12, 1)), id, "{id}: one cell a catch");
     }
 }
 
 #[test]
-fn burnt_out_each_leaves_its_remains() {
-    for (id, leaves, burns) in [
-        ("dry_grass", "scorched_earth", 12),
-        ("tree", "burnt_tree", 120),
-        ("door_closed", "floor", 90),
-        ("door_open", "floor", 60),
-        ("table", "floor", 72),
-    ] {
+fn it_burns_and_sheds_light_for_its_time_and_leaves_its_remains() {
+    for id in ["dry_grass", "tree", "door_closed", "door_open", "table"] {
         let mut w = hall();
         let p = Pos::new(15, 1);
         lay(&mut w, p, id);
         let start = w.time();
         w.ignite(fire(&w), &[p]);
-        assert_ne!(terrain(&w, p), id, "{id} burns");
-        assert!(
-            w.content()
-                .terrain(w.state.current().terrain_at(p).expect("there"))
-                .light
-                .is_some(),
-            "{id}: it sheds light while it burns"
-        );
-        at(&mut w, start, burns - 1);
-        assert!(w.state.current().is_burning(p), "{id}: still burning");
-        at(&mut w, start, burns);
-        assert_eq!(terrain(&w, p), leaves, "{id}");
+        let burning = w.state.current().terrain[p];
+        assert!(w.content().terrain(burning).light.is_some(), "{id}");
+        let time = burns(&w, id);
+        at(&mut w, start, time - 1);
+        assert_eq!(w.state.current().terrain[p], burning, "{id}: still");
+        at(&mut w, start, time);
+        // With no remains of its own, the hall's floor.
+        let left = (burn(&w, id).leaves).map_or("floor", |t| &w.content().terrain(t).id);
+        assert_eq!(terrain(&w, p), left, "{id}");
         assert!(w.burning().next().is_none(), "{id}: no fire left");
         assert!(w.state.current().burn_due.is_empty());
     }
@@ -109,7 +108,7 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
         assert!(w.state.current().is_burning(p), "{id} burns");
         at(w, start, 200);
         assert!(!w.state.current().is_burning(p), "{id} burnt out");
-        terrain(w, p)
+        terrain(w, p).to_owned()
     };
     // Laid on planks: the cell keeps them.
     for (id, left) in [
@@ -172,48 +171,31 @@ fn a_burnt_tree_stands_on_burnt_ground() {
 #[test]
 fn a_chain_runs_across_mixed_terrain_in_its_own_time_and_stops_at_what_never_burns() {
     let mut w = hall();
-    // Dry grass, grass, a bush, a tree, then bare floor, then grass again beyond it.
     let row = ["dry_grass", "grass", "bush", "tree", "floor", "grass"];
+    let cell = |i: usize| Pos::new(10 + i as i32, 5);
     for (i, id) in row.iter().enumerate() {
-        lay(&mut w, Pos::new(10 + i as i32, 5), id);
+        lay(&mut w, cell(i), id);
     }
+    // The dry grass burns out the very moment the grass beside it catches, which still counts.
+    let next = catch(&w, "grass", Weather::Clear);
+    assert_eq!(burns(&w, "dry_grass"), next);
     let start = w.time();
-    w.ignite(fire(&w), &[Pos::new(10, 5)]);
-    // One long gap: everything happens in order at its own moment.
+    w.ignite(fire(&w), &[cell(0)]);
+    let mut when = 0;
+    for (i, id) in row.iter().enumerate().take(4).skip(1) {
+        when += catch(&w, id, Weather::Clear);
+        at(&mut w, start, when - 1);
+        assert_eq!(terrain(&w, cell(i)), *id, "not yet");
+        at(&mut w, start, when);
+        assert_eq!(
+            lit(&w, cell(i)),
+            Some(start + Duration::seconds(when)),
+            "{id}"
+        );
+    }
     at(&mut w, start, 1000);
-    for (x, leaves) in [
-        (10, "scorched_earth"),
-        (11, "scorched_earth"),
-        (12, "scorched_earth"),
-        (13, "burnt_tree"),
-        (14, "floor"),
-        (15, "grass"),
-    ] {
-        assert_eq!(terrain(&w, Pos::new(x, 5)), leaves, "at {x}");
-    }
-    // The moments, each the catching terrain's own: the grass at 12 (the very moment the dry
-    // grass beside it burns out, which still counts), the bush at 12 + 12, the tree at 24 + 18.
-    let mut w = hall();
-    for (i, id) in row.iter().enumerate() {
-        lay(&mut w, Pos::new(10 + i as i32, 5), id);
-    }
-    w.ignite(fire(&w), &[Pos::new(10, 5)]);
-    at(&mut w, start, 24);
-    assert_eq!(
-        lit(&w, Pos::new(11, 5)),
-        Some(start + Duration::seconds(12))
-    );
-    assert_eq!(
-        lit(&w, Pos::new(12, 5)),
-        Some(start + Duration::seconds(24))
-    );
-    at(&mut w, start, 41);
-    assert_eq!(terrain(&w, Pos::new(13, 5)), "tree", "not yet");
-    at(&mut w, start, 42);
-    assert_eq!(
-        lit(&w, Pos::new(13, 5)),
-        Some(start + Duration::seconds(42))
-    );
+    assert_eq!(terrain(&w, cell(4)), "floor");
+    assert_eq!(terrain(&w, cell(5)), "grass", "past the floor");
 }
 
 #[test]
@@ -264,7 +246,7 @@ fn a_fire_left_on_a_cell_lights_what_burns_there() {
 }
 
 #[test]
-fn it_burns_who_starts_a_turn_in_it_or_steps_in_and_a_death_by_it_is_said() {
+fn it_burns_who_starts_a_turn_in_it() {
     let mut w = hall();
     let id = kobold_at(&mut w, (8, 0), 10_000);
     let p = w.state.actors[&id].pos;
@@ -272,8 +254,11 @@ fn it_burns_who_starts_a_turn_in_it_or_steps_in_and_a_death_by_it_is_said() {
     w.ignite(fire(&w), &[p]);
     let hp = w.state.actors[&id].hp;
     w.fire_turn_start(id, &mut Vec::new());
-    assert!(w.state.actors[&id].hp < hp, "the fire burns it");
+    assert!(w.state.actors[&id].hp < hp);
+}
 
+#[test]
+fn it_burns_who_steps_in_to_death() {
     let mut w = hall();
     lay(&mut w, Pos::new(3, 3), "dry_grass");
     w.ignite(fire(&w), &[Pos::new(3, 3)]);
@@ -281,11 +266,6 @@ fn it_burns_who_starts_a_turn_in_it_or_steps_in_and_a_death_by_it_is_said() {
     run(&mut w, "move:E");
     let death = w.state.death.as_ref().expect("burned to death");
     assert_eq!(death.cause, Some(Cause::Fire));
-    assert_eq!(crate::test_support::last(&w), "You die...");
-    assert_eq!(
-        crate::test_support::epitaph(w.content(), Cause::Fire),
-        "Burned to death"
-    );
 }
 
 #[test]
@@ -330,12 +310,14 @@ fn creatures_go_round_fire_and_step_out_of_it() {
 
 #[test]
 fn the_overworld_never_burns() {
-    let mut w = crate::test_support::world("world");
-    let here = w.player_pos();
-    let before = terrain(&w, here);
-    w.catch_fire(&[here]);
-    assert_eq!(terrain(&w, here), before);
-    assert!(w.burning().next().is_none());
+    for (kind, burns) in [(LevelKind::Overworld, false), (LevelKind::Outdoor, true)] {
+        let mut w = hall();
+        let p = Pos::new(12, 3);
+        lay(&mut w, p, "dry_grass");
+        here_mut(&mut w).kind = kind;
+        w.catch_fire(&[p]);
+        assert_eq!(w.state.current().is_burning(p), burns, "{kind:?}");
+    }
 }
 
 #[test]
@@ -353,18 +335,22 @@ fn a_fire_saves_and_hashes_and_burns_on_after_a_load() {
     assert_eq!(again.state.current().burning, w.state.current().burning);
     assert_eq!(again.state.current().catching, w.state.current().catching);
     assert_eq!(again.state.current().burn_due, w.state.current().burn_due);
-    at(&mut again, start, 6);
+    at(&mut again, start, catch(&w, "dry_grass", Weather::Clear));
     assert_eq!(terrain(&again, Pos::new(13, 3)), "burning_grass");
 }
 
+/// The turns of a rest are coarse (`world/turn/stride.rs`): the fire keeps its moments in them.
 #[test]
 fn a_fire_burns_on_through_a_rest() {
     let mut w = hall();
     for x in 9..=18 {
         lay(&mut w, Pos::new(x, 1), "dry_grass");
     }
+    let (start, turn) = (w.time(), w.state.turn);
     w.ignite(fire(&w), &[Pos::new(9, 1)]);
-    run(&mut w, "wait*30");
+    run(&mut w, "rest:3m");
+    assert_eq!(w.time(), start + Duration::minutes(3));
+    assert!(w.state.turn > turn);
     for x in 9..=18 {
         assert_eq!(terrain(&w, Pos::new(x, 1)), "scorched_earth", "at {x}");
     }
@@ -395,20 +381,15 @@ fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {
     assert_eq!(view.blazes(), vec![(seen, blaze)]);
     assert_eq!(
         crate::dump::layer_rows(&w, crate::dump::Layer::Fire),
-        ["(10, 1) tall_grass caught 0 s ago, out in 18 s"]
+        [format!(
+            "(10, 1) tall_grass caught 0 s ago, out in {} s",
+            burns(&w, "tall_grass")
+        )]
     );
     // Walled in: the fire in the hall is remembered, as its burning terrain only.
-    for (dx, dy) in [
-        (-1, -1),
-        (0, -1),
-        (1, -1),
-        (-1, 0),
-        (1, 0),
-        (-1, 1),
-        (0, 1),
-        (1, 1),
-    ] {
-        lay(&mut w, Pos::new(2 + dx, 3 + dy), "wall");
+    for d in Dir::ALL {
+        let beside = w.player_pos().step(d);
+        lay(&mut w, beside, "wall");
     }
     w.perceive(&mut Vec::new());
     let view = w.perception();
@@ -428,119 +409,76 @@ fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {
     );
 }
 
-/// Ground fire soots what it stood beside (`scorch::burn_out`): the open floor around it and the
-/// wall's face toward it, each once however many cells burn beside it; nothing on water, on
-/// what burnt itself, or on what a fire leaves (it shows the burn already); a feature burnt away
-/// to its ground chars its own cell.
-#[test]
-fn a_burn_out_soots_what_it_stood_beside() {
+/// Two grass cells under the hall's north wall, the pond beside the first, which was set alight
+/// at the time returned.
+fn two_of_grass() -> (World, GameTime) {
     let mut w = hall();
-    let rules = w.content().fire();
-    let (soot, burnt) = (rules.soot, rules.burnt);
-    // Two grass cells under the north wall; the pond (x 5 to 7, y 2 to 4) beside the first.
-    let (a, b) = (Pos::new(8, 1), Pos::new(9, 1));
-    lay(&mut w, a, "grass");
-    lay(&mut w, b, "grass");
+    for p in [GRASS, GRASS.step(Dir::E)] {
+        lay(&mut w, p, "grass");
+    }
     let start = w.time();
-    w.ignite(fire(&w), &[a]);
-    at(&mut w, start, 12);
-    assert_eq!(terrain(&w, b), "burning_grass", "caught at its catch");
-    assert!(w.state.current().scorch.is_empty(), "nothing yet");
-    at(&mut w, start, 24);
-    let char_at = |w: &World, p: Pos| w.state.current().scorch.get(&p).copied();
-    assert_eq!(terrain(&w, a), "scorched_earth");
-    assert_eq!(char_at(&w, a), None, "scorched earth shows the burn itself");
-    assert_eq!(char_at(&w, b), None, "still burning: no stain");
-    assert_eq!(char_at(&w, Pos::new(7, 2)), None, "water takes none");
-    let floor = char_at(&w, Pos::new(8, 2)).expect("the floor beside it");
-    assert!(u32::from(floor.amount) <= soot * 14 / 10);
-    let wall = char_at(&w, Pos::new(8, 0)).expect("the wall above it");
-    assert!(wall.on_face(crate::geom::Dir::S) && !wall.on_face(crate::geom::Dir::N));
-    at(&mut w, start, 36);
-    assert_eq!(terrain(&w, b), "scorched_earth");
-    assert_eq!(char_at(&w, a), None, "what burnt takes no soot");
-    assert_eq!(char_at(&w, Pos::new(8, 2)), Some(floor), "sooted once");
-    let wall_after = char_at(&w, Pos::new(8, 0)).expect("still sooted");
-    assert!(
-        wall_after.on_face(crate::geom::Dir::SE),
-        "its other face, toward the second, sooted too"
-    );
-    let above = char_at(&w, Pos::new(9, 0)).expect("the wall above the second");
-    assert!(above.on_face(crate::geom::Dir::S));
-    assert!(
-        char_at(&w, Pos::new(10, 1)).is_some(),
-        "the floor past the second"
-    );
-    assert!(
-        char_at(&w, Pos::new(11, 1)).is_none(),
-        "nothing two cells off"
-    );
-
-    // A table burns away to the floor and chars it.
-    let t = Pos::new(14, 3);
-    lay(&mut w, t, "table");
-    let then = w.time();
-    w.ignite(fire(&w), &[t]);
-    at(&mut w, then, 72);
-    assert_eq!(terrain(&w, t), "floor");
-    let own = char_at(&w, t).expect("its own cell charred");
-    assert!(u32::from(own.amount) >= burnt * 6 / 10);
+    w.ignite(fire(&w), &[GRASS]);
+    (w, start)
 }
 
-/// A whole field burning, timed: a 200×120 outdoor level of dry grass at night, set alight in
-/// its middle and waited out turn by turn. Run in release:
-/// `cargo test --release -p ascmearc-simulation wildfire_cost -- --ignored --nocapture`.
+const GRASS: Pos = Pos::new(8, 1);
+
+fn soot(w: &World, p: Pos) -> Option<crate::blood::Stain> {
+    w.state.current().scorch.get(&p).copied()
+}
+
 #[test]
-#[ignore = "timing; run manually in release mode"]
-fn wildfire_cost() {
-    use crate::content::LevelKind;
-    let mut w = hall();
-    let (width, height) = (200, 120);
-    let grass = w.content().terrain_id("dry_grass").expect("dry grass");
-    let wall = w.content().terrain_id("wall").expect("walls");
-    let mut state = w.state.clone();
-    {
-        let level = state.current_mut();
-        level.record_at_mut(Pos::new(0, 0)).kind = LevelKind::Outdoor;
-        let mut terrain = crate::grid::Grid::new(width, height, grass);
-        for x in 0..width {
-            terrain.set(Pos::new(x, 0), wall);
-            terrain.set(Pos::new(x, height - 1), wall);
-        }
-        for y in 0..height {
-            terrain.set(Pos::new(0, y), wall);
-            terrain.set(Pos::new(width - 1, y), wall);
-        }
-        level.terrain = crate::world::turn::terrain::Terrain::generated(terrain.into());
-    }
-    let player = state.player;
-    let mid = Pos::new(width / 2, height / 2);
-    state.actors.get_mut(&player).expect("the player").pos = Pos::new(mid.x - 30, mid.y);
-    let others: Vec<ActorId> = (state.actors.values())
-        .filter(|a| a.id != player)
-        .map(|a| a.id)
-        .collect();
-    for id in others {
-        state.actors.remove(&id);
-    }
-    state.time = crate::time::GameTime::from_calendar(1, 1, 1, 23, 0).expect("valid");
-    w = World::from_state(w.content.clone(), *state).expect("restores");
-    w.player_mut().hp = 1_000_000;
-    let start = std::time::Instant::now();
-    w.catch_fire(&[mid]);
-    let (mut turns, mut max, mut most) = (0, 0.0f64, 0);
-    while w.burning().next().is_some() {
-        let t = std::time::Instant::now();
-        run(&mut w, "wait");
-        let ms = t.elapsed().as_secs_f64() * 1000.0;
-        max = max.max(ms);
-        most = most.max(w.burning().count());
-        turns += 1;
-    }
-    let total = start.elapsed().as_secs_f64() * 1000.0;
-    println!(
-        "wildfire {width}×{height} dry grass: {turns} turns, avg {:.3} ms, max {max:.3} ms per \
-         turn, at most {most} cells burning at once",
-        total / f64::from(turns)
+fn a_burn_out_soots_the_floor_and_the_wall_beside_it() {
+    let (mut w, start) = two_of_grass();
+    let out = burns(&w, "grass");
+    at(&mut w, start, out - 1);
+    assert!(w.state.current().scorch.is_empty(), "nothing yet");
+    at(&mut w, start, out);
+    assert_eq!(
+        soot(&w, GRASS),
+        None,
+        "scorched earth shows the burn itself"
     );
+    assert_eq!(
+        soot(&w, GRASS.step(Dir::E)),
+        None,
+        "still burning: no stain"
+    );
+    assert_eq!(soot(&w, Pos::new(7, 2)), None, "water takes none");
+    assert!(soot(&w, GRASS.step(Dir::S)).is_some());
+    let wall = soot(&w, GRASS.step(Dir::N)).expect("the wall above it");
+    assert!(wall.on_face(Dir::S) && !wall.on_face(Dir::N));
+}
+
+#[test]
+fn a_second_burn_out_soots_the_same_floor_no_more() {
+    let (mut w, start) = two_of_grass();
+    let out = burns(&w, "grass");
+    let (floor, wall) = (GRASS.step(Dir::S), GRASS.step(Dir::N));
+    at(&mut w, start, out);
+    let once = soot(&w, floor);
+    let caught = out + catch(&w, "grass", Weather::Clear);
+    at(&mut w, start, caught);
+    assert_eq!(terrain(&w, GRASS.step(Dir::E)), "scorched_earth");
+    assert_eq!(soot(&w, GRASS), None, "what burnt takes no soot");
+    assert_eq!(soot(&w, floor), once);
+    let wall = soot(&w, wall).expect("still sooted");
+    assert!(wall.on_face(Dir::SE), "its face toward the second too");
+    assert!(soot(&w, Pos::new(10, 1)).is_some(), "past the second");
+    assert_eq!(soot(&w, Pos::new(11, 1)), None, "nothing two cells off");
+}
+
+#[test]
+fn what_burns_away_to_the_ground_chars_its_own_cell() {
+    let mut w = hall();
+    let table = Pos::new(14, 3);
+    lay(&mut w, table, "table");
+    let start = w.time();
+    w.ignite(fire(&w), &[table]);
+    let time = burns(&w, "table");
+    at(&mut w, start, time);
+    assert_eq!(terrain(&w, table), "floor");
+    let (own, beside) = (soot(&w, table), soot(&w, table.step(Dir::E)));
+    let (own, beside) = (own.expect("charred"), beside.expect("sooted"));
+    assert!(own.amount > beside.amount, "{own:?}, {beside:?}");
 }

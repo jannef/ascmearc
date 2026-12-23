@@ -3,7 +3,7 @@
 //! left in the water when the ice goes swims out.
 
 use crate::content::Trait;
-use crate::test_support::{Scene, run, scene, texts};
+use crate::test_support::{Scene, replays_and_saves, run, scene, terrain_at, texts};
 use crate::world::*;
 
 /// A mere at `temperature` (fixed, as a dungeon's): still water (~) beside deep water (D), thin
@@ -47,10 +47,6 @@ fn world(place: Scene) -> World {
     place.start("hp = 100").world()
 }
 
-fn terrain_id(w: &World, p: Pos) -> String {
-    w.content().terrain(w.state.current().terrain[p]).id.clone()
-}
-
 /// Whether the ice at `p` holds a person with a pack (5 cm, Gold's formula).
 fn holds_a_person(w: &World, p: Pos) -> bool {
     let um = w.state.current().ice_at(p).map_or(0, |i| i.um);
@@ -67,7 +63,7 @@ fn deep_water_freezes_over_only_after_days_of_hard_frost() {
     // A few more days and it does: it looks like ice and bears one.
     run(&mut w, "skip:24h skip:24h skip:24h");
     assert!(holds_a_person(&w, DEEP));
-    assert_eq!(terrain_id(&w, DEEP), "ice");
+    assert_eq!(terrain_at(&w, DEEP), "ice");
 }
 
 #[test]
@@ -77,7 +73,7 @@ fn a_mild_night_leaves_deep_water_open() {
     // A night at -2 °C skins a pond over, but not a lake.
     assert!(w.state.current().ice_at(STILL).is_some());
     assert_eq!(w.state.current().ice_at(DEEP), None);
-    assert_eq!(terrain_id(&w, DEEP), "deep_water");
+    assert_eq!(terrain_at(&w, DEEP), "deep_water");
 }
 
 #[test]
@@ -99,7 +95,7 @@ fn a_fall_through_ice_on_deep_water_leaves_one_swimming() {
             .any(|e| matches!(e, Event::FellThroughIce { at, .. } if *at == THIN))
     );
     // A hole of open deep water: they swim in it, and its Swim check follows.
-    assert_eq!(terrain_id(&w, THIN), "deep_water");
+    assert_eq!(terrain_at(&w, THIN), "deep_water");
     assert!(w.swimming());
 }
 
@@ -127,7 +123,7 @@ fn a_lake_freezing_under_a_swimmer_bears_them() {
     assert!(w.swimming());
     run(&mut w, "skip:24h");
     assert_eq!(w.player_pos(), DEEP);
-    assert_ne!(terrain_id(&w, DEEP), "deep_water");
+    assert_ne!(terrain_at(&w, DEEP), "deep_water");
     assert!(!w.swimming());
 }
 
@@ -184,7 +180,7 @@ fn an_ally_left_in_a_lake_by_a_thaw_swims_out() {
     assert!(!w.has_trait(id, Trait::Aquatic));
     w.state.actors.set_pos(id, MIDDLE);
     run(&mut w, "thaw:4,3,0");
-    assert_eq!(terrain_id(&w, MIDDLE), "deep_water");
+    assert_eq!(terrain_at(&w, MIDDLE), "deep_water");
     run(&mut w, "wait*20");
     let at = w.state.actors[&id].pos;
     let level = w.state.current();
@@ -195,18 +191,6 @@ fn an_ally_left_in_a_lake_by_a_thaw_swims_out() {
 }
 
 #[test]
-fn a_replay_of_a_creature_swimming_out_of_a_thawed_lake_verifies() {
-    // A wolf summoned onto the ice in the middle of the lake, the ice melted under it, and the
-    // turns it swims out in.
-    let mut a = world(lake());
-    let mut replay = crate::replay::Replay::new(&a);
-    let text = "summon:wolf@4,3 thaw:4,3,0 wait*20";
-    for action in &crate::action::parse_actions(text).expect("actions") {
-        a.apply(action);
-        replay.push(action, &a);
-    }
-    let replayed = replay
-        .run(a.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), a.state_hash());
+fn a_creature_swimming_out_of_a_thawed_lake_replays() {
+    replays_and_saves(world(lake()), "summon:wolf@4,3 thaw:4,3,0 wait*20");
 }
