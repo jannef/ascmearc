@@ -1186,8 +1186,8 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         let most = grown + ranks.at_value(u8::MAX).degrees;
         if most > i32::from(status.max) {
             return Err(format!(
-                "it lays {most} degrees at value 100, and `{}` holds {} (its `max`): the points \
-                 past it give nothing",
+                "it lays {most} degrees at value 100 below a score of {HIGH_SCORE}, and `{}` holds \
+                 {} (its `max`): the degrees past it give nothing",
                 status.id, status.max
             ));
         }
@@ -1242,8 +1242,9 @@ struct Bases {
     degrees: bool,
 }
 
-/// The score from which a caster's own stat may pass what a spell's status holds: below it, every
-/// degree its ladder and its value give is one the status takes (#4168).
+/// The score from which a caster's own stat may pass what a spell's status holds. The ladders'
+/// last degree comes here (`spells/README.toml` [A]), at a score few casters have: a point of the
+/// value that only they lose (Phantasm's) still serves everyone below, so it is no mistake.
 const HIGH_SCORE: i32 = 18;
 
 /// `[spell.grows]` checked against the spell's `bases` (the spell scaling design §6.3): a
@@ -1956,12 +1957,12 @@ damage = "2d6"
             (
                 hex,
                 "degrees = \"presence 17 99\"",
-                "lays 99 degrees at value 100, and `sluggish` holds",
+                "lays 99 degrees at value 100 below a score of 18, and `sluggish` holds",
             ),
             (
                 hex,
                 "degrees = \"presence 14 2\"\n[spell.ranks]\n10 = { degrees = 97 }",
-                "lays 99 degrees at value 100, and `sluggish` holds",
+                "lays 99 degrees at value 100 below a score of 18, and `sluggish` holds",
             ),
         ] {
             refused_by(spells, &[(grown(body, grows), why)]);

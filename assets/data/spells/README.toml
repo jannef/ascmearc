@@ -203,7 +203,8 @@
 # Authoring conventions (templates, not checks; the spell scaling design §6.4):
 #   [A] cells or degrees, one more a rung: Willpower for reach at 14, 18, 22, 26
 #       (`range = "willpower 14 11, 18 12"`); Presence for degrees at 14, 18
-#       (`degrees = "presence 14 2, 18 3"`). Every aimed spell, every buff and hex.
+#       (`degrees = "presence 14 2, 18 3"`). Every aimed spell, every buff and hex whose
+#       status has the room.
 #   [B] a die more a rung, the spell's stat at 13, 16, 19, 22, 25
 #       (`damage = "intelligence 13 3d6, 16 4d6, 19 5d6"`): the body of a damage ladder.
 #   [C] a bigger die a rung (`"intelligence 16 1d8"`, `"willpower 19 2d8"`): cantrips; a d7 or
