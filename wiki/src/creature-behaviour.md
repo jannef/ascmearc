@@ -73,8 +73,8 @@ does.
   held, slowed, frightened, or put to sleep. A teleport moves it, and it walks back.
 - **It kills whoever stands in its way**: monsters, townsfolk, shopkeepers, and your
   [allies](allies.md). It leaves everyone else alone, and nobody fights it but your allies. You
-  earn the full [experience](experience.md) of its kills, and they count for your
-  [quests](quests.md). They are not your crimes: nobody turns on you for them, no god judges you,
+  earn the full [experience](experience.md) of its kills, though nothing for your own allies, and
+  they count for your [quests](quests.md). They are not your crimes: nobody turns on you for them, no god judges you,
   and your [alignment](alignment.md) stays as it is.
 
 **Leaving a level** does not lose it. It comes by the way you took, as much later as its walk to
@@ -85,7 +85,8 @@ longer than it takes you, so you keep your lead. If you stay in one place there,
 down from the map 140 seconds before it reaches you, about 20 of its steps.
 
 If no way at all leads to you, it finds one: it comes out where you stood when you were shut in,
-after the time it would take to walk there in a straight line.
+after the time it would take to walk there in a straight line. Where you left it no room to stand,
+it stands in the wall beside you.
 
 ## Pace and levels
 

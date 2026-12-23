@@ -102,6 +102,17 @@ fn a_monster_it_kills_pays_as_the_players_own_kill_does() {
 }
 
 #[test]
+fn an_ally_of_the_players_it_kills_pays_nothing() {
+    let mut w = (scene("######\n#@..F#\n######").legend('F', "creature = \"follower\"")).world();
+    run(&mut w, "ally:zombie");
+    let (ally, by) = (all_of(&w, "zombie")[0], followers(&w)[0]);
+    let (earned, now) = (w.state.experience, w.state.time);
+    w.dies(ally, Some(by), None, now, &mut Vec::new());
+    assert!(all_of(&w, "zombie").is_empty());
+    assert_eq!(w.state.experience, earned);
+}
+
+#[test]
 fn nothing_harms_it_and_blows_at_it_teach_nothing() {
     let mut w = (scene("####\n#@F#\n####").legend('F', "creature = \"follower\"")).world();
     let f = followers(&w)[0];
@@ -154,10 +165,13 @@ fn a_locked_door_only_costs_it_time() {
 
 #[test]
 fn no_wall_keeps_it_out_for_long() {
-    let mut w = (scene("##########\n#@..#...F#\n##########"))
-        .legend('F', "creature = \"follower\"")
-        .world();
-    waits(&mut w, hurt);
+    // Room for it beside the player, and none.
+    for hall in ["#@..#...F#", "#@#.....F#"] {
+        let mut w = (scene(&format!("##########\n{hall}\n##########")))
+            .legend('F', "creature = \"follower\"")
+            .world();
+        waits(&mut w, hurt);
+    }
 }
 
 #[test]

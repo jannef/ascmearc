@@ -995,12 +995,14 @@ impl World {
             // An ally's kill is its master's (`ally.rs`).
             let player = self.state.player;
             let master = by.and_then(|b| self.master_of(b)).filter(|&m| m == player);
-            // A death the player sees, by any hand, is theirs in full by a Credit power
-            // (`credit.rs`).
-            let glory = by != Some(player) && self.glory(at, &level);
-            // What a pursuer kills the player earns, and answers for none of it (`pursuer.rs`).
+            // What a pursuer kills the player answers for in nothing, and earns, but for an ally
+            // of theirs: they could call another into its way for ever (`pursuer.rs`).
             let pursued = by.is_some_and(|b| self.has_trait(b, Trait::Pursuer));
-            let credited = by == Some(player) || master.is_some() || glory || pursued;
+            let prey = pursued && self.master_of(id) != Some(player);
+            // A death the player sees, by any other hand, is theirs in full by a Credit power
+            // (`credit.rs`).
+            let glory = by != Some(player) && !pursued && self.glory(at, &level);
+            let credited = by == Some(player) || master.is_some() || glory || prey;
             // A kill builds the killer's resources.
             if let Some(by) = master.or(by) {
                 self.gain_resource(by, Build::Kill);
@@ -1020,11 +1022,11 @@ impl World {
                 if counts {
                     self.tally_kill(creature, &level);
                     // An oath is kept by the player's own hand (`oath.rs`).
-                    if (master.is_none() && !pursued) || glory {
+                    if !pursued && (master.is_none() || glory) {
                         self.oath_kill(creature);
                     }
                 }
-                if !pursued || glory {
+                if !pursued {
                     self.judge_kill(id);
                 }
                 if master.is_some() && self.trains(Use::Handle) {

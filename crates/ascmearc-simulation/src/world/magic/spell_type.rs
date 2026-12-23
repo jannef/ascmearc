@@ -121,8 +121,8 @@ impl World {
         }
     }
 
-    /// Whether its trait `rooted` (`rooted.rs`) or `unyielding` or a status holds actor `id` where it stands, so
-    /// nothing drives it on.
+    /// Whether its trait (`rooted`, `rooted.rs`, or `unyielding`) or a status holds actor `id`
+    /// where it stands, so nothing drives it on.
     pub(in crate::world) fn held_fast(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| {
             a.is(Trait::Rooted)

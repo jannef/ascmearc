@@ -14,7 +14,8 @@
 //! nothing is simulated for it.
 //!
 //! **It comes back** ([`World::pursuers_come`], after every turn) once `when` has passed and it
-//! has walked from `at` to the land in focus: on the free cell nearest there. On the map it brings
+//! has walked from `at` to the land in focus: on the free cell nearest there, or beside a player
+//! shut in where none leads to them, in the very wall. On the map it brings
 //! the player down onto the walk [`WARNING`] before it is there.
 //!
 //! Its kills are the player's to earn and nobody's crime (`World::dies`).
@@ -71,7 +72,8 @@ impl World {
     }
 
     /// The shortest way from `from` to `to` on the current level for a pursuer: over ground and
-    /// water, through doors, and through anyone who can be killed.
+    /// water, through doors, and through anyone who can be killed; onto `to` whatever it is, as
+    /// the player may stand where it cannot (lava, a wall).
     fn pursuit(&self, from: Pos, to: Pos) -> Option<Vec<Dir>> {
         if from == to {
             return Some(Vec::new());
@@ -90,7 +92,7 @@ impl World {
             let shut = level.locks.contains_key(&p) || level.wedged.contains_key(&p);
             if blocks.contains(&p) {
                 Cost::Impassable
-            } else if def.walkable || def.swim {
+            } else if p == to || def.walkable || def.swim {
                 Cost::Steps(1)
             } else if def.is_closed_door() && !shut {
                 Cost::Steps(1 + DOOR)
@@ -202,13 +204,15 @@ impl World {
             );
             let there = away.when + self.walk_time(away.creature, away.at, edge);
             let level = self.state.current();
-            let free = |p: Pos| {
-                level.in_focus(p)
-                    && level.is_walkable(&self.content, p)
-                    && self.state.actor_at(level.id(), p).is_none()
-            };
-            let reach = level.focus_reach();
-            let cell = (there <= now).then(|| nearest(edge, free, reach)).flatten();
+            let free = |p: Pos| level.in_focus(p) && self.state.actor_at(level.id(), p).is_none();
+            let open = |p: Pos| free(p) && level.is_walkable(&self.content, p);
+            let (reach, to) = (level.focus_reach(), self.player_pos());
+            let cell = (there <= now).then(|| {
+                nearest(edge, open, reach)
+                    .filter(|&p| edge != to || self.pursuit(p, to).is_some())
+                    .or_else(|| nearest(edge, free, reach))
+            });
+            let cell = cell.flatten();
             let Some(cell) = cell else {
                 self.state.away.push(away);
                 continue;
