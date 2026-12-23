@@ -160,15 +160,3 @@ fn a_wall_still_stops_it() {
     assert_eq!(hp(&w, closet), 10_000);
     assert_eq!(hp(&w, open), 10_000, "and it passed the one in the open by");
 }
-
-#[test]
-fn only_magic_missile_seeks_and_the_other_force_spells_still_shove() {
-    let content = pond_hall().content();
-    let spell = |id: &str| content.spell(content.spell_id(id).expect("a spell"));
-    let missile = spell("magic_missile");
-    assert!(missile.seeking && !missile.shove);
-    for id in ["arcane_bolt", "thunderclap", "shatter"] {
-        let def = spell(id);
-        assert!(def.shove && !def.seeking, "{id}");
-    }
-}

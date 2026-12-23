@@ -3,9 +3,8 @@
 //! `faction` wins; a Seelie fey the player attacks turns wrathful.
 
 use crate::content::Stance;
-use crate::test_support::scene;
+use crate::test_support::{replays_and_saves, rig_seed, scene};
 use crate::world::*;
-use std::collections::BTreeMap;
 
 /// A lit glade with the player (`@`) and a row of `p` pixies, `R` redcaps, `D` dryads, and `P`
 /// a pixie its level places among the peaceful folk.
@@ -26,17 +25,6 @@ RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR
 DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD
 P.......................................
 ";
-
-/// Every creature's faction id by actor, in actor order.
-fn courts(w: &World) -> BTreeMap<ActorId, String> {
-    (w.state.actors.values())
-        .filter(|a| a.kind == ActorKind::Creature)
-        .map(|a| {
-            let f = a.faction(&w.content).expect("a faction");
-            (a.id, w.content.factions().def(f).id.clone())
-        })
-        .collect()
-}
 
 fn count(w: &World, creature: &str, court: &str) -> usize {
     let creature = w.content.creature_id(creature).expect(creature);
@@ -78,53 +66,30 @@ fn a_levels_own_faction_wins_over_the_draw() {
     assert_eq!(count(&w, "pixie", "peaceful"), 1);
 }
 
-/// The run seed under which the court draw of actor `key` comes `below` the first of
-/// `creature`'s weights (its first faction) or not.
-fn court_seed(creature: &crate::content::CreatureDef, key: &str, first: bool) -> u64 {
-    let weights: Vec<u32> = creature.factions.iter().map(|&(_, w)| w).collect();
-    let total: u32 = weights.iter().sum();
-    crate::test_support::rig_seed(&format!("court/{key}"), |rng| {
-        (rng.below(total) < weights[0]) == first
-    })
-}
-
 #[test]
-fn a_draw_below_the_first_weight_joins_the_first_court() {
-    let w = world("@\n", 1);
-    let redcap = w.content.creature_id("redcap").expect("redcap");
-    let def = w.content.creature(redcap);
-    let seed = court_seed(def, "5", true);
-    let joined = super::court::join(&w.content, seed, "5", redcap);
-    assert_eq!(joined, Some(def.factions[0].0));
-}
-
-#[test]
-fn a_draw_past_the_first_weight_joins_the_second_court() {
-    let w = world("@\n", 1);
-    let redcap = w.content.creature_id("redcap").expect("redcap");
-    let def = w.content.creature(redcap);
-    let seed = court_seed(def, "5", false);
-    let joined = super::court::join(&w.content, seed, "5", redcap);
-    assert_eq!(joined, Some(def.factions[1].0));
+fn a_draw_joins_the_first_court_below_its_weight_and_the_second_past_it() {
+    let content = crate::test_support::builtin();
+    let redcap = content.creature_id("redcap").expect("redcap");
+    let courts = &content.creature(redcap).factions;
+    let total: u32 = courts.iter().map(|&(_, w)| w).sum();
+    let first = courts[0].1;
+    for (drawn, court) in [(first - 1, 0), (first, 1)] {
+        let seed = rig_seed("court/5", |rng| rng.below(total) == drawn);
+        let joined = super::court::join(&content, seed, "5", redcap);
+        assert_eq!(joined, Some(courts[court].0), "{drawn} of {total}");
+    }
 }
 
 #[test]
 fn a_type_of_one_faction_draws_no_court() {
-    let w = world("@\n", 1);
-    let rat = w.content.creature_id("rat").expect("rat");
-    assert_eq!(super::court::join(&w.content, 1, "5", rat), None);
+    let content = crate::test_support::builtin();
+    let rat = content.creature_id("rat").expect("rat");
+    assert_eq!(super::court::join(&content, 1, "5", rat), None);
 }
 
 #[test]
-fn the_pick_is_the_seeds_and_is_saved() {
-    let (a, b) = (world(CROWD, 7), world(CROWD, 7));
-    assert_eq!(courts(&a), courts(&b), "the same seed, the same courts");
-    assert_eq!(a.state_hash(), b.state_hash());
-    let other = world(CROWD, 8);
-    assert_ne!(courts(&a), courts(&other), "another seed, other courts");
-    let loaded = crate::save::decode(&crate::save::encode(&a), a.content.clone()).expect("loads");
-    assert_eq!(courts(&loaded), courts(&a));
-    assert_eq!(loaded.state_hash(), a.state_hash());
+fn the_pick_replays_and_is_saved() {
+    replays_and_saves(world("@....pRD\n", 7), "wait");
 }
 
 #[test]

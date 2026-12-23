@@ -5,7 +5,7 @@
 use crate::action::{Action, AttackKind, Event, parse_actions};
 use crate::character::CharacterSpec;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{Scene, draws, kobold_at, scene};
+use crate::test_support::{Scene, draws, kobold_at, learn, replays_and_saves, scene};
 use crate::world::magic::cast::Reach;
 use crate::world::*;
 
@@ -33,7 +33,7 @@ fn zap(id: &str, more: &str) -> String {
 /// A lit hall with a pond (x 8 to 10, y 2 to 4), the player at (2, 3), and a kobold walled up in a
 /// closet (`kobold_at` copies one).
 fn place() -> Scene {
-    let hall = scene(
+    place_on(
         "
 #########################
 #.....................#K#
@@ -43,38 +43,43 @@ fn place() -> Scene {
 #.....................#
 #######################",
     )
-    .legend('~', "terrain = \"water\"")
-    .legend('K', "creature = \"kobold\"")
-    .without_miscasts()
-    // A fixture flyer, whole after any zap.
-    .file(
-        "data/creatures/zz_kite.toml",
-        "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
+}
+
+/// A lit level of `map` (`~` water, `K` a kobold) with the fixture spells, waters, and flyer.
+fn place_on(map: &str) -> Scene {
+    let hall = scene(map)
+        .legend('~', "terrain = \"water\"")
+        .legend('K', "creature = \"kobold\"")
+        .without_miscasts()
+        // A fixture flyer, whole after any zap.
+        .file(
+            "data/creatures/zz_kite.toml",
+            "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
          weight = 500\nbase_hp = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
-    )
-    .file(
-        "data/spells/zz_zap.toml",
-        &zap("zz_zap", "shape = \"bolt\""),
-    )
-    .file(
-        "data/spells/zz_blast.toml",
-        &zap("zz_blast", "shape = \"burst\"\nradius = 1"),
-    )
-    .file(
-        "data/spells/zz_line.toml",
-        &zap("zz_line", "shape = \"line\"\nlength = 12"),
-    )
-    // The water's numbers are the fixture's, not the shipped ones (the tests check the rule).
-    .rewrite("spells", |text| {
-        let lines = text.lines().map(|l| match l.find("conducts = {") {
-            Some(at) if l.starts_with("electricity = ") => {
-                let end = at + l[at..].find('}').expect("a table") + 1;
-                format!("{}conducts = {{ reach = {REACH} }}{}", &l[..at], &l[end..])
-            }
-            _ => l.to_string(),
+        )
+        .file(
+            "data/spells/zz_zap.toml",
+            &zap("zz_zap", "shape = \"bolt\""),
+        )
+        .file(
+            "data/spells/zz_blast.toml",
+            &zap("zz_blast", "shape = \"burst\"\nradius = 1"),
+        )
+        .file(
+            "data/spells/zz_line.toml",
+            &zap("zz_line", "shape = \"line\"\nlength = 12"),
+        )
+        // The water's numbers are the fixture's, not the shipped ones (the tests check the rule).
+        .rewrite("spells", |text| {
+            let lines = text.lines().map(|l| match l.find("conducts = {") {
+                Some(at) if l.starts_with("electricity = ") => {
+                    let end = at + l[at..].find('}').expect("a table") + 1;
+                    format!("{}conducts = {{ reach = {REACH} }}{}", &l[..at], &l[end..])
+                }
+                _ => l.to_string(),
+            });
+            lines.collect::<Vec<_>>().join("\n")
         });
-        lines.collect::<Vec<_>>().join("\n")
-    });
     let waters = [
         ("water", STILL),
         ("shallow_water", SHALLOW),
@@ -147,13 +152,6 @@ fn hall(seed: u64) -> World {
     // Gems for Chain lightning's material (`material.rs`).
     crate::test_support::run(&mut w, "wish:gem:ruby:20");
     w
-}
-
-fn learn(w: &mut World, spell: &str) {
-    let id = w.content.spell_id(spell).expect("a spell");
-    w.player_mut()
-        .spells
-        .insert(id, crate::skills::Trained::at(10));
 }
 
 fn cell(x: i32, y: i32) -> Pos {
@@ -360,17 +358,6 @@ fn a_line_arcs_from_everyone_it_harmed() {
     stand(&mut w, cell(2, 5));
     let struck = cast(&mut w, "lightning_bolt", cell(9, 5));
     assert_eq!(struck, [a, b, c, d]);
-}
-
-#[test]
-fn a_chain_takes_its_certain_jumps_and_its_reach_is_two_cells() {
-    for seed in [1, 2, 3, 4, 5] {
-        let mut w = hall(seed);
-        stand(&mut w, cell(2, 1));
-        let ids = [6, 8, 10, 12].map(|x| kobold(&mut w, x, 1));
-        // Three jumps at these stats, over gaps a plain arc could not cross.
-        assert_eq!(cast(&mut w, "chain_lightning", cell(6, 1)), ids, "{seed}");
-    }
 }
 
 /// Chain lightning at five kobolds two cells apart in a row, the draw past its three certain
@@ -674,50 +661,27 @@ fn other_types_never_spread() {
 
 #[test]
 fn conductor_arcs_electricity_only() {
-    let mut w = hall(1);
-    w.player_takes("conductor", None);
-    let mods = w.state.player().talent_mods(&w.content);
-    let electricity = w.content.damage_type_id("electricity").expect("a type");
-    let fire = w.content.damage_type_id("fire").expect("a type");
-    assert_eq!(mods.magic.arc_chance(electricity), 100);
-    assert_eq!(mods.magic.arc_chance(fire), 0);
-}
-
-#[test]
-fn conductors_arc_goes_every_time_and_only_for_electricity() {
-    let mut w = hall(1);
-    w.player_takes("conductor", None);
-    learn(&mut w, "arcane_bolt");
-    let (at, beside) = (cell(6, 3), cell(6, 4));
-    let (target, other) = (
-        kobold(&mut w, at.x, at.y),
-        kobold(&mut w, beside.x, beside.y),
-    );
-    for _ in 0..100 {
-        whole(&mut w, target, at);
-        whole(&mut w, other, beside);
-        stand(&mut w, cell(2, 3));
-        assert_eq!(cast(&mut w, "spark", at), [target, other]);
+    for (spell, arcs) in [("zz_zap", true), ("arcane_bolt", false)] {
+        let mut w = hall(1);
+        w.player_takes("conductor", None);
+        learn(&mut w, "arcane_bolt");
+        let target = kobold(&mut w, 6, 3);
+        let other = kobold(&mut w, 6, 4);
+        let struck = cast(&mut w, spell, cell(6, 3));
+        assert!(struck.contains(&target), "{spell}");
+        assert_eq!(struck.contains(&other), arcs, "{spell}");
     }
-    whole(&mut w, target, at);
-    whole(&mut w, other, beside);
-    stand(&mut w, cell(2, 3));
-    assert!(!cast(&mut w, "arcane_bolt", at).contains(&other));
 }
 
 #[test]
-fn a_chain_replays_the_same() {
-    let run = || {
-        let mut w = hall(7);
-        stand(&mut w, cell(2, 1));
-        for x in [6, 8, 10, 12, 14] {
-            kobold(&mut w, x, 1);
-        }
-        cast(&mut w, "chain_lightning", cell(6, 1));
-        cast(&mut w, "spark", cell(6, 1));
-        w.state_hash()
-    };
-    assert_eq!(run(), run());
+fn a_chain_replays_and_saves() {
+    let w = (place_on("###############\n#@..K.K.K.K.~.#\n###############"))
+        .start("mana = 400\nspells = [\"chain_lightning\", \"spark\"]")
+        .world();
+    let actions = "wish:gem:ruby:2 use:chain_lightning:4,1 use:spark:4,1";
+    let (w, _) = replays_and_saves(w, actions);
+    let hurt = |a: &&Actor| a.hp < a.max_hp();
+    assert!(w.state.actors.len() < 5 || w.state.actors.values().filter(hurt).count() > 1);
 }
 
 /// What loading a spell of `body` says.

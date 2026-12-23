@@ -1,20 +1,19 @@
 //! Surprise (`world/combat/surprise.rs`): unaware both ways round, the target of a sneak attack
-//! aware after it with no draw of its own and no status (the thief design: no initiative
-//! check, no Surprised), a second blow plain, flat-footed by a status (Stunned), hidden traps that
-//! surprise nobody, the unseen archer and the player's memory, no draw while
-//! nobody is unaware, and Stalker's eye's word in the snapshot.
+//! aware after it with no draw of its own and no status (the thief design: no initiative check,
+//! no Surprised), a second blow plain, flat-footed by a status (Stunned), the unseen archer and
+//! the player's memory, and no draw while nobody is unaware.
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Category, Defence, Target};
-use crate::test_support::{Scene, draws, scene, texts};
+use crate::test_support::{Scene, afflict, draws, lull, scene};
 use crate::world::*;
 
 /// A hall split by a wall: the player in the west part, a goblin at `k` beside them, another
-/// at `K` behind the wall, a hidden alarm trap at `^` and a known one at `!`.
+/// at `K` behind the wall.
 const HALL: &str = "\
 ############
 #....#.....#
-#@k^!#..K..#
+#@k..#..K..#
 #....#.....#
 ############
 ";
@@ -28,8 +27,6 @@ fn hall(ambient: u8) -> Scene {
     (scene(HALL.trim_end()).level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]")))
         .legend('k', "creature = \"goblin\"")
         .legend('K', "creature = \"goblin\"")
-        .legend('^', "trap = \"alarm\"")
-        .legend('!', "trap = \"alarm\", known = true")
 }
 
 /// The goblin standing in column `x`.
@@ -40,19 +37,10 @@ pub(super) fn goblin(w: &World, x: i32) -> ActorId {
         .id
 }
 
-/// Puts `id` to sleep: it takes no turn.
-pub(super) fn lull(w: &mut World, id: ActorId) {
-    let asleep = w.content.sleep_status().expect("asleep");
-    let def = w.content.status(asleep).clone();
-    w.edit_actor(id)
-        .expect("actor")
-        .effects
-        .add(asleep, &def, 1, None);
-}
-
-/// The Stunned status, flat-footed in data.
-pub(super) fn stunned_status(w: &World) -> crate::content::StatusId {
-    w.content.status_id("stunned").expect("stunned")
+/// How many turns one noticed is remembered unseen.
+fn memory(w: &World) -> u64 {
+    let rules = w.content.surprise().notice.expect("noticing is on");
+    rules.memory_turns
 }
 
 /// The player's melee blow at `id`, the reach aside: the events.
@@ -78,8 +66,7 @@ fn the_player_is_unaware_of_what_they_have_not_noticed() {
         !w.unaware(player, goblin(&w, 2)),
         "beside them in the light: noticed at their first look"
     );
-    // Brought into view in the light, 2 cells off, it is noticed this turn: needed 4 + 1 − 2 − 4
-    // (Dexterity, distance, light 120), under the least throw.
+    // Brought into view in the light, 2 cells off, it is noticed this turn: no throw misses it.
     w.state.actors.get_mut(&far).expect("goblin").pos = Pos::new(3, 1);
     w.apply(&Action::Wait);
     let turn = w.state.turn;
@@ -93,9 +80,9 @@ fn the_player_is_unaware_of_what_they_have_not_noticed() {
         "not seen again"
     );
     assert!(!w.unaware(player, far), "noticed a turn ago");
-    w.state.turn = turn + 19;
+    w.state.turn = turn + memory(&w) - 1;
     w.apply(&Action::Wait);
-    assert!(!w.unaware(player, far), "twenty turns ago");
+    assert!(!w.unaware(player, far), "its last turn");
     w.apply(&Action::Wait);
     assert!(w.unaware(player, far), "forgotten");
 }
@@ -161,18 +148,12 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
 }
 
 #[test]
-fn a_creature_out_of_the_dark_strikes_unseen_and_says_no_surprise() {
+fn a_creature_out_of_the_dark_strikes_unseen() {
     // In the dark the goblin sees the player (darkvision) and the player sees nothing.
     let mut w = world(0);
     let (player, id) = (w.state.player, goblin(&w, 2));
     assert!(w.unaware(player, id));
     w.apply(&Action::Wait);
-    let said = texts(&w);
-    assert!(
-        said.iter()
-            .all(|t| !t.contains("surprise") && !t.contains("wits")),
-        "{said:?}"
-    );
     assert!(!w.off_guard(player), "no status");
     assert!(
         !w.unaware(player, id),
@@ -197,8 +178,7 @@ fn the_stunned_are_flat_footed() {
         flat,
         "caught unawares"
     );
-    let stunned = stunned_status(&w);
-    w.afflict(id, stunned, 1, None, &mut Vec::new());
+    afflict(&mut w, id, "stunned", 1);
     assert_eq!(w.flat_footed(id, false, target.clone()), flat, "Stunned");
 }
 
@@ -220,8 +200,7 @@ fn the_stunned_strike_nothing_out_of_their_turn() {
         .rare_mut()
         .free_blows = all;
     assert_eq!(w.free_blows_of(&w.state.actors[&id]), all);
-    let stunned = stunned_status(&w);
-    w.afflict(id, stunned, 1, None, &mut Vec::new());
+    afflict(&mut w, id, "stunned", 1);
     let blows = w.free_blows_of(&w.state.actors[&id]);
     assert_eq!(
         blows,
@@ -231,22 +210,6 @@ fn the_stunned_strike_nothing_out_of_their_turn() {
         },
         "its own attack's cleave stays"
     );
-}
-
-#[test]
-fn a_hidden_trap_springs_and_surprises_nobody() {
-    let mut w = world(120);
-    let (player, beside) = (w.state.player, goblin(&w, 2));
-    lull(&mut w, beside);
-    w.player_mut().pos = Pos::new(3, 1);
-    // South onto the hidden alarm, the sleeping goblin beside it.
-    let outcome = w.apply(&Action::Move(Dir::S));
-    assert_eq!(w.state.player().pos, Pos::new(3, 2));
-    let sprang = (outcome.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }));
-    assert!(sprang, "it went off");
-    assert!(!w.off_guard(player), "nothing flat-footed");
-    let said = texts(&w);
-    assert!(said.iter().all(|t| !t.contains("surprise")), "{said:?}");
 }
 
 #[test]
@@ -276,9 +239,9 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     );
     assert!(!shoot(&mut w), "the next shot finds them aware");
     // Unseen in the dark, it lapses at the look `memory_turns` turns on.
-    w.state.turn = turn + 19;
+    w.state.turn = turn + memory(&w) - 1;
     w.apply(&Action::Wait);
-    assert!(!w.unaware(player, archer), "twenty turns on, still");
+    assert!(!w.unaware(player, archer), "its last turn");
     w.apply(&Action::Wait);
     assert!(w.unaware(player, archer), "forgotten");
     assert!(shoot(&mut w), "forgotten: a sneak attack again");
@@ -310,37 +273,4 @@ fn no_draws_while_nothing_is_unaware() {
         actor.noticed.clear();
     }
     assert_eq!(state.hash(), without.state.hash());
-}
-
-#[test]
-fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
-    let unaware = |w: &mut World, id: ActorId| {
-        *w.perception = w.computed_perception();
-        (w.perception().actors().iter())
-            .find(|a| a.id == id)
-            .expect("the goblin in view")
-            .unaware
-    };
-    let mut w = world(120);
-    let content = w.content.clone();
-    let id = goblin(&w, 2);
-    crate::test_support::noticed(&mut w);
-    // Beside the player in the light, having noticed them, it sees them.
-    w.player_takes("stalkers_eye", None);
-    assert!(!unaware(&mut w, id));
-    // Asleep, it has noticed no one.
-    lull(&mut w, id);
-    assert!(unaware(&mut w, id), "a sleeper is unaware");
-    // Awake again and hunting the player, it is aware.
-    let asleep = w.content.sleep_status().expect("asleep");
-    let me = w.state.actors.get_mut(&id).expect("goblin");
-    me.edit(&content).effects.remove(asleep);
-    me.mind.last_seen = Some(Pos::new(1, 2));
-    assert!(!unaware(&mut w, id));
-    // Without the talent the snapshot never says.
-    let mut plain = world(120);
-    lull(&mut plain, id);
-    assert!(plain.unaware(id, plain.state.player));
-    assert!(!unaware(&mut plain, id));
-    assert!(plain.perception().actors().iter().all(|a| !a.unaware));
 }

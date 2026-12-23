@@ -302,7 +302,7 @@ fn builtin_skills_and_who_trains_them() {
 fn a_creatures_stealth_gives_its_hide_as_the_skill_reads_it() {
     let content = builtin();
     let stealth = content.skill_id("stealth").expect("stealth");
-    let hide = |c: &CreatureDef| c.skills.effect(&content, crate::skills::Effect::Hide);
+    let hide = |c: &CreatureDef| c.skill_effect(&content, crate::skills::Effect::Hide);
     let (sneaks, open): (Vec<_>, Vec<_>) = (content.creature_defs().iter())
         .partition(|c| c.skills.value(stealth).is_some_and(|v| v >= 50));
     assert!(!sneaks.is_empty() && sneaks.iter().all(|c| hide(c) > 0));

@@ -4,8 +4,8 @@
 use super::combat::blow::Made;
 use super::combat::powers::{Moments, Situation};
 use super::*;
-use crate::action::AttackKind;
-use crate::combat::{Blow, Profile};
+use crate::action::{AttackKind, Event};
+use crate::combat::{Blow, Profile, Strike};
 use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
 use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
@@ -30,6 +30,42 @@ pub(crate) fn stand_and_look(world: &mut World, at: Pos) {
 pub(crate) fn actor_at(w: &World, x: i32, y: i32) -> ActorId {
     let level = w.state.current().id();
     w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
+}
+
+/// The creatures of type `creature`, by id.
+pub(crate) fn all_of(w: &World, creature: &str) -> Vec<ActorId> {
+    let kind = w.content.creature_id(creature).expect(creature);
+    let all = w.state.actors.values().filter(|a| a.creature == kind);
+    all.map(|a| a.id).collect()
+}
+
+/// The first creature of type `creature`.
+pub(crate) fn first_of(w: &World, creature: &str) -> ActorId {
+    *all_of(w, creature).first().expect(creature)
+}
+
+/// The events of `actions`, one after another.
+pub(crate) fn events(w: &mut World, actions: &str) -> Vec<Event> {
+    (run(w, actions).into_iter().flat_map(|o| o.events)).collect()
+}
+
+/// The attacks of `by` at `on` among `events`, each its kind and how it landed.
+pub(crate) fn attacks(
+    events: &[Event],
+    by: ActorId,
+    on: ActorId,
+) -> Vec<(AttackKind, Option<Strike>)> {
+    let attacks = events.iter().filter_map(|e| match *e {
+        Event::Attacked {
+            attacker,
+            target,
+            kind,
+            strike,
+            ..
+        } if (attacker, target) == (by, on) => Some((kind, strike)),
+        _ => None,
+    });
+    attacks.collect()
 }
 
 pub(crate) fn object(w: &World, id: &str) -> ObjectId {
@@ -133,6 +169,18 @@ pub(crate) fn gives_pieces(w: &mut World, material: &str, count: u32) -> usize {
     gives_stack(w, stack)
 }
 
+/// `id`'s weapon skills and styles are exactly `values`.
+pub(crate) fn weapon_values(w: &mut World, id: ActorId, values: &[(&str, u16)]) {
+    let content = w.content().clone();
+    let table = content.weapon_skills();
+    let values = (values.iter()).map(|&(skill, value)| (table.id(skill).expect(skill), value));
+    w.state_mut()
+        .actors
+        .get_mut(&id)
+        .expect("the actor")
+        .weapon_skills = crate::weapon_skills::WeaponSkills::from_values(values);
+}
+
 /// Actor `id` carries `stacks` alone and wears them all, each put on as [`wear`] does; with
 /// none, it carries nothing.
 pub(crate) fn outfit(w: &mut World, id: ActorId, stacks: impl IntoIterator<Item = Stack>) {
@@ -181,6 +229,14 @@ pub(crate) fn recipe(w: &World, id: &str) -> RecipeId {
 pub(crate) fn afflict(w: &mut World, id: ActorId, status: &str, degrees: u16) {
     let status = self::status(w, status);
     w.afflict(id, status, degrees, None, &mut Vec::new());
+}
+
+/// Puts actor `id` to sleep: it takes no turn and is unaware of everyone.
+pub(crate) fn lull(w: &mut World, id: ActorId) {
+    let content = w.content.clone();
+    let asleep = content.sleep_status().expect("asleep");
+    let mut edit = w.edit_actor(id).expect("actor");
+    (edit.effects).add(asleep, content.status(asleep), 1, None);
 }
 
 /// The degrees of status `status` on actor `id`, if they suffer it.

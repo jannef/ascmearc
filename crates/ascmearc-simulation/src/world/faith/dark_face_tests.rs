@@ -2,8 +2,9 @@
 //! the plague and the poison passed to the nearest creature seen, a hex turned on its caster (not
 //! on one unseen), a hold's holder webbed, the brim, and nothing for the holy face.
 
+use super::test_chapel::devout;
 use crate::alignment::Score;
-use crate::test_support::{run, scene, times_said};
+use crate::test_support::{actor_at, profess, run, scene, status, times_said};
 use crate::world::*;
 
 /// A lit hall: the player at (1, 1), a peaceful kobold beside them at `k` (2, 1), another at `j`
@@ -33,32 +34,21 @@ fn world() -> World {
         .legend('s', "creature = \"skeleton\", faction = \"peaceful\"")
         .world();
     let content = w.content().clone();
+    profess(&mut w, "dark");
     let me = w.player_mut();
     me.rare_mut().alignment = Some(Score::new(-150));
-    me.rare_mut().faith = content.faiths().id("dark");
     me.hp = me.max_hp();
     me.edit(&content).mana_base = 20;
     me.mana = 20;
-    let dark = content.faiths().id("dark").expect("the Dark");
     // Blessed: every prayer of a test is answered, one thing at a time, and may release.
-    (w.state.progress.piety).insert(dark, crate::piety::Piety::new(1500));
+    devout(&mut w, 1500);
     w
 }
 
 /// The player turned to the Mynster: the holy face answers them.
 fn holy(w: &mut World) {
-    let mynster = w.content().faiths().id("mynster").expect("the Mynster");
-    w.player_mut().rare_mut().faith = Some(mynster);
-    (w.state.progress.piety).insert(mynster, crate::piety::Piety::new(1500));
-}
-
-fn at(w: &World, p: Pos) -> ActorId {
-    let level = w.state.current_level.clone();
-    w.state.actor_at(&level, p).expect("someone there").id
-}
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content.status_id(id).expect("a status")
+    profess(w, "mynster");
+    devout(w, 1500);
 }
 
 /// The degrees of status `id` actor `who` suffers (0: none).
@@ -97,14 +87,17 @@ fn the_plague_passes_to_the_nearest_creature_seen() {
     assert!(w.state.player().rare().diseases.is_empty());
     assert!(times_said(&w, "You whisper to the dark.") > 0);
     assert!(times_said(&w, "The sickness leaves you, and finds another.") > 0);
-    let k = &w.state.actors[&at(&w, K)];
+    let k = &w.state.actors[&actor_at(&w, K.x, K.y)];
     assert!(k.rare().diseases.has(fever) && k.rare().diseases.has(shakes));
     assert!(
         !k.rare().diseases.get(fever).expect("caught").shown,
         "it incubates"
     );
     assert!(
-        !w.state.actors[&at(&w, J)].rare().diseases.has(fever),
+        !w.state.actors[&actor_at(&w, J.x, J.y)]
+            .rare()
+            .diseases
+            .has(fever),
         "the nearest only"
     );
 }
@@ -113,13 +106,19 @@ fn the_plague_passes_to_the_nearest_creature_seen() {
 fn the_holy_face_passes_nothing_on() {
     let mut w = world();
     holy(&mut w);
+    let player = w.state.player;
     let fever = sicken(&mut w, "filth_fever");
-    run(&mut w, "afflict:poisoned*3 pray");
+    lay(&mut w, player, "poisoned", 3, None);
+    run(&mut w, "pray");
     assert!(times_said(&w, "The sickness leaves you.") > 0);
-    assert!(!w.state.actors[&at(&w, K)].rare().diseases.has(fever));
+    assert!(degrees(&w, player, "poisoned") > 0, "one thing a prayer");
     w.state.progress.prayer = None;
     run(&mut w, "pray");
-    assert_eq!(degrees(&w, at(&w, K), "poisoned"), 0);
+    assert!(times_said(&w, "The poison leaves you.") > 0);
+    assert_eq!(degrees(&w, player, "poisoned"), 0, "answered");
+    let k = actor_at(&w, K.x, K.y);
+    assert!(!w.state.actors[&k].rare().diseases.has(fever));
+    assert_eq!(degrees(&w, k, "poisoned"), 0);
 }
 
 #[test]
@@ -132,7 +131,7 @@ fn the_poison_passes_at_its_degrees_and_an_immune_one_shrugs_it_off() {
     run(&mut w, "pray");
     assert_eq!(degrees(&w, player, "poisoned"), 0);
     assert!(times_said(&w, "The poison leaves you, and finds another.") > 0);
-    let k = at(&w, K);
+    let k = actor_at(&w, K.x, K.y);
     // The kobold's own turn may already have eased it a little.
     let now = degrees(&w, k, "poisoned");
     assert!(now > 0 && now <= had, "{now} of {had}");
@@ -143,21 +142,25 @@ fn the_poison_passes_at_its_degrees_and_an_immune_one_shrugs_it_off() {
     assert_eq!(by, Some(player), "a kill of it is the player's");
     // With the kobolds gone, the skeleton is the nearest seen: immune, it takes nothing.
     for p in [K, J] {
-        let id = at(&w, p);
+        let id = actor_at(&w, p.x, p.y);
         w.state.actors.remove(&id);
     }
     w.state.progress.prayer = None;
     lay(&mut w, player, "poisoned", 3, None);
     run(&mut w, "pray");
     assert_eq!(degrees(&w, player, "poisoned"), 0);
-    assert_eq!(degrees(&w, at(&w, S), "poisoned"), 0);
+    assert_eq!(degrees(&w, actor_at(&w, S.x, S.y), "poisoned"), 0);
 }
 
 #[test]
 fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
     let mut w = world();
     let player = w.state.player;
-    let (j, h, k) = (at(&w, J), at(&w, H), at(&w, K));
+    let (j, h, k) = (
+        actor_at(&w, J.x, J.y),
+        actor_at(&w, H.x, H.y),
+        actor_at(&w, K.x, K.y),
+    );
     lay(&mut w, player, "ill_wished", 2, Some(j));
     lay(&mut w, player, "weakened", 2, Some(h));
     lay(&mut w, player, "held", 1, Some(k));

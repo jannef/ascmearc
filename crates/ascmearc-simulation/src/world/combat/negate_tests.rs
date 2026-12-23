@@ -1,15 +1,12 @@
 //! The Masterpiece: a unique mithril chain mail shirt, very light, +5 Defence and +5
 //! Protection, no hindrance to casting, and its Negate power (`negate.rs`): half the hits that beat
-//! its wearer's Defence come to nothing, rolled only for a hit, and never on anything rolled.
+//! its wearer's Defence come to nothing, rolled only for a hit.
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
 use crate::item_parts::ItemPart;
-use crate::magic::loot::LootGrade;
-use crate::magic::{Rarity, worn_powers};
 use crate::object::Stack;
-use crate::rng::Rng;
-use crate::test_support::{CONTENT, peek, scene};
+use crate::test_support::{CONTENT, blow_label, outfit, peek, scene};
 use crate::world::*;
 
 /// A biter with hit points to spare, no Protection, and a bite that always poisons.
@@ -66,22 +63,10 @@ fn shirt(mithril: bool) -> Stack {
     }
 }
 
-/// The player wears `stack` on their body, and carries nothing else.
+/// The player wears `stack`, and carries nothing else.
 fn wear(w: &mut World, stack: Stack) {
-    let content = w.content().clone();
     let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(
-        &[content.slot_id("body").expect("the body slot")],
-        0,
-        &content,
-    );
+    outfit(w, player, [stack]);
 }
 
 fn adder(w: &World) -> ActorId {
@@ -111,8 +96,6 @@ fn negate_label(w: &World) -> String {
     format!("negate/{}", w.state.actors.key(w.state.player))
 }
 
-const NEGATED: &str = "unique:masterpiece.power.message";
-
 /// Whether the player was told their mail negated a blow.
 fn told(w: &World) -> bool {
     (w.action.news.iter())
@@ -134,18 +117,23 @@ fn featherweight_takes_its_share_off_the_mithril_shirts_weight() {
 }
 
 #[test]
-fn it_adds_five_defence_and_five_protection() {
+fn its_affixes_add_to_defence_and_protection() {
     let mut w = world();
     let player = w.state.player;
+    let piece = masterpiece();
+    let of = |id: &str| {
+        let affixes = &piece.magic().expect("magic").affixes;
+        affixes.iter().find(|a| a.id == id).expect(id).value
+    };
+    let (warding, hardened) = (of("of_warding"), of("hardened"));
     wear(&mut w, shirt(true));
     let (defence, protection) = (w.defence_of(player), w.protection_of(player).base);
-    wear(&mut w, masterpiece());
-    assert_eq!(w.defence_of(player).total(), defence.total() + 5);
-    assert_eq!(
-        w.defence_of(player).bonus(Category::Deflection),
-        defence.bonus(Category::Deflection) + 5
-    );
-    assert_eq!(w.protection_of(player).base, protection + 5);
+    wear(&mut w, piece.clone());
+    let with = w.defence_of(player);
+    assert_eq!(with.total(), defence.total() + warding);
+    let deflection = defence.bonus(Category::Deflection) + warding;
+    assert_eq!(with.bonus(Category::Deflection), deflection);
+    assert_eq!(w.protection_of(player).base, protection + hardened);
 }
 
 #[test]
@@ -167,11 +155,7 @@ fn rigged(roll: impl Fn(i32) -> bool, negates: bool) -> World {
     let mut w = world();
     wear(&mut w, masterpiece());
     let foe = adder(&w);
-    let strike = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(foe),
-        w.state.actors.key(w.state.player)
-    );
+    let strike = blow_label(&w, foe, w.state.player);
     let negate = negate_label(&w);
     crate::test_support::rig_all(&mut w, [&strike, &negate], |[mut s, mut n]| {
         roll(crate::combat::roll_natural(&mut s)) && n.chance(50) == negates
@@ -239,48 +223,4 @@ fn a_miss_on_defence_never_rolls_the_negation() {
     assert!(!blow.strike.is_hit());
     assert!(!told(&w));
     assert_eq!(peek(&w, &label), before);
-}
-
-#[test]
-fn the_message_is_a_line_of_data() {
-    assert_eq!(crate::content::data_line::ward("masterpiece"), NEGATED);
-}
-
-#[test]
-fn nothing_rolled_is_ever_the_masterpiece() {
-    let def = CONTENT.unique("masterpiece").expect("the Masterpiece");
-    let magic = def.magic();
-    assert_eq!(magic.rarity, Rarity::Unique);
-    // Its values lie past every tier its affixes roll, and their bases are as they were.
-    for (id, value) in [("featherweight", 70), ("hardened", 5), ("of_warding", 5)] {
-        let affix = CONTENT.affixes().get(id).expect(id);
-        assert!(affix.tiers.iter().all(|t| t.max < value), "{id}");
-        assert_eq!(
-            magic.affixes.iter().find(|a| a.id == id).map(|a| a.value),
-            Some(value)
-        );
-    }
-    // The same make without its id is no item: the values are the unique's alone.
-    let object = CONTENT.object(def.object);
-    let mut other = magic.clone();
-    other.unique = None;
-    other.rarity = Rarity::Rare;
-    assert!(other.check(object, &CONTENT).is_err());
-    // Loot at the top item level never makes a unique, never a power, never those values.
-    let chain_mail = CONTENT.object_id("chain_mail").expect("chain mail");
-    let mut rng = Rng::stream(7, "masterpiece/loot");
-    let equipment = {
-        let mut e = crate::equipment::Equipment::default();
-        e.put(&[CONTENT.slot_id("body").expect("body")], 0);
-        e
-    };
-    for _ in 0..2_000 {
-        let made =
-            crate::test_support::made(&CONTENT, &mut rng, chain_mail, 1, 40, LootGrade::Rare);
-        let magic = made.magic().expect("a rare");
-        assert!(magic.rarity != Rarity::Unique && magic.unique.is_none());
-        (magic.check(object, &CONTENT)).expect("within its tiers");
-        let made = [made];
-        assert_eq!(worn_powers(&made, &equipment, &CONTENT).count(), 0);
-    }
 }

@@ -3,10 +3,9 @@
 //! marked `averted` makes the player avert their eyes while they see its gazer, derived from the
 //! snapshot and out of the hash: −4 to hit, Dodge halved, no free blows, and a glance's chance.
 
-use crate::action::{Event, parse_actions};
 use crate::combat::{Category, Defence};
 use crate::stats::Stat;
-use crate::test_support::{Scene, said, scene};
+use crate::test_support::{Scene, first_of, rig, run, said, scene};
 use crate::world::*;
 
 /// Said when a gazer the player does not see looks at them (`creatures.cold_stare`).
@@ -125,22 +124,22 @@ fn world_with(gaze: &str, map: &str) -> World {
     hall(gaze, AVERTED, map, 255).world()
 }
 
-fn run(world: &mut World, actions: &str) -> Vec<Event> {
-    let mut events = Vec::new();
-    for action in parse_actions(actions).expect("actions") {
-        events.extend(world.apply(&action).events);
-    }
-    events
+fn starer(w: &World) -> &Actor {
+    &w.state.actors[&first_of(w, "gaze_starer")]
 }
 
-fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
-    let id = w
+/// Whether `gazer`'s next gaze at the player catches their eye: its one draw, rigged.
+fn rig_catch(w: &mut World, gazer: ActorId, caught: bool) {
+    let gaze = w
         .content()
-        .creature_id(&format!("gaze_{kind}"))
-        .expect("a type");
-    (w.state.actors.values())
-        .find(|a| a.creature == id)
-        .expect("the creature")
+        .creature(w.state.actors[&gazer].creature)
+        .gaze
+        .clone();
+    let chance = gaze
+        .expect("a gaze")
+        .chance_against(w.averted(w.state.player));
+    let label = format!("gaze/{}", w.state.actors.key(gazer));
+    rig(w, &label, |rng| rng.chance(chance.into()) == caught);
 }
 
 fn degrees(w: &World, id: ActorId, status: &str) -> u16 {
@@ -161,13 +160,13 @@ fn a_gaze_takes_at_sight_both_ways_and_then_cools() {
     assert!(said.iter().any(|l| l == "You are transfixed."), "{said:?}");
     assert!(degrees(&w, me, "gaze_transfixed") > 0);
     // 12 s of cooldown at 6 s a degree: two, a degree of which may have eased since.
-    let vampire = first_of(&w, "starer").id;
+    let vampire = starer(&w).id;
     assert!((1..=2).contains(&degrees(&w, vampire, "gaze")));
     // While it cools it closes in: no second gaze before the cooldown is off.
-    let far = first_of(&w, "starer").pos.chebyshev(w.player_pos());
+    let far = starer(&w).pos.chebyshev(w.player_pos());
     let before = w.messages().len();
     run(&mut w, "wait");
-    assert!(first_of(&w, "starer").pos.chebyshev(w.player_pos()) < far);
+    assert!(starer(&w).pos.chebyshev(w.player_pos()) < far);
     let log = w.messages();
     let again = log.iter().skip(before);
     assert!(
@@ -191,14 +190,16 @@ fn out_of_its_range_it_comes_closer_before_it_gazes() {
 
 #[test]
 fn never_through_a_wall_or_a_door() {
-    let door = "###########\n#@.+..V...#\n###########\n";
-    let mut w = world_with(STARE, door);
-    let me = w.state.player;
-    run(&mut w, "wait*6");
-    assert_eq!(degrees(&w, me, "gaze_transfixed"), 0);
-    let vampire = first_of(&w, "starer").id;
-    assert_eq!(degrees(&w, vampire, "gaze"), 0, "it never gazed");
-    assert!(!said(&w).iter().any(|l| l == COLD_STARE));
+    for between in ['+', '#'] {
+        let map = format!("###########\n#@.{between}..V...#\n###########\n");
+        let mut w = world_with(STARE, &map);
+        let me = w.state.player;
+        run(&mut w, "wait*6");
+        assert_eq!(degrees(&w, me, "gaze_transfixed"), 0, "{between}");
+        let vampire = starer(&w).id;
+        assert_eq!(degrees(&w, vampire, "gaze"), 0, "it never gazed");
+        assert!(!said(&w).iter().any(|l| l == COLD_STARE));
+    }
 }
 
 #[test]
@@ -209,7 +210,7 @@ fn a_gazer_in_the_dark_is_felt_and_cannot_catch_the_eye() {
     run(&mut w, "wait");
     assert!(said(&w).iter().any(|l| l == COLD_STARE), "{:?}", said(&w));
     assert_eq!(degrees(&w, me, "gaze_transfixed"), 0, "the eyes never met");
-    let vampire = first_of(&w, "starer").id;
+    let vampire = starer(&w).id;
     assert!(degrees(&w, vampire, "gaze") > 0, "the stare was spent");
 }
 
@@ -220,7 +221,7 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
     let map = "##############\n#@.......Vd..#\n##############\n";
     let mut w = world_with(STARE, map);
     run(&mut w, "wait");
-    let deer = first_of(&w, "deer").id;
+    let deer = first_of(&w, "gaze_deer");
     assert!(degrees(&w, deer, "gaze_transfixed") > 0);
     assert!(
         said(&w)
@@ -233,9 +234,9 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
     let map = "##############\n#@.......Vg..#\n##############\n";
     let mut w = world_with(STARE, map);
     run(&mut w, "wait");
-    let golem = first_of(&w, "golem").id;
+    let golem = first_of(&w, "gaze_golem");
     assert_eq!(degrees(&w, golem, "gaze_transfixed"), 0);
-    let vampire = first_of(&w, "starer").id;
+    let vampire = starer(&w).id;
     assert_eq!(degrees(&w, vampire, "gaze"), 0);
 }
 
@@ -247,10 +248,12 @@ fn a_drain_rider_meets_its_check() {
     let mut w = world_with(drain, HALL);
     run(&mut w, "wait");
     assert_eq!(w.state.player().rare().drained[Stat::Willpower], 2);
-    // A gaze that rarely catches the eye: its riders fall only when it does.
-    let rare = "range = 4\nchance = 1\nriders = [{ status = \"gaze_transfixed\", chance = 100, \
+    // A gaze that does not catch the eye: its riders fall only when it does.
+    let half = "range = 4\nchance = 50\nriders = [{ status = \"gaze_transfixed\", chance = 100, \
                 severity = 1 }]";
-    let mut w = world_with(rare, HALL);
+    let mut w = world_with(half, HALL);
+    let vampire = starer(&w).id;
+    rig_catch(&mut w, vampire, false);
     run(&mut w, "wait");
     let said = said(&w);
     assert!(
@@ -273,7 +276,7 @@ fn an_averted_gaze_makes_the_player_avert_their_eyes_while_they_see_it() {
         w.averted_blow(me, profile.clone()).to_hit,
         profile.to_hit + w.content().tuning().averted.to_hit
     );
-    let basilisk = first_of(&w, "basilisk").id;
+    let basilisk = first_of(&w, "gaze_basilisk");
     assert_eq!(
         w.averted_blow(basilisk, profile.clone()).to_hit,
         profile.to_hit,
@@ -301,12 +304,13 @@ fn an_averted_gaze_makes_the_player_avert_their_eyes_while_they_see_it() {
 }
 
 #[test]
-fn averted_eyes_mostly_escape_and_another_cover_ends_the_averting() {
-    // A gaze of 4 % at a quarter against averted eyes: 1 %.
-    let eyes = "range = 4\nchance = 4\naverted = true\n\
+fn averted_eyes_may_escape_and_the_dark_ends_the_averting() {
+    let eyes = "range = 4\nchance = 50\naverted = true\n\
                 riders = [{ status = \"gaze_transfixed\", chance = 100, severity = 1 }]";
     let map = "#########\n#@..B...#\n#.......#\n#########\n";
     let mut w = hall(STARE, eyes, map, 255).world();
+    let basilisk = first_of(&w, "gaze_basilisk");
+    rig_catch(&mut w, basilisk, false);
     run(&mut w, "wait");
     let said = said(&w);
     assert!(

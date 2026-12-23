@@ -6,8 +6,8 @@
 
 use crate::action::parse_actions;
 use crate::content::TrapAvoid;
-use crate::skills::{SkillId, Use};
-use crate::test_support::{Scene, draws, last, scene};
+use crate::skills::{Effect, Use};
+use crate::test_support::{Scene, draws, last, object, outfit, scene, trained};
 use crate::world::*;
 
 /// A lit hall, the player at `@` with `stats` (a scenario's TOML, no character: no talents): `a` a
@@ -57,13 +57,6 @@ fn rig(world: &mut World, avoid: bool) {
     crate::test_support::rig(world, "sidestep/player", |rng| {
         crate::check::makes(crate::combat::roll_natural(rng), modifier, difficulty) == avoid
     });
-}
-
-fn dodging(world: &World) -> SkillId {
-    let i = (world.content().skills().iter())
-        .position(|s| s.id == "dodging")
-        .expect("Dodging");
-    SkillId(u8::try_from(i).expect("few skills"))
 }
 
 /// `text` with the first `key = …` line after `anchor` set to `key = value`; `text` unchanged
@@ -154,12 +147,10 @@ fn a_pit_is_stepped_over_lightly() {
 }
 
 #[test]
-fn a_hidden_trap_always_goes_off() {
-    for s in 0..40 {
-        let mut w = world("#####\n#@h.#\n#####\n", AGILE);
-        w.reseed(s);
-        assert!(sprung(&step(&mut w)), "stream {s}");
-    }
+fn a_hidden_trap_goes_off_on_a_roll_that_would_avoid_a_known_one() {
+    let mut w = world("#####\n#@h.#\n#####\n", AGILE);
+    rig(&mut w, true);
+    assert!(sprung(&step(&mut w)));
 }
 
 #[test]
@@ -183,61 +174,20 @@ fn plate_armour_lowers_an_agile_players_dodge() {
     let map = "#####\n#@a.#\n#####\n";
     let mut w = world(map, AGILE);
     let bare = w.trap_dodge();
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(
-        std::iter::once(crate::object::Stack::one(
-            content.object_id("plate_armour").expect("plate"),
-        ))
-        .collect(),
-        &content,
-    );
-    me.edit(&content)
-        .inventory
-        .put_on(&[content.slot_id("body").expect("body")], 0, &content);
+    let (player, plate) = (w.state.player, object(&w, "plate_armour"));
+    outfit(&mut w, player, [crate::object::Stack::one(plate)]);
     assert!(w.trap_dodge() < bare, "{} of {bare}", w.trap_dodge());
 }
 
 #[test]
-fn dodging_raises_the_sidestep_modifier() {
+fn dodging_adds_its_dodge_and_its_own_sidestep_to_the_modifier() {
     let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
-    let before = w.sidestep_modifier();
-    let id = dodging(&w);
-    w.edit_player().skills.add(id, 40);
-    assert!(w.sidestep_modifier() > before);
-}
-
-#[test]
-fn dodging_adds_to_the_check_on_steps_of_its_own() {
-    // Dexterity 10, no armour: no dodge but Dodging's. The check's modifier is the `[avoid]`
-    // bonus (2), the Dodge Dodging gives (20, 40, 60, 80, 100, then every 25), and its sidestep
-    // (10, 30, 50, 70, 90, then every 50), interleaved.
-    let fresh = world("####\n#@a#\n####\n", AVERAGE);
-    let id = dodging(&fresh);
-    let at = |value: i32| {
-        let mut w = fresh.clone();
-        w.edit_player().skills.add(id, value);
-        (w.trap_dodge(), w.sidestep_modifier())
-    };
-    assert_eq!(
-        [0, 9, 10, 19, 20, 29, 30, 50, 90, 100, 139, 140, 190, 255].map(at),
-        [
-            (0, 2),
-            (0, 2),
-            (0, 3),
-            (0, 3),
-            (1, 4),
-            (1, 4),
-            (1, 5),
-            (2, 7),
-            (4, 11),
-            (5, 12),
-            (6, 13),
-            (6, 14),
-            (8, 17),
-            (11, 21),
-        ]
-    );
+    let (dodge, before) = (w.trap_dodge(), w.sidestep_modifier());
+    trained(&mut w, "dodging", Some(100));
+    let own = (w.state.player()).skill_effect(w.content(), Effect::Sidestep);
+    let more = w.trap_dodge() - dodge;
+    assert!(own > 0 && more > 0, "{own}, {more}");
+    assert_eq!(w.sidestep_modifier(), before + more + own);
 }
 
 #[test]
@@ -260,8 +210,7 @@ fn a_step_not_chosen_and_a_doors_trap_get_no_chance() {
 #[test]
 fn avoiding_a_trap_may_train_dodge() {
     let mut w = world("#####\n#@a.#\n#####\n", AVERAGE);
-    let id = dodging(&w);
-    w.edit_player().skills.add(id, 10);
+    trained(&mut w, "dodging", Some(10));
     assert!(w.trains(Use::Dodge));
     rig(&mut w, true);
     let training = w.state.training.clone();

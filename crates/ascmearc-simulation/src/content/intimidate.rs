@@ -54,6 +54,15 @@ mod tests {
     use crate::content::table::tests::refused_rules;
 
     #[test]
+    fn a_foe_suffers_the_highest_rung_reached() {
+        let mut rules = crate::test_support::builtin().intimidate().clone();
+        rules.degrees = vec![(0, 1), (3, 2), (6, 4)];
+        for (points, degrees) in [(0, 1), (2, 1), (3, 2), (5, 2), (6, 4), (100, 4)] {
+            assert_eq!(rules.degrees_at(points), degrees, "{points} points");
+        }
+    }
+
+    #[test]
     fn war_crys_degrees_are_the_ladders_top_rung() {
         let content = crate::test_support::builtin();
         let rules = content.intimidate();

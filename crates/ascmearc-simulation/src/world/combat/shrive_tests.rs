@@ -1,12 +1,10 @@
 //! Scrift: its Shrive power (`shrive.rs`) takes prayer strain off the player who lands
-//! its blows: 40 a hit, 120 a critical, all of it for a kill of the undead or a fiend, never
+//! its blows: so much a hit, more a critical, all of it for a kill of the undead or a fiend, never
 //! below 0; nothing for a miss, another weapon, a creature's blow, or one who never prayed.
 
-use crate::action::AttackKind;
-use crate::combat::Strike;
-use crate::content::Power;
+use crate::content::{Power, UniqueDef};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, Rolled, outfit, rig_blow, scene};
 use crate::world::faith::pray::Strain;
 use crate::world::*;
 
@@ -49,18 +47,9 @@ fn world(stack: Option<Stack>, strain: Option<u16>) -> World {
         )
         .file("data/creatures/zz_brute.toml", &creature("zz_brute", ""));
     let mut w = chapel.seed(1).world();
-    let content = CONTENT.clone();
-    let stack = stack.unwrap_or_else(|| content.unique("scrift").expect("Scrift").stack.clone());
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    let hand = content.slot_id("main_hand").expect("the main hand");
-    let taken = crate::equipment::slots_taken(&content, me.inventory[0].object, hand);
-    me.edit(&content).inventory.put_on(&taken, 0, &content);
+    let stack = stack.unwrap_or_else(|| scrift().stack.clone());
+    let player = w.state.player;
+    outfit(&mut w, player, [stack]);
     let at = w.state.time;
     w.state.progress.prayer = strain.map(|value| Strain {
         value,
@@ -78,19 +67,33 @@ fn foe(w: &World, id: &str) -> ActorId {
         .expect("the foe")
 }
 
-/// The player strikes `target` once: a sure hit, a critical if `critical`, a killing one if
-/// `kill`. The blow's strike.
-fn strike(w: &mut World, target: &str, critical: bool, kill: bool) -> Strike {
+/// The player's blow at `target`, rigged to come to `rolled`.
+fn strike(w: &mut World, target: &str, rolled: Rolled) {
+    let (player, target) = (w.state.player, foe(w, target));
+    rig_blow(w, (player, target), rolled);
+    let blow = w.attack(player, target, &mut Vec::new());
+    assert_eq!(
+        blow.expect("a blow").strike.is_hit(),
+        rolled != Rolled::Miss
+    );
+}
+
+/// `target` is a blow from death.
+fn fell(w: &mut World, target: &str) {
     let target = foe(w, target);
-    let player = w.state.player;
-    let mut profile = w.state.actors[&player].melee(w.content());
-    profile.to_hit += 1000;
-    profile.sure_critical = critical;
-    if kill {
-        profile.bonus += 100_000;
+    w.state.actors.get_mut(&target).expect("the foe").hp = 1;
+}
+
+fn scrift() -> &'static UniqueDef {
+    CONTENT.unique("scrift").expect("Scrift")
+}
+
+/// What a hit and a critical of Scrift's take off.
+fn shrives() -> (u16, u16) {
+    match scrift().power {
+        Some(Power::Shrive(s)) => (s.per_hit, s.per_crit),
+        _ => panic!("Scrift's power is Shrive"),
     }
-    let blow = w.attack_with(player, target, AttackKind::Melee, profile, &mut Vec::new());
-    blow.expect("a blow").strike
 }
 
 fn strain(w: &World) -> Option<u16> {
@@ -101,61 +104,56 @@ fn strain(w: &World) -> Option<u16> {
 #[test]
 fn its_power_rides_its_blows_and_no_other_weapons() {
     let w = world(None, None);
-    let scrift = CONTENT.unique("scrift").expect("Scrift");
-    assert!(matches!(scrift.power, Some(Power::Shrive(_))));
     let player = w.state.player;
-    assert_eq!(w.state.actors[&player].melee(&CONTENT).power, scrift.power);
+    let power = w.state.actors[&player].melee(&CONTENT).power;
+    assert!(power.is_some() && power == scrift().power);
     let mace = Stack::one(CONTENT.object_id("mace").expect("a mace"));
     let w = world(Some(mace), None);
     assert_eq!(w.state.actors[&player].melee(&CONTENT).power, None);
 }
 
 #[test]
-fn a_hit_takes_forty_off_and_a_critical_a_hundred_and_twenty() {
-    let mut w = world(None, Some(300));
-    assert!(strike(&mut w, "zz_brute", false, false).is_hit());
-    assert_eq!(strain(&w), Some(260));
-    assert_eq!(
-        strike(&mut w, "zz_brute", true, false),
-        Strike::Hit { critical: true }
-    );
-    assert_eq!(strain(&w), Some(140));
-    // Never below 0.
-    strike(&mut w, "zz_brute", true, false);
-    strike(&mut w, "zz_brute", true, false);
+fn a_hit_takes_its_strain_off_and_a_critical_its_own_never_below_0() {
+    let (hit, critical) = shrives();
+    let mut w = world(None, Some(hit + critical + 1));
+    strike(&mut w, "zz_brute", Rolled::Hit);
+    assert_eq!(strain(&w), Some(critical + 1));
+    strike(&mut w, "zz_brute", Rolled::Critical);
+    assert_eq!(strain(&w), Some(1));
+    strike(&mut w, "zz_brute", Rolled::Critical);
     assert_eq!(strain(&w), Some(0));
 }
 
 #[test]
 fn a_kill_of_the_undead_takes_it_all_and_another_kill_a_hit() {
-    let mut w = world(None, Some(300));
-    strike(&mut w, "zz_brute", false, true);
-    assert_eq!(strain(&w), Some(260), "a kill of the living is a hit");
-    let mut w = world(None, Some(300));
-    strike(&mut w, "zz_ghoul", false, false);
-    assert_eq!(strain(&w), Some(260), "a hit on the undead is a hit");
-    strike(&mut w, "zz_ghoul", false, true);
-    assert_eq!(strain(&w), Some(0), "its death takes it all");
+    let after_a_hit = 300 - shrives().0;
+    for (target, kill, left) in [
+        ("zz_brute", true, after_a_hit),
+        ("zz_ghoul", false, after_a_hit),
+        ("zz_ghoul", true, 0),
+    ] {
+        let mut w = world(None, Some(300));
+        if kill {
+            fell(&mut w, target);
+        }
+        strike(&mut w, target, Rolled::Hit);
+        assert_eq!(strain(&w), Some(left), "{target}, killed: {kill}");
+    }
 }
 
 #[test]
 fn a_miss_another_weapon_or_one_who_never_prayed_takes_nothing() {
     // One who never prayed has no strain, and gets none.
     let mut w = world(None, None);
-    strike(&mut w, "zz_brute", true, false);
+    strike(&mut w, "zz_brute", Rolled::Critical);
     assert_eq!(w.state.progress.prayer, None);
     // A plain mace takes nothing off.
     let mace = Stack::one(CONTENT.object_id("mace").expect("a mace"));
     let mut w = world(Some(mace), Some(300));
-    strike(&mut w, "zz_brute", true, false);
+    strike(&mut w, "zz_brute", Rolled::Critical);
     assert_eq!(strain(&w), Some(300));
     // A miss takes nothing off.
     let mut w = world(None, Some(300));
-    let target = foe(&w, "zz_brute");
-    let player = w.state.player;
-    let mut profile = w.state.actors[&player].melee(w.content());
-    profile.to_hit -= 1000;
-    let blow = w.attack_with(player, target, AttackKind::Melee, profile, &mut Vec::new());
-    assert!(!blow.expect("a blow").strike.is_hit());
+    strike(&mut w, "zz_brute", Rolled::Miss);
     assert_eq!(strain(&w), Some(300));
 }

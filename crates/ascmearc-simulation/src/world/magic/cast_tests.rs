@@ -3,31 +3,24 @@
 //! and the draws a cast makes. Spells the casters do not have are
 //! tried as the wizard's Arcane bolt, its file replaced (the ability's id is the spell's).
 
-use crate::action::Event;
+use crate::action::{Event, Outcome};
 use crate::combat::Strike;
+use crate::object::Stack;
 use crate::test_support::{
-    Rolled, draws, kobold_at, last, learn, level_to_spent, no_miscasts, rig_each, run, scene,
-    showcase_caster, spell_id,
+    Rolled, affixed, bolt_of, draws, kobold_at, last, learn, level_to_spent, no_miscasts, object,
+    outfit, rig_check, rig_each, showcase_caster, spell_id, wear,
 };
 use crate::world::*;
 
 use crate::stats::{PerStat, Stat, Stats};
 
-/// The built-in content with the wizard's Arcane bolt (level 6) as `body` says: its shape,
-/// resolution, and dice.
+/// [`bolt_of`] force as `body` says, and a deaf kobold: no hearing check draws on the stream
+/// counts.
 fn content_with_bolt(body: &str) -> Arc<Content> {
-    let text = format!(
-        "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arcane_bolt\"\nname = \"Arcane bolt\"\ndescription = \"x\"\n\
-         difficulty = 14\nschool = \"evocation\"\nkind = \"damage\"\ndamage_type = \"force\"\n{body}\n"
-    );
-    // A deaf kobold: no hearing check draws on the stream counts.
     let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    (scene("").without_miscasts())
-        .file("data/spells/arcane_bolt.toml", &text)
-        .file(
-            "data/creatures/kobold.toml",
-            &kobold.replacen("ears = -2\n", "", 1),
-        )
+    let kobold = kobold.replacen("ears = -2\n", "", 1);
+    (bolt_of("force", body))
+        .file("data/creatures/kobold.toml", &kobold)
         .content()
 }
 
@@ -42,9 +35,7 @@ fn only(w: &mut World, target: ActorId) {
 fn wizard(content: Arc<Content>) -> World {
     let mut w = showcase_caster(content, "wizard");
     level_to_spent(&mut w, 18);
-    w.player_mut()
-        .spells
-        .insert(spell_id("arcane_bolt"), crate::skills::Trained::at(10));
+    learn(&mut w, "arcane_bolt");
     // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
     // read the plain costs.
     w.player_forgets("frugal_caster");
@@ -104,8 +95,12 @@ fn ray_rolled(rolled: Rolled) -> (Vec<Strike>, i32) {
 
 #[test]
 fn an_attack_spell_strikes_the_first_creature_on_its_way() {
-    let (strikes, _) = ray_rolled(Rolled::Hit);
+    let (mut w, target, label) = ray_at_a_kobold();
+    let behind = kobold_at(&mut w, (2, 0), 10_000);
+    rig_each(&mut w, &[(&label, &|rng| Rolled::Hit.rolls(rng))]);
+    let (strikes, _) = cast_at(&mut w, (3, 0), (target, (1, 0)));
     assert_eq!(strikes, [Strike::Hit { critical: false }]);
+    assert_eq!(w.state.actors[&behind].hp, 10_000, "the one behind");
 }
 
 #[test]
@@ -221,8 +216,9 @@ fn a_line_strikes_everyone_on_it_and_a_bolt_the_first() {
     }
 }
 
-#[test]
-fn a_cone_fans_out_toward_its_aim() {
+/// A cone of three cells cast due east: the world, what the cast did, and a kobold inside the fan
+/// and one beside it, of 100 hit points.
+fn coned() -> (World, Outcome, [ActorId; 2]) {
     let mut w = wizard(content_with_bolt(
         "shape = \"cone\"\nresolution = \"area\"\nlength = 3\ndamage = \"2d6\"\n\
          cast = { effect = \"fireball\" }",
@@ -230,16 +226,22 @@ fn a_cone_fans_out_toward_its_aim() {
     let ahead = kobold_at(&mut w, (2, 1), 100);
     let aside = kobold_at(&mut w, (0, 2), 100);
     let here = w.player_pos();
-    let mana = w.state.player().mana;
-    let out = w.apply(&Action::Cast(
-        "arcane_bolt".into(),
-        Some(Pos::new(here.x + 3, here.y)),
-    ));
+    let aim = Pos::new(here.x + 3, here.y);
+    let out = w.apply(&Action::Cast("arcane_bolt".into(), Some(aim)));
+    (w, out, [ahead, aside])
+}
+
+#[test]
+fn a_cone_fans_out_toward_its_aim() {
+    let (w, _, [ahead, aside]) = coned();
     assert!(w.state.actors[&ahead].hp < 100, "in the cone");
     assert_eq!(w.state.actors[&aside].hp, 100, "beside it");
-    // Level 6 × 1.6 = 9.6: 10 mana.
-    assert_eq!(mana - w.state.player().mana, 10);
-    // Drawn as a burst around the caster over the cone's cells.
+}
+
+#[test]
+fn a_cone_is_drawn_as_a_burst_about_its_caster_over_its_own_cells() {
+    let (w, out, _) = coned();
+    let here = w.player_pos();
     let drawn = out.events.iter().any(|e| {
         matches!(e, Event::Spell { shape: crate::action::SpellShape::Burst { center, radius: 3 }, cells, .. }
             if *center == here && cells.contains(&Pos::new(here.x + 2, here.y + 1))
@@ -277,11 +279,14 @@ fn a_touch_strikes_the_one_beside() {
 }
 
 #[test]
-fn a_touch_costs_its_level_times_seven_tenths() {
+fn a_cast_costs_what_the_rules_ask_for_its_shape() {
     let (mut w, target) = touch_wizard();
     cast_at(&mut w, (1, 0), (target, (1, 0)));
-    // Level 6 × 0.7: 4 mana.
-    assert_eq!(40 - w.state.player().mana, 4);
+    let content = w.content().clone();
+    let touch = content.spell(spell_id("arcane_bolt"));
+    let cost = content.spell_rules().mana(touch, 0);
+    assert!(cost > 0);
+    assert_eq!(40 - w.state.player().mana, cost);
 }
 
 /// `plain` mana with the most talents and items may take off (`talent::MAX_MANA_CUT`), rounded
@@ -295,30 +300,8 @@ fn least(plain: i32) -> i32 {
 fn take_every_cut(w: &mut World) {
     w.player_takes("school_focus", Some("evocation"));
     w.player_takes("frugal_caster", None);
-    let content = w.content().clone();
-    let magic = crate::magic::Magic {
-        rarity: crate::magic::Rarity::Magic,
-        level: 1,
-        affixes: vec![crate::magic::Affix {
-            id: "of_thrift".into(),
-            tier: 1,
-            value: 40,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let ring = content.object_id("iron_ring").expect("a ring");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::with_magic(ring, 1, magic), &content);
-    let item = me.inventory.len() - 1;
-    let slot = content.slot_id("left_ring").expect("the slot");
-    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.edit(&content).inventory.put_on(&taken, item, &content);
+    let ring = affixed(w.content(), "iron_ring", &[("of_thrift", 40)]);
+    wear(w, w.state.player, ring);
 }
 
 #[test]
@@ -345,57 +328,39 @@ fn a_cast_under_a_stack_of_mana_cuts_spends_half() {
 }
 
 #[test]
-fn armour_makes_spells_dearer() {
-    let mut w = showcase_caster(no_miscasts(), "wizard");
-    level_to_spent(&mut w, 18);
-    learn(&mut w, "arcane_bolt");
-    // `levelup:auto` takes Frugal caster at 18 (it took Attuned before it went); these tests
-    // read the plain costs.
-    w.player_forgets("frugal_caster");
+fn armour_makes_spells_dearer_and_the_menu_says_so() {
+    let mut w = wizard(no_miscasts());
     let content = w.content().clone();
-    let bolt = content.spell_of(spell_id("arcane_bolt")).expect("the bolt");
-    assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
-    let plate = content.object_id("plate_armour").expect("plate");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(plate, 1), &content);
-    let item = me.inventory.len() - 1;
-    run(&mut w, &format!("equip:body:{item}"));
-    // 22 kg at 2 % a kilogram.
-    assert_eq!(w.state.player().armour_spell_cost(&content), 44);
-    // 6 × 1.8 × 1.44 = 15.55.
-    assert_eq!(w.state.player().spell_cost(&content, bolt), 16);
-    assert_eq!(
-        w.perception().own_spell_cost(spell_id("arcane_bolt")),
-        Some(16)
-    );
+    let (id, rules) = (spell_id("arcane_bolt"), content.spell_rules());
+    let bolt = content.spell(id);
+    let plain = w.state.player().spell_cost(&content, bolt);
+    assert_eq!(plain, rules.mana(bolt, 0));
+    let plate = Stack::one(object(&w, "plate_armour"));
+    let player = w.state.player;
+    outfit(&mut w, player, [plate]);
+    *w.perception = w.computed_perception();
+    let armour = w.state.player().armour_spell_cost(&content);
+    let dearer = w.state.player().spell_cost(&content, bolt);
+    assert_eq!(dearer, rules.mana(bolt, armour));
+    assert!(dearer > plain);
+    assert_eq!(w.perception().own_spell_cost(id), Some(dearer));
 }
 
 #[test]
 fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
-    let mut w = showcase_caster(no_miscasts(), "wizard");
-    level_to_spent(&mut w, 18);
-    // The shipped Arcane bolt: length 6; `willpower 14 7, 18 8`, the old rounding's values.
-    let mut reach_at = |score: u8| {
-        let mut scores = PerStat::splat(14);
-        scores[Stat::Willpower] = score;
-        w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
-        w.perception()
-            .own_spell_reach(spell_id("arcane_bolt"))
-            .and_then(|r| r.range)
-    };
-    assert_eq!(
-        [
-            reach_at(10),
-            reach_at(13),
-            reach_at(14),
-            reach_at(17),
-            reach_at(18),
-            reach_at(30)
-        ],
-        [Some(6), Some(6), Some(7), Some(7), Some(8), Some(8)]
-    );
+    let mut w = wizard(content_with_bolt(
+        "shape = \"bolt\"\nresolution = \"auto\"\nrange = 6\ndamage = \"2d6\"\n\
+         [spell.grows]\nrange = \"willpower 14 7, 18 9\"",
+    ));
+    for (score, range) in [(10, 6), (13, 6), (14, 7), (17, 7), (18, 9), (30, 9)] {
+        scores(&mut w, &[(Stat::Willpower, score)]);
+        let reach = w.perception().own_spell_reach(spell_id("arcane_bolt"));
+        assert_eq!(
+            reach.and_then(|r| r.range),
+            Some(range),
+            "Willpower {score}"
+        );
+    }
 }
 
 #[test]
@@ -457,71 +422,53 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
     assert_eq!(own_roll(&w), "2d6", "15 drained to 12");
 }
 
-/// A cast at each rung draws exactly the dice of that rung, one draw a die in group order, and
-/// nothing before them (an auto bolt has no attack roll): the damage is that roll on the same
-/// stream.
 #[test]
 fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
     let content = content_with_bolt(LADDER_BOLT);
     let mut w = wizard(content.clone());
     let target = kobold_at(&mut w, (2, 0), 10_000);
     only(&mut w, target);
+    w.player_mut().weapon_skills = Default::default();
+    let id = spell_id("arcane_bolt");
     for score in [10, 13, 16, 19] {
         scores(&mut w, &[(Stat::Intelligence, score)]);
+        let me = w.state.player();
+        let bonus = me.cast_bonus(&content, content.spell(id));
+        let difficulty = me.cast_difficulty(&content, (id, content.spell(id)));
+        // Made: a failed check draws a total too (`miscast.rs`).
+        rig_check(&mut w, "miscast/check/player", bonus, difficulty, true);
+        let label = format!("cast/auto/player/{}", w.state.actors.key(target));
         let roll: crate::dice::Roll = own_roll(&w).parse().expect("a roll");
-        for _ in 0..20 {
-            let label = format!("cast/auto/player/{}", w.state.actors.key(target));
-            let mut rng = crate::test_support::peek(&w, &label);
-            // The Spellcraft check, and on a failure its total (`miscast.rs`).
-            w.player_mut().weapon_skills = Default::default();
-            let (me, bolt) = (w.state.player(), content.spell(spell_id("arcane_bolt")));
-            let check = format!("miscast/check/{}", me.key);
-            let failed = crate::check::roll(
-                &mut crate::test_support::peek(&w, &check),
-                me.cast_bonus(&content, bolt),
-                me.cast_difficulty(&content, (spell_id("arcane_bolt"), bolt)),
-            ) != crate::check::Checked::Made;
-            let before = draws(&w);
-            let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
-            // Less a hit point the kobold may have mended as the turn passed.
-            let rolled = roll.roll(&mut rng, 0);
-            assert!(
-                (rolled - 1..=rolled).contains(&hurt),
-                "Intelligence {score}: {hurt}"
-            );
-            assert_eq!(
-                draws(&w),
-                before + 2 + u64::from(failed),
-                "nothing more drawn at Intelligence {score}"
-            );
-        }
+        let rolled = roll.roll(&mut crate::test_support::peek(&w, &label), 0);
+        let before = draws(&w);
+        let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
+        // Less a hit point the kobold may have mended as the turn passed.
+        assert!(
+            (rolled - 1..=rolled).contains(&hurt),
+            "Intelligence {score}: {hurt}"
+        );
+        assert_eq!(draws(&w), before + 2, "the check and the roll at {score}");
     }
 }
 
-/// The boundary of a rung (Intelligence 15 → 16) changes the roll and nothing else: the reach,
-/// the cost, the to-hit stay.
 #[test]
 fn a_rungs_boundary_changes_the_roll_and_nothing_else() {
-    let mut w = wizard(no_miscasts());
+    let mut w = wizard(content_with_bolt(LADDER_BOLT));
     let content = w.content().clone();
-    let fireball = content.spell(spell_id("fireball"));
-    let read = |w: &World| {
+    let bolt = content.spell(spell_id("arcane_bolt"));
+    let mut at = |score: u8| {
+        scores(&mut w, &[(Stat::Intelligence, score)]);
         let me = w.state.player();
-        (
-            me.spell_roll(&content, fireball, CastBy::Own)
-                .map(|r| r.to_string()),
-            me.spell_reach(&content, fireball),
-            me.spell_cost(&content, fireball),
-            me.spell_to_hit(&content, fireball),
-        )
+        let rest = (
+            me.spell_reach(&content, bolt),
+            me.spell_cost(&content, bolt),
+            me.spell_to_hit(&content, bolt),
+        );
+        (own_roll(&w), rest)
     };
-    scores(&mut w, &[(Stat::Intelligence, 15)]);
-    let before = read(&w);
-    scores(&mut w, &[(Stat::Intelligence, 16)]);
-    let after = read(&w);
-    assert_eq!(before.0.as_deref(), Some("6d6"));
-    assert_eq!(after.0.as_deref(), Some("8d6"));
-    assert_eq!((before.1, before.2, before.3), (after.1, after.2, after.3));
+    let (before, after) = (at(15), at(16));
+    assert_eq!((before.0.as_str(), after.0.as_str()), ("3d6", "3d8"));
+    assert_eq!(before.1, after.1);
 }
 
 /// Sure hand's reroll (the roll hook) on a 3d6 auto bolt, the cast's draw rigged so that its

@@ -24,6 +24,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Dependency audit | `cargo deny --all-features check` |
 | Screenshot smoke test | `cargo xtask smoke` |
 | Balance probes (a local report, never in CI) | `cargo run --release -p xtask -- balance` (`--seeds N`, `--only TEXT`, `--strict`; `docs/dev/balance.md`) |
+| Train a cave style's weights | `cargo run --release -p xtask -- style ID` (`--gens N`; `xtask/src/style.rs`) |
 | Short GIF for a PR | `cargo xtask clip --scenario arena --actions "effect:fireball@30,14" -o target/x.gif` (`--strip N`: a PNG of N frames too; `--keep-frames DIR`) |
 | Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |

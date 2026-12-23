@@ -1,12 +1,12 @@
 //! Item damage (`world/combat/item_damage.rs`): every material's `resists` reviewed and loaded,
-//! the one check by the material's chance over seeds, never a material against a failed
-//! attempt, damaged then destroyed.
+//! the one check by the material's chance, never a material against a failed attempt, damaged
+//! then destroyed.
 
 use super::item_damage::Harmed;
 use crate::content::{ContentFiles, ItemHarm};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{draws, rig};
+use crate::test_support::{affixed, at_the_edge, draws, object};
 use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
@@ -17,44 +17,36 @@ fn sword_of(material: &str) -> World {
     let m = content.material_id(material).expect(material);
     let stack = Stack::one(content.object_id("long_sword").expect("sword"))
         .with_parts(vec![ItemPart::material(&content, None, m)]);
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.push(stack, &content);
+    let mut me = w.edit_player();
+    me.inventory.set_equipment(Default::default(), &content);
+    me.inventory.set_stacks(vec![stack], &content);
+    drop(me);
     w
 }
 
 #[test]
-fn an_item_withstands_harm_by_its_materials_chance() {
+fn an_item_withstands_harm_by_its_main_materials_chance() {
     use ItemHarm::{Acid, Fire, Rust, Work};
-    for (material, harm, percent) in [
-        ("cloth", Acid, 0),
-        ("cloth", Fire, 0),
-        ("cloth", Rust, 100),
-        ("iron", Rust, 0),
-        ("steel", Acid, 20),
-        ("gold", Acid, 95),
-        ("mithril", Rust, 100),
-        ("mithril", Work, 0),
-        ("adamantium", Acid, 100),
-        ("adamantium", Work, 100),
-    ] {
+    let mut chances = std::collections::BTreeSet::new();
+    for material in ["cloth", "iron", "steel", "gold", "mithril"] {
         let sword = sword_of(material);
-        assert_eq!(sword.withstand(0, harm), percent, "{material}, {harm:?}");
+        let id = sword.content().material_id(material).expect(material);
+        for harm in [Acid, Fire, Rust, Work] {
+            let own = sword.content().material(id).resists().of(harm);
+            assert_eq!(sword.withstand(0, harm), own, "{material}, {harm:?}");
+            chances.insert(own);
+        }
     }
+    assert!(chances.len() > 2, "{chances:?}");
 }
 
 #[test]
 fn a_chance_between_is_one_draw_of_it() {
-    for (withstood, came) in [(true, Harmed::Withstood), (false, Harmed::Damaged)] {
-        let mut w = sword_of("steel");
-        rig(&mut w, "item_damage/withstands/player", |r| {
-            r.chance(20) == withstood
-        });
-        assert_eq!(w.harm_item(0, ItemHarm::Acid), came);
-    }
+    let w = sword_of("steel");
+    let chance = u32::from(w.withstand(0, ItemHarm::Acid));
+    let label = "item_damage/withstands/player";
+    let came = (Harmed::Withstood, Harmed::Damaged);
+    at_the_edge(&w, label, chance, |w| w.harm_item(0, ItemHarm::Acid), came);
 }
 
 #[test]
@@ -75,24 +67,21 @@ fn no_material_withstands_a_failed_attempt_and_the_extremes_draw_nothing() {
 }
 
 #[test]
-fn adamantium_is_never_damaged_by_anything() {
-    // A proof material withstands every harm, a failed attempt too, drawing nothing; it is
-    // not protected (it may still be salvaged or set).
-    let w = sword_of("adamantium");
+fn a_proof_material_withstands_every_harm_undrawn_but_is_not_protected() {
+    // It may still be salvaged or set.
+    let mut w = sword_of("adamantium");
     assert!(!w.item_protected(&w.state.player().inventory[0]));
+    let before = draws(&w);
     for harm in [
         ItemHarm::Acid,
-        ItemHarm::Rust,
         ItemHarm::Fire,
+        ItemHarm::Rust,
         ItemHarm::Work,
     ] {
-        let mut v = w.clone();
-        let rng = draws(&v);
-        assert_eq!(v.harm_item(0, harm), Harmed::Withstood, "{harm:?}");
-        assert_eq!(draws(&v), rng, "{harm:?}: nothing drawn");
-        assert!(v.state.player().inventory[0].worked().is_none());
+        assert_eq!(w.harm_item(0, harm), Harmed::Withstood, "{harm:?}");
     }
-    assert!(harmed_by_all(&w).iter().all(|h| *h == Harmed::Withstood));
+    assert_eq!(draws(&w), before);
+    assert!(w.state.player().inventory[0].worked().is_none());
 }
 
 #[test]
@@ -130,87 +119,60 @@ fn the_loader_refuses_an_unknown_key_and_a_kind_left_out() {
 }
 
 /// The pack's first place made a long sword of the base material with `affixes` (each at its
-/// first tier, value 1), `unique` if given.
+/// first tier, value 1), or `unique`.
 fn make_magic(w: &mut World, unique: Option<&str>, affixes: &[&str]) {
     let content = w.content.clone();
-    use crate::magic::{Affix, Magic, Rarity};
-    let magic = Magic {
-        rarity: if unique.is_some() {
-            Rarity::Unique
-        } else {
-            Rarity::Magic
-        },
-        level: 6,
-        affixes: (affixes.iter())
-            .map(|id| Affix {
-                id: (*id).into(),
-                tier: 1,
-                value: 1,
-            })
-            .collect(),
-        name: unique.map(|_| "Widowmaker".into()),
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: unique.map(Into::into),
+    let affixes: Vec<(&str, i32)> = affixes.iter().map(|id| (*id, 1)).collect();
+    let made = match unique {
+        Some(id) => content.unique(id).expect(id).stack.clone(),
+        None => affixed(&content, "long_sword", &affixes),
     };
-    let sword = w.content().object_id("long_sword").expect("sword");
-    w.edit_player()
-        .inventory
-        .change(0, &content, |s| *s = Stack::with_magic(sword, 1, magic));
+    (w.edit_player().inventory).change(0, &content, |s| *s = made);
 }
 
-/// What every harm does to the pack's first item, from undamaged, over fates.
-fn harmed_by_all(w: &World) -> Vec<Harmed> {
-    let harms = [
-        ItemHarm::Acid,
-        ItemHarm::Rust,
-        ItemHarm::Fire,
-        ItemHarm::Work,
-    ];
-    (0..20u64)
-        .flat_map(|n| harms.map(|h| (n, h)))
-        .map(|(n, harm)| {
-            let mut v = w.clone();
-            v.reseed(n);
-            let rng = draws(&v);
-            let protected = v.item_protected(&v.state.player().inventory[0]);
-            let came = v.harm_item(0, harm);
-            if protected {
-                assert_eq!(draws(&v), rng, "protection draws nothing");
-            }
-            came
-        })
-        .collect()
+/// What `harm` does to the pack's first item from undamaged, by no draw.
+fn harmed(w: &World, harm: ItemHarm) -> Harmed {
+    let mut v = w.clone();
+    let came = v.harm_item(0, harm);
+    assert_eq!(draws(&v), draws(w), "{harm:?}");
+    came
 }
 
 #[test]
 fn uniques_proof_and_quest_objects_withstand_every_harm() {
-    // Iron rusts nearly always, and no material withstands a failed attempt.
     let plain = sword_of("iron");
-    let content = plain.content.clone();
-    assert!(harmed_by_all(&plain).contains(&Harmed::Damaged));
-    let mut unique = plain.clone();
-    make_magic(&mut unique, Some("widowmaker"), &[]);
-    let mut proof = plain.clone();
-    make_magic(&mut proof, None, &["of_proof"]);
-    let mut sharp = plain.clone();
-    make_magic(&mut sharp, None, &["sharp"]);
-    assert!(
-        harmed_by_all(&sharp).contains(&Harmed::Damaged),
-        "another affix protects nothing"
-    );
+    let magic = |unique, affixes: &[&str]| {
+        let mut w = plain.clone();
+        make_magic(&mut w, unique, affixes);
+        w
+    };
     // The showcase's apples quest asks for apples.
     let mut apples = plain.clone();
-    let apple = apples.content().object_id("apple").expect("apple");
-    apples
-        .player_mut()
-        .edit(&content)
-        .inventory
-        .change(0, &content, |s| *s = Stack::new(apple, 5));
-    for w in [&unique, &proof, &apples] {
-        assert!(w.item_protected(&w.state.player().inventory[0]));
-        assert!(harmed_by_all(w).iter().all(|h| *h == Harmed::Withstood));
+    let apple = Stack::new(object(&apples, "apple"), 5);
+    let content = plain.content.clone();
+    (apples.edit_player().inventory).change(0, &content, |s| *s = apple);
+    for (what, w, protected) in [
+        ("plain", &plain, false),
+        ("another affix", &magic(None, &["sharp"]), false),
+        ("a unique", &magic(Some("widowmaker"), &[]), true),
+        ("proof", &magic(None, &["of_proof"]), true),
+        ("a quest's", &apples, true),
+    ] {
+        let item = &w.state.player().inventory[0];
+        assert_eq!(w.item_protected(item), protected, "{what}");
+        if protected {
+            for harm in [
+                ItemHarm::Acid,
+                ItemHarm::Fire,
+                ItemHarm::Rust,
+                ItemHarm::Work,
+            ] {
+                assert_eq!(harmed(w, harm), Harmed::Withstood, "{what}, {harm:?}");
+            }
+        } else {
+            // A failed attempt, which no iron withstands.
+            assert_eq!(harmed(w, ItemHarm::Work), Harmed::Damaged, "{what}");
+        }
     }
 }
 
@@ -237,18 +199,15 @@ fn the_runs_quest_objects_are_protected_and_rewards_only_when_needed() {
     for o in &asked {
         assert!(quest.contains(o), "{}", content.object(*o).id);
     }
+    let kept: BTreeSet<_> = content.quest_unique_objects().collect();
     let mut unneeded = 0;
     for q in content.quests() {
         for s in &q.reward.items {
+            let needed = asked.contains(&s.object) || kept.contains(&s.object);
             let plain = Stack::new(s.object, 1);
-            assert_eq!(
-                w.item_protected(&plain),
-                quest.contains(&s.object),
-                "{}'s reward {}",
-                q.id,
-                content.object(s.object).id
-            );
-            unneeded += usize::from(!quest.contains(&s.object));
+            let what = &content.object(s.object).id;
+            assert_eq!(w.item_protected(&plain), needed, "{}'s reward {what}", q.id);
+            unneeded += usize::from(!needed);
         }
     }
     assert!(unneeded > 0, "some reward is an ordinary item");

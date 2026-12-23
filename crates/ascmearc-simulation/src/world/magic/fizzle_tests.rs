@@ -2,9 +2,9 @@
 //! paid, and a `fizzle` entry of the miscast table stops the spell there: it harms nothing, and
 //! the mana and the time are spent. The loader keeps fizzles in the protected half.
 
-use super::miscast_tests::{spark, wizard};
+use super::miscast_tests::{builtin_text, spark, wizard};
 use crate::content::ContentFiles;
-use crate::test_support::{builtin, every_spell_at, said, scene};
+use crate::test_support::{builtin, every_spell_at, refused_files, said, scene};
 use crate::world::*;
 
 /// The built-in content where every cast misses its check by far (every spell at difficulty
@@ -73,38 +73,21 @@ fn a_creatures_fizzled_spark_harms_nothing_and_spends_its_mana() {
 }
 
 #[test]
-fn a_miscast_row_above_safe_below_with_fizzle_is_refused() {
-    let with_fizzle = |id: &str| {
+fn a_fizzle_that_reaches_past_the_protected_half_is_refused() {
+    let c = builtin();
+    let rules = c.miscast_rules();
+    let file = |id: &str| {
         let path = format!("data/miscasts/{id}.toml");
-        let text = std::fs::read_to_string(format!(
-            "{}/../../assets/{path}",
-            env!("CARGO_MANIFEST_DIR")
-        ))
-        .expect("its file");
-        scene("")
-            .file(&path, &format!("{}\nfizzle = true\n", text.trim_end()))
-            .load()
+        let text = format!("{}\nfizzle = true\n", builtin_text(&path).trim_end());
+        (path, text)
     };
-    let c = builtin();
-    let rules = c.miscast_rules();
-    let (first, last) = (&c.miscasts()[0], c.miscasts().last().expect("a last row"));
-    assert!(rules.protects(first) && !rules.protects(last));
-    assert!(with_fizzle(&first.id).is_ok(), "a protected row may fizzle");
-    assert!(with_fizzle(&last.id).is_err(), "the open last row may not");
-    let reaching = (c.miscasts().iter())
-        .find(|m| m.from >= rules.safe_below)
-        .expect("a row past the protected half");
-    assert!(
-        with_fizzle(&reaching.id).is_err(),
-        "{} may not",
-        reaching.id
-    );
-}
-
-#[test]
-fn every_built_in_fizzle_is_protected() {
-    let c = builtin();
-    let rules = c.miscast_rules();
-    assert!((c.miscasts().iter()).any(|m| m.fizzle));
-    assert!((c.miscasts().iter()).all(|m| !m.fizzle || rules.protects(m)));
+    let first = &c.miscasts()[0];
+    assert!(rules.protects(first));
+    let (path, text) = file(&first.id);
+    assert!(scene("").file(&path, &text).load().is_ok());
+    let past = c.miscasts().iter().find(|m| m.from >= rules.safe_below);
+    for m in [past, c.miscasts().last()] {
+        let (path, text) = file(&m.expect("an entry").id);
+        refused_files(&[(&path, text, "fizzles are protected")]);
+    }
 }

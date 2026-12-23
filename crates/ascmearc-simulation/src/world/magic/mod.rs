@@ -65,7 +65,6 @@ cfg_if! {
         mod mana_tests;
         mod miscast_stat_tests;
         pub(in crate::world) mod miscast_tests;
-        mod necromancy_rank_tests;
         mod read_tests;
         mod rod_tests;
         mod ruin_tests;
@@ -82,7 +81,6 @@ cfg_if! {
         mod spell_value_tests;
         mod summon_spell_tests;
         mod teleport_tests;
-        mod transmutation_rank_tests;
         mod zap_tests;
         mod zone_tests;
     }

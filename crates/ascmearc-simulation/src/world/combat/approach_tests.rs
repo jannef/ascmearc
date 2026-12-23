@@ -1,10 +1,9 @@
 //! The unseen approach (`approach.rs`): the Stampers' steps counted, the blow that is a
 //! sneak attack whatever its target knows (it counts as unaware), and the silent steps.
 
-use crate::action::AttackKind;
 use crate::noise::{self, Act};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Scene, run, scene};
+use crate::test_support::{CONTENT, Scene, outfit, run, scene};
 use crate::world::test_casters::{cast_untrained, learn};
 use crate::world::*;
 
@@ -24,17 +23,8 @@ fn hall() -> Scene {
 /// The player wears the Stampers, and carries nothing else.
 fn shod(w: &mut World) {
     let boots = CONTENT.unique("stampers").expect("the Stampers");
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![boots.stack.clone()], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content)
-        .inventory
-        .put_on(&[content.slot_id("feet").expect("feet")], 0, &content);
+    let player = w.state.player;
+    outfit(w, player, [boots.stack.clone()]);
 }
 
 fn kobold(w: &World) -> ActorId {
@@ -81,53 +71,25 @@ fn an_attack_spell_spends_the_steps() {
 
 #[test]
 fn the_blow_of_an_approach_is_a_sneak_attack_whatever_it_knows() {
-    let mut w = hall().world();
-    let content = w.content.clone();
-    shod(&mut w);
-    let player = w.state.player;
-    let foe = kobold(&w);
-    let beside = w.player_pos().step(Dir::E);
-    let kobold = w.state.actors.get_mut(&foe).expect("kobold");
-    kobold.pos = beside;
-    kobold.hp = 10_000;
+    let mut hall = hall().world();
+    let (player, foe) = (hall.state.player, kobold(&hall));
+    let beside = hall.player_pos().step(Dir::E);
     // It hunts the player and sees them: no sneak attack of itself.
+    let kobold = hall.state.actors.get_mut(&foe).expect("kobold");
+    kobold.pos = beside;
     kobold.mind.last_seen = Some(beside);
     kobold.noticed.insert(ActorKey::PLAYER, 0);
-    let them = w.state.actors[&foe].clone();
-    let me = w.state.player().clone();
-    let strike = |w: &mut World, steps: u8| {
-        w.state.actors.insert(player, me.clone());
-        w.state.actors.insert(foe, them.clone());
-        w.state.unseen_steps = steps;
-        let mut profile = w.state.player().melee(w.content());
-        profile.to_hit += 100;
-        w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
-        let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
-        (sneak, w.state.unseen_steps)
-    };
-    assert_eq!(
-        strike(&mut w, 2),
-        (Some(false), 0),
-        "two steps are no approach"
-    );
-    assert_eq!(
-        strike(&mut w, 3),
-        (Some(true), 0),
-        "a sneak attack (×M), the count spent"
-    );
     // Without the Stampers the count is nothing.
-    let mut bare = me.clone();
-    bare.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    w.state.actors.insert(player, bare);
-    w.state.actors.insert(foe, them.clone());
-    w.state.unseen_steps = 3;
-    let mut profile = w.state.player().melee(w.content());
-    profile.to_hit += 100;
-    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
-    let sneak = w.sneak_log.last().map(|&(_, _, unseen)| unseen);
-    assert_eq!(sneak, Some(false));
+    for (stampers, steps, sneak) in [(true, 2, false), (true, 3, true), (false, 3, false)] {
+        let mut w = hall.clone();
+        if stampers {
+            shod(&mut w);
+        }
+        w.state.unseen_steps = steps;
+        w.attack(player, foe, &mut Vec::new());
+        assert_eq!(w.sneak_log, [(player, foe, sneak)], "{stampers}, {steps}");
+        assert!(!stampers || w.state.unseen_steps == 0, "{steps}: spent");
+    }
 }
 
 #[test]
@@ -141,17 +103,8 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     };
     // Plain leather boots make a sound.
     let plain = Stack::new(CONTENT.object_id("leather_boots").expect("boots"), 1);
-    let content = w.content().clone();
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![plain], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content)
-        .inventory
-        .put_on(&[content.slot_id("feet").expect("feet")], 0, &content);
+    let player = w.state.player;
+    outfit(&mut w, player, [plain]);
     assert!(loud(&w).is_some());
     shod(&mut w);
     assert_eq!(loud(&w), None);

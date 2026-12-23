@@ -28,12 +28,12 @@ const ROOMS: &str = "\
 /// is taken away: lurking is about a hostile it sees, so these meenlocks notice each other at
 /// once (with their Stealth, one may miss the other and walk into its blow, `notice_tests.rs`).
 fn world_with(map: &str, lurks: bool) -> World {
-    let meenlock = include_str!("../../../../../assets/data/creatures/meenlock.toml");
-    let mut meenlock = meenlock.replacen("skills = { stealth = 100 }\n", "", 1);
+    let file = "data/creatures/meenlock.toml";
+    let mut hall = scene(map.trim_end()).edit(file, "skills = { stealth = 100 }\n", "");
     if !lurks {
-        meenlock = meenlock.replacen(", \"lurker\"", "", 1);
+        hall = hall.edit(file, ", \"lurker\"", "");
     }
-    (scene(map.trim_end()).file("data/creatures/meenlock.toml", &meenlock))
+    (hall)
         .legend('m', "creature = \"meenlock\", faction = \"unseelie\"")
         .legend('n', "creature = \"meenlock\", faction = \"seelie\"")
         .world()

@@ -673,6 +673,45 @@ mod tests {
         refused(&[("faiths", own, "deeds = { consecrate = 100001 }", worth)]);
     }
 
+    /// Sacrifice rules of numbers no two alike.
+    fn sacrifice(content: &Content) -> SacrificeRules {
+        SacrificeRules {
+            gold: 10,
+            ease: 50,
+            great: 1,
+            corpse: 3,
+            living: 7,
+            coins: BTreeMap::from([(content.object_id("copper_coin").expect("copper"), 4)]),
+        }
+    }
+
+    #[test]
+    fn an_offering_is_worth_its_level_its_rate_or_its_value() {
+        use crate::object::Stack;
+        let content = content();
+        let rules = sacrifice(&content);
+        let kobold = content.creature_id("kobold").expect("a kobold");
+        let level = u64::from(content.creature(kobold).level);
+        assert!(level > 1);
+        assert_eq!(rules.living_worth(&content, kobold), 7 * level * 100);
+        let corpses = Stack::new(content.corpse_of(kobold).expect("a corpse"), 2);
+        assert_eq!(rules.worth(&content, &corpses), 2 * 3 * level * 100);
+        let copper = Stack::new(content.object_id("copper_coin").expect("copper"), 6);
+        assert_eq!(rules.worth(&content, &copper), 150, "6 at 4 to a gold coin");
+        let sword = Stack::one(content.object_id("long_sword").expect("a sword"));
+        assert_eq!(rules.worth(&content, &sword), sword.value(&content) * 100);
+    }
+
+    #[test]
+    fn an_offering_buys_whole_points_and_eases_its_percent_of_them() {
+        let rules = sacrifice(&content());
+        // Hundredths of a gold coin times a row's percent: a point is 10 gold at 100.
+        let point = 10 * 100 * 100;
+        let bought = [point - 1, point, 11 * point - 1, 60 * point].map(|w| rules.piety(w, 50));
+        assert_eq!(bought, [0, 1, 10, 50], "rounded down, never past the most");
+        assert_eq!([-5, 0, 5, 10].map(|p| rules.eased(p)), [0, 0, 2, 5]);
+    }
+
     /// A fixture faith on `side` with `own` as its `[faith.piety]` (the first faith's other
     /// fields, which the merge never reads).
     fn faith(content: &Content, side: Option<Alignment>, own: Option<FaithPiety>) -> FaithDef {

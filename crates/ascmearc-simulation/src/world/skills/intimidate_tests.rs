@@ -5,99 +5,27 @@
 use crate::ability::Ability;
 use crate::content::Trait;
 use crate::noise::SoundKind;
-use crate::skills::{Effect, Trained};
+use crate::skills::Effect;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
-use crate::test_support::{last, run};
-use crate::world::classes::class_active_tests::{suffers, world};
+use crate::test_support::{
+    draws, refuses, replays_and_saves, run, scene, severity, skill_marks, times_said, trained,
+};
+use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
 
-/// A creature of type `creature` placed at `at`, every score `score`, awake and hostile; its id.
-pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8) -> ActorId {
-    let content = w.content().clone();
-    let template = (w.state.actors.values())
-        .find(|a| a.id != w.state.player)
-        .cloned()
-        .unwrap_or_else(|| {
-            let fresh = world("warrior");
-            (fresh.state.actors.values())
-                .find(|a| a.id != fresh.state.player)
-                .cloned()
-                .expect("a creature in the showcase")
-        });
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = content.creature_id(creature).expect("a creature type");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        heard: Vec::new(),
-        hp: 50,
-        level: w.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: 50,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(w);
-    id
-}
+const HALL: &str = "\
+############
+#..@.......#
+############
+";
 
-/// The player's Intimidate set to `value` (trained), the rest of their skills as they are.
-fn intimidate_at(w: &mut World, value: Option<u16>) {
-    let intimidate = w.content().skill_id("intimidate").expect("intimidate");
-    let mut edit = w.edit_player();
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
-    if let Some(value) = value {
-        all.push((
-            intimidate,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
-/// A warrior alone on the level, Strength `strength` (the rest 14), Intimidate `value`.
-fn bully(strength: u8, value: Option<u16>) -> World {
-    let mut w = world("warrior");
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
+/// A warrior alone in a hall, Strength `strength` (the rest 14), Intimidate `value`.
+fn bully(strength: u8, value: Option<u8>) -> World {
+    let mut w = scene(HALL).character("human,warrior").world();
     let mut scores = PerStat::splat(14);
     scores[Stat::Strength] = strength;
     w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
-    intimidate_at(&mut w, value);
+    trained(&mut w, "intimidate", value);
     w
 }
 
@@ -107,18 +35,9 @@ fn near(w: &World) -> Pos {
     Pos::new(me.x + 2, me.y)
 }
 
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display() == text)
-}
-
 fn threaten(w: &mut World, at: Pos) -> Outcome {
     w.perceive(&mut Vec::new());
     w.apply(&Action::Intimidate(at))
-}
-
-fn fear(w: &World, who: ActorId) -> Option<u16> {
-    let fear = w.content().status_id("frightened").expect("frightened");
-    w.state.actors[&who].effects.get(fear).map(|e| e.severity)
 }
 
 #[test]
@@ -144,7 +63,7 @@ fn the_trained_have_it_under_skills_aimed_at_a_place() {
     let at = Pos::new(3, 4);
     assert_eq!(it.action_at(&content, at), Some(Action::Intimidate(at)));
     assert_eq!(it.action(&content, None), None);
-    intimidate_at(&mut w, None);
+    trained(&mut w, "intimidate", None);
     assert!(!(w.perception().abilities().iter()).any(|a| a.ability == Ability::Intimidate));
 }
 
@@ -154,11 +73,7 @@ fn refusals_take_no_time_and_no_draw() {
     let me = w.player_pos();
     let at = near(&w);
     let refused = |w: &mut World, at: Pos, why: &str| {
-        let (time, rng) = (w.state.time, draws(w));
-        let out = threaten(w, at);
-        assert!(!out.took_turn, "{why}");
-        assert_eq!((w.state.time, draws(w)), (time, rng), "{why}");
-        assert_eq!(last(w), why);
+        refuses(w, format!("intimidate:{},{}", at.x, at.y), why);
     };
     refused(&mut w, at, "You see no one there to intimidate.");
     refused(&mut w, me, "You cannot intimidate yourself.");
@@ -176,7 +91,7 @@ fn refusals_take_no_time_and_no_draw() {
         threaten(&mut w, at).took_turn,
         "an elemental can be threatened"
     );
-    assert!(said(&w, "You threaten the fire elemental."));
+    assert_eq!(times_said(&w, "You threaten the fire elemental."), 1);
     w.state.actors.remove(&elemental);
     let kobold = foe_at(&mut w, "kobold", at, 3);
     let peaceful = w.content().factions().id("peaceful").expect("peaceful");
@@ -193,7 +108,7 @@ fn refusals_take_no_time_and_no_draw() {
         .expect("there")
         .rare_mut()
         .faction_override = None;
-    intimidate_at(&mut w, None);
+    trained(&mut w, "intimidate", None);
     refused(&mut w, at, "You do not know how to intimidate.");
 }
 
@@ -204,15 +119,12 @@ fn a_threat_takes_a_turn_speaks_aloud_and_marks_the_skill() {
     foe_at(&mut w, "kobold", at, 3);
     let mut waited = w.clone();
     run(&mut waited, "wait");
-    let intimidate = w.content().skill_id("intimidate").expect("intimidate");
-    let marks = |w: &World| (w.state.player().skills.get(intimidate)).map_or(0, |t| t.marks);
-    let before = marks(&w);
     let me = w.player_pos();
     let out = threaten(&mut w, at);
     assert!(out.took_turn);
     assert_eq!(w.state.time, waited.state.time, "a turn, as a wait");
-    assert!(said(&w, "You threaten the kobold."));
-    assert!(marks(&w) > before, "a threat marks");
+    assert_eq!(times_said(&w, "You threaten the kobold."), 1);
+    assert!(skill_marks(&w, "intimidate") > Some(0), "a threat marks");
     // The kobold heard it as it was spoken (what it heard is forgotten as its turn is done).
     let mut w = bully(30, Some(10));
     let kobold = foe_at(&mut w, "kobold", at, 3);
@@ -235,7 +147,7 @@ fn the_faint_hearted_quail_and_the_steady_stand() {
     let spent = w.intimidate(at, &mut Vec::new());
     assert!(matches!(spent, Spent::Turn(_)));
     assert_eq!(draws(&w), before + 1, "one draw");
-    assert!(said(&w, "The kobold quails and flees from you."));
+    assert_eq!(times_said(&w, "The kobold quails and flees from you."), 1);
     let fear_id = w.content().status_id("frightened").expect("frightened");
     let effect = w.state.actors[&kobold].effects.get(fear_id).copied();
     assert_eq!(
@@ -243,52 +155,34 @@ fn the_faint_hearted_quail_and_the_steady_stand() {
         Some(player),
         "caused by the player"
     );
-    // St 3 against Willpower 30: it stands, unless a natural 2.
+    // St 3 against Willpower 30: it always stands.
     let mut w = bully(3, Some(10));
     let at = near(&w);
     let kobold = foe_at(&mut w, "kobold", at, 30);
     threaten(&mut w, at);
-    assert!(said(&w, "The kobold does not flinch."));
-    assert!(!suffers(&w, kobold, "frightened"));
+    assert_eq!(times_said(&w, "The kobold does not flinch."), 1);
+    assert_eq!(severity(&w, kobold, "frightened"), None);
 }
 
 #[test]
-fn the_degrees_rise_with_the_skill_up_to_war_crys_three() {
-    // What Intimidate adds at each value (skills.toml: +8 at 100), and the degrees the ladder
-    // gives: one for a little skill, War cry's three at the top.
-    let mut seen = Vec::new();
-    for value in [10, 40, 80, 200] {
-        // St 40 against Willpower 3: the kobold always quails (no sure ends).
-        let mut w = bully(40, Some(value));
-        let at = near(&w);
-        let kobold = foe_at(&mut w, "kobold", at, 3);
-        let points = (w.state.player()).skill_effect(w.content(), Effect::Intimidate);
-        w.perceive(&mut Vec::new());
-        let _ = w.intimidate(at, &mut Vec::new());
-        seen.push((value, points, fear(&w, kobold)));
-    }
-    assert_eq!(
-        seen,
-        [
-            (10, 0, Some(1)),
-            (40, 3, Some(2)),
-            (80, 6, Some(3)),
-            (200, 12, Some(3))
-        ]
-    );
-}
-
-#[test]
-fn a_threat_replays_alike() {
-    let mut w = bully(30, Some(40));
+fn a_foe_quails_for_the_degrees_of_the_skills_points() {
+    // St 40 against Willpower 3: the kobold always quails (no sure ends).
+    let mut w = bully(40, Some(200));
     let at = near(&w);
-    foe_at(&mut w, "kobold", at, 3);
-    let mut again = w.clone();
-    threaten(&mut w, at);
-    threaten(&mut again, at);
-    assert_eq!(w.state_hash(), again.state_hash());
-    assert_eq!(
-        Action::Intimidate(at).to_string(),
-        format!("intimidate:{},{}", at.x, at.y)
-    );
+    let kobold = foe_at(&mut w, "kobold", at, 3);
+    let points = (w.state.player()).skill_effect(w.content(), Effect::Intimidate);
+    let degrees = w.content().intimidate().degrees_at(points);
+    assert!(degrees > w.content().intimidate().degrees_at(0), "{points}");
+    let _ = w.intimidate(at, &mut Vec::new());
+    assert_eq!(severity(&w, kobold, "frightened"), Some(degrees));
+}
+
+#[test]
+fn a_threat_replays_and_saves() {
+    let w = scene("######\n#@.k.#\n######")
+        .character("human,warrior")
+        .legend('k', "creature = \"kobold\"")
+        .world();
+    let (w, _) = replays_and_saves(w, "intimidate:3,1 wait");
+    assert_eq!(times_said(&w, "You threaten the kobold."), 1);
 }

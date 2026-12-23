@@ -4,9 +4,12 @@
 
 use super::spell::Caster;
 use crate::content::{Burst, DamageTypeId};
-use crate::magic::{Magic, Rarity};
+use crate::magic::Rarity;
 use crate::object::Stack;
-use crate::test_support::{builtin, draws, level_to_spent, said, scene, showcase_caster, spell_id};
+use crate::test_support::{
+    affixed, builtin, carried, draws, enchanted, gives, learn, level_to_spent, object, said, scene,
+    showcase_caster,
+};
 use crate::world::*;
 
 fn kind(w: &World, id: &str) -> DamageTypeId {
@@ -45,7 +48,8 @@ fn lay(w: &mut World, object: &str, count: u32) -> Pos {
     at
 }
 
-fn count(w: &World, at: Pos, object: &str) -> u32 {
+/// How many of `object` lie at `at`.
+fn lying(w: &World, at: Pos, object: &str) -> u32 {
     let object = w.content().object_id(object).expect("an object");
     (w.state.current().objects.get(&at).into_iter().flatten())
         .filter(|s| s.object == object)
@@ -80,7 +84,7 @@ fn fire_burns_each_scroll_by_the_tables_chance() {
     let lost = burnt(&w, 200);
     let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
     blow(&mut w, Caster::Actor(player), at, &burst(fire));
-    assert_eq!(count(&w, at, "scroll_of_fireball"), 200 - lost);
+    assert_eq!(lying(&w, at, "scroll_of_fireball"), 200 - lost);
 }
 
 #[test]
@@ -89,7 +93,7 @@ fn fire_leaves_steel() {
     let at = lay(&mut w, "long_sword", 1);
     let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
     blow(&mut w, Caster::Actor(player), at, &burst(fire));
-    assert_eq!(count(&w, at, "long_sword"), 1);
+    assert_eq!(lying(&w, at, "long_sword"), 1);
 }
 
 #[test]
@@ -138,7 +142,7 @@ fn one_lost_is_told_by_its_name() {
 #[test]
 fn a_whole_stack_lost_takes_its_pile_with_it() {
     let (w, at) = one_burnt();
-    assert_eq!(count(&w, at, "scroll_of_fireball"), 0);
+    assert_eq!(lying(&w, at, "scroll_of_fireball"), 0);
     assert!(!w.state.current().objects.contains_key(&at));
 }
 
@@ -159,34 +163,12 @@ fn quest_objects_and_uniques_survive_any_number_of_casts() {
     // The showcase's apples quest asks for apples; its letter is delivered.
     let at = lay(&mut w, "apple", 5);
     lay(&mut w, "bread", 3);
-    let sword = w.content().object_id("long_sword").expect("a sword");
-    let magic = Magic {
-        rarity: Rarity::Unique,
-        level: 1,
-        affixes: Vec::new(),
-        name: Some("Widowmaker".into()),
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: Some("widowmaker".into()),
-    };
-    let proof = Magic {
-        rarity: Rarity::Magic,
-        level: 6,
-        affixes: vec![crate::magic::Affix {
-            id: "of_proof".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
+    let sword = object(&w, "long_sword");
+    let mut unique = enchanted(w.content(), "long_sword", (Rarity::Unique, 1), Vec::new());
+    unique.magic_mut().expect("magic").unique = Some("widowmaker".into());
     let mut pile = w.state.current().objects[&at].clone();
-    pile.push(Stack::with_magic(sword, 1, magic));
-    pile.push(Stack::with_magic(sword, 1, proof));
+    pile.push(unique);
+    pile.push(affixed(w.content(), "long_sword", &[("of_proof", 1)]));
     pile.push(Stack::new(sword, 1));
     // Nor does adamantium, which nothing harms.
     let adamantium = w.content().material_id("adamantium").expect("adamantium");
@@ -198,60 +180,50 @@ fn quest_objects_and_uniques_survive_any_number_of_casts() {
     for _ in 0..20 {
         blow(&mut w, Caster::Actor(player), at, &burst(fire));
     }
-    assert_eq!(count(&w, at, "apple"), 5);
+    assert_eq!(lying(&w, at, "apple"), 5);
     assert_eq!(
-        count(&w, at, "long_sword"),
+        lying(&w, at, "long_sword"),
         3,
         "a unique, one of Proof, and one of adamantium never burn, a plain one does"
     );
-    assert_eq!(count(&w, at, "bread"), 0, "food no quest asks for burns");
+    assert_eq!(lying(&w, at, "bread"), 0, "food no quest asks for burns");
 }
 
 #[test]
-fn what_is_carried_is_untouched_and_traps_ruin_nothing() {
+fn what_is_carried_is_untouched() {
     let mut w = wizard();
-    let content = w.content.clone();
+    gives(&mut w, "scroll_of_fireball", 50);
+    let (here, player) = (w.player_pos(), w.state.player);
     let fire = Some(kind(&w, "fire"));
-    let scroll = w
-        .content()
-        .object_id("scroll_of_fireball")
-        .expect("a scroll");
-    w.edit_player()
-        .inventory
-        .push(Stack::new(scroll, 50), &content);
-    let carried = |w: &World| {
-        (w.state.player().inventory.iter())
-            .filter(|s| s.object == scroll)
-            .map(|s| s.count)
-            .sum::<u32>()
-    };
-    let here = w.player_pos();
-    let player = w.state.player;
     blow(&mut w, Caster::Actor(player), here, &burst(fire));
-    assert_eq!(carried(&w), 50);
-    // A trap's burst, and a spell with no damage type, draw nothing and ruin nothing.
+    assert_eq!(carried(&w, "scroll_of_fireball"), 50);
+}
+
+#[test]
+fn a_traps_burst_and_a_typeless_one_ruin_nothing_and_draw_nothing() {
+    let mut w = wizard();
     let at = lay(&mut w, "scroll_of_fireball", 50);
     let trap = w.content().trap_id("fireball").expect("a fireball trap");
-    w.state.ruin_rng = None;
-    blow(&mut w, Caster::Trap(trap), at, &burst(fire));
-    blow(&mut w, Caster::Actor(player), at, &burst(None));
-    assert_eq!(count(&w, at, "scroll_of_fireball"), 50);
-    assert!(w.state.ruin_rng.is_none(), "no draw from the ruin stream");
+    let (player, fire) = (w.state.player, Some(kind(&w, "fire")));
+    for (caster, kind) in [(Caster::Trap(trap), fire), (Caster::Actor(player), None)] {
+        w.state.ruin_rng = None;
+        blow(&mut w, caster, at, &burst(kind));
+        assert_eq!(lying(&w, at, "scroll_of_fireball"), 50);
+        assert!(w.state.ruin_rng.is_none(), "no draw from the ruin stream");
+    }
 }
 
 #[test]
 fn a_fireball_cast_burns_and_draws_from_its_own_stream() {
     let mut w = wizard();
     level_to_spent(&mut w, 40);
-    w.player_mut()
-        .spells
-        .insert(spell_id("fireball"), crate::skills::Trained::at(10));
+    learn(&mut w, "fireball");
     w.player_mut().mana = 100;
     let at = lay(&mut w, "scroll_of_fireball", 100);
     let rng = draws(&w);
     let mut other = w.clone();
     w.apply(&Action::Cast("fireball".into(), Some(at)));
-    assert!(count(&w, at, "scroll_of_fireball") < 100);
+    assert!(lying(&w, at, "scroll_of_fireball") < 100);
     // The same cast over no pile rolls the gameplay stream the same.
     other.state.current_mut().set_pile(at, Vec::new());
     other.apply(&Action::Cast("fireball".into(), Some(at)));

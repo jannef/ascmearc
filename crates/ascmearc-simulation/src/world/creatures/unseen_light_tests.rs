@@ -6,7 +6,7 @@
 
 use crate::content::Trait;
 use crate::geom::Pos;
-use crate::test_support::{run, scene};
+use crate::test_support::{first_of, run, scene, status, wear};
 use crate::world::*;
 
 /// A dark room: the player (a lantern ready, unlit, normal eyes) at its west end, `c` the one
@@ -22,7 +22,8 @@ const ROOM: &str = "\
 
 /// The room with `creature` (a built-in id) on `c`.
 fn room(creature: &str) -> World {
-    let mut w = scene(ROOM)
+    // It neither moves nor acts: light alone is under test.
+    let mut w = (scene(ROOM).still())
         .level("ambient = [0, 0, 0, 0]")
         .legend('T', "light = \"torch\"")
         .legend('c', &format!("creature = \"{creature}\""))
@@ -30,23 +31,7 @@ fn room(creature: &str) -> World {
         .seed(7)
         .world();
     crate::test_support::ungrade(&mut w);
-    let id = creature_id(&w);
-    // It neither moves nor acts: light alone is under test.
-    w.state.actors.get_mut(&id).expect("the creature").energy = i64::MIN / 2;
     w
-}
-
-fn creature_id(w: &World) -> ActorId {
-    let found: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.kind == ActorKind::Creature)
-        .map(|a| a.id)
-        .collect();
-    assert_eq!(found.len(), 1, "one creature");
-    found[0]
-}
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect(id)
 }
 
 fn afflict(w: &mut World, actor: ActorId, id: &str) {
@@ -108,27 +93,20 @@ fn only_the_torch(w: &mut World) -> bool {
 #[test]
 fn a_creatures_own_light_goes_out_while_it_is_invisible() {
     let mut w = room("kobold");
-    let kobold = creature_id(&w);
+    let kobold = first_of(&w, "kobold");
     goes_out_and_back(&mut w, kobold);
 }
 
 #[test]
 fn glowing_gear_goes_dark_on_the_invisible() {
     let mut w = room("duergar_warrior");
-    let duergar = creature_id(&w);
+    let duergar = first_of(&w, "duergar_warrior");
     let content = w.content().clone();
-    let stack = content
-        .unique("radiant")
-        .expect("the Radiant")
-        .stack
-        .clone();
-    let me = w.state.actors.get_mut(&duergar).expect("the duergar");
-    me.edit(&content).inventory.push(stack, &content);
-    let item = me.inventory.len() - 1;
-    let slot = content.slot_id("main_hand").expect("slot");
-    let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-    me.edit(&content).inventory.put_on(&taken, item, &content);
-    assert!(me.mods().light.is_some(), "it glows");
+    let mut me = w.edit_actor(duergar).expect("it");
+    me.inventory.set_equipment(Default::default(), &content);
+    drop(me);
+    let radiant = content.unique("radiant").expect("the Radiant");
+    wear(&mut w, duergar, radiant.stack.clone());
     goes_out_and_back(&mut w, duergar);
 }
 
@@ -136,7 +114,7 @@ fn glowing_gear_goes_dark_on_the_invisible() {
 fn a_statuss_light_goes_out_while_invisible() {
     for lit in ["lit", "burning", "fire_cloaked"] {
         let mut w = room("duergar_warrior");
-        let duergar = creature_id(&w);
+        let duergar = first_of(&w, "duergar_warrior");
         afflict(&mut w, duergar, lit);
         goes_out_and_back(&mut w, duergar);
     }
@@ -145,7 +123,7 @@ fn a_statuss_light_goes_out_while_invisible() {
 #[test]
 fn the_innately_invisible_shed_no_light_of_a_status() {
     let mut w = room("invisible_stalker");
-    let stalker = creature_id(&w);
+    let stalker = first_of(&w, "invisible_stalker");
     assert!(w.state.actors[&stalker].is(Trait::Invisible));
     afflict(&mut w, stalker, "lit");
     assert!(!sheds(&mut w, stalker), "Lit, and still dark");
@@ -169,15 +147,8 @@ fn the_invisible_players_lantern_is_dark_open_or_hooded_until_the_status_ends() 
     run(&mut w, "use_tool");
     assert!(!sheds(&mut w, me), "hooded and invisible");
     run(&mut w, "use_tool use_tool");
-    // The light comes back the turn the status ends.
-    let invisible = status(&w, "invisible");
-    let mut turns = 0;
-    while w.state.player().effects.has(invisible) {
-        assert!(only_the_torch(&mut w), "dark while it lasts");
-        run(&mut w, "wait");
-        turns += 1;
-        assert!(turns < 100, "it ends");
-    }
+    assert!(only_the_torch(&mut w), "dark while it lasts");
+    cure(&mut w, me, "invisible");
     assert!(sheds(&mut w, me), "visible again, lit again");
     assert!(
         !only_the_torch(&mut w),

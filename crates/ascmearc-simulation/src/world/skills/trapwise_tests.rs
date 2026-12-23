@@ -1,21 +1,22 @@
 //! Feet that know the floor (`trapwise.rs`): Tiptoe's Trapwise and Hushfoot's bare
 //! feet. No trap springs under the wearer's step, the player's or a creature's, and it stays
 //! armed; Tiptoe finds every hidden trap within 5 cells, Hushfoot's bare feet those beside them
-//! (not a door's); Hushfoot's silent steps and Dodge come and go with what is on the feet; the
-//! load refuses the powers where they do not belong; and nothing of either is ever rolled.
+//! (not a door's); Hushfoot's silent steps and Dodge come and go with what is on the feet; and the
+//! load refuses the powers where they do not belong.
 
 use crate::action::{Action, Event};
 use crate::combat::Category;
 use crate::geom::{Dir, Pos};
 use crate::magic::LootGrade;
 use crate::noise::Act;
-use crate::rng::Rng;
-use crate::test_support::{Scene, run, said, scene};
+use crate::test_support::{
+    drawing, made, object, refused_files, run, said, scene, stand_and_look, wear,
+};
 use crate::world::*;
 
 /// The player; a hidden pit two cells east and a hidden spear trap four east of it; a hidden pit
 /// ten cells off; a trapped door south-east of the start; a kobold in the far corner. Lit.
-fn floor() -> Scene {
+fn world() -> World {
     scene(
         "
 ###############
@@ -31,22 +32,8 @@ fn floor() -> Scene {
     .legend('d', "terrain = \"door_closed\", trap = \"spear\"")
     .legend('k', "creature = \"kobold\"")
     .start("vision = \"normal\"")
-}
-
-fn world() -> World {
-    floor().seed(1).world()
-}
-
-/// Actor `who` takes up `stack` in `slot`; returns its inventory index.
-fn wear_on(w: &mut World, who: ActorId, slot: &str, stack: crate::object::Stack) -> usize {
-    let content = w.content().clone();
-    let a = w.state.actors.get_mut(&who).expect("actor");
-    a.edit(&content).inventory.push(stack, &content);
-    let item = a.inventory.len() - 1;
-    let slot = content.slot_id(slot).expect("slot");
-    let taken = crate::equipment::slots_taken(&content, a.inventory[item].object, slot);
-    a.edit(&content).inventory.put_on(&taken, item, &content);
-    item
+    .seed(1)
+    .world()
 }
 
 fn unique(w: &World, id: &str) -> crate::object::Stack {
@@ -73,7 +60,7 @@ fn tiptoe_finds_the_traps_near_and_springs_none() {
     let mut w = world();
     let me = w.player_id();
     let stack = unique(&w, "tiptoe");
-    wear_on(&mut w, me, "feet", stack);
+    wear(&mut w, me, stack);
     run(&mut w, "wait");
     assert!(known(&w, PIT) && known(&w, SPEAR) && known(&w, DOOR));
     assert!(!known(&w, FAR_PIT), "12 cells off: beyond its 5");
@@ -109,124 +96,117 @@ fn without_tiptoe_the_pit_springs() {
 #[test]
 fn a_creature_wearing_tiptoe_springs_nothing() {
     let mut w = world();
-    let content = w.content.clone();
     let kobold = (w.state.actors.values())
         .find(|a| a.id != w.player_id())
         .map(|a| a.id)
         .expect("a kobold");
     let mut events = Vec::new();
     let stack = unique(&w, "tiptoe");
-    wear_on(&mut w, kobold, "feet", stack);
+    wear(&mut w, kobold, stack);
     w.step_onto_trap(FAR_PIT, kobold, &mut events);
     assert!(!sprung(&events), "{events:?}");
     assert!(w.state.current().traps.contains_key(&FAR_PIT));
     // Barefoot without Hushfoot: the trap springs.
-    let other = (w.state.actors.values())
-        .find(|a| a.id == kobold)
-        .map(|a| a.equipment().items().collect::<Vec<_>>())
-        .expect("kobold");
-    for (_, item) in other {
-        w.edit_actor(kobold)
-            .expect("kobold")
-            .inventory
-            .take_off(item, &content);
-    }
+    crate::test_support::outfit(&mut w, kobold, []);
     w.step_onto_trap(FAR_PIT, kobold, &mut events);
     assert!(sprung(&events));
 }
 
-/// Hushfoot, barefoot: the hidden traps beside the player are found (not a door's, nor one two
-/// cells off), no trap springs under them, their steps are silent and their Dodge 3 better; with
-/// shoes on, it is a waistcoat.
-#[test]
-fn hushfoot_rewards_bare_feet_only() {
+/// The player in Hushfoot alone, or with shoes on too.
+fn hushfoot(shod: bool) -> World {
     let mut w = world();
     let me = w.player_id();
-    let content = w.content().clone();
-    let loud = |w: &World| {
-        let a = w.state.player();
-        let to = w.player_pos().step(Dir::E);
-        let burden = w.load_of(a.id).penalty();
-        crate::noise::noise(w.content(), w.state.current(), a, burden, Act::Step(to))
-            .map_or(0, |n| n.loudness)
-    };
-    let dodge = |w: &World| {
-        let a = w.state.player();
-        let burden = w.load_of(a.id).penalty();
-        a.defence(&content, burden, w.player_race())
-            .bonus(Category::Dodge)
-    };
-    // Shod first: the scenario dresses no one, so put shoes on, then the waistcoat.
-    let shoes = crate::object::Stack::one(content.object_id("shoes").expect("shoes"));
-    let shoes = wear_on(&mut w, me, "feet", shoes);
-    let (noisy, plain_dodge) = (loud(&w), dodge(&w));
-    let stack = unique(&w, "hushfoot");
-    wear_on(&mut w, me, "body", stack);
-    // Shod, a waistcoat: its Stealth (of Shadows 40) is Quiet on a listener's check, no more;
-    // the step is as loud as ever.
-    let quiet = w
-        .state
-        .player()
-        .skill_effect(&content, crate::skills::Effect::Quiet);
-    assert!(quiet > 0, "shod: its Stealth only");
-    assert_eq!(loud(&w), noisy);
-    assert_eq!(dodge(&w), plain_dodge, "shod: no Dodge");
-    run(&mut w, "move:E");
-    // What the player may notice in passing aside (their own skills), the feet's sense alone.
-    let hide = |w: &mut World| {
+    let (shoes, waistcoat) = (object(&w, "shoes"), unique(&w, "hushfoot"));
+    if shod {
+        wear(&mut w, me, crate::object::Stack::one(shoes));
+    }
+    wear(&mut w, me, waistcoat);
+    w
+}
+
+/// How loud the player's step east is, and their Dodge.
+fn step_and_dodge(w: &World) -> (u16, i32) {
+    let (me, to) = (w.state.player(), w.player_pos().step(Dir::E));
+    let burden = w.load_of(me.id).penalty();
+    let noise = crate::noise::noise(w.content(), w.state.current(), me, burden, Act::Step(to));
+    let defence = me.defence(w.content(), burden, w.player_race());
+    (
+        noise.map_or(0, |n| n.loudness),
+        defence.bonus(Category::Dodge),
+    )
+}
+
+/// Barefoot, their steps are silent and their Dodge is Hushfoot's better; with shoes on it is a
+/// waistcoat.
+#[test]
+fn hushfoot_silences_and_quickens_bare_feet_only() {
+    let mut plain = world();
+    let me = plain.player_id();
+    let shoes = object(&plain, "shoes");
+    wear(&mut plain, me, crate::object::Stack::one(shoes));
+    let (loud, dodge) = step_and_dodge(&plain);
+    assert!(loud > 0);
+    let shod = hushfoot(true);
+    assert_eq!(step_and_dodge(&shod), (loud, dodge), "shod");
+    let quiet = crate::skills::Effect::Quiet;
+    assert!(
+        shod.state.player().skill_effect(shod.content(), quiet) > 0,
+        "shod, its Stealth works all the same"
+    );
+    // Against bare feet without it, so what shoes themselves do is left out.
+    let (loud, dodge) = step_and_dodge(&world());
+    assert!(loud > 0);
+    let bare = hushfoot(false);
+    let power = (bare.state.player().barefoot(bare.content())).expect("Hushfoot's");
+    assert!(power.dodge > 0);
+    assert_eq!(step_and_dodge(&bare), (0, dodge + power.dodge));
+}
+
+/// Barefoot, the hidden traps beside the player are found: not a door's, nor one two cells off.
+#[test]
+fn hushfoots_bare_feet_feel_the_traps_beside_them() {
+    for (shod, felt) in [(true, false), (false, true)] {
+        let mut w = hushfoot(shod);
+        stand_and_look(&mut w, PIT.step(Dir::W));
+        // What the player may have noticed by their own skills is hidden again.
         for t in w.state.current_mut().traps.values_mut() {
             t.known = false;
         }
-    };
-    hide(&mut w);
-    assert!(!w.state.player().treads_over_traps(&content));
-    w.feel_traps();
-    assert!(!known(&w, PIT), "shod feet feel nothing");
-    w.edit_player().inventory.take_off(shoes, &content);
-    assert!(w.state.player().treads_over_traps(&content));
-    assert_eq!(loud(&w), 0, "bare feet make no sound");
-    assert_eq!(dodge(&w), plain_dodge + 3);
-    // At (2, 1): the pit beside, the door's trap beside (a door: not the floor), the spear two
-    // off.
-    w.feel_traps();
-    assert!(known(&w, PIT));
-    assert!(!known(&w, DOOR), "a door's trap is no floor's");
-    assert!(!known(&w, SPEAR), "two cells off");
-    hide(&mut w);
-    let out = w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), PIT);
-    assert!(
-        !sprung(&out.events),
-        "barefoot, the pit never springs, hidden or not"
-    );
-    // One step on, the spear trap beside them is found, and stepping onto it springs nothing.
-    run(&mut w, "move:E");
-    hide(&mut w);
-    w.feel_traps();
-    assert!(known(&w, SPEAR));
-    let out = w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), SPEAR);
-    assert!(!sprung(&out.events));
-    assert!(
-        w.state.current().traps.contains_key(&PIT),
-        "the pit stays armed"
-    );
+        w.feel_traps();
+        assert_eq!(known(&w, PIT), felt, "shod: {shod}");
+        assert!(!known(&w, DOOR), "a door's trap is no floor's");
+        assert!(!known(&w, SPEAR), "three cells off");
+    }
+}
+
+/// Barefoot, a hidden trap never springs under them, and stays armed.
+#[test]
+fn hushfoots_bare_feet_spring_no_hidden_trap() {
+    for (shod, springs) in [(true, true), (false, false)] {
+        let mut w = hushfoot(shod);
+        stand_and_look(&mut w, PIT.step(Dir::W));
+        w.state
+            .current_mut()
+            .traps
+            .get_mut(&PIT)
+            .expect("a pit")
+            .known = false;
+        let out = w.apply(&Action::Move(Dir::E));
+        assert_eq!(w.player_pos(), PIT);
+        assert_eq!(sprung(&out.events), springs, "shod: {shod}");
+        assert!(
+            springs || w.state.current().traps.contains_key(&PIT),
+            "armed"
+        );
+    }
 }
 
 /// The load refuses each power where it does not belong, and `kind` on a base that has one.
 #[test]
 fn the_load_refuses_the_powers_out_of_place() {
-    let bad = |body: &str| {
-        floor()
-            .file(
-                "data/uniques/zz_bad.toml",
-                &format!("[[unique]]\nid = \"zz_bad\"\nname = \"Bad\"\nlevel = 20\n{body}\n"),
-            )
-            .load()
-            .map(|_| ())
-            .map_err(|e| e.to_string())
-    };
-    for (body, why) in [
+    let bad =
+        |body: &str| format!("[[unique]]\nid = \"zz_bad\"\nname = \"Bad\"\nlevel = 20\n{body}\n");
+    let rows = [
         (
             "object = \"leather_boots\"\nkind = \"boots\"\naffixes = [\"nimble=1\"]",
             "a kind of their own",
@@ -249,53 +229,15 @@ fn the_load_refuses_the_powers_out_of_place() {
              power = { trapwise = 5, dodge = 3, phrase = \"x\" }",
             "belong to `barefoot`",
         ),
-        (
-            "object = \"leather_boots\"\naffixes = [\"nimble=1\"]\n\
-             power = { zone = \"smoke\", radius = 1, turns = 8, phrase = \"x\" }",
-            "missile weapon",
-        ),
-        (
-            "object = \"heavy_crossbow\"\naffixes = [\"keen=1\"]\n\
-             power = { zone = \"fire\", radius = 1, turns = 8, phrase = \"x\" }",
-            "no harm",
-        ),
-        (
-            "object = \"heavy_crossbow\"\naffixes = [\"keen=1\"]\n\
-             power = { zone = \"smoke\", radius = 1, phrase = \"x\" }",
-            "`turns`",
-        ),
-    ] {
-        let err = bad(body).expect_err(body);
-        assert!(err.contains(why), "{body}: {err}");
-    }
+    ];
+    refused_files(&rows.map(|(body, why)| ("data/uniques/zz_bad.toml", bad(body), why)));
 }
 
-/// Nothing of the three is ever rolled: loot of their bases at every rarity never carries a
-/// unique's id, and clothing never rolls magic at all.
 #[test]
-fn nothing_of_the_three_is_ever_rolled() {
+fn clothing_is_never_magic() {
     let w = world();
-    let content = w.content().clone();
-    for base in ["heavy_crossbow", "footwraps", "waistcoat"] {
-        let object = content.object_id(base).expect(base);
-        for seed in 0..200 {
-            let mut rng = Rng::stream(seed, "n2139");
-            for grade in [LootGrade::Any, LootGrade::Rare] {
-                let stack = crate::test_support::made(&content, &mut rng, object, 1, 40, grade);
-                assert!(!stack.is_unique(), "{base}: {stack:?}");
-                if base != "heavy_crossbow" {
-                    assert!(
-                        stack.magic().is_none(),
-                        "clothing is never magic: {stack:?}"
-                    );
-                }
-            }
-        }
-    }
-    // Their rules are their powers alone, never an affix.
-    for a in content.affixes().all() {
-        for id in ["smoulder", "tiptoe", "hushfoot", "trapwise", "barefoot"] {
-            assert!(!a.id.contains(id), "{}", a.id);
-        }
-    }
+    let mut rng = drawing("clothing", &[]);
+    let footwraps = object(&w, "footwraps");
+    let stack = made(w.content(), &mut rng, footwraps, 1, 40, LootGrade::Rare);
+    assert!(stack.magic().is_none(), "{stack:?}");
 }

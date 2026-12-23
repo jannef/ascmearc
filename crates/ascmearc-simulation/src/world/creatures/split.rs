@@ -45,6 +45,25 @@ pub enum Split {
     Corpse,
 }
 
+impl Split {
+    /// The share of a kill of one `made` so (`None`: whole) its master earns, `percent` before
+    /// it, and whether the kill counts toward a quest's.
+    pub(super) fn share(made: Option<Split>, percent: u8) -> (u8, bool) {
+        let share = match made {
+            None => return (percent, true),
+            Some(Split::Half) => HALF_SHARE,
+            Some(Split::Corpse) => CORPSE_SHARE,
+        };
+        let percent = u16::from(percent) * u16::from(share) / 100;
+        (u8::try_from(percent).unwrap_or(u8::MAX), false)
+    }
+}
+
+/// What a creature cut at `hp` hit points keeps and its new half gets, if each has `least`.
+pub(super) fn halves(hp: i32, least: i32) -> Option<(i32, i32)> {
+    (hp >= 2 * least).then_some((hp - hp / 2, hp / 2))
+}
+
 /// A creature type's splitting.
 #[derive(Debug)]
 pub(in crate::world) struct Halves(pub(in crate::world) Splits);
@@ -67,7 +86,10 @@ impl World {
     /// points (module docs).
     fn split(&mut self, id: ActorId, least: i32) {
         let content = self.content.clone();
-        let Some(me) = self.state.actors.get(&id).filter(|me| me.hp >= 2 * least) else {
+        let Some(me) = self.state.actors.get(&id) else {
+            return;
+        };
+        let Some((kept, half)) = halves(me.hp, least) else {
             return;
         };
         let def = content.creature(me.creature);
@@ -77,27 +99,17 @@ impl World {
         let Some(&at) = self.summon_cells(id, 1).first() else {
             return;
         };
-        let (creature, pos, hp) = (me.creature, me.pos, me.hp);
+        let (creature, pos) = (me.creature, me.pos);
         let (mind, faction, summoner) = (me.mind, me.rare().faction_override, me.rare().summoner);
         // An ally's half is an ally too; a kept beast is one of its kind and never two.
         let ally = (me.rare().ally.clone()).filter(|a| !a.source.kept());
         let spawn = CreatureSpawn {
-            creature,
             faction,
-            alignment: None,
-            npc: None,
-            pos: at,
-            route: Vec::new(),
-            carry: Vec::new(),
-            equipment: Default::default(),
-            rolls_gear: false,
-            asleep: false,
-            status: Vec::new(),
+            ..CreatureSpawn::bare(creature, at)
         };
         let level = self.state.current_level.clone();
         let made =
             crate::world::levels::travel::make_creature(&mut self.state, &content, &level, &spawn);
-        let half = hp / 2;
         if let Some(new) = self.state.actors.get_mut(&made) {
             new.hp = half;
             new.mind = mind;
@@ -106,7 +118,7 @@ impl World {
         }
         self.state.actors.set_ally(&self.content, made, ally);
         if let Some(me) = self.state.actors.get_mut(&id) {
-            me.hp = hp - half;
+            me.hp = kept;
         }
         if !self.perception.sees_actors_at(pos) && !self.perception.sees_actors_at(at) {
             return;
@@ -141,23 +153,14 @@ impl World {
         let rolled = into.count.roll(&mut rng);
         let count = usize::try_from(rolled.max(1)).unwrap_or(1);
         let level = self.state.current_level.clone();
-        let mut seen: Vec<(CreatureId, u32)> = Vec::new();
+        let mut seen: Vec<CreatureId> = Vec::new();
         for &at in cells.iter().take(count) {
             let len = u32::try_from(into.pool.len()).unwrap_or(u32::MAX);
             let creature = into.pool[rng.below(len) as usize];
             let own = content.creature(creature).faction;
             let spawn = CreatureSpawn {
-                creature,
                 faction: faction.filter(|&f| Some(f) != own),
-                alignment: None,
-                npc: None,
-                pos: at,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
-                rolls_gear: false,
-                asleep: false,
-                status: Vec::new(),
+                ..CreatureSpawn::bare(creature, at)
             };
             let made = crate::world::levels::travel::make_creature(
                 &mut self.state,
@@ -169,16 +172,13 @@ impl World {
                 actor.rare_mut().split_from = Some(Split::Corpse);
             }
             if self.perception.sees_actors_at(at) {
-                match seen.iter_mut().find(|(c, _)| *c == creature) {
-                    Some((_, n)) => *n += 1,
-                    None => seen.push((creature, 1)),
-                }
+                seen.push(creature);
             }
         }
-        if seen.is_empty() || !self.perception.sees_actors_at(pos) {
+        if !self.perception.sees_actors_at(pos) {
             return None;
         }
-        let what = super::summon::counted_arg(&content, &seen)?;
+        let what = super::summon::counted_arg(&content, seen.into_iter())?;
         let line = Msg::new(msg::creatures::CRAWL_OUT).role("what", what);
         Some(line.role("from", fight::creature(def)))
     }
@@ -187,12 +187,6 @@ impl World {
     /// of (module docs), and whether the kill counts toward a quest's.
     pub(in crate::world) fn offspring_share(&self, id: ActorId, percent: u8) -> (u8, bool) {
         let made = self.state.actors.get(&id).and_then(|a| a.rare().split_from);
-        let share = match made {
-            None => return (percent, true),
-            Some(Split::Half) => HALF_SHARE,
-            Some(Split::Corpse) => CORPSE_SHARE,
-        };
-        let percent = u16::from(percent) * u16::from(share) / 100;
-        (u8::try_from(percent).unwrap_or(u8::MAX), false)
+        Split::share(made, percent)
     }
 }

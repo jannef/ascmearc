@@ -5,7 +5,7 @@
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::Trait;
-use crate::test_support::scene;
+use crate::test_support::{lull, scene};
 use crate::world::*;
 
 /// A creature that says it has no vitals (the trait `no-vitals`), of no kind that implies it.
@@ -56,15 +56,6 @@ pub(super) fn one(w: &World, id: &str) -> ActorId {
         .find(|a| a.kind == ActorKind::Creature && a.creature == creature)
         .expect("one in the hall")
         .id
-}
-
-/// Puts `id` to sleep: it has seen no one.
-pub(super) fn lull(w: &mut World, id: ActorId) {
-    let content = w.content.clone();
-    let asleep = w.content.sleep_status().expect("asleep");
-    let def = w.content.status(asleep).clone();
-    let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.edit(&content).effects.add(asleep, &def, 1, None);
 }
 
 /// The player's blow at `target` with a ×`crit` critical, as sure to hit as it can be and a
