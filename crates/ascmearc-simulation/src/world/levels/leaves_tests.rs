@@ -2,7 +2,7 @@
 //! shown in their phase, sight through a bare wood, the sums kept up with the clock, and the
 //! plants underground left as they are.
 
-use crate::action::{Action, Rest};
+use crate::action::Action;
 use crate::content::Content;
 use crate::geom::Pos;
 use crate::leaves::{Sums, advance, autumn_from, year_start};
@@ -322,7 +322,7 @@ fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
     // The kobold comes close soon into a long rest and stops it: the hour has turned, and the
     // trees with it, though the rest was to go on for hours.
     let before = w.state.time;
-    w.apply(&Action::Rest(Rest::For(crate::time::Duration::hours(6))));
+    w.apply(&Action::Rest);
     let after = w.state.time;
     let said = crate::test_support::said(&w);
     assert!(said.iter().any(|l| l.contains("comes close")), "{said:?}");
@@ -342,7 +342,7 @@ fn a_rest_stopped_partway_leaves_the_trees_of_its_hour() {
 #[test]
 fn a_rest_across_the_leaves_fall_replays() {
     let w = world(glade());
-    let actions = format!("{} rest:6h wait rest:2h", skip_to_the_fall(&w));
+    let actions = format!("{} rest*6 wait rest*2", skip_to_the_fall(&w));
     let (after, _) = replays_and_saves(w, &actions);
     assert_eq!(terrain(&after, TREE), "bare_tree");
 }

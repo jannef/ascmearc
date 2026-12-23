@@ -543,7 +543,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
 fn rest_stops_when_a_hostile_attacks() {
     let mut w = hall("duel");
     let start = w.time();
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     // The rat was in view from the start, six cells off: its coming within five stopped the
     // rest.
     let shown = messages(&w);
@@ -552,7 +552,7 @@ fn rest_stops_when_a_hostile_attacks() {
         "{shown:?}"
     );
     // Rested on beside it, its attack stops the rest.
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert!(w.time().since(start) < Duration::minutes(2));
     let shown = messages(&w);
     assert!(

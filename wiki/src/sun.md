@@ -32,8 +32,7 @@ sun: it always stands highest at 12:00. On the 21st of each month:
 
 {{#include generated/daylight.md}}
 
-Sunrise and sunset are the moments the sun's upper edge crosses the horizon. Resting until dawn or
-dusk (see [Resting](resting.md)) ends at them.
+Sunrise and sunset are the moments the sun's upper edge crosses the horizon.
 
 Its light changes with its height:
 

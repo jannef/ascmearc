@@ -377,16 +377,16 @@ fn camp(rest: u32, seed: u64) -> World {
 #[test]
 fn resting_without_tables_a_share_or_the_overworld_draws_nothing() {
     let mut plain = World::new(builtin(), "world", None).expect("world");
-    act(&mut plain, "rest:8h");
+    act(&mut plain, "rest*8");
     assert!(plain.state.encounters.is_none(), "no tables: no stream");
     // No share of the rate for a rest: none drawn either.
     let mut w = camp(0, 1);
-    act(&mut w, "rest:8h");
+    act(&mut w, "rest*8");
     assert!(w.state.encounters.is_none(), "a chance of 0 draws nothing");
-    assert!(said(&w, "You rest for 8 hours"), "{}", last(&w));
+    assert!(said(&w, "You rest for 1 hour"), "{}", last(&w));
     // In the cell's area (no roll there) a rest rolls nothing.
     let mut w = camp(25, 1);
-    act(&mut w, "descend rest:8h");
+    act(&mut w, "descend rest*8");
     assert_eq!(w.state.current().kind(), LevelKind::Outdoor);
     assert!(w.state.encounters.is_none());
 }
@@ -427,10 +427,16 @@ fn forager(w: &mut World) {
 
 #[test]
 fn camping_replays_exactly() {
-    for actions in ["rest:24h encounter:pass rest:2h", "rest:dawn wait*3"] {
+    for actions in ["rest*24 encounter:pass rest*2", "rest*12 wait*3"] {
         let (w, _) = replays_and_saves(camp(25, 1), actions);
         assert!(w.state.encounters.is_some(), "{actions}: a rest rolled");
-        assert!(!said(&w, "You rest for 24 hours."), "a party came");
+        let whole = crate::test_support::times_said(&w, "You rest for 1 hour.");
+        let hours = if actions.starts_with("rest*24") {
+            26
+        } else {
+            12
+        };
+        assert!(whole < hours, "{actions}: a party came");
     }
 }
 
@@ -655,7 +661,7 @@ fn sleeper(wakes: bool) -> World {
     let mut w = kobolds_camp();
     crate::test_support::rig_trial(
         &mut w,
-        |w| act(w, "rest:24h"),
+        |w| crate::test_support::rest_on(w, 24),
         |w, _| w.state.encounter.is_some() == wakes,
     );
     w
@@ -665,7 +671,7 @@ fn sleeper(wakes: bool) -> World {
 fn an_encounter_stops_a_rest() {
     let mut w = kobolds_camp();
     let time = w.time();
-    act(&mut w, "rest:24h");
+    crate::test_support::rest_on(&mut w, 24);
     assert!(w.state.encounters.is_some(), "the rest rolled");
     let rested = w.time().since(time);
     assert!(rested < crate::time::Duration::hours(24), "{rested:?}");
@@ -675,7 +681,7 @@ fn an_encounter_stops_a_rest() {
 #[test]
 fn a_sleeper_woken_in_time_meets_them_and_never_has_the_drop() {
     let mut w = sleeper(true);
-    act(&mut w, "rest:24h");
+    crate::test_support::rest_on(&mut w, 24);
     let pending = w.state.encounter.clone().expect("pending");
     assert!(pending.woken, "met in camp");
     assert_eq!(
@@ -691,7 +697,7 @@ fn a_sleeper_woken_in_time_meets_them_and_never_has_the_drop() {
 #[test]
 fn a_sleeper_woken_too_late_is_set_upon() {
     let mut w = sleeper(false);
-    act(&mut w, "rest:24h");
+    crate::test_support::rest_on(&mut w, 24);
     assert!(
         said(&w, "You wake with a band of kobolds upon you!"),
         "{}",
@@ -704,7 +710,8 @@ fn a_sleeper_woken_too_late_is_set_upon() {
 #[test]
 fn an_encounter_met_in_camp_must_be_answered_before_resting_on() {
     let mut w = sleeper(true);
-    act(&mut w, "rest:24h rest:1h");
+    crate::test_support::rest_on(&mut w, 24);
+    act(&mut w, "rest");
     assert_eq!(last(&w), PENDING_REFUSED);
 }
 
@@ -853,7 +860,7 @@ fn the_line_of_an_encounter_that_stops_a_rest_is_read_with_its_end() {
     // On the map every turn of a rest is perceived, so the encounter rolled in the turn's own
     // action (`watch_roll`) is said at its stretch's first turn.
     let mut w = kobolds_camp();
-    act(&mut w, "rest:24h");
+    crate::test_support::rest_on(&mut w, 24);
     let messages = w.messages();
     let log: Vec<_> = messages.iter().collect();
     let (line, stop) = (log[log.len() - 2], log[log.len() - 1]);

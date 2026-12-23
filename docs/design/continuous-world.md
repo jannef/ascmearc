@@ -722,7 +722,7 @@ run's drainage (`Fall`). Every chunk is made from it alone, in any order.
   ```
 
   Ūtgang's floors say `z` = 8, 16, and 24, and the Skeul Hir `chunk = [0, -1]` and `z = 24`; no
-  other shipped floor says either. A campaign with no `data/world.toml` (the test world) keeps its
+  other shipped floor says either. Until V6 moves its mouth, Ūtgang says `chunk = [-5, 4]` too. A campaign with no `data/world.toml` (the test world) keeps its
   floors as dense levels, where neither field moves anything.
 - **Each floor is centred in the chunks it covers.** Two floors of different sizes meet in the cells
   they share on the world's grid, and the stair between them is drawn from those

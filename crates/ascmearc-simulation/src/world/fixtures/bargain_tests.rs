@@ -177,7 +177,7 @@ fn never_hungry_ends_starvation_and_every_later_hunger() {
     set_nutrition(&mut w, 0);
     run(&mut w, "gift:never_hungry");
     assert_eq!(w.player_hunger(), None);
-    run(&mut w, "rest:8h rest:8h rest:8h");
+    run(&mut w, "rest*24");
     assert_eq!((w.player_hunger(), hp_lost(&w, w.state.player)), (None, 0));
 }
 

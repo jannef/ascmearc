@@ -84,7 +84,7 @@ fn every_end_of_the_rage_leaves_the_berserker_aggressive() {
         }),
         // The rage decays while resting too.
         ("rested through", |w| {
-            run(w, "rest:1h");
+            run(w, "rest");
         }),
         // Cured, say (`World::ended`).
         ("Raging ended", |w| {

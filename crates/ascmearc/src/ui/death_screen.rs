@@ -308,7 +308,7 @@ map = '''
             .expect("world");
         // Starving stops the first rest, and the hit point it costs ends the next.
         for _ in 0..3 {
-            w.apply(&Action::Rest(ascmearc_simulation::Rest::Dusk));
+            w.apply(&Action::Rest);
         }
         assert!(w.death().is_some(), "starved");
         // No character's epitaph (a scenario with no character): the cause starts the line.

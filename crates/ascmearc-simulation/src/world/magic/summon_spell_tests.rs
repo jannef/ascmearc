@@ -126,7 +126,10 @@ fn a_call_departs_when_its_minutes_run_out() {
     let mut w = world();
     run(&mut w, "use:zz_call_one");
     assert_eq!(calls(&w).len(), 1);
-    run(&mut w, "rest:2m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(2),
+        &mut Vec::new(),
+    );
     assert!(calls(&w).is_empty(), "{:?}", said(&w));
     assert!(said(&w).iter().any(|m| m == "The giant rat fades away."));
 }

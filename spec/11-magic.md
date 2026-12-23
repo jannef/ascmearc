@@ -5,7 +5,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Status effects
 
 - An actor has one effect of each status, with a severity in degrees. A new dose adds, keeps the highest, or refreshes, by the status's data.
-- Statuses tick, ease, and end at their own moments as time passes. How time is cut up (many waits or one long rest) never changes the outcome. Actors on other levels are frozen.
+- Statuses tick, ease, and end at their own moments as time passes. How time is cut up (many waits or an hour's rest) never changes the outcome. Actors on other levels are frozen.
 - A status may: cost hit points or mana per tick, slow or speed actions, lower or raise stats, change combat numbers, lend eyes or resistance, block action kinds, hold its sufferer, retaliate, put to sleep, disguise, or be followed by another status as it ends.
 - Only a buff on its own bearer may hasten; a hex or a damage spell's status never does.
 - A blocked action is refused before it is tried and takes no time; the abilities menu greys out what a status blocks. A status that blocks casting blocks every spell and every spending of mana.

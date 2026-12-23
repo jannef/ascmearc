@@ -2,8 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- You feel faint from hunger. Eat now, or you will starve! You stop resting after 7 hours and 46
- minutes. --more--
+ You stop resting after 3 minutes.
+ You faint from hunger. You stop resting after 2 minutes.
 
 
 
