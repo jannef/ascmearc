@@ -53,7 +53,7 @@ impl World {
 }
 
 /// `base` as talents `mods` change it: the threshold by its percent (never below 0), the
-/// darkvision radius farther. Its id and name stay the base's.
+/// darkvision radius farther; or blind. Its id and name stay the base's.
 pub(crate) fn eyes_with(base: &VisionProfile, mods: &TalentMods) -> VisionProfile {
     let mut eye = base.clone();
     if mods.senses.threshold_percent != 0 {
@@ -62,5 +62,10 @@ pub(crate) fn eyes_with(base: &VisionProfile, mods: &TalentMods) -> VisionProfil
         eye.threshold = u16::try_from(threshold).unwrap_or(u16::MAX);
     }
     eye.darkvision = (eye.darkvision + mods.senses.darkvision).max(0);
+    // The blind feel what is beside them, however dark (`perception/seeing.rs` lets them no
+    // farther), and no light.
+    if mods.senses.blind.is_some() {
+        (eye.threshold, eye.darkvision, eye.sees_uv) = (u16::MAX, 1, false);
+    }
     eye
 }

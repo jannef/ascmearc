@@ -103,7 +103,10 @@ pub(super) fn seen(
             })
         })
     };
+    // To the blind no shadow falls.
+    let blind = v.talents.senses.blind.is_some();
     let mut casters: Vec<UnseenCaster> = (state.actors.of(&here))
+        .filter(|_| !blind)
         .filter(|a| !a.in_retinue() && !hidden(a) && !a.is(Trait::Invisible))
         .filter(|a| !seen.iter().any(|s| s.id == a.id))
         .filter(|a| near_sight(a.pos))

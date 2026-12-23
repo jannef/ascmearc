@@ -4,7 +4,7 @@
 //! walls by the light beside them).
 
 use super::{Sight, VIEW_RADIUS, Viewing};
-use crate::content::{Content, Stance, VisionProfile};
+use crate::content::{Content, Stance, Trait, VisionProfile};
 use crate::daylight::{self, DayPhase};
 use crate::fov::{compute_fov, radius2};
 use crate::geom::{Dir, Pos};
@@ -106,6 +106,10 @@ impl Los<'_> {
 /// far as daylight (and moonlight, and rain) allows; light does not matter there.
 fn range(v: &Viewing) -> i32 {
     let (state, content, talents) = (v.state, v.content, v.talents);
+    // The blind feel the cells beside them.
+    if talents.senses.blind.is_some() {
+        return 1;
+    }
     match &v.sky {
         Some(sky) if v.overworld => {
             let range = daylight::sight_under(sky, content.climate());
@@ -188,7 +192,7 @@ pub(super) struct Seeing {
     reach2: i32,
     /// Whether strong light dazzles the player's light-blind eyes.
     pub(super) dazzled: bool,
-    /// The creatures Blood scent finds, in actor id order.
+    /// The creatures Blood scent finds, then those a blind prophet senses, each in actor id order.
     pub(super) scented: Vec<ActorId>,
     /// The open cells the player's own eyes see (not Blood scent's, not the bond's), and their
     /// own: where their look reaches (`world/combat/notice.rs`).
@@ -254,6 +258,14 @@ impl Seeing {
         for (id, p) in scented(v, los) {
             seeing.scented.push(id);
             if seeing.sight[p] == Sight::Hidden {
+                seeing.show(p);
+            }
+        }
+        // Blind prophet: the living near, through any wall, noticed as what the eye reaches is.
+        for (id, p) in quick(v) {
+            seeing.scented.push(id);
+            seeing.by_eye[p] = true;
+            if seeing.sight.get(p) != Some(&Sight::Seen) {
                 seeing.show(p);
             }
         }
@@ -384,6 +396,20 @@ impl Seeing {
         self.bond_known.dedup();
         bond_seen
     }
+}
+
+/// The living a blind prophet senses (`SensesEffect::Blind`): those not lifeless within its reach,
+/// whatever stands between, in actor id order. None on the overworld's map scale.
+fn quick(v: &Viewing) -> Vec<(ActorId, Pos)> {
+    let Some(reach) = v.talents.senses.blind.filter(|_| !v.overworld) else {
+        return Vec::new();
+    };
+    let here = v.state.actors.loaded(v.level);
+    (v.state.actors.of(&here))
+        .filter(|a| a.kind == ActorKind::Creature && !a.in_retinue() && !a.is(Trait::Lifeless))
+        .filter(|a| a.pos.dist2(v.viewer) <= radius2(reach))
+        .map(|a| (a.id, a.pos))
+        .collect()
 }
 
 /// The creatures Blood scent finds: those suffering a status of the talent's,

@@ -133,6 +133,8 @@
 #                                 that far)
 #   vision { profile }            its eyes are that vision profile (an id in ../vision.toml),
 #                                 not its race's; the first such talent's
+#   blind { senses }              it sees nothing and feels the cells beside it; it senses the
+#                                 living within that many cells, through any wall (Blind prophet)
 #   scent { status, radius }      it sees creatures suffering that status (an id in
 #                                 ../status/) in its line of sight within radius cells
 #                                 (1 to 20), however dark

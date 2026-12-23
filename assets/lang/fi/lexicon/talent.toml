@@ -28,6 +28,7 @@ big_hands = { word = "Iso/1 koura/10", plural_only = true }
 blaze = "Roihu/1"
 blessing = "Siunaus/39"
 blight = "Rutto/1*C"
+blind_prophet = "Sokea/15 profeetta/9*C"
 blood_frenzy = "Veri|hurmos/39"
 blood_magic = "Veri|taika/9*D"
 blood_scent = "Veren vainu/1"

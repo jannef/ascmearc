@@ -21,6 +21,10 @@
 //! an invisible duergar's hobnails are heard as any duergar's. The dev reveal (F2) shows ground
 //! truth and so shows it too.
 //!
+//! **To the blind** (Blind prophet, [`Actor::is_blind`]) neither shadow nor invisibility matters:
+//! they sense the living (`perception/seeing.rs`), and miss whatever is not alive (`lifeless`),
+//! however near, but for the turn it strikes them or they strike it.
+//!
 //! **Creature sight** ([`invisible_to`]): a creature does not see an invisible actor (the player
 //! who drank the potion of the unseen, an invisible duergar to the player's allies) unless it is
 //! Seeing itself or has no eyes to fool (`eyeless`: the potion's "unseen by what needs
@@ -96,8 +100,12 @@ pub(crate) struct Concealed {
 
 /// Whether the player's eyes miss actor `a` (the module docs): `Some(false)` for its being
 /// invisible, `Some(true)` for its being shadowy on a cell `dim` to them and not beside them;
-/// `None` when they would see it, and always for the player who is Seeing.
+/// `None` when they would see it, and always for the player who is Seeing. The blind miss what is
+/// not alive, and nothing else they reach.
 pub(crate) fn eyes_miss(player: &Actor, a: &Actor, dim: &dyn Fn(Pos) -> bool) -> Option<bool> {
+    if player.is_blind() {
+        return a.is(Trait::Lifeless).then_some(false);
+    }
     if player.is(Trait::SeesInvisible) {
         return None;
     }
@@ -155,6 +163,13 @@ pub(crate) fn unseen_by_player(
         hidden.retain(|h| !smelt.iter().any(|(id, _)| *id == h.id));
     }
     hidden
+}
+
+impl Actor {
+    /// Whether it is blind for good (`SensesEffect::Blind`).
+    pub(crate) fn is_blind(&self) -> bool {
+        self.rare().talents.summed().senses.blind.is_some()
+    }
 }
 
 impl World {
@@ -230,13 +245,19 @@ impl World {
     }
 
     /// A blow by `attacker` at `target` that `hit`: the player's at one unseen shows it for
-    /// the turn.
+    /// the turn, and so does its own on a blind player.
     pub(in crate::world) fn glimpse(&mut self, attacker: ActorId, target: ActorId, hit: bool) {
-        if !hit || attacker != self.state.player || !self.perception.conceals(target) {
+        let player = self.state.player;
+        let other = match attacker == player {
+            true => target,
+            false if target == player && self.state.player().is_blind() => attacker,
+            false => return,
+        };
+        if !hit || !self.perception.conceals(other) {
             return;
         }
         let turn = self.state.turn;
-        if let Some(them) = self.state.actors.get_mut(&target) {
+        if let Some(them) = self.state.actors.get_mut(&other) {
             them.mind.glimpsed = Some(turn);
         }
     }

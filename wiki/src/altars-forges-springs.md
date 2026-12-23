@@ -263,6 +263,11 @@ marked "altar", and cost none of your picks.
   and they take it doubled.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
+- A Blind prophet feels the eight cells beside them and remembers what they felt, lit or dark. The
+  undead and constructs are hidden from them even there: one shows on the turn it strikes them or
+  they strike it. On the overworld they sense nothing beyond the cells beside them.
+- No gaze meets a Blind prophet's eyes and no flash dazzles them. If they share the senses of an
+  animal companion or a familiar, they see what it sees.
 - The game can be won with any of them.
 
 ### The rite at an altar
