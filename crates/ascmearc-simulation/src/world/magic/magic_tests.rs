@@ -329,6 +329,8 @@ fn a_skill_affix_raises_what_the_skill_gives() {
     let w = wearing(&[magic("leather_boots", &[("of_shadows", 30)])]);
     assert_eq!(quiet(&base), 0, "no stealth trained");
     assert!(quiet(&w) > 0);
+    let stealth = w.content().skill_id("stealth").expect("stealth");
+    assert_eq!(me(&w).mods().skills(), [(stealth, 30)]);
     // A term of the listener's hearing check: the step is as loud as ever.
     assert_eq!(footstep(&w), footstep(&base));
 }

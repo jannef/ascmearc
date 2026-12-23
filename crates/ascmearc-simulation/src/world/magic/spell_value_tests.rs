@@ -49,6 +49,8 @@ fn a_deepening_is_the_learning_check_harder_by_the_value_held() {
     let rules = w.content.study_rules();
     let (bonus, difficulty) = odds(None).check;
     assert!(!odds(None).deepens);
+    let frost = w.content.spell(spell_id("frost"));
+    assert_eq!(difficulty, i32::from(frost.difficulty), "the spell's own");
     for held in [10, 45, 90, 200] {
         let deeper = odds(Some(held));
         assert!(deeper.deepens);
@@ -340,6 +342,19 @@ fn what_the_value_gives_joins_an_own_cast_and_no_scrolls_or_wands() {
         &view.own_spell_roll(bolt).expect("a roll").text,
     );
     assert!(words.starts_with("3d8 "), "{words}");
+}
+
+#[test]
+fn the_values_radius_widens_a_burst_by_whole_cells_only() {
+    let body = "shape = \"burst\"\nresolution = \"area\"\nrange = 6\nradius = 1\ndamage = \"2d6\"\n\
+                [spell.ranks]\n5 = { radius = 1 }";
+    let mut w = showcase_caster(bolt_of("force", body).content(), "wizard");
+    for (value, radius) in [(10, 1), (49, 1), (50, 2)] {
+        knows(&mut w, "arcane_bolt", Trained::at(value));
+        let def = w.content.spell(spell_id("arcane_bolt"));
+        let reach = w.state.player().spell_reach(&w.content, def);
+        assert_eq!(reach.radius, Some(radius), "value {value}");
+    }
 }
 
 #[test]

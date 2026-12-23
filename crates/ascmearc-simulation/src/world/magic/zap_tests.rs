@@ -407,21 +407,9 @@ const TEST_WAND: &str = "data/objects/test_wand.toml";
 
 fn test_wand(wand: &str) -> String {
     format!(
-        "[[object]]
-id = \"test_wand\"
-name = \"test wand\"
-glyph = \"-\"
-fg = \"#ffffff\"
-\
-         class = \"wands\"
-materials = [\"wood\"]
-weight = 10
-value = 1
-\
-         slot = \"missile_weapon\"
-[object.wand]
-{wand}
-"
+        "[[object]]\nid = \"test_wand\"\nname = \"test wand\"\nglyph = \"-\"\nfg = \"#ffffff\"\n\
+         class = \"wands\"\nmaterials = [\"wood\"]\nweight = 10\nvalue = 1\n\
+         slot = \"missile_weapon\"\n[object.wand]\n{wand}\n"
     )
 }
 
@@ -429,14 +417,9 @@ value = 1
 #[test]
 fn a_wands_charges_and_rungs_are_its_files() {
     for wand in [
-        "spell = \"fireball\"
-charges = 0",
-        "spell = \"fireball\"
-charges = 100
-rungs = { min = 0, max = 5 }",
-        "spell = \"web\"
-charges = 7
-rungs = { min = 3, max = 2 }",
+        "spell = \"fireball\"\ncharges = 0",
+        "spell = \"fireball\"\ncharges = 100\nrungs = { min = 0, max = 5 }",
+        "spell = \"web\"\ncharges = 7\nrungs = { min = 3, max = 2 }",
     ] {
         let loaded = scene("").file(TEST_WAND, &test_wand(wand)).load();
         assert!(loaded.is_ok(), "{wand}: {:?}", loaded.err());
@@ -447,21 +430,14 @@ rungs = { min = 3, max = 2 }",
 fn wand_data_is_checked() {
     refused_files(
         &[
+            ("spell = \"haste\"\ncharges = 7", "a wand's spell is aimed"),
             (
-                "spell = \"haste\"
-charges = 7",
-                "a wand's spell is aimed",
-            ),
-            (
-                "spell = \"nothing\"
-charges = 7",
+                "spell = \"nothing\"\ncharges = 7",
                 "unknown spell `nothing`",
             ),
             ("spell = \"fireball\"", "missing field `charges`"),
             (
-                "spell = \"fireball\"
-charges = 7
-caster_level = 12",
+                "spell = \"fireball\"\ncharges = 7\ncaster_level = 12",
                 "unknown field `caster_level`",
             ),
         ]

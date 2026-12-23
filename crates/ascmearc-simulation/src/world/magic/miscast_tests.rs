@@ -40,16 +40,7 @@ pub(in crate::world) fn content(difficulty: u8, only: Option<&str>) -> Arc<Conte
         let text = builtin_text(&path);
         let covers = |l: &&str| !l.starts_with("from = ") && !l.starts_with("to = ");
         let text: Vec<&str> = text.lines().filter(covers).collect();
-        let text = text
-            .join(
-                "
-",
-            )
-            .replace(
-                "[[miscast]]",
-                "[[miscast]]
-from = 1",
-            );
+        let text = (text.join("\n")).replace("[[miscast]]", "[[miscast]]\nfrom = 1");
         files.insert(&path, &text);
     }
     Arc::new(Content::load(&files).expect("the content loads"))

@@ -98,7 +98,10 @@ fn every_builtin_scroll_can_be_read() {
     *base.perception = base.computed_perception();
     let mut read = 0;
     for def in content.object_defs() {
-        let Some(reading) = &def.read else { continue };
+        let Some(reading) = &def.read else {
+            assert!(!def.id.starts_with("scroll_of_"), "{}: no reading", def.id);
+            continue;
+        };
         // Under a roof, with no lock there, at the peaceful dummy, hale, leaning to no side.
         let refusal = match reading.scroll().map(|s| content.spell(s.spell)) {
             None => Some("nothing to restore"),
@@ -151,7 +154,8 @@ fn restorer() -> World {
 #[test]
 fn a_hale_readers_restoration_or_one_aimed_is_refused() {
     refuses(&mut restorer(), "read:e", "There is nothing to restore.");
-    assert!(!act(&mut restorer(), "read:e:2,1").took_turn);
+    let aimed = "It is read on yourself: `read:a`.";
+    refuses(&mut restorer(), "read:e:2,1", aimed);
 }
 
 #[test]

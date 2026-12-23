@@ -1,5 +1,5 @@
-//! Writing scrolls (#2801 §2): anyone who knows the spell, the price, the
-//! time, interruption, the check at the end, the scroll made and known, the refusals, the dumps, saves and replays.
+//! Writing scrolls (#2801 §2): anyone who knows the spell, the price, the time, interruption, the
+//! check at the end, the scroll made and known, the refusals, the dumps, saves and replays.
 
 use crate::check::{self, Checked};
 use crate::test_support::{

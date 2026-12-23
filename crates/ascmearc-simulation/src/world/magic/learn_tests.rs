@@ -1,6 +1,6 @@
 //! Learning spells from grimoires: refusals, the one check against the spell's difficulty, the
-//! time, interruption, the grimoire crumbling, what each mishap does. Deepening a known spell by reading its grimoire again is
-//! `spell_value_tests.rs`.
+//! time, interruption, the grimoire crumbling, what each mishap does. Deepening a known spell by
+//! reading its grimoire again is `spell_value_tests.rs`.
 
 use super::learn::Lesson;
 use crate::content::{Band, Mishap, MishapEffect, SpellId, Stance, drawn_among};
@@ -155,9 +155,10 @@ fn a_spell_learned_is_said_and_its_grimoire_crumbles() {
 
 #[test]
 fn a_study_takes_its_spells_turns_less_the_talents_percent_and_at_least_one() {
-    let content = scene("").edit("study", "[78, 1500]", "[78, 100]").content();
+    let content = scene("").edit("study", "[78, 1500]", "[78, 800]").content();
+    // 100 turns at difficulty 8, and ten more a point: 160 at 14.
     let turns = |percent| study_turns(content.study_rules(), 14, percent);
-    assert_eq!([turns(0), turns(-50), turns(-100)], [100, 50, 1]);
+    assert_eq!([turns(0), turns(-50), turns(-100)], [160, 80, 1]);
 }
 
 #[test]

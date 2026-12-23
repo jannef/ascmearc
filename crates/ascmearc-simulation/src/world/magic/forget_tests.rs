@@ -85,8 +85,10 @@ fn a_class_spell_forgotten_is_no_longer_known() {
     assert!(listed.iter().all(|a| a.ability != ability));
     let kobold = kobold_at(&mut w, (2, 0), 1000);
     let at = w.state.actors[&kobold].pos;
+    w.player_mut().mana = 60;
     let out = w.apply(&Action::Cast("magic_missile".into(), Some(at)));
     assert!(!out.took_turn, "not cast");
+    assert_eq!(last(&w), "You have no such ability.");
 }
 
 /// At value 10 with no marks, and paid for as any learning.
