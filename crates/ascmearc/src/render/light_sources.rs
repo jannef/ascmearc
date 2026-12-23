@@ -96,12 +96,12 @@ impl Collector {
         self.falloff[i] += Vec3::from(point.rgb) * point.falloff(centre.to_array());
     }
 
-    /// The centre of cell `i`, in cells of the grid.
     /// Whether light `light` reaches cell `i`.
     pub fn reaches(&self, light: usize, i: usize) -> bool {
         self.reach[i][light / 32] & (1 << (light % 32)) != 0
     }
 
+    /// The centre of cell `i`, in cells of the grid.
     fn centre(&self, i: usize) -> Vec2 {
         let i = i as u32;
         Vec2::new((i % self.size.x) as f32, (i / self.size.x) as f32) + 0.5
