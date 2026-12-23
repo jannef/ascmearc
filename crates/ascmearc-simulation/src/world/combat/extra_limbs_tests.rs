@@ -3,14 +3,15 @@
 //! two shields; a two-handed weapon and a third hand), the tail's light weapon alone, the styles
 //! each is fought in, the stat each costs, and what falls when the gift goes.
 
-use crate::action::{AttackKind, Event, parse_actions};
+use crate::action::{AttackKind, Event};
 use crate::combat::Category;
 use crate::content::{Grip, SlotId, WeaponSkillId};
 use crate::equipment;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{Rolled, Wanted, blow_label, builtin, rig_each, scene};
-use crate::weapon_skills::WeaponSkills;
+use crate::test_support::{
+    Rolled, Wanted, blow_label, builtin, rig_each, run, scene, times_said, weapon_values,
+};
 use crate::world::combat::attacks::AttackSource;
 use crate::world::*;
 
@@ -28,16 +29,6 @@ fn world(gifts: &[&str]) -> World {
         assert!(w.state.player().rare().talents.has(gift), "{gift} held");
     }
     w
-}
-
-fn run(w: &mut World, text: &str) {
-    for action in parse_actions(text).expect("actions") {
-        w.apply(&action);
-    }
-}
-
-fn said(w: &World, line: &str) -> bool {
-    w.messages().iter().any(|m| m.text == line)
 }
 
 fn slot(w: &World, id: &str) -> SlotId {
@@ -70,10 +61,8 @@ fn hold(w: &mut World, held: &[(&str, &str)]) {
 
 /// The player's values are exactly `values`.
 fn values(w: &mut World, values: &[(&str, u16)]) {
-    let content = w.content.clone();
-    let table = content.weapon_skills();
-    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
-    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
+    let player = w.player_id();
+    weapon_values(w, player, values);
 }
 
 /// Bumps into the rat `times` times (kept alive), and how many of the player's melee attacks
@@ -211,7 +200,10 @@ fn two_weapons_and_a_shield_fight_in_twin_blades_and_guard_in_sword_and_board() 
     let plain = w.defence_of(player).bonus(Category::Shield);
     values(&mut w, &[("sword_and_board", 100)]);
     let trained = w.defence_of(player).bonus(Category::Shield);
-    assert_eq!(trained - plain, 6, "rank 10's shield");
+    let board = style(&w, "sword_and_board");
+    let gives = w.content.weapon_skills().benefit(board, 100).shield;
+    assert!(gives > 0);
+    assert_eq!(trained - plain, gives);
     // The two weapons strike every time; the shield may bash after a hit.
     rig_bashes(&mut w, &[]);
     let made = bump(&mut w, 1);
@@ -374,16 +366,16 @@ fn losing_the_gift_drops_what_the_limb_held() {
     for (gift, held) in [("extra_arm", "knife"), ("prehensile_tail", "dagger")] {
         assert!(w.rescind(w.state.player, w.content.talents().id(gift).expect(gift)));
         assert!(
-            said(
+            times_said(
                 &w,
                 &format!("Your {held} falls from a grip that is no longer there.")
-            ),
+            ) > 0,
             "{:?}",
             w.messages()
         );
         assert!(on_floor(&w, held), "{held} on the floor");
     }
-    assert!(said(&w, "Your third arm withers, and is gone."));
+    assert!(times_said(&w, "Your third arm withers, and is gone.") > 0);
     let me = w.state.player();
     assert!(me.equipment().is_empty());
     assert_eq!(me.stats.score(Stat::Presence), presence + 2);

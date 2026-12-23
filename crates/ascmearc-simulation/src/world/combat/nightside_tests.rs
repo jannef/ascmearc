@@ -5,8 +5,7 @@
 use crate::action::AttackKind;
 use crate::combat::{Category, Defence, Profile, Target};
 use crate::geom::Pos;
-use crate::object::Stack;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{CONTENT, blow_label, outfit, scene};
 use crate::world::*;
 
 /// A drow in a dark hall, wearing the Sonneles (or not): a blaze of burning webs (b) about the
@@ -25,18 +24,9 @@ fn world(worn: bool) -> World {
     .legend('k', "creature = \"kobold\"")
     .legend('b', "light = \"burning_web\"");
     let mut w = (hall.start("hp = 100").character("drow,thief").seed(5)).world();
-    let content = builtin();
-    let neck = content.slot_id("neck").expect("a neck");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    if worn {
-        let amulet: Stack = (content.unique("sonneles").expect("the Sonneles").stack).clone();
-        me.edit(&content).inventory.push(amulet, &content);
-        me.edit(&content).inventory.put_on(&[neck], 0, &content);
-    }
+    let player = w.state.player;
+    let amulet = CONTENT.unique("sonneles").expect("the Sonneles");
+    outfit(&mut w, player, worn.then(|| amulet.stack.clone()));
     w
 }
 
@@ -65,12 +55,17 @@ fn out_of_the_dark_at_the_lit_and_not_otherwise() {
     let mut w = world(true);
     let (player, foe) = (w.state.player, kobold(&w));
     let (here, there) = (w.player_pos(), w.state.actors[&foe].pos);
-    assert!(light(&mut w, here) < 12, "the player stands in the dark");
+    let sonneles = super::nightside::nightside(w.state.player(), &CONTENT);
+    let (dark_below, lit_from, to_hit) = sonneles.expect("the Sonneles");
     assert!(
-        light(&mut w, there) >= 250,
+        light(&mut w, here) < dark_below,
+        "the player stands in the dark"
+    );
+    assert!(
+        light(&mut w, there) >= lit_from,
         "the kobold stands in the blaze"
     );
-    assert_eq!(w.out_of_the_dark(player, foe), Some(3));
+    assert_eq!(w.out_of_the_dark(player, foe), Some(to_hit));
     // The lit one striking at the dark: nothing.
     assert_eq!(w.out_of_the_dark(foe, player), None);
     // Stepped into the light, nothing.
@@ -107,11 +102,7 @@ fn a_shot_out_of_the_dark_hits_the_lit_more_often() {
     let lands = |base: &World, natural: i32| {
         let mut w = base.clone();
         let (player, foe) = (w.state.player, kobold(&w));
-        let label = format!(
-            "fight/strike/{}/{}",
-            w.state.actors.key(player),
-            w.state.actors.key(foe)
-        );
+        let label = blow_label(&w, player, foe);
         crate::test_support::rig(&mut w, &label, |r| {
             crate::combat::roll_natural(r) == natural
         });

@@ -6,11 +6,11 @@ use crate::action::{AttackKind, parse_actions};
 use crate::blood::{CAP, RED, Stain};
 use crate::combat::{Blow, Strike};
 use crate::geom::Dir;
-use crate::test_support::{CONTENT, Scene, scene};
+use crate::test_support::{CONTENT, Scene, afflict, replays_and_saves, scene};
 use crate::time;
 use crate::world::*;
 
-/// A lit test level beside the built-in content: the player (`@`), a giant rat (`r`, 12 hit
+/// A lit test level beside the built-in content: the player (`@`), a giant rat (`r`, 5 hit
 /// points, small, peaceful) with a pillar east of it, a cave beetle (`a`, ichor) in a pool of
 /// still water (`~`), and a closed door (`+`) to a passage east.
 const MAP: &str = "\
@@ -218,19 +218,12 @@ fn blood_is_remembered_as_last_seen() {
 }
 
 #[test]
-fn blood_is_saved() {
-    let mut w = world();
-    let rat = actor_of(&w, "rat");
-    strike(&mut w, rat, hit(30, true), 2);
-    w.apply(&Action::Wait);
-    assert!(!blood(&w).is_empty());
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(blood(&loaded), blood(&w));
-    assert_eq!(
-        loaded.state().current().blood_memory,
-        w.state().current().blood_memory
-    );
-    assert_eq!(loaded.state_hash(), w.state_hash());
+fn blood_is_saved_and_replays() {
+    let ring = scene("#####\n#@k.#\n#####").legend('k', "creature = \"kobold\"");
+    let (played, loaded) = replays_and_saves(ring.start("hp = 300").world(), "move:E*8");
+    assert!(!blood(&played).is_empty(), "the premise: it bled");
+    assert_eq!(blood(&loaded), blood(&played));
+    assert!(!loaded.state().current().blood_memory.is_empty());
 }
 
 /// Every stain on every level of `w`, and the memory of them, gone.
@@ -243,23 +236,18 @@ fn wash(w: &mut World) {
 
 #[test]
 fn blood_never_changes_what_happens() {
-    let content = crate::test_support::builtin();
-    // The arena's brawl twice, once with its stains washed away after every action: every
-    // roll, blow, death, message, and step is the same; only the stains differ. Everyone in it
-    // bleeds from the start, so blood is spilt whatever the blows do. (Whether a creature has
-    // blood is a rule's: Bleeding never takes on the bloodless, `spell_data_tests`; what is
-    // spilt never is.)
-    let builtin = crate::test_support::builtin();
-    let bleeding = |mut w: World| {
-        let status = w.content().status_id("bleeding").expect("bleeding");
-        let def = w.content().status(status).clone();
-        for actor in w.state.actors.values_mut() {
-            actor.edit(&content).effects.add(status, &def, 1, None);
-        }
-        w
-    };
-    let mut bloody = bleeding(World::new(builtin.clone(), "arena", None).expect("arena"));
-    let mut clean = bleeding(World::new(builtin, "arena", None).expect("arena"));
+    // A brawl twice, once with its stains washed away after every action: every roll, blow,
+    // death, message, and step is the same; only the stains differ. Everyone in it bleeds from
+    // the start, so blood is spilt whatever the blows do. (Whether a creature has blood is a
+    // rule's: Bleeding never takes on the bloodless, `spell_data_tests`; what is spilt never is.)
+    let ring = scene("#######\n#@....#\n#..ko.#\n#..ok.#\n#######").start("hp = 1000");
+    let ring =
+        (ring.legend('k', "creature = \"kobold\"")).legend('o', "creature = \"orc_warrior\"");
+    let mut bloody = ring.world();
+    for id in bloody.state.actors.keys().copied().collect::<Vec<_>>() {
+        afflict(&mut bloody, id, "bleeding", 1);
+    }
+    let mut clean = bloody.clone();
     for action in parse_actions("wait*40").expect("waits") {
         assert_eq!(bloody.apply(&action), clean.apply(&action));
         wash(&mut clean);

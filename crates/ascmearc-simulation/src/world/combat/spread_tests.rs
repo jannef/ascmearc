@@ -2,11 +2,10 @@
 //! the one it hits to every creature within 3 cells of it, friend or foe, never the wielder; one
 //! already carrying a hex keeps the longer; her familiar's touch counts while it is beside her.
 
-use crate::action::AttackKind;
-use crate::combat::Profile;
+use crate::action::Event;
 use crate::content::{Power, StatusId};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, Rolled, actor_at, outfit, rig_blow, said, scene};
 use crate::world::*;
 
 /// A human witch in a lit room, her familiar beside her: the kobold she cuts beside her, two
@@ -23,26 +22,15 @@ fn smitte() -> Stack {
     (CONTENT.unique("smitte").expect("Smitte").stack).clone()
 }
 
-/// The player wields `stack` in their main hand, and carries nothing else.
+/// The player wields `stack`, and carries nothing else.
 fn wield(w: &mut World, stack: Stack) {
-    let content = w.content.clone();
-    let hand = (w.content().hand_slots().next()).expect("a hand");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![stack], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(&[hand], 0, &content);
+    let player = w.state.player;
+    outfit(w, player, [stack]);
 }
 
 /// The kobold standing on `(x, y)`, made hale enough to live through any blow.
 fn kobold_at(w: &mut World, x: i32, y: i32) -> ActorId {
-    let level = w.state.current_level.clone();
-    let id = (w.state.actor_at(&level, crate::geom::Pos::new(x, y)))
-        .map(|a| a.id)
-        .expect("a kobold there");
+    let id = actor_at(w, x, y);
     let content = w.content().clone();
     let it = w.state.actors.get_mut(&id).expect("the kobold");
     it.edit(&content).hp_base += 10_000;
@@ -60,11 +48,11 @@ fn hexed(w: &World, id: ActorId, status: StatusId) -> Option<(u16, Option<ActorI
     Some((effect.severity, effect.by))
 }
 
-/// `attacker`'s blow with `profile`, sure to hit.
-fn sure(mut profile: Profile) -> Profile {
-    profile.to_hit += 100;
-    profile.threat = 24;
-    profile
+/// `attacker`'s blow at `target`, rigged to hit.
+fn cuts(w: &mut World, (attacker, target): (ActorId, ActorId), events: &mut Vec<Event>) {
+    rig_blow(w, (attacker, target), Rolled::Hit);
+    let blow = w.attack(attacker, target, events).expect("a blow");
+    assert!(blow.strike.is_hit(), "{:?}", blow.strike);
 }
 
 /// The cut kobold, the two within 3 cells of it, and the one beyond.
@@ -90,10 +78,9 @@ fn a_cut_spreads_her_hexes_to_all_within_three_cells_friend_or_foe_never_her() {
     w.afflict(cut, weakened, 2, Some(player), &mut events);
     w.afflict(cut, sluggish, 4, Some(player), &mut events);
     w.afflict(cut, ill, 1, Some(far), &mut events);
-    let profile = sure(w.state.player().melee(w.content()));
+    let profile = w.state.player().melee(w.content());
     assert_eq!(profile.power, Some(Power::Spread(3)));
-    let blow = w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
-    assert!(blow.is_some_and(|b| b.strike.is_hit()), "a sure hit");
+    cuts(&mut w, (player, cut), &mut events);
     for id in near.into_iter().chain([familiar]) {
         assert_eq!(hexed(&w, id, weakened), Some((2, Some(player))), "{id:?}");
         assert_eq!(hexed(&w, id, sluggish), Some((4, Some(player))), "{id:?}");
@@ -101,13 +88,8 @@ fn a_cut_spreads_her_hexes_to_all_within_three_cells_friend_or_foe_never_her() {
     }
     assert_eq!(hexed(&w, far, weakened), None, "4 cells off");
     assert_eq!(hexed(&w, player, weakened), None, "never her");
-    assert!(
-        crate::test_support::said(&w)
-            .iter()
-            .any(|l| l.contains("hexes spread")),
-        "{:?}",
-        crate::test_support::said(&w)
-    );
+    let said = said(&w);
+    assert!(said.iter().any(|l| l.contains("hexes spread")), "{said:?}");
 }
 
 #[test]
@@ -121,8 +103,7 @@ fn one_already_hexed_keeps_the_longer() {
     w.afflict(cut, sluggish, 3, Some(player), &mut events);
     w.afflict(stronger, sluggish, 5, Some(player), &mut events);
     w.afflict(weaker, sluggish, 1, Some(player), &mut events);
-    let profile = sure(w.state.player().melee(w.content()));
-    w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
+    cuts(&mut w, (player, cut), &mut events);
     assert_eq!(hexed(&w, stronger, sluggish), Some((5, Some(player))));
     assert_eq!(hexed(&w, weaker, sluggish), Some((3, Some(player))));
 }
@@ -139,9 +120,8 @@ fn another_knife_spreads_nothing() {
     let weakened = status("weakened");
     let mut events = Vec::new();
     w.afflict(cut, weakened, 2, Some(player), &mut events);
-    let profile = sure(w.state.player().melee(w.content()));
-    assert_eq!(profile.power, None);
-    w.attack_with(player, cut, AttackKind::Melee, profile, &mut events);
+    assert_eq!(w.state.player().melee(w.content()).power, None);
+    cuts(&mut w, (player, cut), &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), None);
     }
@@ -160,9 +140,9 @@ fn her_familiars_touch_counts_while_it_is_beside_her() {
     let beside = crate::geom::Pos::new(1, 2);
     w.state.actors.get_mut(&familiar).unwrap().pos = beside;
     w.afflict(cut, weakened, 2, Some(player), &mut events);
-    let paw = sure(w.state.actors[&familiar].melee(w.content()));
+    let paw = w.state.actors[&familiar].melee(w.content());
     assert_eq!(paw.power, None, "its own blow carries no Spread");
-    w.attack_with(familiar, cut, AttackKind::Melee, paw.clone(), &mut events);
+    cuts(&mut w, (familiar, cut), &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), Some((2, Some(player))), "{id:?}");
     }
@@ -173,7 +153,7 @@ fn her_familiars_touch_counts_while_it_is_beside_her() {
     let (cut, near, _) = kobolds(&mut w);
     w.state.actors.get_mut(&familiar).unwrap().pos = crate::geom::Pos::new(3, 2);
     w.afflict(cut, weakened, 2, Some(player), &mut events);
-    w.attack_with(familiar, cut, AttackKind::Melee, paw, &mut events);
+    cuts(&mut w, (familiar, cut), &mut events);
     for id in near {
         assert_eq!(hexed(&w, id, weakened), None, "{id:?}");
     }

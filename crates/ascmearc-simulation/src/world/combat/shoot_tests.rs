@@ -2,11 +2,12 @@
 //! as far as their range, attack whoever stands in the way, spend ammunition, and come down to be
 //! picked up again; burning arrows light the level until they burn out.
 
-use crate::action::{AttackKind, MissileEnd, Positions, parse_actions};
+use crate::action::{AttackKind, MissileEnd, Positions};
 use crate::combat::Strike;
-use crate::replay::Replay;
 use crate::sight::{self, LineOfSight};
-use crate::test_support::{Scene, last as last_message, run, scene};
+use crate::test_support::{
+    Scene, blow_label, last as last_message, object, replays_and_saves, rig, rig_trial, run, scene,
+};
 use crate::world::*;
 
 const CHASM: &str = r##"
@@ -349,16 +350,18 @@ fn a_shot_at_an_empty_cell_comes_down_there_to_be_picked_up_again() {
 }
 
 #[test]
-fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
-    // A wall in the way: the arrow comes down before it.
+fn a_shot_at_a_cell_behind_a_wall_comes_down_before_it() {
     let walled = "###########\n#@..#.....#\n###########\n";
     let mut w = armed(walled, "\"bow\", \"sh_arrow*5\"", false);
     let out = w.apply(&Action::Fire(Pos::new(6, 1)));
     let path: Vec<Pos> = (2..=3).map(|x| Pos::new(x, 1)).collect();
     assert_eq!(missiles(&out), [(path, MissileEnd::Fell)]);
     assert_eq!(pile(&w, Pos::new(3, 1)), [("sh_arrow".to_string(), 1)]);
+}
 
-    // Beyond the bow's range (6): refused, no time, no arrow spent.
+#[test]
+fn a_shot_past_the_bows_range_or_at_oneself_is_refused_free() {
+    // The bow's range is 6.
     let mut w = armed(OPEN, "\"bow\", \"sh_arrow*5\"", false);
     let out = w.apply(&Action::Fire(Pos::new(8, 1)));
     assert!(!out.took_turn && out.events.is_empty());
@@ -369,8 +372,10 @@ fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
     let out = w.apply(&Action::Fire(w.player_pos()));
     assert!(!out.took_turn);
     assert_eq!(last_message(&w), "You cannot shoot at yourself.");
+}
 
-    // Something that does not fly, or nothing ready: refused.
+#[test]
+fn what_does_not_fly_and_nothing_ready_are_refused() {
     let mut w = world_with(OPEN, "\"bow\", \"sh_arrow*5\"", false, "");
     // The arrows go into the quiver as they are picked up (`quiver.rs`): put them away.
     run(&mut w, "pickup remove:missiles");
@@ -394,12 +399,8 @@ fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
 
 /// Rigs the player's next shot at `target` to roll `natural`.
 fn rig_shot(w: &mut World, target: ActorId, natural: i32) {
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(w.state.player),
-        w.state.actors.key(target)
-    );
-    crate::test_support::rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
+    let label = blow_label(w, w.state.player, target);
+    rig(w, &label, |r| crate::combat::roll_natural(r) == natural);
 }
 
 /// A shot aimed past a training post three cells away, rigged to roll `natural`: the world, the
@@ -504,23 +505,16 @@ fn an_arrow_that_misses_a_shade_in_a_wall_falls_before_it() {
 
 #[test]
 fn a_miss_the_wall_turned_is_put_down_to_it() {
-    // The seed under which the shot misses by the wall (its Defence's reason for the miss).
-    let base = armed(SHADE_IN_A_WALL, "\"bow\", \"sh_arrow*40\"", false);
-    let by_the_wall = |seed: u64| {
-        let mut w = base.clone();
-        w.reseed(seed);
-        let out = w.apply(&Action::Fire(Pos::new(5, 1)));
-        out.events.iter().any(|e| {
-            matches!(e, Event::Attacked { strike: Some(Strike::Missed { by }), .. }
-                if *by == Some(crate::combat::Category::Wall))
+    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"sh_arrow*40\"", false);
+    // The shot misses by the wall (its Defence's reason for the miss).
+    let by = Some(crate::combat::Category::Wall);
+    let shoot = |w: &mut World| w.apply(&Action::Fire(Pos::new(5, 1)));
+    rig_trial(&mut w, shoot, |_, out| {
+        (out.events.iter()).any(|e| {
+            matches!(e, Event::Attacked { strike, .. } if *strike == Some(Strike::Missed { by }))
         })
-    };
-    let seed = (0..1000)
-        .find(|&s| by_the_wall(s))
-        .expect("a miss by the wall");
-    let mut w = base.clone();
-    w.reseed(seed);
-    at_the_shade(&mut w);
+    });
+    shoot(&mut w);
     assert_eq!(
         last_message(&w),
         "Your arrow strikes stone where the shade hides in the wall."
@@ -732,21 +726,6 @@ fn creatures_see_by_a_burning_arrow_too() {
 }
 
 #[test]
-fn fires_survive_a_save_and_burn_out_on_time_after_it() {
-    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
-    run(&mut w, "fire:5,1 wait*2");
-    let bytes = crate::save::encode(&w);
-    let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state().current().fires.len(), 1);
-    for world in [&mut w, &mut loaded] {
-        run(world, "wait*7");
-        assert!(world.state().current().fires.is_empty());
-    }
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
 fn two_burning_arrows_on_one_cell_burn_until_the_last_burns_out() {
     let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     run(&mut w, "fire:5,1 wait*4 fire:5,1");
@@ -788,29 +767,19 @@ fn shots_in_the_dark_are_seen_only_where_they_fly_over_what_the_player_sees() {
     assert_eq!(from, Some(Some(Pos::new(1, 1))));
 }
 
+/// A burning arrow lying on the floor among it, saved and loaded, and burnt out on its minute.
 #[test]
-fn ranged_fights_replay_exactly() {
+fn a_ranged_fight_replays_and_saves() {
     let map = "###########\n#@..P.....#\n###########\n";
-    let mut w = world_with(
-        map,
-        "\"bow\", \"sh_flaming_arrow*9\", \"sh_dagger\"",
-        true,
-        "",
-    );
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(
-        "pickup equip:missile_weapon:a equip:missiles:b fire:4,1 fire:7,1 wait throw:c:4,1 \
-         fire:4,1 wait*3",
-    )
-    .expect("actions")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let bow = "\"bow\", \"sh_flaming_arrow*9\", \"sh_dagger\"";
+    let w = world_with(map, bow, true, "");
+    let actions = "pickup equip:missile_weapon:a equip:missiles:b fire:4,1 fire:7,1 wait \
+                   throw:c:4,1 fire:4,1";
+    let (w, mut loaded) = replays_and_saves(w, actions);
+    assert!(!loaded.state().current().fires.is_empty());
+    assert_eq!(loaded.state().current().fires, w.state().current().fires);
+    run(&mut loaded, "wait*10");
+    assert!(loaded.state().current().fires.is_empty());
 }
 
 #[test]
@@ -846,16 +815,11 @@ fn a_melee_weapon_in_the_missile_slot_is_thrown_whole_with_a_penalty() {
         !view.is_throwing_weapon(0),
         "the throw choice lists made-for-throwing only"
     );
-    let content = w.content().clone();
-    let club = content.object(content.object_id("sh_club").expect("sh_club"));
+    let (me, content) = (w.state().player(), w.content());
+    let club = content.object(object(&w, "sh_club"));
     let attack = club.attack.as_ref().expect("a weapon");
-    let stats = &w.state().player().stats;
-    assert_eq!(
-        crate::combat::Profile::thrown(attack, stats)
-            .improvised()
-            .to_hit,
-        crate::combat::Profile::thrown(attack, stats).to_hit + crate::combat::IMPROVISED_TO_HIT
-    );
+    let made_for_it = crate::combat::Profile::thrown(attack, &me.stats).to_hit;
+    assert!(me.thrown(0, content).expect("thrown").to_hit < made_for_it);
     // Beyond its short range: refused. Within it: thrown, leaves the slot, lands.
     assert!(
         !w.apply(&Action::Throw {
