@@ -37,9 +37,9 @@
 #             whose ladder is short (food, potions) keeps more of it than a long one (scrolls)
 #   staples   goods every shop that stocks them draws whatever the floor: healing, the cures,
 #             and identify stay for sale at every item level
-#   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries (`carry`, as in level
-#             legends: `"gold_coin*250"` is its purse, which pays for what it buys), and what of
-#             that it wields and wears (`wield`, `wear`)
+#   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries besides its shop's
+#             purse (`carry`, as in level legends), and what of that it wields and wears
+#             (`wield`, `wear`)
 #
 # Each [[shop]]:
 #   id        the kind's id (level files name it: `[[shop]] kind = "general_store"`)
@@ -60,6 +60,9 @@
 #   items     [least, most]: how many stacks of goods a generated shop lays out
 #   markup    its prices, in percent of the value
 #   pays      what it pays for what it buys, in percent of the value
+#   purse     the gold its keeper has to buy with: `first` for a player of level 1, `per_level`
+#             more for each level after. Each level gained fills it up to that; a fuller purse
+#             is left alone (world/people/restock.rs)
 #   generated whether generated levels draw the kind (default true; a branch's own `kinds`,
 #             dungeons.toml, may still name it): false for a town's own kinds, laid out by its
 #             level file, Cēaptūn's smithy and town store
@@ -84,7 +87,7 @@ staples = [
 
 [keeper]
 creature = "shopkeeper"
-carry = ["spear", "small_shield", "chain_mail", "iron_helm", "gold_coin*300"]
+carry = ["spear", "small_shield", "chain_mail", "iron_helm"]
 wield = ["spear", "small_shield"]
 wear = ["chain_mail", "iron_helm"]
 
@@ -121,6 +124,7 @@ buys = [
 items = [6, 10]
 markup = 150
 pays = 30
+purse = { first = 300, per_level = 100 }
 
 # Cēaptūn's general store: everything but arms and armour, which its smithy sells. A town's own
 # kind: no generated level has one.
@@ -149,6 +153,7 @@ buys = [
 items = [6, 10]
 markup = 140
 pays = 30
+purse = { first = 300, per_level = 100 }
 generated = false
 
 [[shop]]
@@ -160,6 +165,7 @@ buys = ["melee_weapons", "missiles", "materials"]
 items = [5, 9]
 markup = 130
 pays = 40
+purse = { first = 400, per_level = 150 }
 
 [[shop]]
 id = "armourer"
@@ -170,6 +176,7 @@ buys = ["shields", "body_armour", "helmets", "cloaks", "gloves", "boots", "mater
 items = [5, 9]
 markup = 130
 pays = 40
+purse = { first = 400, per_level = 150 }
 
 # Cēaptūn's smithy: arms, missiles, and armour, the weaponsmith's and the armourer's trades under
 # one roof (cloaks are the general store's), and ingots to forge with. A town's own kind: no
@@ -196,6 +203,7 @@ buys = [
 items = [5, 9]
 markup = 130
 pays = 40
+purse = { first = 400, per_level = 150 }
 generated = false
 
 # Gimmwīc's gem dealer: loose gems, cut and uncut, and rings and amulets, and it buys them all, and
@@ -209,6 +217,7 @@ buys = ["gems", "rings", "amulets", "materials"]
 items = [5, 9]
 markup = 125
 pays = 45
+purse = { first = 500, per_level = 200 }
 generated = false
 
 # Gimmwīc's outfitters: the makers' stock (ingots, billets, herbs, and essences), the tools of the
@@ -223,6 +232,7 @@ buys = ["materials", "tools", "light_sources", "food", "potions", "gems"]
 items = [6, 10]
 markup = 130
 pays = 35
+purse = { first = 300, per_level = 100 }
 generated = false
 
 # A provisioner's potions are few among its wares, the commoner the more often (healing,
@@ -242,6 +252,7 @@ buys = ["light_sources", "tools", "food", "potions"]
 items = [6, 10]
 markup = 120
 pays = 30
+purse = { first = 200, per_level = 50 }
 
 # The alchemist sells potions, healing first, and the two common herbs; an
 # elixir (frequency 2 among the potions' hundreds) lies there very rarely. It buys potions and
@@ -256,6 +267,7 @@ buys = ["potions", "materials"]
 items = [5, 8]
 markup = 140
 pays = 40
+purse = { first = 300, per_level = 100 }
 
 [[shop]]
 id = "fletcher"
@@ -266,3 +278,4 @@ buys = ["missile_weapons", "missiles", "materials"]
 items = [5, 8]
 markup = 125
 pays = 40
+purse = { first = 300, per_level = 100 }

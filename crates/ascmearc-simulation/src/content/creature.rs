@@ -354,6 +354,9 @@ pub(super) struct CreatureSpec {
     /// animated type only where its tier names grade words (`content/animated.rs`: the blades).
     #[serde(default = "super::de::yes")]
     pub grades: bool,
+    /// Whether nothing it carries ever slows it.
+    #[serde(default)]
+    pub unburdened: bool,
     /// The words for its lesser and its greater grade, in that order (`["scrawny", "big"]`);
     /// none: an undead's ([`crate::grade::UNDEAD_WORDS`]), else "small" and "big".
     pub grade_words: Option<[String; 2]>,
@@ -779,6 +782,7 @@ impl CreatureSpec {
             nose: self.nose,
             grades: self.grades && !self.unique && self.mimic.is_none(),
             grade_words,
+            unburdened: self.unburdened,
             animated: self.animated,
             mimic: self.mimic,
             weapon_skills: r.weapon_skills,
@@ -1043,6 +1047,8 @@ pub struct CreatureDef {
     /// false for a unique, a mimic, an animated type whose tier names no grade words (all but the
     /// blades), or one whose file says `grades = false` (the people).
     pub grades: bool,
+    /// Gameplay: whether nothing it carries ever slows it (`burden.rs`).
+    pub unburdened: bool,
     /// Presentation-only: the words of its lesser and greater grade in look mode ("scrawny",
     /// "big"): its file's, else an undead's, else "small" and "big".
     pub grade_words: [String; 2],

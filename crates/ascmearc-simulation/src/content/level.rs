@@ -1708,7 +1708,7 @@ fn parse_shops(
         {
             return Err(bad(&format!("npc `{npc}` has no dialogue")));
         }
-        let mut keeper = shops.keeper_spawn(plan.post);
+        let mut keeper = shops.keeper_spawn(plan.kind, plan.post);
         keeper.npc = spec.npc.clone();
         if let Some(creature) = spec.creature {
             keeper.creature = creature.id();
