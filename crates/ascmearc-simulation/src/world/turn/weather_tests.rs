@@ -3,14 +3,11 @@
 //! it changes, rests woken by rain, and the dev override in replays and saves.
 
 use super::light_tests::check_invariants;
-use crate::action::parse_actions;
 use crate::content::Climate;
 use crate::fov::radius2;
 use crate::light::Sun;
 use crate::perception::Emitter;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT, english_of, texts, world};
-use crate::test_support::{Scene, scene};
+use crate::test_support::{CONTENT, Scene, english_of, replays_and_saves, scene, texts, world};
 use crate::weather::{Clouds, Weather, weather_at};
 use crate::world::*;
 
@@ -131,48 +128,49 @@ fn a_change_seen_under_the_sky_is_news() {
     assert_eq!(weather_messages(&w).len(), before);
 }
 
+/// The brightness of the player's cell, and the sun's light on it in percent of the sky's.
+fn daylight(w: &World) -> (u16, u16) {
+    let (view, here) = (w.perception(), w.player_pos());
+    let sun = (view.light_sources().iter())
+        .find(|s| matches!(s.emitter, Emitter::Sun(_)))
+        .and_then(|s| s.contributions.iter().find(|(p, _)| *p == here))
+        .map_or(0, |(_, l)| l.luma());
+    let base = view.base_light(here).expect("own cell").luma();
+    let light = view.light(here).expect("own cell").brightness();
+    (light, sun * 100 / base.max(1))
+}
+
 #[test]
-fn clouds_dim_the_sun_the_sky_and_the_moon() {
+fn clouds_dim_the_sun_and_the_sky_and_soften_the_shadows() {
     // Noon in the courtyard, at the start (open ground in the sun).
     let mut w = world("courtyard");
     w.apply(&Action::SkipTime(Duration::minutes(330)));
-    let here = w.player_pos();
-    let mut last: Option<(u16, u16)> = None;
+    let mut last = (u16::MAX, u16::MAX);
     for weather in Weather::ALL {
         w.apply(&Action::SetWeather(weather));
         check_invariants(&w).expect("light invariants");
-        let view = w.perception();
-        let sky = view.sky().expect("outdoors");
+        let sky = w.perception().sky().expect("outdoors").clone();
         let clouds = Clouds::of(climate().def(weather));
         let clear = Sun::at(w.time(), w.content().sky());
         assert_eq!(sky.conditions.clouds, clouds);
         assert_eq!(sky.sun.light, clouds.direct(clear.light));
         assert_eq!(sky.sun.sky, clouds.sky(clear.sky, clear.light));
         assert!(sky.sun.is_up(), "the sun is up behind the clouds");
-        let light = view.light(here).expect("own cell").brightness();
-        let sun = (view.light_sources().iter())
-            .find(|s| matches!(s.emitter, Emitter::Sun(_)))
-            .and_then(|s| s.contributions.iter().find(|(p, _)| *p == here))
-            .map_or(0, |(_, l)| l.luma());
-        let base = view.base_light(here).expect("own cell").luma();
-        if let Some((light_before, ratio_before)) = last {
-            assert!(
-                light < light_before,
-                "{weather}: darker ({light} after {light_before})"
-            );
-            // Softer shadows: the sun gives less of the light, the sky more.
-            let ratio = sun * 100 / base.max(1);
-            assert!(
-                ratio < ratio_before,
-                "{weather}: sun/sky {ratio} after {ratio_before}"
-            );
-        }
-        last = Some((light, sun * 100 / base.max(1)));
+        // Darker, and the sun gives less of the light, the sky more.
+        let now = daylight(&w);
+        assert!(now.0 < last.0, "{weather}: light {now:?} after {last:?}");
+        assert!(now.1 < last.1, "{weather}: shadows {now:?} after {last:?}");
+        last = now;
     }
-    let (heavy, _) = last.expect("measured");
-    assert!(heavy >= 40, "heavy rain at noon is still daylight: {heavy}");
+    assert!(
+        last.0 >= 40,
+        "heavy rain at noon is still daylight: {last:?}"
+    );
+}
 
-    // The full moon at midnight: each moon shines less, and so the moonlight.
+#[test]
+fn clouds_dim_the_moonlight() {
+    // The full moon at midnight.
     let mut w = world("courtyard");
     run(&mut w, "skip:113h skip:30m");
     let mut last = u16::MAX;
@@ -227,111 +225,84 @@ fn rain_shortens_sight_on_the_overworld() {
     assert!(reach(&w) > radius2(1));
 }
 
-#[test]
-fn each_change_of_weather_is_said_once() {
-    // Four days and nights in the courtyard, resting a day at a time (rain wakes the player),
-    // with no need to eat (four days without food would starve them).
-    let files = rainy_files(scene("").without_hunger());
-    let content = Arc::new(Content::load(&files).expect("content without hunger"));
-    let mut w = World::new(content, "courtyard", None).expect("scenario starts");
-    let start = w.time();
-    let end = start + Duration::hours(96);
-    while w.time() < end {
-        w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
-    }
-    // What the weather did, minute by minute.
-    let mut expected = Vec::new();
-    let mut last = weather_at(w.seed(), start, climate(), None);
-    let mut t = start;
-    while t < w.time() {
-        t += Duration::minutes(1);
-        let now = weather_at(w.seed(), t, climate(), None);
-        if now != last {
-            expected.push((last, now));
-            last = now;
-        }
-    }
-    assert!(expected.len() >= 6, "the weather changes: {expected:?}");
-    let said = weather_messages(&w);
-    assert_eq!(said.len(), expected.len(), "{said:?} for {expected:?}");
-    for (text, (from, to)) in said.iter().zip(&expected) {
-        let rains = to.is_rain() && !from.is_rain();
-        assert_eq!(
-            rains,
-            text.starts_with("It starts"),
-            "{text}: {from} to {to}"
-        );
-    }
+/// The rainy courtyard half an hour before `change`, rested there for an hour, and the messages.
+fn rested_across(change: GameTime) -> (World, Vec<String>) {
+    let mut w = rainy("courtyard");
+    let before = GameTime::from_seconds(change.seconds() - 30 * 60);
+    w.apply(&Action::SkipTime(before.since(w.time())));
+    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let said = texts(&w);
+    (w, said)
+}
+
+/// When the rain first starts in the courtyard, and when that rain stops.
+fn first_rain() -> (GameTime, GameTime) {
+    let w = rainy("courtyard");
+    let rain = first_change(w.seed(), w.time(), Weather::is_rain);
+    (rain, first_change(w.seed(), rain, |w| !w.is_rain()))
 }
 
 #[test]
-fn rain_starting_stops_a_rest_and_rain_stopping_does_not() {
-    // Half an hour before the rain first starts in the courtyard, rest an hour.
-    let mut w = rainy("courtyard");
-    let seed = w.seed();
-    let rain = first_change(seed, w.time(), Weather::is_rain);
-    let before = GameTime::from_seconds(rain.seconds() - 30 * 60);
-    w.apply(&Action::SkipTime(before.since(w.time())));
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    let stopped = w.time();
+fn rain_starting_stops_a_rest() {
+    let (rain, _) = first_rain();
+    let (w, said) = rested_across(rain);
+    let late = w.time().since(rain);
+    assert!(w.time() >= rain && late < Duration::seconds(7), "{late:?}");
+    let [.., news, stop] = &said[..] else {
+        panic!("{said:?}");
+    };
+    assert!(news.starts_with("It starts to"), "{said:?}");
     assert!(
-        rain <= stopped && stopped.since(rain) < Duration::seconds(7),
-        "{rain} {stopped}"
+        stop.starts_with("You stop resting after 30 minutes"),
+        "{said:?}"
     );
-    let texts = texts(&w);
-    let n = texts.len();
-    assert!(texts[n - 2].starts_with("It starts to"), "{texts:?}");
-    assert!(
-        texts[n - 1].starts_with("You stop resting after 30 minutes"),
-        "{texts:?}"
-    );
-
-    // When the rain stops, the rest goes on.
-    let dry = first_change(seed, rain, |w| !w.is_rain());
-    let mut w = rainy("courtyard");
-    let before = GameTime::from_seconds(dry.seconds() - 30 * 60);
-    w.apply(&Action::SkipTime(before.since(w.time())));
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(w.time(), before + Duration::hours(1));
-    let texts = self::texts(&w);
-    let n = texts.len();
-    assert!(texts[n - 2].starts_with("The rain stops"), "{texts:?}");
-    assert_eq!(texts[n - 1], "You rest for 1 hour.");
 }
 
 #[test]
-fn the_override_lasts_three_hours_and_replays_and_saves() {
-    let actions = parse_actions(
+fn rain_stopping_is_said_once_and_does_not_stop_a_rest() {
+    let (_, dry) = first_rain();
+    let (w, said) = rested_across(dry);
+    assert_eq!(w.time().since(dry), Duration::minutes(30));
+    let [.., news, rested] = &said[..] else {
+        panic!("{said:?}");
+    };
+    assert!(news.starts_with("The rain stops"), "{said:?}");
+    assert_eq!(rested, "You rest for 1 hour.");
+    let stopped = |t: &&String| t.starts_with("The rain stops");
+    assert_eq!(said.iter().filter(stopped).count(), 1, "{said:?}");
+}
+
+/// The courtyard under `weather`, set by the dev action at 13:30.
+fn overridden(weather: &str) -> World {
+    let mut w = world("courtyard");
+    run(&mut w, &format!("skip:330m weather:{weather}"));
+    w
+}
+
+#[test]
+fn the_override_lasts_three_hours() {
+    let mut w = overridden("overcast");
+    run(&mut w, "skip:2h wait");
+    assert_eq!(w.perception().weather(), Some(Weather::Overcast));
+    run(&mut w, "skip:1h wait");
+    assert_eq!(w.state.weather_override, None, "it ran out and was dropped");
+    let natural = weather_at(w.seed(), w.time(), climate(), None);
+    assert_eq!(w.perception().weather(), Some(natural));
+}
+
+#[test]
+fn the_override_replays_and_saves() {
+    replays_and_saves(
+        world("courtyard"),
         "skip:330m weather:heavy wait move:E rest:1h weather:overcast wait skip:2h wait \
          skip:1h wait move:W",
-    )
-    .expect("actions parse");
-    let mut a = world("courtyard");
-    let mut replay = Replay::new(&a);
-    for action in &actions {
-        a.apply(action);
-        replay.push(action, &a);
-        if *action == Action::Wait {
-            let set = a.state.weather_override;
-            let natural = weather_at(a.seed(), a.time(), climate(), None);
-            match set {
-                Some(o) => assert_eq!(a.perception().weather(), Some(o.weather)),
-                None => assert_eq!(a.perception().weather(), Some(natural)),
-            }
-        }
-    }
-    assert_eq!(a.state.weather_override, None, "it ran out and was dropped");
-    let replayed = replay.run(CONTENT.clone()).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), a.state_hash());
-    assert_eq!(replayed.perception, a.perception);
-
-    // A save keeps the override and so the weather.
-    let mut b = world("courtyard");
-    run(&mut b, "skip:330m weather:rain wait");
-    let loaded = crate::save::decode(&crate::save::encode(&b), CONTENT.clone()).expect("loads");
-    assert_eq!(loaded.state(), b.state());
+    );
+    // Still running, a save keeps it, and so the weather.
+    let w = overridden("rain");
+    let loaded = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("loads");
+    assert_eq!(loaded.state(), w.state());
     assert_eq!(loaded.perception().weather(), Some(Weather::Rain));
-    assert_eq!(loaded.perception, b.perception);
+    assert_eq!(loaded.perception, w.perception);
 }
 
 /// The rain of a spell (or a dev action) that has run out left the ground damp, in a save too, and

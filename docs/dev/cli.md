@@ -76,9 +76,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   their score and a map beside those that ship; `--gens 0` only shows what ships. A few minutes on half the
   machine's cores (`xtask/src/style.rs`).
 - `bench-frames [WxH]`, `bench-turns [ROW...]`: frame and turn benchmarks in release; budgets and
-  rows in `xtask/src/bench.rs` and `docs/perf.md`. Light stress: `cargo test --release -p
-  ascmearc-simulation turn_cost -- --ignored --nocapture`; synth finish timing: the same with
-  `finish_step`.
+  rows in `xtask/src/bench.rs` and `docs/perf.md`. Synth finish timing: `cargo test --release
+  -p ascmearc-sfx finish_step -- --ignored --nocapture`.
 
 ## The game: `ascmearc`
 

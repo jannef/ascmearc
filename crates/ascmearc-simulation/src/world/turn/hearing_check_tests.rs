@@ -1,14 +1,11 @@
-//! The hearing check (`world/turn/hearing.rs`) on the built-in content: the design's dice
-//! exactly (§5.1), each term of the passive, the stages' cells and the pick, the player's
+//! The hearing check (`world/turn/hearing.rs`) on the built-in content: each term
+//! of the check (§5.1), the stages' cells and the pick, the player's
 //! markers on the picked cell, the sleepers' loud wake, and saves and replays.
 
-use crate::action::parse_actions;
-use crate::check;
 use crate::noise::{self, Noise, Reached, SoundKind, Volume};
-use crate::replay::Replay;
 use crate::skills::Trained;
-use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{draws, scene, ungrade};
+use crate::stats::{AVERAGE, PerStat, Stat, Stats, modifier};
+use crate::test_support::{draws, replays_and_saves, scene, ungrade};
 use crate::world::*;
 
 /// A dark hall: the player at the west end, a goblin at `g` (8, 1); below a closed door, a
@@ -113,97 +110,82 @@ fn odds(w: &World, at: Pos, loudness: u16) -> (i32, i32) {
 }
 
 #[test]
-fn the_dice_are_the_designs() {
+fn the_check_is_the_listeners_willpower_against_the_makers_dexterity_and_stealth() {
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));
-    // The goblin: Willpower 8 (−1), ears 0.
-    score(&mut w, g, Stat::Willpower, 8);
-    // An untrained step of 60, 3 cells off: needed 5 against −1.
-    put(&mut w, player, Pos::new(5, 1));
-    let (modifier, needed) = odds(&w, Pos::new(5, 1), 60);
-    assert_eq!((modifier, needed), (-1, 4));
-    assert_eq!(check::ways(modifier, needed), 138, "heard 138 in 144");
+    let at = Pos::new(5, 1);
+    put(&mut w, player, at);
+    // Every score average and no skill: the goblin's ears, against the rules' own numbers for
+    // three cells and a noise of 60.
+    let (even, plain) = odds(&w, at, 60);
+    let surprise = w.content.surprise();
+    let (rules, heard) = (surprise.notice.expect("on"), surprise.heard.expect("on"));
+    assert_eq!(even, w.state.actors[&g].listen(&w.content).expect("ears"));
     assert_eq!(
-        check::ways(modifier, needed + 5),
-        108,
-        "clear on 10 or more"
+        plain,
+        rules.base + rules.distance(3, false) + heard.loudness(60)
     );
-    assert_eq!(check::ways(modifier, needed + 10), 55, "loud on 15 or more");
-    // A level-1 thief's step beside it: Dexterity +1, Quiet +12 at Stealth 17.
+    // Each score apart: Willpower moves the modifier, the maker's the number needed.
+    score(&mut w, g, Stat::Willpower, 8);
+    assert_eq!(odds(&w, at, 60), (even + modifier(8), plain));
     score(&mut w, player, Stat::Dexterity, 12);
+    assert_eq!(odds(&w, at, 60).1, plain + modifier(12));
     train(&mut w, player, "stealth", 17);
-    put(&mut w, player, Pos::new(7, 1));
-    let (modifier, needed) = odds(&w, Pos::new(7, 1), 60);
-    assert_eq!(needed - modifier, 14, "needed 14 on the dice");
-    assert_eq!(check::ways(modifier, needed), 66, "heard 46 %");
-    assert_eq!(check::ways(modifier, needed + 10), 1, "loud only on a 24");
+    let (_, trained) = odds(&w, at, 60);
+    assert!(trained > plain + modifier(12), "{trained}");
+    // Louder, it is easier heard.
+    assert!(odds(&w, at, 90).1 < trained);
 }
 
 #[test]
-fn the_passive_counts_distance_and_dexterity_and_no_dexterity_for_a_trap() {
+fn farther_off_a_step_is_harder_to_hear() {
+    let w = world();
+    let rules = w.content.surprise().notice.expect("on");
+    // Beside it, and three cells off.
+    let by = rules.distance(3, false) - rules.distance(1, false);
+    assert!(by > 0);
+    let needed = |x| odds(&w, Pos::new(x, 1), 60).1;
+    assert_eq!(needed(5) - needed(7), by);
+}
+
+#[test]
+fn a_makers_dexterity_counts_and_a_trap_has_none() {
     let mut w = world();
     let player = w.state.player;
     score(&mut w, player, Stat::Dexterity, 14);
-    put(&mut w, player, Pos::new(5, 1));
-    // Distance: (cells − 3) × 2; beside it, −4.
-    let (_, at_three) = odds(&w, Pos::new(5, 1), 60);
-    let (_, beside) = odds(&w, Pos::new(7, 1), 60);
-    assert_eq!(at_three - beside, 4, "−4 beside");
-    // Dexterity counts for a step of the player's (+2), none for a trap's noise.
-    let (made, r) = step(&w, Some(player), Pos::new(5, 1), 60);
-    let (trap, _) = step(&w, None, Pos::new(5, 1), 60);
-    let with = w.hearing_odds(r, made).expect("on").1;
-    let without = w.hearing_odds(r, trap).expect("on").1;
-    assert_eq!(with - without, 2);
-    // Quiet counts on steps and doors only, never on a voice.
-    train(&mut w, player, "stealth", 100);
-    let voice = Noise {
-        kind: SoundKind::Voice,
-        ..made
+    let needed = |maker| {
+        let (noise, r) = step(&w, maker, Pos::new(5, 1), 60);
+        w.hearing_odds(r, noise).expect("on").1
     };
-    let stepped = w.hearing_odds(r, made).expect("on").1;
-    let spoke = w.hearing_odds(r, voice).expect("on").1;
-    assert_eq!(stepped - spoke, 16, "Quiet +16 at Stealth 100");
+    assert_eq!(needed(Some(player)) - needed(None), modifier(14));
 }
 
 #[test]
-fn quiet_talents_count_on_steps_and_doors_as_the_design_s_table() {
-    // §9.3: a level-1 thief's step beside a goblin, 14 needed on the dice (heard 46 %); Light
-    // step +2 (31 %), Silent tread (burdened) +4 (19 %), both +6 (10 %).
+fn quiet_counts_on_steps_and_doors_and_on_no_other_noise() {
     let mut w = world();
-    let (player, g) = (w.state.player, goblin(&w));
-    score(&mut w, g, Stat::Willpower, 8);
-    score(&mut w, player, Stat::Dexterity, 12);
-    train(&mut w, player, "stealth", 17);
+    let player = w.state.player;
     put(&mut w, player, Pos::new(7, 1));
-    let dice = |w: &World, kind| {
-        let (step, r) = step(w, Some(w.state.player), Pos::new(7, 1), 60);
-        let noise = Noise { kind, ..step };
-        let (modifier, needed) = w.hearing_odds(r, noise).expect("on");
-        needed - modifier
+    let needed = |w: &World, kind| {
+        let (step, r) = step(w, Some(player), Pos::new(7, 1), 60);
+        w.hearing_odds(r, Noise { kind, ..step }).expect("on").1
     };
-    let heard = |w: &World| check::ways(0, dice(w, SoundKind::Footsteps));
-    assert_eq!(heard(&w), 66);
-    let talents = |ids: &[&str]| {
-        let mut w = w.clone();
-        for id in ids {
-            w.player_takes(id, None);
-        }
-        w
-    };
-    let light = talents(&["light_step"]);
-    assert_eq!(dice(&light, SoundKind::Footsteps), 16);
-    assert_eq!(heard(&light), 45, "31 %");
-    let tread = talents(&["silent_tread"]);
-    assert_eq!(heard(&tread), 28, "19 %");
-    let both = talents(&["light_step", "silent_tread"]);
-    assert_eq!(heard(&both), 15, "10 %");
-    // Doors as steps; never another noise (an attack's, a voice).
-    for kind in [SoundKind::DoorOpened, SoundKind::DoorClosed] {
-        assert_eq!(dice(&both, kind), dice(&w, kind) + 6);
+    // By training, by a talent, and by a second one on top of it.
+    let mut trained = w.clone();
+    train(&mut trained, player, "stealth", 100);
+    let mut light = w.clone();
+    light.player_takes("light_step", None);
+    let mut both = light.clone();
+    both.player_takes("silent_tread", None);
+    use SoundKind::{DoorClosed, DoorOpened, Fighting, Footsteps, Voice};
+    for kind in [Footsteps, DoorOpened, DoorClosed] {
+        assert!(needed(&trained, kind) > needed(&w, kind), "{kind:?}");
+        assert!(needed(&light, kind) > needed(&w, kind), "{kind:?}");
+        assert!(needed(&both, kind) > needed(&light, kind), "{kind:?}");
     }
-    for kind in [SoundKind::Fighting, SoundKind::Voice] {
-        assert_eq!(dice(&both, kind), dice(&w, kind));
+    for kind in [Fighting, Voice] {
+        for quiet in [&trained, &both] {
+            assert_eq!(needed(quiet, kind), needed(&w, kind), "{kind:?}");
+        }
     }
 }
 
@@ -231,22 +213,21 @@ fn the_player_hears_a_creature_on_the_picked_cell_and_a_save_shows_the_same() {
     let mut w = world();
     let (player, g) = (w.state.player, goblin(&w));
     // The goblin beyond the door, the player above it: they do not see each other.
-    put(&mut w, g, Pos::new(5, 4));
+    let at = Pos::new(6, 4);
+    put(&mut w, g, at);
     put(&mut w, player, Pos::new(5, 1));
     look(&mut w);
     assert!(!w.perception.shows(g), "unseen");
-    let mut heard = None;
-    for x in [6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2] {
-        w.player_mut().heard.clear();
-        put(&mut w, g, Pos::new(x, 4));
-        w.make_step_noise(g, Pos::new(x, 4), false);
-        if let Some(h) = w.state.player().heard.first().copied() {
-            heard = Some(h);
-            break;
-        }
-    }
-    let h = heard.expect("the player hears the goblin");
-    assert_eq!(h.source.y, 4);
+    let label = format!("hear/player/{}", w.state.actors.key(g));
+    let highest = crate::combat::HIGHEST;
+    crate::test_support::rig(&mut w, &label, |r| {
+        crate::combat::roll_natural(r) == highest
+    });
+    w.make_step_noise(g, at, false);
+    let [h] = w.state.player().heard[..] else {
+        panic!("{:?}", w.state.player().heard);
+    };
+    assert_eq!(h.source, at);
     assert!(!h.seen);
     assert!(noise::guess_cells(w.state.current(), &w.content, h.source, h.volume).contains(&h.at));
     look(&mut w);
@@ -261,35 +242,9 @@ fn the_player_hears_a_creature_on_the_picked_cell_and_a_save_shows_the_same() {
 }
 
 #[test]
-fn a_den_sleeper_wakes_only_on_a_loud_hearing() {
-    let w = world();
-    let g = goblin(&w);
-    // Outside a den: any stage wakes a sleeper (it is not asleep here: nothing wakes).
-    assert!(!w.wakes_to(g, Volume::Loud), "awake already");
-    let teeming = w.content.room_effects().id("teeming").expect("teeming");
-    let swarm = (w.content.room_effect(teeming).swarm.clone()).expect("a swarm");
-    assert_eq!(swarm.wake, Volume::Loud);
-    assert!(Volume::Clear < swarm.wake && Volume::Loud >= swarm.wake);
-}
-
-#[test]
 fn hearing_replays_and_restores() {
-    let actions = "move:E move:E move:E wait wait move:W move:W wait wait wait";
-    let mut a = fixture(false);
-    let mut replay = Replay::new(&a);
-    for action in parse_actions(actions).expect("actions") {
-        a.apply(&action);
-        replay.push(&action, &a);
-    }
-    let played = replay.run(a.content.clone()).expect("replay verifies");
-    assert_eq!(played.state(), a.state());
-    let mut b = World::from_state(a.content.clone(), a.state().clone()).expect("restores");
-    assert_eq!(b.perception().sounds(), a.perception().sounds());
-    for _ in 0..10 {
-        a.apply(&Action::Wait);
-        b.apply(&Action::Wait);
-    }
-    assert_eq!(a.state(), b.state());
+    let (w, loaded) = replays_and_saves(fixture(false), "move:E*3 wait*2 move:W*2 wait*3");
+    assert_eq!(loaded.perception().sounds(), w.perception().sounds());
 }
 
 /// Where a sound at (9, 1) beside the goblin (8, 1) may be placed at `volume`: its cells

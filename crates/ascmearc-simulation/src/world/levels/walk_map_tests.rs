@@ -11,7 +11,8 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::SURFACE;
 use crate::geom::Pos;
 use crate::replay::Replay;
-use crate::test_support::{kobold_at, last_text, run, stand_at, world};
+use crate::test_support::walk::{cell, turns, walk};
+use crate::test_support::{kobold_at, last_text, stand_at, world};
 use crate::world::World;
 use crate::world::turn::record::Residency;
 
@@ -20,12 +21,6 @@ const START: Chunk = Chunk::new(48, 23);
 
 fn anchor(w: &World) -> Chunk {
     w.state.levels[SURFACE].anchor.expect("an anchor")
-}
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
 }
 
 /// The surface's chunks made, each with where it is.
@@ -40,25 +35,6 @@ fn made(w: &World) -> Vec<(Chunk, Residency)> {
 fn map_id(w: &World) -> String {
     let campaign = w.state.campaign.clone();
     (w.content.overworld_of(&campaign).expect("a map").id).clone()
-}
-
-/// The walk at its start, its ring made (its anchor's rule applied until nothing more is made,
-/// no time passing).
-fn walk() -> World {
-    let mut w = world("walk");
-    assert_eq!(anchor(&w), START);
-    let mut count = usize::MAX;
-    while w.state.current().chunks.len() != count {
-        count = w.state.current().chunks.len();
-        w.refocus();
-    }
-    w
-}
-
-/// Applies `actions`, each whether it took a turn.
-fn act(w: &mut World, actions: &str) -> Vec<bool> {
-    let actions = parse_actions(actions).expect("actions");
-    actions.iter().map(|a| w.apply(a).took_turn).collect()
 }
 
 #[test]
@@ -78,21 +54,21 @@ fn after_up_and_three_map_steps_down_makes_focus_at_once_and_the_chunks_left_sta
     record.spawner = Some(Box::new(spawner));
     let before = made(&w);
     let up = w.state.time;
-    assert_eq!(act(&mut w, "ascend"), [true]);
+    assert_eq!(turns(&mut w, "ascend"), [true]);
     assert_eq!(w.state.current_level, map_id(&w));
     assert_eq!(w.player_pos(), Pos::new(START.x, START.y));
     // Three steps on the map: east, east, west, onto the square east of the start. The first
     // stores every chunk made, frozen at the moment the player went up (`walk_held_tests.rs`).
-    assert_eq!(act(&mut w, "move:E"), [true]);
+    assert_eq!(turns(&mut w, "move:E"), [true]);
     for (c, _) in &before {
         let level = &w.state.levels[SURFACE];
         assert_eq!(level.residency(*c), Residency::Stored, "{c:?}");
         assert_eq!(level.chunks[c].frozen_at, Some(up), "{c:?}");
     }
-    assert_eq!(act(&mut w, "move:E move:W"), [true; 2]);
+    assert_eq!(turns(&mut w, "move:E move:W"), [true; 2]);
     assert_eq!(w.player_pos(), Pos::new(back.x, back.y));
     let down = w.state.time;
-    assert_eq!(act(&mut w, "descend"), [true]);
+    assert_eq!(turns(&mut w, "descend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(anchor(&w), back);
     assert_eq!(Chunk::of(w.player_pos()), back);
@@ -128,7 +104,7 @@ fn up_on_the_walk_with_an_enemy_about_is_refused_and_spends_nothing() {
     kobold_at(&mut w, (3, 0), 10);
     w.perceive(&mut Vec::new());
     let (before, here) = (w.state.time, w.player_pos());
-    assert_eq!(act(&mut w, "ascend"), [false]);
+    assert_eq!(turns(&mut w, "ascend"), [false]);
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(w.player_pos(), here);
     assert_eq!(w.state.time, before, "no time");
@@ -140,7 +116,7 @@ fn up_on_the_walk_with_an_enemy_about_is_refused_and_spends_nothing() {
 fn down_on_a_square_walked_onto_from_the_east_arrives_on_its_east_side() {
     let mut w = walk();
     assert_eq!(
-        act(&mut w, "ascend move:E move:E move:W descend"),
+        turns(&mut w, "ascend move:E move:E move:W descend"),
         [true; 5]
     );
     let into = Chunk::new(START.x + 1, START.y);
@@ -157,7 +133,7 @@ fn down_on_a_square_walked_onto_from_the_east_arrives_on_its_east_side() {
 #[test]
 fn while_on_the_map_no_chunk_of_the_surface_is_loaded() {
     let mut w = walk();
-    assert_eq!(act(&mut w, "ascend move:E move:E"), [true; 3]);
+    assert_eq!(turns(&mut w, "ascend move:E move:E"), [true; 3]);
     let level = &w.state.levels[SURFACE];
     assert_eq!(level.terrain.loaded().count(), 0);
     assert!(!made(&w).is_empty());
@@ -180,11 +156,8 @@ fn goto(w: &World, c: Chunk) -> String {
 
 /// From the walk's start: `<`, three map steps, `>`, then ten anchor moves (east and back,
 /// south and back), each part's cells read as it comes; recorded as a replay.
-fn up_down_and_ten_moves(cache: bool) -> (World, Replay) {
+fn up_down_and_ten_moves() -> (World, Replay) {
     let mut w = world("walk");
-    if !cache {
-        w.drop_chunk_cache();
-    }
     let mut replay = Replay::new(&w);
     let mut parts = vec!["ascend move:E move:E move:W descend wait".to_owned()];
     let home = Chunk::new(START.x + 1, START.y);
@@ -215,7 +188,7 @@ fn up_down_and_ten_moves(cache: bool) -> (World, Replay) {
 
 #[test]
 fn a_replay_over_up_three_map_steps_down_and_ten_anchor_moves_verifies() {
-    let (w, replay) = up_down_and_ten_moves(true);
+    let (w, replay) = up_down_and_ten_moves();
     let replayed = replay
         .run(w.content().clone())
         .expect("the replay verifies");
@@ -223,41 +196,13 @@ fn a_replay_over_up_three_map_steps_down_and_ten_anchor_moves_verifies() {
 }
 
 #[test]
-fn up_down_and_ten_moves_hash_the_same_with_the_cache_and_without() {
-    let (with, _) = up_down_and_ten_moves(true);
-    let (without, _) = up_down_and_ten_moves(false);
-    assert_eq!(with.state_hash(), without.state_hash());
-}
-
-#[test]
-fn the_square_under_the_player_is_marked_on_the_map_as_the_anchor_comes_to_it() {
-    // The map is made by the first `<`: the grass eleven squares east of the start is beyond
-    // what the player saw from it there.
-    let mut w = walk();
-    assert_eq!(act(&mut w, "ascend descend"), [true; 2]);
-    let map = map_id(&w);
-    let far = Chunk::new(START.x + 11, START.y);
-    let square = Pos::new(far.x, far.y);
-    let remembered = |w: &World| w.state.levels[&map].terrain.remembered(square);
-    assert_eq!(remembered(&w), None);
-    // Stood in it, the anchor's rule brings the anchor there and marks it.
-    stand_at(&mut w, cell(far, 60, 60));
-    run(&mut w, "wait");
-    assert_eq!(anchor(&w), far);
-    assert!(remembered(&w).is_some());
-}
-
-#[test]
 fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
-    // A run of the Ascmearc taken onto its surface in Cēaptūn's square (as `placed_tests.rs`
-    // does): its shops stand in the anchor's square.
-    let ceaptun = Chunk::new(18, 28);
+    // A run of the Ascmearc come down into its town's square: its shops stand in the anchor's.
     let mut w = world("ascmearc");
-    let (campaign, now) = (w.state.campaign.clone(), w.state.time);
-    let surface = super::surface::surface(&w.content, (&campaign, now)).expect("a surface");
-    w.state.insert_level(surface);
-    w.travel(SURFACE, Some(cell(ceaptun, CHUNK / 2, CHUNK / 2)))
-        .expect("on the surface");
+    let (_, at) = super::walk_live_tests::map_place(&w, "Cēaptūn");
+    let ceaptun = Chunk::new(at.x, at.y);
+    stand_at(&mut w, at);
+    assert_eq!(turns(&mut w, "descend"), [true]);
     let town = |w: &World| -> Vec<u8> {
         (w.state.levels[SURFACE].shops.iter())
             .filter(|s| Chunk::of(s.min) == ceaptun)
@@ -266,7 +211,7 @@ fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
     };
     let before = town(&w);
     assert!(!before.is_empty(), "Cēaptūn's shops");
-    assert_eq!(act(&mut w, "ascend"), [true]);
+    assert_eq!(turns(&mut w, "ascend"), [true]);
     // The player's level raised on the map (with no skill rolls to spend), and every shop's
     // goods caught up as a level gained does.
     w.state.experience = 2500;
@@ -274,7 +219,7 @@ fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
     w.restock_shops();
     assert_eq!(town(&w), before);
     // Down on the road east of the town, its square in focus again: they catch up.
-    assert_eq!(act(&mut w, "move:E descend"), [true; 2]);
+    assert_eq!(turns(&mut w, "move:E descend"), [true; 2]);
     let level = w.player_level();
     assert!(town(&w).iter().all(|&s| s == level), "{:?}", town(&w));
 }

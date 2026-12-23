@@ -3,9 +3,8 @@
 //! slain; the rest goes with the floor.
 
 use crate::chest::Chest;
-use crate::content::CreatureSpawn;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, run, said};
+use crate::test_support::{CONTENT, Noticed, run, said, spawn_at};
 use crate::world::*;
 
 const BRANCH: &str = "grundleas";
@@ -58,20 +57,11 @@ fn far_away(w: &mut World, name: &str, npc: Option<&str>) -> ActorId {
         .map(|(p, _)| p)
         .max_by_key(|p| p.chebyshev(me))
         .expect("a far cell");
-    let spawn = CreatureSpawn {
-        creature: CONTENT.creature_id(name).expect("a creature type"),
-        faction: None,
-        alignment: None,
-        npc: npc.map(str::to_string),
-        pos,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    super::travel::make_creature(&mut w.state, &CONTENT, &here, &spawn)
+    let id = spawn_at(w, name, pos, 10, Noticed::ByPlayer);
+    if npc.is_some() {
+        w.state.actors.set_npc(id, npc.map(Into::into));
+    }
+    id
 }
 
 #[test]

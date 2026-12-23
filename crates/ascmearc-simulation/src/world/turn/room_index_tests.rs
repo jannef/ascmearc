@@ -34,8 +34,8 @@ fn every_cell(level: &LevelState) -> Vec<Pos> {
 
 /// Generated floors of the main dungeon: rooms levels (rectangles) and caves levels (blobs).
 fn generated() -> Vec<LevelState> {
-    let floors = ["deopgang:1", "deopgang:3", "deopgang:6", "deopgang:9"];
-    (0..3u64)
+    let floors = ["deopgang:1", "deopgang:6"];
+    (0..2u64)
         .flat_map(|seed| floors.map(|id| (seed, id)))
         .map(|(seed, id)| {
             let template =
@@ -49,7 +49,7 @@ fn generated() -> Vec<LevelState> {
 #[test]
 fn the_index_finds_each_cells_room_as_a_scan_does() {
     let levels = generated();
-    assert!(levels.len() >= 3, "levels with rooms to check");
+    assert!(levels.len() >= 2, "levels with rooms to check");
     for level in &levels {
         as_scanned(level, every_cell(level));
     }

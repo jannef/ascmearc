@@ -3,7 +3,7 @@
 //! leaving a level do.
 
 use crate::action::Event;
-use crate::test_support::{run, scene, texts};
+use crate::test_support::{replays_and_saves, run, scene, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -55,15 +55,20 @@ impl Default for Fixture<'_> {
     }
 }
 
-fn world_of(f: &Fixture) -> World {
+/// The fixture at its start, nobody having looked round yet.
+fn start_of(f: &Fixture) -> World {
     let below = (scene(f.below).level(&format!("name = \"Below\"\n{}", f.below_rooms)))
         .legend('<', "terrain = \"stairs_up\", to = \"scene\"");
-    let mut w = (scene(f.top).level("name = \"Top\"").start("hp = 100"))
+    (scene(f.top).level("name = \"Top\"").start("hp = 100"))
         .legend('@', f.stairs)
         .legend('k', f.k)
         .legend('f', "creature = \"kobold\"")
         .also("test_below", below)
-        .world();
+        .world()
+}
+
+fn world_of(f: &Fixture) -> World {
+    let mut w = start_of(f);
     // Each creature has looked and noticed the player (`notice.rs`).
     crate::test_support::noticed(&mut w);
     w
@@ -228,17 +233,20 @@ fn one_that_has_not_noticed_the_player_stays() {
 }
 
 #[test]
-fn peaceful_ones_keepers_npcs_and_those_who_keep_their_place_stay() {
+fn peaceful_ones_keepers_bosses_and_those_who_keep_their_place_stay() {
     for k in [
         "creature = \"kobold\", faction = \"peaceful\"",
         "creature = \"shopkeeper\", faction = \"outraged\"",
         "creature = \"meenlock\"",
+        // The boss of an endless branch's floor keeps to its lair.
+        "creature = \"gnaegan\"",
     ] {
         let mut w = world_of(&Fixture {
             k,
             ..Fixture::default()
         });
-        let id = beside(&w);
+        let (id, player) = (beside(&w), w.state.player);
+        assert!(!w.unaware(id, player), "{k}: it knows of the player");
         run(&mut w, "descend");
         assert_eq!(w.state.current_level, "test_below", "{k}");
         assert_eq!(w.state.actors[&id].level, "scene", "{k}");
@@ -428,16 +436,14 @@ fn summons_left_behind_do_not_count_against_a_summoner_who_followed() {
 }
 
 #[test]
-fn the_same_walk_comes_out_the_same() {
-    let hash = || {
-        let mut w = world_of(&Fixture {
-            top: CROWD,
-            ..Fixture::default()
-        });
-        run(&mut w, "descend wait ascend wait");
-        w.state_hash()
-    };
-    assert_eq!(hash(), hash());
+fn a_walk_with_followers_replays() {
+    let w = start_of(&Fixture {
+        top: CROWD,
+        ..Fixture::default()
+    });
+    let (w, _) = replays_and_saves(w, "wait*2 descend wait");
+    let came = |a: &Actor| a.id != w.state.player && a.level == "test_below";
+    assert!(w.state.actors.values().any(came), "someone followed");
 }
 
 #[test]

@@ -3,9 +3,7 @@
 //! acts turn by turn, and outside a rest nothing changes; the rest's look at who came into view
 //! sees what a perception would.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{run, scene};
+use crate::test_support::{replays_and_saves, run, scene};
 use crate::world::*;
 
 // At normal speed, so a creature takes a step a turn, and sight 10.
@@ -118,32 +116,40 @@ fn whoever_took_coarse_turns_is_ready_to_act_once_the_rest_stops() {
 
 #[test]
 fn coarse_turns_replay() {
-    let mut a = hall("far");
-    let mut replay = Replay::new(&a);
-    for action in parse_actions("rest:10m wait rest:1h").expect("actions") {
-        a.apply(&action);
-        replay.push(&action, &a);
-    }
-    let played = replay.run(a.content().clone()).expect("replay verifies");
-    assert_eq!(played.state(), a.state());
+    replays_and_saves(hall("far"), "rest:10m wait rest:1h");
 }
 
 /// The rest's look at who is in view ([`World::watched_in_sight`]) finds whom a perception
-/// finds, in the arena's fight and the depths, turn after turn, with the line of sight it keeps.
+/// finds, turn after turn, with the line of sight it keeps: in the depths, in the arena's fight
+/// by torchlight, and in a lit hall with a rat pacing in and out of sight behind a wall.
 #[test]
 fn a_rest_sees_whom_a_perception_sees() {
-    let content = crate::test_support::builtin();
-    for scenario in ["arena", "depths", "showcase"] {
-        let mut w = World::new(content.clone(), scenario, None).expect("world");
-        let mut kept = None;
-        for turn in 0..150 {
+    let [depths, arena] = ["depths", "arena"].map(crate::test_support::world);
+    let pacing = scene(
+        "#########
+#@......#
+###.#####
+#.....r.#
+#########",
+    )
+    .legend('r', "creature = \"stride_rat\", route = \"W5 E5\"")
+    .file("data/creatures/stride.toml", CREATURES)
+    .without_noticing()
+    .world();
+    let watched = [depths, arena, pacing].map(|mut w| {
+        let (mut kept, mut watched) = (None, 0);
+        for turn in 0..40 {
             let action = if turn % 3 == 0 { "move:E" } else { "wait" };
             run(&mut w, action);
-            if w.death().is_some() {
-                break;
-            }
             let seen = w.watched_in_sight(&mut kept);
-            assert_eq!(seen, Some(w.watched_in_view()), "{scenario}, turn {turn}");
+            let level = w.state.current_level.clone();
+            assert_eq!(seen, Some(w.watched_in_view()), "{level}, turn {turn}");
+            watched += usize::from(!w.watched_in_view().is_empty());
         }
-    }
+        watched
+    });
+    assert!(
+        (1..40).contains(&watched[2]),
+        "in view and out: {watched:?}"
+    );
 }

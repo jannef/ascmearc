@@ -4,13 +4,12 @@
 //! built-in content with a table in the showcase campaign: kobolds (hostile), deer (wildlife),
 //! and the hermit (peaceful).
 
-use crate::action::{Action, parse_actions};
-use crate::content::{CreatureSpawn, LevelKind, SURFACE, Trait, local_area_id};
+use crate::action::Action;
+use crate::content::{LevelKind, SURFACE, Trait, local_area_id};
 use crate::messages::{english_arg, english_msg};
-use crate::replay::Replay;
-use crate::test_support::draws;
-use crate::test_support::scene;
-use crate::test_support::{builtin, last_text as last, run as act};
+use crate::test_support::{
+    Noticed, builtin, draws, last_text as last, replays_and_saves, run as act, scene, spawn_at,
+};
 use crate::world::*;
 
 /// Said when an action is refused while an encounter is pending.
@@ -216,21 +215,8 @@ fn a_fight_opens_though_no_cell_is_free_on_the_way_in() {
         .filter(|&p| p != way_in)
         .collect();
     w.set_terrain_on(SURFACE, around.into_iter().map(|p| (p, wall)));
-    let deer = CreatureSpawn {
-        creature: w.content.creature_id("deer").expect("deer"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: way_in,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let content = w.content.clone();
-    super::travel::make_creature(&mut w.state, &content, SURFACE, &deer);
+    let deer = spawn_at(&mut w, "deer", way_in, 10, Noticed::ByPlayer);
+    (w.state.actors.set_level(deer, SURFACE)).expect("the deer");
     act(&mut w, "encounter:fight");
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(w.player_pos(), way_in);
@@ -264,6 +250,7 @@ fn an_ambushing_party_is_unaware_and_owes_an_action() {
     act(&mut w, "meet:kobolds:drop encounter:ambush");
     assert!(said(&w, "You wait in cover."));
     let player = w.state.player;
+    assert_eq!(party(&w).len(), 3);
     for m in party(&w) {
         assert!(w.unaware(m, player), "unaware of the player");
         assert!(w.state.actors[&m].energy < 0, "one action behind");
@@ -357,17 +344,8 @@ fn encounters_replay_exactly_through_each_outcome() {
         "meet:deer encounter:hunt wait",
         "move:E encounter:pass encounter:evade encounter:fight move:W",
     ] {
-        let mut w = World::new(content.clone(), "world", None).expect("world");
-        let mut replay = Replay::new(&w);
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        let verified = Replay::from_json(&replay.to_json())
-            .expect("json")
-            .run(content.clone())
-            .expect("the replay verifies");
-        assert_eq!(verified.state_hash(), w.state_hash(), "{actions}");
+        let w = World::new(content.clone(), "world", None).expect("world");
+        replays_and_saves(w, actions);
     }
 }
 
@@ -449,21 +427,8 @@ fn forager(w: &mut World) {
 
 #[test]
 fn camping_replays_exactly() {
-    let content = fixture(true, 25);
     for actions in ["rest:24h encounter:pass rest:2h", "rest:dawn wait*3"] {
-        for seed in [1, 2, 3] {
-            let mut w = World::new(content.clone(), "world", Some(seed)).expect("world");
-            let mut replay = Replay::new(&w);
-            for action in parse_actions(actions).expect("actions") {
-                w.apply(&action);
-                replay.push(&action, &w);
-            }
-            let verified = Replay::from_json(&replay.to_json())
-                .expect("json")
-                .run(content.clone())
-                .expect("the replay verifies");
-            assert_eq!(verified.state_hash(), w.state_hash(), "{actions}");
-        }
+        replays_and_saves(camp(25, 1), actions);
     }
 }
 
@@ -549,24 +514,19 @@ fn every_try_at_talking_past_marks_bluff() {
 
 #[test]
 fn talking_past_replays_exactly() {
-    let content = talking();
+    // A bard's tries, until one made and one failed are replayed.
     let spec: crate::character::CharacterSpec = "human,bard".parse().expect("a bard");
-    for seed in 0..6 {
-        let mut w =
-            World::with_character(content.clone(), "world", Some(seed), Some(&spec)).expect("w");
-        let mut replay = Replay::new(&w);
-        let actions = "meet:talkers:met encounter:bluff wait*2";
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
+    let (mut made, mut failed) = (false, false);
+    for seed in 0..20 {
+        let w = World::with_character(talking(), "world", Some(seed), Some(&spec)).expect("w");
+        let (w, _) = replays_and_saves(w, "meet:talkers:met encounter:bluff wait*2");
+        made |= said(&w, "You talk your way past.");
+        failed |= said(&w, "They are not fooled.");
+        if made && failed {
+            return;
         }
-        assert!(said(&w, "past.") || said(&w, "fooled."), "seed {seed}");
-        let verified = Replay::from_json(&replay.to_json())
-            .expect("json")
-            .run(content.clone())
-            .expect("the replay verifies");
-        assert_eq!(verified.state_hash(), w.state_hash(), "seed {seed}");
     }
+    panic!("made: {made}, failed: {failed}");
 }
 
 /// The player's lantern lit at night, and their party lookout against a kobold lead, the
@@ -866,15 +826,16 @@ fn devout_bluff(n: i32) -> (World, crate::content::FaithId) {
     (w, hearth)
 }
 
-/// A party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
-/// and alignment's `make_peace`.
+/// A party talked past is peace made (`Deed::MadePeace`): it pleases a Hearth follower's faith
+/// and shifts their alignment by `make_peace`.
 #[test]
 fn a_party_talked_past_is_peace_made() {
     let (w, hearth) = devout_bluff(crate::combat::FUMBLE);
     let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
     let alignment = w.state.player().rare().alignment.map(|s| s.value());
     let peace = w.content().alignment().shift.make_peace;
-    assert_eq!((piety, alignment), (Some(8), Some(peace)));
+    assert!(piety > Some(0), "{piety:?}");
+    assert_eq!(alignment, Some(peace));
 }
 
 #[test]

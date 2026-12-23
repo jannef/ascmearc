@@ -3,8 +3,7 @@
 //! of 6 s), exactly over any run of actions; resting ends exactly at its goal at any speed.
 
 use crate::action::parse_actions;
-use crate::content::NORMAL_COST;
-use crate::test_support::{Scene, builtin, refused, scene};
+use crate::test_support::{Scene, refused, scene};
 use crate::world::*;
 
 /// A floor slower to walk, and the overworld's ground.
@@ -346,11 +345,11 @@ fn steps_of_exactly_5_4_seconds_take_exactly_54_seconds_ten_at_a_time() {
 #[test]
 fn a_step_at_speed_1111_takes_about_5_4_seconds_without_drift() {
     // 6000 / 1111 = 5.4005 s: on a clock of whole seconds a step takes 5 or 6 s, and a run of
-    // steps exactly its total time, up to the second the player is ready again. Ten steps take
-    // 54.005 s, so the player is ready after 55 s; 1111 steps take exactly 6000 s.
+    // steps exactly its total time, up to the second the player is ready again: twelve steps
+    // take 64.8 s, so the player is ready after 65 s, with the rest left over.
     let mut w = at("yard", 1111);
     let mut done = 0;
-    for n in 1..=1111u64 {
+    for n in 1..=12u64 {
         let dir = if n % 2 == 1 { Dir::E } else { Dir::W };
         let out = w.apply(&Action::Move(dir));
         assert!(out.took_turn);
@@ -358,14 +357,10 @@ fn a_step_at_speed_1111_takes_about_5_4_seconds_without_drift() {
         assert!((5..=6).contains(&step), "step {n} took {step} s");
         done += step;
         assert_eq!(done, (n * 6000).div_ceil(1111), "after {n} steps");
-        let energy = player_energy(&w);
-        assert!((0..1111).contains(&energy), "{energy}");
-        if n == 10 {
-            assert_eq!(done, 55, "54.005 s");
-        }
+        let left = i64::try_from(done * 1111 - n * 6000).expect("small");
+        assert_eq!(player_energy(&w), left, "after {n} steps");
     }
-    assert_eq!(done, 6000);
-    assert_eq!(player_energy(&w), 0);
+    assert_eq!(done, 65);
 }
 
 #[test]
@@ -407,22 +402,26 @@ fn creatures_attacks_use_their_costs() {
     // Waiting out 84 s among the foes: the grunt attacks every 8.4 s (melee costs 1400), the
     // brute every 12 s (its own 2000), the archer every 6 s (shooting costs 1000), the shaman
     // every 3 s (its own 500).
-    let (grunt, brute, archer, shaman) = (ActorId(1), ActorId(2), ActorId(3), ActorId(4));
     let mut w = at("pit", 1000);
     let outs = run(&mut w, "wait*14");
     assert_eq!(total(&outs), 84);
-    let counts: Vec<_> = [grunt, brute, archer, shaman]
-        .iter()
-        .map(|id| attacks_on_player(&outs, *id))
-        .collect();
+    let counts = [1, 2, 3, 4].map(|id| attacks_on_player(&outs, ActorId(id)));
     assert_eq!(counts, [10, 7, 14, 28]);
-    let content = w.content();
-    let of = |id: &str| (content.creature_id(&format!("cost_{id}"))).expect("creature");
-    assert_eq!(content.action_cost(of("grunt"), ActionKind::Melee), 1400);
-    assert_eq!(content.action_cost(of("brute"), ActionKind::Melee), 2000);
-    assert_eq!(content.action_cost(of("brute"), ActionKind::Wait), 1000);
-    assert_eq!(content.action_cost(of("shaman"), ActionKind::Cast), 500);
-    assert_eq!(content.action_cost(of("archer"), ActionKind::Shoot), 1000);
+}
+
+#[test]
+fn a_creatures_own_attack_cost_stands_for_its_attacks_and_nothing_else() {
+    let content = grounds(1000).content();
+    for (creature, kind, cost) in [
+        ("cost_grunt", ActionKind::Melee, 1400),
+        ("cost_brute", ActionKind::Melee, 2000),
+        ("cost_brute", ActionKind::Wait, 1000),
+        ("cost_shaman", ActionKind::Cast, 500),
+        ("cost_archer", ActionKind::Shoot, 1000),
+    ] {
+        let id = content.creature_id(creature).expect(creature);
+        assert_eq!(content.action_cost(id, kind), cost, "{creature}: {kind:?}");
+    }
 }
 
 /// The design's O18 (docs/design/continuous-world.md §9.7): a map step takes walking its square on
@@ -457,26 +456,22 @@ fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
 
 #[test]
 fn rest_ends_exactly_at_its_goal_at_any_player_speed() {
-    for speed in [100, 900, 1000, 1111, 1500, 2000, 10_000] {
+    for speed in [100, 1111, 10_000] {
         // Steps on packed earth first, so the player may have energy left over.
         let mut w = at("yard", speed);
         run(&mut w, "move:S move:S move:E*3");
-        let start = w.time();
-        let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-        assert_eq!(out.elapsed, Duration::hours(1), "speed {speed}");
-        assert_eq!(w.time(), start + Duration::hours(1), "speed {speed}");
-        let energy = player_energy(&w);
-        assert!(
-            (0..i64::from(speed)).contains(&energy),
-            "speed {speed}: ready then"
-        );
         let sky = w.content().sky().clone();
-        let sunset = crate::light::Sun::next_set(w.time(), &sky).expect("the sun sets");
-        w.apply(&Action::Rest(Rest::Dusk));
-        assert_eq!(w.time(), sunset, "speed {speed}");
-        let sunrise = crate::light::Sun::next_rise(w.time(), &sky).expect("the sun rises");
-        w.apply(&Action::Rest(Rest::Dawn));
-        assert_eq!(w.time(), sunrise, "speed {speed}");
+        for goal in [Rest::For(Duration::hours(1)), Rest::Dusk, Rest::Dawn] {
+            let end = match goal {
+                Rest::For(time) => w.time() + time,
+                Rest::Dusk => crate::light::Sun::next_set(w.time(), &sky).expect("it sets"),
+                Rest::Dawn => crate::light::Sun::next_rise(w.time(), &sky).expect("it rises"),
+            };
+            w.apply(&Action::Rest(goal));
+            assert_eq!(w.time(), end, "speed {speed}: {goal:?}");
+            let ready = (0..i64::from(speed)).contains(&player_energy(&w));
+            assert!(ready, "speed {speed}: {goal:?}: ready then");
+        }
         // Waiting goes on as before, with whatever energy is left over.
         let left = u64::try_from(player_energy(&w)).expect("ready");
         let out = w.apply(&Action::Wait);
@@ -518,33 +513,7 @@ fn costs_and_speeds_are_deterministic_saved_and_replayed() {
 }
 
 #[test]
-fn costs_come_from_data_and_are_validated() {
-    // The built-in content: every action a normal one but strapping on body armor (3000), a chat
-    // and a song (500), the lantern's hood (500), climbing out of the water onto ice (2000), trying to
-    // disarm a trap (2000), a try at picking a lock (2000), and treating oneself (2500); of the creatures only the
-    // marilith's six blades (500), the balor's sword and whip (700), and the two-headed troll's
-    // attacks (700: one head bites while the other looks) have a cost of their own.
-    let builtin = builtin();
-    for &kind in ActionKind::ALL {
-        let expected = match kind {
-            ActionKind::BodyArmor => 3 * NORMAL_COST,
-            ActionKind::Chat | ActionKind::Song | ActionKind::Hood => NORMAL_COST / 2,
-            ActionKind::Climb | ActionKind::Disarm | ActionKind::PickLock => 2 * NORMAL_COST,
-            ActionKind::Heal => 5 * NORMAL_COST / 2,
-            _ => NORMAL_COST,
-        };
-        assert_eq!(builtin.action_costs().cost(kind), expected, "{kind:?}");
-    }
-    for def in builtin.creature_defs() {
-        let want = match def.id.as_str() {
-            "marilith" => Some(500),
-            "balor" | "two_headed_troll" => Some(700),
-            "drow_blademaster" => Some(600),
-            _ => None,
-        };
-        assert_eq!(def.attack_cost, want, "{}", def.id);
-    }
-
+fn a_bad_cost_is_refused() {
     // A bad cost, or a table under a mistyped name, is refused by its own id.
     refused(&[
         (

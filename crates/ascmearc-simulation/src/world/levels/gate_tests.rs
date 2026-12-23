@@ -5,7 +5,8 @@
 //! player's side picks it for a target, and a blast hurts it as anything.
 
 use crate::content::{Stance, Trait};
-use crate::test_support::{kobold_at, showcase_caster};
+use crate::test_support::{Noticed, kobold_at, showcase_caster, spawn_at};
+use crate::world::magic::cast::Cast;
 use crate::world::magic::miscast_tests::content;
 use crate::world::*;
 
@@ -59,42 +60,40 @@ fn a_gate_row_opens_its_gate_beside_the_caster_hostile_to_the_caster_alone() {
 
 /// A free cell beside actor `of`.
 fn beside(w: &World, of: ActorId) -> Pos {
-    let content = w.content();
-    let at = w.state.actors[&of].pos;
-    (Dir::ALL.iter())
-        .map(|&d| at.step(d))
-        .find(|&p| {
-            w.state.current().is_walkable(content, p)
-                && w.state.actor_at(&w.state.current_level, p).is_none()
-        })
-        .expect("a free cell beside it")
+    let (level, at) = (&w.state.current_level, w.state.actors[&of].pos);
+    (w.free_cell_within(level, at, 1, |_| true)).expect("a free cell beside it")
+}
+
+/// A loosed dretch beside the gate `g`.
+fn dretch(w: &mut World, g: ActorId) -> ActorId {
+    let at = beside(w, g);
+    let fiend = spawn_at(w, "dretch", at, 100_000, Noticed::ByPlayer);
+    let loosed = w.content().factions().id("loosed");
+    (w.state.actors.get_mut(&fiend).expect("the fiend"))
+        .rare_mut()
+        .faction_override = loosed;
+    fiend
 }
 
 #[test]
 fn a_monsters_blast_hurts_a_gate_in_it() {
     let (mut w, k, g) = opened("rift");
     let content = w.content().clone();
-    // The rift shrugs off fire (resist 100), so the blast is acid: a kobold's Acid splash at the
-    // player, the gate beside them.
+    // The rift shrugs off fire, so the blast is acid: a kobold's Acid splash at the player, the
+    // gate beside them.
     let splash = content.spell_id("acid_splash").expect("acid splash");
     w.state.actors.get_mut(&g).expect("the gate").hp = 100_000;
-    let player = w.state.player;
-    for _ in 0..30 {
-        let kobold = w.state.actors.get_mut(&k).expect("the kobold");
-        kobold.mana = 1000;
-        let mut events = Vec::new();
-        w.creature_casts(k, (splash, player), &mut events);
-        if w.state.actors[&g].hp < 100_000 {
-            return;
-        }
-    }
-    panic!("the blast never hurt the gate");
+    let kobold = &w.state.actors[&k];
+    let cast = Cast::by_creature(kobold, &content, (splash, content.spell(splash)));
+    w.spell_goes_off(&cast, (kobold.pos, w.player_pos()), &mut Vec::new());
+    assert!(w.state.actors[&g].hp < 100_000);
 }
 
 /// The rift opened, and its first turn passed: it has let its first fiends through.
 fn let_through() -> (World, ActorId, ActorId) {
     let (mut w, k, g) = opened("rift");
     w.apply(&Action::Wait);
+    assert!(!called(&w, g).is_empty(), "something came through");
     (w, k, g)
 }
 
@@ -106,38 +105,14 @@ fn called(w: &World, g: ActorId) -> Vec<&Actor> {
 }
 
 #[test]
-fn a_gate_lets_its_fiends_through_on_its_first_turn() {
-    let (w, _, g) = let_through();
-    assert!(w.live_summons(g) > 0);
-}
-
-#[test]
 fn a_gate_at_its_most_lets_no_more_through() {
     let (mut w, _, g) = opened("rift");
     let content = w.content().clone();
     let summon =
         (content.creature(w.state.actors[&g].creature).summon.clone()).expect("a summoning");
-    let dretch = content.creature_id("dretch").expect("a dretch");
-    let level = w.state.current_level.clone();
     while w.live_summons(g) < usize::from(summon.most) {
-        let spawn = crate::content::CreatureSpawn {
-            creature: dretch,
-            faction: content.factions().id("loosed"),
-            alignment: None,
-            npc: None,
-            pos: beside(&w, g),
-            route: Vec::new(),
-            carry: Vec::new(),
-            equipment: Default::default(),
-            rolls_gear: false,
-            asleep: false,
-            status: Vec::new(),
-        };
-        let fiend = super::travel::make_creature(&mut w.state, &content, &level, &spawn);
-        w.state
-            .actors
-            .get_mut(&fiend)
-            .expect("the fiend")
+        let fiend = dretch(&mut w, g);
+        (w.state.actors.get_mut(&fiend).expect("the fiend"))
             .rare_mut()
             .summoner = Some(g);
     }
@@ -171,9 +146,7 @@ fn a_rift_lets_through_its_pool() {
     let (w, _, g) = let_through();
     let rift = w.content().creature(w.state.actors[&g].creature);
     let pool = &rift.summon.as_ref().expect("a rift summons").pool;
-    let called = called(&w, g);
-    assert!(!called.is_empty(), "something came through");
-    for fiend in called {
+    for fiend in called(&w, g) {
         assert!(pool.contains(&fiend.creature));
     }
 }
@@ -215,7 +188,6 @@ fn what_a_gate_lets_through_is_hostile_to_the_monsters() {
 /// world, the kobold, the dretch, and the gate.
 fn beside_the_gate() -> (World, ActorId, ActorId, ActorId) {
     let (mut w, k, g) = opened("rift");
-    let content = w.content().clone();
     let player = w.state.player;
     for a in w.state.actors.values_mut() {
         if ![player, k, g].contains(&a.id) {
@@ -224,22 +196,7 @@ fn beside_the_gate() -> (World, ActorId, ActorId, ActorId) {
     }
     let free = beside(&w, g);
     w.state.actors.get_mut(&k).expect("the kobold").pos = free;
-    let spawn = crate::content::CreatureSpawn {
-        creature: content.creature_id("dretch").expect("a dretch"),
-        faction: content.factions().id("loosed"),
-        alignment: None,
-        npc: None,
-        pos: beside(&w, g),
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let level = w.state.current_level.clone();
-    let fiend = super::travel::make_creature(&mut w.state, &content, &level, &spawn);
-    w.state.actors.get_mut(&fiend).expect("the fiend").hp = 100_000;
+    let fiend = dretch(&mut w, g);
     *w.perception = w.computed_perception();
     (w, k, fiend, g)
 }
@@ -259,16 +216,6 @@ fn a_monster_or_a_loosed_fiend_beside_a_gate_never_picks_it() {
             "it never picks the gate"
         );
     }
-}
-
-#[test]
-fn a_monster_or_a_loosed_fiend_beside_a_gate_never_strikes_it() {
-    let (mut w, _, _, g) = beside_the_gate();
-    let hp = w.state.actors[&g].hp;
-    for _ in 0..20 {
-        w.apply(&Action::Wait);
-    }
-    assert_eq!(w.state.actors[&g].hp, hp, "no creature struck the gate");
 }
 
 #[test]

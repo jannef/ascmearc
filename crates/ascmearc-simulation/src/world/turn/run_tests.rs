@@ -2,9 +2,8 @@
 //! room, stopping at an intersection and at a side door, and for whatever stops a rest (a hostile
 //! coming within [`World::stop_within`] in view; never one farther off).
 
-use crate::action::parse_actions;
 use crate::replay::Replay;
-use crate::test_support::{last_text as last, scene};
+use crate::test_support::{last_text as last, replays_and_saves, scene};
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
@@ -193,18 +192,8 @@ fn a_hostile_farther_off_in_view_does_not_stop_a_run() {
 
 #[test]
 fn a_run_records_and_replays() {
-    let mut w = world(BENDS);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("run:E run:N").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let (w, _) = replays_and_saves(world(BENDS), "run:E run:N");
     assert_eq!(w.player_pos(), Pos::new(1, 1), "back along the corridor");
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 /// A ring of corridor with no way off it: the run goes round once and stops where it comes back

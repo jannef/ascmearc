@@ -5,20 +5,11 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
+use crate::test_support::walk::{anchor, cell, go, go_and_settle, middle, settle};
 use crate::test_support::{run, stand_at, world};
 use crate::world::World;
 use crate::world::turn::focus::MARGIN;
 use crate::world::turn::record::Residency;
-
-fn anchor(w: &World) -> Chunk {
-    w.state.current().anchor.expect("an anchor")
-}
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
 
 /// The chunks made, each with where it is.
 fn made(w: &World) -> Vec<(Chunk, Residency)> {
@@ -26,15 +17,6 @@ fn made(w: &World) -> Vec<(Chunk, Residency)> {
     (level.chunks.keys())
         .map(|&c| (c, level.residency(c)))
         .collect()
-}
-
-/// Its anchor's rule applied until its ring is made, no time passing.
-fn settle(w: &mut World) {
-    let mut count = usize::MAX;
-    while w.state.current().chunks.len() != count {
-        count = w.state.current().chunks.len();
-        w.refocus();
-    }
 }
 
 /// The walk settled around its start, with the cache of evicted chunks or without it.
@@ -45,15 +27,6 @@ fn walk(cache: bool) -> World {
     }
     settle(&mut w);
     w
-}
-
-/// The player stood in the middle of chunk `c` and the anchor's rule applied: the anchor
-/// moves there (no time passes), then its ring is made.
-fn go(w: &mut World, c: Chunk) {
-    stand_at(w, cell(c, 60, 60));
-    w.refocus();
-    assert_eq!(anchor(w), c);
-    settle(w);
 }
 
 #[test]
@@ -77,13 +50,13 @@ fn a_made_chunk_the_anchors_move_leaves_outside_the_5x5_is_stored() {
 fn a_stored_chunk_that_comes_back_into_the_5x5_is_loaded_at_once() {
     let mut w = walk(true);
     let a = anchor(&w);
-    go(&mut w, Chunk::new(a.x + 3, a.y));
+    go_and_settle(&mut w, Chunk::new(a.x + 3, a.y));
     let stored: Vec<Chunk> = (made(&w).into_iter())
         .filter(|(_, r)| *r == Residency::Stored)
         .map(|(c, _)| c)
         .collect();
     assert!(!stored.is_empty());
-    stand_at(&mut w, cell(a, 60, 60));
+    stand_at(&mut w, middle(a));
     w.refocus();
     for c in stored {
         assert_eq!(w.state.current().residency(c), Residency::Loaded, "{c:?}");
@@ -96,16 +69,16 @@ fn a_stored_chunk_that_comes_back_into_the_5x5_is_loaded_at_once() {
 fn there_and_back_again(cache: bool) {
     let mut w = walk(cache);
     let (home, far) = (anchor(&w), Chunk::new(anchor(&w).x + 3, anchor(&w).y));
-    go(&mut w, far);
-    go(&mut w, home);
+    go_and_settle(&mut w, far);
+    go_and_settle(&mut w, home);
     let (once, residency) = (w.state_hash(), made(&w));
-    go(&mut w, far);
+    go_and_settle(&mut w, far);
     let away = made(&w);
     assert!(
         away.iter()
             .any(|(c, r)| c.x < far.x - 2 && *r == Residency::Stored)
     );
-    go(&mut w, home);
+    go_and_settle(&mut w, home);
     assert_eq!(made(&w), residency);
     assert_eq!(w.state_hash(), once);
 }
@@ -140,7 +113,7 @@ fn the_caches_presence_changes_no_state_hash() {
     for (n, (dx, dy)) in steps.into_iter().enumerate() {
         let to = Chunk::new(a.x + dx, a.y + dy);
         for w in [&mut with, &mut without] {
-            stand_at(w, cell(to, 60, 60));
+            stand_at(w, middle(to));
             run(w, "wait*5");
             assert_eq!(anchor(w), to, "move {n}");
         }
@@ -148,18 +121,70 @@ fn the_caches_presence_changes_no_state_hash() {
     }
 }
 
+/// The run `w`, with the chunk cache and without it, stood by chunk `c` in `by`, then in `away`,
+/// where `c` is stored, and back: its cells are as they were, and the cache changes nothing.
+fn comes_back_alike(w: World, c: Chunk, by: Chunk, away: Chunk) {
+    let mut without = w.clone();
+    without.drop_chunk_cache();
+    let mut runs = [w, without];
+    for w in &mut runs {
+        go(w, by);
+        let cells = |w: &World| -> Vec<_> {
+            let level = w.state.current();
+            assert_eq!(level.residency(c), Residency::Loaded, "{c:?}");
+            (0..CHUNK * CHUNK)
+                .map(|i| level.terrain.get(cell(c, i % CHUNK, i / CHUNK)).copied())
+                .collect()
+        };
+        let before = cells(w);
+        go(w, away);
+        run(w, "wait*5");
+        assert_eq!(w.state.current().residency(c), Residency::Stored, "{c:?}");
+        go(w, by);
+        assert!(cells(w) == before, "{c:?} came back changed");
+        run(w, "wait*5");
+    }
+    let [with, without] = &runs;
+    assert_eq!(with.state_hash(), without.state_hash(), "{c:?}");
+}
+
+#[test]
+fn a_square_of_every_kind_comes_back_alike_with_the_cache_or_without() {
+    let at = |(x, y)| Chunk::new(x, y);
+    for (square, by, away) in [
+        // A bridge, a lake beside its shore, and a mountain beside the hills.
+        ((62, 21), (62, 21), (66, 21)),
+        ((56, 25), (55, 25), (59, 23)),
+        ((52, 4), (52, 5), (52, 9)),
+    ] {
+        comes_back_alike(world("walk"), at(square), at(by), at(away));
+    }
+}
+
+#[test]
+fn a_placed_levels_squares_come_back_alike_with_the_cache_or_without() {
+    // Cēaptūn's square, and its outskirts north of it.
+    for c in [Chunk::new(18, 28), Chunk::new(18, 27)] {
+        let mut w = world("ascmearc");
+        stand_at(&mut w, Pos::new(c.x, c.y));
+        run(&mut w, "descend");
+        assert_eq!(Chunk::of(w.player_pos()), c);
+        comes_back_alike(w, c, c, Chunk::new(c.x + 6, c.y));
+    }
+}
+
 #[test]
 fn a_run_saved_with_chunks_stored_goes_on_as_the_run_not_saved() {
     let mut w = walk(true);
     let home = anchor(&w);
-    go(&mut w, Chunk::new(home.x + 3, home.y));
+    go_and_settle(&mut w, Chunk::new(home.x + 3, home.y));
     // A turn, so what the player sees there is remembered, as a load remembers it.
     run(&mut w, "wait");
     assert!(made(&w).iter().any(|(_, r)| *r == Residency::Stored));
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    go(&mut w, home);
-    go(&mut loaded, home);
+    go_and_settle(&mut w, home);
+    go_and_settle(&mut loaded, home);
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
@@ -187,7 +212,7 @@ fn rising_stored() -> (World, Chunk, Pos) {
         from: rat,
         into: rat,
     });
-    go(&mut w, Chunk::new(home.x + 1, home.y));
+    go_and_settle(&mut w, Chunk::new(home.x + 1, home.y));
     assert_eq!(
         w.state.current().residency(Chunk::of(at)),
         Residency::Stored
@@ -207,7 +232,7 @@ fn a_rising_that_waited_rises_once_its_chunk_is_in_focus_again() {
     // Two west of home, in the ring when the anchor is home: one west, on its row, brings it
     // into focus.
     let (mut w, home, at) = rising_stored();
-    go(&mut w, Chunk::new(home.x - 1, Chunk::of(at).y));
+    go_and_settle(&mut w, Chunk::new(home.x - 1, Chunk::of(at).y));
     run(&mut w, "wait");
     assert!(w.risings().is_empty());
     assert!(

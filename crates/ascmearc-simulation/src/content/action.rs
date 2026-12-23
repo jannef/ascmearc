@@ -588,6 +588,25 @@ mod tests {
     }
 
     #[test]
+    fn the_weight_moves_a_cost_by_its_share_within_the_bound() {
+        // A share of 30 % of the change, at most 15 either way.
+        let costs = parse("", 50, 0).expect("reads");
+        for (weight, percent) in [
+            (100, 100),
+            (70, 91),
+            (99, 99),
+            (50, 85),
+            (10, 85),
+            (130, 109),
+            (150, 115),
+            (300, 115),
+        ] {
+            let swing = costs.weapon_tiers().swing(weight);
+            assert_eq!(swing, percent, "{weight} %");
+        }
+    }
+
+    #[test]
     fn an_attack_speed_cap_over_90_is_refused() {
         let err = parse("", 91, 0).unwrap_err();
         assert!(err.contains("`most`"), "{}", err);

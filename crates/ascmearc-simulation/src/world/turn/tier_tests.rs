@@ -3,27 +3,12 @@
 //! thrown, and a heavy crossbow's reload their own. Priced untrained (no skill or style speed),
 //! unburdened, in the plain stance: an energy price is the cost times 6.
 
-use crate::character::CharacterSpec;
 use crate::content::{ActionKind, Role};
 use crate::equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, bare_warrior};
 use crate::world::*;
-
-/// A human warrior carrying nothing.
-fn world() -> World {
-    let content = crate::test_support::builtin();
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(CONTENT.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let me = w.player_mut();
-    me.edit(&content).inventory.set_stacks(Vec::new(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    w
-}
 
 /// The player carries one of `object`, made of `material` if given; its inventory position.
 fn carry(w: &mut World, object: &str, material: Option<&str>) -> usize {
@@ -59,7 +44,7 @@ fn role_cost(role: Role) -> i64 {
 #[test]
 fn a_weapons_blow_costs_its_own_attack_cost() {
     for object in ["dagger", "great_axe"] {
-        let mut w = world();
+        let mut w = bare_warrior();
         let weapon = carry(&mut w, object, None);
         let def = CONTENT.object(CONTENT.object_id(object).expect(object));
         let cost = i64::from(def.attack_cost.expect("a cost"));
@@ -68,39 +53,26 @@ fn a_weapons_blow_costs_its_own_attack_cost() {
 }
 
 #[test]
-fn a_blow_with_another_metal_costs_its_base_moved_by_its_weight() {
-    // `100 + ⌊(W − 100) × share / 100⌋` percent of the base item's cost, W its weight in percent
-    // of the base item's, kept within `100 ± bound` (the attack-speed design §4): the numbers
-    // from data, the light and the heavy metal, a blade with a grip and one all of metal.
-    let tiers = CONTENT.action_costs().weapon_tiers();
-    let (share, bound) = (
-        i64::from(tiers.material_share),
-        i64::from(tiers.material_bound),
-    );
-    for object in ["long_sword", "great_sword"] {
-        for metal in ["mithril", "adamantium"] {
-            let mut w = world();
-            let sword = carry(&mut w, object, Some(metal));
-            let def = CONTENT.object(CONTENT.object_id(object).expect(object));
-            let made = w.state.player().inventory[sword].weight(&CONTENT);
-            let weight = i64::try_from(made * 100 / u64::from(def.weight)).expect("a percent");
-            let percent =
-                (100 + ((weight - 100) * share).div_euclid(100)).clamp(100 - bound, 100 + bound);
-            let cost = i64::from(def.attack_cost.expect("a cost")) * percent / 100;
-            assert_eq!(blow(&w, Some(sword)), cost * 6, "{object} of {metal}");
-        }
-    }
+fn a_blow_with_a_lighter_metal_costs_less_and_with_a_heavier_one_more() {
+    // By how much: `WeaponTiers::swing`'s test (`content/action.rs`).
+    let price = |metal: Option<&str>| {
+        let mut w = bare_warrior();
+        let sword = carry(&mut w, "long_sword", metal);
+        blow(&w, Some(sword))
+    };
+    assert!(price(Some("mithril")) < price(None));
+    assert!(price(Some("adamantium")) > price(None));
 }
 
 #[test]
 fn a_blow_with_bare_hands_costs_the_unarmed_skills_attack_cost() {
-    let w = world();
+    let w = bare_warrior();
     assert_eq!(blow(&w, None), role_cost(Role::Unarmed) * 6);
 }
 
 #[test]
 fn a_thrown_dagger_costs_the_thrown_skills_attack_cost() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let dagger = carry(&mut w, "dagger", None);
     let price = w.attack_price(
         w.player_id(),
@@ -113,7 +85,7 @@ fn a_thrown_dagger_costs_the_thrown_skills_attack_cost() {
 
 #[test]
 fn a_heavy_crossbow_reloads_for_its_own_reload_cost() {
-    let mut w = world();
+    let mut w = bare_warrior();
     let content = w.content.clone();
     let crossbow = carry(&mut w, "heavy_crossbow", None);
     let object = w.state.player().inventory[crossbow].object;
