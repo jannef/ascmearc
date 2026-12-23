@@ -91,7 +91,7 @@ struct Sheen {
 // the cell's names it, a free one where its way is clear, none on its own cell; the sun or the moon
 // (the sky's shadow step, backwards) by the sky's light on the cell.
 fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
-    let p = at + vec2(f32(LIGHT_MARGIN));
+    let p = at + vec2<f32>(light_first());
     let t = vec2<i32>(floor(p));
     var ways = array(vec3(0.0), vec3(0.0), vec3(0.0));
     let shows = lights_shown(t);
@@ -326,9 +326,14 @@ const INK_DEEP: f32 = 0.02;
 // Half the width of what joins a plant or a run to the one beside it, in cell widths.
 const JOIN_WIDE: f32 = 0.1;
 
+// The solid grid cell of light grid cell `t`.
+fn solid_of(t: vec2<i32>) -> vec2<i32> {
+    return t - light_first() + solid_first();
+}
+
 // Whether a thing the player knows on light grid cell `t` joins its shadow to group `group`'s.
 fn joins(t: vec2<i32>, group: u32) -> bool {
-    return (light_flags(t) & FOOTPRINT) != 0u && cast_join(t + vec2(SOLID_MARGIN - LIGHT_MARGIN)) == group;
+    return (light_flags(t) & FOOTPRINT) != 0u && cast_join(solid_of(t)) == group;
 }
 
 // How far `at`, a place in a cell, is from the ink of the glyph in slot `slot`, in cell widths
@@ -342,8 +347,8 @@ fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
     if !REAL_LIGHTS || (light_flags(t) & FOOTPRINT) == 0u {
         return 0.0;
     }
-    let slot = slot_of(standing_slot(draw_cell(t - vec2(LIGHT_MARGIN))), params.atlas_columns);
-    let tall = f32(cast_quarters(t + vec2(SOLID_MARGIN - LIGHT_MARGIN))) / 4.0;
+    let slot = slot_of(standing_slot(draw_cell(t - light_first())), params.atlas_columns);
+    let tall = f32(cast_quarters(solid_of(t))) / 4.0;
     return tall * (1.0 - smoothstep(0.0, PENUMBRA, off_ink(slot, at)));
 }
 
@@ -353,9 +358,9 @@ fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
 // its shadow has their edge and ends where the light clears its top (none falls on ink as high).
 // The way is followed through the glyph's distance field, in strides as long as the ink is far.
 fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
-    let solid = cell + vec2(SOLID_MARGIN - LIGHT_MARGIN);
+    let solid = solid_of(cell);
     let tall = f32(cast_quarters(solid)) / 4.0;
-    let slot = slot_of(standing_slot(draw_cell(cell - vec2(LIGHT_MARGIN))), params.atlas_columns);
+    let slot = slot_of(cast_slot(solid), params.atlas_columns);
     let from_corner = start - vec2<f32>(cell);
     let long = length(d);
     // How far past the thing's middle the point is, of the shadow's length: a cell of the way from

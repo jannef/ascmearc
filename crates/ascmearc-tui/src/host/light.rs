@@ -17,13 +17,12 @@ pub(super) const TIP_STEPS: i32 = 40;
 /// Rounds a step's halves away from zero (`compose_light.wgsl`'s).
 pub(super) const HALF_UP: f32 = 0.50004;
 
-/// The cells the light grid has past the map console's on each side (the frontend's `Light`).
-const MARGIN: i32 = 1;
-
 /// The map's light as the host keeps it: the flags of the last [`Light`], and its last cells.
 #[derive(Debug, Default)]
 pub struct MapLight {
     size: [u32; 2],
+    /// The cells it has past the map console's on each side.
+    margin: i32,
     flags: Vec<u8>,
     cells: LightCells,
 }
@@ -32,6 +31,7 @@ impl MapLight {
     /// Takes a frame's new light: its cells only when it carries them.
     pub fn take(&mut self, light: Light) {
         (self.size, self.flags) = (light.size, light.flags);
+        self.margin = light.margin as i32;
         if let Some(cells) = light.cells {
             self.cells = cells;
         }
@@ -49,7 +49,7 @@ impl MapLight {
             return Some(self.open(params, cell, i, flags));
         }
         let cell = IVec2::from(cell);
-        let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - MARGIN - cell;
+        let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - self.margin - cell;
         let open = |d: IVec2| {
             let q = (cell + d).to_array();
             let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
@@ -69,7 +69,7 @@ impl MapLight {
 
     /// The index and the flags of the map console's cell `cell`, if the light has it.
     fn flags_at(&self, cell: [i32; 2]) -> Option<(usize, [u8; 2])> {
-        let [x, y] = cell.map(|v| v + MARGIN);
+        let [x, y] = cell.map(|v| v + self.margin);
         let [w, h] = self.size.map(|v| v as i32);
         if !(0..w).contains(&x) || !(0..h).contains(&y) {
             return None;
@@ -81,7 +81,7 @@ impl MapLight {
 
     /// The light of open cell `cell`, lit, at index `i` with `flags`.
     fn open(&self, params: &LightParams, cell: [i32; 2], i: usize, flags: [u8; 2]) -> CellLight {
-        let [x, y] = cell.map(|v| v + MARGIN);
+        let [x, y] = cell.map(|v| v + self.margin);
         let words = |bytes: &[u8]| -> Option<[u32; 4]> {
             let cell = bytes.get(i * 16..i * 16 + 16)?;
             Some(std::array::from_fn(|k| {
@@ -182,6 +182,7 @@ mod tests {
         let mut light = MapLight::default();
         light.take(Light {
             size: [3, 3],
+            margin: 1,
             flags,
             cells: Some(LightCells {
                 base: floats(&base),
@@ -306,6 +307,7 @@ mod tests {
             let mut light = MapLight::default();
             light.take(Light {
                 size: [wide, cells.len() / wide].map(|n| n as u32),
+                margin: 1,
                 flags: cells.iter().flat_map(flags).collect(),
                 cells: Some(LightCells {
                     base: floats(&base),
@@ -319,7 +321,7 @@ mod tests {
                 ..LightParams::default()
             };
             for (i, &c) in cells.iter().enumerate() {
-                let got = light.at(&params, place(i).map(|v| v - MARGIN));
+                let got = light.at(&params, place(i).map(|v| v - 1));
                 let wanted = match c {
                     b' ' => None,
                     b'o' | b'*' => Some(0.5),
@@ -340,6 +342,7 @@ mod tests {
         // New flags without cells keep the cells: the lit cell is remembered now.
         light.take(Light {
             size: [3, 3],
+            margin: 1,
             flags: vec![0; 36],
             cells: None,
         });

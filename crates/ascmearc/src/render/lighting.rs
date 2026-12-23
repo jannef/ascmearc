@@ -5,7 +5,7 @@
 //! the spells' flashes and darkening, slow eyes, and the client's own moving lights. Nothing here
 //! runs per frame but [`VisualLight::params`], a few numbers. Gameplay never reads any of it.
 //!
-//! [`VisualLight::pack`] covers the map grid's cells plus a one-cell margin ([`MARGIN`]). For
+//! [`VisualLight::pack`] covers the map grid's cells plus a margin ([`MARGIN`]). For
 //! each visible cell it takes the base light (ambient + sky, steady) and every source's
 //! contribution, and folds in the presentation rules: UV light as a violet tint (perception
 //! reports UV only to eyes that see it) and the [`darkvision`] fade. The frame carries it when
@@ -66,9 +66,9 @@ use ascmearc_simulation::light::{Light, SHADOW_ONE, ShadowSteps, falloff};
 use ascmearc_simulation::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
-/// Cells of light around the map grid on each side, so interpolation at the edges of the
-/// viewport sees the cells just outside it. Mirrored in `cell_facts.wgsl`, as the flags are.
-pub const MARGIN: i32 = 1;
+/// Cells of light around the map grid on each side, and of the solid cells: the longest shadow a
+/// lamp off the grid throws onto it starts within them, from a thing nearer than the lamp.
+pub const MARGIN: i32 = 8;
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
 pub const LIT: u8 = 1;
@@ -102,6 +102,38 @@ pub const FOOTPRINT: u8 = 128;
 /// The near face of smoke, [`LIT`] though its cell is out of sight, so what stood there was not
 /// seen ([`VisualLight::lit`]).
 const SMOKE_FACE: u8 = LIT | MARKED;
+
+/// The sky's light the shadows fall from: the sun's, or by night the brighter moon's.
+fn sky_source<'a>(view: &PerceptionView<'a>) -> Option<&'a SeenLight> {
+    let total = |s: &SeenLight| -> u64 {
+        let channels = |l| <[u16; 4]>::from(l).map(u64::from);
+        (s.contributions.iter())
+            .flat_map(|&(_, l)| channels(l))
+            .sum()
+    };
+    (view.light_sources().iter())
+        .filter(|s| s.pos().is_none())
+        .max_by_key(|s| (matches!(s.emitter, Emitter::Sun(_)), total(s)))
+}
+
+/// How far the longest shadow falls from what casts it, in cells each way, from a body whose
+/// shadow per unit of height is `shadow`.
+fn shadow_reach(content: &Content, shadow: [i16; 2]) -> IVec2 {
+    let tallest = (content.terrain_defs().iter()).map(|t| t.height.max(t.tallest_drawn()));
+    let steps = ShadowSteps::new(shadow, tallest.max().unwrap_or(0));
+    steps.last().map_or(IVec2::ZERO, IVec2::from)
+}
+
+/// How far the sky's shadows fall now ([`shadow_reach`]): what casts them onto the grid stands
+/// within as much of it, on the side toward the body.
+pub fn sky_reach(view: &PerceptionView<'_>) -> IVec2 {
+    let shadow = sky_source(view).and_then(|s| match s.emitter {
+        Emitter::Sun(sun) => Some(sun.shadow),
+        Emitter::Moon(moon) => Some(moon.shadow),
+        Emitter::Point { .. } => None,
+    });
+    shadow.map_or(IVec2::ZERO, |s| shadow_reach(view.content(), s))
+}
 
 /// `flags` without this frame's marks ([`VisualLight::mark`]).
 fn unmarked(flags: u8) -> u8 {
@@ -426,17 +458,9 @@ impl VisualLight {
                 (sums[i], base[i], steady[i]) = (light, light, light);
             }
         }
-        // The grid the GPU draws, within the light's margin: its glyphs alone cast shapes.
-        let drawn = |q: IVec2| {
-            let d = q - origin;
-            d.cmpge(IVec2::splat(MARGIN)).all() && d.cmplt(size.as_ivec2() - MARGIN).all()
-        };
         let shapes = setup.glyph_shadows && setup.mode == LightMode::Dynamic;
-        for i in (0..n).filter(|_| shapes) {
-            let p = at(i);
-            if drawn(IVec2::new(p.x, p.y)) && casts::shaped(view, p) {
-                flags[i] |= FOOTPRINT;
-            }
+        for i in (0..n).filter(|&i| shapes && casts::shaped(view, at(i))) {
+            flags[i] |= FOOTPRINT;
         }
         if setup.shadows {
             let unseen = view.unseen_casters().iter().map(|c| c.pos);
@@ -447,20 +471,8 @@ impl VisualLight {
             }
         }
 
-        // The sky's light apart: the sun's, or by night the brighter moon's.
-        let total = |s: &SeenLight| -> u64 {
-            (s.contributions.iter())
-                .map(|&(_, l)| {
-                    <[u16; 4]>::from(l)
-                        .iter()
-                        .map(|&c| u64::from(c))
-                        .sum::<u64>()
-                })
-                .sum()
-        };
-        let sky_source = (view.light_sources().iter())
-            .filter(|s| s.pos().is_none())
-            .max_by_key(|s| (matches!(s.emitter, Emitter::Sun(_)), total(s)));
+        // The sky's light apart.
+        let sky_source = sky_source(view);
         let mut sky = vec![Vec4::ZERO; n];
         let mut points = Collector::new(size, content.light_slots());
         let mut slots = Vec::new();
@@ -537,10 +549,7 @@ impl VisualLight {
         let mut casters = frontend::Casters::default();
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
-            // Past the grid toward the body, too, as far as the shadows reach.
-            let (dx, dy) =
-                (ShadowSteps::new(shadow, content.tallest_terrain()).last()).unwrap_or_default();
-            let past = IVec2::new(dx, dy);
+            let past = shadow_reach(content, shadow);
             let (first, all) = (origin - past.max(IVec2::ZERO), size + past.abs().as_uvec2());
             let end = first + all.as_ivec2();
             let cells = (first.y..end.y).flat_map(|y| (first.x..end.x).map(move |x| (x, y)));
@@ -548,8 +557,7 @@ impl VisualLight {
                 size: all.to_array(),
                 quarters: cells
                     .map(|(x, y)| {
-                        let shaped = setup.glyph_shadows && drawn(IVec2::new(x, y));
-                        casts::shade_height(view, hidden, Pos::new(x, y), shaped)
+                        casts::shade_height(view, hidden, Pos::new(x, y), setup.glyph_shadows)
                     })
                     .collect(),
             };
@@ -956,6 +964,7 @@ impl VisualLight {
         });
         Some(frontend::Light {
             size,
+            margin: MARGIN as u32,
             flags: bytes,
             cells,
         })
@@ -974,7 +983,6 @@ mod tests {
         let table = crate::render::shader_source!("light_table");
         let src = crate::render::shader_source!("lighting");
         for (src, name, value) in [
-            (facts, "LIGHT_MARGIN", MARGIN as f32),
             (facts, "LIT", f32::from(LIT)),
             (facts, "OPAQUE", f32::from(OPAQUE)),
             (facts, "OCCUPIED", f32::from(OCCUPIED)),
@@ -1254,7 +1262,7 @@ mod tests {
 
     /// What casts on each cell goes to the GPU as tall as it stands: below 0 where the GPU draws the
     /// shadow's shape, a plant's; above where it shades whole cells: a wall's, a plant's with the
-    /// glyphs' shadows off or an item on it, or one's off the grid drawn.
+    /// glyphs' shadows off or an item on it.
     #[test]
     fn what_casts_goes_to_the_gpu_as_tall_as_it_stands_and_by_how_its_shadow_is_drawn() {
         // A cell in sight whose terrain is `such`, and how tall it is.
@@ -1289,7 +1297,7 @@ mod tests {
     }
 
     /// A shadow is the same wherever the camera stands: every cell the game's line from a cell of
-    /// the grid crosses toward the sun has its own caster, past the grid too.
+    /// the grid crosses toward the sun has its own caster, drawn by its shape past the grid too.
     #[test]
     fn what_casts_past_the_grid_stands_on_its_own_cell() {
         let world = low_sun("forest");
@@ -1308,10 +1316,10 @@ mod tests {
             for (x, y) in (0..12).flat_map(|y| (0..30).map(move |x| (x, y))) {
                 for (dx, dy) in ShadowSteps::new(shadow, view.content().tallest_terrain()) {
                     let q = Pos::new(origin.x + x - dx, origin.y + y - dy);
-                    let tall = casts::shade_height(&view, &hidden, q, false);
-                    assert_eq!(height(&light, q).abs(), tall, "{q}");
+                    let tall = casts::shade_height(&view, &hidden, q, true);
+                    assert_eq!(height(&light, q), tall, "{q}");
                     let off = cell_index(origin, size, IVec2::new(q.x, q.y)).is_none();
-                    past += i32::from(off && tall > 0);
+                    past += i32::from(off && tall < 0);
                 }
             }
         }

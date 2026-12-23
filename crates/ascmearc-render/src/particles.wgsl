@@ -280,7 +280,7 @@ fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
         return false;
     }
     if e.field.z > 0.0 || e.field.w < NO_LIGHT_MAX {
-        let level = field_light_at(cell - params.level_origin + vec2(LIGHT_MARGIN));
+        let level = field_light_at(cell - params.level_origin + light_first());
         if level < e.field.z || level > e.field.w {
             return false;
         }
@@ -468,7 +468,7 @@ fn mote(draw: u32, index: u32) -> Mote {
 // one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
 fn off_walls(frag: vec2<f32>) -> f32 {
     let at = (frag - params.origin) / params.cell_size;
-    if !is_solid(vec2<i32>(floor(at)) + vec2(SOLID_MARGIN)) {
+    if !is_solid(vec2<i32>(floor(at)) + solid_first()) {
         return 1.0;
     }
     return 1.0 - smoothstep(0.5, 0.75, field_at(at).r);
