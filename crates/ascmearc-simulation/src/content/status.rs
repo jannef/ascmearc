@@ -698,7 +698,7 @@ super::table::record!(StatusDef: StatusId = "status");
 
 impl StatusDef {
     /// Whether it slows, stops, holds, frightens, or changes its sufferer, or lets their guard
-    /// down: what an unyielding creature never suffers ([`super::Trait::Unyielding`]).
+    /// down: what an unyielding type is immune to ([`super::Trait::Unyielding`]).
     pub fn hinders(&self) -> bool {
         self.cost > 100
             || self.attack_cost > 100

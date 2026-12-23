@@ -26,7 +26,6 @@ ears = 2
 weight = 75000
 stats = { strength = 22, dexterity = 18, toughness = 22, intelligence = 13, willpower = 14, presence = 15 }
 base_hp = 240
-immune = ["asleep", "bear_shaped", "drowsy", "engulfed", "frightened", "held", "latched", "pinned", "sheeped", "stunned", "swallowed", "transfixed", "webbed"]
 resist = { fire = 50, cold = 50, electricity = 50, acid = 50 }
 regen = 300
 weapon_skills = { spears = 80, sword_and_board = 40, thrown = 100 }

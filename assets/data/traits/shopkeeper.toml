@@ -1,4 +1,4 @@
 [[trait]]
 id = "shopkeeper"
-means = "It keeps a shop, and keeps pace with your level. Nothing drives it back, teleports it, or charms it, its corpse never rises for you, and it never leaves its town."
-implies = ["scent-hunter", "sees-invisible", "web-proof", "opens-doors"]
+means = "It keeps a shop, and keeps pace with your level. Nothing teleports it, its corpse never rises for you, and it never leaves its town."
+implies = ["unyielding", "scent-hunter", "sees-invisible", "web-proof", "opens-doors"]

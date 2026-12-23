@@ -3,7 +3,7 @@
 
 use crate::burden::Burden;
 use crate::chunk::CHUNK;
-use crate::content::{ActionKind, Content, CreatureId, Trait};
+use crate::content::{Content, CreatureId, Trait};
 use crate::geom::{Dir, Pos};
 use crate::test_support::{builtin, learn, refuses, run, shop};
 use crate::world::test_actors::{creature_at, level_to};
@@ -60,7 +60,7 @@ fn keepers(content: &Content) -> BTreeSet<CreatureId> {
 }
 
 #[test]
-fn whoever_keeps_a_shop_is_a_shopkeeper_no_status_holds_or_turns() {
+fn whoever_keeps_a_shop_is_a_shopkeeper_no_status_hinders() {
     let content = builtin();
     let all = keepers(&content);
     assert!(all.len() > 1, "{all:?}");
@@ -68,8 +68,7 @@ fn whoever_keeps_a_shop_is_a_shopkeeper_no_status_holds_or_turns() {
         let def = content.creature(id);
         assert!(content.kind_has(id, Trait::Shopkeeper), "{}", def.id);
         for s in content.status_defs() {
-            let stops = s.sleeps || s.flees || s.flat_footed || s.form.is_some() || s.cost >= 200;
-            if stops || s.blocks.contains(&ActionKind::Step) {
+            if s.hinders() {
                 let status = content.status_id(&s.id).expect("it");
                 assert!(def.immune.contains(&status), "{}: {}", def.id, s.id);
             }

@@ -248,8 +248,8 @@ meet at your level. Only a very strong character who comes well prepared has a c
   Running in the open does not save you.
 - **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across
   water.
-- **Nothing holds or turns them.** They never sleep, panic, get stunned, webbed, or held, and never
-  take another shape. You cannot charm them, push them, or [teleport](magic.md#teleports) them away.
+- **Nothing holds or turns them.** They never sleep, panic, or turn to stone, are never slowed,
+  stunned, webbed, or held, and never take another shape. You cannot charm them, push them, or [teleport](magic.md#teleports) them away.
 - **They always know where you are** on their level, unseen or not, and open the doors in their way.
 
 They stay in their own town or on their own level: they never follow you on stairs, nor past the
