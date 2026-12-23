@@ -1,13 +1,17 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // See LICENSE-MIT, LICENSE-APACHE, and NOTICE in this crate's directory.
-//! Floors of rooms for a roguelike, from numbers and a source of chance.
+//! Floors of rooms and of caves for a roguelike, from numbers and a source of chance.
 //!
 //! Give a floor's size, the cells its stairs stand on, and the rooms it should have.
 //! [`regions::settle`] pushes the rooms apart until every one has a place, and [`links::plan`] says
-//! which of their sides a corridor joins. [`search::cheapest_path`] finds the corridor's way, and
+//! which of their sides a corridor joins. [`corridor::dig`] finds the corridor's way, and
 //! [`loops::best`] a wall worth opening afterwards, where it saves a long walk. What a cell looks
 //! like, and what stands on it, is the caller's.
+//!
+//! [`rock::Rock`] makes a floor of caves instead: they grow towards each other through rock that
+//! [`noise`] makes hard and soft, and [`wear`] gives them a style. [`growth`] makes smaller things,
+//! a pool or a thin branching cave.
 //!
 //! Chance is a closure: `draw(n)` returns a number in `0..n`, each as likely. The same draws give
 //! the same floor on every platform: the crate counts in whole numbers, and nothing in it depends
@@ -19,13 +23,14 @@
 //!
 //! ```
 //! use ascmearc_floors::regions::{Wish, settle};
+//! use ascmearc_floors::corridor::{self, Ground};
 //! use ascmearc_floors::{CARDINALS, Dir, Grid, Pos, RoomShape, links, search};
 //!
 //! // Any source of random numbers will do; this one is small.
 //! let mut state = 7_u64;
 //! let mut draw = |n: u32| {
 //!     state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
-//!     ((state >> 32) * u64::from(n) >> 32) as u32
+//!     (((state >> 32) * u64::from(n)) >> 32) as u32
 //! };
 //!
 //! // The rooms asked for: one round each stair, and ten more anywhere.
@@ -47,32 +52,36 @@
 //!     }
 //! }
 //!
-//! // A doorway in the middle of each side of a room, named by the cell before it and the way out.
-//! let doorway = |room: usize, out: Dir| {
+//! // A door in the middle of each side of a room, with the way out.
+//! let door = |room: usize, out: Dir| {
 //!     let r = settled.rooms[room].1;
-//!     match out {
+//!     let at = match out {
 //!         Dir::N => Pos::new(r.middle().x, r.y),
 //!         Dir::S => Pos::new(r.middle().x, r.y + r.h - 1),
 //!         Dir::W => Pos::new(r.x, r.middle().y),
 //!         _ => Pos::new(r.x + r.w - 1, r.middle().y),
-//!     }
+//!     };
+//!     (at, out)
 //! };
+//! let front = |room, out| (door(room, out).0.step(out), out);
 //! let fronts: Vec<Vec<(Pos, Dir)>> = (0..settled.rooms.len())
-//!     .map(|room| CARDINALS.map(|out| (doorway(room, out).step(out), out)).to_vec())
+//!     .map(|room| CARDINALS.map(|out| front(room, out)).to_vec())
 //!     .collect();
 //!
 //! // The corridors: a cell dug already costs less than rock, a room's own cells cannot be dug.
 //! let rooms = links::Rooms { fronts: &fronts, boxes: 0, last: None };
 //! for [(a, from), (b, to)] in links::plan(&rooms, &settled.owner, 3).expect("all joined") {
-//!     let [start, goal] = [(a, from), (b, to)].map(|(room, out)| doorway(room, out));
-//!     let cost = |p: Pos| {
+//!     let ground = |p: Pos| {
 //!         let edge = p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
-//!         let shut = edge || settled.rooms.iter().any(|(_, r)| r.contains(p));
-//!         (!shut).then(|| if floor[p] { 1 } else { 3 })
+//!         match edge || settled.rooms.iter().any(|(_, r)| r.contains(p)) {
+//!             true => Ground::Shut,
+//!             false if floor[p] => Ground::Floor,
+//!             false => Ground::Rock(3),
+//!         }
 //!     };
-//!     let ends = [(start.step(from), 0)];
-//!     let way = search::cheapest_path(w, h, &ends, cost, |p| p == goal.step(to), 3);
-//!     for p in way.expect("a way").into_iter().chain([start, goal]) {
+//!     let doors = [door(a, from), door(b, to)];
+//!     let way = corridor::dig((w, h), &[(doors[0], 0)], (&doors[1..], &[]), ground, 3);
+//!     for p in way.expect("a way").cells.into_iter().chain(doors.map(|d| d.0)) {
 //!         floor[p] = true;
 //!     }
 //! }
@@ -87,20 +96,28 @@
 //! # Features
 //!
 //! `std` (default) is the standard library; without it the crate needs only `alloc`. `serde` reads
-//! and writes [`Pos`], [`Dir`], and [`Grid`], and reads [`loops::Loops`].
+//! and writes [`Pos`], [`Dir`], and [`Grid`], and reads [`loops::Loops`] and
+//! [`wear::Net`].
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![deny(clippy::float_arithmetic)]
 
 extern crate alloc;
 
+pub mod corridor;
 mod geom;
 mod grid;
+pub mod growth;
 pub mod links;
 pub mod loops;
+pub mod noise;
 mod rect;
 pub mod regions;
+pub mod rock;
 pub mod search;
+#[cfg(test)]
+mod test_chance;
+pub mod wear;
 
 pub use geom::{CARDINALS, Dir, Pos};
 pub use grid::Grid;

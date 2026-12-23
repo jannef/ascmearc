@@ -41,13 +41,14 @@
 //! Everything but the site draws from the level's map stream.
 
 use super::site::MineFloor;
-use super::{CARDINALS, Canvas, Needs, growth, place, shop, special, vault};
+use super::{CARDINALS, Canvas, Needs, place, shop, special, vault};
 use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::growth::blob;
 use ascmearc_floors::search::{cheapest_path, distances, flood};
 
 /// A worked chamber: its interior (inclusive) and its one way in, with the way out of it.
@@ -748,7 +749,12 @@ fn lava(canvas: &mut Canvas, rng: &mut Rng, mine: &mut Mine, lava: u8, up: Pos) 
             let size = rng
                 .range(mine.p.min_pool, mine.p.min_pool + lava / 4)
                 .min(budget as i32);
-            growth::blob(rng, start, size as usize, |p| lay(canvas, mine, p));
+            blob(
+                |n| rng.below(n),
+                start,
+                size as usize,
+                |p| lay(canvas, mine, p),
+            );
         }
         // Its banks.
         let mut banks = Vec::new();

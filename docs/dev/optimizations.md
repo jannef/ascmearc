@@ -56,6 +56,13 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
 
 ## Rejected
 
+### The map's light and what the sky takes of it in one pass (#3887 part 4), 2026-12-23
+
+Branch `light-one-pass`: one fragment function with two targets, +4 lines of code. On Linux,
+2560x1440, whole-frame GPU time: −1 to −3 µs in eight scenes, 0 in a wood. The two passes run at
+the same time, so leaving the second out saves 0 to 1: what counts is the longest shader. That was
+the walk toward the sun, which now ends where no shadow reaches (−8 to −17 µs outdoors).
+
 ### Highlights and particles once an instance (#3568 parts 1 and 3), 2026-12-23
 
 Not built: timed by patching the shaders. On Linux, 2560x1440, whole-frame GPU time, noise 1 to 3 µs.
