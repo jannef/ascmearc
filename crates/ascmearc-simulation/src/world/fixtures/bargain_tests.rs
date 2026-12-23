@@ -358,7 +358,7 @@ fn poison_mends_one_inside_out_whose_wounds_still_close() {
     assert_eq!(struck.state.player().hp, plain.state.player().hp + 6);
     for w in [&mut plain, &mut struck] {
         w.player_mut().hp = 1;
-        run(w, "rest:2h");
+        run(w, "rest rest");
     }
     assert!(struck.state.player().hp > 1);
     assert_eq!(struck.state.player().hp, plain.state.player().hp);
