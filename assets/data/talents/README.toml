@@ -101,6 +101,8 @@
 #   death_debt { percent }        whenever it would die it rises whole, its maximum hit points
 #                                 that percent of what they were for good, until they
 #                                 are 1 (Death's debtor)
+#   inside_out { status, hp }     healing by magic wounds it, and a tick of `status` gives it `hp`
+#                                 hit points in place of the harm (Inside out)
 #   max_hp_per_levels { per_levels, at_least }   hit points: one per that many character
 #                                 levels, at least at_least, handed out at the pick and as each
 #                                 later level comes (as levels' own hit points are)
@@ -293,6 +295,8 @@
 #   gem_find_percent { value }    loose gems it finds that percent more (the finder's `gems`;
 #                                 the one rule, wealth/mod.rs `scale`: a purse's gems that
 #                                 percent more often, and what is past certain more gems)
+#   gold_touch { dice }           what it kills turns to `dice` coins for each of its level, in
+#                                 place of its corpse and all but a quest's things (Gold-touched)
 #   notice_hidden { value }       notices hidden things in passing as if trained in Spot and
 #                                 Detect traps, with that much added
 #   spawn_every_percent { value } the time between attempts to bring creatures to its level
@@ -344,6 +348,9 @@
 #                                 per_piece = true, alone)
 #   harm_dealt_percent { value }  all it takes from others does that percent more: blows, shots,
 #                                 spells, and the statuses it causes (Glass saint)
+#   wed_weapon { kills }          the weapon in its main hand never leaves it, and has +1 to hit and
+#                                 to damage for its first `kills` kills, +1 for twice as many after
+#                                 them, and so on (Wed to the blade)
 #   stance_to_hit { stance, percent }   that combat stance's to-hit penalty, that percent
 #                                 smaller (100: none)
 #   slip_percent { value }        a step out of reach of every hostile beside it costs that

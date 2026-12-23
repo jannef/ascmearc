@@ -67,6 +67,15 @@ impl MapGrid {
         self.origin + (p - self.level_origin.as_vec2()) * self.cell
     }
 
+    /// The level position drawn at `at` (framebuffer pixels), which may lie off the level; none
+    /// outside the viewport. The other way round from [`MapGrid::to_screen`].
+    pub fn pos_at(&self, at: Vec2) -> Option<Pos> {
+        let (clip, cell) = (self.clip, (at - self.origin) / self.cell);
+        let inside = at.cmpge(clip.min).all() && at.cmplt(clip.max).all();
+        let p = self.level_origin + cell.floor().as_ivec2();
+        inside.then_some(Pos::new(p.x, p.y))
+    }
+
     /// Console coordinates of level position `p`.
     pub fn to_console(&self, p: Pos) -> IVec2 {
         IVec2::new(p.x, p.y) - self.level_origin

@@ -74,8 +74,9 @@ impl World {
             return None;
         }
         let def = content.terrain(wall);
-        // A statue or a makeshift anvil (a station set by hand) holds no rock.
-        let breaks = (def.breaks).filter(|_| def.statue.is_none() && def.works_as.is_none())?;
+        // A statue, a glass case, or a makeshift anvil (a station set by hand) holds no rock.
+        let rock = def.statue.is_none() && def.works_as.is_none() && !def.case;
+        let breaks = def.breaks.filter(|_| rock)?;
         let me = self.state.player();
         me.skills.get(rules.skill)?;
         let band = rules.band(breaks.hardness).copied()?;

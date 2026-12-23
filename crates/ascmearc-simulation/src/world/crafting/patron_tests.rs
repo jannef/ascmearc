@@ -229,6 +229,24 @@ fn a_fine_one_is_taken_and_paid_its_worth_and_the_next_is_offered() {
 }
 
 #[test]
+fn a_fine_one_the_player_is_wed_to_is_not_taken() {
+    let mut w = at_the_patron();
+    act(&mut w, "chat:E");
+    let open = w.state.patron.open.as_mut().expect("a commission open");
+    open.recipe = "long_sword".into();
+    let object = work(&w);
+    give(&mut w, object, Some(Quality::Fine));
+    let at = (w.state.player().inventory.iter()).position(|s| s.object == object);
+    let at = crate::action::position_text(at.expect("the sword"));
+    act(
+        &mut w,
+        &format!("equip:main_hand:{at} gift:wed_to_the_blade chat:E"),
+    );
+    assert!(w.state.patron.open.is_some());
+    assert_eq!(carried(&w, "long_sword"), 1);
+}
+
+#[test]
 fn a_patron_has_no_work_for_one_who_knows_no_craft() {
     let mut w = at_the_patron();
     w.edit_player().skills = Default::default();

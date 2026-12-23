@@ -11,7 +11,7 @@
 //! player learns nothing of what they give by the beast's wearing it.
 //!
 //! Refused, taking no time: with no kept beast, with none beside the player (one in the retinue
-//! is on no cell) or none the way named, with goods unpaid for, and with a stack that does not fit
+//! is on no cell) or none the way named, and with a stack that does not fit
 //! a neck.
 //!
 //! `ally` names the way to the beast: with two beside the player the game asks it (the owner's
@@ -80,7 +80,7 @@ impl World {
         if !fits_neck(&self.content, &stack) {
             return self.refuse(Msg::new(msg::allies::NO_USE_FOR_THAT).role("who", name));
         }
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         let (spent, one) = self.hand_over_one(item, ActionKind::Wear);

@@ -62,8 +62,10 @@ the frame rate. The seam carries keys, not commands, so menus keep their fixed k
 - **`KeyCode`'s names are in the players' settings files**, so a variant is never renamed. The
   list is the W3C `code` list, kept once in `key_codes!`; the host's winit table is made from
   it, and a test holds every name to winit's key of that name.
-- **The mouse is told in framebuffer pixels**, and `ConsoleLayout::cell_at`, on the numbers the
-  frame's console is drawn by, is the one place that turns them into a cell.
+- **The mouse is told in framebuffer pixels**. `ConsoleLayout::cell_at` alone turns them into a
+  cell of the console, and `MapGrid::pos_at` into one of the level: each on the numbers the last
+  frame drew by. In plain play what it points at is a mode, `InputMode::Point`, which any key
+  ends; a click on the map goes to `Gameplay::click`, through `route_keys`.
 - **The client reads no window's input**: the frame's key events go into its
   `input::FrameInput`, whose one reader is `input::route_keys`. The modifiers a press is read
   with are those held at the end of its frame.

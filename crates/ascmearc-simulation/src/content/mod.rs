@@ -496,7 +496,7 @@ pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
 pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
-pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
+pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, Places, Shelf, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef, SkillGroup};
 pub use sky::{

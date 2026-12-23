@@ -28,6 +28,8 @@ pub enum InputEvent {
     Key(KeyInput),
     /// The pointer moved to this place on the surface, in framebuffer pixels from its top left.
     PointerMoved([f32; 2]),
+    /// The pointer left the surface.
+    PointerLeft,
     /// A button went down where the pointer is.
     PointerPressed(PointerButton),
     /// The wheel turned, or fingers scrolled.

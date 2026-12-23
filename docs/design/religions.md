@@ -487,7 +487,7 @@ Short, as asked; each is a requirement on the later designs, not a design.
   passed on) and the unholy spared; the Howl kills in melee while Raging, never fleeing; the
   Weaver taking what another had (theft, loot off a named creature); the Never-Full eating the
   thinking (the craving's count *is* her piety already: `Progress::laws`); the Reckoner gold
-  held and debts paid (`pay_debt` exists) and nothing given away; the Old Scales traps rigged.
+  held and goods bought (`buy` exists) and nothing given away; the Old Scales traps rigged.
   Existing deeds (`[shift]`) already fire for several; piety reads the same hooks.
 - **Piety gates the prayer's reach and strain** (the strain stays the mechanic: time is the
   penalty), unlocks a faith's own gift (step 3's design), and makes the altars of §8 mean

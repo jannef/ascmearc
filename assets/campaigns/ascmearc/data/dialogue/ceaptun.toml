@@ -308,10 +308,10 @@ nothing = "You know everything you carry already. I shan't charge you for tellin
 [[dialogue]]
 npc = "eadric"
 name = "Eadric"
-greet = "Mind the sparks, guv. Look all yer like. What yer pick up, yer pay for at the door, innit."
+greet = "Mind the sparks, guv. Look all yer like. See summat yer fancy, we'll do a deal, innit."
 greet_evil = [
     "I sell steel to all sorts. Don't make me sorry I sold it to you.",
-    "Pay at the door an' keep yer 'ands where I can see 'em.",
+    "No funny business, an' keep yer 'ands where I can see 'em.",
 ]
 lines = [
     "Iron's dear since the mines shut. Every nail I make, I make from summat else.",

@@ -1,7 +1,7 @@
 //! The Weyfarers' Gilde (the guild design §4, §7, §10): Wat One-Eye in the Gildhalle and
 //! his topics, the chain's first three links given one at a time with no gate but the chain's
 //! own, the ranks derived from the quests (Tin as link 1 is given, Pewter as link 2 is done, each
-//! said once), the scroll handed in (an unpaid one stays on the bill), the `stats` dump, a
+//! said once), the scroll handed in, the `stats` dump, a
 //! replay, and the guilds' load checks.
 
 use crate::dump::{self, Layer};
@@ -104,7 +104,7 @@ fn the_score_and_five_done_makes_the_player_a_pewter() {
 }
 
 #[test]
-fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
+fn the_scroll_handed_in_leaves_the_pack() {
     let mut w = town();
     quests_done(&mut w, &["guild_quarry", "guild_score"]);
     beside_wat(&mut w);
@@ -112,18 +112,7 @@ fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
         &mut w,
         "ask:S:quest-guild_scroll quest_roll:guild_scroll:scroll_of_identify",
     );
-    // Three of them carried, on the general store's bill.
-    let identify = CONTENT.object_id("scroll_of_identify").expect("a scroll");
     gives(&mut w, "scroll_of_identify", 3);
-    let bill = &mut w.state.current_mut().shops[0].unpaid;
-    bill.push(Stack::new(identify, 3));
-    let billed = |w: &World| {
-        (w.state.current().shops[0].unpaid.iter())
-            .filter(|s| s.object == identify)
-            .map(|s| s.count)
-            .sum::<u32>()
-    };
-    assert_eq!((carried(&w, "scroll_of_identify"), billed(&w)), (3, 3));
     beside_wat(&mut w);
     act(&mut w, "ask:S:quest-guild_scroll");
     assert!(
@@ -132,7 +121,6 @@ fn the_scroll_handed_in_leaves_the_pack_and_an_unpaid_one_stays_billed() {
         texts(&w)
     );
     assert_eq!(carried(&w, "scroll_of_identify"), 2, "one handed in");
-    assert_eq!(billed(&w), 3, "still owed for");
     assert_eq!(
         rank(&w).as_deref(),
         Some("Pewter"),

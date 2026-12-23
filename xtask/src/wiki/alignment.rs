@@ -91,7 +91,7 @@ pub(super) fn alignment_deeds(content: &Content) -> String {
             "Leaving a shop with goods you have not paid for, or stealing unnoticed",
             s.theft,
         ),
-        ("Paying a shopkeeper what you owe", s.pay_debt),
+        ("Buying from a shopkeeper for gold", s.buy),
         (
             "Eating one of your own race, or a peaceful creature who talks",
             s.eat_kin,

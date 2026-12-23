@@ -1,0 +1,8 @@
+# What is left of a glass case once it is broken: its frame, and splinters.
+[[terrain]]
+id = "smashed_case"
+name = "smashed glass case"
+glyph = "⊏"
+shine = 0.5
+fg = "#7c9298"
+form = { lies = "floor" }

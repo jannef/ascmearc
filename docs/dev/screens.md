@@ -47,8 +47,8 @@ fixed in its code.
 - Prompts in the message line (directions, the go menu, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
   ask (a `move` steps onto whatever is there).
-- A step asks at most one dialog, the first that applies: deep water, leaving a shop owing, a
-  known trap, a journey while hungry, an offer, leaving by an ending. Deep water comes first: it
+- A step asks at most one dialog, the first that applies: deep water, a known trap,
+  a journey while hungry, an offer, leaving by an ending. Deep water comes first: it
   always asks, and any other answer would step in unasked.
 
 ## The one dialog

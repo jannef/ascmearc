@@ -1,6 +1,6 @@
 # The dialogs input opens before an action (`crates/ascmearc/src/ui/step_dialogs.rs`): a step
-# into deep water, out of a shop owing, onto a known trap, hungry on the overworld, or into a
-# feature that offers something; selling in a shop; the Heal ability's choice; and a burst that
+# into deep water, onto a known trap, hungry on the overworld, or into a
+# feature that offers something; the Heal ability's choice; and a burst that
 # may catch the reader. Each is the one dialog: a title, a question, and its options. Ids
 # alphabetical.
 #
@@ -50,11 +50,6 @@ text = "Dive in"
 [dont_cast]
 text = "Don't cast it"
 
-# Leaving a shop owing by its door, with the gold: the option that steps out unpaid (the keeper
-# turns them back).
-[dont_pay]
-text = "Don't pay"
-
 [dont_read]
 text = "Don't read it"
 
@@ -68,10 +63,6 @@ text = "Don't zap it"
 [fainting]
 text = "You are faint from hunger, and this journey may kill you. Go on without eating?"
 
-# Leaving a shop owing by its door, without the gold.
-[go_back]
-text = "Go back"
-
 # Going on, hungry.
 [go_on]
 text = "Go on"
@@ -83,17 +74,9 @@ text = "What do you tend to?"
 [heal_title]
 text = "Heal"
 
-# Selling, the option that keeps what was to be dropped.
-[keep_it]
-text = "Keep it"
-
 # A feature that offers something, the option that leaves it.
 [leave_it]
 text = "Leave it"
-
-# Leaving a shop owing by another way out: theft.
-[leave_unpaid]
-text = "Leave without paying"
 
 [never_mind]
 text = "Never mind"
@@ -112,26 +95,6 @@ text = "Would you like to temper something at {feature:the}?"
 [offer_title]
 text = "{feature:Bare}"
 
-# Leaving a shop owing by its door: `keeper`, the shopkeeper's name; `owed`, in gold.
-[owe]
-text = "You owe {keeper:bare} {owed:bare} gold."
-
-# The same, without a coin.
-[owe_none]
-text = "You owe {keeper:bare} {owed:bare} gold and have no gold. Put something back, or bring more gold."
-
-# The same, with too little: `gold`, what the player carries.
-[owe_only]
-text = "You owe {keeper:bare} {owed:bare} gold and have only {gold:bare}. Put something back, or bring more gold."
-
-# The option that pays, and leaves the way out (the stairs, a blink) for the next command: `owed`.
-[pay]
-text = "Pay {owed:bare} gold"
-
-# The option that pays and leaves: `owed`.
-[pay_leave]
-text = "Pay {owed:bare} gold and leave"
-
 [read_it]
 text = "Read it"
 
@@ -139,14 +102,6 @@ text = "Read it"
 # cursed, on a town's level.
 [rite_town]
 text = "The town will not forgive it."
-
-# Selling: `keeper`, the shopkeeper's name; `offer`, in gold; `what`, the things.
-[sale]
-text = "{keeper:bare} offers {offer:bare} gold for {what:bare}."
-
-# The option that sells: `offer`.
-[sell]
-text = "Sell for {offer:bare} gold"
 
 # A Starving player setting out on the overworld.
 [starving]
@@ -160,11 +115,6 @@ text = "Stay back"
 
 [step_onto]
 text = "Step onto it"
-
-# Leaving a shop owing by a way that is not its door (a hole, the stairs, a blink): `keeper`;
-# `owed`.
-[theft]
-text = "You owe {keeper:bare} {owed:bare} gold. Leave this way without paying, and {keeper:bare} will call it theft."
 
 [throw_it]
 text = "Throw it"

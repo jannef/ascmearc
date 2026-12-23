@@ -501,7 +501,9 @@ impl World {
             return;
         }
         if target == self.state.player {
-            self.say(msg::magic::WOUNDS_CLOSE);
+            if !self.healing_wounds(target) {
+                self.say(msg::magic::WOUNDS_CLOSE);
+            }
         } else {
             let them = &self.state.actors[&target];
             let line = match cast.as_creatures_do() {

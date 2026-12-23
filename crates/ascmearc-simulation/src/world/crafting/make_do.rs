@@ -11,7 +11,7 @@
 //!   or wielded ("Take it off first."), one whose main material no profession works ("You know
 //!   no craft that would mend it."), one protected from harm ([`World::item_protected`]: "You
 //!   dare not work on it."), one whose material's profession the player is not trained in ("You
-//!   are not trained in Metalcraft.", [`World::trained_at`]), and unpaid shop goods (`may_loose`).
+//!   are not trained in Metalcraft.", [`World::trained_at`]), and a quest's object (`may_use_up`).
 //! - **Time**: `seconds` (ten minutes), in turns of the `craft` action ([`World::work`], as
 //!   Salvage): interrupted, nothing happens to the item, but the time is spent.
 //! - **The check**: done, the stack found again, one check (two gameplay draws): the natural
@@ -40,7 +40,7 @@ use crate::skills::Use;
 use crate::stats::Stat;
 use crate::world::{Actor, World};
 
-/// Whether `stack` is damaged, so that a mend has something to do. Worn, protected, unpaid, and
+/// Whether `stack` is damaged, so that a mend has something to do. Worn, protected, and
 /// unworkable stacks are the rules' to refuse.
 pub fn mendable(stack: &Stack) -> bool {
     stack.worked().is_some_and(|w| w.damaged)
@@ -95,7 +95,7 @@ impl World {
             return Err(msg::crafting::DARE_NOT_WORK_ON_IT.into());
         }
         self.trained_at(skill)?;
-        self.may_loose(item)?;
+        self.may_use_up(item)?;
         let stack = &self.state.player().inventory[item];
         let name = self.lore().title_phrase(stack);
         let said = Msg::new(msg::crafting::SET_TO_MENDING).role("item", name);

@@ -159,6 +159,10 @@ text = "You remember {ground:bare} here{room:bare}."
 [remember_things]
 text = "You remember {things:a} here, on {ground:bare}."
 
+# The same in a shop's glass case: `case`, the terrain.
+[remember_things_in]
+text = "You remember {things:a} here, in {case:a}."
+
 # A remembered cell with a known trap alone: `trap`, the trap; `ground`, a ground clause.
 [remember_trap]
 text = "You remember {trap:a} here, on {ground:bare}."
@@ -190,6 +194,10 @@ text = "{ground:Bare}."
 # A seen cell with things on it: `things`, the stacks; `ground`, a ground clause.
 [seen_things]
 text = "{things:A}, on {ground:bare}."
+
+# The same in a shop's glass case: `case`, the terrain.
+[seen_things_in]
+text = "{things:A}, in {case:a}."
 
 # A seen cell with a known trap alone: `trap`, the trap; `ground`, a ground clause.
 [seen_trap]

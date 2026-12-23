@@ -64,9 +64,9 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
   villager you struck, a shopkeeper you robbed, the folk of a town you turned, or a deer you
   shot (see [Attacking someone who is not your enemy](combat.md#attacking-someone-who-is-not-your-enemy)).
   Striking first does not make a murder a fair fight.
-- **[Shops](shops.md).** Attacking a shopkeeper who trades with you is evil, and so is walking out
-  with what you have not paid for. So is lifting something from anyone and getting away with it
-  (see [Stealing](skill-uses.md#stealing)). Paying what you owe is a little good.
+- **[Shops](shops.md).** Attacking a shopkeeper who trades with you is evil. So is lifting
+  something from anyone and getting away with it (see [Stealing](skill-uses.md#stealing)). Buying
+  something from a shopkeeper for gold is a little good.
 - **Corpses.** Eating a [corpse](food.md#corpses) of your own race, or of someone who talks and
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.

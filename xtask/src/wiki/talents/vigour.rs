@@ -2,7 +2,7 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/vigour.rs`.
 
 use super::super::util::stat_name;
-use crate::wiki::util::signed;
+use crate::wiki::util::{Term, link, signed};
 use ascmearc_simulation::content::{Content, Ref, StatusDef};
 use ascmearc_simulation::talent::VigourEffect;
 
@@ -70,6 +70,16 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
             .to_string(),
         VigourEffect::SecondRising => {
             "you may rise from the ashes a second time in your life".to_string()
+        }
+        VigourEffect::InsideOut { status, hp } => {
+            let status = content.status(status.id());
+            format!(
+                "[magical healing](healing.md#magical-healing) takes the hit points it would \
+                 have given, can kill you, and stops no bleeding; each time {} would harm you, you \
+                 get {hp} hit points back in place of the harm. Your wounds still close by \
+                 themselves",
+                link(Term::Status, &status.id, &status.name)
+            )
         }
         VigourEffect::DeathDebt { percent } => format!(
             "whenever you would die, starved, drowned, or choked too, you rise at once with all your \

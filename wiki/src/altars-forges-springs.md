@@ -263,6 +263,12 @@ marked "altar", and cost none of your picks.
   and they take it doubled.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
+- Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
+  spells, and the bleeding and poison you cause. What it stole from you is gold too.
+- Inside out makes a [healing potion](potions.md) a wound. A
+  [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
+- Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
+  wants. Your other hand stays free for a shield or a second weapon.
 - Echo is only offered to someone who knows a [spell](magic.md). An echo asks for no
   [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
@@ -323,8 +329,7 @@ Then pick something of metal you carry: a weapon, a missile weapon, armour, or a
 [description](objects.md#what-an-object-is) says. Leather, wood, and bone will not do, and neither
 will rings, amulets, or [ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition),
 whose make is set when it is found or fletched. A [unique item](magic-items.md#unique-items) is
-never worked, at an anvil or with a knife, and neither is anything a quest asks for or goods you
-have not [paid for](shops.md#buying).
+never worked, at an anvil or with a knife, and neither is anything a quest asks for.
 
 An attempt is ten minutes of work. Anything that would stop a
 [rest](resting.md#how-resting-works) stops it. The item is then untouched and the attempt does not

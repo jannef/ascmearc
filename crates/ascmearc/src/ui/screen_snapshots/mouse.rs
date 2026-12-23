@@ -197,6 +197,36 @@ fn the_wheel_moves_a_cursor_to_the_ends_and_scrolls_a_page() {
     assert_eq!(find(&app, "Move north").1, y - 2);
 }
 
+/// Of the barter's two lists a click marks the row under it, whichever side has the cursor, and
+/// the wheel stays on the side that has it.
+#[test]
+fn a_click_marks_on_either_side_of_the_barter() {
+    let mut app = app(Case {
+        scenario: "courtyard",
+        actions: "wish:arrow:12 goto:56,13",
+        screen: Some("barter"),
+        ..BASE
+    });
+    click(&mut app, "b - )");
+    find(&app, "b + )");
+    click(&mut app, "a - /");
+    find(&app, "a + /");
+    find(&app, "b + )");
+    // One arrow fewer, by the hint line; and the wheel comes to the end of the pack.
+    let (x, y) = find(&app, "+/- how many");
+    let press = [PointerPressed(PointerButton::Primary)];
+    mouse(&mut app, (x + 2, y), &press);
+    find(&app, "11 arrows (of 12)");
+    let of_pack = |app: &App| {
+        let split = find(app, "b + )").0;
+        let row = app.console().hot.rows.iter().find(|row| row.selected);
+        row.is_some_and(|row| row.x.end <= split)
+    };
+    assert!(of_pack(&app));
+    mouse(&mut app, (0, 0), &[Wheel(WheelDelta::Lines(-50.0))]);
+    assert!(of_pack(&app));
+}
+
 /// Controls waiting for a key takes none from the mouse: the wheel and a click would be bound.
 #[test]
 fn a_key_awaited_is_never_the_mouses() {
@@ -233,7 +263,8 @@ fn a_click_shows_the_next_messages_whatever_key_does() {
     assert_eq!(*app.client.mode(), InputMode::Normal);
 }
 
-/// In play the mouse presses only what is noted (`--more--`) and Esc: the wheel is no step.
+/// In play the mouse presses only what is noted (`--more--`), and Esc in a prompt: the wheel is
+/// no step.
 #[test]
 fn in_play_the_mouse_turns_the_message_page_and_never_walks() {
     let mut app = super::play::road_app(1441);
@@ -244,13 +275,32 @@ fn in_play_the_mouse_turns_the_message_page_and_never_walks() {
     assert_eq!(*app.client.mode(), InputMode::More(0));
     click(&mut app, "--more--");
     assert_eq!(*app.client.mode(), InputMode::Normal);
-    mouse(&mut app, (50, 14), &[press, Wheel(WheelDelta::Lines(-3.0))]);
+    let right = PointerPressed(PointerButton::Secondary);
+    let turn = Wheel(WheelDelta::Lines(-3.0));
+    mouse(&mut app, (50, 14), &[right.clone(), turn]);
     assert_eq!(app.game().world.player_pos(), at);
-    assert!(names(&app).is_empty());
-    mouse(
-        &mut app,
-        (0, 0),
-        &[PointerPressed(PointerButton::Secondary)],
+    assert!(names(&app).is_empty(), "no pause menu by mistake");
+    press_keys(&mut app, ".");
+    mouse(&mut app, (50, 14), &[right]);
+    assert_eq!(*app.client.mode(), InputMode::Normal, "a prompt is let go");
+}
+
+/// Pointing shows the way look mode does, but none to a foe, whom no click walks to.
+#[test]
+fn pointing_shows_the_way_a_click_walks() {
+    let case = Case {
+        scenario: "hall",
+        run: true,
+        ..BASE
+    };
+    let app = start(&case, super::play::hall_content());
+    let view = app.game().world.perception();
+    let way = |mode| crate::ui::target::path_cells(&view, mode).len();
+    let (dagger, goblin) = (Pos::new(38, 10), Pos::new(52, 1));
+    assert_eq!(way(InputMode::Look(goblin)), 11);
+    assert_eq!(way(InputMode::Point(goblin)), 0);
+    assert_eq!(
+        (way(InputMode::Look(dagger)), way(InputMode::Point(dagger))),
+        (1, 1)
     );
-    assert_eq!(names(&app), [ScreenName::Pause]);
 }

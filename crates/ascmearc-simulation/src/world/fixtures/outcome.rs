@@ -27,7 +27,7 @@ use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::stats::Stat;
-use crate::talent::MagicEffect;
+use crate::talent::{MagicEffect, OffenceEffect};
 use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
@@ -59,15 +59,21 @@ impl World {
         self.draw_in(table, kind)
     }
 
-    /// Whether `outcome` may befall the player: any but a bargain they have struck, and
-    /// Echo to one who knows no spell.
+    /// Whether `outcome` may befall the player: any but a bargain they have struck or
+    /// that would mean nothing to them: to be wed takes a weapon in the main hand (and no quest's),
+    /// and to echo, a spell known.
     fn may_befall(&self, outcome: &OutcomeDef) -> bool {
         let (me, content) = (self.state.player(), &self.content);
         outcome.effect.bargain.is_none_or(|t| {
             let bargain = content.talents().get(t);
-            let echoes = |e: &TalentEffect| matches!(e, TalentEffect::Magic(MagicEffect::Echoes));
-            !me.rare().talents.has(&bargain.id)
-                && (!bargain.effects.iter().any(echoes) || !me.known_spells(content).is_empty())
+            let fits = |e: &TalentEffect| match e {
+                TalentEffect::Offence(OffenceEffect::WedWeapon { .. }) => {
+                    (me.main_weapon(content)).is_some_and(|i| !self.untakeable(&me.inventory[i]))
+                }
+                TalentEffect::Magic(MagicEffect::Echoes) => !me.known_spells(content).is_empty(),
+                _ => true,
+            };
+            !me.rare().talents.has(&bargain.id) && bargain.effects.iter().all(fits)
         })
     }
 
@@ -388,7 +394,7 @@ impl World {
     fn tithe(&mut self, found: impl FnOnce(&mut Self)) -> bool {
         let content = self.content.clone();
         let best = (self.state.player().inventory.iter().enumerate())
-            .filter(|(_, s)| !self.untakeable(s))
+            .filter(|&(i, s)| !self.untakeable(s) && !self.wed_to(i))
             .map(|(i, s)| (s.value(&content), i))
             .filter(|&(v, _)| v > 0)
             .max_by_key(|&(v, i)| (v, std::cmp::Reverse(i)));

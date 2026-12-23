@@ -1,17 +1,13 @@
 //! Magic raises an item's shop price (`data/rules/magic_worth.toml`):
-//! the worth by rarity and identified affixes, a price that tells nothing unidentified, the bill
-//! keeping an item as it was taken, and selling.
+//! the worth by rarity and identified affixes, a price that tells nothing unidentified, and
+//! selling.
 
 use crate::action::letter;
 use crate::content::{Content, Rarity, Shops};
-use crate::geom::Pos;
 use crate::magic::Affix;
 use crate::object::Stack;
 use crate::test_support::{builtin as content, enchanted, run as apply, scene};
 use crate::world::*;
-
-/// The dagger on the shop floor.
-const DAGGER: Pos = Pos::new(6, 1);
 
 /// A magic (or rare) dagger with Sharp's first tier (item level 1), identified or not.
 fn magic_dagger(content: &Content, rarity: Rarity, identified: bool) -> Stack {
@@ -31,11 +27,6 @@ fn shops(w: &World) -> &Shops {
 
 fn shop(w: &World) -> &Shop {
     &w.state.current().shops[0]
-}
-
-fn price(w: &World, stack: &Stack) -> u32 {
-    let f = favour(w.content(), shops(w), w.state.player());
-    shops(w).price(w.content(), shop(w).kind, stack, f)
 }
 
 #[test]
@@ -73,52 +64,11 @@ fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
 }
 
 #[test]
-fn the_bill_keeps_a_magic_item_as_it_was_taken() {
-    let mut w = super::shop_tests::in_shop();
-    let content = w.content.clone();
-    let unknown = magic_dagger(w.content(), Rarity::Magic, false);
-    let known = magic_dagger(w.content(), Rarity::Magic, true);
-    *w.state
-        .current_mut()
-        .objects
-        .get_mut(&DAGGER)
-        .expect("the dagger") = vec![unknown.clone()];
-    // The tag tells the rarity, which shows anyway, and never the affixes.
-    let asked = price(&w, &unknown);
-    let plain = price(&w, &Stack::one(unknown.object));
-    assert!(asked > plain, "{asked} over {plain}");
-    assert_eq!(w.perception().price_tag(DAGGER, &unknown), Some(asked));
-    assert!(price(&w, &known) > asked, "identified, its affixes count");
-
-    apply(&mut w, "goto:6,1 pickup");
-    assert_eq!(
-        shop(&w).unpaid,
-        std::slice::from_ref(&unknown),
-        "the bill keeps its magic"
-    );
-    let (width, height) = (w.state.current().width(), w.state.current().height());
-    assert!(shop(&w).is_valid_for(w.content(), width, height));
-    let item = w.state.player().inventory.len() - 1;
-    // Identified since, it is still the unpaid dagger, owed at the price it was taken at.
-    assert!(
-        w.edit_player()
-            .inventory
-            .change(item, &content, |s| s.identify())
-    );
-    let view = w.perception();
-    assert_eq!(view.unpaid()[item], Some(asked));
-    assert_eq!(view.shop_here().map(|s| s.owed()), Some(asked));
-    // Put back, the bill is clear.
-    apply(&mut w, &format!("drop:{}", letter(item).expect("a letter")));
-    assert!(shop(&w).unpaid.is_empty());
-}
-
-#[test]
 fn an_identified_magic_item_sells_for_more() {
     let mut w = super::shop_tests::in_shop();
     let content = w.content.clone();
     let f = favour(w.content(), shops(&w), w.state.player());
-    let offer = |w: &World, s: &Stack| shops(w).offer(w.content(), shop(w).kind, s, f);
+    let offer = |w: &World, s: &Stack| shops(w).offer(w.content(), shop(w).kind, s, f, false);
     let plain = offer(
         &w,
         &Stack::one(w.content().object_id("dagger").expect("dagger")),
@@ -132,7 +82,10 @@ fn an_identified_magic_item_sells_for_more() {
     let item = w.state.player().inventory.len();
     let rare = magic_dagger(w.content(), Rarity::Rare, true);
     w.edit_player().inventory.push(rare, &content);
-    apply(&mut w, &format!("sell:{}", letter(item).expect("a letter")));
+    apply(
+        &mut w,
+        &format!("deal:{}:", letter(item).expect("a letter")),
+    );
     let sold = crate::test_support::last_text(&w);
     assert!(sold.contains(&format!("for {known} gold")), "{sold}");
 }

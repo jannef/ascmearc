@@ -243,10 +243,10 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
 Its stairs up lead back to Dēopgang's eleventh floor.
 
 There is a quicker way home. The **[Skeul Hir](dungeon-guide.md#skeul-hir)**, the gnomes' old
-long stair, climbs from a corner of the arrival cave all the way up to the second floor of
+long stair, climbs from the west wall of the arrival cave all the way up to the second floor of
 [Lytelscræf](dungeons.md#the-dungeons), by the pass. It is one long floor of its own, a single
-winding way with the stair-cutters' old waystation and their hidden cache on it. Both ends look
-like plain floor until Headman Peran gives you the moot's answer to carry up
+winding way with the stair-cutters' old waystation and their hidden cache on it. Its lower end looks
+like plain wall and its upper end like plain floor until Headman Peran gives you the moot's answer to carry up
 ([quests](quests.md#who-gives-quests)). Then he has it opened, and it stays open both ways for
 good: stairs up in Gimmwīc, stairs down on Lytelscræf's second floor, both into the stair.
 Nothing else ever uses it while it is shut, and searching will not find it.

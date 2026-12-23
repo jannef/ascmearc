@@ -217,6 +217,8 @@ above.
 | Profane gift, profane corpse, eating a keeper's corpse | `profane-gifts.md`, `profane-gifts.md#eating-a-keepers-corpse` (a gift: its row) |
 | Signature gift (a keeper's own, sure) | `profane-gifts.md#each-keepers-own-gift` |
 | Shop, buying, selling, prices | `shops.md#buying`, `shops.md#selling`, `shops.md#prices` |
+| Trading with a shopkeeper, the trade window | `shops.md#the-trade-window` |
+| Glass case, a shop's; goods in the keeper's pack | `shops.md#where-the-goods-are` |
 | Gold, money | `shops.md#money` |
 | Purse, coins and gems found, finding more gems or coins | `wealth.md`, `wealth.md#every-places-purse`, `wealth.md#talents-that-find-more` |
 | Loot on a dungeon floor, items a floor | `dungeons.md#loot-on-the-floor` |
@@ -445,7 +447,7 @@ above.
 | Getting started, a first run, the keys you need first | `first-run.md` |
 | A task (how do I ...) | `how-do-i.md` |
 | Controls, keys, rebinding | `controls.md`, `controls-rebinding.md` |
-| Mouse, clicking, the wheel | `controls-menus.md#the-mouse` |
+| Mouse, clicking, the wheel | `controls-menus.md#the-mouse`, `controls-prompts.md#the-mouse-on-the-map` |
 | Look mode | `controls-prompts.md#look-mode` |
 | Aiming | `controls-prompts.md#aiming` |
 | Something beside you, acting at once on the one target | `controls-prompts.md#something-beside-you` |

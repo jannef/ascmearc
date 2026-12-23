@@ -27,11 +27,6 @@ impl<T: Send + Sync + 'static> Queue<T> {
         self.0.is_empty()
     }
 
-    /// Takes back what was asked after the first `len`.
-    pub fn truncate(&mut self, len: usize) {
-        self.0.truncate(len);
-    }
-
     /// A new frame: nothing is asked yet.
     pub fn clear(&mut self) {
         self.0.clear();

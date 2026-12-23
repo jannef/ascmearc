@@ -356,7 +356,7 @@ The **Skeul Hir** is their old way from
 [Gimmwīc](ascmearc.md#gimmwīc) up to the second floor of
 [Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. Both ends are hidden
 until Headman Peran opens them with the moot's answer ([quests](quests.md#who-gives-quests)). Then
-its stairs up in Gimmwīc's arrival cave and its stairs down on Lytelscræf's second floor both lead
+its stairs up in the west wall of Gimmwīc's arrival cave and its stairs down on Lytelscræf's second floor both lead
 into it, and stay open.
 
 It is one floor, 9 °C, a single hewn way from one end to the other: rooms in a row, joined by narrow
