@@ -183,6 +183,7 @@ mod tests {
             ("dabs = 4", "dabs = 40", "`dabs` is at most 32"),
             ("\"^*\"", "\"\"", glyphs),
             ("\"^*\"", "\"^ *\"", glyphs),
+            ("\"^*\"", "\"123456789\"", glyphs),
         ] {
             assert!(LOOK.contains(from), "{from}");
             let err = parse("fire_look.toml", &LOOK.replace(from, to)).expect_err(to);

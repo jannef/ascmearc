@@ -259,9 +259,9 @@ pub const SOLID_MARGIN: u32 = 2;
 ///   [`BurnParams::warmth`] given off at the very front (glowing past the light);
 /// - caught, until the cell's hold ([`MapTexel::hold`] after it caught: every pixel of
 ///   it has), painted: its colours (glyph hidden) the look's `paint`, lit as the cell,
-///   the front hot and fading over [`BurnParams::flare`] seconds; then the paint thins to [`BurnParams::body`],
-///   each pixel at its own moment within [`BurnParams::settle`], and the console's own
-///   cell shows through (the client draws the burning terrain from the hold);
+///   the front hot and fading over [`BurnParams::flare`] seconds; then the paint thins to
+///   [`BurnParams::body`], each pixel at its own moment within [`BurnParams::settle`], and the
+///   console's own cell shows through (the client draws the burning terrain from the hold);
 /// - from `settle` before the cell's release ([`MapTexel::release`] before it burns out,
 ///   never before its hold) painted again, fading in; from the release the client draws
 ///   what the fire left; it comes to give off [`BurnParams::embers`] of the hot colour
