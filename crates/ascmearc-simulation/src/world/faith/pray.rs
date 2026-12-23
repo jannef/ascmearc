@@ -351,7 +351,10 @@ impl World {
         match id {
             PrayerUse::Disease => me.rare().diseases.iter().any(|i| i.shown),
             PrayerUse::Poison => suffers(content.ids().poisoned),
-            PrayerUse::Wounds => suffers(content.ids().bleeding) || me.hp < me.max_hp(),
+            PrayerUse::Wounds => {
+                suffers(content.ids().bleeding)
+                    || (me.hp < me.max_hp() && !self.healing_wounds(self.state.player))
+            }
             PrayerUse::Release => rules.release.iter().any(|&s| me.effects.has(s)),
             PrayerUse::Mana => me.mana < me.max_mana(),
             PrayerUse::Hunger => me.hunger(content).is_some_and(|h| h <= Hunger::Hungry),
@@ -396,9 +399,12 @@ impl World {
             }
             PrayerUse::Wounds => {
                 self.end_statuses(player, content.ids().bleeding.as_slice(), events);
-                let max = self.state.player().max_hp();
-                let me = self.player_mut();
-                me.hp = me.hp.max(max);
+                // The god spares one whom healing wounds its healing.
+                if !self.healing_wounds(player) {
+                    let max = self.state.player().max_hp();
+                    let me = self.player_mut();
+                    me.hp = me.hp.max(max);
+                }
             }
             PrayerUse::Release => {
                 let ended = self.end_statuses(player, &rules.release, events);

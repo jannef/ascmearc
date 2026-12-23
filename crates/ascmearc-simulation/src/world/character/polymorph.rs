@@ -195,6 +195,7 @@ impl World {
                 return;
             }
             let heaviest = (me.inventory.iter().enumerate())
+                .filter(|&(i, _)| !self.wed_to(i))
                 .map(|(i, s)| (s.weight(&content), i))
                 .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
             let Some((_, item)) = heaviest else {

@@ -19,7 +19,8 @@
 //!   ([`PerceptionView::commission`], `QuestKind::Commission`), counted as no quest: it has no
 //!   record, so no experience, guild rank, Invest bonus, or goodwill comes of it.
 //! - **Hand-in** (the same chat while one is open): the first stack carried of the work's object
-//!   that is Fine or better (one improvement at least; one not worn first) is taken and paid for,
+//!   that is Fine or better (one improvement at least; one not worn first, never one that will not
+//!   come off) is taken and paid for,
 //!   `data/rules/patron.toml`'s `pays` percent of its worth (`Stack::value`, the grade's multiplier
 //!   counted), `bonus` percent more for one bearing a maker's mark (`Worked::marked`, Maker's
 //!   mark), with `delivered`; Negotiation is marked (`Use::Deal`). Whose work it is, the
@@ -239,9 +240,9 @@ impl World {
                 let object = recipe.and_then(|r| r.result.as_ref()).map(|r| r.object);
                 let inventory = &self.state.player().inventory;
                 let equipment = self.state.player().equipment();
-                // One not worn first.
+                // One not worn first, and never one that is bound (`curse.rs`).
                 let found = object.and_then(|o| {
-                    let ok = |(_, s): &(usize, &Stack)| fine(s, o);
+                    let ok = |(i, s): &(usize, &Stack)| fine(s, o) && !self.bound(*i);
                     let all = || inventory.iter().enumerate().filter(ok);
                     (all().find(|(i, _)| !equipment.holds(*i)))
                         .or_else(|| all().next())

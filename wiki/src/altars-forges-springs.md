@@ -263,6 +263,12 @@ marked "altar", and cost none of your picks.
   and they take it doubled.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
+- Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
+  spells, and the bleeding and poison you cause. What it stole from you is gold too.
+- Inside out makes a [healing potion](potions.md) a wound. A
+  [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
+- Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
+  wants. Your other hand stays free for a shield or a second weapon.
 - The game can be won with any of them.
 
 ### The rite at an altar

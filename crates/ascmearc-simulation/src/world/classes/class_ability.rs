@@ -173,8 +173,10 @@ impl World {
         let gained = self.heal_by_magic(player, back, events);
         // What would heal past the maximum becomes a shield for Lay on hands' own time.
         let until = self.state.time + Duration::seconds(u64::from(hands.shield_seconds));
-        self.grant_shield(player, back - gained, until);
-        self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
+        if !self.healing_wounds(player) {
+            self.grant_shield(player, back - gained, until);
+            self.say(msg::classes::WARMTH_FLOWS_FROM_HANDS);
+        }
         Spent::Turn(self.price_of(player, ActionKind::Cast))
     }
 

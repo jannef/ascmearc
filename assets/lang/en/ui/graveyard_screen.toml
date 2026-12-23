@@ -48,6 +48,10 @@ text = "Starved to death"
 [cause_stone]
 text = "Turned to stone"
 
+# Healing magic wounded them (an old altar's bargain).
+[cause_healing]
+text = "Killed by healing magic"
+
 # A teleport set them down on another, or another on them.
 [cause_teleport]
 text = "Crushed against another at a teleport's end"
