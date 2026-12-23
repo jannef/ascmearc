@@ -347,7 +347,7 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("travel", Shape::Own(travel)),
     ("goto", Shape::Cell(Action::Goto)),
     ("blood", Shape::Cell(Action::Blood)),
-    ("gift", Shape::Id(Action::Profane, "a profane gift's id, e.g. `gift:oak_hearted`")),
+    ("gift", Shape::Id(Action::Profane, "a profane gift's id or an old altar's bargain, e.g. `gift:oak_hearted`")),
     ("rescind", Shape::Id(Action::Rescind, "a profane gift's id, e.g. `rescind:oak_hearted`")),
     ("quest_roll", Shape::Own(quest_roll)),
     ("levelup", Shape::Own(level_up)),

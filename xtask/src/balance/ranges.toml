@@ -239,7 +239,7 @@ from = "measured 60.0 (2026-12-05, 200 seeds) ± 15; no design target"
 
 [fixture_altar_spent_warrior1]
 range = [35, 65]
-from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 43.9 (2026-12-05, 200 seeds)"
+from = "the old altar's exhaust, 50 % a prayer, and certain after a bargain (outcomes dead_altar); measured 52.4 (2026-12-23, 200 seeds)"
 
 # Learning: the study succeeding, %.
 
@@ -874,3 +874,75 @@ from = "measured, #4207 (a value halves the marks), 200 seeds: 2.4"
 [growth_tinker_disable_device_step_l26_45]
 range = [0.9, 2.3]
 from = "measured, #4207 (a value halves the marks), 200 seeds: 1.6"
+
+[keeper_warrior10_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_warrior10_turns]
+range = [14.1, 28.1]
+from = "measured, #4219, 100 seeds: 20.1"
+
+[keeper_warrior25_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_warrior25_turns]
+range = [14.1, 28.1]
+from = "measured, #4219, 100 seeds: 20.1"
+
+[keeper_warrior40_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_warrior40_turns]
+range = [12.0, 23.9]
+from = "measured, #4219, 100 seeds: 17.1"
+
+[keeper_wizard10_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_wizard10_turns]
+range = [1.9, 3.8]
+from = "measured, #4219, 100 seeds: 2.7"
+
+[keeper_wizard25_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_wizard25_turns]
+range = [4.5, 9.0]
+from = "measured, #4219, 100 seeds: 6.4"
+
+[keeper_wizard40_win]
+range = [0, 10]
+from = "#4219: a well-equipped character loses nearly always"
+
+[keeper_wizard40_turns]
+range = [4.8, 9.5]
+from = "measured, #4219, 100 seeds: 6.8"
+
+[keeper_party10_win]
+range = [0, 20]
+from = "#4219: a full party loses, but for a few"
+
+[keeper_party10_turns]
+range = [5.7, 11.5]
+from = "measured, #4219, 100 seeds: 8.2"
+
+[keeper_party25_win]
+range = [0, 20]
+from = "#4219: a full party loses, but for a few"
+
+[keeper_party25_turns]
+range = [6.1, 12.2]
+from = "measured, #4219, 100 seeds: 8.7"
+
+[keeper_party40_win]
+range = [0, 20]
+from = "#4219: a full party loses, but for a few"
+
+[keeper_party40_turns]
+range = [3.5, 7.0]
+from = "measured, #4219, 100 seeds: 5.0"

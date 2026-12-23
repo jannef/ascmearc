@@ -131,6 +131,9 @@ read the floor's rising danger.
 - `mapgen::spaced_vaults` deals a branch's random vaults round phases, so no vault comes within
   four floors of itself in a branch, with no saved state. A vault's `danger` keeps it off floors
   whose pools could draw outside it.
+- A vault is told its size and its doors (`content/vault.rs`): the drawing is the smallest room,
+  and a repeated strip makes the larger ones, read from the file at load. Every way to stamp a
+  random vault goes through `mapgen/vault.rs` `turned`, or `sized` and `doored`.
 - Vaults hold their own keys, and every stamp is tested: every shared dungeon vault onto every
   kind of floor that stamps random vaults. **A new shared vault joins the test by being in
   `assets/vaults/`**. The old "every vault stamps in 600 seeds" statistical bound was dropped
@@ -175,9 +178,11 @@ One line each of what a new one must keep; the module docs list the steps.
   corridors, which wall a loop opens, the caves and their styles, growth, and noise. Chance comes in as `draw(n)`. A pure step goes there; one that
   reads `Canvas`, `Content`, or `Rng` stays here.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
-  of rooms and corridors. **Placing stairs is never its job** (the owner): the branch gives each
-  floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins. A locked room's
-  key lies at least a third of the floor's longest walk from each locked door. The priority is
+  of rooms and corridors. **Placing stairs is never a generator's job** (the owner): the branch
+  gives each floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins.
+  A place a kind cannot give a stair is a rule there, which the floor above and below keep too,
+  never another attempt. A locked room's key lies at least a third of the floor's longest walk from
+  each locked door. The priority is
   stairs, then hand-made rooms, then ordinary ones: a hand-made room the level names always stands,
   and only ordinary rooms shrink or drop. It is made to need no second attempt, and its tests fail
   on one. A dungeon's look is its numbers in `[voronoi]`; no code asks which dungeon it is.
@@ -215,7 +220,8 @@ never saved; where a lode meets a floor's station or a named vault, the lode giv
 ### The minster
 
 The owner's plan (2026-12-03): a central room, four corridors, four quarters each divided alone,
-the named vaults first. Deeper floors flood and fall to ruin by ramps. **The stairs are always
+the named vaults first. A room lies round each stair it is given, no two in one quarter. Deeper
+floors flood and fall to ruin by ramps. **The stairs are always
 joined without a swim**: deep water is a choice, never a toll (#1752).
 
 ### The castle

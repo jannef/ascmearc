@@ -5,7 +5,7 @@ pub(in crate::world) mod chunk_cache;
 mod commit;
 pub(in crate::world) mod depart;
 pub(in crate::world) mod encounter;
-mod encounter_area;
+pub(in crate::world) mod encounter_area;
 pub(in crate::world) mod endless;
 pub(in crate::world) mod enter;
 mod evict;

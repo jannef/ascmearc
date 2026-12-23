@@ -427,15 +427,6 @@ impl Console {
         written
     }
 
-    /// Writes `text` as [`Console::print`] does, cut at the console's right edge by design and so
-    /// not noted: a row of the message line that keeps one message a row (the full text is in
-    /// the message log), or what look mode describes.
-    pub fn print_clipped(&mut self, x: i32, y: i32, text: &str, fg: Rgb) -> i32 {
-        let room = (self.cols as i32 - x).max(0) as usize;
-        let shown: String = text.chars().take(room).collect();
-        self.print(x, y, &shown, fg)
-    }
-
     /// Writes `text` at `(x, y)` in a container with `room` columns: cut to `room - 1` and `…`
     /// when it is wider, a last resort the overflow check reports ([`OverflowKind::Cut`]).
     /// Returns the number of cells written.
@@ -504,7 +495,6 @@ mod tests {
         let mut c = Console::default();
         c.resize(20, 6);
         c.print(15, 0, "fits ", Rgb::WHITE);
-        c.print_clipped(15, 1, "clipped by design", Rgb::WHITE);
         assert_eq!(c.overflows(), []);
         c.print(15, 2, "past the edge", Rgb::WHITE);
         // In a frame, a line must stop before its right edge.

@@ -47,6 +47,8 @@ tear_eyes_from = { text = "Repäiset katseesi irti {who:gen} silmistä.", of = "
 verb_summons = { text = "kutsuu esiin", of = "56fded" }
 wakes_up = { text = "{who:Nom} herää.", of = "fe57c7" }
 
+pursuer_nears = { text = "Takaasi lähestyy hitaita, tasaisia askeleita. Pysähdyt ja katsot taaksesi.", of = "b1d545" }
+
 # Finnish says an appearing subject after the verb, in the singular, one or several.
 [appear]
 of = "9aa896"

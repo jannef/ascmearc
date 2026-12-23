@@ -104,6 +104,8 @@ impl Vault {
         Vault {
             template: turned_template(&self.template, turn),
             entrances,
+            doors: self.doors,
+            grown: Vec::new(),
             campaign: self.campaign.clone(),
             dungeons: self.dungeons.clone(),
             pinned: self.pinned,

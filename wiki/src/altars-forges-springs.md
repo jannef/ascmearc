@@ -226,42 +226,44 @@ would stop a [rest](resting.md#how-resting-works), such as a creature coming int
 noise, breaks it. A broken prayer gives nothing, and the minute is still gone.
 
 At the end of a prayer one outcome is drawn. Most prayers do little: a few
-[coins](shops.md#money), a little [healing](healing.md#how-fast-you-heal), a pang of
-[hunger](hunger.md#how-hungry-you-are), a brief hex, a wandering creature, or nothing at all but a
-line of flavour. A few do more, for good or ill. Now and then the altar bursts apart in
+[coins](shops.md#money), a little [healing](healing.md#how-fast-you-heal), a burn, a wandering
+creature, or silence. Now and then the altar bursts apart in
 [fire](damage-types.md#damage-fire) and leaves rubble. The blast hurts everyone near it, you
 included, and it can kill.
+
+One prayer in six strikes a [bargain](#bargains), and that changes the rules for the rest of
+your life.
 
 The odds are the same for everyone: your alignment, your faith, and your talents change
 nothing. Praying at an old altar moves neither your alignment nor any god.
 
 After each completed prayer there is an even chance the altar is
-**[spent](terrain.md#terrain-spent-altar)**. Its glow gutters and dies, it stands cold and dark,
-and nothing answers there again. So an altar usually gives one or two prayers. Then seek out the
-next one: about one generated floor in twenty has an altar room.
+**[spent](terrain.md#terrain-spent-altar)**; a bargain always spends it. Its glow gutters and
+dies, it stands cold and dark, and nothing answers there again. So an altar usually gives one or
+two prayers. Then seek out the next one: about one generated floor in twenty has an altar room.
 
 {{#include generated/altar-shares.md}}
-
-Rarely, an altar marks you for good. The great boons:
-
-- raise a [stat](stats.md) for good;
-- give a whole [level](experience.md#levels) at once;
-- grant a [talent](talents.md) for life (never one of your level's picks);
-- leave a relic or an elixir (see [Potions](potions.md#elixirs)) at the altar's foot.
-
-The great banes:
-
-- lower a [stat](stats.md) for good;
-- take a [level](experience.md#levels) away. You keep what you chose at that level, but gaining it
-  again gives no new choices;
-- mark you with a flaw for life;
-- call a horde around the altar.
-
-Talents an altar gave you are marked "altar" on the Talents page. No prayer grants a wish.
 
 The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 {{#include generated/altar-outcomes.md}}
+
+### Bargains
+
+A bargain is struck at an [old altar](#old-altars) and lasts for life. None is purely good or
+purely bad, and nothing takes one away. Each is as likely as any other.
+
+You can have several, but never the same one twice: one you hold is not drawn again. If you hold
+them all, a prayer brings one of the other outcomes. Your bargains are on the Talents page,
+marked "altar", and cost none of your picks.
+
+{{#include generated/altar-bargains.md}}
+
+- A Glass saint caught in their own fireball takes four times the damage: they deal it doubled,
+  and they take it doubled.
+- Death's debtor does not save you from the doom that comes with too many
+  [profane gifts](profane-gifts.md).
+- The game can be won with any of them.
 
 ### The rite at an altar
 

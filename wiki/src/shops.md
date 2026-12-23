@@ -225,8 +225,32 @@ after you. So does one who catches you picking their pocket with the
 [Stealing](skill-uses.md#stealing)). A purse lifted unnoticed leaves the shop open, but the
 shopkeeper has no gold to pay with until they have some again.
 
-Shopkeepers are tough, quick, and well armed. The town stays safe unless you make it
-otherwise. An angry shopkeeper trades no more.
+The town stays safe unless you make it otherwise. An angry shopkeeper trades no more, and is far
+too strong for you (see [Fighting a shopkeeper](#fighting-a-shopkeeper)).
+
+## Fighting a shopkeeper
+
+Do not. A [shopkeeper](creatures.md#creature-shopkeeper) is stronger than anything else you should
+meet at your level. Only a very strong character who comes well prepared has a chance.
+
+- **They keep up with you.** Their strength follows the highest level you have reached, at once and
+  wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a level
+  does not weaken them. The table below has the numbers.
+- **They are quick.** They act [faster](turns.md#speed) than you and [heal](healing.md) fast.
+  Running in the open does not save you.
+- **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across
+  water.
+- **Nothing holds or turns them.** They never sleep, panic, or turn to stone, are never slowed,
+  stunned, webbed, or held, and never take another shape. You cannot charm them, push them, or [teleport](magic.md#teleports) them away.
+- **They always know where you are** on their level, unseen or not, and open the doors in their way.
+
+They stay in their own town or on their own level: they never follow you on stairs, nor past the
+town's edge. That is how you get away. They do not forget.
+
+This is the human shopkeeper's strength with the spear and mail of the trade. The other
+shopkeepers come close to it.
+
+{{#include generated/keeper-growth.md}}
 
 ## A dead shopkeeper
 

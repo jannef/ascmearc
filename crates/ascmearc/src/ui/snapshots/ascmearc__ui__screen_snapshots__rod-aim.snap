@@ -1,8 +1,7 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content.clone())"
+expression: shown
 ---
- You, on stone floor.
  Zap a rod of digging: Tab or direction keys aim, Enter or t zaps, Esc cancels.
 
 
@@ -23,4 +22,6 @@ expression: "render(case, content.clone())"
 
 
 
-                                        @
+                                          ┌──────────────────────┐
+                                        @ │ You, on stone floor. │
+                                          └──────────────────────┘

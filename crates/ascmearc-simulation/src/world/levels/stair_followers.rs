@@ -67,6 +67,7 @@ impl World {
         }) || me.effects.blocking(content, ActionKind::Step).is_some();
         let keeps_place = def.budge != Budge::Always
             || me.is(Trait::Rooted)
+            || me.is(Trait::Pursuer)
             || def.mimic.is_some()
             || (me.is(Trait::Lurker) && me.hp >= me.max_hp())
             || me.rare().npc.is_some()

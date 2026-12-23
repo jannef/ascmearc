@@ -528,7 +528,9 @@ impl crate::world::Rare {
         let crate::world::RareInputs {
             damage: _,
             satiation: _,
+            deaths_owed: _,
             talents: _,
+            pace: _,
             underneath,
             ally,
         } = inputs.unlock();

@@ -1,8 +1,14 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(case, content)"
+expression: shown
 ---
- A withered skeleton (hostile, unhurt), on stone floor.
- You know the skeleton is immune to poison and necrotic, resistant to piercing, and vulnerable to bl
+ Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
 
- z
+   ┌────────────────────────────────────┐
+ z │ A withered skeleton (hostile,      │
+   │ unhurt), on stone floor.           │
+   │ You know the skeleton is immune to │
+   │ poison and necrotic, resistant to  │
+   │ piercing, and vulnerable to        │
+   │ bludgeoning.                       │
+   └────────────────────────────────────┘

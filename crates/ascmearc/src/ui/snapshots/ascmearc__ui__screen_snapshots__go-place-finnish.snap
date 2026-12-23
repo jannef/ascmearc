@@ -2,8 +2,10 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Tikari (osuma +0, 1d4, kantama 5) kivilattialla.
  Enter kävelee sinne, Tab valitsee seuraavan paikan, Esc peruu.
 
 
-   )
+     ┌───────────────────────────────────┐
+   ) │ Tikari (osuma +0, 1d4, kantama 5) │
+     │ kivilattialla.                    │
+     └───────────────────────────────────┘

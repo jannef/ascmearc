@@ -174,7 +174,7 @@ pub struct Args {
     #[arg(long, value_enum)]
     pub screen: Option<ScreenName>,
 
-    /// Dev: start the run aiming the readied missile weapon, as `f` would (the cursor on the
+    /// Dev: start the run aiming what is ready, as `t` would (the cursor on the
     /// nearest hostile creature in view), so `--capture` shows the targeting line.
     #[arg(long)]
     pub fire: bool,

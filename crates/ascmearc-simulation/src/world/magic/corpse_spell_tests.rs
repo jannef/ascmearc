@@ -424,16 +424,18 @@ fn a_second_death_leaves_nothing() {
 }
 
 #[test]
-fn a_uniques_corpse_will_not_rise() {
-    let mut w = world(6);
-    let at = Pos::new(6, 1);
-    lay(&mut w, "drow_matron", at);
-    refuses(
-        &mut w,
-        at_cell("rouse_the_dead", at),
-        "It will not rise for you.",
-    );
-    assert_eq!(corpses_at(&w, at), 1);
+fn a_uniques_or_a_shopkeepers_corpse_will_not_rise() {
+    for creature in ["drow_matron", "shopkeeper"] {
+        let mut w = world(6);
+        let at = Pos::new(6, 1);
+        lay(&mut w, creature, at);
+        refuses(
+            &mut w,
+            at_cell("rouse_the_dead", at),
+            "It will not rise for you.",
+        );
+        assert_eq!(corpses_at(&w, at), 1);
+    }
 }
 
 #[test]

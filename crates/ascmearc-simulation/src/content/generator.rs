@@ -133,12 +133,10 @@ impl Generator {
         }
     }
 
-    /// Whether its floors are given their stairs (`mapgen/stairs.rs`) and never place them.
+    /// Whether the stairs its floors are given are drawn for the branch (`mapgen/stairs.rs`); a
+    /// castle's and a tower's come from their site.
     pub(crate) fn is_given_stairs(&self) -> bool {
-        matches!(
-            self,
-            Generator::Voronoi(_) | Generator::Caves(_) | Generator::Mines(_)
-        )
+        !matches!(self, Generator::Castle(_) | Generator::Tower(_))
     }
 
     /// Whether its floors have no second route.

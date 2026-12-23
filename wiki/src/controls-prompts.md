@@ -36,8 +36,8 @@ them without touching any key of play.
 - A movement key [runs](turns.md#running) that way.
 - `>` or `<` [runs to the nearest stairs](turns.md#running-to-the-stairs) down or up.
 - `Tab` picks the nearest [place you know](turns.md#going-to-a-place), and again the next one;
-  `Shift`+`Tab` picks the one before. The message line says what is there, and dots on the map show
-  the way. `Enter` walks there.
+  `Shift`+`Tab` picks the one before. A [panel](#look-mode) beside it says what is there, and dots on
+  the map show the way. `Enter` walks there.
 - `l` goes on to [look mode](#look-mode), with the cursor on the place you picked, or on you.
 - `Esc` cancels.
 
@@ -74,10 +74,14 @@ can see. What each one looks for:
 
 ## Look mode
 
-`l` puts a cursor on the map, on you. Move it with the movement keys, and the message line
-describes what you know about the cell under it:
+`l` puts a cursor on the map, on you, and a small panel beside it tells what you know about the cell
+under it. The movement keys move it a cell at a time. `Tab` jumps to the next thing worth a look, and
+`Shift`+`Tab` to the one before: first the [creatures](creatures.md) you see, the nearest first, then
+the [places you know](turns.md#going-to-a-place).
 
-- What you see there. For a [creature](creatures.md): "hostile" if it is
+The panel tells:
+
+- What you see there. For a creature: "hostile" if it is
   [hostile](creatures.md#factions) to you, how hurt it looks (unhurt, lightly wounded, wounded,
   badly wounded, or nearly dead; see [Combat](combat.md)), whether it
   [bleeds](status-effects.md#bleeding) (see [Status effects](status-effects.md)), and what it
@@ -96,12 +100,15 @@ describes what you know about the cell under it:
   hiding whatever lies behind it."
 - Otherwise, "You don't know what is there."
 
-If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, a second line says
+If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, the panel also says
 what you know of its kind: "You know the skeleton is immune to poison, resistant to piercing, and
 vulnerable to bludgeoning." (see [Skills](skills.md#skill-knowledge)).
 
 Dots on the map show the way you know to the cell under the cursor, and `Enter`
 [walks there](turns.md#going-to-a-place). Without dots, you know no way there.
+
+The map scrolls when the cursor goes off the screen, here and in the go menu and aiming, and comes
+back to you when you leave.
 
 Looking takes no time. Press `l` or `Esc` to leave.
 
@@ -124,8 +131,8 @@ Either key puts a cursor on the map:
   before anything solid you know of, and at the edge of the range. A target past the line's end is
   marked on the cursor, and the message line says "Out of range." or "The way is blocked." (a
   wall, or a creature in the way that the missile would reach first).
-- The [message line](the-screen.md#messages) describes the target as [look mode](#look-mode) does.
-  It never shows a chance to hit.
+- The same panel as in [look mode](#look-mode) describes the target. It never shows a chance to
+  hit.
 - `Enter`, or the key that started the aim (`t` again, or `T` for a throw), shoots or throws, and
   `Esc` cancels. The next time, the cursor starts on the same target, so `t` `Enter` shoots it
   again.

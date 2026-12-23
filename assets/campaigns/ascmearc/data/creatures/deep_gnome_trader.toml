@@ -13,9 +13,9 @@ xp = 400
 name = "deep-gnome trader"
 glyph = "@"
 fg = "#b4a8d0"
-speed = 1150
+speed = 1500
 faction = "merchants"
-traits = ["deep-gnome", "sapient", "breathing", "opens-doors"]
+traits = ["deep-gnome", "sapient", "breathing", "shopkeeper"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "good"
@@ -25,10 +25,22 @@ size = "small"
 budge = "off_post"
 # Its purse grows with the player, and gold is heavy.
 unburdened = true
-sight = 12
+sight = 20
 footsteps = 35
 ears = 1
 weight = 40000
-stats = { strength = 18, dexterity = 17, toughness = 18, intelligence = 15, willpower = 15, presence = 13 }
-base_hp = 56
+stats = { strength = 22, dexterity = 18, toughness = 22, intelligence = 15, willpower = 15, presence = 13 }
+base_hp = 240
+resist = { fire = 50, cold = 50, electricity = 50, acid = 50 }
+regen = 300
+weapon_skills = { spears = 80, sword_and_board = 40, thrown = 100 }
 skills = { appraise = 80, negotiation = 60 }
+
+[creature.throw]
+object = "dagger"
+damage = "4d6"
+damage_type = "piercing"
+range = 20
+verb = "hurls"
+to_hit = 10
+cooldown = 6

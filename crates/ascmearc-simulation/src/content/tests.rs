@@ -12,7 +12,7 @@ pub(super) fn read_level(kind: &str, text: &str) -> Result<LevelTemplate, Conten
         let legend = (legend.legend.into_iter())
             .map(|(key, entry)| (legend_char("", &key).expect("one character"), entry))
             .collect();
-        level::parse_level("test.toml", kind, "test", text, &content, &legend)
+        level::parse_level("test.toml", kind, "test", text, &content, &legend, [1, 1])
     })
     .map(|(level, _)| level)
 }

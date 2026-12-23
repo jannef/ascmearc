@@ -6,6 +6,7 @@ pub(in crate::world) mod escort;
 pub(in crate::world) mod escort_waits;
 mod goodwill;
 pub(in crate::world) mod guild;
+pub(in crate::world) mod keeper;
 mod lure;
 mod provoke;
 pub(in crate::world) mod quarrel;
@@ -28,6 +29,7 @@ cfg_if! {
         mod guild_tests;
         mod guild_wanted_tests;
         mod identify_service_tests;
+        mod keeper_tests;
         mod magic_price_tests;
         mod outlaw_tests;
         mod provoke_tests;

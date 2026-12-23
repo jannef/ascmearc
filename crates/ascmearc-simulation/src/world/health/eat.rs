@@ -128,7 +128,7 @@ impl World {
             let what = self.lore().object_phrase(stack.object).count(1);
             return self.refuse(Msg::new(msg::health::CANNOT_CONSUME).role("what", what));
         };
-        if self.state.player().rare().satiation.is_none() {
+        if !self.may_eat() {
             return self.refuse(msg::health::NO_NEED_TO_EAT);
         }
         Spent::Meal(Dish {
@@ -137,6 +137,13 @@ impl World {
             died: stack.died(),
             turns: food.turns,
         })
+    }
+
+    /// Whether food is anything to the player: they hunger, or their bargain took the hunger
+    /// alone (Never hungry) and what a corpse gives is still theirs.
+    pub(in crate::world) fn may_eat(&self) -> bool {
+        let me = self.state.player();
+        me.rare().satiation.is_some() || me.talent_mods(&self.content).hunger.never_hungers
     }
 
     /// Eats `dish` turn after turn through the normal pipeline ([`World::keep_at`]: the player
@@ -173,7 +180,7 @@ impl World {
             self.say(msg::health::NOTHING_LEFT_TO_EAT);
             return;
         };
-        if self.player_hunger().is_none() {
+        if !self.may_eat() {
             return;
         }
         self.train_judged(&food, self.state.time);
@@ -198,9 +205,10 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let Some(before) = self.player_hunger() else {
+        if !self.may_eat() {
             return;
-        };
+        }
+        let before = self.player_hunger();
         let def = content.object(food.object);
         if let Some(creature) = def.corpse {
             self.ate_corpse(creature);
@@ -226,7 +234,9 @@ impl World {
             self.cure(self.state.player, cure, events);
         }
         self.meal_heals(food, rotten);
-        self.hunger_news(before);
+        if let Some(before) = before {
+            self.hunger_news(before);
+        }
         self.burden_news(burden);
     }
 
@@ -493,8 +503,8 @@ impl World {
             let o = def.overeating;
             let mut rng = draw!(self, "eat/overeat/player");
             if o.choke > 0 && rng.chance(u32::from(o.choke)) {
-                // A Restore power near may undo it (`restore.rs`).
-                if !self.try_restore(self.state.player, events) {
+                // A Restore power near may undo it (`restore.rs`), or Death's debtor.
+                if !self.try_restore(self.state.player, events) && !self.rise_indebted(events) {
                     self.die_of(Cause::Choked(what), self.state.time);
                 }
                 return;
