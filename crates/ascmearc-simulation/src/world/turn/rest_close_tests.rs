@@ -4,7 +4,7 @@
 //! in view, nor a neutral creature however close. Long actions through `keep_at` (eating,
 //! digging) follow the same rule.
 
-use crate::action::{AttackKind, Event, Rest};
+use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::BASE_TURN;
 use crate::geom::Pos;
@@ -84,7 +84,7 @@ fn a_hostile_in_view_farther_off_than_close_does_not_stop_a_rest() {
     let mut w = world(PEN, "kobold");
     let kobold = of(&w, "kobold");
     assert!(sees(&w, kobold) && dist(&w, kobold) > w.stop_within());
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert_eq!(out.elapsed, Duration::hours(1), "{}", last(&w));
     assert_eq!(last(&w), "You rest for 1 hour.");
     assert!(sees(&w, kobold), "it was in view all along");
@@ -95,7 +95,7 @@ fn a_hostile_in_view_coming_close_stops_a_rest() {
     let mut w = world(OPEN, "deer");
     let kobold = of(&w, "kobold");
     assert!(sees(&w, kobold) && dist(&w, kobold) > w.stop_within());
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     // On the turn it comes that close, and no later.
     assert_eq!(dist(&w, kobold), w.stop_within());
     let stopped = "The kobold comes close; you stop resting after";
@@ -114,7 +114,7 @@ fn a_neutral_creature_never_stops_a_rest_however_close() {
     let mut w = world(map, "deer");
     let deer = of(&w, "deer");
     assert!(sees(&w, deer));
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert_eq!(out.elapsed, Duration::hours(1), "{}", last(&w));
     assert!(!w.disturbs_rest(&w.state.actors[&deer]));
 }
@@ -169,10 +169,10 @@ fn a_fight_seen_far_off_is_told_and_does_not_stop_a_rest() {
         .legend('E', "terrain = \"packed_earth\"")
         .world();
     // The last turn of a rest is the one the player is sure to look at.
-    w.apply(&Action::Rest(Rest::For(BASE_TURN)));
+    let ended = w.rest_until(w.time() + BASE_TURN, &mut Vec::new());
     let lines = said(&w);
     assert!(lines.iter().any(|t| t.contains("giant rat")), "{lines:?}");
-    assert!(last(&w).starts_with("You rest for"), "{}", last(&w));
+    assert_eq!(ended, Ended::Done, "{}", last(&w));
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn hunger_worsening_to_weak_stops_a_rest_with_a_hostile_far_off_in_view() {
     let fed = w.state.actors.get_mut(&player).unwrap();
     fed.edit(&content).rare().satiation = Some(crate::hunger::Satiation::new(725));
     assert_eq!(w.perception().own_hunger(), Some(Hunger::Hungry));
-    let out = w.apply(&Action::Rest(Rest::Dawn));
+    let out = w.apply(&Action::Rest);
     assert_eq!(w.perception().own_hunger(), Some(Hunger::Weak));
     assert!(out.elapsed < Duration::hours(1), "{:?}", out.elapsed);
     assert!(
@@ -195,7 +195,7 @@ fn hunger_worsening_to_weak_stops_a_rest_with_a_hostile_far_off_in_view() {
 
 #[test]
 fn a_rest_beside_a_far_hostile_replays() {
-    replays_and_saves(world(PEN, "kobold"), "rest:1h wait rest:dawn");
+    replays_and_saves(world(PEN, "kobold"), "rest wait rest*8");
 }
 
 /// The archer's pen: [`PEN`] with an armed kobold archer behind the statues.
@@ -275,7 +275,7 @@ fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
     let missed =
         |kind, strike| kind == AttackKind::Ranged && matches!(strike, Some(Strike::Missed { .. }));
     let (mut w, _, turn) = first_attack_from_afar(ARCHERS_PEN, "kobold_archer", missed);
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(w.turn(), turn, "{}", last(&w));
     assert!(
         last(&w).starts_with("You stop resting after"),
@@ -288,7 +288,7 @@ fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
 fn a_spell_from_afar_stops_a_rest_on_its_turn() {
     let spell = |kind, _| kind == AttackKind::Spell;
     let (mut w, _, turn) = first_attack_from_afar(PEN, "hobgoblin_warcaster", spell);
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(w.turn(), turn, "{}", last(&w));
     assert!(
         last(&w).starts_with("You stop resting after"),
@@ -306,7 +306,7 @@ fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_wou
         waited.apply(&Action::Wait);
     }
     let mut rested = w;
-    rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    rested.apply(&Action::Rest);
     let at = |w: &World| w.state.actors[&attacker].pos;
     assert_eq!(at(&rested), at(&waited));
 }

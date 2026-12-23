@@ -64,6 +64,8 @@
 //!                               # or a tower's "tower", with any of the kind's parameters
 //!                               # (`super::generator`, data/generators.toml)
 //! size = [80, 21]
+//! chunk = [0, 0]                # its place in the world (`super::plan`): its top-left chunk, counted
+//! z = 2                         # from the entrance's; and its depth, by default 2 a floor
 //! creatures = ["rat", "kobold"] # patrolling creatures generators may place; default none
 //! traps = ["arrow", "pit"]      # traps generators may hide; default none
 //! traps_per_level = [2, 4]      # how many a level gets, at least and at most; default [2, 4]
@@ -177,10 +179,12 @@ use super::terrain::{TerrainDef, TerrainId};
 use super::tower::{self, BranchKind, Tower};
 use super::trap::TrapDef;
 use super::trap::TrapId;
+use crate::chunk::Chunk;
 use crate::light::Light;
 use crate::temperature::Temperature;
 use crate::wealth::Purse;
 use crate::weather::Weather;
+use ascmearc_floors::Rect;
 use serde::Deserialize;
 use serde::de::Error as _;
 use std::collections::BTreeMap;
@@ -246,6 +250,8 @@ struct LevelSpec {
     generator: Option<GeneratorSpec>,
     /// Left out of a tower: its clearing's.
     size: Option<[i32; 2]>,
+    chunk: Option<[i32; 2]>,
+    z: Option<i32>,
     ambient: Option<Light>,
     creatures: Option<Vec<Ref<CreatureDef>>>,
     /// How many items of loot lie on the floor of each level, `[fewest, most]`.
@@ -321,6 +327,8 @@ impl LevelSpec {
                 (a, b) => a.clone().or_else(|| b.clone()),
             },
             size: self.size.or(under.size),
+            chunk: self.chunk.or(under.chunk),
+            z: self.z.or(under.z),
             ambient: self.ambient.or(under.ambient),
             creatures: self.creatures.clone().or_else(|| under.creatures.clone()),
             loot: self.loot.or(under.loot),
@@ -672,6 +680,10 @@ pub struct LevelPlan {
     pub generator: Generator,
     pub width: i32,
     pub height: i32,
+    /// Its top-left chunk, counted from the entrance's (`super::plan`).
+    pub chunk: Chunk,
+    /// Its depth in the world where it says one ([`DungeonDef::z`]).
+    pub z: Option<i32>,
     /// Its temperature; `None`: the dungeon default.
     pub temperature: Option<Temperature>,
     pub ambient: Light,
@@ -835,7 +847,26 @@ fn ban(
     Ok(())
 }
 
+impl LevelPlan {
+    /// Where it lies on the world's grid, counted from the entrance's chunk.
+    pub(crate) fn lies(&self) -> Rect {
+        super::plan::lies(self.chunk, (self.width, self.height))
+    }
+}
+
 impl DungeonDef {
+    /// The depth of floor `depth` in the world (`super::plan`): its own `z`, else two for each
+    /// floor down; up for a tower, and for a castle that climbs from its gate at 0.
+    pub fn z(&self, depth: u32) -> i32 {
+        let n = depth as i32;
+        match self.plan(depth).and_then(|p| p.z) {
+            Some(z) => z,
+            None if self.tower.is_some() => -2 * n,
+            None if self.climbs => -2 * (n - 1),
+            None => 2 * n,
+        }
+    }
+
     /// Whether floor `depth` is a climbing castle's roof: its top floor, under the open sky.
     pub fn is_roof(&self, depth: u32) -> bool {
         self.climbs && depth == self.depth
@@ -1151,6 +1182,8 @@ impl LevelSpec {
     fn tower_refuses(&self) -> Option<&'static str> {
         [
             ("size", self.size.is_some()),
+            ("chunk", self.chunk.is_some()),
+            ("z", self.z.is_some()),
             ("secret_doors", self.secret_doors.is_some()),
             ("key", self.key.is_some()),
             ("ores", self.ores.is_some()),
@@ -1191,6 +1224,12 @@ impl LevelSpec {
             (None, false) => return Err("needs a `size`".into()),
         };
         generator.kind().check_size(size)?;
+        if let Some(z) = self.z.filter(|z| *z == 0 || z % 2 != 0) {
+            return Err(format!(
+                "`z = {z}`: floors lie at even depths, 0 the surface"
+            ));
+        }
+        let [x, y] = self.chunk.unwrap_or_default();
         let creatures: Vec<_> = self.creatures.iter().flatten().map(|c| c.id()).collect();
         let spawning = SpawningSpec {
             danger: self.danger,
@@ -1284,6 +1323,8 @@ impl LevelSpec {
             generator,
             width: size[0],
             height: size[1],
+            chunk: Chunk::new(x, y),
+            z: self.z,
             temperature: self.temperature.map(|c| Temperature::degrees(c.into())),
             ambient: self.ambient.unwrap_or_default(),
             creatures,
@@ -1524,6 +1565,15 @@ impl DungeonFile {
             {
                 return Err(at(
                     "`hidden` belongs on a row of one level, not of a portal or an endless branch"
+                        .into(),
+                ));
+            }
+            if (spec.endless.is_some() || spec.portal.is_some())
+                && (plans.iter().chain(&caves_plan))
+                    .any(|p| p.z.is_some() || p.chunk != Chunk::new(0, 0))
+            {
+                return Err(at(
+                    "an endless or a portal branch lies outside the world: no `chunk` or `z`"
                         .into(),
                 ));
             }

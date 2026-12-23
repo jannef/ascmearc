@@ -90,7 +90,7 @@ above.
 | Calendar, months, days | `time.md#the-calendar` |
 | A month by name (Frostmere, Rainmoon, …) | `time.md#the-calendar` |
 | Dawn, dusk, day, night | `time.md#days` |
-| Resting, rest until dawn | `resting.md#how-resting-works` |
+| Resting, waiting an hour | `resting.md#how-resting-works` |
 | Running | `turns.md#running` |
 | Going to a place you know, the go menu | `turns.md#going-to-a-place`, `controls-prompts.md#the-go-menu` |
 | **Light, sight, and sound** | |

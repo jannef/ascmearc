@@ -58,7 +58,7 @@ impl World {
             // Fading from sight is a casting, as the duergar monsters' is (Silenced stops it).
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
             Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
-            Action::Rest(_) | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
+            Action::Rest | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
             Action::Open(_) => ActionKind::OpenDoor,
             Action::Close(_) => ActionKind::CloseDoor,
             Action::Kick(_) => ActionKind::Kick,

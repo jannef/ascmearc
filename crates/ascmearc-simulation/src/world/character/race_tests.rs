@@ -251,13 +251,19 @@ fn an_eye_for_traps_notices_traps_in_passing_but_not_secret_doors() {
     let checked = |w: &World| draws(w) + 1;
     let once = checked(&w);
     // A turn of rest: a wait would search.
-    run(&mut w, "rest:6s");
+    w.rest_until(
+        w.time() + crate::time::Duration::seconds(6),
+        &mut Vec::new(),
+    );
     assert_eq!(draws(&w), once, "one check, for the trap");
     // A warrior of a race without the eye notices neither.
     let mut human = world_in(trap(), "human");
     // Untrained, whatever their birth sign trains.
     human.edit_player().skills = Default::default();
     let before = draws(&human);
-    run(&mut human, "rest:6s");
+    human.rest_until(
+        human.time() + crate::time::Duration::seconds(6),
+        &mut Vec::new(),
+    );
     assert_eq!(draws(&human), before, "no check at all");
 }

@@ -11,8 +11,7 @@ longer: the map is never quicker than the walk. Open land and roads take 15 minu
 normal pace. Land that is hard going on foot, such as marsh, takes longer (the table below). Every other action takes its usual time, as anywhere else.
 [Waiting](turns.md#what-actions-cost) takes 6 seconds, and so does entering a [location](overworld.md#locations) or a
 [local area](#local-areas) with `>` (see [Turns and movement](turns.md)).
-[Resting](resting.md#how-resting-works) passes the hours quickly all the same (see
-[Resting](resting.md)). Mountains, volcanoes, and open water cannot be crossed. A river can only be
+[Resting](resting.md#how-resting-works) passes an hour quickly all the same. Mountains, volcanoes, and open water cannot be crossed. A river can only be
 crossed by a bridge or at a ford.
 
 {{#include generated/terrain-overworld.md}}

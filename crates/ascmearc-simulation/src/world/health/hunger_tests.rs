@@ -59,7 +59,7 @@ fn underfoot(w: &World) -> Vec<Stack> {
 #[test]
 fn an_hours_rest_burns_sixty_points() {
     let mut w = pantry().world();
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     assert_eq!(nutrition(&w), 3540);
 }
 
@@ -267,7 +267,7 @@ fn a_species_burns_by_its_types_weight() {
 fn hungry_is_told_and_stops_a_rest() {
     let mut w = pantry().world();
     set_nutrition(&mut w, 1450);
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(20))));
+    let out = w.apply(&Action::Rest);
     assert_eq!(hunger(&w), Hunger::Hungry);
     assert!(times_said(&w, "You are getting hungry.") > 0);
     assert!(
@@ -358,10 +358,10 @@ fn starving_takes_hit_points_until_the_player_starves_to_death() {
     w.state.actors.get_mut(&player).unwrap().hp = 30;
     // Hurt as they are, no hit point comes back while starving: one goes every 10 minutes, and
     // each stops a rest.
-    run(&mut w, "rest:1h*6");
+    run(&mut w, "rest*6");
     assert_eq!(w.state.player().hp, 24);
     w.state.actors.get_mut(&player).unwrap().hp = 1;
-    run(&mut w, "rest:1h");
+    run(&mut w, "rest");
     let death = w.death().expect("starved");
     assert_eq!(death.cause, Some(Cause::Starvation));
     assert_eq!(death.by, None);
@@ -374,7 +374,7 @@ fn starving_takes_hit_points_until_the_player_starves_to_death() {
     // Fed, hit points come back again.
     let mut fed = pantry.world();
     fed.state.actors.get_mut(&player).unwrap().hp = 30;
-    run(&mut fed, "rest:1h");
+    run(&mut fed, "rest");
     assert!(fed.state.player().hp > 30);
 }
 
@@ -384,7 +384,7 @@ fn a_rest_stops_at_the_first_hit_point_starving_costs() {
     let mut w = pantry.world();
     set_nutrition(&mut w, -1);
     let hp = w.state.player().hp;
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
+    let out = w.apply(&Action::Rest);
     assert_eq!(w.state.player().hp, hp - 1);
     assert!(out.elapsed <= Duration::minutes(10), "{:?}", out.elapsed);
     assert!(times_said(&w, "You are wasting away from hunger.") > 0);
@@ -398,7 +398,7 @@ fn a_rest_stops_at_the_first_hit_point_starving_costs() {
     let mut w = pantry.world();
     set_nutrition(&mut w, 1);
     let hp = w.state.player().hp;
-    w.apply(&Action::Rest(Rest::For(Duration::hours(24))));
+    w.apply(&Action::Rest);
     assert_eq!(hunger(&w), Hunger::Starving);
     assert_eq!(w.state.player().hp, hp);
     assert!(times_said(&w, "You are starving! Eat, or you will die!") > 0);

@@ -29,7 +29,7 @@ The game is played from the keyboard, ADOM-style; the mouse is an extra. Every s
 
 - Screens are modal and stacked. Esc returns to the screen below, as it was left.
 - While a screen is open no game time passes, except for what is chosen on it (pick up, drop, wear, eat), which takes its normal time.
-- Direction prompts, look mode, aiming, rest, and `--more--` are input modes, not screens.
+- Direction prompts, the go menu, look mode, aiming, and `--more--` are input modes, not screens.
 - What look mode says of a cell stands in a small panel beside it, never over it. The go menu, targeting, and the mouse show the same panel.
 - One parameterized dialog asks every question: a title, the text, and options with roles. The safe option is selected first, so Enter alone is never regretted. Held-key repeats never open or answer a dialog.
 - The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, out of a shop while owing, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
