@@ -85,7 +85,7 @@ fn water(
     ))
 }
 
-/// The rock chunk under or at square `c` (its key `id`): solid rock behind a rim of its face,
+/// The rock chunk at square `c` (its key `id`): solid rock behind a rim of its face,
 /// with veins in it (module docs).
 fn rock(
     content: &Content,

@@ -79,13 +79,13 @@ fn a_tunnel_goes_on_from_one_rock_chunk_into_the_next() {
 #[test]
 fn deep_rock_is_mined_at_the_danger_of_the_square_above() {
     let rules = CONTENT.mining();
-    let square = crate::content::local_area_id(Pos::new(BESIDE.x, BESIDE.y));
-    let table = rules.vein_table(CONTENT.floor_danger(&square, 1), None);
-    let ores: Vec<_> = table.iter().map(|&(i, _)| rules.finds[i].what).collect();
     let lay = Lay::of_run(&CONTENT, "ascmearc", 1).expect("a lay");
     let mut veined = None;
     for x in 0..60 {
         let c = Chunk::new(x, 40);
+        let square = crate::content::local_area_id(Pos::new(c.x, c.y));
+        let table = rules.vein_table(CONTENT.floor_danger(&square, 1), None);
+        let ores: Vec<_> = table.iter().map(|&(i, _)| rules.finds[i].what).collect();
         let id = CONTENT.world_square("ascmearc", (c, 4)).expect("rock");
         let made = lay.terrain(&CONTENT, ("ascmearc", 1), &id).expect("made");
         for (p, &t) in made.template().terrain.iter() {
