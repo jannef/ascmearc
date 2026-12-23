@@ -10,8 +10,8 @@ use crate::test_support::rig_level;
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
-/// The built-in content plus a branch, one floor of automata and one of regions, whose every floor has hidden
-/// caves (`chance`), chains as often as `system` says, with a danger the dead fit under.
+/// The built-in content plus a branch, a floor of automata and the rest of regions, whose every
+/// floor has hidden caves (`chance`), chains as often as `system` says, with a danger the dead fit under.
 pub(crate) fn fixture(chance: u32, system: u32) -> Content {
     let mut files = ContentFiles::builtin();
     let hidden = format!(

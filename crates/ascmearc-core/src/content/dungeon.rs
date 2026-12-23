@@ -100,7 +100,7 @@
 //! [[dungeon.levels]]            # optional per-depth rows, first match wins: the template's
 //! from = 3                      # fields, each optional, over the template
 //! to = 5                        # inclusive; default: just `from`
-//! generator = { kind = "caves", rock = 50 }  #
+//! generator = { kind = "caves", rock = 50 }
 //! size = [120, 60]
 //! temperature = 7
 //! danger = { base = 9, per_depth = 2 }

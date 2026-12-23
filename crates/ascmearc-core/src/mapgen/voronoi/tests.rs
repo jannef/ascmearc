@@ -7,6 +7,7 @@ use crate::mapgen::stairs::of_floor;
 use crate::mapgen::{Palette, generate_measured};
 use crate::test_support::CONTENT;
 use std::ops::Range;
+use std::panic::AssertUnwindSafe;
 
 /// The sizes, the largest a dungeon has the last.
 const SIZES: [(i32, i32); 3] = [(80, 21), (100, 40), (120, 60)];
@@ -52,7 +53,7 @@ fn settings() -> Vec<VoronoiParams> {
 type Fault<P> = fn((i32, i32), &Given, &P, u64) -> Result<(), String>;
 
 /// Every floor of `seeds` at each size, with each stairs and each of `settings`: what `fault`
-/// finds wrong. The seeds are spread over threads.
+/// finds wrong, a panic too. The seeds are spread over half the machine's cores, 12 at most.
 pub(super) fn faults<P: Sync>(
     sizes: &[(i32, i32)],
     seeds: Range<u64>,
@@ -64,7 +65,9 @@ pub(super) fn faults<P: Sync>(
         for &size in sizes {
             for (i, given) in stairs(size).iter().enumerate() {
                 for (k, p) in settings.iter().enumerate() {
-                    if let Err(e) = fault(size, given, p, seed) {
+                    let found =
+                        std::panic::catch_unwind(AssertUnwindSafe(|| fault(size, given, p, seed)));
+                    if let Err(e) = found.unwrap_or_else(|_| Err("a panic, above".into())) {
                         faults.push(format!("{size:?} stairs {i} settings {k} seed {seed}: {e}"));
                     }
                 }
@@ -72,7 +75,7 @@ pub(super) fn faults<P: Sync>(
         }
         faults
     };
-    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(12));
+    let threads = std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 12));
     std::thread::scope(|s| {
         let spread: Vec<_> = (seeds.clone().take(threads))
             .map(|first| {

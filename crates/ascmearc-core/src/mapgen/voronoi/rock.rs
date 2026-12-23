@@ -438,7 +438,8 @@ impl<'a> Rock<'a> {
 
     /// Opens the cells of a way, for the cave it ends in.
     fn lay(&mut self, way: &[Pos]) -> Option<()> {
-        let cave = self.cave[*way.last()?];
+        // No cave there: a failure for the retry, never a way dug over and over (`join`).
+        let cave = Some(self.cave[*way.last()?]).filter(|c| *c != NOBODY)?;
         for &q in way {
             if self.cave[q] == NOBODY {
                 self.cave[q] = cave;

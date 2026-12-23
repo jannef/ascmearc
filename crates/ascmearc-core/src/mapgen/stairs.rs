@@ -69,7 +69,7 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
             "floor {depth} has no room for its stairs {} cells apart (`[stairs]` in \
              data/generators.toml) and a spot beside them for every vault it names, or a floor \
              below it has none",
-            content.stairs_params().apart
+            given(content, def, depth).map_or(0, |f| f.apart)
         )),
         None => Ok(()),
     }

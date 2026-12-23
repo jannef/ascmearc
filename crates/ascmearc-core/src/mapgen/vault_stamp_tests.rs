@@ -149,9 +149,9 @@ impl Host {
 }
 
 /// Every kind of floor that stamps random vaults, read from `data/generators.toml`: each kind
-/// whose table gives `vault_chance` (forced to 100, a second vault to none), a caves floor in each way it grows and each outline it may grow inside. A new
-/// kind that stamps random vaults joins by its table; a new way of growing or a new outline does
-/// not compile here until it is listed.
+/// whose table gives `vault_chance` (forced to 100, a second vault to none), a caves floor in each
+/// way it grows and each outline it may grow inside. A new kind that stamps random vaults joins by
+/// its table; a new way of growing or a new outline does not compile here until it is listed.
 fn hosts() -> Vec<Host> {
     let text = include_str!("../../../../assets/data/generators.toml");
     let table: toml::Table = toml::from_str(text).expect("generators.toml");

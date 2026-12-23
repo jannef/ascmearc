@@ -21,7 +21,7 @@ above = "lytelscraef:2"
 bottom = "gimmwic"
 
 [dungeon.level]
-generator = { kind = "caves", growth = "regions", one_way = true, cover = 35, pull = 20, sizes = [[1, [32, 48]], [4, [12, 24]]], styles = [[1, "rooms"]], vault_chance = 100, second_vault_chance = 100, hidden_caves = { chance = 0, count = [1, 1], size = [12, 60], system = 0, tip_weight = 3 }, outline = { box = 1, round = 0 } }
+generator = { kind = "caves", growth = "regions", one_way = true, cover = 35, pull = 20, sizes = [[1, [32, 48]], [4, [20, 32]]], styles = [[1, "rooms"]], vault_chance = 100, second_vault_chance = 100, hidden_caves = { chance = 0, count = [1, 1], size = [12, 60], system = 0, tip_weight = 3 }, outline = { box = 1, round = 0 } }
 # Long and winding: half again as wide as Ūtgang.
 size = [120, 30]
 # The gnomes hide their ways and guard them: Dēopgang's gallery traps, few secret doors.

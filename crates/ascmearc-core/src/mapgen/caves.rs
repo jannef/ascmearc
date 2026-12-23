@@ -340,21 +340,26 @@ fn tunnel(
     (path.len() <= max_tunnel).then_some(path)
 }
 
-/// One to three pools of shallow water grown from random floor cells.
+/// One to three pools of shallow water grown from random floor cells, none beside stairs that stand
+/// already: the arrival's lamp needs dry floor there ([`light`]).
 pub(super) fn pools(canvas: &mut Canvas, rng: &mut Rng) {
     let (w, h) = (canvas.width(), canvas.height());
     let count = rng.range(1, 3) * ((w * h) / 7200).max(1);
+    let stairs = [canvas.up, canvas.down];
+    let dry = |canvas: &Canvas, p: Pos| {
+        canvas.is_free_floor(p) && stairs.iter().flatten().all(|s| s.chebyshev(p) > 1)
+    };
     for _ in 0..count {
         let seed = (0..30)
             .map(|_| Pos::new(rng.range(1, w - 2), rng.range(1, h - 2)))
-            .find(|p| canvas.is_free_floor(*p));
+            .find(|p| dry(canvas, *p));
         let Some(seed) = seed else { continue };
         let size = rng.range(5, 18);
         let mut frontier = vec![seed];
         let mut filled = 0;
         while filled < size && !frontier.is_empty() {
             let p = frontier.swap_remove(rng.index(frontier.len()));
-            if !canvas.is_free_floor(p) {
+            if !dry(canvas, p) {
                 continue;
             }
             canvas.set(p, canvas.pal.water);
