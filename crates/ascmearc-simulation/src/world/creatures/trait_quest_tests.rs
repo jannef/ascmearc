@@ -4,7 +4,7 @@
 //! changes nothing; the objective names the tag's types; `what` renames the noun.
 
 use crate::content::{ContentFiles, TrapId};
-use crate::test_support::scene;
+use crate::test_support::{first_of, run, scene, status as status_id, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -35,6 +35,25 @@ reminder = "Kobolds."
 done = "Thanks."
 "#;
 
+/// Two boggarts by name and a thief of another sort.
+const BOGGARTS: &str = r##"
+[[creature]]
+id = "boggart"
+name = "boggart"
+glyph = "b"
+fg = "#808080"
+weight = 30000
+traits = ["boggart"]
+
+[[creature]]
+id = "boggart_thief"
+name = "boggart thief"
+glyph = "b"
+fg = "#808080"
+weight = 30000
+traits = ["boggart"]
+"##;
+
 /// The arena (kobolds, a kobold archer and shaman, giant rats), with both quests above active.
 fn arena() -> World {
     arena_with(QUESTS)
@@ -43,6 +62,8 @@ fn arena() -> World {
 fn arena_with(quests: &str) -> World {
     let content = scene("")
         .file("data/quests/tag_test.toml", quests)
+        .file("data/traits/boggart.toml", "[[trait]]\nid = \"boggart\"\n")
+        .file("data/creatures/boggarts.toml", BOGGARTS)
         .content();
     let mut w = World::new(content, "arena", None).expect("run");
     w.state.quests = crate::test_support::quests(
@@ -50,15 +71,6 @@ fn arena_with(quests: &str) -> World {
     );
     w.state.quests.rebuild(&w.content);
     w
-}
-
-/// The first actor of type `creature` on the level.
-fn first(w: &World, creature: &str) -> ActorId {
-    let c = w.content().creature_id(creature).expect("creature");
-    (w.state.actors.values())
-        .find(|a| a.creature == c)
-        .expect("there is one")
-        .id
 }
 
 /// Kills actor `id` outright by `harm`.
@@ -78,11 +90,11 @@ fn every_member_counts_and_levels_sum() {
     let mut w = arena();
     let player = w.player_id();
     for creature in ["kobold", "kobold_archer", "kobold_shaman"] {
-        let id = first(&w, creature);
+        let id = first_of(&w, creature);
         kill(&mut w, id, Harm::Actor(player));
     }
     // A rat is no kobold.
-    let rat = first(&w, "rat");
+    let rat = first_of(&w, "rat");
     kill(&mut w, rat, Harm::Actor(player));
     assert_eq!(status(&w, "cull"), "3 / 150 killed.");
     // Kills on another level add to them; the quest that names the arena leaves them out.
@@ -95,54 +107,54 @@ fn every_member_counts_and_levels_sum() {
 
 #[test]
 fn the_objective_names_the_tag_and_its_types() {
-    let w = arena();
-    let quests = crate::test_support::quest_log(&w);
-    let objective = |id: &str| {
-        let q = quests.iter().find(|q| q.id == id).expect("logged");
-        q.objective.clone()
-    };
-    assert_eq!(
-        objective("cull"),
-        "The shopkeeper wants you to kill 150 kobolds: kobolds, kobold alchemists, kobold archers, and kobold shamans."
-    );
-    assert_eq!(
-        objective("arena_cull"),
-        "The shopkeeper wants you to kill 3 kobolds in the Arena: kobolds, kobold alchemists, kobold archers, and kobold shamans."
-    );
+    let boggarts = QUESTS.replace("trait:kobold", "trait:boggart");
+    let renamed = boggarts.replace("count = 150\n", "count = 150\nwhat = \"pests\"\n");
+    for (quests, id, objective) in [
+        (
+            &boggarts,
+            "cull",
+            "150 boggarts: boggarts and boggart thieves.",
+        ),
+        (&renamed, "cull", "150 pests: boggarts and boggart thieves."),
+        (
+            &boggarts,
+            "arena_cull",
+            "3 boggarts in the Arena: boggarts and boggart thieves.",
+        ),
+    ] {
+        let log = crate::test_support::quest_log(&arena_with(quests));
+        let quest = log.iter().find(|q| q.id == id).expect("logged");
+        let whole = format!("The shopkeeper wants you to kill {objective}");
+        assert_eq!(quest.objective, whole);
+    }
 }
 
 #[test]
 fn a_member_bled_to_death_counts_and_is_said() {
-    let mut w = arena();
-    let (player, kobold) = (w.player_id(), first(&w, "kobold"));
-    w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    let bleeding = w.content().status_id("bleeding").expect("bleeding");
-    w.afflict(kobold, bleeding, 5, Some(player), &mut Vec::new());
-    for _ in 0..10 {
-        if !w.state.actors.contains_key(&kobold) {
-            break;
-        }
-        w.apply(&Action::Wait);
+    let renamed = QUESTS.replace("count = 150\n", "count = 150\nwhat = \"scalies\"\n");
+    for (quests, noun) in [(QUESTS, "kobolds"), (&renamed, "scalies")] {
+        let mut w = arena_with(quests);
+        let (player, kobold) = (w.player_id(), first_of(&w, "kobold"));
+        w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
+        let bleeding = status_id(&w, "bleeding");
+        w.afflict(kobold, bleeding, 5, Some(player), &mut Vec::new());
+        run(&mut w, "wait*2");
+        assert!(!w.state.actors.contains_key(&kobold), "it bled to death");
+        assert_eq!(status(&w, "cull"), "1 / 150 killed.");
+        let line = format!("Quest updated: 1 / 150 {noun}.");
+        assert_eq!(times_said(&w, &line), 1);
     }
-    assert!(!w.state.actors.contains_key(&kobold), "it bled to death");
-    assert_eq!(status(&w, "cull"), "1 / 150 killed.");
-    let log = w.messages();
-    let said: Vec<_> = log.iter().map(|m| m.text.as_str()).collect();
-    assert!(
-        said.contains(&"Quest updated: 1 / 150 kobolds."),
-        "{said:?}"
-    );
 }
 
 #[test]
 fn a_member_killed_by_a_trap_or_another_does_not_count() {
     let mut w = arena();
-    let kobold = first(&w, "kobold");
+    let kobold = first_of(&w, "kobold");
     kill(&mut w, kobold, Harm::Trap(TrapId(0)));
-    let (archer, rat) = (first(&w, "kobold_archer"), first(&w, "rat"));
+    let (archer, rat) = (first_of(&w, "kobold_archer"), first_of(&w, "rat"));
     kill(&mut w, archer, Harm::Actor(rat));
     // A status no one dealt (a poison of its own, say).
-    let (shaman, when) = (first(&w, "kobold_shaman"), w.state.time);
+    let (shaman, when) = (first_of(&w, "kobold_shaman"), w.state.time);
     kill(
         &mut w,
         shaman,
@@ -167,7 +179,7 @@ fn a_unique_member_counts_toward_a_place_only_when_killed_there() {
     assert_eq!(status(&w, "cull"), "1 / 150 killed.");
     assert_eq!(status(&w, "arena_cull"), "0 / 3 killed.");
     // Killed by the player in the arena.
-    let (player, lich) = (w.player_id(), first(&w, "kobold"));
+    let (player, lich) = (w.player_id(), first_of(&w, "kobold"));
     let demilich = w.content().creature_id("demilich").expect("demilich");
     w.edit_actor(lich).expect("it").creature = demilich;
     kill(&mut w, lich, Harm::Actor(player));
@@ -186,7 +198,7 @@ fn a_faction_override_changes_no_tag() {
     );
     // A kobold gone over to the merchants is a kobold still; a rat gone over to the kobolds
     // is no kobold.
-    let (kobold, rat) = (first(&w, "kobold"), first(&w, "rat"));
+    let (kobold, rat) = (first_of(&w, "kobold"), first_of(&w, "rat"));
     w.state
         .actors
         .get_mut(&kobold)
@@ -202,40 +214,6 @@ fn a_faction_override_changes_no_tag() {
     kill(&mut w, kobold, Harm::Actor(player));
     kill(&mut w, rat, Harm::Actor(player));
     assert_eq!(status(&w, "cull"), "1 / 150 killed.");
-}
-
-#[test]
-fn what_renames_the_noun() {
-    let quests = QUESTS.replace("count = 150\n", "count = 150\nwhat = \"scalies\"\n");
-    let content = scene("")
-        .file("data/quests/tag_test.toml", &quests)
-        .content();
-    let mut w = World::new(content, "arena", None).expect("run");
-    w.state.quests = crate::test_support::quests(r#"{"records": {"cull": {"stage": "active"}}}"#);
-    w.state.quests.rebuild(&w.content);
-    let quests = crate::test_support::quest_log(&w);
-    let quest = quests.iter().find(|q| q.id == "cull").expect("logged");
-    assert_eq!(
-        quest.objective,
-        "The shopkeeper wants you to kill 150 scalies: kobolds, kobold alchemists, kobold archers, and kobold shamans."
-    );
-    // Bled to death of the player's wound, during an action: the progress is said.
-    let (player, kobold) = (w.player_id(), first(&w, "kobold"));
-    w.state.actors.get_mut(&kobold).expect("kobold").hp = 1;
-    let bleeding = w.content().status_id("bleeding").expect("bleeding");
-    w.afflict(kobold, bleeding, 5, Some(player), &mut Vec::new());
-    for _ in 0..10 {
-        if !w.state.actors.contains_key(&kobold) {
-            break;
-        }
-        w.apply(&Action::Wait);
-    }
-    let log = w.messages();
-    let said: Vec<_> = log.iter().map(|m| m.text.as_str()).collect();
-    assert!(
-        said.contains(&"Quest updated: 1 / 150 scalies."),
-        "{said:?}"
-    );
 }
 
 #[test]

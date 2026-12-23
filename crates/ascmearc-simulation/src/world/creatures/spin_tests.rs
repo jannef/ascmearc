@@ -56,16 +56,30 @@ fn spun(w: &World, id: ActorId) -> bool {
 }
 
 #[test]
-fn every_spinner_spins_with_a_chance_a_cooldown_and_a_most() {
-    let content = crate::test_support::builtin();
-    let spinners = (content.creature_defs().iter()).filter_map(|c| Some((c, c.spins.as_ref()?)));
-    for (c, spins) in spinners {
-        assert!(
-            spins.chance > 0 && spins.cooldown > 0 && spins.most > 0,
-            "{}",
-            c.id
-        );
-    }
+fn a_spinning_is_checked_as_it_loads() {
+    let refused = |spins: &str, message: &str| {
+        let spider = |text: &str| {
+            let lines = text.lines().map(|l| match l.starts_with("spins = ") {
+                true => format!("spins = {{ {spins} }}\n"),
+                false => format!("{l}\n"),
+            });
+            lines.collect::<String>()
+        };
+        let said = pond_hall().rewrite("creatures", spider).refusal();
+        assert!(said.contains(message), "{spins}: {said}");
+    };
+    refused(
+        "chance = 0, cooldown = 90, most = 4",
+        "`chance` is 1 to 100",
+    );
+    refused(
+        "chance = 10, cooldown = 0, most = 4",
+        "`cooldown` is at least 1",
+    );
+    refused(
+        "chance = 10, cooldown = 90, most = 0",
+        "`most` is at least 1",
+    );
 }
 
 #[test]

@@ -120,27 +120,16 @@ impl World {
         let rolled = summon
             .count
             .roll(&mut draw!(self, "summon/count/{}", me.key));
-        let count = usize::try_from(rolled.max(1)).unwrap_or(1);
-        // Never more live at once than `most`.
-        let room = usize::from(summon.most).saturating_sub(self.live_summons(id));
-        let count = count.min(room);
+        let count = how_many(rolled, self.live_summons(id), summon.most.into());
         let level = self.state.current_level.clone();
         let mut came: Vec<(CreatureId, Pos)> = Vec::new();
         for &at in cells.iter().take(count) {
             let creature = self.summon_draw(id, &summon.pool);
             let own = content.creature(creature).faction;
             let spawn = CreatureSpawn {
-                creature,
                 faction: faction.filter(|&f| Some(f) != own),
-                alignment: None,
-                npc: None,
-                pos: at,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
                 rolls_gear: true,
-                asleep: false,
-                status: Vec::new(),
+                ..CreatureSpawn::bare(creature, at)
             };
             let made = crate::world::levels::travel::make_creature(
                 &mut self.state,
@@ -161,18 +150,8 @@ impl World {
     /// (module docs).
     fn say_summoning(&mut self, id: ActorId, pos: Pos, came: &[(CreatureId, Pos)]) {
         let content = self.content.clone();
-        // What the player sees appear, by type in the order they came.
-        let mut seen: Vec<(CreatureId, u32)> = Vec::new();
-        for &(c, at) in came {
-            if !self.perception.sees_actors_at(at) {
-                continue;
-            }
-            match seen.iter_mut().find(|(s, _)| *s == c) {
-                Some((_, n)) => *n += 1,
-                None => seen.push((c, 1)),
-            }
-        }
-        let came = counted_arg(&content, &seen);
+        let seen = |&&(_, at): &&(CreatureId, Pos)| self.perception.sees_actors_at(at);
+        let came = counted_arg(&content, came.iter().filter(seen).map(|&(c, _)| c));
         let summoner = &self.state.actors[&id];
         let def = content.creature(summoner.creature);
         let line = if self.perception.sees_actors_at(pos) {
@@ -194,12 +173,29 @@ impl World {
     }
 }
 
-/// Creatures the player saw come, `(type, how many)` in the order they came, as one argument a
+/// How many a summoning that rolled `rolled` brings its caller, with `live` of its summoned about:
+/// one at least, but never more live at once than `most`.
+pub(super) fn how_many(rolled: i32, live: usize, most: usize) -> usize {
+    let rolled = usize::try_from(rolled).unwrap_or(0).max(1);
+    rolled.min(most.saturating_sub(live))
+}
+
+/// The types of the creatures the player saw come, in the order they came, as one argument a
 /// line says counted ("a kobold", "2 goblins", "a kobold and 2 goblins"): one type alone is its
 /// phrase with its count, so its number agrees the verb; several types a list. None for none.
-pub(super) fn counted_arg(content: &Content, seen: &[(CreatureId, u32)]) -> Option<Arg> {
-    let mut phrases: Vec<Arg> = (seen.iter())
-        .map(|&(c, n)| fight::creature(content.creature(c)).count(n).into())
+pub(super) fn counted_arg(
+    content: &Content,
+    came: impl Iterator<Item = CreatureId>,
+) -> Option<Arg> {
+    let mut seen: Vec<(CreatureId, u32)> = Vec::new();
+    for creature in came {
+        match seen.iter_mut().find(|(c, _)| *c == creature) {
+            Some((_, n)) => *n += 1,
+            None => seen.push((creature, 1)),
+        }
+    }
+    let mut phrases: Vec<Arg> = (seen.into_iter())
+        .map(|(c, n)| fight::creature(content.creature(c)).count(n).into())
         .collect();
     match phrases.len() {
         0 => None,

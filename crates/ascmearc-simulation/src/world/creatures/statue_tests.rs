@@ -3,9 +3,10 @@
 //! what it carried (laid, solid, seen past, dug, kicked, broken), the scroll of restoration and
 //! the Heal skill ending it, and the basilisk's gaze that gives it.
 
-use crate::skills::{SkillId, Trained};
 use crate::stats::Stat;
-use crate::test_support::{Scene, Wanted, rig, rig_each, run, scene, texts};
+use crate::test_support::{
+    Scene, Wanted, first_of, gives, rig, rig_each, run, scene, texts, times_said, trained,
+};
 use crate::world::*;
 
 // A lit hall: the player by a pick-axe and a scroll of restoration, a kobold east of them on a
@@ -34,16 +35,7 @@ fn stiffening(w: &World) -> StatusId {
 }
 
 fn severity(w: &World, id: ActorId) -> Option<u16> {
-    let s = stiffening(w);
-    (w.state.actors.get(&id)).and_then(|a| a.effects.get(s).map(|e| e.severity))
-}
-
-fn kobold(w: &World) -> ActorId {
-    let kobold = w.content().creature_id("kobold").expect("kobold");
-    (w.state.actors.values())
-        .find(|a| a.creature == kobold)
-        .map(|a| a.id)
-        .expect("the kobold")
+    crate::test_support::severity(w, id, "stiffening")
 }
 
 fn terrain_at(w: &World, p: Pos) -> String {
@@ -63,7 +55,7 @@ fn pile_at(w: &World, p: Pos) -> Vec<String> {
 
 /// The kobold, stoned by the player: its cell.
 fn stone_the_kobold(w: &mut World) -> Pos {
-    let (player, id, s) = (w.state.player, kobold(w), stiffening(w));
+    let (player, id, s) = (w.state.player, first_of(w, "kobold"), stiffening(w));
     let at = w.state.actors[&id].pos;
     for degree in 1..=3 {
         w.afflict(id, s, 1, Some(player), &mut Vec::new());
@@ -78,22 +70,13 @@ fn stone_the_kobold(w: &mut World) -> Pos {
 fn three_warnings_then_stone_and_the_death_screen_says_so() {
     let mut w = world("");
     let player = w.state.player;
-    let def = w.content().status(stiffening(&w)).clone();
-    assert_eq!((def.max, def.kills_at_max, def.statue), (4, true, true));
-    assert_eq!(
-        def.start.as_deref(),
-        Some("Your limbs stiffen."),
-        "the first stage"
-    );
-    let before = w.messages().len();
-    run(&mut w, "afflict:stiffening*3");
-    let lines: Vec<String> = texts(&w).split_off(before);
     for line in [
         "Your limbs stiffen.",
         "Your skin greys and hardens.",
         "You can barely move.",
     ] {
-        assert!(lines.iter().any(|l| l == line), "{line}: {lines:?}");
+        run(&mut w, "afflict:stiffening");
+        assert_eq!(times_said(&w, line), 1, "{:?}", texts(&w));
     }
     assert_eq!(severity(&w, player), Some(3));
     assert!(w.state.death.is_none());
@@ -178,120 +161,56 @@ fn statue_kicked(scenario: &str, breaks: bool) -> (World, Pos) {
 }
 
 #[test]
-fn a_kick_that_fails_its_draw_leaves_the_statue_standing() {
+fn a_kick_breaks_a_statue_or_leaves_it_standing_by_its_draw() {
     let (w, at) = statue_kicked("stats = { strength = 12 }", false);
     assert_eq!(terrain_at(&w, at), "petrified");
-}
-
-#[test]
-fn a_kick_that_makes_its_draw_breaks_the_statue_to_rubble() {
     let (w, at) = statue_kicked("stats = { strength = 12 }", true);
     assert_eq!(terrain_at(&w, at), "rubble");
-}
-
-#[test]
-fn a_broken_statue_leaves_what_it_held() {
-    let (w, at) = statue_kicked("stats = { strength = 12 }", true);
     assert!(pile_at(&w, at).contains(&"dagger".to_string()));
-}
-
-#[test]
-fn a_broken_statue_is_said_to_fall() {
-    let (w, _) = statue_kicked("stats = { strength = 12 }", true);
     let line = "The statue cracks and falls to pieces!";
-    assert!(texts(&w).iter().any(|l| l == line));
+    assert_eq!(times_said(&w, line), 1);
 }
 
 #[test]
 fn a_kick_at_a_statue_earns_strength_marks() {
     // Every use's stat mark sure (`data/stats.toml`'s chances at 100): no draw decides it.
-    let stats: String = (include_str!("../../../../../assets/data/stats.toml").lines())
-        .map(|l| match l.starts_with("chance = ") {
-            true => "chance = 100\n".to_string(),
-            false => format!("{l}\n"),
-        })
-        .collect();
-    let mut w = stone_hall("stats = { strength = 12 }")
-        .file("data/stats.toml", &stats)
-        .world();
+    let sure = |text: &str| {
+        let lines = text.lines().map(|l| match l.starts_with("chance = ") {
+            true => "chance = 100",
+            false => l,
+        });
+        lines.collect::<Vec<_>>().join("\n")
+    };
+    let mut w = (stone_hall("stats = { strength = 12 }").rewrite("stats", sure)).world();
     stone_the_kobold(&mut w);
     let marks = w.state.player().rare().stat_marks[Stat::Strength];
     run(&mut w, "kick:E");
     assert!(w.state.player().rare().stat_marks[Stat::Strength] > marks);
 }
 
-/// The player stiffened three degrees reads the scroll of restoration, its writing made out
-/// (the read's decipher check rigged to be made); the messages before the read.
-fn restored() -> (World, usize) {
-    let mut w = world("");
-    run(&mut w, "pickup afflict:stiffening*3");
-    let scroll = w
-        .content()
-        .object_id("scroll_of_restoration")
-        .expect("scroll");
-    let at = (w.state.player().inventory.iter())
-        .position(|s| s.object == scroll)
-        .expect("carried");
-    let before = w.messages().len();
-    rig(&mut w, "decipher/player", |rng| {
-        crate::combat::roll_natural(rng) == natural(true)
-    });
-    run(&mut w, &format!("read:{at}"));
-    (w, before)
-}
-
 #[test]
 fn the_scroll_of_restoration_ends_it() {
-    let (w, _) = restored();
+    let mut w = (stone_hall("").without_decipher()).world();
+    run(&mut w, "afflict:stiffening*3");
+    let scroll = gives(&mut w, "scroll_of_restoration", 1);
+    run(&mut w, &format!("read:{scroll}"));
     assert_eq!(severity(&w, w.state.player), None);
+    let said = times_said(&w, "Your limbs move freely again.");
+    assert_eq!(said, 1, "{:?}", texts(&w));
 }
 
 #[test]
-fn the_scroll_of_restorations_end_of_it_is_said() {
-    let (w, before) = restored();
-    let said = &texts(&w)[before..];
-    assert!(
-        said.iter().any(|l| l == "Your limbs move freely again."),
-        "{said:?}"
-    );
-}
-
-/// The player, of `value` in Heal, stiffened two degrees, tries to treat it once, the check
-/// rigged to be `made`.
-fn treated(value: u16, made: bool) -> World {
-    let mut w = world("stats = { intelligence = 18 }");
-    let player = w.state.player;
-    let heal: SkillId = w.content().skill_id("heal").expect("Heal");
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != heal).collect();
-    all.push((
-        heal,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
-    run(&mut w, "afflict:stiffening*2");
-    rig(&mut w, "heal/player", |rng| {
-        crate::combat::roll_natural(rng) == natural(made)
-    });
-    run(&mut w, "heal:stiffening");
-    w
-}
-
-#[test]
-fn a_heal_check_made_eases_it_a_degree() {
-    let w = treated(100, true);
-    assert_eq!(severity(&w, w.state.player), Some(1), "eased, not ended");
-}
-
-#[test]
-fn a_heal_check_failed_leaves_it() {
-    let w = treated(1, false);
-    assert_eq!(severity(&w, w.state.player), Some(2));
+fn a_heal_check_made_eases_it_a_degree_and_one_failed_leaves_it() {
+    for (value, made, left) in [(100, true, 1), (1, false, 2)] {
+        let mut w = world("stats = { intelligence = 18 }");
+        trained(&mut w, "heal", Some(value));
+        run(&mut w, "afflict:stiffening*2");
+        rig(&mut w, "heal/player", |rng| {
+            crate::combat::roll_natural(rng) == natural(made)
+        });
+        run(&mut w, "heal:stiffening");
+        assert_eq!(severity(&w, w.state.player), Some(left), "{made}");
+    }
 }
 
 /// A natural roll that makes (24) or fails (2) every check these tests roll.
@@ -311,79 +230,49 @@ fn rig_resist(w: &mut World, also: &[Wanted<'_>], made: bool) {
     rig_each(w, &wanted);
 }
 
-/// The basilisk (the kobold made one) stares at the player once, its averted-eyes catch rigged
-/// to `caught` and the player's check against its stiffening to `made`.
-fn stared_once(caught: bool, made: bool) -> World {
+/// The hall with the kobold made a `creature`.
+fn hall_of(creature: &str) -> (World, ActorId) {
     let mut w = world("");
-    let player = w.state.player;
-    let kobold = kobold(&w);
-    let basilisk = w.content().creature_id("basilisk").expect("basilisk");
-    w.edit_actor(kobold).expect("kobold").creature = basilisk;
+    let id = first_of(&w, "kobold");
+    let kind = w.content().creature_id(creature).expect(creature);
+    w.edit_actor(id).expect("it").creature = kind;
     w.perceive(&mut Vec::new());
-    let gaze = w.content().creature(basilisk).gaze.clone().expect("a gaze");
-    let chance = u32::from(gaze.chance_against(true));
-    let catch = format!("gaze/{}", w.state.actors.key(kobold));
-    let caught_by = move |rng: &mut crate::rng::Rng| rng.chance(chance) == caught;
-    rig_resist(&mut w, &[(&catch, &caught_by)], made);
-    w.creature_gazes(kobold, player, &mut Vec::new());
-    w
-}
-
-#[test]
-fn the_basilisk_in_sight_makes_the_player_avert_their_eyes() {
-    let w = stared_once(false, true);
-    assert!(w.averted(w.state.player));
+    (w, id)
 }
 
 #[test]
 fn a_gaze_that_catches_and_a_failed_check_stiffen_the_player() {
-    let w = stared_once(true, false);
-    assert_eq!(severity(&w, w.state.player), Some(1));
+    for (caught, made, stiff) in [
+        (true, false, Some(1)),
+        (true, true, None),
+        (false, false, None),
+    ] {
+        let (mut w, basilisk) = hall_of("basilisk");
+        let player = w.state.player;
+        assert!(w.averted(player), "in its sight they avert their eyes");
+        let gaze = (w
+            .content()
+            .creature(w.state.actors[&basilisk].creature)
+            .gaze
+            .clone())
+        .expect("a gaze");
+        let chance = u32::from(gaze.chance_against(true));
+        let catch = format!("gaze/{}", w.state.actors.key(basilisk));
+        let caught_by = move |rng: &mut crate::rng::Rng| rng.chance(chance) == caught;
+        rig_resist(&mut w, &[(&catch, &caught_by)], made);
+        w.creature_gazes(basilisk, player, &mut Vec::new());
+        assert_eq!(severity(&w, player), stiff, "caught {caught}, made {made}");
+    }
 }
 
-#[test]
-fn a_made_check_keeps_the_gazes_stiffening_off() {
-    let w = stared_once(true, true);
-    assert_eq!(severity(&w, w.state.player), None);
-}
-
-#[test]
-fn a_gaze_averted_eyes_escape_stiffens_nothing() {
-    let w = stared_once(false, false);
-    assert_eq!(severity(&w, w.state.player), None);
-}
-
-/// The gorgon (the kobold made one) breathes at the player once, their Toughness check against
-/// its stiffening rigged to be `made` (a breath's riders fall on those it harmed,
-/// behind their check).
-fn breathed_once(made: bool) -> World {
-    let mut w = world("");
-    let player = w.state.player;
-    let kobold = kobold(&w);
-    let gorgon = w.content().creature_id("gorgon").expect("gorgon");
-    w.edit_actor(kobold).expect("kobold").creature = gorgon;
-    w.perceive(&mut Vec::new());
-    rig_resist(&mut w, &[], made);
-    let at = w.state.actors[&player].pos;
-    w.creature_breathes(kobold, at, &mut Vec::new());
-    w
-}
-
+/// A breath's riders fall on those it harmed, behind their check.
 #[test]
 fn the_gorgons_breath_stiffens_one_who_fails_the_check() {
-    let w = breathed_once(false);
-    assert_eq!(severity(&w, w.state.player), Some(1));
-}
-
-#[test]
-fn a_made_check_keeps_the_breaths_stiffening_off() {
-    let w = breathed_once(true);
-    assert_eq!(severity(&w, w.state.player), None);
-}
-
-#[test]
-fn the_gorgons_breath_is_said() {
-    let w = breathed_once(true);
-    let line = "The gorgon breathes a grey vapour!";
-    assert!(texts(&w).iter().any(|l| l == line), "{:?}", texts(&w));
+    for (made, stiff) in [(false, Some(1)), (true, None)] {
+        let (mut w, gorgon) = hall_of("gorgon");
+        rig_resist(&mut w, &[], made);
+        w.creature_breathes(gorgon, w.player_pos(), &mut Vec::new());
+        assert_eq!(severity(&w, w.state.player), stiff);
+        assert_eq!(times_said(&w, "The gorgon breathes a grey vapour!"), 1);
+    }
 }

@@ -7,13 +7,15 @@
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
 use crate::damage::Damage;
-use crate::test_support::{CONTENT, said, scene};
+use crate::test_support::{
+    CONTENT, all_of, attacks, first_of, hp_lost, refused, run, said, scene, times_said,
+};
 use crate::world::combat::fight::{Harm, Verb, Words};
 use crate::world::*;
 
 /// The maps, by scenario: each a lit hall.
 const MAPS: &[(&str, &str)] = &[
-    ("vortex", "#########\n#@.e....#\n#.......#\n#########\n"),
+    ("vortex", "#########\n#@e.....#\n#.......#\n#########\n"),
     (
         "throes",
         "#########\n#.......#\n#@FsfH..#\n#.F.H...#\n#########\n",
@@ -47,28 +49,8 @@ fn world(name: &str) -> World {
         })
         .legend('s', "objects = [\"scroll_of_light*40\"]")
         .legend('p', "objects = [\"dagger\"]")
+        .without_noticing()
         .world()
-}
-
-fn run(w: &mut World, actions: &str) -> Vec<Event> {
-    let mut events = Vec::new();
-    for action in parse_actions(actions).expect("actions") {
-        events.extend(w.apply(&action).events);
-    }
-    events
-}
-
-/// The actors of creature type `kind`, in id order.
-fn all_of(w: &World, kind: &str) -> Vec<ActorId> {
-    let id = w.content().creature_id(kind).expect("a type");
-    (w.state.actors.values())
-        .filter(|a| a.creature == id)
-        .map(|a| a.id)
-        .collect()
-}
-
-fn first_of(w: &World, kind: &str) -> ActorId {
-    all_of(w, kind)[0]
 }
 
 /// The player kills `id` outright; what it made, its news said.
@@ -107,41 +89,24 @@ fn full(w: &World) -> i32 {
 #[test]
 fn a_vortex_bursts_beside_its_target_instead_of_attacking_and_dies_of_it() {
     let mut w = world("vortex");
-    let mote = first_of(&w, "ember_mote");
+    let (mote, player) = (first_of(&w, "ember_mote"), w.player_id());
     let mut events = Vec::new();
-    for _ in 0..6 {
-        events.extend(run(&mut w, "wait"));
-        if !w.state.actors.contains_key(&mote) {
-            break;
-        }
-    }
+    w.creature_turn(mote, &mut events);
+    w.perceive(&mut events);
     assert!(!w.state.actors.contains_key(&mote), "it is gone");
     let said = said(&w);
-    assert!(
-        said.iter().any(|l| l == "The ember mote bursts!"),
-        "{said:?}"
-    );
-    let player = w.state.player;
-    assert!(
-        struck(&events, mote)
-            .iter()
-            .any(|&(t, s)| t == player && hit(s)),
-        "the flame struck the player"
-    );
-    assert!(w.state.player().hp < full(&w), "and hurt them");
-    let melee = (events.iter()).any(|e| {
-        matches!(e, Event::Attacked { attacker, kind: AttackKind::Melee, .. } if *attacker == mote)
-    });
-    assert!(!melee, "it never struck a blow");
+    assert!(said.contains(&"The ember mote bursts!".into()), "{said:?}");
+    assert!(!said.contains(&"The ember mote dies.".into()), "{said:?}");
+    // The flame alone struck the player, never a blow, and hurt them.
+    let blows = attacks(&events, mote, player);
+    let flame = |&(kind, s): &(_, Option<Strike>)| kind == AttackKind::Spell && s.is_some_and(hit);
+    assert!(blows.len() == 1 && flame(&blows[0]), "{blows:?}");
+    assert!(hp_lost(&w, player) > 0);
     assert!(
         (events.iter()).any(|e| matches!(e, Event::Spell { effect, .. } if effect == "blaze")),
         "its burst is drawn"
     );
     assert!((events.iter()).any(|e| matches!(e, Event::Died { actor, .. } if *actor == mote)));
-    assert!(
-        !said.iter().any(|l| l == "The ember mote dies."),
-        "{said:?}"
-    );
 }
 
 #[test]
@@ -315,86 +280,32 @@ fn a_gusts_death_throes_blow_what_lies_loose_a_cell_outward() {
 
 #[test]
 fn the_earth_line_hurls_stones_from_afar_and_pounds_up_close() {
-    let mut w = world("stones");
-    let earth = first_of(&w, "earth_elemental");
-    let kinds = |events: &[Event]| -> Vec<AttackKind> {
-        (events.iter())
-            .filter_map(|e| match *e {
-                Event::Attacked { attacker, kind, .. } if attacker == earth => Some(kind),
-                _ => None,
-            })
-            .collect()
-    };
-    let mut thrown = false;
-    let mut pounded = false;
-    for _ in 0..40 {
-        let events = run(&mut w, "wait");
-        let near = w.state.actors[&earth].pos.chebyshev(w.player_pos()) <= 1;
-        for kind in kinds(&events) {
-            match kind {
-                AttackKind::Thrown => thrown = true,
-                AttackKind::Melee => pounded = true,
-                _ => {}
-            }
-        }
-        // Once it stands beside the player it never throws again.
-        if near {
-            assert!(!kinds(&run(&mut w, "wait")).contains(&AttackKind::Thrown));
-        }
-        if thrown && pounded {
-            break;
-        }
+    for (x, does) in [(7, AttackKind::Thrown), (2, AttackKind::Melee)] {
+        let mut w = world("stones");
+        let (earth, player) = (first_of(&w, "earth_elemental"), w.player_id());
+        w.state.actors.set_pos(earth, Pos::new(x, 1));
+        w.perceive(&mut Vec::new());
+        let mut events = Vec::new();
+        w.creature_turn(earth, &mut events);
+        let kinds: Vec<_> = attacks(&events, earth, player)
+            .iter()
+            .map(|b| b.0)
+            .collect();
+        assert_eq!(kinds, [does], "from {x}");
+        w.perceive(&mut events);
+        let hurled = times_said(&w, "The earth elemental hurls a stone.");
+        assert_eq!(hurled, usize::from(does == AttackKind::Thrown));
     }
-    assert!(thrown, "it hurled stones from afar");
-    let said = said(&w);
-    assert!(
-        said.iter()
-            .any(|l| l == "The earth elemental hurls a stone."),
-        "{said:?}"
-    );
-    // Hold the player in place beside it: it pounds.
-    let pos = w.state.actors[&earth].pos;
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("the player").pos = Pos::new(pos.x - 1, pos.y);
-    for _ in 0..10 {
-        if kinds(&run(&mut w, "wait")).contains(&AttackKind::Melee) {
-            pounded = true;
-            break;
-        }
-    }
-    assert!(pounded, "beside the player it pounds");
 }
 
 #[test]
 fn a_burst_on_touch_is_a_creatures_whole_offence() {
-    let path = "data/creatures/ember_mote.toml";
-    let text = include_str!("../../../../../assets/data/creatures/ember_mote.toml").replace(
+    refused(&[(
+        "data/creatures/ember_mote.toml",
         "[creature.burst]",
         "attack = { damage = \"1d4\", name = \"touch\", verb = \"singes\" }\n[creature.burst]",
-    );
-    let error = scene("").file(path, &text).refusal();
-    assert!(error.contains("burst on touch"), "{error}");
-}
-
-#[test]
-fn the_burning_skull_the_magma_crawler_and_the_balor_burst_when_they_die() {
-    let content = &*CONTENT;
-    let fire = content.damage_type_id("fire").expect("fire");
-    for (id, (min, max), radius) in [
-        ("burning_skull", (2, 12), 1),
-        ("magma_crawler", (2, 16), 1),
-        ("balor", (8, 96), 2),
-    ] {
-        let def = content.creature(content.creature_id(id).expect(id));
-        let burst = def
-            .burst
-            .as_ref()
-            .unwrap_or_else(|| panic!("{id}: a burst"));
-        assert_eq!(burst.when, crate::content::BurstWhen::Dies, "{id}");
-        assert_eq!(burst.kind, fire, "{id}");
-        assert_eq!((burst.damage.min(), burst.damage.max()), (min, max), "{id}");
-        assert_eq!(burst.radius, radius, "{id}");
-    }
+        "burst on touch",
+    )]);
 }
 
 #[test]

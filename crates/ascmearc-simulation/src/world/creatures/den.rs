@@ -28,6 +28,11 @@ use crate::noise::{Act, VOICE_NOISE, Volume};
 use crate::world::combat::fight;
 use crate::world::{ActorId, World};
 
+/// The energy `energy` with `back` given back, which makes no one more than ready (0).
+pub(super) fn given_back(energy: i64, back: i64) -> i64 {
+    energy.saturating_add(back).min(0).max(energy)
+}
+
 impl World {
     /// Creature `id`'s sleep, if it sleeps: its status that `sleeps` (Asleep).
     fn sleep_of(&self, id: ActorId) -> Option<crate::content::StatusId> {
@@ -66,8 +71,7 @@ impl World {
         if self.action.dozing == 0 || self.asleep(self.state.player) {
             return energy;
         }
-        let back = std::mem::take(&mut self.action.dozing);
-        energy.saturating_add(back).min(0).max(energy)
+        given_back(energy, std::mem::take(&mut self.action.dozing))
     }
 
     /// As the player's turn ends: a doze slept to its end ([`World::doze`]) wakes them.

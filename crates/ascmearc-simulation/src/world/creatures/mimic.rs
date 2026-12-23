@@ -23,7 +23,7 @@ use crate::content::Trait;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::world::combat::fight;
+use crate::world::combat::{fight, notice};
 use crate::world::{ActorId, Spent, World};
 
 /// How a mimic is found out (module docs): what is said, and whether it strikes.
@@ -107,6 +107,11 @@ impl World {
             };
             let line = Msg::new(line).role("chest", chest);
             self.say(line.role("who", fight::creature(def)));
+            // Named to them, it is noticed: its blow is no unseen one's.
+            if notice::rules(&self.content).is_some() {
+                let (key, turn) = (self.state.actors[&id].key, self.state.turn);
+                self.player_mut().noticed.insert(key, turn);
+            }
         }
         if how == Reveal::Touch {
             let player = self.state.player;

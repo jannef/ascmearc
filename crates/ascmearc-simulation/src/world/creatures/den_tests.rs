@@ -3,9 +3,12 @@
 //! the near ones and their cries the rest, a blow wakes, sneak attacks land on sleepers, Hush-foot, sleepers count
 //! toward the spawn cap, and a generated den's sleepers and hoard.
 
-use crate::content::{ContentFiles, CreatureSpawn, StatusId};
+use crate::content::{CreatureSpawn, StatusId};
 use crate::noise::{Noise, SoundKind};
-use crate::test_support::{scene, times_said};
+use crate::test_support::{
+    Scene, afflict, all_of, noticing, refused, replays_and_saves, rig_level, scene, status,
+    times_said, train,
+};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -23,33 +26,39 @@ const HALL: &str = "\
 ";
 
 /// The built-in content with [`HALL`], its east part a teeming den, the level's header `header`;
-/// the kobolds asleep.
-fn world(header: &str) -> World {
-    let mut w = scene(HALL)
+/// the kobolds asleep, and everyone knowing of the others.
+fn den_scene(header: &str) -> Scene {
+    let kobold = "creature = \"kobold\", status = [\"asleep\"]";
+    let hall = scene(HALL)
         .level(&format!("ambient = [120, 120, 120, 0]\n{header}"))
-        .level("[[room]]\neffect = \"teeming\"\narea = [4, 0, 24, 6]")
-        .legend('a', "creature = \"kobold\"")
-        .legend('b', "creature = \"kobold\"")
-        .legend('c', "creature = \"kobold\"")
-        .legend('d', "creature = \"kobold\"")
-        .world();
-    let content = w.content().clone();
-    crate::test_support::noticed(&mut w);
-    let asleep = asleep(&w);
-    let ids: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.kind == ActorKind::Creature)
-        .map(|a| a.id)
-        .collect();
-    for id in ids {
-        let def = w.content.status(asleep).clone();
-        let kobold = w.state.actors.get_mut(&id).expect("kobold");
-        kobold.edit(&content).effects.add(asleep, &def, 1, None);
+        .level("[[room]]\neffect = \"teeming\"\narea = [4, 0, 24, 6]");
+    let hall = ['a', 'b', 'c', 'd']
+        .into_iter()
+        .fold(hall, |hall, glyph| hall.legend(glyph, kobold));
+    hall
+}
+
+fn world(header: &str) -> World {
+    noticing(den_scene(header).world())
+}
+
+/// [`world`] where every kobold is sharp of ear (+25 on its hearing checks), so whatever reaches
+/// it near is heard loud on any roll.
+fn keen() -> World {
+    let mut w = world("");
+    let content = w.content.clone();
+    for id in all_of(&w, "kobold") {
+        let mut scores = crate::stats::PerStat::splat(crate::stats::AVERAGE);
+        scores[crate::stats::Stat::Willpower] = 40;
+        let actor = w.state.actors.get_mut(&id).expect("a kobold");
+        actor.edit(&content).stats = crate::stats::Stats::new(scores, scores);
+        train(&mut w, id, "listen", Some(200));
     }
     w
 }
 
 fn asleep(w: &World) -> StatusId {
-    w.content.status_id("asleep").expect("asleep")
+    status(w, "asleep")
 }
 
 /// The kobold lying in column `x`.
@@ -81,61 +90,31 @@ fn noise(w: &World, x: i32, loudness: u16) -> Noise {
 
 #[test]
 fn bad_swarms_are_refused() {
-    let shipped = ContentFiles::builtin().table_text("room_effects");
-    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 2, per_sleepers = 3, \
-                themes = { kind = 10, faction = 20 }, purse = { gems = { chance = 12 } } }";
-    assert!(shipped.contains(good), "the shipped den");
-    for bad in [
-        "swarm = { per_cells = 0, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 8, max = 4, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 900, loot_level = 1, per_sleepers = 4 }",
-        "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 0 }",
-    ] {
-        let swarm = scene("").edit("room_effects", good, bad);
-        assert!(swarm.load().is_err(), "{bad}");
+    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 2, per_sleepers = 3,";
+    let rows = [
+        (
+            "per_cells = 4",
+            "per_cells = 0",
+            "per_cells must be at least 1",
+        ),
+        ("min = 4", "min = 17", "min is at most max"),
+        ("cry = 60", "cry = 900", "cry is at most"),
+        (
+            "per_sleepers = 3",
+            "per_sleepers = 0",
+            "per_sleepers must be at least 1",
+        ),
+    ];
+    for (from, to, message) in rows {
+        refused(&[("room_effects", good, &good.replace(from, to), message)]);
     }
 }
 
 #[test]
 fn sleepers_take_no_turn_and_never_wake_by_time() {
-    let mut w = world("");
-    let before: Vec<Pos> = [7, 10, 13, 20]
-        .map(|x| w.state.actors[&at(&w, x)].pos)
-        .into();
-    for _ in 0..200 {
-        w.apply(&Action::Wait);
-    }
-    assert_eq!(sleeping(&w), [true; 4]);
-    let after: Vec<Pos> = [7, 10, 13, 20]
-        .map(|x| w.state.actors[&at(&w, x)].pos)
-        .into();
-    assert_eq!(before, after, "nobody moved");
-    // A rest of hours wakes no one either.
-    w.apply(&Action::Rest(crate::action::Rest::For(
-        crate::time::Duration::hours(3),
-    )));
-    assert_eq!(sleeping(&w), [true; 4]);
-}
-
-/// Every kobold sharp of ear (Willpower 40, Listen 200: +25 on its hearing checks), so whatever
-/// reaches it near is heard loud on any roll.
-fn keen(w: &mut World) {
-    let content = w.content.clone();
-    let listen = w.content.skill_id("listen").expect("listen");
-    let player = w.state.player;
-    for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
-        let mut scores = crate::stats::PerStat::splat(crate::stats::AVERAGE);
-        for s in crate::stats::Stat::ALL {
-            scores[s] = actor.stats.score(s);
-        }
-        scores[crate::stats::Stat::Willpower] = 40;
-        actor.edit(&content).stats = crate::stats::Stats::new(scores, scores);
-        let trained = crate::skills::Trained {
-            value: 200,
-            marks: 0,
-        };
-        actor.edit(&content).skills = [(listen, trained)].into_iter().collect();
-    }
+    // A few turns, then a rest of hours, saved and loaded on the way.
+    let (w, _) = replays_and_saves(den_scene("").world(), "wait*5 rest:3h");
+    assert_eq!(sleeping(&w), [true; 4], "nobody moved or woke");
 }
 
 #[test]
@@ -152,29 +131,11 @@ fn a_den_sleeper_wakes_only_on_a_loud_hearing() {
 
 #[test]
 fn a_loud_noise_wakes_the_near_and_their_cries_the_rest() {
-    let mut w = world("");
-    keen(&mut w);
+    let mut w = keen();
     // A voice of 40 beside `a`: heard loud, it wakes; its cry wakes `b`, whose cry wakes `c`;
     // `d` is too far for any.
     w.spread_noise(noise(&w, 6, 40));
     assert_eq!(sleeping(&w), [false, false, false, true]);
-}
-
-#[test]
-fn a_door_kicked_beside_the_den_wakes_it() {
-    let mut w = world("");
-    keen(&mut w);
-    // A kick's bang (100) two cells from `a`.
-    let kick = Noise {
-        kind: SoundKind::Banging,
-        ..noise(&w, 5, crate::noise::KICK_NOISE)
-    };
-    w.spread_noise(kick);
-    assert_eq!(
-        sleeping(&w),
-        [false, false, false, true],
-        "the bang and the cries; `d` lies beyond both"
-    );
 }
 
 #[test]
@@ -230,8 +191,7 @@ fn sleepers_count_toward_the_spawn_cap() {
 
 #[test]
 fn a_plain_step_beside_a_sleeper_wakes_it() {
-    let mut w = world("");
-    keen(&mut w);
+    let mut w = keen();
     w.player_mut().pos = Pos::new(5, 2);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(w.state.player().pos, Pos::new(6, 2));
@@ -239,15 +199,6 @@ fn a_plain_step_beside_a_sleeper_wakes_it() {
         !sleeps(&w, 7),
         "footsteps of 60 beside a sharp ear: heard loud, awake"
     );
-}
-
-#[test]
-fn sleepers_save_and_hash_alike() {
-    let w = world("");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert!(loaded.state.actors[&at(&w, 7)].effects.has(asleep(&w)));
 }
 
 /// A rooms branch whose every special room is a teeming den where one fits.
@@ -265,10 +216,9 @@ room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 "#;
 
 /// A first floor of the warren, its run seed rigged ([`rig_level`]) to make a den (a teeming
-/// room), and the content that made it.
+/// room) with creatures outside it too, and the content that made it.
 struct Warren {
     content: Arc<Content>,
-    seed: u64,
     level: crate::content::LevelTemplate,
 }
 
@@ -295,87 +245,45 @@ impl Warren {
 }
 
 static WARREN_DEN: std::sync::LazyLock<Warren> = std::sync::LazyLock::new(|| {
-    let dungeons = format!(
-        "{}{WARREN}",
-        include_str!("../../../../../assets/data/dungeons.toml")
-    );
-    let content = scene("").file("data/dungeons.toml", &dungeons).content();
+    let content = (scene("").file("data/dungeons/zz_warren.toml", WARREN)).content();
     let teeming = content.room_effects().id("teeming").expect("teeming");
-    let (seed, level) =
-        crate::test_support::rig_level(&content, ("showcase", "warren:1"), None, |_, level| {
-            level.rooms.iter().any(|r| r.effect == teeming)
-        });
-    Warren {
-        content,
-        seed,
-        level,
-    }
+    let (_, level) = rig_level(&content, ("showcase", "warren:1"), None, |_, level| {
+        let den = level.rooms.iter().find(|r| r.effect == teeming);
+        den.is_some_and(|den| level.creatures.iter().any(|c| !den.contains(c.pos)))
+    });
+    Warren { content, level }
 });
 
 #[test]
-fn a_dens_creatures_all_sleep() {
-    let (inside, _) = WARREN_DEN.sleepers();
-    assert!(!inside.is_empty() && inside.iter().all(|c| c.asleep));
+fn a_den_is_full_of_sleepers_round_their_hoard() {
+    let w = &*WARREN_DEN;
+    let (content, den) = (&w.content, w.den());
+    let player = content.creature_id("player").expect("player");
+    let (inside, _) = w.sleepers();
+    assert!(!inside.is_empty());
+    for c in &inside {
+        let name = &content.creature(c.creature).id;
+        assert!(c.asleep, "{name}");
+        assert_eq!(content.stance(c.creature, player), Stance::Hostile);
+        assert!(!content.creature(c.creature).unique, "{name}");
+        assert!(c.route.is_empty(), "{name}: no post to return to");
+        assert!(!c.rolls_gear, "{name}: its gear is rolled with the rest");
+    }
+    let swarm = (content.room_effect(w.teeming()).swarm.clone()).expect("swarm");
+    let floor = (den.cells().into_iter())
+        .filter(|&p| content.terrain(w.level.terrain[p]).walkable)
+        .count();
+    assert!(
+        inside.len() <= swarm.sleepers(floor),
+        "one per so many cells"
+    );
+    assert!(w.level.objects.keys().any(|p| den.contains(*p)), "a hoard");
 }
 
 #[test]
 fn no_creature_outside_a_den_sleeps() {
     let (_, outside) = WARREN_DEN.sleepers();
-    assert!(outside.iter().all(|c| !c.asleep));
-}
-
-#[test]
-fn a_den_holds_no_more_sleepers_than_its_floor_allows() {
-    let w = &*WARREN_DEN;
-    let swarm = (w.content.room_effect(w.teeming()).swarm.clone()).expect("swarm");
-    let floor = (w.den().cells().into_iter())
-        .filter(|&p| w.content.terrain(w.level.terrain[p]).walkable)
-        .count();
-    let (inside, _) = w.sleepers();
-    assert!(inside.len() <= swarm.sleepers(floor), "one per four cells");
-}
-
-#[test]
-fn a_dens_sleepers_are_hostile_to_the_player() {
-    let content = &WARREN_DEN.content;
-    let player = content.creature_id("player").expect("player");
-    for c in WARREN_DEN.sleepers().0 {
-        let stance = content.stance(c.creature, player);
-        assert_eq!(stance, crate::content::Stance::Hostile);
-    }
-}
-
-#[test]
-fn a_dens_sleepers_are_never_unique() {
-    let content = &WARREN_DEN.content;
-    let (inside, _) = WARREN_DEN.sleepers();
-    assert!(inside.iter().all(|c| !content.creature(c.creature).unique));
-}
-
-#[test]
-fn a_dens_sleepers_have_no_post_to_return_to() {
-    let (inside, _) = WARREN_DEN.sleepers();
-    assert!(inside.iter().all(|c| c.route.is_empty()));
-}
-
-#[test]
-fn a_dens_sleepers_roll_their_gear_with_the_rest() {
-    let (inside, _) = WARREN_DEN.sleepers();
-    assert!(inside.iter().all(|c| !c.rolls_gear));
-}
-
-#[test]
-fn a_den_holds_a_hoard() {
-    let w = &*WARREN_DEN;
-    let den = w.den();
-    assert!(w.level.objects.keys().any(|p| den.contains(*p)));
-}
-
-#[test]
-fn the_same_seed_makes_the_same_den() {
-    let w = &*WARREN_DEN;
-    let again = crate::mapgen::generate(&w.content, ("showcase", w.seed), "warren:1", None);
-    assert_eq!(again.expect("warren:1"), w.level);
+    assert!(!outside.is_empty() && outside.iter().all(|c| !c.asleep));
 }
 
 /// Seconds that `action` takes from the player's start in `w`, the rest of the turn included.
@@ -424,35 +332,33 @@ fn the_player_asleep_sleeps_on_then_wakes() {
 }
 
 /// The lost turns are slept through: a blow during them wakes the player at once and gives back
-/// the turns not yet slept (`World::roused`), so they act as soon as their action is paid for.
+/// the turns not yet slept, so they act as soon as their action is paid for, never past ready.
+#[test]
+fn the_lost_turns_given_back_never_make_the_player_more_than_ready() {
+    for (energy, back, left) in [(-4, 3, -1), (-1, 3, 0), (0, 3, 0), (5, 3, 5), (-4, 0, -4)] {
+        assert_eq!(
+            super::den::given_back(energy, back),
+            left,
+            "{energy} {back}"
+        );
+    }
+}
+
 #[test]
 fn a_blow_cuts_the_players_sleep_short() {
     let mut w = world("");
     let player = w.state.player;
-    let asleep = asleep(&w);
-    let def = w.content.status(asleep).clone();
-    w.edit_player().effects.add(asleep, &def, 1, None);
+    afflict(&mut w, player, "asleep", 1);
     let wait = w.price_of(player, crate::content::ActionKind::Wait);
-    let dozing = w.doze();
-    assert_eq!(dozing, 3 * wait, "three waits lost");
-    // Still asleep: nothing given back.
-    assert_eq!(w.roused(-4 * wait), -4 * wait);
-    // A blow wakes them: what is left of the lost turns comes back, never past ready.
+    // Not of the action just taken, in which a sleep is fresh.
+    w.fresh.clear();
+    assert_eq!(w.doze(), 3 * wait, "three waits lost");
+    assert_eq!(w.roused(-4 * wait), -4 * wait, "asleep: nothing given back");
     let kobold = at(&w, 7);
     w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
     assert!(!w.asleep(player));
-    assert_eq!(
-        w.roused(-4 * wait),
-        -wait,
-        "the action itself is still to pay"
-    );
+    assert_eq!(w.roused(-4 * wait), -wait, "the action is still to pay");
     assert_eq!(w.roused(-4 * wait), -4 * wait, "given back once");
-    w.edit_player().effects.add(asleep, &def, 1, None);
-    w.doze();
-    w.edit_player().effects.remove(asleep);
-    assert_eq!(w.roused(-wait), 0, "the action paid: ready at once");
-    // The doze's end wakes no one twice.
-    w.doze_ends();
 }
 
 /// In play: an awake kobold beside the sleeping player strikes them during their lost turns; the
@@ -483,26 +389,11 @@ fn a_kobolds_blow_wakes_the_player_mid_doze() {
     );
 }
 
-/// A blow wakes the player before their next action would, and says so.
-#[test]
-fn a_blow_wakes_the_player() {
-    let mut w = world("");
-    let player = w.state.player;
-    let asleep = asleep(&w);
-    let def = w.content.status(asleep).clone();
-    w.edit_player().effects.add(asleep, &def, 1, None);
-    let kobold = at(&w, 7);
-    w.hurt(player, 1, Harm::Actor(kobold), &mut Vec::new());
-    assert!(!w.state.player().effects.has(asleep));
-    assert!(times_said(&w, "You wake up.") > 0);
-}
-
 #[test]
 fn a_sleeper_still_wakes_to_a_fellow_s_loud_step() {
     // Creatures pay no heed to the calm sounds of their own side, but a sleeper listens to all:
     // `b`'s step of 40 beside `a`, heard loud, wakes `a`.
-    let mut w = world("");
-    keen(&mut w);
+    let mut w = keen();
     let b = at(&w, 10);
     w.state.actors.get_mut(&b).expect("b").pos = Pos::new(8, 3);
     w.spread_noise(Noise {

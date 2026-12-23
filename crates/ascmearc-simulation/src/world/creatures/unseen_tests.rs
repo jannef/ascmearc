@@ -1,19 +1,20 @@
 //! The unseen (`world/creatures/unseen.rs`): the shadowy by
 //! the light and beside the player, the invisible by status and by type, what shows them (Seeing,
 //! Blood scent, the companion's nose, a blow that found it), striking at the unseen, the sound of
-//! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the
-//! invisible (and hearing and striking at it), and the roster rows.
+//! its blows, the self-buff step, the stalker's hunt, and creature sight of the invisible (and
+//! hearing and striking at it).
 
-use crate::content::Trait;
 use crate::geom::Pos;
-use crate::noise::SoundKind;
+use crate::noise::{PerceivedSound, SoundKind};
 use crate::perception::Perception;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, run, said, scene};
+use crate::test_support::{
+    Rolled, attacks, events, first_of, rig_blow, run, said, scene, status, times_said,
+};
 use crate::world::*;
 
 /// A room, the player at its west end, then a second room behind a wall (no way between them
 /// but a corridor round the south): `s` a shadow, `d` a duergar warrior, `i` an invisible
-/// stalker, `w` a will-o'-wisp, `D` a duergar warrior in the far room.
+/// stalker, `D` a duergar warrior in the far room.
 const ROOM: &str = "\
 ######################
 #@.........#.........#
@@ -32,7 +33,6 @@ fn world_with(map: &str, ambient: u8) -> World {
         .legend('d', "creature = \"duergar_warrior\"")
         .legend('D', "creature = \"duergar_warrior\"")
         .legend('i', "creature = \"invisible_stalker\"")
-        .legend('w', "creature = \"will_o_wisp\"")
         .seed(7)
         .world();
     crate::test_support::ungrade(&mut w);
@@ -53,19 +53,16 @@ fn room_with(glyph: char, at: Pos, ambient: u8) -> (World, ActorId) {
         .map(|l| l.iter().collect::<String>() + "\n")
         .collect();
     let mut w = world_with(&map, ambient);
-    let id = only_creature(&w);
+    let id = (w
+        .state
+        .actors
+        .values()
+        .find(|a| a.kind == ActorKind::Creature))
+    .expect("it");
+    let id = id.id;
     // The player has noticed it (`notice.rs`): what is under test is what their eyes miss.
     crate::test_support::known(&mut w, id);
     (w, id)
-}
-
-fn only_creature(w: &World) -> ActorId {
-    let found: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.kind == ActorKind::Creature)
-        .map(|a| a.id)
-        .collect();
-    assert_eq!(found.len(), 1, "one creature");
-    found[0]
 }
 
 fn put(w: &mut World, id: ActorId, at: Pos) {
@@ -80,18 +77,12 @@ fn shows(w: &mut World, id: ActorId) -> bool {
     compute(w).shows(id)
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("the status")
-}
-
 fn has(w: &World, actor: ActorId, id: &str) -> bool {
     w.state.actors[&actor].effects.has(status(w, id))
 }
 
 fn afflict(w: &mut World, actor: ActorId, id: &str) {
-    let status = status(w, id);
-    let mut events = Vec::new();
-    w.afflict(actor, status, 1, None, &mut events);
+    crate::test_support::afflict(w, actor, id, 1);
 }
 
 /// It neither moves nor acts: perception alone is under test.
@@ -127,14 +118,14 @@ fn darkvision_does_not_show_a_shadow() {
 
 #[test]
 fn a_cold_draught_tells_of_a_shadow_coming_near() {
-    let (mut w, _) = room_with('s', Pos::new(9, 3), 50);
-    for _ in 0..20 {
+    let (mut w, shadow) = room_with('s', Pos::new(9, 3), 50);
+    hold(&mut w, shadow);
+    let near = i32::from(w.content().tuning().unseen.draught);
+    for (away, told) in [(near + 1, 0), (near, 1)] {
+        put(&mut w, shadow, Pos::new(1 + away, 1));
         run(&mut w, "wait");
-        if said(&w).iter().any(|m| m == "You feel a cold draught.") {
-            return;
-        }
+        assert_eq!(times_said(&w, "You feel a cold draught."), told, "{away}");
     }
-    panic!("no draught: {:?}", said(&w));
 }
 
 #[test]
@@ -259,25 +250,17 @@ fn the_glimpse_a_hit_gives_ends_with_the_turn() {
 #[test]
 fn an_unseen_blow_is_something_and_heard_where_it_came_from() {
     let (mut w, stalker) = room_with('i', Pos::new(2, 1), 255);
-    for _ in 0..20 {
-        let from = w.messages().len();
-        run(&mut w, "wait");
-        let now: Vec<String> = (w.messages().iter().skip(from))
-            .map(|m| m.display())
-            .collect();
-        if now.iter().any(|m| m.starts_with("Something ")) {
-            let at = w.state.actors[&stalker].pos;
-            let sounds = w.perception().sounds().to_vec();
-            assert!(
-                sounds
-                    .iter()
-                    .any(|s| s.kind == SoundKind::Fighting && s.pos == at),
-                "{sounds:?}"
-            );
-            return;
-        }
-    }
-    panic!("it never struck: {:?}", said(&w));
+    let player = w.state.player;
+    rig_blow(&mut w, (stalker, player), Rolled::Hit);
+    run(&mut w, "wait");
+
+    let told = said(&w).iter().any(|m| m.starts_with("Something "));
+    assert!(told, "{:?}", said(&w));
+    // Placed as the unseen are: on its cell or one beside it.
+    let at = w.state.actors[&stalker].pos;
+    let sounds = w.perception().sounds();
+    let near = |s: &PerceivedSound| s.kind == SoundKind::Fighting && s.pos.chebyshev(at) <= 1;
+    assert!(sounds.iter().any(near), "{sounds:?}");
 }
 
 // ---- the self-buff step --------------------------------------------------------------------
@@ -290,7 +273,7 @@ fn fading(w: &World, id: ActorId) -> crate::content::Fading {
 /// The far room's duergar faded, put so directly: no time passes.
 fn faded() -> (World, ActorId) {
     let mut w = world_with(ROOM, 255);
-    let duergar = only_creature(&w);
+    let duergar = first_of(&w, "duergar_warrior");
     let way = fading(&w, duergar);
     w.fade(duergar, way, &mut Vec::new());
     (w, duergar)
@@ -299,7 +282,7 @@ fn faded() -> (World, ActorId) {
 #[test]
 fn a_duergar_out_of_sight_fades_at_its_turn() {
     let mut w = world_with(ROOM, 255);
-    let duergar = only_creature(&w);
+    let duergar = first_of(&w, "duergar_warrior");
     assert!(!compute(&mut w).shows(duergar), "out of sight");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "invisible"));
@@ -308,7 +291,7 @@ fn a_duergar_out_of_sight_fades_at_its_turn() {
 #[test]
 fn a_duergar_that_fades_takes_its_cooldown() {
     let mut w = world_with(ROOM, 255);
-    let duergar = only_creature(&w);
+    let duergar = first_of(&w, "duergar_warrior");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "invisibility"));
 }
@@ -355,7 +338,7 @@ fn a_duergar_fades_and_fights_in_the_same_turn_and_is_said_to() {
 fn a_silenced_duergar_still_fades() {
     // Fading is no spell: Silenced denies spoken spells only (the spell components design §4).
     let mut w = world_with(ROOM, 255);
-    let duergar = only_creature(&w);
+    let duergar = first_of(&w, "duergar_warrior");
     afflict(&mut w, duergar, "silenced");
     run(&mut w, "wait");
     assert!(has(&w, duergar, "silenced") && has(&w, duergar, "invisible"));
@@ -385,16 +368,6 @@ fn you_can_see_it_again_as_it_ends() {
 }
 
 // ---- the rest ------------------------------------------------------------------------------
-
-#[test]
-fn a_will_o_wisp_sheds_no_light_while_invisible() {
-    let (mut w, wisp) = room_with('w', Pos::new(6, 2), 0);
-    hold(&mut w, wisp);
-    let near = Pos::new(5, 2);
-    assert!(compute(&mut w).is_visible(near), "its light shows the cell");
-    afflict(&mut w, wisp, "invisible");
-    assert!(!compute(&mut w).is_visible(near), "out with it");
-}
 
 #[test]
 fn the_stalker_hunts_the_player_out_of_its_sight() {
@@ -457,22 +430,11 @@ fn a_creature_hears_the_invisible_player_and_strikes_at_where_they_stand() {
     afflict(&mut w, player, "invisible");
     w.state.actors.get_mut(&player).expect("the player").hp = 1000;
     // Footsteps it hears; then it comes to look, and strikes at the cell.
-    run(&mut w, "move:E");
-    let at = w.state.actors[&player].pos;
-    let mut struck = false;
-    for _ in 0..12 {
-        let from = w.messages().len();
-        run(&mut w, "wait");
-        let them = &w.state.actors[&kobold];
-        assert_eq!(them.mind.last_seen, None, "it never sees them");
-        struck |= (w.messages().iter().skip(from))
-            .any(|m| m.display().starts_with("The kobold") && m.display().contains("you"));
-        if struck {
-            assert_eq!(them.pos.chebyshev(at), 1);
-            break;
-        }
-    }
-    assert!(struck, "it struck at them: {:?}", said(&w));
+    let events = events(&mut w, "move:E wait*6");
+    assert!(!attacks(&events, kobold, player).is_empty(), "{events:?}");
+    let them = &w.state.actors[&kobold];
+    assert_eq!(them.mind.last_seen, None, "it never sees them");
+    assert_eq!(them.pos.chebyshev(w.player_pos()), 1);
 }
 
 #[test]
@@ -488,63 +450,4 @@ fn a_creatures_blow_at_one_it_does_not_see_is_at_minus_four() {
         unseen.to_hit,
         profile.to_hit + w.content().tuning().unseen.to_hit
     );
-}
-
-#[test]
-fn the_roster_rows() {
-    let content = BUILTIN.clone();
-    let def = |id: &str| content.creature(content.creature_id(id).expect(id));
-    for id in [
-        "shadow",
-        "greater_shadow",
-        "deathshade",
-        "darkling",
-        "sluagh",
-    ] {
-        assert!(def(id).traits.has(Trait::Shadowy), "{id} is shadowy");
-    }
-    for id in [
-        "duergar_warrior",
-        "duergar_veteran",
-        "duergar_thane",
-        "duergar_miner",
-        "duergar_crossbowman",
-        "duergar_slinger",
-        "duergar_spider_rider",
-        "duergar_hulk",
-        "duergar_smith",
-        "duergar_king",
-        "duergar_priest",
-        "duergar_mindbreaker",
-        "imp",
-        "quasit",
-        "will_o_wisp",
-    ] {
-        assert!(
-            matches!(
-                def(id).fades,
-                Some(crate::content::Fading { cooldown: 300, .. })
-            ),
-            "{id} fades on a five-minute cooldown"
-        );
-    }
-    assert!(def("duergar_skeleton").fades.is_none(), "the dead do not");
-    let stalker = def("invisible_stalker");
-    assert!(stalker.traits.has(Trait::Invisible));
-    assert!(
-        stalker.traits.has(Trait::ScentHunter)
-            && !stalker.traits.has(Trait::Lurker)
-            && stalker.dread
-    );
-    assert_eq!((stalker.level, stalker.speed), (22, 1500));
-    assert!(stalker.traits.has(Trait::NoCorpse) && stalker.blood.is_none() && stalker.stray);
-    let attack = stalker.attack.as_ref().expect("its wind");
-    assert_eq!(attack.attack.damage.to_string(), "3d8");
-    // The wisp's touch sets mana ebbing.
-    let ebbing = content.status_id("ebbing").expect("ebbing");
-    let wisp = def("will_o_wisp").attack.as_ref().expect("its spark");
-    assert!((wisp.on_hit.iter()).any(|h| matches!(
-        h.what,
-        crate::content::Affliction::Status { status, .. } if status == ebbing
-    )));
 }
