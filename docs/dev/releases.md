@@ -3,8 +3,8 @@
 ## Cutting a release
 
 Make sure `main` is green and README's install command names the new tag (`--tag vX.Y.Z`) and
-the package `ascmearc-app` (v0.29.0's is still `ascmearc`, there and in the lines below it; the
-wiki's is generated from the workspace version, so the workspace version must be the tag's),
+the package `ascmearc-app` (the wiki's is generated from the workspace version, so the workspace
+version must be the tag's),
 then tag and push the tag (`v0.1.0`). The `Release` workflow builds Linux x86_64, Windows x86_64,
 macOS arm64 (an unsigned `Ascmearc.app` plus the bare binary; `release/`), and the web build, and
 attaches them to a GitHub Release with generated notes; the desktop archives also hold
