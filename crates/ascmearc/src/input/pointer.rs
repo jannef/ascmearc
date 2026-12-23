@@ -9,9 +9,10 @@
 //! - moving onto a row walks the selection there by ↑ or ↓, a press a row;
 //! - a click presses the row's key, or the one under it on a hint line or a tab;
 //! - the wheel is ↑ and ↓, stopping at a list's ends, or the page keys of a list with no cursor;
-//! - the right button is Esc.
+//! - the right button is Esc, but in plain play, where the pause menu would come up by mistake.
 //!
-//! On the map, with no screen open, it aims ([`on_map`]).
+//! On the map, with no screen open, it moves the mode's cursor ([`hover`]), and a click is for
+//! `Gameplay::click`.
 //!
 //! The pointer acts only when it comes to another cell or a button goes down, so lying still it
 //! never fights the keys.
@@ -24,7 +25,6 @@ use crate::settings::fixed;
 use crate::settings::mods::Mods;
 use crate::ui::Aim;
 use ascmearc_simulation::Pos;
-use ascmearc_simulation::perception::PerceptionView;
 use glam::{IVec2, Vec2};
 use std::ops::Range;
 
@@ -287,6 +287,10 @@ impl Pointer {
                 self.at = Some(at.into());
                 self.moved = true;
             }
+            InputEvent::PointerLeft => {
+                self.at = None;
+                self.moved = true;
+            }
             InputEvent::PointerPressed(button) => {
                 self.pressed = self.pressed.or(self.at.map(|at| (button, at)));
             }
@@ -296,17 +300,18 @@ impl Pointer {
         }
     }
 
-    /// The presses the frame's mouse comes to on what is drawn (`hot`), laid out by `layout`.
-    /// Without a `screen` open there is no list to move in: only a click on a key, Esc, and what
-    /// `on_map` does with the pixel the pointer came to, or was clicked at (`true`). A
-    /// modifier held would make other keys of them: the mouse does nothing then.
+    /// The presses the frame's mouse comes to on what is drawn (`hot`), laid out by `layout`. In
+    /// a `mode` of play, with no screen open, there is no list to move in: only a click on a
+    /// key, and Esc; `on_map` is told the pixel the pointer came to (none: it left), and
+    /// whether it was clicked there. A modifier held would make other keys of them: the mouse
+    /// does nothing then.
     pub fn presses(
         &mut self,
         layout: &ConsoleLayout,
         hot: &Hot,
         held: &Held,
-        screen: bool,
-        on_map: impl FnOnce(Vec2, bool) -> Option<KeyInput>,
+        mode: Option<InputMode>,
+        on_map: impl FnOnce(Option<Vec2>, bool),
     ) -> Vec<KeyInput> {
         let moved = std::mem::take(&mut self.moved);
         let pressed = self.pressed.take();
@@ -314,6 +319,9 @@ impl Pointer {
         self.wheel -= lines;
         let at = pressed.map(|(_, at)| at).or(self.at);
         let Some(at) = at else {
+            if moved {
+                on_map(None, false);
+            }
             return Vec::new();
         };
         let cell = layout.cell_at(at);
@@ -323,7 +331,8 @@ impl Pointer {
             return Vec::new();
         }
         if matches!(pressed, Some((PointerButton::Secondary, _))) {
-            return key_named("Esc").into_iter().collect();
+            let plain = matches!(mode, Some(InputMode::Normal | InputMode::Point(_)));
+            return key_named("Esc").into_iter().filter(|_| !plain).collect();
         }
         if hot.deaf {
             return Vec::new();
@@ -333,11 +342,11 @@ impl Pointer {
         {
             return vec![key.clone()];
         }
-        if !screen {
-            let acts = moved || pressed.is_some();
-            return (acts.then(|| on_map(at, pressed.is_some())).flatten())
-                .into_iter()
-                .collect();
+        if mode.is_some() {
+            if moved || pressed.is_some() {
+                on_map(Some(at), pressed.is_some());
+            }
+            return Vec::new();
         }
         // A wheel turned by a hand that also stirs the pointer still turns.
         let hovers = moved && lines == 0.0;
@@ -352,25 +361,19 @@ impl Pointer {
     }
 }
 
-/// The mouse on the map, at the level position `at` it came to, or was `clicked` at: the aim
-/// follows it, and a click looses, as Enter does.
-pub fn on_map(
-    mode: &mut Tracked<InputMode>,
-    view: &PerceptionView<'_>,
-    at: Pos,
-    clicked: bool,
-) -> Option<KeyInput> {
-    let on_level = (0..view.width()).contains(&at.x) && (0..view.height()).contains(&at.y);
-    let InputMode::Aim(aim) = **mode else {
-        return None;
+/// The pointer came to the level position `at`, or off the map: an aim and the look cursor
+/// follow it, and in plain play it points ([`InputMode::Point`]).
+pub fn hover(mode: &mut Tracked<InputMode>, at: Option<Pos>) {
+    let next = match (**mode, at) {
+        (InputMode::Aim(aim), Some(at)) => InputMode::Aim(Aim { at, ..aim }),
+        (InputMode::Look(_), Some(at)) => InputMode::Look(at),
+        (InputMode::Normal | InputMode::Point(_), Some(at)) => InputMode::Point(at),
+        (InputMode::Point(_), None) => InputMode::Normal,
+        (mode, _) => mode,
     };
-    if !on_level {
-        return None;
+    if **mode != next {
+        **mode = next;
     }
-    if aim.at != at {
-        **mode = InputMode::Aim(Aim { at, ..aim });
-    }
-    clicked.then(|| key_named(fixed::LOOSE)).flatten()
 }
 
 #[cfg(test)]

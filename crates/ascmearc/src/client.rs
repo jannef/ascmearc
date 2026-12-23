@@ -46,6 +46,9 @@ use capture::Capture;
 use queue::Queue;
 use watch::{Seen, Tracked};
 
+/// Seconds after a run ends in which a click still means to stop it.
+const LATE_CLICK: f32 = 0.3;
+
 /// What a client starts with: what was loaded before there was one, since a failure there
 /// ends the process with a message and no window (`startup.rs`).
 pub(crate) struct Start {
@@ -110,6 +113,8 @@ pub struct Client {
     held: Held,
     /// The mouse, which presses keys on what is drawn.
     pointer: Pointer,
+    /// Seconds left in which a click is for the run that just ended.
+    late_click: f32,
     /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
     mode: Tracked<InputMode>,
     /// The last target the player loosed a missile at.
@@ -184,6 +189,7 @@ impl Client {
             startup_keys: FrameInput::default(),
             held: Held::default(),
             pointer: Pointer::default(),
+            late_click: 0.0,
             mode: Tracked::default(),
             last_target: LastTarget::default(),
             overlays: Tracked::default(),
@@ -231,6 +237,7 @@ impl Client {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
                 InputEvent::PointerMoved(_)
+                | InputEvent::PointerLeft
                 | InputEvent::PointerPressed(_)
                 | InputEvent::Wheel(_) => {
                     self.pointer.read(event, self.rendering.layout.cell.y);
@@ -276,7 +283,7 @@ impl Client {
 
         // A run under way takes its next step, one a frame, so each is shown; a key pressed
         // stops it after the step it took, and only stops it.
-        self.run_on();
+        self.run_on(dt);
 
         // The input: the keys are routed, and a menu's choice is applied.
         let console = (self.console.cols(), self.console.rows());
@@ -395,14 +402,20 @@ impl Client {
     }
 
     /// The run under way, if any (`Game::begin`): a key pressed this frame (a held key's repeat
-    /// too) stops it after the step it took last, and the frame's presses are taken from its
-    /// keys, so it does nothing else; with none, the run takes its next step.
-    fn run_on(&mut self) {
+    /// too), or a click, stops it after the step it took last, and the frame's presses are taken
+    /// from its keys, so it does nothing else; with none, the run takes its next step. A click
+    /// within [`LATE_CLICK`] of its end was for it too, and starts no other.
+    fn run_on(&mut self, dt: f32) {
         let Some(run) = self.run.as_mut().filter(|run| run.world.run_pending()) else {
+            self.late_click = (self.late_click - dt).max(0.0);
+            if self.late_click > 0.0 {
+                self.keys.1 = None;
+            }
             return;
         };
+        self.late_click = LATE_CLICK;
         let pressed = |key: &KeyInput| key.state == ButtonState::Pressed;
-        if self.keys.0.iter().any(pressed) {
+        if self.keys.1.take().is_some() || self.keys.0.iter().any(pressed) {
             self.keys.0.retain(|key| !pressed(key));
             run.halt();
         } else {

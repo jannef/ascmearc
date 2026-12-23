@@ -133,7 +133,7 @@ pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens};
 
 pub use dev::DevOverlays;
 pub use look::interests;
-pub use target::{Aim, AimKind, LastTarget};
+pub use target::{Aim, AimKind, LastTarget, foe_at};
 
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -254,7 +254,11 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     let covered = !stack.is_empty();
     let settling = settle::Shown {
         game: game.map(|g| &**g),
-        messages: !covered && matches!(**mode, InputMode::Normal | InputMode::More(_)),
+        messages: !covered
+            && matches!(
+                **mode,
+                InputMode::Normal | InputMode::Point(_) | InputMode::More(_)
+            ),
         covered,
         redrew: changed,
         now: shown.visual.seconds,
@@ -337,7 +341,7 @@ fn draw_game(
 /// The level cell the input mode's cursor is on, in a mode with one.
 fn cursor(mode: InputMode) -> Option<Pos> {
     match mode {
-        InputMode::Look(p) => Some(p),
+        InputMode::Look(p) | InputMode::Point(p) => Some(p),
         InputMode::Aim(aim) => Some(aim.at),
         InputMode::Go(place) => place.map(|place| place.at),
         _ => None,
