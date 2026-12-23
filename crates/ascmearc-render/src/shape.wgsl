@@ -314,7 +314,9 @@ fn sheen_lit(color: vec3<f32>, light: vec3<f32>, amount: f32) -> vec3<f32> {
 // How high a point light burns, in cells: a thing as tall or taller casts to the light's reach.
 const LIGHT_HEIGHT: f32 = 1.5;
 // The most reads along a light's way over one thing's cell.
-const INK_STEPS: i32 = 10;
+const INK_STEPS: i32 = 40;
+// The least way between two of them, in cell widths: half a thin glyph's stroke.
+const INK_STRIDE: f32 = 0.04;
 // How deep in a shadow, in cells, no light is left: less than half a glyph's stroke, so a ring or
 // an arch casts the whole of its width, as from the sky.
 const INK_DEEP: f32 = 0.03;
@@ -377,7 +379,6 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
     // The way's length in cell widths, and what a width off the way is across it, in cells.
     let widths = max(length(d * aspect), 1e-6);
     let across = length(d.yx / aspect) / long;
-    let least = (leave - enter) / f32(INK_STEPS);
     // How far the point is from being shaded, 1 in full light and -1 in full shadow: past the
     // shadow's side and past its tip.
     var lit = 1.0;
@@ -397,7 +398,7 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
         if t >= leave {
             break;
         }
-        t = min(t + max(off / widths, least), leave);
+        t = min(t + max(off, INK_STRIDE) / widths, leave);
     }
     return 1.0 - ground * smoothstep(-1.0, 1.0, -lit);
 }
