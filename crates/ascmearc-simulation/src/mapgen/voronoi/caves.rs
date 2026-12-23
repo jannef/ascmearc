@@ -77,7 +77,7 @@ pub(in crate::mapgen) fn open(
     let up = *rng.pick(&roomy(canvas))?;
     canvas.place_stairs(up, StairsDir::Up);
     if needs.down {
-        let walk = walks(size.0, size.1, up, |q| canvas.is_passable(q));
+        let walk = walks(size.0, size.1, [up], |q| canvas.is_passable(q));
         let far = roomy(canvas).into_iter().max_by_key(|q| walk[*q])?;
         canvas.place_stairs(far, StairsDir::Down);
     }

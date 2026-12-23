@@ -26,7 +26,8 @@
 //! No step draws from the square's stream: the fen is the same in every attempt, but for its
 //! glade and ruins.
 
-use super::super::connect::flood;
+use super::super::CARDINALS;
+use super::super::connect::{flood, pieces, spread};
 use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
@@ -117,28 +118,18 @@ pub(super) fn reach_islands(land: &mut Land, deep: &[Pos]) {
         return;
     }
     let pools: BTreeSet<Pos> = deep.iter().copied().collect();
-    let (mut starts, mut parts): (Vec<Pos>, Vec<Grid<bool>>) = Default::default();
+    let mut parts = Grid::new(w, h, false);
     let rim = land.cells().filter(|p| land.on_edge(*p));
-    for p in std::iter::once(middle).chain(rim) {
-        if land.is_walkable(p) && !parts.iter().any(|part| part[p]) {
-            starts.push(p);
-            parts.push(flood(w, h, p, |q| {
-                land.is_walkable(q) || pools.contains(&q)
-            }));
-        }
-    }
+    let open = |p: Pos| land.is_walkable(p) || pools.contains(&p);
+    let starts: Vec<Pos> = (std::iter::once(middle).chain(rim))
+        .filter(|&p| land.is_walkable(p) && !spread(&mut parts, [p], open, &CARDINALS).is_empty())
+        .collect();
     loop {
-        let reached: Vec<Grid<bool>> = (starts.iter())
-            .map(|&p| flood(w, h, p, |q| land.is_walkable(q)))
-            .collect();
-        let shut = |q: Pos| land.is_walkable(q) && !reached.iter().any(|r| r[q]);
+        let reached = flood(w, h, starts.iter().copied(), |q| land.is_walkable(q));
+        let shut = |q: Pos| land.is_walkable(q) && !reached[q];
         let cut: Vec<Pos> = (deep.iter().copied())
             .filter(|p| land.get(*p) == Some(k.deep_water))
-            .filter(|p| {
-                [Dir::N, Dir::E, Dir::S, Dir::W]
-                    .iter()
-                    .any(|d| shut(p.step(*d)))
-            })
+            .filter(|p| CARDINALS.iter().any(|d| shut(p.step(*d))))
             .collect();
         if cut.is_empty() {
             return;
@@ -165,23 +156,12 @@ fn channels(land: &mut Land, fields: &Fields, fen: &Fen) {
     };
     // The pools, each numbered by its first cell.
     let mut owner: Grid<Option<usize>> = Grid::new(w, h, None);
-    let mut pools = 0;
-    for first in land.cells() {
-        if owner[first].is_some() || !pool(first) {
-            continue;
+    let pieces = pieces(w, h, pool, &CARDINALS);
+    let pools = pieces.len();
+    for (i, cells) in pieces.into_iter().enumerate() {
+        for p in cells {
+            owner[p] = Some(i);
         }
-        owner[first] = Some(pools);
-        let mut queue = vec![first];
-        while let Some(p) = queue.pop() {
-            for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let q = p.step(d);
-                if pool(q) && owner[q].is_none() {
-                    owner[q] = Some(pools);
-                    queue.push(q);
-                }
-            }
-        }
-        pools += 1;
     }
     if pools < 2 {
         return;

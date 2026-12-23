@@ -1174,7 +1174,7 @@ fn rejoin(canvas: &mut Canvas, plan: &Plan, stones: Stones) -> Option<()> {
     let (w, h) = (canvas.width(), canvas.height());
     let root = (plan.rooms[CENTRE].cells()).find(|p| canvas.is_passable(*p))?;
     for _ in 0..64 {
-        let reached = flood(w, h, root, |p| canvas.is_passable(p));
+        let reached = flood(w, h, [root], |p| canvas.is_passable(p));
         let cut = |p: Pos| canvas.is_passable(p) && !reached[p];
         if !canvas.cells().any(cut) {
             return Some(());
@@ -1219,7 +1219,7 @@ fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -
         return Some(up_room);
     }
     let (w, h) = (canvas.width(), canvas.height());
-    let walk = walks(w, h, up, |q| canvas.is_passable(q));
+    let walk = walks(w, h, [up], |q| canvas.is_passable(q));
     let mut reach = Grid::new(w, h, u32::MAX);
     for i in dry.into_iter().filter(|&i| i != up_room) {
         for c in free_cells(canvas, &plan.rooms[i]) {

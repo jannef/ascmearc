@@ -65,14 +65,14 @@ fn best(
 ) -> Option<Opening> {
     let (w, h) = (canvas.width(), canvas.height());
     let passable = |q: Pos| canvas.is_passable(q);
-    let first = walks(w, h, from, passable);
-    let second = walks(w, h, *farthest(&first, (0, 1)).first()?, passable);
+    let first = walks(w, h, [from], passable);
+    let second = walks(w, h, [*farthest(&first, (0, 1)).first()?], passable);
     let most = longest(&second)?;
     let both = (first.cells().iter().zip(second.cells())).map(|(a, b)| *a.min(b));
     let both = Grid::from_vec(w, h, both.collect());
-    let third = walks(w, h, *farthest(&both, (0, 1)).first()?, passable);
+    let third = walks(w, h, [*farthest(&both, (0, 1)).first()?], passable);
     let landmarks = [&first, &second, &third];
-    let near = last.map(|o| walks(w, h, o.cells[0], passable));
+    let near = last.map(|o| walks(w, h, [o.cells[0]], passable));
     let least = most * p.min_detour / 100;
     let mut best: Option<(u32, Opening)> = None;
     for cell in canvas.cells() {

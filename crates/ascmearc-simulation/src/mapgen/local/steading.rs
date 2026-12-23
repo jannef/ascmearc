@@ -30,7 +30,7 @@
 //! closed door, which the join and the checks count as a way (`reach.rs`); the orchard's trees
 //! stand in rows with open rows between, so they cut nothing, and the join is the safety net.
 
-use super::super::connect::cheapest_path;
+use super::super::connect::{cheapest_path, walks};
 use super::Setting;
 use super::fields::Fields;
 use super::land::{Claim, Land};
@@ -56,7 +56,7 @@ const FIELD_MARGIN: i32 = 2;
 const FIELD_DEPTH: (i32, i32) = (16, 7);
 const FIELD_LENGTH: i32 = 22;
 /// Water within this many cells of the yard's middle is near; none, and a pond is dug.
-const NEAR_WATER: i32 = 14;
+const NEAR_WATER: u32 = 14;
 /// How far round the farm the land is grazed.
 const GRAZED: i32 = 8;
 
@@ -293,25 +293,10 @@ impl Sums {
     }
 }
 
-/// How far each cell lies from the nearest water, in steps of eight ways; `i32::MAX` with none.
-fn water_distance(land: &Land) -> Grid<i32> {
-    let (w, h) = (land.width(), land.height());
-    let mut dist = Grid::new(w, h, i32::MAX);
-    let mut queue = std::collections::VecDeque::new();
-    for p in land.cells().filter(|p| land.is_water(*p)) {
-        dist[p] = 0;
-        queue.push_back(p);
-    }
-    while let Some(p) = queue.pop_front() {
-        for d in Dir::ALL {
-            let q = p.step(d);
-            if land.in_bounds(q) && dist[q] == i32::MAX {
-                dist[q] = dist[p] + 1;
-                queue.push_back(q);
-            }
-        }
-    }
-    dist
+/// How far each cell lies from the nearest water, in steps of eight ways; `u32::MAX` with none.
+fn water_distance(land: &Land) -> Grid<u32> {
+    let water = land.cells().filter(|p| land.is_water(*p));
+    walks(land.width(), land.height(), water, |_| true)
 }
 
 /// Where a road or a track from outside comes in: the inner end of each road port's stub, else
@@ -376,8 +361,8 @@ pub(super) fn site(
             let r = Rect::new(x, y, size.0, size.1);
             let m = r.middle();
             let near = match water[m] {
-                i32::MAX => 0,
-                d => (d - NEAR_WATER).max(0),
+                u32::MAX => 0,
+                d => d.saturating_sub(NEAR_WATER) as i32,
             };
             let walk = (comings.iter())
                 .map(|q| (q.x - m.x).abs() + (q.y - m.y).abs())

@@ -22,7 +22,7 @@
 //! A room with a seal gate in its door or a seal-stone in it is never locked, special, or a
 //! shop.
 
-use super::connect::{band, cheapest_path, cheapest_path_out, longest_walk, walks};
+use super::connect::{band, cheapest_path, cheapest_path_out, flood, longest_walk, walks};
 use super::graph::{Bounds, Plan};
 use super::loops::{self, Opening};
 use super::seals::{self, Ask};
@@ -33,7 +33,7 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 /// A room with its walls.
 #[derive(Clone, Debug)]
@@ -246,7 +246,7 @@ fn lock_rooms(
     let (w, h) = (canvas.width(), canvas.height());
     let passable = |p: Pos| canvas.is_passable(p);
     let walks: Vec<Grid<u32>> = (locked.iter())
-        .map(|&i| walks(w, h, rooms[i].doors[0].0, passable))
+        .map(|&i| walks(w, h, [rooms[i].doors[0].0], passable))
         .collect();
     // The least walk from a locked door to each free spot of an open room.
     let mut apart = Grid::new(w, h, u32::MAX);
@@ -311,7 +311,7 @@ pub(super) fn key_far(
     passable: impl Fn(Pos) -> bool,
 ) -> bool {
     let least = longest_walk(w, h, up, &passable).div_ceil(3);
-    (doors.iter()).all(|&door| walks(w, h, door, &passable)[at] >= least)
+    (doors.iter()).all(|&door| walks(w, h, [door], &passable)[at] >= least)
 }
 
 /// Rooms but the arrival room and vaults with a single door, not locked, and floor in every corner
@@ -439,20 +439,15 @@ pub(super) fn join(
     }
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
     // The corridors its far room already has.
-    let mut net: BTreeSet<Pos> = BTreeSet::new();
-    let mut open: Vec<Pos> = (rooms[b].doors.iter())
-        .map(|(d, out)| d.step(*out))
-        .collect();
-    while let Some(p) = open.pop() {
-        let corridor = canvas.get(p) == floor && !rooms.iter().any(|r| r.contains(p));
-        if corridor && net.insert(p) {
-            open.extend(CARDINALS.map(|d| p.step(d)));
-        }
-    }
+    let net = {
+        let ends = rooms[b].doors.iter().map(|(d, out)| d.step(*out));
+        let corridor = |p| canvas.get(p) == floor && !rooms.iter().any(|r| r.contains(p));
+        flood(canvas.width(), canvas.height(), ends, corridor)
+    };
     let cost = |p: Pos| {
         if !canvas.is_inner(p) || canvas.is_stamped(p) || rooms.iter().any(|r| r.contains(p)) {
             goal_door.contains_key(&p).then_some(1)
-        } else if net.contains(&p) {
+        } else if net[p] {
             Some(MEET)
         } else if canvas.get(p) == floor {
             Some(1)
@@ -467,7 +462,7 @@ pub(super) fn join(
         canvas.height(),
         (&starts, Some(from)),
         cost,
-        |p| goal_door.contains_key(&p) || net.contains(&p),
+        |p| goal_door.contains_key(&p) || net[p],
         turn,
     ) else {
         return false;

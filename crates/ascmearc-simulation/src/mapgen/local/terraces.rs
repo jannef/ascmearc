@@ -22,6 +22,7 @@
 //! square as its neighbour across the edge reads it. The breaks are the square's own, decided
 //! from the crags as they stand inside it.
 
+use super::super::connect::pieces;
 use super::cover::{Woods, plant_woods_where};
 use super::fields::Fields;
 use super::land::Land;
@@ -216,26 +217,8 @@ fn ramp_and_ends(land: &Land, ramp: &[Pos]) -> Vec<Pos> {
 fn breaks(land: &Land, shelves: &Shelves) -> Vec<Vec<Pos>> {
     let (w, h) = (land.width(), land.height());
     let crag = |p: Pos| shelves.crag(p) && land.get(p) == Some(land.kit.crag);
-    let mut seen = Grid::new(w, h, false);
     let mut ramps: Vec<Vec<Pos>> = Vec::new();
-    for start in land.cells() {
-        if seen[start] || !crag(start) {
-            continue;
-        }
-        // The line, in the order a walk along it reaches its cells.
-        seen[start] = true;
-        let mut line = vec![start];
-        let mut i = 0;
-        while let Some(&c) = line.get(i) {
-            i += 1;
-            for d in Dir::ALL {
-                let q = c.step(d);
-                if seen.get(q) == Some(&false) && crag(q) {
-                    seen[q] = true;
-                    line.push(q);
-                }
-            }
-        }
+    for line in pieces(w, h, crag, &Dir::ALL) {
         // A knob, or a line whose part inside the rim has one shelf all round it, parts nothing
         // there.
         let inner: Vec<Pos> = line.into_iter().filter(|p| inside(land, *p)).collect();

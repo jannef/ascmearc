@@ -49,13 +49,7 @@ pub(super) fn spots(canvas: &Canvas, cells: &[Pos]) -> Vec<Pos> {
     let room: BTreeSet<Pos> = cells.iter().copied().collect();
     let content = canvas.content;
     let walked: Vec<Pos> = (canvas.creatures.iter())
-        .flat_map(|c| {
-            let mut p = c.pos;
-            std::iter::once(p).chain(c.route.iter().map(move |d| {
-                p = p.step(*d);
-                p
-            }))
-        })
+        .flat_map(|c| c.pos.walk(&c.route))
         .collect();
     let around = |p: Pos, dirs: &[Dir], what: &dyn Fn(Pos) -> bool| {
         (dirs.iter()).any(|&d| {

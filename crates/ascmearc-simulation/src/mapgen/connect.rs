@@ -46,14 +46,14 @@ impl Ways<'_> {
     /// The cells reached from `from`, 4-connected ([`flood`]), as a generator must reach them.
     pub(crate) fn reached(&self, from: Pos) -> Grid<bool> {
         let (w, h) = (self.terrain.width(), self.terrain.height());
-        flood(w, h, from, |p| self.passable(p))
+        flood(w, h, [from], |p| self.passable(p))
     }
 
     /// The cells walked to from `from`, 8-connected ([`reach`]): a hand-made level's diagonal
     /// causeway is a way.
     pub(crate) fn walked(&self, from: Pos) -> Grid<bool> {
         let (w, h) = (self.terrain.width(), self.terrain.height());
-        reach(w, h, from, |p| self.passable(p))
+        reach(w, h, [from], |p| self.passable(p))
     }
 }
 
@@ -85,73 +85,97 @@ impl Canvas<'_> {
     }
 }
 
-/// Cells 4-connected to `from` through cells where `passable` holds (`from` included if
-/// passable). Movement is 8-way, so this is stricter than what the player needs: right for
-/// what must be reached, wrong for what must not be ([`reach`]).
+/// Cells 4-connected to one of `from` through cells where `passable` holds (those of `from`
+/// included that are passable). Movement is 8-way, so this is stricter than what the player needs:
+/// right for what must be reached, wrong for what must not be ([`reach`]).
 pub(super) fn flood(
     width: i32,
     height: i32,
-    from: Pos,
+    from: impl IntoIterator<Item = Pos>,
     passable: impl Fn(Pos) -> bool,
-) -> Grid<bool> {
-    spread(width, height, from, passable, &CARDINALS)
-}
-
-/// Cells 8-connected to `from` through cells where `passable` holds (`from` included if
-/// passable): where the player walks, a diagonal between two walls too. What a check that
-/// something must *not* be reached floods with (the seals' validator).
-pub(super) fn reach(
-    width: i32,
-    height: i32,
-    from: Pos,
-    passable: impl Fn(Pos) -> bool,
-) -> Grid<bool> {
-    spread(width, height, from, passable, &Dir::ALL)
-}
-
-fn spread(
-    width: i32,
-    height: i32,
-    from: Pos,
-    passable: impl Fn(Pos) -> bool,
-    dirs: &[Dir],
 ) -> Grid<bool> {
     let mut seen = Grid::new(width, height, false);
-    if !passable(from) || !seen.in_bounds(from) {
-        return seen;
-    }
-    seen[from] = true;
-    let mut stack = vec![from];
-    while let Some(p) = stack.pop() {
-        for &dir in dirs {
-            let q = p.step(dir);
-            if seen.get(q) == Some(&false) && passable(q) {
-                seen[q] = true;
-                stack.push(q);
-            }
-        }
-    }
+    spread(&mut seen, from, passable, &CARDINALS);
     seen
 }
 
-/// Breadth-first step counts from `from` over passable cells (4-connected); `u32::MAX` where
-/// unreachable. Placement measures with [`walks`] instead.
+/// [`flood`], 8-connected: where the player walks, a diagonal between two walls too. What a check
+/// that something must *not* be reached floods with (the seals' validator).
+pub(crate) fn reach(
+    width: i32,
+    height: i32,
+    from: impl IntoIterator<Item = Pos>,
+    passable: impl Fn(Pos) -> bool,
+) -> Grid<bool> {
+    let mut seen = Grid::new(width, height, false);
+    spread(&mut seen, from, passable, &Dir::ALL);
+    seen
+}
+
+/// Adds to `seen` the cells joined to `from` by steps of `dirs` through cells not in it yet where
+/// `passable` holds. Returns those it added, nearest first.
+pub(super) fn spread(
+    seen: &mut Grid<bool>,
+    from: impl IntoIterator<Item = Pos>,
+    passable: impl Fn(Pos) -> bool,
+    dirs: &[Dir],
+) -> Vec<Pos> {
+    let mut found = Vec::new();
+    let mut enter = |p: Pos, found: &mut Vec<Pos>| {
+        if let Some(seen @ false) = seen.get_mut(p)
+            && passable(p)
+        {
+            *seen = true;
+            found.push(p);
+        }
+    };
+    for p in from {
+        enter(p, &mut found);
+    }
+    let mut next = 0;
+    while let Some(&p) = found.get(next) {
+        next += 1;
+        for &dir in dirs {
+            enter(p.step(dir), &mut found);
+        }
+    }
+    found
+}
+
+/// The pieces the cells where `inside` holds fall into, joined by steps of `dirs`: in the order of
+/// their first cells row by row, each piece's cells nearest its first one first.
+pub(super) fn pieces(
+    width: i32,
+    height: i32,
+    inside: impl Fn(Pos) -> bool,
+    dirs: &[Dir],
+) -> Vec<Vec<Pos>> {
+    let mut seen = Grid::new(width, height, false);
+    (0..height)
+        .flat_map(|y| (0..width).map(move |x| Pos::new(x, y)))
+        .map(|p| spread(&mut seen, [p], &inside, dirs))
+        .filter(|cells| !cells.is_empty())
+        .collect()
+}
+
+/// Breadth-first step counts from the nearest of `from` over passable cells (4-connected);
+/// `u32::MAX` where unreachable. Placement measures with [`walks`] instead.
 pub(super) fn distances(
     width: i32,
     height: i32,
-    from: Pos,
+    from: impl IntoIterator<Item = Pos>,
     passable: impl Fn(Pos) -> bool,
 ) -> Grid<u32> {
     breadth_first(width, height, from, passable, &CARDINALS)
 }
 
-/// Walking steps from `from` over passable cells, as the player and creatures move: eight ways,
-/// a diagonal one step (so on open floor it is the Chebyshev distance, round walls more);
-/// `u32::MAX` where unreachable. What placement means by *far*.
+/// Walking steps from the nearest of `from` over passable cells, as the player and creatures move:
+/// eight ways, a diagonal one step (so on open floor it is the Chebyshev distance, round walls
+/// more); `u32::MAX` where unreachable. What placement means by *far*.
 pub(super) fn walks(
     width: i32,
     height: i32,
-    from: Pos,
+    from: impl IntoIterator<Item = Pos>,
     passable: impl Fn(Pos) -> bool,
 ) -> Grid<u32> {
     breadth_first(width, height, from, passable, &Dir::ALL)
@@ -160,16 +184,18 @@ pub(super) fn walks(
 fn breadth_first(
     width: i32,
     height: i32,
-    from: Pos,
+    from: impl IntoIterator<Item = Pos>,
     passable: impl Fn(Pos) -> bool,
     dirs: &[Dir],
 ) -> Grid<u32> {
     let mut dist = Grid::new(width, height, u32::MAX);
-    if !dist.in_bounds(from) || !passable(from) {
-        return dist;
+    let mut queue = std::collections::VecDeque::new();
+    for p in from {
+        if dist.get(p) == Some(&u32::MAX) && passable(p) {
+            dist[p] = 0;
+            queue.push_back(p);
+        }
     }
-    dist[from] = 0;
-    let mut queue = std::collections::VecDeque::from([from]);
     while let Some(p) = queue.pop_front() {
         let d = dist[p];
         for &dir in dirs {
@@ -219,10 +245,10 @@ pub(super) fn longest_walk(
     from: Pos,
     passable: impl Fn(Pos) -> bool,
 ) -> u32 {
-    let Some(&end) = farthest(&walks(width, height, from, &passable), (0, 1)).first() else {
+    let Some(&end) = farthest(&walks(width, height, [from], &passable), (0, 1)).first() else {
         return 0;
     };
-    longest(&walks(width, height, end, &passable)).unwrap_or(0)
+    longest(&walks(width, height, [end], &passable)).unwrap_or(0)
 }
 
 /// The cheapest 4-connected path from one of `starts` (each with an initial cost) to a cell where
@@ -387,7 +413,9 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
         if let Some(p) = level.locks.keys().find(|p| !closed(**p) && !chest(**p)) {
             return Err(Invalid::BadLock(*p));
         }
-        let open = flood(terrain.width(), terrain.height(), up, |p| ways.unlocked(p));
+        let open = flood(terrain.width(), terrain.height(), [up], |p| {
+            ways.unlocked(p)
+        });
         if let Some(p) = outs.clone().find(|p| !open[*p]) {
             return Err(Invalid::LockedAway(p));
         }
@@ -467,8 +495,8 @@ mod tests {
     #[test]
     fn flood_and_distances_agree() {
         let passable = |p: Pos| p.y != 2;
-        let seen = flood(4, 4, Pos::new(0, 0), passable);
-        let dist = distances(4, 4, Pos::new(0, 0), passable);
+        let seen = flood(4, 4, [Pos::new(0, 0)], passable);
+        let dist = distances(4, 4, [Pos::new(0, 0)], passable);
         for (p, s) in seen.iter() {
             assert_eq!(*s, dist[p] != u32::MAX, "{p}");
         }
@@ -477,16 +505,31 @@ mod tests {
     }
 
     #[test]
+    fn steps_count_from_the_nearest_start() {
+        let ends = [Pos::new(0, 0), Pos::new(4, 0)];
+        assert_eq!(distances(5, 1, ends, |_| true).cells(), [0, 1, 2, 1, 0]);
+    }
+
+    #[test]
+    fn pieces_come_by_their_first_cells() {
+        let dark = |p: Pos| (p.x + p.y) % 2 == 0;
+        let squares = [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)].map(|(x, y)| vec![Pos::new(x, y)]);
+        assert_eq!(pieces(3, 3, dark, &CARDINALS), squares);
+        let whole = pieces(3, 3, dark, &Dir::ALL);
+        assert_eq!((whole.len(), whole[0].len()), (1, 5));
+    }
+
+    #[test]
     fn walks_go_eight_ways_round_walls() {
         // Open floor: a diagonal is one step, as a creature moves.
-        let open = walks(9, 9, Pos::new(4, 4), |_| true);
+        let open = walks(9, 9, [Pos::new(4, 4)], |_| true);
         assert_eq!(open[Pos::new(0, 0)], 4);
         assert_eq!(open[Pos::new(8, 1)], 4);
         // A wall across x = 2 but its bottom cell: the walk goes round it.
-        let wall = walks(5, 5, Pos::new(0, 0), |p| p.x != 2 || p.y == 4);
+        let wall = walks(5, 5, [Pos::new(0, 0)], |p| p.x != 2 || p.y == 4);
         assert_eq!(wall[Pos::new(4, 0)], 8);
         assert_eq!(
-            distances(5, 5, Pos::new(0, 0), |p| p.x != 2 || p.y == 4)[Pos::new(4, 0)],
+            distances(5, 5, [Pos::new(0, 0)], |p| p.x != 2 || p.y == 4)[Pos::new(4, 0)],
             12
         );
     }
@@ -494,7 +537,7 @@ mod tests {
     #[test]
     fn band_and_farthest_take_cells_in_row_order() {
         // A corridor 4 cells long, a wall at its end.
-        let dist = distances(5, 1, Pos::new(0, 0), |p| p.x != 4);
+        let dist = distances(5, 1, [Pos::new(0, 0)], |p| p.x != 4);
         assert_eq!(longest(&dist), Some(3));
         assert_eq!(band(&dist, 1, 2), vec![Pos::new(1, 0), Pos::new(2, 0)]);
         // The farthest third of a walk of 3 steps: 2 steps and more.
@@ -503,7 +546,7 @@ mod tests {
             vec![Pos::new(2, 0), Pos::new(3, 0)]
         );
         assert_eq!(farthest(&dist, (0, 1)), vec![Pos::new(3, 0)]);
-        let none = distances(2, 1, Pos::new(0, 0), |_| false);
+        let none = distances(2, 1, [Pos::new(0, 0)], |_| false);
         assert_eq!(longest(&none), None);
         assert!(farthest(&none, (1, 3)).is_empty());
     }

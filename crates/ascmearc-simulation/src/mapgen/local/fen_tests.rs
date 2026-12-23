@@ -328,7 +328,7 @@ fn a_rivers_far_bank_keeps_its_pools() {
         .count();
     assert_eq!(shallow, 0, "of the empty pools");
     for (islet, bank) in islets.into_iter().zip([Pos::new(1, 1), Pos::new(78, 1)]) {
-        let reached = flood(SIZE.0, SIZE.1, bank, |p| land.is_walkable(p));
+        let reached = flood(SIZE.0, SIZE.1, [bank], |p| land.is_walkable(p));
         assert!(reached[islet], "{islet} from {bank}");
     }
 }

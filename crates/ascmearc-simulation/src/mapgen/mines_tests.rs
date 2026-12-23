@@ -42,7 +42,7 @@ static FLOORS: LazyLock<Vec<(u64, u32, LevelTemplate)>> = LazyLock::new(|| {
 fn reached(floor: &LevelTemplate) -> Grid<bool> {
     let (w, h) = (floor.terrain.width(), floor.terrain.height());
     let up = floor.player_start.expect("an arrival");
-    flood(w, h, up, |p| any_way(floor, p))
+    flood(w, h, [up], |p| any_way(floor, p))
 }
 
 #[test]
@@ -250,7 +250,7 @@ fn every_stope_is_joined_to_the_shaft_and_the_way_down_is_in_one() {
                         def.walkable || def.is_closed_door()
                     })
             };
-            let reached = flood(w, h, site.shaft, open);
+            let reached = flood(w, h, [site.shaft], open);
             // A hidden cave may lie across a lode: it is entered by digging, not a stope.
             let sealed = |p: Pos| {
                 (floor.rooms.iter())

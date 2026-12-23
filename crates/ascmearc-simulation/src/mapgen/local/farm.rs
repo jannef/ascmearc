@@ -17,6 +17,8 @@
 //! the block ([`gates`]). A gate is a closed door, which the join and the checks count as a way
 //! (`reach.rs`).
 
+use super::super::CARDINALS;
+use super::super::connect::spread;
 use super::land::Land;
 use crate::content::FieldBlocks;
 use crate::geom::{Dir, Pos};
@@ -219,7 +221,7 @@ fn gates(land: &mut Land, blocks: &Blocks, line: &Grid<bool>) {
     if roots.is_empty() {
         roots.extend(super::reach::start(land));
     }
-    follow(land, &way, &mut reached, roots);
+    spread(&mut reached, roots, |p| way(land, p), &CARDINALS);
     // The line cells a gate may take: off the rim, between two ways across the line.
     let lines: Vec<Pos> = (land.cells())
         .filter(|p| line[*p] && !land.on_edge(*p))
@@ -261,29 +263,7 @@ fn gates(land: &mut Land, blocks: &Blocks, line: &Grid<bool>) {
             }
             let gate = still[(blocks.hash("field_gate", block, 0) % still.len() as u64) as usize];
             land.set(gate, k.gate);
-            follow(land, &way, &mut reached, vec![gate]);
-        }
-    }
-}
-
-/// Marks in `reached` every cell `way` lets through from `from`, 4-connected.
-fn follow(
-    land: &Land,
-    way: &impl Fn(&Land, Pos) -> bool,
-    reached: &mut Grid<bool>,
-    from: Vec<Pos>,
-) {
-    let mut queue: Vec<Pos> = from.into_iter().filter(|p| way(land, *p)).collect();
-    for p in &queue {
-        reached[*p] = true;
-    }
-    while let Some(c) = queue.pop() {
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = c.step(d);
-            if way(land, q) && !reached[q] {
-                reached[q] = true;
-                queue.push(q);
-            }
+            spread(&mut reached, [gate], |p| way(land, p), &CARDINALS);
         }
     }
 }

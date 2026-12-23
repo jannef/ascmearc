@@ -105,7 +105,7 @@ fn trails_join_every_attractor_on_dry_footing() {
             let (w, h) = (land.width(), land.height());
             let trodden =
                 |p: Pos| land.is_dry_footing(p) || land.is_water(p) && land.is_walkable(p);
-            let reached = super::super::connect::flood(w, h, attractors[0], trodden);
+            let reached = super::super::connect::flood(w, h, [attractors[0]], trodden);
             for a in &attractors {
                 assert!(reached[*a], "{cell:?} seed {seed}: {a} off the trails");
             }

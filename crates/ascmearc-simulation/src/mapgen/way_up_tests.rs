@@ -61,7 +61,7 @@ fn the_drakes_floor_gets_stairs_up_beside_the_hoard_and_no_other_floor_does() {
             .expect("the drake")
             .pos;
         let (w, h) = (floor.terrain.width(), floor.terrain.height());
-        let dist = distances(w, h, way, |p| {
+        let dist = distances(w, h, [way], |p| {
             let def = CONTENT.terrain(floor.terrain[p]);
             def.walkable || def.is_closed_door()
         });

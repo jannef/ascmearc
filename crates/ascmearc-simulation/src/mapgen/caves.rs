@@ -11,7 +11,7 @@
 
 use super::connect::distances;
 use super::stairs::Given;
-use super::{Canvas, Needs, out_and_back, special, voronoi};
+use super::{Canvas, Needs, growth, out_and_back, special, voronoi};
 use crate::content::CavesParams;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -78,18 +78,12 @@ fn pools(canvas: &mut Canvas, rng: &mut Rng) {
             .map(|_| Pos::new(rng.range(1, w - 2), rng.range(1, h - 2)))
             .find(|p| dry(canvas, *p));
         let Some(seed) = seed else { continue };
-        let size = rng.range(5, 18);
-        let mut frontier = vec![seed];
-        let mut filled = 0;
-        while filled < size && !frontier.is_empty() {
-            let p = frontier.swap_remove(rng.index(frontier.len()));
-            if !dry(canvas, p) {
-                continue;
-            }
-            canvas.set(p, canvas.pal.water);
-            filled += 1;
-            frontier.extend(super::CARDINALS.map(|d| p.step(d)));
-        }
+        let size = rng.range(5, 18) as usize;
+        growth::blob(rng, seed, size, |p| {
+            dry(canvas, p)
+                .then(|| canvas.set(p, canvas.pal.water))
+                .is_some()
+        });
     }
 }
 
@@ -140,7 +134,7 @@ pub(super) fn patrols(canvas: &mut Canvas, rng: &mut Rng, up: Pos, needs: Needs)
         return;
     }
     let (w, h) = (canvas.width(), canvas.height());
-    let dist = distances(w, h, up, |p| canvas.is_passable(p));
+    let dist = distances(w, h, [up], |p| canvas.is_passable(p));
     let want = rng.range(2, 4);
     let mut placed = 0;
     for _ in 0..60 {
