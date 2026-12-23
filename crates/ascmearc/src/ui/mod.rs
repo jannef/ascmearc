@@ -602,6 +602,8 @@ fn draw_map(
         (grid.solid, grid.solid_sent) = (solid, false);
     }
     grid.hidden_casters = hidden_casters;
+    let cols = grid.console.cols() as usize;
+    let mut grounds = vec![None; cols * grid.console.rows() as usize];
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
@@ -654,6 +656,9 @@ fn draw_map(
                 grid.console.set_blur(sx, sy, storey);
                 continue;
             }
+            let g = cell_colour::shown(content, facts.terrain, facts.ground, facts.wall);
+            grounds[sy as usize * cols + sx as usize] = (ground_noise::blending(content, g))
+                .filter(|_| !smoke && !ground_noise::built(view, p, facts.terrain));
             // A thing on glowing terrain hides its glyph: it glows if it glows itself.
             if key.glow
                 && let CellView::Visible(t) = seen
@@ -697,6 +702,11 @@ fn draw_map(
                 }
             }
         }
+    }
+    for (i, quarters) in ground_noise::meetings(&grounds, cols) {
+        let mut ground = grid.console.ground()[i];
+        ground[5] = quarters;
+        (grid.console).set_ground((i % cols) as i32, (i / cols) as i32, ground);
     }
 }
 
@@ -799,7 +809,7 @@ struct Facts<'a> {
     top: Option<(char, Rgb)>,
     /// The terrain's own colour there: a chest's band's, a seal's mark's.
     own: Option<Rgb>,
-    /// The ground a feature stands on, which varies its background as that ground's.
+    /// The ground a feature stands on, whose background it takes.
     ground: Option<TerrainId>,
     /// The wall it is set in ([`cell_colour::wall_of`]), whose background it takes.
     wall: Option<TerrainId>,
@@ -866,16 +876,13 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12])
     // way by (`snow.rs`).
     let keep = over || snow::left_whole(def);
     let wall = !def.transparent;
-    // The terrain's own glyph varies as it; a feature's background as the ground it stands on.
+    // The terrain's own glyph varies as it; its background as the terrain that shows there.
     let fg_noise = match f.over.is_none() && f.top.is_none() && f.own.is_none() {
         true => ground_noise::of(content, f.terrain) | if def.petals { PETALS } else { 0 },
         false => 0,
     };
-    let bg_noise = match def.ground {
-        Some(_) => f.ground.map_or(0, |g| ground_noise::of(content, g)),
-        None => ground_noise::of(content, f.terrain),
-    };
-    let bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
+    let shown = cell_colour::shown(content, f.terrain, f.ground, f.wall);
+    let (bg, bg_noise) = (content.terrain(shown).bg, ground_noise::of(content, shown));
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
     let [depth, mut buried] = snow::bytes(snow, def.snow_hides, keep);
@@ -1969,6 +1976,104 @@ mod tests {
         assert!(view.snow_pack().is_some_and(|mm| mm > 0), "midwinter snow");
         assert!(!depths.is_empty(), "snowy ground seen far below");
         assert!(depths.iter().all(|&d| d > 0), "{depths:?}");
+    }
+
+    /// The quarters of each cell of a lit row of `cells` (`legend` past the player's "@", which
+    /// stands on grass) that touch another ground it blends with, as [`draw_map`] tells the shader.
+    fn quarters(cells: &str, legend: &str, earth: &str) -> Vec<u8> {
+        let w = cells.len();
+        let edge = "#".repeat(w);
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/row.toml",
+            &format!(
+                "name = \"Row\"\nambient = [255, 255, 255, 0]\nmap = '''\n{edge}\n{cells}\n{edge}\n'''\n\
+                 [legend]\n\"@\" = {{ terrain = \"grass\", spawn = \"player\" }}\n{legend}"
+            ),
+        );
+        files.insert("data/terrain/690-dirt_road.toml", earth);
+        files.insert(
+            "scenarios/row.toml",
+            "name = \"R\"\nstart_level = \"row\"\n",
+        );
+        let content = Content::load(&files).expect("test content loads");
+        let world = World::new(Arc::new(content), "row", None).expect("scenario starts");
+        let view = world.perception();
+        let anims = AnimTable::new(
+            (view.content(), &LOOKS.anims),
+            |_| 0,
+            true,
+            Default::default(),
+        );
+        let mut grid = MapGrid::default();
+        grid.console.resize(w as u32, 3);
+        draw_map(
+            &mut grid,
+            (&view, &LOOKS),
+            &anims,
+            &key(w as i32, 3),
+            true,
+            false,
+        );
+        (grid.console.ground()[w..2 * w].iter())
+            .map(|g| g[5])
+            .collect()
+    }
+
+    /// The shader varies a ground that blends by the background's profile, so every terrain that
+    /// shows one is sent one, a feature whose ground the player does not know too.
+    #[test]
+    fn a_ground_that_blends_has_a_profile() {
+        let world = pool_world();
+        let view = world.perception();
+        let content = view.content();
+        let mut blending = 0;
+        for def in content.terrain_defs() {
+            let terrain = content.terrain_id(&def.id).expect("its own id");
+            if ground_noise::blending(content, terrain).is_none() {
+                continue;
+            }
+            let facts = Facts {
+                terrain,
+                remembered: true,
+                over: None,
+                top: None,
+                own: None,
+                ground: None,
+                wall: None,
+                snow: 0,
+                trodden: 0,
+                char: None,
+                stain: None,
+                zone: None,
+            };
+            let (_, ground) = compose(&view, Pos::new(2, 1), &facts);
+            assert!(ground[3] > 0, "{}", def.id);
+            blending += 1;
+        }
+        assert!(blending > 0);
+    }
+
+    const EARTH: &str = include_str!("../../../../assets/data/terrain/690-dirt_road.toml");
+
+    /// Earth runs into grass; not into or out of a doorway, though the door stands on earth, nor
+    /// out from under a roof.
+    #[test]
+    fn no_ground_blends_through_a_door_or_out_from_under_a_roof() {
+        let earth = "\",\" = { terrain = \"dirt_road\" }\n";
+        assert_eq!(quarters("#@,#", earth, EARTH), [0, 0b1010, 0b0101, 0]);
+        let door = "\",\" = { terrain = \"door_open\", ground = \"dirt_road\" }\n";
+        assert_eq!(quarters("#@,#", door, EARTH), [0; 4]);
+        let roofed = format!("{EARTH}\nroofed = true\n");
+        assert_eq!(quarters("#@,#", earth, &roofed), [0; 4]);
+    }
+
+    /// A lone cell of water is a well, its sides straight; a pool's shore is ragged.
+    #[test]
+    fn a_well_keeps_its_sides_and_a_pool_has_a_shore() {
+        let water = "\"~\" = { terrain = \"water\" }\n";
+        assert_eq!(quarters("#@~#", water, EARTH), [0; 4]);
+        assert_eq!(quarters("#@~~#", water, EARTH), [0, 0b1010, 0b0101, 0, 0]);
     }
 
     /// Water and an altar on both sides of a door; the player looks, then closes the door.
