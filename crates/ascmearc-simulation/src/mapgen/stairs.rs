@@ -282,15 +282,11 @@ impl<'a> Stack<'a> {
             // Two opposite corners of the box round the cells below: as none of those lies farther
             // off than both, a cell near both is not tried with each.
             let corners = next.map(|next| {
-                let low = next
-                    .iter()
-                    .copied()
-                    .reduce(|a, b| Pos::new(a.x.min(b.x), a.y.min(b.y)));
-                let high = next
-                    .iter()
-                    .copied()
-                    .reduce(|a, b| Pos::new(a.x.max(b.x), a.y.max(b.y)));
-                [low, high]
+                let cells = || next.iter().copied();
+                [
+                    cells().reduce(|a, b| Pos::new(a.x.min(b.x), a.y.min(b.y))),
+                    cells().reduce(|a, b| Pos::new(a.x.max(b.x), a.y.max(b.y))),
+                ]
             });
             open.push(
                 (common.into_iter().flat_map(Rect::cells))

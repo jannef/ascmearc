@@ -5,8 +5,8 @@
 //! starts with a worker of its own, idle.
 //!
 //! A square's terrain is a pure function of the campaign, the run's seed, and the square
-//! ([`Lay::terrain`], which the world hands the thread as it starts); its contents are drawn in the turn, from the run as it
-//! stands ([`crate::mapgen::contents`]), and the worker never makes them. So the action that
+//! ([`Lay::terrain`], the run's lay handed to the thread as it starts); its contents are drawn in
+//! the turn, from the run as it stands ([`crate::mapgen::contents`]), and the worker never makes them. So the action that
 //! commits a square takes the terrain the worker made, waits for the one it is making, or makes
 //! it itself, and the state is the same whichever it does: the worker's timing changes how long
 //! an action takes, never what it does. It reads no clock and does no I/O.
