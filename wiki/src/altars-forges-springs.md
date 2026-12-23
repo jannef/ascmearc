@@ -264,8 +264,11 @@ marked "altar", and cost none of your picks.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
 - A Blind prophet feels the eight cells beside them and remembers what they felt, lit or dark. The
-  undead and constructs are hidden from them even there: one shows on the turn it strikes them or
-  they strike it. On the overworld they sense nothing beyond the cells beside them.
+  undead, constructs, and everything else with no heartbeat ([the
+  Follower](creature-behaviour.md#the-follower) too) are hidden from them even there: one shows on
+  the turn it strikes them or they strike it. Of a creature farther off they know what it is and how
+  hurt, not what it wears or what lies under it. They search only the cells beside them. On the
+  overworld they sense nothing beyond the cells beside them.
 - No gaze meets a Blind prophet's eyes and no flash dazzles them. If they share the senses of an
   animal companion or a familiar, they see what it sees.
 - To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,

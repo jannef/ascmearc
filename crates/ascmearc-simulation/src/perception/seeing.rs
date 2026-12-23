@@ -194,8 +194,8 @@ pub(super) struct Seeing {
     /// The open cells the player's own eyes see (not Blood scent's, not the bond's), and their
     /// own: where their look reaches (`world/combat/notice.rs`).
     pub(super) by_eye: Window<bool>,
-    /// The hostiles the bond's beast shows the player though they have not noticed them: those
-    /// its eyes see that it has noticed itself, and those its nose finds (noticed or not).
+    /// Whom the bond's beast shows the player though they have not noticed them: those its eyes
+    /// see that it has noticed itself or are no foes, and the hostiles its nose finds (noticed or not).
     pub(super) bond_known: Vec<ActorId>,
 }
 
@@ -258,19 +258,20 @@ impl Seeing {
                 seeing.show(p);
             }
         }
-        // Blind prophet: the living near, through any wall, noticed as what the eye reaches is.
-        for (id, p) in quick(v) {
-            seeing.scented.push(id);
-            seeing.by_eye[p] = true;
-            if seeing.sight.get(p) != Some(&Sight::Seen) {
-                seeing.show(p);
-            }
-        }
         // The beast's viewpoint: what it sees by its eyes, and the hostiles its nose finds.
         let bond_seen = match &los.bond {
             Some(bond) => seeing.see_by_bond(v, bond, lights),
             None => Vec::new(),
         };
+        // Blind prophet: the living near, through any wall, noticed as what the eye reaches is.
+        for (id, p) in quick(v) {
+            seeing.scented.push(id);
+            seeing.by_eye[p] = true;
+            if seeing.sight[p] == Sight::Hidden {
+                seeing.sight[p] = Sight::Sensed;
+                seeing.visible_cells.push(p);
+            }
+        }
 
         // Wall completion: opaque cells bounding a transparent cell seen by eye (the companion's
         // too, within its own sight).
@@ -378,11 +379,11 @@ impl Seeing {
             }
         }
         // Through its eyes the player sees the hostiles it has noticed, not more (noticing,
-        // `world/combat/notice.rs`).
+        // `world/combat/notice.rs`), and whoever is no foe.
         let beast = bond.beast;
         let there = state.loaded(&beast.level);
         let noticed = (state.actors.of(&there))
-            .filter(|a| beast.noticed.contains_key(&a.key) && hostile(state, content, beast, a))
+            .filter(|a| beast.noticed.contains_key(&a.key) || !hostile(state, content, beast, a))
             .filter(|a| !world::invisible_to(beast, a))
             .filter(|a| bond.los.contains(a.pos))
             .filter(|a| sight::sees(state, content, lights, &bond.los, &bond.eye, a.pos))

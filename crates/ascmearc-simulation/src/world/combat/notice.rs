@@ -234,8 +234,8 @@ impl World {
     /// The player's look (module docs), from `perceive` once the snapshot is computed (their
     /// lapsed entries went before it, `World::look_round`): each actor their own eyes reach
     /// (`Perception::reached`) is refreshed if noticed or not hostile (noticed with no check, as a
-    /// blind prophet notices all they sense), else checked for (once a turn for each), and each noticed by the check marks Spot's
-    /// `sight` use. Returns whether the set now holds other actors than before, so the
+    /// blind prophet notices all they sense), else checked for (once a turn for each), and each
+    /// noticed by the check marks Spot's `sight` use. Returns whether the set now holds other actors than before, so the
     /// snapshot, which leaves out the unnoticed, must see its actors again.
     pub(in crate::world) fn player_looks(&mut self) -> bool {
         let Some(rules) = rules(&self.content) else {

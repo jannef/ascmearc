@@ -23,7 +23,8 @@
 //!
 //! **To the blind** (Blind prophet, [`Actor::is_blind`]) neither shadow nor invisibility matters:
 //! they sense the living (`perception/seeing.rs`), and miss whatever is not alive (`lifeless`),
-//! however near, but for the turn it strikes them or they strike it.
+//! however near, but for the turn it strikes them or they strike it, or while their bond's beast
+//! sees it.
 //!
 //! **Creature sight** ([`invisible_to`]): a creature does not see an invisible actor (the player
 //! who drank the potion of the unseen, an invisible duergar to the player's allies) unless it is
@@ -130,6 +131,7 @@ pub(crate) fn unseen_by_player(
     let turn = state.turn;
     // Seeing shows the unnoticed too: a sense beyond sight shows what it shows.
     let seeing = player.is(Trait::SeesInvisible);
+    let blind = player.is_blind();
     // Every actor perception may show (the loaded chunks', `perception/actors.rs`): one left
     // out here would be shown however hidden it is.
     let shown = state.loaded(&player.level);
@@ -138,7 +140,8 @@ pub(crate) fn unseen_by_player(
         .filter(|a| !scented.contains(&a.id))
         .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
         .filter_map(|a| {
-            let missed = eyes_miss(player, a, dim);
+            // A blind player's beast sees for them what is not alive.
+            let missed = eyes_miss(player, a, dim).filter(|_| !(blind && known.contains(&a.id)));
             let unnoticed =
                 !seeing && !known.contains(&a.id) && !notice::knows(state, content, player, a);
             (missed.is_some() || unnoticed).then_some(Concealed {
@@ -186,7 +189,8 @@ impl World {
         if fade_refused(&content, me, fading).is_some() || me.effects.hides(&content) {
             return;
         }
-        let seen = self.perception.shows(id);
+        // The blind sense it as before.
+        let seen = self.perception.shows(id) && !self.state.player().is_blind();
         let who = self.called_phrase(me);
         self.fade(id, fading, events);
         if seen {
@@ -216,7 +220,10 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        if me.is(Trait::Invisible) || !self.perception.in_sight(me.pos) {
+        if me.is(Trait::Invisible)
+            || !self.perception.in_sight(me.pos)
+            || self.state.player().is_blind()
+        {
             return;
         }
         let who = self.called_phrase(me);

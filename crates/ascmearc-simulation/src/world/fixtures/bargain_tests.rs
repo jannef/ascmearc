@@ -3,7 +3,7 @@
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
 use crate::ability::{Ability, Unavailable};
-use crate::action::{Action, Meal, ReadTarget};
+use crate::action::{Action, Event, Meal, ReadTarget};
 use crate::combat::Strike;
 use crate::content::{ItemHarm, OutcomeDef, OutcomeKind, TalentId, ZoneKind};
 use crate::damage::Damage;
@@ -758,6 +758,16 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     for p in felt.filter(|&p| p != w.state.actors[&kobold].pos) {
         assert_eq!(w.perception.in_sight(p), p.chebyshev(here) <= 1, "{p:?}");
     }
+    // Of the kobold's cell they learn nothing but who is there.
+    let at = w.state.actors[&kobold].pos;
+    let dagger = Stack::one(object(&w, "dagger"));
+    wear(&mut w, kobold, dagger.clone());
+    let pile = vec![dagger];
+    w.state.current_mut().objects.insert(at, pile);
+    w.perceive(&mut Vec::new());
+    assert!(w.perception.shows(kobold) && w.perception().objects(at).is_empty());
+    assert!(w.perception().gear(kobold).next().is_none());
+    assert_eq!(w.state.current().terrain.remembered(at), None);
     assert!(w.perception().light_sources().is_empty());
     assert!(
         !w.perception.dazzled(),
@@ -780,4 +790,21 @@ fn the_undead_show_to_a_blind_prophet_only_as_they_touch_them() {
     w.glimpse(skeleton, w.state.player, true);
     w.perceive(&mut Vec::new());
     assert!(w.perception.shows(skeleton));
+}
+
+#[test]
+fn a_blind_prophet_sees_no_fire_but_beside_them() {
+    let mut w = blind_hall();
+    let here = w.player_pos();
+    let outcomes = run(&mut w, "effect:fireball@6,2");
+    let shown: Vec<Pos> = (outcomes.iter().flat_map(|o| &o.events))
+        .filter_map(|e| match e {
+            Event::Spell { cells, .. } => Some(cells),
+            _ => None,
+        })
+        .flatten()
+        .copied()
+        .collect();
+    assert!(!shown.is_empty());
+    assert!(shown.iter().all(|p| p.chebyshev(here) <= 1), "{shown:?}");
 }

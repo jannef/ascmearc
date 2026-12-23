@@ -155,7 +155,7 @@ impl<'a> PerceptionView<'a> {
     /// The price of `stack` lying at `p`, a cell in sight, if it is for sale there (look mode:
     /// "a dagger (for sale, 45 gold)").
     pub fn price_tag(&self, p: Pos, stack: &Stack) -> Option<u32> {
-        if !self.snapshot.sees_actors_at(p) {
+        if !self.snapshot.sees_things_at(p) {
             return None;
         }
         self.shop_at(p)?.price(stack)
