@@ -2,11 +2,43 @@
 //! between the places of `content/plan.rs` stand and the passages between them cross. A function
 //! of the content and the seed, worked out as the run starts and never saved.
 
-use super::stairs;
-use crate::chunk::Chunk;
-use crate::content::{Content, Stair, crossings};
+use super::local::Fall;
+use super::{GenError, Terrain, fill, square_terrain, stairs};
+use crate::chunk::{CHUNK, Chunk};
+use crate::content::{Content, Stair, crossings, parse_rock};
 use crate::geom::Pos;
 use crate::rng::Rng;
+
+/// The lay of a run's world, all its chunks' terrain is made from besides the content and the seed.
+#[derive(Debug, PartialEq)]
+pub(crate) struct Lay {
+    pub fall: Fall,
+    /// Empty for a campaign with no world.
+    pub plan: Plan,
+}
+
+impl Lay {
+    /// `None` for a campaign with no overworld.
+    pub fn of_run(content: &Content, campaign: &str, seed: u64) -> Option<Self> {
+        Some(Self {
+            fall: Fall::of_world(content, campaign, seed)?,
+            plan: Plan::of_run(content, campaign, seed).unwrap_or_default(),
+        })
+    }
+
+    /// The terrain of the chunk of key `id` ([`Content::world_square`]).
+    pub fn terrain(
+        &self,
+        content: &Content,
+        at: (&str, u64),
+        id: &str,
+    ) -> Result<Terrain, GenError> {
+        match parse_rock(id) {
+            Some((c, z)) if z != 0 => fill::deep_rock(content, at, (id, c, z), &self.plan),
+            _ => square_terrain(content, at, id, (CHUNK, CHUNK), &self.fall),
+        }
+    }
+}
 
 /// A tunnel between two places side by side at one depth.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

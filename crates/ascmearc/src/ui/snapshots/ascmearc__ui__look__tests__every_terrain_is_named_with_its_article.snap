@@ -163,6 +163,7 @@ seal_gate: A seal gate.
 seal_gate_open: An open seal gate.
 seal_stone: A seal-stone.
 adamant: An adamant wall.
+stairwell: A stairwell wall.
 vein_iron: A vein of iron ore.
 vein_copper: A vein of copper ore.
 vein_tin: A vein of tin ore.

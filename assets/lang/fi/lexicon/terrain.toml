@@ -146,6 +146,7 @@ spent_altar = "ehtynyt/47 alttari/6"
 dry_spring = "kuivunut/47 lähde/48*F"
 spring = "lähde/48*F"
 spruce = { word = "kuusi/24", forms = { loc = "ine" } }
+stairwell = "porraskuilun seinä/10"
 statue = "kulunut/47 patsas/41"
 steading = "maa|tila/9"
 stubble = "sänki/7*G"

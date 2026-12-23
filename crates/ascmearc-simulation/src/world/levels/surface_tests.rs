@@ -242,16 +242,16 @@ fn circling_a_four_chunk_corner_makes_and_changes_nothing() {
 
 /// The run's fall, what its squares are made with.
 fn fall(w: &World) -> &crate::mapgen::Fall {
-    w.fall.as_deref().expect("the run's fall")
+    &w.lay.as_deref().expect("the run's lay").fall
 }
 
 #[test]
-fn a_run_on_the_surface_has_the_fall_of_its_campaign_and_seed_made_and_loaded() {
+fn a_run_on_the_surface_has_the_lay_of_its_campaign_and_seed_made_and_loaded() {
     // Made once as the world is made or loaded, never saved.
     let w = walk();
-    let fresh = crate::mapgen::Fall::of_world(&w.content, &w.state.campaign, w.state.seed);
+    let fresh = crate::mapgen::Lay::of_run(&w.content, &w.state.campaign, w.state.seed);
     assert!(fresh.is_some());
-    assert_eq!(w.fall.as_deref(), fresh.as_ref());
+    assert_eq!(w.lay.as_deref(), fresh.as_ref());
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(loaded.fall.as_deref(), fresh.as_ref());
+    assert_eq!(loaded.lay.as_deref(), fresh.as_ref());
 }
