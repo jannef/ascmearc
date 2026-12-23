@@ -43,9 +43,14 @@ fn afloat() -> World {
 
 /// Rocks taken up until the player is under `level`.
 fn carry(w: &mut World, level: Burden) {
-    while w.actor_load(w.state.player).expect("load").burden() < level {
+    let laden = |w: &World| w.actor_load(w.state.player).expect("load").burden() >= level;
+    for _ in 0..1000 {
+        if laden(w) {
+            break;
+        }
         gives(w, "rock", 1);
     }
+    assert!(laden(w), "a thousand rocks are not enough for {level:?}");
     w.perceive(&mut Vec::new());
 }
 
