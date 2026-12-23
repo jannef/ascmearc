@@ -1,9 +1,8 @@
-//! The movement talents: what a talent does to how the holder moves: burden, travel,
-//! terrain, water and ice, and speed. [`MovementEffect`] is the data (a talent's `[[effect]]` of
-//! one of [`MovementEffect::KINDS`]), [`MovementMods`] the sum every rule reads
-//! (`TalentMods::movement`). A new effect of the area is a variant here, its field and its arm in
-//! [`MovementMods::add`] here, its wiki text in `xtask/src/wiki/talents/movement.rs`, and its one
-//! read.
+//! The movement talents: what a talent does to how the holder moves: burden, travel, terrain, water
+//! and ice, and speed. [`MovementEffect`] is the data (a talent's `[[effect]]`), [`MovementMods`]
+//! the sum every rule reads (`TalentMods::movement`). A new effect of the area is a variant here,
+//! its field and its arm in [`MovementMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/movement.rs`, and its one read.
 
 use crate::content::{Content, TerrainId, TraitSet};
 use crate::temperature::Temperature;
@@ -120,29 +119,6 @@ impl WarmthBand {
             .position(|b| b.below.is_none_or(|below| t < Temperature::degrees(below)))
             .unwrap_or(bands.len().saturating_sub(1))
     }
-}
-
-impl MovementEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`MovementEffect`]).
-    pub const KINDS: [&'static str; 16] = [
-        "burden_dex",
-        "burden_ease",
-        "carry_percent",
-        "climb_percent",
-        "ignore_burdened",
-        "light_on_ice",
-        "plunge_proof",
-        "speed_percent",
-        "step_percent",
-        "stout",
-        "swimmer",
-        "temperature_speed",
-        "terrain_as",
-        "trait",
-        "travel_percent",
-        "wading_proof",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

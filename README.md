@@ -91,6 +91,8 @@ screenshots and a tour of every feature.
 - **On your computer:** download the
   [latest release](https://github.com/jannef/ascmearc/releases/latest) for Windows, macOS (Apple
   silicon), or Linux, unpack it, and run it.
+- **In a terminal:** the Linux and macOS downloads after v0.29.0 also hold `ascmearc-tui`, the same
+  game drawn as text; run `./ascmearc-tui` in a terminal with 24-bit colour.
 - **New to the game?** Start with [Your first run](https://ascmearc.com/wiki/first-run.html).
   The [Controls](https://ascmearc.com/wiki/controls.html) page lists the keys, and in
   the game `?` shows them as you have bound them. Every key you play with can be rebound; the

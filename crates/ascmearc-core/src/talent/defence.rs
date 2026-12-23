@@ -1,9 +1,8 @@
-//! The defence talents: what a talent does to the holder's defences: Defence, Protection,
-//! natural armour, combat stances, pain, and resistances. [`DefenceEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`DefenceEffect::KINDS`]), [`DefenceMods`] the sum every rule reads
-//! (`TalentMods::defence`). A new effect of the area is a variant here, its field and its arm in
-//! [`DefenceMods::add`] here, its wiki text in `xtask/src/wiki/talents/defence.rs`, and its one
-//! read.
+//! The defence talents: what a talent does to the holder's defences: Defence, Protection, natural
+//! armour, combat stances, pain, and resistances. [`DefenceEffect`] is the data (a talent's
+//! `[[effect]]`), [`DefenceMods`] the sum every rule reads (`TalentMods::defence`). A new effect of
+//! the area is a variant here, its field and its arm in [`DefenceMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/defence.rs`, and its one read.
 
 use crate::content::CombatStance;
 use serde::Deserialize;
@@ -61,28 +60,6 @@ pub enum DefenceEffect {
     SmallTarget { value: i32 },
     /// The damage bursts and bolts (traps, scrolls) do it, this percent more (negative: less).
     SpellDamagePercent { value: i32 },
-}
-
-impl DefenceEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`DefenceEffect`]).
-    pub const KINDS: [&'static str; 15] = [
-        "barbs",
-        "deflection",
-        "dodge",
-        "missile_dodge",
-        "natural",
-        "pain",
-        "protection",
-        "resist",
-        "slip_percent",
-        "small_target",
-        "spell_damage_percent",
-        "stance",
-        "stance_costs",
-        "stance_dodge",
-        "stance_to_hit",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

@@ -94,14 +94,13 @@ fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
     let p = at + vec2(f32(LIGHT_MARGIN));
     let t = vec2<i32>(floor(p));
     var ways = array(vec3(0.0), vec3(0.0), vec3(0.0));
+    let shows = lights_shown(t);
     let step = light_table.shadow.zw;
     if any(step != vec2(0.0)) {
-        let sky = light_sky(t);
-        ways[0] = vec3(-normalize(step), dot(sky.rgb, LUMA) * (1.0 - sky.a));
+        ways[0] = vec3(-normalize(step), dot(light_sky(t).rgb, LUMA) * shows.y);
     }
     let count = min(light_table.count, arrayLength(&light_table.lights));
     let reach = light_reach(t);
-    let shows = lights_shown(t);
     for (var i = 0u; i < count; i++) {
         let named = i < light_table.reached;
         if named && !reached(reach, i) {
@@ -109,7 +108,7 @@ fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
         }
         let light = light_table.lights[i];
         let d = light.place.xy - p;
-        var level = dot(light.color.rgb, LUMA) * light.place.w * light_falloff(light, p) * shows;
+        var level = dot(light.color.rgb, LUMA) * light.place.w * light_falloff(light, p) * shows.x;
         if level <= ways[SHEEN_LIGHTS - 1].z || dot(d, d) < 0.25 {
             continue;
         }

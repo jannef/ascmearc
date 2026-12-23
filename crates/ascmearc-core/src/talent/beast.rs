@@ -1,9 +1,8 @@
-//! The beast talents: what a talent does with the holder's companion, its
-//! familiar, and beasts. [`BeastEffect`] is the data (a talent's `[[effect]]` of one of
-//! [`BeastEffect::KINDS`]), [`BeastMods`] the sum every rule reads (`TalentMods::beast`). One
-//! of the areas of [`crate::content::TalentEffect`] and [`crate::talent::TalentMods`]: a new beast
-//! effect is a variant here, its field and its arm in [`BeastMods::add`] here, its wiki text in
-//! `xtask/src/wiki/talents/beast.rs`, and its one read.
+//! The beast talents: what a talent does with the holder's companion, its familiar, and beasts.
+//! [`BeastEffect`] is the data (a talent's `[[effect]]`), [`BeastMods`] the sum every rule reads
+//! (`TalentMods::beast`). One of the areas of [`crate::content::TalentEffect`] and
+//! [`crate::talent::TalentMods`]: a new beast effect is a variant here, its field and its arm in
+//! [`BeastMods::add`] here, its wiki text in `xtask/src/wiki/talents/beast.rs`, and its one read.
 
 use serde::Deserialize;
 
@@ -31,20 +30,6 @@ pub enum BeastEffect {
     /// Creatures whose type carries tag `tag` are neutral to it until it attacks one of that
     /// type: Beast-friend's rule by tag (Rat-king's court's vermin; `world/allies/beast_friend.rs`).
     KinTo { tag: String },
-}
-
-impl BeastEffect {
-    /// The `kind`s of the data that are beast effects, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`BeastEffect`]).
-    pub const KINDS: [&'static str; 7] = [
-        "beast_friend",
-        "companion",
-        "kin_to",
-        "pack_tactics",
-        "shared_buffs",
-        "shared_sight",
-        "tame",
-    ];
 }
 
 /// What an actor's beast talents do, summed: one field per effect kind, read by one rule each.
@@ -83,40 +68,5 @@ impl BeastMods {
                 }
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Every kind in [`BeastEffect::KINDS`] is a variant of its own, and every variant is in it
-    /// (the match below stops compiling when a variant is added: add its kind too).
-    #[test]
-    fn kinds_are_the_variants() {
-        let mut seen = Vec::new();
-        for kind in BeastEffect::KINDS {
-            let fields = match kind {
-                "tame" => "bonus = 1",
-                "pack_tactics" => "to_hit = 1",
-                "kin_to" => "tag = \"vermin\"",
-                _ => "",
-            };
-            let effect: BeastEffect = toml::from_str(&format!("kind = \"{kind}\"\n{fields}"))
-                .unwrap_or_else(|e| panic!("{kind}: {e}"));
-            let variant = std::mem::discriminant(&effect);
-            assert!(!seen.contains(&variant), "{kind} twice");
-            seen.push(variant);
-            match effect {
-                BeastEffect::Companion
-                | BeastEffect::Tame { .. }
-                | BeastEffect::SharedSight
-                | BeastEffect::SharedBuffs
-                | BeastEffect::PackTactics { .. }
-                | BeastEffect::BeastFriend
-                | BeastEffect::KinTo { .. } => {}
-            }
-        }
-        assert_eq!(seen.len(), 7, "one kind a variant");
     }
 }

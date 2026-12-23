@@ -5,7 +5,7 @@
 use super::*;
 use crate::shaders::FACTS as CELL_FACTS;
 use crate::shaders::tests::{compile, layout, shader_uint};
-use ascmearc_engine::{CellMask, Light};
+use ascmearc_engine::{Casters, CellMask, Light};
 use std::mem::offset_of;
 
 /// Writes what every accessor reads of row 0's cells from x = -1 to 2 (`facts`), and every byte
@@ -124,6 +124,7 @@ fn fixture() -> Fixture {
                 ),
                 sky: Some(ne(&[FLOATS[1], FLOATS[0]])),
                 ease: Some(bytes(4, 0)),
+                casters: Casters::default(),
             }),
         },
         solid: Solid {

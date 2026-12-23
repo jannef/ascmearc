@@ -1,8 +1,8 @@
-//! The hunger talents: what a talent does to the holder's hunger and meals: nutrition,
-//! rotten food, and corpses. [`HungerEffect`] is the data (a talent's `[[effect]]` of one of
-//! [`HungerEffect::KINDS`]), [`HungerMods`] the sum every rule reads (`TalentMods::hunger`). A new
-//! effect of the area is a variant here, its field and its arm in [`HungerMods::add`] here, its
-//! wiki text in `xtask/src/wiki/talents/hunger.rs`, and its one read.
+//! The hunger talents: what a talent does to the holder's hunger and meals: nutrition, rotten food,
+//! and corpses. [`HungerEffect`] is the data (a talent's `[[effect]]`), [`HungerMods`] the sum
+//! every rule reads (`TalentMods::hunger`). A new effect of the area is a variant here, its field
+//! and its arm in [`HungerMods::add`] here, its wiki text in `xtask/src/wiki/talents/hunger.rs`,
+//! and its one read.
 
 use crate::content::Content;
 use crate::dice::Dice;
@@ -60,29 +60,6 @@ pub enum HungerEffect {
         object: Option<String>,
         dice: Dice,
     },
-}
-
-impl HungerEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`HungerEffect`]).
-    pub const KINDS: [&'static str; 16] = [
-        "bloated_training",
-        "bloated_unslowed",
-        "capacity_percent",
-        "corpse_harmless",
-        "corpse_stats_percent",
-        "craves",
-        "eats_rotten",
-        "hunger_harm",
-        "hunger_percent",
-        "iron_stomach",
-        "meal_heals",
-        "no_bloating",
-        "no_exertion",
-        "no_hunger_weakness",
-        "rot_harm_percent",
-        "smell_rot",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one
