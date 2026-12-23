@@ -101,7 +101,7 @@
 #              next to stairs nor on a patrol; an id named twice comes up twice as often
 #              (default none)
 #   traps_per_level  [least, most] traps a level gets (default [2, 4])
-#   secret_doors  [least, most] doors the rooms generator hides on a level (secret doors; default
+#   secret_doors  [least, most] doors hidden on a level (secret doors; default
 #              none): only doors the stairs and every key are reached
 #              without, so a level may get fewer
 #   hidden_danger_percent  how much harder its hidden features (secret doors, hidden traps)
@@ -132,7 +132,7 @@
 #   ambient    [r, g, b, uv] light everywhere (default none)
 #   temperature  °C on its levels (default 10, the dungeon
 #              default): water there freezes below 0
-#   key        a key (objects.toml): the rooms generator locks the door of up to
+#   key        a key (objects.toml): a floor of rooms locks the door of up to
 #              two rooms that have only one (the mines generator, of up to two chambers), with the lock this key opens, and leaves the key
 #              where the player reaches it without unlocking anything (default none: no locks)
 #   danger     how dangerous its floors are, and the item level of their loot: every floor

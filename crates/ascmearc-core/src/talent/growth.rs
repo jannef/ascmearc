@@ -1,8 +1,8 @@
-//! The growth talents: what a talent does to how the holder grows: experience, skill rolls,
-//! talent picks, weapon ranks, and skills. [`GrowthEffect`] is the data (a talent's `[[effect]]` of
-//! one of [`GrowthEffect::KINDS`]), [`GrowthMods`] the sum every rule reads (`TalentMods::growth`).
-//! A new effect of the area is a variant here, its field and its arm in [`GrowthMods::add`] here,
-//! its wiki text in `xtask/src/wiki/talents/growth.rs`, and its one read.
+//! The growth talents: what a talent does to how the holder grows: experience, skill rolls, talent
+//! picks, weapon ranks, and skills. [`GrowthEffect`] is the data (a talent's `[[effect]]`),
+//! [`GrowthMods`] the sum every rule reads (`TalentMods::growth`). A new effect of the area is a
+//! variant here, its field and its arm in [`GrowthMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/growth.rs`, and its one read.
 
 use crate::content::{Content, Ref, SkillDef};
 use crate::skills::SkillId;
@@ -61,22 +61,6 @@ pub enum GrowthEffect {
     },
     /// Every skill it is trained in counts this much higher (Master of none).
     TrainedSkills { value: i32 },
-}
-
-impl GrowthEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`GrowthEffect`]).
-    pub const KINDS: [&'static str; 9] = [
-        "extra_pick",
-        "free_pick",
-        "skill",
-        "skill_rolls",
-        "take_up_skills",
-        "trained_skills",
-        "trains",
-        "weapon_values",
-        "xp_percent",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

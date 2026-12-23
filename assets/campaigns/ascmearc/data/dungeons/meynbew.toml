@@ -14,7 +14,8 @@ arrival = "The air hums. Every wall here is crystal, and every crystal is listen
 depth = 4
 
 [dungeon.level]
-generator = { kind = "rooms" }
+# Halls cut by no one: no plain box is drawn among them.
+generator = { kind = "voronoi", shapes = { oval = 2, octagon = 3, cross = 3 }, sizes = [[2, [7, 12], [5, 8]], [1, [12, 18], [7, 11]]], fill = 75 }
 size = [80, 21]
 traps = ["pit", "lightning_bolt", "frost"]
 traps_per_level = [1, 3]

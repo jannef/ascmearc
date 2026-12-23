@@ -87,16 +87,16 @@ fn an_unnoticed_creature_in_view_draws_nothing() {
 }
 
 /// Look mode over a seal gate the planner set on Grundlēas's fifth floor (the
-/// `seal_puzzle` scenario at seed 2, whose `<` sees a gate six cells east and three north)
-/// names the gate and its sign.
+/// `seal_puzzle` scenario at seed 10, whose `<` sees a gate two cells north) names the gate
+/// and its sign.
 #[test]
 fn looking_at_a_seal_gate() {
     let case = Case {
         name: "look-seal-gate",
         scenario: "seal_puzzle",
-        seed: Some(2),
+        seed: Some(10),
         run: true,
-        keys: Some("l Right Right Right Right Right Right Up Up Up"),
+        keys: Some("l Up Up"),
         ..BASE
     };
     check(&case);

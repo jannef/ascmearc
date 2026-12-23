@@ -1,8 +1,7 @@
-//! The sign talents: what a birth sign's gifts do: the sign actives
-//! and what makes them stronger. [`SignEffect`] is the data (a talent's `[[effect]]` of one of
-//! [`SignEffect::KINDS`]), [`SignMods`] the sum every rule reads (`TalentMods::sign`). A new effect
-//! of the area is a variant here, its field and its arm in [`SignMods::add`] here, its wiki text in
-//! `xtask/src/wiki/talents/sign.rs`, and its one read.
+//! The sign talents: what a birth sign's gifts do: the sign actives and what makes them stronger.
+//! [`SignEffect`] is the data (a talent's `[[effect]]`), [`SignMods`] the sum every rule reads
+//! (`TalentMods::sign`). A new effect of the area is a variant here, its field and its arm in
+//! [`SignMods::add`] here, its wiki text in `xtask/src/wiki/talents/sign.rs`, and its one read.
 
 use crate::content::{
     Content, DamageTypeDef, DamageTypeId, LightId, LightPreset, Ref, StatusDef, StatusId,
@@ -86,19 +85,6 @@ pub enum SignEffect {
 }
 
 impl SignEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`SignEffect`]).
-    pub const KINDS: [&'static str; 8] = [
-        "blaze",
-        "fire_breath",
-        "horn_of_plenty",
-        "horns_grace",
-        "hounds_bay",
-        "petrifying_gaze",
-        "stare",
-        "wildfire",
-    ];
-
     /// How far a cell it aims at may be, in cells (a disc): the Transfixing stare's and Fire
     /// breath's `range` ([`crate::ability::Ability::reach`]); `None` for an effect that aims at
     /// no cell.

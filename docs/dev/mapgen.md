@@ -197,7 +197,7 @@ One line each of what a new one must keep; the module docs list the steps.
 
 ### The room graph and the seals
 
-`graph::Plan` is a rooms floor as a graph; `seals::plan` cuts its spine at the smallest cuts into
+`graph::Plan` is a floor of rooms as a graph; `seals::plan` cuts its spine at the smallest cuts into
 gates and puts each stone in the region before. `seals::validate` floods from the `<` opening
 each gate whose stone it reaches, eight ways as the player walks; a gate of the run never opens
 there. A room with a gate or stone is never locked, special, or a shop.
