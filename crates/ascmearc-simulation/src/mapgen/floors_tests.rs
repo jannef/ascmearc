@@ -529,7 +529,6 @@ fn shops_as_planned(f: &Made) -> Result<(), String> {
 
 #[test]
 fn a_floor_has_at_most_one_shop_with_its_keeper_and_caves_none() {
-    assert!(SWEPT.iter().any(|f| !f.level.shops.is_empty()));
     holds(shops_as_planned, &SWEPT);
 }
 
@@ -554,9 +553,6 @@ fn veins_of_its_ores(f: &Made) -> Result<(), String> {
 
 #[test]
 fn veins_are_of_the_branch_s_ores_at_their_dangers() {
-    let veins =
-        |f: &Made| (f.level.terrain.cells().iter()).any(|t| CONTENT.mining().vein_of(*t).is_some());
-    assert!(SWEPT.iter().any(veins));
     holds(veins_of_its_ores, &SWEPT);
 }
 
@@ -624,7 +620,6 @@ fn key_far_from_its_doors(f: &Made) -> Result<(), String> {
 
 #[test]
 fn a_locked_room_s_key_lies_far_from_its_door() {
-    assert!(SWEPT.iter().any(|f| !locked(f).0.is_empty()));
     holds(key_far_from_its_doors, &SWEPT);
 }
 
@@ -685,6 +680,67 @@ fn the_population_is_of_its_branch_s_folk_and_count() {
             );
         }
     }
+}
+
+/// What the rules are about occurs in the few seeds swept: a rule never tried holds for nothing.
+#[test]
+fn the_floors_swept_have_what_their_rules_are_about() {
+    type Has = fn(&Made) -> bool;
+    let cases: [(&str, Has); 14] = [
+        ("as many special rooms as the odds allow", |f| {
+            let most = usize::from(f.plan.room_odds.per_level);
+            most > 0 && drawn_rooms(&CONTENT, &f.level).count() == most
+        }),
+        ("two rooms to lie apart", |f| f.level.rooms.len() > 1),
+        ("a sealed room", |f| {
+            f.level
+                .rooms
+                .iter()
+                .any(|r| CONTENT.room_effect(r.effect).sealed.is_some())
+        }),
+        ("a hidden cave", |f| {
+            f.level
+                .rooms
+                .iter()
+                .any(|r| CONTENT.room_effect(r.effect).cave.is_some())
+        }),
+        ("a patrol where a room is shunned", |f| {
+            f.level
+                .rooms
+                .iter()
+                .any(|r| CONTENT.room_effect(r.effect).shunned)
+                && f.level.creatures.iter().any(|c| !c.route.is_empty())
+        }),
+        ("a door hidden off a vault", |f| {
+            f.level.secrets.keys().any(|p| !f.stamped[*p])
+        }),
+        ("a trap where someone patrols", |f| {
+            own_traps(f).next().is_some() && f.level.creatures.iter().any(|c| !c.route.is_empty())
+        }),
+        ("a shop", |f| !f.level.shops.is_empty()),
+        ("a locked room", |f| !locked(f).0.is_empty()),
+        ("a vein", |f| {
+            let vein = |t: &TerrainId| CONTENT.mining().vein_of(*t).is_some();
+            f.level.terrain.cells().iter().any(vein)
+        }),
+        ("deep water in a cave", |f| {
+            let deep = CONTENT.terrain_id("deep_water").expect("deep water");
+            f.plan.generator.kind() == GeneratorKind::Caves
+                && f.level.terrain.cells().contains(&deep)
+        }),
+        ("a lair's hidden way down", |f| {
+            f.def.boss_at(f.depth).is_some() && !f.level.hidden.is_empty()
+        }),
+        ("a chest off a vault", |f| {
+            f.level.chests.keys().any(|p| !f.stamped[*p])
+        }),
+        ("a vault's chest", |f| {
+            f.level.chests.keys().any(|p| f.stamped[*p])
+        }),
+    ];
+    let missing = cases.iter().filter(|(_, has)| !SWEPT.iter().any(has));
+    let missing: Vec<&str> = missing.map(|(what, _)| *what).collect();
+    assert!(missing.is_empty(), "{missing:?}");
 }
 
 const RULES: [Rule; 18] = [
