@@ -23,20 +23,20 @@ needs it to show the icon). `cargo xtask web` writes the favicons.
 ## Licensing
 
 The project is GPL-3.0-only (`LICENSE`) with additional terms under section 7(b) (`NOTICE`), but
-for five libraries under `MIT OR Apache-2.0` (`ascmearc-fi`, `-lang`, `-music`, `-score`,
-`-synth`: their own `license`, `LICENSE-MIT`, `LICENSE-APACHE`, and `NOTICE-LIBRARIES`; README
-"Two licenses"). Every workspace member carries exact copies of its license files and a
-`README.md` with its copyright, so a crate copied out keeps them. `cargo xtask hygiene` checks it
-(`xtask/src/licence_files.rs`), including that **a permissive crate has no normal or build
-dependency on a GPL member** (a dev-dependency may be one). After editing a root file, copy it
-again (`cp NOTICE <crate>/`, `cp NOTICE-LIBRARIES <crate>/NOTICE`). The Credits screen shows the
-notices; the release archives and the Pages site carry the licence files
+for six libraries under `MIT OR Apache-2.0` (`ascmearc-fi`, `-floors`, `-lang`, `-music`,
+`-score`, `-synth`: their own `license`, `LICENSE-MIT`, `LICENSE-APACHE`, and
+`NOTICE-LIBRARIES`; README "Two licenses"). Every workspace member carries exact copies of its
+license files and a `README.md` with its copyright, so a crate copied out keeps them. `cargo xtask
+hygiene` checks it (`xtask/src/licence_files.rs`), including that **a permissive crate has no
+normal or build dependency on a GPL member** (a dev-dependency may be one). After editing a root
+file, copy it again (`cp NOTICE <crate>/`, `cp NOTICE-LIBRARIES <crate>/NOTICE`). The Credits
+screen shows the notices; the release archives and the Pages site carry the licence files
 (`.github/workflows/release.yml`, "Package").
 
 ## Minimum Rust versions
 
 The game builds only with the pinned toolchain (`rust-toolchain.toml`, the workspace's
-`rust-version`). The five libraries declare their own `rust-version` in their `Cargo.toml`, the
+`rust-version`). The six libraries declare their own `rust-version` in their `Cargo.toml`, the
 oldest Rust they were measured to build on; that file is the one home of the number.
 
 - **Updating `Cargo.lock`**: the resolver prefers versions that build on the lowest
@@ -56,7 +56,7 @@ oldest Rust they were measured to build on; that file is the one home of the num
 
 ## Without the standard library
 
-The five libraries are `#![no_std]` with `alloc` unless their default `std` feature is on: their
+The six libraries are `#![no_std]` with `alloc` unless their default `std` feature is on: their
 code names `core::` and `alloc::`, never `std::`, and their errors implement
 `core::error::Error`. What needs `std` sits behind it. Each library's `std` turns on its
 dependencies', and it names its siblings, `serde`, and `toml` without their default features, so

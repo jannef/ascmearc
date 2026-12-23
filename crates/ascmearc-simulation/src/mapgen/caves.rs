@@ -9,12 +9,13 @@
 //!
 //! [`open`] is the last attempt's floor, whatever the generator.
 
-use super::connect::distances;
 use super::stairs::Given;
-use super::{Canvas, Needs, growth, out_and_back, special, voronoi};
+use super::{Canvas, Needs, out_and_back, special, voronoi};
 use crate::content::CavesParams;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
+use ascmearc_floors::growth::blob;
+use ascmearc_floors::search::distances;
 
 // The tunables are [`CavesParams`] (`content/generator.rs`, `data/generators.toml`).
 
@@ -79,11 +80,18 @@ fn pools(canvas: &mut Canvas, rng: &mut Rng) {
             .find(|p| dry(canvas, *p));
         let Some(seed) = seed else { continue };
         let size = rng.range(5, 18) as usize;
-        growth::blob(rng, seed, size, |p| {
-            dry(canvas, p)
-                .then(|| canvas.set(p, canvas.pal.water))
-                .is_some()
-        });
+        blob(
+            |n| rng.below(n),
+            seed,
+            size,
+            |p| {
+                let dry = dry(canvas, p);
+                if dry {
+                    canvas.set(p, canvas.pal.water);
+                }
+                dry
+            },
+        );
     }
 }
 

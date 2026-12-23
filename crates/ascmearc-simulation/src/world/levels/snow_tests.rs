@@ -319,6 +319,21 @@ fn the_player_perceives_the_snow_only_under_the_sky() {
     assert_eq!(view.snow(Pos::new(1, 1)), 0);
 }
 
+/// Rain leaves the ground damp wherever snow would lie: under the open sky, not on water or
+/// under a roof.
+#[test]
+fn rain_dampens_the_ground_that_would_hold_snow() {
+    let mut w = field_level().world();
+    run(&mut w, "skip:200d weather:heavy skip:2h wait");
+    let view = w.perception();
+    for p in [GRASS, FOREST, BARE] {
+        assert_eq!(view.damp(p), 255, "{p:?}");
+    }
+    for p in [MARSH, ROOFED, ALTAR, WALL] {
+        assert_eq!(view.damp(p), 0, "{p:?}");
+    }
+}
+
 #[test]
 fn a_bare_tree_stands_on_the_snow_of_the_ground_around_it() {
     let w = field();

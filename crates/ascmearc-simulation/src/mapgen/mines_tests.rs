@@ -5,12 +5,12 @@
 //! attempt, the named vaults in its plot, the stopes joined to the shaft, the `>` in a stope, every
 //! vein on a lode, and the load refusing a named vault no plot holds.
 
-use super::connect::flood;
 use super::site::{MineFloor, mine_floor};
 use super::tests::describe;
 use super::*;
 use crate::content::ContentFiles;
 use crate::test_support::{any_way, rig_level};
+use ascmearc_floors::search::flood;
 use std::sync::LazyLock;
 
 static CONTENT: LazyLock<Content> =

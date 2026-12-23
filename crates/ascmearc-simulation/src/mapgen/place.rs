@@ -25,11 +25,11 @@
 //! stays the final check. Hand-authored content (vault interiors, hand-made levels) is exempt.
 
 use super::Canvas;
-use super::connect::{distances, flood};
 use crate::content::{Content, LevelTemplate, RoomEffectDef};
 use crate::door::Key;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::{distances, flood};
 
 /// A level being generated, as the placement step sees it.
 pub(super) trait Placing {

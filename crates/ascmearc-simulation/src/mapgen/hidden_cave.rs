@@ -12,7 +12,7 @@
 //!
 //! 1. a start drawn among the deep rock: cells at least [`DEEP`] (Chebyshev) from any open cell,
 //!    the level's edge, a vault's cell, a special room's (an earlier cave's too), or a hidden way;
-//! 2. its size, and a pocket grown from it by branching growth (`growth.rs`) on a grid of its own
+//! 2. its size, and a pocket grown from it by `ascmearc_floors::growth` on a grid of its own
 //!    round the start, through deep rock only, so two cells of rock stay between it and the open
 //!    ground; a pocket short of the least size is given up;
 //! 3. one arm grown from the pocket (a walk, no draw) through rock at least two from open ground
@@ -39,7 +39,6 @@
 //! that lead to the breach and those in the cave's walls are the vein step's (`vein.rs`).
 
 use super::connect;
-use super::growth::{self, Branching};
 use super::place::Thing;
 use super::{CARDINALS, Loot, Palette, Visit};
 use crate::content::{
@@ -51,6 +50,8 @@ use crate::grid::Grid;
 use crate::magic::{LootCell, LootGrade};
 use crate::object::add_to_pile;
 use crate::rng::Rng;
+use ascmearc_floors::growth::{self, Branching};
+use ascmearc_floors::search;
 use std::collections::{BTreeSet, VecDeque};
 
 /// Starts tried for a cave before it is given up.
@@ -243,7 +244,7 @@ fn depth(template: &LevelTemplate, pal: Palette, stamped: &Grid<bool>) -> Grid<u
         let shop = template.shops.iter().any(|s| s.contains(p));
         edge || open || stamped[p] || blocked[p] || shop
     });
-    connect::walks(w, h, out.map(|(p, _)| p), |_| true)
+    search::walks(w, h, out.map(|(p, _)| p), |_| true)
 }
 
 /// A cave found room for, not yet carved.
@@ -283,7 +284,7 @@ fn starts(map: &Map, least: i32) -> Vec<Pos> {
     let (w, h) = (map.depth.width(), map.depth.height());
     let deep = |p: Pos| map.deep(p, DEEP) && map.void(p);
     let least = usize::try_from(least).unwrap_or(0);
-    let mut starts: Vec<Pos> = (connect::pieces(w, h, deep, &CARDINALS).into_iter())
+    let mut starts: Vec<Pos> = (search::pieces(w, h, deep, &CARDINALS).into_iter())
         .filter(|cells| cells.len() >= least)
         .flatten()
         .collect();

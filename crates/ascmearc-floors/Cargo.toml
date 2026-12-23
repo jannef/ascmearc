@@ -1,0 +1,31 @@
+[package]
+name = "ascmearc-floors"
+description = "Floors of rooms and of caves for roguelikes: regions that push each other apart, the corridors between them, loops that save a walk, caves worn into a style, noise, and the grid searches under them. Plain Rust, no dependency, whole numbers only."
+version.workspace = true
+edition.workspace = true
+# Measured, not the workspace's pinned toolchain: `let` chains (docs/dev/releases.md "Minimum
+# Rust versions").
+rust-version = "1.88"
+publish.workspace = true
+license = "MIT OR Apache-2.0"
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Positions, grids, and the loops' numbers read and written, behind `serde`.
+serde = { version = "1", default-features = false, features = ["alloc", "derive"], optional = true }
+
+[features]
+default = ["std"]
+# The standard library; without it the crate is `#![no_std]` and needs only `alloc`.
+std = ["serde?/std"]
+serde = ["dep:serde"]
+
+[dev-dependencies]
+# The crate's own `serde` feature for its tests, so `cargo test -p ascmearc-floors` alone runs them
+# all.
+ascmearc-floors = { path = ".", features = ["serde"] }
+serde_json.workspace = true
+
+[lints]
+workspace = true

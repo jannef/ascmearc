@@ -155,6 +155,12 @@ const TRODDEN_COVER: f32 = 4.5;
 // terminal draws none.
 const SNOW_DRIFT: f32 = 1.1;
 
+// Ground damp after rain (`cell_damp`) lies in patches a few cells wide, darker by `DAMP_DARK`, with
+// drier ground between them. It gathers about the solid (the field's alpha, by `DAMP_DRIFT`), where
+// the last of it dries. The terminal draws none.
+const DAMP_DARK: f32 = 0.45;
+const DAMP_DRIFT: f32 = 25.0;
+
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
 // cells across and a fine one about `GROUND_FINE`, each turned off the grid's axes so no row or
@@ -489,10 +495,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // shut in the pixel is and the air over it, none on a solid cell, and the heat haze.
     let airy = params.air_dim > 0.0 || params.air_glow > 0.0;
     var solid = false;
-    var field = vec3(0.0);
+    var field = vec4(0.0);
     if params.occlusion > 0.0 || airy || params.haze_px > 0.0 {
         solid = is_solid(cell + vec2(SOLID_MARGIN));
-        field = field_at(px / params.cell_size) * select(vec3(1.0), vec3(0.0, 0.0, 1.0), solid);
+        field = field_at(px / params.cell_size) * select(vec4(1.0), vec4(0.0, 0.0, 1.0, 0.0), solid);
     }
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
     // smoothly). Backgrounds and light stay put, so cell edges stay straight.
@@ -538,6 +544,12 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         } else {
             bg = vec4(bg.rgb * ground_varied(fields, bg_noise), bg.a);
         }
+    }
+    let damp = cell_damp(facts);
+    if damp > 0.0 {
+        let spot = level_noise(GROUND_TURN * at * 0.35);
+        let deep = damp * (0.85 + DAMP_DRIFT * params.occlusion * field.a);
+        bg = vec4(bg.rgb * (1.0 - DAMP_DARK * smoothstep(spot, spot + 0.25, deep)), bg.a);
     }
     // The blood and char on the ground, and on its snow below.
     var stain = vec4(0.0);

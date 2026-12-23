@@ -1,7 +1,8 @@
-//! The physics of a voronoi floor, of rooms or of caves ([`super::caves`]): every room asks for a
-//! shape and a size, every cave for a number of cells, and holds a region of the floor, the cells
-//! nearest it, and the regions push each other about until each holds what it asks for. The steps
-//! ([`Floor::settle`]), once the first regions are drawn:
+//! The physics of a floor of rooms or of caves: every room asks for a shape and a size,
+//! every cave for a number of cells, and holds a region of the floor, the cells nearest it, and the
+//! regions push each other about until each holds what it asks for. A **hand-made room** (a box) is
+//! one whose cells the caller has already drawn: it keeps its size, and only its place may change.
+//! The steps, once the first regions are drawn:
 //!
 //! 1. A region that is too small grows, and one with ground to spare shrinks. A point drifts to
 //!    the middle of its region. A stair's never moves; a hand-made room slides, pushed by the
@@ -17,11 +18,9 @@
 //! All of it is whole numbers: a place is counted in [`SUB`]ths of a cell, and a distance in
 //! units of which a cell across is [`ACROSS`]` × SUB` and a cell down [`DOWN`]` × SUB`.
 
-use super::Rect;
-use crate::content::RoomShape;
-use crate::geom::Pos;
-use crate::grid::Grid;
-use crate::rng::Rng;
+use crate::{Grid, Pos, Rect, RoomShape};
+use alloc::vec;
+use alloc::vec::Vec;
 
 /// Parts a cell is counted in.
 const SUB: i32 = 16;
@@ -29,7 +28,7 @@ const SUB: i32 = 16;
 const ACROSS: i32 = 10;
 const DOWN: i32 = 17;
 /// A cell down, as a distance.
-pub(super) const CELL: i32 = DOWN * SUB;
+pub const CELL: i32 = DOWN * SUB;
 /// What a region that is too small gains in reach each step, and one with ground to spare loses.
 const GROW: i32 = CELL / 4;
 const SHRINK: i32 = CELL * 3 / 20;
@@ -37,14 +36,14 @@ const SHRINK: i32 = CELL * 3 / 20;
 const PATIENCE: i32 = 8;
 /// Rock kept between two hand-made rooms, and between one and the least room of a stair (5×5 with
 /// its walls).
-pub(super) const BOXES_APART: i32 = 4;
-pub(super) const STAIR_APART: i32 = 3;
+pub const BOXES_APART: i32 = 4;
+pub const STAIR_APART: i32 = 3;
 /// How near (cells) a region that is too small pushes a hand-made room.
 const PUSH_WITHIN: i32 = 8;
 
 /// A room as it is asked for: the size is inside its walls.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Wish {
+pub struct Wish {
     pub shape: RoomShape,
     pub w: i32,
     pub h: i32,
@@ -52,19 +51,20 @@ pub(super) struct Wish {
 
 /// What asks for `W` with its region: round a stair, which pins it, or a point that drifts.
 #[derive(Clone, Debug)]
-pub(super) struct Site<W> {
-    pub stair: Option<Pos>,
+pub(crate) struct Site<W> {
+    pub(crate) stair: Option<Pos>,
     /// In [`SUB`]ths of a cell.
     x: i32,
     y: i32,
     reach: i32,
-    pub wish: W,
+    pub(crate) wish: W,
     /// Steps it did not fit.
     age: i32,
 }
 
 /// What the physics settled on for a floor of rooms.
-pub(super) struct Settled {
+#[derive(Clone, Debug)]
+pub struct Settled {
     /// Where each hand-made room stands, in the order given.
     pub boxes: Vec<Rect>,
     /// The rooms with their walls, the stairs' first, in the order given.
@@ -74,36 +74,40 @@ pub(super) struct Settled {
     pub owner: Grid<u16>,
 }
 
-pub(super) const NOBODY: u16 = u16::MAX;
+/// No region's: the floor's edge, and of [`crate::rock::Rock::cave`] the rock.
+pub const NOBODY: u16 = u16::MAX;
 
 /// How far apart two cells are.
-pub(super) fn distance(a: Pos, b: Pos) -> i32 {
+pub fn distance(a: Pos, b: Pos) -> i32 {
     let across = i64::from((a.x - b.x) * SUB * ACROSS);
     let down = i64::from((a.y - b.y) * SUB * DOWN);
     (across * across + down * down).isqrt() as i32
 }
 
 /// The least room of the stair at `p`, its walls counted.
-pub(super) fn hall(p: Pos) -> Rect {
+pub fn hall(p: Pos) -> Rect {
     Rect::new(p.x, p.y, 1, 1).grown(2)
 }
 
-/// A point anywhere on a floor of `size`, in [`SUB`]ths of a cell.
-pub(super) fn anywhere(rng: &mut Rng, (w, h): (i32, i32)) -> (i32, i32) {
-    let x = rng.range(2 * SUB, (w - 3) * SUB);
-    (x, rng.range(2 * SUB, (h - 3) * SUB))
+/// A point anywhere on a floor of `size`, in [`SUB`]ths of a cell; `draw(n)` is uniform in `0..n`.
+pub fn anywhere(mut draw: impl FnMut(u32) -> u32, (w, h): (i32, i32)) -> (i32, i32) {
+    let mut along = |cells: i32| match u32::try_from((cells - 5) * SUB) {
+        Ok(more @ 1..) => 2 * SUB + draw(more + 1) as i32,
+        _ => 2 * SUB,
+    };
+    (along(w), along(h))
 }
 
 /// Settles the floor of `size` cells: the given `stairs`, each with the room it asks for, the
 /// hand-made `boxes` where they first stand, and `rooms` more. `even` rounds first spread the
-/// points out.
-pub(super) fn settle(
+/// points out. `draw(n)` is uniform in `0..n`.
+pub fn settle(
     size: (i32, i32),
-    rng: &mut Rng,
+    mut draw: impl FnMut(u32) -> u32,
     (stairs, boxes, rooms): (&[(Pos, Wish)], &[Rect], &[Wish]),
     even: u32,
 ) -> Settled {
-    let points = (rooms.iter()).map(|&wish| (anywhere(rng, size), 0, wish));
+    let points = (rooms.iter()).map(|&wish| (anywhere(&mut draw, size), 0, wish));
     let points = points.collect();
     let mut floor = Floor::new(size, (stairs, boxes, points));
     for _ in 0..even {
@@ -126,7 +130,7 @@ pub(super) fn settle(
     let mut places: Vec<Vec<Pos>> = vec![Vec::new(); floor.sites.len()];
     floor.places(&owner, (0, 0), |i, at| places[i].push(at));
     let rooms = (floor.sites.iter().zip(&places))
-        .map(|(s, places)| s.room(places[rng.index(places.len())]))
+        .map(|(s, places)| s.room(places[draw(places.len() as u32) as usize]))
         .collect();
     Settled {
         boxes: (0..boxes.len()).map(|i| floor.box_at(i)).collect(),
@@ -136,18 +140,18 @@ pub(super) fn settle(
 }
 
 /// The cell such a point lies in.
-pub(super) fn cell((x, y): (i32, i32)) -> Pos {
+pub fn cell((x, y): (i32, i32)) -> Pos {
     Pos::new(x / SUB, y / SUB)
 }
 
 /// How far a region of `cells` cells reaches, were it round.
-pub(super) fn reach(cells: i32) -> i32 {
+pub(crate) fn reach(cells: i32) -> i32 {
     (cells * ACROSS * DOWN * 100 / 314).isqrt() * SUB
 }
 
 impl<W> Site<W> {
     /// The cell its point lies in.
-    pub fn cell(&self) -> Pos {
+    pub(crate) fn cell(&self) -> Pos {
         cell((self.x, self.y))
     }
 }
@@ -174,7 +178,7 @@ impl Site<Wish> {
     fn room(&self, at: Pos) -> (RoomShape, Rect) {
         let Wish { shape, w, h } = self.wish;
         let room = Rect::new(at.x + 1, at.y + 1, w + 2, h + 2);
-        let holds = |p: Pos| super::inside(shape, (w, h), (p.x - room.x - 1, p.y - room.y - 1));
+        let holds = |p: Pos| shape.holds((w, h), (p.x - room.x - 1, p.y - room.y - 1));
         let shape = match self.stair.is_none_or(holds) {
             true => shape,
             false => RoomShape::Rectangle,
@@ -184,13 +188,14 @@ impl Site<Wish> {
 }
 
 /// The floor between two steps.
-pub(super) struct Floor<W> {
+#[derive(Clone, Debug)]
+pub(crate) struct Floor<W> {
     size: (i32, i32),
     /// The stairs' least rooms.
     halls: Vec<Rect>,
     /// The hand-made rooms: a corner in [`SUB`]ths of a cell, and the size in cells.
     boxes: Vec<(i32, i32, i32, i32)>,
-    pub sites: Vec<Site<W>>,
+    pub(crate) sites: Vec<Site<W>>,
 }
 
 impl Floor<Wish> {
@@ -237,7 +242,7 @@ impl Floor<Wish> {
 type Start<'a, W> = (&'a [(Pos, W)], &'a [Rect], Vec<((i32, i32), i32, W)>);
 
 impl<W: Copy> Floor<W> {
-    pub fn new(size: (i32, i32), (stairs, boxes, points): Start<W>) -> Self {
+    pub(crate) fn new(size: (i32, i32), (stairs, boxes, points): Start<W>) -> Self {
         let site = |stair, (x, y), reach, wish| Site {
             stair,
             x,
@@ -261,7 +266,7 @@ impl<W: Copy> Floor<W> {
     /// The steps, until everything fits: `fit` says of each site whether its region holds what it
     /// asks for, and whether it has ground to spare; `less` makes one that waited ask for less, or
     /// drops it (`false`). Whose region each cell is at the end.
-    pub fn settle(
+    pub(crate) fn settle(
         &mut self,
         fit: impl Fn(&Self, &Grid<u16>) -> Vec<(bool, bool)>,
         less: impl Fn(&mut Site<W>) -> bool,
@@ -292,7 +297,7 @@ impl<W: Copy> Floor<W> {
         }
     }
 
-    pub fn box_at(&self, i: usize) -> Rect {
+    pub(crate) fn box_at(&self, i: usize) -> Rect {
         let (x, y, w, h) = self.boxes[i];
         Rect::new((x + SUB / 2) / SUB, (y + SUB / 2) / SUB, w, h)
     }

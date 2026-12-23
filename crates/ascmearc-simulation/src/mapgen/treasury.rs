@@ -40,6 +40,7 @@ use crate::grid::Grid;
 use crate::object::add_to_pile;
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
+use ascmearc_floors::search;
 use std::collections::BTreeSet;
 
 /// The interior (width, height) of a stamped box of at least `min_cells` floor cells (at least
@@ -93,7 +94,7 @@ fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
     let content = canvas.content;
     let ways = canvas.ways();
     let open = |p: Pos| !doors.contains(&p) && ways.unlocked(p);
-    let reached = connect::flood(canvas.width(), canvas.height(), [up], open);
+    let reached = search::flood(canvas.width(), canvas.height(), [up], open);
     let holders = (&canvas.objects, &canvas.monsters[..], &canvas.creatures[..]);
     let keyed = |(p, lock): (&Pos, &Lock)| {
         content.terrain(canvas.get(*p)).is_shut_chest()

@@ -29,9 +29,9 @@ use crate::content::{CASTLE_INSET, CastleParams, CastleSpec, Content, DungeonDef
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
-use crate::mapgen::connect::{distances, walks};
 use crate::mapgen::site::{SiteFloor, draw};
 use crate::rng::Rng;
+use ascmearc_floors::search::{distances, walks};
 
 /// A cell's ring: outside the curtain.
 pub(in crate::mapgen) const OUTSIDE: u8 = 0;

@@ -7,7 +7,7 @@ use super::*;
 use crate::action::AttackKind;
 use crate::combat::{Blow, Profile};
 use crate::content::{CreatureSpawn, ObjectId, RecipeId, StatusId};
-use crate::magic::{Affix, Magic, Rarity};
+use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::skills::Trained;
 use crate::test_support::{known, noticed, run};
@@ -167,17 +167,10 @@ pub(crate) fn magic_item(
         let id = id.into();
         Affix { id, tier, value }
     });
-    let magic = Magic {
-        rarity,
-        level,
-        affixes: affixes.collect(),
-        name: (rarity == Rarity::Rare).then(|| "Grim Bite".into()),
-        identified: known,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    Stack::with_magic(self::object(w, object), 1, magic)
+    let affixes = affixes.collect();
+    let mut stack = crate::test_support::enchanted(&w.content, object, (rarity, level), affixes);
+    stack.magic_mut().expect("magic").identified = known;
+    stack
 }
 
 pub(crate) fn recipe(w: &World, id: &str) -> RecipeId {

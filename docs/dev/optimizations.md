@@ -50,9 +50,18 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
   light from the snapshot into the compose pass: the snapshot build −38 % Ir (hub), −36 %
   (depths); a town's night of rest 2.81 → 2.40 s.
 - **Draw only when something moves**: #2605 an idle run about 25–49 → 8 ms CPU a second.
+- **Divide in floats, not integers, in a shader that covers the screen**: the atlas slot's column and
+  row (#3568), −6 to −8 µs of 440 to 680 in five scenes.
 - **Looks in shaders from raw facts; a rare look gets a draw of its own** (#3529, #3496).
 
 ## Rejected
+
+### The map's light and what the sky takes of it in one pass (#3887 part 4), 2026-12-23
+
+Branch `light-one-pass`: one fragment function with two targets, +4 lines of code. On Linux,
+2560x1440, whole-frame GPU time: −1 to −3 µs in eight scenes, 0 in a wood. The two passes run at
+the same time, so leaving the second out saves 0 to 1: what counts is the longest shader. That was
+the walk toward the sun, which now ends where no shadow reaches (−8 to −17 µs outdoors).
 
 ### Highlights and particles once an instance (#3568 parts 1 and 3), 2026-12-23
 
@@ -61,6 +70,7 @@ Highlights off: −24 to −32 µs in halls whose every cell shines, −2 in a w
 two thirds of it is painting; the vertex stage is 6 to 10 µs, and a second search along the
 edges (what G1 below kept in a table) adds 2. Picking only from the places that catch a light: −3.
 No particles at all: −3 to +2 µs in heavy rain and a grass fire, basic and dynamic light.
+The blur's Gaussian weights (`bloom.wgsl`, once a tap) without their `exp`: 0 in four scenes.
 
 ### The exposure from the frame's 1/16 size in one step (#3887 part 3), 2026-12-23
 

@@ -48,12 +48,12 @@
 //!    lock may be among them, and its inner side is the side the flood did not reach.
 
 use super::Canvas;
-use super::connect::{reach, walks};
 use super::graph::{Opening, Plan, Role};
 use crate::content::{Content, LevelTemplate, SealGate, SealScope, SealStone, StairsDir};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::{reach, walks};
 use std::collections::BTreeSet;
 
 /// What a floor asks of the planner: how many gates, fewest and most, and the percent of stones

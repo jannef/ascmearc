@@ -172,14 +172,22 @@ fn materials_check_their_properties() {
             err.message
         );
     }
-    // A gem is set, never made into anything: it has no group.
-    let ruby = scene("").file(
-        "data/materials/ruby.toml",
-        "[[material]]\nid = \"ruby\"\nname = \"ruby\"\nprecious = true\ngroup = \"stone\"\n\
-         gem = { color = \"#d3213b\", value = 300, rarity = 5 }\n",
-    );
-    let err = ruby.load().expect_err("a gem with a group");
-    assert!(err.message.contains("never what one is made of"), "{err}");
+    // A gem is set, never made into anything: it has no group; and names show it.
+    let ruby = |fields: &str| {
+        format!(
+            "[[material]]\nid = \"ruby\"\nname = \"ruby\"\n{fields}\n\
+             gem = {{ color = \"#d3213b\", value = 300, rarity = 5 }}\n"
+        )
+    };
+    let path = "data/materials/ruby.toml";
+    crate::test_support::refused_files(&[
+        (
+            path,
+            ruby("precious = true\ngroup = \"stone\""),
+            "never what one is made of",
+        ),
+        (path, ruby(""), "a gem is `precious`"),
+    ]);
     // Found weights: nothing below their own level, the weight there, and `per_level` for
     // each level past it (counted from its own level), never below 0.
     let found = crate::content::Found {

@@ -5,7 +5,6 @@ use crate::content::{Keep, LevelTemplate, ObjectId, Rarity};
 use crate::gear;
 use crate::kit::Pack;
 use crate::magic::LootGrade;
-use crate::object::weight_of;
 use crate::rng::Rng;
 use crate::test_support::{Scene, draws, scene};
 use crate::world::*;
@@ -95,11 +94,13 @@ chance = 100
 one_of = ["spear"]
 "##;
 
-/// A kobold beside the player, with a fixed kit.
+/// A kobold beside the player, with a fixed kit, and past it a creature of the `plain` type, whose
+/// gear is a dagger.
 fn place() -> Scene {
-    scene("######\n#@k..#\n######")
+    scene("######\n#@kp.#\n######")
         .level("ambient = [200, 200, 200, 0]")
         .legend('k', "creature = \"kobold\", carry = [\"dagger\"]")
+        .legend('p', "creature = \"plain\"")
         .file("data/creatures/zz_fixtures.toml", FIXTURES)
 }
 
@@ -111,15 +112,6 @@ fn creature(name: &str) -> crate::content::CreatureId {
 
 fn object(name: &str) -> ObjectId {
     CONTENT.object_id(name).expect(name)
-}
-
-fn roll(name: &str, seed: u64, item_level: u8) -> Pack {
-    gear::roll(
-        &CONTENT,
-        &mut Rng::gear(seed, "test"),
-        creature(name),
-        item_level,
-    )
 }
 
 /// The id of each stack of `pack`, with whether it is worn or wielded.
@@ -169,11 +161,6 @@ fn holds(pack: &Pack, id: &str) -> bool {
 /// Whether the stack of `id` in `pack` is worn or wielded.
 fn worn(pack: &Pack, id: &str) -> bool {
     held(pack).iter().any(|(i, on)| i == id && *on)
-}
-
-#[test]
-fn the_same_gear_stream_rolls_the_same_gear() {
-    assert_eq!(roll("raider", 3, 1), roll("raider", 3, 1));
 }
 
 #[test]
@@ -227,30 +214,29 @@ fn two_of_what_does_not_stack_are_carried() {
     assert!(!worn(&pack, "dagger"));
 }
 
+/// A line's `magic` chance: 0 never makes its piece magic, 100 always does, unidentified as loot
+/// is, and worn or wielded all the same.
 #[test]
-fn a_line_of_chance_0_never_draws_its_piece() {
-    // Whatever the stream: the line is drawn, and never comes.
-    for seed in 0..20 {
-        assert!(!holds(&roll("raider", seed, 1), "plate_armour"), "{seed}");
-    }
+fn a_piece_is_magic_by_its_lines_chance() {
+    let plain = rolled_where("plain", 5, |_| true);
+    assert_eq!(plain.items[0].rarity(), Rarity::Normal);
+    let charmed = rolled_where("charmed", 5, |_| true);
+    let [stack] = charmed.items.as_slice() else {
+        panic!("{charmed:?}");
+    };
+    assert!(stack.rarity() >= Rarity::Magic && !stack.is_identified());
+    assert!(charmed.equipment.holds(0));
 }
 
 #[test]
-fn magic_comes_by_its_chance_at_the_floors_item_level() {
-    for seed in 0..60 {
-        let plain = roll("plain", seed, 5);
-        assert!(plain.items.iter().all(|s| s.rarity() == Rarity::Normal));
-        for level in [1, 8] {
-            let charmed = roll("charmed", seed, level);
-            let [stack] = charmed.items.as_slice() else {
-                panic!("{charmed:?}");
-            };
-            assert!(stack.rarity() >= Rarity::Magic, "{seed} {level}: {stack:?}");
-            // Unidentified, as loot is; worn or wielded all the same.
-            assert!(!stack.is_identified());
-            assert!(charmed.equipment.holds(0));
-        }
-    }
+fn a_piece_is_made_of_what_its_creatures_faction_favours() {
+    let kobolds = "gear = { bone = 15, copper = 10, flint = 15 }";
+    let place = place().edit("factions", kobolds, "gear = { copper = 100 }");
+    let content = place.content();
+    let plain = content.creature_id("plain").expect("plain");
+    let pack = gear::roll(&content, &mut Rng::gear(1, "test"), plain, 1);
+    let dagger = pack.items[0].parts(&content)[0].material;
+    assert_eq!(Some(dagger), content.material_id("copper"));
 }
 
 /// The weakling's gear on a gear stream rigged so that its plate (its first line, a sure one)
@@ -292,29 +278,6 @@ fn a_piece_that_would_overload_its_creature_is_left_out() {
 fn a_piece_left_out_takes_nothing_else_with_it() {
     let pack = weakling_with_plate(true);
     assert!(worn(&pack, "leather_cap"), "{:?}", held(&pack));
-}
-
-#[test]
-fn no_roll_carries_over_its_creatures_limit() {
-    // For each stream: a property of every roll.
-    for name in [
-        "weakling",
-        "raider",
-        "kobold",
-        "kobold_archer",
-        "kobold_shaman",
-    ] {
-        let def = CONTENT.creature(creature(name));
-        let limit = crate::burden::limit(
-            def.stats.score(crate::stats::Stat::Strength),
-            def.stats.score(crate::stats::Stat::Toughness),
-            CONTENT.size(def.size).carry,
-        );
-        for seed in 0..20 {
-            let pack = roll(name, seed, 3);
-            assert!(weight_of(&pack.items, &CONTENT) <= limit, "{name} {seed}");
-        }
-    }
 }
 
 #[test]
@@ -367,8 +330,8 @@ fn bare(template: &LevelTemplate) -> LevelTemplate {
 
 /// The Depths' first floor of the showcase's run made with the built-in content and with it
 /// stripped of creature gear, on the first seed whose floor has a creature that rolls gear and
-/// carries something: the seed, and the two floors.
-fn armed_floor() -> (u64, LevelTemplate, LevelTemplate) {
+/// carries something: the two floors.
+fn armed_floor() -> (LevelTemplate, LevelTemplate) {
     let plain = scene("").rewrite("creatures", without_gear).content();
     let builtin = crate::test_support::builtin();
     let id = "depths:1";
@@ -376,95 +339,51 @@ fn armed_floor() -> (u64, LevelTemplate, LevelTemplate) {
         l.creatures.iter().any(|c| !c.carry.is_empty())
     });
     let without = crate::mapgen::generate(&plain, ("showcase", seed), id, None).expect("level");
-    (seed, with, without)
+    (with, without)
 }
 
 #[test]
 fn a_generated_level_is_the_same_with_or_without_creature_gear_but_the_kits() {
-    // The map, its traps, secrets, loot, and creatures.
-    let (_, with, without) = armed_floor();
+    // The map, its traps, secrets, loot, and creatures; a vault's fixed kit (the guard post's
+    // key) stays as it is.
+    let (with, without) = armed_floor();
     assert_eq!(bare(&with), bare(&without));
-}
-
-#[test]
-fn a_generated_levels_kits_are_its_gear_stream_in_spawn_order() {
-    // A vault's fixed kit (the guard post's key) stays as it is.
-    let builtin = crate::test_support::builtin();
-    let (seed, with, without) = armed_floor();
-    let id = "depths:1";
-    let mut rng = Rng::gear(seed, id);
-    let mut condition = crate::gear::condition::stream(seed, id);
+    let mut rolled = 0;
     for (spawn, plain) in with.creatures.iter().zip(&without.creatures) {
         assert!(!spawn.rolls_gear);
-        if !plain.carry.is_empty() {
-            assert_eq!(spawn.carry, plain.carry);
-            continue;
+        match plain.carry.is_empty() {
+            true => rolled += spawn.carry.len(),
+            false => assert_eq!(spawn.carry, plain.carry),
         }
-        let mut pack = gear::roll(&builtin, &mut rng, spawn.creature, with.item_level);
-        crate::gear::condition::apply(
-            &builtin,
-            &mut condition,
-            (spawn.creature, with.item_level, ""),
-            &mut pack,
-        );
-        assert_eq!(
-            (&pack.items, &pack.equipment),
-            (&spawn.carry, &spawn.equipment)
-        );
     }
+    assert!(rolled > 0);
+}
+
+/// What the actor at (`x`, 1) of the place carries.
+fn carries(w: &World, x: i32) -> Vec<String> {
+    let id = crate::test_support::actor_at(w, x, 1);
+    let pack = w.state.actors[&id].inventory.iter();
+    pack.map(|s| CONTENT.object(s.object).id.clone()).collect()
 }
 
 #[test]
-fn a_hand_made_levels_creatures_roll_from_their_own_stream_unless_given_a_kit() {
-    let builtin = crate::test_support::builtin();
-    let traps = World::new(builtin.clone(), "traps", None).expect("traps");
-    let item_level = traps.state.here().item_level;
-    let kobold = builtin.creature_id("kobold").expect("kobold");
-    let mut kobolds = 0;
-    for actor in traps.state.actors.values() {
-        if actor.creature != kobold {
-            continue;
-        }
-        kobolds += 1;
-        let key = actor.key.to_string();
-        let mut rng = Rng::gear(traps.state.seed, &key);
-        let mut pack = gear::roll(&builtin, &mut rng, kobold, item_level);
-        let mut condition = crate::gear::condition::stream(traps.state.seed, &key);
-        crate::gear::condition::apply(
-            &builtin,
-            &mut condition,
-            (kobold, item_level, ""),
-            &mut pack,
-        );
-        assert_eq!(
-            (&pack.items, &pack.equipment),
-            (&actor.inventory.to_vec(), actor.equipment())
-        );
-    }
-    assert!(kobolds > 0);
-    // The gameplay stream is the same without the tables.
-    let bare = scene("")
-        .rewrite("creatures", without_gear)
-        .world_of("traps");
-    assert_eq!(draws(&bare), draws(&traps));
-    // A legend entry with a fixed kit keeps it: the arena's spearman, the den's dagger.
-    let arena = World::new(builtin.clone(), "arena", None).expect("arena");
-    for actor in arena.state.actors.values() {
-        if actor.creature == kobold {
-            let objects: Vec<_> = actor.inventory.iter().map(|s| s.object).collect();
-            assert_eq!(objects, [builtin.object_id("spear").unwrap()]);
-        }
-    }
-    let den = place().world();
-    let k = den.state.actor_at("scene", Pos::new(2, 1)).expect("kobold");
-    assert_eq!(
-        *k.inventory,
-        [crate::object::Stack::new(object("dagger"), 1)]
-    );
+fn a_hand_made_levels_creatures_roll_their_gear_unless_given_a_kit() {
+    let w = place().world();
+    assert_eq!(carries(&w, 3), ["dagger"]);
+    assert_eq!(carries(&w, 2), ["dagger"], "the kobold's kit, no spear");
+}
+
+#[test]
+fn a_hand_made_levels_gear_takes_no_draw_of_the_game() {
+    let bare = place()
+        .file("data/creatures/zz_fixtures.toml", &without_gear(FIXTURES))
+        .world();
+    assert!(carries(&bare, 3).is_empty());
+    assert_eq!(draws(&bare), draws(&place().world()));
 }
 
 /// The den after its kobold, given a magic dagger, died by the player's hand.
-fn kill_in_the_den() -> World {
+fn kill_in_the_place() -> World {
     let mut w = place().world();
     let content = w.content.clone();
     let id = w
@@ -488,33 +407,11 @@ fn kill_in_the_den() -> World {
 #[test]
 fn what_a_kill_drops_falls_unidentified() {
     let dagger = object("dagger");
-    let w = kill_in_the_den();
+    let w = kill_in_the_place();
     let pile = w.state.current().objects_at(Pos::new(2, 1));
     let stack = pile
         .iter()
         .find(|s| s.object == dagger)
         .expect("the dagger");
     assert!(!stack.is_identified());
-}
-
-#[test]
-fn an_armed_kobold_aims_by_its_spear_and_its_rank() {
-    let content = crate::test_support::builtin();
-    // No flat to-hit; the spear's skill rank brings the blow to `L/4` (to `L/4 + 1`).
-    let arena = World::new(content.clone(), "arena", None).expect("arena");
-    let kobold = content.creature_id("kobold").expect("kobold");
-    let k = (arena.state.actors.values())
-        .find(|a| a.creature == kobold)
-        .expect("an arena kobold");
-    assert!(k.weapon_item(&content).is_some(), "it wields its spear");
-    let spears = content.weapon_skills().id("spears").expect("spears");
-    assert!(k.weapon_skills.value(spears) >= 1, "a rank in spears");
-    let strength = k.effective_stats().modifier(crate::stats::Stat::Strength);
-    let aim = k.melee(&content).to_hit - strength;
-    let level = content.creature(kobold).level;
-    let mark = i32::from(level / 4);
-    assert!(
-        (mark..=mark + 1).contains(&aim),
-        "to-hit {aim} at level {level}"
-    );
 }

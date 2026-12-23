@@ -18,6 +18,7 @@ use crate::grid::Grid;
 use crate::magic::LootCell;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::noise;
 use std::collections::BTreeMap;
 
 /// The cells a square's counts are written for: 80 × 40, the size local areas had before the walk.
@@ -269,7 +270,7 @@ impl<'a> Land<'a> {
     /// rim is pushed in and out by up to `wobble` permille of the radius (from `rng`).
     pub fn blob(&self, rng: &mut Rng, c: Pos, rx: i32, ry: i32, wobble: i32) -> Vec<Pos> {
         let (rx, ry) = (rx.max(1), ry.max(1));
-        let bumps = super::noise::field(rng, 2 * rx + 3, 2 * ry + 3, &[(1, 1)]);
+        let bumps = noise::field(|n| rng.below(n), (2 * rx + 3, 2 * ry + 3), &[(1, 1)]);
         let mut cells = Vec::new();
         for dy in -ry - 1..=ry + 1 {
             for dx in -rx - 1..=rx + 1 {
@@ -281,7 +282,7 @@ impl<'a> Land<'a> {
                     i64::from(dx) * 1000 / i64::from(rx),
                     i64::from(dy) * 1000 / i64::from(ry),
                 );
-                let bump = bumps[Pos::new(dx + rx + 1, dy + ry + 1)] - super::noise::MAX / 2;
+                let bump = bumps[Pos::new(dx + rx + 1, dy + ry + 1)] - noise::MAX / 2;
                 let rim = i64::from(1000 + bump * wobble / 500);
                 if u * u + v * v <= rim * rim {
                     cells.push(p);

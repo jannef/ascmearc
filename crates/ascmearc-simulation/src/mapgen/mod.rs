@@ -42,14 +42,13 @@
 mod castle;
 mod caves;
 mod chest;
-pub(crate) mod connect;
+mod connect;
 mod contents;
 mod deep;
 mod den;
 mod dress;
 mod fill;
 pub mod graph;
-mod growth;
 mod hidden;
 mod hidden_cave;
 mod hoard;
@@ -93,10 +92,9 @@ use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{Stack, add_to_pile};
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
+use ascmearc_floors::CARDINALS;
 use place::Thing;
 use std::collections::{BTreeMap, BTreeSet};
-
-pub use voronoi::wear::Net;
 
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
@@ -111,9 +109,6 @@ pub const MAPGEN_VERSION: u32 = 46;
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
 const MAX_ATTEMPTS: u32 = 16;
-
-/// The four directions corridors, tunnels, and flood fills use.
-const CARDINALS: [Dir; 4] = [Dir::N, Dir::E, Dir::S, Dir::W];
 
 /// Why a level could not be generated.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -1293,8 +1288,6 @@ mod fennmynster_tests;
 mod fyrdelf_tests;
 #[cfg(test)]
 mod golden_tests;
-#[cfg(test)]
-mod growth_tests;
 #[cfg(test)]
 mod hellegeat_tests;
 #[cfg(test)]

@@ -1,18 +1,7 @@
 //! The dev `wish:` (`wish_dev.rs`): items, stacks, stock, gems, and corpses put in the pack, no
 //! time, refusals, and replays.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{last, run, world};
-
-/// How many of object `id` the player carries, over every stack.
-fn carried(w: &crate::world::World, id: &str) -> u32 {
-    let object = w.content().object_id(id).expect("object");
-    (w.state().player().inventory.iter())
-        .filter(|s| s.object == object)
-        .map(|s| s.count)
-        .sum()
-}
+use crate::test_support::{carried, last, replays_and_saves, run, world};
 
 #[test]
 fn wishes_put_items_and_stacks_in_the_pack_at_no_time() {
@@ -93,16 +82,7 @@ fn wishes_for_what_cannot_be_placed_are_refused_with_nothing_given() {
 }
 
 #[test]
-fn a_run_with_wishes_replays_without_divergence() {
-    let mut w = world("arena");
-    let mut replay = Replay::new(&w);
+fn wishes_replay_and_save() {
     let actions = "wish:arrow:12 wish:corpse:kobold wish:piece:iron:3 wait*2 drop:0";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let (again, divergence) = replay.play(w.content().clone()).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(again.state_hash(), w.state_hash());
+    replays_and_saves(world("arena"), actions);
 }

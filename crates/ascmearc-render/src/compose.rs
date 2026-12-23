@@ -57,6 +57,8 @@ pub(super) struct Compose {
     pub reach: Plane,
     /// What casts shadows from the sky, which this pass alone reads.
     casters: Plane,
+    /// How tall the tallest of them is, in quarter cells.
+    tallest: u32,
     /// The lights' modulation: one texel a light.
     pub mods: Texels,
     pub table: Rows,
@@ -90,10 +92,15 @@ impl Compose {
             cells: Plane::new::<LightFacts>(device, "light facts"),
             reach: Plane::new::<[u32; 4]>(device, "light reach"),
             casters: Plane::new::<i32>(device, "light casters"),
+            tallest: 0,
             mods,
             table: Rows::new(device, "light table", bytes::light_table(&none).len()),
             table_bytes: Vec::new(),
-            params: Uniform::new(device, "light compose", &bytes::compose(&none, [false; 2])),
+            params: Uniform::new(
+                device,
+                "light compose",
+                &bytes::compose(&none, [false; 2], 0),
+            ),
             layers: [false; 2],
             mode: LightMode::default(),
             moves_until: 0.0,
@@ -130,6 +137,8 @@ impl Compose {
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
             let casters = &cells.casters;
             let some = !casters.quarters.is_empty();
+            let tall = casters.quarters.iter().map(|q| q.unsigned_abs());
+            self.tallest = tall.max().unwrap_or(0);
             made |= if some {
                 self.casters.set(gpu, casters.size, &casters.quarters)
             } else {
@@ -147,7 +156,7 @@ impl Compose {
     pub(super) fn params(&mut self, gpu: &Gpu, params: &LightParams) -> bool {
         self.mode = params.mode;
         self.moves_until = params.moves_until();
-        self.stale |= (self.params).write(gpu, &bytes::compose(params, self.layers));
+        self.stale |= (self.params).write(gpu, &bytes::compose(params, self.layers, self.tallest));
         let table = bytes::light_table(params);
         if self.table_bytes == table {
             return false;

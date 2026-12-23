@@ -264,7 +264,8 @@ impl World {
             self.state.time,
             crate::time::Duration::hours(u64::from(weather.hours)),
         );
-        self.state.weather_override = Some(over);
+        let past = self.state.weather_override.replace(over);
+        self.state.past_weather = past.or(self.state.past_weather);
         if weather.kind >= Weather::Rain {
             self.rain_begins(events);
         }

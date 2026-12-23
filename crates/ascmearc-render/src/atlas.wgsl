@@ -1,9 +1,11 @@
 // Reading a slot of a glyph atlas: the smooth atlas's coverage, and the signed distance field's
 // levels (`Atlas::sdf`, `frontend/layers.rs`). Each shader binds its atlas and passes it in.
 
-// The column and row of slot `index` in an atlas `columns` slots across.
+// The column and row of slot `index` in an atlas `columns` slots across. In floats, which GPUs
+// divide faster than integers; half a slot in, so that rounding never reaches the next row.
 fn slot_of(index: u32, columns: u32) -> vec2<f32> {
-    return vec2<f32>(vec2(index % columns, index / columns));
+    let row = floor((f32(index) + 0.5) / f32(columns));
+    return vec2(f32(index) - row * f32(columns), row);
 }
 
 // The level at `texel` of the slot at column and row `slot`, its slots `side` texels each: read

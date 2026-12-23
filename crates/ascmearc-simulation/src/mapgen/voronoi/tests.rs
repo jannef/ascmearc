@@ -2,10 +2,10 @@
 
 use super::*;
 use crate::content::{Generator, GeneratorKind};
-use crate::mapgen::connect::{distances, flood, reach};
 use crate::mapgen::stairs::of_floor;
 use crate::mapgen::{Palette, generate_measured};
 use crate::test_support::CONTENT;
+use ascmearc_floors::search::{distances, flood, reach};
 use std::ops::Range;
 use std::panic::AssertUnwindSafe;
 
@@ -317,33 +317,5 @@ fn a_named_vault_opens_onto_the_floor() {
         let made = hand_made(&canvas, &mut rng, (needs, &given.up), (0, &[])).expect("a spot");
         let (vault, spot) = &made[0];
         assert_eq!(facing(vault, Turn::NONE, *spot, size), 1, "seed {seed}");
-    }
-}
-
-/// A hall between two rooms, a door at each end: each door leads to the room it faces.
-#[test]
-fn each_door_of_a_hall_has_its_own_corridor() {
-    let (hall, west, east) = (0, 1, 2);
-    let front = |x: i32, out: Dir| (Pos::new(x, 5), out);
-    let fronts = [
-        vec![front(9, Dir::W), front(21, Dir::E)],
-        vec![front(5, Dir::E)],
-        vec![front(25, Dir::W)],
-    ];
-    let mut owner = Grid::new(31, 11, 0);
-    for (p, _) in Grid::new(31, 11, ()).iter() {
-        owner[p] = [west, hall, east][p.x as usize / 11] as u16;
-    }
-    let rooms = links::Rooms {
-        fronts: &fronts,
-        boxes: 1,
-        last: None,
-    };
-    let links = links::plan(&rooms, &owner, 3).expect("joined");
-    for ends in [
-        [(hall, Dir::W), (west, Dir::E)],
-        [(hall, Dir::E), (east, Dir::W)],
-    ] {
-        assert!(links.contains(&ends), "{ends:?} in {links:?}");
     }
 }

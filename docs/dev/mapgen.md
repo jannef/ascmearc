@@ -170,6 +170,10 @@ native).
 
 One line each of what a new one must keep; the module docs list the steps.
 
+- **What knows nothing of the game is `ascmearc-floors`** (`MIT OR Apache-2.0`): `Pos` and `Grid`
+  (one type, under the simulation's names too), the searches, the regions, the
+  corridors, which wall a loop opens, the caves and their styles, growth, and noise. Chance comes in as `draw(n)`. A pure step goes there; one that
+  reads `Canvas`, `Content`, or `Rng` stays here.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
   of rooms and corridors. **Placing stairs is never its job** (the owner): the branch gives each
   floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins. A locked room's
@@ -180,9 +184,8 @@ One line each of what a new one must keep; the module docs list the steps.
 - **Caves** (`mapgen/caves.rs`, `mapgen/voronoi/caves.rs`): by the rule of the voronoi floors
   above, the stairs are given and the first attempt stands. Each region draws one of the floor's
   styles, each the trained weights of one small net (`data/rules/cave_styles.toml`), never written by
-  hand; whatever the weights say, the floor stays joined. `voronoi/rock.rs`, `wear.rs`, and
-  `regions.rs` are to become a library of their own: no `Canvas`, `Content`, or `Rng` in what they
-  add. Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
+  hand; whatever the weights say, the floor stays joined.
+  Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
   style. `one_way` (Ūtgang, the Skeul Hir) leaves no second route: no step opens a cell that closes a
   ring, or closes one that starts a pillar, and no pool is laid.
 - **The last attempt** (`voronoi::caves::open`): one open hall, for any kind of floor. It has the

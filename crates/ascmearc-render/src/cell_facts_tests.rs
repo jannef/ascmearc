@@ -37,6 +37,7 @@ fn facts() {
         put4(vec4<f32>(vec4(cell_snow(d), cell_glyph_noise(d), u32(cell_petals(d)))));
         put(f32(cell_bg_noise(d))); put(cell_trodden(d));
         put4(cell_stain(d)); put(f32(cell_stained(d))); put(f32(cell_snowy(d))); put(f32(cell_meets(d)));
+        put(cell_damp(d));
         put(f32(light_flags(c))); put(light_saturation(c)); put(f32(light_field(c)));
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
@@ -282,7 +283,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend([b(0), b(1), b(2) / 255.0]);
     let [noise_glyph, petals] = [byte(c, 2) & 0x7f, byte(c, 2) >> 7].map(f32::from);
     out.extend([b(0), b(1), noise_glyph, petals, b(3), b(4) / 255.0]);
-    out.extend(colour(8).chain([b(11) / 255.0, 1.0, 1.0, b(5)]));
+    out.extend(colour(8).chain([b(11) / 255.0, 1.0, 1.0, b(5), b(6) / 255.0]));
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
     out.extend(REACH[c].map(|w| w as f32));
     out.extend([shares[0], shares[1], shares[2], 0.0]);
