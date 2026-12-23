@@ -7,8 +7,9 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 ## Chokepoints
 
 - `Mods::local` (one item and its attacks) and `Mods::worn` (all an actor wears and wields): the
-  one aggregation of item effects every rule reads; `Actor::effective_stats` the one source of
-  stats raised by magic.
+  one aggregation of item effects; `Actor::effective_stats` the one source of stats raised by
+  magic. A rule asks them of the actor who holds the thing, never of the stack
+  (`crates/ascmearc-simulation/src/world/items/worn.rs`): to a hole in the world magic is dead.
 - `Stack::known_magic`: all presentation may know of an item's affixes; names go through `Lore`,
   numbers through `magic::Numbers` figured on `Stack::as_known`, so an unidentified affix moves
   no name or number. Dev dumps alone read `describe_truth`.

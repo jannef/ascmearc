@@ -263,13 +263,23 @@ marked "altar", and cost none of your picks.
   and they take it doubled.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
+- To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,
+  or a [unique item](magic-items.md#unique-items) keeps its material and what an anvil has done to
+  it, and loses its [affixes](affixes.md) and power. An affix that changes only the thing itself (its
+  weight, how easily it breaks) still works, and a curse still holds it on you.
+- The spells, hexes, and potions already on you end as you become a Hole in the world. The creatures
+  you called stay for their time.
+- No spell, breath, thrown flask, or trap's blast harms a Hole in the world, no fire or ice laid by
+  a spell does either, and nothing teleports or polymorphs them. The healing of an altar or a spring
+  does not reach them. The answer of a god does, and so do webs, songs, a creature's touch and gaze,
+  and a blow with a magic weapon.
 - Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
   spells, and the bleeding and poison you cause. What it stole from you is gold too.
 - Inside out makes a [healing potion](potions.md) a wound. A
   [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
 - Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
   wants. Your other hand stays free for a shield or a second weapon.
-- Echo is only offered to someone who knows a [spell](magic.md). An echo asks for no
+- Echo is only offered to someone who knows a [spell](magic.md) and can cast it. An echo asks for no
   [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
 

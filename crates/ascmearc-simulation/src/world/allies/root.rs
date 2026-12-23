@@ -7,7 +7,6 @@
 //! depart; no draw. A beast held so is `Ally::rooted`, which the player sees ("rooted").
 
 use crate::content::Power;
-use crate::magic::worn_powers;
 use crate::time::{Duration, GameTime};
 use crate::world::{ActorId, AllySource, World};
 
@@ -30,11 +29,10 @@ impl World {
                 if master.level != a.level || master.in_retinue() {
                     return None;
                 }
-                let (cells, renew) = worn_powers(&master.inventory, master.equipment(), content)
-                    .find_map(|p| match *p {
-                        Power::Root { cells, renew } => Some((cells, renew)),
-                        _ => None,
-                    })?;
+                let (cells, renew) = master.worn_powers(content).find_map(|p| match *p {
+                    Power::Root { cells, renew } => Some((cells, renew)),
+                    _ => None,
+                })?;
                 let near = master.pos.chebyshev(a.pos) <= i32::from(cells);
                 near.then(|| (a.id, now + Duration::seconds(u64::from(renew))))
             })

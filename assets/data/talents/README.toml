@@ -277,6 +277,8 @@
 #                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
+#   hole                          no magic works for it or on it, potions aside (Hole in the
+#                                 world)
 #   searching { value }           added to its searching, not to noticing in passing (Keen
 #                                 searcher)
 #   trap_damage_percent { value } the damage traps do it, that percent more (negative: less; at

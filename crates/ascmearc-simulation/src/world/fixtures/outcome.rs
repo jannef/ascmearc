@@ -61,16 +61,21 @@ impl World {
 
     /// Whether `outcome` may befall the player: any but a bargain they have struck or
     /// that would mean nothing to them: to be wed takes a weapon in the main hand (and no quest's),
-    /// and to echo, a spell known.
-    fn may_befall(&self, outcome: &OutcomeDef) -> bool {
+    /// and to echo, a spell known. No altar's glow burns a hole in the world.
+    pub(super) fn may_befall(&self, outcome: &OutcomeDef) -> bool {
         let (me, content) = (self.state.player(), &self.content);
+        if me.is_hole() && outcome.effect.burn.is_some() {
+            return false;
+        }
         outcome.effect.bargain.is_none_or(|t| {
             let bargain = content.talents().get(t);
             let fits = |e: &TalentEffect| match e {
                 TalentEffect::Offence(OffenceEffect::WedWeapon { .. }) => {
                     (me.main_weapon(content)).is_some_and(|i| !self.untakeable(&me.inventory[i]))
                 }
-                TalentEffect::Magic(MagicEffect::Echoes) => !me.known_spells(content).is_empty(),
+                TalentEffect::Magic(MagicEffect::Echoes) => {
+                    !me.is_hole() && !me.known_spells(content).is_empty()
+                }
                 _ => true,
             };
             !me.rare().talents.has(&bargain.id) && bargain.effects.iter().all(fits)
@@ -273,7 +278,7 @@ impl World {
             done |= self.bestow_flaw(found_once(&mut found));
         }
         if let Some(bargain) = effect.bargain {
-            self.strike_bargain(bargain);
+            self.strike_bargain(bargain, events);
             done = true;
         }
         done
