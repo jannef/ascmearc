@@ -5,7 +5,7 @@
 
 use crate::content::CreatureId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, last_text, run, said, world};
+use crate::test_support::{CONTENT, afflict, last_text, run, said, severity, world};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -46,11 +46,6 @@ fn wear_the_ring(w: &mut World) -> usize {
     item
 }
 
-fn stiffening(w: &World, id: ActorId) -> Option<u16> {
-    let status = CONTENT.status_id("stiffening").expect("Stiffening");
-    (w.state.actors.get(&id)).and_then(|a| a.effects.get(status).map(|e| e.severity))
-}
-
 #[test]
 fn the_ring_is_a_quest_object_from_the_first_turn_and_no_gold_ring_is() {
     let w = world("ascmearc");
@@ -83,15 +78,13 @@ fn the_duke_keeps_his_hall_and_carries_the_ring_in_his_pockets() {
 #[test]
 fn the_duke_never_turns_to_stone() {
     let (mut w, duke) = in_the_hall();
-    let status = CONTENT.status_id("stiffening").expect("Stiffening");
-    w.afflict(duke, status, 4, None, &mut Vec::new());
-    assert_eq!(stiffening(&w, duke), None);
+    afflict(&mut w, duke, "stiffening", 4);
+    assert_eq!(severity(&w, duke, "stiffening"), None);
     assert!(w.state.actors.contains_key(&duke), "still standing");
 }
 
 #[test]
 fn the_ring_wards_its_wearer_off_the_stone() {
-    let status = CONTENT.status_id("stiffening").expect("Stiffening");
     // As a basilisk's gaze lays it (its rider is `afflict`'s): every degree to the last, which is
     // stone.
     let stone = |ring: bool| {
@@ -100,11 +93,11 @@ fn the_ring_wards_its_wearer_off_the_stone() {
             wear_the_ring(&mut w);
         }
         let player = w.state.player;
-        w.afflict(player, status, 4, None, &mut Vec::new());
+        afflict(&mut w, player, "stiffening", 4);
         w
     };
     let warded = stone(true);
-    assert_eq!(stiffening(&warded, warded.state.player), None);
+    assert_eq!(severity(&warded, warded.state.player, "stiffening"), None);
     assert!(warded.death().is_none());
     assert_eq!(last_text(&warded), "The stone finds no hold on you.");
     // Without it, the same turns the player to stone.

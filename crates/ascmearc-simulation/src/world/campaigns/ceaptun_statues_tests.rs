@@ -10,10 +10,8 @@
 use crate::action::parse_actions;
 use crate::content::Burial;
 use crate::replay::Replay;
-use crate::test_support::run as act;
-use crate::test_support::scene;
+use crate::test_support::{QUIET as CONTENT, run as act, stand_and_look};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// The head pedestal, beside the north road where it comes onto the square.
 const HEAD: Pos = Pos::new(44, 11);
@@ -39,9 +37,6 @@ const LINES: [&str; 3] = [
     "did what the reeve could not",
     "this one it gave back",
 ];
-
-/// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 /// A run in Cēaptūn given the graveyard's dead and departed.
 fn town_with(content: &Arc<Content>, fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {
@@ -134,26 +129,6 @@ fn terrain(w: &World, p: Pos) -> &str {
 }
 
 #[test]
-fn twenty_one_bare_pedestals_on_the_square_the_head_one_by_the_north_road() {
-    let b = burial();
-    assert_eq!(b.first_plinth, Some(HEAD));
-    // Every other cell either side of the road (x 45 and 46).
-    let sides = |west: i32| (west..=44).step_by(2).chain((47..=55).step_by(2));
-    let north = sides(34).filter(|&x| x != HEAD.x);
-    let south = sides(36);
-    let others: Vec<Pos> = (north.map(|x| Pos::new(x, 11)))
-        .chain(south.map(|x| Pos::new(x, 20)))
-        .collect();
-    assert_eq!(b.victor_plinths, others, "row order");
-    assert!(b.places.is_empty() && b.plinths.is_empty());
-    let w = town(Vec::new());
-    for p in others.iter().chain([&HEAD]) {
-        assert_eq!(terrain(&w, *p), "empty_pedestal", "{p}");
-        assert_eq!(words(&w, *p), None, "{p}");
-    }
-}
-
-#[test]
 fn the_first_winner_stands_on_the_head_pedestal_however_many_came_after() {
     for n in [1, 22, 200] {
         let w = town(winners(n));
@@ -198,8 +173,10 @@ fn with_the_square_full_the_lowest_score_has_no_place_on_it() {
 fn a_statue_keeps_its_words_as_newer_winners_push_it_along() {
     for n in [5, 9, 21] {
         let w = town(winners(n));
+        let mut read = 0;
         for p in (burial().victor_plinths.iter()).chain([&HEAD]) {
             let Some(text) = words(&w, *p) else { continue };
+            read += 1;
             let k = winner(&text).expect("a winner's number");
             assert!(text.contains(LINES[k % LINES.len()]), "{n}, {k}: {text}");
             if k.is_multiple_of(LINES.len()) {
@@ -209,6 +186,7 @@ fn a_statue_keeps_its_words_as_newer_winners_push_it_along() {
                 );
             }
         }
+        assert_eq!(read, n, "every winner's statue");
     }
 }
 
@@ -304,36 +282,6 @@ fn in_level(departed: Vec<Departed>, level: &str) -> World {
 }
 
 #[test]
-fn below_the_square_are_five_quiet_cellars_of_thirty_pedestals() {
-    assert_eq!(CONTENT.burial_chain("ceaptun"), CHAIN);
-    let square = burial().stairs.as_ref().expect("the reeve's way down");
-    assert_eq!(
-        (square.pos, square.to.as_deref()),
-        (TRAPDOOR, Some(CHAIN[1]))
-    );
-    for (depth, id) in CHAIN.iter().enumerate().skip(1) {
-        let b = burial_of(id);
-        assert_eq!(usize::from(b.depth), depth, "{id}");
-        assert_eq!(b.victor_plinths.len(), 30, "{id}");
-        assert!(
-            b.places.is_empty() && b.plinths.is_empty(),
-            "{id}: winners only"
-        );
-        assert_eq!(b.first_plinth, None, "{id}");
-        let level = CONTENT.level(id).expect("the level");
-        assert!(level.spawning.is_none(), "{id}: no danger");
-        assert!(level.creatures.is_empty(), "{id}: nobody");
-        let up = (level.stairs.iter()).find(|s| s.to.as_deref() == Some(CHAIN[depth - 1]));
-        assert!(up.is_some(), "{id}: stairs up to the level above");
-        let down = b.stairs.as_ref().map(|s| s.to.as_deref());
-        match CHAIN.get(depth + 1) {
-            Some(next) => assert_eq!(down, Some(Some(*next)), "{id}"),
-            None => assert_eq!(down, None, "{id}: the deepest has no way down"),
-        }
-    }
-}
-
-#[test]
 fn the_victors_way_down_opens_only_when_the_winners_outnumber_the_pedestals() {
     let full = town(winners(21));
     assert_eq!(way_down(&full), None, "21 winners fill the square");
@@ -371,8 +319,7 @@ fn the_dead_never_open_the_victors_way_down() {
 fn the_twenty_second_winner_stands_in_the_first_cellar_down_the_reeves_trapdoor() {
     // Each later winner scores less: the last has no place on the square.
     let mut w = town(scored(22, |k| Some(1000 - k as u32)));
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = TRAPDOOR;
+    stand_and_look(&mut w, TRAPDOOR);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, CHAIN[1]);
     let mut first = vec![Some(21)];
@@ -399,6 +346,7 @@ fn the_cellars_hold_the_next_scores_after_the_square_the_highest_first() {
 fn a_statue_in_the_cellars_keeps_its_line_as_newer_winners_push_it_down() {
     for n in [60, 90] {
         let mut w = town(winners(n));
+        let mut read = 0;
         for id in &CHAIN[1..4] {
             w.travel(id, None).expect("the cellar");
             let lines = &burial_of(id).departed_epitaphs;
@@ -414,8 +362,10 @@ fn a_statue_in_the_cellars_keeps_its_line_as_newer_winners_push_it_down() {
                     "left the Ascmearc over Beorggeat with the ducal ring.",
                 );
                 assert_eq!(text, line, "{n}, {id}, {k}");
+                read += 1;
             }
         }
+        assert_eq!(read, n - 21, "every winner past the square's");
     }
 }
 

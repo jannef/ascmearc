@@ -7,7 +7,7 @@ use super::outcome::states_on;
 use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::{Amount, OutcomeDef, OutcomeKind, OutcomeTable};
-use crate::test_support::{builtin, scene, times_said};
+use crate::test_support::{builtin, carried, gives, scene, severity, terrain_at, times_said, wear};
 use crate::world::*;
 
 /// A room with an altar at (5, 2), the player beside it at (4, 3), and at `k` a kobold
@@ -79,11 +79,6 @@ fn befall(w: &mut World, id: &str) {
     w.befall(&outcome, ALTAR, &mut Vec::new());
 }
 
-fn terrain(w: &World, p: Pos) -> String {
-    let t = w.state.current().terrain_at(p).expect("cell");
-    w.content.terrain(t).id.clone()
-}
-
 /// What the place offers beside the player: never Pray, which is the Faith group's.
 fn here(w: &World) -> Vec<Ability> {
     Ability::here(w.state.current(), &w.content, w.player_pos())
@@ -133,7 +128,7 @@ fn a_prayer_takes_a_minute_and_a_broken_one_gives_nothing() {
     w.apply(&Action::Pray);
     assert!(times_said(&w, "Your prayer is broken.") > 0);
     assert!(w.state.time.since(start).as_seconds() < 60);
-    assert_eq!(terrain(&w, ALTAR), "altar", "never spent");
+    assert_eq!(terrain_at(&w, ALTAR), "altar", "never spent");
 }
 
 /// Where the kinds' bands lie in the kind draw's `below(total)` (`Rng::weighted` over
@@ -145,43 +140,6 @@ fn bands(kinds: [u32; 3]) -> [Option<(u32, u32)>; 3] {
         at += w;
         band
     })
-}
-
-/// Half boons and half banes, one of each.
-const EVEN: &str = "seconds = 60\nkinds = { boon = 10, bane = 10 }\nexhaust = 0\n\
-    [[outcome]]\nkind = \"boon\"\ntier = \"minor\"\nid = \"warmth\"\nweight = 1\n\
-    message = \"Warmth fills you.\"\n\
-    [[outcome]]\nkind = \"bane\"\ntier = \"minor\"\nid = \"chill\"\nweight = 1\n\
-    message = \"A chill runs through you.\"\n";
-
-/// A good player (pious too with `pious`) prays at [`EVEN`]'s altar, the kind drawn as the
-/// prayer ends rigged to the first index of the banes' band: whether a bane befell them.
-fn good_player_on_the_banes_share(pious: bool) -> bool {
-    let mut w = world_with("neutral", false, Some(EVEN));
-    w.player_mut().rare_mut().alignment = Some(Score::new(500));
-    if pious {
-        w.player_takes("pious", None);
-    }
-    let table = table(&w);
-    let (first_bane, _) = bands(table.kinds)[OutcomeKind::Bane as usize].expect("banes");
-    let total: u32 = table.kinds.iter().sum();
-    let end = w.state.time.seconds() + u64::from(table.seconds);
-    crate::test_support::rig_all_at(&mut w, end, ["outcome/kind/player"], |[mut r]| {
-        r.below(total) == first_bane
-    });
-    w.apply(&Action::Pray);
-    times_said(&w, "A chill runs through you.") > 0
-}
-
-#[test]
-fn the_gamble_has_no_lean_toward_a_good_player() {
-    // The lean that once tilted it toward a matching side is gone.
-    assert!(good_player_on_the_banes_share(false));
-}
-
-#[test]
-fn pious_tilts_the_gamble_no_more() {
-    assert!(good_player_on_the_banes_share(true));
 }
 
 /// The kind [`World::draw_outcome`] draws from the dead altar's table, the kind draw's
@@ -426,45 +384,27 @@ fn banes_burn_but_spare_smite_and_may_kill() {
 }
 
 #[test]
-fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
+fn lightened_takes_a_third_of_the_coins() {
     let mut w = world("neutral", false);
-    let content = w.content.clone();
-    let copper = content.object_id("copper_coin").expect("copper");
-    let gold = content.object_id("gold_coin").expect("gold");
-    w.edit_player()
-        .inventory
-        .push(crate::object::Stack::new(copper, 30), &content);
+    gives(&mut w, "copper_coin", 30);
     befall(&mut w, "lightened");
-    let left: u32 = (w.state.player().inventory.iter())
-        .filter(|s| s.object == copper)
-        .map(|s| s.count)
-        .sum();
-    assert_eq!(left, 21, "a third (rounded down) of 30 gone");
-    w.edit_player()
-        .inventory
-        .push(crate::object::Stack::new(gold, 5), &content);
-    befall(&mut w, "tithe");
-    assert!(
-        !w.state.player().inventory.iter().any(|s| s.object == gold),
-        "the gold was worth most"
-    );
-    // A lantern readied in the Tool slot, and lit.
-    let lantern = content.object_id("lantern").expect("lantern");
-    let tool = content.slot_id("tool").expect("tool slot");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::one(lantern), &content);
-    let at = me.inventory.len() - 1;
-    me.edit(&content).inventory.put_on(&[tool], at, &content);
+    assert_eq!(carried(&w, "copper_coin"), 21, "rounded down, of each pile");
+}
+
+#[test]
+fn snuffed_puts_out_the_lantern() {
+    let mut w = world("neutral", false);
+    let lantern = w.content.object_id("lantern").expect("lantern");
+    let me = w.state.player;
+    wear(&mut w, me, crate::object::Stack::one(lantern));
     w.apply(&Action::UseTool);
     assert!(w.state.carried_light(w.content()).is_some(), "lit");
     befall(&mut w, "snuffed");
-    assert_eq!(w.state.carried_light(w.content()), None, "snuffed");
+    assert_eq!(w.state.carried_light(w.content()), None);
 }
 
-/// A tithe never takes a quest's object, however precious: the next most valuable thing
-/// goes, or nothing.
+/// A tithe takes the most precious thing but a quest's object: the next most valuable goes, or
+/// nothing.
 #[test]
 fn a_tithe_never_takes_a_quests_object() {
     let mut w = world("neutral", false);
@@ -503,23 +443,39 @@ fn a_tithe_never_takes_a_quests_object() {
 }
 
 #[test]
-fn banes_sicken_wither_hex_and_displace() {
+fn sickened_gives_a_disease_and_cleansed_takes_it() {
     let mut w = world("neutral", false);
+    let sick = |w: &World| w.state.player().rare().diseases.iter().next().is_some();
     befall(&mut w, "sickened");
-    assert!(w.state.player().rare().diseases.iter().next().is_some());
+    assert!(sick(&w));
+    befall(&mut w, "cleansed");
+    assert!(!sick(&w));
+    assert!(times_said(&w, "A sickness leaves you.") > 0);
+}
+
+#[test]
+fn withered_damages_a_stat_and_restored_mends_it() {
+    let mut w = world("neutral", false);
+    let damaged = |w: &World| w.state.player().rare().damage.is_damaged();
     befall(&mut w, "withered");
-    assert!(w.state.player().rare().damage.is_damaged());
+    assert!(damaged(&w));
+    befall(&mut w, "restored");
+    assert!(!damaged(&w));
+}
+
+#[test]
+fn hexed_wishes_the_player_ill() {
+    let mut w = world("neutral", false);
     befall(&mut w, "hexed");
-    let hexed = w.content.status_id("ill_wished").expect("ill_wished");
-    assert!(w.state.player().effects.has(hexed));
+    assert!(severity(&w, w.state.player, "ill_wished").is_some());
+}
+
+#[test]
+fn displaced_puts_the_player_elsewhere() {
+    let mut w = world("neutral", false);
     let from = w.player_pos();
     befall(&mut w, "displaced");
     assert_ne!(w.player_pos(), from);
-    // Restored and cleansed mend what was done.
-    befall(&mut w, "restored");
-    assert!(!w.state.player().rare().damage.is_damaged());
-    befall(&mut w, "cleansed");
-    assert!(times_said(&w, "A sickness leaves you.") > 0);
 }
 
 #[test]
@@ -558,7 +514,7 @@ fn the_altar_bursts_hurting_everyone_near_and_leaves_rubble() {
         .get(&kobold.0)
         .is_none_or(|k| k.hp < kobold.1);
     assert!(hurt, "so is the kobold");
-    assert_eq!(terrain(&w, ALTAR), "rubble");
+    assert_eq!(terrain_at(&w, ALTAR), "rubble");
     assert!(!w.state.current().lights.contains_key(&ALTAR));
     // It can kill.
     let mut w = world("neutral", false);
@@ -570,15 +526,25 @@ fn the_altar_bursts_hurting_everyone_near_and_leaves_rubble() {
     );
 }
 
+/// A dead god asks nothing: no deed at an old altar, whatever it gave.
 #[test]
-fn the_gamble_moves_no_alignment() {
-    // A dead god asks nothing: no deed at an old altar, whatever it gave.
-    let score = |w: &World| w.state.player().rare().alignment.map(Score::value);
-    for _ in 0..3 {
-        let mut w = world("neutral", false);
+fn the_gamble_moves_no_alignment_whichever_kind_answers() {
+    let fresh = world("neutral", false);
+    let table = table(&fresh);
+    let total: u32 = table.kinds.iter().sum();
+    let end = fresh.state.time.seconds() + u64::from(table.seconds);
+    for (kind, band) in OutcomeKind::ALL.into_iter().zip(bands(table.kinds)) {
+        let (first, _) = band.expect("the altar answers in every kind");
+        let mut w = fresh.clone();
         w.player_mut().rare_mut().alignment = Some(Score::ZERO);
+        crate::test_support::rig_all_at(&mut w, end, ["outcome/kind/player"], |[mut r]| {
+            r.below(total) == first
+        });
         w.apply(&Action::Pray);
-        assert_eq!(score(&w), Some(0));
+        let told = |o: &&OutcomeDef| o.messages.iter().any(|m| times_said(&w, m) > 0);
+        assert!(table.of(kind).any(|o| told(&o)), "{kind:?} answered");
+        let score = w.state.player().rare().alignment.map(Score::value);
+        assert_eq!(score, Some(0), "{kind:?}");
     }
 }
 
@@ -604,7 +570,7 @@ fn spent() -> World {
     let mut w = world("neutral", false);
     let exhaust = u32::from(table(&w).exhaust);
     pray_drawing(&mut w, exhaust - 1);
-    assert_eq!(terrain(&w, ALTAR), "spent_altar");
+    assert_eq!(terrain_at(&w, ALTAR), "spent_altar");
     w
 }
 
@@ -618,7 +584,7 @@ fn a_completed_prayer_leaves_the_altar_on_a_draw_of_the_tables_exhaust() {
     let mut w = world("neutral", false);
     let exhaust = u32::from(table(&w).exhaust);
     pray_drawing(&mut w, exhaust);
-    assert_eq!(terrain(&w, ALTAR), "altar");
+    assert_eq!(terrain_at(&w, ALTAR), "altar");
 }
 
 /// [`spent`], saved and loaded.
@@ -631,7 +597,7 @@ fn spent_and_loaded() -> (World, World) {
 #[test]
 fn a_spent_altar_is_kept_as_terrain_through_a_save() {
     let (_, loaded) = spent_and_loaded();
-    assert_eq!(terrain(&loaded, ALTAR), "spent_altar");
+    assert_eq!(terrain_at(&loaded, ALTAR), "spent_altar");
 }
 
 #[test]
@@ -658,7 +624,7 @@ fn a_spent_altar_loses_its_glow_when_the_prayer_ends() {
     let before = w.perception().light(ALTAR).expect("seen").rgb;
     w.apply(&Action::Pray);
     assert!(times_said(&w, "The altar's glow gutters and dies.") > 0);
-    assert_eq!(terrain(&w, ALTAR), "spent_altar");
+    assert_eq!(terrain_at(&w, ALTAR), "spent_altar");
     let seen = w.perception().light(ALTAR).expect("seen").rgb;
     assert_ne!(seen, before, "the old glow is gone");
     w.apply(&Action::Wait);

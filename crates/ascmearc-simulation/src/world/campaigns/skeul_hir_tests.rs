@@ -8,7 +8,9 @@
 //! same seed, whether the floor was made before the reveal or after.
 
 use crate::content::{StairsDir, StairsLink};
-use crate::test_support::{builtin, run as act, scene, texts};
+use crate::test_support::{
+    ask, quests_done, quiet, refused, run as act, stage, stand_and_look, texts,
+};
 use crate::world::*;
 
 const SKEUL_HIR: &str = "skeul_hir";
@@ -17,28 +19,12 @@ const FLOOR: &str = "lytelscraef:2";
 const STAIR: &str = "skeul_hir:1";
 /// Gimmwīc's end, in the arrival cave's south-west corner.
 const TOWN_END: Pos = Pos::new(2, 6);
-/// Headman Peran's seat at the head of the moot hall's long table.
-const PERAN: Pos = Pos::new(22, 2);
 
-fn town() -> World {
-    World::new(builtin(), "gimmwic", None).expect("a run in Gimmwīc")
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
-/// The letter delivered, Peran gives the moot's answer, beside him.
+/// The letter delivered, Peran gives the moot's answer.
 fn ask_peran(world: &mut World) {
-    let json = r#"{"records": {"gnome_letter": {"stage": "done", "completed": 1}}}"#;
-    world.state.quests = crate::test_support::quests(json);
-    world.state.quests.rebuild(&world.content);
-    put_player(world, PERAN.step(Dir::W));
-    act(world, "ask:E:quest-gnome_reply");
-    let stage = world.state.quests.record("gnome_reply").map(|r| r.stage);
-    assert_eq!(stage, Some(Stage::Active), "the moot's answer is given");
+    quests_done(world, &["gnome_letter"]);
+    ask(world, "peran", "quest-gnome_reply");
+    assert_eq!(stage(world, "gnome_reply"), Some(Stage::Active));
 }
 
 fn terrain_at(world: &World, level: &str, at: Pos) -> String {
@@ -62,34 +48,30 @@ fn hidden_end(world: &World) -> Pos {
 }
 
 #[test]
-fn both_ends_are_floor_until_peran_gives_the_moots_answer() {
-    let mut w = town();
+fn both_ends_are_plain_floor_and_lead_nowhere_before_the_moots_answer() {
+    let mut w = quiet("gimmwic");
     assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "floor");
     assert!(link(&w, "gimmwic", TOWN_END).is_none(), "no way to take");
-    assert!(!w.state.revealed.contains(SKEUL_HIR));
-    put_player(&mut w, TOWN_END);
+    stand_and_look(&mut w, TOWN_END);
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "gimmwic", "nothing to climb");
-
-    // Made before the reveal, Lytelscræf 2 keeps its end hidden too.
     w.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = hidden_end(&w);
     assert_eq!(terrain_at(&w, FLOOR, end), "floor");
     assert!(link(&w, FLOOR, end).is_none());
-    assert_eq!(
-        w.state.levels[FLOOR].terrain.remembered(end),
-        None,
-        "not on the map"
-    );
+    let known = w.state.levels[FLOOR].terrain.remembered(end);
+    assert_eq!(known, None, "not on the map");
+}
 
-    // Peran gives the answer: both ends open, the far one on a level made already.
+#[test]
+fn the_moots_answer_opens_both_ends_one_of_them_on_a_floor_made_already() {
+    let mut w = quiet("gimmwic");
+    w.travel(FLOOR, None).expect("Lytelscræf 2");
+    let end = hidden_end(&w);
     w.travel("gimmwic", None).expect("back down");
     ask_peran(&mut w);
-    assert!(w.state.revealed.contains(SKEUL_HIR));
-    assert!(
-        texts(&w).iter().any(|m| m.contains("the Skeul Hir.")),
-        "it opens"
-    );
+    let words = texts(&w);
+    assert!(words.iter().any(|m| m.contains("the Skeul Hir.")), "told");
     assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "stairs_up");
     let up = link(&w, "gimmwic", TOWN_END).expect("the stairs up");
     assert_eq!((up.dir, up.to.as_deref()), (StairsDir::Up, Some(STAIR)));
@@ -100,10 +82,8 @@ fn both_ends_are_floor_until_peran_gives_the_moots_answer() {
     assert_eq!(terrain_at(&w, FLOOR, end), "stairs_down");
     assert!(level.terrain.remembered(end).is_some(), "marked on the map");
     let down = link(&w, FLOOR, end).expect("the stairs down");
-    assert_eq!(
-        (down.dir, down.to.as_deref()),
-        (StairsDir::Down, Some(STAIR))
-    );
+    let leads = (down.dir, down.to.as_deref());
+    assert_eq!(leads, (StairsDir::Down, Some(STAIR)));
 }
 
 /// The stair's own staircases: their direction, where each leads, and where each stands.
@@ -116,9 +96,9 @@ fn stair_ways(world: &World) -> Vec<(StairsDir, Option<&str>, Pos)> {
 #[test]
 fn the_stairs_floor_leads_up_to_lytelscraef_however_it_is_entered() {
     // Entered from the town, it was made with its `<` to Lytelscræf 2 all the same.
-    let mut w = town();
+    let mut w = quiet("gimmwic");
     ask_peran(&mut w);
-    put_player(&mut w, TOWN_END);
+    stand_and_look(&mut w, TOWN_END);
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, STAIR);
     let ways = stair_ways(&w);
@@ -138,14 +118,14 @@ fn the_stairs_floor_leads_up_to_lytelscraef_however_it_is_entered() {
         texts(&w)
     );
     // Entered from the top, the same floor.
-    let mut top = town();
+    let mut top = quiet("gimmwic");
     ask_peran(&mut top);
     top.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = (top.state.levels[FLOOR].stairs())
         .find(|s| s.to.as_deref() == Some(STAIR))
         .expect("open from the start")
         .pos;
-    put_player(&mut top, end);
+    stand_and_look(&mut top, end);
     act(&mut top, "descend");
     assert_eq!(top.state.current_level, STAIR);
     assert_eq!(top.player_pos(), up, "arrives at the stair's top");
@@ -155,20 +135,20 @@ fn the_stairs_floor_leads_up_to_lytelscraef_however_it_is_entered() {
 #[test]
 fn the_long_stair_goes_both_ways_and_its_end_is_the_seeds() {
     // Made before the reveal.
-    let mut before = town();
+    let mut before = quiet("gimmwic");
     before.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = hidden_end(&before);
 
     // Made after it, by the climb itself (through the stair's floor): open from the start, on
     // the same cell.
-    let mut w = town();
+    let mut w = quiet("gimmwic");
     ask_peran(&mut w);
     assert!(!w.state.levels.contains_key(FLOOR), "not made yet");
-    put_player(&mut w, TOWN_END);
+    stand_and_look(&mut w, TOWN_END);
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, STAIR);
     let up = stair_ways(&w)[0].2;
-    put_player(&mut w, up);
+    stand_and_look(&mut w, up);
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, FLOOR);
     assert_eq!(w.player_pos(), end, "arrives on the far end");
@@ -186,7 +166,7 @@ fn the_long_stair_goes_both_ways_and_its_end_is_the_seeds() {
     assert_eq!(w.state.current_level, STAIR);
     assert_eq!(w.player_pos(), up);
     let down = stair_ways(&w)[1].2;
-    put_player(&mut w, down);
+    stand_and_look(&mut w, down);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "gimmwic");
     assert_eq!(w.player_pos(), TOWN_END);
@@ -212,69 +192,52 @@ fn the_long_stair_goes_both_ways_and_its_end_is_the_seeds() {
 
 #[test]
 fn revealed_while_on_the_floor_the_end_opens_there() {
-    let mut w = town();
+    let mut w = quiet("gimmwic");
     w.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = hidden_end(&w);
     // The dev reveal stands in for Peran's word, heard while the player is up here.
     act(&mut w, &format!("reveal:{SKEUL_HIR}"));
     assert_eq!(terrain_at(&w, FLOOR, end), "stairs_down");
-    put_player(&mut w, end);
+    stand_and_look(&mut w, end);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, STAIR);
     assert_eq!(w.player_pos(), stair_ways(&w)[0].2, "on the stair's top");
 }
 
 #[test]
-fn a_generated_end_needs_its_hand_made_twin() {
-    let path = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
-    let text =
-        include_str!("../../../../../assets/campaigns/ascmearc/data/dungeons/lytelscraef.toml");
-    for (from, to, says) in [
+fn a_hidden_stair_needs_both_its_ends() {
+    let cave = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
+    let stair = "campaigns/ascmearc/data/dungeons/skeul_hir.toml";
+    let no_way_down = "keeping a hidden way down";
+    let (above, bottom) = ("above = \"lytelscraef:2\"", "bottom = \"gimmwic\"");
+    refused(&[
         // Led elsewhere, the stair's floor above it has no way down into it.
         (
+            cave,
             "to = \"skeul_hir:1\"",
             "to = \"ceaptun\"",
-            "keeping a hidden way down",
+            no_way_down,
         ),
-        ("id = \"skeul_hir\"", "id = \"elsewhere\"", "is no far end"),
         (
+            cave,
+            "id = \"skeul_hir\"",
+            "id = \"elsewhere\"",
+            "is no far end",
+        ),
+        (
+            cave,
             "name = \"the Skeul Hir\"",
             "name = \"x\", opens = \"y\"",
             "no `opens`",
         ),
         (
+            cave,
             "from = 2\nhidden",
             "from = 1\nto = 2\nhidden",
             "a row of one level",
         ),
-    ] {
-        assert!(text.contains(from), "{from}");
-        let error = scene("").file(path, &text.replacen(from, to, 1)).refusal();
-        assert!(error.contains(says), "{to}: {error}");
-    }
-}
-
-#[test]
-fn the_stairs_floor_needs_its_two_ends() {
-    let path = "campaigns/ascmearc/data/dungeons/skeul_hir.toml";
-    let text =
-        include_str!("../../../../../assets/campaigns/ascmearc/data/dungeons/skeul_hir.toml");
-    for (from, to, says) in [
-        // Its `above` must keep a hidden way down into it.
-        (
-            "above = \"lytelscraef:2\"",
-            "above = \"lytelscraef:1\"",
-            "keeping a hidden way down",
-        ),
-        // Its `bottom` must keep a way back up (a hidden one does).
-        (
-            "bottom = \"gimmwic\"",
-            "bottom = \"ceaptun\"",
-            "with a `<` back",
-        ),
-    ] {
-        assert!(text.contains(from), "{from}");
-        let error = scene("").file(path, &text.replacen(from, to, 1)).refusal();
-        assert!(error.contains(says), "{to}: {error}");
-    }
+        // Its `above` must keep a hidden way down into it, its `bottom` a way back up.
+        (stair, above, "above = \"lytelscraef:1\"", no_way_down),
+        (stair, bottom, "bottom = \"ceaptun\"", "with a `<` back"),
+    ]);
 }

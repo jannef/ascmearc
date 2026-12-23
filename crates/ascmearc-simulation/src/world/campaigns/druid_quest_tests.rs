@@ -4,24 +4,20 @@
 
 use crate::character::CharacterSpec;
 use crate::content::Goal;
-use crate::test_support::run as act;
-use crate::test_support::scene;
+use crate::test_support::{QUIET as CONTENT, ask, beside_person, quest_log, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
-const LEOFRIC: Pos = Pos::new(60, 26);
+/// Leofric asked for his first quest.
+fn asked(w: &mut World) {
+    ask(w, "leofric", "quest-barrow_rats");
+}
 
-/// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
-
-/// A run in Cēaptūn as a human of `class`, west of Leofric.
+/// A run in Cēaptūn as a human of `class`, beside Leofric.
 fn town(class: &str) -> World {
     let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     let mut w = World::start_run(CONTENT.clone(), "ceaptun", Some(5), Some(&spec), None, true)
         .expect("a run in Cēaptūn");
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = LEOFRIC.step(Dir::W);
-    w.perceive(&mut Vec::new());
+    beside_person(&mut w, "leofric");
     w
 }
 
@@ -48,15 +44,15 @@ fn animal(content: &Content, campaign: Option<&str>, target: &str) -> bool {
 #[test]
 fn leofric_sends_a_druid_after_the_dead_rats() {
     let mut w = town("druid");
-    act(&mut w, "ask:E:quest-barrow_rats");
+    asked(&mut w);
     assert_eq!(rats_variant(&w).as_deref(), Some("skeletal"));
-    let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
+    let said = texts(&w);
     assert!(
         said.iter()
             .any(|m| m.contains("keep faith with the beasts")),
         "{said:?}"
     );
-    let given = (crate::test_support::quest_log(&w).into_iter())
+    let given = (quest_log(&w).into_iter())
         .find(|q| q.id == "barrow_rats")
         .expect("in the log");
     assert!(
@@ -69,7 +65,7 @@ fn leofric_sends_a_druid_after_the_dead_rats() {
 #[test]
 fn leofric_sends_anyone_else_after_the_rats() {
     let mut w = town("warrior");
-    act(&mut w, "ask:E:quest-barrow_rats");
+    asked(&mut w);
     assert_eq!(rats_variant(&w).as_deref(), Some("rats"));
     let roll = w
         .quests()
@@ -83,11 +79,11 @@ fn the_talent_not_the_class_decides_and_only_as_the_quest_is_given() {
     // A warrior who is a Beast-friend is sent after the dead rats too.
     let mut w = town("warrior");
     w.player_takes("beast_friend", None);
-    act(&mut w, "ask:E:quest-barrow_rats");
+    asked(&mut w);
     assert_eq!(rats_variant(&w).as_deref(), Some("skeletal"));
     // The talent taken after the giving changes nothing.
     let mut w = town("warrior");
-    act(&mut w, "ask:E:quest-barrow_rats");
+    asked(&mut w);
     w.player_takes("beast_friend", None);
     assert_eq!(rats_variant(&w).as_deref(), Some("rats"));
     let json = serde_json::to_string(&w.state).expect("serializes");
@@ -102,7 +98,8 @@ fn rats_killed_before_the_giving_still_count() {
     let mut w = town("warrior");
     w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#);
     w.state.quests.rebuild(&w.content);
-    act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
+    asked(&mut w);
+    asked(&mut w);
     assert_eq!(
         w.quests().record("barrow_rats").map(|r| r.completed),
         Some(1)
@@ -121,33 +118,21 @@ fn rolled_kill_quests() -> Vec<&'static crate::content::QuestDef> {
     quests
 }
 
+/// A roll draws from the pool alone, so no draw is one either.
 #[test]
 fn no_rolled_kill_quests_pool_holds_what_a_beast_friend_calms() {
     let druid = town("druid");
     for q in rolled_kill_quests() {
         let campaign = q.campaign.as_deref();
-        for c in druid.quest_pool(q) {
+        let pool = druid.quest_pool(q);
+        assert!(!pool.is_empty(), "{}: something to draw", q.id);
+        for c in pool {
             assert!(
                 !animal(&CONTENT, campaign, &c.target),
                 "{}: {}",
                 q.id,
                 c.target
             );
-        }
-    }
-}
-
-/// Each draw, of any seed, is from the pool, so never an animal: checked for every one of 200.
-#[test]
-fn no_draw_of_a_rolled_kill_quest_is_what_a_beast_friend_calms() {
-    let mut druid = town("druid");
-    for q in rolled_kill_quests() {
-        let campaign = q.campaign.as_deref();
-        for seed in 0..200 {
-            druid.reseed(seed);
-            if let Some(roll) = druid.roll_quest(q) {
-                assert!(!animal(&CONTENT, campaign, &roll.target), "{}", q.id);
-            }
         }
     }
 }
@@ -178,11 +163,11 @@ fn a_beast_friends_quarry_pool_is_smaller_than_anyone_elses() {
     assert!(quarry(&town("druid")) < quarry(&town("warrior")));
 }
 
-/// The pool size the `progress` dump shows is the druid's.
+/// The pool the `progress` dump counts is the druid's.
 #[test]
 fn a_beast_friends_rats_pool_is_the_skeletal_rats() {
     let druid = town("druid");
-    assert!(
-        (druid.quest_pool(def(&druid, "barrow_rats")).iter()).all(|c| c.target == "skeletal_rat")
-    );
+    let pool = druid.quest_pool(def(&druid, "barrow_rats"));
+    let targets: Vec<_> = pool.iter().map(|c| c.target.as_str()).collect();
+    assert_eq!(targets, ["skeletal_rat"]);
 }

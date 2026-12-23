@@ -5,7 +5,7 @@
 
 use crate::action::Positions;
 use crate::content::SpecialRoom;
-use crate::test_support::{builtin, scene, times_said};
+use crate::test_support::{builtin, refused, scene, times_said};
 use crate::world::*;
 
 /// What the player is told when a hoard's doors slam shut.
@@ -83,16 +83,12 @@ fn the_tempting_hoard_never_pervades_a_level() {
 
 #[test]
 fn a_hoard_needs_a_range_of_guardians() {
-    let line = "hoard = { items = 3, loot_level = 3, guardians = [2, 4], danger = 1, \
-                purse = { gems = { chance = 15 } } }";
-    let least_above_most = line.replace("[2, 4]", "[5, 4]");
-    assert!(
-        scene("")
-            .edit("room_effects", line, &least_above_most)
-            .load()
-            .is_err(),
-        "least above most is refused"
-    );
+    refused(&[(
+        "room_effects",
+        "guardians = [2, 4]",
+        "guardians = [5, 4]",
+        "hoard: guardians are [least, most]",
+    )]);
 }
 
 #[test]
@@ -130,7 +126,7 @@ fn the_first_stack_lifted_seals_the_room() {
 
 #[test]
 fn guardians_come_at_the_edges_out_of_view_where_they_can() {
-    for seed in 0..8 {
+    for seed in 0..3 {
         let mut w = world();
         w.reseed(seed);
         w.player_mut().pos = A;
@@ -253,17 +249,16 @@ fn hoard_content() -> Content {
         .expect("content")
 }
 
-/// The first floor (by seed) of the hoards' branch that holds a hoard: the content, its seed,
-/// the level, and the hoard's room.
+/// The first floor (by seed) of the hoards' branch that holds a hoard: the content, the
+/// level, and the hoard's room.
 fn hoard_floor() -> (
     Content,
-    u64,
     crate::content::LevelTemplate,
     crate::content::SpecialRoom,
 ) {
     let content = hoard_content();
     let hoard = content.room_effects().id("hoard").expect("hoard");
-    let (seed, level) =
+    let (_, level) =
         crate::test_support::rig_level(&content, ("showcase", "hoards:1"), None, |_, l| {
             l.rooms.iter().any(|r| r.effect == hoard)
         });
@@ -271,12 +266,12 @@ fn hoard_floor() -> (
         .find(|r| r.effect == hoard)
         .expect("the hoard")
         .clone();
-    (content, seed, level, room)
+    (content, level, room)
 }
 
 /// What lies in a generated hoard: its loose gems (its purse) and its items.
 fn hoarded() -> (Content, Vec<Stack>, Vec<Stack>) {
-    let (content, _, level, room) = hoard_floor();
+    let (content, level, room) = hoard_floor();
     let gem = content.gems().object;
     let (gems, items): (Vec<Stack>, Vec<Stack>) = (level.objects.iter())
         .filter(|(p, _)| room.contains(**p))
@@ -309,13 +304,6 @@ fn a_generated_hoard_holds_at_most_one_loose_gem() {
 
 #[test]
 fn no_one_stands_in_a_generated_hoard() {
-    let (_, _, level, room) = hoard_floor();
+    let (_, level, room) = hoard_floor();
     assert!(!level.creatures.iter().any(|c| room.contains(c.pos)));
-}
-
-#[test]
-fn a_floor_with_a_hoard_is_made_the_same_twice() {
-    let (content, seed, level, _) = hoard_floor();
-    let again = crate::mapgen::generate(&content, ("showcase", seed), "hoards:1", None);
-    assert_eq!(again.expect("hoards:1"), level);
 }

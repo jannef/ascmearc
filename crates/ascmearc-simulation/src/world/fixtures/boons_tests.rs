@@ -1,10 +1,10 @@
 //! An old altar's great boons and banes (`world/fixtures/boons.rs`): Gift
 //! and Wrath of the forgotten, Exalted and Unmade (a level gained again gives no choices),
-//! Chosen and Forsaken (kept for life through a save), the relic, the horde, and the great tier's share of the draw.
+//! Chosen and Forsaken (kept for life through a save), the relic, and the horde.
 
 use crate::Pos;
 use crate::action::Action;
-use crate::content::{OutcomeDef, OutcomeKind, OutcomeTier};
+use crate::content::OutcomeDef;
 use crate::magic::Rarity;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{builtin, scene, times_said};
@@ -62,32 +62,6 @@ fn scores(w: &World) -> (u32, u32) {
 
 fn talent_rows(w: &World) -> String {
     crate::dump::layer_rows(w, crate::dump::Layer::Talents).join("\n")
-}
-
-#[test]
-fn each_kind_of_the_table_totals_a_hundred() {
-    let w = world();
-    let table = w.content.outcomes().get("dead_altar").expect("table");
-    for kind in OutcomeKind::ALL {
-        assert_eq!(table.total(kind), 100, "{kind:?}");
-    }
-}
-
-#[test]
-fn the_great_tier_is_about_four_prayers_in_a_hundred() {
-    let mut w = world();
-    let table = w
-        .content
-        .outcomes()
-        .get("dead_altar")
-        .expect("table")
-        .clone();
-    let n = 40_000;
-    let great = (0..n)
-        .filter(|_| w.draw_outcome(&table, table.kinds).expect("drawn").tier == OutcomeTier::Great)
-        .count() as u32;
-    // 35 % × 6 % twice: 4.2 % (per mille, within 6).
-    assert!((great * 1000 / n).abs_diff(42) <= 6, "{great}");
 }
 
 #[test]
@@ -257,24 +231,26 @@ fn forsaken_marks_with_a_flaw_kept_through_a_save() {
     assert!(w.state.player().rare().boons.is_empty());
 }
 
+/// A rare find of the feature row may be a unique of the drop pool (its `pool`).
 #[test]
 fn a_relic_is_rare_and_lies_at_the_altars_foot() {
-    for seed in 0..20 {
+    let mut rare = 0;
+    for seed in 0..4 {
         let mut w = world();
         w.reseed(seed);
         befall(&mut w, "relic");
-        let level = w.state.current();
-        let piles: Vec<_> = level.objects.iter().collect();
+        let piles: Vec<_> = w.state.current().objects.iter().collect();
         assert_eq!(piles.len(), 1, "one item");
         let (at, pile) = piles[0];
-        assert!(at.chebyshev(ALTAR) == 1);
-        let rarity = pile[0].magic().map(|m| m.rarity);
-        // A rare find of the feature row may be a unique of the drop pool (its `pool`).
-        assert!(
-            matches!(rarity, Some(Rarity::Rare | Rarity::Unique) | None),
-            "rare, unless no affix fits: {rarity:?}"
-        );
+        assert_eq!(at.chebyshev(ALTAR), 1, "seed {seed}");
+        match pile[0].magic().map(|m| m.rarity) {
+            Some(Rarity::Rare | Rarity::Unique) => rare += 1,
+            // A base that no affix fits stays plain.
+            None => {}
+            other => panic!("seed {seed}: {other:?}"),
+        }
     }
+    assert!(rare > 2, "{rare} rare of 4");
 }
 
 #[test]

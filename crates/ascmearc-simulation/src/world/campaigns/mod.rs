@@ -25,9 +25,8 @@ cfg_if! {
         mod scriptorium_tests;
         mod skeul_hir_tests;
         mod steading_folk_tests;
-        mod steorratorr_tests;
+        mod wizard_towers_tests;
         mod temple_faith_tests;
-        mod wedertorr_tests;
         mod wynflaed_quest_tests;
     }
 }

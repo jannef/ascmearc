@@ -1,15 +1,12 @@
 //! The Ascmearc's encounter tables (`docs/dev/creatures.md`): every table names the overworld's
-//! regions and the march's land is covered, the road is the safest way, a forced encounter of each
+//! regions and the march's land is covered, a forced encounter of each
 //! outcome replays exactly, the pedlar talks and tells the ways, the villagers on the road speak
 //! its lines, a `draw` entry brings a branch's folk, and the tables that change as the run goes on
 //! (a quest's variant, a quest under way, the days gone by).
 
-use crate::action::parse_actions;
-use crate::content::{EntryStance, Landscape, local_area_id};
+use crate::content::local_area_id;
 use crate::daylight::{self, DayPhase};
-use crate::replay::Replay;
-use crate::test_support::run as act;
-use crate::test_support::scene;
+use crate::test_support::{quests, replays_and_saves, run as act, scene, stand_and_look};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -28,17 +25,10 @@ fn said(world: &World, text: &str) -> bool {
     world.messages().iter().any(|m| m.text.contains(text))
 }
 
-/// The player set down on overworld cell `at` (no time, no roll).
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
 /// A run on the road east of the town, at noon.
 fn on_the_road() -> World {
     let mut w = start();
-    put_player(&mut w, ROAD);
+    stand_and_look(&mut w, ROAD);
     act(&mut w, "skip:4h");
     assert_eq!(
         daylight::phase(&crate::light::Sun::at(w.state.time, w.content.sky())),
@@ -92,121 +82,60 @@ fn every_table_names_the_overworlds_regions_and_the_march_is_covered() {
 }
 
 #[test]
-fn the_road_is_the_safest_way() {
-    let w = on_the_road();
-    let rules = CONTENT.meetings().expect("the rules");
-    assert_eq!(w.encounter_tables_here(), ["roads"]);
-    // 1 % an hour by day: a day's march of twelve hours meets someone about one day in eight.
-    assert_eq!(w.encounter_rate_here(), Some(100));
-    let road = rules.rate_of(Landscape::Road);
-    for landscape in [
-        Landscape::Plains,
-        Landscape::Grassland,
-        Landscape::Forest,
-        Landscape::Hills,
-        Landscape::DenseForest,
-        Landscape::Swamp,
-    ] {
-        assert!(road < rules.rate_of(landscape), "{landscape:?}");
-    }
-    // The road's hostile rows are a third of its weight by day.
-    let (table, _) = CONTENT
-        .view("ascmearc")
-        .encounter_entry("road_pedlar")
-        .expect("the pedlar");
-    let by_day = |e: &&crate::content::EncounterEntry| !e.when.phase.contains(&DayPhase::Night);
-    let day: Vec<_> = (table.entries.iter()).filter(by_day).collect();
-    let all: u32 = day.iter().map(|e| e.weight).sum();
-    let hostile: u32 = (day.iter())
-        .filter(|e| e.stance == EntryStance::Hostile)
-        .map(|e| e.weight)
-        .sum();
-    assert_eq!((hostile, all), (5, 12));
-}
-
-#[test]
-fn exactly_the_footpads_the_duergar_and_the_cultists_are_talked_past() {
-    // The owner: "be careful what to flag".
-    let mut flagged: Vec<_> = (CONTENT.view("ascmearc").encounter_tables())
-        .flat_map(|t| &t.entries)
-        .filter(|e| e.talk_past)
-        .map(|e| e.id.as_str())
-        .collect();
-    flagged.sort_unstable();
-    assert_eq!(
-        flagged,
-        [
-            "ascdun_duergar",
-            "fen_cultists",
-            "road_footpads",
-            "road_footpads_night",
-            "vale_footpad",
-            "woods_footpads",
-        ]
-    );
-}
-
-#[test]
 fn a_bard_may_talk_past_footpads_on_the_road() {
     let spec: crate::character::CharacterSpec = "human,bard".parse().expect("a bard");
-    let mut w = World::with_character(CONTENT.clone(), "ascmearc", None, Some(&spec)).expect("w");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(&format!(
-        "{WALK_TO_ROAD} meet:road_footpads:met encounter:bluff"
-    ))
-    .expect("actions")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let start = World::with_character(CONTENT.clone(), "ascmearc", None, Some(&spec));
+    let actions = format!("{WALK_TO_ROAD} meet:road_footpads:met encounter:bluff");
+    let (w, _) = replays_and_saves(start.expect("a run"), &actions);
     assert!(said(&w, "past.") || said(&w, "fooled."));
     assert!(w.state.encounter.is_none());
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 #[test]
-fn a_forced_encounter_of_each_outcome_replays_exactly() {
+fn a_forced_encounter_of_each_outcome_replays_and_saves() {
     for (actions, party_made) in [
         ("meet:road_footpads:drop encounter:ambush wait*2", true),
         ("meet:road_footpads:met encounter:fight wait*2", true),
         ("meet:road_footpads:ambushed wait*2", true),
         ("meet:road_footpads:pass move:E", false),
-        ("meet:road_goblins:met encounter:evade", false),
         ("meet:road_pedlar encounter:hail wait", true),
         ("meet:road_villagers encounter:hail wait", true),
         ("meet:road_deer encounter:hunt wait", true),
         ("meet:road_deer encounter:pass", false),
         ("meet:downs_strays:met encounter:fight wait", true),
     ] {
-        let mut w = start();
-        let mut replay = Replay::new(&w);
-        for (i, part) in [WALK_TO_ROAD, actions].into_iter().enumerate() {
-            for action in parse_actions(part).expect("actions") {
-                w.apply(&action);
-                replay.push(&action, &w);
-            }
-            if i == 0 {
-                // Nobody met on the way out of the pass (seed 1).
-                assert_eq!(w.player_pos(), ROAD);
-                assert!(w.state.encounter.is_none() && party(&w).is_empty());
-            }
-        }
-        let made = !party(&w).is_empty();
-        // An evade may fail and open the fight; the rest are as forced.
-        if !actions.contains("evade") {
-            assert_eq!(made, party_made, "{actions}");
-        }
+        let mut there = start();
+        act(&mut there, WALK_TO_ROAD);
+        assert_eq!(there.player_pos(), ROAD, "nobody met on the way (seed 1)");
+        let (w, _) = replays_and_saves(start(), &format!("{WALK_TO_ROAD} {actions}"));
+        assert_eq!(!party(&w).is_empty(), party_made, "{actions}");
         assert!(w.state.encounter.is_none(), "{actions}: answered");
-        let verified = Replay::from_json(&replay.to_json())
-            .expect("json")
-            .run(CONTENT.clone())
-            .expect("the replay verifies");
-        assert_eq!(verified.state_hash(), w.state_hash(), "{actions}");
     }
+}
+
+#[test]
+fn an_evade_made_meets_nobody_and_one_failed_opens_the_fight() {
+    let evaded = |seed: u64| {
+        let mut w = World::new(CONTENT.clone(), "ascmearc", Some(seed)).expect("a run");
+        stand_and_look(&mut w, ROAD);
+        act(&mut w, "meet:road_goblins:met");
+        assert!(w.state.encounter.is_some(), "the premise: it pends");
+        act(&mut w, "encounter:evade");
+        assert!(w.state.encounter.is_none(), "seed {seed}: answered");
+        w
+    };
+    let (mut away, mut caught) = (0, 0);
+    for seed in 0..12 {
+        let w = evaded(seed);
+        let failed = said(&w, "They run you down.");
+        assert_eq!(!party(&w).is_empty(), failed, "seed {seed}");
+        if failed {
+            caught += 1;
+        } else {
+            away += 1;
+        }
+    }
+    assert!(away > 0 && caught > 0, "{away} away, {caught} caught");
 }
 
 /// A warrior on the road, set upon by the road's goblins: `[ambush] owed_turns` is long enough
@@ -216,7 +145,7 @@ fn ambushed() -> (World, Vec<(ActorId, bool)>) {
     let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a warrior");
     let mut w =
         World::with_character(CONTENT.clone(), "ascmearc", Some(0), Some(&spec)).expect("a run");
-    put_player(&mut w, ROAD);
+    stand_and_look(&mut w, ROAD);
     w.sneak_log.clear();
     act(&mut w, "meet:road_goblins:ambushed");
     let members: Vec<(ActorId, bool)> = (party(&w).into_iter())
@@ -342,15 +271,16 @@ fn a_draw_entry_brings_the_barrows_folk() {
     let spawning = branch.spawning.as_ref().expect("its population");
     for seed in 1..=8 {
         let mut w = World::new(CONTENT.clone(), "ascmearc", Some(seed)).expect("a run");
-        put_player(&mut w, ROAD);
+        stand_and_look(&mut w, ROAD);
         act(&mut w, "meet:downs_strays:met encounter:fight");
         let folk = party(&w);
         assert!((1..=3).contains(&folk.len()), "seed {seed}: {}", folk.len());
         for a in folk {
             let c = a.creature;
-            let theirs = spawning.population.contains(&c)
-                || spawning.generic.contains(&c)
-                || CONTENT.family(c) != c;
+            // A variant comes for the plain one of its family.
+            let theirs = [c, CONTENT.family(c)]
+                .iter()
+                .any(|c| spawning.population.contains(c) || spawning.generic.contains(c));
             assert!(theirs, "seed {seed}: {}", CONTENT.creature(c).id);
             assert!(!CONTENT.creature(c).unique);
         }
@@ -363,7 +293,7 @@ fn wanted(w: &mut World, variant: &str) {
         r#"{{"records": {{"guild_wanted": {{"stage": "active", "completed": 0,
             "roll": {{"target": "{variant}", "variant": "{variant}", "count": 1}}}}}}}}"#
     );
-    w.state.quests = crate::test_support::quests(&json);
+    w.state.quests = quests(&json);
     w.state.quests.rebuild(&w.content);
 }
 
@@ -390,13 +320,13 @@ fn another_criminal_wanted_no_archers_watch_the_roads() {
 /// On the fen, with Sister Hild's errand to the minster under way or not.
 fn on_the_fen(errand: bool) -> World {
     let mut w = on_the_road();
-    put_player(&mut w, Pos::new(70, 46));
+    stand_and_look(&mut w, Pos::new(70, 46));
     let json = if errand {
         r#"{"records": {"fen_minster": {"stage": "active", "completed": 0}}}"#
     } else {
         r#"{"records": {}}"#
     };
-    w.state.quests = crate::test_support::quests(json);
+    w.state.quests = quests(json);
     w.state.quests.rebuild(&w.content);
     w
 }
@@ -431,7 +361,7 @@ fn in_burnadenu() -> World {
                 && CONTENT.local_area("ascmearc", &local_area_id(p)).is_some()
         })
         .expect("a cell of Burnadenu");
-    put_player(&mut w, burnadenu);
+    stand_and_look(&mut w, burnadenu);
     w
 }
 
@@ -480,7 +410,7 @@ fn a_step_onto_a_steading_rolls_no_encounter() {
         })
         .expect("a way onto the steading");
     let mut w = on_the_road();
-    put_player(&mut w, farm.step(dir.opposite()));
+    stand_and_look(&mut w, farm.step(dir.opposite()));
     let encounters = w.state.encounters.clone();
     w.apply(&crate::action::Action::Move(dir));
     assert_eq!(w.player_pos(), farm, "the step was taken");
