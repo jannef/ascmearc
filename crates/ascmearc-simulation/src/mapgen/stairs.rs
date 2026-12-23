@@ -72,7 +72,7 @@ fn drawn(
             None => cells.clone(),
         };
         let mut rng = Rng::stream(seed, &format!("stairs/{branch}/{b}"));
-        // Only a boundary between floors that place their own has no cells: nobody asks for it.
+        // Only a boundary between floors of a site has no cells: nobody asks for it.
         at.push(rng.pick(&suited).copied().unwrap_or(Pos::new(0, 0)));
     }
     Some((at[depth - 1], at.get(depth).copied()))

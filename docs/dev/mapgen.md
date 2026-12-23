@@ -177,7 +177,7 @@ One line each of what a new one must keep; the module docs list the steps.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
   of rooms and corridors. **Placing stairs is never a generator's job** (the owner): the branch
   gives each floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins.
-  Every kind but the mines takes them. A place a kind cannot give a stair is a rule there, which
+  A place a kind cannot give a stair is a rule there, which
   the floor above and below keep too, never another attempt. A locked room's
   key lies at least a third of the floor's longest walk from each locked door. The priority is
   stairs, then hand-made rooms, then ordinary ones: a hand-made room the level names always stands,

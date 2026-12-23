@@ -247,9 +247,8 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
         ),
         (
             "place of its way on",
-            !down
-                || (given.as_ref())
-                    .is_none_or(|g| f.stair(StairsDir::Down) == g.down.first().copied()),
+            // A climbing castle's is a `<`.
+            given.is_none_or(|g| !down || level.stairs.iter().any(|s| g.down == [s.pos])),
         ),
     ];
     none("not as asked", promises.iter().filter(|(_, kept)| !kept))
