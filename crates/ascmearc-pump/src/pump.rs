@@ -88,13 +88,6 @@ impl Pump {
         }
     }
 
-    /// The renderer's news of the exposure, if it has some now (`Renderer::exposure_easing`).
-    pub fn exposure_easing(&mut self, easing: Option<bool>) {
-        if let Some(easing) = easing {
-            self.pending.push(InputEvent::ExposureEasing(easing));
-        }
-    }
-
     /// Someone asked the host to close (the window's button, the system's quit, a signal).
     /// Nothing closes here: the client answers with [`Frame::quit`]. Asked twice before a
     /// frame, it is told once.

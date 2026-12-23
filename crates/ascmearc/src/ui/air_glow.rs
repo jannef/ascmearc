@@ -10,15 +10,16 @@ use super::particle_mask;
 use crate::frontend::air_word;
 use crate::looks::{Looks, MaskSet};
 use ascmearc_core::Pos;
-use ascmearc_core::content::TerrainId;
+use ascmearc_core::content::{TerrainId, ZoneKind};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
 /// The air on the `size` cells from `origin`, row-major (`Solid::air` and `Solid::air_spread`):
-/// each cell's own in sight, a byte (255 the thickest), the densest of its zone's and the falling
-/// snow's on a cell under the open sky; and each cell's word ([`air_word`]): the air its terrain
-/// gives (a burning cell's by the fire's clock, `fire`, as the map draws it), whether air passes
-/// it (walkable or see-through, so a wall or a shut door stops it), and whether it is in sight.
+/// each cell's own in sight, a byte (255 the thickest), the densest of its zone's (on the face of
+/// smoke too) and the falling snow's on a cell under the open sky; and each cell's word
+/// ([`air_word`]): the air its terrain gives (a burning cell's by the fire's clock, `fire`, as the
+/// map draws it), whether air passes it (walkable or see-through, so a wall or a shut door stops
+/// it), and whether it is in sight.
 /// Of the cells out of sight, only those the smoke of a fire out of sight comes through are
 /// known; the rest are shut. Both empty when no cell holds or gives air.
 pub(super) fn of_view(
@@ -53,6 +54,10 @@ pub(super) fn of_view(
     for (i, (own, at)) in (0..).zip(own.iter_mut().zip(&mut words)) {
         let p = Pos::new(origin.x + i % w, origin.y + i / w);
         let CellView::Visible(terrain) = cell(p) else {
+            if view.smoke_face(p) {
+                *own = (def.zone(ZoneKind::Smoke) * 255.0).round() as u8;
+                *at = air_word(0.0, 0, true, true);
+            }
             continue;
         };
         let t = content.terrain(terrain);
@@ -122,20 +127,18 @@ mod tests {
             "a wall: shut"
         );
         assert!(own.iter().all(|&a| a == 0), "no zone, no snow");
-        // A zone's air lies on its own cells in sight, and nowhere else.
-        let actions = ascmearc_core::action::parse_actions("zone:fire@3,1,0");
-        for action in actions.expect("actions") {
-            world.apply(&action);
-        }
-        let view = world.perception();
-        let (own, _) = of_view((&view, &LOOKS), &[], IVec2::ZERO, UVec2::new(6, 5));
-        let fire = ascmearc_core::content::ZoneKind::Fire;
-        let byte = (LOOKS.air_glow.zone(fire) * 255.0).round() as u8;
-        let held = |p: Pos| view.is_visible(p) && view.zone_at(p) == Some(fire);
-        assert!(byte > 0 && held(Pos::new(3, 1)));
-        for (i, &a) in own.iter().enumerate() {
-            let p = Pos::new(i as i32 % 6, i as i32 / 6);
-            assert_eq!(a, if held(p) { byte } else { 0 }, "{p}");
+        // A zone's air lies on its own cells in sight, smoke's on its face, and nowhere else.
+        let spot = Pos::new(3, 1);
+        for kind in [ZoneKind::Fire, ZoneKind::Smoke] {
+            let lay = format!("zone:{}@{},{},0", kind.id(), spot.x, spot.y);
+            world.apply(&lay.parse().expect("parses"));
+            let view = world.perception();
+            let (own, _) = of_view((&view, &LOOKS), &[], IVec2::ZERO, UVec2::new(6, 5));
+            let byte = (LOOKS.air_glow.zone(kind) * 255.0).round() as u8;
+            assert!(byte > 0 && view.smoke_face(spot) == (kind == ZoneKind::Smoke));
+            for (i, &a) in own.iter().enumerate() {
+                assert_eq!(a, if i == at(spot) { byte } else { 0 }, "{kind:?} {i}");
+            }
         }
     }
 }

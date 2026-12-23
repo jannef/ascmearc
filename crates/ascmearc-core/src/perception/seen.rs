@@ -236,7 +236,8 @@ pub struct SeenLight {
     pub key: u64,
     /// What gives the light.
     pub emitter: Emitter,
-    /// Perceived light this source adds to each visible open cell it reaches.
+    /// Perceived light this source adds to each visible open cell it reaches, and to the
+    /// face of smoke ([`smoke_face`](crate::perception::PerceptionView::smoke_face)).
     /// Summed over all sources plus
     /// [`PerceptionView::base_light`](crate::perception::PerceptionView::base_light) this gives
     /// [`PerceptionView::light`](crate::perception::PerceptionView::light).

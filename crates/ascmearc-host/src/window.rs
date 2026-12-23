@@ -193,7 +193,6 @@ impl Host<'_> {
         }
         if let Some(graphics) = &mut self.graphics {
             (self.pump).fill_measured(graphics.renderer.fill_measured(elapsed));
-            (self.pump).exposure_easing(graphics.renderer.exposure_easing());
         }
         if drawn == Drawn::Lost {
             tracing::warn!("the surface was lost; starting the graphics again");
