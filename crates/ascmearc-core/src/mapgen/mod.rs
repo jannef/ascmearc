@@ -108,7 +108,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 42;
+pub const MAPGEN_VERSION: u32 = 44;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.

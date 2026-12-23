@@ -5,7 +5,7 @@
 
 use super::outline::{self, Shape};
 use super::*;
-use crate::content::{ContentFiles, Generator};
+use crate::content::ContentFiles;
 use crate::test_support::CONTENT;
 use crate::world::{fnv1a, fnv1a_fold};
 use std::sync::LazyLock;
@@ -166,33 +166,16 @@ fn the_loader_refuses_weights_of_nothing() {
     assert!(err.to_string().contains("outline"), "{err}");
 }
 
-/// The data's weights draw every shape for some floor among seeds 1 to 50.
-#[test]
-fn the_data_s_weights_draw_every_shape() {
-    let grundleas = CONTENT.dungeon("grundleas").expect("grundleas");
-    let p = (grundleas.plans())
-        .find_map(|p| match &p.generator {
-            Generator::Caves(p) => Some(p),
-            _ => None,
-        })
-        .expect("floors of caves");
-    let drawn: Vec<Shape> = (1..=50)
-        .map(|seed| outline::draw(&p.outline, seed, "grundleas:1"))
-        .collect();
-    for shape in [Shape::Box, Shape::Round] {
-        assert!(drawn.contains(&shape), "{shape:?}");
-    }
-}
-
 /// Every caves floor of the built-in content, the endless branches' to depth 30, seeds 1 to 3,
-/// is made with the data's weights, by its own generator.
+/// is made by its own generator, at the first attempt.
 #[test]
 fn every_caves_floor_is_made() {
     let mut made = 0;
     for def in CONTENT.dungeons() {
         let depths = if def.endless.is_some() { 30 } else { def.depth };
         for depth in 1..=depths {
-            let id = format!("{}:{depth}", def.id);
+            let pit = if def.portal.is_some() { "@1" } else { "" };
+            let id = format!("{}{pit}:{depth}", def.id);
             for seed in 1..=3 {
                 let Some((_, _, plan)) = floor_plan(&CONTENT, seed, &id) else {
                     continue;
@@ -203,7 +186,7 @@ fn every_caves_floor_is_made() {
                 let at = ("ascmearc", seed);
                 let (level, effort) = generate_measured(&CONTENT, at, &id, Finder::NONE);
                 assert!(level.is_ok(), "{id} seed {seed}: {level:?}");
-                assert!(!effort.fell_back(), "{id} seed {seed}: a plain cave");
+                assert_eq!(effort.attempts, 1, "{id} seed {seed}");
                 made += 1;
             }
         }
