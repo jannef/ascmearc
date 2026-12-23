@@ -6,7 +6,7 @@
 
 use super::powers::{Moments, Situation};
 use crate::action::Event;
-use crate::content::{SpellId, Trigger};
+use crate::content::{Shape, SpellId, Trigger};
 use crate::dice::Roll;
 use crate::lang::Msg;
 use crate::msg;
@@ -15,7 +15,8 @@ use crate::world::magic::cast::Cast;
 
 impl World {
     /// `fired`'s owner casts `spell` free toward the other end, `length` cells far, for `damage`:
-    /// one fallen this action too, where it stood. An answer to an attack reaches only one beside.
+    /// one fallen this action too, where it stood. An answer to an attack reaches only one beside,
+    /// and so does a touch.
     pub(super) fn free_spell(
         &mut self,
         fired: Situation,
@@ -29,10 +30,11 @@ impl World {
         let answers = Trigger::ALL
             .into_iter()
             .any(|t| t.defending() && Moments::on(t) == fired.moment);
-        if answers && here.chebyshev(at) > 1 {
+        let content = self.content.clone();
+        let touch = content.spell(spell).shape == Shape::Touch;
+        if (answers || touch) && here.chebyshev(at) > 1 {
             return;
         }
-        let content = self.content.clone();
         let cast = Cast::by_power(fired.owner, &content, (spell, length, damage));
         // The shield's flames have words of their own.
         let shield = Moments::on(Trigger::Blocked).and(Moments::on(Trigger::Bash));

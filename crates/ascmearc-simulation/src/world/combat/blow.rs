@@ -504,7 +504,8 @@ impl World {
         }
         // Drowning grip: a hit holds, a miss or another target lets go.
         self.grip(attacker, target, made.kind, &blow, events);
-        if (made.with).is_some_and(|o| self.content.object(o).bash.is_some()) {
+        let bashes = (made.with).is_some_and(|o| self.content.object(o).bash.is_some());
+        if bashes && made.kind == AttackKind::Melee {
             let bash = Moments::on(Trigger::Bash);
             self.trigger(on.attacker_at(bash, (profile, blow)), events);
         }

@@ -149,7 +149,7 @@ impl World {
         let caster = Caster::Actor(cast.by);
         // Before the harm: who stands in its way may fall (`zone.rs`).
         let zone = (def.effect.zone).map(|_| self.spell_cells(cast, (from, at)).1);
-        let mut made = Vec::new();
+        let (mut made, mut answers) = (Vec::new(), Vec::new());
         let mut turned = None;
         let rolled = match def.shape {
             _ if cast.bursts() => {
@@ -190,8 +190,9 @@ impl World {
                 self.sound_at(cast.noise(), from);
                 let (shot, by) = ((&effect[..], roll, reroll), (def, cast.own_skills()));
                 let rolled;
+                let way = (from, at, range);
                 (turned, rolled) =
-                    self.cast_single(cast.by, (from, at, range), shot, by, &mut made);
+                    self.cast_single(cast.by, way, shot, by, &mut made, &mut answers);
                 rolled
             }
             Shape::Burst | Shape::Myself => 0,
@@ -203,8 +204,9 @@ impl World {
         }
         if let Some(turned) = turned {
             let mut back = Vec::new();
-            self.turn_back(&turned, &mut back);
+            self.turn_back(&turned, &mut back, &mut answers);
             self.spell_lands(turned.reflector, (def, &cast.riders), back, None, events);
         }
+        events.append(&mut answers);
     }
 }

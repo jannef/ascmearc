@@ -239,7 +239,8 @@ fn a_creatures_spell_that_rolls_to_hit_trains_the_armour_it_meets() {
     let (from, at) = (w.state.actors[&kobold].pos, w.player_pos());
     let shot = ("ray_of_frost", def.damage.expect("a roll"), 0);
     let by = (def, Some(AttackSkills::default()));
-    w.cast_single(kobold, (from, at, 6), shot, by, &mut Vec::new());
+    let (mut made, mut answers) = (Vec::new(), Vec::new());
+    w.cast_single(kobold, (from, at, 6), shot, by, &mut made, &mut answers);
     assert!(trained(&w, "heavy_armour").marks > 0);
 }
 

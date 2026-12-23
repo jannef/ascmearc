@@ -8,7 +8,10 @@ use crate::combat::{Blow, Category, Strike};
 use crate::content::Trait;
 use crate::geom::Pos;
 use crate::object::Stack;
-use crate::test_support::{Rolled, actor_at, outfit, rig_blow, rig_trial, said, scene};
+use crate::test_support::{
+    Rolled, actor_at, outfit, rig_blow, rig_trial, said, scene, times_said_part,
+};
+use crate::world::combat::blow::Made;
 use crate::world::test_actors::made;
 use crate::world::*;
 
@@ -241,17 +244,26 @@ fn a_bash_with_the_plain_shield_beside_it_casts_nothing() {
     assert_eq!(spell_blows(&events, player), []);
 }
 
+/// A lit yard: the player at (1, 2), and two kobolds beside each other, (2, 1) and (3, 1), whose
+/// power casts `spell` at the moment `when`.
+fn kobolds(when: &str, spell: &str) -> (World, ActorId, ActorId) {
+    let power = format!(
+        "id = \"kobold\"\npowers = [{{ when = \"{when}\", effect = {{ kind = \"spell\", \
+         spell = \"{spell}\", length = 4, damage = \"1d4\" }} }}]\n"
+    );
+    let yard = scene("######\n#.kk.#\n#@...#\n######\n").legend('k', "creature = \"kobold\"");
+    let yard = yard.level("ambient = [200, 200, 200, 0]");
+    let yard = yard.edit("data/creatures/kobold.toml", "id = \"kobold\"\n", &power);
+    let w = yard.world();
+    let (one, other) = (actor_at(&w, 2, 1), actor_at(&w, 3, 1));
+    (w, one, other)
+}
+
 /// Two whose powers set each other off, each answering whatever strikes it with a ray: a blow
 /// brings the one's answer and the other's to that, and there it ends.
 #[test]
 fn two_powers_that_set_each_other_off_end() {
-    let answer = "id = \"kobold\"\npowers = [{ when = \"struck\", effect = { kind = \"spell\", \
-                  spell = \"ray_of_frost\", length = 4, damage = \"1d4\" } }]\n";
-    let yard = scene("######\n#.kk.#\n#@...#\n######\n").legend('k', "creature = \"kobold\"");
-    let yard = yard.level("ambient = [200, 200, 200, 0]");
-    let yard = yard.edit("data/creatures/kobold.toml", "id = \"kobold\"\n", answer);
-    let mut w = yard.world();
-    let (one, other) = (actor_at(&w, 2, 1), actor_at(&w, 3, 1));
+    let (mut w, one, other) = kobolds("struck", "ray_of_frost");
     let mut most = 0;
     for _ in 0..40 {
         for id in [one, other] {
@@ -273,6 +285,68 @@ fn two_powers_that_set_each_other_off_end() {
             .any(|m| m == "Ray of frost bursts from the kobold unbidden!"),
         "{log:#?}"
     );
+}
+
+/// A hit brings a ray, and the ray's own hit another: each strikes once and is said once, in its
+/// own words.
+#[test]
+fn a_spell_set_off_by_a_spell_is_told_once() {
+    let (mut w, one, other) = kobolds("hit", "ray_of_frost");
+    let mut struck = 0;
+    for _ in 0..40 {
+        w.state.actors.get_mut(&other).expect("a kobold").hp = 1000;
+        let bite = w.state.actors[&one].melee(w.content());
+        let mut events = Vec::new();
+        w.attack_with(one, other, AttackKind::Melee, bite, &mut events);
+        let rays = spell_blows(&events, one).len();
+        struck += rays;
+        if rays == 2 {
+            w.say_news();
+            assert_eq!(
+                times_said_part(&w, "ray of frost"),
+                struck,
+                "{:#?}",
+                said(&w)
+            );
+            return;
+        }
+    }
+    panic!("no ray set off another");
+}
+
+/// A shield thrown is no bash.
+#[test]
+fn a_thrown_shield_is_no_bash() {
+    let (mut w, one, other) = kobolds("bash", "burning_hands");
+    let shield = w.content().object_id("large_shield");
+    let mut brings = |kind| {
+        w.state.actors.get_mut(&other).expect("a kobold").hp = 1000;
+        let blow = w.state.actors[&one].melee(w.content());
+        let with = Made {
+            with: shield,
+            ..made(&w, one, kind)
+        };
+        let mut events = Vec::new();
+        w.resolve(one, other, with, blow, false, &mut events);
+        spell_blows(&events, one).len()
+    };
+    assert!(brings(AttackKind::Melee) > 0);
+    assert_eq!(brings(AttackKind::Thrown), 0);
+}
+
+/// A touch reaches only one beside, however far the attack that set it off.
+#[test]
+fn a_touch_set_off_from_afar_reaches_no_one() {
+    let (mut w, near, far) = kobolds("hit", "cause_wounds");
+    let player = w.player_id();
+    let touches = [near, far].map(|by| {
+        let mut events = Vec::new();
+        let shot = (made(&w, by, AttackKind::Ranged), None);
+        w.resolve_triggers((by, player), shot, Blow::plain(1, None), &mut events);
+        spell_blows(&events, by).len()
+    });
+    assert!(touches[0] > 0);
+    assert_eq!(touches[1], 0);
 }
 
 /// Demonsoul's bearer is immune to fire and takes more from cold, while it is

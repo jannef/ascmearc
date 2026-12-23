@@ -111,7 +111,8 @@ impl World {
         shot: Shot<'s>,
         events: &mut Vec<Event>,
     ) -> Option<Turned<'s>> {
-        self.reflection.turning = None;
+        // A power that answers with a spell may have that one blocked in turn.
+        let outer = self.reflection.turning.take();
         let fired = Situation {
             owner: reflector,
             moment: Moments::on(Trigger::SpellBlocked),
@@ -121,7 +122,8 @@ impl World {
             blow: Some(Blow::missed(Some(Category::Shield))),
         };
         self.trigger(fired, events);
-        self.reflection.turning.take().filter(|&r| r == reflector)?;
+        let turning = std::mem::replace(&mut self.reflection.turning, outer);
+        turning.filter(|&r| r == reflector)?;
         let back = (path.iter().rev().skip(1).copied()).chain([here]).collect();
         Some(Turned {
             reflector,
@@ -135,7 +137,12 @@ impl World {
     /// turns the bolt back at the shaman."), its effect drawn along the way back; its own attack
     /// roll against the caster's Defence, as the caster cast it. The reflected flight never
     /// raises the trigger: it is never reflected again.
-    pub(in crate::world) fn turn_back(&mut self, turned: &Turned<'_>, made: &mut Vec<Event>) {
+    pub(in crate::world) fn turn_back(
+        &mut self,
+        turned: &Turned<'_>,
+        made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
+    ) {
         let Turned {
             reflector,
             caster,
@@ -165,12 +172,13 @@ impl World {
                 cast: None,
             });
         }
-        // Cast as the caster cast it, but practised by no one (no marks, no triggers).
+        // Cast as the caster cast it, but practised by no one: no marks, and no weapon ability of
+        // its skills.
         let shot = Shot {
             skills: AttackSkills::default(),
             ..shot
         };
-        self.spell_attack(reflector, caster, (from, flies), shot, made);
+        self.spell_attack(reflector, caster, (from, flies), shot, made, answers);
     }
 
     /// Says a spell turned back, as the player sees it: "Your shield turns the bolt back at the

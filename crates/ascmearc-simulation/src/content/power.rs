@@ -280,8 +280,8 @@ pub enum PowerDoes {
     /// Dexterity check against `difficulty` holds it (`world/combat/knock_away.rs`).
     Disarm { difficulty: i32 },
     /// A damage spell from the actor's cell toward the other end's, free, `length` cells far and
-    /// for `damage`, with none of the actor's own magic in it. At a defending moment, only toward
-    /// one beside the actor (`world/combat/free_spell.rs`).
+    /// for `damage`, with none of the actor's own magic in it. A touch, or a spell at a defending
+    /// moment, only toward one beside the actor (`world/combat/free_spell.rs`).
     Spell {
         #[serde(deserialize_with = "Ref::<SpellData>::read")]
         spell: SpellId,

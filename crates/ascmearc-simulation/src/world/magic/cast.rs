@@ -748,7 +748,8 @@ impl World {
     /// Dexterity. One that finds no one strikes
     /// nothing. An attack roll missed by the target's Shield may be turned back (Spell
     /// reflection, `reflect.rs`): what to cast back, if so, and the harm it rolled (0: it rolled
-    /// none).
+    /// none). What the spell did goes to `made`; what the fighters' powers did at it, which is told
+    /// in its own words, to `answers`.
     pub(in crate::world) fn cast_single<'s>(
         &mut self,
         caster: ActorId,
@@ -756,6 +757,7 @@ impl World {
         (effect, roll, reroll): (&'s str, Roll, u32),
         (def, own): (&'s SpellData, Option<AttackSkills>),
         made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
     ) -> (Option<Turned<'s>>, i32) {
         let level = self.state.current_level.clone();
         // Its flight, and the cell of the one it strikes (if anyone).
@@ -814,11 +816,11 @@ impl World {
         };
         let source = (here, def.shape != Shape::Touch);
         let first = self.state.actors[&target].pos;
-        let (strike, rolled) = self.spell_attack(caster, target, source, shot, made);
+        let (strike, rolled) = self.spell_attack(caster, target, source, shot, made, answers);
         self.spell_type_cell(def.damage_type, last, made);
         // A unique staff's Fork (`fork.rs`): a harmful one leaps on to a second foe.
         if def.kind == SpellPurpose::Damage {
-            self.fork(caster, (target, first), shot, made);
+            self.fork(caster, (target, first), shot, made, answers);
         }
         if strike
             != (Strike::Missed {
@@ -827,13 +829,14 @@ impl World {
         {
             return (None, rolled);
         }
-        let turned = self.spell_blocked((target, caster), (&path, here), shot, made);
+        let turned = self.spell_blocked((target, caster), (&path, here), shot, answers);
         (turned, rolled)
     }
 
     /// `by`'s single-target spell `shot` strikes `target` from `source` as its resolution says:
     /// `auto` always, `attack` and `touch` by the attack roll (`shot`'s to-hit) against its
     /// Defence. How it struck, and the harm it rolled, before what the target resists.
+    /// `made` and `answers` are [`World::cast_single`]'s.
     pub(in crate::world) fn spell_attack(
         &mut self,
         by: ActorId,
@@ -841,6 +844,7 @@ impl World {
         source: (Pos, bool),
         shot: Shot<'_>,
         made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
     ) -> (Strike, i32) {
         let def = shot.def;
         let (amount, strike, caught) = match def.resolution {
@@ -910,8 +914,8 @@ impl World {
                 self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
                 let spell = Made::handless(AttackKind::Spell, skills);
-                self.resolve_triggers((by, target), (spell, None), blow, made);
-                self.sneak_trigger((by, target), (spell, None), (unseen, blow), made);
+                self.resolve_triggers((by, target), (spell, None), blow, answers);
+                self.sneak_trigger((by, target), (spell, None), (unseen, blow), answers);
                 (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
@@ -1107,8 +1111,8 @@ impl<'c> Cast<'c> {
     }
 
     /// The free cast of a power of the data by `by` (`free_spell.rs`): `spell` at the power's
-    /// own reach and roll, with no caster's stats, hooks, school, or
-    /// style (the item's fire, not the bearer's skill), as a flask's splash is.
+    /// own reach and roll, a burst of the spell's own radius, with no caster's stats, hooks, school,
+    /// or style (the item's fire, not the bearer's skill), as a flask's splash is.
     pub(in crate::world) fn by_power(
         by: ActorId,
         content: &'c Content,
@@ -1123,7 +1127,7 @@ impl<'c> Cast<'c> {
             skills: AttackSkills::default(),
             reach: Reach {
                 range: Some(i32::from(length)),
-                radius: None,
+                radius: def.radius.map(i32::from),
                 jumps: def.effect.arcs.map(i32::from),
             },
             roll: Some(damage),

@@ -63,8 +63,8 @@
 #                                 unless a Dexterity check holds it; a creature's, on the player
 #                 spell           `spell` (spells/, one that does damage) cast free at the other
 #                                 end, `length` cells far, for `damage` (dice), with none of the
-#                                 actor's own magic; on a moment of an attack on the actor, only
-#                                 at one beside it
+#                                 actor's own magic; a touch, or a spell on a moment of an
+#                                 attack on the actor, only at one beside it
 #   [weapon_ability.effect]   what a switch or an active does, by `kind`, with only its own fields:
 #                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
 #                                 gatekeeper, or flurry (a second blow of bare hands, as the

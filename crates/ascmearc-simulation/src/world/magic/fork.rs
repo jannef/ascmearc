@@ -34,6 +34,7 @@ impl World {
         (first, from): (ActorId, Pos),
         shot: Shot<'_>,
         made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
     ) {
         let Some((cells, percent)) =
             (self.state.actors.get(&caster)).and_then(|a| fork_of(a, &self.content))
@@ -81,7 +82,7 @@ impl World {
             share: percent,
             ..shot
         };
-        self.spell_attack(caster, second, (from, true), forked, made);
+        self.spell_attack(caster, second, (from, true), forked, made, answers);
     }
 }
 
