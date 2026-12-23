@@ -48,22 +48,25 @@ fn a_creature_starts_with_its_legends_statuses_and_the_player_sees_them() {
     }
 }
 
-/// The glow is drawn, not shed.
 #[test]
 fn a_buffed_creature_in_the_dark_sheds_no_light() {
-    let mut w = hall(0).world();
-    // Out of any darkvision's reach.
-    let rat = marked(&w);
-    let at = Pos::new(MARKED.0 + 12, MARKED.1);
-    w.state.actors.get_mut(&rat).expect("there").pos = at;
-    *w.perception = w.computed_perception();
-    let view = w.perception();
-    assert_eq!(
-        (view.actor_at(at).is_some(), view.is_visible(at)),
-        (false, false)
-    );
-    assert!(view.light_sources().is_empty());
-    check_creature_sight(&w).expect("creature sight agrees");
+    // Lit, the cell is seen; in the dark it is out of any darkvision's reach.
+    for (ambient, seen) in [(255, true), (0, false)] {
+        let mut w = hall(ambient).world();
+        let rat = marked(&w);
+        assert!(severity(&w, rat, "barkskin").is_some());
+        let at = Pos::new(MARKED.0 + 12, MARKED.1);
+        w.state.actors.get_mut(&rat).expect("there").pos = at;
+        *w.perception = w.computed_perception();
+        let view = w.perception();
+        assert_eq!(
+            (view.actor_at(at).is_some(), view.is_visible(at)),
+            (seen, seen),
+            "ambient {ambient}"
+        );
+        assert!(view.light_sources().is_empty());
+        check_creature_sight(&w).expect("creature sight agrees");
+    }
 }
 
 #[test]

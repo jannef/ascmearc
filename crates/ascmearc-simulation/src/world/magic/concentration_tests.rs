@@ -48,7 +48,13 @@ fn with_line(from: &str, to: &str) -> Arc<Content> {
         if !text.contains("id = \"concentration\"") {
             return text.to_string();
         }
-        let line = |l: &str| if l.starts_with(from) { to.into() } else { l.to_string() };
+        let line = |l: &str| {
+            if l.starts_with(from) {
+                to.into()
+            } else {
+                l.to_string()
+            }
+        };
         text.lines().map(line).collect::<Vec<_>>().join("\n")
     };
     scene("").rewrite("skills", edit).content()
