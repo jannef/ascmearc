@@ -242,7 +242,7 @@ fn a_keeper_the_follower_kills_is_no_crime_of_the_players() {
         name: "Grimbold".to_string(),
     }));
     let content = w.content.clone();
-    w.player_mut().inventory.push(stolen, &content);
+    w.edit_player().inventory.push(stolen, &content);
     let stood = w.state.player().rare().alignment;
     let by = crate::test_support::creature_at(&mut w, "follower", Pos::new(5, 2), Vec::new());
     let now = w.state.time;
