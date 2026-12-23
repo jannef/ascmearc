@@ -4,8 +4,7 @@ use super::light_tests::{check_invariants, check_wall_completion};
 use super::sun_tests::{field, sky_world};
 use crate::light::Light;
 use crate::perception::{CellView, Emitter, PerceptionView, SeenLight};
-use crate::replay::Replay;
-use crate::test_support::builtin;
+use crate::test_support::{replays_and_saves, run, world};
 use crate::world::*;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
@@ -254,29 +253,14 @@ fn creatures_are_seen_by_the_full_moon_but_not_the_new() {
 }
 
 #[test]
-fn moonlight_is_deterministic_and_replays_verify() {
+fn moonlight_replays_and_keeps_the_light_invariants() {
     // The built-in courtyard on the night of the full moon.
-    let content = builtin();
-    let actions = crate::action::parse_actions(
-        "skip:113h skip:30m move:E move:E move:SE rest:1h move:E skip:3h move:W rest:dawn",
-    )
-    .expect("actions parse");
-    let mut a = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    let mut b = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    let mut replay = Replay::new(&a);
-    let mut moonlit_turns = 0;
-    for action in &actions {
-        a.apply(action);
-        b.apply(action);
-        replay.push(action, &a);
-        assert_eq!(a.perception, b.perception);
-        moonlit_turns += usize::from(!moon_sources(&a.perception()).is_empty());
-        check_invariants(&a).expect("light invariants");
-    }
-    assert!(moonlit_turns > 3, "{moonlit_turns}");
-    let replayed = replay.run(content).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), a.state_hash());
-    assert_eq!(replayed.perception, a.perception);
+    let night = "skip:113h skip:30m move:E move:E move:SE rest:1h move:E";
+    let (mut w, _) = replays_and_saves(world("courtyard"), night);
+    assert!(!moon_sources(&w.perception()).is_empty(), "moonlit");
+    check_invariants(&w).expect("light invariants");
+    run(&mut w, "skip:3h move:W");
+    check_invariants(&w).expect("light invariants");
 }
 
 proptest! {

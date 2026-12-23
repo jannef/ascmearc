@@ -3,7 +3,7 @@
 id = "quick_sensed"
 name = "Quick-sensed"
 seen = "listening"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 60
 senses = { reach = 8, kind = "heartbeat" }

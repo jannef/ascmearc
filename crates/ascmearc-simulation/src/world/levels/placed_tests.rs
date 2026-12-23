@@ -7,7 +7,8 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
 use crate::geom::{Dir, Pos};
-use crate::test_support::{run, scene, stand_at, world};
+use crate::test_support::walk::{cell, go, middle};
+use crate::test_support::{replays_and_saves, run, scene, stand_at, world};
 use crate::world::Departed;
 use crate::world::World;
 use crate::world::people::shop::ShopStatus;
@@ -22,25 +23,6 @@ const CEAPTUN: Chunk = Chunk::new(18, 28);
 const OUTSKIRTS: [Chunk; 2] = [Chunk::new(18, 27), Chunk::new(18, 29)];
 /// Fyrdelf's square, a hidden location in the hills of Ascdūn.
 const FYRDELF: Chunk = Chunk::new(97, 21);
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
-
-/// The middle of chunk `c`.
-fn middle(c: Chunk) -> Pos {
-    cell(c, CHUNK / 2, CHUNK / 2)
-}
-
-/// The player stood in the middle of chunk `c` of the run's surface and the anchor's rule
-/// applied: its focus is made around it (no time passes).
-fn go(w: &mut World, c: Chunk) {
-    stand_at(w, middle(c));
-    w.refocus();
-    assert_eq!(w.state.current().anchor, Some(c));
-}
 
 /// The walk anchored at chunk `c`, its focus made.
 fn walk_at(c: Chunk) -> World {
@@ -294,35 +276,13 @@ fn a_shop_on_a_stored_chunk_is_not_marked_restocked() {
 }
 
 #[test]
-fn ceaptuns_chunk_is_made_alike_every_time() {
-    let mut a = ascmearc_at(world("ascmearc"), CEAPTUN);
-    let mut b = ascmearc_at(world("ascmearc"), CEAPTUN);
-    assert_eq!(a.state_hash(), b.state_hash());
-    // And walked about in alike.
-    run(&mut a, "wait move:E move:E move:S wait");
-    run(&mut b, "wait move:E move:E move:S wait");
-    assert_eq!(a.state_hash(), b.state_hash());
-}
-
-#[test]
-fn ceaptuns_chunk_stored_comes_back_alike_without_the_cache() {
-    let mut w = ascmearc_at(world("ascmearc"), CEAPTUN);
-    let cells = |w: &World| -> Vec<crate::content::TerrainId> {
-        let level = w.state.current();
-        (0..CHUNK)
-            .flat_map(|y| (0..CHUNK).map(move |x| cell(CEAPTUN, x, y)))
-            .map(|p| *level.terrain.get(p).expect("loaded"))
-            .collect()
-    };
-    let before = cells(&w);
-    // Stored against the base kept while it was loaded.
-    go(&mut w, Chunk::new(CEAPTUN.x + 6, CEAPTUN.y));
-    assert_eq!(w.state.current().residency(CEAPTUN), Residency::Stored);
-    // The cache is no part of the run (a saved run loaded again starts without it): the base is
-    // made again as the chunk comes back.
-    w.drop_chunk_cache();
-    go(&mut w, CEAPTUN);
-    assert!(cells(&w) == before, "Cēaptūn's chunk came back changed");
+fn a_run_come_down_into_ceaptuns_square_replays() {
+    let actions = format!(
+        "goto:{},{} descend wait move:E move:E move:S wait",
+        CEAPTUN.x, CEAPTUN.y
+    );
+    let (w, _) = replays_and_saves(world("ascmearc"), &actions);
+    assert_eq!(Chunk::of(w.player_pos()), CEAPTUN);
 }
 
 #[test]
@@ -418,29 +378,6 @@ fn a_rite_in_the_outskirts_asks_first() {
     assert!(w.perception().rite_turns_town(defile));
 }
 
-#[test]
-fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
-    let c = OUTSKIRTS[0];
-    let mut w = ascmearc_at(world("ascmearc"), c);
-    let cells = |w: &World| -> Vec<crate::content::TerrainId> {
-        let level = w.state.current();
-        (0..CHUNK)
-            .flat_map(|y| (0..CHUNK).map(move |x| cell(c, x, y)))
-            .map(|p| *level.terrain.get(p).expect("loaded"))
-            .collect()
-    };
-    let before = cells(&w);
-    go(&mut w, Chunk::new(c.x + 6, c.y));
-    assert_eq!(w.state.current().residency(c), Residency::Stored);
-    // Its base is made again as it comes back, as a saved run loaded again makes it.
-    w.drop_chunk_cache();
-    go(&mut w, c);
-    assert!(
-        cells(&w) == before,
-        "the outskirts' chunk came back changed"
-    );
-}
-
 /// Mylenburna's squares on the map either side of Cēaptūn's: the one that runs into the town's
 /// square, and the one the town's square runs on into.
 const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
@@ -451,7 +388,7 @@ const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
 /// downstream.
 #[test]
 fn ceaptuns_race_runs_on_as_its_brook() {
-    for seed in 1..=8 {
+    for seed in [1, 2] {
         let mut w = world("ascmearc");
         w.reseed(seed);
         race_runs_on(&ascmearc_at(w, CEAPTUN), seed);

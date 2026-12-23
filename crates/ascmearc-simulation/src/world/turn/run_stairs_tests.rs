@@ -2,9 +2,7 @@
 //! flight; never to stairs the player has not found; stopped as a run is; refused, taking no
 //! time, with nothing to walk to.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{last_text as last, scene};
+use crate::test_support::{last_text as last, replays_and_saves, scene};
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
@@ -137,18 +135,8 @@ fn a_hostile_coming_close_stops_the_run_to_the_stairs() {
 
 #[test]
 fn a_run_to_the_stairs_records_and_replays() {
-    let mut w = world(PENNED);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("run:> run:N run:<").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let (w, _) = replays_and_saves(world(PENNED), "run:> run:N run:<");
     assert_eq!(w.player_pos().x, 3);
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 fn up(w: &mut World) -> Outcome {

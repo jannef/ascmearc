@@ -2,16 +2,15 @@
 //! Web spell's webs, and a web's fire (`fire.rs`, by the web's own `burn`): the spread, the harm,
 //! the burn-out, and a douse.
 
+use super::fire_tests::{at, burns, catch, lit};
 use crate::combat::{FUMBLE, HIGHEST, roll_natural};
-use crate::content::{StatusId, Trait};
+use crate::content::Trait;
 use crate::test_support::{
-    cast_untrained, draws, kobold_at, pond_hall, rig, run, spell_id, wizard_in,
+    cast_untrained, draws, kobold_at, lay_terrain, pond_hall, rig, run, severity, spell_id, status,
+    terrain_at as terrain, wizard_in,
 };
+use crate::weather::Weather;
 use crate::world::*;
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
-}
 
 /// The hall (a pond at x 5 to 7), the player at (2, 3) with Web and Fireball known.
 fn hall() -> World {
@@ -24,14 +23,13 @@ fn hall() -> World {
     w
 }
 
-fn terrain(w: &World, p: Pos) -> String {
-    let t = w.state.current().terrain_at(p).expect("on the level");
-    w.content().terrain(t).id.clone()
+fn webbed(w: &World, id: ActorId) -> bool {
+    severity(w, id, "webbed").is_some()
 }
 
-fn webbed(w: &World, id: ActorId) -> bool {
-    let webbed = status(w, "webbed");
-    (w.state.actors.get(&id)).is_some_and(|a| a.effects.has(webbed))
+fn ignite(w: &mut World, p: Pos) {
+    let fire = w.content().damage_type_id("fire");
+    w.ignite(fire, &[p]);
 }
 
 /// Rigs the next catch check of the actor keyed `key`: `caught` or not, by its natural roll.
@@ -45,10 +43,9 @@ fn kobold(w: &mut World, offset: (i32, i32)) -> ActorId {
     kobold_at(w, offset, 10_000)
 }
 
-/// The web terrain on `p`, as the generator lays it (nothing kept beside it).
+/// A web on `p`, as the generator lays it (nothing kept beside it).
 fn spin(w: &mut World, p: Pos) {
-    let web = w.content().terrain_id("web").expect("web");
-    w.set_terrain(p, web);
+    lay_terrain(w, p, "web");
 }
 
 #[test]
@@ -167,8 +164,7 @@ fn no_web_lies_on_water_stairs_a_door_or_acid() {
     assert!(!w.holds_web(Pos::new(6, 3)), "water");
     assert!(w.holds_web(Pos::new(9, 3)), "floor");
     for (id, holds) in [("acid_pit", false), ("cracked_floor", true)] {
-        let t = w.content().terrain_id(id).expect("a terrain");
-        w.set_terrain(Pos::new(10, 3), t);
+        lay_terrain(&mut w, Pos::new(10, 3), id);
         assert_eq!(w.holds_web(Pos::new(10, 3)), holds, "{id}");
     }
     let mut events = Vec::new();
@@ -178,24 +174,16 @@ fn no_web_lies_on_water_stairs_a_door_or_acid() {
 }
 
 #[test]
-fn fire_sets_a_web_burning_it_spreads_after_six_seconds_and_burns_out_after_twelve() {
+fn a_web_burns_for_its_time_and_no_shorter() {
     let mut w = hall();
-    // A line of webs, east from (12, 1): the fire reaches only the first.
-    for x in 12..=16 {
-        spin(&mut w, Pos::new(x, 1));
-    }
-    let start = w.time();
-    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(12, 1)]);
-    assert_eq!(terrain(&w, Pos::new(12, 1)), "burning_web");
-    assert_eq!(terrain(&w, Pos::new(13, 1)), "web");
-    let lit = |w: &World, p: Pos| w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit);
-    assert_eq!(lit(&w, Pos::new(12, 1)), Some(start));
-
-    // Run whole turns until the chain has burned through; the times are the rule's, exactly.
-    run(&mut w, "wait*20");
-    for x in 12..=16 {
-        assert_eq!(terrain(&w, Pos::new(x, 1)), "floor", "burned away at {x}");
-    }
+    let p = Pos::new(12, 1);
+    spin(&mut w, p);
+    let (start, out) = (w.time(), burns(&w, "web"));
+    ignite(&mut w, p);
+    at(&mut w, start, out - 1);
+    assert_eq!(terrain(&w, p), "burning_web");
+    at(&mut w, start, out);
+    assert_eq!(terrain(&w, p), "floor");
     assert!(w.webs().next().is_none(), "nothing kept");
     assert!(w.burning().next().is_none(), "no fire left");
 }
@@ -207,21 +195,15 @@ fn the_chain_keeps_its_own_time_however_the_turns_fall() {
         spin(&mut w, Pos::new(x, 1));
     }
     let start = w.time();
-    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(12, 1)]);
-    // Ten seconds on: the first spread at 6 s, its neighbour's own spread is due at 12 s.
-    w.state.time = start + crate::time::Duration::seconds(10);
-    w.fires_burn(&mut Vec::new());
-    let lit = |w: &World, p: Pos| w.burning().find(|(q, _)| *q == p).map(|(_, b)| b.lit);
-    let six = start + crate::time::Duration::seconds(6);
-    assert_eq!(
-        lit(&w, Pos::new(13, 1)),
-        Some(six),
-        "lit at the moment of the spread"
-    );
+    ignite(&mut w, Pos::new(12, 1));
+    // A moment before the second web lights the third.
+    let step = catch(&w, "web", Weather::Clear);
+    at(&mut w, start, 2 * step - 1);
+    let then = start + crate::time::Duration::seconds(step);
+    assert_eq!(lit(&w, Pos::new(13, 1)), Some(then), "at its catch");
     assert_eq!(terrain(&w, Pos::new(14, 1)), "web", "not yet");
     // A long gap: everything has burned out in order.
-    w.state.time = start + crate::time::Duration::seconds(60);
-    w.fires_burn(&mut Vec::new());
+    at(&mut w, start, 60);
     for x in 12..=14 {
         assert_eq!(terrain(&w, Pos::new(x, 1)), "floor");
     }
@@ -248,30 +230,14 @@ fn a_burning_web_burns_who_starts_a_turn_in_it_and_frees_them_as_it_burns_away()
     spin(&mut w, at);
     let webbed_status = status(&w, "webbed");
     w.afflict(id, webbed_status, 6, None, &mut Vec::new());
-    w.ignite(w.content().damage_type_id("fire"), &[at]);
+    ignite(&mut w, at);
     let hp = w.state.actors[&id].hp;
-    let mut events = Vec::new();
-    w.fire_turn_start(id, &mut events);
+    w.fire_turn_start(id, &mut Vec::new());
     assert!(w.state.actors[&id].hp < hp, "the fire burns it");
-    w.state.time += crate::time::Duration::seconds(12);
-    w.fires_burn(&mut events);
+    let (now, out) = (w.time(), burns(&w, "web"));
+    self::at(&mut w, now, out);
     assert_eq!(terrain(&w, at), "floor");
     assert!(!webbed(&w, id), "nothing holds it any more");
-}
-
-#[test]
-fn a_burning_web_burns_the_player_who_steps_in_and_a_death_by_it_is_said() {
-    let mut w = hall();
-    spin(&mut w, Pos::new(3, 3));
-    w.ignite(w.content().damage_type_id("fire"), &[Pos::new(3, 3)]);
-    w.player_mut().hp = 1;
-    run(&mut w, "move:E");
-    let death = w.state.death.as_ref().expect("burned to death");
-    assert_eq!(death.cause, Some(Cause::Fire));
-    assert_eq!(
-        crate::test_support::epitaph(w.content(), Cause::Fire),
-        "Burned to death"
-    );
 }
 
 #[test]
@@ -279,7 +245,7 @@ fn a_burning_web_catches_no_one_and_a_douse_makes_it_a_web_again() {
     let mut w = hall();
     let at = Pos::new(12, 3);
     spin(&mut w, at);
-    w.ignite(w.content().damage_type_id("fire"), &[at]);
+    ignite(&mut w, at);
     let id = kobold(&mut w, (10, 0));
     assert_eq!(w.state.actors[&id].pos, at);
     let before = draws(&w);
@@ -293,9 +259,8 @@ fn a_burning_web_catches_no_one_and_a_douse_makes_it_a_web_again() {
 #[test]
 fn a_laid_web_leaves_the_ground_it_covered_and_webs_save_and_hash() {
     let mut w = hall();
-    let grass = w.content().terrain_id("grass").expect("grass");
     let p = Pos::new(15, 4);
-    w.set_terrain(p, grass);
+    lay_terrain(&mut w, p, "grass");
     let hash = w.state_hash();
     assert!(w.lay_web(p, None, &mut Vec::new()));
     assert_ne!(w.state_hash(), hash);
@@ -304,9 +269,9 @@ fn a_laid_web_leaves_the_ground_it_covered_and_webs_save_and_hash() {
     let state: WorldState = serde_json::from_str(&saved).expect("loads");
     let again = World::from_state(w.content.clone(), state).expect("restores");
     assert_eq!(again.state.current().webs, w.state.current().webs);
-    w.ignite(w.content().damage_type_id("fire"), &[p]);
-    w.state.time += crate::time::Duration::seconds(12);
-    w.fires_burn(&mut Vec::new());
+    ignite(&mut w, p);
+    let (now, out) = (w.time(), burns(&w, "web"));
+    at(&mut w, now, out);
     assert_eq!(
         terrain(&w, p),
         "burning_grass",

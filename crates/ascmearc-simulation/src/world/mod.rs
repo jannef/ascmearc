@@ -100,6 +100,8 @@ macro_rules! cfg_if {
 pub(crate) mod test_actors;
 #[cfg(test)]
 pub(crate) mod test_casters;
+#[cfg(test)]
+pub(crate) mod test_walk;
 
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;

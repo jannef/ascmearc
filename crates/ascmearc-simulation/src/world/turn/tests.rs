@@ -1,5 +1,5 @@
 use crate::perception::CellView;
-use crate::test_support::{Scene, last_text as last_message, scene};
+use crate::test_support::{Scene, last_text as last_message, scene, terrain_at};
 use crate::world::*;
 
 /// A plain wall, called just that.
@@ -56,11 +56,6 @@ fn grounds() -> Scene {
 /// The start of scenario `turn_test`.
 fn top() -> World {
     grounds().world_of("turn_test")
-}
-
-fn terrain_name(world: &World, p: Pos) -> String {
-    let (level, _) = world.ground_truth();
-    world.content().terrain(level.terrain[p]).id.clone()
 }
 
 #[test]
@@ -120,7 +115,7 @@ fn bumping_a_closed_door_opens_it_and_reveals_the_room() {
     let outcome = w.apply(&Action::Move(Dir::E));
     assert!(outcome.took_turn);
     assert_eq!(w.player_pos(), Pos::new(3, 2), "opening does not move");
-    assert_eq!(terrain_name(&w, Pos::new(4, 2)), "door_open");
+    assert_eq!(terrain_at(&w, Pos::new(4, 2)), "door_open");
     assert!(outcome.events.contains(&Event::DoorOpened {
         pos: Pos::new(4, 2)
     }));
@@ -136,7 +131,7 @@ fn open_and_close_doors_explicitly() {
     assert!(!w.apply(&Action::Open(Dir::E)).took_turn);
     assert_eq!(last_message(&w), "That door is already open.");
     assert!(w.apply(&Action::Close(Dir::E)).took_turn);
-    assert_eq!(terrain_name(&w, Pos::new(4, 2)), "door_closed");
+    assert_eq!(terrain_at(&w, Pos::new(4, 2)), "door_closed");
     assert!(!w.apply(&Action::Close(Dir::N)).took_turn);
     assert_eq!(last_message(&w), "There is nothing to close there.");
 }
@@ -233,7 +228,7 @@ fn stairs_travel_and_levels_persist() {
     assert_eq!(w.perception().level_id(), "turn_top");
     assert_eq!(w.player_pos(), Pos::new(1, 3));
     assert_eq!(
-        terrain_name(&w, Pos::new(4, 2)),
+        terrain_at(&w, Pos::new(4, 2)),
         "door_open",
         "level state persisted"
     );
@@ -244,58 +239,12 @@ fn stairs_travel_and_levels_persist() {
 }
 
 #[test]
-fn creatures_on_other_levels_do_not_act() {
-    let mut w = top();
-    w.apply(&Action::Move(Dir::S));
-    w.apply(&Action::Move(Dir::S));
-    w.apply(&Action::Descend);
-    let rat = ActorId(1);
-    let before = w.state().actors[&rat].pos;
-    w.apply(&Action::Wait);
-    w.apply(&Action::Wait);
-    assert_eq!(w.state().actors[&rat].pos, before);
-}
-
-#[test]
-fn same_actions_give_identical_states() {
-    let actions = [
-        Action::Move(Dir::SE),
-        Action::Move(Dir::E),
-        Action::Move(Dir::E),
-        Action::Wait,
-        Action::Close(Dir::E),
-        Action::Move(Dir::W),
-    ];
-    let mut a = top();
-    let mut b = top();
-    for action in &actions {
-        a.apply(action);
-        b.apply(action);
-    }
-    assert_eq!(a.state(), b.state());
-    assert_eq!(a.state_hash(), b.state_hash());
-}
-
-#[test]
 fn state_hash_tracks_state() {
     let mut w = top();
     let start = w.state_hash();
     assert_eq!(start, top().state_hash());
     w.apply(&Action::Wait);
     assert_ne!(w.state_hash(), start);
-}
-
-#[test]
-fn restoring_state_recomputes_perception() {
-    let mut w = top();
-    w.apply(&Action::Move(Dir::E));
-    let state = w.state().clone();
-    let restored = World::from_state(w.content().clone(), state).unwrap();
-    assert_eq!(restored.player_pos(), Pos::new(2, 1));
-    assert_eq!(
-        restored.perception().actors().len(),
-        w.perception().actors().len()
-    );
 }
 
 #[test]

@@ -72,6 +72,17 @@ pub(crate) fn object(w: &World, id: &str) -> ObjectId {
     w.content().object_id(id).unwrap_or_else(|| panic!("{id}"))
 }
 
+/// The id of the terrain at `p` of the current level.
+pub(crate) fn terrain_at(w: &World, p: Pos) -> &str {
+    &w.content().terrain(w.state.current().terrain[p]).id
+}
+
+/// Terrain `id` put at `p` of the current level.
+pub(crate) fn lay_terrain(w: &mut World, p: Pos, id: &str) {
+    let terrain = w.content().terrain_id(id).expect(id);
+    w.set_terrain(p, terrain);
+}
+
 pub(crate) fn status(w: &World, id: &str) -> StatusId {
     w.content().status_id(id).unwrap_or_else(|| panic!("{id}"))
 }
@@ -80,6 +91,23 @@ pub(crate) fn status(w: &World, id: &str) -> StatusId {
 pub(crate) fn take(w: &mut World, id: &str) {
     assert!(w.content().talents().id(id).is_some(), "{id}");
     w.player_takes(id, None);
+}
+
+/// A run of the showcase as a human warrior with nothing carried or worn, no weapon skill
+/// trained, and no talent.
+pub(crate) fn bare_warrior() -> World {
+    let content = crate::test_support::builtin();
+    let spec: crate::character::CharacterSpec = "human,warrior".parse().expect("a character");
+    let mut w = World::with_character(content.clone(), "showcase", Some(7), Some(&spec))
+        .expect("the showcase");
+    let me = w.player_mut();
+    let mut edit = me.edit(&content);
+    edit.inventory.set_stacks(Vec::new(), &content);
+    edit.inventory.set_equipment(Default::default(), &content);
+    edit.rare().talents = Default::default();
+    drop(edit);
+    me.weapon_skills = Default::default();
+    w
 }
 
 /// Actor `id` gets `stack` and puts it on, in the first free slot it fits: a weapon in a hand.
@@ -170,6 +198,18 @@ pub(crate) fn trained(w: &mut World, skill: &str, value: Option<u8>) {
 pub(crate) fn skill_marks(w: &World, skill: &str) -> Option<u8> {
     let skill = w.content.skill_id(skill).expect("skill");
     w.state.player().skills.get(skill).map(|t| t.marks)
+}
+
+impl World {
+    /// Trains the player in Mining at 0, if untrained: digging needs it, and at 0 it
+    /// adds nothing to the work, so a test's times are the untrained digger's of before. The
+    /// test helper of every file that digs.
+    pub(crate) fn learn_mining(&mut self) {
+        let id = self.content().skill_id("mining").expect("Mining");
+        if self.state.player().skills.get(id).is_none() {
+            self.edit_player().skills.add(id, 0);
+        }
+    }
 }
 
 /// The player gains the experience that takes them to `level`: every choice it brings is due.
@@ -348,23 +388,16 @@ pub(crate) enum Noticed {
     Each,
 }
 
-/// A creature of type `creature` at `at` of the player's level, made as a level makes its own
-/// (`make_creature`), neither greater nor lesser, with `hp` hit points and nothing carried; its
-/// id. The player sees it at once.
-pub(crate) fn spawn_at(
-    w: &mut World,
-    creature: &str,
-    at: Pos,
-    hp: i32,
-    notice: Noticed,
-) -> ActorId {
+/// A creature of type `creature` at `at` of the player's level, walking `route`, made as a level
+/// makes its own (`make_creature`), carrying nothing; its id.
+pub(crate) fn creature_at(w: &mut World, creature: &str, at: Pos, route: Vec<Dir>) -> ActorId {
     let spawn = CreatureSpawn {
         creature: w.content.creature_id(creature).expect(creature),
         faction: None,
         alignment: None,
         npc: None,
         pos: at,
-        route: Vec::new(),
+        route,
         carry: Vec::new(),
         equipment: Default::default(),
         rolls_gear: false,
@@ -372,7 +405,23 @@ pub(crate) fn spawn_at(
         status: Vec::new(),
     };
     let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let id = levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
+    levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
+}
+
+/// A rat at `at` ([`creature_at`]).
+pub(crate) fn rat_at(w: &mut World, at: Pos) -> ActorId {
+    creature_at(w, "rat", at, Vec::new())
+}
+
+/// [`creature_at`], neither greater nor lesser, with `hp` hit points. The player sees it at once.
+pub(crate) fn spawn_at(
+    w: &mut World,
+    creature: &str,
+    at: Pos,
+    hp: i32,
+    notice: Noticed,
+) -> ActorId {
+    let id = creature_at(w, creature, at, Vec::new());
     let mut edit = w.edit_actor(id).expect("made");
     (edit.grade, edit.hp_base) = (0, hp);
     drop(edit);

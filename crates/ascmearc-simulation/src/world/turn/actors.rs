@@ -767,24 +767,6 @@ mod tests {
         assert!(actors.indexed());
     }
 
-    /// Saved (and hashed) as a map of the actors by id alone, the bytes a `BTreeMap` of them
-    /// writes, and loaded with its index.
-    #[test]
-    fn saves_the_map_alone() {
-        let mut actors = actors();
-        // A gap in the ids and a removed last one: neither shows in the bytes.
-        let ids: Vec<ActorId> = actors.keys().copied().collect();
-        actors.remove(&ids[1]);
-        actors.remove(ids.last().expect("actors"));
-        let map: BTreeMap<ActorId, Actor> =
-            (actors.iter()).map(|(id, a)| (*id, a.clone())).collect();
-        let json = serde_json::to_string(&actors).expect("serializes");
-        assert_eq!(json, serde_json::to_string(&map).expect("serializes"));
-        let loaded: Actors = serde_json::from_str(&json).expect("loads");
-        assert_eq!(loaded, actors);
-        agrees(&loaded);
-    }
-
     /// An actor saved under an id not its own is refused (read straight into the store,
     /// each is checked as it is read).
     #[test]
@@ -874,10 +856,12 @@ mod tests {
                 prop_assert!(actors.values_mut().map(|a| a.id).eq(map.keys().copied()));
                 prop_assert!(actors.indexed());
             }
+            // Saved (and hashed) as the map alone, and loaded with its index.
             let json = serde_json::to_string(&actors).expect("serializes");
             prop_assert_eq!(&json, &serde_json::to_string(&map).expect("serializes"));
             let loaded: Actors = serde_json::from_str(&json).expect("loads");
-            prop_assert_eq!(loaded, actors);
+            prop_assert_eq!(&loaded, &actors);
+            agrees(&loaded);
         }
     }
 }

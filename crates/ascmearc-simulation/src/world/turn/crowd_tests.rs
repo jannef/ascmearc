@@ -6,31 +6,12 @@
 
 use super::actors::probe;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Burst, CreatureSpawn};
+use crate::content::Burst;
 use crate::dice::Roll;
 use crate::geom::Pos;
-use crate::test_support::{chunked_run, stored_crowd};
+use crate::test_support::{chunked_run, rat_at, stored_crowd};
 use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, Ally, AllySource, CompanionData, Order, World};
-
-/// A rat at `p` on the current level.
-fn rat_at(w: &mut World, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
-}
 
 /// The fixture's four first chunks loaded and in focus around (0, 0), the player at (60, 60),
 /// a rat at `rat`, and 10,000 rats in stored chunks, watched.

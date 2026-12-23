@@ -1084,55 +1084,6 @@ fn rolled_level(
         .unwrap_or(0)
 }
 
-/// What band `band` makes of working recipe `recipe` with `picks` (the check skipped; the
-/// work rolled as a made check rolls it).
 #[cfg(test)]
-pub(super) fn enchant_out_for_test(
-    w: &mut World,
-    recipe: &str,
-    picks: &[Option<usize>],
-    band: EnchantBand,
-) {
-    let content = w.content.clone();
-    let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
-    let resolved = resolve(&content, w.state.player(), def, picks).expect("the picks hold");
-    let Some(RecipeUse::Enchant(kind)) = def.uses else {
-        return;
-    };
-    let before = w.state.player().inventory[resolved.item].clone();
-    let made = worked(
-        &mut draw!(w, "enchant/affixes/player"),
-        &content,
-        kind,
-        before,
-        &resolved,
-    );
-    w.enchant_out(def, &resolved, band, made);
-}
-
-/// The item level of the highest tier the work of recipe `recipe` with `picks` rolls (tests):
-/// rolls it from the stream as the work's end would, and reads [`rolled_level`].
-#[cfg(test)]
-pub(super) fn rolled_level_for_test(w: &mut World, recipe: &str, picks: &[Option<usize>]) -> u8 {
-    let content = w.content.clone();
-    let def = content.recipe(content.recipes().id(recipe).expect("recipe"));
-    let resolved = resolve(&content, w.state.player(), def, picks).expect("the picks hold");
-    let Some(RecipeUse::Enchant(kind)) = def.uses else {
-        return 0;
-    };
-    let before = w.state.player().inventory[resolved.item].clone();
-    let made = worked(
-        &mut draw!(w, "enchant/affixes/player"),
-        &content,
-        kind,
-        before.clone(),
-        &resolved,
-    );
-    rolled_level(&content, kind, &before, &made, resolved.kept)
-}
-
-/// The object a crystal of colour `id` is (tests).
-#[cfg(test)]
-pub(super) fn crystal_object(content: &Content, id: &str) -> crate::content::ObjectId {
-    content.crystals().colour(id).expect("colour").object
-}
+#[path = "enchant_tests.rs"]
+pub(super) mod tests;

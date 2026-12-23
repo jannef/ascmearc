@@ -6,6 +6,7 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{SURFACE, StairsDir, TerrainId};
 use crate::geom::{Dir, Pos};
+use crate::test_support::walk::{anchor, cell};
 use crate::test_support::{stand_at, world};
 use crate::world::World;
 use crate::world::turn::focus::MARGIN;
@@ -38,10 +39,6 @@ fn focus(a: Chunk) -> impl Iterator<Item = Chunk> {
     (a.y - 1..=a.y + 1).flat_map(move |y| (a.x - 1..=a.x + 1).map(move |x| Chunk::new(x, y)))
 }
 
-fn anchor(w: &World) -> Chunk {
-    w.state.current().anchor.expect("an anchor")
-}
-
 /// The 5 × 5 around `a`, in world-coordinate order.
 fn five(a: Chunk) -> impl Iterator<Item = Chunk> {
     (a.y - 2..=a.y + 2).flat_map(move |y| (a.x - 2..=a.x + 2).map(move |x| Chunk::new(x, y)))
@@ -54,12 +51,6 @@ fn land(w: &World, c: Chunk) -> bool {
 
 fn made(w: &World) -> Vec<Chunk> {
     w.state.current().chunks.keys().copied().collect()
-}
-
-/// A cell of chunk `c`, `dx` and `dy` into it (either may run past its edge).
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
 }
 
 #[test]

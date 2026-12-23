@@ -1,9 +1,12 @@
 //! Deep water (Swim; `world/levels/swim.rs`).
 
 use crate::burden::Burden;
+use crate::combat::roll_natural;
 use crate::object::{LightMode, Stack};
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{CONTENT, Scene, draws, scene};
+use crate::test_support::{
+    Noticed, Scene, afflict, draws, gives, gives_stack, hp_lost, last_text, object, refuses, rig,
+    rig_check, run, scene, spawn_at, stand_and_look, texts, trained,
+};
 use crate::world::*;
 
 fn pool() -> Scene {
@@ -13,607 +16,371 @@ fn pool() -> Scene {
 #.........#
 #.@~~~~~..#
 #..~~~~~..#
-#..~~~~~.k#
+#..~~~~~..#
 #.........#
 ###########",
     )
     .legend('~', "terrain = \"deep_water\"")
-    .legend(
-        'k',
-        "creature = \"kobold\", wield = \"spear\", carry = [\"spear\"]",
-    )
-    .start("hp = 100")
 }
 
-/// A pool in the dark, for water the player cannot see.
-fn dark() -> Scene {
-    scene("#####\n#@~~#\n#####")
-        .level("ambient = [0, 0, 0, 0]")
-        .legend('~', "terrain = \"deep_water\"")
-        .start("hp = 100")
-}
+/// The water beside the start.
+const SHALLOW: Pos = Pos::new(3, 2);
+/// The middle of the pool, two cells from the nearest shore.
+const MIDDLE: Pos = Pos::new(5, 3);
 
-/// The start of the pool, its kobold gone unless a test wants it, the player trained at 50.
-fn swimmer(seed: u64) -> World {
-    let mut w = with_kobold(seed);
-    let kobold = (w.state.actors.keys().copied()).find(|id| *id != w.state.player);
-    w.state.actors.remove(&kobold.expect("the kobold"));
+/// The player beside the pool, trained in Swim at 50, with hit points no few failed checks spend.
+fn ashore() -> World {
+    let mut w = pool().start("hp = 60000").world();
+    trained(&mut w, "swim", Some(50));
     w
 }
 
-fn with_kobold(seed: u64) -> World {
-    let mut w = pool().seed(seed).world();
-    set_swim(&mut w, Some(50));
+/// [`ashore`], put in the middle of the pool.
+fn afloat() -> World {
+    let mut w = ashore();
+    stand_and_look(&mut w, MIDDLE);
     w
 }
 
-fn set_swim(w: &mut World, value: Option<u16>) {
-    let id = swim(w);
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-    w.perceive(&mut Vec::new());
-}
-
-fn swim(w: &World) -> SkillId {
-    w.content().skill_id("swim").expect("swim")
-}
-
-/// The player in the water, two cells from the east shore of the row they start on.
-fn in_water(seed: u64) -> World {
-    let mut w = swimmer(seed);
-    place(&mut w, Pos::new(5, 3));
-    w
-}
-
-fn place(w: &mut World, at: Pos) {
-    w.player_mut().pos = at;
-    w.perceive(&mut Vec::new());
-}
-
+/// Rocks taken up until the player is under `level`.
 fn carry(w: &mut World, level: Burden) {
-    let rock = w.content().object_id("rock").expect("rock");
-    let content = w.content().clone();
-    while w.actor_load(w.state.player).expect("load").burden() < level {
-        let stack = Stack::new(rock, 1);
-        w.edit_player().inventory.add(stack, &content);
+    let laden = |w: &World| w.actor_load(w.state.player).expect("load").burden() >= level;
+    for _ in 0..1000 {
+        if laden(w) {
+            break;
+        }
+        gives(w, "rock", 1);
     }
-}
-
-fn last(w: &World) -> String {
-    crate::test_support::last_text(w)
-}
-
-/// `action` is refused with `said`: no time, no draw, nothing changed.
-#[track_caller]
-fn refused(w: &mut World, action: Action, said: &str) {
-    let (time, rng, at) = (w.state.time, draws(w), w.player_pos());
-    let out = w.apply(&action);
-    assert!(!out.took_turn, "{said}");
-    assert_eq!(w.state.time, time, "{said}");
-    assert_eq!(draws(w), rng, "{said}");
-    assert_eq!(w.player_pos(), at, "{said}");
-    assert_eq!(last(w), said);
-}
-
-#[test]
-fn a_walkable_swim_terrain_is_refused() {
-    let error = (scene("").edit(
-        "terrain",
-        "walkable = false\nswim = true\n",
-        "swim = true\nwalkable = true\n",
-    ))
-    .refusal();
-    assert!(error.contains("deep water"), "{error}");
-}
-
-#[test]
-fn the_shore_asks_the_untrained_too_and_refuses_the_strained_with_no_time() {
-    let mut w = swimmer(1);
-    set_swim(&mut w, None);
-    hardy(&mut w);
-    assert!(
-        w.perception().dives_at(Pos::new(3, 2)),
-        "it asks the untrained"
-    );
-    assert!(w.apply(&Action::Move(Dir::E)).took_turn);
-    assert_eq!(w.player_pos(), Pos::new(3, 2), "anyone may go in");
-
-    let mut w = swimmer(1);
-    assert!(w.perception().dives_at(Pos::new(3, 2)), "it asks");
-    carry(&mut w, Burden::Strained);
+    assert!(laden(w), "a thousand rocks are not enough for {level:?}");
     w.perceive(&mut Vec::new());
-    refused(&mut w, Action::Move(Dir::E), "You would sink.");
-    assert!(!w.perception().dives_at(Pos::new(3, 2)), "nothing to ask");
 }
 
-#[test]
-fn going_in_always_goes_in_and_a_step_in_the_water_asks_none_of_the_shore() {
-    let mut w = swimmer(1);
-    hardy(&mut w);
-    let out = w.apply(&Action::Move(Dir::E));
-    assert!(out.took_turn);
-    assert_eq!(w.player_pos(), Pos::new(3, 2));
-    assert!(
-        w.messages()
-            .iter()
-            .any(|m| m.text == "You dive into the deep water.")
-    );
-    // Now in: the next cell of water asks no question, nor does the way out.
-    assert!(!w.perception().dives_at(Pos::new(4, 2)));
-    assert!(!w.perception().dives_at(Pos::new(2, 2)));
-}
-
-#[test]
-fn water_found_in_the_dark_stops_the_player_so_the_next_step_can_ask() {
-    let mut w = dark().seed(1).world();
-    set_swim(&mut w, Some(50));
-    let at = w.player_pos();
-    let east = Pos::new(at.x + 1, at.y);
-    assert!(matches!(
-        w.perception().cell(east),
-        crate::perception::CellView::Unknown
-    ));
-    {
-        let time = w.state.time;
-        let out = w.apply(&Action::Move(Dir::E));
-        assert!(!out.took_turn);
-        assert_eq!((w.state.time, w.player_pos()), (time, at));
-        assert!(last(&w).contains("deep water"), "{}", last(&w));
-    }
-    assert!(w.perception().dives_at(east), "known now: it asks");
-    assert!(w.apply(&Action::Move(Dir::E)).took_turn);
-    assert_eq!(w.player_pos(), east);
-}
-
-/// Hit points the player cannot run out of in a test's few turns of failed checks.
-fn hardy(w: &mut World) {
-    w.player_mut().hp = 100_000;
-}
-
-#[test]
-fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
-    let mut w = in_water(1);
-    let content = w.content().clone();
-    let rules = content.swim().clone();
-    let worn = |w: &World| {
-        let me = w.state.player();
-        let grams: u64 = (me.equipment().items())
-            .map(|(_, at)| me.inventory[at].weight(&content))
-            .sum();
-        i32::try_from(grams / 2000).expect("grams")
-    };
-    let of =
-        |w: &World, burden| super::swim::difficulty(&content, &rules, w.state.player(), burden);
-    let dressed = worn(&w);
-    assert_eq!(of(&w, Burden::Unburdened), 11 + dressed);
-    assert_eq!(of(&w, Burden::Burdened), 17 + dressed);
-    set_swim(&mut w, None);
-    assert_eq!(of(&w, Burden::Unburdened), 14 + dressed, "untrained");
-    set_swim(&mut w, Some(50));
-    // Plate (22 kg) adds 11 by itself.
-    let plate = content.object_id("plate_armour").expect("plate");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(Stack::new(plate, 1), &content);
-    let item = me.inventory.len() - 1;
-    hardy(&mut w);
-    w.apply(&format!("equip:body:{item}").parse().expect("equip"));
-    assert!(worn(&w) >= dressed + 11, "{}", worn(&w));
-    assert_eq!(of(&w, Burden::Unburdened), 11 + worn(&w));
-}
-
-#[test]
-fn water_walking_asks_no_check() {
-    let mut w = in_water(1);
-    water_borne(&mut w);
-    for _ in 0..30 {
-        let (hp, rng) = (w.state.player().hp, draws(&w));
-        w.apply(&Action::Wait);
-        assert_eq!((w.state.player().hp, draws(&w)), (hp, rng));
-    }
+/// The player's next Swim check is made at its edge, or failed by one.
+fn rig_swim(w: &mut World, made: bool) {
+    let (modifier, difficulty) = w.swim_odds();
+    rig_check(w, "swim/player", modifier, difficulty, made);
 }
 
 /// The player borne up by Water walking's status: no checks for as long as a test needs.
 fn water_borne(w: &mut World) {
-    let status = w.content().status_id("water_borne").expect("water_borne");
-    let player = w.state.player;
-    w.afflict(player, status, 6, None, &mut Vec::new());
+    afflict(w, w.state.player, "water_borne", 6);
+}
+
+fn swims(w: &World, p: Pos) -> bool {
+    w.content().terrain(w.state.current().terrain[p]).swim
 }
 
 #[test]
-fn marks_fall_on_steps_in_the_water_and_never_on_wade() {
-    let mut w = pool()
-        .edit(
-            "skills",
-            "{ on = \"stroke\", chance = 60 }",
-            "{ on = \"stroke\", chance = 100 }",
-        )
-        .edit(
-            "skills",
-            "{ on = \"wade\", chance = 25 }",
-            "{ on = \"wade\", chance = 100 }",
-        )
-        .seed(3)
+fn a_walkable_swim_terrain_is_refused() {
+    crate::test_support::refused(&[(
+        "terrain",
+        "walkable = false\nswim = true\n",
+        "swim = true\nwalkable = true\n",
+        "deep water",
+    )]);
+}
+
+#[test]
+fn the_shore_asks_trained_or_not_and_a_dive_goes_in() {
+    for swim in [None, Some(50)] {
+        let mut w = ashore();
+        trained(&mut w, "swim", swim);
+        w.perceive(&mut Vec::new());
+        assert!(w.perception().dives_at(SHALLOW), "{swim:?}: it asks");
+        run(&mut w, "move:E");
+        assert_eq!(w.player_pos(), SHALLOW, "{swim:?}");
+        assert!(
+            texts(&w)
+                .iter()
+                .any(|t| t == "You dive into the deep water.")
+        );
+        // Now in: neither the next cell of water nor the way out asks.
+        assert!(!w.perception().dives_at(Pos::new(4, 2)));
+        assert!(!w.perception().dives_at(Pos::new(2, 2)));
+    }
+}
+
+#[test]
+fn the_shore_refuses_the_strained_and_asks_them_nothing() {
+    let mut w = ashore();
+    carry(&mut w, Burden::Strained);
+    assert!(!w.perception().dives_at(SHALLOW));
+    refuses(&mut w, "move:E", "You would sink.");
+}
+
+#[test]
+fn water_found_in_the_dark_stops_the_player_so_the_next_step_can_ask() {
+    let mut w = scene("#####\n#@~~#\n#####")
+        .level("ambient = [0, 0, 0, 0]")
+        .legend('~', "terrain = \"deep_water\"")
         .world();
-    let kobold = (w.state.actors.keys().copied()).find(|id| *id != w.state.player);
-    w.state.actors.remove(&kobold.expect("the kobold"));
-    set_swim(&mut w, Some(50));
-    hardy(&mut w);
-    let marks = |w: &World| {
-        (w.state.player().skills.iter())
-            .find(|(id, _)| *id == swim(w))
-            .map_or(0, |(_, t)| t.marks)
-    };
-    // Going in earns no wading mark; its turn in the water is a check, which earns its own.
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(marks(&w), 1);
-    // Made or not, a stroke earns its mark, once.
-    for n in 2..=7 {
-        let from = w.player_pos();
-        w.apply(&Action::Move(Dir::SE));
-        assert_eq!(marks(&w), n, "a stroke from {from:?}");
-        w.player_mut().pos = from;
-    }
+    let (at, time) = (w.player_pos(), w.state.time);
+    let east = at.step(Dir::E);
+    assert!(!w.perception().dives_at(east), "unknown");
+    run(&mut w, "move:E");
+    assert_eq!((w.state.time, w.player_pos()), (time, at));
+    assert!(last_text(&w).contains("deep water"), "{}", last_text(&w));
+    assert!(w.perception().dives_at(east), "known now: it asks");
+    run(&mut w, "move:E");
+    assert_eq!(w.player_pos(), east);
 }
 
 #[test]
-fn wading_prices_apply_to_deep_water() {
-    let price_of = |w: &World| {
-        let id = w.content().terrain_id("deep_water").expect("deep");
-        w.step_price(w.state.player, w.content().terrain(id), false)
-    };
-    let mut w = swimmer(1);
-    set_swim(&mut w, Some(0));
-    assert_eq!(price_of(&w), 12000);
-    set_swim(&mut w, Some(100));
-    assert_eq!(price_of(&w), 8400, "Swim spares part of it");
-    for talent in ["strong_swimmer", "undertow", "swimmer"] {
-        let mut w = swimmer(1);
-        w.player_takes(talent, None);
-        assert_eq!(price_of(&w), 6000, "{talent}");
+fn a_turn_in_the_water_is_one_check_and_none_for_the_water_borne() {
+    for action in ["wait", "move:E"] {
+        let mut w = afloat();
+        let before = draws(&w);
+        run(&mut w, action);
+        assert_eq!(draws(&w), before + 1, "{action}");
     }
-}
-
-#[test]
-fn in_the_water_nothing_is_dropped_or_taken_and_no_one_rests_or_searches_or_digs() {
-    let mut w = in_water(1);
-    let sink = "It would sink.";
-    refused(&mut w, "drop".parse().expect("drop"), sink);
-    refused(&mut w, "pickup".parse().expect("pickup"), sink);
-    let rest = "rest:1m".parse().expect("rest");
-    refused(&mut w, rest, "You cannot rest in deep water.");
-    refused(
-        &mut w,
-        Action::Search(10),
-        "You cannot search in deep water.",
-    );
-    refused(&mut w, Action::Dig(Dir::E), "You cannot dig in deep water.");
-    // A wait (a turn of searching) goes on, treading water, without looking around (borne
-    // up, so that no Swim check trains either).
+    let mut w = afloat();
     water_borne(&mut w);
-    let training = w.state.training.clone();
-    assert!(w.apply(&Action::Wait).took_turn, "a wait goes on");
-    assert!(
-        w.apply(&Action::Search(1)).took_turn,
-        "so does a search's turn"
-    );
-    assert_eq!(w.state.training, training, "no search's marks");
-}
-
-/// A world whose player has a lantern ready in the Tool slot, lit or not.
-fn lantern(w: &mut World, mode: LightMode) -> usize {
-    let content = w.content().clone();
-    let object = content.object_id("lantern").expect("lantern");
-    let mut stack = Stack::new(object, 1);
-    stack.set_light_mode(mode);
-    let player = w.player_mut();
-    player.edit(&content).inventory.push(stack, &content);
-    player.inventory.len() - 1
+    let before = draws(&w);
+    run(&mut w, "wait");
+    assert_eq!((draws(&w), hp_lost(&w, w.state.player)), (before, 0));
 }
 
 #[test]
-fn going_in_snuffs_the_light_and_none_can_be_lit_afloat() {
-    let mut w = swimmer(1);
-    let item = lantern(&mut w, LightMode::Lit);
-    assert!(
-        w.apply(&Action::Equip {
-            slot: "tool".into(),
-            item
-        })
-        .took_turn
+fn the_checks_odds_count_swim_the_burden_and_what_is_worn() {
+    let w = afloat();
+    let (modifier, difficulty) = w.swim_odds();
+    let mut untrained = afloat();
+    trained(&mut untrained, "swim", None);
+    let rules = w.content().swim();
+    let (without, harder) = untrained.swim_odds();
+    let (me, content) = (w.state.player(), w.content());
+    let toughness = me.check_modifier(content, crate::stats::Stat::Toughness);
+    let points = me.skill_effect(content, crate::skills::Effect::Swim);
+    assert!(points > 0);
+    assert_eq!((without, modifier), (toughness, toughness + points));
+    // Unburdened, nothing worn: the rules' own numbers.
+    assert_eq!(difficulty, rules.difficulty);
+    assert_eq!(harder, rules.difficulty + rules.untrained);
+    let mut burdened = afloat();
+    carry(&mut burdened, Burden::Burdened);
+    assert_eq!(
+        burdened.swim_odds(),
+        (modifier, difficulty + rules.per_burden)
     );
-    let lit = |w: &World| {
-        let me = w.state.player();
-        me.ready_light(w.content())
-            .map(|i| me.inventory[i].light_mode())
-    };
-    assert_eq!(lit(&w), Some(LightMode::Lit));
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(lit(&w), Some(LightMode::Unlit));
-    assert!(w.messages().iter().any(|m| m.text.contains("goes out")));
-    refused(&mut w, Action::UseTool, "The water would only put it out.");
-    assert_eq!(lit(&w), Some(LightMode::Unlit));
-    // A second one, burning in the pack, goes out as it is made ready.
-    let other = lantern(&mut w, LightMode::Lit);
-    w.apply(&Action::Equip {
-        slot: "tool".into(),
-        item: other,
-    });
-    assert_eq!(lit(&w), Some(LightMode::Unlit));
+    let mut mailed = afloat();
+    let mail = Stack::new(object(&w, "chain_mail"), 1);
+    let grams = mail.weight(w.content());
+    crate::test_support::outfit(&mut mailed, w.state.player, [mail]);
+    let worn = i32::try_from(grams / u64::from(rules.worn)).expect("a weight");
+    assert!(worn > 0);
+    assert_eq!(mailed.swim_odds().1, difficulty + worn);
 }
 
 #[test]
-fn a_creature_goes_around_and_waits_on_the_shore_and_strikes_only_from_beside() {
-    let mut w = with_kobold(5);
-    let kobold = (w.state.actors.keys().copied())
-        .find(|id| *id != w.state.player)
-        .expect("kobold");
-    let water = |w: &World, p: Pos| {
-        let t = w.state.current().terrain[p];
-        w.content().terrain(t).swim
-    };
-    place(&mut w, Pos::new(5, 3));
-    water_borne(&mut w);
-    w.player_mut().hp = 100;
-    for _ in 0..40 {
-        w.apply(&Action::Wait);
-        let at = w.state.actors[&kobold].pos;
-        assert!(!water(&w, at), "it stays out of the water");
+fn a_stroke_made_moves_and_one_failed_takes_the_turn_and_hurts_by_its_miss() {
+    // Within the water, and out of it onto the shore.
+    for from in [MIDDLE, Pos::new(7, 3)] {
+        for made in [true, false] {
+            let mut w = ashore();
+            stand_and_look(&mut w, from);
+            rig_swim(&mut w, made);
+            let out = w.apply(&Action::Move(Dir::E));
+            let to = if made { from.step(Dir::E) } else { from };
+            assert_eq!(w.player_pos(), to, "{from:?}, {made}");
+            assert!(out.took_turn);
+            let percent = if made {
+                0
+            } else {
+                w.content().swim().harm.percent(1)
+            };
+            let harm = w.state.player().max_hp() * i32::try_from(percent).expect("percent") / 100;
+            assert_eq!(hp_lost(&w, w.state.player), harm, "{from:?}, {made}");
+            let stuck = texts(&w).iter().any(|t| t.contains("make no headway"));
+            assert_eq!(stuck, !made);
+        }
     }
-    // The middle of the pool is two cells from the nearest ground.
-    let at = w.state.actors[&kobold].pos;
-    assert_eq!(at.chebyshev(w.player_pos()), 2, "on the shore, at {at:?}");
-    assert!(w.state.player().hp >= 100, "out of reach");
 }
 
 #[test]
-fn an_ally_stays_ashore_and_will_not_be_swapped_into_the_water() {
-    let mut w = swimmer(5);
-    place(&mut w, Pos::new(2, 2));
-    w.apply(&"ally:wolf".parse().expect("ally"));
-    let wolf = (w.state.actors.keys().copied())
-        .find(|id| *id != w.state.player)
-        .expect("wolf");
-    let water = |w: &World, p: Pos| {
-        let t = w.state.current().terrain[p];
-        w.content().terrain(t).swim
-    };
-    place(&mut w, Pos::new(5, 3));
-    water_borne(&mut w);
-    for _ in 0..30 {
-        w.apply(&Action::Wait);
-        assert!(!water(&w, w.state.actors[&wolf].pos));
+fn a_wait_whose_check_fails_hurts_and_says_so() {
+    let mut w = afloat();
+    rig_swim(&mut w, false);
+    run(&mut w, "wait");
+    assert!(hp_lost(&w, w.state.player) > 0);
+    assert_eq!(last_text(&w), "You swallow water.");
+}
+
+#[test]
+fn a_check_missed_by_far_hurts_more_and_says_so() {
+    for (action, line) in [
+        ("wait", "You go under and choke."),
+        ("move:E", "You make no headway, go under, and choke."),
+    ] {
+        let mut w = afloat();
+        trained(&mut w, "swim", None);
+        let (modifier, difficulty) = w.swim_odds();
+        let fumble = crate::combat::FUMBLE;
+        rig(&mut w, "swim/player", |r| roll_natural(r) == fumble);
+        let harm = &w.content().swim().harm;
+        let by = u32::try_from(difficulty - modifier - fumble).expect("missed");
+        let percent = (harm.least + harm.per_miss * (by - 1)).min(harm.most);
+        assert!(percent > harm.percent(1), "by {by}");
+        // Rounded up.
+        let taken =
+            (w.state.player().max_hp() * i32::try_from(percent).expect("percent") + 99) / 100;
+        run(&mut w, action);
+        assert_eq!(hp_lost(&w, w.state.player), taken, "{action}");
+        assert_eq!(last_text(&w), line);
     }
-    // Beside it, climbing out where it stands: it will not take the swimmer's place.
-    place(&mut w, Pos::new(7, 3));
-    w.state.actors.get_mut(&wolf).expect("wolf").pos = Pos::new(8, 3);
-    w.perceive(&mut Vec::new());
-    let out = w.apply(&Action::Move(Dir::E));
-    assert!(!out.took_turn);
-    assert_eq!(w.player_pos(), Pos::new(7, 3));
-    assert!(
-        last(&w).contains("will not go into the water"),
-        "{}",
-        last(&w)
-    );
-}
-
-/// The player's next Swim check (`swim/player`) rolls natural `n`, at the world's clock.
-fn swim_rolls(w: &mut World, n: i32) {
-    crate::test_support::rig(w, "swim/player", |r| crate::combat::roll_natural(r) == n);
-}
-
-/// The Swim check's modifier and difficulty for the player now (`swim.rs`): Toughness and Swim's
-/// points, against the rules' difficulty for their burden.
-fn swim_odds(w: &World) -> (i32, i32) {
-    let content = w.content().clone();
-    let me = w.state.player();
-    let modifier = me.check_modifier(&content, crate::stats::Stat::Toughness)
-        + me.skill_effect(&content, crate::skills::Effect::Swim);
-    let rules = content.swim();
-    let burden = w.actor_load(w.state.player).expect("load").burden();
-    (
-        modifier,
-        super::swim::difficulty(&content, rules, me, burden),
-    )
-}
-
-/// The hit points a check failed by `by` takes (`[harm]` of `data/rules/swim.toml`): its percent
-/// of the maximum, rounded up.
-fn harm_of(w: &World, by: i32) -> i32 {
-    let percent = w.content().swim().harm.percent(by) as i32;
-    let max = w.state.player().max_hp();
-    (max * percent + 99) / 100
-}
-
-#[test]
-fn a_made_stroke_moves_at_its_price() {
-    let mut w = in_water(1);
-    swim_rolls(&mut w, crate::combat::HIGHEST);
-    let (hp, time) = (w.state.player().hp, w.state.time);
-    assert!(w.apply(&Action::Move(Dir::E)).took_turn);
-    assert_eq!(w.player_pos(), Pos::new(6, 3));
-    assert_eq!(w.state.player().hp, hp);
-    assert!(w.state.time > time);
-}
-
-#[test]
-fn a_failed_stroke_makes_no_headway_and_takes_the_turn() {
-    let mut w = in_water(1);
-    hardy(&mut w);
-    swim_rolls(&mut w, crate::combat::FUMBLE);
-    let time = w.state.time;
-    assert!(w.apply(&Action::Move(Dir::E)).took_turn);
-    assert_eq!(w.player_pos(), Pos::new(5, 3));
-    assert!(w.state.time > time);
-    assert!(
-        (w.messages().iter()).any(|m| m.text.contains("make no headway")),
-        "{}",
-        last(&w)
-    );
-}
-
-#[test]
-fn a_failed_stroke_costs_hit_points_by_how_far_it_missed() {
-    let mut w = in_water(1);
-    let (modifier, difficulty) = swim_odds(&w);
-    swim_rolls(&mut w, crate::combat::FUMBLE);
-    let by = difficulty - (crate::combat::FUMBLE + modifier);
-    assert!(by > 0, "a natural 2 fails it");
-    let hp = w.state.player().hp;
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(hp - w.state.player().hp, harm_of(&w, by));
-}
-
-/// The player in the water beside the east shore.
-fn by_the_shore() -> World {
-    let mut w = swimmer(1);
-    place(&mut w, Pos::new(7, 3));
-    w
-}
-
-#[test]
-fn a_step_out_of_the_water_made_reaches_the_shore() {
-    let mut w = by_the_shore();
-    swim_rolls(&mut w, crate::combat::HIGHEST);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), Pos::new(8, 3));
-}
-
-#[test]
-fn a_step_out_of_the_water_failed_stays_in_it() {
-    let mut w = by_the_shore();
-    hardy(&mut w);
-    swim_rolls(&mut w, crate::combat::FUMBLE);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), Pos::new(7, 3));
 }
 
 #[test]
 fn a_failed_check_can_drown_the_player() {
-    let mut w = in_water(1);
+    let mut w = afloat();
     w.player_mut().hp = 1;
-    swim_rolls(&mut w, crate::combat::FUMBLE);
-    w.apply(&Action::Move(Dir::E));
+    rig_swim(&mut w, false);
+    run(&mut w, "move:E");
     let death = w.state.death.clone().expect("drowned");
     assert_eq!(death.cause, Some(Cause::Drowned));
-    assert!(w.messages().iter().any(|m| m.text == "You drown..."));
+    assert!(texts(&w).iter().any(|t| t == "You drown..."));
 }
 
 #[test]
-fn drowning_is_told_as_drowned_in_deep_water() {
+fn a_check_marks_swim_once_and_going_in_is_no_wading() {
+    let certain = |on: &str, chance: u32| {
+        (
+            format!("{{ on = \"{on}\", chance = {chance} }}"),
+            format!("{{ on = \"{on}\", chance = 100 }}"),
+        )
+    };
+    let (stroke, wade) = (certain("stroke", 60), certain("wade", 25));
+    let mut w = pool()
+        .edit("skills", &stroke.0, &stroke.1)
+        .edit("skills", &wade.0, &wade.1)
+        .world();
+    trained(&mut w, "swim", Some(50));
+    let marks = |w: &World| crate::test_support::skill_marks(w, "swim");
+    run(&mut w, "move:E");
+    assert_eq!(marks(&w), Some(1), "the dive's turn");
+    for (made, count) in [(true, 2), (false, 3)] {
+        stand_and_look(&mut w, MIDDLE);
+        rig_swim(&mut w, made);
+        run(&mut w, "move:E");
+        assert_eq!(marks(&w), Some(count), "a stroke made: {made}");
+    }
+}
+
+#[test]
+fn what_cannot_be_done_in_the_water_is_refused() {
+    let mut w = afloat();
+    ready_lantern(&mut w);
+    for (action, line) in [
+        ("drop", "It would sink."),
+        ("pickup", "It would sink."),
+        ("rest:1m", "You cannot rest in deep water."),
+        ("search:10", "You cannot search in deep water."),
+        ("dig:E", "You cannot dig in deep water."),
+        ("use_tool", "The water would only put it out."),
+    ] {
+        refuses(&mut w, action, line);
+    }
+}
+
+#[test]
+fn a_turn_treading_water_looks_around_for_nothing() {
+    // Borne up, so that no Swim check trains either.
+    let mut w = afloat();
+    water_borne(&mut w);
+    let training = w.state.training.clone();
+    for outcome in run(&mut w, "wait search:1") {
+        assert!(outcome.took_turn);
+    }
+    assert_eq!(w.state.training, training, "no search's marks");
+}
+
+/// The player readies a burning lantern.
+fn ready_lantern(w: &mut World) {
+    let mut lantern = Stack::new(object(w, "lantern"), 1);
+    lantern.set_light_mode(LightMode::Lit);
+    let item = gives_stack(w, lantern);
+    run(w, &format!("equip:tool:{item}"));
+}
+
+fn light(w: &World) -> LightMode {
+    let me = w.state.player();
+    let item = me.ready_light(w.content()).expect("a light");
+    me.inventory[item].light_mode()
+}
+
+#[test]
+fn going_in_snuffs_the_ready_light() {
+    let mut w = ashore();
+    ready_lantern(&mut w);
+    assert_eq!(light(&w), LightMode::Lit);
+    run(&mut w, "move:E");
+    assert_eq!(light(&w), LightMode::Unlit);
+    assert!(texts(&w).iter().any(|t| t.contains("goes out")));
+}
+
+#[test]
+fn a_light_made_ready_afloat_goes_out() {
+    let mut w = afloat();
+    ready_lantern(&mut w);
+    assert_eq!(light(&w), LightMode::Unlit);
+}
+
+#[test]
+fn a_creature_goes_around_and_waits_on_the_shore() {
+    let mut w = afloat();
+    water_borne(&mut w);
+    let kobold = spawn_at(&mut w, "kobold", Pos::new(9, 1), 20, Noticed::Each);
+    for _ in 0..20 {
+        run(&mut w, "wait");
+        let at = w.state.actors[&kobold].pos;
+        assert!(!swims(&w, at), "it stays out of the water");
+    }
+    let at = w.state.actors[&kobold].pos;
+    assert_eq!(at.chebyshev(MIDDLE), 2, "on the shore, at {at:?}");
     assert_eq!(
-        crate::test_support::epitaph(&CONTENT, Cause::Drowned),
-        "Drowned in deep water"
+        hp_lost(&w, w.state.player),
+        0,
+        "and strikes from beside only"
     );
 }
 
 #[test]
-fn a_roll_that_makes_a_stroke_unburdened_fails_it_burdened() {
-    // The natural that makes the check exactly, unburdened: burdened, its difficulty is 6 more.
-    for (burden, moved) in [(Burden::Unburdened, true), (Burden::Burdened, false)] {
-        let mut w = in_water(1);
-        hardy(&mut w);
-        let (modifier, difficulty) = swim_odds(&w);
-        carry(&mut w, burden);
-        swim_rolls(&mut w, difficulty - modifier);
-        let from = w.player_pos();
-        w.apply(&Action::Move(Dir::E));
-        assert_eq!(w.player_pos() != from, moved, "{burden:?}");
+fn an_ally_stays_ashore_and_will_not_be_swapped_into_the_water() {
+    let mut w = ashore();
+    run(&mut w, "ally:wolf");
+    let wolf = (w.state.actors.keys().copied()).find(|id| *id != w.state.player);
+    let wolf = wolf.expect("wolf");
+    stand_and_look(&mut w, MIDDLE);
+    water_borne(&mut w);
+    for _ in 0..20 {
+        run(&mut w, "wait");
+        assert!(!swims(&w, w.state.actors[&wolf].pos));
     }
-}
-
-#[test]
-fn a_roll_that_makes_a_stroke_trained_fails_it_untrained() {
-    // The natural that makes the check exactly at Swim 50 (+4): untrained, the modifier is 4 less
-    // and the difficulty 3 more.
-    let (modifier, difficulty) = swim_odds(&in_water(1));
-    for (swim, moved) in [(Some(50), true), (None, false)] {
-        let mut w = in_water(1);
-        hardy(&mut w);
-        set_swim(&mut w, swim);
-        swim_rolls(&mut w, difficulty - modifier);
-        let from = w.player_pos();
-        w.apply(&Action::Move(Dir::E));
-        assert_eq!(w.player_pos() != from, moved, "Swim {swim:?}");
-    }
-}
-
-#[test]
-fn a_stroke_is_one_check() {
-    let mut w = in_water(1);
-    hardy(&mut w);
-    let before = draws(&w);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(draws(&w), before + 1);
-}
-
-#[test]
-fn a_wait_in_the_water_is_one_check() {
-    let mut w = in_water(1);
-    hardy(&mut w);
-    let (before, at) = (draws(&w), w.player_pos());
-    assert!(w.apply(&Action::Wait).took_turn);
-    assert_eq!(draws(&w), before + 1);
-    assert_eq!(w.player_pos(), at);
-}
-
-#[test]
-fn a_wait_whose_check_fails_hurts_by_how_far_it_missed() {
-    let mut w = in_water(1);
-    let (modifier, difficulty) = swim_odds(&w);
-    swim_rolls(&mut w, crate::combat::FUMBLE);
-    let hp = w.state.player().hp;
-    w.apply(&Action::Wait);
-    let by = difficulty - (crate::combat::FUMBLE + modifier);
-    assert_eq!(hp - w.state.player().hp, harm_of(&w, by));
-    assert_eq!(w.player_pos(), Pos::new(5, 3));
-    assert!(
-        (w.messages().iter())
-            .any(|m| m.text == "You swallow water." || m.text == "You go under and choke."),
-        "{}",
-        last(&w)
-    );
+    // Climbing out where it stands: it will not take the swimmer's place.
+    w.state.actors.set_pos(wolf, Pos::new(8, 3));
+    stand_and_look(&mut w, Pos::new(7, 3));
+    let out = w.apply(&Action::Move(Dir::E));
+    assert!(!out.took_turn);
+    assert_eq!(w.player_pos(), Pos::new(7, 3));
+    let said = last_text(&w);
+    assert!(said.contains("will not go into the water"), "{said}");
 }
 
 #[test]
 fn what_falls_from_a_swimmer_lands_on_the_shore() {
     let mut w = pool().character("human,warrior").world();
-    let object = w.content().object_id("chain_mail").expect("mail");
-    let content = w.content.clone();
-    let item = {
-        let mut me = w.edit_player();
-        me.inventory.push(Stack::new(object, 1), &content)
-    };
-    for a in crate::action::parse_actions(&format!("equip:body:{item}")).expect("actions") {
-        w.apply(&a);
-    }
+    let mail = object(&w, "chain_mail");
+    let me = w.state.player;
+    crate::test_support::outfit(&mut w, me, [Stack::new(mail, 1)]);
     let deep = Pos::new(4, 3);
     crate::test_support::stand_at(&mut w, deep);
-    assert!(w.swimming());
     let rat = w.content().creature_id("rat").expect("rats");
     w.change_species(crate::content::Species::Type(rat));
     let level = w.state.current();
-    assert!(level.objects_at(deep).is_empty());
     let mailed: Vec<Pos> = (level.objects.iter())
-        .filter(|(_, pile)| pile.iter().any(|s| s.object == object))
+        .filter(|(_, pile)| pile.iter().any(|s| s.object == mail))
         .map(|(p, _)| *p)
         .collect();
     assert_eq!(mailed.len(), 1);
-    assert!(level.is_walkable(&content, mailed[0]));
+    assert!(level.is_walkable(w.content(), mailed[0]));
     assert_eq!(mailed[0].chebyshev(deep), 2, "the nearest shore");
 }

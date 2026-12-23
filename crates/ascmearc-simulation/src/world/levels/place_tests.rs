@@ -5,12 +5,13 @@
 //! chunk around them not loaded.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{CreatureSpawn, LevelKind};
+use crate::content::LevelKind;
 use crate::geom::{Dir, Pos};
 use crate::light::Light;
 use crate::temperature::Temperature;
-use crate::test_support::{chunked_world_made, run, stand_at, times_said, world};
-use crate::world::levels::travel::make_creature;
+use crate::test_support::{
+    Noticed, chunked_world_made, run, spawn_at, stand_at, times_said, world,
+};
 use crate::world::{ChunkRecord, World};
 
 /// The square of the overworld map the first place is in, and the one east of it.
@@ -52,14 +53,6 @@ fn record(w: &mut World, c: Chunk) -> &mut ChunkRecord {
 fn perceive_at(w: &mut World, p: Pos) {
     stand_at(w, p);
     *w.perception = w.computed_perception();
-}
-
-#[test]
-fn a_turn_on_the_chunked_fixture_ends() {
-    let mut w = two_places("local:14,27", "lictun");
-    let before = w.state.time;
-    run(&mut w, "wait");
-    assert!(w.state.time > before);
 }
 
 #[test]
@@ -192,21 +185,7 @@ fn a_step_into_a_reach_quests_place_reaches_it() {
 #[test]
 fn a_kill_counts_in_the_place_of_its_cell() {
     let mut w = two_places("local:14,27", "cealdhlaw:1");
-    let spawn = CreatureSpawn {
-        creature: w.content.creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: east_edge(),
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: true,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let rat = make_creature(&mut w.state, &content, &level, &spawn);
+    let rat = spawn_at(&mut w, "rat", east_edge(), 1, Noticed::ByPlayer);
     let (player, now) = (w.state.player, w.state.time);
     w.dies(rat, Some(player), None, now, &mut Vec::new());
     let places: Vec<&str> = w.quests().kills().map(|(place, _, _)| place).collect();

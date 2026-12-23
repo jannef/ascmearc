@@ -72,7 +72,8 @@ and surprise are `combat.md`.
 - **Nothing of the caster's level grows a spell.** A spell grows by its ladders (the caster's
   stats), the hooks (talents and items), and its value.
 - **No check reads how much a spell or a rung does** (decision 16): authors write the
-  strength they intend. Casting clamps reach to the engine's limits only.
+  strength they intend. Casting clamps reach to the engine's limits only. The one exception:
+  the loader refuses degrees that the status's `max` would swallow (below a score of 18).
 - What is shown is what is cast: the cast, the menu, the dumps, and the aiming mode read the
   same sum.
 - A status's `denies` is read in one place, `Effects::denying`. A somatic spell needs a free

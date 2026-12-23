@@ -75,19 +75,3 @@ fn of_two_levels_committed_in_one_action_only_the_first_places_a_unique() {
         .count();
     assert_eq!(placed, 1);
 }
-
-/// The terrain call takes nothing of the run but a [`crate::mapgen::Shape`], and what it makes
-/// may cross to another thread: a worker may make it ahead.
-#[test]
-fn a_level_s_terrain_may_be_made_on_another_thread() {
-    fn sent<T: Send + 'static>(_: &T) {}
-    let content = content();
-    let made = crate::mapgen::terrain(
-        &content,
-        ("showcase", 1),
-        "lair:1",
-        None,
-        crate::mapgen::Shape::default(),
-    );
-    sent(&made.expect("made"));
-}

@@ -4,7 +4,7 @@
 
 use super::rigged::bare;
 use crate::ability::Ability;
-use crate::skills::{SkillId, Trained};
+use crate::skills::SkillId;
 use crate::test_support::{builtin, gives, refuses, scene, trained};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -68,50 +68,59 @@ fn rows(w: &World, id: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_built_in_rows_are_the_trained_with_what_they_take_and_why_not() {
-    let content = builtin();
-    let mut w = world(content.clone(), "showcase");
-    // Untrained, no rows: every recipe is its skill's.
-    assert!(rows(&w, "metalcraft").is_empty());
-    assert!(rows(&w, "woodcraft").is_empty());
+fn a_built_in_row_says_what_the_work_takes() {
+    let mut w = world(builtin(), "showcase");
     trained(&mut w, "metalcraft", Some(1));
     trained(&mut w, "woodcraft", Some(1));
-    assert_eq!(
-        row(&w, "metalcraft", "Temper"),
-        "Temper: a metal weapon or armour, an anvil, about 10 minutes (no anvil beside you)"
-    );
-    assert_eq!(
-        [
-            row(&w, "woodcraft", "Arrows"),
-            row(&w, "woodcraft", "Crossbow bolts"),
-            row(&w, "woodcraft", "Sling stones"),
-            row(&w, "woodcraft", "Whittle"),
-        ],
-        [
+    trained(&mut w, "jewelcraft", Some(10));
+    for (profession, name, says) in [
+        (
+            "metalcraft",
+            "Temper",
+            "Temper: a metal weapon or armour, an anvil, about 10 minutes (no anvil beside you)",
+        ),
+        (
+            "woodcraft",
+            "Arrows",
             "Arrows: an arrowhead for each made or a shard or a block of flint or obsidian, a \
              billet, a knife, a bow ready, about 10 minutes (no knife)",
-            "Crossbow bolts: an arrowhead for each made or a shard or a block of flint or \
-             obsidian, a billet, a knife, a crossbow ready, about 10 minutes (no knife)",
+        ),
+        (
+            "woodcraft",
+            "Sling stones",
             "Sling stones: a block of stone, about 10 minutes (no stone to hand)",
+        ),
+        (
+            "woodcraft",
+            "Whittle",
             "Whittle: a wooden weapon, a knife, about 10 minutes (no knife)",
-        ]
-    );
-    // A knife: Whittle can be; the arrows still want a bow, the bolts a crossbow.
+        ),
+        (
+            "jewelcraft",
+            "Set",
+            "Set: an item and a cut gem, about 20 minutes (nothing to set a gem in)",
+        ),
+    ] {
+        assert_eq!(row(&w, profession, name), says);
+    }
+}
+
+#[test]
+fn a_knife_carried_whittles_and_the_fletchings_still_want_their_launchers() {
+    let mut w = world(builtin(), "showcase");
+    trained(&mut w, "woodcraft", Some(1));
     gives(&mut w, "knife", 1);
     assert!(row(&w, "woodcraft", "Arrows").ends_with("(no bow ready)"));
     assert!(row(&w, "woodcraft", "Crossbow bolts").ends_with("(no crossbow ready)"));
-    assert_eq!(
-        row(&w, "woodcraft", "Whittle"),
-        "Whittle: a wooden weapon, a knife, about 10 minutes"
-    );
-    // Beside the forge's anvil, Temper can be.
-    let mut w = world(content, "forge");
+    assert!(!row(&w, "woodcraft", "Whittle").contains('('));
+}
+
+#[test]
+fn beside_the_anvil_temper_can_be_done() {
+    let mut w = world(builtin(), "forge");
     trained(&mut w, "metalcraft", Some(1));
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(
-        row(&w, "metalcraft", "Temper"),
-        "Temper: a metal weapon or armour, an anvil, about 10 minutes"
-    );
+    assert!(!row(&w, "metalcraft", "Temper").contains('('));
 }
 
 #[test]
@@ -124,7 +133,7 @@ fn the_untrained_see_no_rows_and_the_trained_what_is_beyond_them() {
     };
     assert!(names(&w).is_empty());
     // Trained below the long sword's `from`: listed, beyond them.
-    trained(&mut w, "metalcraft", Some(10));
+    trained(&mut w, "metalcraft", Some(19));
     assert!(names(&w).contains(&"Temper".to_string()));
     assert!(names(&w).contains(&"Tipped arrows".to_string()));
     assert_eq!(
@@ -222,43 +231,4 @@ fn crafting_untrained_built_in_unknown_or_out_of_reach_is_refused_with_no_time()
     refuses(&mut w, "craft:temper", "Temper is done from its own list.");
     refuses(&mut w, "craft:long_sword:a", "That is beyond your skill.");
     refuses(&mut w, "craft:moonblade", "You know no such recipe.");
-}
-
-#[test]
-fn jewelcrafts_rows_are_cut_set_and_the_jewellery() {
-    let mut w = world(FIXTURE.clone(), "showcase");
-    let content = w.content.clone();
-    w.edit_player().inventory.set_stacks(Vec::new(), &content);
-    // Jewelcraft's are the trained's alone.
-    assert!(rows(&w, "jewelcraft").is_empty());
-    let jewel = skill(&w, "jewelcraft");
-    w.edit_player().skills = [(
-        jewel,
-        Trained {
-            value: 10,
-            marks: 0,
-        },
-    )]
-    .into_iter()
-    .collect();
-    assert_eq!(
-        rows(&w, "jewelcraft"),
-        [
-            "Amber amulet: a lump of amber, about 1 hour (no resin to hand)",
-            "Cut: a loose gem, about 30 minutes",
-            "Gold amulet: a gold ingot, a cut gem, about 1 hour and 30 minutes (beyond your skill)",
-            "Gold ring: a gold ingot, about 1 hour (beyond your skill)",
-            "Iron ring: an iron ingot, about 1 hour (no metal to hand)",
-            "Jade amulet: a block of jade, about 1 hour (no stone to hand)",
-            "Set: an item and a cut gem, about 20 minutes (nothing to set a gem in)",
-            "Silver ring: a silver ingot, about 1 hour (beyond your skill)"
-        ]
-    );
-    let start = w.state.time;
-    for action in crate::action::parse_actions("craft:set").expect("parses") {
-        w.apply(&action);
-    }
-    assert_eq!(w.state.time, start);
-    let last = (w.messages().iter().last()).map(|m| m.text.clone());
-    assert_eq!(last.as_deref(), Some("You must choose the item."));
 }

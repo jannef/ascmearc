@@ -7,7 +7,8 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::{Dir, Pos};
-use crate::test_support::{chunked_run_now, run, stand_at};
+use crate::test_support::walk::cell;
+use crate::test_support::{chunked_run_now, creature_at, run, stand_at};
 use crate::time::{Duration, GameTime};
 use crate::world::{ActorId, AllySource, CompanionData, Shield, World};
 
@@ -19,12 +20,6 @@ const EDGE: Chunk = Chunk::new(2, 1);
 const ANCHOR: Chunk = Chunk::new(1, 1);
 /// A day, a frozen chunk's time away.
 const DAY: Duration = Duration::hours(24);
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
 
 /// The row of five, made now, no spawner anywhere; the player in the middle of `at`, its anchor.
 fn row_at(at: Chunk) -> World {
@@ -50,25 +45,6 @@ fn ring_frozen() -> World {
     assert_eq!(w.state.current().anchor, Some(ANCHOR));
     assert!(w.state.current().chunks[&RING].frozen_at.is_some());
     w
-}
-
-/// A creature of type `kind` at `p` on the current level, walking `route` (looping).
-fn creature_at(w: &mut World, kind: &str, p: Pos, route: Vec<Dir>) -> ActorId {
-    let spawn = crate::content::CreatureSpawn {
-        creature: w.content().creature_id(kind).expect("the type"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route,
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
 }
 
 /// The turns of waiting until a wolf at `wolf` hunting the player at `player` (where it last saw

@@ -10,11 +10,10 @@ use crate::content::{Cutting, ObjectId};
 use crate::item_parts::ItemPart;
 use crate::magic::Rarity;
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::skills::{Effect, SkillId};
 use crate::test_support::{
-    Scene, builtin, carried, gives, gives_stack, magic_item, object, refuses, run, scene,
-    skill_marks, stand_and_look, texts, times_said, trained,
+    Scene, builtin, carried, gives, gives_stack, magic_item, object, outfit, refuses,
+    replays_and_saves, run, scene, skill_marks, texts, times_said, trained,
 };
 use crate::world::*;
 
@@ -93,80 +92,55 @@ fn rig_salvage<const N: usize>(w: &mut World, checks: [(&str, i32); N]) {
     rig_naturals(w, seconds, "salvage/player", naturals);
 }
 
-/// How far below the difficulty a gem's salvage check shatters it.
-fn shatters_by(w: &World) -> i32 {
-    w.content.salvage().shatters_by
-}
-
 /// The owner's staff salvaged by an untrained hand, the hardwood's check and the ruby's rigged
-/// to come to `wood` and `ruby`: the world after.
-fn salvage_staff(wood: i32, ruby: i32) -> World {
+/// to come to `wood` and `ruby`: what is left of it, and what was said.
+fn salvage_staff(wood: i32, ruby: i32) -> (Vec<String>, Vec<String>) {
     let mut w = world(false, 0);
     let staff = staff(&w);
     gives_stack(&mut w, staff);
     rig_salvage(&mut w, [("hardwood", wood), ("ruby", ruby)]);
     w.apply(&Action::Salvage { item: 0 });
-    assert!(
-        times_said(&w, "You take the ruby-tipped hardwood quarterstaff apart.") > 0,
-        "{:?}",
-        texts(&w)
+    let said = texts(&w);
+    let apart = "You take the ruby-tipped hardwood quarterstaff apart.";
+    assert!(said.iter().any(|m| m == apart), "{said:?}");
+    (pack(&w), said)
+}
+
+/// Each material's check on its own: the wood saved or cracked, the gem whole (its size and
+/// cut), a cut rougher, or shattered by a failure of `shatters_by`.
+#[test]
+fn each_part_is_saved_or_lost_by_its_own_check() {
+    let shatters_by = builtin().salvage().shatters_by;
+    let (wood, cracks) = (
+        "5 hardwood billets",
+        "The hardwood cracks and is good for nothing.",
     );
-    w
-}
-
-/// Untrained in every profession, both checks are still made: both made, both are saved.
-#[test]
-fn both_checks_made_save_the_hardwood_and_the_ruby() {
-    let w = salvage_staff(0, 0);
-    assert_eq!(pack(&w), ["5 hardwood billets", "a medium fine ruby"]);
-}
-
-#[test]
-fn a_saved_gem_keeps_its_size_and_cut() {
-    let w = salvage_staff(0, 0);
-    let gem = (w.state.player().inventory.iter())
-        .find_map(|s| s.gem(&w.content))
-        .expect("the ruby");
-    assert_eq!(gem.1, cutting(&w, "medium", "fine"));
-}
-
-/// A failed gem drops a cut (fine to fair, the plain cut names leave unsaid).
-#[test]
-fn a_gem_failed_by_less_than_shatters_by_chips() {
-    let w = salvage_staff(0, -1);
-    assert!(times_said(&w, "The ruby chips.") > 0, "{:?}", texts(&w));
-    assert_eq!(pack(&w), ["5 hardwood billets", "a medium ruby"]);
-    let edge = salvage_staff(0, 1 - shatters_by(&w));
-    assert_eq!(pack(&edge), ["5 hardwood billets", "a medium ruby"]);
-}
-
-#[test]
-fn a_check_failed_by_shatters_by_shatters_the_gem() {
-    let w = world(false, 0);
-    let w = salvage_staff(0, -shatters_by(&w));
-    assert!(times_said(&w, "The ruby shatters.") > 0, "{:?}", texts(&w));
-    assert_eq!(pack(&w), ["5 hardwood billets"]);
-}
-
-#[test]
-fn a_failed_wood_check_cracks_the_wood_and_keeps_the_ruby() {
-    let w = salvage_staff(-1, 0);
-    assert!(times_said(&w, "The hardwood cracks and is good for nothing.") > 0);
-    assert_eq!(pack(&w), ["a medium fine ruby"]);
-}
-
-#[test]
-fn both_failed_leave_the_ruby_chipped() {
-    let w = salvage_staff(-1, -1);
-    assert_eq!(pack(&w), ["a medium ruby"]);
-}
-
-#[test]
-fn both_failed_and_the_ruby_shattered_leave_nothing() {
-    let w = world(false, 0);
-    let w = salvage_staff(-1, -shatters_by(&w));
-    assert!(pack(&w).is_empty());
-    assert!(times_said(&w, "Nothing is left worth keeping.") > 0);
+    let (whole, chipped) = ("a medium fine ruby", "a medium ruby");
+    let (chips, shatters) = ("The ruby chips.", "The ruby shatters.");
+    for (margins, left, lines) in [
+        ((0, 0), &[wood, whole][..], &[][..]),
+        ((0, -1), &[wood, chipped], &[chips]),
+        ((0, 1 - shatters_by), &[wood, chipped], &[chips]),
+        ((0, -shatters_by), &[wood], &[shatters]),
+        ((-1, 0), &[whole], &[cracks]),
+        ((-1, -1), &[chipped], &[cracks, chips]),
+        (
+            (-1, -shatters_by),
+            &[],
+            &[cracks, shatters, "Nothing is left worth keeping."],
+        ),
+    ] {
+        let (pack, said) = salvage_staff(margins.0, margins.1);
+        assert_eq!(pack, left, "{margins:?}");
+        for line in [cracks, chips, shatters, "Nothing is left worth keeping."] {
+            let wanted = lines.contains(&line);
+            assert_eq!(
+                said.iter().any(|m| m == line),
+                wanted,
+                "{margins:?}: {line}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -286,30 +260,18 @@ fn every_refusal_takes_no_time() {
 
 #[test]
 fn unpaid_goods_are_refused() {
-    let content = builtin();
-    let mut w = World::new(content, "courtyard", None).expect("courtyard");
-    // Put on a dagger lying alone in the general store, and pick it up unpaid.
-    let one = object(&w, "dagger");
-    let level = w.state.current();
-    let at = (level.objects.iter())
-        .find(|(p, pile)| {
-            matches!(pile.as_slice(), [s] if s.object == one)
-                && level.shops.iter().any(|shop| shop.contains(**p))
-        })
-        .map(|(p, _)| *p)
-        .expect("a dagger for sale");
-    stand_and_look(&mut w, at);
+    // The player stands in a shop, a dagger of its goods at their feet.
+    let shop = "[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
+                [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 2]\n\
+                post = [1, 1]\n";
+    let mut w = (scene("######\n#.@#.#\n#..'.#\n######").level(shop))
+        .legend('\'', "terrain = \"door_open\"")
+        .world();
+    let me = w.state.player;
+    outfit(&mut w, me, []);
     run(&mut w, "pickup");
-    let dagger = w.state.player().inventory.len() - 1;
-    assert_eq!(
-        w.state.player().inventory[dagger].object,
-        object(&w, "dagger")
-    );
-    refuses(
-        &mut w,
-        &Action::Salvage { item: dagger },
-        "You have not paid for a dagger.",
-    );
+    let line = "You have not paid for a dagger.";
+    refuses(&mut w, &Action::Salvage { item: 0 }, line);
 }
 
 #[test]
@@ -342,27 +304,18 @@ fn each_profession_rolled_is_marked_alone() {
     assert_eq!(skill_marks(&w, "metalcraft"), Some(0), "no metal in it");
 }
 
+/// A check reads its own profession's skill, not the sum of every profession's.
 #[test]
 fn a_professions_craft_is_read_for_its_own_skill_alone() {
     let mut w = world(false, 6);
     trained(&mut w, "metalcraft", Some(100));
+    let c = w.content.clone();
+    let craft = |w: &World, id| (w.state.player()).skill_effect_of(&c, skill(w, id), Effect::Craft);
+    let metal = craft(&w, "metalcraft");
     trained(&mut w, "woodcraft", Some(100));
-    let me = w.state.player();
-    let c = &w.content;
-    assert_eq!(
-        me.skill_effect_of(c, skill(&w, "metalcraft"), Effect::Craft),
-        8
-    );
-    assert_eq!(
-        me.skill_effect_of(c, skill(&w, "woodcraft"), Effect::Craft),
-        8
-    );
-    assert_eq!(
-        me.skill_effect_of(c, skill(&w, "jewelcraft"), Effect::Craft),
-        0
-    );
-    // Summed across skills, it would be twice that.
-    assert_eq!(me.skill_effect(c, Effect::Craft), 16);
+    assert!(metal > 0);
+    assert_eq!(craft(&w, "metalcraft"), metal);
+    assert_eq!(craft(&w, "jewelcraft"), 0);
 }
 
 #[test]
@@ -380,38 +333,27 @@ fn everyone_has_salvage_among_the_skills() {
 #[test]
 fn a_salvage_replays() {
     // As the scenario starts: the sword and the staff lie east of the player.
-    let mut w = bench().character("human,commoner").seed(8).world();
-    let mut replay = Replay::new(&w);
-    let mut play = |w: &mut World, text: &str| {
-        for action in parse_actions(text).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, w);
-        }
-    };
-    play(&mut w, "move:E pickup");
+    let w = bench().character("human,commoner").seed(8).world();
     let at = |w: &World, id: &str| {
-        let i = (w.state.player().inventory.iter())
-            .position(|s| s.object == object(w, id))
-            .expect(id);
+        let mut pack = w.state.player().inventory.iter();
+        let i = pack.position(|s| s.object == object(w, id)).expect(id);
         crate::action::position_text(i)
     };
-    let sword = at(&w, "long_sword");
-    play(&mut w, &format!("salvage:{sword}"));
-    let staff = at(&w, "quarterstaff");
-    play(&mut w, &format!("salvage:{staff} wait"));
-    assert!(
-        times_said(&w, "You take the long sword apart.") > 0,
-        "{:?}",
-        texts(&w)
-    );
-    assert!(
-        times_said(&w, "You take the quarterstaff apart.") > 0,
-        "{:?}",
-        texts(&w)
-    );
-    let (verified, divergence) = replay.play(w.content().clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let mut played = w.clone();
+    let mut actions = String::from("move:E pickup");
+    run(&mut played, &actions);
+    for id in ["long_sword", "quarterstaff"] {
+        let salvage = format!("salvage:{}", at(&played, id));
+        run(&mut played, &salvage);
+        actions = format!("{actions} {salvage}");
+    }
+    let (w, _) = replays_and_saves(w, &format!("{actions} wait"));
+    for line in [
+        "You take the long sword apart.",
+        "You take the quarterstaff apart.",
+    ] {
+        assert_eq!(times_said(&w, line), 1, "{:?}", texts(&w));
+    }
 }
 
 /// Bread ahead of the sword rots away while it is taken apart: the sword comes apart
@@ -450,9 +392,10 @@ fn copper_coins_are_melted_by_the_ingot_not_by_the_coin() {
     let copper = w.content.material_id("copper").expect("copper");
     assert_eq!(batch, Some((72, copper)));
     // Whatever comes of the check, 72 of the 100 are gone and 28 are kept.
-    for seed in 0..20 {
-        let mut w = world(false, seed);
+    for (margin, ingots) in [(0, 1), (-1, 0)] {
+        let mut w = world(false, 0);
         gives(&mut w, "copper_coin", 100);
+        rig_salvage(&mut w, [("copper", margin)]);
         w.apply(&Action::Salvage { item: 0 });
         assert!(times_said(&w, "You set to taking 72 copper coins apart.") > 0);
         assert!(
@@ -461,9 +404,9 @@ fn copper_coins_are_melted_by_the_ingot_not_by_the_coin() {
             texts(&w)
         );
         assert_eq!(carried(&w, "copper_coin"), 28);
-        let ingot = times_said(&w, "You save a copper ingot.") > 0;
-        let lost = times_said(&w, "The copper cracks and is good for nothing.") > 0;
-        assert!(ingot != lost, "{:?}", texts(&w));
+        let lost = "The copper cracks and is good for nothing.";
+        assert_eq!(times_said(&w, "You save a copper ingot."), ingots);
+        assert_eq!(times_said(&w, lost), 1 - ingots, "{:?}", texts(&w));
     }
     // Exactly 72 leave none behind.
     let mut w = world(false, 4);

@@ -84,11 +84,15 @@ with a gem is drawn in the gem's colour. Uncut gems are never set in an item.
 
 {{#include generated/ornaments.md}}
 
-## Selling gems
+## Buying and selling gems
 
-General stores buy gems (see [Shops](shops.md)), but no shop sells them. A store pays its share
-of the gem's worth, which depends on its kind, size, and cut. For a gem lying on its floor, it
-asks that much more.
+General stores buy gems (see [Shops](shops.md)), and so do both shops in
+[Gimmwīc](ascmearc.md#gimmwīc). A shop pays its share of the gem's worth, which depends on its
+kind, size, and cut. For a gem lying on its floor, it never asks less than it would pay.
+
+Only one shop stocks gems: Kerensa's Stones, the gem dealer in Gimmwīc. Some of its
+[new goods](shops.md#new-goods) are gems, and the higher their item level, the larger and finer
+they tend to be.
 
 See also: [Gem cutting](gem-cutting.md), [Making jewellery](jewellery.md), and
 [Materials](materials.md).

@@ -24,8 +24,9 @@ Some [spells](magic.md#the-spells) do something no other spell does. None of the
   [eyes](creature-bodies.md#minds-and-eyes). The eyeless (worms, the black pudding, the canoloth)
   take nothing. A shut door stops it.
 - **Bind** holds one hostile creature you see where it stands. It is
-  [Pinned](status-list.md#status-pinned) two degrees (more as your Presence grows), so it cannot
-  step, though it may still strike. A pin eases a degree with each action it takes. Bind never
+  [Pinned](status-list.md#status-pinned) two degrees (three from
+  [value](learning-spells.md#how-well-you-know-a-spell) 40), so it cannot step, though it may still
+  strike. A pin eases a degree with each action it takes. Bind never
   misses. A [wand of bind](wands-and-rods.md#wands) casts it. (**Shatter**'s
   [wand](wands-and-rods.md#wands) is a [force](spell-types.md) burst, like the spell.)
 - **Blink** [teleports](magic.md#teleports) you to a cell within 5, each equally likely, through

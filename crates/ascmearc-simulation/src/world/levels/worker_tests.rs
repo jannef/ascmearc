@@ -5,20 +5,11 @@
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
+use crate::test_support::walk::{anchor, middle};
 use crate::test_support::{run, stand_at, world};
 use crate::world::World;
 use crate::world::turn::record::Residency;
 use std::collections::BTreeMap;
-
-fn anchor(w: &World) -> Chunk {
-    w.state.current().anchor.expect("an anchor")
-}
-
-/// The middle of chunk `c`.
-fn middle(c: Chunk) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + 60, o.y + 60)
-}
 
 /// The walk with the worker, or without it.
 fn walk(worker: bool) -> World {

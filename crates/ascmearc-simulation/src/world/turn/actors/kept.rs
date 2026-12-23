@@ -181,8 +181,9 @@ mod tests {
     use crate::geom::Pos;
     use crate::light::Area;
     use crate::test_support::chunked_run;
+    use crate::test_support::rat_at;
     use crate::world::ActorId;
-    use crate::world::turn::focus_tests::{anchor_at, rat_at};
+    use crate::world::turn::focus_tests::anchor_at;
 
     /// A look round within a reach reads the chunk index's sets of its chunks, never a set built
     /// for them, and hands out the actors such a built one holds, in the same order.

@@ -1,9 +1,7 @@
 //! Travel through generated dungeon branches (`depths:N`): linking, persistence, determinism,
 //! replays, and saves.
 
-use crate::replay::Replay;
-use crate::test_support::CONTENT;
-use crate::test_support::draws;
+use crate::test_support::{CONTENT, replays_and_saves};
 use crate::world::*;
 
 fn depths(seed: u64) -> World {
@@ -47,21 +45,13 @@ fn take(world: &mut World, dir: StairsDir, log: &mut Vec<Action>) {
 
 #[test]
 fn replays_through_generated_levels_verify() {
-    let mut world = depths(5);
+    let mut scout = depths(5);
     let mut log = Vec::new();
-    take(&mut world, StairsDir::Down, &mut log);
-    take(&mut world, StairsDir::Down, &mut log);
-    assert_eq!(world.perception().level_id(), "depths:3");
-
-    let mut recorded = depths(5);
-    let mut replay = Replay::new(&recorded);
-    for action in &log {
-        recorded.apply(action);
-        replay.push(action, &recorded);
-    }
-    let parsed = Replay::from_json(&replay.to_json()).expect("parses");
-    let replayed = parsed.run(CONTENT.clone()).expect("verifies");
-    assert_eq!(replayed.state_hash(), world.state_hash());
+    take(&mut scout, StairsDir::Down, &mut log);
+    take(&mut scout, StairsDir::Down, &mut log);
+    let log: Vec<String> = log.iter().map(ToString::to_string).collect();
+    let (w, _) = replays_and_saves(depths(5), &log.join(" "));
+    assert_eq!(w.perception().level_id(), "depths:3");
 }
 
 #[test]
@@ -180,15 +170,6 @@ fn another_seed_makes_another_level() {
         depths(12).state.current().terrain,
         depths(15).state.current().terrain
     );
-}
-
-#[test]
-fn a_save_on_a_generated_level_round_trips() {
-    let mut a = depths(10);
-    take(&mut a, StairsDir::Down, &mut Vec::new());
-    let b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("decodes");
-    assert_eq!(a.state(), b.state());
-    assert_eq!(draws(&a), draws(&b), "the gameplay stream is saved");
 }
 
 #[test]

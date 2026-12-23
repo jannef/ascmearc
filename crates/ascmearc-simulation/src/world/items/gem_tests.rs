@@ -579,13 +579,3 @@ fn a_gem_sold_and_taken_back_owes_its_own_price() {
     assert_eq!(owed, shops.price(&content, shop.kind, &gems[0], favour));
     assert!(owed > shops.offer(&content, shop.kind, &gems[0], favour));
 }
-
-#[test]
-fn no_shop_stocks_gems() {
-    let content = builtin();
-    let (shops, gem) = (content.shops(), object(&content, "gem"));
-    for def in shops.defs() {
-        let kind = shops.id(&def.id).expect("a shop");
-        assert!(!shops.stocks(&content, kind, gem), "{}", def.id);
-    }
-}

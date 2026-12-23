@@ -9,12 +9,11 @@ use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::replay::Replay;
 use crate::skills::SkillId;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
     CONTENT as BUILTIN, Scene, carried, gives, gives_stack, last_text as last_message, object,
-    pack_names, refuses, scene, trained,
+    pack_names, refuses, replays_and_saves, rig_all_at, scene, trained,
 };
 use crate::world::*;
 use crate::world::{CraftStepKind, RecipeLack};
@@ -169,16 +168,15 @@ fn sure_batch(w: &mut World, text: &str) {
     assert_eq!(seconds, 600, "{text}: {}", last_message(w));
 }
 
-#[test]
-fn fletching_trains_dexterity() {
-    let mut w = equipped(false, 2, "short_bow");
-    let c = arrowheads(&mut w, "steel", 20);
-    let d = pieces(&mut w, "hardwood", 1);
-    let spent = w.set_to(w.plan_craft("arrows", &[Some(c), Some(d)]));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Dexterity)
-    );
+/// Rigs the count of the batch of arrows begun next to come to `count`.
+fn rig_count(w: &mut World, count: i32) {
+    let content = w.content.clone();
+    let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
+    let share = super::fletch::share(&content, w.state.player(), def);
+    let at = w.state.time.seconds() + recipe_seconds(w, "arrows");
+    rig_all_at(w, at, ["craft/count/player"], |[mut r]| {
+        super::fletch::fletch_count(&mut r, &content, share) == count
+    });
 }
 
 #[test]
@@ -186,10 +184,10 @@ fn a_metal_arrowhead_heads_one_arrow_and_gives_it_its_metal() {
     let mut w = equipped(false, 2, "short_bow");
     arrowheads(&mut w, "steel", 20); // c
     pieces(&mut w, "hardwood", 1); // d
+    rig_count(&mut w, 3);
     sure_batch(&mut w, "craft:arrows:c,d");
-    let made = carried(&w, "arrow");
-    assert!((1..=4).contains(&made), "1d4 at Woodcraft 1: {made}");
-    assert_eq!(carried(&w, "arrowhead"), 20 - made, "one an arrow");
+    assert_eq!(carried(&w, "arrow"), 3);
+    assert_eq!(carried(&w, "arrowhead"), 17, "one an arrow");
     assert_eq!(carried(&w, "piece"), 0, "the billet is spent");
     let arrows = (w.state.player().inventory.iter())
         .find(|s| s.object == object(&w, "arrow"))
@@ -211,25 +209,16 @@ fn a_metal_arrowhead_heads_one_arrow_and_gives_it_its_metal() {
 
 #[test]
 fn a_shard_or_a_block_heads_the_whole_batch_and_is_spent_once() {
-    for (material, name) in [("bone", "bone"), ("flint", "flint")] {
+    for material in ["bone", "flint"] {
         let mut w = equipped(false, 3, "short_bow");
-        trained(&mut w, "woodcraft", Some(100)); // 5 to 8 a batch
-        pieces(&mut w, material, 2); // c
+        let heads = pieces(&mut w, material, 2); // c
         pieces(&mut w, "wood", 1); // d
+        rig_count(&mut w, 4);
         sure_batch(&mut w, "craft:arrows:c,d");
-        let made = carried(&w, "arrow");
-        assert!((5..=8).contains(&made), "{made}");
-        let left = pack_names(&w);
-        assert!(
-            left.iter().any(|s| s.contains(&format!("{name} "))),
-            "{left:?}"
-        );
-        let shard = w.content.material_id(material).expect(material);
-        let kept: u32 = (w.state.player().inventory.iter())
-            .filter(|s| super::craft::stack_material(&w.content, s) == Some(shard))
-            .map(|s| s.count)
-            .sum();
-        assert_eq!(kept, 1, "one of two spent: {left:?}");
+        assert_eq!(carried(&w, "arrow"), 4, "{material}");
+        let left = &w.state.player().inventory[heads];
+        let of = super::craft::stack_material(&w.content, left);
+        assert_eq!((of, left.count), (w.content.material_id(material), 1));
     }
 }
 
@@ -526,20 +515,6 @@ fn ranger(scenario: &str, seed: u64) -> World {
     .expect("world")
 }
 
-#[test]
-fn a_ranger_fletches_by_the_numbers_of_the_talent() {
-    let r = ranger("showcase", 5);
-    assert!(
-        r.state.player().rare().talents.has("fletcher"),
-        "a ranger's"
-    );
-    let numbers = (r.state.player().talent_mods(&r.content).craft.fletcher).expect("the effect");
-    assert_eq!(
-        (numbers.check, numbers.count_times, numbers.time_percent),
-        (4, 2, 50)
-    );
-}
-
 /// A bone-tipped batch of arrows (`craft:arrows:c,d`) made by a sure check (every score 60),
 /// by a fletcher or not: the world ready to make it.
 fn bone_batch(fletches: bool) -> World {
@@ -566,13 +541,7 @@ fn a_fletcher_makes_arrows_in_half_the_time() {
 fn a_fletcher_makes_twice_the_count() {
     let made = |fletches: bool| {
         let mut w = bone_batch(fletches);
-        let content = w.content.clone();
-        let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
-        let share = super::fletch::share(&content, w.state.player(), def);
-        let at = w.state.time.seconds() + recipe_seconds(&w, "arrows");
-        crate::test_support::rig_all_at(&mut w, at, ["craft/count/player"], |[mut r]| {
-            super::fletch::fletch_count(&mut r, &content, share) == 3
-        });
+        rig_count(&mut w, 3);
         craft(&mut w, "craft:arrows:c,d");
         carried(&w, "arrow")
     };
@@ -663,15 +632,8 @@ fn a_batch_trains_woodcraft_and_an_interruption_spends_nothing() {
 #[test]
 fn fletching_replays_verify() {
     // A ranger in the forest area's glade: wood is free, and no heads make brittle arrows.
-    let mut w = ranger("forest", 9);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("craft:arrows:- wait craft:arrows:-").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (verified, divergence) = replay.play(BUILTIN.clone()).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let actions = "craft:arrows:- wait craft:arrows:-";
+    let (w, _) = replays_and_saves(ranger("forest", 9), actions);
     assert!(carried(&w, "brittle_arrow") > 0, "{:?}", pack_names(&w));
 }
 

@@ -5,7 +5,7 @@
 use crate::ability::{Ability, Unavailable};
 use crate::beside::{Beside, Target, Way};
 use crate::content::{ClassActive, Trap};
-use crate::test_support::{builtin, run};
+use crate::test_support::{object, outfit, run, scene, trained};
 use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::*;
@@ -30,24 +30,26 @@ fn own(w: &World, ability: Ability) -> Option<Option<Unavailable>> {
         .map(|a| a.unavailable)
 }
 
-#[test]
-fn doors_beside_the_player_are_what_open_close_listen_wedge_and_pick_lock_act_on() {
-    // The showcase's thief at the start, trained in Listen and Woodcraft: no door beside.
+/// The showcase's thief at the start, trained in Listen and Woodcraft: no door beside.
+fn thief() -> World {
     let mut w = world("thief");
-    let content = w.content().clone();
-    let trained = ["listen", "woodcraft"].map(|id| {
-        let id = content.skill_id(id).expect("a skill");
-        (
-            id,
-            crate::skills::Trained {
-                value: 20,
-                marks: 0,
-            },
-        )
-    });
-    let me = w.player_mut();
-    me.edit(&content).skills = (me.skills.iter()).chain(trained).collect();
+    for skill in ["listen", "woodcraft"] {
+        trained(&mut w, skill, Some(20));
+    }
     w.perceive(&mut Vec::new());
+    w
+}
+
+/// [`thief`] below the hall's door: one closed door, north.
+fn below_the_door() -> World {
+    let mut w = thief();
+    run(&mut w, "move:N*3");
+    w
+}
+
+#[test]
+fn away_from_a_door_there_is_none_to_open_close_or_pick() {
+    let w = thief();
     for what in [Beside::Open, Beside::Close, Beside::Use(Ability::PickLock)] {
         assert_eq!(ways(&w, what), [], "{what:?}");
         assert!(matches!(way(&w, what), Way::Refuse(_)), "{what:?}");
@@ -62,8 +64,11 @@ fn doors_beside_the_player_are_what_open_close_listen_wedge_and_pick_lock_act_on
         "no lock beside you"
     );
     assert_eq!(no_lock.id(w.content()), "no_target:lock");
-    // Below the hall's door: one closed door, north.
-    run(&mut w, "move:N*3");
+}
+
+#[test]
+fn a_closed_door_is_one_to_open_pick_listen_at_and_wedge() {
+    let w = below_the_door();
     let knock = Ability::Spell(w.content().spell_id("knock").expect("Knock"));
     for what in [
         Beside::Open,
@@ -76,17 +81,24 @@ fn doors_beside_the_player_are_what_open_close_listen_wedge_and_pick_lock_act_on
         assert_eq!(way(&w, what), Way::Act(Dir::N), "{what:?}");
     }
     assert_eq!(ways(&w, Beside::Close), []);
-    assert_eq!(own(&w, Ability::Listen), Some(None));
-    assert_eq!(own(&w, Ability::Wedge), Some(None));
-    assert_eq!(own(&w, Ability::PickLock), Some(None));
-    // A door wedged already is no door to wedge, but one to listen at.
+    for ability in [Ability::Listen, Ability::Wedge, Ability::PickLock] {
+        assert_eq!(own(&w, ability), Some(None), "{ability:?}");
+    }
+}
+
+#[test]
+fn a_wedged_door_is_one_to_listen_at_and_none_to_wedge() {
+    let mut w = below_the_door();
     let door = w.player_pos().step(Dir::N);
     w.state.current_mut().wedged.insert(door, 1);
     assert_eq!(ways(&w, Beside::Use(Ability::Wedge)), []);
     assert_eq!(ways(&w, Beside::Use(Ability::Listen)), [Dir::N]);
     assert_eq!(own(&w, Ability::Wedge), None);
-    w.state.current_mut().wedged.clear();
-    // Opened, it is a door to close, and none to open.
+}
+
+#[test]
+fn an_open_door_is_one_to_close_and_none_to_open() {
+    let mut w = below_the_door();
     run(&mut w, "open:N");
     assert_eq!(ways(&w, Beside::Close), [Dir::N]);
     assert_eq!(ways(&w, Beside::Open), []);
@@ -206,19 +218,15 @@ fn nothing_beside_is_refused_toward_a_known_wall() {
 
 #[test]
 fn walls_that_break_are_what_dig_acts_on() {
-    let content = builtin();
-    let mut w = World::new(content, "quarry", None).expect("quarry");
-    run(&mut w, "move:E pickup equip:tool:a");
-    let content = w.content().clone();
-    let level = w.state.current();
-    let here = w.player_pos();
-    let truth: Vec<Dir> = (Dir::ALL.into_iter())
-        .filter(|&d| {
-            let p = here.step(d);
-            !level.is_walkable(&content, p) && level.breaks_at(&content, p)
-        })
-        .collect();
-    assert_eq!(ways(&w, Beside::Dig), truth);
+    // Rock west, a wall of timber east, the map's edge south.
+    let mut w = scene("#####\n#...#\n##@T#\n#####")
+        .legend('T', "terrain = \"timber_wall\"")
+        .character("dwarf,craftsperson")
+        .world();
+    let (player, pick) = (w.state.player, object(&w, "pick_axe"));
+    outfit(&mut w, player, [Stack::new(pick, 1)]);
+    w.perceive(&mut Vec::new());
+    assert_eq!(ways(&w, Beside::Dig), [Dir::W]);
 }
 
 #[test]

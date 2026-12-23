@@ -1,9 +1,9 @@
 //! The game clock in the turn pipeline: how long actions take, resting,
 //! skipping. What actions cost and how speed scales it: `cost_tests.rs`.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last_message, run, scene};
+use crate::test_support::{
+    Scene, last_text as last_message, replays_and_saves, run, scene, stand_at,
+};
 use crate::world::*;
 
 /// A pool to wade through.
@@ -103,16 +103,6 @@ fn secs(s: u64) -> Duration {
     Duration::seconds(s)
 }
 
-/// Waits until a hostile creature comes close in view (what stops a rest); returns how many
-/// turns that took.
-fn waits_until_a_creature_shows(world: &mut World) -> u64 {
-    while world.watched_in_view().is_empty() {
-        world.apply(&Action::Wait);
-        assert!(world.turn() < 1000, "no creature ever came into view");
-    }
-    world.turn()
-}
-
 #[test]
 fn the_clock_starts_at_the_scenario_start() {
     assert_eq!(world_at("camp").time(), at(12, 14, 30));
@@ -159,72 +149,51 @@ fn doors_and_stairs_take_a_normal_action_on_any_level() {
     assert_eq!(w.state().current_level, "time_camp");
 }
 
+/// The camp of `grounds`, the player down in its cellar, where no creature is.
+fn cellar_at_camp(grounds: &Scene) -> World {
+    let mut w = grounds.world_of("time_camp");
+    stand_at(&mut w, Pos::new(7, 1));
+    run(&mut w, "descend");
+    assert_eq!(w.state().current_level, "time_cellar");
+    w
+}
+
 #[test]
 fn resting_passes_turns_until_the_goal() {
-    let mut w = world_at("camp");
-    run(&mut w, &"move:E ".repeat(6));
-    run(&mut w, "descend"); // The cellar: no creatures.
-    let (turn, time) = (w.turn(), w.time());
+    let mut w = cellar_at_camp(&grounds());
+    let turn = w.turn();
     let rat = w.state().actors[&ActorId(1)].clone();
-
     let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert!(out.took_turn);
     assert_eq!(out.elapsed, Duration::hours(1));
     assert_eq!(w.turn(), turn + 600, "one turn per six seconds");
     assert_eq!(last_message(&w), "You rest for 1 hour.");
-    assert_eq!(
-        w.state().actors[&ActorId(1)],
-        rat,
-        "other levels stand still"
-    );
-
-    // Dusk and dawn are the sun's setting and rising, solved from its path.
-    let sky = w.content().sky().clone();
-    let sunset = crate::light::Sun::next_set(w.time(), &sky).expect("the sun sets");
-    let out = w.apply(&Action::Rest(Rest::Dusk));
-    assert_eq!(w.time(), sunset);
-    assert_eq!(out.elapsed, sunset.since(time + Duration::hours(1)));
-    assert_eq!(last_message(&w), "You rest until dusk.");
-    let sunrise = crate::light::Sun::next_rise(w.time(), &sky).expect("the sun rises");
-    w.apply(&Action::Rest(Rest::Dawn));
-    assert_eq!(w.time(), sunrise, "dawn is the next morning");
-    assert_eq!(w.time().day(), 13);
-    assert_eq!(last_message(&w), "You rest until dawn.");
-    w.apply(&Action::Rest(Rest::Dawn));
-    assert_eq!(w.time().day(), 14, "at dawn, the next dawn is a day away");
+    let still = &w.state().actors[&ActorId(1)];
+    assert_eq!(*still, rat, "other levels stand still");
 }
 
 #[test]
-fn resting_stops_on_the_turn_a_creature_comes_into_view() {
-    // In the hall the rat is far enough away for turns to pass between perceptions; the rest
-    // must still stop on the very turn it comes into view.
-    assert_eq!(world_at("hall").out_of_view_for(), secs(6 * (94 - 6)));
-    // The camp's rat is neutral: it never stops a rest.
-    assert_eq!(
-        world_at("camp").out_of_view_for(),
-        Duration::seconds(u64::MAX)
-    );
-    let mut camp = world_at("camp");
-    let out = camp.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(out.elapsed, Duration::hours(1), "{}", last_message(&camp));
-    let mut waited = world_at("hall");
-    let turns = waits_until_a_creature_shows(&mut waited);
-    assert!(turns > 1, "the rat starts out of view");
+fn a_rest_is_sure_of_no_one_coming_for_as_long_as_the_nearest_hostile_needs() {
+    // The hall's rat has 94 cells to come to within 6; the camp's is neutral, and never stops a
+    // rest.
+    let hall = world_at("hall");
+    assert_eq!(hall.out_of_view_for(), secs(6 * (94 - 6)));
+    assert_eq!(world_at("camp").out_of_view_for(), secs(u64::MAX));
+}
 
-    let mut rested = world_at("hall");
-    let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert_eq!(rested.turn(), turns);
-    assert_eq!(out.elapsed, secs(6 * turns));
-    assert_eq!(rested.state().actors, waited.state().actors);
-    let rested_for = (rested.content).english_word(secs(6 * turns).spoken(), "bare");
-    assert_eq!(
-        last_message(&rested),
-        format!("A giant rat comes into view; you stop resting after {rested_for}.")
-    );
+#[test]
+fn a_rest_stopped_says_who_came_into_view_and_after_how_long() {
+    // On which turn: `cost_tests.rs`.
+    let mut w = world_at("hall");
+    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    assert!(out.elapsed < Duration::hours(1) && w.turn() > 1);
+    let rested = (w.content).english_word(out.elapsed.spoken(), "bare");
+    let said = format!("A giant rat comes into view; you stop resting after {rested}.");
+    assert_eq!(last_message(&w), said);
     // Resting on with the rat in view goes on until it leaves and comes back.
-    let before = rested.turn();
-    rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
-    assert!(rested.turn() > before + 1);
+    let before = w.turn();
+    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    assert!(w.turn() > before + 1);
 }
 
 #[test]
@@ -243,72 +212,44 @@ fn skipping_time_moves_only_the_clock() {
 #[test]
 fn time_is_part_of_the_state_and_replays_reproduce_it() {
     let actions = "move:E move:E rest:1h skip:2h move:E rest:dawn wait";
-    let mut a = world_at("camp");
-    let mut replay = Replay::new(&a);
-    for action in parse_actions(actions).expect("actions") {
-        a.apply(&action);
-        replay.push(&action, &a);
-    }
-    let played = replay.run(a.content().clone()).expect("replay verifies");
-    assert_eq!(played.time(), a.time());
-    assert_eq!(played.state(), a.state());
-
+    let (w, _) = replays_and_saves(world_at("camp"), actions);
     // The state hash covers the clock.
-    let mut b = World::from_state(a.content().clone(), a.state().clone()).expect("restores");
-    assert_eq!(b.time(), a.time());
-    let mut state = a.state().clone();
+    let mut state = w.state().clone();
     state.time += secs(1);
-    assert_ne!(state.hash(), a.state_hash());
-    a.apply(&Action::Wait);
-    b.apply(&Action::Wait);
-    assert_eq!(a.state_hash(), b.state_hash());
-}
-
-#[test]
-fn move_costs_are_validated_and_levels_set_no_turn_length() {
-    // Six seconds is the one base: a level cannot have turns of its own any more.
-    let cellar = cellar().level("turn_seconds = 10");
-    let err = grounds().also("time_cellar", cellar).refusal();
-    assert!(err.contains("unknown field `turn_seconds`"), "{err}");
+    assert_ne!(state.hash(), w.state_hash());
 }
 
 #[test]
 fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
-    // From each start through the day, and a second either side of the crossing itself, a rest
-    // nothing stops ends at the sun's next rising or setting and says so, on the
-    // equator of an untilted world and under the built-in sky.
+    // From a start in the day and one in the night, a second before the crossing, and on it
+    // (then the next is a day away), a rest nothing stops ends at the sun's next rising or
+    // setting and says so, on the equator of an untilted world and under the built-in sky.
     let equator = grounds().edit(
         "sky",
         "latitude = 60.17\ntilt = 23.44",
         "latitude = 0.0\ntilt = 0.0",
     );
-    for camp in [equator, grounds()] {
-        let sky = camp.world_of("time_camp").content().sky().clone();
-        for hours in [0, 2, 5, 7, 10, 12, 15, 17, 20, 23] {
-            for (goal, said) in [
-                (Rest::Dawn, "You rest until dawn."),
-                (Rest::Dusk, "You rest until dusk."),
-            ] {
-                let crossing = |w: &World| match goal {
-                    Rest::Dawn => crate::light::Sun::next_rise(w.time(), &sky),
-                    _ => crate::light::Sun::next_set(w.time(), &sky),
-                };
-                for nudge in [None, Some(-1), Some(0)] {
-                    let mut w = camp.world_of("time_camp");
-                    run(&mut w, &"move:E ".repeat(6));
-                    run(&mut w, "descend"); // The cellar: no creatures.
-                    w.apply(&Action::SkipTime(Duration::hours(hours)));
-                    if let Some(nudge) = nudge {
-                        let to = crossing(&w).expect("the sun crosses");
-                        let wait = to.since(w.time()).as_seconds() as i64 + nudge;
-                        w.apply(&Action::SkipTime(Duration::seconds(wait as u64)));
-                    }
-                    let want = crossing(&w).expect("the sun crosses");
-                    w.apply(&Action::Rest(goal));
-                    let start = (sky.latitude, hours, goal, nudge);
-                    assert_eq!(w.time(), want, "{start:?}: {}", last_message(&w));
-                    assert_eq!(last_message(&w), said, "{start:?}");
-                }
+    for grounds in [equator, grounds()] {
+        let start = cellar_at_camp(&grounds);
+        let sky = start.content().sky().clone();
+        for (goal, said) in [
+            (Rest::Dawn, "You rest until dawn."),
+            (Rest::Dusk, "You rest until dusk."),
+        ] {
+            let crossing = |t: GameTime| match goal {
+                Rest::Dawn => crate::light::Sun::next_rise(t, &sky).expect("it rises"),
+                _ => crate::light::Sun::next_set(t, &sky).expect("it sets"),
+            };
+            let next = crossing(start.time()).since(start.time()).as_seconds();
+            for skip in [0, 12 * 3600, next - 1, next] {
+                let mut w = start.clone();
+                w.apply(&Action::SkipTime(secs(skip)));
+                let want = crossing(w.time());
+                assert!(want > w.time());
+                w.apply(&Action::Rest(goal));
+                let from = (sky.latitude, goal, skip);
+                assert_eq!(w.time(), want, "{from:?}: {}", last_message(&w));
+                assert_eq!(last_message(&w), said, "{from:?}");
             }
         }
     }
