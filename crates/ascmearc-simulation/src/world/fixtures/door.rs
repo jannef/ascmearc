@@ -162,7 +162,7 @@ impl World {
         self.exert(crate::content::Activity::Fight);
         let player = self.state.player;
         let level = self.state.current();
-        if let Some(other) = self.state.actor_at(&level.record.id, at) {
+        if let Some(other) = self.state.actor_at(level.id(), at) {
             let target = other.id;
             let seen = self.perception.sees_actors_at(at);
             let unarmed = self.content.weapon_skills().of_role(Role::Unarmed);

@@ -117,7 +117,7 @@ impl World {
         // A hostile incorporeal creature the player sees inside solid terrain there
         // (`incorporeal.rs`): they strike at it. Unseen, the terrain is in the way as ever.
         if !def.walkable
-            && let Some(other) = self.state.actor_at(&level.record.id, to)
+            && let Some(other) = self.state.actor_at(level.id(), to)
             && self.perception.sees_actors_at(to)
             && self.may_strike(self.state.player, other.id)
         {
@@ -145,7 +145,7 @@ impl World {
         }
         let level = self.state.current();
         let mut swap = None;
-        if let Some(other) = self.state.actor_at(&level.record.id, to) {
+        if let Some(other) = self.state.actor_at(level.id(), to) {
             let target = other.id;
             let seen = self.perception.sees_actors_at(to);
             let player = self.state.player;
@@ -208,7 +208,7 @@ impl World {
         let step = self.step_price_at(player, to, fleeing);
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
-        let overworld = self.state.current().record.kind == LevelKind::Overworld;
+        let overworld = self.state.current().kind() == LevelKind::Overworld;
         self.state.overworld_step = overworld.then_some(dir);
         if to == from {
             // Turned back with nowhere to go: the step's time, spent at the door.
@@ -312,7 +312,7 @@ impl World {
             .stairs_at(here)
             .filter(|s| s.dir == dir)
             .cloned();
-        let kind = self.state.current().record.kind;
+        let kind = self.state.current().kind();
         let Some(link) = link else {
             if kind == LevelKind::Overworld && dir == StairsDir::Down {
                 return self.enter_local_area(events);
@@ -366,7 +366,7 @@ impl World {
             from: from.clone(),
             to: dest,
         });
-        let arrived = self.state.current().record.kind;
+        let arrived = self.state.current().kind();
         let id = match (kind, arrived, dir) {
             (LevelKind::Overworld, _, _) => msg::levels::ENTER_PLACE,
             (_, LevelKind::Overworld, _) => msg::levels::CLIMB_OUT_TO,
@@ -458,7 +458,7 @@ impl World {
         // loaded, until the player goes on from there (`walk_map.rs`).
         if from != to {
             self.freeze_focus(&from);
-            if from == SURFACE && self.state.current().record.kind == LevelKind::Overworld {
+            if from == SURFACE && self.state.current().kind() == LevelKind::Overworld {
                 self.state.walk_left = Some(old);
             } else {
                 self.store_left(&from);

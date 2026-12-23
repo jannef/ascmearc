@@ -122,7 +122,7 @@ impl WorldState {
     ///
     /// [`Actors::chunk_level`]: crate::world::turn::actors::Actors::chunk_level
     pub(crate) fn insert_level(&mut self, level: LevelState) {
-        let id = level.record.id.to_string();
+        let id = level.id().to_string();
         let chunked = level.terrain.dense().is_none();
         self.levels.insert(id.clone(), level);
         if chunked {

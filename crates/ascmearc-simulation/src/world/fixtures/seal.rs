@@ -43,7 +43,7 @@ impl World {
         let terrain = *level.terrain.get(to)?;
         // A hostile incorporeal creature the player sees in it is struck instead, as in any
         // solid terrain (`travel.rs`).
-        if let Some(other) = self.state.actor_at(&level.record.id, to)
+        if let Some(other) = self.state.actor_at(level.id(), to)
             && self.perception.sees_actors_at(to)
             && self.may_strike(self.state.player, other.id)
         {

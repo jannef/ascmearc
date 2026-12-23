@@ -289,7 +289,7 @@ impl LevelState {
         level
     }
 
-    pub fn id(&self) -> &str {
+    pub fn id(&self) -> &Ident {
         &self.record.id
     }
 

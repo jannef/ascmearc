@@ -671,7 +671,7 @@ impl World {
             }
             // Only ice that looks like ice bears anyone: on a skin, one stands in the water.
             let bore = content.terrain(level.terrain[p]).ice.is_some();
-            let standing = (self.state.actors.at_cell(&level.record.id, p)).find(|a| a.pos == p);
+            let standing = (self.state.actors.at_cell(level.id(), p)).find(|a| a.pos == p);
             // Water walking: the ice under its bearer holds through the burst.
             if bore && standing.is_some_and(|a| a.is(Trait::WaterWalker)) {
                 continue;

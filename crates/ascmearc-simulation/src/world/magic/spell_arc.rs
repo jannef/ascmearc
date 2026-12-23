@@ -216,7 +216,7 @@ impl World {
         let level = self.state.current();
         let content = &self.content;
         let clear = |to: Pos| from.line_between(to).all(|p| !level.is_opaque(content, p));
-        let near = self.state.in_focus(&level.record.id);
+        let near = self.state.in_focus(level.id());
         let nearest = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue() && !spread.struck.contains(&a.id))
             .filter(|a| from.chebyshev(a.pos) <= spread.reach && clear(a.pos))

@@ -46,7 +46,7 @@ impl World {
         let level = self.state.current();
         let content = &self.content;
         let clear = |to: Pos| from.line_between(to).all(|p| !level.is_opaque(content, p));
-        let ids = self.state.in_focus(&level.record.id);
+        let ids = self.state.in_focus(level.id());
         let near: Vec<(i32, ActorId)> = (self.state.actors.of(&ids))
             .filter(|a| !a.in_retinue())
             .filter(|a| a.id != caster && a.id != first)

@@ -147,7 +147,7 @@ impl World {
     /// its own (§6.1), and a vault's monster pool stands outside it ([`Spawner::outside`]).
     fn hostiles_in(&self, at: Pos) -> u32 {
         let (player, level) = (self.state.player, self.state.current());
-        let ids = (self.state.actors).in_focus(&level.record.id, Some(level.place_area(at)));
+        let ids = (self.state.actors).in_focus(level.id(), Some(level.place_area(at)));
         let here = (self.state.actors.of(&ids)).filter(|a| a.id != player);
         let spawner = (level.record_at(at).spawner).as_ref();
         let outside = |id: ActorId| spawner.is_some_and(|s| s.outside.contains(&id));
@@ -284,7 +284,7 @@ impl World {
         let (content, player) = (&self.content, self.state.player().pos);
         let free = |p: Pos| {
             level.is_walkable(content, p)
-                && self.state.actor_at(&level.record.id, p).is_none()
+                && self.state.actor_at(level.id(), p).is_none()
                 && level.stairs_at(p).is_none()
                 && !level.is_door(content, p)
                 && !level.shops.iter().any(|s| s.contains(p))

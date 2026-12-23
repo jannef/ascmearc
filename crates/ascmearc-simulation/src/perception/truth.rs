@@ -54,7 +54,7 @@ enum AltarPrayer {
 
 impl<'a> PerceptionView<'a> {
     pub fn level_id(&self) -> &'a str {
-        &self.level.record.id
+        self.level.id()
     }
 
     /// How strongly the ground's colours vary here, 1 as written (presentation only).
@@ -69,7 +69,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     pub fn level_kind(&self) -> LevelKind {
-        self.level.record.kind
+        self.level.kind()
     }
 
     /// The named region the player is in: on a level with regions (the overworld), the one
@@ -96,7 +96,7 @@ impl<'a> PerceptionView<'a> {
     /// of the campaign's map at the square they are in (docs/design/continuous-world.md §9.5).
     pub fn region(&self) -> Option<&'a str> {
         let map = || self.content.overworld_of(self.campaign);
-        let id = self.level.record.id.as_str();
+        let id = self.level.id().as_str();
         let viewer = self.snapshot.viewer;
         if id == crate::content::SURFACE {
             let c = crate::chunk::Chunk::of(viewer);
@@ -169,7 +169,7 @@ impl<'a> PerceptionView<'a> {
         (self.level.stairs_at(p)).is_some_and(|link| {
             link.dir == StairsDir::Up
                 && (link.to.as_deref())
-                    .is_some_and(|to| self.content.is_way_out(&self.level.record.id, to))
+                    .is_some_and(|to| self.content.is_way_out(self.level.id(), to))
         })
     }
 
@@ -1740,7 +1740,7 @@ impl<'a> PerceptionView<'a> {
         }
         let light = self.snapshot.light[p];
         let vision = self.vision();
-        let overworld = self.level.record.kind == LevelKind::Overworld;
+        let overworld = self.level.kind() == LevelKind::Overworld;
         Some(PerceivedLight {
             rgb: light.rgb,
             uv: light.uv,

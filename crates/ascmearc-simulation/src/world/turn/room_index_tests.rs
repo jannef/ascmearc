@@ -88,7 +88,7 @@ fn square() -> LevelState {
 #[test]
 fn a_stamped_chunks_rooms_are_indexed() {
     let part = square();
-    let record = part.record.clone();
+    let record = part.record_at(Pos::new(0, 0)).clone();
     let mut world = LevelState::empty(
         record.clone(),
         super::terrain::Terrain::world(3 * CHUNK, 3 * CHUNK),

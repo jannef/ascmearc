@@ -28,9 +28,9 @@ mod tables;
 pub(crate) use crate::mapgen::test_levels::{any_way, open_ground, stamps, walked};
 pub(crate) use crate::world::test_actors::{
     Noticed, actor_at, afflict, beside, born_under, carried, gives, gives_pieces, gives_stack,
-    held, hp_lost, level_to, level_to_spent, magic_item, nutrition, object, outfit, pack_names,
-    recipe, set_nutrition, severity, sheep, skill_marks, spawn_at, stand_and_look, status, take,
-    train, trained, wear,
+    held, here_mut, hp_lost, level_to, level_to_spent, magic_item, nutrition, object, outfit,
+    pack_names, recipe, set_nutrition, severity, sheep, skill_marks, spawn_at, stand_and_look,
+    status, take, train, trained, wear,
 };
 pub(crate) use crate::world::test_casters::{
     cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,
@@ -836,7 +836,7 @@ fn put_on(level: crate::world::LevelState, at: crate::geom::Pos) -> World {
 
 /// [`put_on`] in `world`.
 fn put_in(mut world: World, level: crate::world::LevelState, at: crate::geom::Pos) -> World {
-    let id = level.record.id.to_string();
+    let id = level.id().to_string();
     let state = world.state_mut();
     state.insert_level(level);
     let me = state.player;

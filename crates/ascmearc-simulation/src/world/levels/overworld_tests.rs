@@ -224,9 +224,7 @@ fn the_hub_leads_up_to_the_overworld_hall() {
     let up = world
         .state
         .current()
-        .record
-        .stairs
-        .iter()
+        .stairs()
         .find(|s| s.to.as_deref() == Some("overworld"))
         .expect("the stairs nook leads up")
         .pos;
@@ -262,7 +260,7 @@ fn the_hub_leads_up_to_the_overworld_hall() {
             .filter(|d| {
                 let q = here.step(*d);
                 dist.get(q).is_some_and(|n| *n < dist[here])
-                    && world.state.actor_at(&level.record.id, q).is_none()
+                    && world.state.actor_at(level.id(), q).is_none()
             })
             .min_by_key(|d| dist[here.step(*d)]);
         let action = dir.map_or(Action::Wait, Action::Move);
@@ -638,7 +636,7 @@ fn the_halls_stairs_nook_is_a_sanctuary_and_says_so() {
 fn a_location_entered_arrives_on_its_stairs_out() {
     for (to, _) in LOCATIONS {
         let world = entered(to);
-        let up = (world.state.current().record.stairs.iter())
+        let up = (world.state.current().stairs())
             .find(|s| s.to.as_deref() == Some("overworld"))
             .expect("stairs back up to the overworld")
             .pos;

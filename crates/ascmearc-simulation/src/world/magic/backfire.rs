@@ -156,13 +156,10 @@ impl World {
         let Some(me) = self.state.actors.get(&caster) else {
             return false;
         };
-        if me.level != level.record.id
-            || level.record.kind == LevelKind::Overworld
-            || call.pool.is_empty()
-        {
+        if me.level != *level.id() || level.kind() == LevelKind::Overworld || call.pool.is_empty() {
             return false;
         }
-        let level = level.record.id;
+        let level = *level.id();
         let faction = content.miscast_rules().backfire_faction;
         let cells = self.summon_cells(caster, call.spread);
         let mut rng = draw!(self, "backfire/call/{}", self.state.actors.key(caster));

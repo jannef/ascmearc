@@ -124,7 +124,7 @@ impl PerceptionView<'_> {
     pub fn hidden_casters(&self) -> Vec<HiddenCaster> {
         let sky = self.snapshot.sky.as_ref();
         let (Some(sky), Some(Area { min, max })) = (
-            sky.filter(|_| self.level.record.kind != LevelKind::Overworld),
+            sky.filter(|_| self.level.kind() != LevelKind::Overworld),
             self.seen_area(0),
         ) else {
             return Vec::new();
@@ -175,7 +175,7 @@ impl PerceptionView<'_> {
         let r = i32::from(reach);
         let area = self.seen_area(r);
         let Some(Area { min, max }) =
-            area.filter(|_| self.level.record.kind != LevelKind::Overworld && r > 0)
+            area.filter(|_| self.level.kind() != LevelKind::Overworld && r > 0)
         else {
             return Vec::new();
         };

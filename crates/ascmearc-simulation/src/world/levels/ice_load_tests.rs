@@ -214,7 +214,7 @@ fn goto(w: &World, c: Chunk) -> String {
                 .terrain
                 .get(p)
                 .is_some_and(|t| w.content.terrain(*t).walkable)
-                && !(w.state.actors.at_cell(&level.record.id, p)).any(|a| a.pos == p)
+                && !(w.state.actors.at_cell(level.id(), p)).any(|a| a.pos == p)
         })
         .expect("a walkable cell");
     format!("goto:{},{} wait*20", p.x, p.y)

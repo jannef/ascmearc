@@ -127,7 +127,7 @@ impl World {
         if !self.within_reach(at, range, crate::msg::combat::AIM_STARE) {
             return Spent::Nothing;
         }
-        let level = self.state.current().record.id;
+        let level = *self.state.current().id();
         let target = (self.state.actor_at(&level, at)).map(|a| a.id);
         let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
             return self.refuse(msg::character::NO_ONE_TO_STARE_AT);

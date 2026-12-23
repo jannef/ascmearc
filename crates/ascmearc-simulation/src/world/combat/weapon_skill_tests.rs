@@ -217,7 +217,7 @@ fn players_strike(w: &World, outcome: &Outcome) -> Option<Strike> {
 
 /// The dummy east of the player.
 fn dummy(w: &World) -> ActorId {
-    let level = &w.state.current().record.id;
+    let level = w.state.current().id();
     w.state
         .actor_at(level, Pos::new(3, 2))
         .expect("the dummy")
@@ -346,7 +346,7 @@ fn stronger_opponents_teach_no_more_than_the_full_marks() {
     assert_eq!(rules.percent(6, 10), 100);
     let golem = w
         .state
-        .actor_at(&w.state.current().record.id, w.player_pos().step(Dir::E));
+        .actor_at(w.state.current().id(), w.player_pos().step(Dir::E));
     let golem = golem.expect("the golem").id;
     let player = w.player_id();
     rig_blow(&mut w, (player, golem), Rolled::Hit);

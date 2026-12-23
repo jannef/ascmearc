@@ -682,12 +682,12 @@ pub(crate) struct Reached {
 /// None on the overworld, which is silent.
 pub(crate) fn hearers(state: &WorldState, content: &Content, noise: Noise) -> Vec<Reached> {
     let level = state.current();
-    if level.record.kind == crate::content::LevelKind::Overworld {
+    if level.kind() == crate::content::LevelKind::Overworld {
         return Vec::new();
     }
     let reach = i32::from(noise.loudness / STEP_LOSS);
     // A listener outside focus is frozen: it does not hear, then or later (§5.4).
-    let near = state.in_focus_near(&level.record.id, noise.at, reach);
+    let near = state.in_focus_near(level.id(), noise.at, reach);
     let listeners: Vec<(ActorId, Pos)> = (state.actors.of_near(&near))
         .filter(|a| Some(a.id) != noise.maker)
         .filter(|a| a.pos.chebyshev(noise.at) <= reach)

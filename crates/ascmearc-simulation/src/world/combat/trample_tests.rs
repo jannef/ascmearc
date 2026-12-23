@@ -116,7 +116,7 @@ fn raging(map: &str, talents: &[&str]) -> World {
 
 /// Who stands at (`x`, `y`).
 fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = &w.state.current().record.id;
+    let level = w.state.current().id();
     w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
 }
 

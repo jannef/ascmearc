@@ -100,7 +100,7 @@ impl World {
                 .chain([center])
                 .collect()
         };
-        let level = self.state.current().record.id;
+        let level = *self.state.current().id();
         let struck = (self.state.actor_at(&level, center)).is_some_and(|a| a.id != by);
         events.push(Event::Missile {
             object,

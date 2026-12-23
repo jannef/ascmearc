@@ -10,7 +10,7 @@ fn the_deepest_floor_leads_down_to_the_town_and_back() {
     let mut w = World::new(builtin(), "deopgang", None).expect("a run");
     assert_eq!(w.perception().level_id(), "deopgang:1");
     w.travel("deopgang:11", None).expect("the eleventh floor");
-    let down = (w.state.levels["deopgang:11"].record.stairs.iter())
+    let down = (w.state.levels["deopgang:11"].stairs())
         .find(|s| s.dir == StairsDir::Down)
         .cloned()
         .expect("a way down");
@@ -20,7 +20,7 @@ fn the_deepest_floor_leads_down_to_the_town_and_back() {
     // The levels the first arrivals' XP gave are taken first.
     step(&mut w, "levelup:auto descend");
     assert_eq!(w.perception().level_id(), "gimmwic");
-    let up = (w.state.levels["gimmwic"].record.stairs.iter())
+    let up = (w.state.levels["gimmwic"].stairs())
         .find(|s| s.dir == StairsDir::Up)
         .cloned()
         .expect("a way up");

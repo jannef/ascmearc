@@ -57,7 +57,7 @@ impl World {
         let now = self.state.time;
         let content = &self.content;
         let level = self.state.current_mut();
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             return;
         }
         for spatter in wound.spatter(|p| level.is_opaque(content, p)) {
@@ -110,7 +110,7 @@ impl World {
         let Some(level) = self.state.levels.get_mut(level.as_str()) else {
             return;
         };
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             return;
         }
         for spatter in wound.spatter(|p| level.is_opaque(content, p)) {
