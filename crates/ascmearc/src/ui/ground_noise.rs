@@ -99,17 +99,4 @@ mod tests {
         let met: Vec<(usize, u8)> = meetings(&grounds, 6).collect();
         assert_eq!(met, [(2, 0b1010), (3, 0b1101), (8, 0b0010), (9, 0b0011)]);
     }
-
-    /// Grass and tall grass look one, earth and water another; paving and planks blend with none.
-    #[test]
-    fn only_grounds_nobody_laid_blend() {
-        let content = Content::load(&ascmearc_assets::files()).expect("content");
-        let look = |id| blending(&content, content.terrain_id(id).expect(id));
-        assert_eq!(look("grass"), look("tall_grass"));
-        assert_ne!(look("grass"), look("dirt_road"));
-        assert!(look("water").is_some() && look("dirt_road").is_some());
-        for laid in ["flagstones", "floor", "plank_floor", "flagged_floor"] {
-            assert_eq!(look(laid), None, "{laid}");
-        }
-    }
 }

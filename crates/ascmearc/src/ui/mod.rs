@@ -809,7 +809,7 @@ struct Facts<'a> {
     top: Option<(char, Rgb)>,
     /// The terrain's own colour there: a chest's band's, a seal's mark's.
     own: Option<Rgb>,
-    /// The ground a feature stands on, which varies its background as that ground's.
+    /// The ground a feature stands on, whose background it takes.
     ground: Option<TerrainId>,
     /// The wall it is set in ([`cell_colour::wall_of`]), whose background it takes.
     wall: Option<TerrainId>,
@@ -876,16 +876,13 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12])
     // way by (`snow.rs`).
     let keep = over || snow::left_whole(def);
     let wall = !def.transparent;
-    // The terrain's own glyph varies as it; a feature's background as the ground it stands on.
+    // The terrain's own glyph varies as it; its background as the terrain that shows there.
     let fg_noise = match f.over.is_none() && f.top.is_none() && f.own.is_none() {
         true => ground_noise::of(content, f.terrain) | if def.petals { PETALS } else { 0 },
         false => 0,
     };
-    let bg_noise = match def.ground {
-        Some(_) => f.ground.map_or(0, |g| ground_noise::of(content, g)),
-        None => ground_noise::of(content, f.terrain),
-    };
-    let bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
+    let shown = cell_colour::shown(content, f.terrain, f.ground, f.wall);
+    let (bg, bg_noise) = (content.terrain(shown).bg, ground_noise::of(content, shown));
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
     let [depth, mut buried] = snow::bytes(snow, def.snow_hides, keep);
@@ -2021,6 +2018,40 @@ mod tests {
         (grid.console.ground()[w..2 * w].iter())
             .map(|g| g[5])
             .collect()
+    }
+
+    /// The shader varies a ground that blends by the background's profile, so every terrain that
+    /// shows one is sent one, a feature whose ground the player does not know too.
+    #[test]
+    fn a_ground_that_blends_has_a_profile() {
+        let world = pool_world();
+        let view = world.perception();
+        let content = view.content();
+        let mut blending = 0;
+        for def in content.terrain_defs() {
+            let terrain = content.terrain_id(&def.id).expect("its own id");
+            if ground_noise::blending(content, terrain).is_none() {
+                continue;
+            }
+            let facts = Facts {
+                terrain,
+                remembered: true,
+                over: None,
+                top: None,
+                own: None,
+                ground: None,
+                wall: None,
+                snow: 0,
+                trodden: 0,
+                char: None,
+                stain: None,
+                zone: None,
+            };
+            let (_, ground) = compose(&view, Pos::new(2, 1), &facts);
+            assert!(ground[3] > 0, "{}", def.id);
+            blending += 1;
+        }
+        assert!(blending > 0);
     }
 
     const EARTH: &str = include_str!("../../../../assets/data/terrain/690-dirt_road.toml");

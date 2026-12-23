@@ -202,12 +202,10 @@ fn corner_of(k: i32) -> vec2<i32> {
     return vec2(k & 1, k >> 1);
 }
 
-// Those round `at` of `cell` (0 to 1 each way), moved by `waver`: its own cell alone but within
-// `rim` of a side, over which it passes into the neighbour. Both in cells each way.
-fn around(cell: vec2<i32>, at: vec2<f32>, rim: vec2<f32>, waver: vec2<f32>) -> Around {
-    let p = at - 0.5 + waver;
+// Those round the point `p` cells from the middle of `cell`, which has the share `t` each way of
+// the cells right of and below the first.
+fn around(cell: vec2<i32>, p: vec2<f32>, t: vec2<f32>) -> Around {
     let first = cell + vec2<i32>(floor(p));
-    let t = smoothstep(0.5 - rim, 0.5 + rim, fract(p));
     var weight = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
     let lit = light_flags(cell + vec2(LIGHT_MARGIN)) & LIT;
     for (var k = 0; k < 4; k++) {
@@ -218,6 +216,12 @@ fn around(cell: vec2<i32>, at: vec2<f32>, rim: vec2<f32>, waver: vec2<f32>) -> A
     return Around(first, weight);
 }
 
+// The share there of a cell alone in its middle, which passes into the next within `rim` (in
+// cells) of their side.
+fn past_rim(p: vec2<f32>, rim: vec2<f32>) -> vec2<f32> {
+    return smoothstep(0.5 - rim, 0.5 + rim, fract(p));
+}
+
 // The background at `at` of `cell`, whose ground lies beside another it blends with
 // (`cell_meets`), before the light: over a narrow rim, which `waver` (-0.5 to 0.5) shifts, the
 // other's, each varied by the noise `fields` there as its own profile has it. Alpha 0 where the
@@ -226,7 +230,8 @@ const GROUND_RIM: f32 = 0.08;
 const GROUND_WAVER: f32 = 0.4;
 fn ground_laid(cell: vec2<i32>, at: vec2<f32>, fields: vec2<f32>, tall: f32, waver: f32) -> vec4<f32> {
     let wide = vec2(1.0, tall);
-    let near = around(cell, at, GROUND_RIM / wide, waver * GROUND_WAVER / wide);
+    let p = at - 0.5 + waver * GROUND_WAVER / wide;
+    let near = around(cell, p, past_rim(p, GROUND_RIM / wide));
     var laid = vec4(0.0);
     for (var k = 0; k < 4; k++) {
         if near.weight[k] > 0.0 {
@@ -246,7 +251,8 @@ const SNOW_RIM: f32 = 0.25;
 const SNOW_WAVER: f32 = 0.4;
 fn snow_laid(cell: vec2<i32>, at: vec2<f32>, tall: f32, waver: f32) -> vec2<f32> {
     let wide = vec2(1.0, tall);
-    let near = around(cell, at, SNOW_RIM / wide, waver * SNOW_WAVER / wide);
+    let p = at - 0.5 + waver * SNOW_WAVER / wide;
+    let near = around(cell, p, past_rim(p, SNOW_RIM / wide));
     // The last the weights' sum: the cells left out give theirs to the rest, so two cells beside
     // one agree along their edge. The cell's own is never 0, as the waver is less than the rim.
     var laid = vec3(0.0);
@@ -271,9 +277,10 @@ fn stained(under: vec3<f32>, stain: vec4<f32>) -> vec3<f32> {
 const STAIN_SOFT: f32 = 0.3;
 const STAIN_BITE: f32 = 0.35;
 fn stain_laid(cell: vec2<i32>, at: vec2<f32>, bite: f32) -> vec4<f32> {
-    let blend = around(cell, at, vec2(0.5), vec2(0.0));
     // How near its side each way: 0 in the cell's middle, 1 on its edge.
     let near = abs(at - 0.5) * 2.0;
+    let share = 0.5 * smoothstep(vec2(0.0), vec2(1.0), near);
+    let blend = around(cell, at - 0.5, select(share, 1.0 - share, at < vec2(0.5)));
     var laid = vec4(0.0);
     var weight = 0.0;
     // How near the sides that no stain lies past, and the corner.
