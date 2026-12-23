@@ -308,6 +308,7 @@ fn what_a_hole_in_the_world_wears_is_only_what_it_is_made_of() {
         .effective_stats()
         .score(Stat::Toughness);
     for (w, works) in [(&mut plain, true), (&mut struck, false)] {
+        run(w, "remove:main_hand");
         let me = w.state.player;
         wear(
             w,

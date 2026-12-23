@@ -1,7 +1,7 @@
 //! The one reading of what the magic of an actor's things does to it and to what it does with them:
 //! no rule asks a stack an actor holds for its affixes, its unique, or its power by itself.
 //! [`Actor::mods`] is the sum of what it wears; a stack's own is asked here. (What a thing is, its
-//! name, its worth, and its description are the stack's.)
+//! name, worth, weight, and how it lasts, is the stack's.)
 //!
 //! To a hole in the world (`world/magic/hole.rs`) none of it does anything: only what its things
 //! are made of and an anvil's work count.
