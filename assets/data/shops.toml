@@ -43,6 +43,10 @@
 #   full_deal the gold's worth the player gets in a deal, goods and gold, at which it counts whole:
 #             as the deed `buy` (piety.toml, alignment.toml) and to train Negotiation. A smaller
 #             one counts for its share, a larger one no more
+#   [places]  where the goods lie, by how each one's worth stands among the shop's goods: the
+#             dearest `keeper` percent in the keeper's pack, the next `cases` percent in glass
+#             cases (one stack each; on the floor where none is free), the others on the floor.
+#             A generated shop has a case for each `room` cells of its floor, in its corners
 #   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries besides its shop's
 #             purse (`carry`, as in level legends), and what of that it wields and wears
 #             (`wield`, `wear`)
@@ -99,6 +103,11 @@ staples = [
 less = 50
 dealing = 33
 difficulty = 24
+
+[places]
+keeper = 10
+cases = 25
+room = 12
 
 [keeper]
 creature = "shopkeeper"

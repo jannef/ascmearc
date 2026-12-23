@@ -5,7 +5,8 @@
 #
 # One prayer in six strikes a bargain, any of them alike: a talent of the `bargain` tree
 # (../talents/trees/195-bargain.toml), for life, never purely good or bad. One already struck is
-# never drawn. Messages stay vague: never a number.
+# never drawn, nor Wed to the blade without a weapon in the main hand, nor Echo for one who knows no
+# spell. Messages stay vague: never a number.
 seconds = 60
 kinds = { boon = 3, nothing = 4, bane = 3, bargain = 2 }
 exhaust = 50
@@ -81,3 +82,35 @@ id = "never_hungry"
 weight = 1
 effect = { bargain = "never_hungry", becomes = "spent_altar" }
 message = "A cold hand reaches down your throat and closes on your hunger. You will never need food again, and no potion will find anything in you to work on."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "gold_touched"
+weight = 1
+effect = { bargain = "gold_touched", becomes = "spent_altar" }
+message = "Something presses a coin into each of your palms, and closes your fingers over them. Everything you kill will pay you, and leave nothing else."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "inside_out"
+weight = 1
+effect = { bargain = "inside_out", becomes = "spent_altar" }
+message = "Your skin crawls, and turns. What heals others will tear you, and what poisons them will make you whole."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "wed_to_the_blade"
+weight = 1
+effect = { bargain = "wed_to_the_blade", becomes = "spent_altar" }
+message = "Your fingers close on the grip, and will not open. What they hold drinks all you spill, and wants more."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "echo"
+weight = 1
+effect = { bargain = "echo", becomes = "spent_altar" }
+message = "Something repeats your prayer after you, word for word, in your own voice. It will repeat your spells too, and it does not care where they fall."

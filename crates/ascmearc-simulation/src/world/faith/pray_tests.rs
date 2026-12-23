@@ -60,6 +60,17 @@ fn rested(w: &mut World) {
     w.state.progress.prayer = None;
 }
 
+/// A god spares one whom healing wounds (Inside out) its healing: the bleeding stops, no more.
+#[test]
+fn a_prayer_for_wounds_only_stops_the_bleeding_of_one_inside_out() {
+    let mut w = priest(1);
+    run(&mut w, "gift:inside_out");
+    w.player_mut().hp = 1;
+    run(&mut w, "afflict:bleeding pray");
+    assert!(!has(&w, "bleeding"));
+    assert_eq!((w.state.player().hp, w.death().is_none()), (1, true));
+}
+
 #[test]
 fn the_priests_prayer_closes_wounds_for_a_casts_time() {
     let mut w = priest(1);

@@ -96,8 +96,17 @@ message = { text = "Jokin kiven alla ottaa kuolemasi pantiksi. Se antaa sinun no
 [dead_altar.outcome.drawn]
 message = { text = "Kuulet jonkin liikahtavan.", of = "789de9" }
 
+[dead_altar.outcome.echo]
+message = { text = "Jokin toistaa rukouksesi sanasta sanaan omalla äänelläsi. Se toistaa vastedes loitsusikin eikä välitä, mihin ne osuvat.", of = "d13a44" }
+
 [dead_altar.outcome.glass_saint]
 message = { text = "Valo virtaa sinuun, kunnes soit kuin lasi. Mihin isketkin, se särkyy herkemmin, ja niin säryt sinäkin.", of = "42d1ce" }
+
+[dead_altar.outcome.gold_touched]
+message = { text = "Jokin painaa kolikon kumpaankin kämmeneesi ja sulkee sormesi niiden ympärille. Kaikki, minkä tapat, maksaa sinulle eikä jätä muuta jälkeensä.", of = "4b8800" }
+
+[dead_altar.outcome.inside_out]
+message = { text = "Ihosi kihelmöi ja kääntyy. Se, mikä parantaa muita, repii sinua, ja se, mikä heitä myrkyttää, tekee sinut eheäksi.", of = "7f4340" }
 
 [dead_altar.outcome.never_hungry]
 message = { text = "Kylmä käsi työntyy kurkustasi alas ja sulkeutuu nälkäsi ympärille. Et enää koskaan tarvitse ruokaa, eikä yksikään taikajuoma löydä sinusta mitään, mihin tarttua.", of = "5ecd89" }
@@ -110,6 +119,9 @@ message = { text = "Hiljaisuus vastaa sinulle.", of = "f12351" }
 
 [dead_altar.outcome.soothed]
 message = { text = "Hiukan lämpöä kulkee lävitsesi.", of = "820ae6" }
+
+[dead_altar.outcome.wed_to_the_blade]
+message = { text = "Sormesi sulkeutuvat kahvan ympärille eivätkä enää avaudu. Se, mitä ne pitelevät, juo kaiken vuodattamasi ja haluaa lisää.", of = "010d70" }
 
 [divine_wrath.outcome.damned]
 message = { text = "Ilma täyttyy vastaavista äänistä.", of = "5533dd" }

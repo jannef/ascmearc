@@ -349,7 +349,7 @@ impl World {
         if let [only] = &self.topics(id)[..]
             && only.id == BARTER
         {
-            self.barter(false, events);
+            self.barter(None, events);
         }
         Spent::Turn(price)
     }
@@ -395,7 +395,7 @@ impl World {
             Err(why) => return self.refuse(why),
         };
         if topic == BARTER && self.trades_with(id) {
-            return self.barter(false, events);
+            return self.barter(None, events);
         }
         if let Some(spent) = self.ask_quest(id, dialogue, topic, events) {
             return spent;

@@ -77,6 +77,11 @@ impl World {
                 let what = self.lore().phrase(stack);
                 Err(Msg::new(msg::items::KEPT_FOR_QUEST).role("what", what))
             }
+            // Wed to it, they part with it no more than with a cursed thing worn (`curse.rs`).
+            Some(stack) if self.wed_to(item) => {
+                let what = self.lore().title_phrase(stack).owned_by(self.you());
+                Err(Msg::new(msg::items::WILL_NOT_COME_OFF).role("what", what))
+            }
             _ => Ok(()),
         }
     }

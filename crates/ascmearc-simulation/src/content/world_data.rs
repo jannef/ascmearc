@@ -228,6 +228,19 @@ impl Content {
         }
     }
 
+    /// What chunk `c` of campaign `campaign`'s world holds at depth `z`, by the key its terrain is
+    /// made from: at 0 [`Content::surface_square`]; below, where the world's plan has no place, the
+    /// rock chunk ([`rock_id`]). `None` off the map, and for what the walk does not make yet: a
+    /// place under the map, and anything above it.
+    pub fn world_square(&self, campaign: &str, (c, z): (Chunk, i32)) -> Option<String> {
+        if z == 0 {
+            return self.surface_square(campaign, c);
+        }
+        let map = self.overworld_of(campaign)?;
+        let free = self.world_of(campaign)?.places().at(c, z).is_none();
+        (z > 0 && free && map.terrain.in_bounds(Pos::new(c.x, c.y))).then(|| rock_id(c, z))
+    }
+
     /// What square `c` of campaign `campaign`'s surface holds besides its land ([`Placed`]): the
     /// hand-made level `data/world.toml` places there; else the map's location there, its stairs
     /// down or its hidden location (a steading, whose stairs lead into its own square, is its

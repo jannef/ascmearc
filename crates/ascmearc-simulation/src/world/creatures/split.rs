@@ -48,7 +48,7 @@ pub enum Split {
 impl Split {
     /// The share of a kill of one `made` so (`None`: whole) its master earns, `percent` before
     /// it, and whether the kill counts toward a quest's.
-    pub(super) fn share(made: Option<Split>, percent: u8) -> (u8, bool) {
+    pub(in crate::world) fn share(made: Option<Split>, percent: u8) -> (u8, bool) {
         let share = match made {
             None => return (percent, true),
             Some(Split::Half) => HALF_SHARE,

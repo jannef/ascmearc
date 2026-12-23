@@ -1,0 +1,8 @@
+[[talent]]
+id = "wed_to_the_blade"
+name = "Wed to the blade"
+tree = "bargain"
+granted = true
+description = "The weapon in your hand will never leave it, and no other can take its place. It grows by every kill you make."
+effects = [{ kind = "wed_weapon", kills = 5 }]
+systems = ["combat"]

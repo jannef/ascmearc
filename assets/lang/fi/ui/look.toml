@@ -144,6 +144,10 @@ text = "Tässä oli muistaaksesi {ground:bare}{room:bare}."
 of = "dca03a"
 text = "Tässä oli muistaaksesi {things:counted_nom} {ground:bare}."
 
+[remember_things_in]
+of = "47d85f"
+text = "Tässä oli muistaaksesi {things:counted_nom} {case:ine}."
+
 [remember_trap]
 of = "6376fd"
 text = "Tässä oli muistaaksesi {trap:counted_nom} {ground:bare}."
@@ -175,6 +179,10 @@ text = "{ground:Bare}."
 [seen_things]
 of = "1efff2"
 text = "{things:Counted_nom} {ground:bare}."
+
+[seen_things_in]
+of = "c37137"
+text = "{things:Counted_nom} {case:ine}."
 
 [seen_trap]
 of = "df8097"

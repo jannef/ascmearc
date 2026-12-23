@@ -11,9 +11,9 @@
 //!
 //! **The deal** ([`Action::Deal`](crate::Action::Deal)) is one action: [`settle`] says what gold
 //! makes the sides even, and nothing changes hands unless everything does. The player may give
-//! more than they get. What the keeper takes lies at their feet for sale; what the player gets
-//! goes into the pack. It takes the time of `drop` for giving anything (and of taking off what
-//! was worn), and of `pick_up` for taking anything.
+//! more than they get. What the keeper takes is laid out as any new good is, on display at their
+//! feet (`goods.rs`); what the player gets goes into the pack. It takes the time of `drop` for
+//! giving anything (and of taking off what was worn), and of `pick_up` for taking anything.
 //!
 //! **What a deal counts for** (the deed of buying, and Negotiation's training) goes by the gold's
 //! worth the player gets, up to a full deal's (`data/shops.toml`'s `full_deal`): [`Counted`]. The
@@ -23,14 +23,15 @@
 use crate::action::{Deal, Event, Positions};
 use crate::check;
 use crate::content::ActionKind;
+use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
-use crate::object::{self, Stack};
+use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::world::items::stacks_arg;
-use crate::world::{ActorId, Deed, Spent, World, count_of, part_of};
+use crate::world::{ActorId, Deed, Spent, World, part_of};
 use std::num::NonZeroU32;
 
 /// What gold makes a deal's sides even.
@@ -97,17 +98,21 @@ impl World {
         (level.shops.iter()).any(|s| s.keeper == id && s.serves(here))
     }
 
-    /// The gold of the keeper who trades with the player where they stand (0 with none).
-    pub(in crate::world) fn trader_purse(&self) -> u32 {
+    /// The pack of the keeper who trades with the player where they stand (empty with none).
+    pub(in crate::world) fn trader_pack(&self) -> &[Stack] {
         let (level, here) = (self.state.current(), self.player_pos());
         (level.shops.iter().find(|s| s.serves(here)))
             .and_then(|s| self.state.actors.get(&s.keeper))
-            .map_or(0, |k| count_of(&k.inventory, self.content.shops().currency))
+            .map_or(&[], |k| k.inventory.stacks())
     }
 
     /// Opens the barter with the keeper who trades where the player stands (the module docs);
-    /// `here` with the goods on the player's cell marked.
-    pub(in crate::world) fn barter(&mut self, here: bool, events: &mut Vec<Event>) -> Spent {
+    /// with the goods lying on `marked` marked.
+    pub(in crate::world) fn barter(
+        &mut self,
+        marked: Option<Pos>,
+        events: &mut Vec<Event>,
+    ) -> Spent {
         let at = self.player_pos();
         let Some(i) = (self.state.current().shops.iter()).position(|s| s.serves(at)) else {
             return self.refuse(msg::people::NOBODY_TO_TRADE_WITH);
@@ -127,7 +132,7 @@ impl World {
             };
             self.say(Msg::new(line).role("who", keeper));
         }
-        events.push(Event::Barter { here });
+        events.push(Event::Barter { marked });
         Spent::NoTime
     }
 
@@ -143,9 +148,8 @@ impl World {
         };
         let (post, keeper) = (barter.shop.post(), barter.shop.keeper_id());
         let name = Phrase::literal(barter.shop.keeper());
-        let cells: Vec<_> = (deal.take.iter())
-            .map(|(&i, &n)| (barter.goods[i], n))
-            .collect();
+        let goods = deal.take.iter().map(|(&i, &n)| (barter.goods[i], n));
+        let goods = goods.collect();
         let (paid, got) = match terms {
             Terms::Short(gold) => {
                 let short = Msg::new(msg::people::SHORT_OF_GOLD).role("gold", i64::from(gold));
@@ -169,23 +173,14 @@ impl World {
         let kept = (0..pack.len()).filter(|&i| left(i) > 0);
         let kept: Vec<Stack> = kept.map(|i| part_of(&pack[i], left(i))).collect();
         self.edit_player().inventory.keep(kept, &gone, &content);
-        let level = self.state.current_mut();
-        for ((p, k), n) in cells {
-            level.objects.get_mut(&p).expect("goods lie there")[k].count -= n;
+        let id = self.state.current().id().to_string();
+        let shops = &self.state.current().shops;
+        let i = shops.iter().position(|s| s.keeper == keeper);
+        let shop = (id.as_str(), i.expect("the keeper's shop"));
+        self.take_goods(shop, &goods);
+        for stack in &give {
+            self.lay_good(shop, stack.clone(), post);
         }
-        level.objects.retain(|_, pile| {
-            pile.retain(|s| s.count > 0);
-            !pile.is_empty()
-        });
-        let sold: Vec<Stack> = (give.iter().cloned())
-            .map(|mut s| {
-                s.set_for_sale(true);
-                s
-            })
-            .collect();
-        let mut pile = level.objects_at(post).to_vec();
-        object::add_to_pile(&mut pile, &sold, &content);
-        level.set_pile(post, pile);
         self.hand_over(self.state.player, keeper, paid);
         self.hand_over(keeper, self.state.player, got);
         let mut player = self.edit_player();

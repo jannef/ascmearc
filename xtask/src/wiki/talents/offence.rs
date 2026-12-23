@@ -17,6 +17,15 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
              you cause do",
             signed(value)
         ),
+        OffenceEffect::WedWeapon { kills } => format!(
+            "the weapon in your main hand never leaves it: you cannot take it off, swap, throw, \
+             drop, sell, or work it, nothing knocks it away, steals, or damages it, and no \
+             uncursing frees you; it has +1 to hit and to damage after {} of your own kills, +2 \
+             after {}, +3 after {}, and so on",
+            kills,
+            kills * 3,
+            kills * 6
+        ),
         OffenceEffect::Ferocity { value } => format!(
             "damage {} with every attack while below a third of your hit points",
             signed(value)

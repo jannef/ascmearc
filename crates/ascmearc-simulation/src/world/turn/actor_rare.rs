@@ -155,6 +155,7 @@ static EMPTY: Rare = Rare {
     tallies: Tallies {
         owed: 0,
         grudges: std::collections::BTreeMap::new(),
+        kills: 0,
     },
     planted: None,
     gathered: None,

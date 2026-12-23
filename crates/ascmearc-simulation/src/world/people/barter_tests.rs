@@ -47,11 +47,14 @@ fn gold_makes_a_deal_even_as_far_as_each_side_has_it() {
 /// The letter in a deal of the goods lying at `at`.
 fn good(w: &World, at: Pos) -> String {
     let goods = w.perception().barter().expect("a keeper").goods;
-    let i = goods.iter().position(|&(p, _)| p == at).expect("for sale");
+    let i = goods
+        .iter()
+        .position(|&place| place == Place::Lies(at, 0))
+        .expect("for sale");
     crate::action::position_text(i)
 }
 
-fn keeper(w: &World) -> ActorId {
+pub(super) fn keeper(w: &World) -> ActorId {
     w.state.current().shops[0].keeper
 }
 
@@ -301,7 +304,7 @@ fn the_keepers_mood_is_rolled_once_until_the_shop_restocks() {
 fn opens(w: &mut World, action: &str) -> Option<bool> {
     let events = act(w, action).events;
     events.iter().find_map(|e| match e {
-        Event::Barter { here } => Some(*here),
+        Event::Barter { marked } => Some(marked.is_some()),
         _ => None,
     })
 }

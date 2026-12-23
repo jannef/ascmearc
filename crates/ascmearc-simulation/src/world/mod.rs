@@ -240,6 +240,7 @@ pub use magic::spell_words::{SpellRoll, reach_words, reroll_words, roll_words};
 pub use magic::zone::Zone;
 pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
+pub use people::goods::Place;
 pub use people::guild::GuildRank;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
@@ -650,10 +651,10 @@ pub struct World {
     /// The thread that makes a world's squares' terrain ahead (`world/levels/worker.rs`); not
     /// state, never saved.
     worker: levels::worker::Worker,
-    /// The run's drainage of its campaign's overworld, what its surface's squares' streams are
-    /// read from (`mapgen/local/fall.rs`): made once as the world is made or loaded (none for a
-    /// campaign with no overworld), and shared with the worker; derived, never saved.
-    fall: Option<Arc<crate::mapgen::Fall>>,
+    /// The lay of the run's world, what its chunks are made from (`mapgen/plan.rs`): made once as
+    /// the world is made or loaded (none for a campaign with no overworld), and shared with the
+    /// worker; derived, never saved.
+    lay: Option<Arc<crate::mapgen::Lay>>,
     /// The level whose plants were last shown in their phases, and the phases then
     /// (`world/levels/leaves.rs`, [`World::update_leaves`]); not state, never saved.
     leaves_shown: Option<(String, [crate::leaves::Phase; crate::leaves::PROTOTYPES])>,
@@ -1096,8 +1097,9 @@ impl World {
                 instantiate_level(&mut state, &content, &mut LightCache::default(), start)
             }
             None => {
-                let surface = levels::surface::surface(&content, (&state.campaign, def.start))
-                    .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
+                let surface =
+                    levels::surface::world_level(&content, (&state.campaign, 0, def.start))
+                        .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
                 state.insert_level(surface);
             }
         }
@@ -1160,6 +1162,7 @@ impl World {
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
         world.hold_everyones_pool();
+        world.restock_shops();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered, as a load of this state remembers it.
         world.look_round();
@@ -1333,8 +1336,7 @@ impl World {
         let player = state.player;
         let stood_on = fixtures::feature::standing(&state);
         let labels = Labels::draw(&content, state.seed);
-        let fall =
-            crate::mapgen::Fall::of_world(&content, &state.campaign, state.seed).map(Arc::new);
+        let lay = crate::mapgen::Lay::of_run(&content, &state.campaign, state.seed).map(Arc::new);
         Self {
             content,
             state: Box::new(state),
@@ -1342,7 +1344,7 @@ impl World {
             lights,
             chunk_cache: Default::default(),
             worker: Default::default(),
-            fall,
+            lay,
             leaves_shown,
             leaf_hour,
             ice_curves,
@@ -1390,14 +1392,14 @@ impl World {
         &mut self.state
     }
 
-    /// Sets the run's seed, and remakes the drainage made from it ([`World::fall`]'s field): how
+    /// Sets the run's seed, and remakes the lay of its world ([`World::lay`]'s field): how
     /// a test rigs a run (`test_support::rig`), never by the seed alone, which would leave the
     /// surface's squares read from the old seed's streams.
     #[cfg(test)]
     pub(crate) fn reseed(&mut self, seed: u64) {
         self.state.seed = seed;
-        self.fall =
-            crate::mapgen::Fall::of_world(&self.content, &self.state.campaign, seed).map(Arc::new);
+        self.lay =
+            crate::mapgen::Lay::of_run(&self.content, &self.state.campaign, seed).map(Arc::new);
     }
 
     pub fn state(&self) -> &WorldState {
@@ -1487,7 +1489,7 @@ impl World {
             progress: &self.state.progress,
             quests: &self.state.quests,
             patron: &self.state.patron,
-            purse: self.trader_purse(),
+            trader: self.trader_pack(),
             messages: &self.state.messages,
             lore: self.lore(),
             snapshot: &self.perception,
