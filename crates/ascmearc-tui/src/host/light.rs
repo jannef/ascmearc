@@ -107,9 +107,7 @@ impl MapLight {
             saturation: saturation(flags),
         }
     }
-}
 
-impl MapLight {
     /// Whether the terrain shades light grid cell `cell`, whole, from the sky: `game` is the sky
     /// light's alpha there. `compose_light.wgsl::sky_hidden` without its soft tips.
     fn shaded(&self, sky: &SkyShadow, cell: IVec2, game: f32) -> bool {
@@ -125,12 +123,8 @@ impl MapLight {
                 break;
             }
             let at = (q.y * w + q.x) as usize * 16 + 12;
-            let bytes = self
-                .cells
-                .base
-                .get(at..at + 4)
-                .and_then(|b| b.try_into().ok());
-            let caster = bytes.map_or(0.0, f32::from_ne_bytes);
+            let height = self.cells.base.get(at..at + 4);
+            let caster = height.map_or(0.0, |b| f32::from_ne_bytes([b[0], b[1], b[2], b[3]]));
             if k as f32 <= (caster.abs() / 4.0 * sky.length + 0.5).floor() {
                 if caster > 0.0 {
                     return true;
