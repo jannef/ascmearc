@@ -167,17 +167,25 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
 
 #[test]
 fn creature_types_may_have_mana_and_others_have_none() {
-    let adept = "[[creature]]\nid = \"adept\"\nname = \"adept\"\nglyph = \"p\"\nfg = \"#ffffff\"\n\
-                 weight = 60000\nfaction = \"peaceful\"\nstats = { willpower = 16 }\nmana = 7\n";
-    let w = scene("#####\n#@cr#\n#####")
-        .legend('c', "creature = \"adept\", faction = \"peaceful\"")
-        .legend('r', "creature = \"rat\", faction = \"peaceful\"")
-        .file("data/creatures/adept.toml", adept)
+    let kind = |id: &str, own: &str| {
+        let text = format!(
+            "[[creature]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"p\"\nfg = \"#ffffff\"\n\
+             weight = 60000\nfaction = \"peaceful\"\n{own}\n"
+        );
+        (format!("data/creatures/{id}.toml"), text)
+    };
+    let (adept, with) = kind("adept", "stats = { willpower = 16 }\nmana = 7");
+    let (layman, without) = kind("layman", "");
+    let w = scene("#####\n#@al#\n#####")
+        .legend('a', "creature = \"adept\", faction = \"peaceful\"")
+        .legend('l', "creature = \"layman\", faction = \"peaceful\"")
+        .file(&adept, &with)
+        .file(&layman, &without)
         .world();
-    let [adept, rat] = [2, 3].map(|x| &w.state().actors[&actor_at(&w, x, 1)]);
+    let [adept, layman] = [2, 3].map(|x| &w.state().actors[&actor_at(&w, x, 1)]);
     // 7 and Willpower 16's +3.
     assert_eq!((adept.mana, adept.max_mana()), (10, 10));
-    assert_eq!((rat.mana, rat.max_mana()), (0, 0));
+    assert_eq!((layman.mana, layman.max_mana()), (0, 0));
 }
 
 /// Mana back for the player of `w` from 10 over `seconds` at the normal pace (`regain`, what
