@@ -467,6 +467,16 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
     }
 }
 
+/// [`camera_origin`] while a cursor is at `cursor`: where the camera is (`now`) while that shows
+/// the cursor, else centered on it.
+fn camera_origin_showing(view: i32, level: i32, now: i32, cursor: i32) -> i32 {
+    let now = now.clamp(0, (level - view).max(0));
+    match level > view && (now..now + view).contains(&cursor) {
+        true => now,
+        false => camera_origin(view, level, cursor),
+    }
+}
+
 /// Draws terrain into the map grid, with each known trap, else the top object of each known
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
