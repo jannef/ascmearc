@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 /// (so a basilisk is drawn, and its statues laid), and a scenario starting on its floor.
 fn content() -> Arc<Content> {
     let branch = "[[dungeon]]\nid = \"lair\"\nname = \"Lair\"\ndepth = 1\n\
-         [dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
+         [dungeon.level]\ngenerator = { kind = \"voronoi\" }\n\
          size = [80, 40]\ndanger = 16\npopulation = [\"basilisk\", \"hobgoblin_legionnaire\"]\n\
          dread_one_in = 1\nspawn = { every = \"1m\", chance = 100 }\n";
     (scene("").file("data/dungeons/zz_lair.toml", branch))

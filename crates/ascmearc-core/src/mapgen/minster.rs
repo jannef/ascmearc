@@ -42,7 +42,7 @@
 //! 8. The stairs (up in a room at the high end, down on a free cell of another room among the
 //!    farthest third of the walk from it, `connect::farthest`), a few lights (the arrival room
 //!    always lit, candles by the altar, lamps over the central room), patrols, locked stores (the branch's key), and last the special rooms
-//!    (`special.rs`), as the rooms generator does.
+//!    (`special.rs`), as a floor of rooms does.
 //!
 //! Everything draws from the level's map stream, in that order. The parameters are
 //! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`): the flood and the ruin run
@@ -1336,7 +1336,7 @@ fn patrols(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, up_room: usize, need
 
 /// Locks up to `max_locked` stores and tombs with one door and no fallen wall (not the
 /// arrival room, none with stairs) with the lock `key` opens, and leaves the key on free floor
-/// in a room not locked, as the rooms generator does.
+/// in a room not locked, as a floor of rooms does.
 fn lock_stores(
     canvas: &mut Canvas,
     rng: &mut Rng,

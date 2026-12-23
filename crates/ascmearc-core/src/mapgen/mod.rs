@@ -6,11 +6,10 @@
 //! a branch's first level) the level it was entered from. Branch levels:
 //!
 //! 1. Draw from the level's own stream, [`Rng::map`]`(seed, id, attempt)`.
-//! 2. Build the map with the branch's generator for that depth: `rooms` (rooms joined by
-//!    corridors, doors at room entrances; with the branch's `key`, a few rooms locked and the
-//!    key left where the player can reach it), `voronoi` (the same, its rooms pushed apart round
-//!    stairs the branch places, `stairs.rs`), or `caves` (natural ones, narrow ways, or one
-//!    hewn way, by its parameters). All stamp
+//! 2. Build the map with the branch's generator for that depth: `voronoi` (rooms pushed apart
+//!    round stairs the branch places, `stairs.rs`, joined by corridors, doors at room entrances;
+//!    with the branch's `key`, a few rooms locked and the key left where the player can reach
+//!    it), or `caves` (natural ones, narrow ways, or one hewn way, by its parameters). All stamp
 //!    [vaults](crate::content::Vault) where they fit (with their locks and keys), place the
 //!    stairs, light sources (torches in rooms; lamps and glowing fungus in caves), and a few
 //!    patrolling creatures, and last now and then make a room (a cave chamber) special
@@ -803,7 +802,6 @@ fn terrain_counting(
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
             _ if last => caves::build(&mut canvas, &mut rng, (needs, None), &open),
-            Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => caves::build(&mut canvas, &mut rng, (needs, given.as_ref()), p),

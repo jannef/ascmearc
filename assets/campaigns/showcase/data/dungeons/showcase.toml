@@ -6,7 +6,7 @@ name = "the Depths"
 depth = 8
 
 [dungeon.level]
-generator = { kind = "rooms" }
+generator = { kind = "voronoi" }
 size = [80, 21]
 creatures = ["rat", "bat", "kobold"]
 traps = ["arrow", "arrow", "spear", "spear", "pit", "pit", "alarm", "fireball", "frost", "lightning_bolt"]

@@ -16,7 +16,7 @@
 //! favour some with fixed shares and ban others: `content/dungeon.rs`), then tried in its rooms
 //! until one is eligible ([`RoomEffectDef::eligible`]; `mapgen/special.rs`).
 //!
-//! Where a special room lies is a [`SpecialRoom`]: a rectangle (a room of the rooms generator, an
+//! Where a special room lies is a [`SpecialRoom`]: a rectangle (a room of a floor of rooms, an
 //! area of a level file) or a blob of cells (a cave's), kept in the level's state with whether
 //! the player has been inside yet.
 //!
@@ -696,7 +696,7 @@ impl RoomEffects {
 }
 
 /// Where a special room lies on a level, and whether the player has been inside it: a rectangle
-/// (a room of the rooms generator with its walls and doors, an area of a level file), or a blob of
+/// (a room of a floor of rooms with its walls and doors, an area of a level file), or a blob of
 /// cells (a cave chamber with the rock around it). Kept in the level's state (saved).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpecialRoom {

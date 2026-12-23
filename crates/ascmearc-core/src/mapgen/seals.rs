@@ -310,7 +310,7 @@ pub(super) enum Fault {
     Skipped(Pos),
     /// A door's lock whose key lies behind a `run` gate (check 4), at the lock.
     NoKey(Pos),
-    /// A walkable cell with no way out to the `<` (check 3).
+    /// A walkable cell with no way out to the `<` (check 3), in no sealed room.
     NoWayOut(Pos),
 }
 
@@ -386,7 +386,13 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
         }
     }
     let out = way_out(level, (up, &passable, &shut_gate));
-    match (terrain.iter()).find(|(p, _)| passable(*p) && !shut_gate(*p) && !out[*p]) {
+    // A sealed room waits in the rock to be dug to (`connect::validate` checks its breach).
+    let sealed = |p: Pos| {
+        (level.rooms.iter())
+            .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
+    };
+    match (terrain.iter()).find(|(p, _)| passable(*p) && !shut_gate(*p) && !out[*p] && !sealed(*p))
+    {
         Some((p, _)) => Err(Fault::NoWayOut(p)),
         None => Ok(()),
     }

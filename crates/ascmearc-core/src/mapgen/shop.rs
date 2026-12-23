@@ -5,7 +5,7 @@
 //! exactly the map it would be without them.
 //!
 //! The room is one with a single door (or doorway), not the arrival room, a vault, or a locked
-//! room (the rooms generator offers those, [`Candidate`]), with no stairs, nothing lying, no
+//! room (a floor of rooms offers those, [`Candidate`]), with no stairs, nothing lying, no
 //! special room, and no patrol in it.
 //! Its kind and keeper's name are drawn uniformly; the keeper stands beside the cell inside the
 //! door, so the way in stays free; a lamp hangs in the middle of the room; and its floor
@@ -25,7 +25,7 @@ use crate::geom::{Dir, Pos};
 use crate::magic::loot::pick_weighted;
 use crate::rng::Rng;
 
-/// A room the rooms generator offers for a shop: its interior corners (inclusive) and its one
+/// A room a floor of rooms offers for a shop: its interior corners (inclusive) and its one
 /// door with the way out of it.
 pub(super) struct Candidate {
     pub min: Pos,
