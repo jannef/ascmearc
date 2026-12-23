@@ -444,7 +444,7 @@ above.
 | Getting started, a first run, the keys you need first | `first-run.md` |
 | A task (how do I ...) | `how-do-i.md` |
 | Controls, keys, rebinding | `controls.md`, `controls-rebinding.md` |
-| Mouse, clicking, the wheel | `controls-menus.md#the-mouse` |
+| Mouse, clicking, the wheel | `controls-menus.md#the-mouse`, `controls-prompts.md#the-mouse-on-the-map` |
 | Look mode | `controls-prompts.md#look-mode` |
 | Aiming | `controls-prompts.md#aiming` |
 | Something beside you, acting at once on the one target | `controls-prompts.md#something-beside-you` |

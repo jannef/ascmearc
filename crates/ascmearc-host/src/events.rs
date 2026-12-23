@@ -23,6 +23,7 @@ pub fn translate(pump: &mut Pump, event: &WindowEvent) {
         WindowEvent::CursorMoved { position, .. } => {
             pump.event(InputEvent::PointerMoved(position.cast::<f32>().into()));
         }
+        WindowEvent::CursorLeft { .. } => pump.event(InputEvent::PointerLeft),
         WindowEvent::MouseInput {
             state: ElementState::Pressed,
             button,
@@ -130,6 +131,7 @@ mod tests {
             wheel(MouseScrollDelta::PixelDelta(PhysicalPosition::new(
                 0.0, 12.0,
             ))),
+            WindowEvent::CursorLeft { device_id },
         ];
         let expected = [
             // Of the places passed between two frames, the last.
@@ -138,6 +140,7 @@ mod tests {
             InputEvent::PointerPressed(PointerButton::Secondary),
             InputEvent::Wheel(WheelDelta::Lines(-1.0)),
             InputEvent::Wheel(WheelDelta::Pixels(12.0)),
+            InputEvent::PointerLeft,
         ];
         assert_eq!(translated(&events), expected);
     }

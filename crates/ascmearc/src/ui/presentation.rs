@@ -388,7 +388,9 @@ impl MapPresentation {
         let light_fx = effects.glow && light_mode != LightMode::Flat;
 
         let motion = &mut self.motion;
-        let at = (layout_changed, super::cursor(**mode));
+        // What the mouse points at is on the screen: the camera stays with the player.
+        let cursor = super::cursor(**mode).filter(|_| !matches!(**mode, InputMode::Point(_)));
+        let at = (layout_changed, cursor);
         motion::track(game, looks, console, &beat, effects, motion, at);
         held::track(
             game,

@@ -99,7 +99,8 @@ If you know of no such stairs, or of no way to reach them, the game says so and 
 
 You can walk to any place you know in one go: pick it in
 [the go menu](controls-prompts.md#the-go-menu) (`.`, then `Tab`), or point at it in
-[look mode](controls-prompts.md#look-mode) (`l`), and press `Enter`.
+[look mode](controls-prompts.md#look-mode) (`l`), and press `Enter`. Or
+[click it](controls-prompts.md#the-mouse-on-the-map).
 
 `Tab` offers these, the nearest walk first, and those you know no safe walk to last:
 

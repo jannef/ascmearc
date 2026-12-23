@@ -215,7 +215,8 @@ fn a_key_awaited_is_never_the_mouses() {
     assert_eq!(app.client.bindings().0, keys.0);
 }
 
-/// In play the mouse presses only what is noted (`--more--`) and Esc: the wheel is no step.
+/// In play the mouse presses only what is noted (`--more--`), and Esc in a prompt: the wheel is
+/// no step.
 #[test]
 fn in_play_the_mouse_turns_the_message_page_and_never_walks() {
     let mut app = super::play::road_app(1441);
@@ -226,13 +227,32 @@ fn in_play_the_mouse_turns_the_message_page_and_never_walks() {
     assert_eq!(*app.client.mode(), InputMode::More(0));
     click(&mut app, "--more--");
     assert_eq!(*app.client.mode(), InputMode::Normal);
-    mouse(&mut app, (50, 14), &[press, Wheel(WheelDelta::Lines(-3.0))]);
+    let right = PointerPressed(PointerButton::Secondary);
+    let turn = Wheel(WheelDelta::Lines(-3.0));
+    mouse(&mut app, (50, 14), &[right.clone(), turn]);
     assert_eq!(app.game().world.player_pos(), at);
-    assert!(names(&app).is_empty());
-    mouse(
-        &mut app,
-        (0, 0),
-        &[PointerPressed(PointerButton::Secondary)],
+    assert!(names(&app).is_empty(), "no pause menu by mistake");
+    press_keys(&mut app, ".");
+    mouse(&mut app, (50, 14), &[right]);
+    assert_eq!(*app.client.mode(), InputMode::Normal, "a prompt is let go");
+}
+
+/// Pointing shows the way look mode does, but none to a foe, whom no click walks to.
+#[test]
+fn pointing_shows_the_way_a_click_walks() {
+    let case = Case {
+        scenario: "hall",
+        run: true,
+        ..BASE
+    };
+    let app = start(&case, super::play::hall_content());
+    let view = app.game().world.perception();
+    let way = |mode| crate::ui::target::path_cells(&view, mode).len();
+    let (dagger, goblin) = (Pos::new(38, 10), Pos::new(52, 1));
+    assert_eq!(way(InputMode::Look(goblin)), 11);
+    assert_eq!(way(InputMode::Point(goblin)), 0);
+    assert_eq!(
+        (way(InputMode::Look(dagger)), way(InputMode::Point(dagger))),
+        (1, 1)
     );
-    assert_eq!(names(&app), [ScreenName::Pause]);
 }

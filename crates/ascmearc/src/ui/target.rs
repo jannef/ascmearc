@@ -123,6 +123,11 @@ fn targets(view: &PerceptionView<'_>) -> Vec<(Pos, bool)> {
         .collect()
 }
 
+/// Whether a creature the player may strike is seen at `p`.
+pub fn foe_at(view: &PerceptionView<'_>, p: Pos) -> bool {
+    view.actor_at(p).is_some_and(|a| view.may_strike(a))
+}
+
 /// The creatures the player sees but themselves, nearest first (ties: the lower id).
 pub(super) fn in_view<'a>(view: &'a PerceptionView<'_>) -> Vec<&'a SeenActor> {
     let me = view.viewer();
@@ -551,11 +556,13 @@ fn sight_line(view: &PerceptionView<'_>, at: Pos, range: Option<i32>) -> Line {
 }
 
 /// The cells the way ahead is drawn over in input mode `mode`: the line of fire while aiming,
-/// the way there in look mode and with a place picked in the go menu, none otherwise.
-fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
+/// the way there in look mode, where the mouse points, and with a place picked in the go menu, none otherwise.
+pub(super) fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
     let to = match mode {
         InputMode::Aim(aim) => return aim.line(view).cells,
         InputMode::Look(to) => to,
+        // A click walks to no foe.
+        InputMode::Point(to) if !foe_at(view, to) => to,
         InputMode::Go(Some(place)) => place.at,
         _ => return Vec::new(),
     };

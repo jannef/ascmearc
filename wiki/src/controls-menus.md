@@ -19,8 +19,9 @@ On every menu and screen these keys are fixed: you cannot rebind them.
 
 ## The mouse
 
-The mouse works on every menu and screen, in the window and on the web page. It is an extra: the
-keys do everything it does.
+The mouse works on every menu and screen, and
+[on the map](controls-prompts.md#the-mouse-on-the-map), in the window and on the web page. It is an
+extra: the keys do everything it does.
 
 | Mouse | Does |
 |---|---|
@@ -29,12 +30,11 @@ keys do everything it does.
 | Click a tab, or a key named in the line at the bottom | presses that key |
 | Click the `<` or `>` beside a setting | changes it |
 | Wheel | moves up and down the list or the page |
-| Right button | `Esc` |
+| Right button | `Esc`; nothing while you play with no menu or prompt open |
 
 While `--more--` waits, a click on the [message line](the-screen.md#messages) shows the next
 messages. The mouse does nothing while you hold `Shift`, `Ctrl`, `Alt`, or `Command`, and nothing
-about it can be rebound. It also [aims](controls-prompts.md#aiming), but does nothing else on the map
-yet. The version for the terminal has no mouse.
+about it can be rebound. The version for the terminal has no mouse.
 
 ## Text fields
 

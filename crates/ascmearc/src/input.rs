@@ -46,7 +46,7 @@ use crate::ui::step_dialogs::{
 };
 use crate::ui::{
     Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
-    ScreenAction, ScreenName, Screens, interests,
+    ScreenAction, ScreenName, Screens, foe_at, interests,
 };
 use ascmearc_sfx::files::UiAct;
 use ascmearc_simulation::ability::{self, Ability};
@@ -75,6 +75,9 @@ pub enum InputMode {
     /// The go menu (`.`): waiting for a direction, a stairs key, or one of its own
     /// ([`GoKey`]); the place picked, if one is.
     Go(Option<Destination>),
+    /// Plain play with the mouse on this level position: what is there shows, as in look mode,
+    /// until a key is pressed. Every key means what it does in [`InputMode::Normal`].
+    Point(Pos),
     /// Look mode: a cursor at this level position.
     Look(Pos),
     /// Aiming a shot or a throw (`ui::target`).
@@ -86,11 +89,12 @@ pub enum InputMode {
 }
 
 /// The key events of the frame that no one has read yet, in order: [`Client::frame`] puts
-/// them here and [`route_keys`], their one reader, takes them.
+/// them here and [`route_keys`], their one reader, takes them; and before them the level
+/// position the mouse clicked at, if it did.
 ///
 /// [`Client::frame`]: crate::client::Client::frame
 #[derive(Debug, Default)]
-pub struct FrameInput(pub Vec<KeyInput>);
+pub struct FrameInput(pub Vec<KeyInput>, pub Option<Pos>);
 
 /// The physical keys held down, as of the end of the frame's input: what [`Mods::held`] reads.
 #[derive(Debug, Default)]
@@ -110,6 +114,7 @@ impl Held {
                 InputEvent::FocusLost => lost = true,
                 InputEvent::Resized { .. }
                 | InputEvent::PointerMoved(_)
+                | InputEvent::PointerLeft
                 | InputEvent::PointerPressed(_)
                 | InputEvent::Wheel(_)
                 | InputEvent::SurfaceLost
@@ -181,18 +186,28 @@ pub fn route_keys(
         screens.stack.set_console(size);
     }
     let mut chosen = false;
-    for key in &std::mem::take(&mut keys.0) {
+    // The click (`Err`), then the keys (`Ok`).
+    let click = keys.1.take().map(Err);
+    for press in click
+        .into_iter()
+        .chain(std::mem::take(&mut keys.0).into_iter().map(Ok))
+    {
         // A modifier alone means nothing anywhere (and never binds: Controls waits on for the
         // key it is held with).
-        if chosen || key.state != ButtonState::Pressed || mods::is_modifier(key.key_code) {
+        let idle =
+            |key: &KeyInput| key.state != ButtonState::Pressed || mods::is_modifier(key.key_code);
+        if chosen || press.as_ref().is_ok_and(idle) {
             continue;
         }
         let queued = play.actions.read().len();
         let action = if screens.stack.is_empty() {
             let last = screens.stack.last_ability();
-            play.press(key, bindings, last)
-                .unwrap_or(ScreenAction::Stay)
-        } else {
+            let asked = match &press {
+                Ok(key) => play.press(key, bindings, last),
+                Err(at) => play.click(*at),
+            };
+            asked.unwrap_or(ScreenAction::Stay)
+        } else if let Ok(key) = &press {
             // Screens edit copies, so the settings and the keys only change (and are saved) when
             // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
@@ -219,6 +234,8 @@ pub fn route_keys(
                 **bindings = new_bindings;
             }
             action
+        } else {
+            continue;
         };
         if let Some(act) = act_of(&action) {
             play.ui.write(Ui::act(act));
@@ -351,7 +368,7 @@ impl Gameplay<'_> {
             return None;
         }
         let (next, open) = match **self.mode {
-            InputMode::Normal => self.play(command, key.repeat, last)?,
+            InputMode::Normal | InputMode::Point(_) => self.play(command, key.repeat, last)?,
             InputMode::More(page) => {
                 let next = self.more(page, command, bindings)?;
                 if next != InputMode::More(page) {
@@ -369,6 +386,29 @@ impl Gameplay<'_> {
         if **self.mode != next {
             **self.mode = next;
         }
+        open
+    }
+
+    /// A click on the map at `at`: an aim looses there, a prompt for a way takes the way of a
+    /// cell beside the player, and otherwise a cell beside them is a step and one further off is
+    /// walked to, but for a foe's.
+    fn click(&mut self, at: Pos) -> Option<ScreenAction> {
+        let view = self.game?.world.perception();
+        let me = view.viewer();
+        let step = (Dir::ALL.into_iter().find(|&dir| me.step(dir) == at)).map(KeyCommand::Move);
+        let (next, open) = match (**self.mode, step) {
+            (InputMode::Aim(aim), _) => return self.release(Aim { at, ..aim }),
+            (InputMode::Way(ask), Some(step)) => self.way(ask, step)?,
+            (InputMode::Way(_) | InputMode::Rest | InputMode::More(_), _) => return None,
+            (_, Some(step)) => self.play(step, false, None)?,
+            (_, None) => {
+                if at != me && !foe_at(&view, at) {
+                    self.walk_to(at);
+                }
+                return None;
+            }
+        };
+        **self.mode = next;
         open
     }
 
@@ -680,6 +720,7 @@ fn command_in(
         InputMode::More(_) => Some(Context::More),
         InputMode::Rest
         | InputMode::Normal
+        | InputMode::Point(_)
         | InputMode::Way(_)
         | InputMode::Go(_)
         | InputMode::Look(_) => None,

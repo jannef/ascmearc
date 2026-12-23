@@ -231,6 +231,7 @@ impl Client {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
                 InputEvent::PointerMoved(_)
+                | InputEvent::PointerLeft
                 | InputEvent::PointerPressed(_)
                 | InputEvent::Wheel(_) => {
                     self.pointer.read(event, self.rendering.layout.cell.y);
@@ -395,14 +396,14 @@ impl Client {
     }
 
     /// The run under way, if any (`Game::begin`): a key pressed this frame (a held key's repeat
-    /// too) stops it after the step it took last, and the frame's presses are taken from its
+    /// too), or a click on the map, stops it after the step it took last, and the frame's presses are taken from its
     /// keys, so it does nothing else; with none, the run takes its next step.
     fn run_on(&mut self) {
         let Some(run) = self.run.as_mut().filter(|run| run.world.run_pending()) else {
             return;
         };
         let pressed = |key: &KeyInput| key.state == ButtonState::Pressed;
-        if self.keys.0.iter().any(pressed) {
+        if self.keys.1.take().is_some() || self.keys.0.iter().any(pressed) {
             self.keys.0.retain(|key| !pressed(key));
             run.halt();
         } else {
@@ -515,8 +516,6 @@ impl Client {
 mod tests {
     use super::*;
     use crate::frontend::PointerButton;
-    use crate::ui::{Aim, AimKind};
-    use ascmearc_simulation::{Action, Dir, Pos};
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
     use crate::render::Rect;
     use crate::render::color::LinearRgba;
@@ -524,6 +523,8 @@ mod tests {
     use crate::settings::mods::Mods;
     use crate::test_support::{CONTENT, GAME};
     use crate::ui::ScreenName;
+    use crate::ui::{Aim, AimKind};
+    use ascmearc_simulation::{Action, Dir, Pos};
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;
