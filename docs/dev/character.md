@@ -94,8 +94,8 @@ through them), then the rules that span modules.
   `Talents::regrant`) puts the race's talents and the birth sign's gifts into `Actor::talents`
   at the start, and a save holds them.
 - **Boons** (`Actor::boons`) are talents given for life outside every pick: an old altar's
-  bargains (the `bargain` tree), a wrath's flaw, a story's talent and flaw, oath and craving rows, profane gifts, templates. All are
-  given by `World::bestow` (`World::bestow_gift` for a profane gift) and kept in grant order by
+  bargains (the `bargain` tree), a wrath's flaw, a story's talent and flaw, oath and craving rows,
+  profane gifts, templates. All are given by `World::bestow` (`World::bestow_gift` for a profane gift) and kept in grant order by
   `stars::grant` whenever the granted talents change. A stripped talent (`Progress::stripped`)
   is never granted again.
 - Class tables: `class::grant` gives each talent the table names up to the level that the player

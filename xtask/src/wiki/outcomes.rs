@@ -36,7 +36,6 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
     let amount = |a: Amount| match a {
         Amount::Dice(d) => d.to_string(),
         Amount::Half => "half the maximum of".to_string(),
-        Amount::Full => "all".to_string(),
     };
     let damage = |kind: Option<ascmearc_simulation::content::DamageTypeId>| {
         kind.map_or(String::new(), |k| format!(" {}", content.damage_type(k).id))

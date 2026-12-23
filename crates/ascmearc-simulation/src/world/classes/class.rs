@@ -27,9 +27,8 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
     for (stat, by) in mods.vigour.stats.iter().filter(|&(_, by)| by != 0) {
         actor.edit(content).stats.gift(stat, by);
     }
-    let hp = mods.vigour.hp_at(level) + actor.max_hp() - before;
-    actor.edit(content).hp_base += mods.vigour.hp_at(level);
-    actor.hp += hp;
+    actor.hp += actor.max_hp() - before;
+    actor.grow_hp_base(content, mods.vigour.hp_at(level));
     actor.grow_mana_base(content, mods.magic.mana_at(level));
     for effect in &def.effects {
         if let TalentEffect::Growth(GrowthEffect::WeaponValues { to, skills, .. }) = effect {

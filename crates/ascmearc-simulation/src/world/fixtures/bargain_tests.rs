@@ -131,6 +131,10 @@ fn a_glass_saint_deals_twice_the_harm() {
     let [blow, wound] = harms(&mut plain);
     assert!(blow > 0 && wound == 3);
     assert_eq!(harms(&mut struck), [2 * blow, 2 * wound]);
+    let whole = hp(&struck);
+    let barbs = Harm::Barbs(struck.state.player);
+    struck.hurt(foe, 1, barbs, &mut Vec::new());
+    assert_eq!(whole - hp(&struck), 2);
 }
 
 #[test]
@@ -240,4 +244,11 @@ fn deaths_debtor_owes_for_life() {
     w.edit_player().hp_base += 10;
     let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
     assert_eq!(loaded.state.player().max_hp(), (whole + 10) / 2);
+    // Nor does a level gained leave them more hit points than that.
+    let level = w.player_level();
+    w.player_mut().hp = w.state.player().max_hp();
+    run(&mut w, "xp:1000");
+    let me = w.state.player();
+    assert!(w.player_level() > level);
+    assert!(me.hp <= me.max_hp());
 }

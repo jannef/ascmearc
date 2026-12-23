@@ -31,7 +31,8 @@ use crate::talent::Taken;
 use crate::world::{ActorId, World, classes::class};
 
 impl World {
-    /// The player strikes `bargain`, a talent they do not hold (`World::may_befall`): theirs for life.
+    /// The player strikes `bargain`, a talent they do not hold (`World::may_befall`): theirs for
+    /// life.
     pub(in crate::world) fn strike_bargain(&mut self, bargain: TalentId) {
         let content = self.content.clone();
         self.bestow(self.state.player, &content.talents().get(bargain).id, None);

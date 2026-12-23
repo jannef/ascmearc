@@ -99,13 +99,12 @@ impl OutcomeTier {
     }
 }
 
-/// How much a heal or a mana gift gives: dice, half the maximum, or everything up to it.
+/// How much a heal or a mana gift gives: dice, or half the maximum.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Amount {
     Dice(Dice),
     /// Half the maximum (rounded down), never past it.
     Half,
-    Full,
 }
 
 /// Harm an outcome does: `damage` of `kind`.
@@ -482,10 +481,8 @@ fn resolve(id: &str, spec: TableSpec, content: &Content) -> Result<OutcomeTable,
 }
 
 fn amount(text: &str) -> Result<Amount, String> {
-    match text {
-        "full" => return Ok(Amount::Full),
-        "half" => return Ok(Amount::Half),
-        _ => {}
+    if text == "half" {
+        return Ok(Amount::Half);
     }
     let dice: Dice = text.parse()?;
     if dice.min() < 0 {

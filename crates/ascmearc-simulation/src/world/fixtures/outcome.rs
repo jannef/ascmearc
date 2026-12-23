@@ -45,7 +45,8 @@ pub(super) fn states_on(at: Hunger, states: i8) -> Hunger {
 
 impl World {
     /// Draws an outcome of `table`: the kind first, among those with an outcome that may befall the
-    /// player ([`World::may_befall`]), then one of its outcomes by weight. `None` only for a table with nothing to draw.
+    /// player ([`World::may_befall`]), then one of its outcomes by weight. `None` only for a table
+    /// with nothing to draw.
     pub(in crate::world) fn draw_outcome<'t>(
         &mut self,
         table: &'t OutcomeTable,
@@ -63,7 +64,8 @@ impl World {
         !outcome.effect.bargain.is_some_and(held)
     }
 
-    /// One of `table`'s outcomes of `kind` that may befall the player, by weight. `None` when none is.
+    /// One of `table`'s outcomes of `kind` that may befall the player, by weight. `None` when none
+    /// may.
     pub(super) fn draw_in<'t>(
         &mut self,
         table: &'t OutcomeTable,
@@ -265,23 +267,21 @@ impl World {
     }
 
     /// Hit points back by magic ([`World::heal_by_magic`]: bleeding stops too): `heal`'s roll,
-    /// half the maximum, or all of them, never past it.
+    /// or half the maximum, never past it.
     fn restore_hp(&mut self, heal: Amount, events: &mut Vec<Event>) {
         let roll = match heal {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_hp/player")),
             Amount::Half => self.state.player().max_hp() / 2,
-            Amount::Full => i32::MAX,
         };
         let player = self.state.player;
         self.heal_by_magic(player, roll, events);
     }
 
-    /// Mana back: `mana`'s roll, half the maximum, or all of it, never past it.
+    /// Mana back: `mana`'s roll, or half the maximum, never past it.
     fn restore_mana(&mut self, mana: Amount) {
         let roll = match mana {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_mana/player")),
             Amount::Half => self.state.player().max_mana() / 2,
-            Amount::Full => i32::MAX,
         };
         let me = self.player_mut();
         let max = me.max_mana();

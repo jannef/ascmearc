@@ -196,9 +196,9 @@ pub(in crate::world) enum Harm {
     Actor(ActorId),
     /// A trap: no one killed, and no one earns anything.
     Trap(TrapId),
-    /// Barbed hide's barbs: not a blow, and a death of them earns no one
+    /// The barbs of this actor's Barbed hide: not a blow, and a death of them earns no one
     /// anything.
-    Barbs,
+    Barbs(ActorId),
     /// A status effect's ticks or a disease: a death is
     /// of status `of`, caused by `by` if anyone (a wound they dealt bled it to death), at the
     /// moment `when` of the time passing.
@@ -217,7 +217,7 @@ pub(in crate::world) enum Harm {
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
-    /// that does not kill).
+    /// that does not kill; a protected miscast).
     Spared,
     /// Blood magic's price, paid by the actor itself: not a wound, so no pain or shield soaks it
     /// (a shield would turn Lay on hands' overheal into mana without end). Refused before it
@@ -905,7 +905,7 @@ impl World {
                 self.die_of(Cause::Starvation, when);
             }
             Harm::Starving(when) => self.dies(id, None, None, when, events),
-            Harm::Barbs | Harm::Price => self.dies(id, None, None, self.state.time, events),
+            Harm::Barbs(_) | Harm::Price => self.dies(id, None, None, self.state.time, events),
             Harm::Drowning if id == self.state.player => {
                 self.die_of(Cause::Drowned, self.state.time);
             }
@@ -930,7 +930,7 @@ impl World {
     fn harm_scaled(&self, id: ActorId, damage: i32, harm: Harm) -> i32 {
         let dealer = match harm {
             Harm::Price => return damage,
-            Harm::Actor(by) => Some(by),
+            Harm::Actor(by) | Harm::Barbs(by) => Some(by),
             Harm::Status { by, .. } => by,
             _ => None,
         };

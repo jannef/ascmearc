@@ -537,6 +537,14 @@ impl Actor {
         crate::grade::hp(max, self.graded())
     }
 
+    /// Its base hit points grow by `by` (a level, a talent), and its hit points by what that adds
+    /// to its maximum: less than `by` for one Frail or in death's debt.
+    pub(crate) fn grow_hp_base(&mut self, content: &Content, by: i32) {
+        let before = self.max_hp();
+        self.edit(content).hp_base += by;
+        self.hp += self.max_hp() - before;
+    }
+
     /// Maximum hit points `max` as its talents scale them (Frail, and the deaths Death's debtor
     /// owes), never below 1.
     fn frail(&self, content: &Content, max: i32) -> i32 {
