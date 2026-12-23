@@ -6,7 +6,7 @@
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
 use crate::content::Trait;
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::{Rolled, actor_at, outfit, rig_blow, rig_trial, said, scene};
 use crate::world::test_actors::made;
@@ -204,12 +204,15 @@ fn a_bash_casts_at_the_one_bashed() {
     let kobold = kobold_at(&w, Pos::new(3, 2));
     w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1000;
     rig_blow(&mut w, (player, kobold), Rolled::Hit);
-    let outcome = w.apply(&Action::Move(Dir::E));
+    // The attack alone: the kobold's own blow, blocked, would bring the fire too.
+    let mut events = Vec::new();
+    w.player_attacks(kobold, true, &mut events);
+    w.say_news();
     // The flames fan toward the one bashed: it is burnt.
-    let flames = (outcome.events.iter())
+    let flames = (events.iter())
         .any(|e| matches!(e, Event::Spell { origin, .. } if *origin == w.player_pos()));
-    assert!(flames, "{:?}", outcome.events);
-    assert!(spell_blows(&outcome.events, player).contains(&kobold));
+    assert!(flames, "{events:?}");
+    assert!(spell_blows(&events, player).contains(&kobold));
     let log = said(&w);
     let at = |part: &str| log.iter().position(|m| m.contains(part));
     let (bash, fire) = (at("bash"), at("Flames leap from your shield!"));

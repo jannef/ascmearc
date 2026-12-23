@@ -390,6 +390,7 @@ fn a_styles_or_a_skills_rank_adds_its_benefit_where_it_is_used() {
         let (trained, guarded, cheaper) = worth(&w, kind);
         let more = (trained.to_hit - plain.to_hit, trained.bonus - plain.bonus);
         assert_eq!(more, (gives.to_hit, gives.damage), "{style}");
+        assert_eq!(trained.damage, plain.damage, "{style}: the weapon's dice");
         assert_eq!(trained.crit, plain.crit + gives.crit, "{style}");
         assert_eq!(trained.threat, plain.threat - gives.threat, "{style}");
         for (category, gives) in [

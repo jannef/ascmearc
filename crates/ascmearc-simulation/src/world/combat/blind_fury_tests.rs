@@ -3,7 +3,7 @@
 //! stand as ever.
 
 use crate::combat::roll_natural;
-use crate::test_support::{Rolled, rig, rig_blow, run};
+use crate::test_support::{Rolled, act, rig, rig_blow, run};
 use crate::world::classes::class_active_tests::{suffers, world};
 use crate::world::skills::intimidate_tests::foe_at;
 use crate::world::*;
@@ -111,7 +111,7 @@ fn blind_fury_rushes_an_ally() {
     run(&mut w, "weapon:sword_and_board:100");
     let (ally, dir) = ally_beside(&mut w);
     let player = w.state.player;
-    let outcome = run(&mut w, &format!("use:shield_rush:{dir}")).remove(0);
+    let outcome = act(&mut w, &format!("use:shield_rush:{dir}"));
     assert!(outcome.took_turn, "not refused");
     assert!(struck(&outcome, ally, player));
 }

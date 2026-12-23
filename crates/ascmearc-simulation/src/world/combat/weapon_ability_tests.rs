@@ -1132,17 +1132,17 @@ fn a_reflection_spends_no_more_mana() {
 #[test]
 fn a_reflected_bolt_rolls_the_casters_climbed_dice() {
     // Turned back, it hits, no critical, for more than the 18 the unlifted 3d6 could do: no seed
-    // shows it were the way back the unlifted dice.
+    // shows it were the way back the unlifted dice. Nor for more than the climbed 4d6.
     let (mut w, kobold) = clever_caster();
     let hit = Strike::Hit { critical: false };
-    rig_trial(
-        &mut w,
-        |w| cast_at_kobold(w, kobold, "use:arcane_bolt"),
-        |w, blows| {
-            let back = blows.iter().find(|b| b.0 == kobold);
-            back.is_some_and(|b| b.2 == hit) && 10_000 - w.state.player().hp > 18
-        },
-    );
+    let hurt = |w: &World| 10_000 - w.state.player().hp;
+    let cast = |w: &mut World| cast_at_kobold(w, kobold, "use:arcane_bolt");
+    rig_trial(&mut w, cast, |w, blows| {
+        let back = blows.iter().find(|b| b.0 == kobold);
+        back.is_some_and(|b| b.2 == hit) && hurt(w) > 18
+    });
+    assert_eq!(turned_back(&cast(&mut w), kobold), 1);
+    assert!(hurt(&w) <= 24, "{}", hurt(&w));
 }
 
 /// A champion with a knife, a shield, and Sword and Board 10, who fights, four cells east of
@@ -1173,4 +1173,11 @@ fn a_creature_turns_the_players_wand_back_and_it_replays() {
     rig_trial(&mut rigged, play, |w, ()| times_said(w, line) == 1);
     let (w, _) = replays_and_saves(range.seed(rigged.state.seed).world(), zap);
     assert_eq!(times_said(&w, line), 1, "{:#?}", said(&w));
+    let mut others = w.state.actors.values().filter(|a| a.id != w.player_id());
+    let champion = others.next().expect("the champion");
+    assert_eq!(
+        champion.hp,
+        champion.max_hp(),
+        "none of it for the champion"
+    );
 }

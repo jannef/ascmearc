@@ -8,7 +8,7 @@ use crate::content::Role;
 use crate::lang::{Msg, Person, Phrase};
 use crate::object::Stack;
 use crate::test_support::{
-    Rolled, Scene, blow_label, builtin, english_of, outfit, replays_and_saves, rig_all_at,
+    Rolled, Scene, act, blow_label, builtin, english_of, outfit, replays_and_saves, rig_all_at,
     rig_blow, run, said as messages, scene,
 };
 use crate::world::*;
@@ -1119,7 +1119,7 @@ fn a_cowards_flight_makes_half_the_noise() {
 fn taking_a_stance_takes_no_time_and_says_so() {
     let mut w = world_on("######\n#@.kr#\n######\n", "hp = 1000");
     let (turn, time, energy) = (w.state.turn, w.state.time, w.state().player().energy);
-    let outcome = run(&mut w, "stance:aggressive").remove(0);
+    let outcome = act(&mut w, "stance:aggressive");
     assert_eq!(
         (w.state.turn, w.state.time, w.state().player().energy),
         (turn, time, energy)
@@ -1172,7 +1172,7 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
             .filter(|&natural| {
                 let mut w = base.clone();
                 rig_natural(&mut w, (player, rat), 0, natural);
-                let out = run(&mut w, "move:E").remove(0);
+                let out = act(&mut w, "move:E");
                 (out.events.iter())
                     .any(|e| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit()))
             })

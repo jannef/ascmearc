@@ -9,10 +9,10 @@ use crate::action::Event;
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DamageTypeId};
 use crate::damage::{Damage, MAX_RESISTANCE, Protection, ResistanceWord};
-use crate::magic::{Affix, Magic, Rarity};
+use crate::magic::{Affix, Rarity};
 use crate::object::Stack;
 use crate::test_support::{
-    CONTENT, Rolled, outfit, replays_and_saves, rig, rig_blow, run, said, scene,
+    CONTENT, Rolled, enchanted, outfit, replays_and_saves, rig, rig_blow, run, said, scene,
 };
 use crate::world::*;
 
@@ -96,23 +96,18 @@ fn one(id: &str) -> Stack {
 
 /// `id` with one affix of `affix` at `tier` rolling `value`, identified or not.
 fn magic(id: &str, affix: &str, tier: u8, value: i32, identified: bool) -> Stack {
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 8,
-        affixes: vec![Affix {
-            id: affix.into(),
-            tier,
-            value,
-        }],
-        name: None,
-        identified,
-        carried: 0,
-        curse_known: false,
-        unique: None,
+    let affix = Affix {
+        id: affix.into(),
+        tier,
+        value,
     };
-    let object = CONTENT.object_id(id).expect(id);
-    (magic.check(CONTENT.object(object), &CONTENT)).expect("a valid item");
-    Stack::with_magic(object, 1, magic)
+    let mut stack = enchanted(&CONTENT, id, (Rarity::Magic, 8), vec![affix]);
+    let def = CONTENT.object(stack.object);
+    (stack.magic().expect("magic").check(def, &CONTENT)).expect("a valid item");
+    if identified {
+        stack.identify();
+    }
+    stack
 }
 
 #[test]

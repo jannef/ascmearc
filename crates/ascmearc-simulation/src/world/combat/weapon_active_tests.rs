@@ -6,7 +6,7 @@
 use super::weapon_active::Aimed;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::combat::{Attack, Category, Profile, Strike};
+use crate::combat::{Attack, Category, Defence, Profile, Strike};
 use crate::content::{STAMINA, WeaponAbilityId, WeaponDoes};
 use crate::dice::Dice;
 use crate::object::Stack;
@@ -699,9 +699,18 @@ fn a_false_lead_lands_on_the_roll_the_guards_tower_turns() {
 fn a_false_lead_is_spent_by_one_attack() {
     let mut w = world("#####\n#@g.#\n#####\n");
     let (player, guard) = (w.player_id(), actor_at(&w, 2, 1));
-    let target = w.target_of(guard);
-    w.action.technique.ignores = crate::content::Categories::default().with(Category::Shield);
-    assert_ne!(w.take_false_lead(player, target.clone()), target);
+    let mut target = w.target_of(guard);
+    target.defence = Defence::from_bonuses([
+        (Category::Shield, 20),
+        (Category::Parry, 5),
+        (Category::Armour, 3),
+    ]);
+    w.action.technique.ignores = (crate::content::Categories::default())
+        .with(Category::Parry)
+        .with(Category::Shield);
+    let misled = w.take_false_lead(player, target.clone());
+    let armour = Defence::from_bonuses([(Category::Armour, 3)]);
+    assert_eq!(misled.defence.total(), armour.total(), "the armour stays");
     assert_eq!(w.take_false_lead(player, target.clone()), target);
 }
 

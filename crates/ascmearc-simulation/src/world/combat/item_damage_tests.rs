@@ -6,7 +6,7 @@ use super::item_damage::Harmed;
 use crate::content::{ContentFiles, ItemHarm};
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{at_the_edge, draws, object};
+use crate::test_support::{affixed, at_the_edge, draws, object};
 use crate::world::classes::class_active_tests::world;
 use crate::world::*;
 
@@ -67,12 +67,19 @@ fn no_material_withstands_a_failed_attempt_and_the_extremes_draw_nothing() {
 }
 
 #[test]
-fn a_proof_material_withstands_a_failed_attempt_but_is_not_protected() {
+fn a_proof_material_withstands_every_harm_undrawn_but_is_not_protected() {
     // It may still be salvaged or set.
     let mut w = sword_of("adamantium");
     assert!(!w.item_protected(&w.state.player().inventory[0]));
     let before = draws(&w);
-    assert_eq!(w.harm_item(0, ItemHarm::Work), Harmed::Withstood);
+    for harm in [
+        ItemHarm::Acid,
+        ItemHarm::Fire,
+        ItemHarm::Rust,
+        ItemHarm::Work,
+    ] {
+        assert_eq!(w.harm_item(0, harm), Harmed::Withstood, "{harm:?}");
+    }
     assert_eq!(draws(&w), before);
     assert!(w.state.player().inventory[0].worked().is_none());
 }
@@ -112,34 +119,15 @@ fn the_loader_refuses_an_unknown_key_and_a_kind_left_out() {
 }
 
 /// The pack's first place made a long sword of the base material with `affixes` (each at its
-/// first tier, value 1), `unique` if given.
+/// first tier, value 1), or `unique`.
 fn make_magic(w: &mut World, unique: Option<&str>, affixes: &[&str]) {
     let content = w.content.clone();
-    use crate::magic::{Affix, Magic, Rarity};
-    let magic = Magic {
-        rarity: if unique.is_some() {
-            Rarity::Unique
-        } else {
-            Rarity::Magic
-        },
-        level: 6,
-        affixes: (affixes.iter())
-            .map(|id| Affix {
-                id: (*id).into(),
-                tier: 1,
-                value: 1,
-            })
-            .collect(),
-        name: unique.map(|_| "Widowmaker".into()),
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: unique.map(Into::into),
+    let affixes: Vec<(&str, i32)> = affixes.iter().map(|id| (*id, 1)).collect();
+    let made = match unique {
+        Some(id) => content.unique(id).expect(id).stack.clone(),
+        None => affixed(&content, "long_sword", &affixes),
     };
-    let sword = w.content().object_id("long_sword").expect("sword");
-    w.edit_player()
-        .inventory
-        .change(0, &content, |s| *s = Stack::with_magic(sword, 1, magic));
+    (w.edit_player().inventory).change(0, &content, |s| *s = made);
 }
 
 /// What `harm` does to the pack's first item from undamaged, by no draw.

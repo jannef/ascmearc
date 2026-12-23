@@ -150,6 +150,11 @@ fn the_player_needs_more_the_better_and_the_farther_one_hides() {
         let terms = rules.distance(cells, false) + rules.light(100, threshold, false);
         assert_eq!(needed(&mut w, k), rules.base + own + terms, "{cells} cells");
     }
+    // Missed at the look, it is not shown even beside them.
+    put(&mut w, k, 2);
+    unnoticed(&mut w, k, false);
+    w.look_round();
+    assert!(!shown(&w, k));
 }
 
 #[test]

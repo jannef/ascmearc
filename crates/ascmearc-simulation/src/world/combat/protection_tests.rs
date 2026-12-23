@@ -5,12 +5,11 @@
 use crate::action::Event;
 use crate::combat::Strike;
 use crate::content::Role;
-use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::test_support::{
-    CONTENT, Rolled, Scene, blow_label, outfit, replays_and_saves, rig_blow, rig_each, scene,
-    times_said_part,
+    CONTENT, Rolled, Scene, affixed, blow_label, outfit, replays_and_saves, rig_blow, rig_each,
+    scene, times_said_part,
 };
 use crate::world::*;
 
@@ -80,34 +79,13 @@ fn one(id: &str) -> Stack {
     Stack::one(CONTENT.object_id(id).expect(id))
 }
 
-/// A Hardened `id` (+`value` Protection), unidentified.
-fn hardened(id: &str, value: i32) -> Stack {
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 4,
-        affixes: vec![Affix {
-            id: "hardened".into(),
-            tier: 2,
-            value,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let object = CONTENT.object_id(id).expect(id);
-    (magic.check(CONTENT.object(object), &CONTENT)).expect("a valid item");
-    Stack::with_magic(object, 1, magic)
-}
-
 #[test]
 fn protection_adds_up_across_what_is_worn_but_a_shield() {
     let mut w = world();
     assert_eq!(w.perception().own_protection(), 0);
     let own = |id: &str| CONTENT.object(CONTENT.object_id(id).expect(id)).protection;
     let (mail, boots) = ("chain_mail", "iron_shod_boots");
-    let cap = hardened("leather_cap", 2);
+    let cap = affixed(&CONTENT, "leather_cap", &[("hardened", 2)]);
     wear(&mut w, [one(mail), one(boots), cap, one("small_shield")]);
     // The affix counts, known or not: the total is all the player is shown.
     let sum = own(mail) + own(boots) + own("leather_cap") + 2;
@@ -132,7 +110,7 @@ fn a_hide_protects_and_names_the_blow_it_soaked() {
 
 #[test]
 fn a_known_hardened_cap_says_its_bonus_and_no_protection_of_its_own() {
-    let mut cap = hardened("leather_cap", 2);
+    let mut cap = affixed(&CONTENT, "leather_cap", &[("hardened", 2)]);
     cap.identify();
     let lines: Vec<String> = (crate::magic::describe::lines(&cap, &CONTENT).into_iter())
         .map(|l| l.english(&CONTENT))

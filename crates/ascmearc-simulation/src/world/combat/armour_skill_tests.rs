@@ -9,7 +9,7 @@ use crate::content::{MarkRules, WeaponSkillId};
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
-    Rolled, kobold_at, no_miscasts, rig_blow, run, scene, showcase_caster, spell_id,
+    Rolled, act, kobold_at, no_miscasts, rig_blow, run, scene, showcase_caster, spell_id,
 };
 use crate::weapon_skills::Trained;
 use crate::world::*;
@@ -142,7 +142,7 @@ fn a_spoken_spell_cast_in_a_jerkin_trains_no_armour() {
     w.player_mut()
         .spells
         .insert(spell_id("blessing"), crate::skills::Trained::at(10));
-    let out = run(&mut w, "use:blessing").remove(0);
+    let out = act(&mut w, "use:blessing");
     assert!(out.took_turn, "cast");
     assert!(
         !w.state
