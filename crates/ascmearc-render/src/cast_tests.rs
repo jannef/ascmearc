@@ -665,8 +665,8 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
     }
 }
 
-/// The caster `ink` at the bottom, `quarters` of a cell tall, known to stop light and to have a shape, on dark
-/// ground under a torch far south of it.
+/// The caster `ink` at the bottom, `quarters` of a cell tall, known to stop light and to have a
+/// shape, on dark ground under a torch far south of it.
 fn by_a_torch(ink: &[u8], quarters: u8) -> Option<Vec<u8>> {
     drawn_with(ink, (BOTTOM, quarters), [0.0; 2], |frame| {
         let light = frame.light.as_mut().expect("light");
@@ -708,7 +708,8 @@ fn a_thing_casts_its_inks_shape_from_a_torch_too() {
         assert!(hollow.abs_diff(whole) <= 2, "at {x}: {hollow}, {whole}");
     }
     // The ground within it, behind its foot, is lit.
-    assert!(red(&u, 15, 33) + 10 > red(&bar, 17, 33));
+    let (within, open) = (red(&u, 14, 33), red(&bar, 14, 33));
+    assert!(within.abs_diff(open) <= 2, "within {within}, open {open}");
     // A low thing's shadow lightens along its length.
     let taken = |y| i32::from(red(&low, 17, y)) - i32::from(red(&low, 12, y));
     assert!(taken(25) > taken(5) + 10, "{} to {}", taken(25), taken(5));
