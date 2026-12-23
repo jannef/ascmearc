@@ -5,7 +5,7 @@
 
 use super::talent::Due;
 use crate::content::ResourceId;
-use crate::test_support::{CONTENT, Scene, run, scene};
+use crate::test_support::{CONTENT, Scene, run, scene, take};
 use crate::world::*;
 
 /// A pitch-dark corridor: the player at its west end, a giant rat beside them.
@@ -27,12 +27,6 @@ fn held(w: &World, name: &str) -> Option<u16> {
     (w.state.player().rare().resources.get(id(name))).map(|p| p.value)
 }
 
-/// The player takes talent `id`, without a level to pick it at.
-fn give(w: &mut World, talent: &str) {
-    assert!(CONTENT.talents().id(talent).is_some(), "{talent}");
-    w.player_takes(talent, None);
-}
-
 /// A twin of `w` without its talents.
 fn plain(w: &World) -> World {
     let mut twin = World::from_state(w.content.clone(), w.state().clone()).expect("restores");
@@ -43,7 +37,7 @@ fn plain(w: &World) -> World {
 #[test]
 fn battle_trance_starts_the_rage_higher_and_slows_its_decay() {
     let mut w = world(1);
-    give(&mut w, "battle_trance");
+    take(&mut w, "battle_trance");
     let mut twin = plain(&w);
     run(&mut w, "resource:rage");
     run(&mut twin, "resource:rage");
@@ -60,7 +54,7 @@ fn battle_trance_starts_the_rage_higher_and_slows_its_decay() {
 #[test]
 fn inner_calm_holds_more_stamina() {
     let mut w = world(1);
-    give(&mut w, "inner_calm");
+    take(&mut w, "inner_calm");
     let twin = plain(&w);
     let max = |w: &World| (w.state.player()).resource_max(&CONTENT, id("stamina"), 1);
     assert!(max(&w) > max(&twin), "{} > {}", max(&w), max(&twin));
@@ -69,7 +63,7 @@ fn inner_calm_holds_more_stamina() {
 #[test]
 fn inner_calm_brings_stamina_back_faster() {
     let mut w = world(1);
-    give(&mut w, "inner_calm");
+    take(&mut w, "inner_calm");
     let twin = plain(&w);
     let player = w.state.player;
     let rate = |w: &World| w.resource_rate(player, id("stamina"));

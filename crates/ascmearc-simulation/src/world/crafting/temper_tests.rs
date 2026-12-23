@@ -59,22 +59,56 @@ fn a_failed_attempt_never_harms_a_sword_of_proof() {
     assert_eq!((after.damaged, after.attempts), (false, 1));
 }
 
-#[test]
-fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
-    // Adamantium is never damaged; a failure is withstood, its attempt still counted.
-    let mut w = world(false);
-    let id = object(&w, "long_sword");
+/// A long sword of adamantium in the pack's first place.
+fn adamantium_sword(w: &mut World) {
+    let id = object(w, "long_sword");
     let m = w.content.material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(&w.content, None, m);
     let c = w.content.clone();
     (w.edit_player().inventory)
         .edit_stacks(&c, |v| v.insert(0, Stack::one(id).with_parts(vec![part])));
+}
+
+#[test]
+fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
+    // Adamantium is never damaged; a failure is withstood, its attempt still counted.
+    let mut w = world(false);
+    adamantium_sword(&mut w);
     attempt(&mut w, Came::Failed);
     assert!(times_said(&w, "The work goes wrong, but no harm is done.") > 0);
     let after = first(&w).worked().cloned().expect("worked");
     assert_eq!((after.damaged, after.attempts), (false, 1));
     assert!(after.improved.is_empty(), "nor is it improved");
     assert_eq!(w.state.player().inventory.len(), 1, "never destroyed");
+}
+
+#[test]
+fn waste_not_spares_what_a_failure_would_spoil_and_counts_it() {
+    let line = "The work goes wrong, but you know when to stop before the steel spoils.";
+    // A sword worked twice, and one a failure would shatter.
+    for (improved, damaged) in [(vec![Aspect::Die, Aspect::ToHit], false), (vec![], true)] {
+        let mut w = world(false);
+        crate::test_support::take(&mut w, "waste_not");
+        gives(&mut w, "long_sword", 1);
+        set_worked(&mut w, improved.clone(), 2, damaged);
+        attempt(&mut w, Came::Failed);
+        assert_eq!(times_said(&w, line), 1);
+        let after = worked_after(&w).expect("kept");
+        assert_eq!(after.improved, improved);
+        assert_eq!((after.damaged, after.attempts), (damaged, 3));
+    }
+}
+
+#[test]
+fn a_material_withstands_a_failure_before_waste_not_spares() {
+    let mut w = world(false);
+    crate::test_support::take(&mut w, "waste_not");
+    adamantium_sword(&mut w);
+    attempt(&mut w, Came::Failed);
+    assert_eq!(
+        times_said(&w, "The work goes wrong, but no harm is done."),
+        1
+    );
 }
 
 /// A long sword with an affix that rolls on it, of tier 1, unidentified, in the pack's first place.

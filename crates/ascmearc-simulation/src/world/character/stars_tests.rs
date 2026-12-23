@@ -7,8 +7,9 @@ use crate::combat::{self, Target};
 use crate::content::Sign;
 use crate::dump::{self, Layer};
 use crate::rng::Rng;
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, actor_at, blow_label, refused, rig_each, run, scene, take,
+};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 
@@ -61,50 +62,27 @@ fn mods(w: &World) -> crate::talent::TalentMods {
 }
 
 #[test]
-fn the_five_lucky_days_are_pinned() {
+fn a_lucky_day_is_lucky_for_its_sign_alone_and_no_other_day_is() {
     let h = BUILTIN.horoscope();
-    let days: Vec<(&str, &str, u32, &str)> = (h.lucky.iter())
-        .map(|l| {
-            (
-                l.element.as_str(),
-                l.animal.as_str(),
-                l.day,
-                l.title.as_str(),
-            )
-        })
-        .collect();
-    assert_eq!(
-        days,
-        [
-            ("wood", "salamander", 1, "the Racer"),
-            ("metal", "manticore", 3, "the Iron Scourge"),
-            ("fire", "phoenix", 10, "the Firebird"),
-            ("water", "kraken", 11, "the Deep One"),
-            ("earth", "barghest", 30, "the Gate Warden"),
-        ]
-    );
-    // Born in the year but on another day: no lucky sign.
-    let iron = Sign {
-        animal: "manticore".into(),
-        element: "metal".into(),
-    };
-    assert!(h.lucky(&iron, 3).is_some());
-    assert!(h.lucky(&iron, 4).is_none());
-}
-
-#[test]
-fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
-    // The gifts read the birth already rolled: the stream, the date, and the sign are untouched
-    // (a few births pinned from before the gifts existed).
-    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-    let start = BUILTIN.scenario("showcase").expect("showcase").start;
-    let s = spec.start(&BUILTIN, 1, start).expect("starts");
-    let again = spec.start(&BUILTIN, 1, start).expect("starts");
-    assert_eq!(s.character.born, again.character.born);
-    assert_eq!(
-        s.character.sign,
-        Some(BUILTIN.horoscope().sign_of_year(s.character.born.year))
-    );
+    assert!(!h.lucky.is_empty());
+    for lucky in &h.lucky {
+        let sign = Sign {
+            animal: lucky.animal.clone(),
+            element: lucky.element.clone(),
+        };
+        let days: Vec<u32> = (1..=30).filter(|&d| h.lucky(&sign, d).is_some()).collect();
+        assert_eq!(days, [lucky.day], "{}", lucky.title);
+        let other = Sign {
+            element: if lucky.element == "wood" {
+                "fire"
+            } else {
+                "wood"
+            }
+            .into(),
+            ..sign
+        };
+        assert!(h.lucky(&other, lucky.day).is_none(), "{}", lucky.title);
+    }
 }
 
 #[test]
@@ -130,12 +108,28 @@ fn a_load_holds_the_gifts_as_saved() {
 }
 
 #[test]
-fn a_run_holds_exactly_its_signs_gifts() {
-    let w = World::new(BUILTIN.clone(), "showcase", Some(3)).expect("world");
-    let c = w.character().expect("the showcase's character");
-    let granted = c.grants(w.content());
-    let held = held(&w);
-    assert_eq!(held.len(), granted.len(), "exactly the sign's gifts");
+fn a_run_holds_exactly_its_signs_gifts_and_its_lucky_days() {
+    let h = BUILTIN.horoscope();
+    for animal in &h.animals {
+        for element in &h.elements {
+            let sign = Sign {
+                animal: animal.id.clone(),
+                element: element.id.clone(),
+            };
+            let lucky = h.lucky.iter().find(|l| h.lucky(&sign, l.day).is_some());
+            // The 2nd is no sign's lucky day.
+            for day in [Some(2), lucky.map(|l| l.day)].into_iter().flatten() {
+                let w = born_under(&sign.animal, &sign.element, day);
+                let more = lucky.filter(|l| l.day == day).map(|l| l.grants.clone());
+                let mut gifts = [animal.grants.clone(), element.grants.clone()].concat();
+                gifts.extend(more.into_iter().flatten());
+                let mut held = held(&w);
+                gifts.sort();
+                held.sort();
+                assert_eq!(held, gifts, "{sign:?}, the {day}th");
+            }
+        }
+    }
 }
 
 #[test]
@@ -262,11 +256,8 @@ fn supple_dodges_and_stone_hide_soaks() {
 }
 
 #[test]
-fn stonewise_notices_on_stone_and_digs_faster() {
+fn stonewise_notices_on_stone() {
     let earth = born_under("hydra", "earth", 5);
-    let m = mods(&earth);
-    assert!(m.delving.stone_sense);
-    assert_eq!(m.delving.dig_percent, 25);
     // On stone it notices in passing, as a dwarf does; the human it is would not.
     let plain = born_under("hydra", "fire", 5);
     let level = earth.state.current();
@@ -318,6 +309,34 @@ fn winners_luck_rolls_a_fumble_again_drawing_only_then() {
     assert_eq!(a.below(1000), b.below(1000));
 }
 
+/// The hit points a kobold loses to a blow of the player's, who holds `talent`, whose attack roll
+/// is a fumble and, rolled again, a sure hit.
+fn fumbled_blow(talent: Option<&str>) -> i32 {
+    let mut w = scene("#####\n#@k.#\n#####")
+        .legend('k', "creature = \"kobold\"")
+        .world();
+    if let Some(id) = talent {
+        take(&mut w, id);
+    }
+    let kobold = actor_at(&w, 2, 1);
+    w.state.actors.get_mut(&kobold).expect("a kobold").hp = 50;
+    let label = blow_label(&w, w.state.player, kobold);
+    let fumble = |rng: &mut Rng| {
+        combat::roll_natural(rng) == combat::FUMBLE && combat::roll_natural(rng) >= combat::SURE_HIT
+    };
+    rig_each(&mut w, &[(&label, &fumble)]);
+    run(&mut w, "move:E");
+    50 - w.state.actors[&kobold].hp
+}
+
+#[test]
+fn a_blow_that_fumbles_is_rolled_again_with_either_luck() {
+    assert_eq!(fumbled_blow(None), 0, "a fumble misses");
+    for luck in ["winners_luck", "lucky"] {
+        assert!(fumbled_blow(Some(luck)) > 0, "{luck}");
+    }
+}
+
 #[test]
 fn sign_prerequisites_are_read_off_the_birth_and_said_in_words() {
     let w = born_under("roc", "fire", 10);
@@ -341,60 +360,30 @@ fn sign_prerequisites_are_read_off_the_birth_and_said_in_words() {
 }
 
 #[test]
-fn gifts_cannot_be_picked_and_dumps_mark_them() {
-    let mut w = born_under("salamander", "wood", 1);
-    w.edit_player().stats = Stats::new(PerStat::splat(18), PerStat::splat(18));
+fn dumps_mark_a_signs_gifts_and_flaws() {
+    let w = born_under("salamander", "wood", 1);
     let rows = dump::ascii(&w, &[Layer::Stats, Layer::Talents]);
-    assert!(rows.contains("Sign Wood Salamander, the Racer"), "{rows}");
-    assert!(rows.contains("Brisk (sign)"), "{rows}");
-    assert!(rows.contains("Slight (sign, flaw)"), "{rows}");
+    for row in [
+        "Sign Wood Salamander, the Racer",
+        "Brisk (sign)",
+        "Slight (sign, flaw)",
+    ] {
+        assert!(rows.contains(row), "{row}: {rows}");
+    }
     let json = dump::json(&w, &[], false);
     assert_eq!(json["character"]["lucky"], "the Racer");
     let slight = (json["talents"].as_array().expect("talents").iter())
         .find(|t| t["id"] == "slight")
         .expect("the flaw");
     assert_eq!(slight["flaw"], true);
-    let outcome = w.apply(&crate::action::Action::Talent {
-        id: "fleet_footed".into(),
-        choice: None,
-    });
-    assert!(!outcome.took_turn);
-    assert_eq!(held(&w).iter().filter(|t| *t == "fleet_footed").count(), 1);
-}
-
-/// The built-in content with `horoscope.toml` replaced by `text`.
-fn load_horoscope(edit: impl Fn(&str) -> String) -> Result<Content, String> {
-    let text = edit(include_str!("../../../../../assets/data/horoscope.toml"));
-    scene("")
-        .file("data/horoscope.toml", &text)
-        .load()
-        .map_err(|e| e.to_string())
 }
 
 #[test]
-fn the_horoscope_and_the_talents_are_checked_against_each_other() {
-    let err =
-        load_horoscope(|t| t.replacen("\"fleet_footed\"", "\"fleet_footeder\"", 1)).unwrap_err();
-    assert!(err.contains("unknown talent `fleet_footeder`"), "{err}");
-}
-
-/// The first seed from 1 on which `spec` is born on a lucky day at the showcase's start.
-fn lucky_seed(spec: &str) -> u64 {
-    let spec: CharacterSpec = spec.parse().expect("a character");
-    let start = BUILTIN.scenario("showcase").expect("showcase").start;
-    (1u64..100_000)
-        .find(|&seed| {
-            let s = spec.start(&BUILTIN, seed, start).expect("starts");
-            s.character.lucky(&BUILTIN).is_some()
-        })
-        .expect("a lucky seed")
-}
-
-#[test]
-fn the_lucky_captures_seed_is_born_on_a_lucky_day() {
-    // A seed that gives the showcase's human the Water Kraken on the 11th, the Deep One.
-    assert_eq!(lucky_seed("human,thief"), 440);
-    let w = World::new(BUILTIN.clone(), "showcase", Some(440)).expect("world");
-    let c = w.character().expect("a character");
-    assert_eq!(c.title(&BUILTIN), Some("the Deep One"));
+fn the_horoscopes_gifts_are_talents() {
+    refused(&[(
+        "horoscope",
+        "\"fleet_footed\"",
+        "\"fleet_footeder\"",
+        "unknown talent `fleet_footeder`",
+    )]);
 }

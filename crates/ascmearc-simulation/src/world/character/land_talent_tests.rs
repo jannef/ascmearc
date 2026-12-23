@@ -150,64 +150,62 @@ fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
     assert!(!sees(&w, rat));
 }
 
-#[test]
-fn a_full_moon_lets_hounds_nose_smell_blood_two_cells_farther() {
-    // Hound's nose reaches six cells: the rat bleeds seven off. The built-in moon is full at
-    // the start of the 16th (the flavour; underground all the same).
-    let mut w = den();
-    let rat = creature(&w);
+/// A dark corridor, the player with darkvision and `talent` alone, and a rat bleeding one cell
+/// past the reach of its scent, on `day` of a month whose moon is full at the start of the 16th:
+/// whether they see it.
+fn scents_past_its_reach(talent: &str, day: u32) -> bool {
+    let reach = {
+        let mut w = den();
+        give(&mut w, talent);
+        w.state.player().talent_mods(&CONTENT).senses.scent[0].1
+    };
+    let floor = ".".repeat(usize::try_from(reach).expect("a reach"));
+    let wall = "#".repeat(floor.len() + 4);
+    let den = scene(&format!("{wall}\n#@{floor}r#\n{wall}"));
+    let den = den.level("ambient = [0, 0, 0, 0]");
+    let mut w = tough(den.legend('r', "creature = \"rat\""));
     w.state.vision = "darkvision".into();
-    give(&mut w, "hounds_nose");
-    let bleeding = CONTENT.status_id("bleeding").expect("bleeding");
-    w.afflict(rat, bleeding, 1, None, &mut Vec::new());
-    let at = |day: u32| crate::time::GameTime::from_calendar(1444, 11, day, 0, 0).expect("a date");
-    w.state.time = at(12);
+    give(&mut w, talent);
+    let rat = creature(&w);
+    crate::test_support::afflict(&mut w, rat, "bleeding", 1);
+    w.state.time = crate::time::GameTime::from_calendar(1444, 11, day, 0, 0).expect("a date");
     look(&mut w);
-    assert!(!sees(&w, rat), "a waxing moon: out of reach");
-    w.state.time = at(16);
-    look(&mut w);
-    assert!(sees(&w, rat), "the full moon: two cells more");
-    // Blood scent is no gift: the moon does not lengthen it.
-    w.edit_player().rare().talents = Default::default();
-    give(&mut w, "blood_scent");
-    let reach = w.state.player().talent_mods(&CONTENT).senses.scent[0].1;
-    if reach < 7 {
-        assert!(!sees(&w, rat), "Blood scent's {reach} cells");
-    }
+    sees(&w, rat)
 }
 
 #[test]
-fn lamplighter_burns_the_lantern_brighter() {
-    let mut w = crate::test_support::world("showcase");
-    run(&mut w, "use_tool");
-    let preset = |w: &World, id: &str| {
-        let light = CONTENT.light_id(id).expect("preset");
-        w.perception()
-            .light_sources()
-            .iter()
-            .any(|s| s.preset() == Some(light))
-    };
-    assert!(preset(&w, "lantern"));
-    give(&mut w, "lamplighter");
-    assert!(preset(&w, "lantern_bright"));
-    assert!(!preset(&w, "lantern"));
-    // Hooded, it burns as the hooded light, talent or not.
-    w.apply(&Action::UseTool);
-    assert!(preset(&w, "lantern_hooded"));
-    assert!(!preset(&w, "lantern_bright"));
-    // Doused and lit again, it burns bright.
-    w.apply(&Action::UseTool);
-    w.apply(&Action::UseTool);
-    assert!(preset(&w, "lantern_bright"));
-    assert!(
-        CONTENT
-            .light(CONTENT.light_id("lantern_bright").expect("bright"))
-            .radius
-            == CONTENT
-                .light(CONTENT.light_id("lantern").expect("lantern"))
-                .radius
-                + 1
-    );
+fn a_full_moon_lets_hounds_nose_smell_blood_farther() {
+    assert!(!scents_past_its_reach("hounds_nose", 12), "a waxing moon");
+    assert!(scents_past_its_reach("hounds_nose", 16), "the full moon");
+}
+
+#[test]
+fn no_moon_lengthens_blood_scent_which_is_no_gift() {
+    assert!(!scents_past_its_reach("blood_scent", 16));
+}
+
+/// The light the player's tool gives now.
+fn tool_light(w: &World) -> &crate::content::LightPreset {
+    let id = w.state().carried_light(w.content()).expect("lit");
+    w.content().light(id)
+}
+
+#[test]
+fn lamplighter_burns_the_lantern_brighter_but_not_hooded() {
+    let [plain, bright] = [false, true].map(|lamplighter| {
+        let mut w = crate::test_support::world("showcase");
+        if lamplighter {
+            give(&mut w, "lamplighter");
+        }
+        run(&mut w, "use_tool");
+        let lit = tool_light(&w).clone();
+        // The next use hoods it.
+        run(&mut w, "use_tool");
+        (lit, tool_light(&w).clone())
+    });
+    assert!(bright.0.radius > plain.0.radius);
+    assert_eq!(bright.1.id, plain.1.id, "hooded alike");
+    assert!(plain.1.id != plain.0.id);
 }
 
 #[test]
@@ -247,7 +245,13 @@ fn a_swimmer_wades_as_they_walk() {
         assert!(price(&w, id) > floor, "{id}");
     }
     give(&mut w, "swimmer");
-    for id in ["water", "running_water", "shallow_water"] {
+    for id in [
+        "water",
+        "running_water",
+        "shallow_water",
+        "knee_deep_water",
+        "thigh_deep_water",
+    ] {
         assert_eq!(price(&w, id), floor, "{id}");
     }
     assert!(price(&w, "marsh") > floor);
@@ -327,17 +331,5 @@ fn a_beast_friend_sees_animals_as_neutral() {
     assert!(!rats.is_empty(), "the rat is in sight");
     for seen in rats {
         assert_eq!(view.stance(seen), Stance::Neutral);
-    }
-}
-
-#[test]
-fn a_swimmer_wades_the_deeper_shallows_as_they_walk() {
-    let mut w = fen();
-    let player = w.player_id();
-    give(&mut w, "swimmer");
-    let price = |w: &World, id: &str| w.step_price(player, terrain(w, id), false);
-    let floor = price(&w, "floor");
-    for id in ["knee_deep_water", "thigh_deep_water"] {
-        assert_eq!(price(&w, id), floor, "{id}");
     }
 }

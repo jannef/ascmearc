@@ -22,13 +22,23 @@
 //! among those the player is not ([`World::polymorph`]).
 
 use crate::action::Positions;
-use crate::content::{Species, Trait, data_line};
+use crate::content::{Content, Species, Trait, data_line};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::{PerStat, Stat};
 use crate::world::World;
 use crate::world::health::form::{adjustment, average, kept_share};
+
+/// The races one of `own` may become. A lineage (the half-elf) is no race of its own: a race and
+/// a template.
+pub(super) fn other_races<'c>(content: &'c Content, own: Option<&str>) -> Vec<&'c str> {
+    (content.races().list.iter())
+        .filter(|r| r.lineage.is_none())
+        .map(|r| r.id.as_str())
+        .filter(|&id| Some(id) != own)
+        .collect()
+}
 
 impl World {
     /// The player becomes a race drawn at random among those they are not (the potion of
@@ -39,12 +49,7 @@ impl World {
             return;
         };
         let own = (character.species.is_none()).then_some(character.spec.race.as_str());
-        // A lineage (the half-elf) is no race of its own: a race and a template.
-        let races: Vec<&str> = (content.races().list.iter())
-            .filter(|r| r.lineage.is_none())
-            .map(|r| r.id.as_str())
-            .filter(|&id| Some(id) != own)
-            .collect();
+        let races = other_races(&content, own);
         if races.is_empty() {
             return;
         }

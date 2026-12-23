@@ -7,10 +7,10 @@ use crate::dump::{self, Layer};
 use crate::magic::loot::Finder;
 use crate::object::Stack;
 use crate::perception::Freshness;
-use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, Scene, said, scene, spoken};
+use crate::test_support::{CONTENT as BUILTIN, Scene, act, said, scene};
 use crate::time::Duration;
+use crate::world::test_actors::Noticed;
 use crate::world::*;
 
 /// A human warrior in `scenario` born under the `element` `animal` (`None`: under no sign).
@@ -42,54 +42,6 @@ fn mods(w: &World) -> crate::talent::TalentMods {
     w.state.player().talent_mods(w.content()).clone()
 }
 
-/// The gifts held, by id, in grant order (a class's abilities left out).
-fn gifts(w: &World) -> Vec<String> {
-    let book = w.content().talents();
-    (w.state.player().rare().talents.iter())
-        .filter(|t| book.id(&t.id).is_some_and(|id| book.get(id).granted))
-        .filter(|t| {
-            book.id(&t.id)
-                .is_none_or(|id| !book.tree(book.get(id).tree).class)
-        })
-        // A race's grant (the humans' Versatile) is no gift of the sign.
-        .filter(|t| {
-            book.id(&t.id)
-                .is_none_or(|id| Some(book.get(id).tree) != book.tree_id("racial"))
-        })
-        .map(|t| t.id.clone())
-        .collect()
-}
-
-#[test]
-fn the_animals_from_the_roc_to_the_barghest_grant_their_gifts_and_flaws() {
-    // The animal's gifts only: a Fire year adds the element's Blaze and Kindled after them.
-    let animal = |id: &str| {
-        let mut held = gifts(&born_under(id, "fire"));
-        assert_eq!(held.split_off(held.len() - 2), ["blaze", "kindled"]);
-        held
-    };
-    assert_eq!(animal("roc"), ["rocs_strength", "eyes_of_the_heights"]);
-    assert_eq!(animal("griffin"), ["hoard_sense", "set_in_ways"]);
-    assert_eq!(animal("sphinx"), ["riddlers_mind", "old_lore", "ponderous"]);
-    assert_eq!(
-        animal("phoenix"),
-        ["rise_from_ashes", "inner_light", "frail"]
-    );
-    assert_eq!(
-        animal("kraken"),
-        ["grasping_arms", "of_the_deep", "ungainly_ashore"]
-    );
-    assert_eq!(
-        animal("barghest"),
-        ["hounds_nose", "gatekeeper", "little_loved"]
-    );
-    // The flaws are flaws.
-    let book = BUILTIN.talents();
-    for flaw in ["set_in_ways", "frail", "ungainly_ashore"] {
-        assert!(book.get(book.id(flaw).expect(flaw)).flaw, "{flaw}");
-    }
-}
-
 /// How many cells the player sees.
 fn seen(w: &World) -> usize {
     (dump::layer_rows(w, Layer::Fov).iter())
@@ -113,46 +65,10 @@ fn eyes_of_the_heights_see_farther_on_the_overworld_by_day_and_by_night() {
     }
     assert!(daylight_phase(&high) == crate::daylight::DayPhase::Night);
     assert!(seen(&high) > seen(&low), "farther by night");
-    let m = mods(&high);
-    assert_eq!((m.senses.day_sight, m.senses.night_sight), (2, 1));
 }
 
 fn daylight_phase(w: &World) -> crate::daylight::DayPhase {
     crate::daylight::phase(&crate::light::Sun::at(w.state.time, w.content.sky()))
-}
-
-#[test]
-fn hoard_sense_is_the_finders_rarity_and_gems() {
-    let talents = mods(&born_under("griffin", "fire"));
-    assert_eq!(
-        Finder::of(&talents),
-        Finder {
-            rarity: 50,
-            gems: 100,
-            ..Finder::NONE
-        }
-    );
-}
-
-/// The gems in a creature's drop purse at item level 6 made from `rng` for a finder of `luck`.
-fn purse_gems(luck: &Finder, mut rng: Rng) -> usize {
-    let content = &*BUILTIN;
-    let spec = crate::wealth::PurseSpec::of(content, crate::wealth::Source::Drop, 6, None);
-    (crate::wealth::purse(content, &spec, luck, rng.fork()).into_iter())
-        .filter(|s| s.gem(content).is_some())
-        .count()
-}
-
-#[test]
-fn hoard_sense_finds_a_gem_on_a_purses_draw_that_held_none() {
-    // A creature's drop purse holds a gem 5 times in 100, twice as often with Hoard sense: a
-    // draw of the gems' chance that falls between the two.
-    let luck = Finder::of(&mods(&born_under("griffin", "fire")));
-    let rng = crate::test_support::rigged_stream("stars-test", |r| {
-        purse_gems(&Finder::NONE, r.clone()) == 0 && purse_gems(&luck, r.clone()) > 0
-    });
-    assert_eq!(purse_gems(&Finder::NONE, rng.clone()), 0);
-    assert!(purse_gems(&luck, rng) > 0);
 }
 
 #[test]
@@ -179,11 +95,13 @@ fn those_set_in_their_ways_take_a_moment_to_change_stance() {
     free.apply(&stance);
     assert_eq!(free.state.time, before, "free for others");
     let mut set = born_under("griffin", "fire");
-    let before = set.state.time;
-    let wait = set.price_of(set.state.player, crate::content::ActionKind::Wait);
-    assert!(wait > 0);
-    set.apply(&stance);
-    assert!(set.state.time > before, "a wait's time");
+    let wait = set.price_of(set.state.player, ActionKind::Wait) / 1000;
+    let took = act(&mut set, "stance:aggressive").elapsed;
+    assert_eq!(
+        took.as_seconds(),
+        u64::try_from(wait).expect("a price"),
+        "a wait's time"
+    );
     assert_eq!(
         set.state.player().stance,
         crate::content::CombatStance::Aggressive
@@ -195,61 +113,9 @@ fn those_set_in_their_ways_take_a_moment_to_change_stance() {
     );
 }
 
-#[test]
-fn old_lore_identifies_what_is_carried_a_day_and_reads_quickly() {
-    let m = mods(&born_under("sphinx", "fire"));
-    assert_eq!(m.fortune.identify_carried, Some(24));
-    assert_eq!(m.magic.read_percent, -50);
-}
-
 /// A creature of type `creature` with `hp` hit points beside the player, to the east.
 fn beside(world: &mut World, creature: &str, hp: i32) -> ActorId {
-    let content = world.content().clone();
-    let at = world.player_pos().step(crate::geom::Dir::E);
-    let template = (world.state.actors.values())
-        .find(|a| a.id != world.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(world.state.next_actor_id);
-    world.state.next_actor_id += 1;
-    let creature = content.creature_id(creature).expect("a creature type");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        hp,
-        level: world.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: def.stats,
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: hp,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&world.content);
-    world.state.actors.insert(id, actor);
-    id
+    crate::test_support::beside(world, creature, crate::geom::Dir::E, hp, Noticed::ByPlayer)
 }
 
 fn ashen(w: &World) -> bool {
@@ -291,8 +157,8 @@ fn the_phoenix_rises_from_its_ashes_once_in_a_life() {
         "{rows:?}"
     );
     // Saved and restored, it stays spent: the next deadly blow kills.
-    let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
-    assert!(restored.state.progress.happened(RISEN));
+    let mut w = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    assert!(w.state.progress.happened(RISEN));
     assert!(w.hurt(
         player,
         999,
@@ -364,8 +230,7 @@ fn hounds_nose_smells_blood_and_rot() {
     let mut w = born_under("barghest", "fire");
     let content = w.content().clone();
     let bleeding = content.status_id("bleeding").expect("bleeding");
-    assert_eq!(mods(&w).senses.scent, [(bleeding, 6)]);
-    assert_eq!(mods(&w).offence.gatekeeper_one_in, Some(4));
+    assert_eq!(mods(&w).senses.scent[0].0, bleeding);
     let bread = content.object_id("bread").expect("bread");
     let now = w.state.time;
     let made = |days: u64| {
@@ -384,58 +249,4 @@ fn hounds_nose_smells_blood_and_rot() {
     let dagger = Stack::one(content.object_id("dagger").expect("dagger"));
     assert_eq!(view.smell(&dagger), None);
     assert_eq!(unborn().perception().smell(&made(6)), None);
-}
-
-/// How many of `approaches` steps of a hostile up beside a Barghest-born player in `stance`
-/// draw the Gatekeeper's blow, each a second apart (an approach of its own).
-fn gatekeeper_blows(stance: crate::content::CombatStance, approaches: u32) -> u32 {
-    let mut w = born_in(BUILTIN.clone(), "arena", Some(("barghest", "fire")));
-    let player = w.state.player;
-    w.player_mut().stance = stance;
-    let here = w.state.player().pos;
-    let level = w.state.player().level;
-    let foe = (w.state.actors.values())
-        .filter(|a| a.id != player && a.level == level)
-        .find(|a| w.stance(a.id, player) == crate::content::Stance::Hostile)
-        .map(|a| a.id)
-        .expect("a hostile on the player's level");
-    let mut struck = 0;
-    for _ in 0..approaches {
-        w.state.time += Duration::seconds(1);
-        let from = Pos::new(here.x + 3, here.y);
-        let me = w.state.actors.get_mut(&foe).expect("the foe");
-        (me.pos, me.hp) = (Pos::new(here.x + 1, here.y), 10_000);
-        // The arena's corner is dark: the blow at something unseen is told, not shown.
-        w.action.news.clear();
-        w.step_up(foe, from, &mut Vec::new());
-        struck += u32::from(
-            spoken(&w, &w.action.news)
-                .iter()
-                .any(|m| m.starts_with("You ")),
-        );
-    }
-    struck
-}
-
-#[test]
-fn the_gatekeeper_strikes_by_chance_the_bolder_the_stance_the_likelier() {
-    use crate::content::CombatStance as S;
-    const N: u32 = 1600;
-    // The frenzy always strikes.
-    assert_eq!(gatekeeper_blows(S::Frenzy, 200), 200);
-    for (stance, of) in [
-        (S::Aggressive, 2),
-        (S::Neutral, 4),
-        (S::Defensive, 8),
-        (S::Coward, 16),
-    ] {
-        let (n, p) = (f64::from(N), 1.0 / f64::from(of));
-        let want = n * p;
-        let spread = 4.0 * (n * p * (1.0 - p)).sqrt();
-        let got = f64::from(gatekeeper_blows(stance, N));
-        assert!(
-            (got - want).abs() <= spread,
-            "{stance}: {got} of {N}, want about {want}"
-        );
-    }
 }

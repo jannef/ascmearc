@@ -5,7 +5,9 @@
 use crate::ability::{Ability, Unavailable};
 use crate::character::CharacterSpec;
 use crate::content::{Content, School, Trait};
-use crate::test_support::{CONTENT, no_miscasts, run, said, scene, showcase_caster, spell_id};
+use crate::test_support::{
+    CONTENT, no_miscasts, run, scene, showcase_caster, spell_id, times_said,
+};
 use crate::world::*;
 use std::sync::{Arc, LazyLock};
 
@@ -87,58 +89,49 @@ fn has(w: &World, status: &str) -> bool {
 }
 
 #[test]
-fn a_duergar_fades_for_no_time_and_not_again_until_the_monsters_cooldown_is_off() {
+fn a_duergar_fades_for_no_time_as_the_duergar_monsters_do() {
     let mut w = room();
     let before = w.state.time;
     run(&mut w, "use:fade");
     assert_eq!(w.state.time, before, "no time");
     assert!(has(&w, "invisible") && has(&w, "invisibility"));
     assert!(w.state.player().is(Trait::Invisible));
-    assert!(said(&w).iter().any(|l| l == "You fade from sight."));
-    // The duergar monsters' own fading: the same statuses, the same degrees of the cooldown.
+    assert_eq!(times_said(&w, "You fade from sight."), 1);
     let warrior = w.content().creature_id("duergar_warrior").expect("type");
-    let Some(theirs) = w.content().creature(warrior).fades else {
-        panic!("the duergar warrior fades");
+    let theirs = w.content().creature(warrior).fades;
+    assert!(theirs.is_some());
+    assert_eq!(
+        w.state.player().talent_mods(w.content()).stealth.fade,
+        theirs
+    );
+}
+
+#[test]
+fn a_duergar_fades_again_only_as_the_cooldown_ends() {
+    let mut w = room();
+    let me = w.state.player;
+    run(&mut w, "use:fade");
+    // The fading wears off first; the cooldown holds on, and greys the row out.
+    let pass = |w: &mut World, seconds: u64| {
+        let now = w.state.time;
+        w.pass_time(std::iter::once(me), now, seconds, &mut Vec::new());
+        w.state.time = now + crate::time::Duration::seconds(seconds);
+        w.perceive(&mut Vec::new());
     };
-    let mine = (w.state.player().talent_mods(w.content()).stealth.fade).expect("the talent");
-    assert_eq!(mine, theirs);
-    // Refused again at once, taking no time, and greyed out in the menu.
+    pass(&mut w, 150);
+    assert!(!has(&w, "invisible") && has(&w, "invisibility"));
+    let cooling = Unavailable::While(crate::test_support::status(&w, "invisibility"));
+    let row = |w: &World| abilities(w).into_iter().find(|(a, _)| *a == Ability::Fade);
+    assert_eq!(row(&w), Some((Ability::Fade, Some(cooling))));
+    let time = w.state.time;
     run(&mut w, "use:fade");
-    assert_eq!(w.state.time, before);
-    let row = abilities(&w).into_iter().find(|(a, _)| *a == Ability::Fade);
-    assert!(
-        matches!(row, Some((_, Some(Unavailable::While(_))))),
-        "{row:?}"
-    );
-    // Two minutes on it wears off; the cooldown holds to five from the fading.
-    let mut gone = None;
-    let mut ready = None;
-    for _ in 0..80 {
-        run(&mut w, "wait");
-        if gone.is_none() && !has(&w, "invisible") {
-            gone = Some(w.state.time.since(before).as_seconds());
-        }
-        if !has(&w, "invisibility") {
-            ready = Some(w.state.time.since(before).as_seconds());
-            break;
-        }
-        run(&mut w, "use:fade");
-        assert!(
-            !has(&w, "invisible") || gone.is_none(),
-            "never again while spent"
-        );
-    }
-    let gone = gone.expect("it wears off");
-    assert!((114..=132).contains(&gone), "two minutes: {gone}");
-    let ready = ready.expect("the cooldown ends");
-    assert!((294..=312).contains(&ready), "five minutes: {ready}");
-    assert!(
-        said(&w)
-            .iter()
-            .any(|l| l == "You can fade from sight again.")
-    );
+    assert!(!has(&w, "invisible") && w.state.time == time, "refused");
+    pass(&mut w, 145);
+    run(&mut w, "wait*2");
+    assert_eq!(times_said(&w, "You can fade from sight again."), 1);
+    assert_eq!(row(&w), Some((Ability::Fade, None)));
     run(&mut w, "use:fade");
-    assert!(has(&w, "invisible"), "and then again");
+    assert!(has(&w, "invisible"));
 }
 
 #[test]

@@ -51,6 +51,19 @@ fn whittle(w: &mut World, made: bool) {
 }
 
 #[test]
+fn waste_not_spares_the_wood_a_failure_would_spoil() {
+    let mut w = world(false);
+    crate::test_support::take(&mut w, "waste_not");
+    gives(&mut w, "short_bow", 1);
+    gives(&mut w, "knife", 1);
+    whittle(&mut w, false);
+    let line = "The work goes wrong, but you know when to stop before the wood spoils.";
+    assert_eq!(times_said(&w, line), 1);
+    let after = worked_after(&w).expect("worked");
+    assert_eq!((after.damaged, after.attempts), (false, 1));
+}
+
+#[test]
 fn wood_is_accepted_and_metal_refused() {
     let mut w = world(false);
     gives(&mut w, "short_bow", 1);
