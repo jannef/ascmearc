@@ -184,6 +184,31 @@ fn in_heavy_rain_even_a_tree_burns_out_alone() {
     assert_eq!(terrain(&w, Pos::new(14, 4)), "grass");
 }
 
+/// A thing that never burns in a burning field: the grass at its foot goes as the grass beside
+/// it does, after its own wait, and where that is spared, so is it.
+#[test]
+fn the_grass_under_what_never_burns_burns_with_the_field() {
+    for (weather, left) in [(Weather::Clear, "scorched_earth"), (Weather::Rain, "grass")] {
+        let mut w = outdoors(weather);
+        field(&mut w, (9, 1), (18, 5), "grass");
+        let stone = Pos::new(13, 3);
+        lay(&mut w, stone, "standing_stone");
+        let start = w.time();
+        ignite(&mut w, &[Pos::new(12, 3)]);
+        let under = |w: &World| {
+            let ground = w.state.current().ground_at(w.content(), stone);
+            w.content().terrain(ground.expect("a ground")).id.clone()
+        };
+        let wait = catch(&w, "grass", weather);
+        at(&mut w, start, wait - 1);
+        assert_eq!(under(&w), "grass", "{weather:?}: not yet");
+        at(&mut w, start, 3600);
+        assert_eq!(terrain(&w, stone), "standing_stone");
+        assert_eq!(under(&w), left, "{weather:?}");
+        assert!(w.state.current().burn_due.is_empty(), "nothing left due");
+    }
+}
+
 /// Under a clear sky a field burns through, ring by ring, at grass's clear catch time: as it
 /// always did.
 #[test]

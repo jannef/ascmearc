@@ -334,6 +334,40 @@ fn the_override_lasts_three_hours_and_replays_and_saves() {
     assert_eq!(loaded.perception, b.perception);
 }
 
+/// The rain of a spell (or a dev action) that has run out left the ground damp, in a save too, and
+/// changes nothing else: a twin that forgot it plays the same turns.
+#[test]
+fn rain_that_ran_out_leaves_damp_ground_and_nothing_else() {
+    let mut w = rainy("courtyard");
+    // Dry for hours before and after, but for what is set.
+    let mut from = w.time();
+    while (0..16)
+        .any(|h| weather_at(w.seed(), from + Duration::hours(h), RAINY.climate(), None).is_rain())
+    {
+        from += Duration::hours(1);
+    }
+    w.apply(&Action::SkipTime(
+        (from + Duration::hours(9)).since(w.time()),
+    ));
+    run(&mut w, "weather:heavy skip:3h wait");
+    assert_eq!(w.state.weather_override, None, "it ran out");
+    let here = w.player_pos();
+    assert!(w.perception().damp(here) > 200);
+    let loaded = crate::save::decode(&crate::save::encode(&w), RAINY.clone()).expect("loads");
+    assert_eq!(loaded.perception, w.perception);
+
+    let mut twin = loaded;
+    twin.state.past_weather = None;
+    for w in [&mut w, &mut twin] {
+        run(w, "wait move:E move:W rest:1h wait");
+    }
+    assert!(w.perception().damp(here) > 0);
+    assert_eq!(twin.perception().damp(here), 0);
+    assert_eq!(texts(&w), texts(&twin));
+    w.state.past_weather = None;
+    assert_eq!(w.state(), twin.state());
+}
+
 #[test]
 fn the_dev_action_takes_no_time() {
     let mut w = rainy("courtyard");
