@@ -101,6 +101,12 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
             "the chance a find is a loose gem {} (anything found, and what creatures drop)",
             percent(value)
         ),
+        FortuneEffect::GoldTouch { dice } => format!(
+            "what you kill turns to gold: {dice} coins for each of its level (at least one's), and \
+             nothing else. No corpse, no loot, and nothing it carried is left but what a \
+             [quest](quests.md) wants. What your allies kill, and what fades when it dies (a \
+             summoned creature), does not turn"
+        ),
         FortuneEffect::Distrusted => {
             "no one makes way for you, whatever else would have them (Noblesse too)".to_string()
         }

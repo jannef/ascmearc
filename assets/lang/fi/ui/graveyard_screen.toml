@@ -57,6 +57,9 @@ text = "Nääntyi nälkään"
 of = "2db8c8"
 text = "Muuttui kiveksi"
 
+[cause_healing]
+text = "Kuoli parantavaan taikaan"
+
 [cause_teleport]
 of = "f80af3"
 text = "Murskautui toiseen taian siirtämänä"

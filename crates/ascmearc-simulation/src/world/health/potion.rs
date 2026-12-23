@@ -94,11 +94,13 @@ impl World {
                 let player = self.state.player;
                 // A heal by magic (`magic_heal.rs`): bleeding stops too.
                 let healed = self.heal_by_magic(player, points, events) > 0;
-                self.say(if healed {
-                    msg::health::WOUNDS_CLOSE_YOU
-                } else {
-                    msg::health::FEEL_HEALTHY
-                });
+                if !self.healing_wounds(player) {
+                    self.say(if healed {
+                        msg::health::WOUNDS_CLOSE_YOU
+                    } else {
+                        msg::health::FEEL_HEALTHY
+                    });
+                }
                 for cure in cures {
                     self.cure(player, cure, events);
                 }

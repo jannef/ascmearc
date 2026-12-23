@@ -71,6 +71,16 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         VigourEffect::SecondRising => {
             "you may rise from the ashes a second time in your life".to_string()
         }
+        VigourEffect::InsideOut { status, hp } => {
+            let status = content.status(status.id());
+            format!(
+                "[magical healing](healing.md#magical-healing) takes the hit points it would \
+                 have given, can kill you, and stops no bleeding; each time {} would harm you, you \
+                 get {hp} hit points back in place of the harm. Your wounds still close by \
+                 themselves",
+                link(Term::Status, &status.id, &status.name)
+            )
+        }
         VigourEffect::StarvingHeals => {
             "hit points come back while you are Starving too (at your usual pace)".to_string()
         }

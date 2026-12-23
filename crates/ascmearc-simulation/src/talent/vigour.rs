@@ -55,6 +55,9 @@ pub enum VigourEffect {
     SecondRising,
     /// Its hit points come back while it is Starving too (Another head).
     StarvingHeals,
+    /// Healing by magic wounds it, and each tick of status `status` gives it `hp` hit points in
+    /// place of the harm (Inside out).
+    InsideOut { status: Ref<StatusDef>, hp: i32 },
     /// Status `status` eases this percent faster (100: twice as fast).
     StatusEases { status: Ref<StatusDef>, value: i32 },
     /// Status `status` lasts this percent longer: each degree takes that much more time to
@@ -124,6 +127,9 @@ pub struct VigourMods {
     pub status_lasts: Vec<(StatusId, i32)>,
     /// Statuses that never lower its scores.
     pub no_penalty: Vec<StatusId>,
+    /// The status whose ticks give it hit points, and how many, while healing by magic wounds it
+    /// (Inside out).
+    pub mended_by: Option<(StatusId, i32)>,
     /// Wounds bleed less: none from a big hit, a degree less from a critical.
     pub clotting: bool,
     /// Degrees more a big hit wounds it.
@@ -244,6 +250,7 @@ impl VigourMods {
             }
             VigourEffect::RebornWhole => self.reborn_whole = true,
             VigourEffect::SecondRising => self.second_rising = true,
+            VigourEffect::InsideOut { status, hp } => self.mended_by = Some((status.id(), hp)),
             VigourEffect::StarvingHeals => self.starving_heals = true,
             VigourEffect::DiseaseImmune => self.disease_immune = true,
             VigourEffect::Immune { to } => {

@@ -137,7 +137,9 @@ impl World {
             let who = self.called_phrase(them);
             self.say(Msg::new(msg::magic::HEALING_FLOWS_INTO).role("who", who));
         } else if on == player {
-            self.say(msg::magic::WOUNDS_CLOSE);
+            if !self.healing_wounds(on) {
+                self.say(msg::magic::WOUNDS_CLOSE);
+            }
         } else if self.perception.sees_actors_at(them.pos) {
             let who = self.called_phrase(them);
             self.say(Msg::new(msg::magic::LOOKS_BETTER).role("who", who));

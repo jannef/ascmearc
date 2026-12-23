@@ -65,9 +65,11 @@ use crate::content::{
     StatusId, Trait, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
+use crate::dice::Dice;
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
-use crate::object;
+use crate::object::{self, Stack};
+use crate::rng::draw;
 use crate::skills::Use;
 use crate::time::GameTime;
 use crate::world::turn::phrase::something;
@@ -120,6 +122,8 @@ pub enum Cause {
     Teleport,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
+    /// Healing magic wounded them (Inside out, `world/health/magic_heal.rs`).
+    Healing,
     /// They paid an oath in blood, and it took the last of it (the Oath's power,
     /// `world/classes/oath_paid.rs`).
     Oath,
@@ -155,6 +159,7 @@ impl Cause {
                 Msg::new(msg::health::EPITAPH_MISCAST).role("spell", name)
             }
             Cause::Altar => msg::health::EPITAPH_ALTAR.into(),
+            Cause::Healing => msg::health::EPITAPH_HEALING.into(),
             Cause::Teleport => msg::health::EPITAPH_TELEPORT.into(),
             Cause::Profane => msg::health::EPITAPH_PROFANE.into(),
             Cause::Oath => msg::health::EPITAPH_OATH.into(),
@@ -178,6 +183,7 @@ impl Cause {
             | Cause::Spell(_)
             | Cause::Miscast(_)
             | Cause::Altar
+            | Cause::Healing
             | Cause::Teleport
             | Cause::Oath
             | Cause::Fire => msg::health::DIE.into(),
@@ -215,6 +221,9 @@ pub(in crate::world) enum Harm {
     Drowning,
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
+    /// Healing magic turned on the one it heals (Inside out): no one killed, and no one earns
+    /// anything.
+    Healing,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
     /// that does not kill).
     Spared,
@@ -909,12 +918,13 @@ impl World {
             }
             Harm::Drowning => self.dies(id, None, None, self.state.time, events),
             // No creature and no status: the place is what killed them, and earns no one anything.
-            Harm::Place | Harm::Fire | Harm::Trap(_) => {
+            Harm::Place | Harm::Fire | Harm::Healing | Harm::Trap(_) => {
                 self.dies(id, None, None, self.state.time, events);
                 if id == self.state.player {
                     self.died_undealt(match harm {
                         Harm::Trap(trap) => Cause::Trap(trap),
                         Harm::Fire => Cause::Fire,
+                        Harm::Healing => Cause::Healing,
                         _ => Cause::Altar,
                     });
                 }
@@ -1045,7 +1055,11 @@ impl World {
             self.partner_dies(id);
             // A patron's open commission is off (`patron.rs`).
             self.patron_dies(id);
-            let lines = self.creature_dies(id, stoned);
+            // Under the player's gold touch it is coins, whatever else it would have been.
+            let gold = (by.filter(|&b| b == player))
+                .and_then(|b| self.state.actors.get(&b))
+                .and_then(|b| b.talent_mods(&self.content).fortune.gold_touch);
+            let lines = self.creature_dies(id, stoned && gold.is_none(), gold);
             self.action
                 .news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
@@ -1057,10 +1071,11 @@ impl World {
     /// Creature `id` dies: it leaves the world, and what it carried (worn and wielded things
     /// too) falls on its cell, on top of what lies there, in the order it carried them, and its
     /// corpse on top of that; `stoned`, it is a statue instead (`statue.rs`);
-    /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`).
+    /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`);
+    /// with `gold`, coins take the place of it all ([`World::turns_to_gold`]).
     /// Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
-    fn creature_dies(&mut self, id: ActorId, stoned: bool) -> Vec<Msg> {
+    fn creature_dies(&mut self, id: ActorId, stoned: bool, gold: Option<Dice>) -> Vec<Msg> {
         let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
@@ -1084,12 +1099,16 @@ impl World {
         // An animated thing's body falls whole or not at all.
         let (mut dropped, broken) = self.remains(&actor);
         let mut lines: Vec<Msg> = self.break_lines(&actor.level, actor.pos, &broken);
-        let loot = self.loot_of(&actor);
-        let content = self.content.clone();
-        self.state.note_dropped(&content, &loot);
-        dropped.extend(loot);
+        if gold.is_none() {
+            let loot = self.loot_of(&actor);
+            let content = self.content.clone();
+            self.state.note_dropped(&content, &loot);
+            dropped.extend(loot);
+        }
         // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
-        let glass = (!stoned).then(|| self.crystals_left(&actor)).flatten();
+        let glass = (!stoned && gold.is_none())
+            .then(|| self.crystals_left(&actor))
+            .flatten();
         // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).
         let glassed = glass.is_some();
         if let Some((crystals, line)) = glass {
@@ -1097,6 +1116,9 @@ impl World {
             lines.extend(line);
         } else if !stoned {
             dropped.extend(self.drops_of(&actor));
+        }
+        if let Some(dice) = gold {
+            lines = self.turns_to_gold(&actor, dice, &mut dropped);
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
         actor.pos = self.drop_cell(&actor.level, actor.pos);
@@ -1111,7 +1133,7 @@ impl World {
             object::add_to_pile(&mut pile, &dropped, &self.content);
             level.set_pile(actor.pos, pile);
         }
-        if !stoned && !glassed {
+        if !stoned && !glassed && gold.is_none() {
             self.leave_corpse(&actor);
             // In a cursed room the dead rise (`curse.rs`).
             lines.extend(self.curse_corpse(&actor));
@@ -1126,6 +1148,23 @@ impl World {
         lines.extend(self.lured_dies(&actor));
         self.action.fallen.push(actor);
         lines
+    }
+
+    /// What `actor`, just killed by the player's gold touch, leaves in place of `dropped`: of it
+    /// only what a quest wants ([`World::untakeable`]), and `dice` coins for each of its level.
+    /// The line that says so, if the player saw it.
+    fn turns_to_gold(&mut self, actor: &Actor, dice: Dice, dropped: &mut Vec<Stack>) -> Vec<Msg> {
+        dropped.retain(|s| self.untakeable(s));
+        let level = i32::from(self.content.creature(actor.true_type()).level).max(1);
+        let mut rng = draw!(self, "gold_touch/{}", actor.id.0);
+        let coins: i32 = (0..level).map(|_| dice.roll(&mut rng)).sum();
+        let coins = u32::try_from(coins).unwrap_or(0).max(1);
+        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins));
+        let seen =
+            actor.level == self.state.current_level && self.perception.sees_actors_at(actor.pos);
+        (seen.then(|| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", self.called_phrase(actor))))
+            .into_iter()
+            .collect()
     }
 
     /// The player strikes `target`, which they `seen` or not, one `blow`, with its noise if

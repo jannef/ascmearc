@@ -190,6 +190,7 @@ fn cause_words(fallen: &Fallen, content: &Content) -> String {
         "own_spell" => return ui(T::CAUSE_OWN_SPELL),
         "miscast" => return ui(T::CAUSE_MISCAST),
         "teleport" => return ui(T::CAUSE_TELEPORT),
+        "healing" => return ui(T::CAUSE_HEALING),
         "unseen" => return ui(T::CAUSE_UNSEEN),
         _ => {}
     }
