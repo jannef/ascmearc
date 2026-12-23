@@ -10,8 +10,9 @@
 //!   in itself); the map is laid in full once the land is made ([`paste`]), and its layers by the
 //!   world as it commits the square ([`embed`]). Its streams run round it to a meeting place
 //!   outside it. Its roads (§3.2): a road port on a side with one of the map's **road ends** lies
-//!   in line with it (`ports.rs`, [`aligned`]: both squares of the edge compute it) and runs
-//!   straight in; a road on a side with none, and a diagonal one, runs from its stub (or the
+//!   in line with it (`ports.rs`, [`aligned`]: both squares of the edge compute it, the west or
+//!   north one's level first) and runs straight in; a road out of line with one, on a side with
+//!   none, or on a diagonal runs from its stub (or the
 //!   cell inside the corner) round the level to the nearest road end, two cells wide; a **track
 //!   end** is joined, one cell wide, to the nearest way or lane port. Each path is the cheapest
 //!   way round what is laid ([`cheapest_path`]), never `road::lay`'s straight lines, so a road
