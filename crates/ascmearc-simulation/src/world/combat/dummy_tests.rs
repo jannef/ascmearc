@@ -20,14 +20,14 @@ const TRAINING: DummyTraining = DummyTraining {
     breaks: 25,
 };
 
-/// A dummy of [`TRAINING`], whose kind would fight the player.
+/// A dummy of [`TRAINING`], no enemy of the player's.
 const STRAW_MAN: &str = r##"
 [[creature]]
 id = "straw_man"
 name = "straw man"
 glyph = "Y"
 fg = "#c8b06a"
-faction = "vermin"
+faction = "peaceful"
 weight = 30000
 level = 1
 base_hp = 10
@@ -111,6 +111,7 @@ fn a_missile_breaks_by_the_dummys_chance_else_drops_beside_it() {
 #[test]
 fn a_blow_that_hits_a_dummy_hurts_and_moves_nothing_and_is_told() {
     let (mut w, dummy) = yard(1);
+    assert!(!w.may_strike(w.state.player, dummy), "no enemy, but struck");
     let before = w.state.actors[&dummy].clone();
     let here = w.player_pos();
     hits(&mut w, dummy);
@@ -125,6 +126,9 @@ fn a_blow_that_hits_a_dummy_hurts_and_moves_nothing_and_is_told() {
 #[test]
 fn a_dummy_never_acts() {
     let (mut w, dummy) = yard(1);
+    let vermin = w.content().factions().id("vermin");
+    let straw_man = w.state.actors.get_mut(&dummy).expect("the dummy");
+    straw_man.rare_mut().faction_override = vermin;
     assert!(
         w.stance(dummy, w.state.player) == crate::content::Stance::Hostile,
         "it would strike"
@@ -180,18 +184,27 @@ fn blows_past_its_value_teach_nothing_and_say_so_once() {
     assert_eq!(times_said(&w, LEARNED_ALL), 1);
 }
 
-/// The skill and the style each learn nothing more: told of each once, not in turn at every blow.
+/// The skill and the style of one blow are told of together, and a style that comes to the value
+/// later on its own.
 #[test]
-fn a_skill_and_a_style_past_its_value_are_each_said_once() {
+fn a_skill_and_a_style_past_its_value_are_said_once_not_in_turn() {
     let (mut w, dummy) = yard(1);
     w.player_mut().stance = w.content().stances().find("stone").expect("a stance");
     at(&mut w, "unarmed", 20);
-    at(&mut w, "stone_style", 20);
-    for _ in 0..3 {
+    for (style, said) in [(20, 1), (0, 1)] {
+        let mut w = w.clone();
+        at(&mut w, "stone_style", style);
+        for _ in 0..3 {
+            hits(&mut w, dummy);
+            run(&mut w, "move:E");
+        }
+        assert_eq!(times_said(&w, LEARNED_ALL), said, "the style at {style}");
+        at(&mut w, "stone_style", 20);
         hits(&mut w, dummy);
         run(&mut w, "move:E");
+        let then = said + usize::from(style < 20);
+        assert_eq!(times_said(&w, LEARNED_ALL), then, "from {style} to 20");
     }
-    assert_eq!(times_said(&w, LEARNED_ALL), 2);
 }
 
 /// An archer three cells off with ten arrows, bows at `bows`, shoots and hits.

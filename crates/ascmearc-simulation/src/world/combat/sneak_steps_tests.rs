@@ -37,6 +37,13 @@ fn a_weapon_skills_step_is_its_values_and_no_other_skills() {
         }
     }
     assert_eq!(w.sneak_multiplier(player, None), everyone, "no skill");
+    // A talent's step comes on top of the skill's.
+    let daggers = at(&mut w, "daggers", 100);
+    let before = w.sneak_multiplier(player, Some(daggers));
+    w.player_takes("ambusher", None);
+    let talent = w.state.player().talent_mods(&w.content).stealth.sneak_step;
+    assert!(talent > 0);
+    assert_eq!(w.sneak_multiplier(player, Some(daggers)), before + talent);
 }
 
 #[test]

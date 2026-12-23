@@ -504,7 +504,10 @@ fn whirl_and_staff_sweep_strike_all_around() {
         ("staff_sweep", &["wt_staff"]),
     ] {
         let mut w = whirler(map, held);
-        let price = w.active_price(ability(&w, id), blow_price(&w));
+        let active = w.content().weapon_ability(ability(&w, id)).active;
+        let percent = i64::from(active.expect("an active").percent);
+        assert!(percent > 100, "{id}");
+        let price = blow_price(&w) * percent / 100;
         let (player, mut events) = (w.player_id(), Vec::new());
         let spent = w.use_weapon(id, Aimed::Nothing, &mut events);
         assert_eq!(spent, Spent::Turn(price), "{id}");
