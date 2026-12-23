@@ -29,8 +29,8 @@ pub(super) struct DrawFacts {
     tread: u32,
 }
 
-/// A cell of the map's light ([`LightCells`]) but its reach: the base light's red, green, and
-/// blue, the sky's light with its alpha, and the ease's bytes.
+/// A cell of the map's light ([`LightCells`]) but its reach and what casts: the base light's red,
+/// green, and blue, the sky's light with its alpha, and the ease's bytes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Pod, Zeroable)]
 pub(super) struct LightFacts {

@@ -29,11 +29,12 @@ pub use frame::{
 };
 pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
 pub use layers::{
-    Atlas, BURN_LOOKS, Bitmap, Burn, BurnField, BurnLook, BurnParams, CAST_DROP, CAST_JOIN, Cells,
-    CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS,
-    GROUND_PROFILES, GridAnim, GridAnims, HIDDEN, Light, LightCells, LightEase, LightMode,
-    LightParams, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE, SDF_RANGE, SHEEN_LOOK,
-    SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, air_word, creature_byte, field_light_bytes,
+    Atlas, BURN_LOOKS, Bitmap, Burn, BurnField, BurnLook, BurnParams, CAST_DROP, CAST_JOIN,
+    Casters, Cells, CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE,
+    Flicker, GRID_ANIMS, GROUND_PROFILES, GridAnim, GridAnims, HIDDEN, Light, LightCells,
+    LightEase, LightMode, LightParams, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight, SDF_EDGE,
+    SDF_RANGE, SHEEN_LOOK, SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, air_word, creature_byte,
+    field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use picture::{PICTURE_TINTS, Picture, PictureParams};
