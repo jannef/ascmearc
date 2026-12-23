@@ -297,6 +297,7 @@ mod tests {
             buries: 3,
             color: crate::color::Rgb::new(232, 238, 244),
             shade: crate::color::Rgb::new(208, 216, 230),
+            drift: 0,
             band: Vec::new(),
         }
     }

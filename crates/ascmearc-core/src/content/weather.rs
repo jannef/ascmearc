@@ -75,7 +75,9 @@ pub struct SnowDef {
     /// Presentation only: the snow's colour in full light, and in shade (the shader's).
     pub color: crate::color::Rgb,
     pub shade: crate::color::Rgb,
-    /// Presentation only: how much deeper, in percent, snow shut in by walls all round is drawn.
+    /// Presentation only: how much deeper, in percent, snow shut in by walls all round is drawn
+    /// (none by default).
+    #[serde(default)]
     pub drift: u16,
     /// The depth bands, deepest last: what a step costs and what look mode calls it.
     pub band: Vec<SnowBand>,
@@ -575,7 +577,7 @@ mod tests {
         let snowy = |from: &str, to: &str| {
             let snow = "[snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\n\
                 settled = 350\nsettle = 1\npacked = 450\ntread = 40\nmelt = 3000\nburies = 3\n\
-                color = \"#e8eef4\"\nshade = \"#b4c4dc\"\ndrift = 0\n[[snow.band]]\nid = \"dusting\"\n\
+                color = \"#e8eef4\"\nshade = \"#b4c4dc\"\n[[snow.band]]\nid = \"dusting\"\n\
                 word = \"snow-dusted\"\nfrom = 1\nstep = 0\n";
             file(&good, "") + &snow.replace(from, to)
         };
