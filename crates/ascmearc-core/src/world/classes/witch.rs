@@ -31,8 +31,7 @@ impl World {
         };
         let hexes = self.own_hexes_in_sight();
         if hexes.is_empty() {
-            self.say(msg::classes::NO_ONE_UNDER_HEX);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::NO_ONE_UNDER_HEX);
         }
         let price = self.price_of(player, ActionKind::Cast);
         self.say(msg::classes::CACKLE);

@@ -8,7 +8,8 @@ use crate::content::Trait;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{
-    Rolled, Scene, blow_label, draws, kobold_at, rig_blow, scene, spell_id, status, times_said,
+    Rolled, Scene, blow_label, draws, kobold_at, rig_blow, said_in_order, scene, spell_id, status,
+    times_said,
 };
 use crate::world::*;
 use std::sync::LazyLock;
@@ -57,6 +58,7 @@ fn the_cloak_burns_whoever_lands_a_blow_in_melee_and_only_them() {
     let (mut w, player, kobold) = cloaked(1, 1000);
     let mut events = Vec::new();
     w.wound(kobold, player, AttackKind::Melee, &mut events);
+    w.say_news();
     let lost = 1000 - w.state.actors[&kobold].hp;
     assert!((1..=6).contains(&lost), "1d6, not {lost}");
     assert!(times_said(&w, "The fire burns the kobold.") > 0);
@@ -132,6 +134,7 @@ fn a_kill_of_the_cloak_is_the_wearers_unlike_the_barbs() {
     w.wound(kobold, player, AttackKind::Melee, &mut Vec::new());
     assert!(!w.state.actors.contains_key(&kobold), "burnt to death");
     assert!(w.player_xp() > xp, "it earned its experience");
+    w.say_news();
     assert!(times_said(&w, "The kobold dies.") > 0, "{:?}", w.messages());
 }
 
@@ -152,11 +155,7 @@ fn striking_the_cloaked(rolled: Rolled, hp: i32) -> World {
 fn a_player_whose_blow_lands_on_a_cloaked_foe_is_burnt() {
     let mut w = striking_the_cloaked(Rolled::Hit, 1000);
     w.apply(&Action::Move(Dir::E));
-    assert!(
-        times_said(&w, "The fire burns you.") > 0,
-        "{:?}",
-        w.messages()
-    );
+    said_in_order(&w, "You hit the kobold", "The fire burns you.");
     assert!(w.state.player().hp < 1000);
 }
 
@@ -197,7 +196,7 @@ fn a_creatures_bite_on_the_cloaked_is_answered_in_its_own_turn() {
         w.state.actors[&kobold].hp < 1000,
         "the fire answered the bite"
     );
-    assert!(times_said(&w, "The fire burns the kobold.") > 0);
+    said_in_order(&w, "The kobold hits you", "The fire burns the kobold.");
 }
 
 fn pond(seed: u64) -> World {

@@ -128,7 +128,7 @@ which is the path reduced effects take, to the byte.
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,
   or easing, so their specks change only when the turn's light does.
 - **The CPU's shading mirrors the shader's**: `shade` in `crates/ascmearc-shade` is the one CPU
-  shading (the death scene's sheet, the terminal); change both together.
+  shading (the terminal's); change both together.
 - **A constant copied between Rust and WGSL** is held by a `shader_constants_match` test in the
   Rust module (`render::shader_source`, `render::shader_const`): a one-sided edit fails
   `cargo test`. Animation curves live in `render/anim.rs` and the engine's `anim.wgsl`.
@@ -241,7 +241,9 @@ buffers (#3293). **A new screen reachable from the title glazes its panel** (`Pa
 ### The death scene
 
 The world where the run ended drains, turns to parchment, and burns away into the night
-(`[death]` in `title.toml`). It copies only what the map showed.
+(`[death]` in `title.toml`). It burns the picture of the run's last frame (`Frame::keep`, then
+`Frame::picture`), and nothing else of the run is drawn after that frame: the title scene lies
+whole under the picture. The terminal shows the last map in ink on the paper, and no fire.
 Tune with `--content-dir assets --replay <a death> --freeze-time T --capture`.
 
 ### Fire transitions

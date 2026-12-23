@@ -459,8 +459,7 @@ impl World {
     /// Takes no time; refused with none pending.
     pub(in crate::world) fn answer_parting(&mut self, choice: PartingChoice) -> Spent {
         let Some(pending) = self.state.parting.take() else {
-            self.say(msg::people::NOTHING_TO_DECIDE);
-            return Spent::Nothing;
+            return self.refuse(msg::people::NOTHING_TO_DECIDE);
         };
         let content = self.content.clone();
         let Some(def) = content.quest_id(&pending.quest).map(|q| content.quest(q)) else {

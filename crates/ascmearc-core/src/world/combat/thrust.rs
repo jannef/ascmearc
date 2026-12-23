@@ -77,10 +77,9 @@ impl World {
         let seen = self.perception.sees_actors_at(behind);
         if attacker == self.state.player {
             // Said after the first blow's own lines, as a kill's news is.
-            let lines = self.aside(|w| {
+            self.told_after(|w| {
                 w.strike_melee((attacker, them), seen, blow, false, events);
             });
-            self.action.news.extend(lines);
         } else {
             self.strike_melee((attacker, them), seen, blow, false, events);
         }

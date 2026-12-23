@@ -222,8 +222,7 @@ impl World {
         let shaping =
             (me.rare().underneath.as_ref()).and_then(|u| me.effects.get(u.status).copied());
         let Some(effect) = shaping.filter(|_| me.shaped_by_itself()) else {
-            self.say(msg::health::NO_SHAPE_TO_RESUME);
-            return Spent::Nothing;
+            return self.refuse(msg::health::NO_SHAPE_TO_RESUME);
         };
         self.end_statuses(player, &[effect.status], events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))

@@ -191,8 +191,7 @@ fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
 
 // Whether console cell `cell` is a wall in sight: lit, and solid terrain the player knows
 // (`OPAQUE` and `BLOCKS`: a wall, a closed door, what is set in a wall), for shape
-// light. The title's and the death scene's dark cells (`VisualLight::show`'s walls) are opaque
-// but block nothing, so they are none.
+// light.
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
     return (light_flags(cell + vec2(LIGHT_MARGIN)) & wall) == wall;

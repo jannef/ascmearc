@@ -34,13 +34,11 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         let Some(fading) = me.talent_mods(&content).stealth.fade else {
-            self.say(msg::character::NO_WAY_TO_FADE);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_WAY_TO_FADE);
         };
         if let Some(status) = fade_refused(&content, me, fading) {
             let name = content.status_phrase(status);
-            self.say(Msg::new(msg::character::CANNOT_FADE_WHILE).role("status", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::CANNOT_FADE_WHILE).role("status", name));
         }
         self.fade(player, fading, events);
         Spent::NoTime

@@ -4,7 +4,9 @@
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
 use crate::content::Power;
-use crate::test_support::{Rolled, actor_at, noticed, rig_blow, scene, wear};
+use crate::test_support::{
+    Rolled, actor_at, noticed, rig_blow, rig_trial, said_in_order, scene, wear,
+};
 use crate::world::*;
 
 const CREATURES: &str = r##"
@@ -30,11 +32,12 @@ base_hp = 1000
 "##;
 
 /// A hall of `map` where nobody but the player acts, of seed 1, everyone noticed: `a` and `w`
-/// foes, `b` a peaceful one, the one at `x` wielding Gār.
+/// foes, `b` a peaceful one, `F` one with death throes, the one at `x` wielding Gār.
 fn armed(map: &str, x: i32) -> World {
     let foe = "creature = \"th_foe\"";
     let hall = (scene(map).legend('a', foe).legend('w', foe))
         .legend('b', "creature = \"th_friend\"")
+        .legend('F', "creature = \"fire_elemental\"")
         .file("data/creatures/zz_th_test.toml", CREATURES);
     let mut w = hall.seed(1).still().world();
     noticed(&mut w);
@@ -87,10 +90,22 @@ fn a_hit_strikes_the_one_behind_too() {
         "{struck:?}"
     );
     // Said after the first blow's line.
-    let lines = crate::test_support::said(&w);
-    let line = |name: &str| lines.iter().position(|l| l.contains(name));
-    let (at_foe, at_friend) = (line("the foe"), line("the friend"));
-    assert!(at_foe.is_some() && at_friend > at_foe, "{lines:#?}");
+    said_in_order(&w, "the foe", "the friend");
+}
+
+#[test]
+fn a_kill_behind_is_said_before_the_death_throes() {
+    let mut w = armed("#######\n#@aF..#\n#######", 1);
+    let behind = at(&w, 3);
+    w.state.actors.get_mut(&behind).expect("there").hp = 1;
+    let thrust = Action::Move(Dir::E);
+    rig_trial(
+        &mut w,
+        |w| w.apply(&thrust),
+        |w, _| !w.state.actors.contains_key(&behind),
+    );
+    w.apply(&thrust);
+    said_in_order(&w, "The fire elemental dies.", "comes apart in flame");
 }
 
 #[test]

@@ -293,8 +293,9 @@ impl World {
         let Some(kind) =
             (self.content.creature_id(creature)).filter(|&c| Some(c) != self.content.ids().player)
         else {
-            self.say(Msg::new(msg::allies::NO_SUCH_CREATURE).role("creature", Arg::id(creature)));
-            return Spent::Nothing;
+            return self.refuse(
+                Msg::new(msg::allies::NO_SUCH_CREATURE).role("creature", Arg::id(creature)),
+            );
         };
         let player = self.state.player;
         // On the overworld, which has no creatures, they join the retinue at once.
@@ -305,8 +306,7 @@ impl World {
             self.summon_cells(player, DEV_SPREAD)
         };
         if cells.is_empty() {
-            self.say(msg::allies::NO_ROOM_BESIDE_YOU);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::NO_ROOM_BESIDE_YOU);
         }
         let until = lasts.map(|d| self.state.time + d);
         let mut made = 0;
@@ -324,8 +324,7 @@ impl World {
             made += 1;
         }
         if made == 0 {
-            self.say(msg::allies::LEAD_NO_MORE);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::LEAD_NO_MORE);
         }
         let def = self.content.creature(kind);
         let what = fight::creature(def).count(made);
@@ -476,8 +475,7 @@ impl World {
         let player = self.state.player;
         let mut allies = self.allies_here(player);
         if allies.is_empty() {
-            self.say(msg::allies::NO_ONE_TO_CALL);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::NO_ONE_TO_CALL);
         }
         // An escort is set on nothing (`escort.rs`): it says so, and the rest go.
         if let Command::SetOn(_) = command
@@ -491,8 +489,7 @@ impl World {
         if let Command::SetOn(at) = command
             && !self.perception.is_visible(at)
         {
-            self.say(msg::allies::SET_ON_UNSEEN);
-            return Spent::Nothing;
+            return self.refuse(msg::allies::SET_ON_UNSEEN);
         }
         let pack = self.pack_args(&allies);
         for &id in &allies {

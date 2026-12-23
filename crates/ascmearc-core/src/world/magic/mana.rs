@@ -171,8 +171,7 @@ impl World {
         let cost = (self.state.player()).mana_cost(&self.content, i32::from(amount));
         if !self.spend_mana(player, i32::from(amount)) {
             let left = self.state.player().mana;
-            self.say(Msg::new(msg::magic::ONLY_MANA_DEV).role("left", i64::from(left)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::magic::ONLY_MANA_DEV).role("left", i64::from(left)));
         }
         self.say(Msg::new(msg::magic::SPEND_MANA_DEV).role("cost", i64::from(cost)));
         Spent::NoTime
@@ -188,17 +187,14 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         let Some(blood) = me.talent_mods(&content).magic.blood_magic else {
-            self.say(msg::magic::NO_BLOOD_MAGIC);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NO_BLOOD_MAGIC);
         };
         if me.hp <= blood.hp {
-            self.say(msg::magic::TOO_LITTLE_BLOOD);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::TOO_LITTLE_BLOOD);
         }
         let max = me.max_mana();
         if me.mana >= max {
-            self.say(msg::magic::MANA_FULL);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::MANA_FULL);
         }
         let me = self.player_mut();
         me.mana = (me.mana + blood.mana).min(max);

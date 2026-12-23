@@ -42,32 +42,26 @@ impl World {
         let player = self.state.player;
         let trained = crate::ability::Ability::Intimidate.had_by(self.state.player(), &content);
         if !trained {
-            self.say(msg::skills::INTIMIDATE_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::INTIMIDATE_UNTRAINED);
         }
         let rules = content.intimidate();
         let here = self.player_pos();
         if at == here {
-            self.say(msg::skills::INTIMIDATE_YOURSELF);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::INTIMIDATE_YOURSELF);
         }
         if at.dist2(here) > radius2(rules.range) {
-            self.say(msg::skills::OUT_OF_RANGE);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::OUT_OF_RANGE);
         }
         let Some(foe) = self.seen_creature_at(at) else {
-            self.say(msg::skills::NO_ONE_TO_INTIMIDATE);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_ONE_TO_INTIMIDATE);
         };
         let who = self.called_phrase(&self.state.actors[&foe]);
         let about = |id| Msg::new(id).role("who", who.clone());
         if !self.may_strike(player, foe) {
-            self.say(about(msg::skills::NO_FOE));
-            return Spent::Nothing;
+            return self.refuse(about(msg::skills::NO_FOE));
         }
         if self.has_trait(foe, Trait::Mindless) {
-            self.say(about(msg::skills::NO_HEART));
-            return Spent::Nothing;
+            return self.refuse(about(msg::skills::NO_HEART));
         }
         let price = self.price_of(player, ActionKind::Intimidate);
         self.say(about(msg::skills::THREATEN));

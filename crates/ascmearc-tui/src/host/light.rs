@@ -1,7 +1,7 @@
 //! The map's light in the terminal (docs/design/tui-client.md §4): one flat light a cell, made
 //! on the CPU from what the frame carries for the GPU's compose pass. Steady: no flicker,
-//! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is the
-//! client's (`ascmearc_shade::shade`).
+//! clouds, shadows, ease, or free lights (a missile's, a spell's). The shading itself is
+//! `ascmearc_shade::shade`.
 
 use ascmearc_engine::{Light, LightCells, LightParams};
 use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};

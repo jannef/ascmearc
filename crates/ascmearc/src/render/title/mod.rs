@@ -24,10 +24,11 @@ mod paint;
 mod sky;
 mod water;
 
-pub use easel::{Easel, lin};
+pub use easel::{Easel, lin, nth};
 
 use crate::looks::TitleScene;
-use crate::render::free_glyph::SkyMask;
+use crate::render::color::LinearRgba;
+use crate::render::free_glyph::{FreeGlyph, SkyMask};
 use glam::{IVec2, UVec2, Vec2, Vec3};
 use land::{Land, glare, lights};
 use noise::smooth;
@@ -64,6 +65,20 @@ pub struct Mark {
     /// Drawn only over the open sky ([`Painting::sky`]): a cloud's dab, which the land hides
     /// pixel by pixel as it drifts behind a crest.
     pub behind: bool,
+}
+
+impl Mark {
+    /// Its free glyph, no brighter than `most` (1 without bloom), a glyph's cell `cell` pixels.
+    pub fn glyph(self, cell: Vec2, most: f32) -> FreeGlyph {
+        let rgb = self.rgb.max(Vec3::ZERO).min(Vec3::splat(most));
+        let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, self.alpha);
+        FreeGlyph {
+            scale: self.scale,
+            turn: self.turn,
+            under_sky: self.behind,
+            ..FreeGlyph::upright(self.at - cell / 2.0, self.ch, color)
+        }
+    }
 }
 
 /// Which of the scene's motions are on (the effect switches).

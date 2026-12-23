@@ -317,8 +317,7 @@ impl World {
     /// level now, whatever its cap and chance. Takes no time.
     pub(in crate::world) fn spawn_dev(&mut self) -> crate::world::Spent {
         if self.danger_at(self.spawn_place()) == 0 {
-            self.say(msg::creatures::NO_DANGER_DEV);
-            return crate::world::Spent::Nothing;
+            return self.refuse(msg::creatures::NO_DANGER_DEV);
         }
         match self.attempt(true) {
             Some(actor) => {

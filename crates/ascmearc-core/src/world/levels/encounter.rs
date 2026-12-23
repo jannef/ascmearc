@@ -926,16 +926,14 @@ impl World {
             Some(_) => msg::levels::PENDING_REFUSED,
             None => msg::levels::ANSWER_FIRST,
         };
-        self.say(refused);
-        Some(Spent::Nothing)
+        Some(self.refuse(refused))
     }
 
     /// `encounter:CHOICE` ([`crate::action::Action::Encounter`]): the answer to the pending
     /// encounter. Refused (no time) with nothing pending or a choice it does not offer.
     pub(in crate::world) fn answer_encounter(&mut self, choice: Choice) -> Spent {
         let Some(pending) = self.state.encounter.clone() else {
-            self.say(msg::levels::NOTHING_TO_DECIDE);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::NOTHING_TO_DECIDE);
         };
         let content = self.content.clone();
         let Some((_, entry)) = content
@@ -949,8 +947,7 @@ impl World {
         let offered = super::talk_past::offered(&pending, entry, self.state.player(), &content);
         let name = party_name(&self.state.campaign, entry);
         if !offered.contains(&choice) {
-            self.say(msg::levels::NOT_A_CHOICE);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::NOT_A_CHOICE);
         }
         self.state.encounter = None;
         let player = self.state.player;
@@ -1047,18 +1044,15 @@ impl World {
     pub(in crate::world) fn meet_dev(&mut self, id: &str, forced: Option<Forced>) -> Spent {
         let content = self.content.clone();
         let Some((_, entry)) = content.view(&self.state.campaign).encounter_entry(id) else {
-            self.say(Msg::new(msg::levels::NO_ENCOUNTER_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::levels::NO_ENCOUNTER_DEV).role("id", Arg::id(id)));
         };
         let cell = self.player_pos();
         let local = content.local_area(&self.state.campaign, &local_area_id(cell));
         if self.state.current().record.kind != LevelKind::Overworld || local.is_none() {
-            self.say(msg::levels::NO_LOCAL_AREA_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::NO_LOCAL_AREA_DEV);
         }
         if content.meetings().is_none() {
-            self.say(msg::levels::NO_ENCOUNTER_RULES_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::NO_ENCOUNTER_RULES_DEV);
         }
         let side = self.arrival_side();
         let step = price_of_travel(&content, local.map(|l| l.terrain));

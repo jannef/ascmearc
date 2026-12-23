@@ -27,19 +27,16 @@ impl World {
     pub(in crate::world) fn wedge(&mut self, dir: Dir) -> Spent {
         let player = self.state.player;
         if !Ability::Wedge.had_by(self.state.player(), &self.content) {
-            self.say(msg::skills::WEDGE_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::WEDGE_UNTRAINED);
         }
         let at = self.player_pos().step(dir);
         let closed = (self.state.current().terrain.get(at))
             .is_some_and(|t| self.content.terrain(*t).is_closed_door());
         if !closed {
-            self.say(msg::skills::NO_DOOR_TO_WEDGE);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_DOOR_TO_WEDGE);
         }
         if self.state.current().wedged.contains_key(&at) {
-            self.say(msg::skills::WEDGED_ALREADY);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::WEDGED_ALREADY);
         }
         let points = self
             .state

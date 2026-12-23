@@ -38,14 +38,12 @@ impl World {
     pub(in crate::world) fn disarm(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let player = self.state.player;
         if !Ability::Disarm.had_by(self.state.player(), &self.content) {
-            self.say(msg::skills::DISARM_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::DISARM_UNTRAINED);
         }
         let at = self.player_pos().step(dir);
         let known = self.state.current().traps.get(&at).filter(|t| t.known);
         let Some(kind) = known.map(|t| t.kind) else {
-            self.say(msg::skills::NO_KNOWN_TRAP);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_KNOWN_TRAP);
         };
         let price = self.price_of(player, ActionKind::Disarm);
         let modifier = self.disarm_modifier();

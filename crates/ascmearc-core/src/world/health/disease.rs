@@ -314,14 +314,13 @@ impl World {
     /// disease `id`. Refused for an unknown disease, or one they carry already. Takes no time.
     pub(in crate::world) fn infect_dev(&mut self, id: &str) -> Spent {
         let Some(disease) = self.content.disease_id(id) else {
-            self.say(Msg::new(msg::health::NO_DISEASE).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::health::NO_DISEASE).role("id", Arg::id(id)));
         };
         let player = self.state.player;
         let name = Arg::id(self.content.disease(disease).name.clone());
         if !self.infect(player, disease, None) {
-            self.say(Msg::new(msg::health::CARRY_DISEASE_ALREADY).role("name", name.clone()));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::health::CARRY_DISEASE_ALREADY).role("name", name.clone()));
         }
         self.say(Msg::new(msg::health::CATCH_DISEASE).role("name", name));
         Spent::NoTime
