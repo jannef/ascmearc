@@ -17,12 +17,37 @@ use crate::action::AttackKind;
 use crate::content::{DummyTraining, WeaponSkillId};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::rng::draw;
+use crate::rng::{Rng, draw};
 use crate::world::{ActorId, World};
 
-/// Said at the first blow with a skill or style at the value past which a dummy teaches nothing.
-#[cfg(test)]
-pub(crate) const LEARNED_ALL: &str = "You have learned all the dummy can teach you.";
+impl DummyTraining {
+    /// Whether an attack of `kind` with a weapon skill or style at `value` still learns here.
+    pub(super) fn teaches(self, kind: AttackKind, value: u16) -> bool {
+        value
+            < match kind {
+                AttackKind::Ranged => self.ranged,
+                _ => self.melee,
+            }
+    }
+
+    /// Where a missile loosed at the dummy on `at` comes down, with a `breaks` chance of its own:
+    /// nowhere by the dummy's chance (never one that never breaks), else on one of the `free`
+    /// cells beside it, or on the dummy's own when there is none.
+    pub(super) fn catches(
+        self,
+        (at, free): (Pos, &[Pos]),
+        breaks: u32,
+        rng: &mut Rng,
+    ) -> Option<Pos> {
+        if breaks > 0 && self.breaks > 0 && rng.chance(self.breaks) {
+            return None;
+        }
+        Some(match free.len() {
+            0 => at,
+            n => free[rng.index(n)],
+        })
+    }
+}
 
 impl World {
     /// What actor `id` teaches as a target dummy, if it is one.
@@ -48,12 +73,8 @@ impl World {
             self.practise(skill, true, level);
             return;
         };
-        let most = match kind {
-            AttackKind::Ranged => training.ranged,
-            _ => training.melee,
-        };
         let value = self.state.player().weapon_skills.get(skill).value;
-        if u16::from(value) >= most {
+        if !training.teaches(kind, u16::from(value)) {
             if self.state.dummy_told.replace((skill, value)) != Some((skill, value)) {
                 self.action
                     .news
@@ -65,35 +86,26 @@ impl World {
     }
 
     /// A missile (`lands`, if anything comes down) loosed at the dummy on cell `at`, hit or
-    /// miss, with a `breaks` chance of its own: it is destroyed by the dummy's chance (never one
-    /// that never breaks), else drops into a free cell beside the dummy (one gameplay draw for
-    /// which), or on the dummy's own when there is none.
+    /// miss, with a `breaks` chance of its own, comes down as the dummy
+    /// [`catches`](DummyTraining::catches) it.
     pub(super) fn dummy_catches(
         &mut self,
         dummy: ActorId,
         at: Pos,
         (lands, breaks): (Option<Stack>, u32),
     ) {
-        let Some(training) = self.dummy(dummy) else {
+        let (Some(training), Some(lands)) = (self.dummy(dummy), lands) else {
             return;
         };
-        let Some(lands) = lands else {
-            return;
-        };
-        let mut rng = draw!(self, "dummy/catch/{}", self.state.actors.key(dummy));
-        if breaks > 0 && training.breaks > 0 && rng.chance(training.breaks) {
-            return;
-        }
         let level = self.state.current();
         let free: Vec<Pos> = (Dir::ALL.iter())
             .map(|d| at.step(*d))
             .filter(|p| level.is_walkable(&self.content, *p))
             .filter(|p| self.state.actor_at(level.id(), *p).is_none())
             .collect();
-        let cell = match free.len() {
-            0 => at,
-            n => free[rng.index(n)],
-        };
-        self.come_down(cell, lands);
+        let mut rng = draw!(self, "dummy/catch/{}", self.state.actors.key(dummy));
+        if let Some(cell) = training.catches((at, &free), breaks, &mut rng) {
+            self.come_down(cell, lands);
+        }
     }
 }

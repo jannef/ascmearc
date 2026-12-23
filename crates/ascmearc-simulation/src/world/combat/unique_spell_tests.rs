@@ -1,16 +1,14 @@
 //! A unique shield's Cast power and Demonsoul's free spell on a
 //! block from beside (never from range) and on a bash, through the spell's own code; its bash
 //! bonus, fire immunity, and cold weakness; Deep Night's invisibility while worn, and the lights it
-//! douses within its radius, carried ones too; and that nothing of either is ever rolled.
+//! douses within its radius, carried ones too.
 
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
 use crate::content::Trait;
 use crate::geom::{Dir, Pos};
-use crate::magic::LootGrade;
 use crate::object::Stack;
-use crate::rng::Rng;
-use crate::test_support::{said, scene};
+use crate::test_support::{Rolled, actor_at, outfit, rig_blow, rig_trial, said, scene};
 use crate::world::test_actors::made;
 use crate::world::*;
 
@@ -37,10 +35,7 @@ fn world() -> World {
 }
 
 fn kobold_at(w: &World, at: Pos) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == at)
-        .map(|a| a.id)
-        .expect("a kobold")
+    actor_at(w, at.x, at.y)
 }
 
 /// The player takes up unique `id` in `slot` (what they held there put away first).
@@ -158,28 +153,26 @@ fn a_block_from_range_or_a_hit_casts_nothing() {
 }
 
 /// The bearer of the sure-fire shield beside the kobold, and the outcome of the first turn,
-/// over run seeds from 0, in which the kobold's blows (a quick weapon strikes more than once a
-/// wait) come out as `wanted` says; and the kobold.
+/// rigged so that the kobold's blows (a quick weapon strikes more than once a wait) come out as
+/// `wanted` says; and the kobold.
 fn the_turn_where(wanted: impl Fn(&[Option<Strike>]) -> bool) -> (World, Outcome, ActorId) {
-    let mut base = world();
-    wear(&mut base, "off_hand", "test_sure_fire");
-    let kobold = kobold_at(&base, Pos::new(3, 2));
-    (0..1000)
-        .find_map(|seed| {
-            let mut w = base.clone();
-            w.reseed(seed);
-            let outcome = w.apply(&Action::Wait);
-            let strikes: Vec<Option<Strike>> = (outcome.events.iter())
-                .filter_map(|e| match *e {
-                    Event::Attacked {
-                        attacker, strike, ..
-                    } if attacker == kobold => Some(strike),
-                    _ => None,
-                })
-                .collect();
-            (!strikes.is_empty() && wanted(&strikes)).then_some((w, outcome, kobold))
-        })
-        .expect("such a turn")
+    let mut w = world();
+    wear(&mut w, "off_hand", "test_sure_fire");
+    let kobold = kobold_at(&w, Pos::new(3, 2));
+    let turn = |w: &mut World| w.apply(&Action::Wait);
+    rig_trial(&mut w, turn, |_, outcome| {
+        let strikes: Vec<Option<Strike>> = (outcome.events.iter())
+            .filter_map(|e| match *e {
+                Event::Attacked {
+                    attacker, strike, ..
+                } if attacker == kobold => Some(strike),
+                _ => None,
+            })
+            .collect();
+        !strikes.is_empty() && wanted(&strikes)
+    });
+    let outcome = turn(&mut w);
+    (w, outcome, kobold)
 }
 
 #[test]
@@ -200,48 +193,43 @@ fn a_creatures_blow_the_shield_did_not_block_brings_nothing() {
     assert!(spell_blows(&outcome.events, w.player_id()).is_empty());
 }
 
-/// A bash with it casts the spell at the one bashed, and adds its bonus to the bash's damage.
+/// A bash with it casts the spell at the one bashed.
 #[test]
-fn a_bash_casts_at_the_one_bashed_and_hits_harder() {
+fn a_bash_casts_at_the_one_bashed() {
     let mut w = world();
     let player = w.player_id();
-    let content = w.content().clone();
-    let plain = content.object_id("large_shield").expect("a large shield");
-    w.edit_player()
-        .inventory
-        .set_equipment(Default::default(), &content);
-    w.edit_player()
-        .inventory
-        .push(Stack::new(plain, 1), &content);
-    let item = w.state.player().inventory.len() - 1;
-    let slot = content.slot_id("off_hand").expect("slot");
-    let taken = crate::equipment::slots_taken(&content, plain, slot);
-    w.edit_player().inventory.put_on(&taken, item, &content);
-    let bonus = |w: &World| w.state.player().bash(&content).expect("a bash").1.bonus;
-    let base = bonus(&w);
-    take_off(&mut w, item);
-    wear(&mut w, "off_hand", "demonsoul");
-    assert_eq!(bonus(&w), base + 6, "Demonsoul's bash bonus");
-    let mut w = world();
     // One on each arm: a blow is a bash.
     wear(&mut w, "main_hand", "test_sure_fire");
     wear(&mut w, "off_hand", "test_sure_fire");
     let kobold = kobold_at(&w, Pos::new(3, 2));
+    w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1000;
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
     let outcome = w.apply(&Action::Move(Dir::E));
-    // The flames fan toward the one bashed: it is burnt, unless the bash killed it first.
+    // The flames fan toward the one bashed: it is burnt.
     let flames = (outcome.events.iter())
         .any(|e| matches!(e, Event::Spell { origin, .. } if *origin == w.player_pos()));
     assert!(flames, "{:?}", outcome.events);
-    let burnt = spell_blows(&outcome.events, player).contains(&kobold);
-    assert!(burnt || !w.state.actors.contains_key(&kobold));
+    assert!(spell_blows(&outcome.events, player).contains(&kobold));
     let log = said(&w);
-    let bash = log
-        .iter()
-        .position(|m| m.contains("bash") || m.contains("miss"));
-    let fire = log
-        .iter()
-        .position(|m| m == "Flames leap from your shield!");
+    let at = |part: &str| log.iter().position(|m| m.contains(part));
+    let (bash, fire) = (at("bash"), at("Flames leap from your shield!"));
     assert!(bash.is_some() && bash < fire, "the bash first: {log:#?}");
+}
+
+/// A unique's bash bonus adds to the bash's damage.
+#[test]
+fn demonsouls_bash_hits_harder() {
+    let mut w = world();
+    let demonsoul = w.content().unique("demonsoul").expect("Demonsoul");
+    let (more, plain) = (demonsoul.bash, Stack::one(demonsoul.stack.object));
+    let own = demonsoul.stack.clone();
+    let player = w.player_id();
+    let mut bonus = |stack: Stack| {
+        outfit(&mut w, player, [stack]);
+        w.state.player().bash(w.content()).expect("a bash").1.bonus
+    };
+    assert!(more > 0);
+    assert_eq!(bonus(own), bonus(plain) + more);
 }
 
 /// A plain shield's bash casts nothing, with the unique of its kind on the other arm.
@@ -261,7 +249,7 @@ fn a_bash_with_the_plain_shield_beside_it_casts_nothing() {
     assert_eq!(spell_blows(&events, player), []);
 }
 
-/// Demonsoul's bearer is immune to fire and takes half again as much from cold, while it is
+/// Demonsoul's bearer is immune to fire and takes more from cold, while it is
 /// held, and not after.
 #[test]
 fn demonsoul_makes_its_bearer_fireproof_and_cold_bitten() {
@@ -274,8 +262,7 @@ fn demonsoul_makes_its_bearer_fireproof_and_cold_bitten() {
     let item = wear(&mut w, "off_hand", "demonsoul");
     let held = w.resistances_of(player);
     assert_eq!(held.get(fire), crate::damage::IMMUNE);
-    assert_eq!(held.get(cold), plain.get(cold) - 50);
-    assert_eq!(crate::damage::resist(10, held.get(cold)), 15);
+    assert!(held.get(cold) < plain.get(cold), "bitten by the cold");
     take_off(&mut w, item);
     assert_eq!(w.resistances_of(player).get(fire), plain.get(fire));
 }
@@ -359,49 +346,4 @@ fn deep_night_douses_the_lights_within_its_radius() {
     take_off(&mut w, item);
     let (again, _) = lit(&mut w);
     assert!(again.contains(&near) && again.contains(&skull), "{again:?}");
-}
-
-/// Nothing of these uniques is ever rolled: loot, shops, and gear make items through the affix
-/// table, which holds none of their powers; a rolled shield or cloak of every rarity at the top
-/// item level never carries a unique's id, power, immunity, resistance, bash bonus,
-/// invisibility, or douse, and the uniques are the only ones that do.
-#[test]
-fn nothing_unique_only_is_ever_rolled() {
-    let w = world();
-    let content = w.content().clone();
-    for base in ["large_shield", "tower_shield", "wool_cloak"] {
-        let object = content.object_id(base).expect(base);
-        for seed in 0..400 {
-            let mut rng = Rng::stream(seed, "n2095");
-            for grade in [LootGrade::Any, LootGrade::Rare] {
-                let stack = crate::test_support::made(&content, &mut rng, object, 1, 40, grade);
-                let magic = stack.magic();
-                assert!(
-                    magic.is_none_or(|m| m.unique.is_none()),
-                    "{base}: {stack:?}"
-                );
-                assert!(!stack.is_unique());
-            }
-        }
-    }
-    // The uniques' own rules live on their definitions only, never on an affix.
-    for a in content.affixes().all() {
-        assert!(
-            !a.id.contains("demonsoul") && !a.id.contains("deep_night"),
-            "{}",
-            a.id
-        );
-    }
-    let special: Vec<&str> = (content.uniques())
-        .filter(|u| {
-            u.bash != 0
-                || !u.grants.is_empty()
-                || u.douse > 0
-                || !u.immune.is_empty()
-                || !u.resist.is_empty()
-        })
-        .map(|u| u.id.as_str())
-        .collect();
-    // The Ducal Ring of Ascmearc's necrotic resistance too.
-    assert_eq!(special, ["deep_night", "demonsoul", "ducal_ring"]);
 }

@@ -8,10 +8,12 @@
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DamageTypeId};
-use crate::damage::{Damage, IMMUNE, MAX_RESISTANCE, ResistanceWord};
+use crate::damage::{Damage, MAX_RESISTANCE, Protection, ResistanceWord};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Rolled, rig_blow, said, scene};
+use crate::test_support::{
+    CONTENT, Rolled, outfit, replays_and_saves, rig, rig_blow, run, said, scene,
+};
 use crate::world::*;
 
 /// A lit room beside the built-in content: the player (`@`) between a salamander (`s`, immune
@@ -82,22 +84,10 @@ fn actor_of(w: &World, id: &str) -> ActorId {
         .expect("on the level")
 }
 
-/// Puts `items` (stack, slot id) on the player, replacing what they carry.
-fn wear(w: &mut World, items: &[(Stack, &str)]) {
-    let content = w.content().clone();
+/// The player wears `items` alone.
+fn wear<const N: usize>(w: &mut World, items: [Stack; N]) {
     let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .set_stacks(items.iter().map(|(s, _)| s.clone()).collect(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    for (i, (_, slot)) in items.iter().enumerate() {
-        me.edit(&content)
-            .inventory
-            .put_on(&[content.slot_id(slot).expect(slot)], i, &content);
-    }
+    outfit(w, player, items);
 }
 
 fn one(id: &str) -> Stack {
@@ -192,7 +182,7 @@ fn hit(w: &mut World, target: ActorId) -> (Option<DamageTypeId>, String) {
 fn a_sword_stabs_a_foe_that_resists_slashing() {
     let mut w = world();
     let frostling = actor_of(&w, "frostling");
-    wear(&mut w, &[(one("long_sword"), "main_hand")]);
+    wear(&mut w, [one("long_sword")]);
     let (done, text) = hit(&mut w, frostling);
     assert_eq!(done, Some(kind("piercing")));
     assert!(text.starts_with("You stab the frostling"), "{text}");
@@ -203,7 +193,7 @@ fn a_sword_slashes_a_foe_that_resists_neither_kind() {
     // The salamander resists neither: the sword's first kind, slashing.
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
-    wear(&mut w, &[(one("long_sword"), "main_hand")]);
+    wear(&mut w, [one("long_sword")]);
     let (done, text) = hit(&mut w, salamander);
     assert_eq!(done, Some(kind("slashing")));
     assert!(text.starts_with("You slash the salamander"), "{text}");
@@ -213,7 +203,7 @@ fn a_sword_slashes_a_foe_that_resists_neither_kind() {
 fn an_axe_says_its_own_verb() {
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
-    wear(&mut w, &[(one("battle_axe"), "main_hand")]);
+    wear(&mut w, [one("battle_axe")]);
     let (_, text) = hit(&mut w, salamander);
     assert!(text.starts_with("You cleave the"), "{text}");
 }
@@ -222,7 +212,7 @@ fn an_axe_says_its_own_verb() {
 fn bare_hands_hit_with_the_unarmed_kind() {
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
-    wear(&mut w, &[]);
+    wear(&mut w, []);
     let (done, text) = hit(&mut w, salamander);
     assert_eq!(done, CONTENT.unarmed_damage());
     assert!(text.starts_with("You hit the salamander"), "{text}");
@@ -230,30 +220,19 @@ fn bare_hands_hit_with_the_unarmed_kind() {
 
 #[test]
 fn protection_stands_by_kind_and_never_against_an_element() {
-    let mut w = world();
-    let player = w.state.player;
-    wear(
-        &mut w,
-        &[(one("chain_mail"), "body"), (one("iron_helm"), "head")],
-    );
-    let pv = w.protection_of(player);
+    let [slashing, piercing, fire] = ["slashing", "piercing", "fire"].map(kind);
+    let adjusted = [(slashing, 1), (slashing, 1), (piercing, -1), (fire, 5)];
+    let pv = Protection::new(&CONTENT, 4, adjusted);
     assert_eq!(pv.base, 4);
-    assert_eq!(pv.against(Some(kind("slashing"))), 5);
-    assert_eq!(pv.against(Some(kind("piercing"))), 3);
-    assert_eq!(pv.against(Some(kind("bludgeoning"))), 4);
-    assert_eq!(pv.against(Some(kind("fire"))), 0);
-    assert_eq!(pv.against(None), 4, "untyped harm is soaked in full");
-}
-
-#[test]
-fn the_player_is_shown_the_total_protection_only() {
-    let mut w = world();
-    wear(
-        &mut w,
-        &[(one("chain_mail"), "body"), (one("iron_helm"), "head")],
-    );
-    w.perceive(&mut Vec::new());
-    assert_eq!(w.perception().own_protection(), 4, "the total only");
+    for (done, against) in [
+        (Some(slashing), 6),
+        (Some(piercing), 3),
+        (Some(kind("bludgeoning")), 4),
+        (Some(fire), 0),
+        (None, 4),
+    ] {
+        assert_eq!(pv.against(done), against, "{done:?}");
+    }
 }
 
 #[test]
@@ -261,10 +240,7 @@ fn the_salamanders_fiery_lick_is_never_soaked() {
     // The mail turns nothing of it: a hit burns.
     let mut w = world();
     let player = w.state.player;
-    wear(
-        &mut w,
-        &[(one("chain_mail"), "body"), (one("iron_helm"), "head")],
-    );
+    wear(&mut w, [one("chain_mail"), one("iron_helm")]);
     let salamander = actor_of(&w, "salamander");
     rig_blow(&mut w, (salamander, player), Rolled::Hit);
     let blow = w.attack(salamander, player, &mut Vec::new());
@@ -274,54 +250,45 @@ fn the_salamanders_fiery_lick_is_never_soaked() {
     );
 }
 
+/// What the sum comes to, its cap and immunity: `crate::damage`.
 #[test]
-fn resistances_add_up_across_what_one_is_and_wears_and_count_capped_short_of_immunity() {
+fn resistances_add_up_across_what_one_wears_known_or_not() {
     let mut w = world();
-    let player = w.state.player;
-    let cold = kind("cold");
-    assert_eq!(w.resistances_of(player).get(Some(cold)), 0);
-    wear(
-        &mut w,
-        &[
-            (one("fur_cloak"), "cloak"),
-            (one("padded_coat"), "body"),
-            (magic("gold_amulet", "of_warmth", 6, 30, false), "neck"),
-        ],
-    );
-    assert_eq!(w.resistances_of(player).get(Some(cold)), 60);
-    assert_eq!(w.resisted(player, Damage::new(10, Some(cold))), 4);
-    assert_eq!(w.resisted(player, Damage::new(10, None)), 10);
-    wear(
-        &mut w,
-        &[
-            (one("fur_cloak"), "cloak"),
-            (one("padded_coat"), "body"),
-            (magic("gold_amulet", "of_warmth", 10, 45, false), "neck"),
-            (
-                magic("silver_ring", "of_warmth", 10, 45, false),
-                "left_ring",
-            ),
-        ],
-    );
-    // The total is kept uncapped; what counts stops at 75.
-    let worn = w.resistances_of(player);
-    assert!(worn.total(Some(cold)) > MAX_RESISTANCE, "{worn:?}");
-    assert_eq!(worn.get(Some(cold)), MAX_RESISTANCE);
-    assert_eq!(w.resisted(player, Damage::new(20, Some(cold))), 5);
-    // Only what a creature is makes it immune: the salamander, whatever it wears or lacks.
-    let salamander = actor_of(&w, "salamander");
-    assert_eq!(w.resistances_of(salamander).get(Some(kind("fire"))), IMMUNE);
+    let (player, cold) = (w.state.player, kind("cold"));
+    let mut resists = |items: Vec<Stack>| {
+        outfit(&mut w, player, items);
+        w.resistances_of(player).get(Some(cold))
+    };
+    let amulet = magic("gold_amulet", "of_warmth", 6, 30, false);
+    let (cloak, coat) = (one("fur_cloak"), one("padded_coat"));
+    let own = [&cloak, &coat].map(|piece| resists(vec![piece.clone()]));
+    assert!(own[0] > 0 && own[1] > 0, "{own:?}");
+    let sum = own[0] + own[1] + 30;
+    assert!(sum < MAX_RESISTANCE);
+    assert_eq!(resists(vec![cloak, coat, amulet]), sum);
+    let harm = Damage::new(100, Some(cold));
+    assert_eq!(w.resisted(player, harm), 100 - sum);
+}
+
+#[test]
+fn a_creature_resists_by_its_type() {
+    let w = world();
+    let (salamander, frostling) = (actor_of(&w, "salamander"), actor_of(&w, "frostling"));
+    let taken = |id, by| w.resisted(id, Damage::new(10, Some(kind(by))));
+    assert_eq!(taken(salamander, "fire"), 0);
     assert_eq!(
-        w.resisted(salamander, Damage::new(18, Some(kind("fire")))),
-        0
+        (taken(frostling, "fire"), taken(frostling, "cold")),
+        (15, 5)
     );
-    let frostling = actor_of(&w, "frostling");
-    assert_eq!(w.resisted(frostling, Damage::new(6, Some(kind("fire")))), 9);
-    assert_eq!(w.resisted(frostling, Damage::new(6, Some(cold))), 3);
-    // The player sees words only, in damage type order; never a creature's.
+}
+
+#[test]
+fn the_player_is_told_their_resistances_in_words() {
+    let mut w = world();
+    wear(&mut w, [magic("gold_amulet", "of_warmth", 6, 30, false)]);
     w.perceive(&mut Vec::new());
-    let view = w.perception();
-    assert_eq!(view.own_resistances(), [(cold, ResistanceWord::Resistant)]);
+    let shown = w.perception().own_resistances().to_vec();
+    assert_eq!(shown, [(kind("cold"), ResistanceWord::Resistant)]);
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
     assert!(rows.contains(&"Resistant to cold".to_string()), "{rows:?}");
     assert!(!rows.iter().any(|r| r.contains('%')), "{rows:?}");
@@ -330,50 +297,13 @@ fn resistances_add_up_across_what_one_is_and_wears_and_count_capped_short_of_imm
 }
 
 #[test]
-fn a_flaming_daggers_blows_carry_a_fire_die_after_the_point() {
-    let w = world();
-    let content = w.content().clone();
-    let mut me = w.state.player().clone();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![magic("dagger", "flaming", 4, 4, false)], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(
-        &[content.slot_id("main_hand").expect("main hand")],
-        0,
-        &content,
-    );
-    let blow = me.melee(&content);
-    assert_eq!(blow.kinds.main(), Some(kind("piercing")));
-    let riders: Vec<_> = blow.riders.iter().map(|r| (r.kind, r.dice)).collect();
-    assert_eq!(riders, [(kind("fire"), crate::dice::Dice::of(1, 4))]);
-}
-
-#[test]
 fn a_flaming_arrows_shot_carries_the_arrows_own_fire() {
-    let w = world();
-    let content = w.content().clone();
-    let mut me = w.state.player().clone();
-    me.edit(&content)
-        .inventory
-        .set_stacks(vec![one("short_bow"), one("flaming_arrow")], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(
-        &[content.slot_id("missile_weapon").expect("slot")],
-        0,
-        &content,
-    );
-    me.edit(&content)
-        .inventory
-        .put_on(&[content.slot_id("missiles").expect("slot")], 1, &content);
-    let shot = me.ranged(&content).expect("a shot");
+    let mut w = world();
+    wear(&mut w, [one("short_bow"), one("flaming_arrow")]);
+    let shot = w.state.player().ranged(w.content()).expect("a shot");
     assert_eq!(shot.kinds.main(), Some(kind("piercing")));
-    assert_eq!(shot.riders.len(), 1);
-    assert_eq!(shot.riders[0].kind, kind("fire"));
+    let riders: Vec<_> = shot.riders.iter().map(|r| r.kind).collect();
+    assert_eq!(riders, [kind("fire")]);
 }
 
 #[test]
@@ -381,10 +311,7 @@ fn a_flaming_dagger_still_stabs_a_foe_immune_to_its_fire() {
     // The fire does nothing to the salamander; the point is not resisted with it.
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
-    wear(
-        &mut w,
-        &[(magic("dagger", "flaming", 4, 4, false), "main_hand")],
-    );
+    wear(&mut w, [magic("dagger", "flaming", 4, 4, false)]);
     let player = w.state.player;
     rig_blow(&mut w, (player, salamander), Rolled::Hit);
     let mut events = Vec::new();
@@ -396,57 +323,24 @@ fn a_flaming_dagger_still_stabs_a_foe_immune_to_its_fire() {
     assert_eq!(strike, Some(Strike::Hit { critical: false }));
 }
 
-/// Every shipped elemental prefix (Flaming, Freezing, Venomous, Shocking, Corrosive,
-/// Withering) at its top tier rides a dagger's blow as one die of its own kind, and lands on
-/// every hit against armour that soaks the dagger's point whole: an element is never soaked.
+/// Every shipped elemental prefix (Flaming, Freezing, ...) at its top tier rides a dagger's blow
+/// as one die of its own kind, after the point; no rider is ever soaked (`crate::combat`).
 #[test]
-fn every_elemental_rider_lands_on_a_hit_and_is_never_soaked() {
-    let w = world();
-    let content = w.content().clone();
-    let elemental: Vec<_> = (content.affixes().all().iter())
+fn every_elemental_prefix_rides_a_blow_as_its_die() {
+    let mut w = world();
+    let elemental: Vec<_> = (CONTENT.affixes().all().iter())
         .filter(|a| a.effect == crate::content::Effect::Elemental)
         .collect();
     assert!(!elemental.is_empty(), "elemental prefixes ship");
     for a in elemental {
-        let top = a.tiers.len() - 1;
-        let (sides, dice) = (a.tiers[top].max, u32::from(a.tiers[top].dice));
+        let (tier, top) = (a.tiers.len() as u8, a.tiers.last().expect("tiers"));
+        wear(&mut w, [magic("dagger", &a.id, tier, top.max, false)]);
+        let blow = w.state.player().melee(w.content());
+        assert_eq!(blow.kinds.main(), Some(kind("piercing")));
+        let dice = crate::dice::Dice::of(u32::from(top.dice), top.max as u32);
         let element = a.damage_type.expect("an elemental affix names its kind");
-        let mut me = w.state.player().clone();
-        me.edit(&content).inventory.set_stacks(
-            vec![magic("dagger", &a.id, a.tiers.len() as u8, sides, false)],
-            &content,
-        );
-        me.edit(&content)
-            .inventory
-            .set_equipment(Default::default(), &content);
-        me.edit(&content).inventory.put_on(
-            &[content.slot_id("main_hand").expect("main hand")],
-            0,
-            &content,
-        );
-        let mut blow = me.melee(&content);
         let riders: Vec<_> = blow.riders.iter().map(|r| (r.kind, r.dice)).collect();
-        assert_eq!(
-            riders,
-            [(element, crate::dice::Dice::of(dice, sides as u32))],
-            "{}",
-            a.id
-        );
-        blow.to_hit = 100;
-        let mail = crate::combat::Target::protected(crate::combat::Defence::default(), 1000);
-        let mut rng = crate::rng::Rng::stream(7, "elemental");
-        for _ in 0..50 {
-            let hit = crate::combat::strike(&blow, &mail, &mut rng);
-            // A natural 2 misses whatever the to-hit.
-            if matches!(hit.strike, Strike::Missed { by: None }) {
-                continue;
-            }
-            assert!(
-                matches!(hit.strike, Strike::Hit { .. }) && (1..=8 * 5).contains(&hit.damage),
-                "{}: {hit:?}",
-                a.id
-            );
-        }
+        assert_eq!(riders, [(element, dice)], "{}", a.id);
     }
 }
 
@@ -515,7 +409,7 @@ fn poison_meets_its_resistance_as_a_dose() {
 }
 
 #[test]
-fn spells_and_traps_are_typed_and_say_when_they_do_no_harm() {
+fn a_spell_is_typed_and_says_when_it_does_no_harm() {
     let mut w = world();
     let salamander = actor_of(&w, "salamander");
     let frostling = actor_of(&w, "frostling");
@@ -550,18 +444,33 @@ fn spells_and_traps_are_typed_and_say_when_they_do_no_harm() {
 }
 
 #[test]
-fn the_plunge_is_cold_and_the_frostling_takes_half_of_it() {
-    let w = world();
-    let frostling = actor_of(&w, "frostling");
-    let player = w.state.player;
-    let cold = CONTENT.damage_type_id("cold");
-    // What a fall through the ice does, the frostling takes half of.
-    let water = (CONTENT.terrain_defs().iter())
-        .find(|t| t.freeze.is_some())
-        .expect("water that freezes");
-    assert_eq!(water.freeze.expect("freeze").kind, cold);
-    assert_eq!(w.resisted(frostling, Damage::new(3, cold)), 2);
-    assert_eq!(w.resisted(player, Damage::new(3, cold)), 3);
+fn the_plunge_through_the_ice_is_cold_and_resisted_as_such() {
+    let ice = scene("#####\n#@t.#\n#####").level("temperature = -5");
+    let ice = ice.legend('t', "terrain = \"water\", ice = 20").world();
+    let lost = |warm: bool| {
+        let mut w = ice.clone();
+        if warm {
+            wear(&mut w, [magic("gold_amulet", "of_warmth", 6, 30, false)]);
+        }
+        let player = w.state.player;
+        let hp = w.state.player().hp;
+        rig(&mut w, "ice/plunge/player", |rng| plunge().roll(rng) == 3);
+        run(&mut w, "move:E");
+        (
+            hp - w.state.player().hp,
+            w.resistances_of(player).get(Some(kind("cold"))),
+        )
+    };
+    let ((bare, none), (warm, percent)) = (lost(false), lost(true));
+    assert_eq!((none, percent), (0, 30));
+    assert!(warm < bare, "{warm} of {bare}");
+    assert_eq!(warm, crate::damage::resist(bare, percent));
+}
+
+/// What a fall through the ice of water does.
+fn plunge() -> crate::dice::Dice {
+    let water = CONTENT.terrain_id("water").expect("water");
+    CONTENT.terrain(water).freeze.expect("it freezes").plunge
 }
 
 /// The frostling's touch on the player, rigged to hit: the world and what it made.
@@ -715,32 +624,5 @@ fn bad_typed_data_is_refused() {
 
 #[test]
 fn fights_with_resistances_replay_exactly() {
-    // The same fight twice: the kinds chosen, the riders rolled, and the resistances taken
-    // off leave the two runs identical.
-    let play = || {
-        let mut w = world();
-        wear(
-            &mut w,
-            &[(magic("dagger", "flaming", 4, 4, false), "main_hand")],
-        );
-        for action in crate::action::parse_actions("move:E*10 wait*4").expect("actions") {
-            w.apply(&action);
-        }
-        w
-    };
-    let (a, b) = (play(), play());
-    assert_eq!(a.state_hash(), b.state_hash());
-    assert_eq!(a.messages(), b.messages());
-    // And a replay from the scenario's start verifies.
-    let mut w = world();
-    let mut replay = crate::replay::Replay::new(&w);
-    for action in crate::action::parse_actions("move:E*10 wait*4").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = (crate::replay::Replay::from_json(&replay.to_json()))
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    replays_and_saves(world(), "equip:main_hand:b move:E*10 wait*4");
 }

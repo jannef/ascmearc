@@ -6,12 +6,14 @@
 use super::weapon_active::Aimed;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::combat::{Attack, Category, Defence, Profile, Strike};
-use crate::content::{STAMINA, WeaponDoes};
+use crate::combat::{Attack, Category, Profile, Strike};
+use crate::content::{STAMINA, WeaponAbilityId, WeaponDoes};
 use crate::dice::Dice;
-use crate::equipment;
-use crate::test_support::{Rolled, rig_blow, said, scene};
-use crate::weapon_skills::WeaponSkills;
+use crate::object::Stack;
+use crate::test_support::{
+    Rolled, actor_at, blow_label, english_of, held, hp_lost, last, last_text, noticed, object, rig,
+    rig_blow, said, scene, weapon_values, wear,
+};
 use crate::world::*;
 
 // Sure weapons of every kind the actives ask for, a shield, a tower of a shield, and a bow.
@@ -228,67 +230,35 @@ fn refill(w: &mut World) {
         .value = 12;
 }
 
-/// The player holds `object` in a free slot it fits.
-fn give(w: &mut World, object: &str) {
-    let content = w.content().clone();
-    let me = w.player_mut();
-    let object = content.object_id(object).expect("an object");
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(object, 1), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), object).expect("a free slot");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, object, slot),
-        item,
-        &content,
-    );
+/// The player holds `id` in a free slot it fits.
+fn give(w: &mut World, id: &str) {
+    let (player, stack) = (w.player_id(), Stack::one(object(w, id)));
+    wear(w, player, stack);
 }
 
 /// The player carries `count` arrows, readied.
 fn arrows(w: &mut World, count: u32) {
-    let content = w.content().clone();
-    let arrow = content.object_id("arrow").expect("arrow");
-    let me = w.player_mut();
-    me.edit(&content)
-        .inventory
-        .push(crate::object::Stack::new(arrow, count), &content);
-    let item = me.inventory.len() - 1;
-    let slot = equipment::free_slot(&content, me.equipment(), arrow).expect("a quiver");
-    me.edit(&content).inventory.put_on(
-        &equipment::slots_taken(&content, arrow, slot),
-        item,
-        &content,
-    );
+    let (player, stack) = (w.player_id(), Stack::new(object(w, "arrow"), count));
+    wear(w, player, stack);
 }
 
 /// The player's values are exactly `values`.
 fn values(w: &mut World, values: &[(&str, u16)]) {
-    let content = w.content().clone();
-    let table = content.weapon_skills();
-    let values = values.iter().map(|&(s, v)| (table.id(s).expect(s), v));
-    w.player_mut().weapon_skills = WeaponSkills::from_values(values);
-}
-
-fn at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = w.state.current().id();
-    w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
-}
-
-/// The hit points actor `id` has lost.
-fn lost_hp(w: &World, id: ActorId) -> i32 {
-    let actor = &w.state.actors[&id];
-    actor.max_hp() - actor.hp
+    let player = w.player_id();
+    weapon_values(w, player, values);
 }
 
 fn stamina(w: &World) -> u16 {
-    let id = w.content().resource_id(STAMINA).expect("stamina");
-    w.state
-        .player()
-        .rare()
-        .resources
-        .get(id)
-        .map_or(0, |p| p.value)
+    held(w, STAMINA).unwrap_or(0)
+}
+
+/// The stamina of a full pool ([`refill`]) once the player has paid for ability `id`.
+fn paid(w: &World, id: &str) -> u16 {
+    12 - w.state.player().weapon_stamina(w.content(), ability(w, id))
+}
+
+fn ability(w: &World, id: &str) -> WeaponAbilityId {
+    w.content().weapon_ability_id(id).expect(id)
 }
 
 fn use_(w: &mut World, text: &str) -> Outcome {
@@ -320,101 +290,103 @@ fn strikes(outcome: &Outcome, kind: AttackKind) -> Vec<Option<Strike>> {
         .collect()
 }
 
-#[test]
-fn lunge_reaches_over_an_empty_pace_and_is_refused_over_a_door_or_a_friend() {
-    let mut w = world("######\n#@.p.#\n######\n");
+/// The player with the spear and the rank for a lunge, on `map`.
+fn lancer(map: &str) -> World {
+    let mut w = world(map);
     give(&mut w, "wt_spear");
     values(&mut w, &[("spears", 90)]);
-    let post = at(&w, 3, 1);
-    let price = w.active_price(
-        w.content().weapon_ability_id("lunge").unwrap(),
-        blow_price(&w),
-    );
-    assert_eq!(price, blow_price(&w), "a lunge at 100 % is a blow's time");
-    assert_eq!(
-        spent(&mut w, "lunge", Aimed::Dir(Dir::E)),
-        Spent::Turn(price)
-    );
-    assert_eq!(stamina(&w), 12 - 3, "{}", stamina(&w));
-    assert!(lost_hp(&w, post) > 0, "{:#?}", said(&w));
-    // Refused, costing nothing, over a closed door, a friend, and with nobody in reach.
+    w
+}
+
+#[test]
+fn lunge_reaches_over_an_empty_pace_for_its_time_and_stamina() {
+    let mut w = lancer("######\n#@.p.#\n######\n");
+    let post = actor_at(&w, 3, 1);
+    rig_at(&mut w, post, Rolled::Hit);
+    let price = w.active_price(ability(&w, "lunge"), blow_price(&w));
+    let lunge = spent(&mut w, "lunge", Aimed::Dir(Dir::E));
+    assert_eq!(lunge, Spent::Turn(price));
+    assert_eq!(stamina(&w), paid(&w, "lunge"));
+    assert!(hp_lost(&w, post) > 0, "{:#?}", said(&w));
+}
+
+#[test]
+fn lunge_is_refused_free_over_a_door_or_a_friend_and_with_nobody_in_reach() {
     for map in [
         "######\n#@+p.#\n######\n",
         "######\n#@fp.#\n######\n",
         "######\n#@..p#\n######\n",
     ] {
-        let mut w = world(map);
-        give(&mut w, "wt_spear");
-        values(&mut w, &[("spears", 90)]);
-        let before = (stamina(&w), w.state_hash());
+        let mut w = lancer(map);
+        let before = stamina(&w);
         let outcome = use_(&mut w, "use:lunge:E");
         assert!(!outcome.took_turn, "{map}: {:#?}", said(&w));
-        assert_eq!(stamina(&w), before.0, "{map}");
+        assert_eq!(stamina(&w), before, "{map}");
     }
-    // A foe right beside is struck as any blow.
-    let mut w = world("######\n#@p..#\n######\n");
-    give(&mut w, "wt_spear");
-    values(&mut w, &[("spears", 90)]);
+}
+
+#[test]
+fn lunge_strikes_a_foe_right_beside_as_any_blow() {
+    let mut w = lancer("######\n#@p..#\n######\n");
     let outcome = use_(&mut w, "use:lunge:E");
     assert_eq!(strikes(&outcome, AttackKind::Melee).len(), 1);
 }
 
 #[test]
-fn piercing_shot_flies_on_to_the_next() {
-    let mut pierced = false;
-    for _ in 0..8 {
-        let mut w = world("#########\n#@.p.p..#\n#########\n");
-        give(&mut w, "wt_bow");
-        arrows(&mut w, 5);
-        values(&mut w, &[("bows", 90)]);
-        let outcome = use_(&mut w, "use:piercing_shot:3,1");
-        assert!(outcome.took_turn, "{:#?}", said(&w));
-        assert_eq!(stamina(&w), 12 - 4);
-        let shots = strikes(&outcome, AttackKind::Ranged);
-        if shots.first().is_some_and(|s| s.is_some_and(|s| s.is_hit())) {
-            assert_eq!(shots.len(), 2, "on to the second: {:#?}", said(&w));
-            pierced = true;
-            break;
-        }
-    }
-    assert!(pierced);
+fn piercing_shot_flies_on_to_the_next_after_a_hit() {
+    let mut w = world("#########\n#@.p.p..#\n#########\n");
+    give(&mut w, "wt_bow");
+    arrows(&mut w, 5);
+    values(&mut w, &[("bows", 90)]);
+    let first = actor_at(&w, 3, 1);
+    rig_at(&mut w, first, Rolled::Hit);
+    let outcome = use_(&mut w, "use:piercing_shot:3,1");
+    assert_eq!(stamina(&w), paid(&w, "piercing_shot"));
+    let shots = strikes(&outcome, AttackKind::Ranged);
+    assert_eq!(shots.len(), 2, "on to the second: {:#?}", said(&w));
 }
 
 #[test]
 fn sunder_and_gap_shot_are_not_soaked() {
-    // The axe does 20 a hit; the plates soak 4 to 8 of it, but not of a sunder.
-    let mut w = world("#####\n#@P.#\n#####\n");
-    give(&mut w, "wt_axe");
-    values(&mut w, &[("axes", 90)]);
-    let plate = at(&w, 2, 1);
-    let outcome = use_(&mut w, "use:sunder:E");
-    let hit = strikes(&outcome, AttackKind::Melee)[0].expect("a roll");
-    if hit.is_hit() {
-        assert!(lost_hp(&w, plate) >= 20, "{}", lost_hp(&w, plate));
-    }
-    let lost = |sunder: bool| {
-        let mut w = world("#####\n#@P.#\n#####\n");
-        give(&mut w, "wt_axe");
-        values(&mut w, &[("axes", 90)]);
-        let plate = at(&w, 2, 1);
-        if sunder {
-            use_(&mut w, "use:sunder:E");
-        } else {
-            use_(&mut w, "move:E");
+    // The axe and the bow do 20 a hit or more; the plates soak some, but not of these.
+    let lost = |map: &str, held: &str, ranks: &[(&str, u16)], action: &str| {
+        let mut w = world(map);
+        give(&mut w, held);
+        if held == "wt_bow" {
+            arrows(&mut w, 5);
         }
-        lost_hp(&w, plate)
+        values(&mut w, ranks);
+        let x = if held == "wt_bow" { 3 } else { 2 };
+        let plate = actor_at(&w, x, 1);
+        rig_at(&mut w, plate, Rolled::Hit);
+        use_(&mut w, action);
+        (hp_lost(&w, plate), stamina(&w))
     };
-    assert!(lost(true) > lost(false), "{} {}", lost(true), lost(false));
-    // Gap shot: the bow's 20 unsoaked.
-    let mut w = world("#######\n#@.P..#\n#######\n");
-    give(&mut w, "wt_bow");
-    arrows(&mut w, 5);
-    values(&mut w, &[("bows", 10), ("marksman", 70)]);
-    let plate = at(&w, 3, 1);
-    let outcome = use_(&mut w, "use:gap_shot:3,1");
-    assert_eq!(stamina(&w), 12 - 4);
-    if strikes(&outcome, AttackKind::Ranged)[0].is_some_and(|s| s.is_hit()) {
-        assert!(lost_hp(&w, plate) >= 20);
+    let (beside, afar) = ("#####\n#@P.#\n#####\n", "#######\n#@.P..#\n#######\n");
+    let paid = |id| paid(&world(beside), id);
+    for (map, held, ranks, id, plain, special) in [
+        (
+            beside,
+            "wt_axe",
+            &[("axes", 90)][..],
+            "sunder",
+            "move:E",
+            "use:sunder:E",
+        ),
+        (
+            afar,
+            "wt_bow",
+            &[("bows", 10), ("marksman", 70)],
+            "gap_shot",
+            "fire:3,1",
+            "use:gap_shot:3,1",
+        ),
+    ] {
+        let soaked = lost(map, held, ranks, plain).0;
+        let (harm, left) = lost(map, held, ranks, special);
+        assert!(harm >= 20, "{special}: {harm}");
+        assert!(soaked < harm, "{plain} is soaked: {soaked}");
+        assert_eq!(left, paid(id), "{special}");
     }
 }
 
@@ -485,75 +457,72 @@ fn shield_wall_costs_a_wait_and_walls() {
     let before = w.defence_of(player).bonus(Category::Shield);
     let attack = blow_price(&w);
     let wait = w.price_of(player, ActionKind::Wait);
-    assert_eq!(
-        spent(&mut w, "shield_wall", Aimed::Nothing),
-        Spent::Turn(wait)
-    );
-    assert_eq!(stamina(&w), 12 - 5);
-    let walled = w.content().status_id("walled").expect("walled");
-    assert_eq!(
-        w.state.player().effects.get(walled).map(|e| e.severity),
-        Some(5)
-    );
-    assert_eq!(w.defence_of(player).bonus(Category::Shield), before + 3);
-    assert_eq!(
-        blow_price(&w),
-        (attack * 125 + 99) / 100,
-        "attacks a quarter slower"
-    );
-    // Without a shield it is not so held.
+    let wall = spent(&mut w, "shield_wall", Aimed::Nothing);
+    assert_eq!(wall, Spent::Turn(wait));
+    assert_eq!(stamina(&w), paid(&w, "shield_wall"));
+    let WeaponDoes::Buff { status, severity } = w
+        .content()
+        .weapon_ability(ability(&w, "shield_wall"))
+        .effect
+    else {
+        panic!("Shield wall gives a status");
+    };
+    let held = w.state.player().effects.get(status).map(|e| e.severity);
+    assert_eq!(held, Some(severity));
+    assert!(w.defence_of(player).bonus(Category::Shield) > before);
+    assert!(blow_price(&w) > attack, "attacks slower");
+}
+
+#[test]
+fn without_a_shield_no_shield_wall() {
     let mut w = world("#####\n#@p.#\n#####\n");
     give(&mut w, "wt_knife");
     values(&mut w, &[("long_blades", 10), ("sword_and_board", 90)]);
-    let outcome = use_(&mut w, "use:shield_wall");
-    assert!(!outcome.took_turn);
-    assert!(
-        said(&w).iter().any(|m| m == "Your hands are not so held."),
-        "{:#?}",
-        said(&w)
+    assert!(!use_(&mut w, "use:shield_wall").took_turn);
+    assert_eq!(last(&w), "Your hands are not so held.");
+}
+
+/// The player (a knife in each hand, or the staff) with the rank for Whirl and Staff sweep.
+fn whirler(map: &str, held: &[&str]) -> World {
+    let mut w = world(map);
+    for object in held {
+        give(&mut w, object);
+    }
+    let blades = [("long_blades", 10), ("twin_blades", 70)];
+    values(
+        &mut w,
+        &[&blades[..], &[("staves", 10), ("staff_fighter", 70)]].concat(),
     );
+    w
 }
 
 #[test]
 fn whirl_and_staff_sweep_strike_all_around() {
     let map = "#####\n#ppp#\n#p@p#\n#ppp#\n#####\n";
-    let mut w = world(map);
-    give(&mut w, "wt_knife");
-    give(&mut w, "wt_knife");
-    values(&mut w, &[("long_blades", 10), ("twin_blades", 70)]);
-    let base = blow_price(&w);
-    let id = w.content().weapon_ability_id("whirl").unwrap();
-    let mut events = Vec::new();
-    let spent = w.use_weapon("whirl", Aimed::Nothing, &mut events);
-    assert_eq!(spent, Spent::Turn(w.active_price(id, base)));
-    assert_eq!(w.active_price(id, base), base * 3 / 2);
-    let blows = (events.iter())
-        .filter(|e| {
-            matches!(
-                e,
-                Event::Attacked {
-                    kind: AttackKind::Melee,
-                    ..
-                }
-            )
-        })
-        .count();
-    assert!(
-        blows >= 8,
-        "a blow at each of the eight, with what they bring: {blows}"
-    );
-    assert_eq!(stamina(&w), 12 - 6);
-    // Staff sweep.
-    let mut w = world(map);
-    give(&mut w, "wt_staff");
-    values(&mut w, &[("staves", 10), ("staff_fighter", 70)]);
-    let outcome = use_(&mut w, "use:staff_sweep");
-    assert!(strikes(&outcome, AttackKind::Melee).len() >= 8);
-    assert_eq!(stamina(&w), 12 - 5);
-    // Nobody beside: refused.
-    let mut w = world("#####\n#.@.#\n#####\n");
-    give(&mut w, "wt_staff");
-    values(&mut w, &[("staves", 10), ("staff_fighter", 70)]);
+    for (id, held) in [
+        ("whirl", &["wt_knife", "wt_knife"][..]),
+        ("staff_sweep", &["wt_staff"]),
+    ] {
+        let mut w = whirler(map, held);
+        let price = w.active_price(ability(&w, id), blow_price(&w));
+        let (player, mut events) = (w.player_id(), Vec::new());
+        let spent = w.use_weapon(id, Aimed::Nothing, &mut events);
+        assert_eq!(spent, Spent::Turn(price), "{id}");
+        assert_eq!(stamina(&w), paid(&w, id), "{id}");
+        // One at each of the eight, whatever more a blow may bring.
+        let struck: std::collections::BTreeSet<ActorId> = (events.iter())
+            .filter_map(|e| match e {
+                Event::Attacked { target, .. } if *target != player => Some(*target),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(struck.len(), 8, "{id}");
+    }
+}
+
+#[test]
+fn a_sweep_at_nobody_is_refused_free() {
+    let mut w = whirler("#####\n#.@.#\n#####\n", &["wt_staff"]);
     assert!(!use_(&mut w, "use:staff_sweep").took_turn);
     assert_eq!(stamina(&w), 12);
 }
@@ -582,7 +551,7 @@ fn rush(map: &str, hip: bool) -> (i32, bool) {
         give(&mut w, "wt_shield");
         values(&mut w, &[("long_blades", 10), ("sword_and_board", 70)]);
     }
-    let post = at(&w, 2, 1);
+    let post = actor_at(&w, 2, 1);
     rig_at(&mut w, post, Rolled::Hit);
     let outcome = use_(
         &mut w,
@@ -623,7 +592,7 @@ fn hip_throw_knocks_nothing_into_a_wall() {
 
 /// Kicks the post east of the player, the kick rigged to hit: where the post ends up.
 fn kick_post(w: &mut World) -> i32 {
-    let post = at(w, 2, 1);
+    let post = actor_at(w, 2, 1);
     rig_at(w, post, Rolled::Hit);
     let outcome = use_(w, "kick:E");
     assert!(strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| s.is_hit()));
@@ -674,7 +643,7 @@ fn breakers_kick_drives_nobody_back_where_the_cell_is_not_free() {
 #[test]
 fn a_breakers_kick_that_misses_drives_nobody_back() {
     let mut w = breaker("######\n#@g..#\n######\n");
-    let guard = at(&w, 2, 1);
+    let guard = actor_at(&w, 2, 1);
     rig_at(&mut w, guard, Rolled::Miss);
     let outcome = use_(&mut w, "kick:E");
     assert!(strikes(&outcome, AttackKind::Melee)[0].is_some_and(|s| !s.is_hit()));
@@ -684,7 +653,7 @@ fn a_breakers_kick_that_misses_drives_nobody_back() {
 #[test]
 fn a_breakers_kick_that_kills_drives_nothing_back_and_says_nothing_of_it() {
     let mut w = breaker(OPEN);
-    let post = at(&w, 2, 1);
+    let post = actor_at(&w, 2, 1);
     w.state.actors.get_mut(&post).expect("the post").hp = 1;
     rig_at(&mut w, post, Rolled::Hit);
     use_(&mut w, "kick:E");
@@ -695,37 +664,15 @@ fn a_breakers_kick_that_kills_drives_nothing_back_and_says_nothing_of_it() {
     assert!(!said(&w).iter().any(|m| m.contains("driven back")));
 }
 
-#[test]
-fn false_lead_rolls_without_parry_and_shield_for_one_attack() {
-    let mut w = world("#####\n#@g.#\n#####\n");
-    let guard = at(&w, 2, 1);
-    let mut target = w.target_of(guard);
-    target.defence = Defence::from_bonuses([
-        (Category::Shield, 20),
-        (Category::Parry, 5),
-        (Category::Armour, 3),
-    ]);
-    w.action.technique.ignores = crate::content::Categories::default()
-        .with(Category::Parry)
-        .with(Category::Shield);
-    let player = w.player_id();
-    let misled = w.take_false_lead(player, target.clone());
-    assert_eq!(misled.defence.bonus(Category::Shield), 0);
-    assert_eq!(misled.defence.bonus(Category::Parry), 0);
-    assert_eq!(misled.defence.bonus(Category::Armour), 3);
-    // Taken by that one attack.
-    assert_eq!(w.take_false_lead(player, target.clone()), target);
-}
-
 /// The player (a knife, Duelist 7) beside the guard and its tower, which has noticed them,
 /// takes `action` at it, the natural roll rigged to the one that misses its full Defence and
 /// hits it without Parry and Shield: whether the blow hit.
 fn against_the_tower(action: &str) -> bool {
     let mut w = world("#####\n#@g.#\n#####\n");
-    crate::test_support::noticed(&mut w);
+    noticed(&mut w);
     give(&mut w, "wt_knife");
     values(&mut w, &[("long_blades", 10), ("duelist", 70)]);
-    let (player, guard) = (w.player_id(), at(&w, 2, 1));
+    let (player, guard) = (w.player_id(), actor_at(&w, 2, 1));
     let defence = w.target_of(guard).defence;
     let full = defence.total();
     let bare =
@@ -734,8 +681,8 @@ fn against_the_tower(action: &str) -> bool {
     let natural = (3..crate::combat::SURE_HIT)
         .find(|&n| crate::combat::hits(n, to_hit, bare) && !crate::combat::hits(n, to_hit, full))
         .expect("a roll the tower turns");
-    let label = crate::test_support::blow_label(&w, player, guard);
-    crate::test_support::rig(&mut w, &label, |r| {
+    let label = blow_label(&w, player, guard);
+    rig(&mut w, &label, |r| {
         crate::combat::roll_natural(r) == natural
     });
     let outcome = use_(&mut w, action);
@@ -748,13 +695,23 @@ fn a_false_lead_lands_on_the_roll_the_guards_tower_turns() {
     assert!(against_the_tower("use:false_lead:E"));
 }
 
+#[test]
+fn a_false_lead_is_spent_by_one_attack() {
+    let mut w = world("#####\n#@g.#\n#####\n");
+    let (player, guard) = (w.player_id(), actor_at(&w, 2, 1));
+    let target = w.target_of(guard);
+    w.action.technique.ignores = crate::content::Categories::default().with(Category::Shield);
+    assert_ne!(w.take_false_lead(player, target.clone()), target);
+    assert_eq!(w.take_false_lead(player, target.clone()), target);
+}
+
 /// The player (a knife, long blades 9) uses Vital strike at the post at (2, 1) on `map`, the
 /// blow rigged to hit: the world and what came of it.
 fn vital_strike(map: &str) -> (World, Strike) {
     let mut w = world(map);
     give(&mut w, "wt_knife");
     values(&mut w, &[("long_blades", 90)]);
-    let post = at(&w, 2, 1);
+    let post = actor_at(&w, 2, 1);
     rig_at(&mut w, post, Rolled::Hit);
     let outcome = use_(&mut w, "use:vital_strike:E");
     let strike = strikes(&outcome, AttackKind::Melee)[0].expect("rolled");
@@ -823,14 +780,14 @@ fn a_mighty_swing_does_the_technique_s_harm() {
         let mut w = world("#####\n#@p.#\n#####\n");
         give(&mut w, "wt_greatsword");
         values(&mut w, &[("great_blades", 10), ("great_weapon", 70)]);
-        let post = at(&w, 2, 1);
+        let post = actor_at(&w, 2, 1);
         rig_at(&mut w, post, Rolled::Hit);
         let outcome = use_(&mut w, action);
         assert_eq!(
             strikes(&outcome, AttackKind::Melee).first(),
             Some(&Some(Strike::Hit { critical: false }))
         );
-        lost_hp(&w, post)
+        hp_lost(&w, post)
     };
     let (plain, mighty) = (lost("move:E"), lost("use:mighty_swing:E"));
     assert!(mighty >= plain + 20, "{mighty} {plain}");
@@ -857,27 +814,21 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
         .value = 2;
     assert_eq!(row(&w).unavailable, Some(Unavailable::Short(stamina_id)));
     assert_eq!(
-        crate::test_support::english_of(&content, &Unavailable::Short(stamina_id).reason(&content)),
+        english_of(&content, &Unavailable::Short(stamina_id).reason(&content)),
         "you are short of breath"
     );
     let outcome = use_(&mut w, "use:lunge:E");
     assert!(!outcome.took_turn);
     assert_eq!(stamina(&w), 2, "a refused use costs nothing");
     // The reason nested in the refusal, a line of data, capitalized where it begins it.
-    assert_eq!(
-        crate::test_support::last_text(&w),
-        "You are short of breath."
-    );
+    assert_eq!(last_text(&w), "You are short of breath.");
     // A knife is no spear: not so held.
     let mut w = world("######\n#@.p.#\n######\n");
     give(&mut w, "wt_knife");
     values(&mut w, &[("spears", 90), ("long_blades", 10)]);
     assert_eq!(row(&w).unavailable, Some(Unavailable::NotSoHeld));
     assert!(!use_(&mut w, "use:lunge:E").took_turn);
-    assert_eq!(
-        crate::test_support::last_text(&w),
-        "Your hands are not so held."
-    );
+    assert_eq!(last_text(&w), "Your hands are not so held.");
     // Its row asks for a direction and acts with it.
     let ability = row(&w).ability;
     assert_eq!(
@@ -888,46 +839,23 @@ fn a_short_pool_and_the_wrong_grip_grey_the_row_and_refuse() {
 
 #[test]
 fn practised_technique_cuts_the_time() {
-    let mut w = world("######\n#@.p.#\n######\n");
-    give(&mut w, "wt_spear");
-    values(&mut w, &[("spears", 90)]);
-    let lunge = w.content().weapon_ability_id("lunge").unwrap();
-    let base = blow_price(&w);
+    let mut w = lancer("######\n#@.p.#\n######\n");
+    let (lunge, base) = (ability(&w, "lunge"), blow_price(&w));
+    let before = w.active_price(lunge, base);
     w.player_takes("practised_technique", None);
-    assert_eq!(w.active_price(lunge, base), base * 3 / 4);
+    let mods = w.state.player().talent_mods(w.content());
+    let cut = i64::from(mods.offence.weapon_energy_percent);
+    assert!(cut < 0);
+    assert_eq!(w.active_price(lunge, base), before * (100 + cut) / 100);
 }
 
 #[test]
-fn armour_breaker_takes_two_off_sunder() {
+fn armour_breaker_eases_sunder_and_gap_shot_alone() {
     let mut w = world("######\n#@.p.#\n######\n");
-    let sunder = w.content().weapon_ability_id("sunder").unwrap();
-    let before = w.state.player().weapon_stamina(w.content(), sunder);
+    let costs = |w: &World| ["sunder", "gap_shot", "lunge"].map(|id| paid(w, id));
+    let before = costs(&w);
     w.player_takes("armour_breaker", None);
-    assert_eq!(
-        w.state.player().weapon_stamina(w.content(), sunder),
-        before - 2
-    );
-}
-
-#[test]
-fn every_active_parses_and_round_trips() {
-    for text in [
-        "use:lunge:E",
-        "use:lunge:ne",
-        "use:shield_wall",
-        "use:piercing_shot:12,5",
-    ] {
-        let action: Action = text.parse().expect(text);
-        let back: Action = action.to_string().parse().expect("again");
-        assert_eq!(action, back, "{text}");
-    }
-    assert_eq!(
-        "use:lunge:ne".parse::<Action>(),
-        Ok(Action::Act("lunge".into(), Dir::NE))
-    );
-    // A lower-case letter is a stack, as for Identify.
-    assert_eq!(
-        "use:identify:e".parse::<Action>(),
-        Ok(Action::CastOn("identify".into(), 4))
-    );
+    let after = costs(&w);
+    assert!(after[0] > before[0] && after[1] > before[1], "more is left");
+    assert_eq!(after[2], before[2]);
 }

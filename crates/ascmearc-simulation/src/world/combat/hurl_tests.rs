@@ -2,9 +2,10 @@
 //! boulders from afar, fights in melee up close, closes in when out of range or blocked, and
 //! nothing it throws lands.
 
-use crate::action::{AttackKind, parse_actions};
-use crate::replay::Replay;
-use crate::test_support::{Scene, run, said, scene};
+use crate::action::AttackKind;
+use crate::test_support::{
+    Rolled, Scene, actor_at, blow_label, replays_and_saves, rig_all_at, rig_trial, run, said, scene,
+};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -127,30 +128,39 @@ fn objects_on_level(world: &World) -> usize {
         .sum()
 }
 
+/// Rigs a creature's throw at its target, in the turn a `wait` passes, to hit.
+fn rig_throw(w: &mut World, (thrower, target): (ActorId, ActorId)) {
+    let label = blow_label(w, thrower, target);
+    let at = w.state.time.seconds() + 6;
+    rig_all_at(w, at, [&label], |[mut r]| Rolled::Hit.rolls(&mut r));
+}
+
 #[test]
 fn a_giant_hurls_boulders_from_afar_and_nothing_lands() {
     let mut w = range("##########\n#@.....H.#\n##########\n").world();
+    let (giant, player) = (actor_at(&w, 7, 1), w.state.player);
     let hp = w.state().player().hp;
-    let outs = run(&mut w, "wait*6");
-    let flown = flights(&outs);
-    assert!(!flown.is_empty(), "the giant threw");
+    rig_throw(&mut w, (giant, player));
+    let first = run(&mut w, "wait");
     // Along the row, from beside the giant to the player.
+    let flown = flights(&first);
+    assert_eq!(flown.len(), 1, "the giant threw");
     assert_eq!(flown[0].first(), Some(&Pos::new(6, 1)));
     assert_eq!(flown[0].last(), Some(&Pos::new(1, 1)));
-    assert!(attacks(&outs).iter().all(|k| *k == AttackKind::Thrown));
-    // It stood its ground: never a step.
-    let (_, mut actors) = w.ground_truth();
-    assert!(actors.any(|a| a.pos == Pos::new(7, 1)));
-    assert_eq!(objects_on_level(&w), 0, "nothing lands");
+    assert!(w.state().player().hp < hp);
     let said = said(&w);
-    assert!(said.iter().any(|m| m == "The hill giant hurls a boulder."));
-    let blows = ["The boulder strikes you.", "The boulder strikes you hard!"];
-    let hit = said.iter().any(|m| blows.contains(&m.as_str()));
-    let missed = said.iter().any(|m| m == "You dodge the boulder.");
-    assert!(hit || missed, "{said:?}");
-    if hit {
-        assert!(w.state().player().hp < hp);
+    for line in [
+        "The hill giant hurls a boulder.",
+        "The boulder strikes you.",
+    ] {
+        assert!(said.iter().any(|m| m == line), "{line}: {said:?}");
     }
+    // It stands its ground and throws on: never a step or a blow, and nothing lands.
+    let outs = run(&mut w, "wait*5");
+    assert!(!flights(&outs).is_empty());
+    assert!(attacks(&outs).iter().all(|k| *k == AttackKind::Thrown));
+    assert_eq!(w.state.actors[&giant].pos, Pos::new(7, 1));
+    assert_eq!(objects_on_level(&w), 0, "nothing lands");
 }
 
 #[test]
@@ -193,31 +203,15 @@ fn out_of_range_or_with_someone_in_between_it_closes_in() {
 
 #[test]
 fn a_boulder_kills_and_the_player_who_sees_it_is_told() {
-    // The kobold of 1 hit point; the giant's throw at it, in the turn a wait passes, a 24.
+    // The kobold of 1 hit point; the giant's throw in the turn a wait passes kills it.
     let mut w = range("##########\n#@.k...D.#\n##########\n").world();
-    let kobold = (w.state.actors.values())
-        .find(|a| a.pos == Pos::new(3, 1))
-        .map(|a| a.id)
-        .expect("the kobold");
-    let giant = (w.state.actors.values())
-        .find(|a| a.pos == Pos::new(7, 1))
-        .map(|a| a.id)
-        .expect("the giant");
+    let kobold = actor_at(&w, 3, 1);
     w.state.actors.get_mut(&kobold).expect("the kobold").hp = 1;
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(giant),
-        w.state.actors.key(kobold)
-    );
-    let at = w.state.time.seconds() + 6;
-    crate::test_support::rig_all_at(&mut w, at, [&label], |[mut r]| {
-        crate::combat::roll_natural(&mut r) == 24
-    });
-    run(&mut w, "wait");
-    assert!(
-        !w.state.actors.contains_key(&kobold),
-        "the kobold was crushed"
-    );
+    let wait = |w: &mut World| {
+        run(w, "wait");
+    };
+    rig_trial(&mut w, wait, |w, ()| !w.state.actors.contains_key(&kobold));
+    wait(&mut w);
     let said = said(&w);
     let at = said
         .iter()
@@ -234,16 +228,13 @@ fn a_boulder_kills_and_the_player_who_sees_it_is_told() {
 
 #[test]
 fn throwing_fights_replay_exactly() {
-    let mut w = range("##########\n#@.k...H.#\n##########\n").world();
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait*8 move:E wait*4").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let w = range("##########\n#@.k...H.#\n##########\n").world();
+    let (w, _) = replays_and_saves(w, "wait*8 move:E wait*4");
+    assert!(
+        said(&w)
+            .iter()
+            .any(|m| m == "The hill giant hurls a boulder.")
+    );
 }
 
 #[test]

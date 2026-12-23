@@ -5,14 +5,15 @@
 //! pass after a look (`World::look_round`).
 
 use super::notice;
-use crate::action::parse_actions;
+use super::notice_tests::{even, kobold, own_side, put, rules, score};
 use crate::check;
-use crate::content::{NoticeRules, Stance};
+use crate::content::Stance;
 use crate::perception::{PerceivedLight, SeenLight};
-use crate::replay::Replay;
-use crate::skills::{Trained, Use};
-use crate::stats::{AVERAGE, PerStat, Stat, Stats};
-use crate::test_support::{Scene, draws, said, scene, ungrade};
+use crate::skills::Use;
+use crate::stats::{AVERAGE, Stat};
+use crate::test_support::{
+    Scene, draws, replays_and_saves, rig_training, said, scene, skill_marks, train,
+};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold at `k`.
@@ -34,22 +35,21 @@ const HALL2: &str = "\
 /// The lit hall (`ambient`) on map `hall`, the kobold with its torch if `torch`, and a
 /// `lurker` (Dexterity 16, Stealth 100) when asked.
 fn hall(ambient: u8, lurker: bool, hall: &str, torch: bool) -> Scene {
-    let kobold = include_str!("../../../../../assets/data/creatures/kobold.toml");
-    // Its torch would light it up (a beacon): this one goes without, unless asked.
-    let mut kobold = if torch {
-        kobold.to_string()
-    } else {
-        kobold.replacen("light = \"torch\"\n", "", 1)
-    };
+    let kobold = "data/creatures/kobold.toml";
+    let mut hall = scene(hall.trim_end());
+    if !torch {
+        // Its torch would light it up (a beacon).
+        hall = hall.edit(kobold, "light = \"torch\"\n", "");
+    }
     if lurker {
-        kobold = (kobold.replacen("dexterity = 13", "dexterity = 16", 1)).replacen(
-            "weapon_skills = { spears = 10 }",
-            "skills = { stealth = 100 }\nweapon_skills = { spears = 10 }",
-            1,
+        let skills = "weapon_skills = { spears = 10 }";
+        hall = (hall.edit(kobold, "dexterity = 13", "dexterity = 16")).edit(
+            kobold,
+            skills,
+            &format!("skills = {{ stealth = 100 }}\n{skills}"),
         );
     }
-    (scene(hall.trim_end()).file("data/creatures/kobold.toml", &kobold))
-        .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
+    hall.level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
         .legend('k', "creature = \"kobold\"")
         .seed(7)
 }
@@ -63,12 +63,7 @@ fn world(ambient: u8) -> World {
 /// [`world`] on the map `hall`, the kobold with its torch if `torch`.
 fn world_in(ambient: u8, map: &str, torch: bool) -> World {
     let mut w = hall(ambient, false, map, torch).world();
-    let built = w.content.clone();
-    ungrade(&mut w);
-    for actor in w.state.actors.values_mut() {
-        actor.edit(&built).stats = Stats::new(PerStat::splat(AVERAGE), PerStat::splat(AVERAGE));
-        actor.edit(&built).skills = Default::default();
-    }
+    even(&mut w);
     w
 }
 
@@ -76,52 +71,7 @@ fn world_in(ambient: u8, map: &str, torch: bool) -> World {
 /// the light on 16 or more, neither sure nor hopeless.
 fn lurker(w: &mut World, id: ActorId) {
     score(w, id, Stat::Dexterity, AVERAGE + 6);
-    train(w, id, "stealth", 100);
-}
-
-fn rules(w: &World) -> NoticeRules {
-    notice::rules(&w.content).expect("noticing is on")
-}
-
-fn kobold(w: &World) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.kind == ActorKind::Creature)
-        .expect("the kobold")
-        .id
-}
-
-/// Puts actor `id` on cell (`x`, 1).
-fn put(w: &mut World, id: ActorId, x: i32) {
-    w.state.actors.get_mut(&id).expect("actor").pos = Pos::new(x, 1);
-}
-
-/// Sets actor `id`'s score in `stat`.
-fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
-    let content = w.content.clone();
-    let actor = w.state.actors.get_mut(&id).expect("actor");
-    let mut scores = PerStat::splat(AVERAGE);
-    for s in Stat::ALL {
-        scores[s] = actor.stats.score(s);
-    }
-    scores[stat] = value;
-    actor.edit(&content).stats = Stats::new(scores, scores);
-}
-
-/// Trains actor `id` in `skill` to `value`.
-fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
-    let skill = w.content.skill_id(skill).expect("skill");
-    let mut edit = w.edit_actor(id).expect("actor");
-    let skills = &mut edit.skills;
-    let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != skill).collect();
-    all.push((
-        skill,
-        Trained {
-            value: u8::try_from(value).unwrap_or(u8::MAX),
-            marks: 0,
-        },
-    ));
-    *skills = all.into_iter().collect();
-    drop(edit);
+    train(w, id, "stealth", Some(100));
 }
 
 /// What the player's roll must reach to notice `other` where it stands.
@@ -189,35 +139,17 @@ fn an_unnoticed_foe_in_view_is_left_out_and_a_friend_never_is() {
 }
 
 #[test]
-fn the_players_needed_numbers_are_the_designs() {
-    // A lit room (100) to normal eyes: the light −3 (threshold 40, one step of 20 each 20 over).
+fn the_player_needs_more_the_better_and_the_farther_one_hides() {
     let mut w = world(100);
     let k = kobold(&w);
-    // An untrained goblin-like hider (Dexterity +1) beside them: 4 + 1 − 4 − 3 = −2, every throw.
-    score(&mut w, k, Stat::Dexterity, AVERAGE + 2);
-    put(&mut w, k, 2);
-    assert_eq!(needed(&mut w, k), -2);
-    assert_eq!(check::ways(0, -2), 144);
-    // At 6 cells: 4 + 1 + 6 − 3 = 8, 123 ways in 144 (85 %).
-    put(&mut w, k, 7);
-    assert_eq!(needed(&mut w, k), 8);
-    assert_eq!(check::ways(0, 8), 123);
-    // A lurker (Dexterity +3, Stealth 50: Hide +13) at 3 cells: 4 + 16 + 0 − 3 = 17, 36 ways
-    // (25 %); at 6: 23, 3 ways (2 %); beside: 13, 78 ways (54 %).
-    score(&mut w, k, Stat::Dexterity, AVERAGE + 6);
-    train(&mut w, k, "stealth", 50);
-    put(&mut w, k, 4);
-    assert_eq!(needed(&mut w, k), 17);
-    assert_eq!(check::ways(0, 17), 36);
-    put(&mut w, k, 7);
-    assert_eq!(needed(&mut w, k), 23);
-    put(&mut w, k, 2);
-    assert_eq!(needed(&mut w, k), 13);
-    assert_eq!(check::ways(0, 13), 78);
-    // Failed at this look, it stays unseen.
-    unnoticed(&mut w, k, false);
-    w.look_round();
-    assert!(!shown(&w, k), "a lurker missed beside them");
+    lurker(&mut w, k);
+    let (rules, own) = (rules(&w), own_side(&w, k));
+    let threshold = i32::from(w.state.eyes(&w.content).threshold);
+    for cells in [1, 6] {
+        put(&mut w, k, 1 + cells);
+        let terms = rules.distance(cells, false) + rules.light(100, threshold, false);
+        assert_eq!(needed(&mut w, k), rules.base + own + terms, "{cells} cells");
+    }
 }
 
 #[test]
@@ -300,13 +232,9 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     // Two dim rooms with a wall between: the cat's (darkvision) beyond, the kobold with it, the
     // familiar's nose too short to reach it.
     let map = "##############\n#@....#......#\n#.....#..k...#\n#.....#......#\n##############";
-    let familiars = include_str!("../../../../../assets/data/familiars.toml");
     let hall = (scene(map).level("ambient = [20, 20, 20, 0]"))
         .legend('k', "creature = \"kobold\"")
-        .file(
-            "data/familiars.toml",
-            &familiars.replacen("nose = 6", "nose = 1", 1),
-        );
+        .edit("data/familiars.toml", "nose = 6", "nose = 1");
     let mut w = hall.character("human,witch").seed(7).world();
     crate::test_support::run(&mut w, "ally:cat");
     let cat = w.allies_of(w.state.player)[0];
@@ -347,14 +275,21 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
 
 #[test]
 fn sharp_eyed_adds_its_notice_to_the_players_roll() {
-    // A lurker 6 cells off in a lit hall needs 26: out of reach of an even player's 2d12, so
-    // never noticed and never rolled; with Sharp-eyed (+2 Notice) a 24 makes it.
+    // A lurker one point out of reach of an even player's best throw: never noticed, and never
+    // rolled for.
     let mut w = world(100);
     let k = kobold(&w);
     lurker(&mut w, k);
     put(&mut w, k, 7);
+    let more = 25 - needed(&mut w, k);
+    score(
+        &mut w,
+        k,
+        Stat::Dexterity,
+        (AVERAGE as i32 + 6 + 2 * more) as u8,
+    );
     let needed = needed(&mut w, k);
-    assert_eq!(needed, 26);
+    assert_eq!(needed, 25);
     w.player_mut().noticed.clear();
     w.player_missed.1.clear();
     let before = draws(&w);
@@ -362,36 +297,34 @@ fn sharp_eyed_adds_its_notice_to_the_players_roll() {
     assert!(!shown(&w, k));
     assert_eq!(draws(&w), before, "no throw makes it: not rolled");
     w.player_takes("sharp_eyed", None);
-    assert_eq!(w.state.player().notice(&w.content), 2);
+    let notice = w.state.player().notice(&w.content);
+    assert!(notice > 0);
     w.player_mut().noticed.clear();
     w.player_missed.1.clear();
     let label = format!("notice/{PLAYER_KEY}/{}", w.state.actors.key(k));
-    crate::test_support::rig(&mut w, &label, |rng| check::check(rng, 2, needed));
+    crate::test_support::rig(&mut w, &label, |rng| check::check(rng, notice, needed));
     w.look_round();
-    assert!(shown(&w, k), "made with the +2");
+    assert!(shown(&w, k), "made with its Notice");
 }
 
 #[test]
 fn spot_trains_on_a_creature_noticed_by_the_check_only() {
     let mut w = world(100);
     let (player, k) = (w.state.player, kobold(&w));
-    train(&mut w, player, "spot", 10);
-    assert!(w.trains(Use::Sight));
+    train(&mut w, player, "spot", Some(10));
     put(&mut w, k, 7);
     unnoticed(&mut w, k, true);
-    let (before, training) = (draws(&w), w.state.training.clone());
+    rig_training(&mut w, |w| w.train(Use::Sight), |d| d == 0);
+    let before = draws(&w);
     w.look_round();
     assert_eq!(draws(&w), before + 1, "the check");
-    assert_ne!(
-        w.state.training, training,
-        "noticed by the check: Spot's use"
-    );
+    assert_eq!(skill_marks(&w, "spot"), Some(1));
     // Noticed already, the next turn's look refreshes it: no check, no use.
     w.player_missed.1.clear();
-    let (before, training) = (draws(&w), w.state.training.clone());
+    rig_training(&mut w, |w| w.train(Use::Sight), |d| d == 0);
     w.look_round();
-    assert_eq!(draws(&w), before);
-    assert_eq!(w.state.training, training);
+    assert_eq!(draws(&w), before + 1);
+    assert_eq!(skill_marks(&w, "spot"), Some(1));
 }
 
 #[test]
@@ -435,16 +368,10 @@ fn a_saved_snapshot_reads_the_saved_set_and_draws_nothing() {
 
 #[test]
 fn walking_into_a_lit_hall_with_a_lurker_replays() {
-    // A lurker (Dexterity +3, Stealth 100) waits at the far end; the player walks at it, and
-    // each turn's look draws for it until they notice it.
-    let mut w = hall(100, true, HALL, false).world();
-    let mut replay = Replay::new(&w);
-    for action in &parse_actions("move:E*6 wait*3").expect("actions") {
-        w.apply(action);
-        replay.push(action, &w);
-    }
-    let replayed = replay.run(w.content.clone()).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), w.state_hash());
+    let w = hall(100, true, HALL, false).world();
+    let before = draws(&w);
+    let (w, _) = replays_and_saves(w, "move:E*6 wait*3");
+    assert!(draws(&w) > before, "each look draws for it");
 }
 
 #[test]

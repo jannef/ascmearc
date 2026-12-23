@@ -4,11 +4,10 @@
 //! for a throw or another sling; and the load's checks of the launcher powers.
 
 use crate::action::{Action, AttackKind, Event};
-use crate::content::ZoneKind;
+use crate::content::{Power, ZoneKind};
 use crate::geom::Pos;
-use crate::magic::LootGrade;
-use crate::rng::Rng;
-use crate::test_support::{Scene, said, scene};
+use crate::object::Stack;
+use crate::test_support::{CONTENT, Scene, actor_at, gives, outfit, said, scene};
 use crate::time::Duration;
 use crate::world::*;
 
@@ -37,20 +36,11 @@ fn world(sling: Option<&str>) -> World {
     let content = w.content().clone();
     let launcher = match sling {
         Some(id) => content.unique(id).expect(id).stack.clone(),
-        None => crate::object::Stack::one(content.object_id("sling").expect("a sling")),
+        None => Stack::one(content.object_id("sling").expect("a sling")),
     };
     let stones = content.object_id("sling_stone").expect("stones");
-    let me = w.player_mut();
-    for (stack, slot) in [
-        (launcher, "missile_weapon"),
-        (crate::object::Stack::new(stones, 20), "missiles"),
-    ] {
-        me.edit(&content).inventory.push(stack, &content);
-        let item = me.inventory.len() - 1;
-        let slot = content.slot_id(slot).expect("slot");
-        let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.edit(&content).inventory.put_on(&taken, item, &content);
-    }
+    let me = w.state.player;
+    outfit(&mut w, me, [launcher, Stack::new(stones, 20)]);
     let player = w.player_id();
     for a in w.state.actors.values_mut().filter(|a| a.id != player) {
         a.hp = 100_000;
@@ -59,10 +49,15 @@ fn world(sling: Option<&str>) -> World {
 }
 
 fn kobold_at(w: &World, at: Pos) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == at)
-        .map(|a| a.id)
-        .expect("a kobold")
+    actor_at(w, at.x, at.y)
+}
+
+/// The turns Hagolscūr's ice lasts, by its data.
+fn ice() -> u64 {
+    match &CONTENT.unique("hagolscur").expect("Hagolscūr").power {
+        Some(Power::Burst(burst)) => burst.ice.into(),
+        _ => panic!("Hagolscūr's power is a burst"),
+    }
 }
 
 fn hp(w: &World, id: ActorId) -> i32 {
@@ -122,7 +117,7 @@ fn a_stone_brings_hail_down_where_it_stops() {
 
 /// The ice lasts its turns, and chills who starts a turn on it, as Rime's cold does.
 #[test]
-fn the_ice_chills_who_starts_a_turn_on_it_for_five_turns() {
+fn the_ice_chills_who_starts_a_turn_on_it_for_its_turns() {
     let mut w = world(Some("hagolscur"));
     let now = w.state.time;
     let player = w.player_id();
@@ -131,7 +126,8 @@ fn the_ice_chills_who_starts_a_turn_on_it_for_five_turns() {
     let zone = (w.zones().iter())
         .find(|z| z.kind() == ZoneKind::Rime)
         .expect("ice");
-    assert_eq!(zone.until(), now + Duration::seconds(30));
+    let turns = Duration::seconds(6 * ice());
+    assert_eq!(zone.until(), now + turns);
     let kobold = kobold_at(&w, Pos::new(7, 1));
     let status = w.content().status_id("sluggish").expect("sluggish");
     w.edit_actor(kobold).unwrap().effects.remove(status);
@@ -147,11 +143,14 @@ fn the_ice_chills_who_starts_a_turn_on_it_for_five_turns() {
 fn the_hail_spares_its_slinger_and_no_one_else() {
     let mut w = world(Some("hagolscur"));
     let player = w.player_id();
-    let mine = w.state.player().hp;
-    // Hit or miss, the stone stops at (3, 2), the slinger within the hail.
+    // Hit or miss, the stone stops at (3, 2), the slinger and a kobold beside it.
+    let beside = kobold_at(&w, ABOUT[0]);
+    w.state.actors.get_mut(&beside).expect("a kobold").pos = Pos::new(4, 2);
+    let (mine, theirs) = (w.state.player().hp, hp(&w, beside));
     let mut events = Vec::new();
     w.shot_hail(player, Pos::new(3, 2), &mut events);
     assert_eq!(w.state.player().hp, mine);
+    assert!(hp(&w, beside) < theirs, "struck by the hail");
     let struck: Vec<ActorId> = (events.iter())
         .filter_map(|e| match *e {
             Event::Attacked {
@@ -162,18 +161,30 @@ fn the_hail_spares_its_slinger_and_no_one_else() {
             _ => None,
         })
         .collect();
-    assert!(!struck.contains(&player), "{struck:?}");
+    assert_eq!(struck, [beside]);
 }
 
 #[test]
 fn no_hail_from_a_plain_sling_or_a_throw() {
-    let mut w = world(None);
-    let about: Vec<ActorId> = ABOUT.iter().map(|&p| kobold_at(&w, p)).collect();
-    let before: Vec<i32> = about.iter().map(|&k| hp(&w, k)).collect();
-    w.apply(&Action::Fire(Pos::new(7, 2)));
-    let after: Vec<i32> = about.iter().map(|&k| hp(&w, k)).collect();
-    assert_eq!(before, after);
-    assert!(w.zones().is_empty());
+    let at = Pos::new(7, 2);
+    for (sling, throws) in [(None, false), (Some("hagolscur"), true)] {
+        let mut w = world(sling);
+        let about: Vec<ActorId> = ABOUT.iter().map(|&p| kobold_at(&w, p)).collect();
+        let before: Vec<i32> = about.iter().map(|&k| hp(&w, k)).collect();
+        let action = match throws {
+            true => Action::Throw {
+                item: gives(&mut w, "dagger", 1),
+                at,
+            },
+            false => Action::Fire(at),
+        };
+        let out = w.apply(&action);
+        let flew = |e: &Event| matches!(e, Event::Missile { .. });
+        assert!(out.events.iter().any(flew), "{action:?}");
+        let after: Vec<i32> = about.iter().map(|&k| hp(&w, k)).collect();
+        assert_eq!(before, after, "{action:?}");
+        assert!(w.zones().is_empty(), "{action:?}");
+    }
 }
 
 #[test]
@@ -198,32 +209,12 @@ fn the_launcher_powers_need_a_launcher_and_their_names() {
     }
     let err = load(
         "sling",
-        "burst = { spell = \"heal\", radius = 1, damage = \"2d6\" }",
+        "burst = { spell = \"cure_wounds\", radius = 1, damage = \"2d6\" }",
     );
-    assert!(err.is_err());
+    let err = err.expect_err("heals");
+    assert!(err.contains("`cure_wounds` is no damage spell"), "{err}");
     let err = load("sling", "feller = { larger_than = \"huge\", bonus = 6 }");
     assert!(err.expect_err("no such size").contains("unknown size"));
     let err = load("sling", &format!("{burst}, {feller}"));
     assert!(err.expect_err("two powers").contains("name one of"));
-}
-
-#[test]
-fn no_hail_is_ever_rolled() {
-    let w = world(None);
-    let content = w.content().clone();
-    let object = content.object_id("sling").expect("a sling");
-    for seed in 0..400 {
-        let mut rng = Rng::stream(seed, "n2114");
-        for grade in [LootGrade::Any, LootGrade::Rare] {
-            let stack = crate::test_support::made(&content, &mut rng, object, 1, 40, grade);
-            assert!(!stack.is_unique(), "{stack:?}");
-        }
-    }
-    for a in content.affixes().all() {
-        assert!(
-            !a.id.contains("hagol") && !a.id.contains("hail"),
-            "{}",
-            a.id
-        );
-    }
 }

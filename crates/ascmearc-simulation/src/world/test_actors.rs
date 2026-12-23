@@ -133,6 +133,18 @@ pub(crate) fn gives_pieces(w: &mut World, material: &str, count: u32) -> usize {
     gives_stack(w, stack)
 }
 
+/// `id`'s weapon skills and styles are exactly `values`.
+pub(crate) fn weapon_values(w: &mut World, id: ActorId, values: &[(&str, u16)]) {
+    let content = w.content().clone();
+    let table = content.weapon_skills();
+    let values = (values.iter()).map(|&(skill, value)| (table.id(skill).expect(skill), value));
+    w.state_mut()
+        .actors
+        .get_mut(&id)
+        .expect("the actor")
+        .weapon_skills = crate::weapon_skills::WeaponSkills::from_values(values);
+}
+
 /// Actor `id` carries `stacks` alone and wears them all, each put on as [`wear`] does; with
 /// none, it carries nothing.
 pub(crate) fn outfit(w: &mut World, id: ActorId, stacks: impl IntoIterator<Item = Stack>) {
@@ -188,6 +200,14 @@ pub(crate) fn recipe(w: &World, id: &str) -> RecipeId {
 pub(crate) fn afflict(w: &mut World, id: ActorId, status: &str, degrees: u16) {
     let status = self::status(w, status);
     w.afflict(id, status, degrees, None, &mut Vec::new());
+}
+
+/// Puts actor `id` to sleep: it takes no turn and is unaware of everyone.
+pub(crate) fn lull(w: &mut World, id: ActorId) {
+    let content = w.content.clone();
+    let asleep = content.sleep_status().expect("asleep");
+    let mut edit = w.edit_actor(id).expect("actor");
+    (edit.effects).add(asleep, content.status(asleep), 1, None);
 }
 
 /// The degrees of status `status` on actor `id`, if they suffer it.

@@ -8,7 +8,10 @@ use crate::content::Role;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
 use crate::rng::Rng;
-use crate::test_support::{CONTENT, Rolled, Scene, blow_label, rig_blow, rig_each, scene};
+use crate::test_support::{
+    CONTENT, Rolled, Scene, blow_label, outfit, replays_and_saves, rig_blow, rig_each, scene,
+    times_said_part,
+};
 use crate::world::*;
 
 /// A lit test level beside the built-in content: the player (`@`) next to an iron tortoise
@@ -67,22 +70,10 @@ fn actor_of(w: &World, id: &str) -> ActorId {
         .expect("on the level")
 }
 
-/// Puts `items` (object id, slot id) on the player, replacing what they carry.
-fn wear(w: &mut World, items: &[(Stack, &str)]) {
-    let content = w.content().clone();
+/// The player wears `items` alone.
+fn wear<const N: usize>(w: &mut World, items: [Stack; N]) {
     let player = w.state.player;
-    let me = w.state.actors.get_mut(&player).expect("the player");
-    me.edit(&content)
-        .inventory
-        .set_stacks(items.iter().map(|(s, _)| s.clone()).collect(), &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    for (i, (_, slot)) in items.iter().enumerate() {
-        me.edit(&content)
-            .inventory
-            .put_on(&[content.slot_id(slot).expect(slot)], i, &content);
-    }
+    outfit(w, player, items);
 }
 
 fn one(id: &str) -> Stack {
@@ -111,64 +102,45 @@ fn hardened(id: &str, value: i32) -> Stack {
 }
 
 #[test]
-fn protection_adds_up_across_what_is_worn_and_the_hide() {
+fn protection_adds_up_across_what_is_worn_but_a_shield() {
     let mut w = world();
     assert_eq!(w.perception().own_protection(), 0);
-    // Chain mail 3, an iron helm, gauntlets, iron-shod boots, and a fur cloak 1 each; the
-    // shield none (its is Defence only).
-    wear(
-        &mut w,
-        &[
-            (one("chain_mail"), "body"),
-            (one("iron_helm"), "head"),
-            (one("gauntlets"), "hands"),
-            (one("iron_shod_boots"), "feet"),
-            (one("fur_cloak"), "cloak"),
-            (one("small_shield"), "off_hand"),
-        ],
-    );
-    let player = w.state.player;
-    assert_eq!(w.protection_of(player).base, 7);
+    let own = |id: &str| CONTENT.object(CONTENT.object_id(id).expect(id)).protection;
+    let (mail, boots) = ("chain_mail", "iron_shod_boots");
+    let cap = hardened("leather_cap", 2);
+    wear(&mut w, [one(mail), one(boots), cap, one("small_shield")]);
+    // The affix counts, known or not: the total is all the player is shown.
+    let sum = own(mail) + own(boots) + own("leather_cap") + 2;
+    assert!(own(mail) > own(boots) && own(boots) > 0);
+    assert_eq!(w.protection_of(w.state.player).base, sum);
     w.perceive(&mut Vec::new());
-    assert_eq!(w.perception().own_protection(), 7);
-    // A Hardened leather cap adds its affix, identified or not (the total is all the player is
-    // shown); the iron helm it replaces took its 1 with it.
-    wear(
-        &mut w,
-        &[
-            (one("chain_mail"), "body"),
-            (hardened("leather_cap", 2), "head"),
-        ],
-    );
-    assert_eq!(w.protection_of(player).base, 5);
-    // Identified, its description says so; the base item has none of its own.
+    assert_eq!(w.perception().own_protection(), sum);
+    // What soaks the most names a blow it soaked.
+    let me = w.state.player();
+    assert_eq!(me.soaked_by(w.content(), None), Some("chain mail shirt"));
+}
+
+#[test]
+fn a_hide_protects_and_names_the_blow_it_soaked() {
+    let w = world();
+    let (tortoise, rat) = (actor_of(&w, "tortoise"), actor_of(&w, "rat"));
+    let protection = [tortoise, rat].map(|id| w.protection_of(id).base);
+    assert_eq!(protection, [20, 0]);
+    let shell = w.state.actors[&tortoise].soaked_by(w.content(), None);
+    assert_eq!(shell, Some("carapace"));
+}
+
+#[test]
+fn a_known_hardened_cap_says_its_bonus_and_no_protection_of_its_own() {
     let mut cap = hardened("leather_cap", 2);
     cap.identify();
     let lines: Vec<String> = (crate::magic::describe::lines(&cap, &CONTENT).into_iter())
         .map(|l| l.english(&CONTENT))
         .collect();
-    assert!(
-        lines.contains(&"Hardened: +2 to Protection".into()),
-        "{lines:?}"
-    );
-    assert!(
-        !lines.iter().any(|l| l.starts_with("Protection")),
-        "{lines:?}"
-    );
-    let helm = crate::magic::describe::lines(&one("great_helm"), &CONTENT);
-    assert!(helm.iter().any(|l| l.english(&CONTENT) == "Protection 2"));
-    // What soaks the most names a blow it soaked: the mail.
-    let me = w.state.player();
-    assert_eq!(me.soaked_by(w.content(), None), Some("chain mail shirt"));
-    // A creature's hide adds to what it wears; the beetle's shell is 3, the rat has none.
-    let tortoise = actor_of(&w, "tortoise");
-    assert_eq!(w.protection_of(tortoise).base, 20);
-    assert_eq!(w.protection_of(actor_of(&w, "rat")).base, 0);
-    let shell = w.state.actors[&tortoise].soaked_by(w.content(), None);
-    assert_eq!(shell, Some("carapace"));
-    let beetle = CONTENT.creature(CONTENT.creature_id("beetle").expect("beetle"));
-    let hide = beetle.natural.as_ref().expect("a shell");
-    assert_eq!((hide.defence, hide.protection), (1, 3));
+    let bonus = "Hardened: +2 to Protection".into();
+    assert!(lines.contains(&bonus), "{lines:?}");
+    let own = |l: &String| l.starts_with("Protection");
+    assert!(!lines.iter().any(own), "{lines:?}");
 }
 
 /// The player beside the tortoise, which has noticed them (no surprise, `notice.rs`), their
@@ -240,7 +212,7 @@ fn a_hit_soaked_to_nothing_does_no_damage_and_draws_no_blood_nor_wound() {
 fn bitten(armoured: bool) -> (World, crate::combat::Blow) {
     let mut w = world();
     if armoured {
-        wear(&mut w, &[(one("leather_jerkin"), "body")]);
+        wear(&mut w, [one("leather_jerkin")]);
     }
     let player = w.state.player;
     let tortoise = actor_of(&w, "tortoise");
@@ -282,7 +254,7 @@ fn a_soaked_bite_neither_hurts_nor_poisons() {
 fn a_soaked_bite_is_said_to_glance_off_what_soaked_it() {
     // As the turn is perceived: "The iron tortoise's bite glances off your leather jerkin."
     let mut w = world();
-    wear(&mut w, &[(one("leather_jerkin"), "body")]);
+    wear(&mut w, [one("leather_jerkin")]);
     let tortoise = actor_of(&w, "tortoise");
     // The bite comes in the tortoise's own turn: rigged by trying the wait.
     crate::test_support::rig_trial(
@@ -304,10 +276,9 @@ fn a_soaked_bite_is_said_to_glance_off_what_soaked_it() {
 
 #[test]
 fn a_soaked_bite_still_feeds_the_rage() {
-    // Rage builds on hits taken before mitigation: in a leather jerkin every bite that
-    // lands glances off, and each is a point of rage all the same.
+    // Rage builds on hits taken before mitigation.
     let mut w = world();
-    wear(&mut w, &[(one("leather_jerkin"), "body")]);
+    wear(&mut w, [one("leather_jerkin")]);
     w.apply(&"resource:rage".parse().expect("action"));
     let rage = w.content().resource_id("rage").expect("rage");
     let held = |w: &World| (w.state.player().rare().resources.get(rage)).map(|p| p.value);
@@ -315,84 +286,53 @@ fn a_soaked_bite_still_feeds_the_rage() {
     let hp = w.state.player().hp;
     let player = w.state.player;
     let tortoise = actor_of(&w, "tortoise");
-    let mut soaked = 0;
-    for _ in 0..8 {
-        let mut events = Vec::new();
-        if let Some(blow) = w.attack(tortoise, player, &mut events)
-            && blow.strike.is_hit()
-        {
-            assert_eq!(blow.strike, Strike::Soaked);
-            soaked += 1;
-        }
-    }
-    assert!(soaked > 0);
-    assert_eq!(held(&w), Some(start + soaked), "{soaked} bites soaked");
-    assert_eq!(w.state.player().hp, hp, "and none of them hurt");
+    rig_blow(&mut w, (tortoise, player), Rolled::Hit);
+    let blow = w.attack(tortoise, player, &mut Vec::new());
+    assert_eq!(blow.map(|b| b.strike), Some(Strike::Soaked));
+    assert_eq!(held(&w), Some(start + 1));
+    assert_eq!(w.state.player().hp, hp, "and it did not hurt");
 }
 
 #[test]
 fn weapons_and_missiles_carry_their_penetration() {
     let mut w = world();
-    let content = w.content().clone();
-    let profile = |w: &World| w.state.player().melee(&content);
-    assert_eq!(profile(&w).penetration, 0, "bare hands");
-    wear(&mut w, &[(one("war_hammer"), "main_hand")]);
-    assert_eq!(profile(&w).penetration, 2);
-    wear(&mut w, &[(one("mace"), "main_hand")]);
-    assert_eq!(profile(&w).penetration, 0);
-    // A shot's is the launcher's and the ammunition's together; arrows have none.
-    let mut bolts = one("bolt");
-    bolts.count = 10;
-    wear(
-        &mut w,
-        &[(one("crossbow"), "missile_weapon"), (bolts, "missiles")],
+    let own = |id: &str| CONTENT.object(CONTENT.object_id(id).expect(id)).penetration;
+    assert_eq!(w.state.player().melee(&CONTENT).penetration, 0, "fists");
+    for id in ["war_hammer", "mace"] {
+        wear(&mut w, [one(id)]);
+        assert_eq!(
+            w.state.player().melee(&CONTENT).penetration,
+            own(id),
+            "{id}"
+        );
+    }
+    // A shot's is the launcher's and the ammunition's together.
+    for (launcher, missile) in [("crossbow", "bolt"), ("short_bow", "arrow")] {
+        wear(&mut w, [one(launcher), one(missile)]);
+        let shot = w.state.player().ranged(&CONTENT).expect(launcher);
+        assert_eq!(shot.penetration, own(launcher) + own(missile), "{launcher}");
+    }
+    wear(&mut w, [one("stiletto")]);
+    let throw = w.state.player().thrown(0, &CONTENT).expect("thrown");
+    assert_eq!(throw.penetration, own("stiletto"));
+    assert!(
+        [
+            own("war_hammer"),
+            own("crossbow") + own("bolt"),
+            own("stiletto")
+        ]
+        .iter()
+        .all(|&p| p > 0)
     );
-    let shot = w.state.player().ranged(&content).expect("a crossbow ready");
-    assert_eq!(shot.penetration, 2);
-    let mut arrows = one("arrow");
-    arrows.count = 10;
-    wear(
-        &mut w,
-        &[(one("short_bow"), "missile_weapon"), (arrows, "missiles")],
-    );
-    let shot = w.state.player().ranged(&content).expect("a bow ready");
-    assert_eq!(shot.penetration, 0);
-    // A stiletto thrown keeps its own.
-    wear(&mut w, &[(one("stiletto"), "main_hand")]);
-    let throw = w.state.player().thrown(0, &content).expect("thrown");
-    assert_eq!(throw.penetration, 2);
-}
-
-/// A fight with the tortoise and its replay: the run's seed the first (from 0) under which the
-/// player's first blow glances off its carapace, so the replay starts from the same seed.
-fn fight() -> (World, crate::replay::Replay) {
-    let play = |seed: u64| {
-        let mut w = shell().seed(seed).world();
-        let mut replay = crate::replay::Replay::new(&w);
-        for action in crate::action::parse_actions("move:E*3").expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        (w, replay)
-    };
-    let glanced = |w: &World| (w.messages().iter()).any(|m| m.display().contains("glances off"));
-    let seed = (0..1000).find(|&s| glanced(&play(s).0)).expect("a seed");
-    play(seed)
-}
-
-#[test]
-fn a_fight_against_protection_plays_the_same_twice() {
-    let ((a, _), (b, _)) = (fight(), fight());
-    assert_eq!(a.state_hash(), b.state_hash());
-    assert_eq!(a.messages(), b.messages());
 }
 
 #[test]
 fn a_fight_against_protection_replays_exactly() {
-    let (a, replay) = fight();
-    let verified = (crate::replay::Replay::from_json(&replay.to_json()))
-        .expect("json")
-        .run(a.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), a.state_hash());
+    let glances = |w: &World| times_said_part(w, "glances off") > 0;
+    // The seed is the run's own from its start: a replay begins there.
+    let fought = |seed: u64| replays_and_saves(shell().seed(seed).world(), "move:E*3").0;
+    assert!(
+        (0..50).map(fought).any(|w| glances(&w)),
+        "a blow the shell stopped"
+    );
 }

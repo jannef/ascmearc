@@ -232,7 +232,7 @@ fn blind_fury_point_blank_shoots_an_ally_stepping_up() {
         .set_equipment(Default::default(), &content);
     super::weapon_ability_tests::give(&mut w, player, "short_bow");
     super::weapon_ability_tests::give(&mut w, player, "arrow");
-    super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);
+    crate::test_support::weapon_values(&mut w, player, &[("bows", 50)]);
     let (ally, _) = ally_beside(&mut w);
     let (near, far) = two_off(&w);
     w.state.actors.get_mut(&ally).expect("the ally").pos = near;

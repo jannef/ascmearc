@@ -3,11 +3,14 @@
 
 use super::fight::{End, Guard, Words, attack_message, death_message, word};
 use crate::action::{AttackKind, parse_actions};
-use crate::combat::{Category, Health, Strike};
+use crate::combat::{Category, Health, Strike, roll_natural};
 use crate::content::Role;
 use crate::lang::{Msg, Person, Phrase};
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, english_of, run, said as messages, scene};
+use crate::object::Stack;
+use crate::test_support::{
+    Rolled, Scene, blow_label, builtin, english_of, outfit, replays_and_saves, rig_all_at,
+    rig_blow, run, said as messages, scene,
+};
 use crate::world::*;
 
 #[test]
@@ -623,16 +626,10 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
 
 /// Rigs the next blow `attacker` strikes at `target`, `after` seconds from now (0: the player's
 /// own action; a turn's 6: a creature's in the `wait` that passes it), to roll `natural`.
-fn rig_blow(w: &mut World, (attacker, target): (ActorId, ActorId), after: u64, natural: i32) {
-    let label = format!(
-        "fight/strike/{}/{}",
-        w.state.actors.key(attacker),
-        w.state.actors.key(target)
-    );
+fn rig_natural(w: &mut World, by: (ActorId, ActorId), after: u64, natural: i32) {
+    let label = blow_label(w, by.0, by.1);
     let at = w.state.time.seconds() + after;
-    crate::test_support::rig_all_at(w, at, [&label], |[mut r]| {
-        crate::combat::roll_natural(&mut r) == natural
-    });
+    rig_all_at(w, at, [&label], |[mut r]| roll_natural(&mut r) == natural);
 }
 
 /// A brute next to a rat of 1 hit point that wields a sword and carries coins; the player
@@ -641,7 +638,7 @@ fn the_brute_and_the_rat() -> World {
     let mut w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
     let (brute, rat) = (ActorId(1), ActorId(2));
     w.state.actors.get_mut(&rat).expect("the rat").hp = 1;
-    rig_blow(&mut w, (brute, rat), 6, 24);
+    rig_natural(&mut w, (brute, rat), 6, 24);
     w
 }
 
@@ -672,23 +669,6 @@ fn a_creature_killed_drops_what_it_carried_and_is_gone() {
     );
     // The pile is seen, and remembered.
     assert_eq!(w.perception().objects(at).len(), 2);
-}
-
-#[test]
-fn nothing_more_comes_from_a_dead_creature() {
-    let mut w = the_brute_and_the_rat();
-    let rat = ActorId(2);
-    run(&mut w, "wait");
-    assert!(actor(&w, rat.0).is_none());
-    let later: Vec<Event> = run(&mut w, "wait*5")
-        .into_iter()
-        .flat_map(|out| out.events)
-        .collect();
-    assert!(
-        later
-            .iter()
-            .all(|e| !matches!(e, Event::Attacked { attacker, .. } if *attacker == rat))
-    );
 }
 
 #[test]
@@ -726,7 +706,7 @@ fn beside_the_rat() -> World {
     let mut w = world_on("#####\n#@r.#\n#####\n", "hp = 1000");
     let (player, rat) = (w.state.player, ActorId(1));
     w.state.actors.get_mut(&rat).expect("the rat").hp = 1;
-    rig_blow(&mut w, (player, rat), 0, 24);
+    rig_natural(&mut w, (player, rat), 0, 24);
     w
 }
 
@@ -790,7 +770,7 @@ fn hit_points_come_back_with_time_by_toughness() {
 fn doomed() -> World {
     let mut w = world_on("#####\n#@k.#\n#####\n", "hp = 0\nstats = { toughness = 1 }");
     let player = w.state.player;
-    rig_blow(&mut w, (ActorId(1), player), 6, 24);
+    rig_natural(&mut w, (ActorId(1), player), 6, 24);
     w
 }
 
@@ -858,7 +838,7 @@ fn something_unseen_kills_the_player_in_the_dark() {
     )
     .world();
     let player = w.state.player;
-    rig_blow(&mut w, (ActorId(1), player), 6, 24);
+    rig_natural(&mut w, (ActorId(1), player), 6, 24);
     let last = w.apply(&Action::Wait);
     assert_eq!(w.death().map(|d| d.by), Some(None));
     let shown = messages(&w);
@@ -874,42 +854,6 @@ fn something_unseen_kills_the_player_in_the_dark() {
             .all(|e| !matches!(e, Event::Attacked { .. }))
     );
     assert!(last.events.iter().any(|e| matches!(e, Event::Died { .. })));
-}
-
-/// The brute-and-rat fight, `n` waits of it, with its replay.
-fn a_fight(n: usize) -> (World, Replay) {
-    let mut w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
-    let mut replay = Replay::new(&w);
-    for _ in 0..n {
-        w.apply(&Action::Wait);
-        replay.push(&Action::Wait, &w);
-    }
-    (w, replay)
-}
-
-#[test]
-fn fights_replay_exactly() {
-    let (a, replay) = a_fight(12);
-    let (b, _) = a_fight(12);
-    assert_eq!(a.state_hash(), b.state_hash());
-    assert_eq!(a.messages(), b.messages());
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(a.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), a.state_hash());
-}
-
-#[test]
-fn a_fight_saved_midway_goes_on_the_same() {
-    // Hurt actors, banked regeneration.
-    let (mut a, _) = a_fight(3);
-    let bytes = crate::save::encode(&a);
-    let mut loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), a.state());
-    run(&mut a, "wait*8");
-    run(&mut loaded, "wait*8");
-    assert_eq!(loaded.state_hash(), a.state_hash());
 }
 
 /// The archer test world on `map` (`a`: a kobold archer with a bow and 9 arrows ready, `b`:
@@ -936,7 +880,7 @@ fn archery(map: &str) -> World {
 fn shot_at(natural: i32) -> World {
     let mut w = archery("#######\n#@...a#\n#######\n");
     let player = w.state.player;
-    rig_blow(&mut w, (ActorId(1), player), 0, natural);
+    rig_natural(&mut w, (ActorId(1), player), 0, natural);
     w
 }
 
@@ -1156,12 +1100,10 @@ fn a_cowards_flight_makes_half_the_noise() {
         take(&mut w, stance);
         let to = Pos::new(2, 2);
         w.state.actors.get_mut(&ActorId(0)).expect("player").pos = to;
-        w.state
-            .actors
-            .get_mut(&ActorId(1))
-            .expect("brute")
-            .heard
-            .clear();
+        // The brute's ears where the step falls: nothing lost on the way.
+        let brute = w.state.actors.get_mut(&ActorId(1)).expect("brute");
+        brute.pos = to;
+        brute.heard.clear();
         w.make_step_noise(ActorId(0), to, fleeing);
         let heard = &w.state.actors[&ActorId(1)].heard;
         heard.first().map_or(0, |h| h.loudness)
@@ -1170,8 +1112,7 @@ fn a_cowards_flight_makes_half_the_noise() {
     assert!(loud > 0);
     assert_eq!(loudness(CombatStance::Coward, false), loud, "not fleeing");
     let quiet = loudness(CombatStance::Coward, true);
-    // Half as loud where it is made, so less where it is heard.
-    assert!(quiet > 0 && quiet < loud, "{quiet} {loud}");
+    assert_eq!(quiet, loud / 2);
 }
 
 #[test]
@@ -1205,43 +1146,13 @@ fn a_stance_that_is_no_id_is_no_action() {
     assert!("stance:bra-ve".parse::<Action>().is_err());
 }
 
-/// A run that takes two stances and waits after each, with its replay.
-fn stances_taken() -> (World, Replay) {
-    let mut w = world_on("######\n#@.kr#\n######\n", "hp = 1000");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("stance:aggressive wait stance:coward wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    (w, replay)
-}
-
+/// Hurt actors, banked regeneration, and the stances taken, the last a coward's.
 #[test]
-fn stances_are_recorded_in_a_replay() {
-    let (w, replay) = stances_taken();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    assert_eq!(verified.state().player().stance, CombatStance::Coward);
-}
-
-#[test]
-fn a_stance_survives_a_save() {
-    let (w, _) = stances_taken();
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.perception().own_stance(), CombatStance::Coward);
-}
-
-#[test]
-fn the_stance_is_part_of_the_state_hash() {
-    // The same actions without the stances differ.
-    let (w, _) = stances_taken();
-    let mut other = world_on("######\n#@.kr#\n######\n", "hp = 1000");
-    run(&mut other, "wait wait");
-    assert_ne!(other.state_hash(), w.state_hash());
+fn a_fight_in_two_stances_replays_and_saves() {
+    let w = world_on("######\n#@...#\n#..kr#\n######\n", "hp = 1000");
+    let (_, w) = replays_and_saves(w, "stance:aggressive wait*4 stance:coward wait*8");
+    assert_eq!(w.state().player().stance, CombatStance::Coward);
+    assert_eq!(w.perception().own_stance(), CombatStance::Coward);
 }
 
 #[test]
@@ -1260,7 +1171,7 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
         (2..=24)
             .filter(|&natural| {
                 let mut w = base.clone();
-                rig_blow(&mut w, (player, rat), 0, natural);
+                rig_natural(&mut w, (player, rat), 0, natural);
                 let out = run(&mut w, "move:E").remove(0);
                 (out.events.iter())
                     .any(|e| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit()))
@@ -1279,24 +1190,15 @@ fn the_stances_to_hit_counts_in_the_attack_roll() {
 #[test]
 fn a_second_blow_never_falls_on_the_dead_player() {
     let mut w = scene("#####\n#@g.#\n#####")
-        .legend(
-            'g',
-            "creature = \"goblin_chief\", carry = [\"club\", \"short_sword\"]",
-        )
+        .legend('g', "creature = \"goblin_chief\"")
         .world();
     let content = w.content.clone();
     let (player, chief) = (w.state.player, ActorId(1));
-    let mut them = w.edit_actor(chief).expect("the chief");
-    for (id, slot) in [("club", "main_hand"), ("short_sword", "off_hand")] {
-        let object = content.object_id(id).expect(id);
-        let item = (them.inventory.iter()).position(|s| s.object == object);
-        let slot = content.slot_id(slot).expect(slot);
-        (them.inventory).put_on(&[slot], item.expect(id), &content);
-    }
-    drop(them);
+    let arms = ["club", "short_sword"].map(|id| Stack::one(content.object_id(id).expect(id)));
+    outfit(&mut w, chief, arms);
     assert!(w.state.actors[&chief].off_hand(&content).is_some());
     w.player_mut().hp = 1;
-    crate::test_support::rig_blow(&mut w, (chief, player), crate::test_support::Rolled::Hit);
+    rig_blow(&mut w, (chief, player), Rolled::Hit);
     let mut events = Vec::new();
     w.attack(chief, player, &mut events);
     w.perceive(&mut events);

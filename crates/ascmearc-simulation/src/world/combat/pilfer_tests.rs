@@ -3,9 +3,10 @@
 //! refusals.
 
 use crate::action::AttackKind;
+use crate::content::Power;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT, said, scene, times_said};
+use crate::test_support::{CONTENT, carried, outfit, said, scene, times_said};
 use crate::world::combat::blow::Made;
 use crate::world::*;
 
@@ -63,21 +64,20 @@ fn strike(w: &mut World) {
     w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
 }
 
-/// How much of object `id` the player carries.
-fn carried(w: &World, id: &str) -> u32 {
-    let object = CONTENT.object_id(id).expect(id);
-    (w.state.player().inventory.iter())
-        .filter(|s| s.object == object)
-        .map(|s| s.count)
-        .sum()
-}
-
 /// What lies on the kobold's cell.
 fn at_its_feet(w: &World) -> Vec<String> {
     let at = w.state.actors[&kobold(w)].pos;
     (w.state.current().objects_at(at).iter())
         .map(|s| CONTENT.object(s.object).id.clone())
         .collect()
+}
+
+/// Snaffle's own chances: of plucking the weapon, and of taking.
+fn snaffles() -> (u32, u32) {
+    match CONTENT.unique("snaffle").expect("Snaffle").power {
+        Some(Power::Pilfer(p)) => (p.disarm.into(), p.chance.into()),
+        _ => panic!("Snaffle pilfers"),
+    }
 }
 
 /// Rigs the player's next blow at the kobold to land and its draw of the Pilfer power (`stream`
@@ -106,7 +106,7 @@ fn snaffling() -> World {
 fn a_pilfer_roll_below_the_disarm_plucks_the_weapon_from_the_hand() {
     let mut w = snaffling();
     let foe = kobold(&w);
-    rig_pilfer(&mut w, |r| r.below(100) == 9);
+    rig_pilfer(&mut w, |r| r.below(100) == snaffles().0 - 1);
     strike(&mut w);
     assert!(at_its_feet(&w).contains(&"short_sword".to_string()));
     assert!(
@@ -122,8 +122,9 @@ fn a_pilfer_roll_below_the_disarm_plucks_the_weapon_from_the_hand() {
 
 #[test]
 fn a_pilfer_roll_within_the_chance_takes_all_the_coins_first() {
-    // Past the disarm (10) and below it and the chance together (40).
-    for roll in [10, 39] {
+    // Past the disarm and below it and the chance together.
+    let (disarm, chance) = snaffles();
+    for roll in [disarm, disarm + chance - 1] {
         let mut w = snaffling();
         rig_pilfer(&mut w, |r| r.below(100) == roll);
         strike(&mut w);
@@ -144,7 +145,8 @@ fn a_pilfer_roll_within_the_chance_takes_all_the_coins_first() {
 #[test]
 fn a_pilfer_roll_past_the_chance_takes_nothing() {
     let mut w = snaffling();
-    rig_pilfer(&mut w, |r| r.below(100) == 40);
+    let (disarm, chance) = snaffles();
+    rig_pilfer(&mut w, |r| r.below(100) == disarm + chance);
     strike(&mut w);
     assert_eq!(carried(&w, "gold_coin"), 0);
     assert!(at_its_feet(&w).is_empty());
@@ -158,7 +160,7 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
     (w.edit_actor(foe).expect("kobold").inventory).edit_stacks(&CONTENT, |v| {
         v.retain(|s| CONTENT.object(s.object).id != "gold_coin")
     });
-    rig_pilfer(&mut w, |r| r.below(100) == 10);
+    rig_pilfer(&mut w, |r| r.below(100) == snaffles().0);
     strike(&mut w);
     assert_eq!(carried(&w, "apple"), 2, "the apples come away");
 }
@@ -166,19 +168,10 @@ fn snaffle_takes_whatever_is_left_once_the_coins_are_gone() {
 #[test]
 fn snaffle_takes_nothing_from_empty_pockets_and_says_nothing() {
     let mut w = snaffling();
-    let content = w.content.clone();
     let foe = kobold(&w);
-    let kobold = w.state.actors.get_mut(&foe).expect("kobold");
-    kobold
-        .edit(&content)
-        .inventory
-        .set_stacks(Vec::new(), &content);
-    kobold
-        .edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
+    outfit(&mut w, foe, []);
     // A roll that would disarm and one that would take: nothing in hand, nothing loose.
-    for roll in [0, 10] {
+    for roll in [0, snaffles().0] {
         rig_pilfer(&mut w, |r| r.below(100) == roll);
         w.state.messages = Default::default();
         strike(&mut w);
@@ -261,6 +254,7 @@ fn a_killing_cut_in_the_fambles_takes_before_the_body_falls() {
         ],
     );
     let at = w.state.actors[&foe].pos;
+    rig_pilfer(&mut w, |_| true);
     strike(&mut w);
     assert!(!w.state.actors.contains_key(&foe), "the kobold is dead");
     assert_eq!(carried(&w, "gold_coin"), 5, "in hand before the body fell");
