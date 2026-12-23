@@ -771,10 +771,15 @@ fn light_rooms(
         let first = rng.index(4);
         for k in (0..4).step_by(2).take(want) {
             let corner = corners[(first + k) % 4];
-            // The cell nearest it by the wall, where the room is round or something stands in it.
+            // The cell nearest it by the wall, where the room is round or something stands in it;
+            // none that cuts a way, as one beside a seal-stone may.
             let wall = |p: &Pos| CARDINALS.iter().any(|d| canvas.is_rock(p.step(*d)));
-            let by_wall = spots(canvas, room).filter(wall);
-            if let Some(c) = by_wall.min_by_key(|p| manhattan(*p, corner)) {
+            let mut by_wall: Vec<Pos> = spots(canvas, room).filter(wall).collect();
+            by_wall.sort_by_key(|p| manhattan(*p, corner));
+            if let Some(c) = by_wall
+                .into_iter()
+                .find(|p| !super::place::cuts(canvas, *p))
+            {
                 canvas.set(c, canvas.pal.sconce);
             }
         }

@@ -232,6 +232,30 @@ fn a_room_with_its_corners_cut_has_torches_and_no_lamp() {
     assert_eq!((sconces.count(), canvas.lights.len()), (2, 0));
 }
 
+/// Something stands by each corner, so a torch in the corner would cut off the cell beside it.
+#[test]
+fn a_torch_cuts_no_way() {
+    let mut canvas = canvas();
+    let room = carved(&mut canvas, (5, 5, 12, 9), 0);
+    let (x0, y0, x1, y1) = room.interior();
+    for (x, in_x) in [(x0, 1), (x1, -1)] {
+        for (y, in_y) in [(y0, 1), (y1, -1)] {
+            for at in [(x + 2 * in_x, y), (x + in_x, y + in_y)] {
+                canvas.set(Pos::new(at.0, at.1), canvas.pal.wall);
+            }
+        }
+    }
+    let middle = Pos::new((x0 + x1) / 2, (y0 + y1) / 2);
+    canvas.up = Some(middle);
+    let mut rng = crate::rng::Rng::map(1, "room", 0);
+    light_rooms(&mut canvas, &mut rng, &[room], 0, 100);
+    let reached = canvas.ways().reached(middle);
+    let mut cells = canvas.cells();
+    assert!(cells.all(|p| canvas.get(p) != canvas.pal.floor || reached[p]));
+    let lit = (canvas.cells()).filter(|p| canvas.get(*p) == canvas.pal.sconce);
+    assert_eq!(lit.count(), 2);
+}
+
 #[test]
 fn a_corridor_that_would_run_beside_another_joins_it() {
     let mut canvas = canvas();

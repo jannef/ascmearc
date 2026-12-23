@@ -118,11 +118,7 @@ fn a_voronoi_floor_s_terrain_is_unchanged() {
 fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
-        [
-            6458260819852486647,
-            7367852531700363771,
-            438736351516812160,
-        ],
+        [6458260819852486647, 7367852531700363771, 438736351516812160],
         |seed| {
             let at = ("ascmearc", seed);
             terrain(&CONTENT, at, "deopgang:9", None, Shape::default())

@@ -15,11 +15,13 @@
 //!    to the rest, found by one walk of the graph in link order. Equal cuts are drawn among. The
 //!    candidate gets the gate; the cut's other links are walled up (a loop that crosses the gate's
 //!    line goes with them; a loop inside one region stays). A candidate whose region before it
-//!    has no room for its stone is passed over.
+//!    has no room for its stone is passed over. Where that leaves too few gates (the `>` is close
+//!    by), the fewest asked stand on the last neighbouring candidates that leave every stone a
+//!    room before its gate, in whatever region.
 //! 3. **Regions**: the gates cut the floor into regions 0 (the arrival's) to *k*, in order along
 //!    the spine; the `>` is in region *k*.
 //! 4. **Stones**: the stone of gate *i* stands in region *i − 1* (with the kind's `backtrack`
-//!    percent, in an earlier region, drawn), in the room of that region farthest to walk from
+//!    percent, or where that region has no room, in an earlier one, drawn), in the room of that region farthest to walk from
 //!    the gate, a room off the spine before one on it (never the arrival's, the `>`'s, or a
 //!    vault, never two stones in one), on a free spot of it drawn and stood through the
 //!    placement step (`place.rs`), so it cuts no way. Gate *i* takes the *i*-th mark of scope
@@ -130,7 +132,8 @@ pub(super) fn plan(
         }
     }
     if gates.len() < fewest.max(1) {
-        return None;
+        (gates, walled) = (candidates.windows(fewest).rev())
+            .find_map(|run| Some((run.to_vec(), last_gates(graph, &spine, &spine_links, run)?)))?;
     }
     let gate_links: Vec<usize> = gates.iter().map(|&i| spine_links[i]).collect();
     let regions = regions(graph, &walled, &gate_links, arrival)?;
@@ -164,7 +167,7 @@ pub(super) fn plan(
     for (n, &at) in shut.iter().enumerate() {
         let open = |r: u8| !stone_rooms(graph, &regions, r, (&on_spine, &taken)).is_empty();
         let mut region = n as u8;
-        if n > 0 && rng.chance(ask.backtrack) {
+        if n > 0 && (!open(region) || rng.chance(ask.backtrack)) {
             let earlier: Vec<u8> = (0..n as u8).filter(|r| open(*r)).collect();
             if let Some(&r) = rng.pick(&earlier) {
                 region = r;
@@ -195,6 +198,28 @@ pub(super) fn plan(
         taken.push(room);
     }
     Some(cells)
+}
+
+/// The links walled up for gates on `run` of the spine, if each gate then has a room for its stone
+/// before it: as many rooms as gates up to there, so every stone finds one, whichever the others
+/// take.
+fn last_gates(
+    graph: &Plan,
+    spine: &[usize],
+    spine_links: &[usize],
+    run: &[usize],
+) -> Option<Vec<bool>> {
+    let mut walled = vec![false; graph.links.len()];
+    for &i in run {
+        for l in cut(graph, &walled, spine, i) {
+            walled[l] = l != spine_links[i];
+        }
+    }
+    let gates: Vec<usize> = run.iter().map(|&i| spine_links[i]).collect();
+    let regions = regions(graph, &walled, &gates, spine[0])?;
+    let rooms = |r: usize| stone_rooms(graph, &regions, r as u8, (&|_| false, &[])).len();
+    let enough = (0..run.len()).all(|n| (0..=n).map(rooms).sum::<usize>() > n);
+    enough.then_some(walled)
 }
 
 /// The free cells of room `m` a stone may stand on: free floor, not just inside a door.

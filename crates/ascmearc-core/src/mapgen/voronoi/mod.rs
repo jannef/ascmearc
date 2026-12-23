@@ -194,6 +194,8 @@ pub(super) fn build(
     let graph = links::Rooms {
         fronts: &fronts,
         boxes,
+        // The `>`'s room is the one after the arrival's.
+        last: (needs.seals[1] > 0 && needs.down).then_some(boxes + 1),
     };
     let uneven = Grid::from_vec(
         canvas.width(),

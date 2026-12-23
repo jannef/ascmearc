@@ -260,7 +260,14 @@ fn the_first_attempt_stands() {
 #[test]
 #[ignore = "the long sweep: run weekly and by hand (#1514)"]
 fn the_first_attempt_stands_for_many_seeds() {
-    let failed = retried(20..1000);
+    let failed: Vec<String> = std::thread::scope(|s| {
+        let parts: Vec<_> = (20..1000)
+            .step_by(70)
+            .map(|from| s.spawn(move || retried(from..from + 70)))
+            .collect();
+        let parts = parts.into_iter();
+        parts.flat_map(|p| p.join().expect("a part")).collect()
+    });
     assert!(failed.is_empty(), "{}", failed.join("\n"));
 }
 
