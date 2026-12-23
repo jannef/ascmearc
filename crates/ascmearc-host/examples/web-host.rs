@@ -51,6 +51,9 @@ mod page {
                         self.send_cells = true;
                     }
                     InputEvent::Key(_)
+                    | InputEvent::PointerMoved(_)
+                    | InputEvent::PointerPressed(_)
+                    | InputEvent::Wheel(_)
                     | InputEvent::FocusLost
                     | InputEvent::Gpu(_)
                     | InputEvent::FillMeasured(_)

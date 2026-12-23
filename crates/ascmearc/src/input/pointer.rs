@@ -14,7 +14,7 @@
 //! The pointer acts only when it comes to another cell or a button goes down, so lying still it
 //! never fights the keys.
 
-use super::Held;
+use super::{Held, KeyBinding};
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput, PointerButton, WheelDelta};
 use crate::render::ConsoleLayout;
 use crate::settings::fixed;
@@ -39,18 +39,31 @@ pub fn key_named(name: &str) -> Option<KeyInput> {
         ch if ch.chars().count() == 1 => (KeyCode::Unidentified, Key::Character(ch.into())),
         _ => return None,
     };
-    // A character key types itself, as a keyboard's would (text fields read the text).
+    Some(press(key_code, logical_key))
+}
+
+/// A key going down; a character key types itself, as a keyboard's would (text fields read it).
+fn press(key_code: KeyCode, logical_key: Key) -> KeyInput {
     let text = match &logical_key {
         Key::Character(ch) => Some(ch.clone()),
         _ => None,
     };
-    Some(KeyInput {
+    KeyInput {
         key_code,
         logical_key,
         state: ButtonState::Pressed,
         text,
         repeat: false,
-    })
+    }
+}
+
+/// The press of the key `binding` names; none of one held with others.
+pub fn key_bound(binding: &KeyBinding) -> Option<KeyInput> {
+    match binding {
+        KeyBinding::Char(typed) => key_named(typed),
+        KeyBinding::Code(key_code) => Some(press(*key_code, Key::Unidentified)),
+        KeyBinding::Chord(..) => None,
+    }
 }
 
 /// The keys the hint line `text` names, each with the characters that stand for it. Hints are
@@ -275,7 +288,9 @@ impl Pointer {
         if !screen {
             return Vec::new();
         }
-        if let Some(row) = hot.row_at(cell).filter(|_| moved || pressed.is_some()) {
+        // A wheel turned by a hand that also stirs the pointer still turns.
+        let hovers = moved && lines == 0.0;
+        if let Some(row) = (hot.row_at(cell)).filter(|_| hovers || pressed.is_some()) {
             let key = hot.rows[row].key.clone().filter(|_| pressed.is_some());
             return hot.steps(row).into_iter().chain(key).collect();
         }
