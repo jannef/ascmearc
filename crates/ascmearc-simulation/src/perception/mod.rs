@@ -50,8 +50,8 @@
 //! viewpoint on the player's familiar, its nose reaching at least `familiars.toml`'s `nose`.
 //!
 //! The overworld is seen at map scale instead: a cell is visible iff it is in line of sight
-//! within the daylight sight radius ([`crate::daylight::overworld_sight`]: day 9, twilight 5, night
-//! 2, more under a bright moon, less in rain; Moon-eyed adds its cells at night), whatever its
+//! within the daylight sight radius ([`crate::daylight::overworld_sight`]: day 9, falling through
+//! twilight to night's 2, more under a bright moon, less in rain; Moon-eyed adds its cells at night), whatever its
 //! light; eyes and darkvision do not change that.
 //!
 //! **Weather** ([`crate::weather`]) is known only under the open sky: on such a level the sky

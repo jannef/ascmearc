@@ -3,7 +3,7 @@
 use super::util::word;
 use ascmearc_simulation::content::{Content, LightId};
 use ascmearc_simulation::daylight::{
-    MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT, overworld_sight,
+    MOONLIGHT_PER_CELL, SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, overworld_sight,
 };
 use ascmearc_simulation::light::{Light, Moon, Sky, Sun};
 use ascmearc_simulation::perception::VIEW_RADIUS;
@@ -62,10 +62,16 @@ fn brightest_moon(content: &Content) -> Option<Light> {
 
 pub(super) fn overworld_sight_table(content: &Content) -> String {
     let mut out = String::from("| When | Sight on the overworld |\n|---|---:|\n");
-    let _ = writeln!(out, "| Day: the sun is up | {SIGHT_DAY} cells |");
     let _ = writeln!(
         out,
-        "| Twilight: the sun is down, less than 6° below the horizon | {SIGHT_TWILIGHT} cells |"
+        "| Day: the sun is above the horizon | {SIGHT_DAY} cells |"
+    );
+    let _ = writeln!(
+        out,
+        "| Dusk and dawn: the sun from the horizon down to 6° below it | {} cells, one less for \
+         each degree lower, down to {} |",
+        SIGHT_DAY - 1,
+        SIGHT_NIGHT + 1
     );
     let _ = writeln!(out, "| Night, no moonlight | {SIGHT_NIGHT} cells |");
     let midnight = GameTime::from_calendar(1, 1, 1, 0, 0).expect("a valid date");
