@@ -7,7 +7,8 @@
 use ascmearc_engine::{
     BURN_LOOKS, BurnLook, BurnParams, ConsoleParams, EmitterRow, Falloff, FreeGlyphParams, Frost,
     GlowInstance, GlowParams, GlyphInstance, GlyphLook, GridAnim, GridAnims, KindRow, LightMode,
-    LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PictureParams, Tint, Warp,
+    LightParams, MAX_LIGHTS, MAX_RINGS, ParticleDraw, ParticleParams, PictureParams, SkyShadow,
+    Tint, Warp,
 };
 
 /// Bytes laid out by WGSL's rules: a scalar is aligned to 4 bytes, a vector of two to 8, of
@@ -276,7 +277,7 @@ pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
 
 /// `ComposeParams` in `compose_light.wgsl`, with which of the light's layers there are
 /// (`sky`, `ease`).
-pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
+pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2], tallest: u32) -> Packed {
     let clouds = params.clouds.filter(|_| sky);
     let ease = params.ease.filter(|_| ease);
     let dynamic = params.mode == LightMode::Dynamic;
@@ -292,6 +293,7 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
         (switches.iter().enumerate()).fold(0, |all, (i, on)| all | (u32::from(*on) << i));
     let c = clouds.unwrap_or_default();
     let e = ease.unwrap_or_default();
+    let disc = params.sky.disc / params.sky.direct.max(1e-3);
     Block::default()
         .vec2("origin", params.origin.map(|v| v as f32))
         .f32("keep", params.keep)
@@ -310,12 +312,33 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
                 params.sky.elevation,
             ],
         )
-        .f32("sky_disc", params.sky.disc / params.sky.direct.max(1e-3))
+        .f32("sky_disc", disc)
+        .u32("sky_steps", sky_steps(&params.sky, disc, tallest))
         .vec2(
             "viewer",
             [0, 1].map(|i| (params.viewer[i] - params.origin[i]) as f32),
         )
         .end(16)
+}
+
+/// The most steps walked toward the sun or the moon for what shades a cell.
+const TIP_STEPS: f32 = 40.0;
+
+/// The steps from a cell toward the sun or the moon past which nothing hides any of its `disc`
+/// (`sky_hidden`): those of the shadow of the `tallest` caster (quarter cells) and of its soft tip,
+/// and one for rounding; at most [`TIP_STEPS`], and all of them where the disc touches the horizon.
+fn sky_steps(sky: &SkyShadow, disc: f32, tallest: u32) -> u32 {
+    let shadow = (tallest as f32 / 4.0 * sky.length + 0.5).floor();
+    let height = sky.elevation.clamp(0.0, 90.0).to_radians();
+    let low = height - 0.5 * disc.to_radians().max(1e-4);
+    let steps = if tallest == 0 {
+        0.0
+    } else if low <= 0.0 {
+        TIP_STEPS
+    } else {
+        (shadow * height.tan() / low.tan()).max(shadow) + 1.5
+    };
+    steps.min(TIP_STEPS) as u32
 }
 
 /// `GridAnimTable` in `console.wgsl`: its one field, an array of [`anim`]s.

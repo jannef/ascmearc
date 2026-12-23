@@ -100,6 +100,7 @@ mod tests {
         let lighting = include_str!("../../../ascmearc-render/src/lighting.wgsl");
         let table = include_str!("../../../ascmearc-render/src/light_table.wgsl");
         let compose = include_str!("../../../ascmearc-render/src/compose_light.wgsl");
+        let bytes = include_str!("../../../ascmearc-render/src/bytes.rs");
         let [r, g, b] = LUMA.to_array();
         for (src, line) in [
             (
@@ -108,7 +109,7 @@ mod tests {
             ),
             (lighting, format!("const OVERBRIGHT: f32 = {OVERBRIGHT:?};")),
             (lighting, format!("const GLOW: f32 = {GLOW:?};")),
-            (compose, format!("const TIP_STEPS: i32 = {TIP_STEPS};")),
+            (bytes, format!("const TIP_STEPS: f32 = {TIP_STEPS}.0;")),
             (compose, format!("const HALF_UP: f32 = {HALF_UP:?};")),
             (
                 table,
