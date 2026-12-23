@@ -84,9 +84,9 @@ second_vault_chance = 15
 hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }
 
 # A worked mine read from the ore, opening up and growing lava the deeper it lies
-# (`mapgen/mines.rs`): the branch's shaft, lodes, and plot are the same on every floor
-# (`mapgen/site.rs`); the haulage runs from the shaft to each lode, stopes follow the lodes, and
-# what is left of a lode stays in the rock as veins.
+# (`mapgen/mines.rs`): the branch's lodes run through every floor (`mapgen/site.rs`); the haulage
+# runs from the shaft to each lode, stopes follow the lodes, and what is left of a lode stays in
+# the rock as veins.
 [mines]
 # How open a floor is: tight galleries and small worked chambers at 0; wide galleries, wide
 # stopes, and big natural hollows at 100. Evenly from the first mines floor to the last.
@@ -104,7 +104,7 @@ lodes = [3, 5]
 lode_width = [3, 5]
 # The most cells a lode moves across itself per floor down, so it leans as it goes.
 lean = 1
-# The shaft station's floor, width and height: the way in stands in its middle on every floor.
+# The shaft station's floor, width and height: laid round the `<` the floor is given.
 station = [7, 5]
 # The haulage's width at openness 0 and at 100.
 haulage = [2, 3]
