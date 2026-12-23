@@ -96,6 +96,7 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
 /// their levels, not before.
 #[test]
 fn every_class_is_given_its_tables_talents_with_their_levels() {
+    let mut later = 0;
     for class in BUILTIN.classes() {
         let mut w = world(&class.id);
         let table: Vec<_> = (class.abilities.iter())
@@ -108,14 +109,24 @@ fn every_class_is_given_its_tables_talents_with_their_levels() {
         for (level, id) in &table {
             assert_eq!(holds(&w, id), *level <= 1, "{}: {id} at level 1", class.id);
         }
-        let factor = w.experience_factor();
-        let need = w.content().experience().threshold_for(60, factor);
-        let more = need - w.player_xp();
-        run(&mut w, &format!("xp:{more}"));
-        for (level, id) in table {
-            assert!(holds(&w, id), "{}: {id} of level {level}", class.id);
+        // Each row's level, and the one before it.
+        let levels = table.iter().flat_map(|(l, _)| [l.saturating_sub(1), *l]);
+        let levels: BTreeSet<u8> = levels.filter(|&l| l > 1).collect();
+        later += levels.len();
+        for at in levels {
+            let factor = w.experience_factor();
+            let need = w.content().experience().threshold_for(at, factor);
+            let more = need - w.player_xp();
+            run(&mut w, &format!("xp:{more}"));
+            assert_eq!(w.player_level(), at, "{}", class.id);
+            // Its choices let go: a pick could take one of the table's early.
+            w.state.progress.due.clear();
+            for (level, id) in &table {
+                assert_eq!(holds(&w, id), *level <= at, "{}: {id} at {at}", class.id);
+            }
         }
     }
+    assert!(later > 0);
 }
 
 /// A commoner who picked Vigour early, at level 32 (which gives Vigour and brings no

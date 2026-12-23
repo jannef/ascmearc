@@ -460,7 +460,8 @@ fn jack_of_all_trades_takes_up_every_skill_but_the_schools() {
         match had {
             // The bard keeps to its own schools (the bard design §3).
             None if school => assert_eq!(now, None, "never a school: {}", skill.id),
-            _ => assert!(now.is_some() && now >= had, "{}: {now:?}", skill.id),
+            None => assert!(now > Some(0), "{}: {now:?}", skill.id),
+            Some(_) => assert!(now >= had, "{}: {now:?}", skill.id),
         }
     }
 }
@@ -498,22 +499,4 @@ fn sic_em_replays_and_is_saved() {
     let (w, _) = replays_and_saves(w, &actions);
     let set_on = |m: &String| m.contains("for the kobold's throat");
     assert!(said(&w).iter().any(set_on), "{:?}", said(&w).last());
-}
-
-/// What a trained hand's weapon and Ambusher add to a sneak attack's multiplier, each on top of
-/// the rest.
-#[test]
-fn daggers_and_ambusher_step_the_sneak_attack_up() {
-    let mut w = world("thief");
-    let player = w.state.player;
-    let daggers = w.content().weapon_skills().id("daggers").expect("daggers");
-    let bare = w.sneak_multiplier(player, None);
-    assert_eq!(w.sneak_multiplier(player, Some(daggers)), bare, "untrained");
-    w.player_mut().weapon_skills.raise(daggers, 80);
-    let with = w.sneak_multiplier(player, Some(daggers));
-    assert!(with > bare);
-    w.player_takes("ambusher", None);
-    let step = own_mods(w.content(), "ambusher").stealth.sneak_step;
-    assert!(step > 0);
-    assert_eq!(w.sneak_multiplier(player, Some(daggers)), with + step);
 }

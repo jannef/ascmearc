@@ -60,10 +60,9 @@ fn told_on(w: &mut World, food: &Stack, draw: u32) -> Option<rot::Stage> {
     judged(w, food)
 }
 
-/// What the player is told of `food` now.
+/// What the player is told of `food` now, as the screens ask it.
 fn judged(w: &World, food: &Stack) -> Option<rot::Stage> {
-    let me = w.state.player();
-    super::freshness::judged(w.content(), me, w.state.seed, food, w.time())
+    w.perception().judge(food)
 }
 
 #[test]

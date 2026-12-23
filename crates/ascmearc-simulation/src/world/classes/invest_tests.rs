@@ -287,6 +287,7 @@ fn a_stake_replays_and_is_saved() {
     let actions = "ask:E:invest_100 skip:24h*30 ask:E:withdraw_50 wait";
     let (_, loaded) = replays_and_saves(at_the_desk(), actions);
     assert!(loaded.state.fund.cents > 0);
+    assert_eq!(times_said(&loaded, "You receive 49 gold coins."), 1);
 }
 
 #[test]

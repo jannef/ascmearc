@@ -4,7 +4,7 @@
 //! words; Gourmand's doubling; and nothing from a rotten or vomited corpse.
 
 use crate::action::Meal;
-use crate::content::Trait;
+use crate::content::{CorpseGifts, Trait};
 use crate::stats::Stat;
 use crate::test_support::{Scene, builtin, object, scene, times_said, trained};
 use crate::world::*;
@@ -47,43 +47,73 @@ fn pantry(content: &Arc<Content>) -> World {
     World::new(content.clone(), "scene", Some(7)).expect("world")
 }
 
-/// An ogre's tag gives Strength and Toughness; a creature's own `on_eat` stands over it, stat by
-/// stat, and a 0 of its own gives nothing.
+/// What the corpse of a creature tagged `traits`, with `own` lines, gives the stats, and what each
+/// of the tags gives by itself.
+fn tagged(traits: &[&str], own: &str) -> (CorpseGifts, Vec<CorpseGifts>) {
+    let odd = format!(
+        "[[creature]]\nid = \"zz_odd\"\nname = \"odd one\"\nglyph = \"O\"\nfg = \"#806040\"\n\
+         weight = 200000\nfaction = \"wildlife\"\ntraits = {traits:?}\n{own}\n"
+    );
+    let content = scene("").file("data/creatures/zz_odd.toml", &odd).content();
+    let odd = content.creature(content.creature_id("zz_odd").expect("it"));
+    let eat = odd.on_eat.clone().expect("gifts");
+    let (train, widen) = (eat.train, eat.widen);
+    let tags = &content.hunger().corpses.as_ref().expect("corpses").by_tag;
+    let tags = traits.iter().map(|&t| tags[t].clone()).collect();
+    (CorpseGifts { train, widen }, tags)
+}
+
+#[test]
+fn a_corpse_gives_the_most_its_tags_give_each_stat() {
+    let (both, tags) = tagged(&["giant", "ogre"], "");
+    let [giant, ogre] = &tags[..] else {
+        panic!("two tags");
+    };
+    let (strength, toughness) = (Stat::Strength, Stat::Toughness);
+    assert!(
+        giant.train[&strength] > ogre.train[&strength],
+        "the premise"
+    );
+    let train = [
+        (strength, giant.train[&strength]),
+        (toughness, ogre.train[&toughness]),
+    ];
+    assert_eq!(both.train, train.into());
+    assert!(
+        giant.widen[&strength] > ogre.widen[&strength],
+        "the premise"
+    );
+    assert_eq!(both.widen, giant.widen);
+}
+
+/// Stat by stat, and a 0 of its own gives nothing.
 #[test]
 fn a_creatures_own_gifts_stand_over_its_tags() {
-    let trains = |own: &str| {
-        let ogre = format!(
-            "[[creature]]\nid = \"zz_ogre\"\nname = \"odd ogre\"\nglyph = \"O\"\n\
-             fg = \"#806040\"\nweight = 200000\nfaction = \"wildlife\"\ntraits = [\"ogre\"]\n{own}\n"
-        );
-        let content = scene("")
-            .file("data/creatures/zz_ogre.toml", &ogre)
-            .content();
-        let ogre = content.creature(content.creature_id("zz_ogre").expect("it"));
-        let tag = content.hunger().corpses.as_ref().expect("corpses").by_tag["ogre"]
-            .train
-            .clone();
-        (ogre.on_eat.clone().expect("gifts").train, tag)
-    };
-    let (tagged, tag) = trains("");
-    assert_eq!(tagged, tag);
-    let toughness = tag[&Stat::Toughness];
-    let (own, _) = trains("on_eat = { train = { strength = 7 } }");
-    assert_eq!(
-        own,
-        [(Stat::Strength, 7), (Stat::Toughness, toughness)].into()
+    let (less, tags) = tagged(
+        &["ogre"],
+        "on_eat = { train = { strength = 7 }, widen = { strength = 1 } }",
     );
-    let (off, _) = trains("on_eat = { train = { strength = 0 } }");
-    assert_eq!(off, [(Stat::Toughness, toughness)].into());
+    let toughness = (Stat::Toughness, tags[0].train[&Stat::Toughness]);
+    assert_eq!(less.train, [(Stat::Strength, 7), toughness].into());
+    assert_eq!(less.widen, [(Stat::Strength, 1)].into());
+    let (off, _) = tagged(
+        &["ogre"],
+        "on_eat = { train = { strength = 0 }, widen = { strength = 0 } }",
+    );
+    assert_eq!(off.train, [toughness].into());
+    assert!(off.widen.is_empty());
 }
 
 #[test]
 fn the_undead_give_the_stats_nothing() {
     let content = builtin();
     let undead = (content.creature_defs().iter()).filter(|c| c.traits.has(Trait::Undead));
+    let mut eaten = 0;
     for (id, eat) in undead.filter_map(|c| Some((&c.id, c.on_eat.as_ref()?))) {
         assert!(eat.train.is_empty() && eat.widen.is_empty(), "{id}");
+        eaten += 1;
     }
+    assert!(eaten > 0);
 }
 
 #[test]

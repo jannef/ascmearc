@@ -209,14 +209,19 @@ fn an_unknown_potion_shows_a_word_and_its_type_colour_until_drunk() {
 
 #[test]
 fn every_potion_type_has_its_own_word() {
-    let w = world("[]");
+    assert!(own_words(&BUILTIN) > 0);
+}
+
+/// How many potion types `content` has, each with a word drawn for it that no other has.
+fn own_words(content: &Content) -> usize {
+    let labels = crate::scroll_label::Labels::draw(content, 7);
     let mut words = BTreeSet::new();
-    for def in w.content.object_defs().iter().filter(|d| d.drink.is_some()) {
-        let word = w.labels.get(id(&w, &def.id));
+    for def in content.object_defs().iter().filter(|d| d.drink.is_some()) {
+        let word = labels.get(content.object_id(&def.id).expect("itself"));
         let word = word.unwrap_or_else(|| panic!("{}: no word", def.id));
         assert!(words.insert(word), "{}: {word} again", def.id);
     }
-    assert!(!words.is_empty());
+    words.len()
 }
 
 #[test]
@@ -293,7 +298,7 @@ fn content_refuses_a_potion_with_another_kinds_fields_or_a_split_colour() {
     ]);
     let white = odd_potion("kind = \"heal\"\ndice = \"1d4\"").replace("#c83c3c", "#ffffff");
     let said = scene("").file("data/objects/odd.toml", &white).refusal();
-    assert!(said.contains("red"), "{said}");
+    assert!(said.contains("one colour, one fg"), "{said}");
 }
 
 /// Too few words for the potion types is the author's: the draw tells the labels apart.
@@ -303,5 +308,5 @@ fn a_few_words_are_enough_for_all_the_potions() {
                   fg = \"#c0c0c0\"\nsyllables = [1, 1]\n\
                   parts = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\", \"h\"]\n";
     let few = scene("").file("data/potion_labels.toml", labels);
-    few.load().expect("loads");
+    assert!(own_words(&few.content()) > 8, "more potions than words");
 }
