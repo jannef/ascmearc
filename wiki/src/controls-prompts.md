@@ -119,7 +119,8 @@ Point at a cell, and the panel of [look mode](#look-mode) tells what is there, w
 way you know. It takes no time, and it is gone when you press a key or point off the map.
 
 Click a cell, and you [walk there](turns.md#going-to-a-place). Another click, or any key, stops you
-on the way. Click a cell beside you, and you step there, as with a movement key: you attack a
+on the way. For 0.3 seconds after you stop, clicks do nothing, so a late one never sends you off
+again. Click a cell beside you, and you step there, as with a movement key: you attack a
 [hostile](creatures.md#factions) creature, open a [door](doors.md), or swap places with a friend. A
 click on a hostile creature further off does nothing.
 

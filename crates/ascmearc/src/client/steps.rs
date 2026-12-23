@@ -8,7 +8,7 @@
 
 use super::Client;
 use super::watch::{Seen, Tracked};
-use crate::input::{self, FrameInput, Gameplay, pointer};
+use crate::input::{self, FrameInput, Gameplay, InputMode, pointer};
 use crate::ui::screens::{self, Chosen, Screens};
 use crate::ui::{Shown, controls_screen, encounter, more, parting};
 use ascmearc_simulation::Pos;
@@ -98,13 +98,21 @@ impl Client {
             let on_level =
                 |p: &Pos| (0..view.width()).contains(&p.x) && (0..view.height()).contains(&p.y);
             let at = at.and_then(|at| grid.pos_at(at)).filter(on_level);
-            if !run.world.run_pending() {
+            // A click anywhere stops a run.
+            let at = if run.world.run_pending() {
+                Some(run.world.player_pos())
+            } else {
                 pointer::hover(own, at);
-            }
+                at
+            };
             *click = at.filter(|_| clicked);
         };
         let pressed = (self.pointer).presses(layout, hot, &self.held, mode, on_map);
         keys.splice(0..0, pressed);
+        // The line of fire is found at once, a way to walk once the mouse rests.
+        if mode.is_some_and(|was| was != *self.mode) && !matches!(*self.mode, InputMode::Aim(_)) {
+            self.map.mouse_moved(self.rendering.visual.seconds);
+        }
     }
 
     /// Routes the frame's key presses (`input::route_keys`, their one reader).

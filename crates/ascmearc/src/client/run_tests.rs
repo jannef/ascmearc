@@ -133,7 +133,7 @@ fn in_window(mut client: Client) -> Client {
 
 /// A click walks to the cell pointed at. The pointer lies still while the map scrolls under it:
 /// it points at nothing new, and the next click goes to what is under it by then. A click on
-/// the way only stops the walk.
+/// the way, on the map or off it, only stops the walk, and so does one that comes too late.
 #[test]
 fn a_click_walks_and_the_pointer_lies_still_while_the_map_scrolls() {
     let row = ".".repeat(99);
@@ -161,13 +161,15 @@ fn a_click_walks_and_the_pointer_lies_still_while_the_map_scrolls() {
         at(client)
     };
     assert_eq!(walk(&mut client), there);
+    client.frame(&[CLICK], 0.1);
+    assert_eq!(at(&client), there, "it came too late to stop the walk");
     client.frame(&[], 1.0);
     assert_eq!(walk(&mut client), Pos::new(120, 1), "as far again");
     client.frame(&[], 1.0);
 
     client.frame(&[CLICK], 0.0);
     assert!(running(&client));
-    client.frame(&[CLICK], 0.0);
+    client.frame(&[InputEvent::PointerMoved([20.0, 0.0]), CLICK], 0.0);
     assert!(!running(&client));
     assert_eq!(at(&client), Pos::new(121, 1));
     client.frame(&[], 0.0);

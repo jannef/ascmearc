@@ -264,6 +264,11 @@ impl MapPresentation {
         self.keep = 1.0;
     }
 
+    /// The mouse moved the cursor at `now`, in seconds.
+    pub(crate) fn mouse_moved(&mut self, now: f32) {
+        self.memory.path.rests = now + target::REST;
+    }
+
     /// How a frame begins: the layers that are pushed anew every frame are empty.
     pub(crate) fn begin(&mut self) {
         self.free.clear();
@@ -417,7 +422,7 @@ impl MapPresentation {
         sway::track(game, &looks.sway, &beat, &mut self.sway);
         (m.fire).update(game, &looks.fire, visual, effects, &self.grid.held.cells);
 
-        m.path.look(game, mode);
+        m.path.look(game, mode, visual.seconds);
         super::draw_map_layer(
             game,
             console,

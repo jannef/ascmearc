@@ -56,6 +56,7 @@ impl Client {
             startup_keys: FrameInput::default(),
             held: Held::default(),
             pointer: Pointer::default(),
+            late_click: 0.0,
             mode: Tracked::default(),
             last_target: LastTarget::default(),
             overlays: Tracked::default(),
