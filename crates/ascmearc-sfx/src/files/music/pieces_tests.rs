@@ -20,6 +20,9 @@ const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
 const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging.toml");
+const MARCH: &str = include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.abc");
+const MARCH_FILE: &str =
+    include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -200,6 +203,46 @@ fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
     let octave_down: Vec<_> = from_84("Vc").iter().map(|n| (n.0, n.1 - 12)).collect();
     assert_eq!(octave_down.len(), 7 * 16);
     assert_eq!(from_84("CB"), octave_down);
+}
+
+/// The funeral march: the timpani alone strike the death rhythm of bar 1, the tubas in E-flat and
+/// B-flat double the horns in C an octave apart, the sword is the first trumpet's C major chord, and
+/// horns in F, trumpets in B-flat and the bass trumpet in C sound Siegfried's theme on the same notes.
+#[test]
+fn the_funeral_march_begins_with_the_death_rhythm_and_its_brass_agrees_on_the_themes() {
+    let s = game_piece(MARCH, MARCH_FILE);
+    let line = |id: &str, from: i64, to: i64| -> Vec<(Time, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel
+                && Time::whole(from - 1) <= n.onset
+                && n.onset < Time::whole(to)
+        });
+        notes.map(|n| (n.onset, n.pitch.ratio().num())).collect()
+    };
+    let sixteenth = |n: i64| Time::new(n, 16).expect("a time");
+    let rhythm = [0, 1, 7, 8].map(|n| (sixteenth(n), 49));
+    assert_eq!(line("Pk", 1, 1), rhythm);
+    let first_bar = s.notes.iter().filter(|n| n.onset < Time::whole(1));
+    assert_eq!(first_bar.count(), 4);
+
+    let up = |line: Vec<(Time, i64)>, by: i64| -> Vec<(Time, i64)> {
+        line.into_iter().map(|n| (n.0, n.1 + by)).collect()
+    };
+    assert_eq!(up(line("BT", 4, 8), 12), line("TT", 4, 8));
+    let mut octaves = [line("TT", 4, 8), line("BT", 4, 8)].concat();
+    octaves.sort_unstable();
+    let mut horns = line("HrA", 4, 8);
+    horns.sort_unstable();
+    assert_eq!(horns, octaves);
+
+    let sword: Vec<i64> = line("TrA", 41, 43).iter().map(|n| n.1).collect();
+    assert_eq!(sword, [67, 72, 67, 76, 79, 72, 76, 72, 72, 80]);
+
+    let theme = line("TrA", 57, 57);
+    assert_eq!(theme.len(), 6);
+    assert_eq!(line("HrA", 57, 57), theme);
+    assert_eq!(up(line("BTr", 57, 57), 12), theme);
 }
 
 #[test]

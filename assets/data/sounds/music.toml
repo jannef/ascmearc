@@ -483,3 +483,109 @@ partials = [
     { ratio = 1.98, level = -8 },
     { ratio = 2.44, level = -12 },
 ]
+
+[[sound]]                       # the funeral march's timpani, struck: the roll's first stroke left to ring, and
+id = "timpani"                  # the mallet's thump. The rolls are `timpani_roll`'s
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = { from = 113.2, to = 110, over = 0.15 }
+attack = 0.002
+hold = 0.5
+decay = 0.9
+partials = [
+    { ratio = 0.62, level = -6, decay = 0.25 },
+    { ratio = 1.0, decay = 3.0 },
+    { ratio = 1.5, level = -3, decay = 2.2 },
+    { ratio = 1.98, level = -6, decay = 1.6 },
+    { ratio = 2.44, level = -10, decay = 1.2 },
+    { ratio = 2.94, level = -14, decay = 0.9 },
+]
+
+[[sound.layer]]
+wave = "brown"
+attack = 0.001
+decay = 0.12
+lowpass = 500
+level = -4
+
+[[sound]]                       # a pair of cymbals: squares at clangorous ratios through a high-pass, over a hiss
+id = "cymbals"
+category = "music"
+root = "C3"
+spatial = false
+
+[[sound.layer]]
+wave = "square"
+freq = 410
+attack = 0.0005
+hold = 0.5
+decay = 2.2
+highpass = 3200
+partials = [
+    { ratio = 1.0, decay = 3.5 },
+    { ratio = 1.483, decay = 3.2 },
+    { ratio = 1.8, decay = 3.0 },
+    { ratio = 2.546, decay = 2.6 },
+    { ratio = 2.63, decay = 2.4 },
+    { ratio = 3.897, decay = 2.0 },
+    { ratio = 4.531, level = -3, decay = 1.6 },
+    { ratio = 5.714, level = -3, decay = 1.2 },
+]
+
+[[sound.layer]]
+wave = "white"
+attack = 0.001
+hold = 0.2
+decay = 2.0
+highpass = 6000
+level = -9
+
+[[sound]]                       # a triangle, struck: a bent steel rod's bright, nearly harmonic ring. A roll is
+id = "triangle"                 # strokes, written out: so the ring is short
+category = "music"
+root = "C5"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 1240
+attack = 0.001
+decay = 0.5
+partials = [
+    { ratio = 1.0, level = -6, decay = 4.0 },
+    { ratio = 2.03, level = -3, decay = 3.5 },
+    { ratio = 3.11, decay = 3.0 },
+    { ratio = 4.27, level = -2, decay = 2.5 },
+    { ratio = 5.38, level = -4, decay = 2.0 },
+    { ratio = 6.55, level = -5, decay = 1.5 },
+    { ratio = 7.86, level = -7, decay = 1.0 },
+]
+
+[[sound]]                       # the tenor drum (Ruehrtrommel): a deep side drum without snares, its head's first
+id = "tenor_drum"               # modes and the stick. A roll is strokes, written out
+category = "music"
+root = "C3"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = { from = 150, to = 132, over = 0.06 }
+attack = 0.001
+decay = 0.18
+partials = [
+    { ratio = 1.0, decay = 0.35 },
+    { ratio = 1.59, level = -4, decay = 0.25 },
+    { ratio = 2.14, level = -7, decay = 0.18 },
+    { ratio = 2.65, level = -10, decay = 0.14 },
+]
+
+[[sound.layer]]
+wave = "pink"
+attack = 0.001
+decay = 0.07
+lowpass = 2200
+level = -6
