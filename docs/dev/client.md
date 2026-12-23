@@ -252,7 +252,7 @@ The same `ascmearc-host` built for wasm32 runs the `App` on a `<canvas>` with We
   terminal's own** (the owner, 2026-12-22). Nothing is added to the core, the frame, or the
   client for the terminal alone.
 - **Flat light and the snow**, steady (`host/light.rs`, `host/snow.rs`); the shading itself is
-  `crates/ascmearc-shade`'s. The snow is gameplay information, so the terminal draws it too,
+  `host/shade.rs`. The snow is gameplay information, so the terminal draws it too,
   flat, as the shader draws it per pixel.
 - **The numpad is told apart only with the kitty protocol**; without it, Home, PageUp, End,
   and PageDown are default diagonals for every client (`settings/bindings.rs`).

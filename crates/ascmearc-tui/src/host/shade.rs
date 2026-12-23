@@ -1,10 +1,5 @@
-// Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
-// Licensed under the GNU General Public License, version 3 only, with additional terms under
-// its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! A colour under the map's light on the CPU: the terminal host's shading
-//! (`crates/ascmearc-tui`), and the cell's light and the numbers the client shares with it, kept
-//! out of the engine's seam (docs/design/tui-client.md §4). Mirrored on the GPU in
-//! `lighting.wgsl`: change both together.
+//! A colour under the map's light, on the CPU (docs/design/tui-client.md §4). Mirrored on the
+//! GPU in `lighting.wgsl`: change both together.
 
 use glam::{IVec2, Vec3};
 
@@ -18,7 +13,7 @@ pub const OVERBRIGHT: f32 = 0.6;
 /// (linear), so strongly lit floors pool with the light's color where surfaces are already at
 /// their brightest. Mirrored in `lighting.wgsl`.
 pub const GLOW: f32 = 0.03;
-/// Linear-light luma weights (Rec. 709). Mirrored in `lighting.wgsl`.
+/// Linear-light luma weights (Rec. 709). Mirrored in `light_table.wgsl`.
 pub const LUMA: Vec3 = Vec3::new(0.2126, 0.7152, 0.0722);
 
 /// The light one cell is drawn with.
@@ -28,15 +23,12 @@ pub struct CellLight {
     pub rgb: Vec3,
     /// Color saturation: 1 = full color, 0 = monochrome.
     pub saturation: f32,
-    /// Brightness multiplier of the lit color: the intensity modulation of the light.
-    pub gain: f32,
 }
 
 impl CellLight {
     pub const DARK: CellLight = CellLight {
         rgb: Vec3::ZERO,
         saturation: 1.0,
-        gain: 1.0,
     };
 }
 
@@ -84,8 +76,8 @@ fn knee(light: f32) -> f32 {
 }
 
 /// A linear color under `light`, with exposure floor `floor`: scaled by [`exposure`] per
-/// channel, plus the overbright [`GLOW`] in the light's hue, desaturated, and scaled by the
-/// intensity gain. Mirrored in `lighting.wgsl`.
+/// channel, plus the overbright [`GLOW`] in the light's hue, desaturated. Mirrored in
+/// `lighting.wgsl`.
 pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
     let [r, g, b] = light.rgb.to_array();
     let peak = light.rgb.max_element();
@@ -95,12 +87,35 @@ pub fn shade(color: Vec3, light: CellLight, floor: f32) -> Vec3 {
         Vec3::ZERO
     };
     let lit = color * Vec3::new(exposure(r, floor), exposure(g, floor), exposure(b, floor)) + glow;
-    Vec3::splat(lit.dot(LUMA)).lerp(lit, light.saturation) * light.gain
+    Vec3::splat(lit.dot(LUMA)).lerp(lit, light.saturation)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shader_constants_match() {
+        let lighting = include_str!("../../../ascmearc-render/src/lighting.wgsl");
+        let table = include_str!("../../../ascmearc-render/src/light_table.wgsl");
+        let compose = include_str!("../../../ascmearc-render/src/compose_light.wgsl");
+        let [r, g, b] = LUMA.to_array();
+        for (src, line) in [
+            (
+                lighting,
+                format!("const TERRAIN_FLOOR: f32 = {TERRAIN_FLOOR:?};"),
+            ),
+            (lighting, format!("const OVERBRIGHT: f32 = {OVERBRIGHT:?};")),
+            (lighting, format!("const GLOW: f32 = {GLOW:?};")),
+            (
+                table,
+                format!("const LUMA: vec3<f32> = vec3({r}, {g}, {b});"),
+            ),
+            (compose, format!("const DIFFUSE: f32 = {DIFFUSE:?};")),
+        ] {
+            assert!(src.lines().any(|l| l == line), "the shader has no `{line}`");
+        }
+    }
 
     #[test]
     fn exposure_has_a_floor_and_a_soft_overbright() {
@@ -159,7 +174,5 @@ mod tests {
             0.1,
         );
         assert!(mono.x == mono.y && mono.y == mono.z);
-        let flicker = CellLight { gain: 1.1, ..full };
-        assert!((shade(grey, flicker, 0.1) - grey * 1.1).length() < 1e-6);
     }
 }
