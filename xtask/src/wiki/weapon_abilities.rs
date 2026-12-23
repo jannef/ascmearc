@@ -6,8 +6,9 @@
 
 use super::util::{Term, anchored, link, table_text};
 use super::weapon_skills::is_caster_style;
+use ascmearc_simulation::action::AttackKind;
 use ascmearc_simulation::content::{
-    ActiveAim, Content, ExtraDice, FreeBlowKind, On, PowerDef, PowerDoes, Role, Trigger,
+    ActiveAim, Content, ExtraDice, FreeBlowKind, On, PowerDef, PowerDoes, Role, Trigger, Ways,
     WeaponAbility, WeaponDoes, WeaponSkillId, WeaponSkillTable,
 };
 use std::fmt::Write as _;
@@ -99,10 +100,7 @@ pub(super) fn table(content: &Content, taught: Taught) -> String {
             continue;
         }
         let fires = match a.effect {
-            WeaponDoes::Power(p) => {
-                let when: Vec<&str> = p.when.iter().map(|t| t.describe()).collect();
-                when.join("; or ")
-            }
+            WeaponDoes::Power(p) => power_fires(&p),
             switch => switch_trigger(switch),
         };
         let _ = writeln!(
@@ -133,6 +131,29 @@ fn switch_trigger(effect: WeaponDoes) -> String {
         _ => "",
     }
     .into()
+}
+
+/// When a power of the data works, in what kinds of attack, and how often.
+fn power_fires(p: &PowerDef) -> String {
+    let when: Vec<&str> = p.when.iter().map(Trigger::describe).collect();
+    let mut fires = when.join("; or ");
+    if p.how != Ways::ANY {
+        let kinds = [
+            (AttackKind::Melee, "blows"),
+            (AttackKind::Ranged, "shots"),
+            (AttackKind::Thrown, "throws"),
+            (AttackKind::Spell, "spells"),
+        ];
+        let how: Vec<&str> = (kinds.into_iter())
+            .filter(|&(kind, _)| p.how.meets(Ways::of(kind)))
+            .map(|(_, name)| name)
+            .collect();
+        let _ = write!(fires, " (only for {})", how.join(" and "));
+    }
+    if p.chance < 100 {
+        let _ = write!(fires, ", {}% of the time", p.chance);
+    }
+    fires
 }
 
 /// What a power of the data does, exactly.
@@ -304,5 +325,31 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
             "a blow at {to_hit:+} to hit whose damage dice are rolled twice (its bonus and riders \
              once; it is no critical)"
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ascmearc_simulation::content::{StatusId, Triggers};
+
+    #[test]
+    fn a_power_says_its_kinds_of_attack_and_its_chance() {
+        let power = PowerDef {
+            id: ascmearc_simulation::ident::Ident::new("x"),
+            when: Triggers(1 << Trigger::Struck as u32),
+            how: Ways::MISSILE,
+            chance: 30,
+            effect: PowerDoes::Status {
+                status: StatusId(0),
+                severity: 1,
+                turns: None,
+                on: On::Own,
+            },
+        };
+        assert_eq!(
+            power_fires(&power),
+            "you are hit (only for shots and throws), 30% of the time"
+        );
     }
 }

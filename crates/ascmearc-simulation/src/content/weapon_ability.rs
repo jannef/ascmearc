@@ -722,6 +722,18 @@ mod tests {
                 "not both",
             ),
             (
+                power(
+                    "when = \"hit\"\neffect = { kind = \"status\", status = \"staggered\", severity = 0 }",
+                ),
+                "a `severity` of 0",
+            ),
+            (
+                power(
+                    "when = \"spell_blocked\"\neffect = { kind = \"reflect_spell\", per_turn = 0 }",
+                ),
+                "a `per_turn` of 0",
+            ),
+            (
                 power("when = \"hit\"\neffect = { kind = \"free_blow\", trigger = \"riposte\" }"),
                 "unknown variant `free_blow`",
             ),

@@ -243,6 +243,12 @@ impl PowerDoes {
     /// Why it can never come to anything at `when`, if so.
     fn idle_at(self, when: Trigger) -> Option<&'static str> {
         let on_target = match self {
+            PowerDoes::Status { severity: 0, .. } => {
+                return Some("a `severity` of 0 gives nothing");
+            }
+            PowerDoes::ReflectSpell { per_turn: 0 } => {
+                return Some("a `per_turn` of 0 turns nothing back");
+            }
             PowerDoes::Status { on, .. } => on == On::Target,
             PowerDoes::ExtraDamage { .. } => true,
             PowerDoes::FreeShot {} => {
