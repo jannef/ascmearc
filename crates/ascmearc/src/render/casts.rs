@@ -101,17 +101,16 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
     view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
-/// How tall what casts at `p` stands, in quarter cells, as `frontend::LightCells::base` has it for
-/// the sky's shadows: below 0 for a glyph whose shadow's shape the GPU draws (where `shaped`),
+/// How tall what casts at `p` stands, in quarter cells, as `frontend::Casters` has it: below 0 for a glyph whose shadow's shape the GPU draws (where `shaped`),
 /// above for what shades whole cells, a box or any other glyph.
 pub fn shade_height(
     view: &PerceptionView<'_>,
     hidden: &[HiddenCaster],
     p: Pos,
     shaped: bool,
-) -> f32 {
-    caster(view, hidden, p).map_or(0.0, |c| {
+) -> i32 {
+    caster(view, hidden, p).map_or(0, |c| {
         let shaped = shaped && c.glyph_height > 0 && bare(view, p);
-        f32::from(c.height) * if shaped { -1.0 } else { 1.0 }
+        i32::from(c.height) * if shaped { -1 } else { 1 }
     })
 }

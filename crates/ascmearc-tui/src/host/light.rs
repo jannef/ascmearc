@@ -14,6 +14,8 @@ const BLOCKS: u8 = 8;
 
 /// The most steps walked toward the sun for what shades a cell (`compose_light.wgsl`'s).
 pub(super) const TIP_STEPS: i32 = 40;
+/// Rounds a step's halves away from zero (`compose_light.wgsl`'s).
+pub(super) const HALF_UP: f32 = 0.50004;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;
@@ -114,19 +116,21 @@ impl MapLight {
         if game == 0.0 {
             return false;
         }
-        let [w, h] = self.size.map(|v| v as i32);
+        let casters = &self.cells.casters;
+        let size = IVec2::from(casters.size.map(|v| v as i32));
+        let past = size - IVec2::from(self.size.map(|v| v as i32));
+        let step = Vec2::from(sky.step);
+        let before = IVec2::select(step.cmpgt(Vec2::ZERO), past, IVec2::ZERO);
         let mut shaped = false;
         for k in 1..=TIP_STEPS {
-            let off = Vec2::from(sky.step) * k as f32;
-            let q = cell - (off.signum() * (off.abs() + 0.50004).floor()).as_ivec2();
-            if q.cmplt(IVec2::ZERO).any() || q.cmpge(IVec2::new(w, h)).any() {
+            let off = step * k as f32;
+            let q = cell + before - (off.signum() * (off.abs() + HALF_UP).floor()).as_ivec2();
+            if q.cmplt(IVec2::ZERO).any() || q.cmpge(size).any() {
                 break;
             }
-            let at = (q.y * w + q.x) as usize * 16 + 12;
-            let height = self.cells.base.get(at..at + 4);
-            let caster = height.map_or(0.0, |b| f32::from_ne_bytes([b[0], b[1], b[2], b[3]]));
-            if k as f32 <= (caster.abs() / 4.0 * sky.length + 0.5).floor() {
-                if caster > 0.0 {
+            let caster = casters.quarters[(q.y * size.x + q.x) as usize];
+            if k as f32 <= (caster.abs() as f32 / 4.0 * sky.length + 0.5).floor() {
+                if caster > 0 {
                     return true;
                 }
                 shaped = true;
@@ -144,7 +148,7 @@ fn saturation(flags: [u8; 2]) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_engine::PointLight;
+    use ascmearc_engine::{Casters, PointLight};
 
     fn floats(cells: &[[f32; 3]]) -> Vec<u8> {
         (cells.iter())
@@ -174,6 +178,7 @@ mod tests {
                 reach: Some(reach),
                 sky: Some(floats(&sky)),
                 ease: None,
+                casters: Casters::default(),
             }),
         });
         light
@@ -235,9 +240,10 @@ mod tests {
         );
     }
 
-    /// By what casts, the cell west of it toward the sun: a wall shades it whole, also under a tree
-    /// the game lights (-1), and a glyph the window draws the shape of leaves it lit; a cell the
-    /// game shades (1) that nothing known reaches is shaded whole, and one it lights (0) never is.
+    /// By what casts, three cells west toward the sun, past the light grid: a wall shades it whole,
+    /// also under a tree the game lights (-1), and a glyph the window draws the shape of leaves it
+    /// lit; a cell the game shades (1) that nothing known reaches is shaded whole, and one it
+    /// lights (0) never is.
     #[test]
     fn what_casts_toward_the_sun_says_whether_a_cell_is_shaded() {
         let sky = SkyShadow {
@@ -247,14 +253,18 @@ mod tests {
         };
         let mut light = grid();
         for (height, game, shaded) in [
-            (4.0f32, 1.0, true),
-            (4.0, -1.0, true),
-            (4.0, 0.0, false),
-            (-4.0, 1.0, false),
-            (0.0, 1.0, true),
-            (1.0, -1.0, false),
+            (12, 1.0, true),
+            (12, -1.0, true),
+            (12, 0.0, false),
+            (-12, 1.0, false),
+            (0, 1.0, true),
+            (9, -1.0, false),
         ] {
-            light.cells.base[3 * 16 + 12..4 * 16].copy_from_slice(&height.to_ne_bytes());
+            // Two cells more on the west than the light's three; the caster in the first of row 1.
+            light.cells.casters = Casters {
+                size: [5, 3],
+                quarters: (0..15).map(|i| if i == 5 { height } else { 0 }).collect(),
+            };
             let got = light.shaded(&sky, IVec2::ONE, game);
             assert_eq!(got, shaded, "{height} high, {game}");
         }

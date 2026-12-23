@@ -5,8 +5,8 @@
 use super::tests::{drawn, frame};
 use super::*;
 use ascmearc_engine::{
-    CloudShadows, CreatureShadows, Flicker, Light, LightCells, LightEase, LightMode, LightParams,
-    PointLight, SkyShadow,
+    Casters, CloudShadows, CreatureShadows, Flicker, Light, LightCells, LightEase, LightMode,
+    LightParams, PointLight, SkyShadow,
 };
 
 const LIT: u8 = 1;
@@ -26,8 +26,8 @@ struct Row {
     sky: Option<Vec<f32>>,
     /// The cells of [`Row::sky`] the game shades from it (alpha 1).
     shaded: Vec<bool>,
-    /// How tall what casts on each cell stands, in quarter cells (the base's alpha).
-    casters: Vec<f32>,
+    /// How tall what casts on each cell stands, in quarter cells ([`Casters`]).
+    casters: Vec<i32>,
     ease: Option<Vec<f32>>,
 }
 
@@ -40,7 +40,7 @@ impl Row {
             reach: vec![0; n],
             sky: None,
             shaded: vec![false; n],
-            casters: vec![0.0; n],
+            casters: vec![0; n],
             ease: None,
         }
     }
@@ -51,8 +51,8 @@ impl Row {
             size: [self.flags.len() as u32, 1],
             flags: self.flags.iter().flat_map(|&f| [f, 255, 0, 0]).collect(),
             cells: Some(LightCells {
-                base: (self.base.iter().zip(&self.casters))
-                    .flat_map(|(&l, &h)| [l, l, l, h])
+                base: (self.base.iter())
+                    .flat_map(|&l| [l, l, l, 0.0])
                     .flat_map(f32::to_ne_bytes)
                     .collect(),
                 reach: Some(
@@ -67,6 +67,10 @@ impl Row {
                         .flat_map(f32::to_ne_bytes)
                         .collect()
                 }),
+                casters: Casters {
+                    size: [self.casters.len() as u32, 1],
+                    quarters: self.casters.clone(),
+                },
                 ease: (self.ease.as_ref())
                     .map(|e| e.iter().flat_map(|&s| [(s * 255.0) as u8; 4]).collect()),
             }),
@@ -396,7 +400,7 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
         row.flags[0] = WALL;
         row.sky = Some((0..24).map(|x| f32::from(u8::from(x > 0))).collect());
         row.shaded = (0..24).map(|x| (1..=length).contains(&x)).collect();
-        row.casters[0] = 4.0 * length as f32;
+        row.casters[0] = 4 * length as i32;
         row
     };
     let sun = |elevation: f32| LightParams {
@@ -449,13 +453,21 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
         &[1.0 - taken(7.0); 3],
     );
 
+    // From two cells past the grid toward the sun it falls as from its first cell, two on.
+    let mut past = row(14);
+    past.casters.splice(..1, [64, 0, 0]);
+    assert_near(
+        &reds(&gpu, &past, &low, 0.0)[1..22],
+        &reds(&gpu, &row(16), &low, 0.0)[3..],
+    );
+
     // By a caster whose shape the glyphs' shadows draw the game's shade is left to them; by one
     // the player does not know it falls in whole cells, with no soft tip to tell how tall it is.
     let mut shaped = row(16);
-    shaped.casters[0] = -64.0;
+    shaped.casters[0] = -64;
     assert_near(&reds(&gpu, &shaped, &low, 0.0)[1..], &[1.0; 23]);
     let mut unknown = row(16);
-    unknown.casters[0] = 0.0;
+    unknown.casters[0] = 0;
     let drawn = reds(&gpu, &unknown, &low, 0.0);
     assert_near(&drawn[1..17], &[1.0 - taken(7.0); 16]);
     assert_near(&drawn[17..], &[1.0; 7]);

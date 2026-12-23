@@ -5,7 +5,7 @@
 use super::*;
 use crate::shaders::FACTS as CELL_FACTS;
 use crate::shaders::tests::{compile, layout, shader_uint};
-use ascmearc_engine::{CellMask, Light};
+use ascmearc_engine::{Casters, CellMask, Light};
 use std::mem::offset_of;
 
 /// Writes what every accessor reads of row 0's cells from x = -1 to 2 (`facts`), and every byte
@@ -40,7 +40,7 @@ fn facts() {
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
         put4(vec4(reach_shares(reach), 0.0));
-        put4(vec4(light_base(c), light_caster(c)));
+        put4(vec4(light_base(c), 0.0));
         put4(light_sky(c));
         put4(vec4(light_ease(c), 0.0));
         put(f32(is_solid(c))); put(own_air(c)); put(f32(air_word(c))); put(height_noise(c));
@@ -124,6 +124,7 @@ fn fixture() -> Fixture {
                 ),
                 sky: Some(ne(&[FLOATS[1], FLOATS[0]])),
                 ease: Some(bytes(4, 0)),
+                casters: Casters::default(),
             }),
         },
         solid: Solid {
@@ -224,7 +225,8 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
 
     let facts = super::light(f.light.cells.as_ref().expect("cells"), 2);
     for (c, cell) in facts.iter().enumerate() {
-        assert_eq!(cell.base, FLOATS[c]);
+        let [r, g, b, _] = FLOATS[c];
+        assert_eq!(cell.base, [r, g, b]);
         assert_eq!(cell.sky, FLOATS[1 - c]);
         assert_eq!(cell.ease.to_le_bytes(), [0, 1, 2, 3].map(|i| byte(c, i)));
     }
@@ -278,7 +280,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
     out.extend(REACH[c].map(|w| w as f32));
     out.extend([shares[0], shares[1], shares[2], 0.0]);
-    out.extend(base);
+    out.extend([base[0], base[1], base[2], 0.0]);
     out.extend(sky);
     out.extend([b(0) / 255.0, b(1) / 255.0, b(2) / 255.0, 0.0]);
     let solid = f32::from(u8::from(solid != 0));

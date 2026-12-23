@@ -47,7 +47,15 @@ struct ComposeParams {
     viewer: vec2<f32>,
 }
 
+// What casts shadows from the sky (`Casters`), a word a cell: the light grid's cells and those past
+// it toward the sun or the moon.
+struct CasterPlane {
+    size: vec2<u32>,
+    quarters: array<i32>,
+}
+
 @group(1) @binding(0) var<uniform> compose_params: ComposeParams;
+@group(1) @binding(1) var<storage, read> caster_facts: CasterPlane;
 
 const FLICKER: u32 = 1u;
 const DYNAMIC: u32 = 2u;
@@ -69,6 +77,8 @@ const CLOUD_SEED: u32 = 0x636c6f75u;
 const DIFFUSE: f32 = 0.1;
 // The most steps walked toward the sun for what shades a cell.
 const TIP_STEPS: i32 = 40;
+// Rounds a step's halves away from zero, as the game's line does: a hair more than its own error.
+const HALF_UP: f32 = 0.50004;
 
 fn switched(which: u32) -> bool {
     return (compose_params.switches & which) != 0u;
@@ -203,9 +213,17 @@ fn cloud(at: vec2<f32>) -> f32 {
     return 1.0 - compose_params.clouds.w * cover;
 }
 
+// How tall what stands on light grid cell `t`, or past the grid toward the body, is in quarter
+// cells: below 0 where the glyphs' shadows draw its shape, above where it shades whole cells.
+fn caster_at(t: vec2<i32>) -> f32 {
+    let past = vec2<i32>(caster_facts.size) - light_size();
+    let before = select(vec2(0), past, compose_params.sky_shadow.xy > vec2(0.0));
+    let i = facts_index(caster_facts.size, t + before);
+    return f32(select(0, caster_facts.quarters[max(i, 0)], i >= 0));
+}
+
 // How much of the sun's disc (or a moon's) the terrain hides from light grid cell `t`, 0 to 1, by
-// the casters on the cells of the game's own line toward the body (halves rounded away from zero,
-// a hair more than the steps' own error). One that shades whole cells hides the disc by its top
+// the casters on the cells of the game's own line toward the body (`HALF_UP`). One that shades whole cells hides the disc by its top
 // seen from the cell, so a shadow is sharp at its foot and a cell or two soft at the end of a long
 // winter shadow; it reaches no cell the game lights but one lit for what stands on it. One the
 // glyphs' shadows draw (`sky_shadow.wgsl`) hides nothing here. Where the game shades the cell and
@@ -218,7 +236,7 @@ fn sky_hidden(t: vec2<i32>) -> f32 {
     var known = false;
     for (var k = 1; k <= TIP_STEPS; k++) {
         let off = line.xy * f32(k);
-        let caster = light_caster(t - vec2<i32>(sign(off) * floor(abs(off) + 0.50004)));
+        let caster = caster_at(t - vec2<i32>(sign(off) * floor(abs(off) + HALF_UP)));
         // The steps its shadow is long, the game's.
         let reach = floor(abs(caster) / 4.0 * line.z + 0.5);
         let reaches = f32(k) <= reach;
@@ -357,7 +375,8 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
 // (`sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
 // (`sky_shaded`), under the clouds and eased and scaled as the steady light. In alpha, the share
 // of the table's lights that shows over the steady light (`adapted`) and the share of the sky's
-// the terrain leaves (`pack_look`), which the painted highlights rank the lights by (`sheen_way`).
+// the terrain leaves plus one (`pack_look`: a half of 0 there would leave a denormal, which a GPU
+// may flush), which the painted highlights rank the lights by (`sheen_way`).
 @fragment
 fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -366,12 +385,12 @@ fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32>
     }
     let shows = adapted(steady_at(t));
     if !switched(SKY) {
-        return vec4(0.0, 0.0, 0.0, pack_look(shows, 0.0));
+        return vec4(0.0, 0.0, 0.0, pack_look(shows, 1.0));
     }
     let sky = light_sky(t).rgb;
     let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
     let left = 1.0 - sky_hidden(t);
     let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * left;
     let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
-    return vec4(taken * eased(t) * scale, pack_look(shows, left));
+    return vec4(taken * eased(t) * scale, pack_look(shows, 1.0 + left));
 }

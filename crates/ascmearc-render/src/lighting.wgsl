@@ -256,7 +256,7 @@ fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
 // The share of the table's lights that shows over light grid cell `t`'s steady light
 // and the share of the sky's the terrain leaves there (`compose_sky`'s alpha).
 fn lights_shown(t: vec2<i32>) -> vec2<f32> {
-    return unpack_look(textureLoad(light_taken, t, 0).a);
+    return max(unpack_look(textureLoad(light_taken, t, 0).a) - vec2(0.0, 1.0), vec2(0.0));
 }
 
 // Light grid cell `t`'s light, a lit one's, as the compose pass made it.
