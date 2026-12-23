@@ -1,8 +1,8 @@
-//! The ally talents: what a talent does for the holder's allies:
-//! Beast-bond's edge, the share of an ally's kill, and Sic 'em. [`AllyEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`AllyEffect::KINDS`]), [`AllyMods`] the sum every rule reads
-//! (`TalentMods::ally`). A new effect of the area is a variant here, its field and its arm in
-//! [`AllyMods::add`] here, its wiki text in `xtask/src/wiki/talents/ally.rs`, and its one read.
+//! The ally talents: what a talent does for the holder's allies: Beast-bond's edge, the share of an
+//! ally's kill, and Sic 'em. [`AllyEffect`] is the data (a talent's `[[effect]]` of one of
+//! [`AllyEffect::KINDS`]), [`AllyMods`] the sum every rule reads (`TalentMods::ally`). A new effect
+//! of the area is a variant here, its field and its arm in [`AllyMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/ally.rs`, and its one read.
 
 use crate::content::{Ref, StatusDef, StatusId};
 use serde::Deserialize;
