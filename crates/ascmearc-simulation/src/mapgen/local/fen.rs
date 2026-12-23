@@ -35,7 +35,7 @@ use crate::content::Fen;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
 /// The most cells of water in a row a dry way wades.
 pub(super) const WADE: usize = 3;
@@ -108,16 +108,30 @@ fn deep(land: &mut Land, fields: &Fields, fen: &Fen) {
 }
 
 /// Leaves shallow, ring by ring from the island out, what of the `deep` water shuts walkable
-/// ground off from the middle.
+/// ground off: from the middle, and where something else parts the square (a river), on each other
+/// part from its first walkable rim cell.
 pub(super) fn reach_islands(land: &mut Land, deep: &[Pos]) {
     let k = land.kit;
     let (w, h, middle) = (land.width(), land.height(), land.center());
-    if deep.is_empty() || !land.is_walkable(middle) {
+    if deep.is_empty() {
         return;
     }
+    let pools: BTreeSet<Pos> = deep.iter().copied().collect();
+    let (mut starts, mut parts): (Vec<Pos>, Vec<Grid<bool>>) = Default::default();
+    let rim = land.cells().filter(|p| land.on_edge(*p));
+    for p in std::iter::once(middle).chain(rim) {
+        if land.is_walkable(p) && !parts.iter().any(|part| part[p]) {
+            starts.push(p);
+            parts.push(flood(w, h, p, |q| {
+                land.is_walkable(q) || pools.contains(&q)
+            }));
+        }
+    }
     loop {
-        let reached = flood(w, h, middle, |p| land.is_walkable(p));
-        let shut = |q: Pos| land.is_walkable(q) && !reached[q];
+        let reached: Vec<Grid<bool>> = (starts.iter())
+            .map(|&p| flood(w, h, p, |q| land.is_walkable(q)))
+            .collect();
+        let shut = |q: Pos| land.is_walkable(q) && !reached.iter().any(|r| r[q]);
         let cut: Vec<Pos> = (deep.iter().copied())
             .filter(|p| land.get(*p) == Some(k.deep_water))
             .filter(|p| {

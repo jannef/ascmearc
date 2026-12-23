@@ -106,7 +106,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 45;
+pub const MAPGEN_VERSION: u32 = 46;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -508,8 +508,9 @@ const VAULT_PHASES: usize = 4;
 /// only the phase of this depth that suit the floor's `danger` ([`Vault::suits`]). The run's seed
 /// shuffles the branch's random vaults and deals them round the phases, so a vault can come at
 /// most every [`VAULT_PHASES`] floors of the branch, and which ones differs from run to run and
-/// branch to branch; a run keeps no count of what it met. The deal is made before the danger is
-/// asked, so a vault's `danger` changes no other vault's phase.
+/// branch to branch; a run keeps no count of what it met. The deal is made before the depth
+/// and the danger are asked, so neither a vault's `dungeons` nor its `danger` changes another's
+/// phase.
 fn spaced_vaults<'a>(
     content: &'a Content,
     seed: u64,
@@ -519,7 +520,9 @@ fn spaced_vaults<'a>(
     let mut all: Vec<&Vault> = (content.vaults().iter())
         .filter(|v| v.stamps_on(def, depth))
         .collect();
-    let mut random: Vec<&Vault> = all.iter().copied().filter(|v| !v.pinned).collect();
+    let mut random: Vec<&Vault> = (content.vaults().iter())
+        .filter(|v| !v.pinned && v.stamps_in(def))
+        .collect();
     // Sorted by id first: the content's order must not decide the deal.
     random.sort_by(|a, b| a.id().cmp(b.id()));
     Rng::stream(seed, &format!("vault_phases/{}", def.id)).shuffle(&mut random);
@@ -1010,10 +1013,7 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
             .any(|s| s.chebyshev(p) <= 1)
     };
     // A sealed room (a greater treasure room) is walled up: nothing springs in it.
-    let sealed = |p: Pos| {
-        (template.rooms.iter())
-            .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
-    };
+    let sealed = |p: Pos| template.in_room(content, p, |e| e.sealed.is_some());
     let mut free: Vec<Pos> = (template.terrain.iter())
         .map(|(p, _)| p)
         .filter(|&p| {
@@ -1145,7 +1145,7 @@ impl Loot {
 /// `markers` (vaults' loot cells, [`LootCell::roll`], a fork each), then the floor's, one fork
 /// of the stream ([`Rng::fork`]): on its items' generator one draw for how many (between the
 /// fewest and the most, scaled by [`loot::count`]) and, for each, one for a free cell
-/// ([`LevelTemplate::free_for`], in row order), then the item
+/// ([`LevelTemplate::free_for`], in row order; none in a room that keeps its own), then the item
 /// ([`loot::find`]); and apart from them the floor's purse ([`wealth::purse_placed`], the
 /// dungeon's `purse`), each stack on such a cell drawn on its kind's generator.
 pub(crate) fn place_loot(
@@ -1176,13 +1176,10 @@ pub(crate) fn place_loot(
     let spec =
         Spec::new(Origin::Floor, level).count(u32::try_from(rng.range(fewest, most)).unwrap_or(0));
     let count = loot::count(content, &spec, &visit.finder, rng);
-    // A hidden cave's floor holds its own finds (`hidden_cave.rs`).
-    let hidden: Vec<&SpecialRoom> = (template.rooms.iter())
-        .filter(|r| content.room_effect(r.effect).cave.is_some())
-        .collect();
     let mut free: Vec<Pos> = (template.terrain.iter())
         .map(|(p, _)| p)
-        .filter(|&p| template.free_for(Thing::Laid, p) && !hidden.iter().any(|r| r.contains(p)))
+        .filter(|&p| template.free_for(Thing::Laid, p))
+        .filter(|&p| !template.in_room(content, p, |e| e.keeps_its_own()))
         .collect();
     for _ in 0..count {
         if free.is_empty() {

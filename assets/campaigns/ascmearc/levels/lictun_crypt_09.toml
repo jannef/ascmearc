@@ -58,7 +58,6 @@ epitaph = "Here lies {name}, {death}. Laid in the earth with the plague's dead, 
 "B" = "bone_wall"
 "N" = "empty_niche"
 "i" = "candles"
-"t" = "sconce"
 "ŧ" = "wall_sconce"
 "<" = { terrain = "stairs_up", to = "lictun_crypt_08" }
 "S" = { terrain = "dusty_floor", statue_place = true }

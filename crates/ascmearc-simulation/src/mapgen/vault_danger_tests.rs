@@ -113,22 +113,32 @@ fn a_vault_to_a_danger_is_offered_at_it_where_the_deal_puts_it() {
 }
 
 #[test]
-fn the_deal_is_made_before_the_danger_is_asked() {
-    // A vault's `danger` takes it out of a floor's list; every other floor's list is the deal's.
-    let ranged = content_with("danger = { from = 6 }").expect("content");
+fn the_deal_is_made_before_the_danger_and_the_depth_are_asked() {
+    // A vault's `danger` or `dungeons` takes it out of a floor's list; every other floor's list is
+    // the deal's.
     let free = content_with("").expect("content");
-    for seed in 0..8 {
-        for depth in 1..=12 {
-            let ids = |content: &Content, danger: u8| -> Vec<String> {
-                let def = content.dungeon("graded").expect("the branch");
-                (spaced_vaults(content, seed, (def, depth), danger).iter())
-                    .map(|v| v.id().to_string())
-                    .collect()
-            };
-            let danger = u8::try_from(depth).expect("a danger");
-            let mut want = ids(&free, danger);
-            want.retain(|v| danger >= 6 || v != "marked");
-            assert_eq!(ids(&ranged, danger), want, "seed {seed} depth {depth}");
+    for (head, holds) in [
+        ("danger = { from = 6 }", 6..=12),
+        ("dungeons = [\"graded:6\"]", 6..=6),
+    ] {
+        let ranged = content_with(head).expect("content");
+        for seed in 0..8 {
+            for depth in 1..=12 {
+                let ids = |content: &Content, danger: u8| -> Vec<String> {
+                    let def = content.dungeon("graded").expect("the branch");
+                    (spaced_vaults(content, seed, (def, depth), danger).iter())
+                        .map(|v| v.id().to_string())
+                        .collect()
+                };
+                let danger = u8::try_from(depth).expect("a danger");
+                let mut want = ids(&free, danger);
+                want.retain(|v| holds.contains(&danger) || v != "marked");
+                assert_eq!(
+                    ids(&ranged, danger),
+                    want,
+                    "{head} seed {seed} depth {depth}"
+                );
+            }
         }
     }
 }

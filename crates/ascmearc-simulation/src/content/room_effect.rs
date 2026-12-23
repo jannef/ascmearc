@@ -393,6 +393,15 @@ impl RoomEffectDef {
             && self.max_cells.is_none_or(|most| cells <= usize::from(most))
     }
 
+    /// Whether what lies in its room is its own: a den, a tempting hoard, a treasure room, a sealed
+    /// room. No chest, find, purse, leaving, or creature of the floor's is laid there.
+    pub fn keeps_its_own(&self) -> bool {
+        self.swarm.is_some()
+            || self.hoard.is_some()
+            || self.treasure.is_some()
+            || self.sealed.is_some()
+    }
+
     /// Whether it may cover a whole level (a level file's `effect`, Defile's): it has its
     /// `pervade` line, creatures do not shun it (a level hostiles shun is broken), and nothing of
     /// it is laid in one room.

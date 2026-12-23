@@ -118,9 +118,9 @@ fn ends(map: &LevelTemplate, road: TerrainId) -> Vec<End> {
 }
 
 /// Where on side `side` of the `size` square of overworld cell `pos` of campaign `campaign` its
-/// road port lies, if a placed level's road end decides it: the square's own level's road end
-/// on that side, else the one of the level across the edge on the facing side. Both squares of
-/// the edge compute it alike from the world's data and the map.
+/// road port lies, if a placed level's road end decides it: the west or north square's level's
+/// road end at the edge, else the other's. Both squares of the edge compute it alike from the
+/// world's data and the map.
 pub(super) fn aligned(
     content: &Content,
     (campaign, pos): (&str, Pos),
@@ -141,7 +141,13 @@ pub(super) fn aligned(
             .find(|e| e.side == side && e.width == 2)
             .map(|e| along(side, add(at, e.at)))
     };
-    end_on(pos, side).or_else(|| end_on(pos.step(side), side.opposite()))
+    let mut squares = [(pos, side), (pos.step(side), side.opposite())];
+    if matches!(side, Dir::W | Dir::N) {
+        squares.reverse();
+    }
+    squares
+        .into_iter()
+        .find_map(|(cell, side)| end_on(cell, side))
 }
 
 /// The cells of the map at `at`, as a test.

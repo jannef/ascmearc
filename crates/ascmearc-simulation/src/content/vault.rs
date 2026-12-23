@@ -230,14 +230,20 @@ impl Vault {
         })
     }
 
-    /// Whether the vault may be stamped on branch `def`'s level at `depth`: a dungeon vault,
-    /// shared or of the branch's campaign, and on a branch or level its `dungeons` name, if any.
+    /// Whether the vault may be stamped on branch `def`'s level at `depth`: one that stamps in the
+    /// branch ([`Vault::stamps_in`]), on the branch or level its `dungeons` name, if any.
     pub fn stamps_on(&self, def: &DungeonDef, depth: u32) -> bool {
-        if self.is_outdoor() || !ours(self.campaign.as_deref(), def.campaign.as_deref()) {
-            return false;
-        }
-        self.dungeons.is_empty()
-            || (self.dungeons.iter()).any(|d| *d == def.id || *d == def.level_id(depth))
+        let named = |d: &String| *d == def.id || *d == def.level_id(depth);
+        self.stamps_in(def) && (self.dungeons.is_empty() || self.dungeons.iter().any(named))
+    }
+
+    /// Whether the vault may be stamped on some level of branch `def`: a dungeon vault, shared or
+    /// of the branch's campaign, its `dungeons` naming the branch or a level of it, if any.
+    pub fn stamps_in(&self, def: &DungeonDef) -> bool {
+        let named = |d: &String| d.split(':').next() == Some(&def.id);
+        !self.is_outdoor()
+            && ours(self.campaign.as_deref(), def.campaign.as_deref())
+            && (self.dungeons.is_empty() || self.dungeons.iter().any(named))
     }
 
     /// Whether a floor of `danger` may draw it at random (its file's `danger`). The danger is the
