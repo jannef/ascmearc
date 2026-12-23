@@ -27,10 +27,12 @@
 use super::run::terrain_at;
 use crate::content::{StairsDir, TerrainDef, TerrainId};
 use crate::geom::{Dir, Pos};
+use crate::ice::gives_way;
 use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::world::creatures::path::{Cost, Search};
+use crate::world::levels::ice::load_on_ice;
 use crate::world::{Spent, World};
 
 /// The ground as the player knows it, for finding a way over it.
@@ -38,6 +40,8 @@ pub(crate) struct Ground<'a> {
     view: PerceptionView<'a>,
     /// What burning terrain is while it burns: a remembered cell keeps no more of its fire.
     burning: Vec<TerrainId>,
+    /// What the player puts on ice ([`load_on_ice`]).
+    load: u64,
 }
 
 impl<'a> Ground<'a> {
@@ -46,6 +50,7 @@ impl<'a> Ground<'a> {
         Self {
             view: *view,
             burning: defs.filter_map(|d| Some(d.burn?.burning)).collect(),
+            load: load_on_ice(view.content(), view.player, view.character),
         }
     }
 
@@ -54,15 +59,21 @@ impl<'a> Ground<'a> {
     }
 
     /// What is said of `p` in the way when a run never steps there: a known trap, or ground
-    /// that harms or holds (fire, a zone that does damage, a web).
+    /// that harms or holds (fire, a zone that does damage, a web) or that, by its look, may give
+    /// way under them (ice).
     pub(crate) fn danger(&self, p: Pos) -> Option<MessageId> {
         if self.view.trap(p).is_some() {
             return Some(msg::turn::TRAP_IN_THE_WAY);
         }
         let t = terrain_at(&self.view, p)?;
         let zone = self.view.zone_at(p).and_then(|z| z.damage_type());
-        (zone.is_some() || t == self.view.content().webs().web || self.burning.contains(&t))
-            .then_some(msg::turn::DANGER_IN_THE_WAY)
+        let ice = self.view.content().terrain(t).ice;
+        let breaks = ice.is_some_and(|mm| gives_way(u32::from(mm) * 1000, self.load) > 0);
+        (zone.is_some()
+            || breaks
+            || t == self.view.content().webs().web
+            || self.burning.contains(&t))
+        .then_some(msg::turn::DANGER_IN_THE_WAY)
     }
 
     /// The steps `p` takes, as the player knows the cell: one, or two for a closed door (opened,

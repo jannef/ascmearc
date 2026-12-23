@@ -125,8 +125,9 @@ for stops it, and the game says the door is locked.
 The run goes around a [trap](traps.md#finding-traps) you know of when there is any other way,
 even a much longer one. When the only way crosses one, the run stops beside it and the game says
 "A trap lies in the way." It never steps onto a known trap for you: step onto it yourself, or
-disarm it, and run again from there. Fire, webs, and [ground a spell has made
-harmful](spell-rules.md#zones) are treated the same: "Danger lies in the way."
+disarm it, and run again from there. Fire, webs, [ground a spell has made
+harmful](spell-rules.md#zones), and [ice](temperature.md#walking-on-ice) that may not hold your
+weight are treated the same: "Danger lies in the way."
 
 If you know no way there, no dots show, and `Enter` says "You know of no way there." and takes no
 time.

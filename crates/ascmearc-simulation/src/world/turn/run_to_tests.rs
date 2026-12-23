@@ -412,6 +412,16 @@ fn the_way_goes_round_harm_and_stops_beside_it_where_there_is_no_other() {
     w.apply(&Action::RunTo(Pos::new(5, 1)));
     assert_eq!(w.player_pos(), Pos::new(2, 1));
     assert_eq!(last(&w), "Danger lies in the way.");
+
+    // Ice that looks too thin to bear them is harm, thick ice is ground.
+    for (mm, end) in [(20, 2), (200, 5)] {
+        let mut w = scene("#######\n#@.i..#\n#######")
+            .level("temperature = -5")
+            .legend('i', &format!("terrain = \"water\", ice = {mm}"))
+            .world();
+        w.apply(&Action::RunTo(Pos::new(5, 1)));
+        assert_eq!(w.player_pos(), Pos::new(end, 1), "{mm} mm");
+    }
 }
 
 /// Two ways as long as each other round a block, both remembered, the walls along them learnt on

@@ -31,6 +31,7 @@ use super::text::{target as T, ui, ui_with};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{InputMode, KeyCommand};
+use crate::looks::FILL_GLYPH;
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
@@ -56,6 +57,10 @@ const CHARGE: Ability = Ability::Class(ClassActive::Charge);
 pub const PATH_GLYPH: char = '·';
 pub const PATH_COLOR: Rgb = Rgb::new(0xe0, 0xb0, 0x50);
 pub const PATH_ALPHA: f32 = 0.55;
+/// The wash over each cell of the path, under its dot: on autumn grass the ground's own dots are
+/// as yellow, and on snow a dot is too faint. Deep, so that it shows on white as on dark ground.
+const PATH_WASH: Rgb = Rgb::new(0xc0, 0x80, 0x20);
+const PATH_WASH_ALPHA: f32 = 0.4;
 /// The cursor on a target refused ([`Refusal`]): muted red.
 const BLOCKED_BG: Rgb = Rgb::new(0xc8, 0x70, 0x60);
 
@@ -574,14 +579,19 @@ impl Path {
         }
     }
 
-    /// Draws the dots on the free-glyph layer: faint, unlit (so they read in the dark), in the
+    /// Draws the dots and their wash on the free-glyph layer: faint, unlit (so they read in the dark), in the
     /// palette's colors; kept from the last frame when they are the same (`FreeGlyphs::renew`).
     pub fn emit(&mut self, grid: &MapGrid, settings: &Tracked<Settings>, free: &mut FreeGlyphs) {
-        let c = settings.palette.apply(PATH_COLOR, Role::Fg);
-        let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
+        let color = |rgb: Rgb, alpha: f32| {
+            let c = settings.palette.apply(rgb, Role::Fg);
+            LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(alpha)
+        };
+        let wash = color(PATH_WASH, PATH_WASH_ALPHA);
+        let dot = color(PATH_COLOR, PATH_ALPHA);
         for p in &self.cells {
             let at = grid.to_screen(point(*p));
-            (self.own).push(FreeGlyph::upright(at, PATH_GLYPH, color));
+            (self.own).push(FreeGlyph::upright(at, FILL_GLYPH, wash));
+            (self.own).push(FreeGlyph::upright(at, PATH_GLYPH, dot));
         }
         free.renew(&mut self.own);
     }
