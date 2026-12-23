@@ -3,8 +3,7 @@
 use super::light_tests::{check_invariants, check_wall_completion};
 use crate::light::{Light, Sun};
 use crate::perception::{CellView, Emitter, PerceptionView, SeenLight};
-use crate::replay::Replay;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{replays_and_saves, run, scene};
 use crate::world::*;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
@@ -459,25 +458,15 @@ fn creatures_in_the_sun_are_seen_from_afar() {
 }
 
 #[test]
-fn sunlight_is_deterministic_and_replays_verify() {
-    let content = builtin();
-    let actions = crate::action::parse_actions(
-        "move:E move:E skip:30m move:SE skip:5h move:E skip:6h rest:1h move:W skip:3h",
-    )
-    .expect("actions parse");
-    let mut a = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    let mut b = World::new(content.clone(), "courtyard", None).expect("courtyard");
-    let mut replay = Replay::new(&a);
-    for action in &actions {
-        a.apply(action);
-        b.apply(action);
-        replay.push(action, &a);
-        assert_eq!(a.perception, b.perception);
-        check_invariants(&a).expect("light invariants");
+fn sunlight_replays_and_keeps_the_light_invariants() {
+    let actions = "move:E move:E skip:30m move:SE skip:5h move:E skip:6h rest:1h move:W skip:3h";
+    let courtyard = || crate::test_support::world("courtyard");
+    let mut w = courtyard();
+    for action in actions.split_whitespace() {
+        run(&mut w, action);
+        check_invariants(&w).expect("light invariants");
     }
-    let replayed = replay.run(content).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), a.state_hash());
-    assert_eq!(replayed.perception, a.perception);
+    replays_and_saves(courtyard(), actions);
 }
 
 proptest! {

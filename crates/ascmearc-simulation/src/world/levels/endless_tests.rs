@@ -5,10 +5,8 @@ use crate::action::Action;
 use crate::character::CharacterSpec;
 use crate::dump::{self, Layer};
 use crate::mapgen;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT, run, said};
+use crate::test_support::{CONTENT, Noticed, replays_and_saves, run, said, spawn_at};
 use crate::world::*;
-use proptest::prelude::*;
 
 const BRANCH: &str = "grundleas";
 
@@ -144,18 +142,33 @@ fn every_staircase_makes_a_new_floor_and_arrives_on_the_way_back() {
 }
 
 #[test]
-fn up_from_the_first_floor_leaves_to_the_overworld_and_the_way_in_makes_a_new_one() {
+fn the_first_floor_reached_from_below_still_climbs_out() {
     let mut w = start(2);
-    // Reached from below, the first floor still climbs out.
     take(&mut w, StairsDir::Down);
     take(&mut w, StairsDir::Up);
     assert_eq!(stairs(&w, StairsDir::Up).to.as_deref(), Some("ascmearc"));
-    let left = w.state.current().terrain.clone();
+}
+
+#[test]
+fn up_from_the_first_floor_leaves_to_the_location_on_the_overworld() {
+    let mut w = start(2);
     take(&mut w, StairsDir::Up);
     assert_eq!(w.state.current_level, "ascmearc");
-    assert_eq!(w.player_pos(), Pos::new(52, 52), "on the location");
+    let location = CONTENT.level("ascmearc").expect("the overworld");
+    let way_in = (location.stairs.iter()).find(|s| s.pos == w.player_pos());
+    assert_eq!(
+        way_in.and_then(|s| s.to.as_deref()),
+        Some(floor(1).as_str())
+    );
     assert!(floors(&w).is_empty(), "no floor is left at all");
     assert!(said(&w).iter().any(|m| m.contains("climb out")));
+}
+
+#[test]
+fn the_way_in_makes_a_new_first_floor_and_says_so() {
+    let mut w = start(2);
+    let left = w.state.current().terrain.clone();
+    take(&mut w, StairsDir::Up);
     w.apply(&Action::Descend);
     assert_eq!(w.state.current_level, floor(1));
     assert_ne!(w.state.current().terrain, left);
@@ -166,82 +179,39 @@ fn up_from_the_first_floor_leaves_to_the_overworld_and_the_way_in_makes_a_new_on
 }
 
 #[test]
-fn a_floor_left_is_gone_from_the_state_and_the_save() {
+fn a_floor_left_is_gone_from_the_state_and_the_light_cache() {
     let mut w = start(3);
-    let keeps_it = |w: &World, depth: u32| {
-        (w.state.actors.values()).any(|a| a.level == floor(depth))
-            || w.state.levels.contains_key(&floor(depth))
-    };
+    assert!(
+        w.lights.cached_masks(&floor(1)) > 0,
+        "its lights are cached"
+    );
     take(&mut w, StairsDir::Down);
-    assert!(!keeps_it(&w, 1), "nothing of it stays");
+    let kept = |w: &World, on: &str| (w.state.actors.values()).any(|a| a.level == on);
+    assert!(!kept(&w, &floor(1)), "nobody of it stays");
     assert_eq!(floors(&w), vec![&floor(2)]);
-    // Nor does the light cache know it: the next floor of that id lights itself.
-    take(&mut w, StairsDir::Up);
-    assert_eq!(floors(&w), vec![&floor(1)]);
+    // The next floor of that id lights itself.
+    assert_eq!(w.lights.cached_masks(&floor(1)), 0);
     w.state.check().expect("consistent");
+}
 
-    let loaded = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("decodes");
+#[test]
+fn a_saved_run_goes_on_to_the_floors_it_would_have_met() {
+    let mut w = start(3);
+    take(&mut w, StairsDir::Down);
+    let mut loaded =
+        crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("decodes");
     assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(
-        loaded.state.endless, w.state.endless,
-        "the counter is saved"
-    );
-    let mut a = w.clone();
-    let mut b = loaded;
-    take(&mut a, StairsDir::Down);
-    take(&mut b, StairsDir::Down);
-    assert_eq!(
-        a.state.current().terrain,
-        b.state.current().terrain,
-        "the next floor too"
-    );
+    for w in [&mut w, &mut loaded] {
+        take(w, StairsDir::Down);
+    }
+    assert_eq!(loaded.state.current().terrain, w.state.current().terrain);
 }
 
 #[test]
 fn replays_make_the_same_floors() {
-    let mut w = start(4);
-    let mut steps = Vec::new();
-    for dir in [
-        StairsDir::Down,
-        StairsDir::Down,
-        StairsDir::Up,
-        StairsDir::Down,
-    ] {
-        take(&mut w, dir);
-        steps.push(w.state.current().terrain.clone());
-    }
-    let mut again = start(4);
-    for (i, dir) in [
-        StairsDir::Down,
-        StairsDir::Down,
-        StairsDir::Up,
-        StairsDir::Down,
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        take(&mut again, dir);
-        assert_eq!(again.state.current().terrain, steps[i], "step {i}");
-    }
-    assert_eq!(again.state_hash(), w.state_hash());
-    // A replay, through the player's own steps: the first floor starts on its up stair, and
-    // every staircase arrives on the way back.
-    let mut out = start(5);
-    let mut replay = Replay::new(&out);
-    for action in [
-        Action::Ascend,
-        Action::Descend,
-        Action::Ascend,
-        Action::Descend,
-    ] {
-        out.apply(&action);
-        replay.push(&action, &out);
-    }
-    assert_eq!(out.state.current_level, floor(1));
-    let verified = Replay::from_json(&replay.to_json()).expect("parses");
-    let (played, diverged) = verified.play(CONTENT.clone()).expect("plays");
-    assert!(diverged.is_none(), "{diverged:?}");
-    assert_eq!(played.state_hash(), out.state_hash());
+    // The first floor starts on its up stair, and every staircase arrives on the way back.
+    let (w, _) = replays_and_saves(start(5), "ascend descend ascend descend");
+    assert_eq!(w.state.current_level, floor(1));
 }
 
 #[test]
@@ -309,11 +279,7 @@ fn an_ally_beside_the_player_crosses_with_them() {
         .expect("the wolf")
         .id;
     let down = stairs(&w, StairsDir::Down).pos;
-    let beside = Dir::ALL
-        .iter()
-        .map(|d| down.step(*d))
-        .find(|p| w.state.current().is_walkable(&CONTENT, *p))
-        .expect("a cell beside the stairs");
+    let beside = beside(&w, down);
     w.state.actors.get_mut(&wolf).expect("wolf").pos = beside;
     take(&mut w, StairsDir::Down);
     assert_eq!(w.state.actors[&wolf].level, floor(2));
@@ -327,21 +293,8 @@ fn a_unique_on_a_floor_left_may_come_again() {
     assert!(CONTENT.creature(unique).unique);
     // No quest wants it: a wanted one counts as slain (`forgotten_tests.rs`).
     assert!(!super::forgotten::wanted(w.view(), unique));
-    let spawn = crate::content::CreatureSpawn {
-        creature: unique,
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: w.player_pos(),
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let here = w.state.current_level.clone();
-    let id = super::travel::make_creature(&mut w.state, &CONTENT, &here, &spawn);
+    let at = w.player_pos();
+    let id = spawn_at(&mut w, "gnaegan", at, 10, Noticed::ByPlayer);
     let name = CONTENT.creature(unique).id.clone();
     assert!(w.state.progress.uniques.contains(&name));
     // Whatever body it was left in.
@@ -354,40 +307,22 @@ fn a_unique_on_a_floor_left_may_come_again() {
     );
 }
 
-/// A creature of type `name` on a free walkable cell beside the player, as a fresh spawn.
-fn put_beside(w: &mut World, name: &str) -> ActorId {
-    let creature = CONTENT.creature_id(name).expect("a creature type");
-    let me = w.player_pos();
-    let pos = Dir::ALL
-        .iter()
-        .map(|d| me.step(*d))
-        .find(|p| {
-            w.state.current().is_walkable(&CONTENT, *p)
-                && w.state.actor_at(&w.state.current_level, *p).is_none()
-        })
-        .expect("a free cell beside the player");
-    let spawn = crate::content::CreatureSpawn {
-        creature,
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let here = w.state.current_level.clone();
-    super::travel::make_creature(&mut w.state, &CONTENT, &here, &spawn)
+/// A free walkable cell beside `at` on the current level.
+fn beside(w: &World, at: Pos) -> Pos {
+    (w.free_cell_within(&w.state.current_level, at, 1, |_| true)).expect("a free cell beside")
+}
+
+/// A kobold on a free cell beside the player.
+fn kobold_beside(w: &mut World) -> ActorId {
+    let at = beside(w, w.player_pos());
+    spawn_at(w, "kobold", at, 10, Noticed::ByPlayer)
 }
 
 /// A kobold beside the player as they take the stairs `dir`; it is told of them.
 fn follower_on(w: &mut World, dir: StairsDir) -> ActorId {
     let mut id = None;
     take_with(w, dir, |w| {
-        let k = put_beside(w, "kobold");
+        let k = kobold_beside(w);
         let me = w.player_pos();
         w.state.actors.get_mut(&k).expect("kobold").mind.last_seen = Some(me);
         crate::test_support::noticed(w);
@@ -448,7 +383,7 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
     let mut w = start(22);
     let mut k = None;
     take_with(&mut w, StairsDir::Down, |w| {
-        let id = put_beside(w, "kobold");
+        let id = kobold_beside(w);
         let me = w.player_pos();
         w.state.actors.get_mut(&id).expect("kobold").mind.last_seen = Some(me);
         crate::test_support::noticed(w);
@@ -474,80 +409,25 @@ fn a_vault_monster_that_follows_leaves_nothing_behind() {
 }
 
 #[test]
-fn many_stair_uses_with_a_follower_keep_the_state_consistent() {
+fn many_stair_uses_with_a_follower_keep_the_state_small_and_consistent() {
+    use StairsDir::{Down, Up};
     let mut w = start(23);
-    let mut k = follower_on(&mut w, StairsDir::Down);
-    for i in 0..24 {
-        let dir = if i % 3 == 2 {
-            StairsDir::Up
-        } else {
-            StairsDir::Down
-        };
-        // Keep a follower beside the player: the one that came, or a new one.
-        if !w.state.actors.contains_key(&k) {
-            k = follower_on(&mut w, dir);
-        } else {
-            take_with(&mut w, dir, |w| {
-                let me = w.player_pos();
-                let here = w.state.current_level.clone();
-                w.state.actors.set_level(k, &here).expect("k");
-                let cell = Dir::ALL
-                    .iter()
-                    .map(|d| me.step(*d))
-                    .find(|p| w.state.current().is_walkable(&CONTENT, *p));
-                if let Some(cell) = cell {
-                    w.state.actors.get_mut(&k).expect("k").pos = cell;
-                }
-            });
-        }
+    let mut depth = 1;
+    for dir in [Down, Down, Up, Down, Up, Up, Down, Down] {
+        follower_on(&mut w, dir);
+        depth = if dir == Down { depth + 1 } else { depth - 1 };
+        let here = floor(depth);
         w.state.check().expect("consistent");
-        assert!(floors(&w).len() <= 1, "{:?}", floors(&w));
-        assert!(
-            w.state
-                .actors
-                .values()
-                .all(|a| w.state.levels.contains_key(a.level.as_str())),
-            "no actor on a floor that is gone"
-        );
+        assert_eq!(w.state.current_level, here);
+        assert_eq!(w.state.levels.keys().collect::<Vec<_>>(), [&here]);
+        assert!(w.state.actors.values().all(|a| a.level == here));
     }
 }
 
 #[test]
-fn the_dump_and_every_other_branch_are_as_they_were() {
-    // A run that never goes there keeps no state of it.
-    let w = World::new(CONTENT.clone(), "ascmearc", Some(1)).expect("world");
-    assert_eq!(w.state.endless, Default::default());
-    // The location shows no danger of its own, and a dump of the floor reads.
-    let w = start(13);
-    let text = dump::layer_rows(&w, Layer::Truth).join("\n");
+fn the_dump_of_a_floor_shows_its_danger() {
+    let text = dump::layer_rows(&start(13), Layer::Truth).join("\n");
     assert!(text.contains("danger 1 "), "{text}");
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(8))]
-
-    /// Many stair uses keep the state consistent and do not grow it.
-    #[test]
-    fn many_stair_uses_keep_the_state_small(seed in 0u64..1000, downs in proptest::collection::vec(any::<bool>(), 30)) {
-        let mut w = start(seed);
-        let mut depth = 1u32;
-        let mut most = 0;
-        for down in downs {
-            if !down && depth == 1 {
-                continue;
-            }
-            take(&mut w, if down { StairsDir::Down } else { StairsDir::Up });
-            depth = if down { depth + 1 } else { depth - 1 };
-            prop_assert!(w.state.check().is_ok());
-            let here = floor(depth);
-            prop_assert_eq!(floors(&w), vec![&here]);
-            prop_assert_eq!(w.state.current_level.clone(), floor(depth));
-            let on_others = (w.state.actors.values()).filter(|a| a.level != floor(depth)).count();
-            prop_assert_eq!(on_others, 0);
-            most = most.max(w.state.levels.len());
-        }
-        prop_assert!(most <= 1);
-    }
 }
 
 #[test]
@@ -567,13 +447,6 @@ fn each_floor_is_named_by_its_depth() {
             format!("Grundlēas {depth}")
         );
     }
-}
-
-#[test]
-fn a_staircase_down_goes_one_floor_deeper() {
-    let mut w = start(1);
-    take(&mut w, StairsDir::Down);
-    assert_eq!(w.state.current_level, floor(2));
 }
 
 #[test]

@@ -4,38 +4,12 @@
 //! stored chunk.
 
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::CreatureSpawn;
-use crate::geom::Pos;
 use crate::noise::{self, Noise, SoundKind};
-use crate::test_support::{chunked_run, chunked_run_of, stored_crowd};
+use crate::test_support::walk::cell;
+use crate::test_support::{chunked_run, chunked_run_of, rat_at, stored_crowd};
 use crate::world::turn::actors::probe;
 use crate::world::{ActorId, ChunkRecord, World};
 use std::collections::BTreeSet;
-
-/// A rat at `p` on the current level.
-fn rat_at(w: &mut World, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
-}
-
-/// A cell of chunk `c`, `dx` and `dy` into it.
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
 
 #[test]
 fn a_listener_outside_focus_does_not_hear() {

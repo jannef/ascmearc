@@ -8,6 +8,7 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, SURFACE};
 use crate::geom::{Dir, Pos};
+use crate::test_support::walk::{anchor, cell, middle, turns};
 use crate::test_support::{run, scene, stand_at, world};
 use crate::world::World;
 use std::sync::Arc;
@@ -16,19 +17,13 @@ use std::sync::Arc;
 const BEORGGEAT: &str = "Beorggeat";
 
 /// The campaign's map's id and the cell of its place named `name`.
-fn map_place(w: &World, name: &str) -> (String, Pos) {
+pub(super) fn map_place(w: &World, name: &str) -> (String, Pos) {
     let map = (w.content.overworld_of(&w.state.campaign)).expect("a map");
     let at = (map.places.iter())
         .find(|(_, p)| p.name == name)
         .map(|(at, _)| *at)
         .expect("the place");
     (map.id.clone(), at)
-}
-
-/// Applies `actions`, each whether it took a turn.
-fn act(w: &mut World, actions: &str) -> Vec<bool> {
-    let actions = crate::action::parse_actions(actions).expect("actions");
-    actions.iter().map(|a| w.apply(a).took_turn).collect()
 }
 
 /// Whether `p` of the run's level is walkable.
@@ -40,7 +35,7 @@ fn walkable(w: &World, p: Pos) -> bool {
 /// step east of Beorggeat.
 fn on_the_road() -> World {
     let mut w = world("ascmearc");
-    assert_eq!(act(&mut w, "move:E descend"), [true, true]);
+    assert_eq!(turns(&mut w, "move:E descend"), [true, true]);
     w
 }
 
@@ -74,7 +69,7 @@ fn depart_at_the_pass_west_end_offers_beorggeats_endings() {
     assert_eq!(w.state.current_level, map);
     let on_the_map: Vec<String> = (w.ending_here().iter()).map(|e| e.id.clone()).collect();
     assert!(!on_the_map.is_empty(), "the map's Beorggeat ends the run");
-    assert_eq!(act(&mut w, "descend"), [true]);
+    assert_eq!(turns(&mut w, "descend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     let pass = Chunk::new(p.x, p.y);
     // The pass's west end: its way's cells beside the square's west rim, where it goes on out
@@ -147,37 +142,33 @@ fn a_square_crossed_within_the_margin_is_marked_on_the_map() {
     // The walk, its map made by a first `<` at its start (48, 23), and the player then stood
     // eleven squares east, beyond what they saw from there: the anchor comes there.
     let mut w = world("walk");
-    assert_eq!(act(&mut w, "ascend descend"), [true, true]);
+    assert_eq!(turns(&mut w, "ascend descend"), [true, true]);
     let map = (w
         .content
         .overworld_of(&w.state.campaign)
         .map(|m| m.id.clone()))
     .expect("a map");
     let far = Chunk::new(48 + 11, 23);
-    stand_at(
-        &mut w,
-        Pos::new(far.origin().x + CHUNK / 2, far.origin().y + CHUNK / 2),
-    );
+    let remembered =
+        |w: &World, c: Chunk| w.state.levels[&map].terrain.remembered(Pos::new(c.x, c.y));
+    assert_eq!(remembered(&w, far), None);
+    stand_at(&mut w, middle(far));
     run(&mut w, "wait");
-    assert_eq!(w.state.current().anchor, Some(far));
+    assert_eq!(anchor(&w), far);
+    assert!(remembered(&w, far).is_some(), "marked as the anchor comes");
     // The square east of it, one cell across the line: within the margin, so the anchor stays.
     let next = Chunk::new(far.x + 1, far.y);
-    let square = Pos::new(next.x, next.y);
-    let remembered = |w: &World| w.state.levels[&map].terrain.remembered(square);
-    assert_eq!(remembered(&w), None);
-    stand_at(
-        &mut w,
-        Pos::new(next.origin().x, next.origin().y + CHUNK / 2),
-    );
+    assert_eq!(remembered(&w, next), None);
+    stand_at(&mut w, cell(next, 0, CHUNK / 2));
     run(&mut w, "wait");
-    assert_eq!(w.state.current().anchor, Some(far), "the anchor stays");
-    assert!(remembered(&w).is_some(), "marked on the map");
+    assert_eq!(anchor(&w), far, "the anchor stays");
+    assert!(remembered(&w, next).is_some(), "marked on the map");
 }
 
 #[test]
 fn an_ambush_met_on_the_map_opens_on_the_walk_in_its_square() {
     let mut w = world("ascmearc");
-    assert_eq!(act(&mut w, "move:E move:E"), [true, true]);
+    assert_eq!(turns(&mut w, "move:E move:E"), [true, true]);
     let cell = w.player_pos();
     let entry = (w.view().encounter_tables())
         .flat_map(|t| &t.entries)
@@ -199,7 +190,7 @@ fn down_on_a_placed_levels_map_cell_comes_down_onto_the_walk_in_its_square() {
     let mut w = world("ascmearc");
     let (_, town) = map_place(&w, "Cēaptūn");
     stand_at(&mut w, town);
-    assert_eq!(act(&mut w, "descend"), [true]);
+    assert_eq!(turns(&mut w, "descend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(Chunk::of(w.player_pos()), Chunk::new(town.x, town.y));
     assert!(!w.state.levels.contains_key("ceaptun"), "no town apart");
@@ -216,7 +207,7 @@ fn up_from_below_a_placed_level_comes_out_on_its_square_of_the_walk() {
         .map(|s| s.pos)
         .expect("the crypt's way up");
     stand_at(&mut w, up);
-    assert_eq!(act(&mut w, "ascend"), [true]);
+    assert_eq!(turns(&mut w, "ascend"), [true]);
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(Chunk::of(w.player_pos()), Chunk::new(yard.x, yard.y));
     assert!(!w.state.levels.contains_key("lictun"), "no yard apart");

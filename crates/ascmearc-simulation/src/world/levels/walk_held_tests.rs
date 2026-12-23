@@ -4,30 +4,13 @@
 //!
 //! The walk starts on the road at the map's `@`, (48, 23).
 
-use crate::action::parse_actions;
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::SURFACE;
 use crate::geom::Pos;
-use crate::test_support::{kobold_at, world};
+use crate::test_support::kobold_at;
+use crate::test_support::walk::{turns, walk};
 use crate::world::World;
 use crate::world::turn::record::Residency;
-
-/// The walk at its start, its ring made (as `walk_map_tests.rs`'s).
-fn walk() -> World {
-    let mut w = world("walk");
-    let mut count = usize::MAX;
-    while w.state.current().chunks.len() != count {
-        count = w.state.current().chunks.len();
-        w.refocus();
-    }
-    w
-}
-
-/// Applies `actions`, each whether it took a turn.
-fn act(w: &mut World, actions: &str) -> Vec<bool> {
-    let actions = parse_actions(actions).expect("actions");
-    actions.iter().map(|a| w.apply(a).took_turn).collect()
-}
 
 /// The walk with the player put on a walkable cell off the middle of their square (the start
 /// is its middle), where no arrival would put them.
@@ -43,7 +26,7 @@ fn walk_off_the_middle() -> World {
                 && w.state.actor_at(SURFACE, *p).is_none()
         })
         .expect("a walkable cell");
-    assert_eq!(act(&mut w, &format!("goto:{},{}", off.x, off.y)), [false]);
+    assert_eq!(turns(&mut w, &format!("goto:{},{}", off.x, off.y)), [false]);
     assert_eq!(w.player_pos(), off);
     w
 }
@@ -85,7 +68,7 @@ fn transients(w: &mut World) -> (crate::world::ActorId, Pos, Pos) {
 fn up_and_straight_down_puts_the_player_on_the_cell_they_left_from() {
     let mut w = walk_off_the_middle();
     let here = w.player_pos();
-    assert_eq!(act(&mut w, "ascend descend"), [true; 2]);
+    assert_eq!(turns(&mut w, "ascend descend"), [true; 2]);
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(w.player_pos(), here);
 }
@@ -95,7 +78,7 @@ fn up_and_straight_down_finds_a_creature_a_fire_and_a_footprint_as_they_were() {
     let mut w = walk_off_the_middle();
     let (kobold, fire, print) = transients(&mut w);
     let at = w.state.actors[&kobold].pos;
-    assert_eq!(act(&mut w, "ascend descend"), [true; 2]);
+    assert_eq!(turns(&mut w, "ascend descend"), [true; 2]);
     assert_eq!(
         w.state.actors[&kobold].pos, at,
         "the kobold stands where it stood"
@@ -109,13 +92,13 @@ fn up_and_straight_down_finds_a_creature_a_fire_and_a_footprint_as_they_were() {
 fn while_on_the_map_the_surface_stays_loaded_and_frozen_until_a_step() {
     let mut w = walk();
     let loaded = w.state.levels[SURFACE].terrain.loaded().count();
-    assert_eq!(act(&mut w, "ascend"), [true]);
+    assert_eq!(turns(&mut w, "ascend"), [true]);
     let level = &w.state.levels[SURFACE];
     assert_eq!(level.terrain.loaded().count(), loaded);
     for c in level.terrain.loaded() {
         assert!(level.chunks[&c].frozen_at.is_some(), "{c:?} frozen");
     }
-    assert_eq!(act(&mut w, "move:E"), [true]);
+    assert_eq!(turns(&mut w, "move:E"), [true]);
     let level = &w.state.levels[SURFACE];
     assert_eq!(level.terrain.loaded().count(), 0);
 }
@@ -126,9 +109,9 @@ fn a_map_step_away_and_back_stores_the_surface_and_loads_it_back() {
     let (kobold, fire, _) = transients(&mut w);
     let at = w.state.actors[&kobold].pos;
     let c = Chunk::of(fire);
-    assert_eq!(act(&mut w, "ascend move:E"), [true; 2]);
+    assert_eq!(turns(&mut w, "ascend move:E"), [true; 2]);
     assert_eq!(w.state.levels[SURFACE].residency(c), Residency::Stored);
-    assert_eq!(act(&mut w, "move:W descend"), [true; 2]);
+    assert_eq!(turns(&mut w, "move:W descend"), [true; 2]);
     assert_eq!(w.state.levels[SURFACE].residency(c), Residency::Loaded);
     assert_eq!(
         w.state.actors[&kobold].pos, at,
@@ -141,11 +124,11 @@ fn a_map_step_away_and_back_stores_the_surface_and_loads_it_back() {
 fn a_save_on_the_map_with_the_surface_held_loads_the_same_and_comes_down_the_same() {
     let mut w = walk_off_the_middle();
     transients(&mut w);
-    assert_eq!(act(&mut w, "ascend"), [true]);
+    assert_eq!(turns(&mut w, "ascend"), [true]);
     let content = w.content.clone();
     let mut back = crate::save::decode(&crate::save::encode(&w), content).expect("decodes");
     assert_eq!(back.state_hash(), w.state_hash());
-    assert_eq!(act(&mut w, "descend"), [true]);
-    assert_eq!(act(&mut back, "descend"), [true]);
+    assert_eq!(turns(&mut w, "descend"), [true]);
+    assert_eq!(turns(&mut back, "descend"), [true]);
     assert_eq!(back.state_hash(), w.state_hash());
 }

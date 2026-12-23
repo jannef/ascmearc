@@ -7,7 +7,9 @@
 
 use crate::content::RevealWhen;
 use crate::dump::{self, Layer};
-use crate::test_support::{Scene, last_text as last, scene, texts};
+use crate::test_support::{
+    Scene, last_text as last, refused_files, refuses, scene, stand_and_look, texts, times_said,
+};
 use crate::world::*;
 
 const OVERWORLD: &str =
@@ -69,18 +71,12 @@ fn run_of(scenario: &str, when: Option<RevealWhen>) -> World {
 /// A run on the overworld, standing in sight of the barrow.
 fn beside_the_barrow() -> World {
     let mut w = run_of("world", Some(RevealWhen::Given));
-    put_player(&mut w, NEARBY);
+    stand_and_look(&mut w, NEARBY);
     assert!(
         w.perception().is_visible(BARROW),
         "the barrow's cell is in sight"
     );
     w
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
 }
 
 fn glyph(world: &World, layer: Layer, at: Pos) -> char {
@@ -109,7 +105,7 @@ fn the_legend_hides_a_location_on_the_overworld() {
 
 #[test]
 fn a_hidden_location_never_reaches_perception_or_the_dumps() {
-    let mut w = beside_the_barrow();
+    let w = beside_the_barrow();
     let swamp = w
         .content()
         .terrain(w.content().terrain_id("swamp").expect("swamp"))
@@ -126,8 +122,13 @@ fn a_hidden_location_never_reaches_perception_or_the_dumps() {
     }
     // Ground truth knows it: the dev `truth` layer draws its entrance.
     assert_eq!(glyph(&w, Layer::Truth, BARROW), '>');
-    // Stepping onto it is a step into the swamp, and `>` comes down onto the swamp's square.
-    put_player(&mut w, BARROW.step(Dir::N));
+}
+
+#[test]
+fn a_step_onto_a_hidden_location_is_a_step_into_the_swamp() {
+    // And `>` comes down onto the swamp's square.
+    let mut w = beside_the_barrow();
+    stand_and_look(&mut w, BARROW.step(Dir::N));
     w.apply(&Action::Move(Dir::S));
     assert_eq!(w.player_pos(), BARROW);
     assert!(
@@ -140,67 +141,67 @@ fn a_hidden_location_never_reaches_perception_or_the_dumps() {
     assert_eq!(w.state.current_level, crate::content::SURFACE);
 }
 
-#[test]
-fn the_dev_reveal_marks_it_and_it_leads_on() {
+/// A run on the overworld, the barrow out of sight, revealed by the dev action.
+fn revealed() -> World {
     let mut w = run_of("world", Some(RevealWhen::Given));
-    let before = w.state_hash();
-    // Far away: the overworld's memory gets the entrance though it is not in sight.
     assert!(!w.perception().is_visible(BARROW));
     w.apply(&Action::Reveal("old_barrow".into()));
+    w
+}
+
+#[test]
+fn the_dev_reveal_marks_a_location_out_of_sight_on_the_map() {
+    let w = revealed();
     assert_eq!(last(&w), "The Old Barrow is marked on your map (dev).");
-    assert_ne!(w.state_hash(), before);
-    assert_eq!(glyph(&w, Layer::Memory, BARROW), '>');
-    assert_eq!(glyph(&w, Layer::Truth, BARROW), '>');
-    assert_eq!(
-        crate::test_support::leads_to(&w, BARROW).as_deref(),
-        Some("the Old Barrow")
-    );
+    for layer in [Layer::Memory, Layer::Truth] {
+        assert_eq!(glyph(&w, layer, BARROW), '>', "{}", layer.name());
+    }
     let known = dump::layer_rows(&w, Layer::Locations);
-    assert!(
-        known.contains(&"(50, 43) the Old Barrow".to_string()),
-        "{known:?}"
-    );
+    let line = format!("({}, {}) the Old Barrow", BARROW.x, BARROW.y);
+    assert!(known.contains(&line), "{known:?}");
     let json = dump::json(&w, &[], false);
-    let names: Vec<&str> = (json["known_locations"]
-        .as_array()
-        .expect("locations")
-        .iter())
-    .filter_map(|l| l["name"].as_str())
-    .collect();
-    assert!(names.contains(&"the Old Barrow"), "{names:?}");
-    // The link keeps the name's lexicon word, not its English, and reads the same after a save
-    // and load.
+    let known = json["known_locations"].as_array().expect("locations");
+    assert!(known.iter().any(|l| l["name"] == "the Old Barrow"));
+}
+
+#[test]
+fn a_revealed_location_keeps_its_names_word_through_a_save() {
+    let w = revealed();
+    // The link keeps the name's lexicon word, not its English.
     let link = (w.state().current().stairs_at(BARROW)).expect("the revealed way in");
     let name = crate::content::place_word::hidden("overworld", "old_barrow");
     assert_eq!(link.name, Some(name.into()));
     let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
-    assert_eq!(
-        crate::test_support::leads_to(&loaded, BARROW).as_deref(),
-        Some("the Old Barrow")
+    for w in [&w, &loaded] {
+        let leads = crate::test_support::leads_to(w, BARROW);
+        assert_eq!(leads.as_deref(), Some("the Old Barrow"));
+    }
+}
+
+#[test]
+fn a_second_reveal_and_one_of_nothing_change_nothing() {
+    let mut w = revealed();
+    refuses(
+        &mut w,
+        "reveal:old_barrow",
+        "The Old Barrow is no secret any more.",
     );
-    // A second reveal changes nothing (but what the player is told); an unknown id is refused.
-    let quiet = |w: &World| {
-        let mut state = w.state().clone();
-        state.messages = Default::default();
-        state
-    };
-    let before = quiet(&w);
-    w.apply(&Action::Reveal("old_barrow".into()));
-    assert_eq!(last(&w), "The Old Barrow is no secret any more.");
-    w.apply(&Action::Reveal("nowhere".into()));
-    assert_eq!(last(&w), "There is no hidden location `nowhere`.");
-    assert_eq!(quiet(&w), before);
-    // Walking there, it is the way in, and `>` enters the Depths.
-    put_player(&mut w, BARROW.step(Dir::N));
+    refuses(
+        &mut w,
+        "reveal:nowhere",
+        "There is no hidden location `nowhere`.",
+    );
+}
+
+#[test]
+fn a_revealed_location_is_a_way_in_like_any_other() {
+    let mut w = revealed();
+    stand_and_look(&mut w, BARROW.step(Dir::N));
     w.apply(&Action::Move(Dir::S));
-    assert!(texts(&w).contains(&"The way into the Old Barrow is here.".to_string()));
+    assert_eq!(times_said(&w, "The way into the Old Barrow is here."), 1);
     w.apply(&Action::Descend);
     assert_eq!(w.state.current_level, "depths:1");
-    assert!(
-        texts(&w).contains(&"You enter the Old Barrow.".to_string()),
-        "{:?}",
-        texts(&w)
-    );
+    assert_eq!(times_said(&w, "You enter the Old Barrow."), 1);
 }
 
 #[test]
@@ -225,26 +226,32 @@ fn a_reveal_before_the_overworld_is_made_waits_for_it() {
 
 /// The hermit's quests, the rats done, with the player beside the hermit: the way to him.
 fn at_the_hermit(when: RevealWhen) -> (World, Dir) {
-    let mut w = run_of("showcase", Some(when));
+    beside_the_hermit(run_of("showcase", Some(when)))
+}
+
+fn beside_the_hermit(mut w: World) -> (World, Dir) {
     w.state.quests =
         crate::test_support::quests(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
-    let hermit = w.content().creature_id("hermit").expect("hermit");
-    let at = (w.state.actors.values())
-        .find(|a| a.creature == hermit)
-        .expect("the hermit")
-        .pos;
-    let level = w.state.current_level.clone();
+    let hermit = hermit_pos(&w);
     let player = w.state.player;
-    let d = (Dir::ALL.into_iter())
-        .find(|&d| {
-            let p = at.step(d);
-            w.state.current().is_walkable(&w.content, p)
-                && (w.state.actor_at(&level, p)).is_none_or(|a| a.id == player)
-        })
-        .expect("room beside him");
-    put_player(&mut w, at.step(d));
-    (w, d.opposite())
+    let far = Pos::new(-50, -50);
+    w.state.actors.get_mut(&player).expect("player").pos = far;
+    let level = w.state.current_level.clone();
+    let at = (w.free_cell_within(&level, hermit, 1, |_| true)).expect("room beside him");
+    stand_and_look(&mut w, at);
+    let toward = (Dir::ALL.into_iter()).find(|&d| at.step(d) == hermit);
+    (w, toward.expect("beside him"))
+}
+
+/// Where the hermit stands.
+fn hermit_pos(w: &World) -> Pos {
+    let hermit = w.content().creature_id("hermit").expect("hermit");
+    let of_kind = |a: &&Actor| a.creature == hermit;
+    (w.state.actors.values())
+        .find(of_kind)
+        .expect("the hermit")
+        .pos
 }
 
 fn ask(world: &mut World, dir: Dir, topic: &str) {
@@ -265,15 +272,8 @@ fn a_quest_reveals_its_location_at_its_stage() {
         assert_eq!(revealed(&w), when == RevealWhen::Given, "{when:?} given");
         w.travel("depths:3", None).expect("depths:3");
         w.travel("hub", None).expect("hub");
-        let (mut w, toward) = {
-            let hermit = w.content().creature_id("hermit").expect("hermit");
-            let at = (w.state.actors.values())
-                .find(|a| a.creature == hermit)
-                .expect("the hermit")
-                .pos;
-            put_player(&mut w, at.step(toward.opposite()));
-            (w, toward)
-        };
+        let at = hermit_pos(&w);
+        stand_and_look(&mut w, at.step(toward.opposite()));
         ask(&mut w, toward, "quest-depths");
         assert!(revealed(&w), "{when:?} done");
         // Marked once, after the hermit's words.
@@ -326,55 +326,58 @@ fn reveals_survive_a_save_and_replay_exactly() {
     ));
 }
 
+/// The Wildlands' file.
+const WILDS: &str = "campaigns/showcase/levels/overworld.toml";
+
 #[test]
-fn content_checks_hidden_locations_and_reveals() {
-    let with = |legend: &str| {
-        scene("").file(
-            "campaigns/showcase/levels/overworld.toml",
-            &overworld_with(legend),
-        )
+fn a_bad_hidden_location_is_refused() {
+    let hidden = |terrain: &str, id: &str, at: &str, to: &str| {
+        let hidden = format!(
+            r#"hidden = {{ id = "{id}", terrain = "{at}", to = "{to}", name = "The Barrow" }}"#
+        );
+        let entry = format!(r#""2" = {{ terrain = "{terrain}", {hidden} }}"#);
+        overworld_with(&entry)
     };
-    let hidden = |terrain: &str, at: &str, to: &str| {
-        format!(
-            r#""2" = {{ terrain = "{terrain}", hidden = {{ id = "barrow", terrain = "{at}", to = "{to}", name = "The Barrow" }} }}"#
-        )
-    };
-    for (legend, says) in [
+    let way = "dungeon_entrance";
+    refused_files(&[
         (
-            hidden("mountains", "dungeon_entrance", "depths:1"),
+            WILDS,
+            hidden("mountains", "barrow", way, "depths:1"),
             "only on walkable",
         ),
-        (hidden("swamp", "swamp", "depths:1"), "is no way up or down"),
         (
-            hidden("swamp", "nothing", "depths:1"),
+            WILDS,
+            hidden("swamp", "barrow", "swamp", "depths:1"),
+            "is no way up or down",
+        ),
+        (
+            WILDS,
+            hidden("swamp", "barrow", "nothing", "depths:1"),
             "unknown terrain `nothing`",
         ),
         (
-            hidden("swamp", "dungeon_entrance", "nowhere"),
+            WILDS,
+            hidden("swamp", "barrow", way, "nowhere"),
             "unknown level `nowhere`",
         ),
         (
-            hidden("swamp", "dungeon_entrance", "depths:1").replace("barrow\"", "bar:row\""),
+            WILDS,
+            hidden("swamp", "bar:row", way, "depths:1"),
             "hidden location `bar:row`",
         ),
-    ] {
-        let message = with(&legend).refusal();
-        assert!(message.contains(says), "{legend}: {message}");
-    }
-    // A hand-made level may hide one too (Gimmwīc's crystal portal).
-    let arena = include_str!("../../../../../assets/campaigns/showcase/levels/arena.toml")
-        .replacen(
-            "[legend]\n",
-            "[legend]\n\"9\" = { terrain = \"floor\", hidden = { id = \"pit\", terrain = \
-         \"stairs_down\", to = \"hub\", name = \"The Pit\" } }\n",
-            1,
-        );
-    let arena = arena.replacen("\n###########.", "\n###########9", 1);
-    (scene("")
-        .file("campaigns/showcase/levels/arena.toml", &arena)
-        .load())
-    .expect("a hidden location on a hand-made level");
-    // A quest reveals a location the overworld hides.
+    ]);
+}
+
+#[test]
+fn a_hand_made_level_may_hide_a_location_too() {
+    let pit = "terrain = \"floor\", hidden = { id = \"pit\", terrain = \"stairs_down\", \
+               to = \"hub\", name = \"The Pit\" }";
+    let loaded = scene("####\n#@9#\n####").legend('9', pit).load();
+    assert!(loaded.is_ok(), "{:?}", loaded.err());
+}
+
+#[test]
+fn a_quest_reveals_only_a_location_the_overworld_hides() {
     let reveals = |location: &str| wilds(&format!("\nreveals = {{ location = \"{location}\" }}"));
     let refused = reveals("nowhere").refusal();
     assert!(
@@ -397,31 +400,14 @@ fn a_quest_reveals_every_location_of_its_list() {
     assert_eq!(rows[y][x], '.', "the mound lies on the plain");
     rows[y][x] = '3';
     let map: Vec<String> = rows.into_iter().map(String::from_iter).collect();
-    let mut w = wilds("\nreveals = [{ location = \"old_barrow\" }, { location = \"old_mound\" }]")
+    let w = wilds("\nreveals = [{ location = \"old_barrow\" }, { location = \"old_mound\" }]")
         .file(
             "campaigns/showcase/levels/overworld.toml",
             &format!("{head}map = '''\n{}\n'''{tail}", map.join("\n")),
         )
         .world_of("showcase");
-    w.state.quests =
-        crate::test_support::quests(r#"{"records": {"rats": {"stage": "done", "completed": 1}}}"#);
-    w.state.quests.rebuild(&w.content);
-    let hermit = w.content().creature_id("hermit").expect("hermit");
-    let at = (w.state.actors.values())
-        .find(|a| a.creature == hermit)
-        .expect("the hermit")
-        .pos;
-    let level = w.state.current_level.clone();
-    let player = w.state.player;
-    let d = (Dir::ALL.into_iter())
-        .find(|&d| {
-            let p = at.step(d);
-            w.state.current().is_walkable(&w.content, p)
-                && (w.state.actor_at(&level, p)).is_none_or(|a| a.id == player)
-        })
-        .expect("room beside him");
-    put_player(&mut w, at.step(d));
-    ask(&mut w, d.opposite(), "quest-depths");
+    let (mut w, toward) = beside_the_hermit(w);
+    ask(&mut w, toward, "quest-depths");
     assert!(w.state.revealed.contains("old_barrow"));
     assert!(w.state.revealed.contains("old_mound"));
     let said = texts(&w);

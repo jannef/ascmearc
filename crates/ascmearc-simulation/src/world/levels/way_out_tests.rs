@@ -3,71 +3,51 @@
 //! comes out there; then it is marked on their map, named, and a way back in. Arriving on the
 //! overworld any other way reveals nothing.
 
-use crate::action::parse_actions;
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::{builtin, run as act, texts};
+use crate::test_support::{CONTENT, act, builtin, replays_and_saves, times_said};
 use crate::world::*;
-
-/// Ūtgang's way in on the Ascmearc, on the volcano's south foot.
-const UTGANG: Pos = Pos::new(103, 17);
 
 fn locations(world: &World) -> String {
     dump::layer_rows(world, Layer::Locations).join("\n")
 }
 
-#[test]
-fn the_way_in_is_hidden_until_the_player_climbs_out_of_it() {
-    let content = builtin();
-    let (at, hidden) = content
-        .hidden_location("ascmearc", "utgang")
-        .expect("hidden");
-    assert_eq!(at, UTGANG);
+/// Ūtgang's way in on the Ascmearc.
+fn way_in() -> Pos {
+    let (at, hidden) = (CONTENT.hidden_location("ascmearc", "utgang")).expect("hidden");
     assert_eq!(hidden.to.as_deref(), Some("utgang:1"));
-    let hills = content.terrain_id("hills").expect("hills");
-    let overworld = content.overworld_of("ascmearc").expect("the overworld");
-    assert_eq!(overworld.terrain[UTGANG], hills);
+    at
+}
 
-    let mut w = World::new(content, "utgang", None).expect("a run");
-    let mut replay = Replay::new(&w);
+/// How often the player was told that the way in is marked.
+fn marked(w: &World) -> usize {
+    times_said(w, "You mark Ūtgang on your map.")
+}
+
+#[test]
+fn climbing_out_of_a_hidden_way_in_marks_it_on_the_map() {
+    let at = way_in();
+    let mut w = World::new(builtin(), "utgang", None).expect("a run");
     assert_eq!(w.perception().level_id(), "utgang:1");
     assert!(!w.state.revealed.contains("utgang"));
-    let action = parse_actions("ascend").expect("actions").remove(0);
-    w.apply(&action);
-    replay.push(&action, &w);
+    act(&mut w, "ascend");
     assert_eq!(w.perception().level_id(), "ascmearc");
-    assert_eq!(w.player_pos(), UTGANG, "out on the way in");
+    assert_eq!(w.player_pos(), at, "out on the way in");
     assert!(w.state.revealed.contains("utgang"));
-    let lines = texts(&w);
-    assert!(
-        lines.iter().any(|l| l == "You mark Ūtgang on your map."),
-        "{lines:?}"
-    );
-    assert!(
-        locations(&w).contains("(103, 17) Ūtgang"),
-        "{}",
-        locations(&w)
-    );
-    assert_eq!(
-        crate::test_support::leads_to(&w, UTGANG).as_deref(),
-        Some("Ūtgang")
-    );
-    // From now on a way in like any other, and said only the once.
-    let action = parse_actions("descend").expect("actions").remove(0);
-    w.apply(&action);
-    replay.push(&action, &w);
+    assert_eq!(marked(&w), 1);
+    let line = format!("({}, {}) Ūtgang", at.x, at.y);
+    assert!(locations(&w).contains(&line), "{}", locations(&w));
+    let leads = crate::test_support::leads_to(&w, at);
+    assert_eq!(leads.as_deref(), Some("Ūtgang"));
+}
+
+#[test]
+fn a_way_in_revealed_leads_back_in_and_is_marked_once() {
+    let w = World::new(builtin(), "utgang", None).expect("a run");
+    let (mut w, _) = replays_and_saves(w, "ascend descend");
     assert_eq!(w.perception().level_id(), "utgang:1");
-    let before = texts(&w).len();
-    let action = parse_actions("ascend").expect("actions").remove(0);
-    w.apply(&action);
-    replay.push(&action, &w);
-    assert_eq!(w.player_pos(), UTGANG);
-    assert!(!texts(&w)[before..].iter().any(|l| l.contains("mark")));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    act(&mut w, "ascend");
+    assert_eq!(w.player_pos(), way_in());
+    assert_eq!(marked(&w), 1, "said only the once");
 }
 
 #[test]

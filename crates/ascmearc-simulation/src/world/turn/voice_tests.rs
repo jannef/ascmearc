@@ -52,30 +52,34 @@ fn room() -> World {
     w
 }
 
+/// By the room's way out, round the corner from the rat and the deer.
+const WAY_OUT: Pos = Pos { x: 7, y: 1 };
+
 #[test]
-fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
+fn throwing_ones_voice_is_a_normal_action_the_player_does_not_hear() {
     let mut w = room();
-    assert_eq!(w.state().actors[&RAT].pos, Pos::new(4, 3));
-    let at = Pos::new(7, 1);
-    let outcome = w.apply(&Action::ThrowVoice(at));
+    let outcome = w.apply(&Action::ThrowVoice(WAY_OUT));
     assert!(outcome.took_turn);
-    assert_eq!(outcome.elapsed, Duration::seconds(6), "a normal action");
-    assert_eq!(
-        outcome.events,
-        [Event::VoiceThrown { at }, Event::ActionEnds]
-    );
+    assert_eq!(outcome.elapsed, Duration::seconds(6));
+    let thrown = [Event::VoiceThrown { at: WAY_OUT }, Event::ActionEnds];
+    assert_eq!(outcome.events, thrown);
     assert_eq!(last_message(&w), "You throw your voice.");
+    assert!(w.perception().sounds().is_empty());
+    assert!(!w.messages().iter().any(|m| m.text.contains("You hear")));
+}
+
+#[test]
+fn a_thrown_voice_draws_a_creature_with_enemies_and_no_other() {
+    let mut w = room();
+    let post = w.state().actors[&RAT].pos;
+    w.apply(&Action::ThrowVoice(WAY_OUT));
     // The rat heard it round the corner, did not see where, and set off to look.
     let mind = w.state().actors[&RAT].mind;
-    assert_eq!(mind.noise, Some(at));
-    assert_eq!(mind.post, Some(Pos::new(4, 3)));
-    assert_eq!(w.state().actors[&RAT].pos, Pos::new(5, 3), "it set off");
+    assert_eq!((mind.noise, mind.post), (Some(WAY_OUT), Some(post)));
+    assert_eq!(w.state().actors[&RAT].pos, post.step(Dir::E), "it set off");
     // The deer heard it too, and does not care.
     assert!(w.state().actors[&DEER].mind.is_calm());
     assert_eq!(w.state().actors[&DEER].pos, Pos::new(9, 3));
-    // The player made it: they do not hear their own voice.
-    assert!(w.perception().sounds().is_empty());
-    assert!(!w.messages().iter().any(|m| m.text.contains("You hear")));
 }
 
 #[test]
@@ -122,11 +126,8 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
         assert_eq!(w.turn(), 0);
     }
     assert!(w.state().actors[&RAT].mind.is_calm(), "nothing was heard");
-    assert_eq!(Pos::new(2, 1).dist2(Pos::new(8, 1)), 36);
-    assert!(
-        36 <= crate::fov::radius2(w.content().tuning().throw_voice.range),
-        "six cells away is within reach"
-    );
+    let farthest = Action::ThrowVoice(Pos::new(8, 1));
+    assert!(w.apply(&farthest).took_turn, "six cells away");
 }
 
 // Bluff's use (#2795 §2): whoever is trained in Bluff throws their voice.

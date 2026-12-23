@@ -5,10 +5,10 @@
 
 use super::focus::MARGIN;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::CreatureSpawn;
 use crate::geom::{Dir, Pos};
-use crate::test_support::{chunked_run_now, run, stand_at};
-use crate::world::{ActorId, World};
+use crate::test_support::walk::cell;
+use crate::test_support::{chunked_run_now, rat_at, run, stand_at};
+use crate::world::World;
 
 /// The anchor of the tests, and the row of chunks it stands in: (0, 1) to (4, 1), each made and
 /// loaded.
@@ -20,12 +20,6 @@ const ROW: [Chunk; 5] = [
     Chunk::new(3, 1),
     Chunk::new(4, 1),
 ];
-
-/// A cell of chunk `c`, `dx` and `dy` into it (either may run past its edge).
-fn cell(c: Chunk, dx: i32, dy: i32) -> Pos {
-    let o = c.origin();
-    Pos::new(o.x + dx, o.y + dy)
-}
 
 /// The fixture's row, each chunk a square of the overworld, `place` for the one in `with`; the
 /// player on `at`, the anchor on [`ANCHOR`].
@@ -49,25 +43,6 @@ fn row(at: Pos) -> World {
 
 fn anchor(w: &World) -> Option<Chunk> {
     w.state.current().anchor
-}
-
-/// A rat at `p` on the current level.
-fn rat_at(w: &mut World, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
 }
 
 #[test]

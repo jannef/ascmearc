@@ -686,4 +686,24 @@ mod tests {
         assert_eq!(shortened(1_200_000, -5), 1_200_000);
         assert_eq!(shortened(101, 10), 91);
     }
+
+    #[test]
+    fn only_what_ground_adds_to_a_step_is_spared() {
+        for (price, percent, left) in [
+            (12_000, 0, 12_000),
+            (12_000, 60, 8_400),
+            (12_000, 100, 6_000),
+            (12_000, 150, 6_000),
+            (12_000, -5, 12_000),
+            (6_001, 60, 6_001),
+            // Ground easier than plain is left as it is.
+            (5_000, 60, 5_000),
+        ] {
+            assert_eq!(
+                surcharge_spared(price, 6_000, percent),
+                left,
+                "{price}, {percent} %"
+            );
+        }
+    }
 }
