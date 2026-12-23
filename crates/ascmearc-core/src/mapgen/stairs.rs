@@ -93,7 +93,10 @@ fn given(content: &Content, def: &DungeonDef, depth: u32) -> Option<Floor> {
     Some(Floor {
         size,
         vaults: Stands::new(size, &vaults),
-        apart: content.stairs_params().apart,
+        apart: match plan.generator.is_one_way() {
+            true => size.0 * 2 / 3,
+            false => content.stairs_params().apart,
+        },
     })
 }
 

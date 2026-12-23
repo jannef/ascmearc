@@ -109,7 +109,6 @@ fn every_shared_vault_stamps_on_every_generator_that_hosts_it() {
             vault.id()
         );
         let cases: Vec<(&Host, u8)> = (hosts.iter())
-            .filter(|h| h.takes(vault))
             .flat_map(|h| dangers.iter().map(move |d| (h, *d)))
             .collect();
         let content = alone(vault, &cases);
@@ -147,17 +146,10 @@ impl Host {
     fn branch(&self, danger: u8) -> String {
         format!("host_{}_{danger}", self.n)
     }
-
-    /// Whether this floor may draw `vault`: a passage stamps only vaults with one entrance (two
-    /// would open a second route; `tunnels/passage.rs`).
-    fn takes(&self, vault: &Vault) -> bool {
-        !self.generator.starts_with("kind = \"passage\"") || vault.entrances.len() == 1
-    }
 }
 
 /// Every kind of floor that stamps random vaults, read from `data/generators.toml`: each kind
-/// whose table gives `vault_chance` (forced to 100, a second vault to none) or `random_vaults`
-/// (forced to one), a caves floor in each way it grows and each outline it may grow inside. A new
+/// whose table gives `vault_chance` (forced to 100, a second vault to none), a caves floor in each way it grows and each outline it may grow inside. A new
 /// kind that stamps random vaults joins by its table; a new way of growing or a new outline does
 /// not compile here until it is listed.
 fn hosts() -> Vec<Host> {
@@ -176,8 +168,6 @@ fn hosts() -> Vec<Host> {
                 ""
             };
             format!("vault_chance = 100{second}")
-        } else if params.contains_key("random_vaults") {
-            "random_vaults = [1, 1]".to_string()
         } else {
             continue;
         };

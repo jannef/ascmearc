@@ -52,26 +52,38 @@ fn settings() -> Vec<VoronoiParams> {
 type Fault<P> = fn((i32, i32), &Given, &P, u64) -> Result<(), String>;
 
 /// Every floor of `seeds` at each size, with each stairs and each of `settings`: what `fault`
-/// finds wrong.
-pub(super) fn faults<P>(
+/// finds wrong. The seeds are spread over threads.
+pub(super) fn faults<P: Sync>(
     sizes: &[(i32, i32)],
     seeds: Range<u64>,
     settings: &[P],
     fault: Fault<P>,
 ) -> Vec<String> {
-    let mut faults = Vec::new();
-    for &size in sizes {
-        for (i, given) in stairs(size).iter().enumerate() {
-            for (k, p) in settings.iter().enumerate() {
-                for seed in seeds.clone() {
+    let of_seed = |seed: u64| {
+        let mut faults = Vec::new();
+        for &size in sizes {
+            for (i, given) in stairs(size).iter().enumerate() {
+                for (k, p) in settings.iter().enumerate() {
                     if let Err(e) = fault(size, given, p, seed) {
                         faults.push(format!("{size:?} stairs {i} settings {k} seed {seed}: {e}"));
                     }
                 }
             }
         }
-    }
-    faults
+        faults
+    };
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(12));
+    std::thread::scope(|s| {
+        let spread: Vec<_> = (seeds.clone().take(threads))
+            .map(|first| {
+                let mine = (first..seeds.end).step_by(threads);
+                s.spawn(move || mine.flat_map(of_seed).collect::<Vec<_>>())
+            })
+            .collect();
+        (spread.into_iter())
+            .flat_map(|t| t.join().expect("a thread"))
+            .collect()
+    })
 }
 
 fn no_names(size: (i32, i32), given: &Given, p: &VoronoiParams, seed: u64) -> Result<(), String> {

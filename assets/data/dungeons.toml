@@ -85,11 +85,8 @@
 #              field by field, one of another kind starts from that kind's table. The kinds:
 #              "rooms" (rooms and corridors, ADOM-like), "voronoi" (the same round stairs the
 #              branch places, in a look of its own: shapes, sizes, how even, how winding; no endless
-#              or portal branch), "caves" (natural caves), "tunnels"
-#              (caverns of varied size joined by narrow winding tunnels, loops among them),
-#              "passage" (one long hewn way from stairs to stairs, no second route: shortcuts;
-#              its `random_vaults = [fewest, most]` stamps vaults with one entrance, default
-#              none),
+#              or portal branch), "caves" (natural caves, narrow ways,
+#              or with `one_way` one long way from stairs to stairs and no second route),
 #              "minster" (a drowned church's cellars and crypts, flooding and falling deeper down
 #              the branch, at least 90x36; docs/dev/mapgen.md "The minster"), "mines" (a worked
 #              mine that opens up and grows lava from the branch's first mines floor to its last,

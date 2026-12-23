@@ -1,5 +1,5 @@
 //! Hidden caves: small caves sealed in the rock beside
-//! a caves, tunnels, or mines floor, and now and then a chain of them, for the player who digs.
+//! a caves or mines floor, and now and then a chain of them, for the player who digs.
 //! Each is a sealed special room of the effect with a `cave` (`hidden_cave`, `sealed = "dig"`):
 //! its floor and the walls round it are the room's cells, its one thin wall its breach, so every
 //! rule of a sealed room holds (validation lets it go unreached for a sound breach; traps, the

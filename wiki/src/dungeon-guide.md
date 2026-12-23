@@ -298,10 +298,10 @@ into **Ūtgang**, the way out.
 ## Ūtgang
 
 **Ūtgang**, the way out, is the duergar's old air-shaft workings: three floors cut from the drake's
-deep up through the volcano's flank, with no caves. Each floor is one long hewn shaft from the
-stairs at one end to the stairs at the other, turning at sharp corners, widening into a hewn hall
-here and there, with short dead-end cuts off it. There is never a second way through: to cross a
-floor you go down its one shaft, past whatever stands in it. Its bottom
+deep up through the volcano's flank, with no caves. Each floor is one long hewn way from the
+stairs at one side to the stairs at the other: rooms in a row, joined by narrow straight cuts with
+sharp corners, and now and then a room or two beside the way that leads nowhere. There is never a
+second way through: to cross a floor you go down its one way, past whatever stands in it. Its bottom
 floor's stairs down lead to the bottom of [Fyrdelf](#fyrdelf), beside the drake's hoard. Its top
 floor's stairs up lead out onto the overworld.
 
@@ -368,9 +368,9 @@ until Headman Peran opens them with the moot's answer ([quests](quests.md#who-gi
 its stairs up in Gimmwīc's arrival cave and its stairs down on Lytelscræf's second floor both lead
 into it, and stay open.
 
-It is one floor, 9 °C, a single hewn way from one end to the other, winding and turning at sharp
-corners, widening into a hall here and there, with short dead-end cuts off it. There is never a
-second way through. Its stairs down lead to Gimmwīc, its stairs up to Lytelscræf, whichever end
+It is one floor, 9 °C, a single hewn way from one end to the other: rooms in a row, joined by narrow
+straight cuts with sharp corners, and now and then a room or two beside the way that leads nowhere.
+There is never a second way through. Its stairs down lead to Gimmwīc, its stairs up to Lytelscræf, whichever end
 you came in by.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) is 14, as on Dēopgang's first floor, and
@@ -386,7 +386,7 @@ and [revenants](creatures.md#creature-revenant). Its [traps](traps.md) are arrow
 and alarms. It has no shops and no special rooms.
 
 It pays for the climb. It has 6 to 10 items of loot on its floor, where most floors have a few,
-one or two [chests](chests.md) every time, and two or three side rooms and caches off the way,
+one or two [chests](chests.md) every time, and two side rooms or caches off the way,
 each at the end of a cut of its own. And it always has **Powesva an Skeul**, "the stair's resting
 place": the stair-cutters' waystation, with a bunk room, a tool store with a
 [pick-axe](digging.md) and a mattock, and a hall where two of the way's folk wait by

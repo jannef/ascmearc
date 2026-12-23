@@ -34,7 +34,7 @@ use crate::grid::Grid;
 use crate::rng::Rng;
 
 // The tunables are [`CavesParams`] (`content/generator.rs`, `data/generators.toml`); the
-// helpers the tunnels and the passage share (`place_vaults`, `light`) take theirs as arguments.
+// helpers others share (`light`) take theirs as arguments.
 
 pub(super) fn build(
     canvas: &mut Canvas,
@@ -44,7 +44,9 @@ pub(super) fn build(
 ) -> Option<()> {
     let up = if p.growth == Growth::Regions {
         voronoi::caves::build(canvas, rng, (needs, given?), p)?;
-        pools(canvas, rng);
+        if !p.one_way {
+            pools(canvas, rng);
+        }
         canvas.up?
     } else {
         whole(canvas, rng, needs, p)?

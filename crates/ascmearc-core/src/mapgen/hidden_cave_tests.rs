@@ -10,7 +10,7 @@ use crate::test_support::rig_level;
 use proptest::prelude::*;
 use std::sync::LazyLock;
 
-/// The built-in content plus a caves branch and a tunnels branch whose every floor has hidden
+/// The built-in content plus a branch, one floor of automata and one of regions, whose every floor has hidden
 /// caves (`chance`), chains as often as `system` says, with a danger the dead fit under.
 pub(crate) fn fixture(chance: u32, system: u32) -> Content {
     let mut files = ContentFiles::builtin();
@@ -22,7 +22,8 @@ pub(crate) fn fixture(chance: u32, system: u32) -> Content {
         "\n[[dungeon]]\nid = \"fixture_hollow\"\ndepth = 3\n[dungeon.level]\n\
          generator = {{ kind = \"caves\", {hidden} }}\nsize = [100, 40]\n\
          danger = 9\npopulation = [\"rat\"]\npopulation_count = 0\nspawn = {{ chance = 0 }}\n\
-         [[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"tunnels\", {hidden} }}\n\
+         [[dungeon.levels]]\nfrom = 2\ngenerator = {{ kind = \"caves\", growth = \"regions\", \
+         outline = {{ box = 1, round = 0 }}, {hidden} }}\n\
          size = [120, 60]\n"
     );
     let mut once = Some(fixture);
@@ -133,14 +134,14 @@ fn check(content: &Content, level: &LevelTemplate) -> usize {
 
 /// (Every rule of them on every such floor: `every_floor_with_hidden_caves_keeps_their_rules`.)
 #[test]
-fn caves_and_tunnels_floors_with_a_chance_of_a_hundred_get_them() {
+fn caves_floors_with_a_chance_of_a_hundred_get_them() {
     for id in ["fixture_hollow:1", "fixture_hollow:2"] {
         assert!(!caves(&HOLLOW, &floor(&HOLLOW, id, 0)).is_empty(), "{id}");
     }
 }
 
 #[test]
-fn caves_and_tunnels_floors_with_a_chance_of_nought_get_none() {
+fn caves_floors_with_a_chance_of_nought_get_none() {
     for id in ["fixture_hollow:1", "fixture_hollow:2"] {
         assert!(caves(&SOLID, &floor(&SOLID, id, 0)).is_empty(), "{id}");
     }

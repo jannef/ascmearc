@@ -6,12 +6,12 @@ seed 7, unless said; a `pipeline-` GIF is the whole floor in the code's order, t
 generator alone.
 
 - Rooms, `banfeld:1`: [pipeline](pipeline-rooms.gif), [generator](rooms.gif), [loops](loops.gif).
-- Caves, `wyrtholm:1`: [pipeline](pipeline-caves.gif), [generator](caves.gif); deep water,
+- Automata caves, as `wyrtholm:1` was: [pipeline](pipeline-caves.gif), [generator](caves.gif); deep water,
   `wyrtholm:3` seed 10: [deep-water](deep-water.gif).
-- Branching caves, the showcase's `depths:5`: [pipeline](pipeline-branching-caves.gif),
+- Branching caves, as the showcase's `depths:5` was: [pipeline](pipeline-branching-caves.gif),
   [generator](branching-caves.gif).
-- Tunnels, `cealdhlaw:4`: [pipeline](pipeline-tunnels.gif), [generator](tunnels.gif).
-- Passage, `utgang:2`: [pipeline](pipeline-passage.gif), [generator](passage.gif).
+- Tunnels, as `cealdhlaw:4` was: [pipeline](pipeline-tunnels.gif), [generator](tunnels.gif).
+- Passage, as `utgang:2` was: [pipeline](pipeline-passage.gif), [generator](passage.gif).
 - Minster, `fennmynster:6`: [pipeline](pipeline-minster.gif), [generator](minster.gif),
   [ruin](ruin.gif).
 - Mines, `fyrdelf:10`: [pipeline](pipeline-mines.gif), [generator](mines.gif); `fyrdelf:1`:
