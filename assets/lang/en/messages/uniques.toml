@@ -8,7 +8,7 @@ devours = "You eat {what:the} whole, there and then."
 # fire.
 door_catches = "The door catches fire!"
 
-# A unique shield's Cast power goes off (Demonsoul; `world/combat/unique_spell.rs`), before the
+# A shield's `spell` power casts fire (Demonsoul; `world/combat/free_spell.rs`), before the
 # spell's own lines. `who`: a bearer the player sees.
 flames_from_shield = "Flames leap from {who:poss} shield!"
 flames_from_your_shield = "Flames leap from your shield!"

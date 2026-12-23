@@ -36,7 +36,8 @@
 #                 beside the actor: its missile weapon or what it has ready to throw counts),
 #                 wounds, wounded (a blow, shot, or throw of the actor's, or on it, does harm
 #                 and leaves the one hit alive), miss (an attack of the actor's misses),
-#                 ambushed (a sneak attack hits the actor)
+#                 ambushed (a sneak attack hits the actor), bash (the actor bashes with a
+#                 shield, hit or miss; a held shield's own power: with that shield)
 #     how         the kinds of attack it works in: melee, ranged, thrown, spell, or a list (any)
 #     chance      in a hundred (100)
 #     effect      by `kind`, with only its own fields:
@@ -60,6 +61,10 @@
 #                                 (resources.toml), if the actor holds it, up to its most
 #                 disarm          `difficulty`: knocks the weapon from the player's main hand
 #                                 unless a Dexterity check holds it; a creature's, on the player
+#                 spell           `spell` (spells/, one that does damage) cast free at the other
+#                                 end, `length` cells far, for `damage` (dice), with none of the
+#                                 actor's own magic; a touch, or a spell on a moment of an
+#                                 attack on the actor, only at one beside it
 #   [weapon_ability.effect]   what a switch or an active does, by `kind`, with only its own fields:
 #                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
 #                                 gatekeeper, or flurry (a second blow of bare hands, as the

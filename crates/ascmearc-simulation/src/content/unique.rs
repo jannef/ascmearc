@@ -205,13 +205,6 @@ pub enum Power {
     /// in `World::afflict`, which refuses it, telling the player `message` (a line of data, said
     /// by its key: [`super::data_line::ward`]).
     Ward { status: StatusId, message: String },
-    /// Its bearer casts a damage spell free, by a chance, from a shield (`{ cast =
-    /// "burning_hands", length = 4, damage = "6d6", on_block = 25, on_bash = 33 }`): at
-    /// the attacker beside them whose blow it blocked, and at whoever they bash with it. Read
-    /// where a blow is resolved (`world/combat/unique_spell.rs`); the spell goes off through
-    /// its own code (its shape, damage type, messages, and every immunity), with this power's
-    /// reach and roll in place of the caster's.
-    Cast(CastPower),
     /// While its wielder is Raging, every hit point a creature's attack takes from them is
     /// owed to it, up to `cap_per_level` times their level (`{ tally = 3 }`, Wergild);
     /// its next blow that lands adds the whole debt, then it is paid. Read where a blow is made
@@ -359,21 +352,6 @@ pub struct RoarPower {
     pub noise: u16,
 }
 
-/// A [`Power::Cast`]: the spell, its reach and roll, and the chances, in percent, that a block
-/// and a bash cast it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CastPower {
-    pub spell: SpellId,
-    /// Its range, a cone's or a line's length, in cells (the spell's own `length` aside).
-    pub length: u8,
-    /// Its damage (the spell's own dice and ladder aside).
-    pub damage: Roll,
-    /// The chance a blow its shield blocked from beside its bearer casts it at the attacker.
-    pub on_block: u8,
-    /// The chance its bearer's bash with it casts it at the one bashed.
-    pub on_bash: u8,
-}
-
 /// A [`Power::Burst`]: the damage spell whose kind, words, and look the burst has, its radius
 /// in cells, its damage, and how many turns its cells stay iced (a zone of rime, 0: none).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -483,7 +461,7 @@ impl UniqueDef {
 /// The unique items, in table order.
 #[derive(Debug, Default)]
 pub struct Uniques {
-    defs: Table<UniqueDef>,
+    pub(super) defs: Table<UniqueDef>,
 }
 
 impl Uniques {
@@ -668,16 +646,6 @@ struct PowerSpec {
     /// status holds (`roar`: a roll), or how long the fire its wearer leaves burns (`firewalk`: a
     /// fixed number).
     turns: Option<Dice>,
-    /// A damage spell its bearer casts free from a shield, by `on_block` and `on_bash`.
-    cast: Option<Ref<SpellData>>,
-    /// The cast's reach in cells.
-    length: Option<u8>,
-    /// The cast's damage roll.
-    damage: Option<String>,
-    /// The chance, in percent, a block from beside casts it.
-    on_block: Option<u8>,
-    /// The chance, in percent, a bash casts it.
-    on_bash: Option<u8>,
     /// A burst where each of its shots ends (a launcher's).
     burst: Option<BurstSpec>,
     /// A bane of its shots against creatures larger than a size (a launcher's).
@@ -939,7 +907,7 @@ fn off_tier(
 /// The power a `power` table names on base item `def`: exactly one of `inflict` (with `chance`
 /// and `severity`, and perhaps `added`), `vision`, `ward` (with a `message`), `negate` (1 to 99,
 /// with a `message`, on worn armour), `light`, `range` (2 or more, on a base with a range),
-/// `restore` (with a `radius`), `cast` (on a shield), `grows` (with `every` and `to_hit_every`,
+/// `restore` (with a `radius`), `grows` (with `every` and `to_hit_every`,
 /// on a weapon), `first_blood` (on a weapon), `plant` (on a shield or armour), `barefoot`,
 /// `trapwise`, `zone`, `ring` (with `stagger` and
 /// `difficulty`), `scars` (on worn armour), `onset` (with a `knockback` and a `noise`, on worn
@@ -962,7 +930,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         p.light.is_some(),
         p.range.is_some(),
         p.restore.is_some(),
-        p.cast.is_some(),
         p.grows.is_some(),
         p.first_blood.is_some(),
         p.plant.is_some(),
@@ -999,7 +966,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     ];
     if named.iter().filter(|&&n| n).count() != 1 {
         return Err(
-            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `cast`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `mark`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
+            "power: name one of `inflict`, `vision`, `ward`, `negate`, `light`, `range`, `restore`, `grows`, `first_blood`, `plant`, `barefoot`, `trapwise`, `zone`, `pain`, `ring`, `scars`, `onset`, `thrust`, `tally`, `grudge`, `oath`, `root`, `shrive`, `wakes`, `roar`, `credit`, `burst`, `feller`, `mark`, `pilfer`, `approach`, `fork`, `spread`, `nightside`, `momentum`, `gather`, `parley`, `sense`, `silent`, `devour`, and `firewalk`"
                 .into(),
         );
     }
@@ -1070,11 +1037,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if let Some(power) = launcher_power(p, def, content)? {
         return Ok(power);
     }
-    let cast_fields = [p.length.is_some(), p.damage.is_some()];
-    let chances = [p.on_block.is_some(), p.on_bash.is_some()];
-    if p.cast.is_none() && cast_fields.iter().chain(&chances).any(|&n| n) {
-        return Err("power: `length`, `damage`, `on_block`, and `on_bash` belong to `cast`".into());
-    }
     if p.root.is_none() && p.renew.is_some() {
         return Err("power: `renew` belongs to `root`".into());
     }
@@ -1136,9 +1098,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         }
         let radius = p.radius.ok_or("power: `restore` needs a `radius`")?;
         return Ok(Power::Restore { chance, radius });
-    }
-    if let Some(spell) = p.cast {
-        return cast(p, spell, def, content).map(Power::Cast);
     }
     if let Some(below) = p.wakes {
         return wakes(p, below, content);
@@ -1482,46 +1441,6 @@ fn launcher_power(
         larger_than,
         bonus: feller.bonus,
     }))
-}
-
-/// A `cast` power naming `spell` on base item `def`: a damage spell, on a shield, with its
-/// `length` (1 or more), `damage`, and at least one chance (1 to 100).
-fn cast(
-    p: &PowerSpec,
-    spell: Ref<SpellData>,
-    def: &ObjectDef,
-    content: &Content,
-) -> Result<CastPower, String> {
-    let id = spell.id();
-    if content.spell(id).kind != super::SpellPurpose::Damage {
-        return Err(format!(
-            "power: `{}` is no damage spell",
-            content.spell(id).id
-        ));
-    }
-    if def.bash.is_none() {
-        return Err("power: `cast` needs a shield (a base that bashes)".into());
-    }
-    let length = p
-        .length
-        .filter(|&l| l > 0)
-        .ok_or("power: `cast` needs a `length` (1 or more)")?;
-    let damage = (p.damage.as_deref())
-        .ok_or("power: `cast` needs a `damage` roll")?
-        .parse::<Roll>()
-        .map_err(|e| format!("power: {e}"))?;
-    let chance = |c: Option<u8>| c.unwrap_or(0);
-    let (on_block, on_bash) = (chance(p.on_block), chance(p.on_bash));
-    if on_block > 100 || on_bash > 100 || on_block + on_bash == 0 {
-        return Err("power: `cast` needs an `on_block` or an `on_bash` chance (1 to 100)".into());
-    }
-    Ok(CastPower {
-        spell: id,
-        length,
-        damage,
-        on_block,
-        on_bash,
-    })
 }
 
 /// A `pilfer` power of `chance` on base item `def`: a chance (1 to 100) and a `disarm` chance

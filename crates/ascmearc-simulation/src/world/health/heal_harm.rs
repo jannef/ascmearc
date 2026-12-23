@@ -61,16 +61,18 @@ impl World {
         let player = self.state.player;
         let here = self.player_pos();
         self.sound_at(harm.look.noise, here);
-        let mut made = Vec::new();
+        let (mut made, mut answers) = (Vec::new(), Vec::new());
         let shot = ("", roll, cast.reroll);
         let by = (&harm, cast.own_skills());
-        let (turned, _) = self.cast_single(player, (here, at, 1), shot, by, &mut made);
+        let (turned, _) =
+            self.cast_single(player, (here, at, 1), shot, by, &mut made, &mut answers);
         self.spell_lands(player, (&harm, &cast.riders), made, Some(cast), events);
         if let Some(turned) = turned {
             let mut back = Vec::new();
-            self.turn_back(&turned, &mut back);
+            self.turn_back(&turned, &mut back, &mut answers);
             self.spell_lands(turned.reflector, (&harm, &cast.riders), back, None, events);
         }
+        events.append(&mut answers);
         true
     }
 

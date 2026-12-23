@@ -146,6 +146,7 @@ fn a_wall_still_stops_it() {
         shot,
         (def, None),
         &mut made,
+        &mut Vec::new(),
     );
     let struck = (made.iter()).any(|e| matches!(e, Event::Attacked { .. }));
     assert!(!struck, "the wall between: {made:?}");

@@ -15,6 +15,7 @@ mod extra_limbs;
 pub(in crate::world) mod fight;
 mod first_blood;
 pub(in crate::world) mod free_blow;
+mod free_spell;
 mod frenzy;
 pub(in crate::world) mod gather;
 mod grows;
@@ -52,7 +53,6 @@ mod torch;
 pub(in crate::world) mod trample;
 mod two_shields;
 mod two_weapons;
-mod unique_spell;
 pub(in crate::world) mod weapon_ability;
 pub(in crate::world) mod weapon_active;
 cfg_if! {
@@ -72,6 +72,7 @@ cfg_if! {
         mod first_blood_tests;
         mod fight_tests;
         mod free_blow_tests;
+        mod free_spell_tests;
         mod frenzy_tests;
         mod gather_tests;
         mod grows_tests;
@@ -112,7 +113,6 @@ cfg_if! {
         mod trample_tests;
         mod two_shield_tests;
         mod two_weapons_tests;
-        mod unique_spell_tests;
         pub(in crate::world) mod vitals_tests;
         mod weapon_ability_tests;
         mod weapon_active_tests;

@@ -553,8 +553,7 @@ pub use traits::{TRAIT_TARGET, Trait, TraitDef, TraitId, TraitSet, Traits, spoke
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
 pub use tuning::{BodyRule, BodyRules, SkillBar, Tuning};
 pub use unique::{
-    Barefoot, CastPower, Firewalk, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef, Uniques,
-    WeaponGrowth,
+    Barefoot, Firewalk, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef, Uniques, WeaponGrowth,
 };
 pub use unique_parley::Parley;
 pub use unseen::Fading;

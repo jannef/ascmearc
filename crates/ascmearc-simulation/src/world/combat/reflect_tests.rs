@@ -30,7 +30,7 @@ fn turn(
             share: 100,
         },
     };
-    w.turn_back(&turned, &mut Vec::new());
+    w.turn_back(&turned, &mut Vec::new(), &mut Vec::new());
 }
 
 /// The player's `spell`, turned back at them by a kobold three cells east: its way back (the
