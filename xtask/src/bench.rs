@@ -653,7 +653,8 @@ fn night_rest(content: &Arc<Content>, scenario: &str, walk: &str) -> Result<(u64
         .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
     let (start, turn) = (Instant::now(), world.turn());
-    for _ in 0..12 {
+    // As many hours as a November night has.
+    for _ in 0..16 {
         world.apply(&Action::Rest);
     }
     Ok((world.turn() - turn, start.elapsed().as_secs_f64() * 1000.0))

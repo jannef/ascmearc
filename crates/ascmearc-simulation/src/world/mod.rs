@@ -1579,9 +1579,9 @@ impl World {
     }
 
     /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) or a
-    /// wait of an hour takes only its first step: the others are [`World::go_on`]'s, one a call, until it ends or
-    /// [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with a run under way, it
-    /// takes that run to its end first.
+    /// wait of an hour takes only its first step: the others are [`World::go_on`]'s, one a call,
+    /// until it ends or [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with one
+    /// under way, it takes that to its end first.
     pub fn start(&mut self, action: &Action) -> Outcome {
         while self.run_pending() {
             self.go_on();

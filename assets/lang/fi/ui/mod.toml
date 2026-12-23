@@ -109,7 +109,6 @@ text = "{name:bare} {value:bare}/{max:bare}"
 of = "573ead"
 text = "{name:bare} {value:bare}"
 
-# `choices`, each with its key marked: "tunnin (h), aamuun (d), iltaan (n)".
 [rig_way]
 of = "c6004c"
 text = "Mihin suuntaan viritat sen? (Esc peruu)"

@@ -4,9 +4,9 @@
 //! not empty) the press goes to the top screen, as a [`Press`] whose menu meaning comes from the
 //! fixed menu keys (`settings::fixed`; Esc always backs out); otherwise it is a gameplay command,
 //! read through the bindings of the current [`InputMode`]'s contexts. Prompts in the message line (the
-//! direction for open/close/kick, for digging, for a chat, or for an ability,
-//! the go menu, look mode, aiming a shot or a throw, `--more--` when a turn says more than the message line
-//! holds) are input modes, not screens.
+//! direction for open/close/kick, for digging, for a chat, or for an ability, the go menu, look
+//! mode, aiming a shot or a throw, `--more--` when a turn says more than the message line holds)
+//! are input modes, not screens.
 //!
 //! **Every key read in play is a [`KeyCommand`] in its [`Context`]**, rebindable in
 //! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The
