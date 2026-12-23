@@ -72,15 +72,6 @@ impl Actor {
     pub fn kept(&self) -> Option<&CompanionData> {
         self.rare().ally.as_ref()?.source.data()
     }
-
-    /// How far its grade stands above its type's level (`[growth]`'s `above`), 0 for anyone
-    /// that is not a kept beast.
-    pub fn grade_above(&self, content: &Content) -> i32 {
-        match self.kept() {
-            Some(data) => CompanionGrowth::above(data.grade, content.creature(self.creature).level),
-            None => 0,
-        }
-    }
 }
 
 /// The starting beast a character of `spec` draws in the run of `seed`: at `rare_per_mille` one
@@ -369,14 +360,20 @@ pub(crate) fn smelt_within(
 
 /// The growth hooks (`data/companions.toml [growth]`; the module docs): what a companion's grade
 /// above its type's level adds, read by `actor.rs` beside the type's own numbers. Nothing for
-/// anyone that is not a companion, or without the data.
+/// anyone else but a shopkeeper, whose pace is its grade, by a table of its own
+/// (`data/shops.toml [keeper.growth]`; `world/people/keeper.rs`).
 impl Actor {
     fn growth(&self, content: &Content) -> Option<(CompanionGrowth, i32)> {
-        let above = self.grade_above(content);
-        if above <= 0 {
-            return None;
-        }
-        Some((content.companions().growth, above))
+        let own = content.creature(self.creature).level;
+        let (growth, grade) = match (self.kept(), self.rare().pace) {
+            (Some(data), _) => (content.companions().growth, data.grade),
+            (None, 0) => return None,
+            (None, pace) => {
+                let growth = content.shops().keeper.growth;
+                (growth, growth.grade(pace, own))
+            }
+        };
+        Some((growth, CompanionGrowth::above(grade, own))).filter(|&(_, above)| above > 0)
     }
 
     /// Hit points above the type's: `hp_per_level` a level ([`Actor::max_hp`]).

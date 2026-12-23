@@ -139,6 +139,8 @@ rule_traits! {
     ScentHunter = "scent-hunter",
     /// It may be tamed and kept.
     Tameable = "tameable",
+    /// It keeps a shop and keeps pace with the player; nothing teleports it, and its corpse never rises.
+    Shopkeeper = "shopkeeper",
     /// Its death leaves no corpse.
     NoCorpse = "no-corpse",
     /// Its corpse never rots and is always laid.
