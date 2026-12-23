@@ -1,4 +1,4 @@
-//! Ways up: Ūtgang, the three rooms floors between the bottom of
+//! Ways up: Ūtgang, the three floors between the bottom of
 //! Fyrdelf and the overworld. Its floors and their links, the staircase up that Fyrdelf 12 gains
 //! beside the drake's hoard (and no other floor does), and the content check on `below`.
 
@@ -19,16 +19,12 @@ fn link(level: &LevelTemplate, dir: StairsDir) -> Vec<Option<&str>> {
 }
 
 #[test]
-fn three_passage_floors_from_the_overworld_down_to_the_drakes_deep() {
+fn three_one_way_floors_from_the_overworld_down_to_the_drakes_deep() {
     let def = CONTENT.dungeon("utgang").expect("Ūtgang");
     assert_eq!(def.depth, 3);
     for depth in 1..=3 {
         let plan = def.plan(depth).expect("a floor");
-        assert_eq!(
-            plan.generator.kind(),
-            GeneratorKind::Passage,
-            "one shaft ({depth})"
-        );
+        assert!(plan.generator.is_one_way(), "one way ({depth})");
     }
     assert!(def.plan(4).is_none());
     for seed in 1..=4 {

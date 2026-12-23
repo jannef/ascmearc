@@ -1,4 +1,4 @@
-# A hidden cave: a small cave sealed in the rock beside a caves, tunnels, or mines floor, now and
+# A hidden cave: a small cave sealed in the rock beside a caves or mines floor, now and
 # then a chain of them, made by its own step (`mapgen/hidden_cave.rs`; how often in
 # generators.toml's `hidden_caves`), never drawn for a room. Nothing leads to it but one thin wall,
 # which sounds hollow to a searcher, and a vein of ore along the cave's wall that ends there. The
