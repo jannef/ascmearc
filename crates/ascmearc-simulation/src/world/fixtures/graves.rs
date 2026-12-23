@@ -33,7 +33,7 @@
 //! ([`LevelState::unburied`]): the places empty, the way down closed. So a replay verifies under
 //! any graveyard, unless it steps on or takes an opened way down. Saves keep them.
 
-use crate::content::{Burial, Content, EndingDef, EndingOutcome, data_line};
+use crate::content::{Burial, Content, EndingDef, EndingOutcome, Placement, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
@@ -42,18 +42,18 @@ use crate::world::{Departed, Fallen, Graveyard, LevelState};
 use std::borrow::Cow;
 
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say,
-/// its cells moved by `by` in `level`, where nothing is laid yet; a level without one is left as
+/// its map lying in `level` as `lies` says, where nothing is laid yet; a level without one is left as
 /// it is.
 pub(in crate::world) fn bury(
     level: &mut LevelState,
     graveyard: &Graveyard,
     content: &Content,
-    (id, by): (&str, Pos),
+    (id, lies): (&str, &Placement),
 ) {
     let Some(((above, departed_above, victors_above), burial)) = content.burial_of(id) else {
         return;
     };
-    let by = |p: Pos| Pos::new(p.x + by.x, p.y + by.y);
+    let by = |p: Pos| lies.cell(p);
     let epitaphs = (burial.epitaphs.iter())
         .map(|(&p, (glyph, _))| (by(p), Arg::said(data_line::grave(id, *glyph))));
     level.graves.extend(epitaphs);

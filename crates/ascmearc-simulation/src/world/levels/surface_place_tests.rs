@@ -427,7 +427,6 @@ fn a_floor_stamped_under_the_map_is_found_at_its_depth() {
     let mut w = campaign();
     w.state.insert_level(below);
     let at = |id| super::surface::level_at(&w.state, &w.content, id);
-    let corner = Pos::new(floor.cells.x, floor.cells.y);
-    assert_eq!(at("fyrdelf:2"), Some(("world:4".to_owned(), corner)));
+    assert_eq!(at("fyrdelf:2"), Some(("world:4".to_owned(), floor)));
     assert_eq!(at("fyrdelf:3"), None);
 }

@@ -12,7 +12,7 @@ use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
-    SURFACE, StairsDir, TerrainId, Trait, place_word,
+    Placement, SURFACE, StairsDir, TerrainId, Trait, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -387,9 +387,9 @@ impl World {
         let old = self.player_pos();
         let placed = level_at(&self.state, &self.content, to).filter(|(on, _)| on != to);
         let (to, at) = match &placed {
-            Some((on, by)) => (
+            Some((on, lies)) => (
                 on.as_str(),
-                at.or_else(|| self.placed_arrival(to, &from, (on, *by))),
+                at.or_else(|| self.placed_arrival(to, &from, (on, lies))),
             ),
             None => (to, at),
         };
@@ -484,9 +484,6 @@ impl World {
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
         self.arrival_lines(&place);
-        for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
-            self.say(line);
-        }
         Ok(())
     }
 
@@ -684,7 +681,8 @@ pub(in crate::world) fn instantiate_level(
     template: &LevelTemplate,
 ) {
     let id = template.id.as_str();
-    let level = made_place(state, content, template, Pos::new(0, 0));
+    let size = (template.terrain.width(), template.terrain.height());
+    let level = made_place(state, content, template, &Placement::alone(size));
     state.insert_level(level);
     // The hidden locations revealed before the level was made.
     super::reveal::apply_revealed(state, content, lights, id);
@@ -702,13 +700,13 @@ pub(in crate::world) fn instantiate_level(
 /// The runtime state of the level `template` makes, not yet in the run: its things (its food
 /// made now, its wands' rungs drawn), its shops kept by the keepers to be made next
 /// ([`make_creatures`], the next actor ids in its creatures' order), its spawner, its statues
-/// named, and the dead laid in it, the level's top-left cell at `at` (a hand-made one's in its
-/// square of the surface).
+/// named, and the dead laid in it, its map lying as `lies` says (a hand-made one's in its chunk
+/// of a world).
 pub(in crate::world) fn made_place(
     state: &mut WorldState,
     content: &Content,
     template: &LevelTemplate,
-    at: Pos,
+    lies: &Placement,
 ) -> LevelState {
     let id = template.id.as_str();
     let seed = state.level_seed(content, id);
@@ -754,7 +752,7 @@ pub(in crate::world) fn made_place(
     state.endless.made(content, id);
     let seed = state.level_seed(content, id);
     name_statues(&mut level, &state.graveyard, (id, seed));
-    bury(&mut level, &state.graveyard, content, (id, at));
+    bury(&mut level, &state.graveyard, content, (id, lies));
     level
 }
 

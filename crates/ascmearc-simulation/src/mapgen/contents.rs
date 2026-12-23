@@ -10,11 +10,12 @@
 //!   committed. Two levels committed one after the other: the second sees the first's unique as
 //!   met. Each part draws from streams of its own, so the level is the one a single call made.
 
+use super::local::{embed, paste};
 use super::{
     Floor, Loot, Visit, chest, den, floor_plan, hidden_cave, hoard, place_loot, population,
     room_loot, treasury,
 };
-use crate::content::{Content, LevelTemplate, Spawning};
+use crate::content::{Content, LevelTemplate, Spawning, TerrainId};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::magic::LootCell;
@@ -52,6 +53,8 @@ pub struct Terrain {
     loot: Vec<(Pos, LootCell)>,
     /// A branch floor's: what its contents are laid by.
     floor: Option<Kept>,
+    /// A place's under the map: the rock of its chunk with the place in it, and its corner there.
+    rock: Option<Box<(LevelTemplate, Pos)>>,
 }
 
 /// What a branch floor's contents need of its making.
@@ -79,6 +82,7 @@ impl Terrain {
             template,
             loot,
             floor: None,
+            rock: None,
         }
     }
 
@@ -98,7 +102,25 @@ impl Terrain {
                 hollows,
                 fell_back,
             }),
+            rock: None,
         }
+    }
+
+    /// The place this is, laid at `at` in its chunk of `rock`.
+    pub(super) fn laid_in(mut self, content: &Content, rock: Self, at: Pos) -> Self {
+        let mut rock = rock.template;
+        // The place's own, for every cell of the chunk.
+        rock.floor = self.template.floor;
+        rock.ground_noise_pct = self.template.ground_noise_pct;
+        paste(content, &mut rock, &self.template, at);
+        self.rock = Some(Box::new((rock, at)));
+        self
+    }
+
+    /// The cells of the chunk it makes, row by row.
+    pub(crate) fn cells(&self) -> &[TerrainId] {
+        let made = (self.rock.as_ref()).map_or(&self.template, |laid| &laid.0);
+        made.terrain.cells()
     }
 
     /// The level's id.
@@ -133,6 +155,7 @@ pub fn contents(content: &Content, terrain: Terrain, visit: &Visit) -> LevelTemp
         mut template,
         loot: cells,
         floor,
+        rock,
     } = terrain;
     match floor {
         Some(kept) => fill_floor(content, (seed, &mut template), &cells, kept, visit),
@@ -143,7 +166,14 @@ pub fn contents(content: &Content, terrain: Terrain, visit: &Visit) -> LevelTemp
     }
     crate::gear::arm(&mut template, content, (visit.campaign, seed));
     crate::animated::arm(&mut template, content, seed);
-    template
+    match rock.map(|laid| *laid) {
+        Some((mut rock, at)) => {
+            // Again: the contents set a chest or a hoard on cells of it.
+            paste(content, &mut rock, &template, at);
+            embed(rock, &template, at)
+        }
+        None => template,
+    }
 }
 
 /// A branch floor's contents, each from its own stream (`mapgen/mod.rs`'s module docs, step 5).

@@ -559,6 +559,7 @@ pub use unseen::Fading;
 pub(crate) use unseen::fading;
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
+pub(crate) use vault_turn::turned_template;
 pub use vision::VisionProfile;
 pub use wand::Wand;
 pub use weapon_ability::{

@@ -37,12 +37,14 @@
 //! A made square the anchor leaves outside the 5 × 5 is
 //! stored, and loaded back when it comes into it again (`evict.rs`).
 //!
-//! **The depths**, `world:2` and down ([`world_level`]), load the same way. A chunk no place owns
-//! is rock ([`Content::world_square`]), its record `rock` as a mountain's is.
+//! **The depths**, `world:2` and down ([`world_level`]), load the same way
+//! ([`Content::world_square`]). A chunk no place owns is rock, its record `rock` as a mountain's is.
+//! One a dungeon's floor or a hand-made level owns is that place, under its own record, with rock
+//! round it in its chunk; its walls break to the map's edge and on into the rock.
 
 use super::travel::{made_place, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, LevelKind, Placed, SURFACE, centred, world_depth};
+use crate::content::{Content, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
@@ -98,25 +100,24 @@ pub(in crate::world) fn world_level(
     Some(LevelState::empty(record, Terrain::world(width, height)))
 }
 
-/// Where place `id` lies in the run, made: the level that holds it, and its top-left cell there. A
-/// level of its own is itself, at (0, 0); one stamped in its chunks is on the world's level at the
+/// Where place `id` lies in the run, made: the level that holds it, and how it lies there. A
+/// level of its own is itself; one stamped in its chunks is on the world's level at the
 /// depth the plan gives it (`content/plan.rs`). **The one way from a place's id to its level**
 /// (`docs/design/continuous-world.md` §10.1): `state.levels[id]` finds only a level of its own.
-/// Cell `p` of the place's map, turned as it lies there (`Placement::turn`), is that corner plus
-/// `p`, however many chunks the place covers.
+/// Cell `p` of the place's map is [`Placement::cell`] there, however many chunks the place covers.
 pub(in crate::world) fn level_at(
     state: &WorldState,
     content: &Content,
     id: &str,
-) -> Option<(String, Pos)> {
-    if state.levels.contains_key(id) {
-        return Some((id.to_owned(), Pos::new(0, 0)));
+) -> Option<(String, Placement)> {
+    if let Some(level) = state.levels.get(id) {
+        let own = Placement::alone((level.width(), level.height()));
+        return Some((id.to_owned(), own));
     }
-    let place = content.world_of(&state.campaign)?.place(id)?;
+    let place = *content.world_of(&state.campaign)?.place(id)?;
     let on = format!("world:{}", place.z);
-    let corner = Pos::new(place.cells.x, place.cells.y);
-    let made = state.levels.get(&on)?.chunks.get(&Chunk::of(corner))?;
-    (made.id == id).then_some((on, corner))
+    let made = state.levels.get(&on)?.chunks.get(&place.chunk())?;
+    (made.id == id).then_some((on, place))
 }
 
 impl World {
@@ -296,7 +297,8 @@ impl World {
             None => lay.terrain(&content, at, &id).ok()?,
         };
         // Its base, kept while it is loaded: what storing it reads (`evict.rs`).
-        let base = Some(terrain.template().terrain.cells().into());
+        let base = Some(terrain.cells().into());
+        self.action.fallbacks.extend(terrain.fallback());
         let template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
@@ -306,32 +308,39 @@ impl World {
             .then(|| content.placed_at(&self.state.campaign, c))
             .flatten();
         let level = match holds {
-            Some(Placed::Level(level, map)) if !self.state.levels.contains_key(level) => Some((
-                level,
-                centred((CHUNK, CHUNK), (map.terrain.width(), map.terrain.height())),
-                map,
-            )),
+            Some(Placed::Level(level, map)) if !self.state.levels.contains_key(level) => {
+                Some((level, map))
+            }
             _ => None,
         };
+        // How the place it holds, if any, lies in it.
+        let place = level.map_or(id.as_str(), |(level, _)| level);
+        let lies = (content.world_of(at.0))
+            .and_then(|w| w.place(place))
+            .map_or_else(|| Placement::alone((CHUNK, CHUNK)), Placement::in_chunk);
         let template = match level {
-            Some((_, at, map)) => crate::mapgen::local::embed(template, map, at),
+            Some((_, map)) => {
+                let corner = Pos::new(lies.cells.x, lies.cells.y);
+                crate::mapgen::local::embed(template, map, corner)
+            }
             None => template,
         };
         let state = &mut self.state;
-        let at = level.map_or(Pos::new(0, 0), |(_, at, _)| at);
-        let mut part = made_place(state, &content, &template, at);
+        let mut part = made_place(state, &content, &template, &lies);
         // A hand-made level's named places are the square's own, in its cells there.
         part.places = template.places.clone();
         let by = c.origin();
         let mut record = part.record_at(Pos::new(0, 0)).clone();
         // A fill, rock, crossing, or the pass is no local area, nor a location's square: each goes
-        // by its map square's name, an entrance by its location's if it has one.
+        // by its map square's name, an entrance by its location's if it has one. A place under the
+        // map goes by its own.
         let named = match holds {
             Some(Placed::Entrance(link)) => link.name.clone(),
             _ if z != 0 => Some(rock_name().into()),
             _ => None,
         };
         if level.is_none()
+            && (z == 0 || record.id == ROCK)
             && content.local_area(&state.campaign, &id).is_none()
             && let Some(name) = named.or_else(|| content.square_name(&state.campaign, c))
         {

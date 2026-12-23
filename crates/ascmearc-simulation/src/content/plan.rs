@@ -9,7 +9,7 @@
 //!   ([`super::DungeonDef::z`]).
 //! - **A hand-made level** under a branch's last floor is centred in that floor's chunk. One under
 //!   another hand-made level has its `<` under the way down, the map turned where it would leave
-//!   the chunk as drawn.
+//!   the chunk as drawn (one with special rooms or shops never is).
 //! - **Two joined places at one depth** lie side by side, and a passage joins them; at two depths
 //!   they share a chunk, and a stair does. A stair past other depths needs its chunk there free.
 //! - **Outside the world**: an endless branch, whose entrance's column stays rock; a portal's
@@ -250,7 +250,10 @@ impl Places {
             let down = above.turn.pos(down, size(over).0, size(over).1);
             let cell = Pos::new(above.cells.x + down.x, above.cells.y + down.y);
             let chunk = Chunk::of(cell);
-            let laid = Turn::ALL.into_iter().find_map(|turn| {
+            // What a turned map leaves behind (`turned_template`).
+            let turns = level.rooms.is_empty() && level.shops.is_empty();
+            let mut ways = Turn::ALL.into_iter().filter(|t| turns || *t == Turn::NONE);
+            let laid = ways.find_map(|turn| {
                 let (up, (w, h)) = (turn.pos(link.pos, w, h), turn.size(w, h));
                 let cells = Rect::new(cell.x - up.x, cell.y - up.y, w, h);
                 chunks_of(cells)
@@ -259,7 +262,7 @@ impl Places {
             });
             let (cells, turn) = laid.ok_or_else(|| {
                 format!(
-                    "level `{}`: turned any way, it leaves chunk ({}, {}) with its `<` under the \
+                    "level `{}`: turned any way it may be, it leaves chunk ({}, {}) with its `<` under the \
                      way down of `{id}`",
                     level.id, chunk.x, chunk.y
                 )
@@ -377,6 +380,28 @@ impl Places {
 }
 
 impl Placement {
+    /// A map of `size` that is a level of its own.
+    pub(crate) fn alone(size: (i32, i32)) -> Self {
+        let cells = Rect::new(0, 0, size.0, size.1);
+        let turn = Turn::NONE;
+        Self { z: 0, cells, turn }
+    }
+
+    /// Where cell `p` of the place's map, as it is drawn, lies.
+    pub(crate) fn cell(&self, p: Pos) -> Pos {
+        let (w, h) = self.turn.size(self.cells.w, self.cells.h);
+        let p = self.turn.pos(p, w, h);
+        Pos::new(self.cells.x + p.x, self.cells.y + p.y)
+    }
+
+    /// The same, counted from the top-left cell of its top-left chunk.
+    pub(crate) fn in_chunk(&self) -> Self {
+        let o = self.chunk().origin();
+        let Rect { x, y, w, h } = self.cells;
+        let cells = Rect::new(x - o.x, y - o.y, w, h);
+        Self { cells, ..*self }
+    }
+
     /// Its top-left chunk.
     pub fn chunk(&self) -> Chunk {
         Chunk::of(Pos::new(self.cells.x, self.cells.y))

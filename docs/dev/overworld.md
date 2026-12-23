@@ -69,7 +69,10 @@ each said in a comment; none runs every turn.
   `mapgen::Lay::terrain`; its contents are drawn as it is committed, then it is
   stamped at its chunk (`LevelState::stamp`): **one destructure names every layer**, so a new
   layer fails to compile until it is moved.
-- Under the map a chunk no place owns is rock. Nothing breaks the shaft of a stair that passes it,
+- Under the map a chunk no place owns is rock, and a place that owns one lies in rock there: made
+  as it would be alone, then laid in (`Terrain::laid_in`), its edge as breakable as any wall. A cell
+  of a place's own map is found in the run by `surface::level_at` and `Placement::cell` alone (a
+  crypt lies turned). Nothing breaks the shaft of a stair that passes it,
   nor the column under an endless branch's entrance (Grundlēas).
 - A rock chunk's record is a dungeon's (no sky, the underground's temperature) while the land
   beside it keeps the surface's, cell by cell. The pass's record is the surface's.
@@ -164,8 +167,9 @@ sets its ports by hand (`cli.md`); the `forest` scenario captures one.
   level of the campaign that holds it; no stream is drawn.
 - **A hidden way with two ends**: a generated level's far end shares the id of a hand-made
   level's hidden location, so one reveal opens both, on levels made before or after it.
-- Climbing out reveals: leaving a way up's first floor to the map reveals the hidden location
-  that leads into it (`World::reveal_way_out`).
+- Coming there another way reveals: leaving a way up's first floor to the map
+  (`World::reveal_way_out`), or walking or digging into a place from the next chunk
+  (`World::cross_place`), reveals the hidden location that leads to it or to its dungeon.
 - A named place (a legend's `name` and `note`) is kept by its legend key; the author keeps it off
   a hidden cell, which it would give away.
 - A rumoured route marks the map's memory from the terrain grid alone, so hidden locations stay

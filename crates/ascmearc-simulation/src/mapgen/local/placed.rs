@@ -305,7 +305,12 @@ pub(super) fn entrance(land: &mut Land, terrain: Option<TerrainId>) -> Pos {
 
 /// Lays the whole of the level `map` at `at` into `template`, the land made round it: every
 /// cell, the ground under its features (its legend's, else its floor), and its arrival.
-pub(super) fn paste(content: &Content, template: &mut LevelTemplate, map: &LevelTemplate, at: Pos) {
+pub(in crate::mapgen) fn paste(
+    content: &Content,
+    template: &mut LevelTemplate,
+    map: &LevelTemplate,
+    at: Pos,
+) {
     let floor = template.floor;
     for (p, &t) in map.terrain.iter() {
         let q = add(at, p);
@@ -323,7 +328,8 @@ fn moved<T: Clone>(layer: &BTreeMap<Pos, T>, by: Pos) -> impl Iterator<Item = (P
     layer.iter().map(move |(&p, v)| (add(by, p), v.clone()))
 }
 
-/// The square `land`, made with the hand-made level `map` laid at `at` ([`paste`]), with the
+/// The square `land`, made with the hand-made level `map` laid at `at` ([`paste`]), or the rock
+/// round a place under the map, with the
 /// rest of the level in it (docs/design/continuous-world.md §9.4): its people, things, lights,
 /// rooms, shops, stairs, seals, and named places moved to their cells in the square, and the
 /// level's own facts (its id, name, arrival, light, kind, item level, danger), so the square is

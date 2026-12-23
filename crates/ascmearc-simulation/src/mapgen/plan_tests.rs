@@ -1,7 +1,8 @@
 use super::*;
 use crate::chunk::chunks_of;
-use crate::content::MARGIN;
+use crate::content::{MARGIN, TerrainId};
 use crate::test_support::{CONTENT, scene};
+use std::collections::BTreeMap;
 
 /// Whatever the seed, every stair of the Ascmearc stands in both places it joins, an entrance's
 /// clear of its square's edge, and every passage crosses from the one place's chunk into the other's.
@@ -54,6 +55,57 @@ fn a_floor_over_a_hand_made_level_has_its_stair_there() {
         let down = given.down[0];
         assert_eq!(Pos::new(floor.cells.x + down.x, floor.cells.y + down.y), up);
     }
+}
+
+/// Every place under the Ascmearc's map lies in the rock of its chunk as it is made alone, closed in
+/// by its own walls, its stairs on the plan's cells.
+#[test]
+fn a_place_lies_whole_in_the_rock_of_its_chunk() {
+    let (at, world) = (("ascmearc", 1), CONTENT.world_of("ascmearc"));
+    let world = world.expect("a world");
+    let lay = Lay::of_run(&CONTENT, at.0, at.1).expect("a lay");
+    let open = |t: &TerrainId| {
+        let t = CONTENT.terrain(*t);
+        t.walkable || t.transparent
+    };
+    let floors = (CONTENT.dungeons()).flat_map(|d| (1..=d.depth).map(|n| d.level_id(n)));
+    let levels = CONTENT.levels().map(|l| l.id.clone());
+    let mut turned = 0;
+    for id in floors.chain(levels) {
+        let Some(place) = world.place(&id).filter(|p| p.z > 0) else {
+            continue;
+        };
+        let c = place.chunk();
+        assert_eq!(CONTENT.world_square(at.0, (c, place.z)), Some(id.clone()));
+        let alone = match CONTENT.level(&id) {
+            Some(level) => level.terrain.clone(),
+            None => {
+                let made = crate::mapgen::terrain(&CONTENT, at, &id, None, Shape::default());
+                made.expect("made").template().terrain.clone()
+            }
+        };
+        let map: BTreeMap<_, _> = (alone.iter()).map(|(p, t)| (place.cell(p), *t)).collect();
+        assert_eq!(map.len(), alone.cells().len());
+        let made = lay.terrain(&CONTENT, at, &id).expect("made");
+        let made: BTreeMap<_, _> = c
+            .cells()
+            .cells()
+            .zip(made.cells().iter().copied())
+            .collect();
+        for (p, t) in &made {
+            assert!(map.get(p).is_none_or(|own| own == t), "{id} at {p}");
+            let inside = place.cells.grown(-1).contains(*p);
+            assert!(inside || !open(t), "{id} is open at {p}");
+        }
+        assert!(map.keys().all(|p| made.contains_key(p)), "{id}");
+        for stair in lay.plan.stairs_at(c, place.z) {
+            let t = CONTENT.terrain(made[&stair.cell]);
+            let shut = CONTENT.level(&id).is_some_and(|l| l.burial.is_some());
+            assert!(shut || t.stairs.is_some(), "{id}: {} at {stair:?}", t.id);
+        }
+        turned += usize::from(place.turn != crate::content::Turn::NONE);
+    }
+    assert!(turned > 0);
 }
 
 /// A dungeon goes on down in another column from a floor of several chunks: one stair joins it to

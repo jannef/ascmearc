@@ -2,7 +2,6 @@
 
 use super::{StairsDir, lies};
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::geom::Pos;
 use crate::test_support::{CONTENT, scene};
 
 /// Every floor of the Ascmearc's bounded branches and every hand-made level under another place is
@@ -46,14 +45,10 @@ fn every_hand_made_levels_stair_lies_under_the_one_above() {
             let Some(place) = world.place(&level.id) else {
                 continue;
             };
-            let cell = |l: &super::LevelTemplate, p| {
-                let at = world.place(&l.id).expect("placed");
-                let p = at.turn.pos(p, l.terrain.width(), l.terrain.height());
-                Pos::new(at.cells.x + p.x, at.cells.y + p.y)
-            };
-            assert_eq!(cell(level, link.pos), cell(above, down), "{}", level.id);
+            let above = world.place(&above.id).expect("placed");
+            assert_eq!(place.cell(link.pos), above.cell(down), "{}", level.id);
             assert_eq!(chunks_of(place.cells).count(), 1, "{}", level.id);
-            assert_eq!(place.z, world.place(&above.id).expect("placed").z + 2);
+            assert_eq!(place.z, above.z + 2);
             under += 1;
         }
     }

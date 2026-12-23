@@ -67,7 +67,8 @@ the land it looks like, a stretch of swamp or forest. Walking onto it is a journ
 land, and `>` explores it like any other cell. [Searching](searching.md#how-to-search) does not find
 one.
 
-**Only a [quest](quests.md) reveals a hidden location**, or coming out of it from below. A few
+**Only a [quest](quests.md) reveals a hidden location**, or getting there another way. If you walk
+over the land into the square of a hidden tower, you mark the tower on your map. And a few
 dungeons have a second way in, deep down. Climbing out through it marks its hidden mouth on your
 map as you step out onto it ("You mark … on your map.").
 
