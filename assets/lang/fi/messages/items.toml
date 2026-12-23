@@ -3,13 +3,13 @@
 #
 # Roles: `what` is an item as the player knows it ("miekkasi" when the player's), `other` another
 # such. `slot` is a slot as typed (text), or by its name (`slot:<id>`). `name` is a shopkeeper's
-# name, `price` and `owed` numbers of gold.
+# name.
 #
 # A total object is `acc`: the genitive for one thing ("Poimit miekan"); where English counts a
 # stack (`{what:a}`) Finnish does too, `counted_acc` ("Poimit kolme nuolta"), and where English
 # says "the" the plural stands alone ("Nappaat nuolet ilmasta"; owner review 2). `pick_up` and
 # `drop` may also be a list of two or three, each said in `counted_acc` ("Poimit miekan ja kolme
-# nuolta."), or an `unpaid` message, which reads the slot's form (`by = "slot.form"`).
+# nuolta.").
 
 # `what`: what is already in the slot.
 already_there = { text = "Sinulla on siinä jo {what:counted}.", of = "45cc80" }
@@ -93,10 +93,6 @@ too_heavy_now = { text = "Et enää jaksa kantaa {what:counted_par}, ja pääst�
 too_much_to_move = { text = "Kannat liikaa voidaksesi liikkua.", of = "05e980" }
 # `what`: the cursed weapon thrown.
 twists_in_grip = { by = "what.number", one = "{what:Nom} kiertyy otteessasi eikä irtoa kädestäsi.", other = "{what:Nom} kiertyvät otteessasi eivätkä irtoa kädestäsi.", of = "13283b" }
-# An item of `pick_up`'s list (or the one thing picked up): `what` goods for sale picked up,
-# `price` what they cost. In the case of the slot it stands in: `pick_up`'s total object, else
-# the nominative (a list row).
-unpaid = { by = "slot.form", acc = "{what:acc} (maksamatta, {price:bare} kultaa)", counted_acc = "{what:counted_acc} (maksamatta, {price:bare} kultaa)", else = "{what:counted} (maksamatta, {price:bare} kultaa)", of = "50d629" }
 water_would_put_it_out = { text = "Vesi vain sammuttaisi sen.", of = "a95f2d" }
 # `what`: the thing wielded (`tarttua` takes the illative, which counts by itself).
 wield = { text = "Tartut {what:counted_ill}.", of = "de45bf" }
@@ -107,8 +103,6 @@ will_not_come_off = { by = "what.number", one = "{what:Nom} ei irtoa.", other = 
 will_not_leave_hand = { by = "what.number", one = "{what:Nom} ei irtoa kädestäsi.", other = "{what:Nom} eivät irtoa kädestäsi.", of = "bc2fb4" }
 # A dev action's (`wish:`): `what`, what was put in the pack.
 wished_dev = { text = "Toivottu: {what:counted} (dev).", of = "289f21" }
-# Said after `pick_up`, in the same line: `name` the shopkeeper, `owed` what the player owes.
-you_owe = { text = "Olet {name:all} velkaa {owed:bare} kultaa.", of = "2796dd" }
 
 # `what`: the thing that does not fit the slot (a numeral subject takes a singular verb).
 [does_not_go_there]

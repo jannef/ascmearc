@@ -1,0 +1,21 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+
+
+
+
+
+
+
+
+           ┌────────────────────────────────────────────────────────────────────────────┐
+           │ There is nobody here to trade with.                                        │
+           │                                                                            │
+           │ Esc close                                                                  │
+           └────────────────────────────────────────────────────────────────────────────┘

@@ -5,7 +5,7 @@
 //!
 //! - **What**: a loose gem carried ([`cuttable`]): any one below the finest cut, of any size.
 //!   Refused, taking no time: a gem of the finest cut ("It could not be finer."), anything else
-//!   ("That is no loose gem."), a protected one, and unpaid shop goods (`may_loose`).
+//!   ("That is no loose gem."), a protected one, and a quest's (`may_use_up`).
 //! - **Time**: the recipe's `seconds`, in turns of the `craft` action ([`World::work`], as
 //!   Temper): interrupted, nothing happens to the gem, but the time is spent.
 //! - **The check**: done, two gameplay draws (the natural roll), plus the gem's profession's stat
@@ -155,7 +155,7 @@ impl World {
         if self.item_protected(stack) {
             return Err(msg::crafting::DARE_NOT_CUT.into());
         }
-        self.may_loose(item)?;
+        self.may_use_up(item)?;
         let name = self
             .lore()
             .title_phrase(&self.state.player().inventory[item]);

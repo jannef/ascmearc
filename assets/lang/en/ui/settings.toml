@@ -113,9 +113,6 @@ text = "Move west"
 [command_open]
 text = "Open a door"
 
-[command_pay]
-text = "Pay the shopkeeper"
-
 [command_pick_lock]
 text = "Pick a lock"
 

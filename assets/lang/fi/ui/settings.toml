@@ -141,10 +141,6 @@ text = "Liiku länteen"
 of = "3a33a2"
 text = "Avaa ovi"
 
-[command_pay]
-of = "308d18"
-text = "Maksa kauppiaalle"
-
 [command_pick_lock]
 of = "47bb76"
 text = "Tiirikoi lukko"

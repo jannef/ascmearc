@@ -141,6 +141,11 @@ impl<T> PagedList<T> {
         self.items.get(index).map(|(_, item)| item)
     }
 
+    /// The selected item, to change.
+    pub fn selected_mut(&mut self) -> Option<&mut T> {
+        self.items.get_mut(self.cursor).map(|(_, item)| item)
+    }
+
     /// Every item, in list order.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.items.iter().map(|(_, item)| item)

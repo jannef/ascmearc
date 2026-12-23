@@ -62,7 +62,7 @@ fn shops(w: &World) -> &Shops {
 }
 
 /// Brings the player to level `level`.
-fn to_level(w: &mut World, level: u8) {
+pub(super) fn to_level(w: &mut World, level: u8) {
     let factor = w.experience_factor();
     let need = w.content.experience().threshold_for(level, factor);
     w.add_xp(need.saturating_sub(w.player_xp()));
@@ -117,7 +117,10 @@ fn a_restock_brings_a_gem_dealer_gems_at_their_own_price() {
             u64::from(content.gems().value(def, cutting))
         );
         let price = shops(&w).price(content, kind, gem, 0);
-        assert!(price > shops(&w).offer(content, kind, gem, 0), "{price}");
+        assert!(
+            price > shops(&w).offer(content, kind, gem, 0, false),
+            "{price}"
+        );
     }
 }
 

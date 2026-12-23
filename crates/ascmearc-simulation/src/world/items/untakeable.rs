@@ -13,16 +13,14 @@
 //! never loses a quest: the same check, with a line ([`World::may_use_up`]: "You keep a
 //! silver chalice for a quest.", no time).
 //!
-//! - **Selling** (`shop.rs::deal`, a drop or a sale in an open shop): such a stack is neither
-//!   offered for nor sold, and the sale's preview leaves it out (`perception::Truth::sale`, by
-//!   [`untakeable_in`]). A drop in an open shop never leaves the player's own things on its
-//!   floor, so nothing of theirs becomes the shop's goods but by a sale.
-//! - **Loosing and handing over** (`shop.rs::World::may_loose`, which all of these ask): a throw
+//! - **Selling** (`barter.rs::deal`): the barter never lists it (`perception::Barter::own`, by
+//!   [`untakeable_in`]).
+//! - **Loosing and handing over** : a throw
 //!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
 //!   item an enchanting, a salvage, a cut, a set, a mending, a tempering, or a whittling works
 //!   on, and an enchanting's spent ingredients.
-//! - **Using up** ([`World::may_use_up`] alone, before any time is taken): a recipe's inputs
+//! - **Using up** (before any time is taken): a recipe's inputs
 //!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), what a rig takes
 //!   (`rig.rs::plan_rig`), and the field forge's ingot (`field_forge.rs::plan_field_forge`).
 //!

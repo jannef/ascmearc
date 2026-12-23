@@ -564,7 +564,7 @@ pub(super) struct Panel {
     pub w: i32,
     pub h: i32,
     /// The height asked for: more than `h` on a console too short for it.
-    full: i32,
+    pub full: i32,
 }
 
 impl Panel {

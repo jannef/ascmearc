@@ -51,10 +51,7 @@ impl fmt::Display for Action {
             Action::PickUp(l) => write!(f, "pickup:{l}"),
             Action::Drop(l) if l.is_empty() => f.write_str("drop"),
             Action::Drop(l) => write!(f, "drop:{l}"),
-            Action::Sell(l) if l.is_empty() => f.write_str("sell"),
-            Action::Sell(l) => write!(f, "sell:{l}"),
-            Action::Pay(None) => f.write_str("pay"),
-            Action::Pay(Some(d)) => write!(f, "pay:{d}"),
+            Action::Deal(d) => write!(f, "deal:{}:{}", side_text(&d.give), side_text(&d.take)),
             Action::Equip { slot, item } => write!(f, "equip:{slot}:{}", position_text(*item)),
             Action::Remove(slot) => write!(f, "remove:{slot}"),
             Action::Fire(at) => write!(f, "fire:{},{}", at.x, at.y),
@@ -286,8 +283,7 @@ pub(super) static VERBS: &[(&str, Shape)] = &[
     ("use_tool", Shape::Bare(|| Action::UseTool)),
     ("pickup", Shape::Positions(Action::PickUp)),
     ("drop", Shape::Positions(Action::Drop)),
-    ("sell", Shape::Positions(Action::Sell)),
-    ("pay", Shape::Own(pay)),
+    ("deal", Shape::Own(deal)),
     ("equip", Shape::Own(equip)),
     ("remove", Shape::Id(Action::Remove, "a slot, e.g. `remove:body`")),
     ("fire", Shape::Cell(Action::Fire)),
@@ -454,12 +450,34 @@ fn run(words: &Words) -> Result<Action, String> {
     }
 }
 
-/// `pay`, `pay:DIR`.
-fn pay(words: &Words) -> Result<Action, String> {
-    match words.arg {
-        None => Ok(Action::Pay(None)),
-        Some(_) => words.dir().map(|d| Action::Pay(Some(d))),
-    }
+/// `deal:GIVE:TAKE`: stacks of the pack and of the goods, each `b` for one of it or `b=5` for five,
+/// commas between.
+fn deal(words: &Words) -> Result<Action, String> {
+    let side = |text: &str| {
+        (text.split(',').filter(|part| !part.is_empty()))
+            .map(|part| {
+                let (at, count) = part.split_once('=').unwrap_or((part, "1"));
+                Some((parse_position(at)?, count.parse().ok()?))
+            })
+            .collect::<Option<BTreeMap<usize, u32>>>()
+    };
+    (words.arg.and_then(|arg| arg.split_once(':')))
+        .and_then(|(give, take)| {
+            let (give, take) = (side(give)?, side(take)?);
+            Some(Action::Deal(Deal { give, take }))
+        })
+        .ok_or_else(|| {
+            "`deal` needs what is given and what is taken, e.g. `deal:b,c=5:a`".to_string()
+        })
+}
+
+/// One side of a [`Deal`] as [`deal`] reads it.
+fn side_text(side: &BTreeMap<usize, u32>) -> String {
+    let stack = |(&at, &count): (&usize, &u32)| match count {
+        1 => position_text(at),
+        n => format!("{}={n}", position_text(at)),
+    };
+    side.iter().map(stack).collect::<Vec<_>>().join(",")
 }
 
 /// `equip:SLOT:LETTER`: the slot id keeps its case; the letter is a letter (or a number).
@@ -1314,6 +1332,10 @@ mod tests {
             0usize..300
         }
 
+        fn side() -> impl Strategy<Value = BTreeMap<usize, u32>> {
+            prop::collection::btree_map(item(), 1u32..300, 0..4)
+        }
+
         fn positions() -> impl Strategy<Value = Positions> {
             prop::collection::btree_set(item(), 0..5).prop_map(Positions::of)
         }
@@ -1416,8 +1438,8 @@ mod tests {
                 |i| Action::Eat(Meal::Pack(i)),
                 |i| Action::Eat(Meal::Floor(i)),
             ];
-            let by_positions: [fn(Positions) -> Action; 4] =
-                [Action::PickUp, Action::Drop, Action::Sell, Action::Identify];
+            let by_positions: [fn(Positions) -> Action; 3] =
+                [Action::PickUp, Action::Drop, Action::Identify];
             let by_cased: [fn(String) -> Action; 15] = [
                 Action::Remove,
                 Action::Advance,
@@ -1452,7 +1474,9 @@ mod tests {
                 (select(by_cased.to_vec()), cased())
                     .prop_map(|(f, id)| f(id))
                     .boxed(),
-                proptest::option::of(dir()).prop_map(Action::Pay).boxed(),
+                (side(), side())
+                    .prop_map(|(give, take)| Action::Deal(Deal { give, take }))
+                    .boxed(),
                 (cased(), item())
                     .prop_map(|(slot, item)| Action::Equip { slot, item })
                     .boxed(),

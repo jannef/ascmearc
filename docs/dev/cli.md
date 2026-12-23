@@ -138,7 +138,7 @@ those that open by themselves (death, level-up, the end) have none.
 - Item lists: `pick-up`, `drop`, `throw`, `eat`, `read`, `identify`, `decipher`, `temper`,
   `whittle`, `salvage`, `make-do`, `cut`, `give`, `scribe`, `rig`; `profession` (the first
   profession's recipes), `craft-pick` (the first wizard; its steps by `--keys`).
-- `dialogue` over a run whose last action was talk with topics (a replay ending in `chat:SE`).
+- `barter` over a run that stands where a keeper trades; `dialogue` over a run whose last action was talk with topics (a replay ending in `chat:SE`).
 - Over the main menu, or the pause menu when a run is named: `settings` (open a page with
   `--keys 3`), `files`, `controls`, `dialog` (the quit dialog).
 
@@ -292,7 +292,9 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
 
 ### Items
 
-- `pickup[:LETTERS]`, `drop[:LETTERS]`; `sell[:LETTERS]` and `pay[:DIR]` in a shop.
+- `pickup[:LETTERS]`, `drop[:LETTERS]`. `deal:GIVE:TAKE` barters with the
+  keeper beside the player: letters of the pack, then of the goods (the dump's `shop.goods`), each a
+  whole stack's one or `b=5` for five; either side may be empty (`deal:b,c=5:a`, `deal::a`).
 - `equip:SLOT:LETTER`, `remove:SLOT`.
 - `eat:LETTER`, `eat:floor:LETTER` (potions and crystals too).
 - `read:LETTER`, `read:LETTER:X,Y` (an aimed scroll), `read:LETTER:LETTER` (on a stack); a grimoire

@@ -1,8 +1,7 @@
 //! What a quest asks for is never sold, offered for, thrown, or shot; the
 //! shop's sale preview leaves it out; a plain drop still drops it.
 
-use crate::action::Positions;
-use crate::test_support::{act, carried, gives, refuses, scene, times_said};
+use crate::test_support::{act, carried, gives, refuses, scene};
 use crate::world::*;
 
 /// A general store open to the west, the player in it, and a quest that asks for `object` in
@@ -24,25 +23,12 @@ fn store_asking(object: &str) -> World {
 }
 
 #[test]
-fn a_shop_neither_buys_nor_offers_for_a_quests_object() {
+fn a_quests_object_is_not_traded() {
     let mut w = store_asking("apple");
     let apples = gives(&mut w, "apple", 3);
-    assert_eq!(w.perception().sale(&Positions::of([apples])), None);
-    for verb in ["sell", "drop"] {
-        let action = format!("{verb}:{apples}");
-        refuses(&mut w, action, "You keep 3 apples for a quest.");
-    }
-}
-
-#[test]
-fn what_is_sold_beside_a_quests_object_goes_without_it() {
-    let mut w = store_asking("apple");
-    let apples = gives(&mut w, "apple", 3);
-    let scroll = gives(&mut w, "scroll_of_light", 1);
-    assert!(act(&mut w, &format!("sell:{apples},{scroll}")).took_turn);
-    assert_eq!(times_said(&w, "You keep 3 apples for a quest."), 1);
-    let kept = (carried(&w, "scroll_of_light"), carried(&w, "apple"));
-    assert_eq!(kept, (0, 3));
+    let barter = w.perception().barter().expect("a keeper");
+    assert!(!barter.own.contains(&apples));
+    refuses(&mut w, format!("deal:{apples}:"), "You cannot trade that.");
 }
 
 #[test]

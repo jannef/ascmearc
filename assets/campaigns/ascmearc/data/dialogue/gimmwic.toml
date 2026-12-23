@@ -61,10 +61,10 @@ lines = [
 [[dialogue]]
 creature = "deep_gnome_trader"
 register = "cornish"
-greet = "Come in, my 'ansum. What 'ee pick up, 'ee pay for at the door. Fair?"
+greet = "Come in, my 'ansum. See summat 'ee like, us'll make a deal. Fair?"
 greet_evil = [
     "I'll trade with 'ee. I'll count me stock after, mind.",
-    "Pay at the door, emmet, an' keep yer 'ands where I can see 'em.",
+    "No tricks, emmet, an' keep yer 'ands where I can see 'em.",
 ]
 lines = [
     "Good iron, good silver, good billets. Make summat with 'em, go on.",
@@ -123,7 +123,7 @@ name = "Kerensa"
 greet = "Stones an' settin's, my lover. Look all 'ee like. Touch, an' 'ee pay."
 greet_evil = [
     "I'll sell to 'ee. I'll count every stone after.",
-    "Pay at the door, emmet. I've a quick eye an' a quicker 'and.",
+    "No tricks, emmet. I've a quick eye an' a quicker 'and.",
 ]
 lines = [
     "A ruby's only red glass till someone cuts 'un proper.",

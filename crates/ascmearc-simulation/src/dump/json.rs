@@ -3,16 +3,15 @@
 use super::*;
 
 /// Structured dump: turn, game time, level, viewer, the special room the player stands in if they
-/// know it (its effect id; else null), the open shop they stand in (`shop`: its sign, keeper,
-/// and what they owe there; else null), the weather (under the open sky; else null), the
+/// know it (its effect id; else null), the open shop they stand in (`shop`: its sign, its
+/// keeper and their purse, and what each side may trade, by letter, for how much; else null), the weather (under the open sky; else null), the
 /// temperature (°C, to a tenth), seen actors (with the status effects that show on them, and
 /// `unaware` with Stalker's eye), heard
 /// sounds, known traps (`known_traps`: position, trap id, and whether in sight), the hollow walls
 /// found (`known_hollows`: positions), the chests seen
 /// or remembered (`chests`: position, band id, state, and, with Chest-wise, whether a shut one
 /// in sight is locked, else null), known
-/// locations (`known_locations`: position and name), the player's inventory (with what of each
-/// stack is unpaid, priced), equipment (by slot id), weight, scores (by stat id), status effects
+/// locations (`known_locations`: position and name), the player's inventory, equipment (by slot id), weight, scores (by stat id), status effects
 /// (by id), the diseases they know (by id), recent messages, the requested layers as arrays of
 /// rows, and optionally the full [`crate::WorldState`] under `state` (with the current level's
 /// `danger`, ground truth).
@@ -62,7 +61,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
         .collect();
     // The recent messages, in the dump's language (`docs/dev/localization.md`).
     let messages = recent_messages(world, code);
-    let unpaid = view.unpaid();
     let inventory: Vec<Value> = view
         .inventory()
         .iter()
@@ -84,9 +82,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
                 "magic": magic,
                 "numbers": numbers_json(s, content),
             });
-            if let Some(price) = unpaid.get(i).copied().flatten() {
-                entry["unpaid"] = json!(price);
-            }
             if let Some(rung) = s.known_wand_rung(view.lore()) {
                 entry["wand_rung"] = json!(rung);
             }
@@ -96,9 +91,21 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             entry
         })
         .collect();
-    let shop = view
-        .shop_here()
-        .map(|s| json!({ "sign": crate::messages::arg_in(content, code, &s.sign(), "bare"), "keeper": s.keeper(), "owed": s.owed() }));
+    // What may change hands with the keeper who trades here, by its letter in a `deal:`.
+    let shop = view.barter().map(|b| {
+        let row = |i: usize, s: &Stack, gold: Option<u32>| {
+            json!({ "letter": position_text(i), "name": view.lore().describe(s), "gold": gold })
+        };
+        let own = |&i: &usize| row(i, &b.pack[i], b.shop.offer(&b.pack[i]));
+        let good = |i| b.good(i).map(|s| row(i, s, b.shop.price(s)));
+        json!({
+            "sign": crate::messages::arg_in(content, code, &b.shop.sign(), "bare"),
+            "keeper": b.shop.keeper(),
+            "purse": b.purse,
+            "offers": b.own.iter().map(own).collect::<Vec<_>>(),
+            "goods": (0..b.goods.len()).filter_map(good).collect::<Vec<_>>(),
+        })
+    });
     let equipment: serde_json::Map<String, Value> = (view.equipment().iter())
         .filter_map(|(slot, item)| {
             let s = view.inventory().get(item)?;

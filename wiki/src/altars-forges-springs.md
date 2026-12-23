@@ -319,8 +319,7 @@ Then pick something of metal you carry: a weapon, a missile weapon, armour, or a
 [description](objects.md#what-an-object-is) says. Leather, wood, and bone will not do, and neither
 will rings, amulets, or [ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition),
 whose make is set when it is found or fletched. A [unique item](magic-items.md#unique-items) is
-never worked, at an anvil or with a knife, and neither is anything a quest asks for or goods you
-have not [paid for](shops.md#buying).
+never worked, at an anvil or with a knife, and neither is anything a quest asks for.
 
 An attempt is ten minutes of work. Anything that would stop a
 [rest](resting.md#how-resting-works) stops it. The item is then untouched and the attempt does not

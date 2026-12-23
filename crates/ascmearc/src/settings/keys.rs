@@ -134,7 +134,6 @@ static ROWS: &[KeyRow] = &{
         ability(PickLock, T::COMMAND_PICK_LOCK),
         ability(Steal, T::COMMAND_STEAL),
         ability(Roundhouse, T::COMMAND_ROUNDHOUSE),
-        play(Pay, T::COMMAND_PAY, &["p"]),
         at(Context::Aim, PrevTarget, T::COMMAND_PREV_TARGET, &[]),
         play(UseTool, T::COMMAND_USE_TOOL, &["u"]),
         play(Chat, T::COMMAND_CHAT, &["C"]),

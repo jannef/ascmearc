@@ -45,16 +45,16 @@
 # you, is in no mood to talk.
 [[dialogue]]
 creature = "shopkeeper"
-greet = "Look around, take your time. What you pick up, you pay for at the door."
+greet = "Look around, take your time. What you like, we can talk about."
 greet_evil = [
     "Prices are higher for your sort. Take it or leave it.",
     "Look, but keep your hands where I can see them.",
 ]
 lines = [
     "Everything on the floor is for sale. Everything.",
-    "Pay at the door, and we stay friends.",
+    "Deal fair, and we stay friends.",
     "Bring me what you find. I pay fair, for a shop.",
-    "Gold coins only. I don't take promises.",
-    "The last one who ran off without paying? I don't see him around, do you?",
+    "Gold or goods. I don't take promises.",
+    "The last one who drew steel in here? I don't see him around, do you?",
     "Prices are prices. A friendly face helps, mind.",
 ]

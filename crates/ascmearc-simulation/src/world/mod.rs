@@ -228,7 +228,6 @@ pub use levels::pit::Pit;
 pub(crate) use levels::swim::shore_refusal;
 pub(crate) use levels::talk_past::offered as encounter_choices;
 use levels::travel::{enter_room, instantiate_level, level_template};
-pub(crate) use levels::walk_map::map_above;
 pub use levels::web::Web;
 pub use magic::cast::Reach;
 pub use magic::decipher::undeciphered;
@@ -239,11 +238,12 @@ pub use magic::spell::cone_cells;
 pub use magic::spell_rung::CastBy;
 pub use magic::spell_words::{SpellRoll, reach_words, reroll_words, roll_words};
 pub use magic::zone::Zone;
+pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
 pub use people::guild::GuildRank;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
-pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of, unpaid_parts};
+pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of};
 pub use people::talk::{Conversation, Speech, Talk, TopicName, TopicView};
 pub(crate) use skills::forage::forage_ground;
 pub(crate) use skills::gather::{fungus_ways, unskilled};
@@ -258,7 +258,6 @@ pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
-pub(crate) use turn::run_stairs::toward_stairs;
 use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
 pub(crate) use turn::terrain::Terrain;
@@ -1483,6 +1482,7 @@ impl World {
             progress: &self.state.progress,
             quests: &self.state.quests,
             patron: &self.state.patron,
+            purse: self.trader_purse(),
             messages: &self.state.messages,
             lore: self.lore(),
             snapshot: &self.perception,
@@ -1875,14 +1875,9 @@ impl World {
             Action::Ascend => (self.take_stairs(StairsDir::Up, events), ActionKind::Stairs),
             Action::Depart => return self.depart(),
             Action::UseTool => return self.use_tool(),
-            Action::PickUp(positions) => return self.pick_up_objects(positions),
+            Action::PickUp(positions) => return self.pick_up_objects(positions, events),
             Action::Drop(positions) => return self.drop_objects(positions),
-            Action::Sell(positions) => {
-                return self
-                    .trade(positions, true)
-                    .unwrap_or_else(|| self.refuse(crate::msg::world::NOBODY_TO_SELL_TO));
-            }
-            Action::Pay(then) => return self.pay_then(*then, events),
+            Action::Deal(deal) => return self.deal(deal),
             Action::Equip { slot, item } => return self.equip(slot, *item),
             Action::Remove(slot) => return self.remove(slot),
             Action::Fire(at) => return self.fire(*at, events),

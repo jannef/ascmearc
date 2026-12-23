@@ -7,7 +7,7 @@ command that eats (see [Food](food.md)). The list titled "Consume what?" shows y
 
 Drinking takes one [turn](time.md#what-takes-time), uses the potion up, and works at once: "You
 drink the potion of healing. You feel your wounds close." You can drink a potion lying on the
-floor without picking it up (in a [shop](shops.md#buying), that means you have bought it). You
+floor without picking it up, unless it is for [sale](shops.md#buying). You
 can drink whether or not you are [hungry](hunger.md#how-hungry-you-are), and even while
 [raging](status-list.md#status-raging).
 

@@ -51,10 +51,10 @@ gnome_letter = [
 
 # The traders.
 [ascmearc.deep_gnome_trader]
-greet = { text = "Tule sisää, miun kultaine. Mitä nostat, siit maksat ovel. Reilu?", of = "b74c11" }
+greet = { text = "Tule sisää, miun kultaine. Ku mieluine löytyy, ni tehhää kaupat. Reilu?", of = "2fa309" }
 greet_evil = [
     { text = "Kyl mie siul myyn. Lasken vaa tavarat jälkeepäi, kuule.", of = "511cd2" },
-    { text = "Maksa ovel, pinnalaine, ja pie kätes siin, mis mie ne näen.", of = "8a77f4" },
+    { text = "Ei kujeita, pinnalaine, ja pie kätes siin, mis mie ne näen.", of = "b78a69" },
 ]
 lines = [
     { text = "Hyvää rautaa, hyvää hopeeta, hyviä harkkoja. Tee niist jotai, no.", of = "8bcab3" },
@@ -94,7 +94,7 @@ deep = { text = "Duergarit idäs, kaivamas meijän suonii. Tummahaltiat nousoo a
 greet = { text = "Kivii ja istutuksii, rakkahaine. Katsele mitä halluut. Koske, ni maksat.", of = "64a9e2" }
 greet_evil = [
     { text = "Kyl mie siul myyn. Lasken joka kiven jälkeepäi.", of = "7adcde" },
-    { text = "Maksa ovel, pinnalaine. Miul o nopee silmä ja nopeempi käsi.", of = "749cac" },
+    { text = "Ei kujeita, pinnalaine. Miul o nopee silmä ja nopeempi käsi.", of = "347735" },
 ]
 lines = [
     { text = "Rubiini o pelkkää punasta lasii, kunnes joku hioo sen kunnolla.", of = "b7ebae" },

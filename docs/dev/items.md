@@ -353,9 +353,10 @@ tests rig the natural roll at that second, never a seed searched for the outcome
   the value as made, then `MagicWorth::add` of the magic **as the player knows it** (the rarity
   always, the affixes once identified, nothing for a known curse), then a maker's mark. A price
   leaks nothing; prices are true otherwise (a shop's price may hint at a label, as in ADOM).
-- The bill counts goods by object, own parts, and magic as known when taken; only paying,
-  putting back, outrage, and the keeper's death take anything off it, so whatever uses unpaid
-  goods up leaves its price owed with no hook of its own.
+- A stack for sale carries a mark (`Stack::is_for_sale`), set as a shop is stocked and by a deal, and
+  taken off by a deal: what the player drops in a shop has none and stays theirs.
+- `perception::Barter` is the one place that says what may change hands and `settle` for what gold:
+  the window and `World::deal` both read it.
 - The player's favour is never shown: presentation reads only prices.
 - Generated shops' goods come from `magic::loot::make` of the goods row (magic and an ornament,
   never another material, never a curse). A kind's `always` and `never` lists are data.

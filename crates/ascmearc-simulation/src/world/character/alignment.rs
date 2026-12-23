@@ -3,8 +3,8 @@
 //! score, the bands, and the diminishing; `content/alignment.rs` the numbers).
 //!
 //! **Deeds** ([`Deed`]), each hooked in once where it happens: a kill (`fight.rs::dies`, beside
-//! the experience it earns: [`World::judge_kill`]), attacking a shopkeeper, theft, and paying
-//! what is owed (`shop.rs`: [`World::player_did`]), eating a corpse of one's own race or of a
+//! the experience it earns: [`World::judge_kill`]), attacking a shopkeeper, theft, and buying
+//! for gold (`barter.rs`) (`shop.rs`: [`World::player_did`]), eating a corpse of one's own race or of a
 //! peaceful creature who talks (`eat.rs`: [`World::ate_corpse`]), eating a profane corpse
 //! (`profane.rs`: [`World::profane_meal`]), crossing a row of the ratfolk craving (`craving.rs`:
 //! [`World::craved`]), and a quest's own shift on
@@ -36,7 +36,7 @@ impl Deed {
         match self {
             Deed::AttackedShopkeeper => Some(shift.attack_shopkeeper),
             Deed::Theft => Some(shift.theft),
-            Deed::PaidDebt => Some(shift.pay_debt),
+            Deed::Bought => Some(shift.buy),
             Deed::AteKin => Some(shift.eat_kin),
             Deed::EatProfane => Some(shift.eat_profane),
             Deed::CravingThreshold => Some(shift.craving_threshold),
@@ -129,7 +129,7 @@ impl World {
     }
 
     /// The player did `deed`: alignment moves by its worth where the rules fix one (attacking
-    /// a shopkeeper, theft, paying a debt, eating kin), and their god notices it
+    /// a shopkeeper, theft, buying, eating kin), and their god notices it
     /// ([`World::please`]).
     pub(in crate::world) fn player_did(&mut self, deed: Deed) {
         let worth = deed.worth(&self.content.alignment().shift);

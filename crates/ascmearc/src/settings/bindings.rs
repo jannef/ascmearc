@@ -110,8 +110,6 @@ pub enum KeyCommand {
     /// Chat with someone next to you: the one in view if there is only one, else in a
     /// direction.
     Chat,
-    /// Pay for what the player took in the shop they stand in (no time passes).
-    Pay,
     /// On a menu or screen: back out, as Esc always does (no default key of its own). The
     /// other menu keys are fixed (`settings::fixed`).
     Back,
@@ -349,7 +347,6 @@ mod tests {
         assert_eq!(keys(&b, KeyCommand::Eat), ["e"]);
         assert_eq!(keys(&b, KeyCommand::UseTool), ["u"]);
         assert_eq!(keys(&b, KeyCommand::Chat), ["C"]);
-        assert_eq!(keys(&b, KeyCommand::Pay), ["p"]);
     }
 
     #[test]

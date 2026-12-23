@@ -30,7 +30,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - While a screen is open no game time passes, except for what is chosen on it (pick up, drop, wear, eat), which takes its normal time.
 - Direction prompts, look mode, aiming, rest, and `--more--` are input modes, not screens.
 - One parameterized dialog asks every question: a title, the text, and options with roles. The safe option is selected first, so Enter alone is never regretted. Held-key repeats never open or answer a dialog.
-- The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, out of a shop while owing, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
+- The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
 - An action on a cell beside the player (open, chat, dig, a directional ability) counts the targets the player knows of there. With none, the rules refuse it at once, taking no time. With one, it acts on it. With several, it asks the direction. Kick always asks.
 - Every way to quit asks first. Closing the window saves without asking.
 - The info pages (Character, Inventory, Equipment, Skills, Magic, Quests, Talents, Story) are switched by number keys and Tab, each replacing the last. They share one frame.

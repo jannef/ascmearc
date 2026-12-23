@@ -1,10 +1,9 @@
-# Shops, ADOM-like: a room with goods on its floor and a named shopkeeper by its door. Everything
-# lying in a shop is for sale while its keeper lives and is not angry: look mode and stepping onto
-# it show the price, picking it up adds the price to what you owe, and you pay with `p` (or at the
-# door: "Pay 40 gold and leave"). Dropping something the shop buys gets an offer; dropping something
-# you have not paid for puts it back. The keeper turns you back at the door while you owe anything;
-# leaving with unpaid goods any other way (through a wall dug open) is theft: the keeper turns
-# hostile and comes after you, and so does one you attack. A dead keeper's goods are free to take.
+# Shops: a room with goods on its floor and a named shopkeeper by its door. What lies in a shop as
+# its level is made, and what each restock brings, is for sale while its keeper lives and is not
+# angry: look mode and stepping onto it show the price. It changes hands only by bartering with the
+# keeper (walk into them, chat, or pick up goods): things and gold on both sides, one deal. What you
+# drop in a shop stays yours. A keeper you attack or steal from turns hostile. A dead keeper's goods
+# are free to take.
 #
 # Prices: an object's `value` (objects.toml) times the shop's `markup`, and for what it buys its
 # `pays`, both in percent; your Presence moves both in your favour or against you (`presence`
@@ -37,6 +36,10 @@
 #             whose ladder is short (food, potions) keeps more of it than a long one (scrolls)
 #   staples   goods every shop that stocks them draws whatever the floor: healing, the cures,
 #             and identify stay for sale at every item level
+#   [outside] what a keeper takes off for what the shop does not deal in (not in its `buys`):
+#             `less`, percent; `dealing`, percent, once you have talked them round: a Negotiation
+#             check (2d12 + the Presence modifier + the skill's `bargain`) against `difficulty`,
+#             rolled once, as you first barter there, and again only after a restock
 #   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries (`carry`, as in level
 #             legends: `"gold_coin*250"` is its purse, which pays for what it buys), and what of
 #             that it wields and wears (`wield`, `wear`)
@@ -81,6 +84,11 @@ staples = [
     "potion_of_antidote", "potion_of_cure_disease", "potion_of_greater_healing",
     "potion_of_healing", "scroll_of_identify",
 ]
+
+[outside]
+less = 50
+dealing = 33
+difficulty = 24
 
 [keeper]
 creature = "shopkeeper"

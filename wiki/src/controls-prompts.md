@@ -23,9 +23,8 @@ Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any
 cancels the prompt. The [rest prompt's](resting.md#how-resting-works) keys (`h`, `d`, `n`) are its
 own and fixed: in play `d` still drops.
 
-A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
-(see [Traps](traps.md)), leaving a [shop](shops.md) owing money, and dropping something a shop
-would buy (see [Shops](shops.md)). The window lists its answers, each with the keys that choose it.
+A few things ask first, in a small window over the map: quitting, and stepping onto a trap you know
+(see [Traps](traps.md)). The window lists its answers, each with the keys that choose it.
 `y` picks the yes answer, `n` the no answer, and `Esc` the one that backs out. You can also move
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind

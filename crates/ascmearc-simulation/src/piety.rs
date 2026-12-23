@@ -72,9 +72,9 @@ pub enum Deed {
     AttackedShopkeeper,
     /// Left a shop with goods they had not paid for, or stole unnoticed.
     Theft,
-    /// Paid a shopkeeper what they owed.
-    #[serde(rename = "pay_debt")]
-    PaidDebt,
+    /// Bought from a shopkeeper for gold.
+    #[serde(rename = "buy")]
+    Bought,
     /// Ate the corpse of one of their own race, or of a peaceful creature who talks.
     #[serde(rename = "eat_kin")]
     AteKin,
@@ -139,7 +139,7 @@ impl Deed {
         Deed::KilledHostile,
         Deed::AttackedShopkeeper,
         Deed::Theft,
-        Deed::PaidDebt,
+        Deed::Bought,
         Deed::AteKin,
         Deed::AteSapient,
         Deed::EatProfane,
@@ -173,7 +173,7 @@ impl Deed {
             Deed::KilledHostile => "kill_hostile",
             Deed::AttackedShopkeeper => "attack_shopkeeper",
             Deed::Theft => "theft",
-            Deed::PaidDebt => "pay_debt",
+            Deed::Bought => "buy",
             Deed::AteKin => "eat_kin",
             Deed::AteSapient => "eat_sapient",
             Deed::EatProfane => "eat_profane",

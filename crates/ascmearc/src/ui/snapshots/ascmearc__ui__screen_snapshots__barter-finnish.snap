@@ -1,0 +1,28 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ ┌─ Grimboldin sekatavarakauppa ──────────────────────────────────────────────┐
+ │ Sinä: 60 kultaa                       Grimbold: 300 kultaa     Sivu 1/2    │
+ │  Ammukset                              Lähiaseet                           │
+ │  > a + / yhdeksän nuolta          2      a - ) tikari                  47  │
+ │  Sormukset                               b - ) lyhytmiekka             78  │
+ │    b - = kultasormus             21*   Ampuma-aseet                        │
+ │  Työkalut                                c - } lyhytjousi              93  │
+ │    c - ( lyhty                    1    Ammukset                            │
+ │  Kääröt                                  d - / 20 nuolta               31  │
+ │    d - ? käärö, jossa lukee ZUN… 14    Kilvet                              │
+ │                                          e - [ pieni kilpi             47  │
+ │                                        Haarniskat                          │
+ │                                          f - [ nahkaliivi              62  │
+ │                                        Viitat                              │
+ │                                          g - [ villaviitta             31  │
+ │                                        Työkalut                            │
+ │                                          h - ( köysi                   16  │
+ │                                                                            │
+ │ yhdeksän nuolta (kaikkiaan 12)                                             │
+ │ * Ei kuulu alaan: Grimbold maksaa paljon vähemmän.                         │
+ │ Saat 2 kultaa. Grimbold suostuu.                                           │
+ │                                                                            │
+ │ ←→ puoli   a-d merkitse   +/- määrä   Enter vaihda   Esc lähde             │
+ └────────────────────────────────────────────────────────────────────────────┘

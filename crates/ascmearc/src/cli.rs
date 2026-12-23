@@ -185,8 +185,7 @@ pub struct Args {
     pub look: Option<ascmearc_simulation::Pos>,
 
     /// Dev: press these keys at startup, after any `--replay`, as if typed, so `--capture` shows
-    /// what they open (a dialog, e.g. `--keys h` at a shop's door owing, `--keys "d b Enter"` to
-    /// sell): single characters, or `Enter`, `Esc`, `Tab`, `Up`, `Down`, `Left`, `Right`,
+    /// what they open (e.g. `--keys "d b Enter"` to drop): single characters, or `Enter`, `Esc`, `Tab`, `Up`, `Down`, `Left`, `Right`,
     /// separated by spaces.
     #[arg(long, value_name = "KEYS", value_parser = parse_keys)]
     pub keys: Option<Keys>,

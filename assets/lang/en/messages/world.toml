@@ -5,7 +5,6 @@
 lines = "{lines:lines}"
 # `id`: the stance's id as typed.
 no_stance_named = "There is no stance `{id:bare}`."
-nobody_to_sell_to = "There is nobody here to sell to."
 # The player names a martial stance they have no talent for. `stance`: the stance.
 not_a_stance_you_know = "You do not know {stance:the}."
 

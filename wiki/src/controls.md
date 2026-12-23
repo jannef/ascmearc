@@ -42,7 +42,6 @@ bar, and the info pages.
 | Go up stairs, or [go back up to the map](overworld.md#leaving-an-area) from the land when no enemy is about | `<` |
 | [Pick up](objects.md#picking-up) | `,` or `;` |
 | [Drop](objects.md#dropping) (your [pack](objects.md#your-pack) in its drop mode; `D` there too) | `d` |
-| [Pay](shops.md#buying) the [shopkeeper](creatures.md#creature-shopkeeper) | `p` |
 | [Equipment](equipment.md) ([wear and wield](equipment.md#what-fits-where)) | `i` |
 | Inventory (your pack) | `I` |
 | [Character](the-screen.md#character) (your [stats](stats.md) and weight) | `@` |

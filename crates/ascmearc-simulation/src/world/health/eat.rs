@@ -4,10 +4,9 @@
 //! takes as many turns as the food says, each the `eat` action, and passes them like a rest
 //! ([`World::dine`], through [`World::keep_at`]): it stops early after a turn in which a creature
 //! came into view or a message was logged that stops a rest ("You stop eating."), and the food is
-//! left as it was. Only when
-//! the last turn is done is one eaten, and it feeds: "You eat the ration." In a shop, what is
-//! eaten is bought ([`World::ate_goods`]). Then come what a corpse does when
-//! eaten and the news of the player's hunger ("You feel satiated.").
+//! left as it was. Only when the last turn is done is one eaten, and it feeds: "You eat the
+//! ration." A shop's goods are refused where they lie: they are bought first. Then come what a
+//! corpse does when eaten and the news of the player's hunger ("You feel satiated.").
 //!
 //! **What food does**: its nutrition, up to the most there can be. A meal that would go past it
 //! is overeating: the player may choke to death on it (a chance, 0 by default: off), else vomit
@@ -111,6 +110,12 @@ impl World {
                 Meal::Floor(_) => msg::health::NO_SUCH_THING_HERE,
             });
         };
+        if let Meal::Floor(_) = meal
+            && self.asking_price(self.player_pos(), &stack).is_some()
+        {
+            let what = self.lore().phrase(&stack);
+            return self.refuse(Msg::new(msg::people::HAVE_NOT_BOUGHT).role("what", what));
+        }
         // A magic crystal is consumed at once (`world/crafting/crystal.rs`).
         if (content.crystals().colour_of_object(stack.object)).is_some() {
             return self.consume_crystal(meal, &stack);
@@ -174,7 +179,6 @@ impl World {
         self.train_judged(&food, self.state.time);
         let what = object_phrase(&self.content, food.object);
         self.say(Msg::new(msg::health::EAT).role("what", what));
-        self.ate_goods(dish.meal, &food);
         self.consume(&food, burden, false, events);
         // The meal that ends the character is no deed of theirs.
         if self.state.death.is_none() && self.content.object(food.object).corpse.is_none() {
