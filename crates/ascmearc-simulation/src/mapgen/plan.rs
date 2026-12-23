@@ -41,8 +41,10 @@ impl Lay {
 }
 
 /// A tunnel between two places side by side at one depth.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Passage {
+    /// The ids of the two places, each of which carves its own half (`passage.rs`).
+    pub places: (String, String),
     pub z: i32,
     /// The cells it crosses from one place's chunk into the other's by, beside each other.
     pub cells: (Pos, Pos),
@@ -98,7 +100,11 @@ impl Plan {
             let (from, to) = (world.place(a)?, world.place(b)?);
             let mut rng = Rng::stream(seed, &format!("passage/{a}/{b}"));
             let cells = *rng.pick(&crossings(from.cells, to.cells))?;
-            Some(Passage { z: from.z, cells })
+            Some(Passage {
+                places: (a.clone(), b.clone()),
+                z: from.z,
+                cells,
+            })
         };
         let passages = (world.places().passages.iter())
             .filter_map(passage)

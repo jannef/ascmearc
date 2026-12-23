@@ -1,11 +1,11 @@
 //! The Skeul Hir: the deep gnomes' old long stair from Gimmwīc's arrival cave up
 //! to Lytelscræf 2, a hidden way with two ends (`world/levels/reveal.rs`, `mapgen/hidden.rs`) and
 //! a floor of its own between them (`skeul_hir:1`, a passage whose `bottom` is Gimmwīc and whose
-//! `above` is Lytelscræf 2). Both ends are plain floor until Headman Peran gives the moot's answer
-//! (`gnome_reply`); then Gimmwīc's is stairs up and Lytelscræf 2's stairs down, each leading to
-//! the stair's floor, whose `>` leads down to the town and `<` up to Lytelscræf 2 however it was
-//! entered. Lytelscræf 2 keeps its end on the cell its own generation picks, the same for the
-//! same seed, whether the floor was made before the reveal or after.
+//! `above` is Lytelscræf 2). The one end is plain wall and the other plain floor until Headman
+//! Peran gives the moot's answer (`gnome_reply`); then Gimmwīc's is stairs up and Lytelscræf 2's
+//! stairs down, each leading to the stair's floor, whose `>` leads down to the town and `<` up to
+//! Lytelscræf 2 however it was entered. Lytelscræf 2 keeps its end on the cell its own generation
+//! picks, the same for the same seed, whether the floor was made before the reveal or after.
 
 use crate::content::{StairsDir, StairsLink};
 use crate::test_support::{
@@ -17,8 +17,8 @@ const SKEUL_HIR: &str = "skeul_hir";
 const FLOOR: &str = "lytelscraef:2";
 /// The stair itself, the one floor between.
 const STAIR: &str = "skeul_hir:1";
-/// Gimmwīc's end, in the arrival cave's south-west corner.
-const TOWN_END: Pos = Pos::new(2, 6);
+/// Gimmwīc's end, in the arrival cave's west wall.
+const TOWN_END: Pos = Pos::new(1, 3);
 
 /// The letter delivered, Peran gives the moot's answer.
 fn ask_peran(world: &mut World) {
@@ -48,11 +48,11 @@ fn hidden_end(world: &World) -> Pos {
 }
 
 #[test]
-fn both_ends_are_plain_floor_and_lead_nowhere_before_the_moots_answer() {
+fn both_ends_are_plain_and_lead_nowhere_before_the_moots_answer() {
     let mut w = quiet("gimmwic");
-    assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "floor");
+    assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "wall");
     assert!(link(&w, "gimmwic", TOWN_END).is_none(), "no way to take");
-    stand_and_look(&mut w, TOWN_END);
+    stand_and_look(&mut w, TOWN_END.step(Dir::E));
     act(&mut w, "ascend");
     assert_eq!(w.state.current_level, "gimmwic", "nothing to climb");
     w.travel(FLOOR, None).expect("Lytelscræf 2");
