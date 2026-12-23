@@ -54,6 +54,20 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
 
 ## Rejected
 
+### Highlights and particles once an instance (#3568 parts 1 and 3), 2026-12-23
+
+Not built: timed by patching the shaders. On Linux, 2560x1440, whole-frame GPU time, noise 1 to 3 µs.
+Highlights off: −24 to −32 µs in halls whose every cell shines, −2 in a wood, 0 on the title. About
+two thirds of it is painting; the vertex stage is 6 to 10 µs, and a second search along the
+edges (what G1 below kept in a table) adds 2. Picking only from the places that catch a light: −3.
+No particles at all: −3 to +2 µs in heavy rain and a grass fire, basic and dynamic light.
+
+### The exposure from the frame's 1/16 size in one step (#3887 part 3), 2026-12-23
+
+One reduce step of 8x8 samples and `adapt` over its 920 texels, instead of steps down to 60 texels. On
+Linux, 2560x1440, whole-frame GPU time: a glowing hall 412 → 474 µs, in dynamic light 496 → 558. The
+mean of an odd-sized screen was 6.8 % off (4 % allowed). Kept: the steps.
+
 ### CI: dev builds without LTO or at level 0, and xtask as an artifact (#2632), 2026-12-22
 
 - `CARGO_PROFILE_DEV_LTO: "off"` (PR #3968), both settings on each of two CI machines, wall time:
