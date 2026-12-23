@@ -176,7 +176,9 @@
 #                 (only on a spell with a `range` or a `length`; casting still holds reach to 20)
 #     radius      cells wider on a burst's radius (a `burst` only; held to the table's length)
 #     degrees     degrees longer a buff's or a hex's status, minutes longer a summon's or a
-#                 charm's stay (only with a status or minutes; the status's `max` still holds)
+#                 charm's stay (only with a status or minutes; the status's `max` still holds,
+#                 so a spell whose ladder below a score of 18 and whose points together pass it
+#                 is refused)
 #     mana_off    percent off the spell's mana, with the talents' percents (`mana_off = 10`)
 #     time_off    percent off the casting time (`time_off = 50`: half the time; never more than
 #                 nine tenths off in all)
@@ -201,7 +203,8 @@
 # Authoring conventions (templates, not checks; the spell scaling design §6.4):
 #   [A] cells or degrees, one more a rung: Willpower for reach at 14, 18, 22, 26
 #       (`range = "willpower 14 11, 18 12"`); Presence for degrees at 14, 18
-#       (`degrees = "presence 14 2, 18 3"`). Every aimed spell, every buff and hex.
+#       (`degrees = "presence 14 2, 18 3"`). Every aimed spell, every buff and hex whose
+#       status has the room.
 #   [B] a die more a rung, the spell's stat at 13, 16, 19, 22, 25
 #       (`damage = "intelligence 13 3d6, 16 4d6, 19 5d6"`): the body of a damage ladder.
 #   [C] a bigger die a rung (`"intelligence 16 1d8"`, `"willpower 19 2d8"`): cantrips; a d7 or

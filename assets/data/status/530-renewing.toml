@@ -1,11 +1,11 @@
-# Renewal's: wounds close four times as fast. Up to three degrees, two minutes each. A slowing
+# Renewal's: wounds close four times as fast. Up to five degrees, two minutes each. A slowing
 # status still slows (Bleeding's 0 stops it): the fastest pace counts only when none slows
 # (`Effects::regen`).
 [[status]]
 id = "renewing"
 name = "Renewing"
 seen = "renewing"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 120
 regen = 400

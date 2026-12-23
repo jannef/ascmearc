@@ -19,12 +19,10 @@ noise = { sound = "chanting", loudness = 20 }
 
 [spell.grows]
 range = "willpower 14 9, 18 10"
-degrees = "presence 14 3"
 
-# What rereading its grimoire adds, rank by rank (README.toml
-# `[spell.ranks]`). Drowsy holds three degrees at most, so a degree is all its ranks add to the
-# drowse. At rank 10: a degree longer, a cell wider, three cells farther, 30 percent off the mana,
-# and a quarter off the casting time.
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). Drowsy holds three
+# degrees at most, and point 4 gives the third, so no stat does. At rank 10: a degree longer, a
+# cell wider, three cells farther, 30 percent off the mana, and a quarter off the casting time.
 [spell.ranks]
 2 = { mana_off = 10 }
 3 = { cells = 1 }

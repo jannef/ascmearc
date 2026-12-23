@@ -851,11 +851,14 @@ fn a_spawn_may_be_placed_with_statuses() {
         level.creatures[0].status,
         [(id("blessed"), 1), (id("weakened"), 2)]
     );
+    let max = builtin().status(id("blessed")).max;
+    let over = format!("\"blessed*{}\"", max + 1);
+    let most = format!("more than its {max} degrees");
     refused_by(
         kobold,
         &[
             ("\"blest\"", "unknown status `blest`"),
-            ("\"blessed*4\"", "more than its 3 degrees"),
+            (&over, &most),
             ("\"blessed*0\"", "count must be"),
         ],
     );

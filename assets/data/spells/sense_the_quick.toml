@@ -15,9 +15,8 @@ effect = { status = "quick_sensed" }
 [spell.grows]
 degrees = "presence 14 2, 18 3"
 
-# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). At rank 10:
-# two degrees longer (Quick-sensed holds three at most), two fifths off the mana, and half the
-# casting time.
+# What rereading its grimoire adds, rank by rank (README.toml `[spell.ranks]`). At rank 10: two
+# degrees longer, two fifths off the mana, and half the casting time.
 [spell.ranks]
 2 = { degrees = 1 }
 3 = { mana_off = 10 }
