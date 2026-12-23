@@ -406,10 +406,7 @@ impl World {
             return;
         }
         // In another's turn: said after that turn's reports, as a free blow is.
-        let earlier = std::mem::take(&mut self.action.news);
-        let held = self.aside(|w| w.player_looses(at, loose, events));
-        self.action.news = earlier;
-        self.action.news.extend(held);
+        self.told_after(|w| w.player_looses(at, loose, events));
     }
 
     /// The missile skills of actor `id` for a free shot: its missile weapon's (a shot), else

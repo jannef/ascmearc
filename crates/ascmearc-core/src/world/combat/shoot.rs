@@ -256,9 +256,7 @@ impl World {
         let last =
             (self.state.player().inventory[loose.item].count == 1) && kind == AttackKind::Ranged;
         let mut made = Vec::new();
-        let outer = std::mem::replace(&mut self.action.striking, true);
         self.loose(self.state.player, at, loose, &mut made);
-        self.action.striking = outer;
         let words = Words::of(
             self.state.player(),
             kind,

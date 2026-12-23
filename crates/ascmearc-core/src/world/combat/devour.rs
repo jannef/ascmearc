@@ -57,10 +57,9 @@ impl World {
         }
         level.set_pile(at, pile);
         let what = object_phrase(&self.content, food.object);
-        let lines = self.aside(|w| {
+        self.told_after(|w| {
             w.say(Msg::new(msg::uniques::DEVOURS).role("what", what));
             w.consume(&food, burden, true, events);
         });
-        self.action.news.extend(lines);
     }
 }

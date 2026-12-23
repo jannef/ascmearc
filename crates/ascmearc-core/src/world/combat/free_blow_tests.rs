@@ -8,9 +8,9 @@ use super::hands::Bash;
 use crate::action::AttackKind;
 use crate::combat::{Attack, Profile};
 use crate::equipment;
-use crate::test_support::said;
 use crate::test_support::spoken;
 use crate::test_support::{Scene, drawing, rig_hits, scene};
+use crate::test_support::{said, said_in_order};
 use crate::world::*;
 
 /// The bash with its chance, after a first blow that hit or not, its draw (`None`: it must not
@@ -494,36 +494,37 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
     assert!(said(&w).iter().any(|m| m.starts_with("You hit the kobold")));
 }
 
-/// Of the lines said, the first with `first` comes before the first with `then`.
-fn in_order(w: &World, first: &str, then: &str) {
-    let log = said(w);
-    let line = |text: &str| log.iter().position(|m| m.contains(text));
-    let (one, two) = (line(first), line(then));
-    assert!(one.is_some() && one < two, "{log:#?}");
+/// The player waits, and their free blow kills the elemental, at 1 hit point: its throes are
+/// said after the blow.
+fn throes_follow_the_free_kill(mut w: World) {
+    let elemental = at(&w, 3, 1);
+    w.state.actors.get_mut(&elemental).expect("there").hp = 1;
+    crate::test_support::rig_trial(
+        &mut w,
+        |w| w.apply(&Action::Wait),
+        |w, _| !w.state.actors.contains_key(&elemental),
+    );
+    w.apply(&Action::Wait);
+    said_in_order(&w, "The fire elemental dies.", "comes apart in flame");
 }
 
 #[test]
-fn the_players_kill_out_of_turn_is_said_before_the_death_throes() {
-    // A riposte beside the elemental, and an arrow as it steps up (Point-blank).
-    let mut riposte = world("#####\n#.@F#\n#####\n");
-    arm(&mut riposte, "fb_foil");
-    let player = riposte.player_id();
-    switch(&mut riposte, player, |f| f.riposte = true);
-    let mut shot = world("#####\n#@.F#\n#####\n");
-    arm(&mut shot, "short_bow");
-    arm(&mut shot, "arrow");
-    super::weapon_ability_tests::values(&mut shot, player, &[("bows", 50)]);
-    for mut w in [riposte, shot] {
-        let elemental = at(&w, 3, 1);
-        w.state.actors.get_mut(&elemental).expect("there").hp = 1;
-        crate::test_support::rig_trial(
-            &mut w,
-            |w| w.apply(&Action::Wait),
-            |w, _| !w.state.actors.contains_key(&elemental),
-        );
-        w.apply(&Action::Wait);
-        in_order(&w, "The fire elemental dies.", "comes apart in flame");
-    }
+fn a_ripostes_kill_is_said_before_the_death_throes() {
+    let mut w = world("#####\n#.@F#\n#####\n");
+    arm(&mut w, "fb_foil");
+    let player = w.player_id();
+    switch(&mut w, player, |f| f.riposte = true);
+    throes_follow_the_free_kill(w);
+}
+
+#[test]
+fn a_point_blank_shots_kill_is_said_before_the_death_throes() {
+    let mut w = world("#####\n#@.F#\n#####\n");
+    arm(&mut w, "short_bow");
+    arm(&mut w, "arrow");
+    let player = w.player_id();
+    super::weapon_ability_tests::values(&mut w, player, &[("bows", 50)]);
+    throes_follow_the_free_kill(w);
 }
 
 #[test]
@@ -548,7 +549,7 @@ fn a_free_blow_is_said_before_the_rage_it_provokes_is_mastered() {
         said(w).iter().any(|m| m == mastered)
     });
     leaves(&mut w);
-    in_order(&w, "You hit the kobold", mastered);
+    said_in_order(&w, "You hit the kobold", mastered);
 }
 
 #[test]

@@ -42,9 +42,6 @@ pub(in crate::world) struct ActionState {
     pub notes: Vec<Msg>,
     /// What is said while an act's lines are held back (`World::aside`).
     pub held: Option<Vec<Msg>>,
-    /// Whether the player's attack is being resolved, its own line not yet said: the news waits
-    /// for it, and what is told after (`World::told_after`) joins the news, lines held or not.
-    pub striking: bool,
     /// The sleeper the player's attack found asleep (`surprise.rs`): its waking is said after
     /// the attack's own line ("You hit the sleeping goblin.").
     pub sleeper_struck: Option<ActorId>,
