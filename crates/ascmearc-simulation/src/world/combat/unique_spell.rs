@@ -78,11 +78,10 @@ impl World {
     fn cast_power(&self, id: ActorId, shield: Option<usize>) -> Option<CastPower> {
         let actor = self.state.actors.get(&id)?;
         actor.equipment().items().find_map(|(_, item)| {
-            let stack = actor.inventory.get(item)?;
             if shield.is_some_and(|s| s != item) {
                 return None;
             }
-            match stack.power(&self.content)? {
+            match actor.power_at(item, &self.content)? {
                 Power::Cast(power) => Some(*power),
                 _ => None,
             }

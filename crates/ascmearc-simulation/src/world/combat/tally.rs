@@ -54,12 +54,12 @@ impl Tallies {
 impl Actor {
     /// The power of the unique weapon it wields, if any.
     pub(in crate::world) fn wielded_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
-        (self.inventory.get(self.weapon_item(content)?)?).power(content)
+        self.power_at(self.weapon_item(content)?, content)
     }
 
     /// The power of the unique missile weapon it has ready, if any.
     pub(in crate::world) fn launcher_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
-        (self.inventory.get(self.launcher_item(content)?)?).power(content)
+        self.power_at(self.launcher_item(content)?, content)
     }
 
     /// How many times its level the debt may reach, while it wields a Tally and rages with its
@@ -75,7 +75,8 @@ impl Actor {
 
     /// Whether it carries a Grudge, wielded or not.
     fn bears_grudges(&self, content: &Content) -> bool {
-        (self.inventory.iter()).any(|s| matches!(s.power(content), Some(Power::Grudge { .. })))
+        (0..self.inventory.len())
+            .any(|i| matches!(self.power_at(i, content), Some(Power::Grudge { .. })))
     }
 
     /// What its unique weapon `stack` (identified) says of what it keeps, after its power: a

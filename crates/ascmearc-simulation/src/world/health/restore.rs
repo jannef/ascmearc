@@ -39,7 +39,7 @@ impl World {
         let mut player_wears = false;
         let near = self.state.in_focus(&level);
         for a in self.state.actors.of(&near) {
-            let powers = crate::magic::worn_powers(&a.inventory, a.equipment(), &self.content);
+            let powers = a.worn_powers(&self.content);
             for power in powers {
                 if let &Power::Restore { chance: c, radius } = power
                     && a.pos.dist2(pos) <= radius2(i32::from(radius))
