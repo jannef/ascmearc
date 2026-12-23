@@ -2,6 +2,7 @@
 
 use crate::game::GameContent;
 use crate::looks::Looks;
+use crate::render::atlas::{Font, GlyphAtlas, glyph_set};
 use ascmearc_simulation::content::Content;
 use ascmearc_simulation::{Action, World};
 use std::sync::{Arc, LazyLock};
@@ -41,4 +42,10 @@ pub(crate) fn bled_out(content: Arc<Content>) -> World {
     }
     assert!(world.death().is_some(), "bled out");
     world
+}
+
+/// An atlas with a slot of its own for each glyph of `content`.
+pub(crate) fn atlas(content: &Content) -> GlyphAtlas {
+    let chars = glyph_set(content.glyphs());
+    GlyphAtlas::new(&Font::of(&chars).expect("a font").0, 18.0, &chars)
 }

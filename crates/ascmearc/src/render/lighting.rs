@@ -5,7 +5,7 @@
 //! the spells' flashes and darkening, slow eyes, and the client's own moving lights. Nothing here
 //! runs per frame but [`VisualLight::params`], a few numbers. Gameplay never reads any of it.
 //!
-//! [`VisualLight::pack`] covers the map grid's cells plus a margin ([`MARGIN`]). For
+//! [`VisualLight::pack`] covers the map grid's cells plus a margin ([`margin`]). For
 //! each visible cell it takes the base light (ambient + sky, steady) and every source's
 //! contribution, and folds in the presentation rules: UV light as a violet tint (perception
 //! reports UV only to eyes that see it) and the [`darkvision`] fade. The frame carries it when
@@ -66,9 +66,19 @@ use ascmearc_simulation::light::{Light, SHADOW_ONE, ShadowSteps, falloff};
 use ascmearc_simulation::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
-/// Cells of light around the map grid on each side, and of the solid cells: the longest shadow a
-/// lamp off the grid throws onto it starts within them, from a thing nearer than the lamp.
+/// The fewest cells of light around the map grid on each side, and of the solid cells ([`margin`]).
 pub const MARGIN: i32 = 8;
+
+/// Cells of light around the grid of `size` cells from `origin` on, and of the solid cells: the
+/// longest shadow a lamp off the grid throws onto it starts within them, from a thing nearer than
+/// the lamp, so as many as the farthest-reaching such lamp's radius.
+pub fn margin(view: &PerceptionView<'_>, origin: IVec2, size: UVec2) -> i32 {
+    let off = |p: Pos| cell_index(origin, size, IVec2::new(p.x, p.y)).is_none();
+    (view.light_sources().iter())
+        .filter(|s| s.pos().is_some_and(off))
+        .filter_map(|s| Some(view.content().light(s.preset()?).radius))
+        .fold(MARGIN, i32::max)
+}
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
 pub const LIT: u8 = 1;
@@ -341,8 +351,9 @@ pub struct WasLit {
 /// ([`VisualLight::pack`]), and the frame's few numbers beside it ([`VisualLight::params`]).
 #[derive(Debug, Default)]
 pub struct VisualLight {
-    /// Level position of the first cell: [`MARGIN`] cells up and left of the map grid's (0, 0).
+    /// Level position of the first cell: `margin` cells up and left of the map grid's (0, 0).
     origin: IVec2,
+    margin: i32,
     /// Size in cells.
     size: UVec2,
     /// Row-major: the steady light of each cell (the snapshot's, with darkvision's glow), none
@@ -864,13 +875,14 @@ pub fn update(
     light: &mut VisualLight,
 ) {
     light.stale |= changed;
-    let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
-    let origin = grid.level_origin - MARGIN;
+    let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * grid.margin as u32;
+    let origin = grid.level_origin - grid.margin;
     let made = made_for(origin, size, &setup);
     let waits = grid.held.light_until.is_some()
         && (light.made).is_some_and(|was| (was.0, was.1, was.2) == (made.0, made.1, made.2));
     if !waits && (light.stale || light.made != Some(made)) {
         let view = game.world.perception();
+        light.margin = grid.margin;
         light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }
 }
@@ -890,6 +902,7 @@ impl VisualLight {
         self.lights.clear();
         self.slots.clear();
         (self.shown, self.ease, self.made) = (true, None, None);
+        self.margin = MARGIN;
         self.easing.clear();
         let cells = (cells.to_vec(), vec![u8::MAX; cells.len()]);
         self.store(origin, size, cells, flags, fields, packed);
@@ -964,7 +977,7 @@ impl VisualLight {
         });
         Some(frontend::Light {
             size,
-            margin: MARGIN as u32,
+            margin: self.margin as u32,
             flags: bytes,
             cells,
         })
@@ -1258,6 +1271,22 @@ mod tests {
             let i = (p.y * view.width() + p.x) as usize;
             assert_eq!(words(sky, i)[3], 0, "{p:?} marked");
         }
+    }
+
+    /// The margin is as wide as a lamp off the grid reaches, the least there is for one on it.
+    #[test]
+    fn the_margin_is_as_wide_as_the_light_of_a_lamp_off_the_grid() {
+        let mut world = low_sun("depths");
+        for action in ["wish:unique:radiant", "equip:main_hand:b"] {
+            world.apply(&action.parse().expect("parses"));
+        }
+        let (view, size) = (world.perception(), UVec2::splat(3));
+        let radius = |s: &SeenLight| Some(view.content().light(s.preset()?).radius);
+        let widest = view.light_sources().iter().filter_map(radius).max();
+        let (me, widest) = (view.viewer(), widest.expect("the hammer's light"));
+        assert!(widest > MARGIN);
+        let at = |x| margin(&view, IVec2::new(me.x + x, me.y - 1), size);
+        assert_eq!((at(-1), at(1)), (MARGIN, widest));
     }
 
     /// What casts on each cell goes to the GPU as tall as it stands: below 0 where the GPU draws the

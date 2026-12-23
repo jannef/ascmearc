@@ -210,9 +210,11 @@ pub struct Solid {
     /// with the glyph; it casts none from the sky.
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
-    /// its drop shadow; on a cell with no creature, of the glyph of a caster the map console does
-    /// not draw (out of sight, or off the grid), which shapes its shadow; empty for none.
+    /// its drop shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
+    /// The atlas slot of the glyph that casts on a cell the map console does not draw (out of
+    /// sight, or off the grid); 0 where the console's own does; empty for none.
+    pub cast_glyphs: Vec<u16>,
     /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
     /// GPU raises into the heat haze over it; empty for none.
     pub heat: Vec<u8>,
