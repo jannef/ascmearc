@@ -65,9 +65,12 @@ each said in a comment; none runs every turn.
   world-coordinate order; the ring's wait, and one is made right after each player action
   (`World::commit_queued`). The queue is the state as it stands, so it is saved and hashed with
   it.
-- A square is made by `mapgen::square_terrain`, its contents drawn as it is committed, then
+- What a chunk holds at any depth is `Content::world_square`, and its terrain is made by
+  `mapgen::Lay::terrain`; its contents are drawn as it is committed, then it is
   stamped at its chunk (`LevelState::stamp`): **one destructure names every layer**, so a new
   layer fails to compile until it is moved.
+- Under the map a chunk no place owns is rock. Nothing breaks the shaft of a stair that passes it,
+  nor the column under an endless branch's entrance (Grundlēas).
 - A rock chunk's record is a dungeon's (no sky, the underground's temperature) while the land
   beside it keeps the surface's, cell by cell. The pass's record is the surface's.
 - A hand-made level placed on the surface is its square: stamped centred, its layers moved in

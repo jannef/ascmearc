@@ -1,0 +1,16 @@
+# A shop's glass case (world/people/goods.rs): one sees what lies in it and cannot reach it. Walking
+# into it opens the trade window; any kick breaks it.
+[[terrain]]
+id = "glass_case"
+name = "glass case"
+description = "Locked. The glass would not stand up to a kick."
+case = true
+walkable = false
+height = 1
+glyph = "⊓"
+shine = 0.8
+fg = "#a8c4cc"
+bg = "#2e4a53"
+form = "wall"
+hardness = 10
+becomes = "smashed_case"

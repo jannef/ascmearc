@@ -2,7 +2,7 @@
 
 Part of the design document; the index is [`specification.md`](../specification.md).
 
-The game is played from the keyboard, ADOM-style. Every screen tells the player what their character knows, and nothing more.
+The game is played from the keyboard, ADOM-style; the mouse is an extra. Every screen tells the player what their character knows, and nothing more.
 
 ## Keys
 
@@ -14,6 +14,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - Rebinding a key that another command in the same context uses moves it, and the screen says so. The table never holds a conflict.
 - Play keys may carry Ctrl, Alt, Super, or Shift. Matching is exact. Shortcuts the OS or browser keeps are refused.
 - Keymaps export to and import from a hand-editable file. An import changes only the commands it lists.
+- The mouse does nothing a key does not. On a screen, moving onto a row selects it, a click is the press of the key the cells stand for (a row, a tab, a key the hint line names), the wheel scrolls, and the right button is Esc. While aiming, the cursor follows it and a click looses. On the map it shows what look mode says of the cell it points at and the way there, taking no time; a click walks there, on a cell beside the player it is a step, and on a foe further off it does nothing. In plain play the right button does nothing, so that the pause menu never opens by mistake. It acts only when it moves or a button goes down, so lying still it never fights the keys. Nothing about it is rebindable.
 - The `?` help is generated from the bindings, so it is always right. Hints name the play keys as bound.
 
 ## Abilities
@@ -31,7 +32,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 - Direction prompts, the go menu, look mode, aiming, and `--more--` are input modes, not screens.
 - What look mode says of a cell stands in a small panel beside it, never over it. The go menu, targeting, and the mouse show the same panel.
 - One parameterized dialog asks every question: a title, the text, and options with roles. The safe option is selected first, so Enter alone is never regretted. Held-key repeats never open or answer a dialog.
-- The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, out of a shop while owing, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
+- The interface asks before a risky step: onto a known trap, into deep water, into a feature that offers an action, on while fainting, or a burst read so close it may catch the reader. The rules never ask; they do what they are told.
 - An action on a cell beside the player (open, chat, dig, a directional ability) counts the targets the player knows of there. With none, the rules refuse it at once, taking no time. With one, it acts on it. With several, it asks the direction. Kick always asks.
 - Every way to quit asks first. Closing the window saves without asking.
 - The info pages (Character, Inventory, Equipment, Skills, Magic, Quests, Talents, Story) are switched by number keys and Tab, each replacing the last. They share one frame.

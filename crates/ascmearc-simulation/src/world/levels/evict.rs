@@ -12,8 +12,8 @@
 //! `walk_map.rs`), and an arrival loads back those around it.
 
 use super::chunk_cache::Base;
-use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Placed, ROCK, SURFACE, parse_rock};
+use crate::chunk::Chunk;
+use crate::content::{Placed, ROCK, parse_rock, world_depth};
 use crate::light::RING;
 use crate::world::World;
 use crate::world::turn::record::Residency;
@@ -100,13 +100,14 @@ impl World {
     }
 
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
-    /// surface's square it holds (`surface.rs`: land, a fill, or rock), row-major, taken from the
+    /// square it holds (`surface.rs`: land, a fill, or rock), row-major, taken from the
     /// worker if it made it ahead (`worker.rs`), else made now; `None` for a chunk that holds no
-    /// square of the surface (all its terrain is stored).
+    /// such square (all its terrain is stored).
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
         // A hand-made level's chunk goes by the level's id, a town's outskirts by the town's
         // (`surface.rs`).
+        let z = world_depth(id)?;
         let level = match self.content.placed_at(&self.state.campaign, c) {
             Some(Placed::Level(level, _)) => Some(level),
             _ => (self.content.world_of(&self.state.campaign))
@@ -118,16 +119,14 @@ impl World {
             Some(_) => record.id == ROCK,
             None => record.id == square || level == Some(record.id.as_str()),
         };
-        let square = (self.content.surface_square(&self.state.campaign, c))
-            .filter(|square| id == SURFACE && holds(square))?;
+        let square = (self.content.world_square(&self.state.campaign, (c, z)))
+            .filter(|square| holds(square))?;
         let key = (self.state.campaign.clone(), self.state.seed, square);
         let made = match self.worker.take(&key) {
             Some(made) => made,
             None => {
                 let at = (key.0.as_str(), key.1);
-                let fall = self.fall.as_deref()?;
-                crate::mapgen::square_terrain(&self.content, at, &key.2, (CHUNK, CHUNK), fall)
-                    .ok()?
+                (self.lay.as_deref()?.terrain(&self.content, at, &key.2)).ok()?
             }
         };
         Some(made.template().terrain.cells().into())

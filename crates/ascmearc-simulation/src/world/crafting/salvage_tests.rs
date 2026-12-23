@@ -12,8 +12,8 @@ use crate::magic::Rarity;
 use crate::object::Stack;
 use crate::skills::{Effect, SkillId};
 use crate::test_support::{
-    Scene, builtin, carried, gives, gives_stack, magic_item, object, outfit, refuses,
-    replays_and_saves, run, scene, skill_marks, texts, times_said, trained,
+    Scene, builtin, carried, gives, gives_stack, magic_item, object, refuses, replays_and_saves,
+    run, scene, skill_marks, texts, times_said, trained,
 };
 use crate::world::*;
 
@@ -256,22 +256,6 @@ fn every_refusal_takes_no_time() {
         &Action::Salvage { item: 9 },
         "You carry no such thing.",
     );
-}
-
-#[test]
-fn unpaid_goods_are_refused() {
-    // The player stands in a shop, a dagger of its goods at their feet.
-    let shop = "[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
-                [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 2]\n\
-                post = [1, 1]\n";
-    let mut w = (scene("######\n#.@#.#\n#..'.#\n######").level(shop))
-        .legend('\'', "terrain = \"door_open\"")
-        .world();
-    let me = w.state.player;
-    outfit(&mut w, me, []);
-    run(&mut w, "pickup");
-    let line = "You have not paid for a dagger.";
-    refuses(&mut w, &Action::Salvage { item: 0 }, line);
 }
 
 #[test]

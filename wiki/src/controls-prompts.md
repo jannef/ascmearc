@@ -19,9 +19,8 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
 cancels the prompt.
 
-A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
-(see [Traps](traps.md)), leaving a [shop](shops.md) owing money, and dropping something a shop
-would buy (see [Shops](shops.md)). The window lists its answers, each with the keys that choose it.
+A few things ask first, in a small window over the map: quitting, and stepping onto a trap you know
+(see [Traps](traps.md)). The window lists its answers, each with the keys that choose it.
 `y` picks the yes answer, `n` the no answer, and `Esc` the one that backs out. You can also move
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind
@@ -112,6 +111,20 @@ back to you when you leave.
 
 Looking takes no time. Press `l` or `Esc` to leave.
 
+## The mouse on the map
+
+Point at a cell, and the panel of [look mode](#look-mode) tells what is there. Once the mouse
+rests, dots mark the way you know. It takes no time, and it is gone when you press a key or point off the map.
+
+Click a cell, and you [walk there](turns.md#going-to-a-place). Another click, or any key, stops you
+on the way. For 0.3 seconds after you stop, clicks do nothing, so a late one never sends you off
+again. Click a cell beside you, and you step there, as with a movement key: you attack a
+[hostile](creatures.md#factions) creature, open a [door](doors.md), or swap places with a friend. A
+click on a hostile creature further off does nothing.
+
+When a [prompt](#prompts) asks for a direction, click a cell beside you to answer. In look mode the
+cursor follows the mouse too.
+
 ## Aiming
 
 `t` shoots or throws whatever is in your Missile weapon slot. A [bow, a crossbow, or a
@@ -136,6 +149,8 @@ Either key puts a cursor on the map:
 - `Enter`, or the key that started the aim (`t` again, or `T` for a throw), shoots or throws, and
   `Esc` cancels. The next time, the cursor starts on the same target, so `t` `Enter` shoots it
   again.
+- With the [mouse](controls-menus.md#the-mouse), the cursor goes to the cell you point at. A click
+  shoots or throws there, and the right button cancels.
 
 `Tab` and `Enter` are fixed. Only the previous target is in Controls, with no key until you bind
 one. An [ability](abilities.md) that asks for a place is aimed the same way: `Enter`, the

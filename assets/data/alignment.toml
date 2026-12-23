@@ -26,9 +26,8 @@
 #                      hostile to you: hunting, which is no sin
 #   kill_hostile       killing someone hostile to you, by their alignment
 #   attack_shopkeeper  attacking a shopkeeper who trades with you
-#   theft              leaving a shop with goods you have not paid for, or stealing from someone
-#                      unnoticed
-#   pay_debt           paying a shopkeeper what you owe
+#   theft              stealing from someone unnoticed
+#   buy                buying from a shopkeeper for gold
 #   eat_kin            eating the corpse of one of your own race (a creature's `race`), or of a
 #                      creature who talks (has a dialogue) and is not hostile to you
 #   eat_profane        eating a profane corpse (a layer boss's, its gifts taken);
@@ -106,7 +105,7 @@ kill_beast = 0
 kill_hostile = { good = 0, neutral = 0, evil = 10 }
 attack_shopkeeper = -100
 theft = -100
-pay_debt = 5
+buy = 5
 eat_kin = -200
 eat_profane = -300
 craving_threshold = -100

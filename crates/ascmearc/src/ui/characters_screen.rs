@@ -40,6 +40,8 @@ pub struct CharactersScreen {
     /// summary.
     places: Vec<String>,
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
     /// More than one campaign is installed (a developer build, with the test world): the place
     /// is named with its campaign.
     campaigns: bool,
@@ -63,6 +65,7 @@ impl CharactersScreen {
             kinds,
             places,
             selected: 0,
+            scroll: Scroll::default(),
             campaigns,
             died: 0,
         }
@@ -151,7 +154,8 @@ impl CharactersScreen {
         let panel = Panel::new(console, &ui(T::TITLE), WIDTH, rows + below);
         panel.glaze(console);
         let x = panel.inner_x();
-        let scroll = Scroll::showing(self.selected, panel.h - below, rows as usize);
+        let scroll = &self.scroll;
+        scroll.follow(self.selected, panel.h - below, rows as usize, |_| true);
         if self.characters.is_empty() {
             let none = ui(T::NO_CHARACTERS);
             console.print_in(x + 2, panel.y + 2, &none, TEXT_DIM, panel.inner_w() - 2);

@@ -145,6 +145,23 @@ fn a_rock_chunk_s_terrain_is_unchanged() {
     );
 }
 
+/// The rock a long stair passes: under Ūtgang's square of the Ascmearc.
+#[test]
+fn a_deep_rock_chunk_s_terrain_is_unchanged() {
+    check(
+        "the deep rock",
+        [
+            14298346189068324947,
+            3622260883306815056,
+            7932358602696177956,
+        ],
+        |seed| {
+            let lay = super::Lay::of_run(&CONTENT, "ascmearc", seed).expect("an overworld");
+            lay.terrain(&CONTENT, ("ascmearc", seed), "rock:98,21,10")
+        },
+    );
+}
+
 /// A bridge square: the Wildlands' bridge's west square (62, 21), the river with the road over
 /// it (docs/design/continuous-world.md §9.2; `local/crossing.rs`).
 #[test]

@@ -1,7 +1,7 @@
 //! Running to a cell the player knows: [`crate::action::Action::RunTo`]. The way there
 //! ([`way_to`]) is the shortest walk over the level as they know it (the perception: what they
-//! see and remember, never ground truth), and one function finds it for the run, for the line
-//! the client draws ([`PerceptionView::way_to`]), and for what a step out of a shop asks.
+//! see and remember, never ground truth), and one function finds it for the run and for the line
+//! the client draws ([`PerceptionView::way_to`]).
 //!
 //! The way ends on the cell, or beside it where something stands on it: a closed door, a shut
 //! chest, a creature, a feature that offers something (an anvil). It is found over the cells in
@@ -97,6 +97,7 @@ impl<'a> Ground<'a> {
         let def = self.known(to)?;
         let stands = def.is_closed_door()
             || def.is_shut_chest()
+            || def.case
             || (to != self.view.viewer() && self.view.actor_at(to).is_some())
             || (!def.walkable && self.view.offer_at(to).is_some());
         (stands || def.walkable).then_some(i32::from(stands))

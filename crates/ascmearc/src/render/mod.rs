@@ -75,7 +75,7 @@ use anim::AnimTable;
 use ascmearc_simulation::color::Rgb;
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
-use glam::{UVec2, Vec2};
+use glam::{IVec2, UVec2, Vec2};
 use grid::MapGrid;
 pub use rect::Rect;
 
@@ -125,6 +125,16 @@ pub struct ConsoleLayout {
     pub cell: UVec2,
     /// Bumped whenever the layout changes, so UI knows to redraw.
     pub generation: u32,
+}
+
+impl ConsoleLayout {
+    /// The console's cell that covers `at`, in physical pixels: past its edges, a cell it does
+    /// not have.
+    pub fn cell_at(&self, at: Vec2) -> IVec2 {
+        ((at - self.origin) / self.cell.as_vec2())
+            .floor()
+            .as_ivec2()
+    }
 }
 
 /// What the client's rendering keeps from frame to frame beside the consoles and the map's

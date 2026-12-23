@@ -19,7 +19,7 @@ use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::text::{dialog_screen as T, ui_with};
-use super::{ACCENT, TEXT, TEXT_DIM};
+use super::{ACCENT, TEXT};
 use crate::render::console::Console;
 use crate::settings::fixed::{self, Answer};
 use ascmearc_simulation::lang::Arg;
@@ -248,10 +248,10 @@ impl DialogScreen {
         for (i, row) in rows.iter().enumerate() {
             let selected = i == self.selected;
             let y = top + i as i32;
-            console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+            panel.mark(console, (x, y), selected, Some(HINTS.confirm));
             console.print(x + 2, y, row, if selected { ACCENT } else { TEXT });
         }
-        console.print(panel.inner_x(), panel.y + panel.h - 2, footer, TEXT_DIM);
+        panel.footer(console, footer);
     }
 }
 

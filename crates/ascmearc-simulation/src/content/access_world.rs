@@ -44,6 +44,13 @@ impl Content {
             .map(|i| TerrainId(i as u16))
     }
 
+    /// A shop's glass case, if the terrain has one.
+    pub fn case_terrain(&self) -> Option<TerrainId> {
+        (self.terrain.iter())
+            .position(|d| d.case)
+            .map(|i| TerrainId(i as u16))
+    }
+
     /// The open air outside a tower's footprint on a floor above the ground (`air`,
     /// docs/dev/world.md), whose seen cells show the level below; `None` if the content has no
     /// such terrain.

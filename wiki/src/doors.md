@@ -104,6 +104,8 @@ Press `k` and a direction to kick. A kick takes a normal action (6 seconds).
   (the table's last row). Most kicks only thud against the stone, though each trains you as a
   door's does, [Strength](stats.md#stat-strength) with it. Broken, it falls to rubble and leaves
   what it held.
+- **A glass case** in a [shop](shops.md#where-the-goods-are) breaks at any kick, and that robs the
+  shop.
 - **Anything else** takes no time. Where you could walk, an open door or a doorway included, it says
   `You kick at empty space.` Kicking a wall would only hurt your foot.
 

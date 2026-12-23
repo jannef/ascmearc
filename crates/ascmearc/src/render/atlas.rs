@@ -796,10 +796,10 @@ mod tests {
         assert!(draw(&ours.0) == draw(&whole.0), "the icons differ");
     }
 
-    /// The chests' glyphs (shut, open, smashed) are in the font.
+    /// The chests' glyphs (shut, open, smashed) and the glass cases' are in the font.
     #[test]
     fn the_font_draws_the_chests() {
-        for c in ['⊟', '⊔', '⊠'] {
+        for c in ['⊟', '⊔', '⊠', '⊓', '⊏'] {
             assert!(draws(c), "{c:?}");
         }
     }

@@ -91,8 +91,7 @@ you never choose them, they work by themselves as you fight. They have their own
     far, and its blow drives the foe back.
   - You must gain at least one cell, so it is refused when you already stand beside the foe.
   - A wall, a closed door, deep water, ice, a [trap](traps.md) you know of, or anyone you see on
-    the line refuses it before you move. So does too little stamina for the whole run, or a run out of a
-    [shop](shops.md)'s door while you owe it. A refused
+    the line refuses it before you move. So does too little stamina for the whole run. A refused
     charge takes no time and costs nothing.
   - Each cell you run into is entered as a step enters it: you are told what lies there, a
     [zone](spell-rules.md#zones) does its work, and wading through a marsh may give you a

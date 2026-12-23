@@ -135,7 +135,7 @@ pub use seen::{
     AllyView, CellView, Emitter, PerceivedLight, SeenActor, SeenBlaze, SeenGear, SeenLight, Shape,
 };
 pub use sensed::Sensed;
-pub use shop::{Sale, ShopView};
+pub use shop::{Barter, ShopView};
 pub use view::PerceptionView;
 
 pub(crate) use seeing::Found;

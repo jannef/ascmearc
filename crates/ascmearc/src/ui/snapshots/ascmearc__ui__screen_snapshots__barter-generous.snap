@@ -1,0 +1,28 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ ┌─ Grimbold's General Store ─────────────────────────────────────────────────┐
+ │ You: 60 gold                          Grimbold: 300 gold       Page 1/2    │
+ │  Body armour                           Melee weapons                       │
+ │    a + [ a suit of plate armour 261      a - ) a dagger                47  │
+ │  > b + [ a chain mail shirt      72      b - ) a short sword           78  │
+ │  Tools                                 Missile weapons                     │
+ │    c - ( a lantern                1      c - } a short bow             93  │
+ │  Scrolls                               Missiles                            │
+ │    d - ? a scroll labelled ZUNQ… 14      d - / 20 arrows               31  │
+ │                                        Shields                             │
+ │                                          e - [ a small shield          47  │
+ │                                        Body armour                         │
+ │                                          f - [ a leather jerkin        62  │
+ │                                        Cloaks                              │
+ │                                          g - [ a wool cloak            31  │
+ │                                        Tools                               │
+ │                                          h - ( a coil of rope          16  │
+ │                                                                            │
+ │ a chain mail shirt (Dv +2, Pv 3)                                           │
+ │                                                                            │
+ │ You get 300 gold and give away 33 gold's worth. Grimbold agrees.           │
+ │                                                                            │
+ │ ←→ side   a-d mark   +/- how many   Enter trade   Esc leave                │
+ └────────────────────────────────────────────────────────────────────────────┘

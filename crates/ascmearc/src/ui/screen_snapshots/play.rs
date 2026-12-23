@@ -324,7 +324,7 @@ fn the_look_panel_as_text() {
 
 /// Scenario `hall`: a lit hall as large as the map of an 80 by 24 window, a goblin at each edge
 /// of it, and a dagger beside the player in the middle.
-fn hall_content() -> Arc<Content> {
+pub(super) fn hall_content() -> Arc<Content> {
     let mut map = vec![vec!['.'; 80]; 21];
     map[0].fill('#');
     map[20].fill('#');
@@ -518,7 +518,7 @@ fn on_the_road(nutrition: i32) -> (Case, Arc<Content>) {
 }
 
 /// The app of [`on_the_road`].
-fn road_app(nutrition: i32) -> App {
+pub(super) fn road_app(nutrition: i32) -> App {
     let (case, content) = on_the_road(nutrition);
     start(&case, content)
 }

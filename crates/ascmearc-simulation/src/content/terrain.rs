@@ -184,6 +184,9 @@ pub(super) struct TerrainSpec {
     /// terrain, solid but seen past, breaking (`hardness`), with a `sturdiness`.
     #[serde(default)]
     pub statue: bool,
+    /// A shop's glass case (`world/people/goods.rs`): not walkable, breaking (`hardness`).
+    #[serde(default)]
+    pub case: bool,
     /// A grave (`world/fixtures/graves.rs`): a gravestone, a sealed niche, a lidded
     /// tomb, whose inscription look mode reads.
     #[serde(default)]
@@ -604,6 +607,8 @@ pub struct TerrainDef {
     /// kick breaks it against as digging would ([`crate::door::kick_breaks`]); what it held is
     /// per-cell state (`LevelState::statues`). `None`: no statue.
     pub statue: Option<u8>,
+    /// Gameplay: a shop's glass case, which shows what it holds and any kick breaks.
+    pub case: bool,
     /// Presentation-only: a grave, whose inscription (its legend's
     /// `epitaph`, or one of the run's dead laid there) look mode reads (`world/fixtures/graves.rs`).
     pub grave: bool,

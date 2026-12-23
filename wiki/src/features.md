@@ -146,8 +146,8 @@ With a pick-axe you can [dig](digging.md) through walls.
 something, go somewhere, or carry something to someone. Some tell you where a [hidden
 place](overworld.md#hidden-locations) lies.
 
-[Shops](shops.md) show the [price](shops.md#prices) of their goods. What you pick up you owe until
-you pay (`p`). Your [Presence](stats.md#stat-presence) and the [Negotiation](skills.md#skill-negotiation)
+[Shops](shops.md) show the [price](shops.md#prices) of their goods. You trade with the keeper in one
+window, goods and gold on both sides. Your [Presence](stats.md#stat-presence) and the [Negotiation](skills.md#skill-negotiation)
 skill get you better prices. Cēaptūn has two shops on its square, and now and then a dungeon
 level has one.
 

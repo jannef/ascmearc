@@ -1,0 +1,65 @@
+# The barter with a keeper (`crates/ascmearc/src/ui/barter_screen.rs`).
+
+[agree_even]
+of = "c8ee77"
+text = "Tasavaihto. {keeper:bare} suostuu."
+
+[agree_gets]
+of = "48819c"
+text = "Saat {gold:bare} kultaa. {keeper:bare} suostuu."
+
+[agree_gift]
+of = "90704b"
+text = "Annat ilmaiseksi {lost:bare} kullan edestä. {keeper:bare} suostuu."
+
+[agree_less]
+of = "b8ee82"
+text = "Saat {gold:bare} kultaa ja annat ilmaiseksi {lost:bare} kullan edestä. {keeper:bare} suostuu."
+
+[agree_pay]
+of = "803bcb"
+text = "Maksat {gold:bare} kultaa. {keeper:bare} suostuu."
+
+[footer]
+of = "08e71e"
+text = "{turn:bare} puoli   {letters:bare} merkitse   +/- määrä   {confirm:bare} vaihda   Esc lähde"
+
+[no_goods]
+of = "8dc568"
+text = "Ei mitään myytävää."
+
+[no_own]
+of = "8836f9"
+text = "Ei mitään tarjottavaa."
+
+[nobody]
+of = "160760"
+text = "Täällä ei ole ketään, jonka kanssa käydä kauppaa."
+
+[nothing]
+of = "9b1917"
+text = "Merkitse, mitä annat ja mitä otat."
+
+[of]
+of = "14b8fa"
+text = "{name:bare} (kaikkiaan {count:bare})"
+
+[outside]
+of = "c9a3fa"
+text = "* Ei kuulu alaan: {keeper:bare} maksaa paljon vähemmän."
+
+[outside_dealing]
+of = "7b9347"
+text = "* Ei kuulu alaan: {keeper:bare} maksaa hieman vähemmän."
+
+[short]
+of = "6579a4"
+text = "Sinulta puuttuu {gold:bare} kultaa."
+
+[theirs]
+of = "3fd883"
+text = "{keeper:bare}: {gold:bare} kultaa"
+
+[yours]
+of = "9b200e"
+text = "Sinä: {gold:bare} kultaa"
