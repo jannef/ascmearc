@@ -18,12 +18,12 @@ use super::Setting;
 use super::borders::Made;
 use super::fields::Fields;
 use super::land::{Claim, Land};
-use super::noise::Quantiles;
 use super::ports::Port;
 use crate::content::{LandKind, Landscape, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::noise::Quantiles;
 
 /// Open ground an obstacle may take: free, walkable, and not water.
 fn open(land: &Land, p: Pos) -> bool {

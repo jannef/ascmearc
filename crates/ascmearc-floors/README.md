@@ -1,8 +1,9 @@
 # ascmearc-floors
 
-Floors of rooms for roguelikes, from numbers and a source of chance: rooms push each other apart
-until every one has a place, corridors join the sides that face each other, and a wall is opened
-where it saves a long walk. Whole numbers only, no dependency, no I/O: the same draws give the same
+Floors of rooms and of caves for roguelikes, from numbers and a source of chance: rooms push each
+other apart until every one has a place, corridors join the sides that face each other, and a wall
+is opened where it saves a long walk. Caves grow towards each other through uneven rock, and a
+small neural net wears them into a style. Whole numbers only, no dependency, no I/O: the same draws give the same
 floor on every platform.
 
 ```text
@@ -18,9 +19,9 @@ floor on every platform.
 ######.################......##.#####.########################.#########
 ###......##############......##.#####.########################.#########
 ###......##############.........#####.########################.#########
-###........##......####......########.########################.#########
-###......#.##......#######.#######......####......###########...########
-##########.................#######......####......#.............########
+###.........#......####......########.########################.#########
+###......##.#......#######.#######......####......###########...########
+###########................#######......####......#.............########
 #############......###############..................#########...########
 ##################################......####......######################
 ########################################################################
@@ -43,8 +44,13 @@ program that prints the floor above. Its parts:
 |---|---|
 | `regions` | settles the rooms you ask for, those round stairs and hand-made ones first |
 | `links` | says which rooms a corridor joins, and at which of their sides |
+| `corridor` | digs a corridor from one room's doors to another's, or into a corridor it has |
 | `loops` | finds the wall whose opening saves the longest walk |
 | `search` | flood fills, walking distances, and the cheapest path, on any grid |
+| `rock` | grows caves in their regions, and joins them |
+| `wear` | wears caves into a style, the weights of a small net |
+| `growth` | thin branching passages, and patches |
+| `noise` | smooth noise, on one map or across a whole world |
 
 Chance is a closure that returns a number in `0..n`, so any generator of random numbers will do.
 The `serde` feature reads and writes positions and grids.

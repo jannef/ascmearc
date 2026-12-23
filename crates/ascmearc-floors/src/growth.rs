@@ -1,31 +1,32 @@
-//! Branching growth: open ground grown one cell at a time from where some is open, each new cell
-//! drawn from the frontier (the closed cells beside the open ones, 4-adjacent) by weight, read from
-//! the open cells within two steps of it (its 5×5 block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];
-//! three or four, a turn or a fork at a tip, weighs 1; more, a cell beside a passage or near
-//! another branch, weighs nothing, as does any cell with more than two open cells among its eight
-//! neighbours (so never the fourth of a 2×2 square). Every passage stays one wide, branches keep
-//! rock between them and fork at their tips: thin, forking, coral-like caves with many dead ends.
+//! Ground grown one cell at a time: [`grow`] makes thin branching passages, [`blob`] a patch.
 //!
-//! Every draw adds exactly one cell: no rejection loop, so `n` cells cost `n` draws. The weights sit in a Fenwick tree over the cells in row order, so a draw and the update after it
-//! cost a logarithm of the area. Integers only; ties cannot arise.
+//! [`grow`] starts from where some ground is open. Each new cell is drawn from the frontier (the
+//! closed cells beside the open ones, 4-adjacent) by weight, read from the open cells within two
+//! steps of it (its 5×5 block): two at most, the cell straight ahead of a branch's tip, weighs
+//! [`Branching::tip`]; three or four, a turn or a fork at a tip, weighs 1; more, a cell beside a
+//! passage or near another branch, weighs nothing, as does any cell with more than two open cells
+//! among its eight neighbours (so never the fourth of a 2×2 square). Every passage stays one wide,
+//! branches keep rock between them and fork at their tips: thin, forking, coral-like caves with
+//! many dead ends.
 //!
-//! The hidden caves' pockets grow by it (`hidden_cave.rs`), each on a grid of its own.
+//! Every draw adds exactly one cell: no rejection loop, so `n` cells cost `n` draws. The weights
+//! sit in a Fenwick tree over the cells in row order, so a draw and the update after it cost a
+//! logarithm of the area.
 
-use super::CARDINALS;
-use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
-use crate::rng::Rng;
+use crate::{CARDINALS, Dir, Grid, Pos};
+use alloc::vec;
+use alloc::vec::Vec;
 
 /// How a branching growth weighs its frontier.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Branching {
+pub struct Branching {
     /// The weight of the cell straight ahead of a branch's tip; a turn or a fork weighs 1.
     pub tip: u32,
 }
 
 /// Grows `open` by up to `cells` cells among those `can_open` accepts, one draw each. Returns
 /// how many it added: fewer only when the frontier weighs nothing.
-pub(super) fn grow(
+pub fn grow(
     open: &mut Grid<bool>,
     can_open: impl Fn(Pos) -> bool,
     cells: usize,
@@ -89,17 +90,27 @@ pub(super) fn grow(
 }
 
 /// Grows a blob of up to `size` cells from `start`, 4-connected, each drawn evenly from those beside
-/// the ones before: `take` takes a cell, or refuses it (one it took before too).
-pub(super) fn blob(rng: &mut Rng, start: Pos, size: usize, mut take: impl FnMut(Pos) -> bool) {
+/// the ones before (`draw(n)` is uniform in `0..n`): `take` takes a cell, or refuses it (one it took before too).
+pub fn blob(
+    mut draw: impl FnMut(u32) -> u32,
+    start: Pos,
+    size: usize,
+    mut take: impl FnMut(Pos) -> bool,
+) {
     let mut frontier = vec![start];
     let mut left = size;
     while left > 0 && !frontier.is_empty() {
-        let p = frontier.swap_remove(rng.index(frontier.len()));
+        let p = frontier.swap_remove(draw(frontier.len() as u32) as usize);
         if take(p) {
             left -= 1;
             frontier.extend(CARDINALS.map(|d| p.step(d)));
         }
     }
+}
+
+/// The lowest bit of `j` that is one, alone.
+fn lowest_one(j: usize) -> usize {
+    j & j.wrapping_neg()
 }
 
 /// Sums of weights over prefixes of the cells, for a weighted draw in a logarithm of the count.
@@ -113,7 +124,7 @@ impl Fenwick {
         for (i, w) in weights.iter().enumerate() {
             let j = i + 1;
             tree[j] += w;
-            let up = j + j.isolate_lowest_one();
+            let up = j + lowest_one(j);
             if up < tree.len() {
                 tree[up] += tree[j];
             }
@@ -125,7 +136,7 @@ impl Fenwick {
         let mut j = i + 1;
         while j < self.tree.len() {
             self.tree[j] = (i64::from(self.tree[j]) + delta) as u32;
-            j += j.isolate_lowest_one();
+            j += lowest_one(j);
         }
     }
 
@@ -134,7 +145,7 @@ impl Fenwick {
         let mut sum = 0;
         while j > 0 {
             sum += self.tree[j];
-            j -= j.isolate_lowest_one();
+            j -= lowest_one(j);
         }
         sum
     }
@@ -154,3 +165,7 @@ impl Fenwick {
         pos
     }
 }
+
+#[cfg(test)]
+#[path = "growth_tests.rs"]
+mod tests;

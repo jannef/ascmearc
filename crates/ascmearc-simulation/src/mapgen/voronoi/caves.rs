@@ -1,6 +1,6 @@
 //! Caves grown from the regions the rooms use (#4061): the stairs are given,
-//! and every step finds what it needs by construction. The rock and its caves are [`Rock`]'s
-//! (`rock.rs`), which knows nothing of the game; this asks for them and puts them on the canvas.
+//! and every step finds what it needs by construction. The rock and its caves are [`Rock`]'s,
+//! which knows nothing of the game; this asks for them and puts them on the canvas.
 //!
 //! 1. Every cave asks for a number of cells: the stairs' first, then more, on points that fall
 //!    anywhere, until they ask for the floor's `cover`.
@@ -10,17 +10,17 @@
 //!    is dug, the entrances of the hand-made rooms too.
 //! 4. On a floor that is `one_way`, only the caves on the way between the stairs and those beside
 //!    it are kept, and no cell is ever opened that would close a ring.
-//! 5. Each region is worn into its style, one of those the floor names (`wear.rs`).
+//! 5. Each region is worn into its style, one of those the floor names ([`Rock::wear`]).
 
-use super::rock::{LEAST, NOBODY, Rock};
 use super::{Rect, Stands, given_stairs, hand_made, place_stairs};
 use crate::content::{CavesParams, StairsDir};
 use crate::geom::{Dir, Pos};
-use crate::mapgen::local::noise;
 use crate::mapgen::stairs::Given;
 use crate::mapgen::{Canvas, Needs, caves, vault};
 use crate::rng::Rng;
-use ascmearc_floors::regions;
+use ascmearc_floors::noise;
+use ascmearc_floors::regions::{self, NOBODY};
+use ascmearc_floors::rock::{LEAST, Rock};
 use ascmearc_floors::search::walks;
 
 pub(in crate::mapgen) fn build(
@@ -34,7 +34,8 @@ pub(in crate::mapgen) fn build(
     for (door, out) in doors {
         rock.open(door.step(out))?;
     }
-    let smooth = noise::field(rng, canvas.width(), canvas.height(), &[(4, 1)]);
+    let size = (canvas.width(), canvas.height());
+    let smooth = noise::field(|n| rng.below(n), size, &[(4, 1)]);
     rock.wear((&smooth, noise::MAX), |n| rng.below(n));
     let floor = canvas.pal.floor;
     for q in rock.cells(|c| c != NOBODY) {
@@ -121,7 +122,7 @@ fn lay_out<'a>(
             points.remove(taken);
         }
     }
-    let blobs = noise::field(rng, size.0, size.1, &[(4, 1)]);
+    let blobs = noise::field(|n| rng.below(n), size, &[(4, 1)]);
     let content = canvas.content;
     let nets: Vec<_> = (p.styles.iter())
         .map(|&(weight, style)| (weight, &content.cave_style(style).net))

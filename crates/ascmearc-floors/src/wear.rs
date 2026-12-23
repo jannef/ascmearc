@@ -1,4 +1,5 @@
-//! The grown caves worn into a style (`data/rules/cave_styles.toml`): a small neural cellular
+//! The grown caves of [`crate::rock`] worn into a style, the weights of a net trained on drawings
+//! of it: a small neural cellular
 //! automaton. For a few rounds every cell, in shuffled order, asks one net whether to open, to
 //! close, or to stay. It sees how much floor lies in three rings round it, a smooth noise, a noise
 //! of its own, and what it remembers of the rounds before; some also how the floor runs.
@@ -14,11 +15,12 @@
 //! The stairs with the cells round them and the ground of hand-made rooms are not asked. All of it
 //! is whole numbers, 12 bits after the point.
 
-use super::rock::{NOBODY, Rock};
-use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
-use crate::mapgen::CARDINALS;
-use serde::Deserialize;
+use crate::regions::NOBODY;
+use crate::rock::Rock;
+use crate::{CARDINALS, Dir, Grid, Pos};
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
 
 const BITS: u32 = 12;
 const ONE: i64 = 1 << BITS;
@@ -31,19 +33,21 @@ const RINGS: [i32; 3] = [2, 10, 27];
 const ALONG: i32 = 3;
 
 /// A style: a net of one hidden layer.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
 pub struct Net {
     /// How uneven the rock is that its caves grow in, in percent: what it was trained on.
     pub rough: u32,
+    /// The cells of its hidden layer.
     pub hidden: usize,
     /// What a cell remembers from round to round, each an answer and an input.
     pub memories: usize,
     /// Whether it sees the floor along its row and along its column apart.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub directional: bool,
     /// Whether it sees how far it is from the middle of its region's cave, across and down.
-    #[serde(default)]
+    #[cfg_attr(feature = "serde", serde(default))]
     pub placed: bool,
     /// In 4096ths, layer by layer and cell by cell, each cell's constant last.
     pub weights: Vec<i32>,
@@ -57,7 +61,8 @@ impl Net {
         (inputs + 1) * self.hidden
     }
 
-    pub(crate) fn check(&self) -> Result<(), String> {
+    /// Whether it has as many weights as its shape needs, and else what is wrong with it.
+    pub fn check(&self) -> Result<(), String> {
         let want = self.first() + (self.hidden + 1) * (1 + self.memories);
         match self.weights.len() {
             _ if self.rough > 1000 => Err("`rough` is at most 1000".into()),
