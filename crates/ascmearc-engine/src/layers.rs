@@ -163,6 +163,9 @@ pub struct ConsoleParams {
     /// shade; the UI's has none.
     pub snow_color: [f32; 3],
     pub snow_shade: [f32; 3],
+    /// How much deeper, as a share, the snow is drawn at a point shut in by solid cells all
+    /// round ([`Solid`]) than in the open; 0 is off.
+    pub snow_drift: f32,
     /// The ground's noise profiles ([`Cells::ground`]), two rows each: the factors of a
     /// colour's linear channels where the noise fields are lowest and where highest; the first
     /// row's alpha is the share of the fine field in the noise, the rest the broad one's.

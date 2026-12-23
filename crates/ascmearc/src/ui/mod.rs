@@ -592,11 +592,13 @@ fn draw_map(
         let c = crate::render::particles::linear(air.color);
         grid.air = ([air.dim, air.glow], [c.red, c.green, c.blue]);
     }
-    grid.snow = snow_def.map_or([[0.0; 3]; 2], |def| {
-        [def.color, def.shade].map(|c| {
+    grid.snow = snow_def.map_or_else(Default::default, |def| {
+        let colors = [def.color, def.shade].map(|c| {
             let c = crate::render::particles::linear(c);
             [c.red, c.green, c.blue]
-        })
+        });
+        let drift = if grid.shadows { def.drift } else { 0 };
+        (colors, f32::from(drift) / 100.0)
     });
     if grid.solid != solid {
         (grid.solid, grid.solid_sent) = (solid, false);

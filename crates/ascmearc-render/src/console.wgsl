@@ -73,6 +73,8 @@ struct ConsoleParams {
     // how much of the point lights' light it gives back, in `air_color` (linear); 0 off.
     air_dim: f32,
     air_glow: f32,
+    // How much deeper snow lies shut in all round than in the open (`field`'s red); 0 off.
+    snow_drift: f32,
     air_color: vec4<f32>,
     // The snow on the ground (`snow_white`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
@@ -478,7 +480,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let snow = cell_snow(facts);
     if snow.r > 0u {
         let trodden = cell_trodden(facts);
-        let cm = f32(snow.r) * 0.2 * mix(1.0, TRODDEN_COVER, trodden);
+        // Drifted toward the solid, in proportion, so a dusting stays one; a trail has no drift.
+        let drift = params.snow_drift * field.r;
+        let cm = f32(snow.r) * 0.2 * mix(1.0 + drift, TRODDEN_COVER, trodden);
         // Patches a cell or two across, ragged at their edges.
         let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);

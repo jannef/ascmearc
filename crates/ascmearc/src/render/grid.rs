@@ -44,10 +44,10 @@ pub struct MapGrid {
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; all 0 with it off.
     pub air: ([f32; 2], [f32; 3]),
-    /// The snow's linear colours for the shader, in full light and in shade
+    /// The snow's linear colours for the shader, in full light and in shade, and its drift
     /// (`ConsoleParams::snow_*`; `[snow]` in `data/weather.toml`), with the snow on the cells
-    /// (`Console::set_ground`).
-    pub snow: [[f32; 3]; 2],
+    /// (`Console::set_ground`). No drift without [`MapGrid::shadows`].
+    pub snow: ([[f32; 3]; 2], f32),
     /// The ground's noise profiles for the shader (`ConsoleParams::ground`), which the cells
     /// name (`Console::set_ground`).
     pub ground: [[f32; 4]; 2 * crate::frontend::GROUND_PROFILES],

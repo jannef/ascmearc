@@ -328,12 +328,14 @@ impl Rendering {
                 air_color: [0.0; 3],
                 snow_color: [0.0; 3],
                 snow_shade: [0.0; 3],
+                snow_drift: 0.0,
                 ground: Default::default(),
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
         let ui = params(console, layout.origin, screen, false, false);
         let ([air_dim, air_glow], air_color) = grid.air;
+        let ([snow_color, snow_shade], snow_drift) = grid.snow;
         let map = frontend::ConsoleParams {
             level_origin: grid.level_origin.to_array(),
             dim,
@@ -346,8 +348,9 @@ impl Rendering {
             air_dim,
             air_glow,
             air_color,
-            snow_color: grid.snow[0],
-            snow_shade: grid.snow[1],
+            snow_color,
+            snow_shade,
+            snow_drift,
             ground: grid.ground,
             ..params(
                 &grid.console,

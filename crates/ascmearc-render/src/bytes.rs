@@ -126,6 +126,7 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .f32("occlusion", p.occlusion)
         .f32("air_dim", p.air_dim)
         .f32("air_glow", p.air_glow)
+        .f32("snow_drift", p.snow_drift)
         .vec4("air_color", rgb(p.air_color))
         .vec4("snow_color", rgb(p.snow_color))
         .vec4("snow_shade", rgb(p.snow_shade))
