@@ -9,8 +9,10 @@
 //!   is solid rock (`void`) behind a rim of its face (`wall`), so the side the land sees is a
 //!   cliff to dig into, with ore veins in the rock (`vein.rs`'s growth) at the danger of its
 //!   square, drawn from its own stream (`veins/rock:x,y,z`, never from visit order). Its record
-//!   is underground: a dungeon's kind, no sky, the fixed temperature below. The same chunk
-//!   fills the depths (U1);
+//!   is underground: a dungeon's kind, no sky, the fixed temperature below;
+//! - **the rock of the depths** (`rock:x,y,z`, z from 2; [`deep_rock`]): the same, but with no rim,
+//!   as only more rock or a floor lies beside it. A long stair passes it in a shaft nothing breaks,
+//!   and nothing breaks a closed column's rock at all;
 //! - **the pass** (`local:x,y`, O15): the rock chunk's rock with a way cut through it ([`pass`]),
 //!   under the open sky; the map's named place on its square (Beorggeat) lies on the cells of
 //!   its mouth (O17b, §9.6).
@@ -20,13 +22,20 @@
 //! (`local/course.rs`, `local/crossing.rs`).
 
 use super::local::Fall;
+use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
-use crate::chunk::Chunk;
+use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_rock};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
+
+/// The rock of a closed column.
+const CLOSED: &str = "adamant";
+
+/// The masonry a stair passes a depth in.
+const SHAFT: &str = "stairwell";
 
 /// The terrain of the pass's way out at its mouth ([`pass`]).
 const WAY_OUT: &str = "way_out";
@@ -40,7 +49,7 @@ pub(super) fn make(
     id: &str,
     (size, fall): ((i32, i32), &Fall),
 ) -> Option<Result<Terrain, GenError>> {
-    if let Some((c, _)) = parse_rock(id) {
+    if let Some((c, 0)) = parse_rock(id) {
         return Some(rock(content, seed, (id, c), size));
     }
     let pos = crate::content::parse_local_area(id)?;
@@ -87,6 +96,32 @@ fn rock(
     let pal = Palette::resolve(content)?;
     let mut terrain = faced(&pal, size, |_| false);
     veins(content, seed, (id, c), &pal, &mut terrain);
+    let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// The rock of chunk `c` at depth `z` (its key `id`), with the shafts of the run's `plan` in it
+/// (module docs).
+pub(super) fn deep_rock(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    (id, c, z): (&str, Chunk, i32),
+    plan: &Plan,
+) -> Result<Terrain, GenError> {
+    let pal = Palette::resolve(content)?;
+    let named = |t: &str| {
+        (content.terrain_id(t))
+            .ok_or_else(|| GenError::Content(format!("the rock needs terrain `{t}`")))
+    };
+    let closed = (content.world_of(campaign)).is_some_and(|w| w.places().closed.contains(&c));
+    let mut terrain = Grid::new(CHUNK, CHUNK, if closed { named(CLOSED)? } else { pal.void });
+    if !closed {
+        veins(content, seed, (id, c), &pal, &mut terrain);
+    }
+    let (o, shaft) = (c.origin(), named(SHAFT)?);
+    for stair in plan.stairs_at(c, z) {
+        terrain.set(Pos::new(stair.cell.x - o.x, stair.cell.y - o.y), shaft);
+    }
     let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
     Ok(Terrain::local(seed, template, Vec::new()))
 }

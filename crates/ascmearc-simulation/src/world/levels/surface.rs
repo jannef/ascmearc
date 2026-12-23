@@ -20,7 +20,7 @@
 //! square of the map's own ([`Content::surface_square`]: its land, a lake's or a river's fill, a
 //! mountain's rock chunk, §9.2) is made at 120 × 120 by the square generator
 //! ([`crate::mapgen::square_terrain`], its streams read from the run's drainage, made once as
-//! the world is made or loaded, `World::fall`), its contents drawn as it is committed, from the run as it
+//! the world is made or loaded, `World::lay`), its contents drawn as it is committed, from the run as it
 //! stands ([`World::as_now`], the [`crate::mapgen::Visit`]), its actors numbered from the next
 //! id, and the whole stamped at its chunk's origin (`world/turn/stamp.rs`) under its own record
 //! (its static lights and its spawner's walkable cells counted; a fill or rock named as the map
@@ -36,43 +36,56 @@
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
 //! A made square the anchor leaves outside the 5 × 5 is
 //! stored, and loaded back when it comes into it again (`evict.rs`).
+//!
+//! **The depths**, `world:2` and down ([`world_level`]), load the same way. A chunk no place owns
+//! is rock ([`Content::world_square`]), its record `rock` as a mountain's is.
 
 use super::travel::{made_place, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, LevelKind, Placed, SURFACE, centred};
+use crate::content::{Content, LevelKind, Placed, SURFACE, centred, world_depth};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
 use crate::light::{Light, RING};
-use crate::mapgen::Fall;
 use crate::time::GameTime;
 use crate::world::turn::record::Residency;
 use crate::world::turn::stamp::shifted;
 use crate::world::{ChunkRecord, LevelState, Terrain, World, WorldError, WorldState};
 use std::collections::BTreeMap;
 
-/// The surface of campaign `campaign` at `now`, nothing of it made: as large as its overworld
-/// map in chunks, under a record of its own named as the map is (its chunks' records name their
-/// squares). `None` for a campaign with no overworld.
-pub(in crate::world) fn surface(
+/// What the open rock is called.
+fn rock_name() -> Phrase {
+    Phrase::id("terrain:void".to_owned())
+}
+
+/// The level of campaign `campaign`'s world at depth `z` (0 its surface) at `now`, nothing of it
+/// made: as large as its overworld map in chunks, under a record of its own, the surface's named as
+/// the map is (its chunks' records name their squares). `None` for a campaign with no overworld.
+pub(in crate::world) fn world_level(
     content: &Content,
-    (campaign, now): (&str, GameTime),
+    (campaign, z, now): (&str, i32, GameTime),
 ) -> Option<LevelState> {
     let map = content.overworld_of(campaign)?;
-    let record = ChunkRecord {
-        id: Ident::new(SURFACE),
-        name: Name::new(
+    let (kind, name, ground_noise_pct) = match z {
+        0 => (
+            LevelKind::Outdoor,
             (content.said_level_name(campaign, &map.id))
                 .unwrap_or_else(|| Phrase::literal(&map.name).into()),
+            map.ground_noise_pct,
         ),
-        kind: LevelKind::Outdoor,
+        _ => (LevelKind::Dungeon, rock_name().into(), 100),
+    };
+    let record = ChunkRecord {
+        id: Ident::new(&format!("world:{z}")),
+        name: Name::new(name),
+        kind,
         ambient: Light::DARK,
         statics: BTreeMap::new(),
         floor: None,
         seals: Default::default(),
         no_teleport: false,
         item_level: 1,
-        ground_noise_pct: map.ground_noise_pct,
+        ground_noise_pct,
         pervading: None,
         temperature: None,
         ice_until: crate::ice::tick_floor(now),
@@ -210,15 +223,15 @@ impl World {
                 }
             }
         }
-        let Some(fall) = &self.fall else {
+        let (Some(lay), Some(z)) = (&self.lay, world_depth(id)) else {
             return;
         };
         let (campaign, seed) = (&self.state.campaign, self.state.seed);
         let keys = (wanted.into_iter())
-            .filter_map(|c| self.content.surface_square(campaign, c))
+            .filter_map(|c| self.content.world_square(campaign, (c, z)))
             .map(|square| (campaign.clone(), seed, square))
             .collect();
-        self.worker.ask((&self.content, fall), keys);
+        self.worker.ask((&self.content, lay), keys);
     }
 
     /// The unmade land squares around world-sized level `id`'s anchor, in world-coordinate order:
@@ -245,7 +258,7 @@ impl World {
         a: Chunk,
         keep: impl Fn(Chunk, Residency) -> bool,
     ) -> Vec<Chunk> {
-        let Some(level) = self.state.levels.get(id) else {
+        let (Some(level), Some(z)) = (self.state.levels.get(id), world_depth(id)) else {
             return Vec::new();
         };
         let (wide, high) = (level.width() / CHUNK, level.height() / CHUNK);
@@ -255,39 +268,42 @@ impl World {
             .filter(|&c| keep(c, level.residency(c)))
             .filter(|&c| {
                 (self.content)
-                    .surface_square(&self.state.campaign, c)
+                    .world_square(&self.state.campaign, (c, z))
                     .is_some()
             })
             .collect()
     }
 
-    /// Makes the square chunk `c` of the surface holds, if it holds one the walk makes, and stamps
-    /// it into world-sized level `on` (module docs). Returns its start, moved to the chunk (a fill
+    /// Makes the square chunk `c` of world-sized level `on` holds, if it holds one the walk makes,
+    /// and stamps it there (module docs). Returns its start, moved to the chunk (a fill
     /// or rock has none).
     fn make_square(&mut self, on: &str, c: Chunk) -> Option<Pos> {
         let content = self.content.clone();
-        let id = content.surface_square(&self.state.campaign, c)?;
+        let z = world_depth(on)?;
+        let id = content.world_square(&self.state.campaign, (c, z))?;
         let at = (self.state.campaign.as_str(), self.state.seed);
         // Made ahead by the worker, or now (`worker.rs`): the same terrain either way.
         let key = (at.0.to_owned(), at.1, id.clone());
-        let fall = self.fall.clone()?;
-        // The run's fall is the one its campaign and seed make (debug builds; `World::fall`).
+        let lay = self.lay.clone()?;
+        // The run's fall is the one its campaign and seed make (debug builds; `World::lay`).
         debug_assert!(
-            Fall::of_world(&content, at.0, at.1).as_ref() == Some(&*fall),
+            crate::mapgen::Fall::of_world(&content, at.0, at.1).as_ref() == Some(&lay.fall),
             "the run's fall is stale"
         );
         let terrain = match self.worker.take(&key) {
             Some(made) => made,
-            None => crate::mapgen::square_terrain(&content, at, &id, (CHUNK, CHUNK), &fall).ok()?,
+            None => lay.terrain(&content, at, &id).ok()?,
         };
         // Its base, kept while it is loaded: what storing it reads (`evict.rs`).
-        let base = (on == SURFACE).then(|| terrain.template().terrain.cells().into());
+        let base = Some(terrain.template().terrain.cells().into());
         let template = self.as_now(&id, |visit| {
             crate::mapgen::contents(&content, terrain, visit)
         });
         // A hand-made level's square is the level, the land made round it (`placed.rs`); its land
         // alone while the level is one of its own in the run, its people there (module docs).
-        let holds = content.placed_at(&self.state.campaign, c);
+        let holds = (z == 0)
+            .then(|| content.placed_at(&self.state.campaign, c))
+            .flatten();
         let level = match holds {
             Some(Placed::Level(level, map)) if !self.state.levels.contains_key(level) => Some((
                 level,
@@ -311,6 +327,7 @@ impl World {
         // by its map square's name, an entrance by its location's if it has one.
         let named = match holds {
             Some(Placed::Entrance(link)) => link.name.clone(),
+            _ if z != 0 => Some(rock_name().into()),
             _ => None,
         };
         if level.is_none()
@@ -321,7 +338,7 @@ impl World {
         }
         // A town's outskirts are the town's place: its record's id and name, so a step between
         // them is no arrival, and its item level.
-        let world = content.world_of(&state.campaign);
+        let world = content.world_of(&state.campaign).filter(|_| z == 0);
         if let Some((town, _)) = world.and_then(|w| w.outskirts(c))
             && let Some(level) = content.level(town)
         {

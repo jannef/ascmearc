@@ -99,6 +99,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
+pub(crate) use plan::Lay;
 
 /// The generators' version: bumped by any change to what a generator makes from a seed and a
 /// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a

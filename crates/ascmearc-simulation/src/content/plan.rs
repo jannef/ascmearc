@@ -58,6 +58,8 @@ pub(crate) struct Places {
     pub stairs: Vec<Stair>,
     /// Each two places a passage joins.
     pub passages: Vec<(String, String)>,
+    /// The columns nothing digs into: under an endless branch's entrance.
+    pub closed: BTreeSet<Chunk>,
 }
 
 /// The cells of a map of `size` whose top-left chunk is `chunk`: centred in the chunks it covers.
@@ -266,12 +268,12 @@ impl Places {
                 .branch_level(to)
                 .is_some_and(|(d, _)| d.endless.is_some())
         };
-        let closed: BTreeSet<Chunk> = (locations.iter())
+        self.closed = (locations.iter())
             .filter(|(_, to)| endless(to))
             .map(|(c, _)| *c)
             .collect();
         if let Some(((z, c), id)) =
-            (self.owners.iter()).find(|((z, c), _)| *z > 0 && closed.contains(c))
+            (self.owners.iter()).find(|((z, c), _)| *z > 0 && self.closed.contains(c))
         {
             return Err(format!(
                 "`{id}` at chunk ({}, {}), depth {z}: nothing lies under the entrance of an \

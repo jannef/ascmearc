@@ -5,8 +5,7 @@
 //! starts with a worker of its own, idle.
 //!
 //! A square's terrain is a pure function of the campaign, the run's seed, and the square
-//! ([`crate::mapgen::square_terrain`], with the run's fall, which the world hands the thread as
-//! it starts); its contents are drawn in the turn, from the run as it
+//! ([`Lay::terrain`], which the world hands the thread as it starts); its contents are drawn in the turn, from the run as it
 //! stands ([`crate::mapgen::contents`]), and the worker never makes them. So the action that
 //! commits a square takes the terrain the worker made, waits for the one it is making, or makes
 //! it itself, and the state is the same whichever it does: the worker's timing changes how long
@@ -18,7 +17,7 @@
 
 use crate::chunk::Chunk;
 use crate::content::Content;
-use crate::mapgen::{Fall, Terrain};
+use crate::mapgen::{Lay, Terrain};
 use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::{
@@ -121,11 +120,11 @@ impl Worker {
 
     /// Asks for `wanted`, first first, in place of what was asked before: a square made and
     /// still wanted is kept, one no longer wanted is dropped, and the thread starts on the first
-    /// still to make. Started on the first ask, making with `content` and the run's `fall`; on
+    /// still to make. Started on the first ask, making with `content` and the run's `lay`; on
     /// the web, or when off, nothing.
     pub(in crate::world) fn ask(
         &mut self,
-        (content, fall): (&Arc<Content>, &Arc<Fall>),
+        (content, lay): (&Arc<Content>, &Arc<Lay>),
         wanted: Vec<Key>,
     ) {
         if wanted == self.asked || self.off {
@@ -137,7 +136,7 @@ impl Worker {
                 return;
             }
             let shared = &(self.thread)
-                .get_or_insert_with(|| start(content.clone(), fall.clone()))
+                .get_or_insert_with(|| start(content.clone(), lay.clone()))
                 .0;
             let mut jobs = lock(shared);
             jobs.made.retain(|key, _| wanted.contains(key));
@@ -147,7 +146,7 @@ impl Worker {
             shared.wake.notify_all();
         }
         #[cfg(target_arch = "wasm32")]
-        let _ = (content, fall);
+        let _ = (content, lay);
         self.asked = wanted;
     }
 
@@ -212,14 +211,14 @@ fn lock(shared: &Shared) -> MutexGuard<'_, Jobs> {
     shared.jobs.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Starts the thread, making with `content` and the run's `fall`.
+/// Starts the thread, making with `content` and the run's `lay`.
 #[cfg(not(target_arch = "wasm32"))]
-fn start(content: Arc<Content>, fall: Arc<Fall>) -> Thread {
+fn start(content: Arc<Content>, lay: Arc<Lay>) -> Thread {
     let shared = Arc::new(Shared::default());
     let theirs = shared.clone();
     let spawned = std::thread::Builder::new()
         .name("squares".into())
-        .spawn(move || work(&theirs, (&content, &fall)));
+        .spawn(move || work(&theirs, (&content, &lay)));
     if spawned.is_err() {
         // No thread to be had: nothing is ever made ahead, and every action makes its own.
         lock(&shared).closed = true;
@@ -229,7 +228,7 @@ fn start(content: Arc<Content>, fall: Arc<Fall>) -> Thread {
 
 /// The thread: makes each square waiting, first first, until the world is gone.
 #[cfg(not(target_arch = "wasm32"))]
-fn work(shared: &Shared, (content, fall): (&Content, &Fall)) {
+fn work(shared: &Shared, (content, lay): (&Content, &Lay)) {
     loop {
         let key = {
             let mut jobs = lock(shared);
@@ -245,9 +244,8 @@ fn work(shared: &Shared, (content, fall): (&Content, &Fall)) {
             }
         };
         let (campaign, seed, id) = &key;
-        let size = (crate::chunk::CHUNK, crate::chunk::CHUNK);
         let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            crate::mapgen::square_terrain(content, (campaign, *seed), id, size, fall).ok()
+            lay.terrain(content, (campaign, *seed), id).ok()
         }));
         let mut jobs = lock(shared);
         jobs.making = None;
