@@ -1248,9 +1248,12 @@ fn a_spawn_may_be_placed_with_statuses() {
     let spawn = &content.level("stream").unwrap().creatures[0];
     let id = |name: &str| content.status_id(name).unwrap();
     assert_eq!(spawn.status, [(id("blessed"), 1), (id("weakened"), 2)]);
+    let max = content.status(id("blessed")).max;
+    let over = format!("\"blessed*{}\"", max + 1);
+    let most = format!("more than its {max} degrees");
     for (status, why) in [
         ("\"blest\"", "unknown status `blest`"),
-        ("\"blessed*4\"", "more than its 3 degrees"),
+        (&over, &most),
         ("\"blessed*0\"", "count must be"),
     ] {
         let legend = format!("{kobold}, status = [{status}] }}\n");
