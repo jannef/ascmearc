@@ -107,7 +107,7 @@ pub(crate) use plan::Lay;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 52;
+pub const MAPGEN_VERSION: u32 = 53;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -661,18 +661,19 @@ pub fn terrain(
 /// §3.1, §9.2; `world/levels/surface.rs`, [`Content::surface_square`]): a land square, the local
 /// area `local:x,y` as [`terrain`] makes it at [`local::SIZE`]; a lake's or a river's, the fill;
 /// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`). Its streams are read from `fall`, the
-/// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run.
+/// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run; a
+/// location's entrance stands at `way_in`, else in the middle.
 pub(crate) fn square_terrain(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    fall: &Fall,
+    (fall, way_in): (&Fall, Option<Pos>),
 ) -> Result<Terrain, GenError> {
     if let Some(made) = fill::make(content, at, id, (size, fall)) {
         return made;
     }
-    local::make_square(content, at, id, size, fall)
+    local::make_square(content, at, id, size, (fall, way_in))
 }
 
 /// [`terrain`], counting into `effort` what it takes.
@@ -772,7 +773,8 @@ fn terrain_counting(
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
-            _ if last => caves::open(&mut canvas, &mut rng, (needs, given.as_ref())),
+            _ if last => (given.as_ref())
+                .and_then(|given| caves::open(&mut canvas, &mut rng, (needs, given))),
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => (given.as_ref())

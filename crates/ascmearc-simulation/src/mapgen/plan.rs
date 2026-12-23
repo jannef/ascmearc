@@ -5,7 +5,9 @@
 use super::local::Fall;
 use super::{GenError, Shape, Terrain, fill, passage, square_terrain, stairs};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, Placement, Stair, crossings, parse_rock, rock_id, turned_template};
+use crate::content::{
+    Content, Placement, Stair, crossings, parse_local_area, parse_rock, rock_id, turned_template,
+};
 use crate::geom::Pos;
 use crate::rng::Rng;
 
@@ -37,7 +39,10 @@ impl Lay {
         match (parse_rock(id), place) {
             (Some((c, z)), _) if z != 0 => fill::deep_rock(content, at, (id, c, z), &self.plan),
             (_, Some(place)) if place.z != 0 => self.place(content, at, (id, place)),
-            _ => square_terrain(content, at, id, (CHUNK, CHUNK), &self.fall),
+            _ => {
+                let way_in = parse_local_area(id).and_then(|p| self.plan.way_in(p));
+                square_terrain(content, at, id, (CHUNK, CHUNK), (&self.fall, way_in))
+            }
         }
     }
 
@@ -95,7 +100,6 @@ impl Plan {
                 let Some(place) = world.place(&id) else {
                     break;
                 };
-                // A castle no site passes for has no stair to share.
                 let given = given.unwrap_or_default();
                 let (way_in, on) = match def.tower {
                     Some(_) => (given.down, given.up),
@@ -131,6 +135,15 @@ impl Plan {
             .filter_map(passage)
             .collect();
         Some(Self { stairs, passages })
+    }
+
+    /// Where in map square `at` the way down into the place under it stands, in the square's own
+    /// cells: over that place's `<`. `None` where none leads to a floor the plan holds.
+    fn way_in(&self, at: Pos) -> Option<Pos> {
+        let c = Chunk::new(at.x, at.y);
+        let stair = self.stairs_at(c, 0).find(|s| s.z.0 == 0)?;
+        let o = c.origin();
+        Some(Pos::new(stair.cell.x - o.x, stair.cell.y - o.y))
     }
 
     /// The stairs that stand in chunk `c` at depth `z`, those that only pass it with them.

@@ -2,8 +2,9 @@
 //! §9.4; [`crate::content::Placed`]), stamped as the
 //! square is made on the surface (`world/levels/surface.rs`), never in a local area of the map:
 //!
-//! - **a location's entrance** in the middle of its square, laid for good after the roads, which
-//!   end at it; a hidden location's is the land's plain ground there until revealed;
+//! - **a location's entrance**, over the `<` of the floor under it (`mapgen/plan.rs`), or in the
+//!   middle of its square with none there, laid for good after the roads, which end at it; a
+//!   hidden location's is the land's plain ground there until revealed;
 //! - **a hand-made level**, centred: while the land is made, the level's map is a block laid for
 //!   good, its outermost ring as the map has it and the rest `void`, so the land grows round it,
 //!   joins every pocket to its ring, and is checked as any square (the level is whole and joined
@@ -35,21 +36,28 @@ use std::collections::BTreeMap;
 pub(super) enum Stamp<'a> {
     /// A hand-made level with its top-left cell at `at`.
     Level { map: &'a LevelTemplate, at: Pos },
-    /// A location's entrance in the middle: its terrain, or (hidden) `None`: the plain ground.
-    Entrance(Option<TerrainId>),
+    /// A location's entrance: its cell and terrain, or (hidden) `None`: the plain ground.
+    Entrance(Pos, Option<TerrainId>),
 }
 
 impl<'a> Stamp<'a> {
     /// What `placed` stamps in a `size` square whose overworld cell is `cell` (a location's
-    /// terrain); `None` for a level that does not fit with its margin.
-    pub(super) fn of(placed: Placed<'a>, cell: TerrainId, size: (i32, i32)) -> Option<Self> {
+    /// terrain), its entrance at `way_in` or in the middle; `None` for a level that does not fit
+    /// with its margin.
+    pub(super) fn of(
+        placed: Placed<'a>,
+        cell: TerrainId,
+        size: (i32, i32),
+        way_in: Option<Pos>,
+    ) -> Option<Self> {
+        let at = way_in.unwrap_or(Pos::new(size.0 / 2, size.1 / 2));
         match placed {
             Placed::Level(_, map) => fits(map, size).then(|| Stamp::Level {
                 map,
                 at: centred(size, dims(map)),
             }),
-            Placed::Entrance(_) => Some(Stamp::Entrance(Some(cell))),
-            Placed::Hidden(_) => Some(Stamp::Entrance(None)),
+            Placed::Entrance(_) => Some(Stamp::Entrance(at, Some(cell))),
+            Placed::Hidden(_) => Some(Stamp::Entrance(at, None)),
         }
     }
 }
@@ -291,16 +299,19 @@ fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), widt
     }
 }
 
-/// Lays a location's entrance in the middle of the square (module docs): `terrain`, or (hidden)
-/// the plain ground, laid for good with open ground round it. Returns its cell.
-pub(super) fn entrance(land: &mut Land, terrain: Option<TerrainId>) -> Pos {
-    let c = land.center();
+/// Lays a location's entrance at `c` (module docs): `terrain`, or (hidden) the plain ground, laid
+/// for good with open dry ground round it.
+pub(super) fn entrance(land: &mut Land, c: Pos, terrain: Option<TerrainId>) {
     land.set(c, terrain.unwrap_or(land.ground));
     land.set_claim(c, Claim::Fixed);
     for d in Dir::ALL {
-        land.keep_clear(c.step(d));
+        let q = c.step(d);
+        // The pond of a stream, laid before it, may reach here.
+        if land.is_water(q) {
+            land.set(q, land.ground);
+        }
+        land.keep_clear(q);
     }
-    c
 }
 
 /// Lays the whole of the level `map` at `at` into `template`, the land made round it: every

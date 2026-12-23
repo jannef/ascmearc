@@ -60,7 +60,7 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
     let cave = ("lytelscraef", "size = [60, 30]");
     let bottom = ("lytelscraef", "from = 3");
     let hir = ("skeul_hir", "chunk = [0, -1]");
-    let out = ("utgang", "chunk = [-5, 4]");
+    let out = ("utgang", "size = [80, 30]");
     for ((file, from), to, refusal) in [
         (
             hir,
@@ -95,7 +95,11 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "size = [60, 30]\nchunk = [38, 25]",
             "under the entrance of an endless branch",
         ),
-        (out, "chunk = [-4, 4]", "they do not lie side by side"),
+        (
+            out,
+            "size = [80, 30]\nchunk = [1, 0]",
+            "does not lie under its entrance's square",
+        ),
     ] {
         let path = format!("campaigns/ascmearc/data/dungeons/{file}.toml");
         let said = scene("").edit(&path, from, to).refusal();
@@ -109,14 +113,15 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
     let room = "[[room]]\neffect = \"hearth\"\narea = [2, 2, 8, 8]\n\n[burial]";
     let said = scene("").edit(&path, "[burial]", room).refusal();
     assert!(said.contains("turned any way it may be"), "{said}");
-    // Under the drake, its stairs would pass through every floor of the mine.
-    let path = "campaigns/ascmearc/data/dungeons/utgang.toml";
-    let said = (scene("").edit(path, "chunk = [-5, 4]", "chunk = [-6, 4]"))
-        .edit(path, "z = 8", "z = 26")
-        .edit(path, "z = 16", "z = 28")
-        .edit(path, "z = 24", "z = 30")
+    // The stair to the second floor would pass through the third.
+    let path = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
+    let said = (scene("").edit(path, "from = 2", "from = 2\nz = 6"))
+        .edit(path, "from = 3", "from = 3\nz = 4")
         .refusal();
-    assert!(said.contains("at z = 2, where `fyrdelf:1` is"), "{said}");
+    assert!(
+        said.contains("at z = 4, where `lytelscraef:3` is"),
+        "{said}"
+    );
 }
 
 #[test]

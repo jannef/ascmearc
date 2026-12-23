@@ -94,7 +94,8 @@ fn a_made_square_holds_its_generated_terrain_and_creatures_at_its_chunks_origin(
     let c = anchor(&w);
     let id = format!("local:{},{}", c.x, c.y);
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let terrain = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(&w));
+    let terrain =
+        crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), (fall(&w), None));
     let square =
         crate::mapgen::contents(&w.content, terrain.expect("a square"), &Default::default());
     let o = c.origin();

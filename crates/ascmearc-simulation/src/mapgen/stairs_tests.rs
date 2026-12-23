@@ -43,6 +43,31 @@ fn two_floors_share_the_stair_between_them() {
     }
 }
 
+/// A castle no site passes for (its great spaces wider than its bailey) is a stack of open halls,
+/// and they share their stairs as any two floors do.
+#[test]
+fn a_castle_with_no_site_shares_its_stairs() {
+    let toml = "[[dungeon]]\nid = \"d\"\nname = \"D\"\ndepth = 2\n[dungeon.level]\n\
+                generator = { kind = \"castle\", great_least = 60 }\nsize = [120, 48]\ndanger = 1\n\
+                population = [\"rat\"]\n";
+    let content = scene("").file("data/dungeons/d.toml", toml).content();
+    let def = content.dungeon("d").expect("the castle");
+    let on_grid = |d, p: Pos| {
+        let lies = def.plan(d).expect("a floor").lies();
+        Pos::new(lies.x + p.x, lies.y + p.y)
+    };
+    for seed in 0..4 {
+        assert_eq!(castle_site(&content, seed, def), None);
+        let made =
+            |d| generate(&content, ("showcase", seed), &def.level_id(d), None).expect("made");
+        let (on, back) = (
+            made(1).way(StairsDir::Down, "d:2").expect("down"),
+            made(2).way(StairsDir::Up, "d:1").expect("up"),
+        );
+        assert_eq!(on_grid(1, on), on_grid(2, back), "seed {seed}");
+    }
+}
+
 #[test]
 fn a_floor_its_stairs_can_never_suit_is_refused() {
     let branch = |head: &str, size: &str, vault: &str| {

@@ -199,7 +199,7 @@ pub(super) fn plant(land: &mut Land, fields: &Fields, woods: &Woods, rng: &mut R
 
 /// The cell nearest the square's middle among `cells` (rows count double; ties in row order).
 fn nearest_middle(land: &Land, cells: impl Iterator<Item = Pos>) -> Option<Pos> {
-    let c = land.center();
+    let c = land.center;
     cells.min_by_key(|p| {
         let (dx, dy) = (p.x - c.x, 2 * (p.y - c.y));
         (dx * dx + dy * dy, p.y, p.x)
@@ -212,7 +212,7 @@ fn nearest_middle(land: &Land, cells: impl Iterator<Item = Pos>) -> Option<Pos> 
 /// inside the rim a trail may cross ([`cost`]), each once.
 pub(super) fn attractors(land: &Land, fields: &Fields, woods: &Woods, ports: &[Port]) -> Vec<Pos> {
     let (w, h) = (land.width(), land.height());
-    let mut out = vec![land.center()];
+    let mut out = vec![land.center];
     for port in ports.iter().filter(|p| p.kind == PortKind::Way) {
         let cells = port.cells((w, h));
         out.push(cells[cells.len() / 2].step(port.side.opposite()));

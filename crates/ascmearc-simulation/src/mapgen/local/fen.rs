@@ -113,7 +113,7 @@ fn deep(land: &mut Land, fields: &Fields, fen: &Fen) {
 /// part from its first walkable rim cell.
 pub(super) fn reach_islands(land: &mut Land, deep: &[Pos]) {
     let k = land.kit;
-    let (w, h, middle) = (land.width(), land.height(), land.center());
+    let (w, h, middle) = (land.width(), land.height(), land.center);
     if deep.is_empty() {
         return;
     }

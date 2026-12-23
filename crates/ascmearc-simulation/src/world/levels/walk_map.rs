@@ -22,7 +22,7 @@
 //!   went up from. A dungeon's location square still leads into its level, by its
 //!   stairs; a hand-made level placed on the surface (`data/world.toml`) is its square, so `>` on
 //!   its map cell comes down there, and its floors' way up comes out on its stairs there
-//!   ([`World::placed_on_walk`]).
+//!   ([`World::placed_in_world`]).
 //! - **The map's marker** ([`World::mark_on_map`]): each square the player sets foot in is
 //!   marked seen on the map (§9.5), as the map marks a cell the player sees there: the square the
 //!   anchor comes to, and the one under the player when it is another (a corner cut within the
@@ -30,8 +30,8 @@
 //!   its map is made by its first `<`).
 
 use crate::action::Event;
-use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, Placement, SURFACE};
+use crate::chunk::{CHUNK, Chunk, chunks_of};
+use crate::content::{Content, Placement, SURFACE, StairsDir, StairsLink, world_depth};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::lang::{Arg, Msg};
@@ -87,33 +87,59 @@ impl World {
         }
     }
 
-    /// The square of the run's surface hand-made level `to` is placed in (`data/world.toml`),
-    /// when the run's way to it leads there: it is not a level of its own in the run (a dev
-    /// scenario that starts on it keeps it so, `surface::level_at`). Makes the surface then
-    /// ([`World::make_surface`]).
-    pub(super) fn placed_on_walk(&mut self, to: &str) -> Option<Chunk> {
+    /// The world's level place `to` lies on, and how it lies there, when the run's way to it leads
+    /// there: it is not a level of its own in the run (a dev scenario that starts on it keeps it
+    /// so, `surface::level_at`). A hand-made level on the surface (`data/world.toml`), which is
+    /// made then ([`World::make_surface`]); a place under the map, once the run has its depth.
+    pub(super) fn placed_in_world(&mut self, to: &str) -> Option<(String, Placement)> {
         if self.state.levels.contains_key(to) {
             return None;
         }
-        let c = self.content.world_of(&self.state.campaign)?.chunk_of(to)?;
-        self.make_surface().then_some(c)
+        let world = self.content.world_of(&self.state.campaign)?;
+        let (place, by_hand) = (*world.place(to)?, world.chunk_of(to).is_some());
+        let on = format!("world:{}", place.z);
+        // A branch's floor on the surface (a gate) or over it stays a level of its own.
+        let there = match place.z {
+            0 => by_hand && self.make_surface(),
+            z => z > 0 && self.state.levels.contains_key(&on),
+        };
+        there.then_some((on, place))
     }
 
-    /// Where the way up from level `from` comes out in hand-made level `to`, stamped in the world
-    /// level `on` as `lies` says: on its stairs that lead down to `from`, else at
-    /// the level's player start; `None` (the travel's own rule) if neither is there.
+    /// Where the way from place `from`, left at cell `old`, comes out in place `to`, stamped in
+    /// the world level `on` as `lies` says: on the stairs over or under that cell, else on those
+    /// that lead to `from`, else at a hand-made level's player start, else (under the map) on
+    /// its way up; `None` (the travel's own rule) if none is there.
     pub(super) fn placed_arrival(
         &self,
         to: &str,
-        from: &str,
+        (from, old): (&str, Pos),
         (on, lies): (&str, &Placement),
     ) -> Option<Pos> {
         let world = self.state.levels.get(on)?;
-        let back = (world.stairs())
-            .find(|s| s.to.as_deref() == Some(from))
-            .map(|s| s.pos);
-        let start = (self.content.level(to)?.player_start).map(|p| lies.cell(p));
-        back.or(start)
+        let made = chunks_of(lies.cells).filter_map(|c| world.chunks.get(&c));
+        let stairs: Vec<&StairsLink> = made.flat_map(|r| &r.stairs).collect();
+        let left = world_depth(&self.state.current_level);
+        let same = (stairs.iter().copied()).find(|s| left.is_some() && s.pos == old);
+        let back = same.or_else(|| (world.stairs()).find(|s| s.to.as_deref() == Some(from)));
+        let start = || Some(lies.cell(self.content.level(to)?.player_start?));
+        let up = || {
+            stairs
+                .iter()
+                .copied()
+                .find(|s| lies.z > 0 && s.dir == StairsDir::Up)
+        };
+        (back.map(|s| s.pos))
+            .or_else(start)
+            .or_else(|| Some(up()?.pos))
+    }
+
+    /// Whether the player's stairs to `to` come out on the surface, right above: from under the
+    /// map, those to the map do.
+    pub(super) fn out_of_the_deep(&mut self, to: &str) -> bool {
+        let deep = world_depth(&self.state.current_level).is_some_and(|z| z > 0);
+        let map = self.content.overworld_of(&self.state.campaign);
+        deep && map.is_some_and(|m| m.id == to) && self.make_surface()
     }
 
     /// `>` on the map's cell `at` onto the walk, saying `what` (module docs). Whether it was

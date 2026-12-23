@@ -33,9 +33,9 @@ pub(super) fn build(
 pub(super) fn open(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    (needs, given): (Needs, Option<&Given>),
+    (needs, given): (Needs, &Given),
 ) -> Option<()> {
-    voronoi::caves::open(canvas, rng, (needs, given))?;
+    voronoi::caves::open(canvas, (needs, given))?;
     let lamp_block = canvas.content.caves_params().lamp_block;
     furnish(canvas, rng, needs, (true, lamp_block))
 }

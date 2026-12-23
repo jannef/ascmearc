@@ -307,18 +307,12 @@ impl Places {
             let mut above = (first.clone(), *place);
             // The entrance, a gate where the first floor is on the surface.
             if let Some(square) = entrance(def).filter(|_| place.z != 0) {
-                let square = match chunks_of(place.cells).any(|c| c == square) {
-                    true => square,
-                    // A way out of another place (Ūtgang), reached from there: its mouth moves
-                    // over it as the underground goes live (V6), and this arm goes.
-                    false if def.below.is_some() => place.chunk(),
-                    false => {
-                        return Err(format!(
-                            "`{first}` does not lie under its entrance's square ({}, {})",
-                            square.x, square.y
-                        ));
-                    }
-                };
+                if !chunks_of(place.cells).any(|c| c == square) {
+                    return Err(format!(
+                        "`{first}` does not lie under its entrance's square ({}, {})",
+                        square.x, square.y
+                    ));
+                }
                 self.pass(&mut shafts, &first, (vec![square], 0, place.z))?;
             }
             let on = match &def.tower {

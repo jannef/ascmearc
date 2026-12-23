@@ -46,6 +46,9 @@ pub(super) struct Land<'a> {
     pub kit: Kit,
     /// Where the square lies in the world, for world fields and hashes.
     pub world: World,
+    /// What the land is laid round (its glade, its ways, its start): the square's middle, or a
+    /// location's entrance (`placed.rs`).
+    pub center: Pos,
     /// Whether the rim is sealed ([`Land::seal_rim`]).
     sealed: bool,
     /// The area's own ground.
@@ -80,6 +83,7 @@ impl<'a> Land<'a> {
             campaign: view.campaign(),
             kit,
             world,
+            center: Pos::new(width / 2, height / 2),
             sealed: false,
             ground,
             terrain: Grid::new(width, height, ground),
@@ -117,10 +121,6 @@ impl<'a> Land<'a> {
     pub fn per_cells_chance(&self, rng: &mut Rng, percent: u32) -> i32 {
         let scaled = self.per_cells(percent as i32).max(0) as u32;
         (scaled / 100) as i32 + i32::from(rng.chance(scaled % 100))
-    }
-
-    pub fn center(&self) -> Pos {
-        Pos::new(self.width() / 2, self.height() / 2)
     }
 
     pub fn in_bounds(&self, p: Pos) -> bool {

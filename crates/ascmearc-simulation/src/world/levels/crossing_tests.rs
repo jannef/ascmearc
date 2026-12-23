@@ -22,7 +22,7 @@ fn a_bridge_square_in_focus_is_made_as_its_generator_makes_it_under_the_surfaces
     assert_eq!(level.residency(BRIDGE), Residency::Loaded);
     let id = crate::content::local_area_id(Pos::new(BRIDGE.x, BRIDGE.y));
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(&w));
+    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), (fall(&w), None));
     let made = made.expect("a bridge square").template().terrain.clone();
     let o = BRIDGE.origin();
     for (p, t) in made.iter() {
