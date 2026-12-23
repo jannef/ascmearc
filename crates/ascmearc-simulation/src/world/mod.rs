@@ -401,6 +401,8 @@ pub struct WorldState {
     /// The player's steps in a row unseen by any hostile, while they wear an Approach power
     /// (`world/combat/approach.rs`).
     pub(crate) unseen_steps: u8,
+    /// The dark ground the player's exploring found last (`world/turn/explore.rs`).
+    pub(crate) gloom: turn::explore::Gloom,
     /// Every profane gift the player has ever taken, by talent id, held or lost since: none is
     /// given twice (`world/character/profane.rs`).
     pub(crate) gifts_received: BTreeSet<String>,
@@ -723,6 +725,8 @@ enum Spent {
     Run(Dir),
     /// Running to this cell (`world/turn/run_to.rs`).
     RunTo(Pos),
+    /// Exploring (`world/turn/explore.rs`).
+    Explore,
     /// A meal (see [`World::dine`]).
     Meal(health::eat::Dish),
     /// Smoking a pipe until this moment (see [`World::smoke`]).
@@ -970,6 +974,7 @@ impl World {
             uniques_offered: BTreeSet::new(),
             uniques_dropped: BTreeSet::new(),
             unseen_steps: 0,
+            gloom: Default::default(),
             gifts_received: BTreeSet::new(),
             stipend: classes::stipend::Stipend::default(),
             fund: classes::invest::Fund::default(),
@@ -1658,6 +1663,10 @@ impl World {
                 let toward = Toward::Cell(to, None, self.counts.said);
                 run = Some(Shown::Run(self.begin_run(toward)));
             }
+            Spent::Explore => {
+                let toward = Toward::Explore(self.begin_exploring());
+                run = Some(Shown::Run(self.begin_run(toward)));
+            }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
             Spent::Dig(at) => self.dig(at, &mut events),
@@ -1874,6 +1883,12 @@ impl World {
                 return self
                     .start_running_to(*to)
                     .unwrap_or_else(|why| self.refuse(why));
+            }
+            Action::Explore => {
+                return match self.explore_step() {
+                    Ok(_) => Spent::Explore,
+                    Err(why) => self.refuse(why),
+                };
             }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),

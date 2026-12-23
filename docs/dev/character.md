@@ -79,7 +79,7 @@ through them), then the rules that span modules.
 - **Every long action is `World::keep_at`**, which stops on any `say`; a worsening of hunger is
   said, so rest, eat, dig, pray, and the rest stop on it. `World::starving_stops_rest` stops a
   rest at each hit point lost to starving; bounded actions go on.
-- A run (`Action::Run`, `Action::RunToStairs`) is a `keep_at` action too, so a new interruption
+- A run (`Action::Run`, `Action::RunToStairs`, `Action::Explore`) is a `keep_at` action too, so a new interruption
   stops it as it stops a rest. A held key's repeats are single steps.
 - Presentation cannot read a food's age (`Stack::died` is crate-private); a trained eye is told
   freshness in words only.

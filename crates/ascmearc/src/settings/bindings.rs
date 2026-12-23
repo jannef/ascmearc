@@ -19,6 +19,8 @@ pub enum KeyCommand {
     /// `Run(dir)` would, for a numpad on its own device too, whose keys never carry the Alt held
     /// on another keyboard; then a stairs key, a place, or look mode.
     RunPrefix,
+    /// Explore (`Action::Explore`).
+    Explore,
     /// Wait a turn, which is searching the cells around the player for secret doors and hidden
     /// traps (one action, `Action::Wait`).
     Wait,

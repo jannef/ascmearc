@@ -32,6 +32,7 @@ bar, and the info pages.
 | [Run](turns.md#running) (step after step until something stops you) | `Alt` with a movement key (`Option` on a Mac), or `.` (or the numpad's decimal key) then a direction |
 | [Run to the nearest known stairs](turns.md#running-to-the-stairs) down or up | `.` then `>` or `<` |
 | [Go to a place you know](turns.md#going-to-a-place) | `.` then `Tab` to pick it and `Enter` to walk there |
+| [Explore](turns.md#exploring) (walk to what you have not seen until something stops you) | `x`, or `.` then `e` |
 | Attack | move into a [hostile](creatures.md#factions) [creature](creatures.md) |
 | [Swap places](npcs.md#getting-past) | move into any other creature |
 | [Chat](npcs.md#chatting) with someone next to you | `C` (then a direction, if several are near; see [Something beside you](controls-prompts.md#something-beside-you)) |

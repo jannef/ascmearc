@@ -27,6 +27,7 @@ expression: shown
                            │   Run west                             Alt+Num4 Alt+←         │
                            │   Run northwest                        Alt+Num7 Alt+Home      │
                            │   Go (then a direction or a place)     . Num.                 │
+                           │   Explore                              x                      │
                            │   Wait/search                          Num5 s                 │
                            │   Search for a while                   Alt+Num5 S             │
                            │   Open a door                          o                      │
@@ -37,7 +38,6 @@ expression: shown
                            │   Pick up                              , ;                    │
                            │   Drop                                 d                      │
                            │   Inventory                            I                      │
-                           │   Equipment                            i                      │
                            │                                                               │
                            │                                                               │
                            │                                                               │

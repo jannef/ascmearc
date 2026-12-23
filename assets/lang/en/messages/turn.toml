@@ -30,9 +30,12 @@ fall_into_pit = "{who:The} fall{who:s} into a pit."
 falls_below = "{what:The} fall{what:s} away to the ground far below."
 # `who`: the creature.
 falls_through_ice = "{who:The} fall{who:s} through the ice!"
+# Exploring, asked for on the map of the land.
+explore_from_below = "You can explore only a square you have gone down into."
 # A missile seen close by that stops a long action when nothing else said what stopped it.
 flies_past = "Something flies past you."
 hear_nothing_beyond_door = "You hear nothing beyond the door."
+locked_door_in_the_way = "A locked door bars the way."
 # A spell's light or flash seen close by that stops a long action when nothing else said what
 # stopped it.
 magic_flares = "Magic flares close by."
@@ -43,6 +46,7 @@ no_vision_profile_dev = "There is no vision profile `{id:bare}`."
 no_way_down = "You know of no way down here."
 no_way_there = "You know of no way there."
 no_way_up = "You know of no way up here."
+nothing_left_to_explore = "There is nothing left here that you can explore."
 # `what`: the stairs' terrain.
 on_stairs_already = "You are on {what:the} already."
 rain_eases = "The rain eases."
@@ -61,6 +65,11 @@ snow_turns_to_rain = "The snow turns to rain."
 starts_to_pour = "It starts to pour."
 starts_to_rain = "It starts to rain."
 starts_to_snow = "It starts to snow."
+# `came`: who came, and how.
+stop_exploring_came = "{came:bare}; you stop exploring."
+stop_exploring_hurt = "You are badly hurt; you stop exploring."
+# `what`: a thing seen for the first time.
+stop_exploring_thing = "You see {what:a} and stop exploring."
 # `time`: how long.
 stop_resting = "You stop resting after {time:bare}."
 # `came`: who came, and how; `time`: how long.
@@ -73,6 +82,7 @@ throw_voice_only_seen = "You can throw your voice only to a place you see."
 throw_voice_unknown = "You do not know how to throw your voice."
 # A dev action's: `time` how far.
 time_skips_dev = "Time skips ahead {time:bare} (dev)."
+too_dark_to_explore = "It is too dark to see what lies further on."
 trap_in_the_way = "A trap lies in the way."
 # A dev action's: `name` the vision profile's.
 vision_dev = "Vision: {name:label}."

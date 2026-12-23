@@ -9,10 +9,12 @@
 //! the anchor on a chunked one, so its search never holds more than focus however large the
 //! level (`docs/design/continuous-world.md` §6.1).
 //!
-//! It goes round a creature seen in the way, through a closed door the player knows of (which
+//! It goes round a creature seen in the way (swapping places with one that makes way where that
+//! is shorter, [`PerceptionView::makes_way`]), through a closed door the player knows of (which
 //! the run opens as a bump does and goes on; a locked one stops it, as a bump says), and over a
-//! known danger ([`Ground::danger`]) only when there is no other way: the run never steps onto
-//! one itself, it stops beside it ("A trap lies in the way.") and leaves the step to the player.
+//! known danger or through a door found locked ([`Ground::danger`]) only when there is no other
+//! way: the run never steps onto one itself, it stops beside it ("A trap lies in the way.") and
+//! leaves the step to the player.
 //!
 //! The run ([`World::begin_run`], `run.rs`) stops for whatever a run stops for, and finds the
 //! way again after each step. Equal ways never make it swing: a step along a shortest way
@@ -29,6 +31,7 @@ use crate::content::{StairsDir, TerrainDef, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::ice::gives_way;
 use crate::lang::{MessageId, Msg, Phrase};
+use crate::light::Area;
 use crate::msg;
 use crate::perception::PerceptionView;
 use crate::world::creatures::path::{Cost, Search};
@@ -58,12 +61,15 @@ impl<'a> Ground<'a> {
         terrain_at(&self.view, p).map(|t| self.view.content().terrain(t))
     }
 
-    /// What is said of `p` in the way when a run never steps there: a known trap, or ground
-    /// that harms or holds (fire, a zone that does damage, a web) or that, by its look, may give
-    /// way under them (ice).
+    /// What is said of `p` in the way when a run never steps there: a known trap, a door that
+    /// would not open, or ground that harms or holds (fire, a zone that does damage, a web) or
+    /// that, by its look, may give way under them (ice).
     pub(crate) fn danger(&self, p: Pos) -> Option<MessageId> {
         if self.view.trap(p).is_some() {
             return Some(msg::turn::TRAP_IN_THE_WAY);
+        }
+        if self.view.found_locked(p) {
+            return Some(msg::turn::LOCKED_DOOR_IN_THE_WAY);
         }
         let t = terrain_at(&self.view, p)?;
         let zone = self.view.zone_at(p).and_then(|z| z.damage_type());
@@ -77,15 +83,16 @@ impl<'a> Ground<'a> {
     }
 
     /// The steps `p` takes, as the player knows the cell: one, or two for a closed door (opened,
-    /// then stepped through); `None` when a walk cannot go there (unknown, a wall, deep water, a
-    /// shut chest, a creature seen there).
+    /// then stepped through) or a creature to swap places with; `None` when a walk cannot go there
+    /// (unknown, a wall, deep water, a shut chest, any other creature seen there).
     pub(crate) fn steps(&self, p: Pos) -> Option<u32> {
         let def = self.known(p)?;
-        if def.swim || def.is_shut_chest() || self.view.actor_at(p).is_some() {
+        let actor = self.view.actor_at(p);
+        if def.swim || def.is_shut_chest() || actor.is_some_and(|a| !self.view.makes_way(a)) {
             return None;
         }
         match (def.walkable, def.is_closed_door()) {
-            (true, _) => Some(1),
+            (true, _) => Some(1 + u32::from(actor.is_some())),
             (false, true) => Some(2),
             (false, false) => None,
         }
@@ -103,19 +110,25 @@ impl<'a> Ground<'a> {
         (stands || def.walkable).then_some(i32::from(stands))
     }
 
-    /// The cheapest walk within focus from the player to a `goal`, all of which lie within
-    /// `reach` of `target`.
-    fn walk(&self, target: Pos, reach: i32, goal: impl Fn(Pos) -> bool) -> Option<Vec<Dir>> {
-        let (from, focus) = (self.view.viewer(), self.view.focus());
+    /// The cheapest walk within `area` (focus at most) from the player to a `goal`, all of which
+    /// lie within `reach` of `target`.
+    pub(super) fn walk(
+        &self,
+        area: Area,
+        target: Pos,
+        reach: i32,
+        goal: impl Fn(Pos) -> bool,
+    ) -> Option<Vec<Dir>> {
+        let from = self.view.viewer();
         // More than any walk without a danger: every cell a closed door.
-        let danger = 2 * focus.len() as u32 + 1;
+        let danger = 2 * area.len() as u32 + 1;
         let search = Search {
             from,
             target,
             reach,
-            bound: from.chebyshev(focus.min).max(from.chebyshev(focus.max)),
+            bound: from.chebyshev(area.min).max(from.chebyshev(area.max)),
         };
-        let cost = |p: Pos| match self.steps(p).filter(|_| focus.contains(p)) {
+        let cost = |p: Pos| match self.steps(p).filter(|_| area.contains(p)) {
             Some(steps) => Cost::Steps(steps + self.danger(p).map_or(0, |_| danger)),
             None => Cost::Impassable,
         };
@@ -133,11 +146,11 @@ pub(crate) fn way_to(view: &PerceptionView, to: Pos) -> Option<Vec<Dir>> {
     if there(view.viewer()) {
         return Some(Vec::new());
     }
-    ground.walk(to, reach, there)
+    ground.walk(view.focus(), to, reach, there)
 }
 
 /// Whether the player knows `p` as stairs going `way`.
-fn stairs(view: &PerceptionView, p: Pos, way: StairsDir) -> bool {
+pub(super) fn stairs(view: &PerceptionView, p: Pos, way: StairsDir) -> bool {
     terrain_at(view, p).is_some_and(|t| view.content().terrain(t).stairs == Some(way))
 }
 
@@ -150,7 +163,7 @@ pub(crate) fn stairs_toward(view: &PerceptionView, way: StairsDir) -> Option<Pos
             return None;
         }
         // Any stairs in focus: nothing to aim the search at.
-        let walk = ground.walk(at, i32::MAX, goal)?;
+        let walk = ground.walk(view.focus(), at, i32::MAX, goal)?;
         at.walk(&walk).last()
     };
     nearest(&|p| stairs(view, p, way) && !view.way_out(p))

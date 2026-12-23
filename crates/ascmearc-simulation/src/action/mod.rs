@@ -43,6 +43,10 @@ pub enum Action {
     /// where something stands on it (a closed door, a chest, a creature): a run's long action,
     /// stopped as a run is. With no known way there, refused with a message, taking no time.
     RunTo(Pos),
+    /// Run to the nearest ground the player knows a way to with something unseen beside it, and
+    /// on to the next, until something is worth stopping for (`world/turn/explore.rs`); with
+    /// nothing left, to the stairs. With no step to take, refused with a message, taking no time.
+    Explore,
     /// Let a turn pass, looking around: the same as `Search(1)`, one code path. Kept as its
     /// own spelling, `wait`, for replays, tests, and the manifests.
     Wait,

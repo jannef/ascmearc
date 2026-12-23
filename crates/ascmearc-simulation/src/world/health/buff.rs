@@ -54,7 +54,7 @@ impl World {
     pub(super) fn kind_of(&self, action: &Action) -> Option<ActionKind> {
         Some(match action {
             Action::Move(dir) | Action::Run(dir) => self.move_kind(*dir),
-            Action::RunToStairs(_) | Action::RunTo(_) => ActionKind::Step,
+            Action::RunToStairs(_) | Action::RunTo(_) | Action::Explore => ActionKind::Step,
             // Fading from sight is a casting, as the duergar monsters' is (Silenced stops it).
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
             Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
