@@ -4,7 +4,7 @@
 
 use crate::object::Stack;
 use crate::test_support::{
-    ask, carried, gives, object, quests_done, quiet, refused, replays_and_saves, texts,
+    ask, carried, gives, object, quests_done, quiet, refused, replays_and_saves, stage, texts,
 };
 use crate::world::*;
 
@@ -42,6 +42,7 @@ fn her_next_quests(mut w: World) {
     gives(&mut w, "silver_chalice", 1);
     asked(&mut w, "grave_goods");
     asked(&mut w, "fen_minster");
+    assert_eq!(stage(&w, "fen_minster"), Some(Stage::Active));
     assert_eq!(carried(&w, POTION), after_first, "the once key is paid");
     let log = texts(&w);
     assert_eq!(log.iter().filter(|m| m.contains("own still")).count(), 1);

@@ -277,15 +277,18 @@ fn villagers_on_the_road_speak_its_lines() {
 }
 
 /// The entry drawn from Ælfhām instead of the barrow: a branch with no strays, whose folk are the
-/// fey alone, so a member of another pool shows.
+/// fey alone, so a member of another pool shows; and a unique beside them, who never comes.
 #[test]
 fn a_draw_entry_brings_its_branchs_folk() {
     let (barrow, mound) = (
         "pool = \"cealdhlaw\", danger = 3",
-        "pool = \"aelfham\", danger = 5",
+        "pool = \"aelfham\", danger = 11",
     );
     let downs = "campaigns/ascmearc/data/encounters/downs.toml";
-    let content = scene("").edit(downs, barrow, mound).content();
+    let folk = "campaigns/ascmearc/data/dungeons/aelfham.toml";
+    let content = (scene("").edit(downs, barrow, mound))
+        .edit(folk, "population = [", "population = [\"bog_hag\", ")
+        .content();
     let branch = content.dungeon("aelfham").expect("Ælfhām");
     let folk = &branch.spawning.as_ref().expect("its population").population;
     let mut came = 0;
@@ -302,6 +305,7 @@ fn a_draw_entry_brings_its_branchs_folk() {
             let c = a.creature;
             let theirs = folk.contains(&c) || folk.contains(&content.family(c));
             assert!(theirs, "seed {seed}: {}", content.creature(c).id);
+            assert!(!content.creature(c).unique, "seed {seed}: the hag");
         }
     }
     assert!(came > 0, "somebody came");

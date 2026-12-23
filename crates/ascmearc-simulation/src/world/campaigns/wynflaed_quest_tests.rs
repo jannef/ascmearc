@@ -149,7 +149,9 @@ fn failed_the_quest_pays_nothing_and_is_not_offered_again() {
 #[test]
 fn failed_the_chain_after_it_goes_on() {
     let mut w = failed();
+    let xp = w.state.experience;
     ask(&mut w, "wynflaed", "quest-rowan_for_the_wizard");
+    assert_eq!(w.state.experience, xp, "nothing for the girl");
     assert_eq!(stage(&w, "rowan_for_the_wizard"), Some(Stage::Active));
     assert!(heard(&w, "Gammer Wynflæd says: \"There's a learned man"));
     assert!(w.state.revealed.contains("drytorr"));

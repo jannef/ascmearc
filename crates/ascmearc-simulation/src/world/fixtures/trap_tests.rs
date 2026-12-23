@@ -181,21 +181,27 @@ fn bad_traps_are_refused() {
     let cold = format!("{burst}damage = \"1d6\"\nfrost = 1001\n");
     let loud = "kind = \"alarm\"\nnoise = { sound = \"bell\", loudness = 999 }\n";
     let rows = [
-        (burst, "damage"),
+        (burst, "needs `damage` dice"),
         (
             "kind = \"bolt\"\nnoun = \"x\"\nlength = 5\ndamage = \"1d6\"\n",
-            "spell",
+            "needs the `spell` effect",
         ),
         (
             "kind = \"shot\"\nobject = \"trap_rock\"\ndamage = \"1d6\"\n",
-            "object",
+            "unknown object `trap_rock`",
         ),
-        ("kind = \"pit\"\ndamage = \"1d6\"\nto_hit = 2\n", "to_hit"),
+        (
+            "kind = \"pit\"\ndamage = \"1d6\"\nto_hit = 2\n",
+            "`to_hit` is not for",
+        ),
         ("kind = \"pit\"\ndamage = \"1d6-2\"\n", "below 0"),
-        (loud, "loudness"),
+        (loud, "loudness must be at most"),
         (hot.as_str(), "not both"),
-        (cold.as_str(), "frost"),
-        ("kind = \"pit\"\ndamage = \"1d6\"\nheat = true\n", "heat"),
+        (cold.as_str(), "`frost` must be at most"),
+        (
+            "kind = \"pit\"\ndamage = \"1d6\"\nheat = true\n",
+            "`heat` is not for",
+        ),
     ];
     refused_files(&rows.map(|(body, message)| {
         let row = format!("\n[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");
@@ -212,7 +218,10 @@ fn a_trap_a_level_cannot_hold_is_refused() {
         |legend| hall("#####\n#@.q#\n#####\n", legend).load(),
         &[
             ("terrain = \"wall\", trap = \"spear\"", "not walkable"),
-            ("terrain = \"floor\", trap = \"spear\", dir = \"E\"", "bolt"),
+            (
+                "terrain = \"floor\", trap = \"spear\", dir = \"E\"",
+                "only for bolt traps",
+            ),
             ("terrain = \"floor\", trap = \"dragon\"", "unknown trap"),
             ("terrain = \"floor\", known = true", "no `trap`"),
         ],

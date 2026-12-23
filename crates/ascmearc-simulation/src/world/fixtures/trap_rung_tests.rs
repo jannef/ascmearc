@@ -5,6 +5,7 @@
 
 use crate::character::CharacterSpec;
 use crate::content::TrapEffect;
+use crate::dice::Roll;
 use crate::test_support::{Scene, refused_files, scene};
 use crate::world::*;
 
@@ -28,6 +29,28 @@ fn rungs(danger: u8) -> Scene {
         .level("ambient = [200, 200, 200, 0]")
         .level(&header)
         .legend('d', "terrain = \"door_closed\", trap = \"fireball\"")
+}
+
+/// A trap reads the last rung at or below the danger, and below the first its base.
+#[test]
+fn a_trap_does_the_damage_of_the_last_rung_its_danger_reaches() {
+    let pit = "\n[[trap]]\nid = \"odd\"\nname = \"odd trap\"\nfg = \"#ffffff\"\nkind = \"pit\"\n\
+               damage = \"1d4\"\ndamage_type = \"bludgeoning\"\n\
+               [trap.grows]\ndamage = \"danger 3 2d4, 10 3d6\"\n";
+    let traps = super::trap_tests::traps_with(pit);
+    let content = scene("").file("data/traps.toml", &traps).content();
+    let def = content.trap(content.trap_id("odd").expect("trap"));
+    let roll = |text: &str| text.parse::<Roll>().expect("a roll");
+    for (danger, want) in [
+        (0, "1d4"),
+        (2, "1d4"),
+        (3, "2d4"),
+        (9, "2d4"),
+        (10, "3d6"),
+        (99, "3d6"),
+    ] {
+        assert_eq!(def.damage_at(danger), Some(roll(want)), "danger {danger}");
+    }
 }
 
 /// A trap (here a door's; every trap goes off through `spring_trap`) deals its rung at the

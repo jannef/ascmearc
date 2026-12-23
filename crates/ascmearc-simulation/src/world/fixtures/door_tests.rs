@@ -674,7 +674,7 @@ fn bad_keys_and_doors_are_refused() {
     );
     let key = OBJECTS.replace("key = \"cellar\"", "key = \" \"");
     let terrain = |from: &str, to: &str| TERRAIN.replacen(from, to, 1);
-    refused_files(&[("data/objects/zz-doors.toml", key, "`key`")]);
+    refused_files(&[("data/objects/zz-doors.toml", key, "must name a lock id")]);
     refused_by(
         |text| scene("").file("data/terrain/zz-doors.toml", text).load(),
         &[

@@ -76,6 +76,17 @@ fn a_town_s_shops_lay_out_only_what_they_trade_with_their_keepers_at_their_posts
     assert!(seen > 2, "{seen} shops");
 }
 
+/// The town's kinds of shop are its own: no generated level draws them.
+#[test]
+fn the_towns_kinds_of_shop_are_on_no_generated_level() {
+    let shared = crate::content::ShopOdds::shared(CONTENT.shops()).kinds;
+    assert!(!shared.is_empty());
+    let w = quiet("ceaptun");
+    let shops = &w.state.current().shops;
+    assert_eq!(shops.len(), 2);
+    assert!(shops.iter().all(|s| !shared.contains(&s.kind)));
+}
+
 /// The crossroads at the town's centre: the north and south road ends lie on one line of
 /// road from edge to edge (dirt road at the edges, flagstones in town), the west and east ones on
 /// another, so the two roads cross on the square.

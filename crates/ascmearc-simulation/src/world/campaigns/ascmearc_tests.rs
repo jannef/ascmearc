@@ -131,6 +131,39 @@ fn reached(from: Pos, except: &[&str]) -> Vec<Pos> {
     seen.iter().filter(|(_, s)| **s).map(|(p, _)| p).collect()
 }
 
+/// Every way in, hidden or not, leads to the place it is named for, a branch at its first floor;
+/// a steading into its own square.
+#[test]
+fn every_way_in_leads_to_the_place_it_is_named_for() {
+    let map = overworld();
+    let open = (map.stairs.iter()).map(|s| {
+        let name = s.name.as_ref().expect("a name");
+        let name = crate::messages::english_arg(&CONTENT, name, "bare");
+        (s.pos, name, s.to.as_deref())
+    });
+    let hidden = (map.hidden.iter()).map(|(p, h)| (*p, h.name.clone(), h.to.as_deref()));
+    let mut places = BTreeSet::new();
+    for (at, name, to) in open.chain(hidden) {
+        let to = to.unwrap_or_else(|| panic!("{name} leads nowhere"));
+        if to != crate::content::local_area_id(at) {
+            let branch = to.strip_suffix(":1").and_then(|b| CONTENT.dungeon(b));
+            let level = CONTENT.level(to).map(|l| &l.name);
+            let place = branch.map(|b| &b.name).or(level);
+            assert_eq!(place, Some(&name), "{to}");
+        }
+        assert!(places.insert(name), "one way into each");
+    }
+    for needed in [
+        "Cēaptūn",
+        "Cealdhlāw",
+        "Fennmynster",
+        "Fyrdelf",
+        "Heretogaburg",
+    ] {
+        assert!(places.contains(needed), "{needed}");
+    }
+}
+
 #[test]
 fn the_rivers_are_crossed_only_at_the_bridge_and_the_ford() {
     let walkable = (overworld().terrain.cells().iter())

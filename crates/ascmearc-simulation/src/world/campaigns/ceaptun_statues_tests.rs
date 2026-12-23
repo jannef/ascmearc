@@ -349,6 +349,7 @@ fn a_statue_in_the_cellars_keeps_its_line_as_newer_winners_push_it_down() {
         let mut read = 0;
         for id in &CHAIN[1..4] {
             w.travel(id, None).expect("the cellar");
+            assert_eq!(w.danger(id), 0, "nothing comes to {id}");
             let lines = &burial_of(id).departed_epitaphs;
             for p in &burial_of(id).victor_plinths {
                 let Some(text) = words_in(&w, id, *p) else {
