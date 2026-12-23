@@ -119,7 +119,7 @@ fn bars_per_voice(tune: &Tune) -> BTreeMap<String, usize> {
 fn states_propagate_accidentals(tune: &Tune) -> bool {
     tune.header.iter().any(|line| {
         let args = match line {
-            HeaderLine::Directive(directive) => &directive.args,
+            HeaderLine::Directive(directive) => &directive.value.args,
             HeaderLine::Field(field) => match &field.value {
                 FieldValue::Instruction(value) => &value.args,
                 _ => return false,
