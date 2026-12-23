@@ -9,6 +9,7 @@ use crate::test_support::{
     Scene, afflict, all_of, noticing, refused, replays_and_saves, rig_level, scene, status,
     times_said, train,
 };
+use crate::time::Duration;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -110,7 +111,13 @@ fn bad_swarms_are_refused() {
 #[test]
 fn sleepers_take_no_turn_and_never_wake_by_time() {
     // A few turns, then a rest of hours, saved and loaded on the way.
-    let (w, _) = replays_and_saves(den_scene("").world(), "wait*5 rest:3h");
+    let start = den_scene("").world();
+    let began = start.time();
+    let (w, _) = replays_and_saves(start, "wait*5 rest:3h");
+    assert!(
+        w.time().since(began) >= Duration::hours(3),
+        "a rest cut short"
+    );
     assert_eq!(sleeping(&w), [true; 4], "nobody moved or woke");
 }
 

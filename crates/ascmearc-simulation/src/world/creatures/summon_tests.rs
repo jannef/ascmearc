@@ -145,7 +145,11 @@ fn the_cooldown_holds_it_back_until_it_eases() {
     let degrees = severity(&w, id, "summoning").expect("its cooldown");
     assert_eq!(degrees, 5);
     let first = summoned(&w).len();
-    while severity(&w, id, "summoning").is_some() {
+    // It eases as time passes, a degree or none a turn.
+    for _ in 0..2 * degrees {
+        if severity(&w, id, "summoning").is_none() {
+            break;
+        }
         assert_eq!(summoned(&w).len(), first, "none in the meantime");
         assert!(!w.summons_at(id, player));
         run(&mut w, "wait");
@@ -221,6 +225,17 @@ fn a_pool_by_tag_leaves_out_uniques_and_the_summoner() {
     let me = c.creature_id("summon_summoner").expect("summoner");
     let pool = &c.creature(me).summon.as_ref().expect("a summon").pool;
     assert_eq!(pool, &vec![c.creature_id("summon_bones").expect("bones")]);
+}
+
+#[test]
+fn a_breeder_brings_one_of_its_own_kind() {
+    let summon = "creatures = [\"summon_summoner\"]\ncount = \"1\"\ncooldown = 30";
+    let mut w = hall(summon, 100, HALL).world();
+    let id = summoner(&w).id;
+    w.creature_summons(id, &mut Vec::new());
+    let came = summoned(&w);
+    assert_eq!(came.len(), 1);
+    assert_eq!(came[0].creature, w.state.actors[&id].creature);
 }
 
 #[test]

@@ -191,6 +191,7 @@ fn only_levels_with_a_danger_keep_a_spawner() {
 /// unique type once.
 #[test]
 fn what_comes_comes_out_of_sight_and_near_the_danger() {
+    let mut met = 0;
     for seed in 0..3 {
         let mut w = haunt(seed);
         let danger = w.danger("scene");
@@ -223,10 +224,12 @@ fn what_comes_comes_out_of_sight_and_near_the_danger() {
         assert!(came > 0, "seed {seed}: none came");
         assert!(chiefs <= 1, "seed {seed}: the chief came {chiefs} times");
         assert_eq!(chiefs == 1, w.state.progress.uniques.contains("chief"));
+        met += chiefs;
         // No two stand on one cell.
         let cells: BTreeSet<_> = others(&w).iter().map(|a| w.state.actors[a].pos).collect();
         assert_eq!(cells.len(), others(&w).len());
     }
+    assert!(met > 0, "the chief came to none");
 }
 
 #[test]

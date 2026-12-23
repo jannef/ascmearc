@@ -23,7 +23,7 @@ use crate::content::Trait;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::world::combat::{fight, notice};
+use crate::world::combat::fight;
 use crate::world::{ActorId, Spent, World};
 
 /// How a mimic is found out (module docs): what is said, and whether it strikes.
@@ -95,7 +95,8 @@ impl World {
         }
         let (pos, creature) = (actor.pos, actor.creature);
         // Found out by searching, the player knows it in the dark too.
-        if how == Reveal::Found || self.perception.in_sight(pos) {
+        let named = how == Reveal::Found || self.perception.in_sight(pos);
+        if named {
             let def = self.content.creature(creature);
             // The chest band's name (`chest:<band>`).
             let chest = (self.content.chests().band_of(def.level))
@@ -107,15 +108,14 @@ impl World {
             };
             let line = Msg::new(line).role("chest", chest);
             self.say(line.role("who", fight::creature(def)));
-            // Named to them, it is noticed: its blow is no unseen one's.
-            if notice::rules(&self.content).is_some() {
-                let (key, turn) = (self.state.actors[&id].key, self.state.turn);
-                self.player_mut().noticed.insert(key, turn);
-            }
         }
         if how == Reveal::Touch {
             let player = self.state.player;
             self.attack(id, player, events);
+            // It caught them unawares (a sneak attack), but they know what struck them.
+            if named {
+                self.struck_unnoticed.retain(|&a| a != id);
+            }
         }
     }
 }
