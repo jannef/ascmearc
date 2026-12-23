@@ -46,8 +46,7 @@ pub struct NameScreen {
 }
 
 impl NameScreen {
-    /// The step for the character chosen so far on the screens below, on the name remembered
-    /// from before going back (else an empty field).
+    /// The step for the character chosen so far on the screens below, on an empty field.
     pub fn new(content: &Content, draft: &Draft) -> Self {
         let spec = draft.spec(content);
         let draws: Vec<String> = match &spec {
@@ -63,7 +62,7 @@ impl NameScreen {
         };
         let question = spec.map_or(String::new(), |spec| question(&spec.race, &spec.class));
         Self {
-            field: TextField::new(draft.remembered_name().unwrap_or_default(), MAX_NAME),
+            field: TextField::new("", MAX_NAME),
             draws,
             rolls: 0,
             question,

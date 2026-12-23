@@ -7,10 +7,9 @@
 //! place first. Marking one may open another (Fast healer once Healthy is marked); unmarking one
 //! drops the picks that needed it. With every pick marked the step moves on to the name. The
 //! **Random** row takes the character's Random picks, the ones a run started without picks gets
-//! (`World::random_creation`), and moves on. Esc steps back to the class; the picks are
-//! remembered (`Picks::talents`) and kept where they still hold. A class with creation bonus
-//! picks (the craftsperson's two trades) lists its own trees alone until those are marked, under
-//! the title "Choose a trade" (`World::creation_bonus_left`), then every tree for the rest. A
+//! (`World::random_creation`), and moves on. Esc steps back to the class. A class with creation
+//! bonus picks (the craftsperson's two trades) lists its own trees alone until those are marked,
+//! under the title "Choose a trade" (`World::creation_bonus_left`), then every tree for the rest. A
 //! race with a free pick at creation (a dwarf's Sworn foe) lists that talent alone before
 //! anything else, under the title "Choose your free Sworn foe" (`World::creation_free_left`).
 //!
@@ -77,9 +76,9 @@ pub struct ChargenTalentsScreen {
 }
 
 impl ChargenTalentsScreen {
-    /// The step for the character drafted so far, with `remembered` picks (from before going
-    /// back) marked where they still hold.
-    pub fn new(content: &Arc<Content>, draft: &Draft, remembered: Option<&[String]>) -> Self {
+    /// The step for the character drafted so far, nothing marked: the cursor on the first row,
+    /// Random, so Enter takes what a run gets by default.
+    pub fn new(content: &Arc<Content>, draft: &Draft) -> Self {
         let world = (draft.scenario.as_ref())
             .zip(draft.spec(content))
             .and_then(|(s, spec)| World::draft(content.clone(), &s.id, Some(s.seed), &spec).ok());
@@ -98,23 +97,7 @@ impl ChargenTalentsScreen {
             choosing: None,
             notice: None,
         };
-        for pick in remembered.unwrap_or_default() {
-            screen.picks.push(pick.clone());
-            if !screen.holds() || screen.picks.len() > usize::from(count) {
-                screen.picks.pop();
-            }
-        }
         screen.rebuild();
-        // Nothing marked yet: the cursor on Random, so Enter takes what a run gets by default;
-        // every pick marked (coming back): on Done.
-        let at = match screen.left() {
-            0 => screen.entries.iter().position(|e| e.done),
-            _ if screen.picks.is_empty() => screen.entries.iter().position(|e| e.talent.is_none()),
-            _ => None,
-        };
-        if let Some(at) = at {
-            screen.entries.select(at);
-        }
         screen
     }
 
@@ -434,8 +417,7 @@ mod tests {
     #[test]
     fn marking_picks_moves_on_and_a_chain_opens() {
         let content = CONTENT.clone();
-        let mut screen =
-            ChargenTalentsScreen::new(&content, &draft(&content, "dwarf,warrior"), None);
+        let mut screen = ChargenTalentsScreen::new(&content, &draft(&content, "dwarf,warrior"));
         // The two everyone picks and Old grudges' free Sworn foe, which comes first.
         assert_eq!(screen.count, 3);
         let book = content.talents();
@@ -477,7 +459,7 @@ mod tests {
     fn a_craftsperson_marks_two_trades_first() {
         let content = CONTENT.clone();
         let mut screen =
-            ChargenTalentsScreen::new(&content, &draft(&content, "human,craftsperson"), None);
+            ChargenTalentsScreen::new(&content, &draft(&content, "human,craftsperson"));
         assert_eq!((screen.count, screen.trades), (5, 2));
         let crafts = content.talents().tree_id("crafts").expect("crafts");
         let trees = |s: &ChargenTalentsScreen| -> Vec<TreeId> {
@@ -498,7 +480,7 @@ mod tests {
     fn random_takes_the_characters_random_picks() {
         let content = CONTENT.clone();
         let draft = draft(&content, "human,bard");
-        let mut screen = ChargenTalentsScreen::new(&content, &draft, None);
+        let mut screen = ChargenTalentsScreen::new(&content, &draft);
         assert_eq!(screen.count, 4, "the bard's and Versatile's");
         let random = (screen.entries.iter())
             .position(|e| e.name == "Random")
@@ -507,9 +489,6 @@ mod tests {
         let spec = draft.spec(&content).expect("a character");
         let world = World::draft(content.clone(), "showcase", Some(1), &spec).expect("draft");
         assert_eq!(screen.picks(), world.random_creation());
-        // Remembered picks are marked again where they hold.
-        let again = ChargenTalentsScreen::new(&content, &draft, Some(screen.picks()));
-        assert_eq!(again.picks(), screen.picks());
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 }
