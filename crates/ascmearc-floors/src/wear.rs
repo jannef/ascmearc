@@ -1,8 +1,8 @@
 //! The grown caves of [`crate::rock`] worn into a style, the weights of a net trained on drawings
-//! of it: a small neural cellular
-//! automaton. For a few rounds every cell, in shuffled order, asks one net whether to open, to
-//! close, or to stay. It sees how much floor lies in three rings round it, a smooth noise, a noise
-//! of its own, and what it remembers of the rounds before; some also how the floor runs.
+//! of it: a small neural cellular automaton. For a few rounds every cell, in shuffled order, asks
+//! one net whether to open, to close, or to stay. It sees how much floor lies in three rings round
+//! it, a smooth noise, a noise of its own, and what it remembers of the rounds before; some also how
+//! the floor runs.
 //!
 //! Whatever the net says, two locks keep what the floor promises:
 //! - a cell closes only if the floor round it stays joined without it, so nothing is cut off (this

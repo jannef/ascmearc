@@ -3,8 +3,8 @@
 Floors of rooms and of caves for roguelikes, from numbers and a source of chance: rooms push each
 other apart until every one has a place, corridors join the sides that face each other, and a wall
 is opened where it saves a long walk. Caves grow towards each other through uneven rock, and a
-small neural net wears them into a style. Whole numbers only, no dependency, no I/O: the same draws give the same
-floor on every platform.
+small neural net wears them into a style. Whole numbers only, no dependency, no I/O: the same draws
+give the same floor on every platform.
 
 ```text
 ########################################################################

@@ -30,7 +30,7 @@ pub struct Octave {
 impl Octave {
     /// The octave of a map whose top-left cell lies at `origin`, each lattice value `value(x,
     /// y)` of the lattice point `(x, y)`, row by row.
-    pub fn with(
+    fn with(
         origin: Pos,
         size: (i32, i32),
         step: i32,
@@ -45,8 +45,8 @@ impl Octave {
         })
     }
 
-    /// [`Octave::with`], its lattice values `values(xs, ys)`: the lattice points' columns `xs`
-    /// and rows `ys`, the values row by row.
+    /// The octave of a map whose top-left cell lies at `origin`, its lattice values `values(xs,
+    /// ys)`: the lattice points' columns `xs` and rows `ys`, the values row by row.
     pub fn of_rows(
         origin: Pos,
         (width, height): (i32, i32),

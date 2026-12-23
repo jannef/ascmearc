@@ -405,6 +405,7 @@ pub(super) fn cut_loops(
     }
     opened
 }
+
 /// Digs a corridor between two rooms, each named with the side it leaves by, and puts doors at both
 /// ends; or it ends in a corridor the second room has. `rock` is what each cell of rock costs,
 /// against 1 for a corridor's, and `turn` what a bend does. False if no corridor fits.
@@ -435,8 +436,8 @@ pub(super) fn join(
         _ => Ground::Shut,
     };
     let size = (canvas.width(), canvas.height());
-    let ends = (spots(&rooms[b], to), rooms[b].doors.as_slice());
-    let Some(way) = corridor::dig(size, &starts, (&ends.0, ends.1), ground, turn) else {
+    let goals = (&spots(&rooms[b], to)[..], &rooms[b].doors[..]);
+    let Some(way) = corridor::dig(size, &starts, goals, ground, turn) else {
         return false;
     };
     for p in way.cells {

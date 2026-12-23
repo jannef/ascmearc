@@ -47,8 +47,9 @@ impl World {
             .collect()
     }
 
-    /// The world field `name` over a `width`×`height` square: as [`ascmearc_floors::noise::field`], each octave's lattice
-    /// values a hash of the seed, the name, the octave, and the lattice point.
+    /// The world field `name` over a `width`×`height` square: as
+    /// [`ascmearc_floors::noise::field`], each octave's lattice values a hash of the seed, the
+    /// name, the octave, and the lattice point.
     pub fn field(self, name: &str, width: i32, height: i32, octaves: &[(i32, i32)]) -> Grid<i32> {
         let layers: Vec<(Octave, i32)> = (octaves.iter().enumerate())
             .map(|(i, &(step, weight))| {
@@ -119,7 +120,12 @@ mod tests {
                         let h = crate::rng::lattice(seed, name, i as u32 + 1, (x, y));
                         (h % (MAX as u64 + 1)) as i32
                     };
-                    (Octave::with(origin, (width, height), step, value), weight)
+                    let values = |xs: Range<i32>, ys: Range<i32>| {
+                        ys.flat_map(|y| xs.clone().map(move |x| value(x, y)))
+                            .collect()
+                    };
+                    let size = (width, height);
+                    (Octave::of_rows(origin, size, step, values), weight)
                 })
                 .collect();
             assert_eq!(

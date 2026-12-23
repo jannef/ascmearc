@@ -2,10 +2,11 @@
 //!
 //! 1. The regions push each other until each holds its cave with a cell of rock round it
 //!    ([`Rock::new`]).
-//! 2. The graph ([`Rock::link`]): the cheapest tree over the caves, regions that meet first, and some loops.
+//! 2. The graph ([`Rock::link`]): the cheapest tree over the caves, regions that meet first,
+//!    and some loops.
 //! 3. Every cave gets its first cell, then all grow at once through rock of uneven hardness,
-//!    drawn towards the caves they are linked with ([`Rock::grow`]). Those may merge; between any other two a wall
-//!    is left.
+//!    drawn towards the caves they are linked with ([`Rock::grow`]). Those may merge;
+//!    between any other two a wall is left.
 //! 4. A link whose caves have not met is dug through the softest rock ([`Rock::join`]).
 //! 5. So is a way from every entrance of a hand-made room ([`Rock::open`]).
 //! 6. The caves are worn into a style ([`Rock::wear`], [`crate::wear`]).

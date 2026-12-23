@@ -90,7 +90,8 @@ pub fn grow(
 }
 
 /// Grows a blob of up to `size` cells from `start`, 4-connected, each drawn evenly from those beside
-/// the ones before (`draw(n)` is uniform in `0..n`): `take` takes a cell, or refuses it (one it took before too).
+/// the ones before (`draw(n)` is uniform in `0..n`): `take` takes a cell, or refuses it (one it took
+/// before too).
 pub fn blob(
     mut draw: impl FnMut(u32) -> u32,
     start: Pos,
