@@ -213,11 +213,22 @@ fn a_floor_that_is_no_lairs_hides_nothing_and_leads_down() {
 #[test]
 fn every_boss_depth_makes_its_lair() {
     let (def, _) = CONTENT.branch_level(&floor(1)).expect("grundleas");
-    assert!(!def.bosses.is_empty());
-    for boss in &def.bosses {
+    let chance = u32::from(def.endless.as_ref().expect("endless").caves);
+    assert!(def.bosses.len() >= 2);
+    // On rooms and on caves in turn.
+    for (i, boss) in def.bosses.iter().enumerate() {
         let id = &CONTENT.creature(boss.creature).id;
-        let level = mapgen::generate(&CONTENT, ("ascmearc", 7), &floor(boss.depth), None)
+        let (at, caves) = (floor(boss.depth), i % 2 == 1);
+        let label = format!("floor_kind/{at}");
+        let seed = crate::test_support::rig_seed(&label, |r| r.chance(chance) == caves);
+        let level = mapgen::generate(&CONTENT, ("ascmearc", seed), &at, None)
             .unwrap_or_else(|e| panic!("{id}: {e}"));
+        let size = if caves { (100, 40) } else { (80, 21) };
+        assert_eq!(
+            (level.terrain.width(), level.terrain.height()),
+            size,
+            "{id}"
+        );
         assert!(
             !(level.stairs.iter()).any(|s| s.dir == StairsDir::Down),
             "{id}"

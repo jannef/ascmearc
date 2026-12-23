@@ -24,11 +24,14 @@ pub(crate) fn anchor(w: &World) -> Chunk {
 
 /// The anchor's rule applied until its ring is made, no time passing.
 pub(crate) fn settle(w: &mut World) {
-    let mut count = usize::MAX;
-    while w.state().current().chunks.len() != count {
-        count = w.state().current().chunks.len();
+    for _ in 0..100 {
+        let count = w.state().current().chunks.len();
         w.refocus();
+        if w.state().current().chunks.len() == count {
+            return;
+        }
     }
+    panic!("the ring never settles");
 }
 
 /// The walk settled around its start.

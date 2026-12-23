@@ -49,7 +49,19 @@ fn generated() -> Vec<LevelState> {
 #[test]
 fn the_index_finds_each_cells_room_as_a_scan_does() {
     let levels = generated();
-    assert!(levels.len() >= 2, "levels with rooms to check");
+    // Both a rectangle and a blob: one that fills its box, one that does not.
+    let fills = |level: &LevelState, r: &SpecialRoom| {
+        let within =
+            |p: &Pos| (r.min.x..=r.max.x).contains(&p.x) && (r.min.y..=r.max.y).contains(&p.y);
+        every_cell(level)
+            .iter()
+            .filter(|p| within(p))
+            .all(|p| r.contains(*p))
+    };
+    for full in [true, false] {
+        let has = |l: &LevelState| l.rooms().iter().any(|r| fills(l, r) == full);
+        assert!(levels.iter().any(has), "a room that fills its box: {full}");
+    }
     for level in &levels {
         as_scanned(level, every_cell(level));
     }
