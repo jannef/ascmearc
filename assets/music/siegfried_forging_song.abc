@@ -13,8 +13,8 @@
 %   Bars: page 142 1-7, 143 8-19, 144 20-31, 145 32-43, 146 44-48, 147 49-55, 148 56-68, 149 69-80,
 %   150 81-88, 151 89-90.
 %
-% BOUNDS: from "Schwer und kraeftig, nicht zu schnell", where the hammer song starts, through its two
-%   verses to the sword's hissing in the water, up to the double bar before "Belebt" (6/8, 2/4 and
+% BOUNDS: from "Schwer und kraeftig, nicht zu schnell", where the hammer song starts, through
+%   its two verses to the sword's hissing in the water, up to the double bar before "Belebt" (6/8, 2/4 and
 %   three sharps), where Mime takes over.
 %
 % WHAT IS OURS: the tempo values (the print has no metronome mark); Siegfried's melody given to an
@@ -27,15 +27,15 @@
 %     (a fifth higher than they sound), trumpets in F (a fourth lower), bass trumpet in D with three
 %     flats (a minor seventh higher), clarinets in B-flat (a tone higher), piccolo an octave lower,
 %     double basses an octave higher
-%   - one voice per printed staff, a staff's two or three players its chords. A unison of two players
-%     ("zu 2", two heads or two stems on one note) is one note. Where the staves are divided
+%   - one voice per printed staff, a staff's two or three players its chords. A unison of two
+%     players ("zu 2", two heads or two stems on one note) is one note. Where the staves are divided
 %     otherwise for a few bars, the parts stay in the voices they have elsewhere. Trombone 2 has its
 %     own voice in 78-80, where the staff has three parts that move apart
 %   - horns 5-8 are in the bass clef in 68-69, in the old notation, sounding a fourth higher than
 %     written there
 %   - strokes through the stems and heads of the strings (84-90) are the sixteenths they stand for
-%   - the hammer has three signs, which the print explains on page 142: "^ a very strong, v a weaker,
-%     ' a light stroke". They are !ff!, !mf! and !p! here, on the anvil's one note
+%   - the hammer has three signs, which the print explains on page 142: "^ a very strong, v a
+%     weaker, ' a light stroke". They are !ff!, !mf! and !p! here, on the anvil's one note
 %   - "sf" is !accent!, as the accents > and ^ are; "fp" is !accent!!p!; "piu f" is !f!
 %   - "cres." and "dim." with their dashes are !crescendo(! and !diminuendo(!
 %   - the piccolo's trill (84) is written out in thirty-seconds with its two after-notes; the
@@ -45,7 +45,7 @@
 % PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
 %     1  all           "Schwer und kraeftig, nicht zu schnell" (heavy and strong, not too fast): Q:
 %    14  Vl1           "pizz.", 15 Vl2; 18 Vl2 "(Bog.)" (bow)
-%    39  Vl1 Br        "(stacc.)"; 41 Vl2 Vc
+%    39  Vl1 Br        "(stacc.)", 41 Vl2 Vc: written as staccato dots, two bars each
 %    39  Vl2 CB        "pizz."; 41 Vl2 "(Bog.)"
 %    41  Vl2 Vc        "un poco cres." (written !crescendo(!)
 %    43  Vl1 Br        "pizz."; 45 Br, 47 Vl1 "(Bog.)"
@@ -64,9 +64,10 @@
 %   - 72 ObA ClA FagA: no accidental before the seventh eighth; it keeps the sharp the bar's run
 %     gave it, as the violins print it
 %   - 79 strings: the last note of the second triplet keeps the bar's F-sharp, as none is printed
-%   - 83 strings: the runs have B-flat, the key's, against the B-natural of the wind scales: as printed
-%   - 86 Vc CB: the fourth note has no natural, but the fifth has a flat and the bassoons, in unison,
-%     have the natural: B natural
+%   - 83 strings: the runs have B-flat, the key's, against the B-natural of the wind scales: as
+%     printed
+%   - 86 Vc CB: the fourth note has no natural, but the fifth has a flat and the bassoons, in
+%     unison, have the natural: B natural
 %   - 88 HrC HrD: "dim." stands under their last quarter, too short to show it: not written
 %   - 89-90 Vc: two blurred naturals, read by the basses, who have the same notes clear
 %   - 37 and 81: a former owner's pencil marks are not the print's
@@ -293,7 +294,7 @@ z8 | z8 |] % bar 89
 [V:HrA] % Horns 1-2
 z8 | z8 | z8 | !ff![A,A] z [B,F] z [A,A] z [D=B] z | % bar 1
 [Cc] z z6 | z8 | z8 | !ff![=B,=B] z [CG] z [B,B] z [Ec] z | % bar 5
-[A,A] z [B,F] z [A,A] z [DB] z | [CG] z z2 z2 !ff!([B,G]2 | [CG]) z z2 z2 ([B,G]2 | [CG]) z z6 | % bar 9
+[A,A] z [B,F] z [A,A] z [DB] z | [CG] z z2 z2 !ff!([B,G-]2 | [CG]) z z2 z2 ([B,G-]2 | [CG]) z z6 | % bar 9
 z8 | z8 | z8 | z4 !p![F,D]2 z2 | % bar 13
 [F,C]2 z2 [A,^C]2 z2 | [F,D]2 z2 !accent!!p![B,E]4 | !accent!!p!(GF) .E.D !crescendo(!([^G,C]4 & A,4 x4 | =B,2 A,2 !crescendo)!!f![B,D]4) & A,4 x4 | % bar 17
 z2 !ff![A,A] z [A,A] z [=B,=B] z | [^C^c] z [A,A] z [A,A] z [=B,=B] z | !ff![^C^c] z !accent![^F,^F]2 !accent![=F,=F]2 !accent![E,E]2 | !accent![_E,_E]2 !accent![D,D]2 !accent![_D,_D]2 !accent![C,C]2 | % bar 21
@@ -318,7 +319,7 @@ z8 | z8 | z8 | z8 | % bar 77
 [V:HrB] % Horns 3-4
 z8 | z8 | z8 | !ff![F,F] z [B,D] z [F,F] z [G,F] z | % bar 1
 [C,E] z z6 | z8 | z8 | !ff![G,G] z [CE] z [G,G] z [CG] z | % bar 5
-[F,F] z [B,D] z [F,F] z [B,F] z | [G,E] z z2 z2 !ff!([G,F]2 | [G,E]) z z2 z2 ([G,F]2 | [G,E]) z z6 | % bar 9
+[F,F] z [B,D] z [F,F] z [B,F] z | [G,E] z z2 z2 !ff!([G,-F]2 | [G,E]) z z2 z2 ([G,-F]2 | [G,E]) z z6 | % bar 9
 z8 | z8 | z8 | z4 !p![B,,B,]2 z2 | % bar 13
 [F,,A,]2 z2 [A,,A,]2 z2 | [D,A,]2 z2 !accent!!p![G,D]4 | !accent!!p!(^C3D) !crescendo(!([E,^G,]4 & F,4 x4 | =B,2 A,2 !crescendo)!!f![E,^G,]4) & ^D,4 x4 | % bar 17
 z2 z!ff![^F,^F] z[=F,=F] z[E,E] | z[^D,^D] z[^F,^F] z[=F,=F] z[E,E] | !ff!z[^D,^D] !accent![^F,^F]2 !accent![=F,=F]2 !accent![E,E]2 | !accent![_E,_E]2 !accent![D,D]2 !accent![_D,_D]2 !accent![C,C]2 | % bar 21

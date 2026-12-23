@@ -255,3 +255,31 @@ horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does 
 
 **Performance.** `siegfried_horn_call.toml`: the horn in the middle, since the print has it on the
 stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of rest; no cue yet.
+
+## `siegfried_forging_song.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 1, scene 3: the hammer's half of the forging
+song, "Schmiede, mein Hammer, ein hartes Schwert!". 90 bars, 29 voices, about three and a half
+minutes: the whole orchestra, Siegfried's hammer on the anvil, and his melody.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, pages 142 (third system)
+to 151 (second bar), from "Schwer und kräftig, nicht zu schnell" to the bar before "Belebt": the
+volume of `siegfried_horn_call.abc` (scans 156-165), with the same terms.
+
+**Ours:** the tempo values, the stop after bar 90, and the melody's instrument, since we have no
+singer: Siegfried is played on the bass trumpet's patch. Mime, who speaks aside from bar 37 on, is
+left out.
+
+**Status: transcribed and proofread by one reader** against the scan at two to three times its
+size, every bar of every voice, and the exported MIDI compared note by note with the reading. The
+places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice per printed staff, its players a chord; a unison of two players is one note.
+- The hammer's three printed signs (very strong, weaker, light) are `!ff!`, `!mf!` and `!p!`.
+- The strings' tremolo strokes are written out as the sixteenths they stand for.
+
+**Performance.** `siegfried_forging_song.toml`: the hammer on the `anvil`, beside Siegfried in the
+middle; plucked passages played short, as a voice has one patch; looped whole with 2 s of rest; no
+cue yet.

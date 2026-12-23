@@ -18,6 +18,8 @@ const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml")
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
 const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
 const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
+const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging_song.abc");
+const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging_song.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -162,6 +164,42 @@ fn siegfrieds_horn_calls_alone_until_the_tubas_wake_an_octave_apart() {
         assert_eq!(line(lower), octave_down);
     }
     assert_eq!(line("BT")[0].0, wakes);
+}
+
+/// The print's hammer: one note in three strengths, from the first beat until the last stroke in bar
+/// 80. From bar 84 the sword hisses in the water: the kettledrum rolls one held note, and the
+/// cellos and basses run an octave apart.
+#[test]
+fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
+    let s = game_piece(FORGING, FORGING_FILE);
+    let bar = |n: i64| Time::whole(n - 1);
+    let line = |id: &str| -> Vec<(Time, Time, i64, Fixed)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        s.notes
+            .iter()
+            .filter(|n| usize::from(n.channel) == channel)
+            .map(|n| (n.onset, n.length, n.pitch.ratio().num(), n.gain))
+            .collect()
+    };
+    let hammer = line("Ham");
+    assert!(hammer.iter().all(|n| n.2 == 77));
+    assert_eq!(hammer[0].0, bar(1));
+    let last = hammer.last().expect("strokes").0;
+    assert!(bar(80) < last && last < bar(81));
+    let mut strengths: Vec<Fixed> = hammer.iter().map(|n| n.3).collect();
+    strengths.sort_unstable();
+    strengths.dedup();
+    assert_eq!(strengths, [db(-130), db(-60), db(-10)]);
+
+    let roll: Vec<_> = line("Pk").into_iter().filter(|n| n.0 >= bar(84)).collect();
+    assert_eq!(roll.len(), 1);
+    let from_84 = |id: &str| -> Vec<(Time, i64)> {
+        let notes = line(id).into_iter().filter(|n| n.0 >= bar(84));
+        notes.map(|n| (n.0, n.2)).collect()
+    };
+    let octave_down: Vec<_> = from_84("Vc").iter().map(|n| (n.0, n.1 - 12)).collect();
+    assert_eq!(octave_down.len(), 7 * 16);
+    assert_eq!(from_84("CB"), octave_down);
 }
 
 #[test]

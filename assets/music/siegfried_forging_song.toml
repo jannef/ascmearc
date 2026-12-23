@@ -42,7 +42,7 @@ rest = 2
 
 [[score.expression]]
 word = "pizz."
-at = "14:2"
+at = "14:3"
 voices = ["Vl1"]
 gate = "2/5"
 
