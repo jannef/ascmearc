@@ -99,14 +99,16 @@ fn a_kick_at_a_villager_turns_the_town() {
 }
 
 #[test]
-fn a_kill_still_turns_the_town() {
+fn a_villager_killed_with_one_kick_turns_the_town_and_is_a_peaceful_kill() {
     let (mut w, villager, dir) = beside_a_villager();
+    let before = alignment(&w);
     w.state.actors.get_mut(&villager).expect("the villager").hp = 1;
     let player = w.state.player;
     rig_blow(&mut w, (player, villager), Rolled::Critical);
     run(&mut w, &format!("kick:{dir}"));
     assert!(!w.state.actors.contains_key(&villager), "killed");
     assert!(w.state.progress.turned_factions.contains(&townsfolk(&w)));
+    assert!(alignment(&w) < before, "a peaceful kill is evil");
 }
 
 #[test]
@@ -191,18 +193,6 @@ fn weak_beside(w: &mut World, id: &str) -> (ActorId, Dir) {
     w.state.actors.get_mut(&one).expect("placed").hp = 1;
     w.perceive(&mut Vec::new());
     (one, dir)
-}
-
-#[test]
-fn killing_a_villager_with_one_kick_is_a_peaceful_kill() {
-    let (mut w, villager, dir) = beside_a_villager();
-    let before = alignment(&w);
-    w.state.actors.get_mut(&villager).expect("the villager").hp = 1;
-    let player = w.state.player;
-    rig_blow(&mut w, (player, villager), Rolled::Critical);
-    run(&mut w, &format!("kick:{dir}"));
-    assert!(!w.state.actors.contains_key(&villager), "killed");
-    assert!(alignment(&w) < before, "a peaceful kill is evil");
 }
 
 #[test]

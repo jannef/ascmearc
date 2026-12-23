@@ -98,6 +98,22 @@ pub struct InvestShare {
     pub after: Option<String>,
 }
 
+impl TownRestock {
+    /// What it adds, in hundredths of an item level: each of its quests that is `done`, and its
+    /// share of `stake`, the player's stake's bonus.
+    pub fn bonus(&self, stake: u32, done: impl Fn(&str) -> bool) -> u32 {
+        let quests: u32 = (self.quests.iter())
+            .filter(|(q, _)| done(q))
+            .map(|(_, &b)| b)
+            .sum();
+        let invest = match &self.invest {
+            Some(share) if share.after.as_deref().is_none_or(done) => stake * share.share / 100,
+            _ => 0,
+        };
+        quests.saturating_add(invest)
+    }
+}
+
 impl TownServant {
     /// The npc dialogue it speaks to a character of race `race`.
     pub fn npc_for(&self, race: &str) -> &str {

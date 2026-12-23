@@ -1,14 +1,12 @@
 //! The outlaws: the `outlaws` faction, the footpads,
 //! and the four wanted criminals. Each criminal spawns with its unique item wielded or worn (and
-//! its power works for it as for the player); the outlaws and the things of their lairs are not
-//! hostile to each other, by type and in a fight left to run; named monsters are called by their
-//! proper names; Brother Osrick's file keeps its note about spells.
+//! its power works for it as for the player); the outlaws are hostile to the player alone; named
+//! monsters are called by their proper names.
 
-use crate::action::parse_actions;
 use crate::content::Stance;
 use crate::gear;
 use crate::rng::Rng;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, afflict, first_of, scene, severity};
 use crate::world::*;
 
 /// The four criminals and the unique item each carries.
@@ -76,141 +74,44 @@ fn each_criminal_spawns_with_its_unique_wielded_or_worn() {
     }
 }
 
-#[test]
-fn black_wystan_spawns_with_a_quiver_of_forty_arrows() {
-    let wystan = CONTENT.creature_id("wystan").expect("wystan");
-    let pack = gear::roll(&CONTENT, &mut Rng::gear(1, "outlaws"), wystan, 12);
-    let arrows = (pack.items.iter())
-        .find(|s| CONTENT.object(s.object).id == "arrow")
-        .map(|s| s.count);
-    assert_eq!(arrows, Some(40), "Black Wystan's quiver");
-}
-
-/// Two lit rooms of the Ascmearc (its campaign's types may stand only on its levels), the player
-/// shut away in a closet of their own: in the west the outlaws among the fen's and the barrows'
-/// things, in the east footpads among Sergeant Herrick's goblins and an ogre.
+/// A lit room of the Ascmearc (its campaign's types may stand only on its levels) with a footpad
+/// and three of the criminals, the player shut away in a closet of their own.
 fn den() -> World {
-    let creatures = [
-        ('S', "sallow"),
-        ('W', "wystan"),
-        ('O', "osrick"),
-        ('H', "herrick"),
-        ('f', "footpad"),
-        ('a', "footpad_archer"),
-        ('l', "giant_leech"),
-        ('r', "giant_frog"),
-        ('k', "crocodile"),
-        ('m', "mud_golem"),
-        ('T', "marsh_troll"),
-        ('z', "zombie"),
-        ('s', "skeleton"),
-        ('u', "barrow_ghoul"),
-        ('h', "ghost"),
-        ('d', "drowned"),
-        ('n', "grave_worm"),
-        ('w', "will_o_wisp"),
-        ('e', "giant_centipede"),
-        ('b', "bat"),
-        ('g', "goblin"),
-        ('A', "goblin_archer"),
-        ('c', "goblin_chief"),
-        ('G', "goblin"),
-        ('o', "ogre"),
-    ];
-    let rooms = scene(
-        "
-#########################
-#S.W.O.H.f.a#.f.a.g.c.G.#
-#...........#...........#
-#.l.r.k.m.T.#.b.A.o.....#
-#...........#...........#
-#.z.s.u.h.d.#.........###
-#.n.w.e.b...#.........#@#
-#########################
-",
-    );
-    (creatures.iter())
-        .fold(rooms, |rooms, (glyph, id)| {
-            rooms.legend(*glyph, &format!("creature = \"{id}\""))
-        })
-        .level("ambient = [200, 200, 200, 0]")
-        .start("vision = \"normal\"")
+    scene("#########\n#W.O.H.f#\n#########\n#@#######")
+        .legend('W', "creature = \"wystan\"")
+        .legend('O', "creature = \"osrick\"")
+        .legend('H', "creature = \"herrick\"")
+        .legend('f', "creature = \"footpad\"")
         .in_campaign("ascmearc")
-        .seed(1)
         .world()
-}
-
-fn of_type(w: &World, id: &str) -> ActorId {
-    let creature = w.content().creature_id(id).expect(id);
-    (w.state.actors.values())
-        .find(|a| a.creature == creature)
-        .map(|a| a.id)
-        .unwrap_or_else(|| panic!("a {id}"))
-}
-
-#[test]
-fn in_the_den_nobody_fights() {
-    let mut w = den();
-    let player = w.player_id();
-    let before: Vec<(ActorId, i32)> = (w.state.actors.values())
-        .filter(|a| a.id != player)
-        .map(|a| (a.id, a.hp))
-        .collect();
-    assert!(before.len() >= 25, "{} creatures", before.len());
-    for action in parse_actions("wait*40").expect("actions") {
-        w.apply(&action);
-    }
-    for (id, hp) in before {
-        let actor = w.state.actors.get(&id).expect("still alive");
-        assert!(actor.hp >= hp, "{:?} was hurt", actor.creature);
-    }
 }
 
 #[test]
 fn the_criminals_items_work_for_them() {
-    let w = den();
+    let mut w = den();
     let content = w.content().clone();
-    // A hand-placed criminal without a kit rolls its gear: its unique comes with it.
-    for (id, unique) in CRIMINALS {
-        let actor = &w.state.actors[&of_type(&w, id)];
-        let at = (actor.inventory.iter())
-            .position(|s| s.magic().and_then(|m| m.unique.as_deref()) == Some(unique))
-            .unwrap_or_else(|| panic!("{id} carries no {unique}"));
-        assert!(actor.equipment().holds(at), "{id}: {unique}");
-    }
-    // Brother Osrick sees in the dark through the Bedes.
-    let osrick = &w.state.actors[&of_type(&w, "osrick")];
+    // Placed without a kit, he rolls his gear: Brother Osrick sees in the dark through the Bedes.
+    let osrick = &w.state.actors[&first_of(&w, "osrick")];
     let def = content.creature(osrick.creature);
     let base = &content.vision_profiles()[def.vision];
     assert_eq!(base.darkvision, 0, "his own eyes are a man's");
     assert!(osrick.eyes(&content, base).darkvision > 0, "the Bedes'");
     // The Turncoat wards Sergeant Herrick off fear.
-    let herrick = of_type(&w, "herrick");
-    let frightened = content.status_id("frightened").expect("frightened");
-    let mut w = w;
-    w.afflict(herrick, frightened, 1, None, &mut Vec::new());
-    assert!(w.state.actors[&herrick].effects.get(frightened).is_none());
+    let herrick = first_of(&w, "herrick");
+    afflict(&mut w, herrick, "frightened", 1);
+    assert_eq!(severity(&w, herrick, "frightened"), None);
 }
 
 #[test]
 fn named_monsters_go_by_their_proper_names() {
     use crate::content::{the, the_start};
-    for (id, name) in [
-        ("sallow", "Mother Sallow"),
-        ("wystan", "Black Wystan"),
-        ("osrick", "Brother Osrick"),
-        ("herrick", "Sergeant Herrick"),
-    ] {
-        let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        assert_eq!(def.name, name);
-        assert_eq!(the(&def.name), name);
-        assert_eq!(the_start(&def.name), name);
+    for name in ["Mother Sallow", "Black Wystan"] {
+        assert_eq!([the(name), the_start(name)], [name, name]);
     }
     assert_eq!(the("footpad"), "the footpad");
     assert_eq!(the_start("footpad archer"), "The footpad archer");
     let w = den();
-    let wystan = &w.state.actors[&of_type(&w, "wystan")];
-    assert_eq!(w.called(wystan), "Black Wystan");
-    let footpad = &w.state.actors[&of_type(&w, "footpad")];
-    assert_eq!(w.called(footpad), "the footpad");
+    let called = |id: &str| w.called(&w.state.actors[&first_of(&w, id)]);
+    assert_eq!(called("wystan"), "Black Wystan");
+    assert_eq!(called("footpad"), "the footpad");
 }

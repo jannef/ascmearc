@@ -120,6 +120,47 @@ pub(crate) fn train(w: &mut World, id: ActorId, skill: &str, value: Option<u8>) 
     edit.skills = all;
 }
 
+/// The player stands on the first free cell beside actor `id`, on their own level (no time
+/// passes); the way to it.
+pub(crate) fn beside_actor(w: &mut World, id: ActorId) -> Dir {
+    let at = w.state.actors[&id].pos;
+    let (player, level) = (w.player_id(), w.state.current());
+    let free = |p: Pos| {
+        let taken = w.state.actor_at(level.id(), p);
+        level.is_walkable(w.content(), p) && taken.is_none_or(|a| a.id == player)
+    };
+    let from = (Dir::ALL.into_iter()).find(|&d| free(at.step(d)));
+    let from = from.expect("a free cell beside them");
+    stand_and_look(w, at.step(from));
+    from.opposite()
+}
+
+/// Unique character `npc`, on the player's level.
+pub(crate) fn person(w: &World, npc: &str) -> ActorId {
+    let on_level = w.state.actors.on_level(w.state.current().id());
+    let mut them = on_level.filter(|a| a.rare().npc.as_deref() == Some(npc));
+    them.next().unwrap_or_else(|| panic!("{npc} is here")).id
+}
+
+/// [`beside_actor`] of [`person`] `npc`.
+pub(crate) fn beside_person(w: &mut World, npc: &str) -> Dir {
+    beside_actor(w, person(w, npc))
+}
+
+/// The player's quests are those of `quests` and no other: each done, as if handed in, as often
+/// as it is named.
+pub(crate) fn quests_done(w: &mut World, quests: &[&str]) {
+    let times = |q: &str| quests.iter().filter(|other| **other == q).count();
+    let done = |q: &&str| {
+        let record = serde_json::json!({ "stage": "done", "completed": times(q) });
+        (q.to_string(), record)
+    };
+    let records: serde_json::Map<_, _> = quests.iter().map(done).collect();
+    let json = serde_json::json!({ "records": records }).to_string();
+    w.state.quests = crate::test_support::quests(&json);
+    w.state.quests.rebuild(&w.content);
+}
+
 /// [`train`] for the player.
 pub(crate) fn trained(w: &mut World, skill: &str, value: Option<u8>) {
     train(w, w.state.player, skill, value);

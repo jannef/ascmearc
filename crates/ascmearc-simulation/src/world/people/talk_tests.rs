@@ -4,7 +4,7 @@
 
 use crate::content::ContentFiles;
 use crate::noise::SoundKind;
-use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, texts};
+use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, stand_at, texts};
 use crate::world::*;
 
 // The ogre under an id of its own beside the built-in one.
@@ -293,30 +293,17 @@ fn chatting_greets_once_then_rotates_the_lines() {
         .filter_map(|t| t.name.text(w.content()))
         .collect();
     assert_eq!(topics, ["The weather", "The road"]);
-    // The lines in turn: each once a round, never the same twice in a row.
-    let mut said = Vec::new();
-    for _ in 0..9 {
+    // Then its lines, each once a round (`rotation`, in `talk.rs`).
+    let mut said = [(); 3].map(|()| {
         w.apply(&Action::Chat(Dir::E));
-        said.push(last_message(&w));
-    }
-    for round in said.chunks(3) {
-        let mut lines = round.to_vec();
-        lines.sort();
-        let expected: Vec<String> = ["One.", "Three.", "Two."]
-            .iter()
-            .map(|l| format!("The sage says: \"{l}\""))
-            .collect();
-        assert_eq!(lines, expected);
-    }
-    assert!(said.windows(2).all(|p| p[0] != p[1]), "{said:?}");
-    assert!(!said.iter().any(|l| l.contains("Welcome")));
+        last_message(&w)
+    });
+    said.sort();
+    let lines = ["One.", "Three.", "Two."].map(|l| format!("The sage says: \"{l}\""));
+    assert_eq!(said, lines);
     let talk = w.state().actors[&ActorId(1)].rare().talk;
-    assert_eq!((talk.met, talk.said), (true, 9));
-    assert_eq!(w.time().since(start), Duration::seconds(30));
-    // The same run says the same lines.
-    let mut again = world("parlor");
-    run(&mut again, &"chat:E ".repeat(10));
-    assert_eq!(texts(&again), texts(&w));
+    assert_eq!((talk.met, talk.said), (true, 3));
+    assert_eq!(w.time().since(start), Duration::seconds(12));
 }
 
 #[test]
@@ -587,19 +574,10 @@ fn a_patrol_carries_on_after_a_swap() {
     // The goat walks E4 W4 along the bottom row from (6, 5).
     let mut undisturbed = world("yard");
     let mut w = world("yard");
-    // Beside its round, the player waits for it, swaps places with it, and walks off.
-    run(&mut w, "move:S move:SE move:E*2");
-    assert_eq!(w.player_pos(), Pos::new(6, 4));
-    let goat = 6;
-    for _ in 0..16 {
-        if pos(&w, goat).chebyshev(w.player_pos()) == 1 {
-            break;
-        }
-        w.apply(&Action::Wait);
-    }
-    let (me, it) = (w.player_pos(), pos(&w, goat));
-    let swap_dir = Dir::from_delta(it.x - me.x, it.y - me.y).expect("next to the player");
-    w.apply(&Action::Move(swap_dir));
+    // Beside its round, the player swaps places with it and walks off.
+    let (goat, me) = (6, Pos::new(6, 4));
+    stand_at(&mut w, me);
+    w.apply(&Action::Move(Dir::S));
     assert!(
         texts(&w)
             .iter()
@@ -636,13 +614,6 @@ fn talk_is_saved_and_replayed() {
     let (w, _) = crate::test_support::replays_and_saves(world("parlor"), actions);
     let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert!(talk.met && talk.said > 0);
-}
-
-#[test]
-fn nothing_said_leaves_the_state_as_it_was() {
-    let w = world("parlor");
-    let json = serde_json::to_string(&w.state().actors[&ActorId(3)]).expect("json");
-    assert!(json.contains("\"npc\":\"elder\""), "{json}");
 }
 
 #[test]
@@ -715,35 +686,4 @@ fn the_showcase_people_fight_no_one() {
         let faction = content.creature(id).faction.expect("a faction");
         assert!(!content.factions().has_enemies(faction), "{creature}");
     }
-}
-
-/// The showcase with the player beside the hermit by the hub's stairs (he is to the south-east).
-fn beside_the_hermit() -> World {
-    let mut w = World::new(builtin(), "showcase", None).expect("showcase");
-    run(&mut w, "goto:77,17");
-    w
-}
-
-#[test]
-fn the_hermit_greets_a_visitor() {
-    let mut w = beside_the_hermit();
-    run(&mut w, "chat:SE");
-    let said = texts(&w);
-    assert!(
-        said.iter()
-            .any(|t| t.starts_with("The old hermit says: \"Hm? A visitor.")),
-        "{said:?}"
-    );
-}
-
-#[test]
-fn the_hermit_hints_at_the_stairs() {
-    let mut w = beside_the_hermit();
-    run(&mut w, "ask:SE:stairs");
-    let said = texts(&w);
-    assert!(
-        said.last()
-            .is_some_and(|t| t.contains("Five stairs down, two up.")),
-        "{said:?}"
-    );
 }

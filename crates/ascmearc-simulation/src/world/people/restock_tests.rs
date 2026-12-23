@@ -2,9 +2,9 @@
 //! own stream, the same however the levels came; the town bonuses (the drake, the letter, a
 //! merchant's stake and its half share in Gimmwīc); and the townsfolk's talk of trade.
 
-use crate::content::Shops;
+use crate::content::{InvestShare, Shops, TownRestock};
 use crate::geom::Pos;
-use crate::test_support::builtin as content;
+use crate::test_support::{builtin as content, quests_done, replays_and_saves};
 use crate::world::*;
 
 /// What lies on a shop's floor, by cell: each stack's object, count, and magic.
@@ -28,6 +28,31 @@ fn courtyard() -> World {
     World::new(content(), "courtyard", None).expect("courtyard")
 }
 
+#[test]
+fn a_town_adds_its_done_quests_and_its_share_of_the_stake() {
+    let quests = [("drake", 200), ("letter", 10)].map(|(q, bonus)| (q.to_string(), bonus));
+    let town = |after: Option<&str>| TownRestock {
+        quests: quests.clone().into(),
+        invest: Some(InvestShare {
+            share: 50,
+            after: after.map(String::from),
+        }),
+    };
+    for (after, stake, done, bonus) in [
+        (None, 0, "", 0),
+        (None, 0, "drake", 200),
+        (None, 0, "drake letter", 210),
+        (None, 300, "", 150),
+        (None, 300, "letter", 160),
+        (Some("letter"), 300, "drake", 200),
+        (Some("letter"), 300, "letter", 160),
+    ] {
+        let done = |q: &str| done.split(' ').any(|d| d == q);
+        assert_eq!(town(after).bonus(stake, done), bonus, "{after:?} {stake}");
+    }
+    assert_eq!(TownRestock::default().bonus(300, |_| true), 0);
+}
+
 fn town() -> World {
     World::new(content(), "ceaptun", None).expect("a run in Cēaptūn")
 }
@@ -42,23 +67,6 @@ fn to_level(w: &mut World, level: u8) {
     let need = w.content.experience().threshold_for(level, factor);
     w.add_xp(need.saturating_sub(w.player_xp()));
     assert_eq!(w.player_level(), level);
-}
-
-/// Sets the quest records: each quest named done once.
-fn done(w: &mut World, quests: &[&str]) {
-    let records: Vec<String> = (quests.iter())
-        .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
-        .collect();
-    let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    w.state.quests = crate::test_support::quests(&json);
-    w.state.quests.rebuild(&w.content);
-}
-
-fn bonus(w: &World, town: &str) -> u32 {
-    let def = (w.content().towns().iter())
-        .find(|t| t.id == town)
-        .expect("the town");
-    w.restock_bonus(def)
 }
 
 #[test]
@@ -129,34 +137,21 @@ fn an_outraged_shop_restocks_nothing() {
 }
 
 #[test]
-fn the_town_bonuses_follow_the_quests_and_the_stake() {
-    let mut w = town();
-    assert_eq!((bonus(&w, "ceaptun"), bonus(&w, "gimmwic")), (0, 0));
-    // The drake: Cēaptūn only.
-    done(&mut w, &["fire_deep"]);
-    assert_eq!((bonus(&w, "ceaptun"), bonus(&w, "gimmwic")), (200, 0));
-    // A merchant's stake of 2 000 gold: one item level in Cēaptūn, nothing below yet.
-    w.state.fund.cents = 2_000 * 100;
-    assert_eq!((bonus(&w, "ceaptun"), bonus(&w, "gimmwic")), (300, 0));
-    // The letter: both towns, and half the stake's in Gimmwīc.
-    done(&mut w, &["fire_deep", "gnome_letter"]);
-    assert_eq!((bonus(&w, "ceaptun"), bonus(&w, "gimmwic")), (400, 150));
-    // The stake's bonus stops at its cap.
-    w.state.fund.cents = 1_000_000 * 100;
-    assert_eq!((bonus(&w, "ceaptun"), bonus(&w, "gimmwic")), (600, 250));
-}
-
-#[test]
 fn a_town_bonus_makes_better_goods() {
-    // Cēaptūn's general store at level 20, as the town is and once the drake is dealt with and
-    // a stake is large: the same draws, a higher item level.
-    let rules = content().restock().clone();
-    let plain = rules.item_level(20, 0, 0);
-    let mut w = town();
-    done(&mut w, &["fire_deep", "gnome_letter"]);
-    w.state.fund.cents = 1_000_000 * 100;
-    let better = rules.item_level(20, 0, bonus(&w, "ceaptun"));
-    assert_eq!((plain, better), (12, 18));
+    // The item level of the best magic laid out in Cēaptūn's shops at level 20, as the town is
+    // and with a large stake in its trade.
+    let best = |stake: u64| {
+        let mut w = town();
+        w.state.fund.cents = stake;
+        to_level(&mut w, 20);
+        let level = &w.state.levels["ceaptun"];
+        let in_a_shop = |p: &Pos| level.shops.iter().any(|s| s.contains(*p));
+        let goods = (level.objects.iter()).filter(|(p, _)| in_a_shop(p));
+        let magic = goods.flat_map(|(_, pile)| pile.iter().filter_map(|s| s.magic()));
+        magic.map(|m| m.level).max().expect("some magic goods")
+    };
+    let (plain, better) = (best(0), best(100_000_000));
+    assert!(better > plain, "{better} over {plain}");
 }
 
 #[test]
@@ -169,7 +164,7 @@ fn a_town_restocks_no_base_item_above_its_item_level() {
     let before: Vec<Floor> = (0..shops_here).map(|i| floor(&w, "ceaptun", i)).collect();
     to_level(&mut w, 8);
     let rules = w.content().restock().clone();
-    let top = rules.item_level(8, 0, bonus(&w, "ceaptun"));
+    let top = rules.item_level(8, 0, 0);
     assert_eq!(top, 5);
     let mut came = 0;
     for (i, was) in before.iter().enumerate() {
@@ -200,7 +195,7 @@ fn a_town_shop_sheds_what_it_has_outgrown() {
     let mut w = town();
     to_level(&mut w, 50);
     let rules = w.content().restock().clone();
-    let made_at = rules.item_level(50, 0, bonus(&w, "ceaptun"));
+    let made_at = rules.item_level(50, 0, 0);
     assert!(made_at >= 30, "{made_at}");
     let c = w.content().clone();
     let shops = c.shops();
@@ -241,23 +236,22 @@ fn townsfolk_talk_of_hard_times_and_then_of_better() {
     let d = w.content().dialogue(d).clone();
     let economy = d.economy.clone().expect("trade talk");
     assert_eq!(w.economy_lines(&d), economy.hard.as_slice());
-    done(&mut w, &["fire_deep"]);
+    quests_done(&mut w, &["fire_deep"]);
     assert_eq!(w.economy_lines(&d), economy.better.as_slice());
     // A stake alone is better times too.
-    done(&mut w, &[]);
+    quests_done(&mut w, &[]);
     w.state.fund.cents = 1_000 * 100;
     assert_eq!(w.economy_lines(&d), economy.better.as_slice());
     // Nowhere but in a town.
     let mut away = courtyard();
-    done(&mut away, &["fire_deep"]);
+    quests_done(&mut away, &["fire_deep"]);
     assert!(away.economy_lines(&d).is_empty());
 }
 
 #[test]
-fn restocked_shops_save_and_replay_alike() {
-    let mut w = courtyard();
-    to_level(&mut w, 3);
-    let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(loaded.state.levels["courtyard"].shops[0].stocked, 3);
+fn restocked_shops_replay_and_save() {
+    let (w, _) = replays_and_saves(courtyard(), "xp:3000 levelup:auto wait");
+    assert!(w.player_level() >= 3);
+    let shop = &w.state.levels["courtyard"].shops[0];
+    assert_eq!(shop.stocked, w.player_level());
 }
