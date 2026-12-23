@@ -6,7 +6,7 @@
 //! To a hole in the world (`world/magic/hole.rs`) none of it does anything: only what its things
 //! are made of and an anvil's work count.
 
-use crate::content::{Content, Power, UniqueDef};
+use crate::content::{Content, Power, PowerDef, UniqueDef};
 use crate::magic::{Effect, Mods};
 use crate::object::Stack;
 use crate::world::Actor;
@@ -23,6 +23,18 @@ impl Actor {
     /// The power of the unique that inventory stack `item` is, if it is one with a power.
     pub fn power_at<'c>(&self, item: usize, content: &'c Content) -> Option<&'c Power> {
         self.unique_at(item, content)?.power.as_ref()
+    }
+
+    /// The powers that inventory stack `item` has as the kind of object it is.
+    pub(in crate::world) fn object_powers<'c>(
+        &self,
+        item: usize,
+        content: &'c Content,
+    ) -> &'c [PowerDef] {
+        match self.inventory.get(item) {
+            Some(stack) if !self.is_hole() => &content.object(stack.object).powers,
+            _ => &[],
+        }
     }
 
     /// The unique items it wears or wields, in equipment order.

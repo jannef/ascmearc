@@ -39,6 +39,7 @@ impl Actor {
     pub(crate) fn dead_to(&self, lore: Lore<'_>, stack: &Stack) -> Option<Msg> {
         let def = lore.content.object(stack.object);
         let magic = stack.rarity() != Rarity::Normal
+            || !def.powers.is_empty()
             || def.read.is_some()
             || def.grimoire.is_some()
             || def.wand.is_some()

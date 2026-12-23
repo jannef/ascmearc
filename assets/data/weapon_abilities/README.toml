@@ -35,7 +35,8 @@
 #                 two-weapon attack hit one foe, which lives), approaches (a hostile steps up
 #                 beside the actor: its missile weapon or what it has ready to throw counts),
 #                 wounds, wounded (a blow, shot, or throw of the actor's, or on it, does harm
-#                 and leaves the one hit alive)
+#                 and leaves the one hit alive), miss (an attack of the actor's misses),
+#                 ambushed (a sneak attack hits the actor)
 #     how         the kinds of attack it works in: melee, ranged, thrown, spell, or a list (any)
 #     chance      in a hundred (100)
 #     effect      by `kind`, with only its own fields:

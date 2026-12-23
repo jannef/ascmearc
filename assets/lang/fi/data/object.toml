@@ -67,3 +67,9 @@ words = { text = "Sirpaleista kiemurtelee varjoisa haituva.", of = "305b09" }
 
 [vial_of_silence.throw]
 words = { text = "Sirpaleista leviää hiljaisuus.", of = "8ca98a" }
+
+[targe]
+phrase = { text = "Jokainen sillä torjuttu isku antaa sen kantajalle hiukan puhtia takaisin.", of = "8ba7aa" }
+
+[thorn_ring]
+phrase = { text = "Sen piikit repivät jokaista, joka haavoittaa sen kantajaa lähitaistelussa, ja voivat saada tämän horjahtamaan.", of = "98b5b7" }

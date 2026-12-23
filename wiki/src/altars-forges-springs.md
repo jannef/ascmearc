@@ -265,8 +265,10 @@ marked "altar", and cost none of your picks.
   [profane gifts](profane-gifts.md).
 - To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,
   or a [unique item](magic-items.md#unique-items) keeps its material and what an anvil has done to
-  it, and loses its [affixes](affixes.md) and power. An affix that changes only the thing itself (its
-  weight, how easily it breaks) still works, and a curse still holds it on you.
+  it, and loses its [affixes](affixes.md) and power. The few
+  [objects with powers of their own](objects.md#objects-with-powers-of-their-own) lose them too. An
+  affix that changes only the thing itself (its weight, how easily it breaks) still works, and a
+  curse still holds it on you.
 - The spells, hexes, and potions already on you end as you become a Hole in the world. The creatures
   you called stay for their time.
 - No spell, breath, thrown flask, or trap's blast harms a Hole in the world, no fire or ice laid by
