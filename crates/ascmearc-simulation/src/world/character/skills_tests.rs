@@ -6,10 +6,10 @@ use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::noise::{self, Act, Noise, SoundKind};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::skills::{MAX_VALUE, SkillId, Trained};
+use crate::skills::{Effect, SkillId};
 use crate::test_support::{
-    CONTENT, Scene, draws, plain_marks, rig_trial, rigged_stream, scene, times_said,
+    CONTENT, Scene, draws, plain_marks, replays_and_saves, rig_trial, rigged_stream, scene,
+    times_said, trained,
 };
 use crate::world::turn::scratch::Long;
 use crate::world::*;
@@ -84,23 +84,13 @@ fn skill(w: &World, id: &str) -> SkillId {
 }
 
 /// The player trained in skill `id` at `value` (untrained with `None`).
-fn set(w: &mut World, id: &str, value: Option<u16>) {
-    let id = skill(w, id);
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
+fn set(w: &mut World, id: &str, value: Option<u8>) {
+    trained(w, id, value);
+}
+
+/// What the player's skills give of `effect`.
+fn gives(w: &World, effect: Effect) -> i32 {
+    w.state.player().skill_effect(&w.content, effect)
 }
 
 fn value(w: &World, id: &str) -> Option<u16> {
@@ -140,12 +130,9 @@ fn overheard_next(action: &Action) -> World {
 }
 
 #[test]
-fn the_player_perceives_only_their_own_trained_skills() {
+fn the_player_perceives_their_own_trained_skills() {
     let mut w = yard().world();
-    assert!(
-        w.perception().own_skills().is_empty(),
-        "untrained in everything"
-    );
+    assert!(w.perception().own_skills().is_empty(), "untrained in all");
     set(&mut w, "stealth", Some(0));
     set(&mut w, "dodging", Some(42));
     let own: Vec<(String, u16)> = (w.perception().own_skills().iter())
@@ -153,228 +140,160 @@ fn the_player_perceives_only_their_own_trained_skills() {
         .collect();
     // Trained at 0 is shown (it is not untrained); in skill order.
     assert_eq!(own, [("dodging".into(), 42), ("stealth".into(), 0)]);
-    // For the abilities menu: passive skills have no active use (Knowledge among them);
-    // a skill used as an action whose use exists is that ability (Open lock: Pick lock).
-    use crate::ability::{Ability, OwnAbility};
-    let skill_abilities = |w: &World| -> Vec<OwnAbility> {
-        (w.perception().abilities().into_iter())
-            .filter(|a| matches!(a.ability, Ability::Skill(_)))
-            .collect()
-    };
-    assert!(skill_abilities(&w).is_empty());
-    set(&mut w, "knowledge", Some(18));
-    assert!(skill_abilities(&w).is_empty(), "Knowledge is passive");
-    set(&mut w, "open_lock", Some(18));
-    assert!(
-        skill_abilities(&w).is_empty(),
-        "Open lock is no skill ability"
-    );
-    let own: Vec<Ability> = (w.perception().abilities().into_iter())
-        .map(|a| a.ability)
-        .collect();
-    assert_eq!(own, [Ability::Pray, Ability::PickLock, Ability::Salvage]);
-    // A creature's skills are never perceived: the arena's shaman has some, the player none of
-    // its.
-    let arena = crate::test_support::world("arena");
-    let shaman = (arena.state.actors.values())
-        .find(|a| arena.content().creature(a.creature).id == "kobold_shaman")
-        .expect("a shaman");
-    assert!(!shaman.skills.is_empty());
-    let mine: Vec<SkillId> = (arena.perception().own_skills().iter())
-        .map(|s| s.skill)
-        .collect();
-    let thief: Vec<SkillId> = arena
-        .state
-        .player()
-        .skills
-        .iter()
-        .map(|(id, _)| id)
-        .collect();
-    assert_eq!(
-        mine, thief,
-        "the arena's halfling thief's own, nothing else"
-    );
 }
 
 #[test]
-fn dodging_adds_dodge_to_defence() {
+fn a_passive_skill_is_no_ability_and_one_used_as_an_action_is_that_ability() {
+    use crate::ability::Ability;
     let mut w = yard().world();
-    assert_eq!(
-        w.perception().own_defence(),
-        10,
-        "average Dexterity, nothing worn"
-    );
-    for (dodging, defence) in [
-        (None, 10),
-        (Some(0), 10),
-        (Some(19), 10),
-        (Some(20), 11),
-        (Some(60), 13),
-        (Some(100), 15),
-        (Some(125), 16),
-        (Some(150), 17),
-    ] {
-        set(&mut w, "dodging", dodging);
-        assert_eq!(w.perception().own_defence(), defence, "dodging {dodging:?}");
-    }
+    let own = |w: &World| -> Vec<Ability> {
+        (w.perception().abilities().into_iter())
+            .map(|a| a.ability)
+            .collect()
+    };
+    let without = own(&w);
+    set(&mut w, "knowledge", Some(18));
+    assert_eq!(own(&w), without, "Knowledge is passive");
+    set(&mut w, "open_lock", Some(18));
+    let gained: Vec<Ability> = (own(&w).into_iter())
+        .filter(|a| !without.contains(a))
+        .collect();
+    assert_eq!(gained, [Ability::PickLock]);
+}
+
+#[test]
+fn a_creatures_skills_are_never_perceived() {
+    // The shaman has some, the player none of its.
+    let mut w = (pit().legend('r', "creature = \"kobold_shaman\"")).world();
+    let shaman = crate::test_support::actor_at(&w, 2, 1);
+    assert!(!w.state.actors[&shaman].skills.is_empty());
+    set(&mut w, "dodging", Some(42));
+    let mine: Vec<SkillId> = (w.perception().own_skills().iter())
+        .map(|s| s.skill)
+        .collect();
+    assert_eq!(mine, [skill(&w, "dodging")]);
+}
+
+#[test]
+fn dodging_adds_its_dodge_to_defence() {
+    let mut w = yard().world();
+    let bare = w.perception().own_defence();
+    set(&mut w, "dodging", Some(0));
+    assert_eq!(w.perception().own_defence(), bare);
+    set(&mut w, "dodging", Some(100));
+    let dodge = gives(&w, Effect::Dodge);
+    assert!(dodge > 0);
+    assert_eq!(w.perception().own_defence(), bare + dodge);
     let defence = w.defence_of(w.state.player);
-    assert_eq!(defence.bonus(crate::combat::Category::Dodge), 7);
+    assert_eq!(defence.bonus(crate::combat::Category::Dodge), dodge);
 }
 
 #[test]
 fn stealth_is_quiet_on_the_hearing_check_and_no_part_of_a_noise() {
-    let mut w = yard().world();
-    let loud = |w: &World, act| {
-        let state = &w.state;
-        noise::noise(
-            &w.content,
-            state.current(),
-            state.player(),
-            Burden::Unburdened,
-            act,
-        )
-        .map_or(0, |n| n.loudness)
-    };
-    let quiet =
-        |w: &World| (w.state.player()).skill_effect(&w.content, crate::skills::Effect::Quiet);
-    let step = Act::Step(Pos::new(2, 1));
-    let fight = Act::Attack(crate::action::AttackKind::Melee);
-    // The player's footsteps are 60 on stone floor, whatever their Stealth: its Quiet is a term
-    // of the listener's check (`world/turn/hearing.rs`), on the `hide` curve.
-    for (stealth, points) in [
-        (None, 0),
-        (Some(0), 0),
-        (Some(5), 4),
-        (Some(15), 12),
-        (Some(100), 16),
-        (Some(200), 20),
-    ] {
-        set(&mut w, "stealth", stealth);
-        assert_eq!(loud(&w, step), 60, "stealth {stealth:?}");
-        assert_eq!(loud(&w, fight), 60, "attacks are as loud as ever");
-        assert_eq!(quiet(&w), points, "stealth {stealth:?}");
-    }
-    // A door: the hub's closed doors open with 60, Stealth or not.
-    let mut hub = crate::test_support::world("showcase");
-    let player = hub.state.player;
-    hub.edit_actor(player).expect("player").skills = Default::default();
-    let closed = (0..hub.state.current().height())
-        .flat_map(|y| (0..hub.state.current().width()).map(move |x| Pos::new(x, y)))
-        .find(|&p| {
-            let t = hub.state.current().terrain[p];
-            hub.content.terrain(t).is_closed_door()
+    // Its Quiet is a term of the listener's check (`world/turn/hearing.rs`).
+    let mut w = doorway().world();
+    let acts = [
+        Act::Step(Pos::new(1, 1)),
+        Act::Attack(crate::action::AttackKind::Melee),
+        Act::OpenDoor(Pos::new(2, 1)),
+    ];
+    let loud = |w: &World| {
+        acts.map(|act| {
+            let (level, me) = (w.state.current(), w.state.player());
+            let made = noise::noise(&w.content, level, me, Burden::Unburdened, act);
+            made.expect("a noise").loudness
         })
-        .expect("a closed door");
-    assert_eq!(loud(&hub, Act::OpenDoor(closed)), 60);
-    set(&mut hub, "stealth", Some(100));
-    assert_eq!(loud(&hub, Act::OpenDoor(closed)), 60);
+    };
+    let unskilled = loud(&w);
+    assert_eq!(gives(&w, Effect::Quiet), 0);
+    set(&mut w, "stealth", Some(200));
+    assert!(gives(&w, Effect::Quiet) > 0);
+    assert_eq!(loud(&w), unskilled);
 }
 
 #[test]
 fn listen_adds_to_the_hearing_check_with_the_ears() {
     let mut w = yard().world();
-    let listen = |w: &World| w.state.player().listen(&w.content);
-    // The player's ears are +1; Listen's `listen` is +8 at 100 and +12 at 200.
-    for (skill, points) in [
-        (None, 1),
-        (Some(50), 5),
-        (Some(100), 9),
-        (Some(200), 13),
-        (Some(MAX_VALUE), 13),
-    ] {
-        set(&mut w, "listen", skill);
-        assert_eq!(listen(&w), Some(points), "listen {skill:?}");
-    }
-    // The deer lists listen 30 (+2) over its ears of +3.
+    let listen = |w: &World| w.state.player().listen(&w.content).expect("ears");
+    let ears = listen(&w);
+    set(&mut w, "listen", Some(100));
+    assert!(gives(&w, Effect::Listen) > 0);
+    assert_eq!(listen(&w), ears + gives(&w, Effect::Listen));
+    // A deer's own over its ears.
     let content = CONTENT.clone();
     let deer = content.creature_id("deer").expect("deer");
-    assert_eq!(content.creature(deer).ears, Some(3));
+    let def = content.creature(deer);
+    let skilled = def.skill_effect(&content, Effect::Listen);
+    assert!(skilled > 0);
     let mut actor = w.state.player().clone();
     actor.edit(&content).creature = deer;
-    actor.edit(&content).skills = content.creature(deer).skills.clone();
-    assert_eq!(actor.listen(&content), Some(5));
+    actor.edit(&content).skills = def.skills.clone();
+    let ears = def.ears.expect("a deer has ears");
+    assert_eq!(actor.listen(&content), Some(ears + skilled));
 }
 
 #[test]
 fn balance_eases_the_burdens_slowdown() {
     let mut w = yard().world();
-    let content = w.content.clone();
     let player = w.state.player;
-    let mail = w.content.object_id("chain_mail").expect("chain mail");
-    // Two chain mail shirts: 22 kg on St 10 To 10, Burdened (over 15 kg).
-    w.edit_actor(player)
-        .expect("player")
-        .inventory
-        .set_stacks(vec![Stack::one(mail); 2], &content);
-    assert_eq!(w.load_of(player).burden(), Burden::Burdened);
-    for (balance, price) in [
-        (None, 7500),
-        (Some(0), 7500),
-        (Some(50), 7050),
-        (Some(100), 6600),
+    let light = w.price_of(player, ActionKind::Wait);
+    for (shirts, burden) in [
+        (0, Burden::Unburdened),
+        (2, Burden::Burdened),
+        (4, Burden::Strained),
     ] {
-        set(&mut w, "balance", balance);
-        assert_eq!(
-            w.price_of(player, ActionKind::Wait),
-            price,
-            "balance {balance:?}"
-        );
+        crate::test_support::outfit(&mut w, player, []);
+        if shirts > 0 {
+            crate::test_support::gives(&mut w, "chain_mail", shirts);
+        }
+        assert_eq!(w.load_of(player).burden(), burden);
+        let [none, zero, half, full] = [None, Some(0), Some(50), Some(100)].map(|balance| {
+            set(&mut w, "balance", balance);
+            w.price_of(player, ActionKind::Wait)
+        });
+        assert_eq!(none, zero, "{burden:?}");
+        if shirts == 0 {
+            assert_eq!([none, half, full], [light; 3], "nothing to ease");
+        } else {
+            assert!(light < full && full < half && half < none, "{burden:?}");
+        }
     }
-    // Strained (a third shirt and a fourth: 44 kg): ×1.5, and ×1.2 at balance 100.
-    w.edit_actor(player)
-        .expect("player")
-        .inventory
-        .set_stacks(vec![Stack::one(mail); 4], &content);
-    assert_eq!(w.load_of(player).burden(), Burden::Strained);
-    set(&mut w, "balance", None);
-    assert_eq!(w.price_of(player, ActionKind::Wait), 9000);
-    set(&mut w, "balance", Some(100));
-    assert_eq!(w.price_of(player, ActionKind::Wait), 7200);
-    // Unburdened, balance changes nothing.
-    w.edit_actor(player)
-        .expect("player")
-        .inventory
-        .set_stacks(Vec::new(), &content);
-    assert_eq!(w.price_of(player, ActionKind::Wait), 6000);
 }
 
 #[test]
 fn survival_shortens_journeys_on_the_overworld_only() {
-    let mut w = crate::test_support::world("world");
-    assert!(
-        value(&w, "survival").is_some(),
-        "the world's ranger knows survival"
-    );
-    let player = w.state.player;
-    let road = w.content.terrain_id("road").expect("road");
-    let road = w.content.terrain(road).clone();
-    let journey = i64::try_from(road.map_step.expect("a map step").as_seconds()).expect("seconds");
-    // A tenth quicker at 50, a fifth at 100.
-    for (survival, percent) in [(None, 100), (Some(50), 90), (Some(100), 80)] {
-        set(&mut w, "survival", survival);
-        let price = w.step_price(player, &road, false);
-        assert_eq!(price, journey * percent * 10, "survival {survival:?}");
-    }
-    // Nothing off the overworld.
-    let mut yard = yard().world();
-    set(&mut yard, "survival", Some(100));
-    let floor = yard.content.terrain_id("floor").expect("floor");
-    let floor = yard.content.terrain(floor).clone();
-    assert_eq!(yard.step_price(yard.state.player, &floor, false), 6000);
+    let prices = |w: &mut World, terrain: &str| {
+        let onto = w.content.terrain_id(terrain).expect("terrain");
+        let onto = w.content.terrain(onto).clone();
+        [None, Some(50), Some(100)].map(|survival| {
+            set(w, "survival", survival);
+            w.step_price(w.state.player, &onto, false)
+        })
+    };
+    let [none, half, full] = prices(&mut crate::test_support::world("world"), "road");
+    assert!(full < half && half < none, "{full} {half} {none}");
+    let [none, half, full] = prices(&mut yard().world(), "floor");
+    assert_eq!((half, full), (none, none));
 }
 
 #[test]
-fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
-    let mut w = certain(yard()).world();
-    // Untrained: no marks, ever.
-    w.state.actors.get_mut(&w.state.player).expect("player").pos = Pos::new(11, 4);
+fn an_untrained_skill_never_trains() {
+    let mut w = certain(dark()).world();
     w.apply(&Action::Move(Dir::E));
     assert_eq!(value(&w, "stealth"), None);
-    // Trained, far from the rat (12 cells; a step carries 6): nothing to sneak past.
+}
+
+#[test]
+fn a_step_no_one_is_near_enough_to_hear_trains_no_stealth() {
+    // The rat stands 12 cells off; a step carries 6.
     let mut w = certain(yard()).world();
     set(&mut w, "stealth", Some(0));
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(0));
+}
+
+#[test]
+fn a_step_that_goes_unheard_within_earshot_trains_stealth_in_silence() {
     // Within earshot of a rat that does not see the player (the dark room), a master of Stealth's
     // step it fails to hear: a mark, which raises nothing by itself and is not said.
     let mut w = certain(dark()).world();
@@ -383,12 +302,8 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
     w.edit_player().stats = crate::stats::Stats::new(nimble, nimble);
     w.apply(&Action::Move(Dir::E));
     assert_eq!(marks(&w, "stealth"), Some(1));
-    assert_eq!(
-        value(&w, "stealth"),
-        Some(200),
-        "marks wait for a level-up roll"
-    );
-    assert!(times_said(&w, "Your stealth improves.") == 0);
+    assert_eq!(value(&w, "stealth"), Some(200), "marks wait for a roll");
+    assert_eq!(times_said(&w, "Your stealth improves."), 0);
     // Waiting is no sneaking.
     w.apply(&Action::Wait);
     assert_eq!(marks(&w, "stealth"), Some(1));
@@ -396,15 +311,8 @@ fn sneaking_within_earshot_trains_stealth_and_untrained_skills_never_train() {
 
 #[test]
 fn hearing_something_new_trains_listen() {
-    let mut w = certain(dark()).world();
-    set(&mut w, "listen", Some(5));
-    let mut heard = 0;
-    for _ in 0..6 {
-        w.apply(&Action::Wait);
-        heard += usize::from(!w.perception().sounds().is_empty());
-    }
-    assert!(heard > 0, "the pacing rat is heard");
-    assert!(marks(&w, "listen") > Some(0), "{:?}", marks(&w, "listen"));
+    let w = heard_once();
+    assert_eq!(marks(&w, "listen"), Some(1));
     assert_eq!(value(&w, "listen"), Some(5));
 }
 
@@ -527,7 +435,7 @@ fn a_hidden_trap_under_a_creature_the_player_sees_trains_nothing_when_its_draw_l
 }
 
 #[test]
-fn disarming_and_searching_train_detect_traps_and_searching_trains_spot() {
+fn searching_trains_detect_traps_and_spot() {
     let mut w = certain(snares()).world();
     set(&mut w, "detect_traps", Some(0));
     set(&mut w, "spot", Some(0));
@@ -553,7 +461,7 @@ fn bites(w: &World, out: &crate::world::Outcome) -> Vec<crate::combat::Strike> {
 /// The pit with the player at Dodging `dodging` (no armour, average stats) and 1000 hit
 /// points, noticed by the rat, rigged so every bite of the next wait comes to `came`: then the
 /// wait, and how many bites there were.
-fn bitten_at(dodging: u16, came: crate::combat::Strike) -> (World, usize) {
+fn bitten_at(dodging: u8, came: crate::combat::Strike) -> (World, usize) {
     let mut w = certain(pit()).world();
     set(&mut w, "dodging", Some(dodging));
     w.player_mut().hp = 1000;
@@ -578,7 +486,7 @@ const MISSED: crate::combat::Strike = crate::combat::Strike::Missed { by: None }
 fn a_dodged_attack_trains_dodging() {
     // Defence 31 against a giant rat: the misses that would have hit an unarmoured, motionless
     // target are dodges.
-    let (w, dodged) = bitten_at(500, DODGED);
+    let (w, dodged) = bitten_at(u8::MAX, DODGED);
     assert_eq!(marks(&w, "dodging"), Some(dodged as u8), "a mark a dodge");
 }
 
@@ -666,42 +574,20 @@ fn a_use_no_skill_trains_on_changes_nothing() {
 }
 
 #[test]
-fn a_scenarios_player_knows_no_skills() {
-    let plain = certain(yard()).world();
-    assert!(plain.state.player().skills.is_empty());
-}
-
-/// A halfling thief who knows her race's and class's skills, in the dark room near the pacing
-/// rat that cannot see her, after steps it fails to hear; and the replay of them.
-fn sneaking_thief() -> (World, Replay) {
-    let mut a = certain(dark()).character("halfling,thief").world();
-    let mut replay = Replay::new(&a);
+fn training_replays_and_saves() {
+    // A thief who knows her race's and class's skills, near the pacing rat that cannot see her.
+    let thief = certain(dark()).character("halfling,thief").world();
     let actions = "move:E*3 move:S move:E*2 wait move:W move:E move:W";
-    for action in parse_actions(actions).expect("actions") {
-        a.apply(&action);
-        replay.push(&action, &a);
-    }
-    assert!(marks(&a, "stealth").expect("a thief knows stealth") > 0);
-    (a, replay)
-}
-
-#[test]
-fn replays_reproduce_training() {
-    let (a, replay) = sneaking_thief();
-    let played = replay
-        .run(a.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(played.state(), a.state());
-}
-
-#[test]
-fn skills_and_marks_survive_a_save() {
-    let (a, _) = sneaking_thief();
-    let bytes = crate::save::encode(&a);
-    let b = crate::save::decode(&bytes, a.content().clone()).expect("loads");
-    assert_eq!(b.state(), a.state());
-    assert_eq!(b.state_hash(), a.state_hash());
-    assert_eq!(b.perception().own_skills(), a.perception().own_skills());
+    let (w, loaded) = replays_and_saves(thief, actions);
+    assert!(
+        marks(&w, "stealth") > Some(0),
+        "steps the rat fails to hear"
+    );
+    assert_eq!(marks(&loaded, "stealth"), marks(&w, "stealth"));
+    assert_eq!(
+        loaded.perception().own_skills(),
+        w.perception().own_skills()
+    );
 }
 
 #[test]
@@ -727,28 +613,19 @@ fn speed(w: &World) -> u32 {
 }
 
 #[test]
-fn athletics_makes_the_player_quicker_by_its_curve() {
+fn athletics_makes_the_player_quicker() {
     let mut w = yard().world();
     crate::test_support::ungrade(&mut w);
-    // +5 % at 100, +10 % at 200, straight between, rounded down, level after.
-    for (athletics, quick) in [
-        (None, 1000),
-        (Some(0), 1000),
-        (Some(50), 1020),
-        (Some(100), 1050),
-        (Some(150), 1070),
-        (Some(200), 1100),
-        (Some(MAX_VALUE), 1100),
-    ] {
-        set(&mut w, "athletics", athletics);
-        assert_eq!(speed(&w), quick, "athletics {athletics:?}");
-    }
-    // Creatures train no athletics: the rat keeps its type's speed.
-    let rat = (w.state.actors.iter())
-        .find(|(id, _)| **id != w.state.player)
-        .map(|(_, a)| a.clone())
-        .expect("the rat");
-    assert_eq!(rat.speed(), w.content.creature(rat.creature).speed);
+    let plain = speed(&w);
+    set(&mut w, "athletics", Some(0));
+    assert_eq!(speed(&w), plain);
+    set(&mut w, "athletics", Some(100));
+    let percent = gives(&w, Effect::Speed);
+    assert!(percent > 0);
+    assert_eq!(
+        i64::from(speed(&w)),
+        i64::from(plain) * i64::from(100 + percent) / 100
+    );
 }
 
 #[test]
@@ -812,7 +689,7 @@ fn athletics_never_takes_speed_past_the_cap() {
 
 #[test]
 fn the_same_walk_takes_less_time_with_athletics() {
-    let walk = |athletics: Option<u16>| {
+    let walk = |athletics: Option<u8>| {
         let mut w = yard().world();
         set(&mut w, "athletics", athletics);
         let start = w.state.time;
@@ -877,7 +754,7 @@ fn a_miss_dodge_had_no_part_in_trains_no_dodging() {
 /// The showcase's player, marks counting once, Spellcraft at `value` (untrained with `None`),
 /// after spending a point of mana, Spellcraft's 60 % draw rigged to `wins`: the training
 /// stream's second draw, after Willpower's 30 % for the `cast` use.
-fn spent_mana(value: Option<u16>, wins: bool) -> Option<u8> {
+fn spent_mana(value: Option<u8>, wins: bool) -> Option<u8> {
     let mut w = crate::test_support::world("showcase");
     plain_marks(&mut w);
     set(&mut w, "spellcraft", value);

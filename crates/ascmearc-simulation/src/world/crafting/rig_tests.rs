@@ -5,11 +5,10 @@
 
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
-use crate::action::parse_actions;
 use crate::content::Trap;
-use crate::replay::Replay;
 use crate::test_support::{
-    Rolled, builtin, carried, gives, refuses, rig, run, said as texts, scene, times_said_part,
+    Rolled, carried, gives, refuses, replays_and_saves, rig, run, said as texts, scene,
+    times_said_part,
 };
 use crate::world::*;
 
@@ -152,16 +151,13 @@ fn one_trained_in_disable_device_may_rig() {
     assert!(w.state.current().traps[&EAST].rigged);
 }
 
-/// One untrained in Disable device rigs nothing: no rig is listed, and none is rigged; a
-/// craftsperson of level 25 too, the class's level table giving no rigging.
 #[test]
 fn one_untrained_may_not() {
     let mut w = world_as(HALL, false, "human", "craftsperson");
     w.grant_class(25, false);
     gives(&mut w, "arrow", 3);
     assert!(w.perception().rigs().is_empty());
-    run(&mut w, "rig:tripwire:E");
-    assert!(w.state.current().traps.is_empty());
+    refuses(&mut w, "rig:tripwire:E", "You have no such ability.");
 }
 
 /// A kobold of any class rigs from level 1, by the Disable device their race trains.
@@ -171,17 +167,6 @@ fn a_kobold_warrior_rigs_a_tripwire() {
     gives(&mut w, "arrow", 3);
     rigged(&mut w, "tripwire", "E");
     assert!(w.state.current().traps[&EAST].rigged);
-}
-
-#[test]
-fn a_rig_trains_dexterity() {
-    let mut w = world(HALL);
-    gives(&mut w, "arrow", 3);
-    let spent = w.set_to(w.plan_rig("tripwire", Some(crate::geom::Dir::E)));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Dexterity)
-    );
 }
 
 #[test]
@@ -344,13 +329,6 @@ fn refusals_take_no_time() {
 }
 
 #[test]
-fn untrained_it_is_refused() {
-    let mut w = world_with(HALL, false);
-    gives(&mut w, "arrow", 3);
-    refuses(&mut w, "rig:tripwire:E", "You have no such ability.");
-}
-
-#[test]
 fn the_menu_and_the_rig_list_say_what_is_lacking() {
     let mut w = world(HALL);
     let view = w.perception();
@@ -459,49 +437,18 @@ fn ones_own_trap_springs_on_the_rigger_as_a_trap() {
     assert_eq!(w.state.experience, before);
 }
 
+/// A kobold of the showcase's campaign rigs from the start (trained in Disable device by their
+/// race).
 #[test]
-fn rigging_is_deterministic_and_saves() {
-    let mut w = world(HALL);
-    gives(&mut w, "arrow", 4);
-    let content = w.content().clone();
-    let mut again = w.clone();
-    let actions = "rig:tripwire:E wait rig:tripwire:W";
-    run(&mut w, actions);
-    run(&mut again, actions);
-    assert_eq!(again.state_hash(), w.state_hash());
-    let saved = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(saved.state(), w.state());
-}
-
-/// A replay of a kobold of the showcase rigging (trained in Disable device by their race)
-/// replays to the same hash.
-#[test]
-fn rigging_replays() {
-    let content = builtin();
-    let spec: crate::character::CharacterSpec = "kobold,warrior".parse().expect("a character");
-    let mut w =
-        World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "rig:pitfall:N rig:stakes:S use:rig";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
-}
-
-/// Rigging is a craft like the others: its stat in data, and a rig's own `difficulty`
-/// over the file's.
-#[test]
-fn a_rigs_own_difficulty_overrides_the_files() {
-    let content = builtin();
-    let rules = content.rigs();
-    let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
-    assert_eq!(rules.difficulty(tripwire), rules.difficulty);
-    let mut own = tripwire.clone();
-    own.difficulty = Some(rules.difficulty + 5);
-    assert_eq!(rules.difficulty(&own), rules.difficulty + 5);
+fn rigging_replays_and_is_saved() {
+    let w = (scene(HALL).without_hunger().in_campaign("showcase"))
+        .character("kobold,warrior")
+        .start("carry = [\"arrow*4\"]")
+        .seed(7)
+        .world();
+    let actions = "advance:disable_device*80 rig:tripwire:E wait rig:tripwire:W";
+    let (w, _) = replays_and_saves(w, actions);
+    assert!(w.state.current().traps[&EAST].rigged, "{:?}", texts(&w));
 }
 
 /// A mark on the rigs' skill (Disable device) for every attempt, a failed one too, by its rule

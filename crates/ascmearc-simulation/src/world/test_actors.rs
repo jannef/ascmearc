@@ -73,6 +73,17 @@ pub(crate) fn object(w: &World, id: &str) -> ObjectId {
     w.content().object_id(id).unwrap_or_else(|| panic!("{id}"))
 }
 
+/// The id of the terrain at `p` of the current level.
+pub(crate) fn terrain_at(w: &World, p: Pos) -> &str {
+    &w.content().terrain(w.state.current().terrain[p]).id
+}
+
+/// Terrain `id` put at `p` of the current level.
+pub(crate) fn lay_terrain(w: &mut World, p: Pos, id: &str) {
+    let terrain = w.content().terrain_id(id).expect(id);
+    w.set_terrain(p, terrain);
+}
+
 pub(crate) fn status(w: &World, id: &str) -> StatusId {
     w.content().status_id(id).unwrap_or_else(|| panic!("{id}"))
 }
@@ -172,6 +183,18 @@ pub(crate) fn trained(w: &mut World, skill: &str, value: Option<u8>) {
 pub(crate) fn skill_marks(w: &World, skill: &str) -> Option<u8> {
     let skill = w.content.skill_id(skill).expect("skill");
     w.state.player().skills.get(skill).map(|t| t.marks)
+}
+
+impl World {
+    /// Trains the player in Mining at 0, if untrained: digging needs it, and at 0 it
+    /// adds nothing to the work, so a test's times are the untrained digger's of before. The
+    /// test helper of every file that digs.
+    pub(crate) fn learn_mining(&mut self) {
+        let id = self.content().skill_id("mining").expect("Mining");
+        if self.state.player().skills.get(id).is_none() {
+            self.edit_player().skills.add(id, 0);
+        }
+    }
 }
 
 /// The player gains the experience that takes them to `level`: every choice it brings is due.
@@ -483,12 +506,6 @@ pub(crate) fn topics(w: &World, npc: &str) -> Vec<String> {
 pub(crate) fn ask(w: &mut World, npc: &str, topic: &str) {
     let to = beside_person(w, npc);
     run(w, &format!("ask:{to}:{topic}"));
-}
-
-/// The id of the terrain on cell `p` of the player's level.
-pub(crate) fn terrain_at(w: &World, p: Pos) -> String {
-    let terrain = w.state.current().terrain[p];
-    w.content().terrain(terrain).id.clone()
 }
 
 /// How many of object `id` lie on cell `p` of the player's level.

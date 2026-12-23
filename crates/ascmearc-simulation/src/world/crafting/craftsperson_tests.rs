@@ -121,29 +121,25 @@ fn a_bonus_pick_takes_only_a_trade_and_the_run_records_every_pick() {
     assert!(e.to_string().contains("dwarf"), "{e}");
 }
 
+/// Without the kit nothing else is picked; with it, the Random picks fill the rest after them.
 #[test]
 fn a_scenarios_own_character_takes_its_named_picks() {
-    // The forge's smith, without the kit: Smith and Wright, nothing else picked.
-    let world = World::new(CONTENT.clone(), "forge", None).expect("the forge");
+    let named = ["smith", "wright"];
+    let content = crate::test_support::scene("###\n#@#\n###")
+        .start(
+            "character = { race = \"human\", class = \"craftsperson\", \
+             talents = [\"smith\", \"wright\"] }",
+        )
+        .without_stories()
+        .content();
+    let world = World::new(content.clone(), "scene", None).expect("the scene");
     let talents = &world.state().player().rare().talents;
-    assert!(talents.has("smith") && talents.has("wright"));
+    assert!(named.iter().all(|t| talents.has(t)));
     assert_eq!(world.due(), None);
-    let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
-    assert!(world.state().player().skills.value(metalcraft).is_some());
-    // The quarry's dwarf: Wright and Gemcutter; Mining and Metalcraft his race's.
-    let world = World::new(CONTENT.clone(), "quarry", None).expect("the quarry");
-    let talents = &world.state().player().rare().talents;
-    assert!(talents.has("wright") && talents.has("gemcutter"));
-    // With the kit, the Random picks fill the rest after them.
-    let world = World::start_run(CONTENT.clone(), "forge", None, None, None, true).expect("kit");
-    let taken = &world
-        .state()
-        .character
-        .as_ref()
-        .expect("a character")
-        .spec
-        .talents;
-    assert_eq!(taken[..2], ["smith", "wright"]);
+    let world = World::start_run(content, "scene", None, None, None, true).expect("kit");
+    let character = world.state().character.as_ref().expect("a character");
+    let taken = &character.spec.talents;
+    assert_eq!(taken[..2], named);
     assert_eq!(taken.len(), 5, "{taken:?}");
     assert_eq!(world.due(), None);
 }

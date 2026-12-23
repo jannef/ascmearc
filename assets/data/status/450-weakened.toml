@@ -2,7 +2,7 @@
 id = "weakened"
 name = "Weakened"
 seen = "weakened"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 120
 penalty = { from = 1, strength = -2, dexterity = -2 }

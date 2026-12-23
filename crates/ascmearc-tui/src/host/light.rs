@@ -50,15 +50,25 @@ impl MapLight {
         }
         let cell = IVec2::from(cell);
         let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - MARGIN - cell;
-        Some(solid_light(saturation(flags), toward, |d| {
+        let open = |d: IVec2| {
             let q = (cell + d).to_array();
             let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
             Some(self.open(params, q, i, flags))
-        }))
+        };
+        let blocks = |d: IVec2| {
+            let at = self.flags_at((cell + d).to_array());
+            at.is_some_and(|(_, f)| f[0] & BLOCKS != 0)
+        };
+        Some(solid_light(saturation(flags), toward, open, blocks))
     }
 
     /// The index and the flags of the map console's cell `cell`, if it is lit.
     fn lit(&self, cell: [i32; 2]) -> Option<(usize, [u8; 2])> {
+        self.flags_at(cell).filter(|(_, f)| f[0] & LIT != 0)
+    }
+
+    /// The index and the flags of the map console's cell `cell`, if the light has it.
+    fn flags_at(&self, cell: [i32; 2]) -> Option<(usize, [u8; 2])> {
         let [x, y] = cell.map(|v| v + MARGIN);
         let [w, h] = self.size.map(|v| v as i32);
         if !(0..w).contains(&x) || !(0..h).contains(&y) {
@@ -66,7 +76,7 @@ impl MapLight {
         }
         let i = (y * w + x) as usize;
         let flags = self.flags.get(i * 4..i * 4 + 2)?;
-        (flags[0] & LIT != 0).then_some((i, [flags[0], flags[1]]))
+        Some((i, [flags[0], flags[1]]))
     }
 
     /// The light of open cell `cell`, lit, at index `i` with `flags`.
@@ -270,53 +280,55 @@ mod tests {
         }
     }
 
-    /// A wall takes the light of the brightest open cell seen beside it, never its own nor a
-    /// cell's out of sight: lit only on its far side, its near face stays dark.
+    /// The compose pass's maps (`wall_light.txt`), the light here the same as there; and a dark
+    /// wall keeps its own saturation.
     #[test]
-    fn a_wall_takes_the_light_of_the_open_cells_seen_beside_it() {
-        let wall = LIT | BLOCKS;
-        // A row of three map cells: a dim floor seen, a wall, a bright floor out of sight.
-        let mut flags = vec![0; 15 * 4];
-        let mut base = vec![[0.0; 3]; 15];
-        for (i, flag, light) in [(6, LIT, 0.1), (7, wall, 0.5), (8, 0, 0.9)] {
-            flags[i * 4] = flag;
-            base[i] = [light; 3];
+    fn a_wall_takes_the_light_the_compose_pass_gives_it() {
+        let maps = include_str!("../../../ascmearc-render/src/wall_light.txt");
+        for map in maps.split("\n\n").skip(1) {
+            let (title, map) = map.split_once('\n').expect("a title and a map");
+            let wide = map.lines().map(str::len).max().expect("a line");
+            let cells: Vec<u8> = (map.lines())
+                .flat_map(|line| format!("{line:wide$}").into_bytes())
+                .collect();
+            let flags = |&c: &u8| match c {
+                b' ' => [0; 4],
+                b'#' | b'*' => [LIT | BLOCKS, 51, 0, 0],
+                _ => [LIT, 255, 0, 0],
+            };
+            let base: Vec<_> = (cells.iter())
+                .map(|&c| match c {
+                    b'o' => [0.5; 3],
+                    b'.' | b'@' => [0.0; 3],
+                    _ => [0.9; 3],
+                })
+                .collect();
+            let mut light = MapLight::default();
+            light.take(Light {
+                size: [wide, cells.len() / wide].map(|n| n as u32),
+                flags: cells.iter().flat_map(flags).collect(),
+                cells: Some(LightCells {
+                    base: floats(&base),
+                    ..LightCells::default()
+                }),
+            });
+            let place = |i: usize| [i % wide, i / wide].map(|v| v as i32);
+            let at = cells.iter().position(|&c| c == b'@').expect("a viewer");
+            let params = LightParams {
+                viewer: place(at),
+                ..LightParams::default()
+            };
+            for (i, &c) in cells.iter().enumerate() {
+                let got = light.at(&params, place(i).map(|v| v - MARGIN));
+                let wanted = match c {
+                    b' ' => None,
+                    b'o' | b'*' => Some(0.5),
+                    _ => Some(0.0),
+                };
+                assert_eq!(got.map(|l| l.rgb.x), wanted, "cell {i}: {title}\n{map}");
+                assert!(c != b'#' || got.is_some_and(|l| l.saturation == 0.2));
+            }
         }
-        let mut light = MapLight::default();
-        light.take(Light {
-            size: [5, 3],
-            flags,
-            cells: Some(LightCells {
-                base: floats(&base),
-                ..LightCells::default()
-            }),
-        });
-        let lit = light.at(&LightParams::default(), [1, 0]).expect("lit");
-        assert_eq!(lit.rgb, Vec3::splat(0.1));
-        // The bright floor seen too, through a door: the viewer, on the dim side, still sees
-        // only the dim face; from the bright side, the bright one.
-        let mut flags = light.flags.clone();
-        flags[8 * 4] = LIT;
-        light.flags = flags;
-        let from = |x: i32| LightParams {
-            viewer: [x, 1],
-            ..LightParams::default()
-        };
-        assert_eq!(
-            light.at(&from(0), [1, 0]).expect("lit").rgb,
-            Vec3::splat(0.1)
-        );
-        assert_eq!(
-            light.at(&from(4), [1, 0]).expect("lit").rgb,
-            Vec3::splat(0.9)
-        );
-        // From above, no face of it has an open cell seen: dark, in its own saturation (none).
-        let above = LightParams {
-            viewer: [2, 0],
-            ..LightParams::default()
-        };
-        let dark = light.at(&above, [1, 0]).expect("lit");
-        assert_eq!((dark.rgb, dark.saturation), (Vec3::ZERO, 0.0));
     }
 
     #[test]

@@ -5,7 +5,7 @@ use super::trap::trap_harm;
 use crate::action::{MissileEnd, SpellShape};
 use crate::content::{ContentFiles, TrapId};
 use crate::test_support::{
-    Scene, builtin, hp_lost, refused, refused_by, refused_files, replays_and_saves, run,
+    Scene, actor_at, builtin, hp_lost, refused, refused_by, refused_files, replays_and_saves, run,
     said as texts, scene,
 };
 use crate::world::*;
@@ -159,13 +159,6 @@ fn trap_id(world: &World, id: &str) -> TrapId {
     world.content().trap_id(id).expect("trap")
 }
 
-fn creature_at(world: &World, p: Pos) -> ActorId {
-    (world.state.actors.values())
-        .find(|a| a.pos == p)
-        .map(|a| a.id)
-        .expect("someone stands there")
-}
-
 #[test]
 fn talents_and_gear_cut_a_traps_harm_together_and_never_to_nothing() {
     for (damage, talents, worn, most, harm) in [
@@ -293,7 +286,7 @@ fn traps_creatures_set_off_are_known_only_if_the_player_saw_it() {
                 "{said:?}"
             );
         }
-        let dummy = creature_at(&w, at);
+        let dummy = actor_at(&w, at.x, at.y);
         assert!(hp_lost(&w, dummy) > 0, "it hurt the dummy either way");
     }
 }
@@ -331,11 +324,7 @@ fn an_arrow_shoots_out_of_the_nearest_wall_and_lands() {
 fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
     let map = "#########\n#.......#\n#.@fDD..#\n#..#....#\n#..D....#\n#########\n";
     let mut w = world(map);
-    let (near, edge, behind) = (
-        creature_at(&w, Pos::new(4, 2)),
-        creature_at(&w, Pos::new(5, 2)),
-        creature_at(&w, Pos::new(3, 4)),
-    );
+    let (near, edge, behind) = (actor_at(&w, 4, 2), actor_at(&w, 5, 2), actor_at(&w, 3, 4));
     let out = w.apply(&Action::Move(Dir::E));
     let center = Pos::new(3, 2);
     let spell = (out.events.iter())
@@ -381,11 +370,7 @@ fn a_fireball_burns_everyone_its_blast_reaches_less_at_the_edge() {
 fn lightning() -> (World, Outcome, [ActorId; 3]) {
     let map = "###########\n#@e...D.D.#\n#.....D...#\n###########\n";
     let mut w = world(map);
-    let dummies = [
-        creature_at(&w, Pos::new(6, 1)),
-        creature_at(&w, Pos::new(8, 1)),
-        creature_at(&w, Pos::new(6, 2)),
-    ];
+    let dummies = [actor_at(&w, 6, 1), actor_at(&w, 8, 1), actor_at(&w, 6, 2)];
     let out = w.apply(&Action::Move(Dir::E));
     (w, out, dummies)
 }
@@ -492,7 +477,7 @@ fn an_alarm_rings_and_draws_creatures_that_hear_it() {
     let map =
         "###############\n#@b...........#\n#############.#\n#k............#\n###############\n";
     let mut w = world(map);
-    let guard = creature_at(&w, Pos::new(1, 3));
+    let guard = actor_at(&w, 1, 3);
     w.apply(&Action::Move(Dir::E));
     assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
     assert_eq!(
@@ -593,7 +578,7 @@ fn whoever_makes_way_onto_a_trap_sets_it_off() {
     // The player walks into a hidden pit and on into the dummy beyond, who makes way onto the
     // pit's cell, and falls in too.
     let mut w = world("######\n#@pD.#\n######\n");
-    let dummy = creature_at(&w, Pos::new(3, 1));
+    let dummy = actor_at(&w, 3, 1);
     let pit = trap_id(&w, "pit");
     let out = run(&mut w, "move:E move:E");
     assert_eq!(w.state.actors[&dummy].pos, Pos::new(2, 1));

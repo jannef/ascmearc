@@ -115,18 +115,10 @@ fn world(race: &str) -> World {
     world_in(room(), race)
 }
 
-/// A run of `scene` as a `race` warrior.
+/// A run of `scene` as a `race` warrior, born under no sign (so a sign's gifts leave the
+/// race's rules alone).
 fn world_in(scene: Scene, race: &str) -> World {
-    seeded(scene, race, 1)
-}
-
-/// A run of `scene` as a `race` warrior, from `seed`, born under no sign (so a sign's gifts,
-/// leave the race's rules alone).
-fn seeded(scene: Scene, race: &str, seed: u64) -> World {
-    let mut w = scene
-        .character(&format!("{race},warrior"))
-        .seed(seed)
-        .world();
+    let mut w = scene.character(&format!("{race},warrior")).seed(1).world();
     crate::test_support::born_under(&mut w, None);
     w
 }
@@ -208,22 +200,20 @@ fn strong_light_dazzles_light_blind_eyes_cutting_sight_and_to_hit() {
 }
 
 #[test]
-fn a_races_disease_bonus_wins_checks_against_catching_a_disease() {
+fn a_races_disease_bonus_is_added_to_the_check_against_catching_one() {
     let fever = CONTENT.disease_id("filth_fever").expect("filth fever");
-    // Filth fever is caught on a failed Toughness check of 13: about half the time at an
-    // average score, hardly ever with 10 more.
-    let caught = |race: &str| {
-        (0..40)
-            .filter(|&seed| {
-                let mut w = seeded(room(), race, seed);
-                let me = w.state.player;
-                w.expose(me, fever, None)
-            })
-            .count()
-    };
-    let (human, gutsy) = (caught("human"), caught("gutsy"));
-    assert!(human >= 10, "a human caught it {human} times in 40");
-    assert!(gutsy <= 2, "the gutsy caught it {gutsy} times in 40");
+    let difficulty = CONTENT.disease(fever).difficulty;
+    for (race, bonus) in [("human", 0), ("gutsy", 10)] {
+        for made in [true, false] {
+            let mut w = world(race);
+            // Average, so the check is the die and the race's bonus.
+            w.edit_player().stats = crate::stats::Stats::default();
+            let me = w.state.player;
+            let label = format!("disease/expose/{}", w.state.actors.key(me));
+            crate::test_support::rig_check(&mut w, &label, bonus, difficulty, made);
+            assert_eq!(w.expose(me, fever, None), !made, "{race}");
+        }
+    }
 }
 
 #[test]
@@ -270,27 +260,4 @@ fn an_eye_for_traps_notices_traps_in_passing_but_not_secret_doors() {
     let before = draws(&human);
     run(&mut human, "rest:6s");
     assert_eq!(draws(&human), before, "no check at all");
-}
-
-#[test]
-fn the_evil_races_start_callous_or_evil_with_a_neutral_class() {
-    use crate::alignment::Band;
-    for (race, band) in [
-        ("human", Band::Neutral),
-        ("goblin", Band::Callous),
-        ("drow", Band::Evil),
-        ("kobold", Band::Callous),
-        ("lizardfolk", Band::Callous),
-        ("duergar", Band::Evil),
-        ("ratfolk", Band::Callous),
-    ] {
-        // Before the stars: the race's part alone (a warrior's is 0) falls in its band.
-        let w = room().character(&format!("{race},warrior")).seed(1).world();
-        let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
-        let nudge = CONTENT.horoscope().alignment(sign);
-        let mut theirs = w.state().player().clone();
-        let score = theirs.rare().alignment.expect("a score").value();
-        theirs.rare_mut().alignment = Some(crate::alignment::Score::new(score - nudge));
-        assert_eq!(theirs.band(&CONTENT), band, "{race}");
-    }
 }

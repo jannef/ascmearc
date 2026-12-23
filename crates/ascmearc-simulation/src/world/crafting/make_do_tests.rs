@@ -7,16 +7,17 @@ use crate::action::{parse_actions, position_text};
 use crate::content::{ActionKind, ItemHarm};
 use crate::item_list::ItemList;
 use crate::magic::Worked;
-use crate::test_support::{last, refuses, run, scene};
+use crate::test_support::{Scene, last, refuses, replays_and_saves, run, scene, texts, times_said};
 use crate::world::*;
 
 const MEND: Ability = Ability::MakeDo;
 
-/// A lit hall, the player with a long sword (a) and a wool cloak (b), trained in Metalcraft (so
-/// with Make do and mend), mending at `difficulty` (the rules file replaced, so a check is sure
-/// either way but for the natural roll's ends).
-fn world(difficulty: i32) -> World {
-    let mut w = scene("#####\n#@..#\n#####")
+/// A lit hall with an anvil in its corner, the player carrying a long sword and a wool cloak,
+/// mending at `difficulty` (the rules file replaced, so a check is sure either way but for the
+/// natural roll's ends).
+fn hall(difficulty: i32) -> Scene {
+    scene("#####\n#@A.#\n#####")
+        .legend('A', "terrain = \"anvil\"")
         .start("hp = 500\ncarry = [\"long_sword\", \"wool_cloak\"]")
         .file(
             "data/rules/mend.toml",
@@ -26,7 +27,12 @@ fn world(difficulty: i32) -> World {
             ),
         )
         .seed(3)
-        .world();
+}
+
+/// The player of [`hall`] with a long sword (a) and a wool cloak (b), trained in Metalcraft (so
+/// with Make do and mend), mending at `difficulty`.
+fn world(difficulty: i32) -> World {
+    let mut w = hall(difficulty).world();
     trained_in(&mut w, "metalcraft");
     w
 }
@@ -168,15 +174,6 @@ fn a_mend_made_takes_ten_minutes_and_keeps_the_attempts() {
 }
 
 #[test]
-fn a_mend_trains_the_stat_of_its_materials_profession() {
-    use crate::stats::Stat;
-    let mut w = world(-100);
-    damage(&mut w, 0, 0);
-    let spent = w.set_to(w.plan_make_do(Some(0)));
-    assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Strength));
-}
-
-#[test]
 fn a_mend_failed_destroys_nothing_and_may_be_tried_again() {
     let mut w = world(100);
     damage(&mut w, 0, 1);
@@ -217,12 +214,17 @@ fn the_make_lines_name_your_own_hands_with_it() {
 }
 
 #[test]
-fn a_mend_replays_the_same() {
-    let make = || {
-        let mut w = world(10);
-        damage(&mut w, 0, 0);
-        run(&mut w, "use:make_do_and_mend:a wait");
-        w.state_hash()
-    };
-    assert_eq!(make(), make());
+fn a_mend_replays() {
+    // No attempt at the anvil can be made: the sword is damaged there, then mended by hand.
+    let w = (hall(-100).character("dwarf,craftsperson"))
+        .edit(
+            "data/rules/temper.toml",
+            "difficulty = 13",
+            "difficulty = 90",
+        )
+        .world();
+    let actions = "temper:a use:make_do_and_mend:a wait";
+    let (w, _) = replays_and_saves(w, actions);
+    let mended = "You make good the damage: it is a long sword again.";
+    assert_eq!(times_said(&w, mended), 1, "{:?}", texts(&w));
 }

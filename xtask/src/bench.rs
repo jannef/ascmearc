@@ -5,7 +5,8 @@
 //! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
 //! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors), the
 //! surface (`walk`: its squares made around the player as they go; `walk-long`, the same after
-//! 2,000 squares made elsewhere; `arrive`, `>` from the map onto it, its 9 squares made at once), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
+//! 2,000 squares made elsewhere; `arrive`, `>` from the map onto it, its 9 squares made at once), a
+//! 200×120 field of dry grass burning at night (`fire`), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
 //! level, the courtyard, the 100×50 overworld, an 80×40 local area, and the 72×21 arena get the
 //! hub's), and the time a night's rest takes on each (dusk to dawn: 7200 turns of six seconds,
 //! the overworld's too). Fights are real: a walk that gets the player killed starts over from
@@ -114,8 +115,31 @@ const WALK_LONG_SQUARES: usize = 2_000;
 /// walking them all.
 const WALK_LONG_SLACK: f64 = 1.10;
 
+/// The field that burns: dry grass, walled in, `FIRE_SIZE` across.
+const FIRE_SIZE: (usize, usize) = (200, 120);
+const FIRE_SCENARIO: &str = "name = \"Bench fire\"\nstart_level = \"bench_fire\"\nseed = 1\n\
+                             start_time = \"23:00\"\nhp = 60000\n";
+
+/// The level file of the `fire` row: the player thirty cells west of the middle, which is lit.
+fn fire_level() -> String {
+    let (wide, high) = FIRE_SIZE;
+    let row = |y: usize| -> String {
+        let cell = |x: usize| match (x, y) {
+            _ if x == 0 || y == 0 || x == wide - 1 || y == high - 1 => '#',
+            _ if (x, y) == (wide / 2 - 30, high / 2) => '@',
+            _ => '"',
+        };
+        (0..wide).map(cell).chain(['\n']).collect()
+    };
+    let map: String = (0..high).map(row).collect();
+    format!(
+        "name = \"Bench fire\"\nkind = \"outdoor\"\nmap = '''\n{map}'''\n[legend]\n\
+         '\"' = \"dry_grass\"\n\"@\" = {{ terrain = \"dry_grass\", spawn = \"player\" }}\n"
+    )
+}
+
 /// (scenario, level label, budget in ms, minutes skipped before the walk)
-const CASES: [(&str, &str, f64, u64); 16] = [
+const CASES: [(&str, &str, f64, u64); 17] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
@@ -145,6 +169,8 @@ const CASES: [(&str, &str, f64, u64); 16] = [
     ("walk", "walk", 16.0, 0),
     // The same walk after 2,000 squares made (`WALK_LONG`).
     ("walk", WALK_LONG, 16.0, 0),
+    // A whole field burning, lit in its middle (`fire_level`).
+    ("bench_fire", "fire", 16.0, 0),
 ];
 
 /// The builtin content with the bench's cave branch and its scenario.
@@ -159,6 +185,8 @@ fn content() -> Result<Content, String> {
     files.insert("scenarios/bench_panoply.toml", PANOPLY_SCENARIO);
     files.insert("scenarios/bench_long.toml", LONG_SCENARIO);
     files.insert("scenarios/bench_pet.toml", PET_SCENARIO);
+    files.insert("scenarios/bench_fire.toml", FIRE_SCENARIO);
+    files.insert("levels/bench_fire.toml", &fire_level());
     Content::load(&files).map_err(|e| e.to_string())
 }
 
@@ -197,6 +225,11 @@ fn measure(
             for text in ["xp:300000", "levelup:auto", "levelup:auto", "levelup:auto"] {
                 world.apply(&text.parse::<Action>().map_err(|e| e.to_string())?);
             }
+        }
+        if scenario == "bench_fire" {
+            let (x, y) = (FIRE_SIZE.0 / 2, FIRE_SIZE.1 / 2);
+            let lit = format!("zone:fire@{x},{y},0").parse::<Action>();
+            world.apply(&lit.map_err(|e| e.to_string())?);
         }
         if label == LONG {
             // Every other floor visited, then back to the deepest, where the run started.

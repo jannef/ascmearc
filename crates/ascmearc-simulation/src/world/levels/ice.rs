@@ -39,7 +39,6 @@ use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
-use crate::stats::Stat;
 use crate::temperature::{self, Temperature};
 use crate::time::GameTime;
 use crate::world::combat::fight::Harm;
@@ -594,8 +593,7 @@ impl World {
         if !me.skills.trains_effect(&content, Effect::Swim) {
             return false;
         }
-        let modifier =
-            me.check_modifier(&content, Stat::Toughness) + me.skill_effect(&content, Effect::Swim);
+        let modifier = super::swim::stroke(&content, me);
         let against = content.tuning().plunge.difficulty;
         let made = crate::check::check(&mut draw!(self, "ice/afloat/player"), modifier, against);
         if self.trains(Use::Swim) {

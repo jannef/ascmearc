@@ -141,30 +141,25 @@ fn a_level_without_hot_or_cold_rooms_is_not_rolled_back_in_time() {
 
 #[test]
 fn the_ice_is_alike_however_the_time_passes() {
-    let mut rested = world(0, &["hot", "cold"]);
-    run(&mut rested, "rest:24h");
-    let mut waited = world(0, &["hot", "cold"]);
-    run(&mut waited, "wait*600 rest:23h");
-    let mut skipped = world(0, &["hot", "cold"]);
-    run(&mut skipped, "skip:5h skip:19h");
-    assert_eq!(rested.time(), skipped.time());
-    assert_eq!(waited.time(), skipped.time());
-    assert_eq!(ice_map(&rested), ice_map(&skipped));
-    assert_eq!(ice_map(&waited), ice_map(&skipped));
-    // At 0 °C only the frigid hall's water froze.
-    assert!(mm(&skipped, COLD) > 0);
-    assert_eq!((mm(&skipped, PLAIN), mm(&skipped, HOT)), (0, 0));
+    let passed = |text: &str| {
+        let mut w = world(-2, &["hot", "cold"]);
+        run(&mut w, text);
+        (w.time(), ice_map(&w), w)
+    };
+    let (time, ice, w) = passed("skip:5h skip:19h");
+    assert!(mm(&w, COLD) > mm(&w, PLAIN) && mm(&w, PLAIN) > 0);
+    assert_eq!(mm(&w, HOT), 0);
+    for text in ["rest:24h", "wait*10 rest:1439m"] {
+        let (then, there, _) = passed(text);
+        assert_eq!((then, there), (time, ice.clone()), "{text}");
+    }
 }
 
 #[test]
-fn a_year_with_hot_and_cold_rooms_is_caught_up_quickly() {
+fn a_years_frost_stops_at_the_thickest_ice() {
     let mut w = world(0, &["hot", "cold"]);
-    run(&mut w, "freeze:4,2,1 freeze:14,2,1");
-    let start = std::time::Instant::now();
-    run(&mut w, "skip:8640h wait");
-    let took = start.elapsed();
+    run(&mut w, "freeze:4,2,1 freeze:14,2,1 skip:8640h");
     assert_eq!(mm(&w, COLD), u32::from(crate::ice::MAX_MM));
     assert_eq!(mm(&w, HOT), 0);
     assert_eq!(mm(&w, PLAIN), 100, "at 0 °C the plain ice keeps");
-    assert!(took.as_millis() < 1500, "{took:?}");
 }

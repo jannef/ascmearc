@@ -144,20 +144,31 @@ fn leech_leaves_the_corpse() {
 }
 
 #[test]
-fn the_yield_grows_by_level_and_a_dragon_leaves_a_heart_crystal() {
-    let content = content();
+fn each_yield_level_reached_gives_a_crystal_more() {
+    let content = scene("")
+        .edit("data/crystals.toml", "levels = [10, 20]", "levels = [4, 7]")
+        .content();
     let crystals = content.crystals();
     assert_eq!(
-        [1, 9, 10, 19, 20, 40].map(|l| crystals.yield_at(l)),
+        [1, 3, 4, 6, 7, 90].map(|l| crystals.yield_at(l)),
         [1, 1, 2, 2, 3, 3]
     );
-    // The gorgon: a dragon, level 28, red.
+}
+
+/// The gorgon: a dragon, red.
+#[test]
+fn a_dragon_leaves_a_heart_crystal_and_no_corpse() {
     let mut w = world(1);
+    let gorgon = w.content().creature_id("gorgon").expect("the gorgon");
+    let level = w.content().creature(gorgon).level;
+    let crystals = w.content().crystals().yield_at(level);
+    assert!(crystals > 1);
     let pile = kill(&mut w, "gorgon", "soulglass");
-    assert_eq!(count(&pile, "crystal_red"), 3);
+    assert_eq!(count(&pile, "crystal_red"), crystals as usize);
     assert_eq!(count(&pile, "heart_crystal"), 1);
     assert_eq!(count(&pile, "gorgon_corpse"), 0);
-    assert!(times_said_part(&w, "Its body turns to glass: where it fell lie 3 red") > 0);
+    let line = format!("Its body turns to glass: where it fell lie {crystals} red");
+    assert_eq!(times_said_part(&w, &line), 1);
 }
 
 #[test]

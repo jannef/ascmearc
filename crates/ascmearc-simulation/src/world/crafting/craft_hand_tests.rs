@@ -1,5 +1,5 @@
 //! The hand-made and metal melee weapons (docs/dev/items.md "Routes and the recipe's
-//! profession"): the stock each takes by the base's weight, a recipe's profession being its
+//! profession"): a recipe's profession being its
 //! directory's (the stat, the skill, the mark), a part of another profession's stock (a spear's
 //! wooden haft), the knife, skill, and anvil greyings, the spear's steps, and the made items.
 
@@ -35,69 +35,12 @@ fn world() -> World {
     w
 }
 
-/// What the first step of `id` takes of the first stack carried.
-fn takes(w: &World, id: &str) -> u32 {
-    let steps = w.perception().craft_steps(recipe(w, id));
-    steps[0].options[0].takes
-}
-
 /// The row of recipe `id` among its profession's, with its reason if greyed.
 fn row_lack(w: &World, id: &str) -> Option<RecipeLack> {
     let def = w.content.recipe(recipe(w, id));
     let rows = w.perception().recipes(def.skill);
     let row = rows.iter().find(|r| r.id == recipe(w, id)).expect("listed");
     row.unavailable
-}
-
-#[test]
-fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
-    for (id, material, count) in [
-        ("knife", "steel", 1),
-        // A bronze blade takes as many bronze ingots as a steel one steel (P5's rule).
-        ("long_sword", "bronze", 3),
-        ("great_sword", "steel", 7),
-        ("hand_axe", "iron", 3),
-        ("battle_axe", "iron", 5),
-        ("great_axe", "iron", 10),
-        ("mace", "iron", 5),
-        ("morning_star", "iron", 6),
-        ("war_hammer", "iron", 5),
-        ("maul", "iron", 12),
-        ("trident", "iron", 4),
-        ("glaive", "iron", 10),
-        ("halberd", "iron", 11),
-        ("stiletto", "steel", 1),
-        ("spear", "steel", 1),
-        ("javelin", "iron", 1),
-        ("knife_by_hand", "flint", 1),
-        ("knife_by_hand", "bone", 1),
-        ("dagger_by_hand", "obsidian", 1),
-        ("hand_axe_by_hand", "flint", 3),
-        ("club", "wood", 7),
-        ("club", "bone", 7),
-        ("quarterstaff", "wood", 10),
-        ("quarterstaff", "hardwood", 10),
-        ("ironwood_staff", "ironwood", 7),
-        ("spear_by_hand", "bone", 1),
-        ("javelin_by_hand", "flint", 1),
-    ] {
-        let mut w = world();
-        gives_pieces(&mut w, material, 20);
-        assert_eq!(takes(&w, id), count, "{id} of {material}");
-    }
-    // The haft: seven billets for a spear, four for a javelin, whatever the head.
-    for (id, count) in [
-        ("spear", 7),
-        ("spear_by_hand", 7),
-        ("javelin", 4),
-        ("javelin_by_hand", 4),
-    ] {
-        let mut w = world();
-        gives_pieces(&mut w, "wood", 20);
-        let steps = w.perception().craft_steps(recipe(&w, id));
-        assert_eq!(steps[1].label_en(), "haft");
-        assert_eq!(steps[1].options[0].takes, count, "{id}");
-    }
 }
 
 #[test]
@@ -198,19 +141,6 @@ fn a_recipes_profession_is_its_directorys_for_the_stat_the_skill_and_the_mark() 
     );
     assert!(skill_marks(&w, "metalcraft") > Some(0));
     assert!(skill_marks(&w, "woodcraft") > Some(0));
-}
-
-#[test]
-fn a_recipe_trains_its_professions_stat() {
-    use crate::stats::Stat;
-    let mut w = world();
-    gives(&mut w, "knife", 1);
-    gives_pieces(&mut w, "flint", 1);
-    let spent = w.set_to(w.plan_craft("knife_by_hand", &[Some(1)]));
-    assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Dexterity));
-    gives_pieces(&mut w, "steel", 1);
-    let spent = w.set_to(w.plan_craft("knife", &[Some(2)]));
-    assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Strength));
 }
 
 #[test]

@@ -4,23 +4,42 @@
 
 use crate::content::{Content, LevelTemplate, TerrainId};
 use crate::dump::{Layer, layer_rows};
-use crate::test_support::{Scene, builtin, run, scene, world};
+use crate::test_support::{Scene, builtin, lay_terrain, refused_files, run, scene, terrain_at};
 use crate::world::*;
 
-/// Cēaptūn's Mynster: its altar, its door, a sconce beside the door, and a brazier out on the
-/// square.
-const ALTAR: Pos = Pos::new(26, 27);
-const DOOR: Pos = Pos::new(26, 22);
-const SCONCE: Pos = Pos::new(25, 22);
-const BRAZIER: Pos = Pos::new(39, 18);
-/// Grass north of the town's houses.
-const GRASS: Pos = Pos::new(10, 1);
-/// The player put before the Mynster's door, its torches in sight.
-const BEFORE_THE_DOOR: &str = "goto:26,21";
-/// The player put inside the Mynster, its door opened behind them, its altar in sight.
-const INSIDE: &str = "goto:26,21 open:S goto:26,24";
-/// Then out on the square, the altar out of sight.
-const OUT_AGAIN: &str = "goto:32,19";
+/// A chapel of planks on a square of grass: its altar, its door with the sconce beside it, and a
+/// brazier set on flagstones outside. The level's floor is the planks.
+fn chapel() -> World {
+    scene(
+        "
+#########
+#,,,,,,,#
+#,b,,@,,#
+####S+###
+#=======#
+#===A===#
+#########",
+    )
+    .level("kind = \"outdoor\"\nground = \"plank_floor\"")
+    .legend(',', "terrain = \"grass\"")
+    .legend('@', "terrain = \"grass\"")
+    .legend('=', "terrain = \"plank_floor\"")
+    .legend('+', "terrain = \"door_closed\"")
+    .legend('A', "terrain = \"altar\"")
+    .legend('b', "terrain = \"brazier\", ground = \"flagstones\"")
+    .legend('S', "terrain = \"wall_sconce\"")
+    .world()
+}
+
+const ALTAR: Pos = Pos::new(4, 5);
+const DOOR: Pos = Pos::new(5, 3);
+const SCONCE: Pos = Pos::new(4, 3);
+const BRAZIER: Pos = Pos::new(2, 2);
+const GRASS: Pos = Pos::new(1, 1);
+/// The player put inside the chapel, its door opened behind them, its altar in sight.
+const INSIDE: &str = "open:S goto:5,4";
+/// Then out on the grass, the altar out of sight.
+const OUT_AGAIN: &str = "goto:1,1";
 
 fn id(w: &World, name: &str) -> TerrainId {
     w.content().terrain_id(name).expect("a terrain")
@@ -32,14 +51,9 @@ fn ground(w: &World, p: Pos) -> Option<String> {
     (level.ground_at(w.content(), p)).map(|t| w.content().terrain(t).id.clone())
 }
 
-fn becomes(w: &mut World, p: Pos, name: &str) {
-    let t = id(w, name);
-    w.set_terrain(p, t);
-}
-
 #[test]
 fn a_level_names_the_ground_its_features_stand_on() {
-    let w = world("ceaptun");
+    let w = chapel();
     for (p, terrain) in [
         (ALTAR, "altar"),
         (DOOR, "door_closed"),
@@ -64,16 +78,16 @@ fn a_level_names_the_ground_its_features_stand_on() {
 
 #[test]
 fn a_terrain_change_keeps_the_ground() {
-    let mut w = world("ceaptun");
+    let mut w = chapel();
     // A door opened, shut, and burning; an altar spent and consecrated again.
     for terrain in ["door_open", "door_closed", "burning_doorway"] {
-        becomes(&mut w, DOOR, terrain);
+        lay_terrain(&mut w, DOOR, terrain);
         let level = w.state.current();
         let named = (level.ground.get(&DOOR)).or(level.record_at(Pos::new(0, 0)).floor.as_ref());
         assert_eq!(named, Some(&id(&w, "plank_floor")), "{terrain}");
     }
     for terrain in ["spent_altar", "altar"] {
-        becomes(&mut w, ALTAR, terrain);
+        lay_terrain(&mut w, ALTAR, terrain);
         assert_eq!(
             ground(&w, ALTAR).as_deref(),
             Some("plank_floor"),
@@ -84,35 +98,42 @@ fn a_terrain_change_keeps_the_ground() {
 
 #[test]
 fn a_feature_laid_on_plain_ground_stands_on_it() {
-    let mut w = world("ceaptun");
-    // A web spun on the grass (in its season's phase), though the level's floor is planks;
-    // burning, it is still there.
+    let mut w = chapel();
+    // The grass in its season's phase, though the level's floor is planks.
     let grass = w.state.current().terrain_at(GRASS).expect("on the level");
-    becomes(&mut w, GRASS, "web");
-    assert_eq!(
-        ground(&w, GRASS),
-        Some(w.content().terrain(grass).id.clone())
-    );
-    becomes(&mut w, GRASS, "burning_web");
-    assert_eq!(w.state.current().ground.get(&GRASS), Some(&grass));
+    for web in ["web", "burning_web"] {
+        lay_terrain(&mut w, GRASS, web);
+        assert_eq!(w.state.current().ground.get(&GRASS), Some(&grass), "{web}");
+    }
     // Burnt out to bare floor, and another spun there: on that floor now.
-    becomes(&mut w, GRASS, "floor");
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("floor"));
-    becomes(&mut w, GRASS, "web");
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("floor"));
-    // One laid on the level's own floor needs no entry: a statue on the Mynster's planks.
+    for terrain in ["floor", "web"] {
+        lay_terrain(&mut w, GRASS, terrain);
+        assert_eq!(ground(&w, GRASS).as_deref(), Some("floor"), "{terrain}");
+    }
+}
+
+#[test]
+fn a_feature_on_the_levels_own_floor_needs_no_entry() {
+    let mut w = chapel();
     let planks = Pos::new(ALTAR.x - 2, ALTAR.y);
-    assert_eq!(ground(&w, planks).as_deref(), Some("plank_floor"));
-    becomes(&mut w, planks, "statue");
+    lay_terrain(&mut w, planks, "statue");
     assert_eq!(w.state.current().ground.get(&planks), None);
     assert_eq!(ground(&w, planks).as_deref(), Some("plank_floor"));
-    // A wall is no ground: a door let into one stands on the level's floor.
-    let wall = Pos::new(DOOR.x - 3, DOOR.y);
-    becomes(&mut w, wall, "door_open");
-    assert_eq!(w.state.current().ground.get(&wall), None);
-    // A lair's way down opened while the player is on another level stands on its grass too.
-    let at = Pos::new(GRASS.x + 1, GRASS.y);
-    let grass = w.state.current().terrain_at(at).expect("on the level");
+}
+
+#[test]
+fn a_door_let_into_a_wall_stands_on_the_levels_floor() {
+    let mut w = chapel();
+    let wall = Pos::new(DOOR.x + 2, DOOR.y);
+    lay_terrain(&mut w, wall, "door_open");
+    assert_eq!(w.state.current().ground.get(&wall), None, "a wall is none");
+    assert_eq!(ground(&w, wall).as_deref(), Some("plank_floor"));
+}
+
+#[test]
+fn a_way_down_opened_on_another_level_stands_on_its_grass() {
+    let mut w = chapel();
+    let grass = w.state.current().terrain_at(GRASS).expect("on the level");
     let lair = crate::content::HiddenLocation {
         id: "lair".into(),
         terrain: id(&w, "stairs_down"),
@@ -120,56 +141,55 @@ fn a_feature_laid_on_plain_ground_stands_on_it() {
         name: "the lair".into(),
         opens: None,
     };
-    w.state.current_mut().hidden.insert(at, lair);
+    w.state.current_mut().hidden.insert(GRASS, lair);
     let here = std::mem::replace(&mut w.state.current_level, "elsewhere".into());
     w.open_lair(&here, "lair");
-    assert_eq!(w.state.levels[&here].ground.get(&at), Some(&grass));
+    assert_eq!(w.state.levels[&here].ground.get(&GRASS), Some(&grass));
 }
 
 #[test]
-fn a_wall_torch_is_set_in_the_wall_beside_it_the_player_knows() {
-    // Before the Mynster's door, its torches in sight: the west one stands in the stone wall
-    // line, the door east of it, its planks under it.
-    let mut w = world("ceaptun");
-    run(&mut w, BEFORE_THE_DOOR);
-    use crate::perception::CellView::*;
-    let torch = id(&w, "wall_sconce");
-    let wall = |w: &World| {
-        let view = w.perception();
-        assert!(view.is_visible(SCONCE), "the torch is in sight");
-        let known = |q| match view.cell(q) {
-            Visible(t) | Remembered(t) => Some(t),
-            Unknown => None,
+fn a_wall_torch_is_set_in_the_wall_beside_it() {
+    let content = builtin();
+    let id = |name: &str| content.terrain_id(name).expect(name);
+    let torch = Pos::new(1, 1);
+    // What is west, east, north, and south of it (none: unknown), and the wall it is set in.
+    for (beside, wall) in [
+        // A door beside it is no wall, shut or open.
+        (["wall", "door_closed", "", ""], Some("wall")),
+        (["timber_wall", "door_open", "", ""], Some("timber_wall")),
+        (["grass", "door_open", "floor", ""], None),
+        // One lone wall, whichever side.
+        (
+            ["grass", "timber_wall", "grass", "grass"],
+            Some("timber_wall"),
+        ),
+        // The line through it before a lone wall.
+        (["grass", "timber_wall", "wall", "wall"], Some("wall")),
+        (
+            ["timber_wall", "timber_wall", "wall", "wall"],
+            Some("timber_wall"),
+        ),
+    ] {
+        let at = |p: Pos| {
+            let side = [Dir::W, Dir::E, Dir::N, Dir::S].map(|d| torch.step(d));
+            let known = beside[side.iter().position(|&q| q == p).expect("beside it")];
+            (!known.is_empty()).then(|| id(known))
         };
-        let wall = crate::ground::wall_beside(w.content(), torch, SCONCE, known);
-        wall.map(|t| w.content().terrain(t).id.clone())
-    };
-    let (west, east, north) = (Pos::new(24, 22), DOOR, Pos::new(25, 21));
-    assert_eq!(wall(&w).as_deref(), Some("wall"));
-    // Its wall timber: timber's. The door beside it is no wall, shut or open.
-    becomes(&mut w, west, "timber_wall");
-    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
-    becomes(&mut w, DOOR, "door_open");
-    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
-    // No wall beside it: the ground it stands on.
-    becomes(&mut w, west, "grass");
-    assert_eq!(wall(&w), None);
+        let set_in = |t: &str| crate::ground::wall_beside(&content, id(t), torch, at);
+        assert_eq!(set_in("wall_sconce"), wall.map(id), "{beside:?}");
+        assert_eq!(set_in("standing_stone"), None, "no thing of a wall's");
+    }
+}
+
+#[test]
+fn a_wall_torch_with_no_wall_stands_on_its_ground() {
+    let mut w = chapel();
+    for side in [Dir::W, Dir::E] {
+        lay_terrain(&mut w, SCONCE.step(side), "grass");
+    }
+    w.perceive(&mut Vec::new());
+    assert!(w.perception().is_visible(SCONCE));
     assert_eq!(w.perception().ground(SCONCE), Some(id(&w, "plank_floor")));
-    // The line through it before a lone wall: walls north and south, timber east.
-    becomes(&mut w, east, "timber_wall");
-    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
-    becomes(&mut w, north, "wall");
-    let south = Pos::new(25, 23);
-    let remembered = id(&w, "wall");
-    w.state_mut()
-        .current_mut()
-        .terrain
-        .remember(south, remembered);
-    assert!(
-        !w.perception().is_visible(south),
-        "the inside is out of sight"
-    );
-    assert_eq!(wall(&w).as_deref(), Some("wall"));
 }
 
 #[test]
@@ -223,7 +243,7 @@ fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
 }
 
 #[test]
-fn the_loader_refuses_a_ground_that_is_none() {
+fn a_ground_that_is_none_is_refused() {
     let altar = "terrain = \"altar\"";
     for (header, a, want) in [
         ("ground = \"wall\"", altar, "names no plain ground"),
@@ -243,91 +263,68 @@ fn the_loader_refuses_a_ground_that_is_none() {
         let err = planks(header, a, "terrain = \"sconce\"").refusal();
         assert!(err.contains(want), "{header} {a}: {err}");
     }
-    // A feature with a `bg` of its own, and one whose ground is no plain ground.
-    for (field, want) in [
-        (
-            "form = { lies = \"floor\" }\nbg = \"#101010\"",
-            "it has no `bg`",
-        ),
-        ("form = { lies = \"wall\" }", "ground is plain ground"),
-        ("form = { lies = \"altar\" }", "ground is plain ground"),
-    ] {
-        let text = format!(
-            "[[terrain]]\nid = \"plinth\"\nname = \"plinth\"\nglyph = \"n\"\nfg = \"#808080\"\n\
-             {field}\n"
-        );
-        let err = scene("")
-            .file("data/terrain/999-plinth.toml", &text)
-            .refusal();
-        assert!(err.contains(want), "{field}: {err}");
-    }
+}
+
+/// A terrain's file: `id` with `fields`.
+fn terrain_file(id: &str, fields: &str) -> String {
+    format!(
+        "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"n\"\nfg = \"#808080\"\n{fields}\n"
+    )
+}
+
+/// The file of the one terrain a test adds.
+const ADDED: &str = "data/terrain/999-added.toml";
+
+#[test]
+fn a_generated_level_keeps_only_the_ground_its_vault_names() {
+    // The last floor of a Pit with its hall, stamped for certain, made small: a statue on
+    // flagstones, one on the floor all the level's fittings stand on.
+    let hall = "name = \"Hall\"\ndungeons = [\"hellegeat\"]\nmap = '''\n#######\n#.....#\n\
+                +.SWs.#\n#.....#\n#######\n'''\n[legend]\n\
+                \"S\" = { terrain = \"statue\", ground = \"flagstones\" }\n\
+                \"s\" = \"statue\"\n\
+                \"W\" = { terrain = \"floor\", creature = \"gatewarden\" }\n";
+    let content = (scene("").file("vaults/wardens_hall.toml", hall).load()).expect("content");
+    let level = crate::mapgen::generate(&content, ("showcase", 7), "hellegeat@1:5", None)
+        .expect("generates");
+    let kept: Vec<_> = level.ground.iter().map(|(p, &g)| (*p, g)).collect();
+    let [(p, g)] = kept[..] else {
+        panic!("one entry: {kept:?}")
+    };
+    assert_eq!(content.terrain(g).id, "flagstones");
+    assert_eq!(content.terrain(level.terrain[p]).id, "statue");
 }
 
 #[test]
-fn a_generated_level_keeps_the_floor_under_what_it_lays() {
-    // A stone dungeon's fittings stand on its floor: nothing to keep by cell but what a vault
-    // names, and every entry is under a feature or a door, or where one was.
-    let content = builtin();
-    for depth in 1..=4 {
-        let id = format!("depths:{depth}");
-        let level = crate::mapgen::generate(&content, ("showcase", 7), &id, Some("vast"))
-            .expect("generates");
-        assert_eq!(level.floor, content.terrain_id("floor"));
-        for (p, &g) in &level.ground {
-            assert!(content.terrain(g).is_ground(), "{id} {p}");
-            assert_ne!(Some(g), level.floor, "{id} {p}: the floor needs no entry");
-        }
-    }
-}
-
-/// Ceaptun with its Mynster's door broken, the count of its billets rigged to `n` if given.
-fn broken(n: Option<i32>) -> World {
-    let mut w = world("ceaptun");
-    if let Some(n) = n {
-        let door = id(&w, "door_closed");
-        let pieces = w.content().terrain(door).pieces.expect("pieces");
-        let label = format!("door/pieces/{},{}", DOOR.x, DOOR.y);
-        crate::test_support::rig(&mut w, &label, |r| pieces.count.roll(r) == n);
-    }
-    w
-}
-
-#[test]
-fn a_broken_door_is_gone_to_its_ground() {
-    // The Mynster's door, on planks though the town's floor is not: the doorway is the planks.
-    let mut w = broken(None);
+fn a_broken_door_is_gone_to_its_ground_and_leaves_its_pieces() {
+    let mut w = chapel();
+    let door = id(&w, "door_closed");
+    let pieces = w.content().terrain(door).pieces.expect("pieces");
+    let label = format!("door/pieces/{},{}", DOOR.x, DOOR.y);
+    let count = pieces
+        .count
+        .roll(&mut crate::test_support::peek(&w, &label));
     let mut events = Vec::new();
     w.break_door(DOOR, &mut events);
-    let door = id(&w, "door_closed");
     assert_eq!(events, vec![Event::DoorBroken { pos: DOOR, door }]);
+    assert_eq!(terrain_at(&w, DOOR), "plank_floor");
+    let count = u32::try_from(count).expect("a count");
+    let billets = crate::piece::make(w.content(), pieces.material, count);
     assert_eq!(
-        w.state.current().terrain_at(DOOR),
-        Some(id(&w, "plank_floor"))
+        w.state.current().objects_at(DOOR),
+        [billets.expect("pieces")]
     );
 }
 
 #[test]
-fn a_broken_door_leaves_the_billets_its_pieces_roll() {
-    // `door_closed.toml`'s `pieces`: 1d3 billets of wood, each count rigged in turn.
-    for n in 1..=3 {
-        let mut w = broken(Some(n));
-        w.break_door(DOOR, &mut Vec::new());
-        let pile = &w.state.current().objects[&DOOR];
-        let wood = w.content().material_id("wood").expect("wood");
-        let billets = crate::piece::make(w.content(), wood, n as u32).expect("pieces");
-        assert_eq!(pile, &vec![billets], "{n}");
-    }
-}
-
-#[test]
 fn unseen_the_player_knows_no_ground_there() {
-    let w = world("ceaptun");
+    let w = chapel();
     assert_eq!(w.perception().ground(ALTAR), None);
 }
 
 #[test]
 fn in_sight_the_view_shows_the_ground_under_a_feature() {
-    let mut w = world("ceaptun");
+    let mut w = chapel();
     run(&mut w, INSIDE);
     let view = w.perception();
     assert!(view.is_visible(ALTAR), "the altar is in sight");
@@ -336,14 +333,14 @@ fn in_sight_the_view_shows_the_ground_under_a_feature() {
 
 #[test]
 fn an_open_door_stands_on_its_ground() {
-    let mut w = world("ceaptun");
+    let mut w = chapel();
     run(&mut w, INSIDE);
     assert_eq!(w.perception().ground(DOOR), Some(id(&w, "plank_floor")));
 }
 
 #[test]
 fn the_ground_dump_says_what_a_feature_seen_stands_on() {
-    let mut w = world("ceaptun");
+    let mut w = chapel();
     run(&mut w, INSIDE);
     let rows = layer_rows(&w, Layer::Ground);
     assert!(
@@ -352,10 +349,10 @@ fn the_ground_dump_says_what_a_feature_seen_stands_on() {
     );
 }
 
-/// Ceaptun after the player saw the altar and went out of sight of it, its ground since made
+/// The chapel after the player saw the altar and went out of sight of it, its ground since made
 /// grass.
 fn seen_then_changed() -> World {
-    let mut w = world("ceaptun");
+    let mut w = chapel();
     run(&mut w, INSIDE);
     run(&mut w, OUT_AGAIN);
     assert!(!w.perception().is_visible(ALTAR));
@@ -382,65 +379,32 @@ fn the_ground_dump_says_what_is_remembered() {
 }
 
 #[test]
-fn a_standing_stone_stands_on_the_grass_beside_it() {
-    // Cēaptūn's standing stone, on the grass south of the square.
-    let stone = Pos::new(35, 23);
-    let mut w = world("ceaptun");
-    run(&mut w, "goto:37,23");
-    let view = w.perception();
-    assert!(view.is_visible(stone), "the stone is in sight");
-    assert_eq!(view.ground(stone), grass_beside(&view));
-}
-
-#[test]
-fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
+fn a_standing_stone_stands_on_the_grass_beside_it_and_in_no_wall() {
     // A wall torch is set in its wall; a stone by a wall is not.
-    let stone = Pos::new(35, 23);
-    let mut w = world("ceaptun");
-    becomes(&mut w, Pos::new(35, 22), "wall");
-    run(&mut w, "goto:37,23");
-    let view = w.perception();
-    assert!(view.is_visible(stone), "the stone is in sight");
-    assert_eq!(view.ground(stone), grass_beside(&view));
-    let at = |q| w.state.current().terrain_at(q);
-    let standing = id(&w, "standing_stone");
-    assert_eq!(
-        crate::ground::wall_beside(w.content(), standing, stone, at),
-        None
-    );
-}
-
-/// The grass east of Cēaptūn's standing stone as the player sees it: the grass in its season's
-/// phase, withered in the winter.
-fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> Option<TerrainId> {
-    let east = Pos::new(36, 23);
-    match view.cell(east) {
-        crate::perception::CellView::Visible(t) => Some(t),
-        other => panic!("the grass is in sight: {other:?}"),
+    for north in ["grass", "wall"] {
+        let w = field(
+            "ground = \"plank_floor\"",
+            "#####\n#gNg#\n#gSg#\n#g@g#\n#####",
+        )
+        .legend('N', &format!("terrain = \"{north}\""))
+        .world();
+        let (stone, beside) = (Pos::new(2, 2), Pos::new(3, 2));
+        let view = w.perception();
+        assert!(view.is_visible(stone), "in sight");
+        assert_eq!(
+            view.ground(stone),
+            w.state.current().terrain_at(beside),
+            "{north}"
+        );
     }
 }
 
 /// The plain ground on the cells around `p` (the eight beside it) of `template`.
 fn ground_around(content: &Content, template: &LevelTemplate, p: Pos) -> Vec<TerrainId> {
-    let mut around = Vec::new();
-    for (dx, dy) in [
-        (-1, 0),
-        (1, 0),
-        (0, -1),
-        (0, 1),
-        (-1, -1),
-        (1, -1),
-        (-1, 1),
-        (1, 1),
-    ] {
-        let q = Pos::new(p.x + dx, p.y + dy);
-        if let Some(&t) = template.terrain.get(q)
-            && content.terrain(t).is_ground()
-        {
-            around.push(t);
-        }
-    }
-    around
+    (Dir::ALL.iter())
+        .filter_map(|&d| template.terrain.get(p.step(d)).copied())
+        .filter(|&t| content.terrain(t).is_ground())
+        .collect()
 }
 
 #[test]
@@ -483,22 +447,22 @@ fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// An open grass field of `map` rows (`g` grass, `T` a tree, `r` a road, `@` the player on
-/// grass), under the floor `header` names.
-fn field(header: &str, map: &str) -> World {
+/// An open grass field of `map` rows (`g` grass, `T` a tree, `S` a standing stone, `r` a road,
+/// `@` the player on grass), under the floor `header` names.
+fn field(header: &str, map: &str) -> Scene {
     (scene(map).level(&format!("kind = \"outdoor\"\n{header}")))
         .legend('g', "terrain = \"grass\"")
         .legend('T', "terrain = \"tree\"")
+        .legend('S', "terrain = \"standing_stone\"")
         .legend('r', "terrain = \"road\"")
         .legend('@', "terrain = \"grass\"")
-        .world()
 }
 
 #[test]
 fn every_feature_laid_on_grass_stands_on_the_grass() {
     // Whatever names a `ground`, laid in the open: the view shows it over the grass its cell
     // keeps, never over a ground of its own.
-    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######");
+    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######").world();
     let p = Pos::new(3, 2);
     let grass = w.state.current().terrain_at(p);
     for def in builtin()
@@ -507,7 +471,7 @@ fn every_feature_laid_on_grass_stands_on_the_grass() {
         .filter(|d| d.ground.is_some())
     {
         let mut w = w.clone();
-        becomes(&mut w, p, &def.id);
+        lay_terrain(&mut w, p, &def.id);
         let view = w.perception();
         assert!(view.is_visible(p), "{} in sight", def.id);
         assert_eq!(view.ground(p), grass, "{}", def.id);
@@ -521,7 +485,8 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
     let w = field(
         "ground = \"plank_floor\"",
         "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
-    );
+    )
+    .world();
     let level = w.state.current();
     assert_eq!(
         level.ground_at(w.content(), Pos::new(3, 3)),
@@ -529,44 +494,48 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
     );
 }
 
+/// A tree written with a box of its own says what it is, and plain ground is no shrub, wall, or
+/// light: each says its `form`. A feature names the ground it stands on, has no `bg` of its own,
+/// and stands a whole number of quarter cells tall.
 #[test]
-fn the_loader_refuses_a_terrain_whose_fields_belie_its_form() {
-    // A new tree written as the old ones were, a box of its own, says what it is, and plain
-    // ground is no shrub, wall, or light: each says its `form`, or the loader stops. A feature
-    // names the ground it stands on, and stands a whole number of quarter cells tall.
-    let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
+fn a_terrain_whose_fields_belie_its_form_is_refused() {
+    let tree = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
     let shrub = "form = { stands = \"grass\" }\nwalkable = false\nheight = ";
-    for (fields, want) in [
-        (yew.to_string(), Some("missing field `form`")),
+    let rows = [
+        (tree.to_owned(), "missing field `form`"),
         (
-            format!("{yew}\nform = \"ground\""),
-            Some("plain ground is walkable"),
+            format!("{tree}\nform = \"ground\""),
+            "plain ground is walkable",
         ),
         (
-            "form = \"ground\"\nbg = \"#102010\"\nheight = 1".to_string(),
-            Some("plain ground has no `height`"),
+            "form = \"ground\"\nbg = \"#102010\"\nheight = 1".to_owned(),
+            "plain ground has no `height`",
         ),
-        (format!("{yew}\nform = \"wall\""), None),
-        (format!("{shrub}2"), None),
-        ("form = \"stands\"".to_string(), Some("form")),
-        (format!("{shrub}0.5"), None),
-        (format!("{shrub}0.3"), Some("quarter cells")),
-        (format!("{shrub}8"), Some("quarter cells")),
+        ("form = \"stands\"".to_owned(), "form"),
+        (format!("{shrub}0.3"), "quarter cells"),
+        (format!("{shrub}8"), "quarter cells"),
+        (
+            "form = { lies = \"floor\" }\nbg = \"#101010\"".to_owned(),
+            "it has no `bg`",
+        ),
+        (
+            "form = { lies = \"wall\" }".to_owned(),
+            "ground is plain ground",
+        ),
+        (
+            "form = { lies = \"altar\" }".to_owned(),
+            "ground is plain ground",
+        ),
+    ];
+    let rows = rows.map(|(fields, why)| (ADDED, terrain_file("yew", &fields), why));
+    refused_files(&rows);
+    for fields in [
+        format!("{tree}\nform = \"wall\""),
+        format!("{shrub}2"),
+        format!("{shrub}0.5"),
     ] {
-        let text = format!(
-            "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
-             {fields}\n"
-        );
-        let loaded = (scene("").file("data/terrain/999-yew.toml", &text).load())
-            .map(|_| ())
-            .map_err(|e| e.to_string());
-        match want {
-            None => assert_eq!(loaded, Ok(()), "{fields}"),
-            Some(want) => {
-                let err = loaded.expect_err(&fields);
-                assert!(err.contains(want), "{fields}: {err}");
-            }
-        }
+        let loaded = scene("").file(ADDED, &terrain_file("yew", &fields)).load();
+        assert!(loaded.is_ok(), "{fields}: {:?}", loaded.err());
     }
 }
 
@@ -578,7 +547,8 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
     let w = field(
         "ground = \"plank_floor\"",
         "#####\n#g@g#\n#rTg#\n#ggg#\n#####",
-    );
+    )
+    .world();
     let level = w.state.current();
     assert_eq!(
         level.ground_at(w.content(), Pos::new(2, 2)),
@@ -588,11 +558,7 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
 
 /// A post, a shrub, a slab, steps under a roof, and a rock, by their ids.
 fn standing_things() -> Arc<Content> {
-    let terrain = |id: &str, fields: &str| {
-        format!(
-            "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
-        )
-    };
+    let terrain = terrain_file;
     let text = [
         terrain("post", "form = { stands = \"grass\" }\nwalkable = false"),
         terrain("shrub", "form = { stands = \"grass\" }\nheight = 1"),
@@ -607,9 +573,7 @@ fn standing_things() -> Arc<Content> {
         ),
     ]
     .concat();
-    scene("")
-        .file("data/terrain/999-stands.toml", &text)
-        .content()
+    scene("").file(ADDED, &text).content()
 }
 
 const STANDING: [&str; 5] = ["post", "shrub", "slab", "steps", "rock"];

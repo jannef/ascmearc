@@ -264,7 +264,7 @@ fn a_locked_door_opens_only_to_a_key_that_fits() {
     assert!(out.events.contains(&Event::DoorOpened { pos: EAST }));
     assert_eq!(
         (terrain_at(&w, EAST), lock(&w, EAST)),
-        ("doors_door_open".into(), None)
+        ("doors_door_open", None)
     );
     // Closed again, it stays unlocked; the key is kept.
     run(&mut w, "close:E");
@@ -346,10 +346,7 @@ fn a_strong_kick_breaks_a_door_for_good() {
 fn a_kicked_in_locked_door_loses_its_lock() {
     let mut w = hall("locked_strong");
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(
-        (terrain_at(&w, EAST), lock(&w, EAST)),
-        ("floor".into(), None)
-    );
+    assert_eq!((terrain_at(&w, EAST), lock(&w, EAST)), ("floor", None));
 }
 
 /// The closed door east of the player: its sturdiness, read from the content.
@@ -580,7 +577,7 @@ fn creatures_open_locked_doors_only_with_the_key() {
     assert!(opened, "the player saw the door open");
     assert_eq!(
         (terrain_at(&w, door), lock(&w, door)),
-        ("doors_door_open".into(), None)
+        ("doors_door_open", None)
     );
     assert_eq!(w.state().actors[&kobold].pos.chebyshev(w.player_pos()), 1);
 }
