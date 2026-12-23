@@ -2125,7 +2125,7 @@ damage = "2d6"
                 ray,
                 "damage = \"intelligence 16 1d8\"\nrange = \"willpower 14 20\"",
             ),
-            (hex, "degrees = \"presence 14 2, 18 3\""),
+            (hex, "degrees = \"presence 14 2, 18 99\""),
             (heal, "heal = \"willpower 16 3d6, 22 3d6+3\""),
         ] {
             assert!(spells(&spell(body, grows)).is_ok(), "{grows}");
@@ -2170,6 +2170,16 @@ damage = "2d6"
             ),
             (heal, "range = \"willpower 14 2\"", "`range` is for a ray's"),
             (burst, "speed = \"willpower 14 2\"", "unknown field `speed`"),
+            (
+                hex,
+                "degrees = \"presence 17 99\"",
+                "lays 99 degrees at value 100, and `sluggish` holds",
+            ),
+            (
+                hex,
+                "degrees = \"presence 14 2\"\n[spell.ranks]\n10 = { degrees = 97 }",
+                "lays 99 degrees at value 100, and `sluggish` holds",
+            ),
         ] {
             let e = spells(&spell(body, grows)).unwrap_err();
             assert!(e.message.contains(why), "{grows}: {}", e.message);
