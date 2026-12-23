@@ -4,7 +4,7 @@
 //! otherwise finished (stairs, lights, patrols, rooms), so the stream is the only draw it makes,
 //! apart from the map's: a floor without it is its old self.
 
-use super::Canvas;
+use super::{Canvas, growth};
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use std::collections::BTreeSet;
@@ -23,15 +23,9 @@ pub(super) fn lay(canvas: &mut Canvas, seed: u64, level: &str) {
     }
     let Some(up) = canvas.up else { return };
     // Cells a creature walks must stay walkable.
-    let mut walked = BTreeSet::new();
-    for c in &canvas.creatures {
-        let mut p = c.pos;
-        walked.insert(p);
-        for d in &c.route {
-            p = p.step(*d);
-            walked.insert(p);
-        }
-    }
+    let walked: BTreeSet<Pos> = (canvas.creatures.iter())
+        .flat_map(|c| c.pos.walk(&c.route))
+        .collect();
     let free = |canvas: &Canvas, p: Pos| {
         canvas.is_free_floor(p)
             && !walked.contains(&p)
@@ -45,15 +39,7 @@ pub(super) fn lay(canvas: &mut Canvas, seed: u64, level: &str) {
         let Some(start) = start else { continue };
         let size = rng.range(SIZE.0, SIZE.1) as usize;
         let mut blob = BTreeSet::new();
-        let mut frontier = vec![start];
-        while blob.len() < size && !frontier.is_empty() {
-            let p = frontier.swap_remove(rng.index(frontier.len()));
-            if blob.contains(&p) || !free(canvas, p) {
-                continue;
-            }
-            blob.insert(p);
-            frontier.extend(super::CARDINALS.map(|d| p.step(d)));
-        }
+        growth::blob(&mut rng, start, size, |p| free(canvas, p) && blob.insert(p));
         let deep: Vec<Pos> = blob
             .iter()
             .copied()

@@ -35,7 +35,7 @@ pub(super) fn place(
         return false;
     };
     let walkable = |p: Pos| terrain.get(p).is_some_and(|t| content.terrain(*t).walkable);
-    let dist = distances(terrain.width(), terrain.height(), up.pos, walkable);
+    let dist = distances(terrain.width(), terrain.height(), [up.pos], walkable);
     let from_stairs = |p: Pos| {
         (template.stairs.iter().map(|s| s.pos))
             .chain(template.hidden.keys().copied())

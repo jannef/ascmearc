@@ -146,7 +146,7 @@ fn fault(
     let ways = canvas.ways();
     let locked = |p: &Pos| !canvas.is_stamped(*p) && canvas.locks.contains_key(p);
     if canvas.locks.keys().any(locked) {
-        let near = distances(w, h, given.up[0], |p| ways.unlocked(p));
+        let near = distances(w, h, [given.up[0]], |p| ways.unlocked(p));
         let lies = |p: &Pos| {
             !canvas.is_stamped(*p) && near[*p] != u32::MAX && {
                 canvas.objects[p]
@@ -186,9 +186,9 @@ pub(super) fn sound(given: &Given, laid: &Canvas, canvas: &Canvas) -> Result<(),
     }
     let (w, h) = (canvas.width(), canvas.height());
     let ways = canvas.ways();
-    let reached = flood(w, h, given.up[0], |p| ways.passable(p));
+    let reached = flood(w, h, [given.up[0]], |p| ways.passable(p));
     // In a hand-made room as the player walks: it may be drawn with a diagonal way.
-    let walked = reach(w, h, given.up[0], |p| ways.passable(p));
+    let walked = reach(w, h, [given.up[0]], |p| ways.passable(p));
     // A sealed room waits in the rock to be dug to.
     let sealed = |p: &Pos| {
         (canvas.rooms.iter())

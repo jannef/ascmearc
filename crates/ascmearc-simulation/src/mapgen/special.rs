@@ -11,12 +11,13 @@
 //! one a creature patrols through. Every generator decides this last, from the same stream, so a
 //! level without a special room is exactly what it would be without them.
 
-use super::Canvas;
+use super::{Canvas, connect};
 use crate::alignment::Alignment;
 use crate::content::{
     Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom, TerrainId,
 };
 use crate::geom::{Dir, Pos};
+use crate::grid::Grid;
 use crate::rng::Rng;
 use std::collections::VecDeque;
 
@@ -169,16 +170,8 @@ pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, room: SpecialRoom) -> bo
 /// `altar` (an old altar without one). Returns whether it did.
 pub(super) fn make(canvas: &mut Canvas, room: SpecialRoom, altar: Option<Altar>) -> bool {
     let effect = canvas.content.room_effect(room.effect);
-    let patrolled = || {
-        canvas.creatures.iter().any(|c| {
-            let mut p = c.pos;
-            room.contains(p)
-                || c.route.iter().any(|d| {
-                    p = p.step(*d);
-                    room.contains(p)
-                })
-        })
-    };
+    let patrolled =
+        || (canvas.creatures.iter()).any(|c| c.pos.walk(&c.route).any(|p| room.contains(p)));
     if canvas.rooms.iter().any(|r| r.overlaps(&room))
         || ((effect.shunned
             || effect.swarm.is_some()
@@ -237,13 +230,7 @@ fn feature_cell(canvas: &Canvas, room: &SpecialRoom, terrain: TerrainId) -> Opti
     let cells = room.cells();
     let middle = Pos::new((room.min.x + room.max.x) / 2, (room.min.y + room.max.y) / 2);
     let walked: Vec<Pos> = (canvas.creatures.iter())
-        .flat_map(|c| {
-            let mut p = c.pos;
-            std::iter::once(p).chain(c.route.iter().map(move |d| {
-                p = p.step(*d);
-                p
-            }))
-        })
+        .flat_map(|c| c.pos.walk(&c.route))
         .collect();
     let by_door = |p: Pos| {
         (Dir::ALL.iter()).any(|&d| {
@@ -330,15 +317,6 @@ pub(super) fn cave_rooms(canvas: &mut Canvas, rng: &mut Rng, up: Pos) {
 fn chamber(canvas: &Canvas, middle: Pos) -> Vec<Pos> {
     let open =
         |p: Pos| canvas.is_walkable(p) && !canvas.is_stamped(p) && p.dist2(middle) <= CHAMBER_R2;
-    let mut found = vec![middle];
-    let mut queue = VecDeque::from([middle]);
-    while let Some(p) = queue.pop_front() {
-        for q in super::CARDINALS.map(|d| p.step(d)) {
-            if open(q) && !found.contains(&q) {
-                found.push(q);
-                queue.push_back(q);
-            }
-        }
-    }
-    found
+    let mut seen = Grid::new(canvas.width(), canvas.height(), false);
+    connect::spread(&mut seen, [middle], open, &super::CARDINALS)
 }

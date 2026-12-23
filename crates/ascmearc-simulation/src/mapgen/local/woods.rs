@@ -30,7 +30,8 @@
 //! Dense forest is the same kind with the canopy level lower (more woods), the age level lower
 //! (more young stand), and fewer clearings drawn to.
 
-use super::super::connect::{cheapest_path, distances};
+use super::super::CARDINALS;
+use super::super::connect::{cheapest_path, distances, pieces};
 use super::cover::{field_open, scatter};
 use super::fields::Fields;
 use super::land::Land;
@@ -205,53 +206,24 @@ fn nearest_middle(land: &Land, cells: impl Iterator<Item = Pos>) -> Option<Pos> 
     })
 }
 
-/// The 4-connected pieces of the cells where `inside` holds, each in row order, the pieces in
-/// the order of their first cell.
-fn pieces(land: &Land, inside: impl Fn(Pos) -> bool) -> Vec<Vec<Pos>> {
-    let (w, h) = (land.width(), land.height());
-    let mut seen = Grid::new(w, h, false);
-    let mut out = Vec::new();
-    for p in land.cells() {
-        if seen[p] || !inside(p) {
-            continue;
-        }
-        seen[p] = true;
-        let mut cells = vec![p];
-        let mut i = 0;
-        while let Some(&c) = cells.get(i) {
-            i += 1;
-            for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let q = c.step(d);
-                if land.in_bounds(q) && !seen[q] && inside(q) {
-                    seen[q] = true;
-                    cells.push(q);
-                }
-            }
-        }
-        cells.sort_by_key(|c| (c.y, c.x));
-        out.push(cells);
-    }
-    out
-}
-
 /// The places the trails lead to, the glade (the middle) first: the cell inside each way port,
 /// a bank of each piece of water (the dry cell beside it nearest the middle), and the middle of
 /// each of the largest clearings, at most the land's `clearings` per 80 × 40 cells. Only cells
 /// inside the rim a trail may cross ([`cost`]), each once.
 pub(super) fn attractors(land: &Land, fields: &Fields, woods: &Woods, ports: &[Port]) -> Vec<Pos> {
-    let size = (land.width(), land.height());
+    let (w, h) = (land.width(), land.height());
     let mut out = vec![land.center()];
     for port in ports.iter().filter(|p| p.kind == PortKind::Way) {
-        let cells = port.cells(size);
+        let cells = port.cells((w, h));
         out.push(cells[cells.len() / 2].step(port.side.opposite()));
     }
-    for water in pieces(land, |p| land.is_water(p)) {
+    for water in pieces(w, h, |p| land.is_water(p), &CARDINALS) {
         let banks = (water.iter())
             .flat_map(|p| [Dir::N, Dir::E, Dir::S, Dir::W].map(|d| p.step(d)))
             .filter(|q| !land.on_edge(*q) && land.is_walkable(*q) && !land.is_water(*q));
         out.extend(nearest_middle(land, banks));
     }
-    let mut clearings = pieces(land, |p| fields.depth(p) <= 0);
+    let mut clearings = pieces(w, h, |p| fields.depth(p) <= 0, &CARDINALS);
     clearings.retain(|c| c.len() >= CLEARING);
     // The largest first; ties by their first cell.
     clearings.sort_by_key(|c| std::cmp::Reverse(c.len()));
@@ -425,7 +397,7 @@ pub(super) fn detour(attractors: &[Pos], on: &Grid<bool>) -> Option<(Pos, Pos)> 
     let mut best: Option<(u32, (Pos, Pos))> = None;
     let mut longest = 0;
     for (i, &a) in attractors.iter().enumerate() {
-        let walk = distances(w, h, a, |p| on[p]);
+        let walk = distances(w, h, [a], |p| on[p]);
         for &b in &attractors[i + 1..] {
             let along = walk[b];
             if along == u32::MAX {

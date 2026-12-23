@@ -40,15 +40,9 @@ pub(super) fn lay(
         return;
     }
     // The cells creatures stand on and walk.
-    let mut claimed: BTreeSet<Pos> = BTreeSet::new();
-    for spawn in template.creatures.iter().chain(placed) {
-        let mut p = spawn.pos;
-        claimed.insert(p);
-        for &d in &spawn.route {
-            p = p.step(d);
-            claimed.insert(p);
-        }
-    }
+    let mut claimed: BTreeSet<Pos> = (template.creatures.iter().chain(placed))
+        .flat_map(|s| s.pos.walk(&s.route))
+        .collect();
     let nobodies = nobodies(content, spawning);
     for spawn in placed {
         for &leaving in &content.creature(spawn.creature).leavings {

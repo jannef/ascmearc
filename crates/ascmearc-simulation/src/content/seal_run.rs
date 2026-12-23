@@ -36,6 +36,7 @@ use super::{
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use crate::mapgen::connect::reach;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The mark a legend entry gives the seal terrain it places (`mark = "crown"`): `None` for any
@@ -142,23 +143,9 @@ pub(super) fn behind(
     side: Dir,
 ) -> Grid<bool> {
     let terrain = &template.terrain;
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
     let from = gate.step(side);
-    if !seen.in_bounds(from) {
-        return seen;
-    }
-    seen[from] = true;
-    let mut next = vec![from];
-    while let Some(p) = next.pop() {
-        for d in Dir::ALL {
-            let q = p.step(d);
-            if q != gate && seen.get(q) == Some(&false) && opens(template, content, q) {
-                seen[q] = true;
-                next.push(q);
-            }
-        }
-    }
-    seen
+    let open = |q: Pos| q == from || q != gate && opens(template, content, q);
+    reach(terrain.width(), terrain.height(), [from], open)
 }
 
 /// Whether a flood of rule 1 passes `p`: anything but a solid terrain that is no door and that

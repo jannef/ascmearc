@@ -8,7 +8,7 @@
 //! pillars, walls, heaps, courts, breaches. Rubble, marsh, and reeds are walked over, so nothing
 //! here blocks a way; a fallen wall only opens one.
 
-use super::{CARDINALS, Canvas};
+use super::{Canvas, growth};
 use crate::content::TerrainId;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -108,7 +108,11 @@ pub(super) fn lay(
         };
         let size = rng.range(2, 3 + ruin / 6) as usize;
         let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        blob(canvas, rng, (start, size), free, stones.rubble);
+        growth::blob(rng, start, size, |p| {
+            free(canvas, p)
+                .then(|| canvas.set(p, stones.rubble))
+                .is_some()
+        });
     }
     // The fen in the courts.
     for &court in site.courts {
@@ -127,28 +131,6 @@ pub(super) fn lay(
         }
     }
     breached
-}
-
-/// Grows a blob of up to `size` cells from `start` over cells `may` allows, 4-connected, and
-/// lays `terrain` on it.
-fn blob(
-    canvas: &mut Canvas,
-    rng: &mut Rng,
-    (start, size): (Pos, usize),
-    may: impl Fn(&Canvas, Pos) -> bool,
-    terrain: TerrainId,
-) {
-    let mut frontier = vec![start];
-    let mut laid = 0;
-    while laid < size && !frontier.is_empty() {
-        let p = frontier.swap_remove(rng.index(frontier.len()));
-        if !may(canvas, p) {
-            continue;
-        }
-        canvas.set(p, terrain);
-        laid += 1;
-        frontier.extend(CARDINALS.map(|d| p.step(d)));
-    }
 }
 
 /// `count` outer walls the fen broke through, each of a different room: the wall marsh, a
@@ -219,7 +201,11 @@ fn fen_breaches(
         let start = p.step(out.opposite());
         let size = rng.range(3, 8) as usize;
         let free = |c: &Canvas, p: Pos| c.is_free_floor(p);
-        blob(canvas, rng, (start, size), free, stones.marsh);
+        growth::blob(rng, start, size, |p| {
+            free(canvas, p)
+                .then(|| canvas.set(p, stones.marsh))
+                .is_some()
+        });
     }
     broken
 }

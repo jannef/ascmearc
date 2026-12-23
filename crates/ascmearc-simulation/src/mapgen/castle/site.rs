@@ -29,9 +29,9 @@ use crate::content::{CASTLE_INSET, CastleParams, CastleSpec, Content, DungeonDef
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
+use crate::mapgen::connect::{distances, walks};
 use crate::mapgen::site::{SiteFloor, draw};
 use crate::rng::Rng;
-use std::collections::VecDeque;
 
 /// A cell's ring: outside the curtain.
 pub(in crate::mapgen) const OUTSIDE: u8 = 0;
@@ -209,27 +209,10 @@ impl Shape {
 
     /// Every cell's ring: its distance (eight ways) from the outside, at most [`BAILEY`].
     fn rings(&self, (w, h): (i32, i32)) -> Grid<u8> {
-        let mut ring = Grid::new(w, h, u8::MAX);
-        let mut queue = VecDeque::new();
-        for y in 0..h {
-            for x in 0..w {
-                let p = Pos::new(x, y);
-                if !self.inside(p) {
-                    ring[p] = OUTSIDE;
-                    queue.push_back(p);
-                }
-            }
-        }
-        while let Some(p) = queue.pop_front() {
-            for d in Dir::ALL {
-                let q = p.step(d);
-                if ring.get(q) == Some(&u8::MAX) {
-                    ring[q] = (ring[p] + 1).min(BAILEY);
-                    queue.push_back(q);
-                }
-            }
-        }
-        ring
+        let cells = (0..h).flat_map(|y| (0..w).map(move |x| Pos::new(x, y)));
+        let steps = walks(w, h, cells.filter(|p| !self.inside(*p)), |_| true);
+        let ring = |d: &u32| (*d).min(u32::from(BAILEY)) as u8;
+        Grid::from_vec(w, h, steps.cells().iter().map(ring).collect())
     }
 }
 
@@ -350,7 +333,7 @@ impl CastleSite {
                 }
             }
         };
-        crate::mapgen::connect::distances(w, h, self.towers[t].stair, way)
+        distances(w, h, [self.towers[t].stair], way)
     }
 
     /// The stairs' walk (module docs): empty when some floor finds no tower far enough.
