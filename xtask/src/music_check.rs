@@ -41,7 +41,7 @@ use ascmearc_score::abc::ast::{
     Mark, Section,
 };
 use ascmearc_score::abc::{is_standard_decoration, parse};
-use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::{Content, ContentFiles};
 use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::stats::hash;
@@ -74,6 +74,10 @@ const HAND: &[&str] = &[
 
 pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     let files = ascmearc_assets::files();
+    let assets = workspace_root().join("assets");
+    let disk =
+        ascmearc_assets::from_dir(&assets).map_err(|e| format!("{}: {e}", assets.display()))?;
+    up_to_date(&files, &disk)?;
     let content = Content::load(&files).map_err(|e| format!("the content does not load: {e}"))?;
     let mut music = crate::sfx::shipped_music()?;
     music.check_performers(|id| {
@@ -201,6 +205,20 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!("music check failed:\n  {}", failures.join("\n  ")))
+    }
+}
+
+/// Refuses files this binary holds that are not those of `assets/`: run without cargo, it may
+/// be older than they are.
+fn up_to_date(embedded: &ContentFiles, disk: &ContentFiles) -> Result<(), String> {
+    if embedded.under("") == disk.under("") {
+        Ok(())
+    } else {
+        Err(
+            "music check: this binary was built from other files than assets/ now holds: build \
+             again (cargo xtask does)"
+                .into(),
+        )
     }
 }
 
@@ -470,7 +488,7 @@ fn decorated(d: &Decoration, line: &dyn Fn(u32) -> usize, out: &mut Vec<String>)
 
 #[cfg(test)]
 mod tests {
-    use super::refusals;
+    use super::{ContentFiles, refusals, up_to_date};
 
     #[test]
     fn what_a_built_in_score_may_not_hold_is_refused_at_its_line() {
@@ -494,5 +512,17 @@ mod tests {
             let abc = std::fs::read_to_string(&piece).unwrap();
             assert_eq!(refusals(&abc), Vec::<String>::new(), "{}", piece.display());
         }
+    }
+
+    #[test]
+    fn a_binary_older_than_a_piece_is_refused() {
+        let with = |abc| {
+            let mut files = ContentFiles::default();
+            files.insert("music/a.abc", abc);
+            files
+        };
+        assert_eq!(up_to_date(&with("C"), &with("C")), Ok(()));
+        let refusal = up_to_date(&with("C"), &with("D")).expect_err("a stale binary");
+        assert!(refusal.contains("build again"), "{refusal}");
     }
 }
