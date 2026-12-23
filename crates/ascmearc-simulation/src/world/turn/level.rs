@@ -488,8 +488,8 @@ impl LevelState {
         &self.rooms
     }
 
-    /// The shops of the level as they are now (ground truth: how each keeper stands). Only reachable through [`crate::World::ground_truth`], **for developer
-    /// tools only**; the player knows a shop by what they see of it
+    /// The shops of the level as they are now (ground truth: how each keeper stands). Only
+    /// reachable through [`crate::World::ground_truth`], **for developer tools only**; the player knows a shop by what they see of it
     /// ([`crate::perception::PerceptionView::shop_at`]).
     pub fn shops(&self) -> &[Shop] {
         &self.shops

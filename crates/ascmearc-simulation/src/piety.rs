@@ -70,7 +70,7 @@ pub enum Deed {
     /// Attacked a shopkeeper who traded with them.
     #[serde(rename = "attack_shopkeeper")]
     AttackedShopkeeper,
-    /// Left a shop with goods they had not paid for, or stole unnoticed.
+    /// Stole from someone unnoticed.
     Theft,
     /// Bought from a shopkeeper for gold.
     #[serde(rename = "buy")]

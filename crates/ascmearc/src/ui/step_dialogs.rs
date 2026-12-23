@@ -1,6 +1,6 @@
 //! The dialogs and screens input opens before an action: what a step asks first
-//! (deep water, a known trap, a hungry journey, an offer, an anvil's screen), the Heal ability's choice, a burst that may
-//! catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
+//! (deep water, a known trap, a hungry journey, an offer, an anvil's screen), the
+//! Heal ability's choice, a burst that may catch the reader, the rite on a priced altar, and leaving the campaign by an ending.
 //! `input` decides when to ask; these say what, in the words of
 //! `assets/lang/en/ui/step_dialogs.toml`.
 
@@ -20,8 +20,8 @@ pub(crate) fn step_asks(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenAct
         .or_else(|| step_screen(view, dir).map(ScreenAction::Open))
 }
 
-/// The dialog a step in `dir` asks first, if any: diving into deep water, stepping onto a known trap, setting out hungry on the overworld, an offer, or going out
-/// where an ending is offered. One dialog a step, the first that applies: the dive comes first
+/// The dialog a step in `dir` asks first, if any: diving into deep water, stepping onto a known
+/// trap, setting out hungry on the overworld, an offer, or going out where an ending is offered. One dialog a step, the first that applies: the dive comes first
 /// because it always asks, and any other dialog's "go on" would step in unasked; its own "Dive in"
 /// is a plain move.
 fn step_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {

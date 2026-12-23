@@ -15,12 +15,12 @@
 //!
 //! - **Selling** (`barter.rs::deal`): the barter never lists it (`perception::Barter::own`, by
 //!   [`untakeable_in`]).
-//! - **Loosing and handing over** : a throw
+//! - **Loosing and handing over** ([`World::may_use_up`]): a throw
 //!   (a throwing weapon, a flask, a weapon's thrown active), a shot
 //!   of ammunition (one or a volley), a collar fastened on a beast, a gift to an escort, and the
 //!   item an enchanting, a salvage, a cut, a set, a mending, a tempering, or a whittling works
 //!   on, and an enchanting's spent ingredients.
-//! - **Using up** (before any time is taken): a recipe's inputs
+//! - **Using up** (the same, before any time is taken): a recipe's inputs
 //!   (`craft_make.rs::plan_making`: every recipe, brewing and fletching too), what a rig takes
 //!   (`rig.rs::plan_rig`), and the field forge's ingot (`field_forge.rs::plan_field_forge`).
 //!

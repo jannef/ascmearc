@@ -72,8 +72,7 @@ numbers_range = { text = "kantama {n:bare}", of = "d7fa6a" }
 numbers_rider = { text = "{dice:bare} {kind:par}", of = "57e567" }
 # A weapon's damage with a rider after it: `damage`, its dice; `rider`, a `numbers_rider`.
 numbers_with_rider = { text = "{damage:bare} {rider:bare}", of = "cff5cd" }
-# `what`: what the player picked up: a stack, a list of two or three (each an item, or an
-# `unpaid` one), or a count.
+# `what`: what the player picked up: a stack, a list of two or three, or a count.
 pick_up = { text = "Poimit {what:counted_acc}.", of = "934776" }
 # `what`: the thing put away (a weapon or something readied).
 put_away = { text = "Panet {what:counted_acc} pois.", of = "537306" }

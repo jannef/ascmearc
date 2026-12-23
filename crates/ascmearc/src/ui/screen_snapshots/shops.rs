@@ -44,7 +44,7 @@ cases! {
         scenario: "courtyard",
         actions: concat!(shop!(), " wish:gold_ring wish:arrow:12 goto:56,13"),
         screen: Some("barter"),
-        keys: Some("a - - -"),
+        keys: Some("a - - - Right"),
         size: (80, 25),
         lang: Some("fi"),
         ..BASE

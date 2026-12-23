@@ -4,15 +4,15 @@ use super::*;
 
 /// Structured dump: turn, game time, level, viewer, the special room the player stands in if they
 /// know it (its effect id; else null), the open shop they stand in (`shop`: its sign, its
-/// keeper and their purse, and what each side may trade, by letter, for how much; else null), the weather (under the open sky; else null), the
-/// temperature (°C, to a tenth), seen actors (with the status effects that show on them, and
+/// keeper and their purse, and what each side may trade, by letter, for how much; else null), the
+/// weather (under the open sky; else null), the temperature (°C, to a tenth), seen actors (with the status effects that show on them, and
 /// `unaware` with Stalker's eye), heard
 /// sounds, known traps (`known_traps`: position, trap id, and whether in sight), the hollow walls
 /// found (`known_hollows`: positions), the chests seen
 /// or remembered (`chests`: position, band id, state, and, with Chest-wise, whether a shut one
 /// in sight is locked, else null), known
-/// locations (`known_locations`: position and name), the player's inventory, equipment (by slot id), weight, scores (by stat id), status effects
-/// (by id), the diseases they know (by id), recent messages, the requested layers as arrays of
+/// locations (`known_locations`: position and name), the player's inventory, equipment (by slot
+/// id), weight, scores (by stat id), status effects (by id), the diseases they know (by id), recent messages, the requested layers as arrays of
 /// rows, and optionally the full [`crate::WorldState`] under `state` (with the current level's
 /// `danger`, ground truth).
 pub fn json(world: &World, layers: &[Layer], include_state: bool) -> Value {

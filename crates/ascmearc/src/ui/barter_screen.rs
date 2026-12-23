@@ -287,7 +287,7 @@ impl BarterScreen {
         };
         console.print_in(x, y + 2, &line, ACCENT, panel.inner_w());
         let letters = self.sides[self.side].letters().unwrap_or_default();
-        let footer = ui_with(
+        let mut footer = ui_with(
             T::FOOTER,
             &[
                 ("turn", Arg::text(HINTS.left_right())),
@@ -295,6 +295,9 @@ impl BarterScreen {
                 ("confirm", Arg::text(HINTS.confirm)),
             ],
         );
+        if let Some(pages) = self.sides[self.side].hint() {
+            footer = format!("{footer}   {pages}");
+        }
         panel.footer(console, &footer);
     }
 }

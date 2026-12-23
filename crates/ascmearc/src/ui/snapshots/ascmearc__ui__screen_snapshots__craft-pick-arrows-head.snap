@@ -2,5 +2,23 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
+ Welcome to Forest. Press ? for controls.
  Fugol, your hound, pads at your heel.
- You search the land about you for something to eat. You gather 2 handfuls of hazelnuts.
+
+
+
+
+
+
+
+
+                  ┌─ Arrows: head ───────────────────────────────────────────────┐
+                  │                                                              │
+                  │ Arrows                                                       │
+                  │                                                              │
+                  │ > - - None                                                   │
+                  │   Nothing carried would do; None makes them brittle.         │
+                  │                                                              │
+                  │                                                              │
+                  │ Enter choose   - none   Esc back                             │
+                  └──────────────────────────────────────────────────────────────┘

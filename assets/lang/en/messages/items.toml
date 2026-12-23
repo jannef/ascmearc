@@ -74,7 +74,7 @@ numbers_rider = "{dice:bare} {kind:bare}"
 # A weapon's damage with a rider after it: `damage`, its dice (or this entry again); `rider`,
 # a `numbers_rider`.
 numbers_with_rider = "{damage:bare} {rider:bare}"
-# `what`: what the player picked up: a stack, a list of two or three or a count.
+# `what`: what the player picked up: a stack, a list of two or three, or a count.
 pick_up = "You pick up {what:a}."
 # `what`: the thing put away (a weapon or something readied).
 put_away = "You put away {what:a}."

@@ -219,7 +219,7 @@ If Wulfrun dies, your stake dies with her.
 
 ## Theft
 
-A shopkeeper you attack shouts "Stop, thief!", turns [hostile](creatures.md#factions), and comes
+A shopkeeper you attack shouts "You will pay for that!", turns [hostile](creatures.md#factions), and comes
 after you. So does one who catches you picking their pocket with the
 [Steal](skills.md#skill-steal) skill ("Ælfric catches you stealing. \"Stop, thief!\""; see
 [Stealing](skill-uses.md#stealing)). A purse lifted unnoticed leaves the shop open, but the

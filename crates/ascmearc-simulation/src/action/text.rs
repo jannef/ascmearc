@@ -4,7 +4,7 @@
 use super::*;
 
 /// Text syntax for scripting: `move:E wait open:E close:W kick:N pick:E ascend descend use_tool
-/// rest:1h rest:dawn rest:dusk pickup pickup:ac drop:b sell:b pay pay:W equip:body:b remove:body
+/// rest:1h rest:dawn rest:dusk pickup pickup:ac drop:b deal:b,c=5:a equip:body:b remove:body
 /// fire:12,5 throw:c:12,5 dig:E search search:10 disarm:E eat:b eat:floor:a read:b
 /// read:b:12,5 read:b:c
 /// chat:E ask:E:TOPIC steal:E throw_voice:12,5 vision:ID
@@ -12,8 +12,9 @@ use super::*;
 /// weather:rain effect:fireball@12,5 effect:lightning_bolt@3,4>12,4 identify:a afflict:bleeding
 /// drain:5 infect:filth_fever freeze:12,5,3 thaw:12,5,3` (durations: `30s`, `10m`, `2h`; LETTER names a
 /// stack by its position, a letter for the first 26 (`a` = 0) or a number for any (`30`), and
-/// LETTERS several, as letters (`ac`) or numbers (`0,2,30`); `pickup`, `drop`, `sell`, and
-/// `identify` without letters take everything; `pay:DIR` pays and steps that way, out of the shop;
+/// LETTERS several, as letters (`ac`) or numbers (`0,2,30`); `pickup`, `drop`, and
+/// `identify` without letters take everything; `deal:GIVE:TAKE` barters with the keeper beside the
+/// player, `b` one of a stack and `b=5` five;
 /// `equip:SLOT:LETTER` puts inventory stack LETTER on in slot SLOT, `remove:SLOT` takes off what
 /// is there; `pick:DIR` picks the lock of the door that way;
 /// `dig:DIR` digs toward a wall; `search` searches once and `search:N` for up to N turns,
@@ -254,7 +255,7 @@ impl FromStr for Action {
                 "unknown action `{s}` (expected move:DIR, wait, open:DIR, close:DIR, kick:DIR, \
                  pick:DIR, ascend, descend, use_tool, rest:1h|dawn|dusk, pickup[:LETTERS], \
                  drop[:LETTERS], \
-                 sell[:LETTERS], pay[:DIR], equip:SLOT:LETTER, remove:SLOT, fire:X,Y, \
+                 deal:GIVE:TAKE, equip:SLOT:LETTER, remove:SLOT, fire:X,Y, \
                  throw:LETTER:X,Y, dig:DIR, eat:LETTER, eat:floor:LETTER, \
                  read:LETTER[:X,Y|:LETTER], chat:DIR, \
                  ask:DIR:TOPIC, steal:DIR, tame:DIR, throw_voice:X,Y, pray, stance:NAME, vision:ID, skip:DURATION, \
@@ -1300,7 +1301,7 @@ mod tests {
             scribe scribe: scribe:fire-ball scribe:a:b fire fire: fire:3 fire:a,b
             remove remove: remove:a:b weather weather:snow
             drain drain: drain:0 drain:-1 drain:x drain:65536
-            piety piety: piety:x piety:2147483648 pay:Q rest rest:noon rest:0m rest:25h
+            piety piety: piety:x piety:2147483648 deal:b deal:b=x: rest rest:noon rest:0m rest:25h
             skip skip:0s skip:x spawn:3 ask ask:E ask:E: ask:up:rooms ask:E:a:b
             temper temper: temper:ab run run:up
         ";

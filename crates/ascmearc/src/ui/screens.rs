@@ -1091,8 +1091,8 @@ pub(crate) fn refresh(
 }
 
 /// Opens the barter when the player's action this frame did (`Event::Barter`), or the dialogue
-/// screen when it was talk that answered with topics: a chat with someone who has them, or a topic asked on the dialogue screen (which
-/// closed to ask). Only then, so a run changed for other reasons never reopens it.
+/// screen when it was talk that answered with topics: a chat with someone who has them, or a topic
+/// asked on the dialogue screen (which closed to ask). Only then, so a run changed for other reasons never reopens it.
 pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
     let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
@@ -2300,6 +2300,8 @@ mod tests {
         }
     }
 
+    /// Walking into what offers an action asks; the question costs nothing, a held key
+    /// neither opens nor answers it, and yes uses the ability as the menu does.
     #[test]
     fn walking_into_what_offers_an_action_asks_and_a_press_answers() {
         let yes = (KeyCode::KeyY, "y");

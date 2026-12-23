@@ -120,7 +120,7 @@ impl World {
     /// move by rule within a level goes (a step, a stride, a drive, a teleport, a swap), arrivals
     /// and the player's being put somewhere aside. One that crosses into a frozen chunk freezes
     /// there and then, at its own moment (§7.3, `frozen_at`); it keeps its energy, mind, and
-    /// route, and the chunk's thaw moves it on by its own gap. The player's enters shops
+    /// route, and the chunk's thaw moves it on by its own gap. The player's may enter a shop
     /// ([`World::shop_step`]).
     pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) {
         // Only a step over a chunk's line on a chunked level asks more (one step in 120 there,

@@ -4,7 +4,7 @@
 //!
 //! **Deeds** ([`Deed`]), each hooked in once where it happens: a kill (`fight.rs::dies`, beside
 //! the experience it earns: [`World::judge_kill`]), attacking a shopkeeper, theft, and buying
-//! for gold (`barter.rs`) (`shop.rs`: [`World::player_did`]), eating a corpse of one's own race or of a
+//! for gold (`shop.rs`, `steal.rs`, `barter.rs`: [`World::player_did`]), eating a corpse of one's own race or of a
 //! peaceful creature who talks (`eat.rs`: [`World::ate_corpse`]), eating a profane corpse
 //! (`profane.rs`: [`World::profane_meal`]), crossing a row of the ratfolk craving (`craving.rs`:
 //! [`World::craved`]), and a quest's own shift on
