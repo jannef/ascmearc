@@ -19,8 +19,8 @@ use super::*;
 use crate::cli::Args;
 use crate::client::Client;
 use crate::client::watch::Tracked;
-use crate::frontend::ButtonState;
-use crate::frontend::{Key, KeyCode, KeyInput};
+use crate::frontend::{KeyCode, KeyInput};
+use crate::input::pointer::key_named;
 use crate::settings::mods::Mods;
 use ascmearc_simulation::World;
 use ascmearc_simulation::content::Content;
@@ -40,6 +40,7 @@ impl App {
     pub(super) fn update(&mut self) {
         let size = (self.console().cols(), self.console().rows());
         self.client.begin();
+        self.client.point();
         self.client.input(Some(size));
         self.client.apply_actions();
         self.client.follow(size.0);
@@ -171,6 +172,7 @@ mod labels;
 mod languages;
 mod magic_items;
 mod menus;
+mod mouse;
 mod pages;
 mod play;
 mod progression;
@@ -454,28 +456,13 @@ fn hold(app: &mut App, mods: Mods) {
 
 /// A key press as `--keys` writes it: a named key, or a character that types itself.
 fn press(key: &str) -> KeyInput {
-    let (key_code, logical_key) = match key {
-        "Enter" => (KeyCode::Enter, Key::Enter),
-        "Esc" => (KeyCode::Escape, Key::Escape),
-        "Tab" => (KeyCode::Tab, Key::Tab),
-        "Up" => (KeyCode::ArrowUp, Key::ArrowUp),
-        "Down" => (KeyCode::ArrowDown, Key::ArrowDown),
-        "Left" => (KeyCode::ArrowLeft, Key::ArrowLeft),
-        "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
+    match key {
         // The numpad's decimal key on a layout where it types a comma (German).
-        "NumDecimal" => (KeyCode::NumpadDecimal, Key::Character(",".into())),
-        ch => (KeyCode::Unidentified, Key::Character(ch.into())),
-    };
-    let text = match &logical_key {
-        Key::Character(ch) => Some(ch.clone()),
-        _ => None,
-    };
-    KeyInput {
-        key_code,
-        logical_key,
-        state: ButtonState::Pressed,
-        text,
-        repeat: false,
+        "NumDecimal" => KeyInput {
+            key_code: KeyCode::NumpadDecimal,
+            ..press(",")
+        },
+        name => key_named(name).unwrap_or_else(|| panic!("no key {name}")),
     }
 }
 

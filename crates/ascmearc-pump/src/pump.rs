@@ -42,6 +42,18 @@ pub struct Pump {
     wait: Duration,
     /// The same, kept when something woke it: what the next tick's lateness is counted against.
     due: Duration,
+    focus: Focus,
+}
+
+/// Whether the window has the keyboard, as a button going down is judged by it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Focus {
+    /// Until a host says otherwise.
+    #[default]
+    Had,
+    /// Since the last frame.
+    Gained,
+    Lost,
 }
 
 impl Pump {
@@ -60,12 +72,32 @@ impl Pump {
         self.pending.push(InputEvent::Key(key));
     }
 
-    /// Another happening for the client: the sound's news (`AudioOpened`, `AudioClosed`).
+    /// Another happening for the client: the mouse's, the sound's news. Of the places the
+    /// pointer passes between two frames only the last is told, and a click that brings the
+    /// window to the front is not: systems tell it just before the window has the keyboard, or
+    /// just after.
     pub fn event(&mut self, event: InputEvent) {
+        if matches!(event, InputEvent::PointerPressed(_)) && self.focus != Focus::Had {
+            return;
+        }
+        let moved = |event: &InputEvent| matches!(event, InputEvent::PointerMoved(_));
+        if moved(&event) && self.pending.last().is_some_and(moved) {
+            self.pending.pop();
+        }
         self.pending.push(event);
     }
 
-    /// The window lost the keyboard.
+    /// The window gained the keyboard, or lost it.
+    pub fn focus(&mut self, gained: bool) {
+        if gained {
+            self.focus = Focus::Gained;
+        } else {
+            self.focus = Focus::Lost;
+            self.focus_lost();
+        }
+    }
+
+    /// Every key held counts as let go: the window lost the keyboard, or cannot be seen.
     pub fn focus_lost(&mut self) {
         self.pending.push(InputEvent::FocusLost);
     }
@@ -114,6 +146,9 @@ impl Pump {
         }
         let woken = !self.pending.is_empty() || self.wait.is_zero();
         let input = std::mem::take(&mut self.pending);
+        if self.focus == Focus::Gained {
+            self.focus = Focus::Had;
+        }
         let frame = app.frame(&input, frame_dt(elapsed));
         self.laid_out |= input
             .iter()
@@ -184,7 +219,7 @@ impl Pump {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_engine::{ButtonState, Key, KeyCode};
+    use ascmearc_engine::{ButtonState, Key, KeyCode, PointerButton};
 
     /// A client that remembers what it was given, and quits when asked to close.
     #[derive(Default)]
@@ -273,6 +308,28 @@ mod tests {
         let both = [resized([1600, 1200], 1.0), resized([1600, 1200], 2.0)];
         assert_eq!(given[2], both);
         assert_eq!(given[3], []);
+    }
+
+    /// The click that brings the window to the front is told neither before the window has the
+    /// keyboard nor in the frame it gains it; the next one is.
+    #[test]
+    fn a_click_that_brings_the_window_to_the_front_is_not_told() {
+        let (mut pump, mut app) = (Pump::default(), Recorder::default());
+        let click = InputEvent::PointerPressed(PointerButton::Primary);
+        pump.event(click.clone());
+        pump.frame(&mut app, TICK);
+        pump.focus(false);
+        pump.event(click.clone());
+        pump.frame(&mut app, TICK);
+        pump.event(click.clone());
+        pump.focus(true);
+        pump.event(click.clone());
+        pump.frame(&mut app, TICK);
+        pump.event(click.clone());
+        pump.frame(&mut app, TICK);
+        let given: Vec<&[InputEvent]> = app.frames.iter().map(|(input, _)| &input[..]).collect();
+        let click = std::slice::from_ref(&click);
+        assert_eq!(given, [click, &[InputEvent::FocusLost], &[], click]);
     }
 
     #[test]

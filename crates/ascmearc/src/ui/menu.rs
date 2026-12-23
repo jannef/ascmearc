@@ -623,7 +623,22 @@ impl Panel {
         (self.h - 4).max(0)
     }
 
-    /// One menu row: a `>` marker when selected, the label, and a value column at `label_w`.
+    /// The start of a row that can be selected: its `>` marker when it is, at column `x`, and the
+    /// whole of it noted for the mouse (`input::pointer`), `key` naming the key that chooses it
+    /// (none on a page whose rows are only looked at). Every such row starts here.
+    pub fn mark(
+        &self,
+        console: &mut Console,
+        (x, y): (i32, i32),
+        selected: bool,
+        key: Option<&str>,
+    ) {
+        console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+        let cells = self.inner_x()..self.inner_x() + self.inner_w();
+        console.hot.row(cells, y, key, selected);
+    }
+
+    /// One menu row, which Enter chooses: a `>` marker when selected, the label, and a value column at `label_w`.
     /// An adjustable selected value is wrapped in `<` `>`, so that reads without color too.
     pub fn row(
         &self,
@@ -650,15 +665,19 @@ impl Panel {
     ) {
         let x = self.inner_x();
         let color = if selected { ACCENT } else { TEXT };
-        console.print(x, y, if selected { ">" } else { " " }, ACCENT);
+        self.mark(console, (x, y), selected, Some(HINTS.confirm));
         console.print(x + 2, y, label, color);
         if !value.is_empty() {
+            let at = x + 2 + label_w + 2;
             let shown = if selected && adjustable {
+                let end = at + value.chars().count() as i32 + 4;
+                console.hot.key(at..at + 2, y, HINTS.left);
+                console.hot.key(end - 2..end, y, HINTS.right);
                 format!("< {value} >")
             } else {
                 format!("  {value}  ")
             };
-            console.print(x + 2 + label_w + 2, y, &shown, color);
+            console.print(at, y, &shown, color);
         }
     }
 
@@ -679,10 +698,11 @@ impl Panel {
         }
     }
 
-    /// The hint line at the bottom, in the panel's inner width.
+    /// The hint line at the bottom, in the panel's inner width; the keys it names can be clicked.
     pub fn footer(&self, console: &mut Console, text: &str) {
         let y = self.y + self.h - 2;
         console.print_in(self.inner_x(), y, text, TEXT_DIM, self.inner_w());
+        console.hot.hints(self.inner_x(), y, text);
     }
 }
 

@@ -83,6 +83,14 @@ impl Client {
         chosen
     }
 
+    /// The keys the mouse pressed this frame (`input::pointer`), before the keyboard's.
+    pub(crate) fn point(&mut self) {
+        let (layout, hot) = (&self.rendering.layout, &self.console.hot);
+        let screen = !self.screens.is_empty();
+        let pressed = (self.pointer).presses(layout, hot, &self.held, screen);
+        self.keys.0.splice(0..0, pressed);
+    }
+
     /// Routes the frame's key presses (`input::route_keys`, their one reader).
     pub(crate) fn route_keys(&mut self, console: Option<(u32, u32)>) {
         let mut play = Gameplay {

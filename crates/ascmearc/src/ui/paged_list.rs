@@ -358,6 +358,9 @@ impl<T> PagedList<T> {
                 console.print(x, panel.y, &label, TEXT);
             }
         }
+        let (pages, page) = (self.page_count(), self.page());
+        console.hot.pages = !cursor && pages > 1;
+        console.hot.hidden = [page.start > 0, page.end < self.len()];
         let x = panel.inner_x();
         if self.is_empty() && !ys.is_empty() {
             console.print_in(x + 2, ys.start, none, TEXT_DIM, panel.inner_w() - 2);
@@ -374,9 +377,7 @@ impl<T> PagedList<T> {
                 }
                 Row::Item { index, letter } => {
                     let selected = cursor && index == self.cursor;
-                    if selected {
-                        console.print(x, y, ">", ACCENT);
-                    }
+                    panel.mark(console, (x, y), selected, Some(&letter.to_string()));
                     let listed = Listed {
                         item: &self.items[index].1,
                         letter,

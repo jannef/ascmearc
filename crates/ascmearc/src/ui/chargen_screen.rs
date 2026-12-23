@@ -267,6 +267,8 @@ pub struct ChoiceScreen {
     choices: Vec<Choice>,
     /// The selected row; `choices.len()` is Random.
     selected: usize,
+    /// Moved by drawing, so the chosen row stays in view.
+    scroll: Scroll,
     /// The run seed, for Random.
     seed: u64,
     /// How often Random was pressed here.
@@ -320,6 +322,7 @@ impl ChoiceScreen {
             step,
             choices,
             selected,
+            scroll: Scroll::default(),
             seed,
             rolls: 0,
             next: step.next(),
@@ -365,7 +368,10 @@ impl ChoiceScreen {
         let panel = Panel::new(console, &self.step.title(), WIDTH, rows + CHOICE_EXTRA);
         panel.glaze(console);
         let x = panel.inner_x();
-        let scroll = Scroll::showing(self.selected, panel.h - CHOICE_EXTRA, rows as usize);
+        let scroll = &self.scroll;
+        scroll.follow(self.selected, panel.h - CHOICE_EXTRA, rows as usize, |_| {
+            true
+        });
         let top = panel.y + 2;
         for (i, y) in scroll.rows().zip(top..) {
             let random = ui(T::RANDOM);

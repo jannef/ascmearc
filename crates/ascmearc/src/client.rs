@@ -33,6 +33,7 @@ use crate::cli::Args;
 use crate::frontend::{ButtonState, CaptureRequest, Frame, InputEvent, KeyInput};
 use crate::game::{Game, GameContent, PlayerAction};
 use crate::graveyard::GraveyardStore;
+use crate::input::pointer::Pointer;
 use crate::input::{Bindings, FrameInput, Held, InputMode};
 use crate::render::atlas::Font;
 use crate::render::console::Console;
@@ -112,6 +113,8 @@ pub struct Client {
     startup_keys: FrameInput,
     /// The physical keys held down.
     held: Held,
+    /// The mouse, which presses keys on what is drawn.
+    pointer: Pointer,
     /// What keys mean in play: plain play, a prompt, look mode, aiming, `--more--`.
     mode: Tracked<InputMode>,
     /// The last target the player loosed a missile at.
@@ -186,6 +189,7 @@ impl Client {
             keys: FrameInput::default(),
             startup_keys: FrameInput::default(),
             held: Held::default(),
+            pointer: Pointer::default(),
             mode: Tracked::default(),
             last_target: LastTarget::default(),
             overlays: Tracked::default(),
@@ -232,6 +236,11 @@ impl Client {
             match event {
                 InputEvent::Key(key) => self.keys.0.push(key.clone()),
                 InputEvent::FocusLost => {}
+                InputEvent::PointerMoved(_)
+                | InputEvent::PointerPressed(_)
+                | InputEvent::Wheel(_) => {
+                    self.pointer.read(event, self.rendering.layout.cell.y);
+                }
                 InputEvent::AudioOpened { .. }
                 | InputEvent::AudioClosed
                 | InputEvent::AudioStopped => self.sound.event(event),
@@ -268,6 +277,9 @@ impl Client {
             let (content, settings) = (&self.content, &self.settings);
             (self.rendering).layout(surface, resend, content, settings, &mut self.console);
         }
+
+        // The mouse's presses, on what the last frame drew, before the keys.
+        self.point();
 
         // A run under way takes its next step, one a frame (a wait's by the clock), so each is
         // shown; a key pressed
@@ -1840,5 +1852,37 @@ mod tests {
         let saved: Vec<_> = steady.iter().filter_map(|f| f.capture.clone()).collect();
         assert_eq!(saved.len(), 15, "0.5 s at 30 frames a second");
         assert!(saved[14].last && saved.iter().filter(|r| r.last).count() == 1);
+    }
+    /// On a high-density display, the console centred on a surface no whole number of cells
+    /// fits, the pointer is over the cell the host draws there: to the pixel, by the numbers of
+    /// the frame it draws.
+    #[test]
+    fn the_mouse_finds_the_cell_the_host_draws_under_it() {
+        let mut client = client();
+        client.open_startup_screens();
+        let (size, scale) = ([1999, 1501], 2.0);
+        let frame = client.frame(&[InputEvent::Resized { size, scale }], 0.0);
+        let params = &frame.ui.params;
+        let ([left, top], [w, h]) = (params.origin, params.cell_size);
+        assert!(left > 0.0 && top > 0.0, "margins");
+        let row = client.console.hot.rows[2].clone();
+        let selected = |client: &Client| client.console.hot.rows.iter().position(|r| r.selected);
+        let (x, y) = (left + row.x.start as f32 * w, top + row.y.start as f32 * h);
+        let to = |x, y| InputEvent::PointerMoved([x, y]);
+        client.frame(&[to(0.0, 0.0)], 0.0);
+        for (at, over) in [
+            ((x, y), Some(2)),
+            ((x, y - 1.0), Some(1)),
+            ((x, y + h - 1.0), Some(2)),
+            ((x, y + h), Some(3)),
+            // Left of the row: it stays where it was.
+            ((x - 1.0, y), Some(3)),
+        ] {
+            client.frame(&[to(at.0, at.1)], 0.0);
+            assert_eq!(selected(&client), over, "{at:?}");
+        }
+        let turn = |px| InputEvent::Wheel(crate::frontend::WheelDelta::Pixels(px));
+        client.frame(&[turn(h)], 0.0);
+        assert_eq!(selected(&client), Some(2), "a cell's height is a line");
     }
 }

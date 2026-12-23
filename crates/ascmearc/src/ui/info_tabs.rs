@@ -140,7 +140,9 @@ pub fn draw_tabs(console: &mut Console, panel: &Panel, current: ScreenName) {
         if i > 0 {
             x += console.print(x, y, " · ", TEXT_DIM);
         }
-        x += console.print(x, y, text, if *is_current { ACCENT } else { TEXT_DIM });
+        let w = console.print(x, y, text, if *is_current { ACCENT } else { TEXT_DIM });
+        console.hot.key(x..x + w, y, &(i + 1).to_string());
+        x += w;
     }
     console.print(x, y, " ", TEXT_DIM);
 }

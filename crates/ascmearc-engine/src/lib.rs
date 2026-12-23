@@ -27,7 +27,10 @@ pub use frame::{
     CaptureRequest, EXPOSURE_SETTLES, Falloff, Frame, Frost, MAX_RINGS, Multisampling, Post, Rect,
     Ring, Sway, Tint, Warp,
 };
-pub use input::{ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput};
+pub use input::{
+    ButtonState, FILL_PROBE, GpuInfo, GpuKind, InputEvent, Key, KeyCode, KeyInput, PointerButton,
+    WheelDelta,
+};
 pub use layers::{
     Atlas, BURN_LOOKS, Bitmap, Burn, BurnField, BurnLook, BurnParams, CAST_DROP, CAST_JOIN,
     Casters, Cells, CloudShadows, Console, ConsoleParams, CreatureShadows, FIELD_LIGHT_SCALE,
