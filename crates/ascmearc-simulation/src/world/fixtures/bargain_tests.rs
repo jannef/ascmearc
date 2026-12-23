@@ -587,16 +587,27 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     let kobold = creature_at(&mut w, "kobold", Pos::new(12, 2), Vec::new());
     let skeleton = creature_at(&mut w, "skeleton", Pos::new(9, 2), Vec::new());
     run(&mut w, "wait");
-    assert!(w.perception.shows(kobold), "noticed with no check, through the wall");
+    assert!(
+        w.perception.shows(kobold),
+        "noticed with no check, through the wall"
+    );
     assert!(!w.perception.shows(skeleton));
-    assert!(w.state.player().noticed.contains_key(&w.state.actors[&kobold].key));
+    assert!(
+        w.state
+            .player()
+            .noticed
+            .contains_key(&w.state.actors[&kobold].key)
+    );
     // Lit as the hall is, only the cells beside them are felt.
     let here = w.player_pos();
     let felt = (0..5).flat_map(|y| (0..16).map(move |x| Pos::new(x, y)));
     for p in felt.filter(|&p| p != w.state.actors[&kobold].pos) {
         assert_eq!(w.perception.in_sight(p), p.chebyshev(here) <= 1, "{p:?}");
     }
-    assert!(!w.perception.dazzled(), "a drow's eyes no longer mind the light");
+    assert!(
+        !w.perception.dazzled(),
+        "a drow's eyes no longer mind the light"
+    );
 }
 
 #[test]

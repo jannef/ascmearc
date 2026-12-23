@@ -96,7 +96,7 @@ description = { text = "Pyydä jumalasi suosiota (loitsu, maksaa manaa): hetken 
 description = { text = "Turmeluksen purkaus sinne, minne tähtäät (loitsu, maksaa manaa): se kuihduttaa lihaa ja myrkyttää jokaisen, johon se ulottuu.", of = "7e0375" }
 
 [blind_prophet]
-description = "Et näe mitään ja tunnet vain sen, mikä on vieressäsi. Aistit seinienkin läpi kaiken elävän lähelläsi. Epäkuollutta tai elotonta olentoa et aisti, ennen kuin se koskettaa sinua."
+description = { text = "Et näe mitään ja tunnet vain sen, mikä on vieressäsi. Aistit seinienkin läpi kaiken elävän lähelläsi. Epäkuollutta tai elotonta olentoa et aisti, ennen kuin se koskettaa sinua.", of = "597ce8" }
 
 [blood_frenzy]
 description = { text = "Raivotessasi taistelet verihurmassa: iskusi tulevat viidenneksen nopeammin, ja jokainen tappo ruokkii tulta.", of = "1bbcf6" }
