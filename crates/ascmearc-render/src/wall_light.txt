@@ -1,0 +1,51 @@
+What light a wall shows the viewer (@): the maps the compose pass (compose_tests.rs) and the
+terminal's light (ascmearc-tui's host/light.rs) are both held to. Seen open cells are bright (o) or
+dark (. and @), a space is out of sight, and a seen wall is as bright as they are (*) or dark (#),
+whatever light the game has on it or on a cell out of sight.
+
+A lit stretch of a passage: the walls' last cells stand over floor too dark to see.
+ *****
+@ oooo
+ *****
+
+A room from its doorway: all four corners, the near ones straight up and down from the viewer.
+*****
+*ooo*
+@ooo*
+*ooo*
+*****
+
+A room from outside its door: its front wall is dark to the corner, the walls beyond it lit.
+.#***
+.#ooo
+.*ooo
+@oooo
+.*ooo
+.#ooo
+.#***
+
+A lit hall from a dark passage, through a door: only the door's far jamb is lit.
+oooooo
+##o*##
+@.....
+
+The same, the doorway itself too dark to see.
+oooooo
+## ###
+@
+
+A lone pillar, lit behind.
+..o
+@#o
+..o
+
+The same from its lit side.
+..o
+.*o@
+..o
+
+Two rooms and the wall between them, the farther one lit, from the doorway's row in the near one.
+####****
+...#oooo
+...*oooo
+@..ooooo

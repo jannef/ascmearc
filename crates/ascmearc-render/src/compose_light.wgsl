@@ -16,7 +16,7 @@
 // that eases in where the game's light rose (`light_ease`). Then the lights the darkening leaves
 // alone (they never ease). In dynamic light the table's lights are left out of the open cells,
 // which `lighting.wgsl::sources_at` lights per pixel. A solid cell in sight takes the light of
-// the brightest open cell seen beside one of its faces toward the viewer, the table's lights
+// the brightest open cell seen before the faces it shows the viewer, the table's lights
 // included, flat, in both modes, its saturation with it.
 
 // `LightParams` in `frontend/layers.rs`, as `bytes::compose` packs it.
@@ -303,16 +303,16 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         return cell_light(t, !switched(DYNAMIC) || (flags & OPAQUE) != 0u);
     }
     // A solid cell in sight carries no light of the game's: it takes the light of the brightest
-    // open cell seen beside a face it shows the viewer, the table's lights and all, so a wall
-    // lit only on its far side stays dark on the near one, also where the far side shows
-    // through a door; with none it is dark, in its own saturation (the terminal's
-    // `solid_light` on the CPU: change both together).
+    // open cell seen before the faces it shows the viewer (`faces`), the table's lights and all,
+    // so a wall lit only on its far side stays dark on the near one, also where the far side
+    // shows through a door; with none it is dark, in its own saturation (the terminal's
+    // `solid_light` on the CPU: change both together, `wall_light.txt` holds them to it).
     let toward = vec2<i32>(sign(compose_params.viewer - vec2<f32>(t)));
     var brightest = vec4(0.0, 0.0, 0.0, pack_look(light_saturation(t), 1.0));
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
         let q = t + d;
-        if (light_flags(q) & (LIT | BLOCKS)) == LIT && faces(t, d, toward) {
+        if (light_flags(q) & (LIT | BLOCKS)) == LIT && dot(toward, faces(t, d)) > 0 {
             let near = cell_light(q, true);
             if dot(near.rgb, LUMA) > dot(brightest.rgb, LUMA) {
                 brightest = near;
@@ -322,14 +322,14 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return brightest;
 }
 
-// Whether solid cell `t` shows the viewer, the way `toward` it (each axis's sign), a face beside
-// its neighbour `t + d`: a side toward the viewer with an open cell seen before it, or, with
-// neither side open, the corner of a room the viewer stands in (beyond it on both axes).
-fn faces(t: vec2<i32>, d: vec2<i32>, toward: vec2<i32>) -> bool {
-    let x = d.x != 0 && (light_flags(t + vec2(d.x, 0)) & (LIT | BLOCKS)) == LIT;
-    let y = d.y != 0 && (light_flags(t + vec2(0, d.y)) & (LIT | BLOCKS)) == LIT;
-    let corner = d.x != 0 && d.y != 0 && !x && !y && all(toward == d);
-    return (x && toward.x == d.x) || (y && toward.y == d.y) || corner;
+// The way the wall at solid cell `t` faces open cell `t + d`. A cell across a corner lies before the
+// row of wall that runs on from `t` along it, so a row is lit to its end, also where the floor
+// before the end is too dark to see; where a wall runs on both ways, or neither, `t` faces it with
+// its corner.
+fn faces(t: vec2<i32>, d: vec2<i32>) -> vec2<i32> {
+    let x = (light_flags(t + vec2(d.x, 0)) & BLOCKS) != 0u;
+    let y = (light_flags(t + vec2(0, d.y)) & BLOCKS) != 0u;
+    return d * vec2(i32(!x || y), i32(!y || x));
 }
 
 // The light at the centre of light grid cell `t`, a lit one, as its texel: the steady light and,
