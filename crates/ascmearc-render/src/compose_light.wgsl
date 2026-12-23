@@ -357,6 +357,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
                 continue;
             }
             let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
+            // In dynamic light a cell's reach names lights a shaped thing stops too (`FOOTPRINT`).
             var lit = light.color.rgb * mods.rgb
                 * (falloff * light_way(light.place.xy, centre, free || switched(DYNAMIC)) * shows);
             if !free {

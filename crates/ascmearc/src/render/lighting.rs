@@ -346,12 +346,11 @@ pub struct VisualLight {
 
 /// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
 /// reads of the settings, and how much is held ([`Held::count`]).
-type Made = (IVec2, UVec2, [bool; 4], usize);
+type Made = (IVec2, UVec2, (LightMode, [bool; 3]), usize);
 
 fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
-    let flat = setup.mode == LightMode::Flat;
     let eases = setup.ease.is_some();
-    let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
+    let reads = (setup.mode, [setup.shadows, setup.glyph_shadows, eases]);
     (origin, size, reads, setup.held.map_or(0, Held::count))
 }
 
@@ -575,7 +574,9 @@ impl VisualLight {
             let flags = index(p).map_or(0, |i| flags[i]);
             flags & SMOKE_FACE == LIT && flags & (BLOCKS | FOOTPRINT) != BLOCKS
         };
-        for (point, slot) in slots.iter().enumerate().filter(|_| shapes) {
+        let shaped = BLOCKS | FOOTPRINT;
+        let stopped = flags.iter().any(|f| f & shaped == shaped);
+        for (point, slot) in slots.iter().enumerate().filter(|_| stopped) {
             let light = content.light(slot.preset);
             compute_fov(
                 slot.pos,
@@ -1849,13 +1850,16 @@ mod tests {
         let [behind, hidden, past] = [(4, 2), (7, 2), (9, 2)].map(|(x, y)| Pos::new(x, y));
         assert!(view.is_visible(behind) && view.is_visible(past));
         assert_eq!(view.cell(hidden), CellView::Unknown);
+        let mut made = Vec::new();
         for (mode, shown) in [(LightMode::Dynamic, true), (LightMode::Basic, false)] {
             let light = packed(&world, Setup { mode, ..GLYPHS });
+            made.push(light.made);
             let reach = light.packed.reach.as_ref().expect("a light");
             let reached = |p: Pos| words(reach, (p.y * view.width() + p.x) as usize)[0] != 0;
             assert!(reached(Pos::new(2, 2)), "beside the light");
             assert_eq!((reached(behind), reached(past)), (shown, false), "{mode:?}");
         }
+        assert_ne!(made[0], made[1], "another mode packs anew");
     }
 
     // What stops light but is no wall (a standing stone; a mountain) is lit as the ground
