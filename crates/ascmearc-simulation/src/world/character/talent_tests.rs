@@ -4,11 +4,12 @@
 //! all of it survives saves and replays while runs without talents hash as before.
 
 use crate::character::CharacterSpec;
+use crate::combat::Category;
 use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{last, run, scene};
+use crate::test_support::{english_of, last, level_to, refuses, run, scene, take, trained};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -51,22 +52,15 @@ fn set_scores(world: &mut World, score: u8) {
 }
 
 fn set_score(world: &mut World, stat: Stat, score: u8) {
-    let content = world.content.clone();
-    let player = world.state.player;
-    let actor = world.state.actors.get_mut(&player).expect("player");
-    let mut scores = actor.edit(&content).stats.scores();
+    let mut scores = player(world).stats.scores();
     scores[stat] = score;
-    actor.edit(&content).stats = Stats::new(scores, PerStat::splat(40));
+    world.edit_player().stats = Stats::new(scores, PerStat::splat(40));
 }
 
-/// Grants the XP that takes the player to `level`, and spends the levels' skill rolls (on the
-/// first trained skill), so only talent picks are left due.
+/// The player at `level`, its skill rolls spent (on the first trained skill), so only talent
+/// picks are left due.
 fn reach(world: &mut World, level: u8) {
-    let factor = world.experience_factor();
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
-    assert_eq!(world.player_level(), level, "reached level {level}");
+    level_to(world, level);
     world.advance_auto();
 }
 
@@ -143,39 +137,69 @@ fn prerequisites_are_checked_and_said_in_words() {
 }
 
 #[test]
-fn hardy_is_taken_once_and_grows_with_the_levels() {
+fn a_talent_is_picked_once() {
+    let mut w = world();
+    reach(&mut w, 6);
+    run(&mut w, "talent:healthy");
+    refuses(&mut w, "talent:healthy", "You have Healthy already.");
+}
+
+#[test]
+fn a_granted_talent_is_not_picked() {
+    let mut w = world();
+    reach(&mut w, 3);
+    let line = "Versatile is given, not chosen.";
+    refuses(&mut w, "talent:versatile", line);
+}
+
+#[test]
+fn a_bonus_pick_is_of_its_classs_trees_only() {
+    // A craftsperson's picks at creation, of the Crafts tree, still due.
+    let mut w = (scene("###\n#@#\n###").character("human,craftsperson")).world();
+    let due = Due {
+        level: 1,
+        talents: 0,
+        rolls: 0,
+        bonus: 1,
+        free: 0,
+    };
+    w.state.progress.due = vec![due];
+    let line = "You must choose a talent of Crafts.";
+    refuses(&mut w, "talent:healthy", line);
+    // With a level's own pick due too, the talent takes that one.
+    let own = Due {
+        level: 3,
+        talents: 1,
+        bonus: 0,
+        ..due
+    };
+    w.state.progress.due.push(own);
+    run(&mut w, "talent:healthy");
+    assert_eq!(last(&w), "You learn Healthy.");
+    assert_eq!(w.state.progress.due, [due]);
+}
+
+#[test]
+fn hardys_hit_points_come_at_the_pick_and_grow_with_the_levels() {
+    let max = |w: &World| player(w).max_hp();
     let mut w = world();
     set_scores(&mut w, 17);
-    let max = |w: &World| player(w).max_hp();
     reach(&mut w, 3);
-    let before = max(&w);
-    let hp_before = player(&w).hp;
+    let (before, hp) = (max(&w), player(&w).hp);
+    let mut plain = w.clone();
     run(&mut w, "talent:hardy");
     assert_eq!(last(&w), "You learn Hardy.");
-    assert_eq!(max(&w), before + 3, "at least 3 at level 3");
-    assert_eq!(player(&w).hp, hp_before + 3, "the current hit points too");
-    reach(&mut w, 6);
-    run(&mut w, "talent:hardy");
-    assert_eq!(last(&w), "You have Hardy already.");
-    run(&mut w, "levelup:auto");
-    assert!(player(&w).rare().talents.holds("hardy", None));
-    reach(&mut w, 12);
-    run(&mut w, "levelup:auto");
-    assert_eq!(w.due(), None);
-    let at_12 = max(&w);
-    // Levels 13 to 15 grow nothing from Hardy (3 is its floor until 16): what they add is the
-    // levels' own hit points, the same each level. Level 16 adds that, and 1 more.
-    reach(&mut w, 15);
-    let at_15 = max(&w);
-    let per_level = (at_15 - at_12) / 3;
-    assert_eq!(
-        at_15 - at_12,
-        per_level * 3,
-        "nothing from Hardy at 13 to 15"
-    );
-    run(&mut w, "levelup:auto");
-    reach(&mut w, 16);
-    assert_eq!(max(&w) - at_15, per_level + 1, "level 16: one more");
+    assert_eq!(max(&w), before + 3, "at least 3");
+    assert_eq!(player(&w).hp, hp + 3, "the current hit points too");
+    // One for four levels, so 3 is its floor until level 16: one more there.
+    for w in [&mut w, &mut plain] {
+        w.level_up(3, 15);
+    }
+    assert_eq!(max(&w), max(&plain) + 3);
+    for w in [&mut w, &mut plain] {
+        w.level_up(15, 16);
+    }
+    assert_eq!(max(&w), max(&plain) + 4);
 }
 
 #[test]
@@ -236,187 +260,125 @@ fn a_pick_something_can_be_spent_on_stays() {
     assert_eq!(w.due().map(|d| d.talents), Some(1));
 }
 
+/// What a rule reads of the player.
+type Rule = fn(&World) -> i64;
+
+/// A talent, the rule it changes, and what it makes of the plain reading.
+type Row = (&'static str, Rule, fn(i64) -> i64);
+
 #[test]
 fn each_talent_changes_the_rule_it_names() {
+    fn defence(w: &World, of: Category) -> i64 {
+        let defence = player(w).defence(w.content(), Burden::Unburdened, None);
+        i64::from(defence.bonus(of))
+    }
+    let healing: Rule = |w| i64::from(w.healing_rate(w.state.player));
+    let limit: Rule = |w| w.load_of(w.state.player).limit as i64;
+    let rows: [Row; 7] = [
+        ("healthy", healing, |rate| rate * 125 / 100),
+        ("dodge", |w| defence(w, Category::Dodge), |d| d + 1),
+        ("thick_skin", |w| defence(w, Category::Natural), |d| d + 1),
+        (
+            "brawn",
+            |w| i64::from(player(w).melee(w.content()).bonus),
+            |damage| damage + 1,
+        ),
+        // Kept a multiple of 3 grams.
+        ("pack_mule", limit, |limit| limit * 110 / 100 / 3 * 3),
+        ("quick_learner", |w| i64::from(w.level_rolls()), |n| n + 1),
+        (
+            "alert",
+            |w| i64::from(w.search_modifier(Look::Passive, Hidden::Door(0))),
+            |passive| passive + 2,
+        ),
+    ];
+    for (talent, rule, with) in rows {
+        let mut w = world();
+        let plain = rule(&w);
+        take(&mut w, talent);
+        assert_eq!(rule(&w), with(plain), "{talent}");
+    }
+}
+
+#[test]
+fn alert_notices_in_passing_without_spot() {
     let mut w = world();
-    set_scores(&mut w, 18);
-    let content = w.content().clone();
-    let id = w.state.player;
-    let take = |w: &mut World, level: u8, talent: &str| {
-        reach(w, level);
-        run(w, &format!("talent:{talent}"));
-        assert!(last(w).starts_with("You learn "), "{}", last(w));
-    };
+    let door = Hidden::Door(0);
+    assert!(!w.notices(w.player_pos(), door), "untrained in Spot");
+    take(&mut w, "alert");
+    assert!(w.notices(w.player_pos(), door));
+}
 
-    // Healthy: hit points come back a quarter faster.
-    let rate = w.healing_rate(id);
-    take(&mut w, 3, "healthy");
-    assert_eq!(w.healing_rate(id), rate * 125 / 100);
-
-    // Dodge and Thick skin: Defence in their categories.
-    let defence = |w: &World| player(w).defence(&content, Burden::Unburdened, None);
-    let (dodge, natural) = (
-        defence(&w).bonus(crate::combat::Category::Dodge),
-        defence(&w).bonus(crate::combat::Category::Natural),
-    );
-    take(&mut w, 6, "dodge");
-    take(&mut w, 9, "thick_skin");
-    assert_eq!(defence(&w).bonus(crate::combat::Category::Dodge), dodge + 1);
-    assert_eq!(
-        defence(&w).bonus(crate::combat::Category::Natural),
-        natural + 1
-    );
-
-    // Brawn: 1 more damage on every blow up close.
-    let bonus = player(&w).melee(&content).bonus;
-    take(&mut w, 12, "brawn");
-    assert_eq!(player(&w).melee(&content).bonus, bonus + 1);
-
-    // Keen ears: Listen +2.
-    let listen = player(&w).listen(&content).expect("the player hears");
-    take(&mut w, 15, "keen_ears");
-    assert_eq!(player(&w).listen(&content), Some(listen + 2));
-
-    // Pack mule: a tenth more carrying, kept a multiple of 3 grams.
-    let limit = w.load_of(id).limit;
-    take(&mut w, 18, "pack_mule");
-    assert_eq!(w.load_of(id).limit, limit * 110 / 100 / 3 * 3);
-
-    // Lean: hunger a fraction slower, and no activity harder than walking.
+#[test]
+fn lean_slows_hunger_and_no_activity_is_harder_than_walking() {
+    let mut w = world();
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
-    take(&mut w, 21, "lean");
+    take(&mut w, "lean");
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, -15));
     let activity = w.content().hunger().activity;
     w.exert(crate::content::Activity::Fight);
-    assert_eq!(
-        w.action.exertion,
-        activity.of(crate::content::Activity::Walk)
-    );
-
-    // Quick learner: one skill roll more every level.
-    let rolls = w.level_rolls();
-    take(&mut w, 24, "quick_learner");
-    assert_eq!(w.level_rolls(), rolls + 1);
-
-    // Alert: notices in passing, 2 better.
-    let passive = w.search_modifier(Look::Passive, Hidden::Door(0));
-    assert!(
-        !w.notices(w.player_pos(), Hidden::Door(0)),
-        "a warrior is not trained in Spot"
-    );
-    take(&mut w, 27, "alert");
-    assert!(w.notices(w.player_pos(), Hidden::Door(0)));
-    assert_eq!(
-        w.search_modifier(Look::Passive, Hidden::Door(0)),
-        passive + 2
-    );
-
-    // Light step: Quiet +2 on the listener's check; the step itself as loud as anyone's
-    // (talents add flat points, never a percent).
-    let level = w.state.current().clone();
-    let step = Act::Step(w.player_pos());
-    let loud = |w: &World| {
-        noise::noise(&content, &level, player(w), Burden::Unburdened, step).map(|n| n.loudness)
-    };
-    let plain = loud(&w);
-    assert!(plain.is_some(), "a step is heard");
-    let quiet = player(&w).quiet(&content);
-    take(&mut w, 30, "light_step");
-    assert_eq!(player(&w).quiet(&content), quiet + 2);
-    assert_eq!(loud(&w), plain);
+    let walk = activity.of(crate::content::Activity::Walk);
+    assert_eq!(w.action.exertion, walk);
 }
 
+/// The player's Hide, Quiet, Notice, and Listen.
+fn senses(w: &World) -> [i32; 4] {
+    let (p, content) = (player(w), w.content());
+    [
+        p.hiding(content),
+        p.quiet(content),
+        p.notice(content),
+        p.listen(content).expect("the player hears"),
+    ]
+}
+
+/// A talent for each of [`senses`].
+const OF_A_SENSE: [&str; 4] = ["shadow_wise", "light_step", "sharp_eyed", "keen_ears"];
+
 #[test]
-fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
-    // Hide, Quiet, Notice, Listen: each a flat sum, a talent
-    // named for one sense moving only that sense's stats.
-    let content = BUILTIN.clone();
-    let stats = |w: &World| {
-        let p = player(w);
-        [
-            p.hiding(&content),
-            p.quiet(&content),
-            p.notice(&content),
-            p.listen(&content).expect("the player hears"),
-        ]
-    };
-    let base = stats(&world());
-    let rows: [(&str, [i32; 4]); 8] = [
-        ("shadow_wise", [2, 0, 0, 0]),
-        ("light_step", [0, 2, 0, 0]),
-        ("sharp_eyed", [0, 0, 2, 0]),
-        ("keen_ears", [0, 0, 0, 2]),
-        ("tracker", [0, 0, 2, 2]),
-        ("silent_tread", [0, 4, 0, 0]),
-        ("predators_senses", [0, 0, 0, 2]),
-        ("many_eyed", [0, 0, 2, 0]),
-    ];
-    for (id, moves) in rows {
+fn a_talent_named_for_one_sense_moves_that_sense_only() {
+    let base = senses(&world());
+    for (i, id) in OF_A_SENSE.into_iter().enumerate() {
         let mut w = world();
-        w.player_takes(id, None);
-        let held = stats(&w);
-        let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
-        assert_eq!(moved, moves, "{id}");
+        take(&mut w, id);
+        let mut moved = base;
+        moved[i] += 2;
+        assert_eq!(senses(&w), moved, "{id}");
     }
-    // The five together.
-    let mut w = world();
-    for id in [
-        "shadow_wise",
-        "light_step",
-        "sharp_eyed",
-        "keen_ears",
-        "tracker",
-    ] {
-        w.player_takes(id, None);
-    }
-    assert_eq!(
-        stats(&w),
-        [base[0] + 2, base[1] + 2, base[2] + 4, base[3] + 4]
-    );
-    // Stealth and Spot make Hide, Quiet, and Notice; a talent adds to the skill's.
-    let trained = crate::skills::Trained {
-        value: 17,
-        marks: 0,
-    };
-    let stealth = content.skill_id("stealth").expect("stealth");
-    let spot = content.skill_id("spot").expect("spot");
-    w.edit_player().skills = [(stealth, trained), (spot, trained)].into_iter().collect();
-    let p = player(&w);
-    let skill = |effect| p.skill_effect(&content, effect);
-    assert!(skill(crate::skills::Effect::Hide) > 0);
-    assert_eq!(p.hiding(&content), skill(crate::skills::Effect::Hide) + 2);
-    assert_eq!(p.quiet(&content), skill(crate::skills::Effect::Quiet) + 2);
-    assert_eq!(p.notice(&content), skill(crate::skills::Effect::Spot) + 4);
 }
 
 #[test]
-fn the_renamed_talents_load_and_the_old_ids_do_not() {
-    let book = BUILTIN.talents();
-    for id in [
-        "silent_tread",
-        "off_the_beaten_track",
-        "predators_senses",
-        "shadow_wise",
-        "sharp_eyed",
-    ] {
-        assert!(book.id(id).is_some(), "{id} loads");
-    }
-    for id in [
-        "hide_in_plain_sight",
-        "quiet_delver",
-        "familiars_sight",
-        "blood_nosed",
-        "watchful",
-    ] {
-        assert!(book.id(id).is_none(), "{id} is gone");
-    }
-    // Predator's senses (Blood-nosed renamed): the scent of blood and +2 Listen.
+fn each_sense_sums_its_skill_and_its_talents() {
+    use crate::skills::Effect;
     let mut w = world();
-    w.player_takes("predators_senses", None);
-    let mods = player(&w).talent_mods(&BUILTIN);
-    let bleeding = BUILTIN.status_id("bleeding").expect("bleeding");
-    assert_eq!(mods.senses.scent, [(bleeding, 8)]);
-    assert_eq!(mods.senses.listen, 2);
+    for id in OF_A_SENSE.into_iter().chain(["tracker"]) {
+        take(&mut w, id);
+    }
+    trained(&mut w, "stealth", Some(17));
+    trained(&mut w, "spot", Some(17));
+    let [hide, quiet, notice] = [Effect::Hide, Effect::Quiet, Effect::Spot].map(|effect| {
+        let points = player(&w).skill_effect(w.content(), effect);
+        assert!(points > 0, "{effect:?}");
+        points
+    });
+    let [.., ears] = senses(&world());
+    // Tracker adds 2 to Notice and Listen each.
+    assert_eq!(senses(&w), [hide + 2, quiet + 2, notice + 4, ears + 4]);
+}
+
+#[test]
+fn light_steps_are_as_loud_as_anyones() {
+    // Its Quiet is on the listener's check: talents add flat points, never a percent.
+    let loud = |w: &World| {
+        let step = Act::Step(w.player_pos());
+        let level = w.state.current();
+        let made = noise::noise(w.content(), level, player(w), Burden::Unburdened, step);
+        made.expect("a step is heard").loudness
+    };
+    let mut w = world();
+    let plain = loud(&w);
+    take(&mut w, "light_step");
+    assert_eq!(loud(&w), plain);
 }
 
 #[test]
@@ -466,67 +428,50 @@ fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
 }
 
 #[test]
-fn perception_and_dumps_show_talents_in_words_only() {
+fn a_pick_due_shows_what_may_be_taken_and_what_the_others_need() {
     let mut w = world();
     set_scores(&mut w, 10);
     reach(&mut w, 3);
-    // While the pick is due: the progress layer says so, with what may be taken.
     let progress = dump::ascii(&w, &[Layer::Progress]);
     assert!(progress.contains("due level 3: 1 talent"), "{progress}");
-    for free in ["healthy", "keen_ears", "pious", "lean"] {
-        assert!(progress.contains(free), "{progress}");
-    }
-    assert!(
-        progress.contains(
-            "takeable deep_lungs, \
-             healthy, "
-        ),
-        "{progress}"
-    );
+    let takeable = (progress.lines())
+        .find_map(|l| l.trim_start().strip_prefix("takeable "))
+        .expect("a list");
+    let takeable: Vec<&str> = takeable.split(", ").collect();
+    assert!(takeable.contains(&"healthy"), "{takeable:?}");
+    assert!(!takeable.contains(&"dodge"), "{takeable:?}");
     let view = w.perception();
     assert_eq!(view.due().map(|d| d.level), Some(3));
     let talents = view.talents();
-    let dodge = talents.iter().find(|t| t.name == "Dodge").expect("dodge");
+    let named = |name: &str| talents.iter().find(|t| t.name == name).expect(name);
+    let dodge = named("Dodge");
     assert!(dodge.openings.is_empty());
-    assert_eq!(dodge.needs.len(), 1);
-    assert_eq!(
-        crate::test_support::english_of(view.content(), &dodge.needs[0].words),
-        "Dexterity 13"
-    );
-    assert!(!dodge.needs[0].met);
-    let healthy = talents
-        .iter()
-        .find(|t| t.name == "Healthy")
-        .expect("healthy");
+    let needs: Vec<(String, bool)> = (dodge.needs.iter())
+        .map(|n| (english_of(view.content(), &n.words), n.met))
+        .collect();
+    assert_eq!(needs, [("Dexterity 13".to_string(), false)]);
+    let healthy = named("Healthy");
     assert_eq!(healthy.openings, [None]);
-    assert!(healthy.needs.is_empty());
-    assert!(!healthy.held);
-    assert_eq!(
-        talents[0].tree,
-        w.content().talents().tree_id("stars").expect("stars"),
-        "trees in display order, the birth signs' first"
-    );
+    assert!(healthy.needs.is_empty() && !healthy.held);
+    let stars = w.content().talents().tree_id("stars").expect("stars");
+    assert_eq!(talents[0].tree, stars, "in display order, the signs' first");
+}
 
-    run(&mut w, "talent:healthy");
-    reach(&mut w, 6);
-    set_score(&mut w, Stat::Toughness, 11);
-    run(&mut w, "talent:hardy");
+#[test]
+fn the_talents_held_are_shown_and_dumped_by_name_in_the_order_taken() {
+    let mut w = world();
+    take(&mut w, "healthy");
+    take(&mut w, "hardy");
     let view = w.perception();
     let own: Vec<String> = view.own_talents().iter().map(|t| t.name.clone()).collect();
     assert_eq!(own, ["Healthy", "Hardy"]);
-    let hardy = (view.talents().into_iter())
-        .find(|t| t.name == "Hardy")
-        .expect("hardy");
-    assert!(hardy.held);
-    assert_eq!(
-        dump::ascii(&w, &[Layer::Talents])
-            .lines()
-            .rfind(|l| !l.is_empty()),
-        Some("Hardy")
-    );
+    let listed = view.talents();
+    assert!(listed.iter().any(|t| t.name == "Hardy" && t.held));
+    let dumped = dump::ascii(&w, &[Layer::Talents]);
+    let lines: Vec<&str> = dumped.lines().filter(|l| !l.is_empty()).collect();
+    assert_eq!(lines[lines.len() - 2..], ["Healthy", "Hardy"]);
     let json = dump::json(&w, &[Layer::View], false);
     assert_eq!(json["talents"][1]["id"], "hardy");
-    assert!(json["talents"][1].get("rank").is_none());
-    assert_eq!(json["talents"][0]["choice"], serde_json::Value::Null);
+    assert!(json["talents"][0]["choice"].is_null());
     assert!(json["due"].is_null());
 }

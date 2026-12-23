@@ -100,57 +100,52 @@ fn no_land_border_runs_along_a_square_edge() {
     assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
 }
 
-/// No square is entered deeper than its land's share of the band, the softer land's give split
-/// between the two in proportion to their gives (never past the square's middle), so the harder land's side is the narrower, and
-/// a mountain's square is never entered. Counted only where the land across the edge is no other
-/// neighbour's of the square, so its cells there came across this edge.
+/// Whatever its field and hash give a cell, a square is entered less deep by a softer land than it
+/// enters that one, and a mountain's never.
 #[test]
 fn the_harder_land_holds_its_ground() {
+    use Landscape::*;
     let lands = CONTENT.lands();
-    let map = CONTENT.overworld_of("ascmearc").expect("the map");
-    // Whether `land` is the land of a neighbour of square `at` other than the one towards `dir`.
-    let elsewhere = |at: Pos, dir: Dir, land: Made| {
-        let around = Around::of(&CONTENT, map, at);
-        (Dir::ALL.iter()).any(|d| *d != dir && around.at(d.delta().0, d.delta().1) == Some(land))
+    let ground = CONTENT.terrain_id("grass").expect("grass");
+    let kinds = [
+        Plains,
+        Grassland,
+        Forest,
+        DenseForest,
+        Hills,
+        Swamp,
+        Farmland,
+    ];
+    let mut made: Vec<Made> = kinds.map(|l| Made::Land(l, ground)).into();
+    made.push(Made::Rock);
+    // How many half cells `other` reaches into `own` over its side `side`.
+    let deep = |own: Made, other: Made, side: i32| {
+        let taken = |u: &i32| {
+            let place = (side, *u, N / 2 - 2);
+            let draws = (0..=1000)
+                .step_by(50)
+                .flat_map(|f| [(f, 0), (f, 500), (f, 1000)]);
+            let mut past = draws.map(|d| beyond(lands, (Some(own), Some(other)), place, d));
+            past.any(|p| p.is_some())
+        };
+        (1..N).step_by(2).filter(taken).max().unwrap_or(0)
     };
-    let mut faults = Vec::new();
-    for (at, dir, (a, near), (b, far)) in edges(1) {
-        let (ga, gb) = (give(lands, a), give(lands, b));
-        let width = match (a, b) {
-            (Made::Rock, _) => ga,
-            (_, Made::Rock) => gb,
-            _ => ga.max(gb),
-        };
-        let into_a = match (a, b) {
-            (Made::Rock, _) => 0,
-            (_, Made::Rock) => width,
-            _ => width * ga / (ga + gb).max(1),
-        };
-        let (into_a, into_b) = (into_a.min(N / 2 - 2), (width - into_a).min(N / 2 - 2));
-        let deepest = |cells: &[Vec<Option<Made>>], other: Made| {
-            (cells.iter())
-                .rposition(|row| row.contains(&Some(other)))
-                .map_or(0, |t| t as i32 + 1)
-        };
-        let beyond = at.step(dir);
-        let sides = [
-            (&near, b, into_a, elsewhere(at, dir, b)),
-            (&far, a, into_b, elsewhere(beyond, dir.opposite(), a)),
-        ];
-        for (cells, other, share, skip) in sides {
-            if skip {
+    let mut pairs = 0;
+    for &hard in &made {
+        for &soft in &made {
+            let rock = hard == Made::Rock && soft != Made::Rock;
+            if !rock && (soft == Made::Rock || give(lands, hard) >= give(lands, soft)) {
                 continue;
             }
-            let deep = deepest(cells, other);
-            // The deepest cell taken, `deep - 1` in, lies inside the share.
-            if deep > 0 && 2 * deep - 1 > 2 * share {
-                faults.push(format!(
-                    "{at} {dir:?}: {other:?} {deep} deep, its share {share}"
-                ));
+            for side in [-1, 1] {
+                let (held, given) = (deep(hard, soft, side), deep(soft, hard, -side));
+                assert!(held < given, "{hard:?} {held}, {soft:?} {given}");
+                assert!(!rock || held == 0, "{soft:?} {held} into the rock");
             }
+            pairs += 1;
         }
     }
-    assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
+    assert!(pairs > made.len(), "{pairs}");
 }
 
 /// Two squares side by side (a location's, a river's, and a crossing's too) read their facing

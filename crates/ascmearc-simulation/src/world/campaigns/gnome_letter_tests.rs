@@ -4,206 +4,94 @@
 //! Wulfrun takes back in Cēaptūn. Dēopgang is never hidden, so the letter reveals nothing; the
 //! answer opens the Skeul Hir, a shortcut home (`skeul_hir_tests.rs`).
 
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{
+    QUIET as CONTENT, ask, beside_person, carried, object, quests_done, quiet, run, stage,
+    stand_and_look, texts, topics,
+};
 use crate::world::*;
-use std::sync::LazyLock;
 
-const WULFRUN: Pos = Pos::new(72, 26);
+const LETTER: &str = "quest-gnome_letter";
+const REPLY: &str = "quest-gnome_reply";
 
-/// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
-
-/// The player's topics with whoever stands at `at` on the current level.
-fn topics(world: &World, at: Pos) -> Vec<String> {
-    let level = world.state.current_level.clone();
-    let id = (world.state.actor_at(&level, at))
-        .expect("someone there")
-        .id;
-    (world.topics(id).into_iter()).map(|t| t.id).collect()
+fn offers(w: &World, npc: &str, quest: &str) -> bool {
+    topics(w, npc).iter().any(|t| t == quest)
 }
 
-/// Puts the player west of `at`, so they talk to the east.
-fn beside(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at.step(Dir::W);
-    world.perceive(&mut Vec::new());
-}
-
-fn carried(world: &World, object: &str) -> u32 {
-    let object = world.content().object_id(object).expect("an object");
-    crate::world::people::shop::count_of(&world.state().player().inventory, object)
-}
-
-fn stage(world: &World, quest: &str) -> Option<Stage> {
-    world.state.quests.record(quest).map(|r| r.stage)
-}
-
-/// Marks `done` quests done, as if handed in.
-fn done(world: &mut World, done: &[&str]) {
-    let records: Vec<String> = (done.iter())
-        .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
-        .collect();
-    let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    world.state.quests = crate::test_support::quests(&json);
-    world.state.quests.campaign = world.state.campaign.clone();
-    world.state.quests.rebuild(&world.content);
-}
-
-/// Headman Peran's cell in Gimmwīc.
-fn peran(world: &World) -> Pos {
-    (world.state.actors.values())
-        .find(|a| a.rare().npc.as_deref() == Some("peran"))
-        .map(|a| a.pos)
-        .expect("Headman Peran")
+/// In Cēaptūn, the letter given once Fire in the deep is done.
+fn letter_given() -> World {
+    let mut w = quiet("ceaptun");
+    quests_done(&mut w, &["barrow_heart", "lost_shaft", "fire_deep"]);
+    ask(&mut w, "wulfrun", LETTER);
+    w
 }
 
 #[test]
 fn the_letter_waits_for_the_drake_to_be_dead() {
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    done(&mut w, &["barrow_heart", "lost_shaft"]);
-    assert!(!topics(&w, WULFRUN).contains(&"quest-gnome_letter".into()));
-}
-
-/// In Cēaptūn beside Wulfrun, Fire in the deep done.
-fn after_the_drake() -> World {
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    beside(&mut w, WULFRUN);
-    done(&mut w, &["barrow_heart", "lost_shaft", "fire_deep"]);
-    w
+    let mut w = quiet("ceaptun");
+    quests_done(&mut w, &["barrow_heart", "lost_shaft"]);
+    assert!(!offers(&w, "wulfrun", LETTER));
+    quests_done(&mut w, &["barrow_heart", "lost_shaft", "fire_deep"]);
+    assert!(offers(&w, "wulfrun", LETTER));
 }
 
 #[test]
-fn the_drake_dead_wulfrun_offers_the_letter() {
-    let w = after_the_drake();
-    assert!(topics(&w, WULFRUN).contains(&"quest-gnome_letter".into()));
-}
-
-/// [`after_the_drake`], the letter asked for.
-fn letter_given() -> World {
-    let mut w = after_the_drake();
-    act(&mut w, "ask:E:quest-gnome_letter");
-    w
-}
-
-#[test]
-fn asked_she_hands_over_the_letter() {
+fn wulfrun_hands_over_the_letter_and_marks_nothing() {
     let w = letter_given();
     assert_eq!(stage(&w, "gnome_letter"), Some(Stage::Active));
     assert_eq!(carried(&w, "sealed_letter"), 1);
-}
-
-#[test]
-fn asked_she_marks_nothing() {
-    let before = after_the_drake();
-    let w = letter_given();
-    assert_eq!(w.state.revealed, before.state.revealed);
-}
-
-/// [`letter_given`], and the player in Gimmwīc beside Headman Peran.
-fn at_peran() -> (World, Pos) {
-    let mut w = letter_given();
-    w.travel("gimmwic", None).expect("the deep gnomes' town");
-    let headman = peran(&w);
-    beside(&mut w, headman);
-    (w, headman)
+    assert!(w.state.revealed.is_empty());
 }
 
 /// A human without a light: the lamp over his seat shows him.
 #[test]
 fn the_lamp_over_his_seat_shows_peran() {
-    let (w, headman) = at_peran();
-    assert!(w.perception().is_visible(headman));
+    let mut w = quiet("gimmwic");
+    let to = beside_person(&mut w, "peran");
+    assert!(w.perception().is_visible(w.player_pos().step(to)));
+}
+
+/// [`letter_given`], and the letter handed to Peran: the run before the hand-in and after it.
+fn handed_over() -> (World, World) {
+    let mut before = letter_given();
+    before.travel("gimmwic", None).expect("the gnomes' town");
+    let mut w = before.clone();
+    ask(&mut w, "peran", LETTER);
+    (before, w)
 }
 
 #[test]
-fn peran_takes_the_letters_hand_in() {
-    let (w, headman) = at_peran();
-    assert!(topics(&w, headman).contains(&"quest-gnome_letter".into()));
-}
-
-/// [`at_peran`], the letter handed over.
-fn letter_handed_over() -> (World, Pos) {
-    let (mut w, headman) = at_peran();
-    act(&mut w, "ask:E:quest-gnome_letter");
-    (w, headman)
-}
-
-#[test]
-fn handed_over_the_letter_is_done_and_his() {
-    let (w, _) = letter_handed_over();
+fn peran_takes_the_letter_and_pays_with_a_cut_stone() {
+    let (before, w) = handed_over();
+    assert!(offers(&before, "peran", LETTER));
     assert_eq!(stage(&w, "gnome_letter"), Some(Stage::Done));
     assert_eq!(carried(&w, "sealed_letter"), 0);
-}
-
-#[test]
-fn peran_pays_with_a_cut_stone() {
-    let (before, _) = at_peran();
-    let (w, _) = letter_handed_over();
     assert_eq!(carried(&w, "gem"), carried(&before, "gem") + 1);
     assert!(texts(&w).iter().any(|m| m.contains("for the walk down")));
 }
 
 #[test]
-fn then_peran_has_the_moots_answer_to_send() {
-    let (w, headman) = letter_handed_over();
-    assert!(topics(&w, headman).contains(&"quest-gnome_reply".into()));
-}
-
-/// [`letter_handed_over`], the answer taken (once the level the reward brought is spent).
-fn answer_taken() -> World {
-    let (mut w, _) = letter_handed_over();
-    act(&mut w, "levelup:auto ask:E:quest-gnome_reply");
-    w
-}
-
-#[test]
-fn asked_he_hands_over_his_answer() {
-    let w = answer_taken();
+fn wulfrun_pays_for_the_moots_answer() {
+    let (_, mut w) = handed_over();
+    assert!(offers(&w, "peran", REPLY));
+    run(&mut w, "levelup:auto");
+    ask(&mut w, "peran", REPLY);
     assert_eq!(stage(&w, "gnome_reply"), Some(Stage::Active));
     assert_eq!(carried(&w, "sealed_letter"), 1);
-}
-
-/// [`answer_taken`], and back in Cēaptūn beside Wulfrun.
-fn answer_home() -> World {
-    let mut w = answer_taken();
     w.travel("ceaptun", None).expect("back in Cēaptūn");
-    beside(&mut w, WULFRUN);
-    w
-}
-
-#[test]
-fn wulfrun_takes_the_answer() {
-    let mut w = answer_home();
-    act(&mut w, "ask:E:quest-gnome_reply");
+    let gold = carried(&w, "gold_coin");
+    ask(&mut w, "wulfrun", REPLY);
     assert_eq!(stage(&w, "gnome_reply"), Some(Stage::Done));
     assert_eq!(carried(&w, "sealed_letter"), 0);
     assert!(texts(&w).iter().any(|m| m.contains("every word of it")));
+    let reply = CONTENT.quest(CONTENT.quest_id("gnome_reply").expect("the answer"));
+    assert_eq!(carried(&w, "gold_coin"), gold + reply.reward.gold);
 }
 
 #[test]
-fn wulfrun_pays_the_answers_gold() {
-    let mut w = answer_home();
-    let gold = carried(&w, "gold_coin");
-    act(&mut w, "ask:E:quest-gnome_reply");
-    let reward = &CONTENT
-        .quest(CONTENT.quest_id("gnome_reply").expect("the answer"))
-        .reward;
-    assert_eq!(carried(&w, "gold_coin"), gold + reward.gold);
-}
-
-#[test]
-fn the_letter_left_on_a_forgotten_floor_turns_up_in_the_mynster_and_the_answer_still_comes() {
-    // Dropped on a floor of Grundlēas and the floor forgotten, the letter turns up on the
-    // step before the Mynster's altar, so Peran can still have it and send the moot's answer.
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    beside(&mut w, WULFRUN);
-    done(&mut w, &["barrow_heart", "lost_shaft", "fire_deep"]);
-    act(&mut w, "ask:E:quest-gnome_letter");
-    assert_eq!(carried(&w, "sealed_letter"), 1);
+fn a_letter_left_on_a_forgotten_floor_turns_up_on_the_altar_step() {
+    let mut w = letter_given();
     w.travel("grundleas:1", None).expect("Grundlēas");
-    act(&mut w, "drop");
+    run(&mut w, "drop");
     assert_eq!(carried(&w, "sealed_letter"), 0);
     w.travel("ceaptun", None).expect("back up");
     w.forget_floors(&[Event::LevelChanged {
@@ -211,26 +99,18 @@ fn the_letter_left_on_a_forgotten_floor_turns_up_in_the_mynster_and_the_answer_s
         to: "ceaptun".into(),
     }]);
     assert!(!w.state.levels.contains_key("grundleas:1"), "forgotten");
-    let step = (w.content().level("ceaptun").expect("Cēaptūn").places.iter())
-        .find(|(_, p)| p.name == "the altar step")
-        .map(|(&at, _)| at)
-        .expect("the altar step");
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = step;
-    let letter = w.content().object_id("sealed_letter").expect("the letter");
-    let top = w
-        .state
-        .current()
-        .objects_at(step)
-        .iter()
-        .position(|s| s.object == letter);
-    let letter_at = (b'a' + top.expect("the letter lies there") as u8) as char;
-    act(&mut w, &format!("pickup:{letter_at}"));
+    let places = &CONTENT.level("ceaptun").expect("Cēaptūn").places;
+    let step = (places.iter()).find(|(_, p)| p.name == "the altar step");
+    let (&step, _) = step.expect("the altar step");
+    stand_and_look(&mut w, step);
+    let letter = object(&w, "sealed_letter");
+    let pile = w.state.current().objects_at(step);
+    let at = pile.iter().position(|s| s.object == letter);
+    let row = char::from(b'a' + at.expect("the letter lies there") as u8);
+    run(&mut w, &format!("pickup:{row}"));
     assert_eq!(carried(&w, "sealed_letter"), 1);
-    w.travel("gimmwic", None).expect("the deep gnomes' town");
-    let headman = peran(&w);
-    beside(&mut w, headman);
-    act(&mut w, "ask:E:quest-gnome_letter");
+    // Peran takes it all the same.
+    w.travel("gimmwic", None).expect("the gnomes' town");
+    ask(&mut w, "peran", LETTER);
     assert_eq!(stage(&w, "gnome_letter"), Some(Stage::Done));
-    assert!(topics(&w, headman).contains(&"quest-gnome_reply".into()));
 }

@@ -42,8 +42,9 @@ one pass:
 4. **Particles of the layer `under`.**
 5. **The free glyphs' first part**: creatures, marks, missiles (`FreeGlyphs::split`).
 6. **Particles of the layer `over`.**
-7. **The rest of the free glyphs**: the standing flames, the spell effects' own glyphs (on top,
-   unlit, undimmed).
+7. **The burn mask's flames**, small glyphs made on the GPU from its field, and over them **the
+   rest of the free glyphs**: the standing flames, the spell effects' own glyphs (on top, unlit,
+   undimmed).
 8. **The glow's glints**: the same quads again, over the glyphs.
 9. **The tints**, in order; then **the frosts**, in order.
 10. **The UI console**, out of the scene, so nothing that reads the scene (the exposure, the

@@ -2,22 +2,16 @@
 //! at peace; they keep to the farm through a day; and they speak their own words.
 
 use crate::content::Stance;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{beside_person, quiet, run as act, texts};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// Hwætestede's cell on the overworld, and its household's npcs.
 const HWAETESTEDE: Pos = Pos::new(12, 19);
 const HOUSEHOLD: [&str; 3] = ["eadwine", "eadgyth", "cola"];
 
-/// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
-
 /// A run of the Ascmearc gone down into Hwætestede's square.
 fn at_the_farm() -> World {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     let at = HWAETESTEDE;
     act(&mut w, &format!("goto:{},{} descend", at.x, at.y));
     w
@@ -64,16 +58,8 @@ fn the_household_keeps_to_the_farm_through_a_day() {
 #[test]
 fn talking_to_the_farmer_gives_his_words() {
     let mut w = at_the_farm();
-    let (_, at) = whereabouts(&w, "eadwine");
-    let beside = (Dir::ALL.iter())
-        .map(|d| (*d, at.step(d.opposite())))
-        .find(|(_, p)| {
-            let here = w.state.current_level.to_string();
-            w.state.current().is_walkable(&CONTENT, *p) && w.state.actor_at(&here, *p).is_none()
-        })
-        .expect("a free cell beside the farmer");
-    act(&mut w, &format!("goto:{},{}", beside.1.x, beside.1.y));
-    act(&mut w, &format!("chat:{}", beside.0));
+    let to = beside_person(&mut w, "eadwine");
+    act(&mut w, &format!("chat:{to}"));
     let line = texts(&w).last().cloned().unwrap_or_default();
     assert!(line.starts_with("Ēadwine says: \""), "{line}");
 }

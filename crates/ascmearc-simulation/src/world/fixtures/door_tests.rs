@@ -1,9 +1,11 @@
 //! Doors: locks and keys, kicking doors in, kicking creatures, creatures and
 //! locked doors, and locks in saves and replays.
 
-use crate::action::{AttackKind, parse_actions};
-use crate::replay::Replay;
-use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, times_said};
+use crate::action::AttackKind;
+use crate::test_support::{
+    Scene, builtin, gives, last_text as last_message, refused, refused_by, refused_files,
+    replays_and_saves, run, scene, terrain_at, times_said,
+};
 use crate::world::*;
 
 /// A plain wall, bars, a door that breaks and leaves nothing behind, and an iron door no kick
@@ -225,24 +227,14 @@ fn hall(name: &str) -> World {
     fixture(map, start).world()
 }
 
-fn terrain(world: &World, p: Pos) -> String {
-    let (level, _) = world.ground_truth();
-    world.content().terrain(level.terrain[p]).id.clone()
-}
-
 fn lock(world: &World, p: Pos) -> Option<Option<String>> {
     let (level, _) = world.ground_truth();
     level.lock_at(p).map(|l| l.id.clone())
 }
 
-/// Puts one `object` in the player's pack.
+/// Puts one `object` of the fixture's in the player's pack.
 fn give(world: &mut World, object: &str) {
-    let content = world.content.clone();
-    let object = (world.content().object_id(&format!("doors_{object}"))).expect(object);
-    world
-        .edit_player()
-        .inventory
-        .push(Stack::one(object), &content);
+    gives(world, &format!("doors_{object}"), 1);
 }
 
 const EAST: Pos = Pos::new(2, 1);
@@ -260,7 +252,7 @@ fn a_locked_door_opens_only_to_a_key_that_fits() {
     // A key to another lock does not fit.
     give(&mut w, "brass_key");
     assert!(!w.apply(&Action::Open(Dir::E)).took_turn);
-    assert_eq!(terrain(&w, EAST), "doors_door");
+    assert_eq!(terrain_at(&w, EAST), "doors_door");
     // The right one unlocks and opens it in one action: `unlock` plus `open_door`.
     give(&mut w, "iron_key");
     let out = w.apply(&Action::Open(Dir::E));
@@ -271,8 +263,8 @@ fn a_locked_door_opens_only_to_a_key_that_fits() {
     );
     assert!(out.events.contains(&Event::DoorOpened { pos: EAST }));
     assert_eq!(
-        (terrain(&w, EAST), lock(&w, EAST)),
-        ("doors_door_open".into(), None)
+        (terrain_at(&w, EAST), lock(&w, EAST)),
+        ("doors_door_open", None)
     );
     // Closed again, it stays unlocked; the key is kept.
     run(&mut w, "close:E");
@@ -293,7 +285,7 @@ fn bumping_a_locked_door_with_its_key_unlocks_and_opens_it() {
         Pos::new(1, 1),
         "it opens; the next step goes through"
     );
-    assert_eq!(terrain(&w, EAST), "doors_door_open");
+    assert_eq!(terrain_at(&w, EAST), "doors_door_open");
 }
 
 #[test]
@@ -324,7 +316,7 @@ fn skeleton_keys_open_every_lock_and_only_they_open_one_without_an_id() {
     let mut w = hall("pantry");
     give(&mut w, "skeleton_key");
     w.apply(&Action::Open(Dir::E));
-    assert_eq!(terrain(&w, EAST), "doors_door_open");
+    assert_eq!(terrain_at(&w, EAST), "doors_door_open");
 }
 
 #[test]
@@ -336,7 +328,7 @@ fn a_strong_kick_breaks_a_door_for_good() {
     let door = w.content().terrain_id("doors_door").expect("door");
     assert!(out.events.contains(&Event::DoorBroken { pos: EAST, door }));
     // Gone: the doorway is the floor it stood on (this door leaves no pieces).
-    assert_eq!(terrain(&w, EAST), "floor");
+    assert_eq!(terrain_at(&w, EAST), "floor");
     assert!(!w.ground_truth().0.objects.contains_key(&EAST));
     // Open for good: it cannot be closed, kicking it kicks the air, and one walks through.
     w.apply(&Action::Close(Dir::E));
@@ -354,7 +346,7 @@ fn a_strong_kick_breaks_a_door_for_good() {
 fn a_kicked_in_locked_door_loses_its_lock() {
     let mut w = hall("locked_strong");
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!((terrain(&w, EAST), lock(&w, EAST)), ("floor".into(), None));
+    assert_eq!((terrain_at(&w, EAST), lock(&w, EAST)), ("floor", None));
 }
 
 /// The closed door east of the player: its sturdiness, read from the content.
@@ -382,7 +374,7 @@ fn a_kick_that_holds_says_whamm() {
     rig_kick(&mut w, force);
     let out = w.apply(&Action::Kick(Dir::E));
     assert!(out.took_turn);
-    assert_eq!(terrain(&w, EAST), "doors_door");
+    assert_eq!(terrain_at(&w, EAST), "doors_door");
     assert_eq!(last_message(&w), "WHAMM!");
     assert!(out.events.contains(&Event::DoorKicked { pos: EAST }));
 }
@@ -393,7 +385,7 @@ fn an_iron_door_holds_every_kick() {
     let mut w = hall("iron");
     assert!(w.apply(&Action::Kick(Dir::E)).took_turn);
     assert_eq!(last_message(&w), "WHAMM!");
-    assert_eq!(terrain(&w, EAST), "doors_iron_door");
+    assert_eq!(terrain_at(&w, EAST), "doors_iron_door");
 }
 
 #[test]
@@ -411,7 +403,7 @@ fn a_kick_breaks_a_door_on_a_draw_under_the_kickers_strength() {
     let force = u32::from(w.kick_force());
     rig_kick(&mut w, force - 1);
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(terrain(&w, EAST), "floor");
+    assert_eq!(terrain_at(&w, EAST), "floor");
 }
 
 #[test]
@@ -420,7 +412,7 @@ fn a_kick_holds_on_a_draw_of_the_kickers_strength() {
     let force = u32::from(w.kick_force());
     rig_kick(&mut w, force);
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(terrain(&w, EAST), "doors_door");
+    assert_eq!(terrain_at(&w, EAST), "doors_door");
 }
 
 #[test]
@@ -443,7 +435,7 @@ fn athletics_breaks_a_door_on_a_draw_strength_alone_would_not() {
     w.edit_player().skills.add(athletics, 100);
     rig_kick(&mut w, strength);
     w.apply(&Action::Kick(Dir::E));
-    assert_eq!(terrain(&w, EAST), "floor");
+    assert_eq!(terrain_at(&w, EAST), "floor");
 }
 
 /// Athletics' marks on the player of `scenario` (athletics trained, at 0) after one kick east,
@@ -572,7 +564,7 @@ fn creatures_open_locked_doors_only_with_the_key() {
     let kobold = ActorId(1);
     let start = w.state().actors[&kobold].pos;
     run(&mut w, "wait*12");
-    assert_eq!(terrain(&w, door), "doors_door");
+    assert_eq!(terrain_at(&w, door), "doors_door");
     assert_eq!(lock(&w, door), Some(Some("pantry".into())));
     assert!(w.state().actors[&kobold].pos.chebyshev(start) <= 4);
     // With it, it unlocks the door, opens it, and comes round.
@@ -584,51 +576,39 @@ fn creatures_open_locked_doors_only_with_the_key() {
     }
     assert!(opened, "the player saw the door open");
     assert_eq!(
-        (terrain(&w, door), lock(&w, door)),
-        ("doors_door_open".into(), None)
+        (terrain_at(&w, door), lock(&w, door)),
+        ("doors_door_open", None)
     );
     assert_eq!(w.state().actors[&kobold].pos.chebyshev(w.player_pos()), 1);
 }
 
 #[test]
-fn locks_survive_a_save_and_count_in_the_state_hash() {
-    let w = hall("pantry");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(lock(&loaded, EAST), Some(Some("pantry".into())));
-    // Unlocking changes the hash even with the door shut again.
+fn a_door_unlocked_and_shut_again_is_not_the_state_it_was() {
     let mut unlocked = hall("pantry");
     give(&mut unlocked, "iron_key");
-    let mut plain = hall("pantry");
-    give(&mut plain, "iron_key");
+    let mut plain = unlocked.clone();
     run(&mut unlocked, "open:E close:E");
     run(&mut plain, "wait wait");
-    assert_eq!(terrain(&unlocked, EAST), terrain(&plain, EAST));
-    assert_ne!(
-        unlocked.state().current().locks,
-        plain.state().current().locks
-    );
+    assert_eq!(terrain_at(&unlocked, EAST), terrain_at(&plain, EAST));
+    let locks = |w: &World| w.state().current().locks.clone();
+    assert_ne!(locks(&unlocked), locks(&plain));
 }
 
 #[test]
-fn kicks_and_keys_replay_exactly() {
-    for (scenario, actions) in [
+fn kicks_and_keys_replay_and_save() {
+    let mut kept = 0;
+    for (level, actions) in [
         ("average", "kick:E kick:E kick:E kick:E move:E move:E"),
         ("brawl", "kick:E kick:E kick:E kick:N"),
         ("bars_key", "wait*8 kick:W"),
+        ("pantry", "open:E wait"),
     ] {
-        let mut w = hall(scenario);
-        let content = w.content().clone();
-        let mut replay = Replay::new(&w);
-        for action in parse_actions(actions).expect("actions") {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        let (verified, divergence) = replay.play(content).expect("replays");
-        assert_eq!(divergence, None, "{scenario}");
-        assert_eq!(verified.state_hash(), w.state_hash());
+        let (w, loaded) = replays_and_saves(hall(level), actions);
+        let locks = &w.state().current().locks;
+        assert_eq!(&loaded.state().current().locks, locks);
+        kept += locks.len();
     }
+    assert!(kept > 0, "a lock to keep");
 }
 
 /// The showcase, the player put before the hub pantry's west door (the corridor at (23, 14)).
@@ -664,40 +644,52 @@ fn the_storerooms_key_unlocks_the_pantry() {
 }
 
 #[test]
-fn bad_locks_and_keys_are_reported() {
-    let level = |legend: &str| {
-        let fields = legend.trim_start_matches("{ ").trim_end_matches(" }");
-        fixture("#####\n#@X.#\n#####\n", "").legend('X', fields)
-    };
-    for (legend, expected) in [
-        (
-            "{ terrain = \"floor\", lock = \"pantry\" }",
-            "which is no closed door",
-        ),
-        ("{ terrain = \"door_closed\", lock = \"*\" }", "no lock id"),
-        ("{ terrain = \"door_closed\", lock = \"\" }", "no lock id"),
-        (
-            "{ terrain = \"door_closed\", lock = \"a\", locked = false }",
-            "`locked = false`",
-        ),
-    ] {
-        let err = level(legend).refusal();
-        assert!(err.contains(expected), "{legend}: {err}");
-    }
+fn bad_locks_are_refused() {
+    refused_by(
+        |fields| {
+            fixture("#####\n#@X.#\n#####\n", "")
+                .legend('X', fields)
+                .load()
+        },
+        &[
+            (
+                "terrain = \"floor\", lock = \"pantry\"",
+                "which is no closed door",
+            ),
+            ("terrain = \"door_closed\", lock = \"*\"", "no lock id"),
+            ("terrain = \"door_closed\", lock = \"\"", "no lock id"),
+            (
+                "terrain = \"door_closed\", lock = \"a\", locked = false",
+                "`locked = false`",
+            ),
+        ],
+    );
+}
+
+#[test]
+fn bad_keys_and_doors_are_refused() {
+    let (steel, floor) = (
+        "pieces = { material = \"steel\", count = 2 }\n",
+        "fg = \"#76767e\"\n",
+    );
     let key = OBJECTS.replace("key = \"cellar\"", "key = \" \"");
-    let err = (fixture("", "").file("data/objects/zz-doors.toml", &key)).refusal();
-    assert!(err.contains("`key`"), "{err}");
-    let pieces = "sturdiness = 30\n";
-    let terrain = TERRAIN.replacen(pieces, "pieces = { material = \"steel\", count = 2 }\n", 1);
-    let err = (fixture("", "").file("data/terrain/zz-doors.toml", &terrain)).refusal();
-    assert!(err.contains("only a door that breaks"), "{err}");
-    let terrain = TERRAIN.replacen("form = { lies = \"floor\" }", "form = \"air\"", 1);
-    let err = (fixture("", "").file("data/terrain/zz-doors.toml", &terrain)).refusal();
-    assert!(err.contains("needs a `ground`"), "{err}");
-    let floor = "fg = \"#76767e\"\n";
-    let floor_breaks = fixture("", "").edit("terrain", floor, &format!("{floor}sturdiness = 5\n"));
-    let err = floor_breaks.refusal();
-    assert!(err.contains("only closed doors"), "{err}");
+    let terrain = |from: &str, to: &str| TERRAIN.replacen(from, to, 1);
+    refused_files(&[("data/objects/zz-doors.toml", key, "must name a lock id")]);
+    refused_by(
+        |text| scene("").file("data/terrain/zz-doors.toml", text).load(),
+        &[
+            (
+                terrain("sturdiness = 30\n", steel),
+                "only a door that breaks",
+            ),
+            (
+                terrain("form = { lies = \"floor\" }", "form = \"air\""),
+                "needs a `ground`",
+            ),
+        ],
+    );
+    let breaks = format!("{floor}sturdiness = 5\n");
+    refused(&[("terrain", floor, &breaks, "only closed doors")]);
 }
 
 #[test]

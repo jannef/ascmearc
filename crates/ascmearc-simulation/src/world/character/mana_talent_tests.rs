@@ -7,7 +7,7 @@ use crate::ability::{Ability, Source};
 use crate::character::CharacterSpec;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to, refuses, run, take};
 use crate::world::turn::scratch::Long;
 use crate::world::*;
 
@@ -20,18 +20,9 @@ fn world() -> World {
     w
 }
 
-/// The player gains experience until they are at character `level`.
-fn reach(w: &mut World, level: u8) {
-    let step = (w.content().experience().threshold(level) / 200).max(1);
-    while w.player_level() < level {
-        w.grant_xp(step);
-    }
-    assert_eq!(w.player_level(), level);
-}
-
 /// The player is at character `level` with one talent pick due and nothing else.
 fn at_level_with_a_pick(w: &mut World, level: u8) {
-    reach(w, level);
+    level_to(w, level);
     w.state.progress.due.clear();
     w.state.progress.due.push(Due {
         level,
@@ -40,11 +31,6 @@ fn at_level_with_a_pick(w: &mut World, level: u8) {
         bonus: 0,
         free: 0,
     });
-}
-
-/// The player takes talent `id`, without a level to pick it at.
-fn give(w: &mut World, id: &str) {
-    w.player_takes(id, None);
 }
 
 fn mana(w: &World) -> (i32, i32) {
@@ -66,9 +52,10 @@ fn deep_well_hands_out_mana_at_the_pick_and_as_levels_come() {
     // (one a level).
     let mut twin = world();
     at_level_with_a_pick(&mut twin, 9);
+    twin.state.progress.due.clear();
     let (twin_base, _) = mana(&twin);
-    reach(&mut w, 12);
-    reach(&mut twin, 12);
+    level_to(&mut w, 12);
+    level_to(&mut twin, 12);
     assert_eq!(mana(&w).0 - (base + 9), mana(&twin).0 - twin_base + 3);
 }
 
@@ -96,9 +83,9 @@ fn clear_mind_and_meditation_quicken_the_pace() {
     let awake = w.mana_rate(id);
     w.action.long = Long::Rest;
     let resting = w.mana_rate(id);
-    give(&mut w, "clear_mind");
+    take(&mut w, "clear_mind");
     assert_eq!(w.mana_rate(id), resting * 125 / 100);
-    give(&mut w, "meditation");
+    take(&mut w, "meditation");
     assert_eq!(
         w.mana_rate(id),
         resting * 3 / 2 * 125 / 100,
@@ -131,7 +118,7 @@ fn frugal_caster_costs_a_fifth_less_never_below_one() {
     let mut w = world();
     let max = w.state.player().max_mana();
     w.player_mut().mana = max;
-    give(&mut w, "frugal_caster");
+    take(&mut w, "frugal_caster");
     run(&mut w, "drain:10");
     assert_eq!(last(&w), "You spend 8 mana (dev).");
     assert_eq!(w.state.player().mana, max - 8);
@@ -195,7 +182,7 @@ fn blood_magic_trades_hit_points_for_mana() {
     assert_eq!(last(&w), "You know no blood magic.");
     assert!(listed(&w).is_none());
 
-    give(&mut w, "blood_magic");
+    take(&mut w, "blood_magic");
     let own = listed(&w).expect("listed");
     assert_eq!(
         (own.ability.source(), own.unavailable),
@@ -209,29 +196,44 @@ fn blood_magic_trades_hit_points_for_mana() {
     assert_eq!(last(&w), "You give your blood, and power wells up in you.");
     assert_eq!((w.state.player().hp, w.state.player().mana), (15, max - 2));
     assert_eq!(w.state.turn, turn + 1, "it takes a turn");
-    // Never above the maximum, and not at all while full.
+    // Never above the maximum.
     run(&mut w, "use:blood_magic");
     assert_eq!((w.state.player().hp, w.state.player().mana), (10, max));
-    run(&mut w, "use:blood_magic");
-    assert_eq!(last(&w), "Your mana is already full.");
-    assert_eq!(w.state.player().hp, 10);
-    // Not a wound: a shield soaks none of it (else Lay on hands' overheal and this would mint
-    // mana).
+}
+
+#[test]
+fn the_blood_given_is_no_wound_a_shield_soaks() {
+    // Else Lay on hands' overheal and this would mint mana.
+    let mut w = bleeding(10, 0);
     let until = w.state.time + crate::time::Duration::seconds(1000);
     w.grant_shield(w.state.player, 50, until);
-    w.player_mut().mana = 0;
     run(&mut w, "use:blood_magic");
-    assert_eq!(w.state.player().hp, 5);
-    assert_eq!(
-        w.state.player().shield_at(w.state.time).map(|s| s.hp),
-        Some(50)
-    );
-    // Never the last hit point.
-    w.player_mut().mana = 0;
-    w.player_mut().hp = 5;
-    let turn = w.state.turn;
-    run(&mut w, "use:blood_magic");
-    assert_eq!(last(&w), "You have too little blood left to give.");
-    assert_eq!((w.state.player().hp, w.state.player().mana), (5, 0));
-    assert_eq!(w.state.turn, turn, "refused: no time");
+    let me = w.state.player();
+    assert_eq!(me.hp, 5);
+    assert_eq!(me.shield_at(w.state.time).map(|s| s.hp), Some(50));
+}
+
+#[test]
+fn blood_magic_never_takes_the_last_hit_point_nor_fills_full_mana() {
+    let most = bleeding(20, 0).state.player().max_mana();
+    for (hp, mana, line) in [
+        (5, 0, "You have too little blood left to give."),
+        (20, most, "Your mana is already full."),
+    ] {
+        refuses(&mut bleeding(hp, mana), "use:blood_magic", line);
+    }
+}
+
+/// The elf wizard with Blood magic, `hp` hit points and `mana` mana.
+fn bleeding(hp: i32, mana: i32) -> World {
+    let mut w = world();
+    take(&mut w, "blood_magic");
+    let me = w.player_mut();
+    (me.hp, me.mana) = (hp, mana);
+    // As the first action leaves them.
+    let me = w.state.player;
+    w.keep_hp_within_max(me);
+    w.keep_mana_within_max(me);
+    w.keep_resources_within_max(me);
+    w
 }

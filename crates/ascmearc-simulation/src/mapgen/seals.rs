@@ -351,7 +351,9 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
         if let Some((p, _)) = shut.into_iter().next() {
             return Err(Fault::Shut(*p));
         }
-        let creatures = level.creatures.iter().map(|c| c.pos);
+        let creatures = (level.creatures.iter())
+            .filter(|c| !super::connect::found_with_its_room(level, content, c))
+            .map(|c| c.pos);
         let needed: Vec<Pos> = match strict {
             true => ways.clone(),
             false => ways.iter().copied().chain(creatures).collect(),

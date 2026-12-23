@@ -4,7 +4,7 @@
 //! the petrified, never a victory, the epitaphs cycling, down the chain, never opening a way
 //! down, out of the state hash, and kept by a save.
 
-use crate::test_support::scene;
+use crate::test_support::{rig_level, scene, wear};
 use crate::world::levels::travel::instantiate_level;
 use crate::world::*;
 use std::collections::BTreeMap;
@@ -44,54 +44,68 @@ fn names(w: &World) -> Vec<Option<String>> {
 
 /// A run on the lair's floor with at least `n` statues, and its seed.
 fn with_statues(content: &Arc<Content>, n: usize) -> (u64, World) {
-    (1..=40)
-        .find_map(|seed| {
-            let w = World::new(content.clone(), "lair", Some(seed)).expect("world");
-            let enough = w.ground_truth().0.statues().len() >= n;
-            enough.then_some((seed, w))
-        })
-        .expect("a floor with statues")
+    let enough = |_: u64, l: &crate::content::LevelTemplate| l.statues.len() >= n;
+    let (seed, _) = rig_level(content, ("showcase", "lair:1"), None, enough);
+    let w = World::new(content.clone(), "lair", Some(seed)).expect("world");
+    assert!(w.ground_truth().0.statues().len() >= n, "the premise");
+    (seed, w)
 }
 
-#[test]
-fn a_floor_s_statues_take_the_petrified_names_most_recent_first_never_twice() {
-    let content = content();
-    let (seed, mut w) = with_statues(&content, 2);
-    let count = w.ground_truth().0.statues().len();
-    let hash = w.state_hash();
-    // Brakka twice: one statue of her only. Wynn is the oldest, left over on a small floor.
-    // Osk, the most recent, was not turned to stone: no statue of his (a gravestone's).
-    let graveyard = vec![
-        Fallen {
-            petrified: false,
-            death: "Killed by a kobold".into(),
-            ..fallen("Osk", "halfling")
-        },
+/// The petrified Brakka (twice), Tamsin, and Wynn, the oldest; and Osk, the most recent, who was
+/// not turned to stone (a gravestone's).
+fn four_dead() -> Vec<Fallen> {
+    let osk = Fallen {
+        petrified: false,
+        death: "Killed by a kobold".into(),
+        ..fallen("Osk", "halfling")
+    };
+    vec![
+        osk,
         fallen("Brakka", "dwarf"),
         fallen("Brakka", "dwarf"),
         fallen("Tamsin", "elf"),
         fallen("Wynn", "no_such_race"),
+    ]
+}
+
+#[test]
+fn a_floor_s_statues_take_the_petrified_names_each_once() {
+    let (_, mut w) = with_statues(&content(), 3);
+    w.set_graveyard(four_dead(), Vec::new());
+    let mut named: Vec<String> = names(&w).into_iter().flatten().collect();
+    named.sort_unstable();
+    let once = [
+        "Brakka the dwarf",
+        "Tamsin the elf",
+        "Wynn the no_such_race",
     ];
-    w.set_graveyard(graveyard.clone(), Vec::new());
-    let shown = names(&w);
-    let named: Vec<&String> = shown.iter().flatten().collect();
-    assert_eq!(named.len(), count.min(3), "{shown:?}");
-    assert!(
-        named.contains(&&"Brakka the dwarf".to_string()),
-        "{shown:?}"
-    );
-    assert!(named.contains(&&"Tamsin the elf".to_string()), "{shown:?}");
-    assert!(!named.iter().any(|n| n.starts_with("Osk")), "{shown:?}");
-    if count >= 3 {
-        assert!(named.contains(&&"Wynn the no_such_race".to_string()));
-    }
-    // Decoration: out of the state hash.
-    assert_eq!(w.state_hash(), hash, "the names are not hashed");
-    // The same every time, and the same for the level made with the list as for the list given
-    // after it was made.
-    let mut again = World::new(content.clone(), "lair", Some(seed)).expect("world");
-    again.set_graveyard(graveyard, Vec::new());
-    assert_eq!(names(&again), shown);
+    assert_eq!(named, once);
+}
+
+#[test]
+fn the_most_recent_petrified_come_first_when_statues_are_few() {
+    let (_, mut w) = with_statues(&content(), 1);
+    let count = w.ground_truth().0.statues().len();
+    // As many of the dead as statues and one more: the oldest has none.
+    let dead = (0..=count).map(|n| fallen(&format!("Hero{n}"), "elf"));
+    w.set_graveyard(dead.collect(), Vec::new());
+    let mut named: Vec<String> = names(&w).into_iter().flatten().collect();
+    named.sort_unstable();
+    let mut want: Vec<String> = (0..count).map(|n| format!("Hero{n} the elf")).collect();
+    want.sort_unstable();
+    assert_eq!(named, want);
+}
+
+#[test]
+fn the_statues_names_are_out_of_the_hash_and_the_same_every_time() {
+    let content = content();
+    let (seed, mut w) = with_statues(&content, 3);
+    let hash = w.state_hash();
+    w.set_graveyard(four_dead(), Vec::new());
+    assert_eq!(w.state_hash(), hash);
+    let mut again = World::new(content, "lair", Some(seed)).expect("world");
+    again.set_graveyard(four_dead(), Vec::new());
+    assert_eq!(names(&again), names(&w));
 }
 
 #[test]
@@ -136,9 +150,13 @@ fn the_player_sees_whom_a_named_statue_is_of() {
     let (&at, _) = (level.statues.iter())
         .find(|(_, s)| s.name.is_some())
         .expect("a named statue");
-    // The player beside it, on open ground (a statue has open ground all about it).
+    let lantern = crate::object::Stack::one(content.object_id("lantern").expect("lantern"));
     let player = w.state.player;
+    wear(&mut w, player, lantern);
+    w.apply(&Action::UseTool);
+    // The player beside it, on open ground (a statue has open ground all about it).
     w.state.actors.get_mut(&player).expect("player").pos = at.step(crate::geom::Dir::E);
+    // Their lantern's light comes along as the state is read again.
     let w = World::from_state(content.clone(), (*w.state).clone()).expect("restored");
     let view = w.perception();
     assert!(view.statue_at(at).is_some(), "seen");

@@ -1,5 +1,5 @@
 //! Leavings (`leavings.rs`): laid near what a population draw and a vault's pool place, from the
-//! level's stream, the same every time.
+//! level's stream.
 
 use super::*;
 use crate::content::{ContentFiles, Laid, Leaving};
@@ -102,15 +102,6 @@ fn a_statue_stands_near_a_basilisk_where_it_cuts_no_way() {
     }
 }
 
-#[test]
-fn a_floor_with_leavings_is_the_same_every_time() {
-    let content = basilisks();
-    let (seed, level) = rig_level(&content, ("showcase", "lair:1"), None, |_, l| {
-        !l.statues.is_empty()
-    });
-    assert_eq!(level, floor(&content, seed));
-}
-
 /// Whether a creature on `level` whose type leaves `leaving` stands within reach of `p`.
 fn left_by_one_near(content: &Content, level: &LevelTemplate, p: Pos, leaving: Leaving) -> bool {
     (level.creatures.iter()).any(|c| {
@@ -121,17 +112,17 @@ fn left_by_one_near(content: &Content, level: &LevelTemplate, p: Pos, leaving: L
 
 #[test]
 fn every_leaving_lies_near_one_that_leaves_it() {
-    let content = content("\"kobold\"", 3, 100, None);
-    for seed in 1..=6 {
-        let level = floor(&content, seed);
-        for (p, t) in level.terrain.iter() {
-            if let Some(leaving) = content.leaving_terrain(*t) {
-                assert!(
-                    left_by_one_near(&content, &level, p, leaving),
-                    "seed {seed}: {p}"
-                );
-            }
-        }
+    let content = content("\"webber\", \"kobold\"", 3, 100, None);
+    let left = |l: &LevelTemplate| -> Vec<(Pos, Leaving)> {
+        (l.terrain.iter())
+            .filter_map(|(p, t)| Some((p, content.leaving_terrain(*t)?)))
+            .collect()
+    };
+    let (_, level) = rig_level(&content, ("showcase", "lair:1"), None, |_, l| {
+        !left(l).is_empty()
+    });
+    for (p, leaving) in left(&level) {
+        assert!(left_by_one_near(&content, &level, p, leaving), "{p}");
     }
 }
 

@@ -229,24 +229,28 @@ fn soot_stops_at_its_share_of_the_char() {
     assert_eq!(sooted[..2], WHOLE[..2]);
 }
 
-/// While painted a burning pixel gives off its look's flame, as its cell's flames will, mottled
-/// (still) by up to `BURN_MOTTLE` either way.
+/// The flames' dabs burn over a caught cell only: none before it catches, none once it has burnt
+/// out, and none of a look without flames.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
-fn a_caught_pixel_gives_off_its_flame() {
+fn the_flames_burn_between_their_cells_moments() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
     let late = beside(10.0, 30.0);
-    let mut frame = on_fire([fire(0, 0.0, 20.0, 5.0), late, late, late], 4.9);
-    frame.burn.params.looks[0].flame = [0.25, 0.0, 0.0];
-    let p = picture(&gpu, &[frame]);
-    for q in [p[0], p[1], p[4], p[5]] {
-        let (low, high) = (srgb(0.25 * 0.55), srgb(0.25 * 1.45));
-        assert!(
-            (low..=high).contains(&q[0]) && q[1..] == [0, 255, 255],
-            "{p:?}"
-        );
+    // How many pixels eight dabs of an all-ink glyph change at `time`.
+    let changed = |time: f32, opacity: f32| {
+        let bare = on_fire([late, late, fire(0, 0.0, 20.0, 5.0), late], time);
+        let mut aflame = bare.clone();
+        let p = &mut aflame.burn.params;
+        (p.dabs, p.dab_size, p.dab_count, p.dab_glyphs[0]) = (8.0, 1.0, 1, 1);
+        p.looks[0].flames = [[1.0, 1.0, 1.0, opacity]; 4];
+        let [bare, aflame] = [bare, aflame].map(|f| picture(&gpu, &[f]));
+        bare.iter().zip(&aflame).filter(|(a, b)| a != b).count()
+    };
+    assert!(changed(4.9, 1.0) > 0);
+    for (time, opacity) in [(-0.5, 1.0), (20.5, 1.0), (4.9, 0.0)] {
+        assert_eq!(changed(time, opacity), 0, "{time}, {opacity}");
     }
 }
 

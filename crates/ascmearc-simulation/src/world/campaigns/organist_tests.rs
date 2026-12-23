@@ -3,6 +3,7 @@
 //! the walls of another house; louder through an open door than a shut one; and not at all
 //! once he is dead, off his post or his level, out of his routine, or unable to act.
 
+use crate::test_support::{builtin, refused, scene, stand_and_look};
 use crate::world::*;
 
 /// The organ in the inn's south-west corner, and the organist on the stool beside it.
@@ -20,13 +21,7 @@ const DOOR: Pos = Pos::new(55, 9);
 const FAR: Pos = Pos::new(10, 5);
 
 fn town() -> World {
-    World::new(crate::test_support::builtin(), "ceaptun", None).expect("a run in Cēaptūn")
-}
-
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
+    World::new(builtin(), "ceaptun", None).expect("a run in Cēaptūn")
 }
 
 fn organist(world: &World) -> ActorId {
@@ -65,7 +60,7 @@ fn the_town_is_laid_out_as_the_tests_say() {
 #[test]
 fn the_player_hears_the_organ_from_the_organ_in_the_inn() {
     let mut world = town();
-    put_player(&mut world, INSIDE);
+    stand_and_look(&mut world, INSIDE);
     let played = played(&world);
     assert_eq!(played.len(), 1, "{played:?}");
     let heard = played[0];
@@ -86,7 +81,7 @@ fn every_open_cell_of_the_inn_hears_it() {
             if !open || world.state.actor_at("ceaptun", p).is_some() {
                 continue;
             }
-            put_player(&mut world, p);
+            stand_and_look(&mut world, p);
             assert_eq!(played(&world).len(), 1, "{p}");
         }
     }
@@ -95,14 +90,14 @@ fn every_open_cell_of_the_inn_hears_it() {
 #[test]
 fn far_off_nothing_is_heard() {
     let mut world = town();
-    put_player(&mut world, FAR);
+    stand_and_look(&mut world, FAR);
     assert_eq!(played(&world), []);
 }
 
 #[test]
 fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
     let mut world = town();
-    put_player(&mut world, OUTSIDE);
+    stand_and_look(&mut world, OUTSIDE);
     let heard = played(&world);
     assert_eq!(heard.len(), 1, "{heard:?}");
     assert!(!heard[0].seen);
@@ -120,7 +115,7 @@ fn a_shut_door_muffles_it() {
     // The wall torches set in the wall either side of the inn's door block sound as it
     // does: the door is the only way out of the inn.
     let mut world = town();
-    put_player(&mut world, OUTSIDE);
+    stand_and_look(&mut world, OUTSIDE);
     let shut = played(&world);
     let carried = |world: &World| {
         let level = world.state.current();
@@ -165,7 +160,7 @@ fn the_torches_by_the_door_shine_both_ways_but_carry_no_sound() {
 #[test]
 fn the_organ_stops_when_the_organist_dies() {
     let mut world = town();
-    put_player(&mut world, INSIDE);
+    stand_and_look(&mut world, INSIDE);
     assert_eq!(played(&world).len(), 1);
     let id = organist(&world);
     world.state.actors.remove(&id);
@@ -176,7 +171,7 @@ fn the_organ_stops_when_the_organist_dies() {
 #[test]
 fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
     let mut world = town();
-    put_player(&mut world, INSIDE);
+    stand_and_look(&mut world, INSIDE);
     let id = organist(&world);
     // Off his stool, away from the organ.
     world.state.actors.get_mut(&id).expect("organist").pos = Pos::new(54, 6);
@@ -203,7 +198,7 @@ fn the_organ_stops_while_the_organist_cannot_act() {
     // Asleep, flat-footed (Stunned), or held where he stands (Held, Webbed,
     // Pinned): he cannot play. Free of it, he plays again.
     let mut world = town();
-    put_player(&mut world, INSIDE);
+    stand_and_look(&mut world, INSIDE);
     let id = organist(&world);
     let content = world.content().clone();
     for name in ["asleep", "stunned", "held", "webbed", "pinned"] {
@@ -236,7 +231,7 @@ fn an_organist_on_another_level_plays_nothing_here() {
     // Only the player's level's actors are walked: one moved off it (his cell and the organ
     // beside it unchanged) is not heard.
     let mut world = town();
-    put_player(&mut world, INSIDE);
+    stand_and_look(&mut world, INSIDE);
     let id = organist(&world);
     world.state.actors.set_level(id, "elsewhere");
     world.perceive(&mut Vec::new());
@@ -250,13 +245,13 @@ fn an_organist_on_another_level_plays_nothing_here() {
 fn the_organ_is_no_news_and_changes_nothing() {
     // A turn heard beside the organ says nothing of it, and the world plays out the same as
     // with no performer at all.
-    let quiet = crate::test_support::scene("")
+    let quiet = scene("")
         .edit(FILE, "performs = {", "# performs = {")
         .content();
     let mut a = town();
     let mut b = World::new(quiet, "ceaptun", None).expect("a run in Cēaptūn");
-    put_player(&mut a, INSIDE);
-    put_player(&mut b, INSIDE);
+    stand_and_look(&mut a, INSIDE);
+    stand_and_look(&mut b, INSIDE);
     assert_eq!(played(&b), []);
     let actions = crate::action::parse_actions("wait*5 move:W wait").expect("actions parse");
     for action in &actions {
@@ -269,7 +264,7 @@ fn the_organ_is_no_news_and_changes_nothing() {
 #[test]
 fn a_performer_names_an_instrument_and_a_loudness() {
     let loud = "loudness = 150";
-    crate::test_support::refused(&[
+    refused(&[
         (FILE, loud, "loudness = 0", "a `loudness` of 1 to 300"),
         (FILE, loud, "loudness = 301", "a `loudness` of 1 to 300"),
         (FILE, "portative_organ", "bagpipes", "`bagpipes`"),

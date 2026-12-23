@@ -1,9 +1,8 @@
 //! The Spellcraft talents and the casters' reworked ones (the magic design §10, the spell
 //! scaling design §7.2): School focus on its tag's cost and reach, Arcane training's ten
-//! points of Decipher script, every talent combination casting with
-//! nothing holding its roll (decision 16), and the six spell hooks by their shipped users:
-//! Keen mind's dice, Sure hand's reroll, Brimming's die and
-//! cost, Scroll adept's scroll rung.
+//! points of Decipher script, every talent combination casting (decision 16), and the spell
+//! hooks by their shipped users: Keen mind's dice, Brimming's die and cost, Scroll adept's
+//! scroll rung.
 
 use crate::content::Choice;
 use crate::skills::Effect;
@@ -155,33 +154,11 @@ fn every_talent_combination_casts() {
     }
 }
 
-#[test]
-fn no_talent_combination_holds_a_spells_roll_below_its_own() {
-    let mut plain = wizard();
-    holding(&mut plain, 0);
-    for mask in 0..(1u32 << OPTIONAL.len()) {
-        let mut w = plain.clone();
-        holding(&mut w, mask);
-        for spell in ["fireball", "magic_missile", "ray_of_frost"] {
-            let def = BUILTIN.spell(spell_id(spell));
-            let roll = |w: &World| {
-                (w.state.player().spell_roll(&BUILTIN, def, CastBy::Own)).expect("a roll")
-            };
-            assert!(
-                roll(&w).max() >= roll(&plain).max(),
-                "{spell} with {mask:05b}: {} against {}",
-                roll(&w),
-                roll(&plain)
-            );
-        }
-    }
-}
-
-/// The player's own roll of `spell` now, as text.
-fn roll(w: &World, spell: &str) -> String {
+/// The player's own roll of `spell` now.
+fn roll(w: &World, spell: &str) -> crate::dice::Roll {
     let def = BUILTIN.spell(spell_id(spell));
     let roll = w.state.player().spell_roll(&BUILTIN, def, CastBy::Own);
-    roll.map(|r| r.to_string()).unwrap_or_default()
+    roll.expect("a roll")
 }
 
 /// A wizard of level 1 with every score 10 (no rung by stats), holding `talents`.
@@ -195,42 +172,38 @@ fn plain_wizard(talents: &[(&str, Option<&str>)]) -> World {
 }
 
 #[test]
-fn keen_mind_grows_its_schools_dice_only() {
-    let w = plain_wizard(&[("keen_mind", Some("evocation"))]);
-    assert_eq!(roll(&w, "fireball"), "4d7");
-    assert_eq!(roll(&w, "magic_missile"), "2d5");
-    assert_eq!(roll(&w, "mend"), "1d3", "conjuration is untouched");
-    let w = plain_wizard(&[("keen_mind", Some("fire"))]);
-    assert_eq!(roll(&w, "fireball"), "4d7", "an element: fire");
-    assert_eq!(
-        roll(&w, "lightning_bolt"),
-        "4d6",
-        "electricity is untouched"
-    );
+fn keen_mind_grows_its_schools_or_elements_dice_only() {
+    let plain = plain_wizard(&[]);
+    for (choice, spell, grown) in [
+        ("evocation", "fireball", true),
+        ("evocation", "magic_missile", true),
+        ("evocation", "mend", false),
+        ("fire", "fireball", true),
+        ("fire", "lightning_bolt", false),
+    ] {
+        let w = plain_wizard(&[("keen_mind", Some(choice))]);
+        let (keen, own) = (roll(&w, spell), roll(&plain, spell));
+        // A side more on each die, never a die.
+        let expected = if grown { own.min() } else { 0 };
+        assert_eq!(keen.max() - own.max(), expected, "{choice}: {spell}");
+        assert_eq!(keen.min(), own.min(), "{choice}: {spell}");
+    }
 }
 
 #[test]
 fn brimming_rolls_a_die_more_and_costs_a_tenth_more() {
-    let base = plain_wizard(&[]);
-    let w = plain_wizard(&[("brimming", None)]);
-    assert_eq!(roll(&w, "fireball"), "5d6");
-    assert_eq!(roll(&w, "cure_wounds"), "3d6", "healing too");
-    assert_eq!(roll(&w, "scorching_ray"), "3d6");
-    let def = BUILTIN.spell(spell_id("fireball"));
-    let (before, after) = (
-        base.state.player().spell_cost(&BUILTIN, def),
-        w.state.player().spell_cost(&BUILTIN, def),
-    );
-    assert_eq!((before, after), (26, 28), "a tenth more, rounded down");
-}
-
-#[test]
-fn sure_hand_sets_its_hook() {
-    let w = plain_wizard(&[("sure_hand", None)]);
-    let me = w.state.player();
-    let frost = me.spell_mods(&BUILTIN, BUILTIN.spell(spell_id("ray_of_frost")));
-    let fire = me.spell_mods(&BUILTIN, BUILTIN.spell(spell_id("fireball")));
-    assert_eq!((frost.reroll, fire.reroll), (1, 1), "every spell's 1s");
+    let (plain, w) = (plain_wizard(&[]), plain_wizard(&[("brimming", None)]));
+    for spell in ["fireball", "cure_wounds", "scorching_ray"] {
+        let (own, more) = (roll(&plain, spell), roll(&w, spell));
+        assert_eq!(more.min(), own.min() + 1, "{spell}: a die more");
+        assert_eq!(
+            more.max() * own.min(),
+            own.max() * more.min(),
+            "{spell}: of its own"
+        );
+    }
+    let cost = |w: &World| cost_and_range(w, "fireball").0;
+    assert_eq!(cost(&w), cost(&plain) * 110 / 100);
 }
 
 #[test]

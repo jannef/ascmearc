@@ -10,7 +10,8 @@
 // once, after one texture load; one in the fire is drawn, before the light, toward its look's char
 // (scorching, or soot), toward its look's paint (caught, until its cell holds and the console's
 // burning cell shows; again from its release, when the console shows what the fire left), and gives
-// off its look's hot colour at the front and as it cools.
+// off its look's hot colour at the front and as it cools. The flames are dabs over the map
+// (`dab_vertex`), small glyphs that each burn as the pixel at their place does.
 
 struct BurnParams {
     // Framebuffer position of texel (0, 0)'s top-left corner, and a texel's size in pixels.
@@ -43,9 +44,18 @@ struct BurnParams {
     body: f32,
     // The most later than its own cell's a pixel's burn-out is read from a neighbour.
     apart: f32,
-    // The looks, five each (`burn_looks` in bytes.rs): the light char and the soot, the
-    // heavy char, the paint and its glow, the hot colour, the flame.
-    looks: array<vec4<f32>, 40>,
+    // The flames' dabs (`dab_vertex`): how many to a burning cell on average, their size
+    // against a cell, how many times a second each changes, and their glyphs' atlas slots
+    // (`cycle_slot`) and how many.
+    dabs: f32,
+    dab_size: f32,
+    dab_rate: f32,
+    dab_count: u32,
+    dab_glyphs: vec4<u32>,
+    // The looks, eight each (`burn_looks` in bytes.rs): the light char and the soot, the
+    // heavy char, the paint and its glow, the hot colour, and four of the flames' colours,
+    // hottest first, with their opacity at the full.
+    looks: array<vec4<f32>, 64>,
 }
 
 @group(1) @binding(5) var<uniform> burn: BurnParams;
@@ -54,9 +64,6 @@ struct BurnParams {
 // What a pixel of the map shows: the cell as it is, or drawn toward a colour before the light.
 const BURN_NONE: u32 = 0u;
 const BURN_PAINT: u32 = 1u;
-
-// How far the flame's light is mottled, either way (`burn_stage`).
-const BURN_MOTTLE: f32 = 0.45;
 
 // How much the map's noises are stretched (`burn_spread`), to reach their whole `fray` and
 // `edge`.
@@ -105,6 +112,11 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
     let top = mix(burn_texel(base).rg, burn_texel(base + vec2(1, 0)).rg, f.x);
     let bottom = mix(burn_texel(base + vec2(0, 1)).rg, burn_texel(base + vec2(1, 1)).rg, f.x);
     return mix(top, bottom, f.y);
+}
+
+// The noise's piece at `p` (in texels), fixed to the level.
+fn burn_piece(p: vec2<f32>) -> vec2<f32> {
+    return (p + vec2<f32>(burn.level)) * burn.texel / max(burn.grain, 1.0);
 }
 
 // When a pixel of the fire at `p` (noise piece `piece`) burns out, frayed, its cell burning out at
@@ -193,7 +205,7 @@ fn burn_spread(n: f32) -> f32 {
 
 // The index in `looks` of texel `t`'s look (its blue: the look plus 1).
 fn burn_look(t: vec4<f32>) -> u32 {
-    return 5u * min(u32(max(t.b, 1.0) - 0.5), 7u);
+    return 8u * min(u32(max(t.b, 1.0) - 0.5), 7u);
 }
 
 // How far the fire's edge moves the pixel whose noise piece is `piece`, in texels: up to
@@ -277,7 +289,7 @@ fn burn_stage(frag: vec2<f32>) -> BurnStage {
     if own.b == 0.0 {
         return none;
     }
-    let piece = (p + vec2<f32>(burn.level)) * burn.texel / max(burn.grain, 1.0);
+    let piece = burn_piece(p);
     // Where the fire meets a cell that does not burn (beside the fire, -1, or soot), each pixel
     // within `edge` texels of the line is moved by a noise and belongs to the cell it is moved
     // into: either way, so the edge wanders to both sides of the cells' line and the fire stays
@@ -352,13 +364,7 @@ fn burn_stage(frag: vec2<f32>) -> BurnStage {
         }
         return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, hot * burn.embers * f * f);
     }
-    // The flame's light, mottled (still: the mask never flickers) so a painted body reads
-    // as fire, not a flat colour.
-    let mottle = mix(1.0 - BURN_MOTTLE, 1.0 + BURN_MOTTLE, burn_noise(piece * 2.7 + vec2(13.3, 2.9)));
-    let flame = burn.looks[i + 4u].rgb * bright * mottle;
-    // Its flame dying down to the embers over the `settle` before its burn-out.
-    let t = clamp(1.0 - (out - burn.time) / max(burn.settle, 1e-3), 0.0, 1.0);
-    let burning = mix(flame, hot * burn.embers, t);
+    let burning = hot * burn.embers * burn_dying(out);
     if burn.time >= burn_release(own) {
         // Released (the console shows what the fire left): painted until its burn-out.
         return BurnStage(BURN_PAINT, paint.rgb, 0.0, 1.0, burning);
@@ -367,6 +373,12 @@ fn burn_stage(frag: vec2<f32>) -> BurnStage {
         return none;
     }
     return BurnStage(BURN_PAINT, paint.rgb, 1.0 - k, k, burning * k + hot * warm);
+}
+
+// How far the flames of a place that burns out at `out` have died down to the embers, 0 to 1:
+// over the `settle` before it.
+fn burn_dying(out: f32) -> f32 {
+    return clamp(1.0 - (out - burn.time) / max(burn.settle, 1e-3), 0.0, 1.0);
 }
 
 // Burning texel `t`'s hold (once every pixel of its cell has caught) and its release (once the
@@ -464,4 +476,72 @@ fn burn_painted(
         k = max(k, covers[i] - (1.0 - within));
     }
     return k;
+}
+
+// How far a flame's dab leaps above its place and sways either way, in its own heights and
+// widths; how far it is turned, radians either way.
+const DAB_LEAP: f32 = 0.35;
+const DAB_SWAY: f32 = 0.15;
+const DAB_TURN: f32 = 0.25;
+
+struct DabOutput {
+    @builtin(position) position: vec4<f32>,
+    // The corner's place in the glyph's cell.
+    @location(0) local: vec2<f32>,
+    @location(1) @interpolate(flat) slot: u32,
+    @location(2) @interpolate(flat) color: vec4<f32>,
+}
+
+// Draw `n` of the dab with hash `h`, 0 to 1.
+fn dab_draw(h: u32, n: u32) -> f32 {
+    return hash_phase(scramble(h ^ (n * 0x9e3779b9u)));
+}
+
+// A corner of a flame's dab over the texel at `at` (its column and row, an instance): dab
+// `index / 4`, a strip of four vertices. It stands at its own place in the cell and burns as the
+// caught pixel there does: from that place's catching, under the paint's cover, dying down to its
+// burn-out. Its glyph, heat, size, leap, sway, and turn change at each beat.
+@vertex
+fn dab_vertex(@builtin(vertex_index) index: u32, @location(0) at: vec4<u32>) -> DabOutput {
+    var out: DabOutput;
+    out.position = vec4(0.0, 0.0, 0.0, 1.0);
+    let cell = vec2<i32>(at.xy);
+    let own = burn_texel(cell);
+    let i = burn_look(own) + 4u;
+    let k = index / 4u;
+    let h = seeded_hash(cell + burn.level, k + 1u);
+    let extra = hash_phase(seeded_hash(cell + burn.level, 0u));
+    if burn.looks[i].w <= 0.0 || f32(k) + extra >= burn.dabs {
+        return out;
+    }
+    let place = vec2<f32>(cell) + vec2(dab_draw(h, 1u), dab_draw(h, 2u));
+    let piece = burn_piece(place);
+    let catches = burn_moments(place).x + burn.fray * burn_spread(burn_noise(piece + vec2(57.3, 91.7)));
+    let ends = burn_out_at(place, piece, own.g);
+    if burn.time < catches || burn.time >= ends {
+        return out;
+    }
+    let cover = burn_cover(own, dab_draw(h, 3u), false) * (1.0 - burn_dying(ends));
+    let beat = scramble(h ^ mix32(u32(frame.time * burn.dab_rate + dab_draw(h, 4u) * 4.0)));
+    // Between two of its look's colours.
+    let heat = dab_draw(beat, 1u) * 3.0;
+    let j = i + min(u32(heat), 2u);
+    out.color = mix(burn.looks[j], burn.looks[j + 1u], heat - f32(j - i));
+    out.color.a *= cover;
+    out.slot = cycle_slot(burn.dab_glyphs, beat % max(burn.dab_count, 1u));
+    let scale = burn.dab_size * (0.8 + 0.4 * dab_draw(beat, 2u)) * (0.6 + 0.4 * out.color.a);
+    let sway = DAB_SWAY * (2.0 * dab_draw(beat, 5u) - 1.0);
+    let middle = place + scale * vec2(sway, -DAB_LEAP * dab_draw(beat, 3u));
+    let corner = vec2(f32(index & 1u), f32((index >> 1u) & 1u));
+    out.local = corner * params.cell_size;
+    let d = (corner - 0.5) * scale * burn.texel;
+    let turn = DAB_TURN * (2.0 * dab_draw(beat, 6u) - 1.0);
+    let turned = vec2(cos(turn) * d.x - sin(turn) * d.y, sin(turn) * d.x + cos(turn) * d.y);
+    out.position = clip_from_pixels(burn.origin + middle * burn.texel + turned);
+    return out;
+}
+
+@fragment
+fn dab_fragment(in: DabOutput) -> @location(0) vec4<f32> {
+    return vec4(in.color.rgb, in.color.a * coverage_smooth(in.slot, in.local));
 }

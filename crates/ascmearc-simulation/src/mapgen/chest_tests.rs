@@ -3,31 +3,33 @@
 //! stream, so the rest of the level is the same without them; their loot as the bands' tables
 //! say.
 
+use super::floors_tests::SWEPT;
 use super::*;
 use crate::chest::{Chest, ChestState, roll_contents};
-use crate::content::{ContentFiles, Rarity, TrapId};
+use crate::content::{Rarity, TrapId};
 use crate::object::Stack;
-use crate::test_support::{rig_seed, rigged_stream, stamps};
+use crate::test_support::scene;
+use crate::test_support::{CONTENT, refused_files, rig_level, rig_seed, rigged_stream};
+use std::sync::Arc;
 
-/// The built-in content with every branch's `chests` set to `odds` (a TOML inline table), or
-/// left as the data has it with `None`; without the shared vaults, whose chests are their own
-/// (the Reeve's Strong-room's).
-fn content(odds: Option<&str>) -> Content {
-    let mut files = ContentFiles::builtin();
-    files.remove_shared_vaults();
-    if let Some(odds) = odds {
-        files.edit_table("dungeons", |text| {
-            // A branch's own odds (Hellegeat's) give way to the fixture's.
-            let own: Vec<&str> = (text.lines())
-                .filter(|l| !l.starts_with("chests = "))
-                .collect();
-            (own.join("\n") + "\n").replace(
-                "[dungeon.level]\n",
-                &format!("[dungeon.level]\nchests = {odds}\n"),
-            )
+/// The built-in content without the shared vaults, whose chests are their own (the Reeve's
+/// Strong-room's).
+fn content() -> Arc<Content> {
+    scene("").without_shared_vaults().content()
+}
+
+/// [`content`] with every branch's `chests` set to `odds` (a TOML inline table).
+fn with_odds(odds: &str) -> Arc<Content> {
+    let odds = format!("[dungeon.level]\nchests = {odds}\n");
+    let every = scene("")
+        .without_shared_vaults()
+        .rewrite("dungeons", |text| {
+            // A branch's own odds (Hellegeat's) give way.
+            let lines = text.split_inclusive('\n');
+            let rest: String = lines.filter(|l| !l.starts_with("chests = ")).collect();
+            rest.replace("[dungeon.level]\n", &odds)
         });
-    }
-    Content::load(&files).expect("fixture content")
+    every.content()
 }
 
 /// Whether `level`'s chest on `at` stands on open floor: its eight neighbours walkable and no
@@ -40,12 +42,11 @@ fn stands_clear(level: &LevelTemplate, content: &Content, at: Pos) -> bool {
     open && (level.stairs.iter()).all(|s| s.pos.chebyshev(at) >= chest::AWAY)
 }
 
-/// The first run seed under which level `id`'s chest stream draws its chance (the branch's,
-/// one floor in five by default) as `comes`.
+/// The first run seed under which level `id`'s chest stream draws its chance (the branch's)
+/// as `comes`.
 fn chest_seed(c: &Content, id: &str, comes: bool) -> u64 {
     let (def, depth) = c.branch_level(id).expect("a branch level");
     let chance = def.plan(depth).expect("a floor").chests.chance;
-    assert_eq!(chance, 20, "the default: one floor in five");
     rig_seed(&format!("chests/{id}"), |r| {
         r.chance(u32::from(chance)) == comes
     })
@@ -63,7 +64,7 @@ fn floor_chests<'l>(c: &Content, level: &'l LevelTemplate) -> Vec<(&'l Pos, &'l 
 
 #[test]
 fn a_floor_whose_chest_draw_comes_up_gets_its_count_of_chests() {
-    let c = content(None);
+    let c = content();
     for id in ["depths:1", "depths:3"] {
         let seed = chest_seed(&c, id, true);
         let level = generate(&c, ("showcase", seed), id, None).expect("level");
@@ -73,7 +74,7 @@ fn a_floor_whose_chest_draw_comes_up_gets_its_count_of_chests() {
 
 #[test]
 fn a_floor_whose_chest_draw_fails_gets_none() {
-    let c = content(None);
+    let c = content();
     for id in ["depths:1", "depths:3"] {
         let seed = chest_seed(&c, id, false);
         let level = generate(&c, ("showcase", seed), id, None).expect("level");
@@ -83,7 +84,7 @@ fn a_floor_whose_chest_draw_fails_gets_none() {
 
 #[test]
 fn a_floor_chest_is_shut_of_the_floors_level_and_stands_clear() {
-    let c = content(None);
+    let c = content();
     let shut = c.chest_terrain(ChestState::Shut).expect("chest terrain");
     for id in ["depths:1", "depths:3"] {
         let seed = chest_seed(&c, id, true);
@@ -100,8 +101,8 @@ fn a_floor_chest_is_shut_of_the_floors_level_and_stands_clear() {
 /// any (chance 0), from the same seed.
 fn with_and_without() -> Vec<(LevelTemplate, LevelTemplate)> {
     let (with, without) = (
-        content(Some("{ chance = 100, count = [2, 3] }")),
-        content(Some("{ chance = 0 }")),
+        with_odds("{ chance = 100, count = [2, 3] }"),
+        with_odds("{ chance = 0 }"),
     );
     (["depths:2", "depths:4"].iter())
         .map(|id| {
@@ -115,7 +116,7 @@ fn with_and_without() -> Vec<(LevelTemplate, LevelTemplate)> {
 
 #[test]
 fn a_levels_terrain_is_the_same_without_its_chests_but_under_them() {
-    let c = content(None);
+    let c = content();
     for (level, plain) in with_and_without() {
         for (p, t) in level.terrain.iter() {
             if level.chests.contains_key(&p) {
@@ -130,7 +131,7 @@ fn a_levels_terrain_is_the_same_without_its_chests_but_under_them() {
 
 #[test]
 fn a_levels_creatures_objects_traps_and_locks_are_the_same_without_its_chests() {
-    let c = content(None);
+    let c = content();
     for (level, plain) in with_and_without() {
         // A mimic standing in for a chest is the one creature more
         // (`a_mimic_stands_in_for_a_chest_carrying_its_loot`).
@@ -157,23 +158,15 @@ fn a_levels_creatures_objects_traps_and_locks_are_the_same_without_its_chests() 
 }
 
 #[test]
-fn two_chests_never_touch() {
-    for (level, _) in with_and_without() {
-        let touch = |a: &Pos, b: &Pos| a != b && a.chebyshev(*b) <= 1;
-        let keys: Vec<&Pos> = level.chests.keys().collect();
-        assert!(
-            keys.iter().all(|a| keys.iter().all(|b| !touch(a, b))),
-            "{}",
-            level.id
-        );
-    }
-}
-
-#[test]
-fn a_level_with_chests_is_still_valid() {
-    let c = content(Some("{ chance = 100, count = [2, 3] }"));
-    for (level, _) in with_and_without() {
-        assert_eq!(connect::validate(&level, &c), Ok(()), "{}", level.id);
+fn two_chests_never_touch_and_leave_the_level_valid() {
+    let c = with_odds("{ chance = 100, count = [2, 3] }");
+    for id in ["depths:2", "depths:4"] {
+        let two = |_, l: &LevelTemplate| floor_chests(&c, l).len() > 1;
+        let (_, level) = rig_level(&c, ("showcase", id), None, two);
+        let at: Vec<Pos> = level.chests.keys().copied().collect();
+        let apart = |a: &Pos| at.iter().all(|b| b == a || b.chebyshev(*a) > 1);
+        assert!(at.iter().all(apart), "{id}: {at:?}");
+        assert_eq!(connect::validate(&level, &c), Ok(()), "{id}");
     }
 }
 
@@ -205,7 +198,7 @@ fn drawn(lock: u32, trap: u32) -> Rng {
 
 #[test]
 fn a_chest_is_locked_when_its_lock_draw_falls_under_the_bands_chance() {
-    let c = content(None);
+    let c = content();
     let locked = u32::from(c.chests().band("coffer").expect("coffer").locked);
     let at = Pos::new(1, 1);
     let (level, _) = laid(&c, drawn(locked - 1, 99), &[]);
@@ -216,7 +209,7 @@ fn a_chest_is_locked_when_its_lock_draw_falls_under_the_bands_chance() {
 
 #[test]
 fn a_chest_is_trapped_hidden_when_its_trap_draw_falls_under_the_bands_chance() {
-    let c = content(None);
+    let c = content();
     let trapped = u32::from(c.chests().band("coffer").expect("coffer").trapped);
     let arrow = c.trap_id("arrow").expect("arrow");
     let at = Pos::new(1, 1);
@@ -230,7 +223,7 @@ fn a_chest_is_trapped_hidden_when_its_trap_draw_falls_under_the_bands_chance() {
 
 #[test]
 fn a_branch_without_traps_draws_the_same_for_its_chests() {
-    let c = content(None);
+    let c = content();
     let trapped = u32::from(c.chests().band("coffer").expect("coffer").trapped);
     let arrow = c.trap_id("arrow").expect("arrow");
     let (a, ra) = laid(&c, drawn(0, trapped - 1), &[arrow]);
@@ -242,7 +235,7 @@ fn a_branch_without_traps_draws_the_same_for_its_chests() {
 
 #[test]
 fn a_branch_without_traps_traps_no_chest() {
-    let c = content(None);
+    let c = content();
     let trapped = u32::from(c.chests().band("coffer").expect("coffer").trapped);
     let (level, _) = laid(&c, drawn(0, trapped - 1), &[]);
     assert!(!level.traps.contains_key(&Pos::new(1, 1)));
@@ -253,101 +246,45 @@ fn a_branch_without_traps_traps_no_chest() {
 /// nor trapped; the chest stream draws the same.
 #[test]
 fn a_mimic_stands_in_for_a_chest_carrying_its_loot() {
-    // The bands' `mimic` chance set to `percent`.
     let with = |percent: u8| {
-        let mut files = ContentFiles::builtin();
-        let mimic = format!("mimic = {percent}");
-        files.edit_table("chests", |text| {
-            let mut out = String::new();
-            for line in text.lines() {
-                let line = if line.starts_with("mimic = ") {
+        let mimic = format!("mimic = {percent}\n");
+        let bands = scene("").without_shared_vaults().rewrite("chests", |text| {
+            let line = |l| {
+                if str::starts_with(l, "mimic = ") {
                     &mimic
                 } else {
-                    line
-                };
-                out.push_str(line);
-                out.push('\n');
-            }
-            out
+                    l
+                }
+            };
+            text.split_inclusive('\n').map(line).collect()
         });
-        Content::load(&files).expect("fixture content")
+        bands.content()
     };
     let (chests, mimics) = (with(0), with(100));
-    let shut = chests
-        .chest_terrain(ChestState::Shut)
-        .expect("chest terrain");
-    let level = generate(&chests, ("showcase", 3), "depths:1", None).expect("level");
+    let arrow = [chests.trap_id("arrow").expect("arrow")];
     let at = Pos::new(1, 1);
-    let arrow = chests.trap_id("arrow").expect("arrow");
-    for seed in 0..20 {
-        let (mut a, mut b) = (level.clone(), level.clone());
-        let (mut ra, mut rb) = (Rng::chests(seed, "x"), Rng::chests(seed, "x"));
-        chest::lay(
-            &mut a,
-            &chests,
-            &mut ra,
-            (at, shut),
-            (
-                &[arrow],
-                &Visit::default(),
-                &mut std::collections::BTreeSet::new(),
-            ),
-        );
-        chest::lay(
-            &mut b,
-            &mimics,
-            &mut rb,
-            (at, shut),
-            (
-                &[arrow],
-                &Visit::default(),
-                &mut std::collections::BTreeSet::new(),
-            ),
-        );
-        assert_eq!(ra, rb, "seed {seed}: the same draws");
-        let mimic = b.creatures.last().expect("a mimic");
-        assert_eq!(mimic.pos, at);
-        let want = format!("mimic_{}", level.item_level);
-        assert_eq!(
-            mimics.creature(mimic.creature).id,
-            want,
-            "the floor's level"
-        );
-        assert_eq!(
-            mimic.carry, a.chests[&at].holds,
-            "seed {seed}: the chest's loot"
-        );
-        assert!(!b.chests.contains_key(&at) && b.terrain[at] == level.terrain[at]);
-        assert!(!b.locks.contains_key(&at) && !b.traps.contains_key(&at));
-    }
+    // Locked and trapped, were it a chest.
+    let (a, ra) = laid(&chests, drawn(0, 0), &arrow);
+    let (b, rb) = laid(&mimics, drawn(0, 0), &arrow);
+    assert!(a.locks.contains_key(&at) && a.traps.contains_key(&at));
+    assert_eq!(ra, rb, "the same draws");
+    let mimic = b.creatures.last().expect("a mimic");
+    assert_eq!(mimic.pos, at);
+    let want = format!("mimic_{}", b.item_level);
+    assert_eq!(mimics.creature(mimic.creature).id, want);
+    assert_eq!(mimic.carry, a.chests[&at].holds, "the chest's loot");
+    assert!(!b.chests.contains_key(&at) && !mimics.terrain(b.terrain[at]).is_shut_chest());
+    assert!(!b.locks.contains_key(&at) && !b.traps.contains_key(&at));
 }
 
 #[test]
-fn a_floor_at_depth_eight_lays_banded_chests() {
-    let c = content(Some("{ chance = 100 }"));
-    let level = generate(&c, ("showcase", 0), "depths:8", None).expect("level");
-    assert!(!level.chests.is_empty());
-    for chest in level.chests.values() {
-        assert_eq!(chest.level, 8);
-        let band = c.chests().band_of(chest.level).expect("band");
-        assert_eq!(band.id, "banded_chest");
-        assert!(!chest.holds.is_empty(), "2d3 + 1 items and a purse");
-    }
-}
-
-#[test]
-fn a_chest_rolls_the_table_of_the_last_band_its_level_reaches() {
-    let c = content(None);
-    let band = |level: u8| c.chests().band_of(level).expect("band").id.as_str();
-    let bands = [(1, "coffer"), (2, "coffer"), (3, "chest"), (4, "chest")];
-    let deeper = [
-        (5, "hutch"),
-        (7, "hutch"),
-        (8, "banded_chest"),
-        (9, "banded_chest"),
-    ];
-    for (level, want) in bands.into_iter().chain(deeper) {
-        assert_eq!(band(level), want, "level {level}");
+fn a_chest_is_of_the_last_band_its_level_reaches() {
+    let rules = CONTENT.chests();
+    let band = |level: u8| rules.band_of(level).expect("band").id.as_str();
+    assert!(rules.bands.len() > 1);
+    for two in rules.bands.windows(2) {
+        assert_eq!(band(two[1].from - 1), two[0].id);
+        assert_eq!(band(two[1].from), two[1].id);
     }
 }
 
@@ -381,7 +318,7 @@ fn first_find(c: &Content, level: u8, mut rng: Rng) -> Stack {
 
 #[test]
 fn a_grade_draw_under_the_bands_magic_makes_the_find_magic() {
-    let c = content(None);
+    let c = content();
     let magic = u32::from(c.chests().band("hutch").expect("hutch").loot.magic);
     let rare = u32::from(c.chests().band("hutch").expect("hutch").loot.rare);
     let rng = graded(&c, 5, |g| (rare..magic).contains(&g));
@@ -390,7 +327,7 @@ fn a_grade_draw_under_the_bands_magic_makes_the_find_magic() {
 
 #[test]
 fn a_grade_draw_under_the_bands_rare_makes_the_find_rare() {
-    let c = content(None);
+    let c = content();
     let rare = u32::from(c.chests().band("hutch").expect("hutch").loot.rare);
     assert!(rare > 0);
     let rng = graded(&c, 5, |g| g < rare);
@@ -401,67 +338,46 @@ fn a_grade_draw_under_the_bands_rare_makes_the_find_rare() {
     );
 }
 
+/// (Its lock, trap, and what its legend puts in it: `floors_tests.rs`.)
 #[test]
-fn the_ascmearc_s_vaults_bring_their_chests_of_the_floor_s_level() {
-    let c = content(None);
-    // Each vault, the floor it is pinned to, and how many of its chests are locked and trapped.
-    let vaults = [
-        ("drakes_hoard", "fyrdelf:12", 2, 1),
-        ("robbers_hoard", "wulfeshol:4", 1, 1),
-        ("captains_hall", "brocenburg:4", 1, 0),
-        ("still_room", "wyrtholm:4", 0, 0),
-        ("kobolds_cache", "lytelscraef:3", 0, 0),
-    ];
-    for (id, floor, locked, trapped) in vaults {
-        let vault = (c.vaults().iter()).find(|v| v.id() == id).expect(id);
-        assert!(!vault.template.chests.is_empty(), "{id} holds chests");
-        for seed in [1, 2] {
-            let level = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
-            let again = generate(&c, ("ascmearc", seed), floor, Some("ascmearc")).expect(floor);
-            assert_eq!(level.chests, again.chests, "{floor} is deterministic");
-            let (at, turn) = stamps(&level, vault)[0];
-            let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
-            let (mut locks, mut traps) = (0, 0);
-            for (p, own) in &vault.turned(turn).template.chests {
-                let chest = &level.chests[&shift(*p)];
-                assert_eq!(
-                    chest.level,
-                    c.item_level(floor, 0),
-                    "{id}: the floor's level"
-                );
-                assert!(
-                    !chest.holds.is_empty(),
-                    "{id}: a chest at {p} holds something"
-                );
-                if !own.holds.is_empty() {
-                    assert_eq!(chest.holds, own.holds, "{id}: what its legend says");
-                }
-                locks += usize::from(level.locks.contains_key(&shift(*p)));
-                traps += usize::from(level.traps.contains_key(&shift(*p)));
-            }
-            assert_eq!((locks, traps), (locked, trapped), "{id} on {floor}");
+fn a_vault_s_chest_is_of_the_floor_s_level_and_never_empty() {
+    let mut chests = 0;
+    for f in SWEPT.iter() {
+        for (p, chest) in f.level.chests.iter().filter(|(p, _)| f.stamped[**p]) {
+            let id = &f.level.id;
+            assert_eq!(chest.level, CONTENT.item_level(id, 0), "{id}: {p}");
+            assert!(!chest.holds.is_empty(), "{id}: {p}");
+            chests += 1;
         }
     }
+    assert!(chests > 0);
 }
 
 #[test]
 fn a_vault_s_chests_are_the_floor_s_and_never_a_mimic() {
-    let attempt = |legend: &str, kind: &str| {
-        let mut files = ContentFiles::builtin();
-        let vault = format!(
+    let path = "vaults/test_vault.toml";
+    let vault = |legend: &str, kind: &str| {
+        format!(
             "name = \"V\"\n{kind}map = '''\n#+###\n#..C#\n#####\n'''\n[legend]\n\"C\" = {legend}\n"
-        );
-        files.insert("vaults/test_vault.toml", &vault);
-        Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
+        )
     };
     let ok = "{ terrain = \"chest\", locked = true, trap = \"arrow\" }";
-    assert_eq!(attempt(ok, ""), Ok(()));
-    let err = attempt("{ terrain = \"chest\", chest = 7 }", "").unwrap_err();
-    assert!(err.contains("of the floor's level"), "{err}");
-    let err = attempt("{ terrain = \"chest\", chest = \"hutch\" }", "").unwrap_err();
-    assert!(err.contains("of the floor's level"), "{err}");
-    let err = attempt("{ terrain = \"floor\", chest = 1, mimic = true }", "").unwrap_err();
-    assert!(err.contains("cannot place a mimic"), "{err}");
-    let err = attempt("\"chest\"", "kind = \"outdoor\"\n").unwrap_err();
-    assert!(err.contains("outdoor vault cannot hold chests"), "{err}");
+    assert!(scene("").file(path, &vault(ok, "")).load().is_ok());
+    let own = "of the floor's level";
+    let mimic = "{ terrain = \"floor\", chest = 1, mimic = true }";
+    let outdoor = "kind = \"outdoor\"\n";
+    refused_files(&[
+        (path, vault("{ terrain = \"chest\", chest = 7 }", ""), own),
+        (
+            path,
+            vault("{ terrain = \"chest\", chest = \"hutch\" }", ""),
+            own,
+        ),
+        (path, vault(mimic, ""), "cannot place a mimic"),
+        (
+            path,
+            vault("\"chest\"", outdoor),
+            "outdoor vault cannot hold chests",
+        ),
+    ]);
 }

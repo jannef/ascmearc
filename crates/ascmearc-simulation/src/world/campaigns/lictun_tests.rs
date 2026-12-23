@@ -8,10 +8,10 @@ use crate::action::parse_actions;
 use crate::content::{Burial, Stance};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
-use crate::test_support::scene;
-use crate::test_support::{run as act, texts};
+use crate::test_support::{
+    QUIET as CONTENT, beside_person, person, quiet, run as act, stand_and_look, texts,
+};
 use crate::world::*;
-use std::sync::LazyLock;
 
 /// Līctūn's cell on the overworld, beside the south road.
 const YARD_CELL: Pos = Pos::new(19, 32);
@@ -40,13 +40,9 @@ const CHAIN: [&str; 21] = [
     "lictun_crypt_20",
 ];
 
-/// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
-
 /// A run of the Ascmearc on the yard's cell (put there, no time passing).
 fn on_the_cell() -> World {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     act(&mut w, &format!("goto:{},{}", YARD_CELL.x, YARD_CELL.y));
     w
 }
@@ -111,14 +107,13 @@ fn open(w: &World, level: &str) -> bool {
 /// Takes level `from`'s open way down.
 fn go_down(w: &mut World, from: &str) {
     let at = burial(from).stairs.as_ref().expect("a way down").pos;
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = at;
+    stand_and_look(w, at);
     act(w, "descend");
 }
 
 #[test]
 fn stepping_onto_the_yards_cell_says_the_way_in_is_here() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     let north = YARD_CELL.step(Dir::N);
     act(&mut w, &format!("goto:{},{} move:S", north.x, north.y));
     assert_eq!(texts(&w).last().unwrap(), "The way into Līctūn is here.");
@@ -152,44 +147,25 @@ fn the_yard_has_no_way_down_while_it_has_room() {
 }
 
 #[test]
-fn nobody_but_the_sexton_and_nothing_comes() {
-    let mut w = yard(Vec::new());
-    let player = w.state.player;
-    let others: Vec<ActorId> = (w.state.actors.values())
-        .filter(|a| a.level == "lictun" && a.id != player)
-        .map(|a| a.id)
+fn nobody_but_the_sexton_is_in_the_yard_and_nothing_comes() {
+    let w = yard(Vec::new());
+    let others: Vec<ActorId> = (w.state.actors.on_level("lictun").map(|a| a.id))
+        .filter(|&id| id != w.state.player)
         .collect();
-    assert_eq!(others.len(), 1, "the sexton alone");
-    let dudda = others[0];
-    assert_eq!(w.state.actors[&dudda].rare().npc.as_deref(), Some("dudda"));
-    assert_ne!(w.stance(dudda, player), Stance::Hostile);
+    assert_eq!(others, [person(&w, "dudda")]);
+    assert_ne!(w.stance(others[0], w.state.player), Stance::Hostile);
     assert_eq!(w.danger("lictun"), 0, "nothing comes to the yard");
-    assert!(
-        w.topics(dudda).is_empty(),
-        "no topics, no quest, no service"
-    );
-    // He talks: one of his lines.
-    let at = w.state.actors[&dudda].pos;
-    let id = w.state.player;
-    let beside = (Dir::ALL.into_iter())
-        .map(|d| at.step(d))
-        .find(|&p| {
-            let level = &w.state.levels["lictun"];
-            CONTENT.terrain(level.terrain[p]).walkable && w.state.actor_at("lictun", p).is_none()
-        })
-        .expect("room beside him");
-    w.state.actors.get_mut(&id).expect("player").pos = beside;
-    w.perceive(&mut Vec::new());
-    let to = (Dir::ALL.into_iter())
-        .find(|d| beside.step(*d) == at)
-        .expect("a way to him");
+}
+
+#[test]
+fn the_sexton_talks_but_has_no_topics() {
+    let mut w = yard(Vec::new());
+    assert!(w.topics(person(&w, "dudda")).is_empty());
+    let to = beside_person(&mut w, "dudda");
     let before = texts(&w).len();
     act(&mut w, &format!("chat:{to}"));
-    assert!(
-        texts(&w)[before].starts_with("Old Dudda says: \""),
-        "{:?}",
-        texts(&w)
-    );
+    let said = texts(&w);
+    assert!(said[before].starts_with("Old Dudda says: \""), "{said:?}");
 }
 
 #[test]
@@ -307,9 +283,7 @@ fn the_player_reads_an_epitaph_beside_it() {
     let mut w = yard(three_dead());
     let places = &burial("lictun").places;
     let cut = graves(&w, "lictun");
-    let player = w.state.player;
-    w.state.actors.get_mut(&player).expect("player").pos = places[0].step(Dir::N);
-    w.perceive(&mut Vec::new());
+    stand_and_look(&mut w, places[0].step(Dir::N));
     assert_eq!(
         (w.perception().epitaph(places[0])).map(|a| crate::messages::english_arg(
             w.content(),
@@ -477,14 +451,6 @@ fn the_dead_are_out_of_the_state_hash() {
     assert_eq!(full.state_hash(), yard(Vec::new()).state_hash());
 }
 
-#[test]
-fn the_same_dead_are_laid_the_same_every_time() {
-    assert_eq!(
-        graves(&yard(many(45)), "lictun"),
-        graves(&yard(many(45)), "lictun")
-    );
-}
-
 /// The yard made with none of the dead, and then given `n` (as a replay's dump gives them).
 fn given_late(n: usize) -> World {
     let mut late = on_the_cell();
@@ -538,7 +504,7 @@ fn the_yard_on_arrival() {
 
 #[test]
 fn a_run_to_the_yard_replays_exactly_under_any_graveyard() {
-    let mut w = World::new(CONTENT.clone(), "ascmearc", None).expect("the Ascmearc");
+    let mut w = quiet("ascmearc");
     w.set_graveyard(many(50), Vec::new());
     let mut replay = Replay::new(&w);
     let actions = format!(

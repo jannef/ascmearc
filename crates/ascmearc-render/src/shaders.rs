@@ -252,7 +252,14 @@ pub(crate) mod tests {
         for (name, source) in modules() {
             let module = compile(name, &source);
             let wanted: &[&str] = match name {
-                "console" => &["fullscreen", "fragment", "sheen_vertex", "sheen_fragment"],
+                "console" => &[
+                    "fullscreen",
+                    "dab_vertex",
+                    "dab_fragment",
+                    "fragment",
+                    "sheen_vertex",
+                    "sheen_fragment",
+                ],
                 "tint" | "frost" | "picture" => &["fullscreen", "fragment"],
                 "glow" => &["vertex", "halo", "glints"],
                 "bloom" => &[

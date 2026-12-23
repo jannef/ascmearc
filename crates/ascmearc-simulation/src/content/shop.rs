@@ -216,10 +216,11 @@ impl Shops {
         self.chance > 0 && !self.defs.is_empty() && !self.names.is_empty()
     }
 
-    /// Whether `stack` is traded at all: it is worth something (by what it is made of: a loose
-    /// gem by its gem), and it is not the currency.
+    /// Whether `stack` is traded at all: its kind is worth something, even if this one, as it is
+    /// made, rounds to 0 (a piece of wood), or it is by its gem; and it is not the currency.
     pub fn trades(&self, content: &Content, stack: &Stack) -> bool {
-        stack.object != self.currency && stack.value(content) > 0
+        stack.object != self.currency
+            && (content.object(stack.object).value > 0 || stack.value(content) > 0)
     }
 
     /// Whether a shop of kind `kind` stocks `object` when it is generated: it is worth
@@ -338,7 +339,7 @@ impl Shops {
 
     /// What a shop of kind `kind` asks for `stack`, in gold, from a buyer with `favour` (percent
     /// in their favour, [`MAX_FAVOUR`] at most either way): its value times the markup, less the
-    /// favour, rounded up; at least 1 for anything traded, 0 for anything that is not.
+    /// favour, rounded up; at least 1 for each one traded, 0 for anything that is not.
     /// With `offer`, the one place a price is made.
     pub fn price(&self, content: &Content, kind: ShopId, stack: &Stack, favour: i32) -> u32 {
         if !self.trades(content, stack) {
@@ -346,7 +347,9 @@ impl Shops {
         }
         let base = self.base(content, stack) * u64::from(self.get(kind).markup);
         let percent = u64::from((100 - favour.clamp(-MOST_FAVOUR, MOST_FAVOUR)).unsigned_abs());
-        let price = (base * percent).div_ceil(10_000).max(1);
+        let price = (base * percent)
+            .div_ceil(10_000)
+            .max(u64::from(stack.count));
         u32::try_from(price).unwrap_or(u32::MAX)
     }
 
@@ -664,9 +667,28 @@ mod tests {
         assert_eq!(asked, [2, 5, 18]);
         let offered = [1, 3, 12].map(|n| shops.offer(&c, store, &arrows(n), 0));
         assert_eq!(offered, [0, 0, 3]);
-        // Anything traded costs at least 1; junk is not for sale.
-        assert_eq!(shops.price(&c, store, &arrows(1), MOST_FAVOUR), 1);
-        assert_eq!(shops.price(&c, store, &stack("rock", 1), 0), 0);
+        // Each one traded costs at least 1, alone or in a stack, and one worth 0 as it is made
+        // sells for nothing; junk is not for sale.
+        let made =
+            |of: &str, n| crate::piece::make(&c, c.material_id(of).expect(of), n).expect("pieces");
+        assert_eq!(
+            (made("wood", 8).worth(&c), made("steel", 1).worth(&c)),
+            (0, 1)
+        );
+        for (goods, favour, asked, offered) in [
+            (arrows(1), MOST_FAVOUR, 1, 0),
+            (arrows(12), MOST_FAVOUR, 12, 6),
+            (made("wood", 1), 0, 1, 0),
+            (made("wood", 8), 0, 8, 0),
+            (made("wood", 8), -MOST_FAVOUR, 8, 0),
+            (stack("rock", 8), 0, 0, 0),
+        ] {
+            let prices = (
+                shops.price(&c, store, &goods, favour),
+                shops.offer(&c, store, &goods, favour),
+            );
+            assert_eq!(prices, (asked, offered), "{goods:?} at {favour}");
+        }
     }
 
     #[test]

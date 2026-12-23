@@ -96,13 +96,14 @@ and the licence files, and its `pages` job deploys them on every `v*` tag (by ha
 
 ## Logs and crash reports
 
-Desktop only. Each run writes `ascmearc-<UTC>.log` (the last few kept) in `<data dir>/ascmearc/logs`
-(macOS `~/Library/Application Support/ascmearc/logs`, Linux `~/.local/share/ascmearc/logs`,
-Windows `%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes `crash-<UTC>.txt` beside them and
-prints its path; every panic is also an error line in the log. A thread that catches its own
-panic and goes on (the surface's terrain worker, the music's helpers) leaves only that line. The
+Desktop only. Each run but a `--capture` or a `--clip` (their lines and panics go to the console
+alone) writes `ascmearc-<UTC>.log` (the last few kept) in `<data dir>/ascmearc/logs` (macOS
+`~/Library/Application Support/ascmearc/logs`, Linux `~/.local/share/ascmearc/logs`, Windows
+`%LOCALAPPDATA%\ascmearc\data\logs`). A panic writes `crash-<UTC>.txt` beside them and prints its
+path; every panic is also an error line in the log. A thread that catches its own panic and goes on
+(the surface's terrain worker, the music's helpers) leaves only that line. The
 sound's panics end the sound for the run and write a report titled a problem report; the player
 is told "a problem was reported", not that the game crashed. `ASCMEARC_CRASH_TEST=1 cargo run -p
 ascmearc-app` panics on purpose. The files: `crates/ascmearc/src/logging.rs`; the host puts the
 `tracing` lines into the file. The release `.exe` on Windows has no console (`windows_subsystem`), so
-the log file is the only log there; a debug build keeps its console.
+the log file is the only log there, and a capture tells nothing; a debug build keeps its console.

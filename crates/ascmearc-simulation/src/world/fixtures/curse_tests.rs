@@ -4,9 +4,9 @@
 //! whole cursed level; frozen floors catching up; Consecrate lifting a room or a level.
 
 use crate::alignment::Score;
-use crate::content::{CreatureId, CreatureSpawn};
+use crate::content::CreatureSpawn;
 use crate::dump::{self, Layer};
-use crate::test_support::{Scene, builtin, run, scene, times_said};
+use crate::test_support::{Scene, refused, run, scene, times_said};
 use crate::world::*;
 
 /// A hall, 30 wide, with a cursed room over x 10 to 19. Lit, so the player sees all of it.
@@ -98,13 +98,13 @@ fn undead(w: &World) -> crate::content::FactionId {
 
 #[test]
 fn a_rise_is_refused_with_a_bad_time_or_faction() {
-    let rise = "rise = { faction = \"undead\", after = \"2m\" }";
-    let load = |row: &str| scene("").edit("room_effects", rise, row).load();
-    assert!(load(rise).is_ok());
-    // A time that does not parse.
-    assert!(load(&rise.replace("2m", "soon")).is_err());
-    // An unknown faction is refused once the factions load.
-    assert!(load(&rise.replace("undead", "nobody")).is_err());
+    let after = "rise = { faction = \"undead\", after = \"2m\" }";
+    let soon = after.replace("2m", "soon");
+    let nobody = after.replace("undead", "nobody");
+    refused(&[
+        ("room_effects", after, &soon, "bad duration `soon`"),
+        ("room_effects", after, &nobody, "unknown faction `nobody`"),
+    ]);
 }
 
 #[test]
@@ -193,48 +193,45 @@ fn the_dead_outside_and_the_undead_never_rise() {
     assert!(w.risings().is_empty());
 }
 
+/// Undead of a faction of their own: two of level 4, one of 8, a unique of 6, and one of 6 that
+/// only the Ascmearc has.
 #[test]
-fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
-    let content = builtin();
-    let undead = content.factions().id("undead").expect("undead");
-    let level_of = |c: CreatureId| content.creature(c).level;
-    let view = content.view("ascmearc");
-    let highest = (view.creatures())
-        .filter(|(_, d)| d.faction == Some(undead) && !d.unique)
-        .map(|(_, d)| d.level)
-        .max()
-        .expect("undead");
-    let top = rise_candidates(view, undead, u8::MAX);
-    assert!(!top.is_empty() && top.iter().all(|&c| level_of(c) == highest));
-    // Every level gets the nearest: none nearer than what is picked.
-    for level in 0..=u8::MAX {
-        let picked = rise_candidates(view, undead, level);
-        let d = level_of(picked[0]).abs_diff(level);
-        assert!(picked.iter().all(|&c| level_of(c).abs_diff(level) == d));
-        // On a tie the lower level.
-        let lower = level.checked_sub(d).filter(|_| d > 0);
-        if let Some(lower) = lower {
-            let has_lower = !rise_candidates(view, undead, lower).is_empty()
-                && rise_candidates(view, undead, lower)
-                    .iter()
-                    .all(|&c| level_of(c) == lower);
-            if has_lower {
-                assert!(
-                    picked.iter().all(|&c| level_of(c) == lower),
-                    "level {level}"
-                );
-            }
-        }
+fn the_nearest_level_stands_in_when_none_has_the_dead_s_the_lower_on_a_tie() {
+    let row = |id: &str, level: u8, more: &str| {
+        format!(
+            "[[creature]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"z\"\nfg = \"#a0a0a0\"\n\
+             weight = 1000\nfaction = \"risers\"\nlevel = {level}\n{more}"
+        )
+    };
+    let shared = [
+        row("riser_a", 4, ""),
+        row("riser_b", 4, ""),
+        row("riser_c", 8, ""),
+        row("riser_unique", 6, "unique = true\n"),
+    ];
+    let factions = "[[faction]]\nid = \"risers\"\nname = \"risers\"\n";
+    let content = (scene("").file("data/factions/zz_risers.toml", factions))
+        .file("data/creatures/zz_risers.toml", &shared.concat())
+        .file(
+            "campaigns/ascmearc/data/creatures/zz_riser.toml",
+            &row("riser_own", 6, ""),
+        )
+        .content();
+    let risers = content.factions().id("risers").expect("risers");
+    let rise = |campaign: &str, level: u8| -> Vec<&str> {
+        let risen = rise_candidates(content.view(campaign), risers, level).into_iter();
+        risen.map(|c| content.creature(c).id.as_str()).collect()
+    };
+    for (level, want) in [
+        (0, &["riser_a", "riser_b"][..]),
+        (4, &["riser_a", "riser_b"]),
+        (6, &["riser_a", "riser_b"]), // As near to 8.
+        (7, &["riser_c"]),
+        (u8::MAX, &["riser_c"]),
+    ] {
+        assert_eq!(rise("showcase", level), want, "level {level}");
     }
-    // A campaign's own undead join only in that campaign.
-    let own = (content.creature_defs().iter()).find(|d| {
-        d.faction == Some(undead) && !d.unique && d.campaign.as_deref() == Some("ascmearc")
-    });
-    if let Some(own) = own {
-        let id = content.creature_id(&own.id).expect("id");
-        assert!(rise_candidates(content.view("ascmearc"), undead, own.level).contains(&id));
-        assert!(!rise_candidates(content.view("showcase"), undead, own.level).contains(&id));
-    }
+    assert_eq!(rise("ascmearc", 6), ["riser_own"], "its campaign's own");
 }
 
 #[test]

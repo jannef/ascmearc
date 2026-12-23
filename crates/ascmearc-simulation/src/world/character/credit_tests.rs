@@ -2,7 +2,7 @@
 //! by any hand or of anything: the experience, the tallies, the alignment's judgement (a
 //! peaceful's death too); an ally's kill in full; never a death out of sight.
 
-use crate::test_support::scene;
+use crate::test_support::{actor_at, scene, wear};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -20,23 +20,11 @@ fn world(wearing: bool) -> World {
         .seed(3)
         .world();
     if wearing {
-        let content = w.content().clone();
-        let stack = content.unique(AMULET).expect(AMULET).stack.clone();
-        let me = w.player_mut();
-        me.edit(&content).inventory.push(stack, &content);
-        let item = me.inventory.len() - 1;
-        let slot = content.slot_id("neck").expect("slot");
-        let taken = crate::equipment::slots_taken(&content, me.inventory[item].object, slot);
-        me.edit(&content).inventory.put_on(&taken, item, &content);
-    };
+        let amulet = w.content().unique(AMULET).expect(AMULET).stack.clone();
+        let me = w.state.player;
+        wear(&mut w, me, amulet);
+    }
     w
-}
-
-fn at(w: &World, x: i32, y: i32) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == Pos::new(x, y))
-        .map(|a| a.id)
-        .expect("someone there")
 }
 
 fn kill(w: &mut World, id: ActorId, harm: Harm) {
@@ -55,17 +43,17 @@ fn score(w: &World) -> i32 {
 fn a_monsters_kill_the_wearer_sees_is_theirs() {
     // Without it, a rat's kill earns the player nothing.
     let mut w = world(false);
-    let (kobold, rat) = (at(&w, 3, 1), at(&w, 5, 1));
+    let (kobold, rat) = (actor_at(&w, 3, 1), actor_at(&w, 5, 1));
     kill(&mut w, kobold, Harm::Actor(rat));
     assert_eq!(w.player_xp(), 0);
     assert_eq!(kobolds_killed(&w), 0);
     // With it, the experience (the first-kill bonus too) and the tally, as their own blow's.
     let mut own = world(false);
     let player = own.state.player;
-    let kobold = at(&own, 3, 1);
+    let kobold = actor_at(&own, 3, 1);
     kill(&mut own, kobold, Harm::Actor(player));
     let mut w = world(true);
-    let (kobold, rat) = (at(&w, 3, 1), at(&w, 5, 1));
+    let (kobold, rat) = (actor_at(&w, 3, 1), actor_at(&w, 5, 1));
     kill(&mut w, kobold, Harm::Actor(rat));
     assert!(w.player_xp() > 0);
     assert_eq!(w.player_xp(), own.player_xp(), "as their own kill");
@@ -76,16 +64,16 @@ fn a_monsters_kill_the_wearer_sees_is_theirs() {
 #[test]
 fn a_death_of_anything_seen_is_theirs_and_one_unseen_is_not() {
     let mut w = world(true);
-    let kobold = at(&w, 3, 1);
+    let kobold = actor_at(&w, 3, 1);
     kill(&mut w, kobold, Harm::Place);
     let after_one = w.player_xp();
     assert!(after_one > 0, "an altar's kill");
-    let rat = at(&w, 5, 1);
+    let rat = actor_at(&w, 5, 1);
     let now = w.state.time;
     kill(&mut w, rat, Harm::Starving(now));
     assert!(w.player_xp() > after_one, "starving");
     // Behind the wall, unseen: nothing.
-    let hidden = at(&w, 1, 3);
+    let hidden = actor_at(&w, 1, 3);
     let before = w.player_xp();
     kill(&mut w, hidden, Harm::Place);
     assert_eq!(w.player_xp(), before);
@@ -95,12 +83,12 @@ fn a_death_of_anything_seen_is_theirs_and_one_unseen_is_not() {
 #[test]
 fn a_peacefuls_death_weighs_on_the_wearer() {
     let mut w = world(false);
-    let (gardener, rat) = (at(&w, 8, 1), at(&w, 5, 1));
+    let (gardener, rat) = (actor_at(&w, 8, 1), actor_at(&w, 5, 1));
     let before = score(&w);
     kill(&mut w, gardener, Harm::Actor(rat));
     assert_eq!(score(&w), before, "none of theirs");
     let mut w = world(true);
-    let (gardener, rat) = (at(&w, 8, 1), at(&w, 5, 1));
+    let (gardener, rat) = (actor_at(&w, 8, 1), actor_at(&w, 5, 1));
     let before = score(&w);
     kill(&mut w, gardener, Harm::Actor(rat));
     assert!(score(&w) < before, "the blame is theirs too");
@@ -118,13 +106,13 @@ fn an_allys_kill_pays_in_full() {
             AllySource::Summoned { spell: None },
             None,
         );
-        let kobold = at(&w, 3, 1);
+        let kobold = actor_at(&w, 3, 1);
         kill(&mut w, kobold, Harm::Actor(ally));
         w.player_xp()
     };
     let mut own = world(false);
     let player = own.state.player;
-    let kobold = at(&own, 3, 1);
+    let kobold = actor_at(&own, 3, 1);
     kill(&mut own, kobold, Harm::Actor(player));
     assert!(ally_kill(false) < own.player_xp(), "the ally's share");
     assert_eq!(ally_kill(true), own.player_xp(), "in full");
