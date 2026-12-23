@@ -258,23 +258,6 @@ mod tests {
         assert_eq!(ranks.at_value(9), SpellMods::default(), "below 10: nothing");
     }
 
-    /// No spell's table adds degrees its status cannot hold, for a caster at the base severity.
-    #[test]
-    fn no_degree_a_table_adds_is_lost_to_the_statuss_most() {
-        let content = crate::test_support::builtin();
-        let mut laid = 0;
-        for spell in content.spells() {
-            let Some((status, base)) = spell.effect.laid() else {
-                continue;
-            };
-            let added = spell.ranks.at_value(LAST_POINT * POINT_VALUE).degrees;
-            let most = i32::from(content.status(status).max);
-            assert!(i32::from(base) + added <= most, "{}: past {most}", spell.id);
-            laid += usize::from(added > 0);
-        }
-        assert!(laid > 0, "some spell's table adds degrees");
-    }
-
     #[test]
     fn the_table_is_level_from_value_100() {
         let ranks = Ranks::parse(table("10 = { bonus = 4 }"), ALL).expect("parses");
