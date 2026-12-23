@@ -1,13 +1,13 @@
-//! `cargo xtask music --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality Q]`
-//! (docs/dev/music.md "Rendered ahead"): what the audio thread spends on the music, a block at a
-//! time, with the stream rendered on it (just in time) and read from a ring the render thread keeps
-//! ahead (`audio/ahead.rs`, its voices on a band of `N` threads). The built-in *Vorspiel*, from the
-//! middle of its first pass, through the engine's mixer, in blocks of [`BLOCK`] frames, each block
-//! begun on the audio clock (slept to), for `S` seconds each way; it prints each way's time a block
-//! (mean, 99th percentile, most) and, rendered ahead, the blocks that ran dry. Nothing is played. A
-//! release build.
+//! `cargo xtask music [PIECE.abc] --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality
+//! Q]` (docs/dev/music.md "Rendered ahead"): what the audio thread spends on the music, a block at
+//! a time, with the stream rendered on it (just in time) and read from a ring the render thread
+//! keeps ahead (`audio/ahead.rs`, its voices on a band of `N` threads). The built-in piece of
+//! `PIECE.abc`'s name (the *Vorspiel* with none), from the middle of its first pass, through the
+//! engine's mixer, in blocks of [`BLOCK`] frames, each block begun on the audio clock (slept to),
+//! for `S` seconds each way; it prints each way's time a block (mean, 99th percentile, most) and,
+//! rendered ahead, the blocks that ran dry. Nothing is played. A release build.
 //!
-//! `--lead MS` and `--qos CLASS` measure the ring alone: the *Vorspiel* rendered `MS`
+//! `--lead MS` and `--qos CLASS` measure the ring alone: the piece rendered `MS`
 //! milliseconds ahead (the mix file's lead without it), its render thread and helpers at the
 //! class named (`interactive`, as the game raises them; `default`, a thread no one set;
 //! `background`, a starved app's), the clock thread interactive in each, as CoreAudio's is
@@ -78,6 +78,7 @@ fn starter(qos: Qos) -> fn() {
 }
 
 pub(crate) fn bench(
+    name: &str,
     seconds: u32,
     threads: usize,
     rate: u32,
@@ -88,13 +89,13 @@ pub(crate) fn bench(
     priority::raise();
     let music = crate::sfx::shipped_music()?;
     let piece = (music.all().iter())
-        .find(|piece| piece.id == "rheingold_vorspiel")
-        .ok_or("no Vorspiel")?;
+        .find(|piece| piece.id == name)
+        .ok_or_else(|| format!("no built-in piece `{name}`"))?;
     let timed = TimedScore::build(&piece.packed, rate, quality)
         .map_err(|e| e.to_string())?
         .shared();
     println!(
-        "the Vorspiel at {rate} Hz, tier {} ({} voices at its peak), {seconds} s each way, \
+        "{name} at {rate} Hz, tier {} ({} voices at its peak), {seconds} s each way, \
          blocks of {BLOCK}; {} cores",
         timed.tier(),
         timed.peak(),
@@ -116,7 +117,8 @@ pub(crate) fn bench(
     for n in [1, 2, 4, threads].into_iter().filter(|_| !alone) {
         let mut stream = MusicStream::with_crew(timed.clone(), Some(mark), Band::new(n))
             .map_err(|e| e.to_string())?;
-        let mut out = vec![0.0_f32; 2 * BLOCK];
+        // Four samples a frame with a hall's rears.
+        let mut out = vec![0.0_f32; if stream.rears() { 4 } else { 2 } * BLOCK];
         let at = Instant::now();
         for _ in 0..10 * rate as usize / BLOCK {
             stream.render(&mut out);

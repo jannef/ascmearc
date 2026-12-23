@@ -39,7 +39,7 @@ use crate::{target_dir, workspace_root};
 
 const USAGE: &str = "usage: cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] \
                      [--rate HZ] [--quality auto|low|medium|high|max] [--seconds S] [--sheet] \
-                     [--zoom S]... | PIECE.abc --against READING | --check [--bless | --threads N] | --bench-ahead [--seconds S] [--threads N] \
+                     [--zoom S]... | PIECE.abc --against READING | --check [--bless | --threads N] | [PIECE.abc] --bench-ahead [--seconds S] [--threads N] \
                      [--rate HZ] [--quality Q] [--lead MS] [--qos interactive|default|background] | --surround [--seconds S] [--rate HZ] [--quality Q] [--sheet]";
 
 /// Seconds a `--zoom` sheet shows.
@@ -130,7 +130,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
     if bench {
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
         let threads = threads.map_or(cores.saturating_sub(2).clamp(1, 8), |n| n.max(1) as usize);
-        return crate::music_bench::bench(seconds.unwrap_or(20), threads, rate, quality, ring);
+        let piece = match &pieces[..] {
+            [] => "rheingold_vorspiel",
+            [path] => (path.file_stem().and_then(|s| s.to_str()))
+                .ok_or_else(|| format!("{}: no file name", path.display()))?,
+            _ => return Err(format!("{USAGE}: --bench-ahead takes one piece")),
+        };
+        let seconds = seconds.unwrap_or(20);
+        return crate::music_bench::bench(piece, seconds, threads, rate, quality, ring);
     }
     if check || bless || threads.is_some() {
         if !pieces.is_empty() || wav.is_some() || midi_out || dump_out {

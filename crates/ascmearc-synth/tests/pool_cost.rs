@@ -364,8 +364,15 @@ fn the_shipped_patches_cost() {
     let texts: Vec<String> = (paths.split(':'))
         .map(|path| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}")))
         .collect();
+    // The game's mix fields, which the synthesiser's form refuses, are left out.
     let sounds = texts.iter().flat_map(|text| {
-        let file: File = toml::from_str(text).expect("the patches read");
+        let mut file: toml::Table = toml::from_str(text).expect("the patches read");
+        for sound in file["sound"].as_array_mut().expect("its sounds") {
+            let sound = sound.as_table_mut().expect("a sound");
+            sound.remove("category");
+            sound.remove("spatial");
+        }
+        let file: File = file.try_into().expect("the patches read");
         file.sounds
     });
     let base = cost_at(&patch(), &[48_000])[0];
