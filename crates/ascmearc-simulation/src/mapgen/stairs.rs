@@ -1,5 +1,5 @@
-//! Where a branch puts the stairs of the floors that are given them (`voronoi` floors and
-//! caves): placing stairs is never that generator's job (the owner). Two floors share
+//! Where a branch puts the stairs of the floors that are given them (`voronoi` floors,
+//! caves, and mines): placing stairs is never that generator's job (the owner). Two floors share
 //! the stair between them, so a stair stands at the same cell of both, and its place is a function
 //! of the seed, the branch, and which two floors it joins.
 //!

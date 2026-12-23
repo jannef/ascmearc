@@ -114,8 +114,8 @@ pub(super) struct TerrainSpec {
     /// cannot be stood on, says so (`world/fixtures/feature.rs`).
     #[serde(default)]
     pub announce: bool,
-    /// How its name is said on arrival: one thing ("There is an altar here."), several
-    /// ("There are buttercups here."), or a mass ("There is glowing fungus here.").
+    /// Its name's number, for look mode, an announced feature, and its verb: one thing
+    /// ("A tree."), several ("Buttercups."), or a mass ("Grass.").
     #[serde(default)]
     pub noun: Noun,
     pub glyph: char,
@@ -529,7 +529,7 @@ pub struct TerrainDef {
     /// A special feature of the ground (an altar, a faint rune, a statue): arriving
     /// on it, or beside it if it is not walkable, says so (`world/fixtures/feature.rs`).
     pub announce: bool,
-    /// How its name is said on arrival ([`Noun`]).
+    /// Its name's number ([`Noun`]).
     pub noun: Noun,
     pub glyph: char,
     /// Presentation-only: glyphs the map draws in place of `glyph`, one per cell

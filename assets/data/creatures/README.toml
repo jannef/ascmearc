@@ -66,6 +66,8 @@
 #   budge       whether you can swap places with it when it is not hostile to you: "always"
 #                (default), "off_post" (not while it keeps its post,
 #                going about its routine: a shopkeeper at its counter), or "never" (rooted)
+#   unburdened  true for one that nothing it carries ever slows, however heavy: a shopkeeper with a
+#                full purse (default false)
 #   attack_cost  what its attacks cost in energy, instead of the attack's cost in
 #                actions.toml (melee, shoot, or cast; 1000 is a normal action)
 #   training    makes it a target dummy: it never

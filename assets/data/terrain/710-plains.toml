@@ -4,6 +4,7 @@
 id = "plains"
 form = "ground"
 name = "plains"
+noun = "plural"
 glyph = "⋅"
 snow_hides = 3
 fg = "#b4a660"

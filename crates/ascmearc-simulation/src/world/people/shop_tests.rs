@@ -10,7 +10,7 @@ use crate::object::Stack;
 use crate::perception::Sale;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, here_mut,
+    Rolled, Scene, act as apply, affixed, attacks, builtin as content, draws, gold, here_mut,
     last_text as last, replays_and_saves, rig_blow, rig_level, scene, skill_marks, trained, wear,
 };
 use crate::world::*;
@@ -119,10 +119,6 @@ fn shops(w: &World) -> &Shops {
 
 fn shop(w: &World) -> &Shop {
     &w.state.current().shops[0]
-}
-
-fn gold(w: &World, id: ActorId) -> u32 {
-    count_of(&w.state.actors[&id].inventory, shops(w).currency)
 }
 
 fn keeper(w: &World) -> ActorId {

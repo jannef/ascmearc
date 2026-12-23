@@ -5,6 +5,7 @@
 id = "deep_water"
 form = "liquid"
 name = "deep water"
+noun = "mass"
 glyph = "~"
 shine = 0.45
 fg = "#3a74c8"

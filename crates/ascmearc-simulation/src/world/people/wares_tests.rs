@@ -5,7 +5,9 @@
 
 use super::wares::favoured_price;
 use crate::content::Rarity;
-use crate::test_support::{beside_actor, first_of, replays_and_saves, run as act, scene};
+use crate::test_support::{
+    beside_actor, first_of, gold, replays_and_saves, run as act, scene, set_gold,
+};
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -35,25 +37,6 @@ fn beside_the_pedlar(content: &Arc<Content>) -> (World, ActorId, Dir) {
     let pedlar = first_of(&w, "pedlar");
     let dir = beside_actor(&mut w, pedlar);
     (w, pedlar, dir)
-}
-
-fn gold(w: &World, id: ActorId) -> u32 {
-    let currency = w.content.shops().currency;
-    super::shop::count_of(&w.state.actors[&id].inventory, currency)
-}
-
-/// The player's purse set to `amount` gold.
-fn set_gold(w: &mut World, amount: u32) {
-    let content = w.content.clone();
-    let currency = content.shops().currency;
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let pack = &mut edit.inventory;
-    pack.edit_stacks(&content, |v| v.retain(|s| s.object != currency));
-    if amount > 0 {
-        pack.add(Stack::new(currency, amount), &content);
-        drop(edit);
-    }
 }
 
 fn wares_topic(w: &World, pedlar: ActorId) -> TopicView {
@@ -107,7 +90,8 @@ fn buying_pays_takes_the_time_and_he_has_nothing_more() {
     act(&mut w, &format!("chat:{dir:?}"));
     let wares = w.state.wares[&pedlar].clone();
     let item = wares.item.clone().expect("for sale");
-    set_gold(&mut w, wares.price + 7);
+    let player = w.state.player;
+    set_gold(&mut w, player, wares.price + 7);
     let his = gold(&w, pedlar);
     let before = w.state.time;
     act(&mut w, &format!("ask:{dir:?}:wares"));
@@ -134,7 +118,8 @@ fn a_second_purchase_is_refused() {
     act(&mut w, &format!("chat:{dir:?}"));
     let wares = w.state.wares[&pedlar].clone();
     let item = wares.item.clone().expect("for sale");
-    set_gold(&mut w, wares.price * 2);
+    let player = w.state.player;
+    set_gold(&mut w, player, wares.price * 2);
     let pack = |w: &World| {
         w.state
             .player()
@@ -154,7 +139,8 @@ fn without_the_gold_nothing_changes_hands() {
     let (mut w, pedlar, dir) = beside_the_pedlar(&CONTENT);
     act(&mut w, &format!("chat:{dir:?}"));
     let wares = w.state.wares[&pedlar].clone();
-    set_gold(&mut w, wares.price - 1);
+    let player = w.state.player;
+    set_gold(&mut w, player, wares.price - 1);
     let (pack, before) = (w.state.player().inventory.clone(), w.state.time);
     act(&mut w, &format!("ask:{dir:?}:wares"));
     assert!(said(&w, "You cannot pay."));

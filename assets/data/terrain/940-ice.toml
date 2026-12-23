@@ -4,6 +4,7 @@
 id = "ice"
 form = "ground"
 name = "ice"
+noun = "mass"
 glyph = "·"
 snow_hides = 1
 shine = 0.8

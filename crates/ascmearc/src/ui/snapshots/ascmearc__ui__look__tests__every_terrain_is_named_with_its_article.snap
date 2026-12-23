@@ -1,0 +1,173 @@
+---
+source: crates/ascmearc/src/ui/look.rs
+expression: "said.join(\"\\n\")"
+---
+void: Solid rock.
+floor: A stone floor.
+wall: A stone wall.
+bone_wall: A wall of bones.
+packed_earth: Packed earth.
+granite: Granite.
+door_closed: A closed door.
+door_open: An open door.
+stairs_down: A staircase down.
+cellar_stairs: Cellar stairs.
+stairs_up: A staircase up.
+water: Still water.
+running_water: Running water.
+shallow_water: Shallow water.
+knee_deep_water: Knee-deep water.
+thigh_deep_water: Thigh-deep water.
+altar: An altar.
+spent_altar: A spent altar.
+anvil: An anvil.
+makeshift_anvil: A makeshift anvil.
+spring: A spring.
+dry_spring: A dry spring.
+weapon_rack: A weapon rack.
+workbench: A workbench.
+shelves: Shelves.
+wall_shelves: Shelves.
+bed: A bed.
+table: A table.
+counter: A counter.
+desk: A desk.
+barrel: A barrel.
+sacks: Sacks.
+stool: A stool.
+chair: A chair.
+portative_organ: A portative organ.
+fence: A fence.
+drystone_wall: A drystone wall.
+gate_closed: A closed gate.
+gate_open: An open gate.
+statue: A worn statue.
+column: A column.
+petrified: A statue.
+gravestone: A gravestone.
+empty_pedestal: An empty pedestal.
+grave_plot: An empty grave plot.
+victor_statue: A bronze statue.
+empty_niche: An empty niche.
+sealed_niche: A sealed niche.
+empty_plinth: An empty plinth.
+open_sarcophagus: An open sarcophagus.
+sarcophagus: A sarcophagus.
+departed_statue: A statue.
+chest: A chest.
+coffer: A coffer.
+chest_open: An open chest.
+chest_smashed: A smashed chest.
+sconce: A torch stand.
+wall_sconce: A wall torch.
+candles: A candlestick.
+brazier: A brazier.
+crystal: A light crystal.
+crystal_portal: A crystal portal.
+fungus: Glowing fungus.
+picked_fungus: Picked-over fungus.
+uv_rune: A faint rune.
+lava: Lava.
+fountain: A fountain.
+dusty_floor: A dusty floor.
+web: Webs.
+burning_grass: Burning grass.
+burning_bush: A burning bush.
+burning_tree: A burning tree.
+burning_wood: Burning wood.
+burning_web: A burning web.
+burning_doorway: A burning doorway.
+acid_pit: Acid-pitted floor.
+cracked_floor: Cracked floor.
+grass: Grass.
+withered_grass: Withered grass.
+flowers: Wildflowers.
+withered_flowers: Withered flowers.
+flagstones: A flagstone path.
+flagged_floor: A flagged floor.
+tree: A tree.
+bare_tree: A bare tree.
+budding_tree: A budding tree.
+leafing_tree: A leafing tree.
+fresh_tree: A tree.
+autumn_tree: An autumn tree.
+half_bare_tree: A half-bare tree.
+standing_stone: A standing stone.
+gazebo_floor: A gazebo floor.
+gazebo_post: A wooden post.
+forest_floor: A forest floor.
+rocky_ground: Rocky ground.
+marsh: A marsh.
+dry_grass: Dry grass.
+scorched_earth: Scorched earth.
+tall_grass: Tall grass.
+withered_tall_grass: Withered tall grass.
+plough: Ploughland.
+stubble: Stubble.
+crop: Barley.
+buttercups: Buttercups.
+withered_buttercups: Withered buttercups.
+bluebells: Bluebells.
+withered_bluebells: Withered bluebells.
+bush: A bush.
+bare_bush: A bare bush.
+leafing_bush: A leafing bush.
+autumn_bush: An autumn bush.
+pine: A pine.
+spruce: A spruce.
+dead_tree: A dead tree.
+burnt_tree: A charred tree.
+boulder: A boulder.
+crag: A rock outcrop.
+reeds: Reeds.
+dirt_road: A dirt road.
+rubble: Rubble.
+plains: Plains.
+grassland: Grassland.
+forest: A forest.
+dense_forest: A dense forest.
+hills: Hills.
+mountains: A mountain range.
+mountain_pass: A mountain pass.
+way_out: A way out.
+volcano: A volcano.
+swamp: A swamp.
+farmland: Farmland.
+river: A river.
+brook: A brook.
+lake: Deep water.
+deep_water: Deep water.
+road: A road.
+bridge: A bridge.
+ford: A ford.
+hall: A hall.
+cave_mouth: A cave mouth.
+dungeon_entrance: A dungeon entrance.
+town: A town.
+barrow: A barrow.
+graveyard: A graveyard.
+mine: A mine.
+tower: A tower.
+steading: A steading.
+thin_ice: Thin ice.
+ice: Ice.
+thick_ice: Thick ice.
+plank_floor: A plank floor.
+timber_wall: A timber wall.
+tower_wall: A tower wall.
+tower_floor: A tower floor.
+window: A window.
+parapet: A parapet.
+air: Open air.
+seal_gate: A seal gate.
+seal_gate_open: An open seal gate.
+seal_stone: A seal-stone.
+adamant: An adamant wall.
+vein_iron: A vein of iron ore.
+vein_copper: A vein of copper ore.
+vein_tin: A vein of tin ore.
+vein_zinc: A vein of zinc ore.
+vein_silver: A vein of silver ore.
+vein_gold: A vein of gold ore.
+vein_mithril: A vein of mithril ore.
+vein_adamantium: A vein of adamantium ore.

@@ -127,7 +127,7 @@ wake_close_by = { text = "Heräät ääniin: leirisi lähellä on {party:bare}."
 wake_near_camp = { text = "Herätessäsi leirisi liepeillä on {party:bare}.", of = "02a060" }
 wake_upon_you = { text = "Heräät, ja kimpussasi on {party:bare}!", of = "a86e80" }
 # `what`: the terrain in the way.
-way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", other = "{what:Nom} ovat tielläsi.", of = "8ca62d" }
+way_blocked = { by = "what.number", one = "{what:Nom} on tielläsi.", other = "{what:Nom} ovat tielläsi.", of = "52b20c" }
 # `place`: the overworld location a way down leads into, by its name.
 way_into_here = { text = "Tästä pääsee {place:ill}.", of = "1fd45e" }
 way_out_here = { text = "Tästä pääsee ulos.", of = "18f0a8" }
