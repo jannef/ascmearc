@@ -514,6 +514,9 @@ impl Client {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::PointerButton;
+    use crate::ui::{Aim, AimKind};
+    use ascmearc_simulation::{Action, Dir, Pos};
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
     use crate::render::Rect;
     use crate::render::color::LinearRgba;
@@ -704,7 +707,7 @@ mod tests {
         let plain = start(&[]);
         assert!(plain.screens.is_empty() && *plain.mode == InputMode::Normal);
         assert!(matches!(*start(&["--fire"]).mode, InputMode::Aim(_)));
-        let at = ascmearc_simulation::Pos::new(3, 4);
+        let at = Pos::new(3, 4);
         assert_eq!(*start(&["--look", "3,4"]).mode, InputMode::Look(at));
     }
 
@@ -1834,6 +1837,7 @@ mod tests {
         assert_eq!(saved.len(), 15, "0.5 s at 30 frames a second");
         assert!(saved[14].last && saved.iter().filter(|r| r.last).count() == 1);
     }
+
     /// On a high-density display, the console centred on a surface no whole number of cells
     /// fits, the pointer is over the cell the host draws there: to the pixel, by the numbers of
     /// the frame it draws.
@@ -1865,5 +1869,56 @@ mod tests {
         let turn = |px| InputEvent::Wheel(crate::frontend::WheelDelta::Pixels(px));
         client.frame(&[turn(h)], 0.0);
         assert_eq!(selected(&client), Some(2), "a cell's height is a line");
+    }
+    /// The aim comes to the cell the map draws under the pointer when that moves, a click looses
+    /// at it, and the right button lets go of the aim.
+    #[test]
+    fn the_aim_follows_the_mouse_and_a_click_looses() {
+        let throw = InputMode::Aim(Aim {
+            kind: AimKind::Throw(0),
+            at: Pos::new(1, 1),
+        });
+        let mut client = Client::for_test(&args(&[]), CONTENT.clone(), Some(game()));
+        *client.mode = throw;
+        let (size, scale) = ([1999, 1501], 2.0);
+        client.frame(&[InputEvent::Resized { size, scale }], 0.0);
+        let to = |at: Vec2| InputEvent::PointerMoved(at.to_array());
+        let button = InputEvent::PointerPressed;
+        // The pixel at the top left of a cell of the level.
+        let corner = |client: &Client, p| client.map.grid.to_screen(crate::render::grid::point(p));
+        let aimed = |client: &Client| match *client.mode {
+            InputMode::Aim(aim) => Some(aim.at),
+            _ => None,
+        };
+        let me = client.run.as_ref().expect("a run").world.player_pos();
+        let (cell, p) = (client.map.grid.cell, me.step(Dir::E).step(Dir::SE));
+
+        let at = corner(&client, p);
+        client.frame(&[to(at)], 0.0);
+        assert_eq!(aimed(&client), Some(Pos::new(1, 1)), "its first place");
+        for (at, over) in [
+            (at + cell, p.step(Dir::SE)),
+            (at + cell - Vec2::ONE, p),
+            (at - Vec2::X, p.step(Dir::W)),
+            // The message line and the status bar are no cells of the map.
+            (Vec2::new(at.x, 0.0), p.step(Dir::W)),
+            (Vec2::new(at.x, 1500.0), p.step(Dir::W)),
+            (at, p),
+        ] {
+            client.frame(&[to(at)], 0.0);
+            assert_eq!(aimed(&client), Some(over), "{at}");
+        }
+        // Lying still it leaves the aim to the keys; a click is where the pointer is.
+        let up = key(KeyCode::ArrowUp, ButtonState::Pressed);
+        client.frame(&[up, to(at + Vec2::ONE)], 0.0);
+        assert_eq!(aimed(&client), Some(p.step(Dir::N)));
+        client.frame(&[button(PointerButton::Primary)], 0.0);
+        let asked: Vec<_> = client.actions.read().map(|a| a.0.clone()).collect();
+        assert_eq!(asked, [Action::Throw { item: 0, at: p }]);
+        assert_eq!(*client.mode, InputMode::Normal);
+
+        *client.mode = throw;
+        client.frame(&[button(PointerButton::Secondary)], 0.0);
+        assert!(client.actions.read().next().is_none() && *client.mode == InputMode::Normal);
     }
 }

@@ -14,7 +14,7 @@ The game is played from the keyboard, ADOM-style; the mouse is an extra. Every s
 - Rebinding a key that another command in the same context uses moves it, and the screen says so. The table never holds a conflict.
 - Play keys may carry Ctrl, Alt, Super, or Shift. Matching is exact. Shortcuts the OS or browser keeps are refused.
 - Keymaps export to and import from a hand-editable file. An import changes only the commands it lists.
-- The mouse does nothing a key does not. On a screen, moving onto a row selects it, a click is the press of the key the cells stand for (a row, a tab, a key the hint line names), the wheel scrolls, and the right button is Esc. It acts only when it moves or a button goes down, so lying still it never fights the keys. Nothing about it is rebindable.
+- The mouse does nothing a key does not. On a screen, moving onto a row selects it, a click is the press of the key the cells stand for (a row, a tab, a key the hint line names), the wheel scrolls, and the right button is Esc. While aiming, the cursor follows it and a click looses. It acts only when it moves or a button goes down, so lying still it never fights the keys. Nothing about it is rebindable.
 - The `?` help is generated from the bindings, so it is always right. Hints name the play keys as bound.
 
 ## Abilities

@@ -137,6 +137,8 @@ Either key puts a cursor on the map:
 - `Enter`, or the key that started the aim (`t` again, or `T` for a throw), shoots or throws, and
   `Esc` cancels. The next time, the cursor starts on the same target, so `t` `Enter` shoots it
   again.
+- With the [mouse](controls-menus.md#the-mouse), the cursor goes to the cell you point at. A click
+  shoots or throws there, and the right button cancels.
 
 `Tab` and `Enter` are fixed. Only the previous target is in Controls, with no key until you bind
 one. An [ability](abilities.md) that asks for a place is aimed the same way: `Enter`, the

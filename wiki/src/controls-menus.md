@@ -33,7 +33,8 @@ keys do everything it does.
 
 While `--more--` waits, a click on the [message line](the-screen.md#messages) shows the next
 messages. The mouse does nothing while you hold `Shift`, `Ctrl`, `Alt`, or `Command`, and nothing
-about it can be rebound. The map takes no clicks yet, and the version for the terminal has no mouse.
+about it can be rebound. It also [aims](controls-prompts.md#aiming), but does nothing else on the map
+yet. The version for the terminal has no mouse.
 
 ## Text fields
 

@@ -11,14 +11,20 @@
 //! - the wheel is ↑ and ↓, stopping at a list's ends, or the page keys of a list with no cursor;
 //! - the right button is Esc.
 //!
+//! On the map, with no screen open, it aims ([`on_map`]).
+//!
 //! The pointer acts only when it comes to another cell or a button goes down, so lying still it
 //! never fights the keys.
 
-use super::Held;
+use super::{Held, InputMode};
+use crate::client::watch::Tracked;
 use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput, PointerButton, WheelDelta};
 use crate::render::ConsoleLayout;
 use crate::settings::fixed;
 use crate::settings::mods::Mods;
+use crate::ui::Aim;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::perception::PerceptionView;
 use glam::{IVec2, Vec2};
 use std::ops::Range;
 
@@ -239,7 +245,8 @@ impl Pointer {
     }
 
     /// The presses the frame's mouse comes to on what is drawn (`hot`), laid out by `layout`.
-    /// Without a `screen` open there is no list to move in: only a click on a key, and Esc. A
+    /// Without a `screen` open there is no list to move in: only a click on a key, Esc, and what
+    /// `on_map` does with the pixel the pointer came to, or was clicked at (`true`). A
     /// modifier held would make other keys of them: the mouse does nothing then.
     pub fn presses(
         &mut self,
@@ -247,15 +254,17 @@ impl Pointer {
         hot: &Hot,
         held: &Held,
         screen: bool,
+        on_map: impl FnOnce(Vec2, bool) -> Option<KeyInput>,
     ) -> Vec<KeyInput> {
         let moved = std::mem::take(&mut self.moved);
         let pressed = self.pressed.take();
         let lines = self.wheel.trunc();
         self.wheel -= lines;
         let at = pressed.map(|(_, at)| at).or(self.at);
-        let Some(cell) = at.map(|at| layout.cell_at(at)) else {
+        let Some(at) = at else {
             return Vec::new();
         };
+        let cell = layout.cell_at(at);
         let was = self.cell.replace(cell);
         let moved = moved && was.is_some_and(|was| was != cell);
         if Mods::held(held) != Mods::NONE {
@@ -273,7 +282,10 @@ impl Pointer {
             return vec![key.clone()];
         }
         if !screen {
-            return Vec::new();
+            let acts = moved || pressed.is_some();
+            return (acts.then(|| on_map(at, pressed.is_some())).flatten())
+                .into_iter()
+                .collect();
         }
         if let Some(row) = hot.row_at(cell).filter(|_| moved || pressed.is_some()) {
             let key = hot.rows[row].key.clone().filter(|_| pressed.is_some());
@@ -284,6 +296,27 @@ impl Pointer {
             lines => hot.turned(lines),
         }
     }
+}
+
+/// The mouse on the map, at the level position `at` it came to, or was `clicked` at: the aim
+/// follows it, and a click looses, as Enter does.
+pub fn on_map(
+    mode: &mut Tracked<InputMode>,
+    view: &PerceptionView<'_>,
+    at: Pos,
+    clicked: bool,
+) -> Option<KeyInput> {
+    let on_level = (0..view.width()).contains(&at.x) && (0..view.height()).contains(&at.y);
+    let InputMode::Aim(aim) = **mode else {
+        return None;
+    };
+    if !on_level {
+        return None;
+    }
+    if aim.at != at {
+        **mode = InputMode::Aim(Aim { at, ..aim });
+    }
+    clicked.then(|| key_named(fixed::LOOSE)).flatten()
 }
 
 #[cfg(test)]
