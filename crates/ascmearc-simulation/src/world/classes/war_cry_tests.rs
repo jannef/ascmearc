@@ -3,14 +3,15 @@
 //! their nerve against Strength and Intimidate, and the failed flee; never refused but for want
 //! of rage; each cry a mark of Intimidate.
 
-use super::class_active_tests::{suffers, world};
+use super::class_active_tests::{hall, in_hall, suffers, world_in};
 use crate::ability::{Ability, Source, Unavailable};
 use crate::content::ClassActive;
 use crate::noise::SoundKind;
-use crate::skills::{Effect, Trained, Use};
+use crate::skills::{Effect, Use};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{Noticed, draws, spawn_at};
-use crate::test_support::{last, run};
+use crate::test_support::{
+    Noticed, Scene, draws, last, rig_check, run, scene, skill_marks, spawn_at, status, trained,
+};
 use crate::world::*;
 
 /// A creature of type `creature` placed at `at`, every score `score`, awake and hostile; its id.
@@ -21,12 +22,15 @@ pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8
     id
 }
 
-/// A raging berserker with War cry, alone on the level, Strength `strength` (the rest 14).
+/// A raging berserker with War cry, alone in the hall, Strength `strength` (the rest 14).
 fn crier(strength: u8) -> World {
-    let mut w = world("berserker");
+    crier_in(&hall(), strength)
+}
+
+/// [`crier`] in `place`.
+fn crier_in(place: &Scene, strength: u8) -> World {
+    let mut w = world_in(place, "berserker");
     w.player_takes("war_cry", None);
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
     let mut scores = PerStat::splat(14);
     scores[Stat::Strength] = strength;
     w.edit_player().stats = Stats::new(scores, PerStat::splat(40));
@@ -62,7 +66,7 @@ fn near(w: &World) -> Pos {
 
 #[test]
 fn war_cry_without_rage_is_refused_for_want_of_it() {
-    let mut w = world("berserker");
+    let mut w = in_hall("berserker");
     w.player_takes("war_cry", None);
     let rage_id = w.content().resource_id("rage").expect("rage");
     assert_eq!(own(&w), Some(Some(Unavailable::Short(rage_id))));
@@ -97,7 +101,7 @@ fn war_cry_without_rage_is_refused_for_want_of_it() {
 /// under Class.
 #[test]
 fn picked_war_cry_is_listed_under_talents() {
-    let mut w = world("berserker");
+    let mut w = in_hall("berserker");
     w.player_takes("war_cry", None);
     let source = |active| {
         (w.perception().abilities().into_iter())
@@ -124,96 +128,72 @@ fn a_roar_at_an_empty_room_spends_its_turn_and_four_rage() {
     assert_eq!(last(&w), "You roar your fury!");
 }
 
-/// Creature `id` trained in Listen to 200 (+12 on its hearing checks): it hears a howl on any
-/// roll.
-fn sharp_eared(w: &mut World, id: ActorId) {
-    let listen = w.content().skill_id("listen").expect("listen");
-    let trained = Trained {
-        value: 200,
-        marks: 0,
-    };
-    w.edit_actor(id).expect("it").skills = [(listen, trained)].into_iter().collect();
-}
-
+/// Round the corner, a kobold hears it as a howl from where the player stands, and, unseeing, does
+/// not quail however mighty the roar.
 #[test]
-fn the_roar_is_a_howl_heard_far() {
-    let mut w = crier(30);
-    let player = w.state.player;
-    // Out of its sight, a kobold hears a howl from where the player stands, and, unseeing, it
-    // does not quail however mighty the roar.
-    let me = w.player_pos();
-    let level = w.state.current().clone();
-    let heard_howl = |w: &World, id: ActorId| {
-        (w.state.actors[&id].heard.iter()).any(|h| h.kind == SoundKind::Howl && h.source == me)
-    };
-    let far = (-30..30)
-        .flat_map(|y| (-30..30).map(move |x| Pos::new(me.x + x, me.y + y)))
-        .filter(|&p| p.chebyshev(me) > 1 && level.is_walkable(w.content(), p))
-        .find(|&p| {
-            let mut probing = w.clone();
-            let probe = foe_at(&mut probing, "kobold", p, 3);
-            sharp_eared(&mut probing, probe);
-            let unseeing = !probing.sees_now(probe, player);
-            let _ = probing.war_cry(&mut Vec::new());
-            unseeing && heard_howl(&probing, probe)
-        })
-        .expect("a cell out of sight and within earshot");
-    let kobold = foe_at(&mut w, "kobold", far, 3);
-    sharp_eared(&mut w, kobold);
+fn the_roar_is_a_howl_heard_by_those_who_do_not_see_and_do_not_quail() {
+    let corner = "\
+######
+#@...#
+####.#
+#....#
+######";
+    let place = scene(corner).without_hearing_checks();
+    let mut w = crier_in(&place, 30);
+    let (player, me) = (w.state.player, w.player_pos());
+    let kobold = foe_at(&mut w, "kobold", Pos::new(1, 3), 3);
+    assert!(!w.sees_now(kobold, player), "the premise");
     let _ = w.war_cry(&mut Vec::new());
-    assert!(heard_howl(&w, kobold));
-    assert!(
-        !suffers(&w, kobold, "frightened"),
-        "it never saw the roarer"
-    );
+    let mut heard = w.state.actors[&kobold].heard.iter();
+    assert!(heard.any(|h| h.kind == SoundKind::Howl && h.source == me));
+    assert!(!suffers(&w, kobold, "frightened"));
+}
+
+/// A crier of Strength 14 and a `creature` near, its nerve against the roar rigged to hold
+/// (`stands`) or not, by one; the world after, and the creature.
+fn roared_at(creature: &str, stands: bool) -> (World, ActorId) {
+    let mut w = crier(14);
+    let at = near(&w);
+    let foe = foe_at(&mut w, creature, at, 14);
+    w.perceive(&mut Vec::new());
+    let cry = w.state.player().talent_mods(w.content()).martial.war_cry;
+    let difficulty = w.threat_difficulty(cry.expect("War cry").difficulty);
+    let them = &w.state.actors[&foe];
+    let nerve = them.check_modifier(w.content(), Stat::Willpower);
+    let label = format!("fear/war_cry/{}", them.key);
+    rig_check(&mut w, &label, nerve, difficulty, stands);
+    let _ = w.war_cry(&mut Vec::new());
+    w.say_news();
+    (w, foe)
 }
 
 #[test]
-fn the_faint_hearted_quail_and_the_steady_stand() {
-    // A mighty berserker (St 30) against a kobold of Willpower 3: it quails, unless a natural
-    // 24.
-    let mut w = crier(30);
-    let player = w.state.player;
-    let at = near(&w);
-    let kobold = foe_at(&mut w, "kobold", at, 3);
-    w.perceive(&mut Vec::new());
-    let out = cry(&mut w);
-    assert!(out.took_turn);
+fn the_faint_hearted_quail_before_the_player() {
+    let (w, kobold) = roared_at("kobold", false);
     assert!(said(&w, "The kobold quails and flees from you."));
-    let fear = w.content().status_id("frightened").expect("frightened");
-    let effect = w.state.actors[&kobold].effects.get(fear).copied();
+    let fear = status(&w, "frightened");
+    let effect = w.state.actors[&kobold].effects.get(fear);
     assert_eq!(
         effect.and_then(|e| e.by),
-        Some(player),
+        Some(w.state.player),
         "caused by the player"
     );
-    assert!(
-        w.state.actors[&kobold].pos.chebyshev(w.player_pos()) > 2,
-        "it ran"
-    );
-    // A feeble one (St 3) against a kobold of Willpower 30: it stands, unless a natural 2.
-    let mut w = crier(3);
-    let at = near(&w);
-    let kobold = foe_at(&mut w, "kobold", at, 30);
-    w.perceive(&mut Vec::new());
-    cry(&mut w);
+}
+
+#[test]
+fn the_steady_stand() {
+    let (w, kobold) = roared_at("kobold", true);
     assert!(said(&w, "The kobold does not flinch."));
     assert!(!suffers(&w, kobold, "frightened"));
 }
 
+/// A troll far above a level-1 berserker checks as any does.
 #[test]
-fn no_level_cut_and_two_draws_a_hearer() {
-    // A troll far above a level-1 berserker still checks, and a mighty roar sends it running.
-    let mut w = crier(30);
-    let at = near(&w);
-    let troll = foe_at(&mut w, "troll", at, 3);
-    assert!(w.content().creature(w.state.actors[&troll].creature).level > w.player_level());
-    w.perceive(&mut Vec::new());
-    let before = draws(&w);
-    let mut events = Vec::new();
-    let _ = w.war_cry(&mut events);
+fn no_level_is_above_the_roar() {
+    let (w, troll) = roared_at("troll", false);
+    let level = w.content().creature(w.state.actors[&troll].creature).level;
+    assert!(level > w.player_level(), "the premise");
     assert!(suffers(&w, troll, "frightened"));
-    assert_eq!(draws(&w), before + 1, "one draw for the one hearer");
 }
 
 #[test]
@@ -241,37 +221,24 @@ fn the_fearless_and_the_peaceful_draw_nothing() {
 }
 
 #[test]
-fn intimidate_hardens_the_check_and_each_cry_marks_it() {
+fn intimidate_hardens_the_check() {
     let mut w = crier(14);
-    let content = w.content().clone();
-    let intimidate = content.skill_id("intimidate").expect("intimidate");
-    let value = |w: &mut World, v: u8| {
-        let mut edit = w.edit_player();
-        let skills = &mut edit.skills;
-        let mut all: Vec<_> = skills.iter().filter(|(s, _)| *s != intimidate).collect();
-        all.push((intimidate, Trained { value: v, marks: 0 }));
-        *skills = all.into_iter().collect();
-        drop(edit);
-    };
-    value(&mut w, 100);
-    assert_eq!(
-        w.state.player().skill_effect(&content, Effect::Intimidate),
-        8
-    );
-    value(&mut w, 200);
-    assert_eq!(
-        w.state.player().skill_effect(&content, Effect::Intimidate),
-        12
-    );
+    trained(&mut w, "intimidate", None);
+    let untrained = w.threat_difficulty(0);
+    trained(&mut w, "intimidate", Some(200));
+    let more = w
+        .state
+        .player()
+        .skill_effect(w.content(), Effect::Intimidate);
+    assert!(more > 0);
+    assert_eq!(w.threat_difficulty(0), untrained + more);
+}
+
+#[test]
+fn each_cry_marks_intimidate_with_nobody_there() {
+    let mut w = crier(14);
+    trained(&mut w, "intimidate", Some(100));
     assert!(w.trains(Use::Intimidate));
-    let marks = |w: &World| {
-        w.state
-            .player()
-            .skills
-            .get(intimidate)
-            .map_or(0, |t| t.marks)
-    };
-    let before = marks(&w);
     cry(&mut w);
-    assert!(marks(&w) > before, "marked, nobody there");
+    assert!(skill_marks(&w, "intimidate") > Some(0));
 }

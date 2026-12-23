@@ -4,7 +4,9 @@
 
 use crate::content::ZoneKind;
 use crate::stats::{PerStat, Stats};
-use crate::test_support::{cast_untrained, kobold_at, pond_hall, run, scene, spell_id, wizard_in};
+use crate::test_support::{
+    cast_untrained, kobold_at, pond_hall, replays_and_saves, run, scene, spell_id, wizard_in,
+};
 use crate::world::*;
 
 fn hall(seed: u64) -> World {
@@ -178,13 +180,7 @@ fn a_flare_stuns_those_with_eyes_and_passes_the_eyeless_by() {
 }
 
 #[test]
-fn smoke_is_saved_and_a_run_with_it_replays_the_same() {
-    let mut w = hall(3);
-    run(&mut w, "zone:smoke@8,3,1 wait");
-    let saved = serde_json::to_string(&w.state).expect("saves");
-    assert!(saved.contains("\"smoke\""));
-    let state: WorldState = serde_json::from_str(&saved).expect("loads");
-    let restored = World::from_state(w.content.clone(), state).expect("restores");
-    assert_eq!(restored.state_hash(), w.state_hash());
-    assert_eq!(zone_kind(&restored, Pos::new(8, 3)), Some(ZoneKind::Smoke));
+fn smoke_replays_and_is_saved() {
+    let (_, loaded) = replays_and_saves(pond_hall().world(), "zone:smoke@8,3,1 wait");
+    assert_eq!(zone_kind(&loaded, Pos::new(8, 3)), Some(ZoneKind::Smoke));
 }

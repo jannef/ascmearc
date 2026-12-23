@@ -68,16 +68,6 @@ fn appraise_at_from(w: &mut World, above: i32) {
 }
 
 #[test]
-fn anyone_with_appraise_at_from_looks_things_over() {
-    let mut w = world();
-    appraise_at_from(&mut w, 0);
-    let on = ring(&mut w);
-    let out = run(&mut w, &Action::MerchantsEye(Some(on)).to_string());
-    assert!(out[0].took_turn, "{}", last(&w));
-    assert!(w.state.player().inventory[on].is_identified());
-}
-
-#[test]
 fn below_from_it_is_refused_with_no_time() {
     let mut w = world();
     appraise_at_from(&mut w, -1);

@@ -7,7 +7,9 @@ use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
 use crate::stats::Stat;
 use crate::status::Effect;
-use crate::test_support::{Scene, last_text, refuses, run, said as messages, scene, status};
+use crate::test_support::{
+    Scene, last_text, object, refuses, run, said as messages, scene, status, wear,
+};
 use crate::world::*;
 
 /// Statuses for the tests, after the built-in ones: a buff, a hex, a slow, two that block, and
@@ -19,6 +21,13 @@ name = "Heartened"
 max = 1
 eases = 300
 combat = { to_hit = 1, damage = 2, dodge = 1, parry = 3, deflection = 4 }
+
+[[status]]
+id = "wary"
+name = "Wary"
+max = 1
+eases = 300
+combat = { parry = 2 }
 
 [[status]]
 id = "hexed"
@@ -147,13 +156,24 @@ fn a_status_with_deflection_raises_deflection() {
     );
 }
 
+/// A staff parries by 1, Heartened by 3 and Wary by 2.
 #[test]
 fn of_parry_the_highest_counts() {
-    let (_, (_, defence), (_, guarded)) = heartened();
-    assert_eq!(
-        guarded.bonus(Category::Parry),
-        defence.bonus(Category::Parry).max(3)
-    );
+    let mut w = world(ALONE);
+    let content = w.content().clone();
+    let player = w.player_id();
+    let parry = |w: &World| {
+        let defence = w.state.player().defence(&content, Burden::Unburdened, None);
+        defence.bonus(Category::Parry)
+    };
+    let staff = object(&w, "quarterstaff");
+    wear(&mut w, player, Stack::one(staff));
+    let held = parry(&w);
+    assert!((1..3).contains(&held), "the premise: {held}");
+    afflict(&mut w, player, "heartened", None);
+    assert_eq!(parry(&w), 3, "not {held} and 3 added");
+    afflict(&mut w, player, "wary", None);
+    assert_eq!(parry(&w), 3, "nor the last");
 }
 
 /// On top of the stance: both count.

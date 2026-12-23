@@ -1173,6 +1173,14 @@ mod tests {
     }
 
     #[test]
+    fn an_ability_aimed_at_a_cell_is_written_with_it() {
+        let sic = Action::UseAt(crate::content::ClassActive::Sic, Pos::new(3, 4));
+        assert_eq!(sic.to_string(), "use:sic:3,4");
+        assert_eq!(parse_actions("use:sic:3,4"), Ok(vec![sic]));
+        assert!(parse_actions("use:sic").is_err());
+    }
+
+    #[test]
     fn positions_are_a_set_written_as_letters_or_numbers() {
         let mut l = Positions::of([3, 0, 3]);
         assert_eq!((l.len(), l.to_string()), (2, "ad".to_string()));

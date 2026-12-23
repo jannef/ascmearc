@@ -6,17 +6,32 @@ use crate::ability::Ability;
 use crate::alignment::Score;
 use crate::content::FactionId;
 use crate::piety::Piety;
-use crate::test_support::{no_miscasts, run, said};
+use crate::test_support::{run, said, scene};
 use crate::world::people::shop::ShopStatus;
 use crate::world::*;
 
-// Cēaptūn, its Mynster altar at (26, 27), the priest below it.
-
-/// A priest of the Dark at Cēaptūn below its altar, leaning evil, holding Defile, with mana and
-/// hit points to spare. No Spellcraft check after a cast: Defile always goes off.
+/// A town of the Mynster's altar, three cottars west of it and a weaponsmith's east; a priest of
+/// the Dark below the altar, leaning evil, holding Defile, which always goes off, with mana to
+/// spare.
 fn town() -> World {
-    let quiet = no_miscasts();
-    let mut w = World::new(quiet, "ceaptun", None).expect("Cēaptūn");
+    let map = "\
+##########
+#c.A.#...#
+#c.@.'...#
+#c...#...#
+##########";
+    let shop = "name = \"Test\"\n[[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\n\
+                area = [6, 1, 8, 3]\npost = [8, 2]\n";
+    let mut w = (scene(map).level(shop).without_miscasts())
+        .legend('A', "terrain = \"altar\", faith = \"mynster\"")
+        .legend('c', "creature = \"cottar\"")
+        .legend('\'', "terrain = \"door_open\"")
+        .file(
+            "data/towns/test_town.toml",
+            "[[town]]\nid = \"test_town\"\nname = \"Testwīc\"\nlevels = [\"scene\"]\n\
+             faction = \"peaceful\"\n",
+        )
+        .world();
     let dark = w.content.faiths().id("dark").expect("the Dark");
     w.state.progress.piety.insert(dark, Piety::new(0));
     let content = w.content.clone();
@@ -26,24 +41,19 @@ fn town() -> World {
     me.take_talent(&content, "defile", None);
     me.edit(&content).mana_base = 200;
     me.mana = 200;
-    me.edit(&content).hp_base = 5000;
-    let max = w.state.player().max_hp();
-    w.player_mut().hp = max;
-    let me = w.state.player;
-    w.state.actors.get_mut(&me).expect("player").pos = Pos::new(26, 28);
     w.perceive(&mut Vec::new());
     w
 }
 
-/// Cēaptūn's folk's faction (its town's `faction`).
+/// The town's folk's faction.
 fn townsfolk(w: &World) -> FactionId {
-    w.content.factions().id("ceaptun").expect("ceaptun")
+    w.content.factions().id("peaceful").expect("peaceful")
 }
 
-/// The creatures of Cēaptūn's faction.
+/// The creatures of the town's faction.
 fn folk(w: &World) -> Vec<ActorId> {
     let faction = townsfolk(w);
-    (w.state.actors.on_level("ceaptun"))
+    (w.state.actors.values())
         .filter(|a| a.id != w.state.player && a.faction(&w.content) == Some(faction))
         .map(|a| a.id)
         .collect()
@@ -68,19 +78,15 @@ fn an_altar_made_old_in_a_town_turns_it() {
     let rat = w.content.creature_id("rat").expect("rat");
     let ally = w.make_ally(
         rat,
-        Pos::new(25, 28),
+        Pos::new(3, 3),
         AllySource::Summoned { spell: None },
         None,
     );
     let theirs = folk(&w);
-    assert!(theirs.len() > 10, "the town's folk are its faction");
+    assert!(theirs.len() >= 3, "the town's folk are its faction");
     assert!(theirs.iter().all(|&id| !hostile(&w, id)));
     run(&mut w, "use:defile");
-    assert!(
-        said(&w)
-            .iter()
-            .any(|l| l == "Cēaptūn will not forgive this.")
-    );
+    assert!(said(&w).iter().any(|l| l == "Test will not forgive this."));
     for &id in &theirs {
         assert!(hostile(&w, id), "{id:?}");
     }
@@ -98,11 +104,11 @@ fn a_creature_made_in_a_turned_town_is_against_the_player() {
     let mut w = town();
     run(&mut w, "use:defile");
     let spawn = crate::content::CreatureSpawn {
-        creature: w.content.creature_id("villager").expect("villager"),
+        creature: w.content.creature_id("cottar").expect("cottar"),
         faction: Some(townsfolk(&w)),
         alignment: None,
         npc: None,
-        pos: Pos::new(30, 30),
+        pos: Pos::new(4, 3),
         route: Vec::new(),
         carry: Vec::new(),
         equipment: Default::default(),
@@ -111,8 +117,7 @@ fn a_creature_made_in_a_turned_town_is_against_the_player() {
         status: Vec::new(),
     };
     let content = w.content.clone();
-    let made =
-        crate::world::levels::travel::make_creature(&mut w.state, &content, "ceaptun", &spawn);
+    let made = crate::world::levels::travel::make_creature(&mut w.state, &content, "scene", &spawn);
     assert!(hostile(&w, made));
 }
 

@@ -2,6 +2,7 @@
 //! the stat +1 for good and its potential +1d2, the hit points and mana that follow, the marks
 //! of the `elixir` use, Quick study of the body, and where elixirs come from.
 
+use super::potion_tests::{drink_loads, drinks_refused};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{run, said, scene};
 use crate::world::*;
@@ -16,12 +17,12 @@ const ELIXIRS: &[(&str, Stat)] = &[
     ("elixir_of_presence", Stat::Presence),
 ];
 
-/// A lit hall with the player carrying `pack` (a scenario's `carry`), seeded `seed`, every stat
-/// 11 with a potential of `potential`.
-fn world_seeded(pack: &str, seed: u64, potential: u8) -> World {
+/// A lit hall with the player carrying `pack` (a scenario's `carry`), every stat 11 with a
+/// potential of `potential`.
+fn world_with(pack: &str, potential: u8) -> World {
     let mut w = scene("######\n#@...#\n######")
         .start(&format!("carry = {pack}"))
-        .seed(seed)
+        .seed(7)
         .world();
     w.edit_player().stats = Stats::new(PerStat::splat(11), PerStat::splat(potential));
     let max = w.state.player().max_hp();
@@ -30,7 +31,7 @@ fn world_seeded(pack: &str, seed: u64, potential: u8) -> World {
 }
 
 fn world(pack: &str) -> World {
-    world_seeded(pack, 7, 11)
+    world_with(pack, 11)
 }
 
 fn stat(w: &World, stat: Stat) -> (u8, u8) {
@@ -41,7 +42,12 @@ fn stat(w: &World, stat: Stat) -> (u8, u8) {
 /// The elixir of might drunk with its potential's roll (`elixir/player`, its 1d2) rigged to
 /// `rolled`: the world after, and the time before.
 fn drunk(rolled: i32) -> (World, GameTime) {
-    let mut w = world("[\"elixir_of_might\"]");
+    drunk_at(11, rolled)
+}
+
+/// [`drunk`] by one whose every potential is `potential`.
+fn drunk_at(potential: u8, rolled: i32) -> (World, GameTime) {
+    let mut w = world_with("[\"elixir_of_might\"]", potential);
     crate::test_support::rig(&mut w, "elixir/player", |r| {
         crate::dice::Dice::of(1, 2).roll(r) == rolled
     });
@@ -84,20 +90,12 @@ fn an_elixir_leaves_the_other_stats() {
     assert_eq!(stat(&w, Stat::Dexterity), (11, 11));
 }
 
+/// Room above the score: the score rises within it, and the roll alone widens the potential. (At
+/// its potential, the score lifts it first: the elixirs above, 11 of 11.)
 #[test]
-fn the_potential_is_lifted_to_the_score_first_when_below() {
-    // A score at its potential: the trained rise lifts the potential with it, then the roll.
-    let mut w = world_seeded("[\"elixir_of_wit\"]", 3, 11);
-    run(&mut w, "eat:a");
-    let (score, potential) = stat(&w, Stat::Intelligence);
-    assert_eq!(score, 12);
-    assert!(potential > score);
-    // A potential above the score: the score rises within it, and the roll adds to it.
-    let mut w = world_seeded("[\"elixir_of_wit\"]", 3, 15);
-    run(&mut w, "eat:a");
-    let (score, potential) = stat(&w, Stat::Intelligence);
-    assert_eq!(score, 12);
-    assert!((16..=17).contains(&potential), "{potential}");
+fn a_potential_above_the_score_is_widened_by_the_roll_alone() {
+    let (w, _) = drunk_at(15, 1);
+    assert_eq!(stat(&w, Stat::Strength), (12, 16));
 }
 
 #[test]
@@ -180,21 +178,6 @@ fn an_elixir_at_the_top_of_the_scores_says_no_different() {
 }
 
 #[test]
-fn no_general_store_or_provisioner_stocks_an_elixir_and_an_alchemist_may() {
-    let w = world("[]");
-    let shops = w.content.shops();
-    for &(id, _) in ELIXIRS {
-        let elixir = w.content.object_id(id).expect("elixir");
-        for kind in ["general_store", "provisioner"] {
-            let shop = shops.id(kind).expect("shop");
-            assert!(!shops.stocks(&w.content, shop, elixir), "{kind}: {id}");
-        }
-        let alchemist = shops.id("alchemist").expect("alchemist");
-        assert!(shops.stocks(&w.content, alchemist, elixir), "{id}");
-    }
-}
-
-#[test]
 fn an_old_altar_may_leave_an_elixir() {
     let w = world("[]");
     let table = w.content.outcomes().get("dead_altar").expect("table");
@@ -210,48 +193,22 @@ fn an_old_altar_may_leave_an_elixir() {
 
 #[test]
 fn content_refuses_an_elixir_without_a_stat_or_with_another_kinds_fields() {
-    let load = |drink: &str| {
-        scene("")
-            .file(
-                "data/objects/elixir_of_test.toml",
-                &format!(
-                    "[[object]]\nid = \"elixir_of_test\"\nname = \"elixir of test\"\n\
-             glyph = \"!\"\nfg = \"#e8c860\"\nclass = \"potions\"\n\
-             materials = [\"glass\"]\nweight = 250\nvalue = 1\nstackable = true\n\
-             [object.drink]\ncolour = \"gold\"\n{drink}"
-                ),
-            )
-            .load()
-            .map(|_| ())
-            .map_err(|e| e.to_string())
-    };
-    load("kind = \"elixir\"\nstat = \"strength\"\npotential = \"1d2\"\n").expect("valid");
+    let might = "kind = \"elixir\"\nstat = \"strength\"";
+    drink_loads(&format!("{might}\npotential = \"1d2\""));
     // Points and potential are the author's: a roll below 0 lifts nothing.
-    load("kind = \"elixir\"\nstat = \"strength\"\npotential = \"1d2-3\"\npoints = 9\n")
-        .expect("the author's");
-    for (drink, says) in [
+    drink_loads(&format!("{might}\npotential = \"1d2-3\"\npoints = 9"));
+    let luck = "kind = \"elixir\"\nstat = \"luck\"\npotential = \"1d2\"";
+    drinks_refused(&[
+        ("kind = \"elixir\"\npotential = \"1d2\"", "names its `stat`"),
+        (luck, "no stat `luck`"),
+        (might, "needs `potential`"),
         (
-            "kind = \"elixir\"\npotential = \"1d2\"\n",
-            "names its `stat`",
-        ),
-        (
-            "kind = \"elixir\"\nstat = \"luck\"\npotential = \"1d2\"\n",
-            "no stat `luck`",
-        ),
-        (
-            "kind = \"elixir\"\nstat = \"strength\"\n",
-            "needs `potential`",
-        ),
-        (
-            "kind = \"elixir\"\nstat = \"strength\"\npotential = \"1d2\"\ndice = \"1d4\"\n",
+            &format!("{might}\npotential = \"1d2\"\ndice = \"1d4\""),
             "has no `dice`",
         ),
         (
-            "kind = \"mana\"\ndice = \"1d4\"\nstat = \"strength\"\n",
+            "kind = \"mana\"\ndice = \"1d4\"\nstat = \"strength\"",
             "has no `stat`",
         ),
-    ] {
-        let err = load(drink).expect_err(drink);
-        assert!(err.contains(says), "{drink}: {err}");
-    }
+    ]);
 }

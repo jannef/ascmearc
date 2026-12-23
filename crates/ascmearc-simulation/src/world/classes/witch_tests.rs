@@ -3,23 +3,25 @@
 //! afresh; another's hex and one out of sight untouched; refused with no time when none of hers
 //! is in sight; a voice 60 loud; no draws.
 
-use super::class_active_tests::world;
+use super::class_active_tests::{hall, in_hall, world_in};
 use super::war_cry_tests::foe_at;
 use crate::ability::{Ability, Source, Unavailable};
 use crate::content::{ClassActive, StatusId};
 use crate::noise::{self, Act, SoundKind};
-use crate::test_support::draws;
-use crate::test_support::{last, run};
+use crate::test_support::{Scene, draws, last, run, scene};
 use crate::world::*;
 
 const CACKLE: ClassActive = ClassActive::Cackle;
 
 /// A witch with Cackle, alone on the level.
 fn witch() -> World {
-    let mut w = world("witch");
+    witch_in(&hall())
+}
+
+/// [`witch`] in `place`.
+fn witch_in(place: &Scene) -> World {
+    let mut w = world_in(place, "witch");
     w.player_takes("cackle", None);
-    let player = w.state.player;
-    w.state.actors.retain(|&id, _| id == player);
     w
 }
 
@@ -64,7 +66,7 @@ fn cackle(w: &mut World) -> Outcome {
 /// laid.
 #[test]
 fn a_ranger_who_picks_cackle_lengthens_his_web() {
-    let mut w = world("ranger");
+    let mut w = in_hall("ranger");
     let factor = w.experience_factor();
     let need = w.content().experience().threshold_for(6, factor);
     let more = need - w.player_xp();
@@ -142,21 +144,17 @@ fn a_hex_grows_a_degree_and_one_at_its_max_starts_afresh() {
 
 #[test]
 fn another_s_hex_and_one_out_of_sight_are_untouched() {
-    let mut w = witch();
+    let mut w = witch_in(&scene(
+        "#######\n#@....#\n#.....#\n#######\n#.....#\n#######",
+    ));
     let player = w.state.player;
     let seen = kobold(&mut w, 2, 0);
     let other = kobold(&mut w, 2, 1);
     hex(&mut w, seen, "ill_wished", 1, Some(player), 10);
     hex(&mut w, seen, "weakened", 1, Some(other), 10);
     hex(&mut w, other, "sluggish", 1, None, 10);
-    // One hexed by her that she does not see (far off, never perceived).
-    let me = w.player_pos();
-    let level = w.state.current().clone();
-    let far = (-40..40)
-        .flat_map(|y| (-40..40).map(move |x| Pos::new(me.x + x, me.y + y)))
-        .filter(|&p| level.is_walkable(w.content(), p))
-        .find(|&p| !w.perception.sees_actors_at(p))
-        .expect("a cell out of sight");
+    // One hexed by her behind a wall.
+    let far = Pos::new(3, 4);
     let hidden = foe_at(&mut w, "kobold", far, 10);
     hex(&mut w, hidden, "ill_wished", 1, Some(player), 10);
     w.perceive(&mut Vec::new());
@@ -178,7 +176,7 @@ fn another_s_hex_and_one_out_of_sight_are_untouched() {
 #[test]
 fn refused_with_no_time_without_it_without_a_hex_or_swallowed() {
     // Without the ability.
-    let mut w = world("witch");
+    let mut w = in_hall("witch");
     let time = w.state.time;
     let out = cackle(&mut w);
     assert!(!out.took_turn);

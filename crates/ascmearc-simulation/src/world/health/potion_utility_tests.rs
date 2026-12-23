@@ -3,6 +3,7 @@
 //! (`blink`, a teleport), and clear head (a `cure` of the `clear_head` means),
 //! drunk through `eat:`; their content checks.
 
+use super::potion_tests::{drink_loads, drinks_refused};
 use crate::stats::Stat;
 use crate::test_support::{Scene, nutrition, run, said, scene, set_nutrition};
 use crate::world::*;
@@ -157,23 +158,10 @@ fn clear_head_ends_the_clouded_mind_and_the_numbed_body() {
 
 #[test]
 fn utility_kinds_take_only_their_fields() {
-    let potion = |drink: &str| {
-        format!(
-            "[[object]]\nid = \"odd\"\nname = \"odd\"\nglyph = \"!\"\nfg = \"#70b0e0\"\n\
-             class = \"potions\"\nmaterials = [\"glass\"]\nweight = 250\nvalue = 1\nstackable = true\n\n[object.drink]\n\
-             {drink}\ncolour = \"sky blue\"\n"
-        )
-    };
-    let load = |drink: &str| {
-        hall("[]")
-            .file("data/objects/odd.toml", &potion(drink))
-            .load()
-            .map_err(|e| e.to_string())
-    };
-    load("kind = \"nourish\"\nsatiation = 900").expect("nourish");
-    assert!(load("kind = \"restore\"").is_ok());
-    assert!(load("kind = \"blink\"").is_ok());
-    for (bad, says) in [
+    drink_loads("kind = \"nourish\"\nsatiation = 900");
+    drink_loads("kind = \"restore\"");
+    drink_loads("kind = \"blink\"");
+    drinks_refused(&[
         ("kind = \"nourish\"", "needs `satiation`"),
         ("kind = \"blink\"\nstatus = \"poisoned\"", "has no `status`"),
         ("kind = \"restore\"\ndice = \"1d4\"", "has no `dice`"),
@@ -181,8 +169,5 @@ fn utility_kinds_take_only_their_fields() {
             "kind = \"heal\"\ndice = \"1d4\"\nsatiation = 10",
             "has no `satiation`",
         ),
-    ] {
-        let err = load(bad).expect_err(bad);
-        assert!(err.contains(says), "{bad}: {err}");
-    }
+    ]);
 }

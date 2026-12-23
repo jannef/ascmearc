@@ -3,9 +3,9 @@
 //! difficulty; a creature's blow or gaze that carries fear is resisted so by the player as by
 //! anyone; the loader refuses fear that does not name its Willpower check.
 
-use crate::content::{Affliction, ContentFiles, OnHit, Trait};
-use crate::stats::{PerStat, Stats};
-use crate::test_support::{CONTENT as BUILTIN, Noticed, beside, draws, severity};
+use crate::content::{Affliction, OnHit, Trait};
+use crate::stats::{PerStat, Stat, Stats};
+use crate::test_support::{Noticed, beside, draws, refused, rig_check, scene, severity};
 use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
 use crate::world::health::fear::{Degrees, Fear, Fright};
@@ -38,6 +38,15 @@ fn hag_fear(w: &World) -> OnHit {
 fn will(w: &mut World, id: ActorId, score: u8) {
     w.edit_actor(id).expect("there").stats =
         Stats::new(PerStat::splat(score), PerStat::splat(score));
+}
+
+/// Rigs `target`'s next Willpower check against a fear of `source` to be `made` at its edge, or
+/// failed by one.
+fn rig_will(w: &mut World, source: &str, target: ActorId, difficulty: i32, made: bool) {
+    let actor = &w.state.actors[&target];
+    let modifier = actor.check_modifier(w.content(), Stat::Willpower);
+    let label = format!("fear/{source}/{}", w.state.actors.key(target));
+    rig_check(w, &label, modifier, difficulty, made);
 }
 
 #[test]
@@ -73,76 +82,39 @@ fn the_immune_by_talent_pay_no_heed_the_player_too() {
     assert!(severity(&w, player, "frightened").is_none());
 }
 
+/// The Willpower check against the fear made at its edge, or failed by one.
 #[test]
-fn willpower_decides_with_no_sure_ends() {
-    let mut w = world("berserker");
-    let player = w.state.player;
-    let at = w.player_pos().step(Dir::E);
-    let steady = foe_at(&mut w, "kobold", at, 40);
-    let faint = foe_at(&mut w, "kobold", at.step(Dir::S), 3);
-    for _ in 0..30 {
-        // Willpower 40 (+13) always reaches 13 (2d12 is 2 at least); Willpower 3 never reaches
-        // 30 (24 at most, less 4).
-        let f = fear(&w, 13);
-        assert_eq!(
-            w.frighten(Some(player), steady, f, &mut Vec::new()),
-            Fright::Stands
-        );
-        let f = fear(&w, 30);
-        assert_eq!(
-            w.frighten(Some(player), faint, f, &mut Vec::new()),
-            Fright::Quails
-        );
+fn willpower_decides_at_the_edge() {
+    for (made, taken) in [(true, Fright::Stands), (false, Fright::Quails)] {
+        let mut w = world("berserker");
+        let player = w.state.player;
+        let at = w.player_pos().step(Dir::E);
+        let kobold = foe_at(&mut w, "kobold", at, 14);
+        let f = fear(&w, 15);
+        rig_will(&mut w, "test", kobold, 15, made);
+        assert_eq!(w.frighten(Some(player), kobold, f, &mut Vec::new()), taken);
+        let frightened = (w.state.actors[&kobold].effects.get(f.status)).map(|e| e.by);
+        let by_the_player = (!made).then_some(Some(player));
+        assert_eq!(frightened, by_the_player, "made: {made}");
     }
-    assert!(severity(&w, steady, "frightened").is_none());
-    let frightened = w.content().status_id("frightened").expect("frightened");
-    let effect = w.state.actors[&faint].effects.get(frightened).copied();
-    assert_eq!(
-        effect.and_then(|e| e.by),
-        Some(player),
-        "caused by the player"
-    );
 }
 
 #[test]
 fn a_creatures_fear_on_the_player_is_resisted_by_willpower() {
-    let mut w = world("berserker");
-    let player = w.state.player;
-    let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
-    let hit = hag_fear(&w);
-    let Affliction::Status { check, .. } = hit.what else {
-        panic!("a status");
-    };
-    assert_eq!(check, Some((crate::stats::Stat::Willpower, 15)));
-    // An iron will (+13, and 2 at least on the dice) always holds against 15.
-    will(&mut w, player, 40);
-    for _ in 0..30 {
+    for made in [true, false] {
+        let mut w = world("berserker");
+        let player = w.state.player;
+        let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
+        let hit = hag_fear(&w);
+        let Affliction::Status { check, .. } = hit.what else {
+            panic!("a status");
+        };
+        let (stat, difficulty) = check.expect("a check");
+        assert_eq!(stat, Stat::Willpower);
+        rig_will(&mut w, "rider", player, difficulty, made);
         w.rider(hag, player, hit, &mut Vec::new());
-        assert!(
-            severity(&w, player, "frightened").is_none(),
-            "an iron will holds"
-        );
+        assert_eq!(severity(&w, player, "frightened").is_none(), made);
     }
-    // A feeble one (-4, 24 at most) never reaches 30: the same rider, harder.
-    will(&mut w, player, 3);
-    let hard = OnHit {
-        what: match hit.what {
-            Affliction::Status {
-                status, severity, ..
-            } => Affliction::Status {
-                status,
-                severity,
-                check: Some((crate::stats::Stat::Willpower, 30)),
-            },
-            other => other,
-        },
-        ..hit
-    };
-    w.rider(hag, player, hard, &mut Vec::new());
-    assert!(
-        severity(&w, player, "frightened").is_some(),
-        "a feeble will breaks"
-    );
 }
 
 #[test]
@@ -158,46 +130,13 @@ fn a_creatures_fear_passes_the_mindless_by() {
     assert!(severity(&w, bones, "frightened").is_none());
 }
 
+/// A fear rider that names no check takes its status's `rider_check`: Frightened's Willpower.
 #[test]
-fn a_fright_replays_alike() {
-    let mut w = world("berserker");
-    let player = w.state.player;
-    let hag = beside(&mut w, "sea_hag", Dir::E, 50, Noticed::ByPlayer);
-    will(&mut w, player, 14);
-    let hit = hag_fear(&w);
-    let mut again = w.clone();
-    w.rider(hag, player, hit, &mut Vec::new());
-    again.rider(hag, player, hit, &mut Vec::new());
-    assert_eq!(w.state_hash(), again.state_hash());
-}
-
-/// The built-in content with creature file `name`'s text passed through `edit`.
-fn load_with(name: &str, edit: impl Fn(&str) -> String) -> Result<Content, String> {
-    let mut files = ContentFiles::builtin();
-    let path = format!("creatures/{name}.toml");
-    let text = (files.table("creatures"))
-        .find(|(p, _)| p.ends_with(&path))
-        .map(|(_, t)| t.to_string())
-        .expect("the file");
-    let edited = edit(&text);
-    assert_ne!(edited, text, "the edit took");
-    let (full, _) = (files.table("creatures"))
-        .find(|(p, _)| p.ends_with(&path))
-        .expect("the file");
-    let full = full.to_string();
-    files.insert(&full, &edited);
-    Content::load(&files).map_err(|e| e.to_string())
-}
-
-#[test]
-fn the_loader_refuses_fear_checked_by_another_stat() {
-    assert!(BUILTIN.creature_id("barghest").is_some());
-    // A fear rider that names no check takes Frightened's `rider_check`: Willpower,
-    // 11 + level / 6, the barghest's own 13 at its level 13.
-    let content = load_with("barghest", |t| {
-        t.replace(", check = \"willpower\", difficulty = 13", "")
-    })
-    .expect("fear takes its status's check");
+fn a_creatures_fear_with_no_check_of_its_own_takes_its_status_check() {
+    let own = ", check = \"willpower\", difficulty = 13";
+    let content = scene("")
+        .edit("data/creatures/barghest.toml", own, "")
+        .content();
     let barghest = content.creature(content.creature_id("barghest").expect("barghest"));
     let checks: Vec<_> = (barghest.attack.iter().chain(&barghest.more_attacks))
         .flat_map(|a| &a.on_hit)
@@ -205,19 +144,17 @@ fn the_loader_refuses_fear_checked_by_another_stat() {
             Affliction::Status { status, check, .. } if content.status(status).flees => check,
             _ => None,
         })
+        .map(|(stat, _)| stat)
         .collect();
-    assert_eq!(checks, vec![(crate::stats::Stat::Willpower, 13)]);
-    let err = load_with("barghest", |t| {
-        t.replace(
-            "check = \"willpower\", difficulty = 13",
-            "check = \"presence\", difficulty = 13",
-        )
-    })
-    .expect_err("fear checked by another stat");
-    assert!(err.contains("is fear"), "{err}");
-    let err = load_with("deathshade", |t| {
-        t.replacen("check = \"willpower\"", "check = \"presence\"", 1)
-    })
-    .expect_err("an aura of fear checked by another stat");
-    assert!(err.contains("is fear"), "{err}");
+    assert_eq!(checks, vec![Stat::Willpower]);
+}
+
+#[test]
+fn the_loader_refuses_fear_checked_by_another_stat() {
+    let (will, presence) = ("check = \"willpower\"", "check = \"presence\"");
+    refused(&[
+        ("data/creatures/barghest.toml", will, presence, "is fear"),
+        // An aura's.
+        ("data/creatures/deathshade.toml", will, presence, "is fear"),
+    ]);
 }

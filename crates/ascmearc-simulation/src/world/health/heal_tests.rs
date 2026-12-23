@@ -73,27 +73,22 @@ fn rig_try(w: &mut World, difficulty: i32, made: bool) {
 }
 
 #[test]
-fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
+fn the_untrained_in_heal_may_not_treat() {
     let mut w = room().world();
     let me = w.state.player;
     afflict(&mut w, me, "bleeding", 5);
-    assert_eq!(heal_in_menu(&w), None, "untrained: not in the menu");
+    assert_eq!(heal_in_menu(&w), None, "not in the menu");
     refuses(&mut w, "heal", "You know nothing of healing.");
+}
 
+#[test]
+fn nothing_is_treated_with_nothing_to_treat() {
     let mut w = room().world();
     trained(&mut w, "heal", Some(0));
-    assert_eq!(
-        heal_in_menu(&w),
-        Some(Some(Unavailable::NothingToTreat)),
-        "trained, nothing to treat: greyed out"
-    );
-    assert_eq!(
-        crate::test_support::english_of(
-            w.content(),
-            &Unavailable::NothingToTreat.reason(w.content())
-        ),
-        "nothing to treat"
-    );
+    let nothing = Unavailable::NothingToTreat;
+    let why = english_of(w.content(), &nothing.reason(w.content()));
+    assert_eq!(why, "nothing to treat");
+    assert_eq!(heal_in_menu(&w), Some(Some(nothing)), "greyed out");
     for (action, said) in [
         ("heal", "There is nothing to treat."),
         ("heal:bleeding", "There is nothing like that to treat."),
@@ -102,37 +97,33 @@ fn only_those_trained_in_heal_may_treat_and_only_with_something_to_treat() {
     ] {
         refuses(&mut w, action, said);
     }
-    afflict(&mut w, me, "bleeding", 5);
-    assert_eq!(heal_in_menu(&w), Some(None), "bleeding: usable");
-    let heal = heal_skill(&w);
-    assert!(
-        !(w.perception().abilities().iter())
-            .any(|a| matches!(a.ability, Ability::Skill(id) if id == heal)),
-        "Heal is listed as its use, not as a skill"
-    );
-    assert_eq!(
-        Ability::Heal.action(w.content(), None),
-        Some(Action::Heal {
-            what: None,
-            ally: None
-        })
-    );
-    assert_eq!(Ability::Heal.aim(w.content()), crate::ability::Aim::Ailment);
-    // A priest is trained in it from the start.
-    let mut priest = room().character("human,priest").world();
-    let me = priest.state.player;
-    afflict(&mut priest, me, "bleeding", 1);
-    assert_eq!(heal_in_menu(&priest), Some(None));
 }
 
-/// Bleeding at five degrees: its treat's difficulty, 6 and 2 a degree.
-const BLEEDING_AT_FIVE: i32 = 6 + 2 * 5;
-
+/// Heal is listed as its use, not as a skill, and aimed at an ailment.
 #[test]
-fn bleedings_difficulty_rises_with_its_degrees() {
-    let w = room().world();
-    let treat = (w.content().status(status(&w, "bleeding")).treat.clone()).expect("treat");
-    assert_eq!(treat.difficulty_at(5), BLEEDING_AT_FIVE);
+fn one_trained_in_heal_with_a_wound_may_treat_it() {
+    let mut w = room().world();
+    let me = w.state.player;
+    trained(&mut w, "heal", Some(0));
+    afflict(&mut w, me, "bleeding", 5);
+    assert_eq!(heal_in_menu(&w), Some(None));
+    let skill = Ability::Skill(heal_skill(&w));
+    assert!(
+        w.perception()
+            .abilities()
+            .iter()
+            .all(|a| a.ability != skill)
+    );
+    let (what, ally) = (None, None);
+    let action = Ability::Heal.action(w.content(), None);
+    assert_eq!(action, Some(Action::Heal { what, ally }));
+    assert_eq!(Ability::Heal.aim(w.content()), crate::ability::Aim::Ailment);
+}
+
+/// The difficulty of treating a bleeding of five degrees.
+fn bleeding_at_five(w: &World) -> i32 {
+    let treat = &w.content().status(status(w, "bleeding")).treat;
+    treat.as_ref().expect("treat").difficulty_at(5)
 }
 
 /// The sage (Intelligence 18) trained in Heal at 100, bleeding five degrees, the try rigged.
@@ -141,7 +132,8 @@ fn sage_bleeding(made: bool) -> (World, Outcome) {
     trained(&mut w, "heal", Some(100));
     let me = w.state.player;
     afflict(&mut w, me, "bleeding", 5);
-    rig_try(&mut w, BLEEDING_AT_FIVE, made);
+    let difficulty = bleeding_at_five(&w);
+    rig_try(&mut w, difficulty, made);
     let out = w.apply(&"heal:bleeding".parse().expect("action"));
     (w, out)
 }

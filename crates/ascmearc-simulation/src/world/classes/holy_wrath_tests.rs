@@ -2,7 +2,7 @@
 //! on and off from the abilities menu, its stamina and mana taken every turn it lasts, and every
 //! swing while it is on striking all the hostiles beside the player.
 
-use super::class_active_tests::{at_normal_speed, set_stamina, suffers, world};
+use super::class_active_tests::{at_normal_speed, in_hall, set_stamina, suffers};
 use crate::action::{AttackKind, Event, Outcome};
 use crate::geom::Dir;
 use crate::test_support::{Noticed, beside, run};
@@ -11,7 +11,7 @@ use crate::world::*;
 /// A paladin holding Holy wrath, at half their stamina and mana (room to regain both), at normal
 /// speed, with hit points enough for any fight.
 fn paladin() -> World {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     let pool = w.content().resource_id("stamina").expect("stamina");
     let max = w.resource_max(w.state.player, pool);

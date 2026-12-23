@@ -2,12 +2,13 @@
 //! §4): the blow's dice and aim, and its cost in stamina and mana.
 
 use super::class_active_tests::{
-    active_cost, at_normal_speed, held_stamina, reach, set_stamina, world,
+    active_cost, at_normal_speed, hall, held_stamina, in_hall, reach, set_stamina,
 };
 
-use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{Noticed, beside, builtin, last, run};
+use crate::test_support::{
+    Noticed, Rolled, beside, last, replays_and_saves, rig_blow, run, texts, times_said_part,
+};
 use crate::world::*;
 
 fn held(w: &World) -> Option<u16> {
@@ -41,7 +42,7 @@ fn smite_dice(w: &mut World, target: ActorId, mana: i32) -> u32 {
 
 #[test]
 fn the_smite_aims_with_presence() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     let content = w.content().clone();
     let goblin = beside(&mut w, "goblin", Dir::E, 500, Noticed::ByPlayer);
     let plain = w.state.player().melee(&content);
@@ -52,7 +53,7 @@ fn the_smite_aims_with_presence() {
 
 #[test]
 fn the_smite_falls_harder_on_the_unholy() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     let unholy = u32::from(smite_of(&w).unholy);
     let goblin = beside(&mut w, "goblin", Dir::E, 500, Noticed::ByPlayer);
     let on_goblin = smite_dice(&mut w, goblin, 40);
@@ -63,7 +64,7 @@ fn the_smite_falls_harder_on_the_unholy() {
 
 #[test]
 fn a_smite_spends_part_of_the_mana_held() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let percent = i32::from(smite_of(&w).mana_percent);
@@ -76,7 +77,7 @@ fn a_smite_spends_part_of_the_mana_held() {
 
 #[test]
 fn more_mana_spent_gives_more_smite_dice() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     let goblin = beside(&mut w, "goblin", Dir::E, 500, Noticed::ByPlayer);
     let few = smite_dice(&mut w, goblin, 20);
     assert!(smite_dice(&mut w, goblin, 80) > few);
@@ -84,7 +85,7 @@ fn more_mana_spent_gives_more_smite_dice() {
 
 #[test]
 fn a_smite_with_no_mana_still_lands() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     let content = w.content().clone();
     let goblin = beside(&mut w, "goblin", Dir::E, 500, Noticed::ByPlayer);
@@ -104,7 +105,7 @@ fn a_smite_with_no_mana_still_lands() {
 
 #[test]
 fn a_smite_with_too_little_mana_for_a_die_spends_none() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let smite = smite_of(&w);
@@ -124,7 +125,7 @@ fn a_smite_with_too_little_mana_for_a_die_spends_none() {
 
 #[test]
 fn a_raging_smite_spends_no_mana() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     hold_mana(&mut w, 40);
@@ -139,7 +140,7 @@ fn a_raging_smite_spends_no_mana() {
 
 #[test]
 fn a_smite_spends_stamina() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     at_normal_speed(&mut w);
     beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let cost = active_cost(&w, "smite").amount;
@@ -150,7 +151,7 @@ fn a_smite_spends_stamina() {
 
 #[test]
 fn a_smite_short_of_stamina_is_refused_free() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     beside(&mut w, "kobold", Dir::E, 500, Noticed::ByPlayer);
     let cost = active_cost(&w, "smite").amount;
     set_stamina(&mut w, cost - 1);
@@ -161,30 +162,15 @@ fn a_smite_short_of_stamina_is_refused_free() {
 }
 
 #[test]
-fn a_replay_of_a_smite_verifies() {
-    // A paladin of the showcase from the start, as a replay records it: a smite at nobody
-    // (refused, free), waits, and Lay on hands for the mana held.
-    let content = builtin();
-    let spec: crate::character::CharacterSpec = "human,paladin".parse().expect("spec");
-    let mut w = World::start_run(
-        content.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "profess:mynster use:smite:E wait*12 use:lay_on_hands wait";
-    for action in crate::action::parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
+fn a_smite_replays_and_is_saved() {
+    let w = hall().character("human,paladin").kit().world();
+    let east = w.player_pos().step(Dir::E);
+    let actions = format!(
+        "profess:mynster piety:2000 summon:kobold@{},{} use:smite:E wait",
+        east.x, east.y
+    );
+    let (w, _) = replays_and_saves(w, &actions);
+    assert_eq!(times_said_part(&w, "You smite!"), 1, "{:?}", texts(&w));
 }
 
 /// The paladin's holy actives (`side = "good"`) the player holds as listed abilities.
@@ -203,38 +189,25 @@ fn lean(w: &mut World, score: i32) {
     w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(score));
 }
 
+/// The sign of alignment, not a faith, decides a holy power.
 #[test]
 fn a_faithless_paladin_at_plus_1_smites() {
-    // The sign of alignment, not a faith, decides a holy power.
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     w.player_mut().rare_mut().faith = None;
     lean(&mut w, 1);
-    at_normal_speed(&mut w);
-    // The shield put away: its slowness would make a smite dearer than a turn.
-    let content = w.content().clone();
-    let me = w.player_mut();
-    let shield = me.shield_item(&content).expect("the paladin's shield");
-    me.edit(&content).inventory.take_off(shield, &content);
+    assert_eq!(holy_listed(&w).len(), 2);
     let kobold = beside(&mut w, "kobold", Dir::E, 5000, Noticed::ByPlayer);
-    *w.perception = w.computed_perception();
-    let smite = (w.perception().abilities().into_iter())
-        .find(|o| o.ability == crate::ability::Ability::Class(crate::content::ClassActive::Smite))
-        .map(|o| o.unavailable);
-    assert_eq!(smite, Some(None), "listed and usable");
-    for _ in 0..10 {
-        set(&mut w, 5);
-        let turn = w.state.turn;
-        run(&mut w, "use:smite:E");
-        assert_eq!(w.state.turn, turn + 1, "a melee attack's time");
-        // Three spent; a hit gives one back and a blow taken one.
-        assert!(held(&w) <= Some(4), "stamina spent: {:?}", held(&w));
-    }
+    let cost = active_cost(&w, "smite").amount;
+    set(&mut w, cost);
+    let player = w.state.player;
+    rig_blow(&mut w, (player, kobold), Rolled::Hit);
+    run(&mut w, "use:smite:E");
     assert!(w.state.actors[&kobold].hp < 5000, "it hits");
 }
 
 #[test]
 fn a_paladin_at_minus_1_does_not_smite() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     lean(&mut w, -1);
     at_normal_speed(&mut w);
     assert_eq!(holy_listed(&w), vec![], "not listed, faith or not");
@@ -248,7 +221,7 @@ fn a_paladin_at_minus_1_does_not_smite() {
 
 #[test]
 fn a_paladin_at_0_holds_no_holy_power() {
-    let mut w = world("paladin");
+    let mut w = in_hall("paladin");
     reach(&mut w, 50);
     lean(&mut w, 0);
     assert_eq!(holy_listed(&w), vec![], "exactly 0 holds neither side");

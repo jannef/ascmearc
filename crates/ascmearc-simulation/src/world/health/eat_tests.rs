@@ -6,7 +6,7 @@
 use crate::action::Meal;
 use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, scene, times_said, trained};
+use crate::test_support::{Scene, builtin, object, scene, times_said, trained};
 use crate::world::*;
 
 /// A lit pantry with nothing in it.
@@ -47,54 +47,42 @@ fn pantry(content: &Arc<Content>) -> World {
     World::new(content.clone(), "scene", Some(7)).expect("world")
 }
 
+/// An ogre's tag gives Strength and Toughness; a creature's own `on_eat` stands over it, stat by
+/// stat, and a 0 of its own gives nothing.
 #[test]
-fn tags_give_corpses_their_gifts_and_a_creature_its_own_over_them() {
-    let content = builtin();
-    let gifts = |id: &str| {
-        let creature = content.creature(content.creature_id(id).expect(id));
-        let eat = creature.on_eat.clone().unwrap_or_default();
-        (eat.train, eat.widen)
+fn a_creatures_own_gifts_stand_over_its_tags() {
+    let trains = |own: &str| {
+        let ogre = format!(
+            "[[creature]]\nid = \"zz_ogre\"\nname = \"odd ogre\"\nglyph = \"O\"\n\
+             fg = \"#806040\"\nweight = 200000\nfaction = \"wildlife\"\ntraits = [\"ogre\"]\n{own}\n"
+        );
+        let content = scene("")
+            .file("data/creatures/zz_ogre.toml", &ogre)
+            .content();
+        let ogre = content.creature(content.creature_id("zz_ogre").expect("it"));
+        let tag = content.hunger().corpses.as_ref().expect("corpses").by_tag["ogre"]
+            .train
+            .clone();
+        (ogre.on_eat.clone().expect("gifts").train, tag)
     };
-    let one = |stat: Stat, n: u16| [(stat, n)].into_iter().collect();
-    // A giant's heart: the giant tag's.
-    let (train, widen) = gifts("hill_giant");
-    assert_eq!(train, one(Stat::Strength, 60));
-    assert_eq!(widen, [(Stat::Strength, 5)].into_iter().collect());
-    // A troll: the troll tag's, its old hand-set chance gone under it.
-    let (train, widen) = gifts("troll");
-    assert_eq!(train, one(Stat::Toughness, 60));
-    assert_eq!(widen, [(Stat::Toughness, 5)].into_iter().collect());
-    // An ogre is a giant too, but its own `on_eat` sets the ogre row's Strength over the
-    // giant's; the ogre tag's Toughness stays.
-    let (train, widen) = gifts("ogre");
+    let (tagged, tag) = trains("");
+    assert_eq!(tagged, tag);
+    let toughness = tag[&Stat::Toughness];
+    let (own, _) = trains("on_eat = { train = { strength = 7 } }");
     assert_eq!(
-        train,
-        [(Stat::Strength, 40), (Stat::Toughness, 15)]
-            .into_iter()
-            .collect()
+        own,
+        [(Stat::Strength, 7), (Stat::Toughness, toughness)].into()
     );
-    assert_eq!(widen, [(Stat::Strength, 2)].into_iter().collect());
-    // Plain meat: an orc's 8 Toughness marks, the warlord's Strength of its own beside them.
-    assert_eq!(gifts("orc_warrior").0, one(Stat::Toughness, 8));
-    assert_eq!(
-        gifts("orc_warlord").0,
-        [(Stat::Strength, 18), (Stat::Toughness, 8)]
-            .into_iter()
-            .collect()
-    );
-    // The beetle, untagged, by hand.
-    assert_eq!(gifts("beetle").0, one(Stat::Toughness, 60));
-    // The undead switch their tags' gifts off.
-    for creature in content.creature_defs() {
-        if creature.traits.has(Trait::Undead)
-            && let Some(eat) = &creature.on_eat
-        {
-            assert!(
-                eat.train.is_empty() && eat.widen.is_empty(),
-                "{}",
-                creature.id
-            );
-        }
+    let (off, _) = trains("on_eat = { train = { strength = 0 } }");
+    assert_eq!(off, [(Stat::Toughness, toughness)].into());
+}
+
+#[test]
+fn the_undead_give_the_stats_nothing() {
+    let content = builtin();
+    let undead = (content.creature_defs().iter()).filter(|c| c.traits.has(Trait::Undead));
+    for (id, eat) in undead.filter_map(|c| Some((&c.id, c.on_eat.as_ref()?))) {
+        assert!(eat.train.is_empty() && eat.widen.is_empty(), "{id}");
     }
 }
 
@@ -237,44 +225,28 @@ const RISE: &str = "The letters come clearer.";
 #[test]
 fn a_casters_corpse_teaches_decipher_script_up_to_its_cap() {
     let content = content_with(&[]);
-    // The necromancer's: 6, up to 45.
-    let gift = |id: &str| {
-        let creature = content.creature(content.creature_id(id).expect(id));
-        (creature.on_eat.as_ref()).and_then(|e| e.skills.get("decipher_script").copied())
-    };
-    let necromancer = gift("necromancer").expect("a caster's gift");
-    assert_eq!((necromancer.gives, necromancer.up_to), (6, 45));
-    // Beasts and the undead teach nothing.
-    assert_eq!(gift("beetle"), None);
-    assert_eq!(gift("mummy_priest"), None);
-    // Untrained: learned at its `gives`.
-    let mut w = pantry(&content);
-    trained(&mut w, "decipher_script", None);
-    eat(&mut w, "necromancer", 0);
-    assert_eq!(decipher(&w), Some(6));
-    assert!(times_said(&w, LEARN) > 0);
-    assert!(times_said(&w, RISE) == 0);
-    // Trained: it rises by it.
-    let mut w = pantry(&content);
-    trained(&mut w, "decipher_script", Some(10));
-    eat(&mut w, "necromancer", 0);
-    assert_eq!(decipher(&w), Some(16));
-    assert!(times_said(&w, RISE) > 0 && times_said(&w, LEARN) == 0);
-    // Never past the cap, and nothing at it.
-    let mut w = pantry(&content);
-    trained(&mut w, "decipher_script", Some(42));
-    eat(&mut w, "necromancer", 0);
-    assert_eq!(decipher(&w), Some(45));
-    let mut w = pantry(&content);
-    trained(&mut w, "decipher_script", Some(45));
-    eat(&mut w, "necromancer", 0);
-    assert_eq!(decipher(&w), Some(45));
-    assert!(times_said(&w, RISE) == 0 && times_said(&w, LEARN) == 0);
-    // Above the cap (from other sources): nothing taken.
-    let mut w = pantry(&content);
-    trained(&mut w, "decipher_script", Some(80));
-    eat(&mut w, "necromancer", 0);
-    assert_eq!(decipher(&w), Some(80));
+    let necromancer = content.creature(content.creature_id("necromancer").expect("it"));
+    let gift = (necromancer.on_eat.as_ref()).and_then(|e| e.skills.get("decipher_script"));
+    let gift = *gift.expect("a caster's gift");
+    let (gives, cap) = (u8::try_from(gift.gives), u8::try_from(gift.up_to));
+    let (gives, cap) = (gives.expect("small"), cap.expect("small"));
+    for (before, after, said) in [
+        (None, gives, Some(LEARN)),
+        (Some(10), 10 + gives, Some(RISE)),
+        // Never past the cap, nothing at it, and nothing taken above it.
+        (Some(cap - 1), cap, Some(RISE)),
+        (Some(cap), cap, None),
+        (Some(cap + 10), cap + 10, None),
+    ] {
+        let mut w = pantry(&content);
+        trained(&mut w, "decipher_script", before);
+        eat(&mut w, "necromancer", 0);
+        assert_eq!(decipher(&w), Some(u16::from(after)), "{before:?}");
+        for line in [LEARN, RISE] {
+            let times = usize::from(said == Some(line));
+            assert_eq!(times_said(&w, line), times, "{before:?}: {line}");
+        }
+    }
 }
 
 #[test]
@@ -306,22 +278,12 @@ fn a_uniques_corpse_is_named_by_its_proper_name() {
     assert!(times_said(&w, "You eat the kobold corpse.") > 0);
 }
 
+/// "the last duke" leaves "a corpse of the last duke"; another's name stands before "corpse".
 #[test]
-fn only_a_name_with_its_own_the_puts_the_corpse_first() {
-    // "the last duke" leaves "a corpse of the last duke"; every other creature's corpse
-    // keeps its name before "corpse".
-    let content = content_with(&[]);
-    let w = pantry(&content);
-    let duke = content.object_id("last_duke_corpse").expect("a corpse");
-    assert_eq!(
-        Stack::corpse(duke, w.time()).describe(&content),
-        "a corpse of the last duke"
-    );
-    let first: Vec<&str> = (content.object_defs().iter())
-        .filter(|o| o.id.ends_with("_corpse") && o.name.starts_with("corpse"))
-        .map(|o| o.id.as_str())
-        .collect();
-    assert_eq!(first, ["last_duke_corpse"]);
+fn a_name_with_its_own_the_puts_the_corpse_first() {
+    let w = pantry(&content_with(&[]));
+    let duke = Stack::corpse(object(&w, "last_duke_corpse"), w.time());
+    assert_eq!(duke.describe(w.content()), "a corpse of the last duke");
 }
 
 #[test]
@@ -396,20 +358,32 @@ fn at(w: &World, text: &str) -> usize {
     (all.iter().position(|m| *m == text)).unwrap_or_else(|| panic!("{text:?} in {all:?}"))
 }
 
-#[test]
-fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
+/// Gnægan's corpse eaten whole by a Neutral warrior.
+fn gnaegans_meal() -> World {
     let mut w = eater(place(), "human,warrior", 0);
     eat(&mut w, "gnaegan", 0);
+    w
+}
+
+#[test]
+fn gnaegans_meal_gives_its_signature_and_a_lesser_draw() {
+    let w = gnaegans_meal();
     let held = gifts(&w);
     assert_eq!(held.len(), 2, "{held:?}");
     assert_eq!(held[0], "rat_kings_court");
+    let drawn = w.content.talents().id(&held[1]).expect("a talent");
+    assert_eq!(tier_of(&w, drawn), crate::content::GiftTier::Lesser);
+}
+
+/// The corpse's words, the signature, the draw, then the band's note.
+#[test]
+fn gnaegans_meal_is_told_in_order() {
+    let w = gnaegans_meal();
     let book = w.content.talents();
     let drawn = (w.content.profane())
-        .gift(book.id(&held[1]).expect("a talent"))
+        .gift(book.id(&gifts(&w)[1]).expect("a talent"))
         .expect("a gift");
-    assert_eq!(drawn.tier, crate::content::GiftTier::Lesser, "lesser = 100");
     let name = &book.get(drawn.talent).name;
-    // §4's order: the corpse's words, the signature, the draw, then the band's note.
     let order = [
         at(&w, "It is rats, many rats, and none of them fresh."),
         at(
@@ -422,13 +396,14 @@ fn gnaegans_meal_gives_its_signature_then_a_lesser_draw_then_the_deed() {
         at(&w, "You feel your heart harden."),
     ];
     assert!(order.is_sorted(), "{order:?}");
-    // The deed: −300, in full from Neutral 0 (against no lean), into Callous.
+}
+
+/// In full from Neutral (against no lean), and it always takes: no vomiting.
+#[test]
+fn gnaegans_meal_is_a_deed_that_always_takes() {
+    let w = gnaegans_meal();
     assert_eq!(score(&w), -300);
-    // It always takes: no vomiting, and the signature's effects are read at their hooks.
-    assert!(times_said(&w, "You vomit!") == 0);
-    let mods = w.state.player().talent_mods(&w.content);
-    let thick = if held[1] == "thick_blooded" { 2 } else { 0 };
-    assert_eq!(mods.vigour.disease_checks, 4 + thick);
+    assert_eq!(times_said(&w, "You vomit!"), 0);
 }
 
 #[test]

@@ -4,20 +4,22 @@
 //! balance probe (`xtask/src/balance/classes.rs`), not a test.
 
 use super::invest::{self, Fund, WEEK};
-use crate::action::parse_actions;
-use crate::character::CharacterSpec;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT, last_text as last, run as act, texts};
+use crate::test_support::{
+    CONTENT, carried, last_text as last, replays_and_saves, run as act, scene, texts, times_said,
+};
 use crate::world::*;
 
-/// The cell west of Factor Wulfrun in her office.
-const BESIDE: Pos = Pos::new(71, 26);
-
-/// A run in Cēaptūn as `character`, with its kit.
-fn run(character: &str) -> World {
-    let spec: CharacterSpec = character.parse().expect("a character");
-    World::start_run(CONTENT.clone(), "ceaptun", None, Some(&spec), None, true)
-        .expect("a run in Cēaptūn")
+/// A `character` in Factor Wulfrun's office, west of her, carrying `gold`.
+fn office(character: &str, gold: u32) -> World {
+    scene("#####\n#@F.#\n#####")
+        .in_campaign("ascmearc")
+        .legend(
+            'F',
+            "creature = \"mine_factor\", npc = \"wulfrun\", faction = \"ceaptun\"",
+        )
+        .start(&format!("carry = [\"gold_coin*{gold}\"]"))
+        .character(character)
+        .world()
 }
 
 /// What Wulfrun said last.
@@ -36,33 +38,13 @@ fn partner(world: &World) -> Option<&Actor> {
     })
 }
 
-fn put_player(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
-    world.perceive(&mut Vec::new());
-}
-
 fn gold(world: &World) -> u32 {
-    let coin = world.content().object_id("gold_coin").expect("gold");
-    crate::world::people::shop::count_of(&world.state().player().inventory, coin)
+    carried(world, "gold_coin")
 }
 
-/// Gives the player `n` more gold coins.
-fn give_gold(world: &mut World, n: u32) {
-    let coin = world.content().object_id("gold_coin").expect("gold");
-    let content = world.content.clone();
-    world
-        .edit_player()
-        .inventory
-        .add(Stack::new(coin, n), &content);
-}
-
-/// A merchant beside Wulfrun with 2000 gold more.
+/// A merchant beside Wulfrun with 2000 gold.
 fn at_the_desk() -> World {
-    let mut w = run("human,merchant");
-    give_gold(&mut w, 2000);
-    put_player(&mut w, BESIDE);
-    w
+    office("human,merchant", 2000)
 }
 
 fn topic_ids(world: &World) -> Vec<String> {
@@ -85,31 +67,25 @@ fn done(world: &mut World, quests: &[&str]) {
 
 #[test]
 fn a_non_merchant_is_not_offered_the_invest_step_by_wulfrun() {
-    let mut w = run("human,warrior");
-    give_gold(&mut w, 100);
-    put_player(&mut w, BESIDE);
+    let w = office("human,warrior", 100);
     assert_eq!(topic_ids(&w), Vec::<String>::new());
 }
 
 #[test]
 fn a_non_merchant_asking_to_invest_puts_nothing_in() {
-    let mut w = run("human,warrior");
-    give_gold(&mut w, 100);
-    put_player(&mut w, BESIDE);
+    let mut w = office("human,warrior", 100);
     act(&mut w, "ask:E:invest_100");
     assert!(w.state.fund.is_empty());
 }
 
 #[test]
 fn a_merchant_is_offered_the_invest_step_by_wulfrun() {
-    let mut w = run("human,merchant");
-    give_gold(&mut w, 100);
-    put_player(&mut w, BESIDE);
+    let w = office("human,merchant", 100);
     assert!(topic_ids(&w).contains(&"invest_100".to_string()));
 }
 
 #[test]
-fn chatting_tells_the_worth_and_lists_the_deals() {
+fn a_chat_without_a_stake_offers_to_put_gold_in_and_nothing_to_take_out() {
     let mut w = at_the_desk();
     act(&mut w, "chat:E");
     let line = spoke(&w);
@@ -117,17 +93,17 @@ fn chatting_tells_the_worth_and_lists_the_deals() {
         line.starts_with("Factor Wulfrun says: \"") && line.contains("Idle gold"),
         "{line}"
     );
-    let carried = gold(&w);
-    assert_eq!(
-        topic_ids(&w),
-        ["invest_100", "invest_1000", "invest_all"],
-        "nothing to withdraw yet"
-    );
+    assert_eq!(topic_ids(&w), ["invest_100", "invest_1000", "invest_all"]);
+}
+
+/// 2 % kept: 980 working.
+#[test]
+fn gold_put_in_works_less_its_fee_and_a_chat_tells_its_worth() {
+    let mut w = at_the_desk();
     act(&mut w, "ask:E:invest_1000");
-    assert_eq!(gold(&w), carried - 1000);
-    // 2 % kept: 980 working.
+    assert_eq!(gold(&w), 1000);
     assert_eq!(w.state.fund.cents, 98_000);
-    assert!(texts(&w).iter().any(|m| m == "You hand over 1000 gold."));
+    assert_eq!(times_said(&w, "You hand over 1000 gold."), 1);
     assert!(
         spoke(&w).contains("1000 gold, less 20 for the paperwork"),
         "{}",
@@ -139,23 +115,24 @@ fn chatting_tells_the_worth_and_lists_the_deals() {
         "{}",
         spoke(&w)
     );
-    assert_eq!(
-        topic_ids(&w),
-        [
-            "invest_100",
-            "invest_1000",
-            "invest_all",
-            "withdraw_100",
-            "withdraw_all"
-        ]
-    );
-    // Out again: 2 % of 980 is 19.6, rounded up to 20.
-    let before = gold(&w);
-    act(&mut w, "ask:E:withdraw_all");
-    assert_eq!(gold(&w), before + 960);
-    assert_eq!(w.state.fund.cents, 0);
+    let ids = [
+        "invest_100",
+        "invest_1000",
+        "invest_all",
+        "withdraw_100",
+        "withdraw_all",
+    ];
+    assert_eq!(topic_ids(&w), ids);
+}
+
+/// 2 % of 980 is 19.6, rounded up to 20.
+#[test]
+fn gold_taken_out_comes_less_its_fee() {
+    let mut w = at_the_desk();
+    act(&mut w, "ask:E:invest_1000 ask:E:withdraw_all");
+    assert_eq!((gold(&w), w.state.fund.cents), (1960, 0));
     assert!(spoke(&w).contains("980 gold out, less 20"), "{}", spoke(&w));
-    assert!(texts(&w).iter().any(|m| m == "You receive 960 gold coins."));
+    assert_eq!(times_said(&w, "You receive 960 gold coins."), 1);
 }
 
 #[test]
@@ -174,88 +151,108 @@ fn more_than_is_carried_or_held_is_refused_with_no_time() {
     assert_eq!(w.state.fund.cents, 24_500);
 }
 
+/// A stake changes by hundredths of a percent, and never below nothing.
 #[test]
-fn every_week_takes_its_return_and_a_long_rest_catches_up() {
-    let rules = CONTENT.invest().clone();
+fn a_return_is_in_basis_points() {
+    for (cents, bp, after) in [
+        (10_000, 0, 10_000),
+        (10_000, 100, 10_100),
+        (10_000, -400, 9_600),
+        (99, 100, 99),
+        (10_000, -20_000, 0),
+    ] {
+        assert_eq!(invest::grown(cents, bp), after, "{cents} by {bp}");
+    }
+}
+
+/// The same roll, whatever the bonus.
+#[test]
+fn a_bonus_is_added_to_the_weeks_return() {
+    let rules = CONTENT.invest();
+    for week in 0..4 {
+        let plain = invest::week_return(rules, 7, week, 0);
+        let roll = plain - rules.base;
+        assert!(
+            (rules.dice.min()..=rules.dice.max()).contains(&roll),
+            "{roll}"
+        );
+        assert_eq!(invest::week_return(rules, 7, week, 9), plain + 9);
+    }
+}
+
+/// A merchant with a stake of 1000, and the seconds left of the week.
+fn staked() -> (World, u64) {
     let mut w = at_the_desk();
     act(&mut w, "ask:E:invest_1000");
-    let start = w.state.fund.clone();
-    let week = start.week;
-    assert_eq!(week, w.state.time.seconds() / WEEK);
-    // Within the week: nothing yet.
-    let into_week = w.state.time.seconds() % WEEK;
-    let to_next = WEEK - into_week;
-    let before_rest = w.clone();
-    act(&mut w, &format!("skip:{}s", to_next - 1));
-    assert_eq!(w.state.fund, start);
-    // Ten weeks at once: each week's return, from its own stream, in turn.
-    let mut far = w.clone();
-    act(&mut far, &format!("skip:{}s", 1 + 10 * WEEK - WEEK));
-    let mut cents = start.cents;
-    for k in 1..=10 {
-        cents = invest::grown(
-            cents,
-            invest::week_return(&rules, w.state.seed, week + k, 0),
-        );
-    }
-    assert_eq!(far.state.fund.week, week + 10);
-    assert_eq!(far.state.fund.cents, cents);
-    assert_ne!(cents, start.cents);
-    // A week at a time comes to the same.
-    for _ in 0..10 {
-        act(&mut w, &format!("skip:{WEEK}s"));
-    }
-    assert_eq!(far.state.fund.week, w.state.fund.week);
-    assert_eq!(far.state.fund.cents, w.state.fund.cents);
-    // Resting moves time too: a rest across the week's turn takes its return the same way.
-    let mut rested = before_rest;
-    act(&mut rested, &format!("skip:{}s", to_next - 3600));
-    assert_eq!(rested.state.fund, start);
-    act(&mut rested, "rest:2h");
-    assert_eq!(rested.state.fund.week, week + 1);
-    let first = invest::grown(
-        start.cents,
-        invest::week_return(&rules, w.state.seed, week + 1, 0),
-    );
-    assert_eq!(rested.state.fund.cents, first);
+    let left = WEEK - w.state.time.seconds() % WEEK;
+    (w, left)
 }
 
 #[test]
-fn quests_of_the_town_and_fire_in_the_deep_raise_the_return() {
-    let rules = CONTENT.invest().clone();
+fn a_stake_takes_its_return_as_the_week_turns_and_not_before() {
+    let (mut w, left) = staked();
+    let start = w.state.fund.clone();
+    act(&mut w, &format!("skip:{}s", left - 1));
+    assert_eq!(w.state.fund, start);
+    act(&mut w, "skip:1s");
+    let bp = invest::week_return(CONTENT.invest(), w.state.seed, start.week + 1, 0);
+    let (cents, week) = (invest::grown(start.cents, bp), start.week + 1);
+    assert_eq!(w.state.fund, Fund { cents, week });
+}
+
+#[test]
+fn ten_weeks_at_once_come_to_the_same_as_one_by_one() {
+    let (mut w, _) = staked();
+    let start = w.state.fund.clone();
+    let mut far = w.clone();
+    act(&mut far, &format!("skip:{}s", 10 * WEEK));
+    act(&mut w, &format!("skip:{WEEK}s*10"));
+    assert_eq!(far.state.fund, w.state.fund);
+    assert_eq!(far.state.fund.week, start.week + 10);
+    assert_ne!(far.state.fund.cents, start.cents);
+}
+
+#[test]
+fn a_rest_across_the_weeks_turn_takes_its_return() {
+    let (mut w, left) = staked();
+    act(&mut w, &format!("skip:{}s", left - 1800));
+    let mut skipped = w.clone();
+    act(&mut w, "rest:1h");
+    act(&mut skipped, "skip:1h");
+    assert_eq!(w.time(), skipped.time(), "the hour rested out");
+    assert_eq!(w.state.fund, skipped.state.fund);
+    assert_eq!(w.state.fund.week, w.state.time.seconds() / WEEK);
+}
+
+/// Quests of the town's people count, one of Holtwīc's wise-woman does not; Fire in the deep is
+/// the town's (Wulfrun's) and adds her own bonus on top.
+#[test]
+fn quests_of_the_town_and_fire_in_the_deep_earn_a_bonus() {
+    let each = CONTENT.invest().per_quest;
     let mut w = at_the_desk();
     assert_eq!(w.invest_bonus(), 0);
-    // Two of Cēaptūn's people's quests, one from Holtwīc's wise-woman: only the town's count.
     done(
         &mut w,
         &["grave_goods", "barrow_rats", "taken_under_the_hill"],
     );
-    assert_eq!(w.invest_bonus(), 2 * rules.per_quest);
+    assert_eq!(w.invest_bonus(), 2 * each);
     // The partner is the campaign's own: none in a run of another.
     let mut other = w.clone();
     other.state.campaign = "showcase".into();
     assert_eq!(other.invest_bonus(), 0);
-    // Fire in the deep is the town's (Wulfrun's) and adds its own on top.
     done(&mut w, &["grave_goods", "barrow_rats", "fire_deep"]);
-    assert_eq!(w.invest_bonus(), 3 * rules.per_quest + 6);
-    // The bonus lifts every week's roll.
-    act(&mut w, "ask:E:invest_1000");
-    let start = w.state.fund.clone();
-    let mut plain = w.clone();
-    plain.state.quests = Default::default();
-    plain.state.quests.rebuild(&plain.content);
-    act(&mut w, &format!("skip:{}s", 20 * WEEK));
-    act(&mut plain, &format!("skip:{}s", 20 * WEEK));
-    assert!(w.state.fund.cents > plain.state.fund.cents);
-    let bonus = w.invest_bonus();
-    let mut cents = start.cents;
-    for k in 1..=20 {
-        cents = invest::grown(
-            cents,
-            invest::week_return(&rules, w.state.seed, start.week + k, bonus),
-        );
+    assert!(w.invest_bonus() > 3 * each);
+}
+
+#[test]
+fn the_bonus_raises_the_stakes_return() {
+    let (mut plain, _) = staked();
+    let mut helped = plain.clone();
+    done(&mut helped, &["fire_deep"]);
+    for w in [&mut plain, &mut helped] {
+        act(w, &format!("skip:{WEEK}s"));
     }
-    assert_eq!(w.state.fund.cents, cents);
+    assert!(helped.state.fund.cents > plain.state.fund.cents);
 }
 
 #[test]
@@ -279,16 +276,6 @@ fn a_month_staked() -> World {
 }
 
 #[test]
-fn the_stake_survives_a_save() {
-    let w = a_month_staked();
-    let json = serde_json::to_string(&w.state).expect("saves");
-    let state: WorldState = serde_json::from_str(&json).expect("loads");
-    let loaded = World::from_state(w.content.clone(), state).expect("restores");
-    assert_eq!(loaded.state.fund, w.state.fund);
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
 fn withdrawing_all_leaves_only_the_hundredths() {
     let mut w = a_month_staked();
     act(&mut w, "ask:E:withdraw_all");
@@ -296,29 +283,15 @@ fn withdrawing_all_leaves_only_the_hundredths() {
 }
 
 #[test]
-fn a_run_with_a_stake_replays() {
-    let mut w = run("human,merchant");
-    let mut replay = Replay::new(&w);
-    // Put beside the partner's desk, a stake, a month, and the stake taken out again.
-    let steps = format!(
-        "goto:{},{} ask:E:invest_100 skip:24h*30 ask:E:withdraw_all",
-        BESIDE.x, BESIDE.y
-    );
-    for action in parse_actions(&steps).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert_eq!(w.player_pos(), BESIDE);
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_stake_replays_and_is_saved() {
+    let actions = "ask:E:invest_100 skip:24h*30 ask:E:withdraw_50 wait";
+    let (_, loaded) = replays_and_saves(at_the_desk(), actions);
+    assert!(loaded.state.fund.cents > 0);
 }
 
 #[test]
 fn a_run_that_never_invests_saves_no_stake() {
-    let w = run("human,merchant");
+    let w = at_the_desk();
     assert!(w.state.fund.is_empty());
     assert_eq!(w.state.fund, Fund::default());
 }

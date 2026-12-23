@@ -2,18 +2,25 @@
 //! takes at least 1/`big_share` of a raging kind's maximum hit points calls for a Willpower
 //! check against `difficulty` (`data/rules/rage.toml`); failed, the rage begins, free.
 
-use super::class_active_tests::world;
+use super::class_active_tests::{hall, in_hall, world_in};
 use crate::stats::Stat;
-use crate::test_support::{draws, rig_check, scene, times_said};
+use crate::test_support::{Noticed, beside, draws, rig_check, times_said};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
+
+/// One of `class` with a kobold beside them.
+fn world(class: &str) -> World {
+    let mut w = in_hall(class);
+    beside(&mut w, "kobold", Dir::E, 50, Noticed::ByPlayer);
+    w
+}
 
 /// Someone on the level who is not the player: the one whose harm it is.
 fn other(w: &World) -> ActorId {
     let player = w.state.player;
     *(w.state.actors.keys())
         .find(|&&id| id != player)
-        .expect("a creature in the showcase")
+        .expect("the kobold")
 }
 
 /// The least harm that is a big hit to the player: 1/`big_share` of their maximum, rounded up.
@@ -161,11 +168,8 @@ fn one_stage_rages_at_one_degree() {
 
 #[test]
 fn two_sources_rage_at_two_stages() {
-    let w = world("berserker");
-    let content = scene("")
-        .file("data/talents/test_stage.toml", STAGE)
-        .content();
-    let mut w = World::from_state(content, w.state().clone()).expect("restores");
+    let staged = hall().file("data/talents/test_stage.toml", STAGE);
+    let mut w = world_in(&staged, "berserker");
     w.player_takes("test_stage", None);
     crate::test_support::run(&mut w, "use:rage");
     assert_eq!(raging_degree(&w), 2);
