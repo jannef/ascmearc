@@ -1,0 +1,128 @@
+# Siegfried's horn call: which patch plays each voice (data/sounds/music.toml), where it sits, how
+# loud it is, and the tempo between the score's own marks (the transcriber's: the print has no
+# metronome mark). It loops whole: the tubas' phrase ends, 3 s of silence, and the horn alone.
+#
+# THE SEATS are the Vorspiel's (rheingold_vorspiel.toml, which says why), but for the horn: the
+# print has it on the stage ("auf dem Theater"), not among the orchestra's horns, so it stands
+# in the middle, in front. The ordinary bass tuba sits beside the contrabass tuba.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  Hr   "sehr kraeftig": nothing to add to its f; the strokes are longer than the default
+#            wedge ([gate] below), so that they ring as a horn's do
+#    2  Hr   "sehr stark ausgehalten": the tied note already sounds its whole length
+#    3  Hr   "Die Fermaten sehr lang": [time] below, three times the written length
+#    4  Hr   "weich gestoss.": the [[expression]] below; 14 "zart" another
+#   10  Hr   "accel.", 29 "immer schneller", 54 "immer gedehnter": the tempo ramps
+#   29  Hr   "schmetternd" (blaring), 38 again: the patch opens as it gets louder, and the
+#            crescendo to ff opens it; a voice has one patch for the whole piece
+#   35  Hr   "immer staerker": the score's crescendo runs on
+
+[score.piece]
+gain = 3.5             # one horn alone for most of it: brought to about -24 LUFS, as the tavern set is
+
+[score.gate]
+wedge = "3/5"
+
+[score.time]
+fermata = 3
+
+[[score.tempo.ramp]]    # "accel."
+from = "10"
+to = "13"
+bpm = 104
+step = "3/8"
+
+[[score.tempo.ramp]]    # "immer schneller", to the "sehr schnell" of 38
+from = "29"
+to = "38"
+bpm = 132
+step = "3/8"
+
+[[score.tempo.ramp]]    # "Allmaehlich immer gedehnter"
+from = "54"
+to = "end"
+bpm = 92
+step = "3/8"
+
+[score.loop]
+from = "1"
+rest = 3
+
+[[score.expression]]
+word = "weich gestoss."
+at = "4:4"
+voices = ["Hr"]
+gain = -1.5
+
+[[score.expression]]
+word = "zart"
+at = "14:6"
+voices = ["Hr"]
+gain = -1.5
+gate = 1
+
+[[score.expression]]    # the next p would end it
+word = "zart"
+at = "17"
+voices = ["Hr"]
+gain = -1.5
+gate = 1
+
+[[score.expression]]    # the next p would end it
+word = "zart"
+at = "18:6"
+voices = ["Hr"]
+gain = -1.5
+gate = 1
+
+[[score.voice]]
+id = "Hr"
+pan = 0.0
+gm = 60
+
+[[score.voice]]
+id = "BT"
+pan = 0.6
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "CBT"
+pan = 0.66
+gain = -3.0
+gm = 58
+
+[[score.voice]]
+id = "Vc"
+players = 12
+pan = 0.42
+gm = 42
+
+[[score.voice]]
+id = "CB"
+players = 8
+pan = 0.65
+gm = 43
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Hr"
+patch = "horn"
+
+[[play.voice]]
+id = "BT"
+patch = "tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"

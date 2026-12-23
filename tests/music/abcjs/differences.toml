@@ -5,6 +5,12 @@
 # the pieces listed here.
 
 [[difference]]
+case = "siegfried_horn_call"
+what = "tempo: after a Q: in the tune abcjs scales its times to the first tempo (bars 15 and 29 on)"
+standard = "ours"
+why = "3.1.8: a tempo says how many beats a minute, and changes no written length"
+
+[[difference]]
 case = "tavern_set"
 what = "ornaments: abcjs plays the estampie's ornament signs (!pralltriller!) as notes"
 standard = "silent"

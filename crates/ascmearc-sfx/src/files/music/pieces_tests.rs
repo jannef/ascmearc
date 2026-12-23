@@ -16,6 +16,8 @@ use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
+const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
+const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -128,6 +130,38 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
     }
     assert_eq!(zart_compiled.report.expressions[0].notes, reached);
     assert!(reached > 0 && joined > 0);
+}
+
+/// The print's own shape: the horn alone, on the notes of F major, until the tubas enter in bar
+/// 44; they play one line an octave apart, as the cellos and basses do from one staff.
+#[test]
+fn siegfrieds_horn_calls_alone_until_the_tubas_wake_an_octave_apart() {
+    let s = game_piece(HORN, HORN_FILE);
+    let line = |id: &str| -> Vec<(Time, Time, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        s.notes
+            .iter()
+            .filter(|n| usize::from(n.channel) == channel)
+            .map(|n| (n.onset, n.length, n.pitch.ratio().num()))
+            .collect()
+    };
+    // Bar 44 of 6/8 starts after 43 bars of 3/4.
+    let wakes = Time::new(43 * 3, 4).expect("a time");
+    let horn = line("Hr");
+    assert!(horn.iter().any(|n| n.0 < wakes));
+    for (at, _, pitch) in horn {
+        assert!(
+            [0, 2, 4, 5, 7, 9, 10].contains(&(pitch % 12)),
+            "{at:?}: {pitch}"
+        );
+    }
+    for (upper, lower) in [("BT", "CBT"), ("Vc", "CB")] {
+        let upper = line(upper);
+        assert!(upper[0].0 >= wakes);
+        let octave_down: Vec<_> = upper.iter().map(|n| (n.0, n.1, n.2 - 12)).collect();
+        assert_eq!(line(lower), octave_down);
+    }
+    assert_eq!(line("BT")[0].0, wakes);
 }
 
 #[test]

@@ -10,7 +10,6 @@ use ascmearc_simulation::ability::Ability;
 use ascmearc_simulation::beside::Beside;
 use ascmearc_simulation::content::{Content, RigId, StairsDir};
 use ascmearc_simulation::lang::Arg;
-use ascmearc_simulation::perception::Destination;
 use ascmearc_simulation::{Action, Dir, Pos};
 
 /// What waits for a way ([`InputMode::Way`]).
@@ -152,19 +151,19 @@ impl Gameplay<'_> {
     }
 }
 
-/// The place after `picked` in `places` (before it, not `forward`), round from the last to the
-/// first; the first (the last) with none picked, none where there are none.
-pub(super) fn next_place(
-    places: &[Destination],
-    picked: Option<Destination>,
+/// The one after `picked` in `items` (before it, not `forward`), round from the last to the
+/// first; the first (the last) with none of them picked, none where there are none.
+pub(crate) fn next_of<T: Copy + PartialEq>(
+    items: &[T],
+    picked: Option<T>,
     forward: bool,
-) -> Option<Destination> {
-    let at = picked.and_then(|picked| places.iter().position(|place| *place == picked));
+) -> Option<T> {
+    let at = picked.and_then(|picked| items.iter().position(|item| *item == picked));
     let next = match (at, forward) {
-        (Some(at), true) => (at + 1) % places.len(),
+        (Some(at), true) => (at + 1) % items.len(),
         (None, true) => 0,
         (Some(at), false) if at > 0 => at - 1,
-        (_, false) => places.len().checked_sub(1)?,
+        (_, false) => items.len().checked_sub(1)?,
     };
-    places.get(next).copied()
+    items.get(next).copied()
 }
