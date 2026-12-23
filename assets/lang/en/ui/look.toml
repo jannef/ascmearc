@@ -231,6 +231,10 @@ text = "unaware of you"
 [unknown]
 text = "You don't know what is there."
 
+# The near face of smoke, over a cell never seen.
+[unknown_smoke]
+text = "Thick smoke hangs here, hiding whatever lies behind it."
+
 [vulnerable_to]
 text = "vulnerable to {kinds:and}"
 
