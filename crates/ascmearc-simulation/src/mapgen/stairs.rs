@@ -35,54 +35,73 @@ pub(crate) struct Given {
 /// no site passes for.
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
-    let (up, down) = match &plan.generator {
-        Generator::Castle(_) => {
-            let (way_in, on) = castle_site(content, seed, def)?.stairs(depth);
-            (way_in, def.leads_down(depth).then_some(on))
-        }
-        Generator::Tower(_) => {
-            let (down, up) = def.tower.as_ref()?.stairs_at(depth)?;
-            (up, Some(down))
-        }
-        _ => drawn(content, seed, id, (def, depth, plan))?,
-    };
+    let branch = id.rsplit_once(':')?.0;
+    if def.endless.is_none() {
+        return of_branch(content, seed, (def, branch)).swap_remove(depth as usize - 1);
+    }
+    let drawn = draw(seed, branch, &Stack::alone(given(content, def, (depth, plan))?));
     Some(Given {
-        up: vec![up],
-        down: down.into_iter().collect(),
+        up: vec![on_floor(plan, drawn[0])],
+        down: vec![on_floor(plan, drawn[1])],
     })
 }
 
-/// [`of_floor`] where they are drawn: the way up, and the way down if there is one.
-fn drawn(
+/// The stairs of every floor of bounded `def`, a Pit's too (`branch`: its own id), in a run of
+/// `seed`, as [`of_floor`] gives each.
+pub(crate) fn of_branch(
     content: &Content,
     seed: u64,
-    id: &str,
-    (def, depth, plan): (&DungeonDef, u32, &LevelPlan),
-) -> Option<(Pos, Option<Pos>)> {
-    let floor = given(content, def, (depth, plan))?;
-    let corner = floor.lies;
-    let (stack, depth) = match def.endless {
-        Some(_) => (Stack::alone(floor), 1),
-        None => (Stack::of(content, def), depth as usize),
+    (def, branch): (&DungeonDef, &str),
+) -> Vec<Option<Given>> {
+    let site = castle_site(content, seed, def);
+    let drawn = draw(seed, branch, &Stack::of(content, def));
+    let floor = |depth: u32| {
+        let plan = def.plan(depth)?;
+        let (up, down) = match &plan.generator {
+            Generator::Castle(_) => {
+                let (way_in, on) = site.as_ref()?.stairs(depth);
+                (way_in, def.leads_down(depth).then_some(on))
+            }
+            Generator::Tower(_) => {
+                let (down, up) = def.tower.as_ref()?.stairs_at(depth)?;
+                (up, Some(down))
+            }
+            _ => {
+                let d = depth as usize;
+                let on = drawn.get(d).map(|p| on_floor(plan, *p));
+                (on_floor(plan, drawn[d - 1]), on)
+            }
+        };
+        Some(Given {
+            up: vec![up],
+            down: down.into_iter().collect(),
+        })
     };
-    let floors = &stack.floors;
-    let open = stack.open(usize::MAX);
-    let branch = id.rsplit_once(':')?.0;
+    (1..=def.depth).map(floor).collect()
+}
+
+/// Cell `p` of the branch's grid on the floor of `plan`.
+fn on_floor(plan: &LevelPlan, p: Pos) -> Pos {
+    let lies = plan.lies();
+    Pos::new(p.x - lies.x, p.y - lies.y)
+}
+
+/// The cell of each boundary of `stack`, from boundary 0, by the streams of `name`.
+fn draw(seed: u64, name: &str, stack: &Stack) -> Vec<Pos> {
     let mut at: Vec<Pos> = Vec::new();
-    for (b, cells) in open.iter().enumerate().take(depth + 1) {
-        let above = b.checked_sub(1).and_then(|above| floors[above].as_ref());
+    for (b, cells) in stack.open(usize::MAX).iter().enumerate() {
+        let above = b.checked_sub(1).and_then(|above| stack.floors[above].as_ref());
         let suited: Vec<Pos> = match above {
             Some(floor) => (cells.iter().copied())
                 .filter(|p| floor.suits([at[b - 1], *p]))
                 .collect(),
             None => cells.clone(),
         };
-        let mut rng = Rng::stream(seed, &format!("stairs/{branch}/{b}"));
+        let mut rng = Rng::stream(seed, &format!("stairs/{name}/{b}"));
         // Only a boundary between floors of a site has no cells: nobody asks for it.
         at.push(rng.pick(&suited).copied().unwrap_or(Pos::new(0, 0)));
     }
-    let here = |p: Pos| Pos::new(p.x - corner.x, p.y - corner.y);
-    Some((here(at[depth - 1]), at.get(depth).copied().map(here)))
+    at
 }
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.

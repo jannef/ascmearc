@@ -31,13 +31,17 @@ impl Plan {
         for def in content.dungeons() {
             // The way in, unless a portal is: the Skeul Hir's.
             let mut above = def.above.is_none().then_some(0);
-            for depth in 1..=def.depth {
+            if world.place(&def.level_id(1)).is_none() {
+                continue;
+            }
+            let floors = stairs::of_branch(content, seed, (def, &def.id));
+            for (depth, given) in (1..).zip(floors) {
                 let id = def.level_id(depth);
                 let Some(place) = world.place(&id) else {
                     break;
                 };
                 // A castle no site passes for has no stair to share.
-                let given = stairs::of_floor(content, seed, &id).unwrap_or_default();
+                let given = given.unwrap_or_default();
                 let (way_in, on) = match def.tower {
                     Some(_) => (given.down, given.up),
                     None => (given.up, given.down),

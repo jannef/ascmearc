@@ -78,6 +78,11 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
             "from = 3\nchunk = [1, 0]",
             "floor 3 shares no chunk with the floor above it",
         ),
+        (
+            ("grundleas", "size = [80, 21]"),
+            "size = [80, 21]\nz = 4",
+            "lies outside the world",
+        ),
         (bottom, "from = 3\nz = 7", "floors lie at even depths"),
         (cave, "size = [60, 30]\nchunk = [-20, 0]", "off the map"),
         (
