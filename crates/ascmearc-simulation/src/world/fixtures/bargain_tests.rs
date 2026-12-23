@@ -585,6 +585,7 @@ fn blind_hall() -> World {
 fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     let mut w = blind_hall();
     let kobold = creature_at(&mut w, "kobold", Pos::new(12, 2), Vec::new());
+    train(&mut w, kobold, "stealth", Some(255));
     let skeleton = creature_at(&mut w, "skeleton", Pos::new(9, 2), Vec::new());
     run(&mut w, "wait");
     assert!(

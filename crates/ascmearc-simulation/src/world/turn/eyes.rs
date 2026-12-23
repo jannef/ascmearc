@@ -63,7 +63,7 @@ pub(crate) fn eyes_with(base: &VisionProfile, mods: &TalentMods) -> VisionProfil
     }
     eye.darkvision = (eye.darkvision + mods.senses.darkvision).max(0);
     // The blind feel what is beside them, however dark (`perception/seeing.rs` lets them no
-    // farther), and no light.
+    // farther).
     if mods.senses.blind.is_some() {
         (eye.threshold, eye.darkvision, eye.sees_uv) = (u16::MAX, 1, false);
     }

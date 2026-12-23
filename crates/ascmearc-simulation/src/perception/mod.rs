@@ -34,8 +34,8 @@
 //! [`LightBlind`](crate::content::LightBlind): drow) whose own cell is lit at least to its
 //! `glare` is dazzled: they see nothing farther than its `sight`.
 //!
-//! A **blind** player (Blind prophet, `SensesEffect::Blind`) sees nothing: they feel the cells
-//! beside them, however dark, and every living creature within the talent's reach shows, through
+//! A **blind** player (Blind prophet, `SensesEffect::Blind`) sees nothing, light least of
+//! all: they feel the cells beside them, and every living creature within the talent's reach shows, through
 //! any wall. What is not alive shows only as it touches them.
 //!
 //! **The unseen** (`world/creatures/unseen.rs`): a shadowy creature on a cell dim to the player's eyes
@@ -297,8 +297,11 @@ impl Viewing<'_> {
         self.level.terrain.get(p).is_some() && !self.level.roofed_at(self.content, p)
     }
 
-    /// What a darkness leaves of `light` at `p`: none of it.
+    /// What a darkness leaves of `light` at `p`: none of it. To the blind it is all darkness.
     fn shade(&self, p: Pos, light: Light) -> Light {
+        if self.talents.senses.blind.is_some() {
+            return Light::DARK;
+        }
         self.level.shade(p, light, self.state.time)
     }
 }
