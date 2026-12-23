@@ -3,6 +3,7 @@
 [[terrain]]
 id = "wall_shelves"
 name = "shelves"
+noun = "plural"
 description = "Plain board shelves on iron brackets, stacked with jars, boxes, and bundles tied with string."
 walkable = false
 height = 1

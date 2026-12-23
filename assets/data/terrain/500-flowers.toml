@@ -3,6 +3,7 @@ id = "flowers"
 form = "ground"
 plants = true
 name = "wildflowers"
+noun = "plural"
 glyph = "*"
 snow_hides = 5
 fg = "#f0b4dc"

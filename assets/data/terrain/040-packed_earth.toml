@@ -3,6 +3,7 @@
 id = "packed_earth"
 form = "wall"
 name = "packed earth"
+noun = "mass"
 glyph = "#"
 fg = "#9a6a40"
 bg = "#22160c"

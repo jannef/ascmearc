@@ -3,6 +3,7 @@ id = "crop"
 form = "ground"
 plants = true
 name = "barley"
+noun = "mass"
 description = "Barley standing waist high, whispering as the wind goes over it."
 glyph = '"'
 snow_hides = 12

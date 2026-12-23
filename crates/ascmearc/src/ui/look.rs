@@ -1008,6 +1008,22 @@ mod tests {
         );
     }
 
+    /// Every terrain, the seasons' own too, so that a plural or a mass name without its `noun`
+    /// shows in the diff.
+    #[test]
+    fn every_terrain_is_named_with_its_article() {
+        let w = world();
+        let (view, me) = (w.perception(), w.player_pos());
+        let said: Vec<String> = ((0..).map(TerrainId).zip(view.content().terrain_defs()))
+            .map(|(t, def)| {
+                let ground = ground(&view, me, t, false, true, none());
+                let line = Msg::new(MessageId::new(T::SEEN_GROUND.id)).role("ground", ground);
+                format!("{}: {}", def.id, ui_msg_in(view.content(), line))
+            })
+            .collect();
+        insta::assert_snapshot!(said.join("\n"));
+    }
+
     #[test]
     fn a_zone_says_what_lies_on_the_ground() {
         let content = crate::test_support::CONTENT.clone();

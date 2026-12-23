@@ -1,5 +1,5 @@
 use crate::perception::CellView;
-use crate::test_support::{Scene, last_text as last_message, scene, terrain_at};
+use crate::test_support::{Scene, last_text as last_message, refuses, scene, terrain_at};
 use crate::world::*;
 
 /// A plain wall, called just that.
@@ -80,6 +80,16 @@ fn unknown_scenario_is_an_error() {
     assert_eq!(
         World::new(grounds().content(), "nope", None).unwrap_err(),
         WorldError::UnknownScenario("nope".into())
+    );
+}
+
+#[test]
+fn a_plural_terrain_blocks_in_the_plural() {
+    let shelves = scene("###\n#@S\n###").legend('S', "terrain = \"shelves\"");
+    refuses(
+        &mut shelves.world(),
+        "move:E",
+        "The shelves block your way.",
     );
 }
 

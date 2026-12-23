@@ -3,6 +3,7 @@ id = "stubble"
 form = "ground"
 plants = true
 name = "stubble"
+noun = "mass"
 description = "Cut stalks a hand high, the field gleaned bare."
 glyph = ","
 snow_hides = 4

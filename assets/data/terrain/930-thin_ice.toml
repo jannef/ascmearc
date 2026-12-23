@@ -8,6 +8,7 @@
 id = "thin_ice"
 form = "ground"
 name = "thin ice"
+noun = "mass"
 glyph = "⁄"
 shine = 0.75
 facets = 3

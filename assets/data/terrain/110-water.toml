@@ -3,6 +3,7 @@
 id = "water"
 form = "ground"
 name = "still water"
+noun = "mass"
 # Snow falls into the water: none lies on it.
 snow = 0
 glyph = "~"

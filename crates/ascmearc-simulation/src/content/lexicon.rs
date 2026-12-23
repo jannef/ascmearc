@@ -52,8 +52,8 @@
 //! A phrase's number comes from data: its count, the `many` above, and a proper name or
 //! a literal is one thing ("The Hounds quails", "the incubus's"). Only `word:` guesses.
 
-use super::Content;
 use super::{Choice, CombatStance, Sign, TalentId, TreeId, WeaponAbilityId, WeaponSkillId};
+use super::{Content, Noun};
 use super::{ResourceId, StatusId};
 use crate::ability::Ability;
 use crate::lang::{Arg, LexWord, Lexicon, Msg, Phrase};
@@ -154,7 +154,10 @@ impl Lexicon for Content {
                 let spoken = super::spoken(key);
                 Some(LexWord::new(&spoken).many(is_plural(&spoken)))
             }
-            "terrain" => Some(LexWord::new(&self.terrain(self.terrain_id(key)?).name)),
+            "terrain" => {
+                let def = self.terrain(self.terrain_id(key)?);
+                Some(LexWord::new(&def.name).many(def.noun == Noun::Plural))
+            }
             "vision" => Some(labelled(&self.vision(key)?.name)),
             "talent"
             | "tree"
