@@ -90,6 +90,7 @@
 //! and writes [`Pos`], [`Dir`], and [`Grid`], and reads [`loops::Loops`].
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![deny(clippy::float_arithmetic)]
 
 extern crate alloc;
 
