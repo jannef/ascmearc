@@ -7,12 +7,14 @@ use super::kit::Kit;
 use super::land::Land;
 use super::noise::World;
 use super::ports::PortKind;
-use super::{SIZE, Setting, fen, reach};
+use super::tests::bare;
+use super::{SIZE, fen, reach};
 use crate::content::{Fen, LandKind, Landscape, LevelTemplate, TerrainId, local_area_id};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::test_support::CONTENT;
-use ascmearc_floors::search::flood;
+use ascmearc_floors::CARDINALS;
+use ascmearc_floors::search::{flood, pieces};
 use std::collections::VecDeque;
 
 /// Swamp squares of the showcase's overworld, by seed and cell.
@@ -47,21 +49,7 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Fields) {
         seed,
         origin: Pos::new(cx * SIZE.0, cy * SIZE.1),
     };
-    let setting = Setting {
-        landscape: Landscape::Swamp,
-        ground,
-        roads: Vec::new(),
-        course: Vec::new(),
-        river: false,
-        rivers: *CONTENT.lands().rivers(),
-        lakes: Vec::new(),
-        around: Default::default(),
-        neighbors: Vec::new(),
-        crossings: Vec::new(),
-        world,
-        size: SIZE,
-        crossing: None,
-    };
+    let setting = bare(Landscape::Swamp, ground, world);
     let mut land = Land::new(CONTENT.view("showcase"), kit, world, ground, SIZE);
     let fields = Fields::new(&land, &setting);
     fen::grow(&mut land, &fields, &levels(), &[]);
@@ -159,54 +147,16 @@ fn pools_are_joined_along_the_low_ground() {
         let inside = |p: Pos| p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1;
         let low = |p: Pos| inside(p) && fields.wet(p) > -fen.hummock;
         let water = |p: Pos| inside(p) && land.get(p).is_some_and(wet);
-        let lows = components(w, h, low);
-        let waters = components(w, h, water);
-        // The water of each stretch of low ground, and the one it must all be.
-        let mut one: Vec<Option<usize>> = vec![None; lows.count];
-        for p in land.cells().filter(|p| water(*p)) {
-            let (stretch, pool) = (lows.of[p].expect("water is low"), waters.of[p]);
-            let first = *one[stretch].get_or_insert(pool.expect("water"));
-            assert_eq!(
-                Some(first),
-                pool,
-                "seed {seed} {cell:?}: the pool at {p} is not joined to its stretch's"
-            );
+        assert!(land.cells().all(|p| !water(p) || low(p)), "water is low");
+        let waters = pieces(w, h, water, &CARDINALS);
+        for stretch in pieces(w, h, low, &CARDINALS) {
+            let own = waters.iter().filter(|pool| stretch.contains(&pool[0]));
+            let first: Vec<Pos> = own.map(|pool| pool[0]).collect();
+            assert!(first.len() < 2, "seed {seed} {cell:?}: apart at {first:?}");
         }
-        pools += waters.count;
+        pools += waters.len();
     }
     assert!(pools > 0, "the squares have pools");
-}
-
-/// The 4-connected components of the cells where `inside` holds.
-struct Components {
-    of: Grid<Option<usize>>,
-    count: usize,
-}
-
-fn components(w: i32, h: i32, inside: impl Fn(Pos) -> bool) -> Components {
-    let mut of = Grid::new(w, h, None);
-    let mut count = 0;
-    for y in 0..h {
-        for x in 0..w {
-            let start = Pos::new(x, y);
-            if of[start].is_some() || !inside(start) {
-                continue;
-            }
-            of[start] = Some(count);
-            let mut queue = VecDeque::from([start]);
-            while let Some(p) = queue.pop_front() {
-                for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                    let q = p.step(d);
-                    if of.get(q).is_some_and(|c| c.is_none()) && inside(q) {
-                        of[q] = Some(count);
-                        queue.push_back(q);
-                    }
-                }
-            }
-            count += 1;
-        }
-    }
-    Components { of, count }
 }
 
 /// From every way port of a swamp square to every other, there is a way on which no more than

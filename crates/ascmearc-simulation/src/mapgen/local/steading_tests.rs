@@ -3,9 +3,12 @@
 
 use super::tests::{describe, port_cell_ok};
 use super::*;
-use crate::content::{ContentFiles, local_area_id};
-use crate::grid::Grid;
-use crate::test_support::CONTENT;
+use crate::content::local_area_id;
+use crate::test_support::{CONTENT, refused, refused_files};
+use ascmearc_floors::search;
+
+/// The Ascmearc's map.
+const MAP: &str = "campaigns/ascmearc/levels/ascmearc.toml";
 
 /// The Ascmearc's steadings: Hwætestede, Æppelstede, Berewīc, Ēastede.
 const STEADINGS: [(i32, i32); 4] = [(12, 19), (30, 36), (52, 29), (46, 44)];
@@ -50,17 +53,9 @@ fn a_steading_leads_into_its_own_square() {
 /// A steading's location names no level of its own: it leads into its square.
 #[test]
 fn a_steading_with_a_to_is_refused() {
-    let mut files = ContentFiles::builtin();
-    let path = "campaigns/ascmearc/levels/ascmearc.toml";
-    let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml")
-        .replacen(
-            "name = \"Hwætestede\",",
-            "name = \"Hwætestede\", to = \"ceaptun\",",
-            1,
-        );
-    files.insert(path, &text);
-    let err = Content::load(&files).expect_err("refused").message;
-    assert!(err.contains("leads into its own square"), "{err}");
+    let named = "name = \"Hwætestede\",";
+    let to = "name = \"Hwætestede\", to = \"ceaptun\",";
+    refused(&[(MAP, named, to, "leads into its own square")]);
 }
 
 /// The cells of the house: the steading's vaults' walls (timber).
@@ -115,18 +110,7 @@ fn the_start_is_the_yard_on_a_track() {
             t.get(p)
                 .is_some_and(|t| [id("dirt_road"), id("bridge")].contains(t))
         };
-        let mut reached = Grid::new(w, h, false);
-        let mut queue = vec![yard];
-        reached[yard] = true;
-        while let Some(c) = queue.pop() {
-            for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                let q = c.step(d);
-                if t.in_bounds(q) && !reached[q] && road(q) {
-                    reached[q] = true;
-                    queue.push(q);
-                }
-            }
-        }
+        let reached = search::flood(w, h, [yard], road);
         // A road port's rim cells are road; a way's the ground, so the track ends beside them.
         let ports = ports(
             &CONTENT,
@@ -161,24 +145,8 @@ fn every_field_is_gated_and_joined() {
                 t.get(p)
                     .is_some_and(|t| CONTENT.terrain(*t).is_closed_door())
             };
-            let flood = |through_doors: bool| {
-                let start = level.player_start.expect("a start");
-                let mut reached = Grid::new(w, h, false);
-                let mut queue = vec![start];
-                reached[start] = true;
-                while let Some(c) = queue.pop() {
-                    for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                        let q = c.step(d);
-                        let way = walkable(q) || through_doors && door(q);
-                        if t.in_bounds(q) && !reached[q] && way {
-                            reached[q] = true;
-                            queue.push(q);
-                        }
-                    }
-                }
-                reached
-            };
-            let outside = flood(false);
+            let start = level.player_start.expect("a start");
+            let outside = search::flood(w, h, [start], walkable);
             let gates: Vec<Pos> = t.iter().filter(|(p, _)| gate(*p)).map(|(p, _)| p).collect();
             // The garden, the orchard, and two fields at least.
             assert!(
@@ -197,7 +165,7 @@ fn every_field_is_gated_and_joined() {
                     "seed {seed} {cell:?}: the gate at {g} opens on nothing"
                 );
             }
-            let all = flood(true);
+            let all = search::flood(w, h, [start], |p| walkable(p) || door(p));
             for (p, _) in t.iter().filter(|(p, _)| walkable(*p)) {
                 assert!(all[p], "seed {seed} {cell:?}: {p} is not reached");
             }
@@ -261,28 +229,25 @@ fn the_farmhouse_is_no_ruin() {
 /// `steading` is an outdoor vault's; `ruin = false` only a steading's part's.
 #[test]
 fn a_steadings_part_is_an_outdoor_vault() {
-    let refused = |path: &str, text: &str, says: &str| {
-        let mut files = ContentFiles::builtin();
-        files.insert(path, text);
-        let err = Content::load(&files).expect_err(says).message;
-        assert!(err.contains(says), "{says}: {err}");
-    };
-    let map = "map = '''\n...\n.#.\n...\n'''\n";
-    refused(
-        "vaults/cellar.toml",
-        "name = \"Cellar\"\nsteading = \"house\"\nmap = '''\n###\n#.#\n#+#\n'''\n",
-        "`steading`: only an outdoor vault",
-    );
-    refused(
-        "vaults/shed.toml",
-        &format!("name = \"Shed\"\nkind = \"outdoor\"\nruin = false\n{map}"),
-        "`ruin = false`: only a steading's part",
-    );
-    refused(
-        "levels/croft.toml",
-        "name = \"Croft\"\nsteading = \"house\"\nmap = '''\n###\n#.#\n###\n'''\n",
-        "only a vault is part of a steading",
-    );
+    let shed = "name = \"Shed\"\nkind = \"outdoor\"\nruin = false\nmap = '''\n...\n.#.\n...\n'''\n";
+    let house = "name = \"House\"\nsteading = \"house\"\nmap = '''\n###\n#.#\n#+#\n'''\n";
+    refused_files(&[
+        (
+            "vaults/cellar.toml",
+            house,
+            "`steading`: only an outdoor vault",
+        ),
+        (
+            "vaults/shed.toml",
+            shed,
+            "`ruin = false`: only a steading's part",
+        ),
+        (
+            "levels/croft.toml",
+            house,
+            "only a vault is part of a steading",
+        ),
+    ]);
 }
 
 /// The household the Ascmearc's legend gives the steading at `cell`.
@@ -331,45 +296,19 @@ fn each_steadings_folk_stand_at_home() {
     }
 }
 
-/// A steading's folk are placed alike every time its square is made.
-#[test]
-fn a_steadings_folk_are_placed_alike_every_time() {
-    let folk = |level: LevelTemplate| -> Vec<(Option<String>, Pos)> {
-        (level.creatures.into_iter())
-            .filter(|c| c.route.is_empty())
-            .map(|c| (c.npc, c.pos))
-            .collect()
-    };
-    for cell in STEADINGS {
-        assert_eq!(folk(square(5, cell)), folk(square(5, cell)), "{cell:?}");
-    }
-}
-
 /// `folk` belongs on a steading's cell only, names known creatures, and npcs that speak.
 #[test]
 fn folk_off_a_steading_or_unknown_are_refused() {
-    let refused = |from: &str, to: &str, says: &str| {
-        let mut files = ContentFiles::builtin();
-        let path = "campaigns/ascmearc/levels/ascmearc.toml";
-        let text = include_str!("../../../../../assets/campaigns/ascmearc/levels/ascmearc.toml")
-            .replacen(from, to, 1);
-        files.insert(path, &text);
-        let err = Content::load(&files).expect_err(says).message;
-        assert!(err.contains(says), "{says}: {err}");
-    };
-    refused(
-        "name = \"Cēaptūn\", to = \"ceaptun\" }",
-        "name = \"Cēaptūn\", to = \"ceaptun\", folk = [{ creature = \"cottar\", at = \"yard\" }] }",
-        "`folk` only on a steading's cell",
-    );
-    refused(
-        "npc = \"eadwine\"",
-        "npc = \"nobody_at_all\"",
-        "npc `nobody_at_all` has no dialogue",
-    );
-    refused(
-        "creature = \"hound\", at = \"yard\" },\n] }\n\"A\"",
-        "creature = \"no_such_beast\", at = \"yard\" },\n] }\n\"A\"",
-        "unknown creature `no_such_beast`",
-    );
+    let town = "name = \"Cēaptūn\", to = \"ceaptun\" }";
+    let folk =
+        "name = \"Cēaptūn\", to = \"ceaptun\", folk = [{ creature = \"cottar\", at = \"yard\" }] }";
+    let hound = "creature = \"hound\", at = \"yard\" },\n] }\n\"A\"";
+    let beast = "creature = \"no_such_beast\", at = \"yard\" },\n] }\n\"A\"";
+    let nobody = "npc = \"nobody_at_all\"";
+    let mute = "npc `nobody_at_all` has no dialogue";
+    refused(&[
+        (MAP, town, folk, "`folk` only on a steading's cell"),
+        (MAP, "npc = \"eadwine\"", nobody, mute),
+        (MAP, hound, beast, "unknown creature `no_such_beast`"),
+    ]);
 }

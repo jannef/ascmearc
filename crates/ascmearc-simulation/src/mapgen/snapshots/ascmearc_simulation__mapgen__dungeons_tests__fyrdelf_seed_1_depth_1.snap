@@ -1,6 +1,6 @@
 ---
-source: crates/ascmearc-simulation/src/mapgen/fyrdelf_tests.rs
-expression: "describe(&level(1, 1))"
+source: crates/ascmearc-simulation/src/mapgen/dungeons_tests.rs
+expression: describe(&floor)
 ---
 Fyrdelf 1 (fyrdelf:1) 100x36
 stairs Up at (51, 24) -> ascmearc

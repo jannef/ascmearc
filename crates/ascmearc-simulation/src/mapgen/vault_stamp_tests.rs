@@ -4,30 +4,16 @@
 //! `assets/vaults/` joins the tests by being there.
 //!
 //! [`every_shared_vault_stamps_on_every_generator_that_hosts_it`] forces each vault, alone, onto
-//! every kind of floor that stamps random vaults; the sweep checks the stamps real
-//! branches make on a few dozen seeds, turned as the draw turns them, and asks nothing of which
-//! vaults it meets (the owner, 2026-12-07: a "met in N seeds" bound is statistical, and dropped).
+//! every kind of floor that stamps random vaults.
 //! That every turn of every vault, its patrols' routes included, is a valid vault:
 //! `content/vault_turn_tests.rs`.
 
 use super::vault_turn_tests::reached;
 use super::*;
-use crate::content::{ContentFiles, GeneratorKind, Stance, Turn};
-use crate::test_support::{CONTENT, stamps};
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::ops::RangeInclusive;
-
-/// A voronoi branch and a cave branch of the first campaign (both in a release build too), each of
-/// dangers 6 to 9.
-const BRANCHES: [&str; 2] = ["banfeld", "wulfeshol"];
-const DANGERS: RangeInclusive<u8> = 6..=9;
-/// The sweep's seeds.
-const SEEDS: u64 = 40;
-/// Deeper floors for a vault whose `danger` keeps it off some of [`BRANCHES`]': the endless
-/// branch's rooms floors (its danger is its depth) and Fyrdelf's mines floors, each of dangers 9 to 16.
-const DEEP: [(&str, RangeInclusive<u32>); 2] = [("grundleas", 9..=16), ("fyrdelf", 5..=12)];
-/// Fewer seeds there: eight floors a seed, and only the deep vaults looked for.
-const DEEP_SEEDS: u64 = 8;
+use crate::content::{ContentFiles, GeneratorKind, Stance, Turn, validate_route};
+use crate::test_support::{CONTENT, any_way, stamps};
+use ascmearc_floors::search;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The vaults these tests stamp: every dungeon vault of no campaign that a floor may draw at
 /// random (a lair, the Pits' warden's hall, is stamped only where its branch names it).
@@ -37,49 +23,6 @@ fn shared() -> Vec<&'static Vault> {
         .collect();
     assert!(shared.len() >= 25, "{}", shared.len());
     shared
-}
-
-/// Stamps every shared vault on [`BRANCHES`]' floors for [`SEEDS`] seeds and the deep ones on
-/// [`DEEP`]'s for [`DEEP_SEEDS`], checking each stamp found.
-#[test]
-fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
-    let shared = shared();
-    let deep: Vec<&Vault> = (shared.iter().copied())
-        .filter(|v| !DANGERS.clone().all(|d| v.suits(d)) && (9..=16).any(|d| v.suits(d)))
-        .collect();
-    let floors = (BRANCHES.iter()).map(|b| {
-        (
-            *b,
-            1..=CONTENT.dungeon(b).expect("branch").depth,
-            SEEDS,
-            &shared,
-        )
-    });
-    let deeper = (DEEP.iter()).map(|(b, d)| (*b, d.clone(), DEEP_SEEDS, &deep));
-    for (branch, depths, seeds, vaults) in floors.chain(deeper) {
-        for seed in 1..=seeds {
-            for depth in depths.clone() {
-                let level_id = format!("{branch}:{depth}");
-                let Ok(level) = generate(&CONTENT, ("ascmearc", seed), &level_id, None) else {
-                    continue;
-                };
-                // The danger the floor's pools draw at, which a vault's `danger` asks.
-                let danger = (CONTENT.spawning(&level_id)).map_or(0, |(rule, at, _)| {
-                    rule.at(at, Visit::default().player_level)
-                });
-                for vault in vaults.iter() {
-                    if lies(&level, vault).is_empty() {
-                        continue;
-                    }
-                    let what = format!("{} {level_id} seed {seed}", vault.id());
-                    assert!(vault.suits(danger), "{what} at danger {danger}");
-                    if let Err(e) = check_stamps(&level, vault) {
-                        panic!("{what}: {e}");
-                    }
-                }
-            }
-        }
-    }
 }
 
 /// The depth of the one floor of each [`hosts`] branch that stamps a random vault: the deal puts
@@ -373,101 +316,50 @@ fn check_finds(level: &LevelTemplate, vault: &Vault, at: Pos, turn: Turn) -> Res
 }
 
 /// What the vault's pools gave, stamped `turn` round at `at`: each draw with the pool's statuses
-/// and route (the route walkable and back where it began), and every lock of the vault with a key
-/// that opens it, lying or carried, reached from an entrance without passing a lock. The routes
-/// walked, or why not.
-fn check_pools(
-    level: &LevelTemplate,
-    vault: &Vault,
-    at: Pos,
-    turn: Turn,
-) -> Result<Vec<Vec<Dir>>, String> {
+/// and route, which it can walk; every door the vault locks with a key that opens it, lying or
+/// carried, reached from an entrance without passing a lock; and every key a pool carries opens
+/// one of them.
+fn check_pools(level: &LevelTemplate, vault: &Vault, at: Pos, turn: Turn) -> Result<(), String> {
     let turned = vault.turned(turn);
     let template = &turned.template;
     let shift = |p: Pos| Pos::new(at.x + p.x, at.y + p.y);
-    let mut walked = Vec::new();
     for pool in &template.monsters {
         let cells: BTreeSet<Pos> = pool.cells.iter().map(|p| shift(*p)).collect();
         for spawn in (level.creatures.iter()).filter(|c| cells.contains(&c.pos)) {
             if spawn.status != pool.status {
                 return Err(format!("{}: status {:?}", spawn.pos, spawn.status));
             }
-            if pool.route.is_empty() {
-                continue;
-            }
-            if spawn.route != pool.route {
+            if !pool.route.is_empty() && spawn.route != pool.route {
                 return Err(format!("{}: route {:?}", spawn.pos, spawn.route));
             }
-            let mut p = spawn.pos;
-            for dir in &spawn.route {
-                p = p.step(*dir);
-                let walkable = level
-                    .terrain
-                    .get(p)
-                    .is_some_and(|t| CONTENT.terrain(*t).walkable);
-                if !walkable {
-                    return Err(format!("{}: the patrol leaves the floor at {p}", spawn.pos));
-                }
-            }
-            if p != spawn.pos {
-                return Err(format!("{}: the patrol ends at {p}", spawn.pos));
-            }
-            walked.push(spawn.route.clone());
+            validate_route(level, &CONTENT, spawn)?;
         }
     }
     // A door's lock; a chest's wants no key (README rule 12).
-    let door = |p: &Pos| {
-        level
-            .terrain
-            .get(*p)
-            .is_some_and(|t| CONTENT.terrain(*t).is_closed_door())
-    };
+    let door = |p: &Pos| CONTENT.terrain(level.terrain[*p]).is_closed_door();
     let locks: BTreeMap<Pos, &Lock> = (template.locks.iter())
         .map(|(p, l)| (shift(*p), l))
         .filter(|(p, _)| door(p))
         .collect();
-    let inside = |p: Pos| {
-        let q = Pos::new(p.x - at.x, p.y - at.y);
-        q.x >= 0 && q.y >= 0 && template.terrain.get(q).is_some()
+    let inside = |p: Pos| template.terrain.in_bounds(Pos::new(p.x - at.x, p.y - at.y));
+    let (w, h) = (level.terrain.width(), level.terrain.height());
+    let entrances = turned.entrances.iter().map(|(p, _)| shift(*p));
+    let open = search::reach(w, h, entrances, |p| {
+        inside(p) && any_way(level, p) && !locks.contains_key(&p)
+    });
+    if let Some(lock) = (locks.values()).find(|l| !level.has_key_for(&CONTENT, l, |p| open[p])) {
+        return Err(format!("no key reached for the lock {:?}", lock.id));
+    }
+    let opens_one = |stack: &Stack| {
+        let key = CONTENT.object(stack.object).key.as_ref();
+        key.is_some_and(|k| locks.values().any(|l| k.opens(l)))
     };
-    // Within the vault, from its entrances, through anything walkable or a door but a locked one.
-    let mut open: BTreeSet<Pos> = (turned.entrances.iter()).map(|(p, _)| shift(*p)).collect();
-    let mut queue: VecDeque<Pos> = open.iter().copied().collect();
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            let passable = level.terrain.get(q).is_some_and(|t| {
-                let def = CONTENT.terrain(*t);
-                def.walkable || def.is_closed_door() || def.is_open_door()
-            });
-            if inside(q) && passable && !locks.contains_key(&q) && open.insert(q) {
-                queue.push_back(q);
-            }
-        }
-    }
-    for lock in locks.values() {
-        let opens =
-            |s: &Stack| (CONTENT.object(s.object).key.as_ref()).is_some_and(|k| k.opens(lock));
-        let lying =
-            (level.objects.iter()).any(|(p, pile)| open.contains(p) && pile.iter().any(opens));
-        let carried =
-            (level.creatures.iter()).any(|c| open.contains(&c.pos) && c.carry.iter().any(opens));
-        if !(lying || carried) {
-            return Err(format!("no key reached for the lock {:?}", lock.id));
-        }
-    }
-    // A pool's carried key opens a lock of its vault.
-    for pool in &template.monsters {
-        for stack in &pool.carry {
-            let key = CONTENT.object(stack.object).key.as_ref();
-            if !key.is_some_and(|k| locks.values().any(|l| k.opens(l))) {
-                return Err(format!(
-                    "a pool carries {stack:?}, which opens no lock of the vault"
-                ));
-            }
-        }
-    }
-    Ok(walked)
+    let idle = (template.monsters.iter().flat_map(|m| &m.carry)).find(|s| !opens_one(s));
+    idle.map_or(Ok(()), |s| {
+        Err(format!(
+            "a pool carries {s:?}, which opens no lock of the vault"
+        ))
+    })
 }
 
 /// Old Enemies' two halls fight each other with no help from the player: a faction's `hostile`

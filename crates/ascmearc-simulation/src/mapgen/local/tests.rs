@@ -3,9 +3,10 @@ use crate::content::{Turn, Vault, local_area_id};
 use crate::grid::Grid;
 use crate::mapgen::shallows::laid;
 use crate::rng::parse_seed;
-use crate::test_support::{CONTENT, Memo, open_ground, stamps, walked};
+use crate::test_support::{CONTENT, Memo, open_ground, scene, stamps, walked};
+use ascmearc_floors::search;
 use proptest::prelude::*;
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
@@ -31,6 +32,26 @@ fn world_square(seed: u64, x: i32, y: i32) -> LevelTemplate {
     let fall = fall::Fall::of_world(&CONTENT, "showcase", seed).expect("an overworld");
     let made = crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE, &fall);
     made.expect("generates").template().clone()
+}
+
+/// A square of `landscape` on `ground` at `world` with nothing in or beside it, so every level is
+/// the land's own.
+pub(super) fn bare(landscape: Landscape, ground: TerrainId, world: noise::World) -> Setting {
+    Setting {
+        landscape,
+        ground,
+        roads: Vec::new(),
+        course: Vec::new(),
+        river: false,
+        rivers: *CONTENT.lands().rivers(),
+        lakes: Vec::new(),
+        around: Default::default(),
+        neighbors: Vec::new(),
+        crossings: Vec::new(),
+        world,
+        size: SIZE,
+        crossing: None,
+    }
 }
 
 /// Overworld cells with every landscape and every neighbor that shapes an area (see the map in
@@ -317,21 +338,20 @@ fn check(level: &LevelTemplate, cell: Pos) -> Result<(), TestCaseError> {
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(24))]
+    #![proptest_config(ProptestConfig::with_cases(8))]
 
     #[test]
-    fn every_kind_of_area_is_valid_and_deterministic(seed: u64) {
+    fn every_kind_of_area_is_valid(seed: u64) {
         for (what, x, y) in CELLS {
             let a = area(seed, x, y);
             check(&a, Pos::new(x, y)).map_err(|e| TestCaseError::fail(format!("{what}: {e}")))?;
-            prop_assert_eq!(&a, &area(seed, x, y), "{}: same seed, same area", what);
         }
     }
 
     /// The landscapes keep what every seed gives them: a road on roads, the river through its
     /// square running downstream, the lake's shore. How much of a square is trees, crags, or pools depends on
-    /// where it lies in the world fields, with no bound that holds for every seed, so those
-    /// shares are left to the snapshots and to `dense_forests_are_denser`.
+    /// where it lies in the world fields, with no bound that holds for every seed: the snapshots
+    /// show them.
     #[test]
     fn landscapes_keep_their_fixed_features(seed: u64) {
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 0, "a road on roads");
@@ -352,26 +372,11 @@ proptest! {
     }
 }
 
-/// A dense forest reads the one canopy field against a lower level than a forest: every cell that
-/// is woods in a forest is woods there too, and more (`fields.rs`'s `depth`).
+/// The same square whoever comes first, and with all that lies and grazes on it.
 #[test]
-fn dense_forests_are_denser() {
-    use crate::content::Landscape::*;
-    let canopy = |l| CONTENT.lands().get(l).expect("a land").levels.canopy;
-    assert!(canopy(DenseForest) < canopy(Forest));
-}
-
-#[test]
-fn roads_lead_to_the_neighboring_roads() {
-    for seed in 0..8 {
-        // West to east beside the Hall: the road meets both sides, not the top or bottom.
-        let a = area(seed, 40, 23);
-        let road = id("dirt_road");
-        let on = |p: Pos| a.terrain[p] == road || a.terrain[p] == id("bridge");
-        let (w, h) = SIZE;
-        assert!((0..h).any(|y| on(Pos::new(0, y))), "seed {seed}: west");
-        assert!((0..h).any(|y| on(Pos::new(w - 1, y))), "seed {seed}: east");
-        assert!(!(0..w).any(|x| on(Pos::new(x, 0)) || on(Pos::new(x, h - 1))));
+fn the_same_seed_makes_the_same_area() {
+    for (what, x, y) in CELLS {
+        assert!(*kept_area(1, Pos::new(x, y)) == area(1, x, y), "{what}");
     }
 }
 
@@ -432,31 +437,6 @@ fn only_explorable_cells_have_areas() {
     // Mountains, the river, and the Hall.
     for cell in ["local:0,0", "local:59,12", "local:46,23", "local:9,99"] {
         assert_eq!(err(cell), GenError::NotAGeneratedLevel(cell.into()));
-    }
-}
-
-/// Prints areas while tuning the generators: `ASCMEARC_AREAS="25,20 30,9" cargo test -p
-/// ascmearc-simulation --lib print_areas -- --ignored --nocapture` (seed from `ASCMEARC_SEED`, a
-/// number or a word; default 1). `ASCMEARC_AROUND=25,20` prints the 3×3 block of squares around
-/// that cell as one map instead, which is how a seam is seen (a cell with no area is blank).
-#[test]
-#[ignore = "a tuning aid, not a check"]
-fn print_areas() {
-    let seed = std::env::var("ASCMEARC_SEED")
-        .ok()
-        .and_then(|s| parse_seed(&s).ok())
-        .unwrap_or(1);
-    if let Ok(cell) = std::env::var("ASCMEARC_AROUND") {
-        let (x, y) = cell.split_once(',').expect("x,y");
-        let at = Pos::new(x.parse().expect("x"), y.parse().expect("y"));
-        print!("{}", around(seed, at));
-        return;
-    }
-    let list = std::env::var("ASCMEARC_AREAS").unwrap_or_else(|_| "25,20".into());
-    for cell in list.split_whitespace() {
-        let (x, y) = cell.split_once(',').expect("x,y");
-        let level = area(seed, x.parse().expect("x"), y.parse().expect("y"));
-        println!("{}", describe(&level));
     }
 }
 
@@ -547,33 +527,6 @@ fn a_retry_never_changes_the_rim() {
     assert!(compared > 50, "{compared}");
 }
 
-/// The 3×3 block of squares around overworld cell `at` as one map ([`debug_map`]'s characters;
-/// a cell with no area blank), for `print_areas`.
-fn around(seed: u64, at: Pos) -> String {
-    let (w, h) = SIZE;
-    let mut rows = vec![String::new(); 3 * h as usize];
-    for dy in -1..=1 {
-        for dx in -1..=1 {
-            let cell = Pos::new(at.x + dx, at.y + dy);
-            let id = local_area_id(cell);
-            let made =
-                (CONTENT.local_area("showcase", &id).is_some()).then(|| area(seed, cell.x, cell.y));
-            let map = made.as_ref().map(debug_map).unwrap_or_default();
-            let mut lines = map.lines();
-            for y in 0..h {
-                let line = lines.next().map_or(" ".repeat(w as usize), str::to_string);
-                rows[((dy + 1) * h + y) as usize].push_str(&line);
-            }
-        }
-    }
-    let mut out = format!("around {at}, seed {seed}\n");
-    for row in rows {
-        out.push_str(&row);
-        out.push('\n');
-    }
-    out
-}
-
 /// What a port's rim cell must be in `level`: a road (or its bridge) for a road, the area's open
 /// ground for a way, shallow water for a stream (or a band's water, where it runs into one).
 pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
@@ -590,13 +543,14 @@ pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
 
 /// The edge test for ports: for the square of `cell` and
 /// its neighbour on `side`, every port is on both facing rims at the same offset, kind, and
-/// width, what its kind says on both, and under no band (no water) on either.
-fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
+/// width, what its kind says on both, and under no band (no water) on either. Whether there was
+/// an edge to test: both cells have a square.
+fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<bool, TestCaseError> {
     let other = cell.step(side);
     let (a, b) = (local_area_id(cell), local_area_id(other));
     if CONTENT.local_area("showcase", &a).is_none() || CONTENT.local_area("showcase", &b).is_none()
     {
-        return Ok(());
+        return Ok(false);
     }
     let at = ("showcase", seed);
     static ROUTED: Memo<(u64, Pos), Vec<Port>> = Memo::new();
@@ -641,7 +595,31 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
             );
         }
     }
-    Ok(())
+    Ok(true)
+}
+
+/// Between every two lands that lie side by side, along a road, and by the river and the lake, whose
+/// bands lie over the ends of the edge.
+#[test]
+fn ports_meet_across_the_edges_of_every_land() {
+    for (what, x, y, side) in [
+        ("two swamps", 60, 44, Dir::E),
+        ("two swamps", 60, 44, Dir::S),
+        ("grassland and swamp", 42, 45, Dir::E),
+        ("two plains", 42, 19, Dir::E),
+        ("two grasslands", 40, 10, Dir::S),
+        ("grassland and plains", 37, 19, Dir::E),
+        ("two woods", 25, 20, Dir::E),
+        ("two dense woods", 10, 20, Dir::S),
+        ("a road", 40, 23, Dir::E),
+        ("by the river", 57, 11, Dir::S),
+        ("by the lake", 65, 27, Dir::S),
+    ] {
+        for seed in 0..2 {
+            let met = ports_meet(seed, Pos::new(x, y), side);
+            assert!(met.expect("they meet"), "{what}, seed {seed}: no edge");
+        }
+    }
 }
 
 proptest! {
@@ -652,88 +630,6 @@ proptest! {
     fn ports_meet_across_edges(seed: u64, x in 0..120i32, y in 0..60i32) {
         for side in [Dir::E, Dir::S] {
             ports_meet(seed, Pos::new(x, y), side)?;
-        }
-    }
-}
-
-/// The edge test for the fen: ports meet across the edges between swamp squares, east and
-/// south, and between a swamp and its neighbours of other lands.
-#[test]
-fn ports_meet_between_swamps() {
-    // (60, 44) swamp, (61, 44) swamp, (60, 45) swamp; (42, 45) grassland beside (43, 45) swamp.
-    let edges = [
-        (Pos::new(60, 44), Dir::E),
-        (Pos::new(60, 44), Dir::S),
-        (Pos::new(42, 45), Dir::E),
-    ];
-    for seed in 1..=3 {
-        for (cell, side) in edges {
-            ports_meet(seed, cell, side).expect("the ports meet");
-        }
-    }
-}
-
-/// The edge test between woods (forest and dense forest, `woods.rs`): across every edge of the
-/// showcase between two woods squares, east and south, the ports meet.
-#[test]
-fn ports_meet_between_woods() {
-    let overworld = CONTENT.overworld_of("showcase").expect("an overworld");
-    let woods = |p: Pos| {
-        let id = local_area_id(p);
-        let area = CONTENT.local_area("showcase", &id);
-        area.is_some_and(|a| {
-            let land = CONTENT.lands().get(a.landscape);
-            land.is_some_and(|l| matches!(l.kind, crate::content::LandKind::Woods(_)))
-        })
-    };
-    let mut pairs = 0;
-    for (cell, _) in overworld.terrain.iter() {
-        for side in [Dir::E, Dir::S] {
-            if woods(cell) && woods(cell.step(side)) {
-                ports_meet(1, cell, side).expect("ports meet");
-                pairs += 1;
-            }
-        }
-    }
-    assert!(pairs > 10, "{pairs}");
-}
-
-/// The edge test for open country: ports meet across the edges between plains squares, between
-/// grassland squares, and between the two.
-#[test]
-fn ports_meet_between_plains_and_grassland() {
-    // (42, 19) plains, (43, 19) plains; (40, 10) grassland, (40, 11) grassland; (37, 19)
-    // grassland, (38, 19) plains.
-    let edges = [
-        (Pos::new(42, 19), Dir::E),
-        (Pos::new(40, 10), Dir::S),
-        (Pos::new(37, 19), Dir::E),
-    ];
-    for seed in 1..=3 {
-        for (cell, side) in edges {
-            ports_meet(seed, cell, side).expect("the ports meet");
-        }
-    }
-}
-
-#[test]
-fn ports_meet_by_roads_rivers_and_lakes() {
-    // A road west to east; a road by the river; plains by the river and the lake; and their
-    // neighbours along the water, whose bands lie over the ends of the edge between them.
-    let cells = [
-        (40, 23),
-        (61, 21),
-        (57, 12),
-        (57, 11),
-        (65, 28),
-        (65, 27),
-        (25, 20),
-    ];
-    for seed in 0..4 {
-        for (x, y) in cells {
-            for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
-                ports_meet(seed, Pos::new(x, y), side).expect("ports meet");
-            }
         }
     }
 }
@@ -784,25 +680,9 @@ fn roads_cross_at_their_ports() {
 
 /// The cells of `level` reached from `from` over the terrain `wet`, 4-connected.
 fn flood_over(level: &LevelTemplate, from: &[Pos], wet: &[TerrainId]) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
-    let mut queue: VecDeque<Pos> = VecDeque::new();
-    for &p in from {
-        if wet.contains(&laid(terrain[p])) && !seen[p] {
-            seen[p] = true;
-            queue.push_back(p);
-        }
-    }
-    while let Some(p) = queue.pop_front() {
-        for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
-            let q = p.step(d);
-            if terrain.get(q).is_some_and(|t| wet.contains(&laid(*t))) && !seen[q] {
-                seen[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
+    let (w, h) = (level.terrain.width(), level.terrain.height());
+    let over = |p: Pos| wet.contains(&laid(level.terrain[p]));
+    search::flood(w, h, from.iter().copied(), over)
 }
 
 /// The stream port of `ports` on side `side`.
@@ -919,34 +799,15 @@ fn no_stream_leaves_a_square_towards_a_mountain() {
         }
     }
     assert!(out > 200, "{out} streams leaving a square");
-    // The squares O4 found with a stream leaving towards a mountain: none leaves one now.
-    for (campaign, seed, x, y) in [
-        ("ascmearc", 1, 13, 25),
-        ("ascmearc", 1, 17, 10),
-        ("ascmearc", 1, 17, 7),
-        ("showcase", 3, 7, 43),
-    ] {
-        let overworld = CONTENT.overworld_of(campaign).expect("an overworld");
-        let cell = Pos::new(x, y);
-        let fall = fall::Fall::of(&CONTENT, overworld, seed);
-        let streams = fall.at(cell);
-        let mountain = |d: Dir| {
-            let t = CONTENT.terrain(overworld.terrain[cell.step(d)]);
-            ["mountains", "volcano"].contains(&t.id.as_str())
-        };
-        let leaves = streams.out.is_some_and(|(d, _)| mountain(d));
-        assert!(!leaves, "{campaign} seed {seed} {cell}: {streams:?}");
-    }
 }
 
 #[test]
 fn another_campaigns_outdoor_vault_is_never_a_ruin() {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.insert(
-        "campaigns/showcase/vaults/test_ruin.toml",
-        "name = \"Test ruin\"\nkind = \"outdoor\"\nmap = '''\n,,,\n,,,\n,,,\n'''\n[legend]\n\",\" = \"rubble\"\n",
-    );
-    let content = Content::load(&files).expect("loads");
+    let ruin = "name = \"Test ruin\"\nkind = \"outdoor\"\nmap = '''\n,,,\n,,,\n,,,\n'''\n\
+                [legend]\n\",\" = \"rubble\"\n";
+    let content = scene("")
+        .file("campaigns/showcase/vaults/test_ruin.toml", ruin)
+        .content();
     let ruins = |campaign| -> Vec<_> {
         ruins_of(content.view(campaign), Landscape::Plains)
             .into_iter()

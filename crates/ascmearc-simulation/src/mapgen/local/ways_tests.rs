@@ -181,6 +181,8 @@ fn mountains_lower_the_rock_level_towards_their_side() {
         .levels
         .expect("mountains' levels");
     let kit = super::Kit::resolve(&CONTENT).expect("kit");
+    let origin = Pos::new(0, 0);
+    let world = super::noise::World { seed: 1, origin };
     let (w, h) = SIZE;
     for land in [Landscape::Forest, Landscape::Plains, Landscape::Hills] {
         let own = CONTENT.lands().get(land).expect("a land").levels;
@@ -188,22 +190,8 @@ fn mountains_lower_the_rock_level_towards_their_side() {
         // mountains' level is the lowest, so more of the field stands over it.
         assert!(mountains.height < own.height, "{land:?}");
         let setting = Setting {
-            landscape: land,
-            ground: kit.grass,
-            roads: Vec::new(),
-            course: Vec::new(),
-            river: false,
-            rivers: *CONTENT.lands().rivers(),
-            lakes: Vec::new(),
-            around: Default::default(),
             neighbors: vec![(Dir::E, mountains)],
-            crossings: Vec::new(),
-            world: super::noise::World {
-                seed: 1,
-                origin: Pos::new(0, 0),
-            },
-            size: super::SIZE,
-            crossing: None,
+            ..tests::bare(land, kit.grass, world)
         };
         let at = |x| fields::levels_at(&setting, own, SIZE, Pos::new(x, h / 2)).height;
         // Halfway to the mountains' at their side, the land's own on the far one.

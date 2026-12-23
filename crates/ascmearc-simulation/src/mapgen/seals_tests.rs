@@ -4,10 +4,11 @@
 //! made to break them.
 
 use super::*;
+use crate::content::CreatureSpawn;
 use crate::magic::loot::Finder;
+use crate::mapgen::floors_tests::{Made, swept};
 use crate::mapgen::{ascii, generate, generate_measured, graph};
 use crate::test_support::CONTENT;
-use proptest::prelude::*;
 use std::collections::VecDeque;
 
 const PUZZLE: &str = "grundleas:5";
@@ -85,58 +86,98 @@ fn play(level: &LevelTemplate) -> (Vec<(Pos, bool)>, Grid<bool>) {
     }
 }
 
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(24))]
+/// The puzzle floors of the sweep.
+fn puzzles() -> impl Iterator<Item = &'static Made> {
+    swept("grundleas").filter(|f| f.level.id.as_str() == PUZZLE)
+}
 
-    /// The puzzle's properties on the puzzle floor, by the walk above: two or three gates, each with one stone of its
-    /// own mark; they open in order from the `<` and every one opens; none from its inner side
-    /// first; the stairs and every walkable cell reached once they are open; and from any
-    /// walkable cell, with every gate shut, the player walks out to the `<`.
-    #[test]
-    fn the_puzzle_floor_opens_in_order_and_every_cell_has_a_way_out(seed: u64) {
-        let level = puzzle(seed);
-        let seals = &level.seals;
-        prop_assert!((2..=3).contains(&seals.gates.len()), "{} gates", seals.gates.len());
+/// Two or three gates, each with a mark of its own and a stone of it, on a floor no spell leaves.
+#[test]
+fn every_gate_of_the_puzzle_has_its_own_stone() {
+    for f in puzzles() {
+        let seals = &f.level.seals;
+        assert!((2..=3).contains(&seals.gates.len()), "seed {}", f.seed);
         let marks: BTreeSet<&str> = seals.gates.values().map(|g| g.mark.as_str()).collect();
-        prop_assert_eq!(marks.len(), seals.gates.len(), "no two gates share a mark");
+        assert_eq!(
+            marks.len(),
+            seals.gates.len(),
+            "seed {}: a mark each",
+            f.seed
+        );
         let stones: BTreeSet<&str> = seals.stones.values().map(|s| s.mark.as_str()).collect();
-        prop_assert_eq!(&stones, &marks, "a stone for every gate");
-        prop_assert!(level.no_teleport);
-        let (order, seen) = play(&level);
-        prop_assert_eq!(order.len(), seals.gates.len(), "every gate opens");
-        for (p, early) in &order {
-            prop_assert!(!early, "gate {} reached from inside before it opened", p);
+        assert_eq!(stones, marks, "seed {}", f.seed);
+        assert!(f.level.no_teleport, "seed {}", f.seed);
+    }
+}
+
+/// Struck from the `<` on, every gate opens, none from its inner side first, and the stairs,
+/// creatures, and every walkable cell are reached.
+#[test]
+fn the_puzzle_opens_in_order_until_all_is_reached() {
+    for f in puzzles() {
+        let level = &f.level;
+        let (order, seen) = play(level);
+        assert_eq!(order.len(), level.seals.gates.len(), "seed {}", f.seed);
+        assert!(order.iter().all(|(_, early)| !early), "seed {}", f.seed);
+        let stands =
+            (level.stairs.iter().map(|s| s.pos)).chain(level.creatures.iter().map(|c| c.pos));
+        let cells = level.terrain.iter().map(|(p, _)| p);
+        let all = stands.chain(cells.filter(|p| ground(level, *p)));
+        assert_eq!(all.into_iter().find(|p| !seen[*p]), None, "seed {}", f.seed);
+    }
+}
+
+/// With every gate shut the player walks out to the `<` from any cell.
+#[test]
+fn every_cell_of_the_puzzle_has_a_way_out() {
+    for f in puzzles().take(3) {
+        let (level, none) = (&f.level, BTreeSet::new());
+        for (p, _) in level.terrain.iter().filter(|(p, _)| ground(level, *p)) {
+            let out = walk(level, p, &none, true);
+            assert!(out[up(level)], "seed {}: no way out from {p}", f.seed);
         }
-        for s in &level.stairs {
-            prop_assert!(seen[s.pos], "stairs at {}", s.pos);
-        }
-        for c in &level.creatures {
-            prop_assert!(seen[c.pos], "a creature at {}", c.pos);
-        }
-        let none = BTreeSet::new();
-        for (p, _) in level.terrain.iter().filter(|(p, _)| ground(&level, *p)) {
-            prop_assert!(seen[p], "{} not reached", p);
-            let out = walk(&level, p, &none, true);
-            prop_assert!(out[up(&level)], "no way out from {}", p);
-        }
-        // Nothing on the floor breaks.
-        let breaks = (level.terrain.iter()).find(|(_, t)| {
-            let def = CONTENT.terrain(**t);
-            def.breaks.is_some() && !def.walkable && !def.transparent
-        });
-        prop_assert!(breaks.is_none(), "{:?} breaks", breaks.map(|(p, _)| p));
     }
 }
 
 #[test]
-fn the_puzzle_floor_is_the_same_twice_and_never_caves() {
-    for seed in 0..6 {
-        let level = puzzle(seed);
-        assert_eq!(level, puzzle(seed), "{seed}");
-        assert!(!level.seals.is_empty(), "{seed}: a rooms floor with seals");
+fn nothing_on_the_puzzle_floor_breaks() {
+    for f in puzzles() {
+        let breaks = |t: &crate::content::TerrainId| {
+            let def = CONTENT.terrain(*t);
+            def.breaks.is_some() && !def.walkable && !def.transparent
+        };
+        let found = f.level.terrain.iter().find(|(_, t)| breaks(t));
+        assert_eq!(found, None, "seed {}", f.seed);
     }
+}
+
+#[test]
+fn an_ordinary_floor_has_no_seals_and_lets_spells_leave() {
     let ordinary = generate(&CONTENT, ("ascmearc", 1), "grundleas:4", None).expect("4");
     assert!(ordinary.seals.is_empty() && !ordinary.no_teleport);
+}
+
+/// Its kept graph has a region past each gate, the `<`'s first and the `>`'s last.
+#[test]
+fn a_seal_floor_keeps_its_graph_with_regions() {
+    for f in puzzles() {
+        let plan = f
+            .effort
+            .plan
+            .as_ref()
+            .expect("a rooms floor keeps its graph");
+        let seals = |l: &&graph::Link| l.opening == graph::Opening::Seal;
+        let gates = plan.links.iter().filter(seals).count();
+        assert_eq!(gates, f.level.seals.gates.len(), "seed {}", f.seed);
+        let region = |role| {
+            let room = plan.rooms.iter().find(|r| r.role == role);
+            room.and_then(|r| r.region)
+        };
+        let ends = [graph::Role::Arrival, graph::Role::Down].map(region);
+        assert_eq!(ends, [Some(0), Some(gates as u8)], "seed {}", f.seed);
+        let most = plan.rooms.iter().filter_map(|r| r.region).max();
+        assert_eq!(most, Some(gates as u8), "seed {}", f.seed);
+    }
 }
 
 /// The validator's checks, each broken on a floor that passed.
@@ -210,27 +251,6 @@ fn every_cell_has_a_way_out_through_a_gate_from_inside() {
         validate(&walled, &CONTENT),
         Err(Fault::NoWayOut(Pos::new(5, 2)))
     );
-}
-
-#[test]
-fn a_seal_floor_keeps_its_graph_with_regions() {
-    let (made, effort) = generate_measured(&CONTENT, ("ascmearc", 2), PUZZLE, Finder::NONE);
-    let level = made.expect("made");
-    let plan = effort.plan.expect("a rooms floor keeps its graph");
-    let gates = (plan.links.iter())
-        .filter(|l| l.opening == graph::Opening::Seal)
-        .count();
-    assert_eq!(gates, level.seals.gates.len());
-    let most = (plan.rooms.iter()).filter_map(|r| r.region).max();
-    assert_eq!(most, Some(gates as u8));
-    let down = (plan.rooms.iter())
-        .find(|r| r.role == graph::Role::Down)
-        .expect("the room of the >");
-    assert_eq!(down.region, Some(gates as u8), "the > is past every gate");
-    let arrival = (plan.rooms.iter())
-        .find(|r| r.role == graph::Role::Arrival)
-        .expect("the arrival room");
-    assert_eq!(arrival.region, Some(0));
 }
 
 #[test]
@@ -320,40 +340,52 @@ fn behind(level: &LevelTemplate, g: Pos, gate: &SealGate) -> Grid<bool> {
     walk(level, g.step(gate.inner), &BTreeSet::new(), false)
 }
 
-/// Loops (S2, `loops.rs`) and a `run` gate (D9) on one floor: on the crown floor, a
-/// rooms floor with loops, no loop opens a way past the gate of the crown. The player's walk from
-/// the `<` (eight ways, every gate shut) reaches none of the cells behind it, and the validator
-/// agrees, on every seed; most of the floors have a loop.
+/// On the crown floors with a loop (`loops.rs`: their joined graph has as many links as rooms or
+/// more) no loop opens a way past the gate of the crown: the player's walk from the `<`, every
+/// gate shut, reaches none of the cells behind it.
 #[test]
 fn a_loop_never_opens_a_way_past_a_run_gate() {
-    // The first floor whose joined graph has as many links as rooms or more: a ring, a loop.
-    let level = (0..200)
-        .find_map(|seed| {
-            let (made, effort) =
-                generate_measured(&CONTENT, ("showcase", seed), "depths:6", Finder::NONE);
-            let plan = effort.plan.expect("a rooms floor keeps its graph");
-            (plan.links.len() >= plan.rooms.len()).then(|| made.expect("the floor generates"))
-        })
-        .expect("a floor with a loop");
-    let (g, gate) = crown_gate(&level);
-    let shut = walk(&level, up(&level), &BTreeSet::new(), false);
-    let inside = behind(&level, g, &gate);
-    let past = (inside.iter()).find(|(p, b)| **b && shut[*p]);
-    assert!(
-        past.is_none(),
-        "{past:?} behind the gate reached from the <"
-    );
+    let mut looped = 0;
+    for f in swept("depths").filter(|f| f.depth == 6) {
+        let plan = f
+            .effort
+            .plan
+            .as_ref()
+            .expect("a rooms floor keeps its graph");
+        looped += u32::from(plan.links.len() >= plan.rooms.len());
+        let (g, gate) = crown_gate(&f.level);
+        let shut = walk(&f.level, up(&f.level), &BTreeSet::new(), false);
+        let inside = behind(&f.level, g, &gate);
+        let past = (inside.iter()).find(|(p, b)| **b && shut[*p]);
+        assert_eq!(past, None, "seed {}", f.seed);
+    }
+    assert!(looped > 0);
 }
 
 /// Check 3 asks no way out of a sealed room, which waits in the rock to be dug to: the first floor
-/// here has one and a stone of the crown, and stands at the first attempt.
+/// here has one and a stone of the crown, and stands at the first attempt. Nor that a mimic in it
+/// be reached: it is found with the room. Any other creature there is out of reach.
 #[test]
 fn a_sealed_room_beside_a_seal_is_no_fault() {
     let (made, effort) = generate_measured(&CONTENT, ("showcase", 163), "depths:7", Finder::NONE);
     let level = made.expect("made");
     let sealed = |r: &crate::content::SpecialRoom| CONTENT.room_effect(r.effect).sealed.is_some();
-    assert!(level.rooms.iter().any(sealed) && !level.seals.is_empty());
+    let room = level
+        .rooms
+        .iter()
+        .find(|r| sealed(r))
+        .expect("a sealed room");
+    assert!(!level.seals.is_empty());
     assert_eq!(effort.attempts, 1);
+    let at = room.min.step(Dir::SE);
+    let mimic = CONTENT.mimic_at(7);
+    let goblin = CONTENT.creature_id("goblin");
+    for (creature, fault) in [(mimic, None), (goblin, Some(Fault::Behind(at)))] {
+        let creature = creature.expect("a creature");
+        let mut kept = level.clone();
+        kept.creatures.push(CreatureSpawn::bare(creature, at));
+        assert_eq!(validate(&kept, &CONTENT).err(), fault);
+    }
 }
 
 #[test]

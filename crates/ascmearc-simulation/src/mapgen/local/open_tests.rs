@@ -2,12 +2,13 @@
 //! against the lie of the land the test reads itself, on bare squares of plains and grassland
 //! with no neighbours (so every level is the land's own).
 
+use super::SIZE;
 use super::fields::Fields;
 use super::kit::Kit;
 use super::land::Land;
 use super::noise::World;
 use super::open::{self, Band, Lie};
-use super::{SIZE, Setting};
+use super::tests::bare;
 use crate::content::{LandKind, Landscape, Open};
 use crate::geom::Pos;
 use crate::test_support::CONTENT;
@@ -42,21 +43,7 @@ fn grown(
         seed,
         origin: Pos::new(cx * SIZE.0, cy * SIZE.1),
     };
-    let setting = Setting {
-        landscape,
-        ground,
-        roads: Vec::new(),
-        course: Vec::new(),
-        river: false,
-        rivers: *CONTENT.lands().rivers(),
-        lakes: Vec::new(),
-        around: Default::default(),
-        neighbors: Vec::new(),
-        crossings: Vec::new(),
-        world,
-        size: SIZE,
-        crossing: None,
-    };
+    let setting = bare(landscape, ground, world);
     let mut land = Land::new(CONTENT.view("showcase"), kit, world, ground, SIZE);
     let fields = Fields::new(&land, &setting);
     open::grow(&mut land, &fields, landscape, levels);

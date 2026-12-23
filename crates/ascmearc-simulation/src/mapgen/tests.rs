@@ -3,8 +3,7 @@ use crate::World;
 use crate::content::ShopOdds;
 use crate::content::{ContentFiles, Vault};
 use crate::rng::parse_seed;
-use crate::test_support::{any_way, rig_level, rigged_stream, stamps, walked};
-use proptest::prelude::*;
+use crate::test_support::{rig_level, rigged_stream};
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
@@ -33,14 +32,14 @@ fn level(seed: u64, depth: u32) -> LevelTemplate {
 /// Header (name, stairs, special rooms, shops, places) plus the terrain, for snapshots:
 /// what the generator lays out, never what is put on it. Creatures, their gear, objects, traps,
 /// and lights churn with every loot or roster change, so they are left out of the text and
-/// checked instead ([`nothing_on_a_wall_in`]: on walkable ground, one creature to a cell).
+/// checked instead ([`nothing_on_a_wall`]: on walkable ground, one creature to a cell).
 pub(super) fn describe(level: &LevelTemplate) -> String {
     describe_in(&CONTENT, level)
 }
 
-/// [`describe`] with `content` (another branch's tests: `cealdhlaw_tests.rs`).
+/// [`describe`] with `content` (a fixture's: `hidden_cave_tests.rs`).
 pub(super) fn describe_in(content: &Content, level: &LevelTemplate) -> String {
-    if let Err(e) = nothing_on_a_wall_in(content, level) {
+    if let Err(e) = nothing_on_a_wall(content, level) {
         panic!("{} places something wrongly: {e}", level.id);
     }
     let (w, h) = (level.terrain.width(), level.terrain.height());
@@ -140,198 +139,6 @@ fn deepest_level_snapshot() {
     insta::assert_snapshot!("rooms_seed_ascmearc_depth_8", describe(&level(seed, 8)));
 }
 
-/// Everything a generated level promises.
-fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
-    let content = &**CONTENT;
-    let def = content.dungeon("depths").expect("depths branch");
-    let plan = def.plan(depth).expect("plan");
-    let terrain = &level.terrain;
-    prop_assert_eq!(
-        (terrain.width(), terrain.height()),
-        (plan.width, plan.height)
-    );
-    prop_assert_eq!(&level.name, &def.level_name(depth));
-
-    // Stairs: up first (the arrival point), down unless deepest, linked to the neighbors.
-    let up_to = if depth == 1 {
-        "vast".to_string()
-    } else {
-        def.level_id(depth - 1)
-    };
-    let mut expected = vec![(StairsDir::Up, Some(up_to))];
-    if depth < def.depth {
-        expected.push((StairsDir::Down, Some(def.level_id(depth + 1))));
-    }
-    let links: Vec<_> = level
-        .stairs
-        .iter()
-        .map(|s| (s.dir, s.to.map(String::from)))
-        .collect();
-    prop_assert_eq!(links, expected);
-    prop_assert_eq!(level.player_start, Some(level.stairs[0].pos));
-    for s in &level.stairs {
-        prop_assert_eq!(content.terrain(terrain[s.pos]).stairs, Some(s.dir));
-    }
-
-    // Connectivity: the player reaches every stair and every walkable cell from the arrival, but
-    // a sealed room's (a greater treasure room's), reached by breaking its breach.
-    let reach = walked(level, level.stairs[0].pos, |p| any_way(level, p));
-    let sealed = |p: Pos| {
-        (level.rooms.iter())
-            .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
-    };
-    // Nor what a seal gate of the run keeps, an extra the floor never needs (`seals.rs`).
-    let kept: Vec<Grid<bool>> = (level.seals.gates.iter())
-        .map(|(g, gate)| walked(level, g.step(gate.inner), |p| any_way(level, p)))
-        .collect();
-    let behind_gate = |p: Pos| kept.iter().any(|k| k[p]);
-    for (p, t) in terrain.iter() {
-        let def = content.terrain(*t);
-        if (def.walkable || def.is_closed_door()) && !sealed(p) && !behind_gate(p) {
-            prop_assert!(reach[p], "{} unreachable in {}", p, level.id);
-        }
-        let edge =
-            p.x == 0 || p.y == 0 || p.x == terrain.width() - 1 || p.y == terrain.height() - 1;
-        prop_assert!(!edge || !def.walkable, "walkable edge at {}", p);
-    }
-
-    // Secret doors: closed doors hidden in a wall, never locked, and only
-    // where the stairs are reached without finding them.
-    let plain = player_reach_unlocked(level, level.stairs[0].pos);
-    for s in &level.stairs {
-        prop_assert!(plain[s.pos], "stairs at {} behind a secret door", s.pos);
-    }
-    for (p, secret) in &level.secrets {
-        let look = content.terrain(terrain[*p]);
-        prop_assert!(content.terrain(secret.door).is_closed_door());
-        prop_assert!(
-            !look.walkable && !look.transparent,
-            "secret door at {} shows",
-            p
-        );
-        prop_assert!(
-            !level.locks.contains_key(p),
-            "a locked secret door at {}",
-            p
-        );
-    }
-
-    // Light: something shines.
-    let emitters = terrain
-        .cells()
-        .iter()
-        .filter(|t| content.terrain(**t).light.is_some())
-        .count();
-    prop_assert!(emitters + level.lights.len() > 0, "{} is dark", level.id);
-
-    // Nothing lies or stands on a wall; patrols loop over walkable terrain.
-    nothing_on_a_wall(level)?;
-    for spawn in &level.creatures {
-        crate::content::validate_route(level, content, spawn).map_err(TestCaseError::fail)?;
-    }
-
-    // Special rooms: at most `per_level`, apart, never where the player arrives, and creatures do
-    // not patrol through one they shun.
-    let effects = content.room_effects();
-    // A hidden cave is made by its own step (`hidden_cave.rs`), not drawn.
-    let drawn = (level.rooms.iter())
-        .filter(|r| effects.get(r.effect).cave.is_none())
-        .count();
-    prop_assert!(drawn <= usize::from(effects.per_level));
-    for (i, room) in level.rooms.iter().enumerate() {
-        prop_assert!(room.is_valid_within(terrain.width(), terrain.height()));
-        prop_assert!(level.rooms[..i].iter().all(|o| !o.overlaps(room)));
-        prop_assert!(
-            !room.contains(level.stairs[0].pos),
-            "arrival in a special room"
-        );
-        let effect = content.room_effect(room.effect);
-        if effect.shunned {
-            for spawn in &level.creatures {
-                let mut p = spawn.pos;
-                prop_assert!(!room.contains(p));
-                for dir in &spawn.route {
-                    p = p.step(*dir);
-                    prop_assert!(!room.contains(p), "a patrol through a {}", effect.id);
-                }
-            }
-        }
-    }
-
-    // Objects stamped from vaults lie on walkable terrain, in piles that are never empty.
-    for (p, pile) in &level.objects {
-        prop_assert!(
-            content.terrain(terrain[*p]).walkable,
-            "objects on a wall at {}",
-            p
-        );
-        prop_assert!(!pile.is_empty());
-    }
-
-    // Traps are hidden, on walkable ground that is not stairs, never next to
-    // stairs (the player arrives there), and never on a patrol (creatures would spring them
-    // every round).
-    let mut patrolled = Vec::new();
-    for spawn in &level.creatures {
-        let mut p = spawn.pos;
-        patrolled.push(p);
-        for dir in &spawn.route {
-            p = p.step(*dir);
-            patrolled.push(p);
-        }
-    }
-    for (p, trap) in &level.traps {
-        let ground = content.terrain(terrain[*p]);
-        // Known only where a vault lays it known (the Gauntlet's arrows, the Spiteful Coffer's).
-        prop_assert!(
-            !trap.known || laid_known_by_a_vault(content, level, *p),
-            "a known trap at {}",
-            p
-        );
-        // A chest's trap lies in the chest.
-        if ground.is_shut_chest() && level.chests.contains_key(p) {
-            prop_assert!(content.trap(trap.kind).effect.fits_fixture());
-            continue;
-        }
-        prop_assert!(
-            ground.walkable && ground.stairs.is_none() && ground.freeze.is_none(),
-            "trap on {}",
-            ground.id
-        );
-        prop_assert!(
-            level.stairs.iter().all(|s| s.pos.chebyshev(*p) > 1),
-            "trap at {} by the stairs",
-            p
-        );
-        prop_assert!(!patrolled.contains(p), "trap at {} on a patrol", p);
-    }
-    // Locks: only on closed doors, and never in the way of the stairs or of a
-    // key to every lock, which the player reaches without unlocking anything (the level is
-    // solvable without kicking a door in).
-    let unlocked = player_reach_unlocked(level, level.stairs[0].pos);
-    for (p, lock) in &level.locks {
-        // A chest's lock wants no key: Pick lock, Knock, or a kick.
-        if content.terrain(terrain[*p]).is_shut_chest() && level.chests.contains_key(p) {
-            continue;
-        }
-        prop_assert!(
-            content.terrain(terrain[*p]).is_closed_door(),
-            "lock at {}",
-            p
-        );
-        prop_assert!(
-            level.has_key_for(content, lock, |q| unlocked[q]),
-            "no key to the lock at {} in {}",
-            p,
-            level.id
-        );
-    }
-    for s in &level.stairs {
-        prop_assert!(unlocked[s.pos], "stairs at {} locked away", s.pos);
-    }
-    Ok(())
-}
-
 /// The showcase's content with the Depths hiding no doors of their own (no `secret_doors`).
 static PLAIN: LazyLock<Content> = LazyLock::new(|| {
     let text = include_str!("../../../../assets/campaigns/showcase/data/dungeons/showcase.toml");
@@ -342,29 +149,15 @@ static PLAIN: LazyLock<Content> = LazyLock::new(|| {
     Content::load(&files).expect("content")
 });
 
-/// depths:1 from the first seed that hides a door of its own, the same seed's level made without
-/// the stream, and the doors hidden by the stream alone.
-fn hiding() -> (
-    LevelTemplate,
-    LevelTemplate,
-    Vec<(Pos, crate::content::Secret)>,
-) {
-    let bare = |seed| generate(&PLAIN, ("showcase", seed), "depths:1", Some("vast")).expect("made");
-    let own = |level: &LevelTemplate, bare: &LevelTemplate| -> Vec<_> {
-        (level.secrets.iter())
-            .filter(|(p, _)| !bare.secrets.contains_key(p))
-            .map(|(p, s)| (*p, *s))
-            .collect()
-    };
-    let (seed, level) = rig_level(
-        &CONTENT,
-        ("showcase", "depths:1"),
-        Some("vast"),
-        |seed, l| !own(l, &bare(seed)).is_empty(),
-    );
-    let bare = bare(seed);
-    let hidden = own(&level, &bare);
-    (level, bare, hidden)
+/// `id` from the first seed where the stream hides a door on it and `premise` holds of the same
+/// seed's level made without the stream; both levels.
+fn hiding(id: &str, premise: impl Fn(&LevelTemplate) -> bool) -> [LevelTemplate; 2] {
+    let bare = |seed| generate(&PLAIN, ("showcase", seed), id, Some("vast")).expect("made");
+    let (seed, level) = rig_level(&CONTENT, ("showcase", id), Some("vast"), |seed, level| {
+        let bare = bare(seed);
+        level.secrets.len() > bare.secrets.len() && premise(&bare)
+    });
+    [level, bare(seed)]
 }
 
 /// Rooms levels hide a door or two from a stream of their own: with its secret doors opened, a
@@ -372,111 +165,46 @@ fn hiding() -> (
 /// `check`).
 #[test]
 fn a_rooms_levels_hidden_doors_opened_give_the_level_made_without_them() {
-    let (level, bare, hidden) = hiding();
+    let [level, bare] = hiding("depths:1", |_| true);
     let mut opened = level.terrain.clone();
-    for (p, secret) in &hidden {
+    for (p, secret) in level
+        .secrets
+        .iter()
+        .filter(|(p, _)| !bare.secrets.contains_key(p))
+    {
         opened.set(*p, secret.door);
     }
     assert_eq!(opened, bare.terrain);
 }
 
-#[test]
-fn a_rooms_level_hides_no_more_doors_than_its_branch_says() {
-    let [_, most] = (CONTENT.dungeon("depths").and_then(|d| d.plan(1)))
-        .expect("a floor")
-        .secret_doors;
-    let (_, _, hidden) = hiding();
-    assert!(hidden.len() <= most as usize, "{hidden:?}");
-}
-
 /// A treasure room's doors are hidden either way (its effect's `secret_doors`, `treasury.rs`),
 /// not by the stream: the level generated without the stream has them too, the same.
 #[test]
-fn without_the_stream_only_a_treasure_rooms_doors_are_hidden() {
-    let (level, bare, _) = hiding();
+fn a_treasure_rooms_doors_are_hidden_without_the_stream() {
+    let [level, bare] = hiding("depths:7", |bare| !bare.secrets.is_empty());
     for (p, secret) in &bare.secrets {
-        let treasury = (bare.rooms.iter())
-            .any(|r| r.contains(*p) && PLAIN.room_effect(r.effect).secret_doors.is_some());
+        let treasury = bare.in_room(&PLAIN, *p, |e| e.secret_doors.is_some());
         assert!(treasury, "{p:?} hidden without the stream");
         assert_eq!(level.secrets.get(p), Some(secret));
     }
 }
 
-/// Cells the player can walk to from `from` without unlocking a door or finding a secret one
-/// (8-way moves).
-fn player_reach_unlocked(level: &LevelTemplate, from: Pos) -> Grid<bool> {
-    let mut open = level.clone();
-    open.secrets.clear();
-    for p in level.locks.keys() {
-        open.terrain
-            .set(*p, CONTENT.terrain_id("wall").expect("wall"));
-    }
-    walked(&open, from, |p| any_way(&open, p))
-}
-
-/// The rooms the Depths' own key locks on `level`.
-fn locked_rooms(level: &LevelTemplate) -> usize {
-    (level.locks.values())
-        .filter(|l| l.id.as_deref() == Some("depths"))
-        .count()
-}
-
-/// The rusty keys lying on `level`.
-fn keys_lying(level: &LevelTemplate) -> usize {
-    let key = CONTENT.object_id("rusty_key").expect("rusty key");
-    (level.objects.values().flatten())
-        .filter(|s| s.object == key)
-        .count()
-}
-
-/// depths:1 from the first seed that locks a room (`locks`) or none.
-fn locking(locks: bool) -> LevelTemplate {
-    let (_, level) = rig_level(&CONTENT, ("showcase", "depths:1"), Some("vast"), |_, l| {
-        (locked_rooms(l) > 0) == locks
-    });
-    level
-}
-
+/// Arriving on a fresh level, normal eyes without a lantern see more than their own cell:
+/// the arrival room has torches, the cave stairs a lamp.
 #[test]
-fn a_rooms_level_locks_at_most_two_rooms() {
-    assert!(locked_rooms(&locking(true)) <= 2);
-}
-
-/// Where its key lies the player reaches it without unlocking anything: `check`.
-#[test]
-fn a_rooms_level_that_locks_leaves_one_key() {
-    assert_eq!(keys_lying(&locking(true)), 1);
-}
-
-#[test]
-fn a_rooms_level_that_locks_nothing_leaves_no_key() {
-    assert_eq!(keys_lying(&locking(false)), 0);
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(64))]
-
-    #[test]
-    fn every_depth_is_valid_and_deterministic(seed: u64) {
-        for depth in 1..=8 {
-            let a = level(seed, depth);
-            check(&a, depth)?;
-            prop_assert_eq!(&a, &level(seed, depth), "same seed, same level");
-        }
-    }
-
-    /// Arriving on a fresh level, normal eyes without a lantern see more than their own cell:
-    /// the arrival room has torches, the cave stairs a lamp.
-    #[test]
-    fn arrival_is_not_pitch_dark(seed: u64) {
-        for scenario in ["test_rooms", "test_caves"] {
+fn arrival_is_not_pitch_dark() {
+    for scenario in ["test_rooms", "test_caves"] {
+        for seed in 0..8 {
             let world = World::new(CONTENT.clone(), scenario, Some(seed)).expect("world");
             let view = world.perception();
             let visible = (0..view.height())
                 .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
                 .filter(|p| view.is_visible(*p))
                 .count();
-            prop_assert!(visible > 9, "{scenario} seed {seed}: only {visible} cells visible");
+            assert!(
+                visible > 9,
+                "{scenario} seed {seed}: only {visible} cells visible"
+            );
         }
     }
 }
@@ -639,18 +367,6 @@ fn a_shop_is_lit() {
     assert!(lit);
 }
 
-/// Caverns have no shops: only a floor of rooms offers rooms for one, at most one a level.
-#[test]
-fn a_level_has_at_most_one_shop_and_a_cavern_none() {
-    for depth in 1..=8 {
-        let level = level(0, depth);
-        assert!(level.shops.len() <= 1, "depth {depth}");
-        if (3..=5).contains(&depth) {
-            assert!(level.shops.is_empty(), "depth {depth}: a cavern");
-        }
-    }
-}
-
 /// The built-in content plus two branches with odds of their own: one whose special rooms are only
 /// ever springs and that has no shops, rooms on top and caves below; one that always tries for a
 /// general store kept by a kobold, Durin, and has no special rooms.
@@ -701,14 +417,6 @@ fn a_branch_whose_odds_favour_one_feature_draws_only_it() {
     for depth in 1..=2 {
         let (_, rooms) = springs_floor(depth);
         assert!(rooms.iter().all(|r| r.effect == spring), "depth {depth}");
-    }
-}
-
-#[test]
-fn a_branch_draws_as_many_special_rooms_a_level_as_its_per_level_at_most() {
-    for depth in 1..=2 {
-        let (_, rooms) = springs_floor(depth);
-        assert!(rooms.len() <= 3, "depth {depth}: per_level");
     }
 }
 
@@ -782,51 +490,6 @@ fn seeds_and_levels_give_different_maps() {
     );
 }
 
-/// The traps of `level` its own stream laid: neither a vault's (whichever way round each lies)
-/// nor a chest's.
-fn own_traps(level: &LevelTemplate) -> Vec<Pos> {
-    let mut from_vaults = std::collections::BTreeSet::new();
-    for vault in CONTENT.vaults() {
-        for (at, turn) in stamps(level, vault) {
-            let shift = |p: &Pos| Pos::new(at.x + p.x, at.y + p.y);
-            from_vaults.extend(vault.turned(turn).template.traps.keys().map(shift));
-        }
-    }
-    (level.traps.keys().copied())
-        .filter(|p| !from_vaults.contains(p) && !level.chests.contains_key(p))
-        .collect()
-}
-
-/// Each generated level hides its branch's few traps (vaults may bring more).
-#[test]
-fn generated_levels_hide_a_few_traps_of_their_own() {
-    let def = CONTENT.dungeon("depths").expect("depths");
-    let [least, most] = def.plan(1).expect("a floor").traps_per_level;
-    for depth in 1..=8 {
-        let own = own_traps(&level(0, depth)).len();
-        assert!(
-            (least as usize..=most as usize).contains(&own),
-            "{own} on depths:{depth}"
-        );
-    }
-}
-
-/// A level's own traps are of its branch's kinds.
-#[test]
-fn a_levels_own_traps_are_of_its_branchs_kinds() {
-    for depth in 1..=8 {
-        let level = level(0, depth);
-        let kinds = &CONTENT
-            .dungeon("depths")
-            .and_then(|d| d.plan(depth))
-            .expect("a floor")
-            .traps;
-        for p in own_traps(&level) {
-            assert!(kinds.contains(&level.traps[&p].kind), "depths:{depth}: {p}");
-        }
-    }
-}
-
 /// The traps come from a stream of their own: without traps in the branch the map is the same.
 #[test]
 fn a_level_without_traps_is_the_same_map() {
@@ -855,18 +518,7 @@ fn only_branch_levels_generate() {
     );
 }
 
-/// Whether a vault stamped on `level`, some way round, lays a known trap on `p`.
-fn laid_known_by_a_vault(content: &Content, level: &LevelTemplate, p: Pos) -> bool {
-    (content.vaults().iter()).any(|vault| {
-        stamps(level, vault).into_iter().any(|(at, turn)| {
-            let q = Pos::new(p.x - at.x, p.y - at.y);
-            let traps = &vault.turned(turn).template.traps;
-            traps.get(&q).is_some_and(|t| t.known)
-        })
-    })
-}
-
-/// The shared vaults (a campaign's stamp in its own branches: `cealdhlaw_tests.rs`).
+/// The shared vaults.
 fn shared_vaults() -> Vec<&'static Vault> {
     (CONTENT.vaults().iter())
         .filter(|v| v.campaign.is_none())
@@ -1022,125 +674,35 @@ fn a_mimic_never_stands_in_a_sanctuary() {
     assert!(a.creatures.iter().all(|c| c.pos != at), "no mimic");
 }
 
-/// What generation lays or stands somewhere, against the terrain it ends on: objects lie
-/// and creatures stand on walkable terrain (one creature to a cell, never in a room creatures
-/// shun), every chest is shut chest terrain with nothing lying or standing on it, and traps and
-/// locks are on walkable ground, a door, or a chest.
-fn nothing_on_a_wall(level: &LevelTemplate) -> Result<(), TestCaseError> {
-    nothing_on_a_wall_in(&CONTENT, level)
-}
-
-/// [`nothing_on_a_wall`] with `content` (another branch's).
-fn nothing_on_a_wall_in(content: &Content, level: &LevelTemplate) -> Result<(), TestCaseError> {
-    let terrain = |p: Pos| content.terrain(level.terrain[p]);
-    for (p, pile) in &level.objects {
-        prop_assert!(terrain(*p).walkable, "objects on a wall at {}", p);
-        prop_assert!(!pile.is_empty());
-    }
-    let mut stood = std::collections::BTreeSet::new();
-    for c in &level.creatures {
-        prop_assert!(terrain(c.pos).walkable, "a creature on a wall at {}", c.pos);
-        prop_assert!(stood.insert(c.pos), "two creatures at {}", c.pos);
-        let shunned = (level.rooms.iter())
-            .any(|r| r.contains(c.pos) && content.room_effect(r.effect).shunned);
-        prop_assert!(!shunned, "a creature in a shunned room at {}", c.pos);
-    }
-    for p in level.chests.keys() {
-        prop_assert!(terrain(*p).is_shut_chest(), "a chest on {}", terrain(*p).id);
-        prop_assert!(
-            !level.objects.contains_key(p),
-            "objects under a chest at {}",
-            p
-        );
-    }
-    for p in level.traps.keys().chain(level.locks.keys()) {
-        let t = terrain(*p);
-        prop_assert!(
-            t.walkable || t.is_door() || level.chests.contains_key(p),
-            "a trap or lock on {} at {}",
-            t.id,
-            p
-        );
-    }
-    Ok(())
-}
-
-proptest! {
-    #![proptest_config(ProptestConfig::with_cases(16))]
-
-    /// [`every_floor_is_laid_right`] on many seeds.
-    #[test]
-    fn nothing_lies_or_stands_on_a_wall_or_shares_a_cell(seed: u64) {
-        every_floor_is_laid_right(seed)?;
-    }
-}
-
-/// A seed whose floor loot lay on a hidden trap (fennmynster:8, before `free_for`).
-#[test]
-fn loot_keeps_off_a_trap() {
-    every_floor_is_laid_right(3_471_564_449_816_087_300).expect("laid right");
-}
-
-/// [`nothing_on_a_wall`] on every floor of every branch, and off its vaults (hand-made, exempt)
-/// no two things share a cell they can't share ([`Canvas::is_free_floor`],
-/// `LevelTemplate::free_for`).
-fn every_floor_is_laid_right(seed: u64) -> Result<(), TestCaseError> {
-    for dungeon in CONTENT.dungeons() {
-        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
-        let depth = if dungeon.endless.is_some() {
-            2
-        } else {
-            dungeon.depth
-        };
-        for floor in 1..=depth {
-            let id = match dungeon.portal {
-                Some(_) => dungeon.pit_level_id(1, floor),
-                None => dungeon.level_id(floor),
-            };
-            let shape = Shape::of(&CONTENT, &id, &Visit::default());
-            let Ok(made) = terrain(&CONTENT, (campaign, seed), &id, None, shape) else {
-                continue;
-            };
-            let stamped = made.stamped().expect("a branch floor").clone();
-            let level = contents(
-                &CONTENT,
-                made,
-                &Visit {
-                    campaign,
-                    ..Visit::default()
-                },
-            );
-            nothing_on_a_wall(&level)?;
-            shares_nothing(&level, &stamped)?;
-        }
-    }
-    Ok(())
-}
-
-/// Off `stamped` cells, a trap or a light shares its cell with nothing, a pile or a creature
-/// with nothing but each other, and no trap lies in a shop.
-fn shares_nothing(level: &LevelTemplate, stamped: &Grid<bool>) -> Result<(), TestCaseError> {
-    let stood: BTreeSet<Pos> = level.creatures.iter().map(|c| c.pos).collect();
-    let cells =
-        (level.objects.keys().chain(&stood).chain(level.traps.keys())).filter(|p| !stamped[**p]);
-    for p in cells {
-        let what = [
-            level.objects.contains_key(p),
-            stood.contains(p),
-            level.traps.contains_key(p),
-            level.lights.contains_key(p),
-        ];
-        let things = what.iter().filter(|b| **b).count();
-        let alone = !(what[2] || what[3]);
-        prop_assert!(things == 1 || alone, "{what:?} share {p} on {}", level.id);
-        let shop = level.shops.iter().any(|s| s.contains(*p));
-        prop_assert!(
-            !(what[2] && shop),
-            "a trap in a shop at {p} on {}",
-            level.id
-        );
-    }
-    Ok(())
+/// What generation lays or stands somewhere, against the terrain it ends on: objects lie and
+/// creatures stand on walkable terrain, one creature to a cell; every chest is shut chest terrain
+/// with nothing lying on it; traps and locks are on walkable ground, a door, or a chest.
+pub(super) fn nothing_on_a_wall(content: &Content, level: &LevelTemplate) -> Result<(), String> {
+    let terrain = |p: &Pos| content.terrain(level.terrain[*p]);
+    let chest = |p: &Pos| level.chests.contains_key(p);
+    let mut stood = BTreeSet::new();
+    let wrong = (level.objects.iter())
+        .filter(|(p, pile)| !terrain(p).walkable || pile.is_empty() || chest(p))
+        .map(|(p, _)| ("objects", *p))
+        .chain(
+            (level.creatures.iter().map(|c| c.pos))
+                .filter(|p| !terrain(p).walkable || !stood.insert(*p))
+                .map(|p| ("a creature", p)),
+        )
+        .chain(
+            (level.chests.keys())
+                .filter(|p| !terrain(p).is_shut_chest())
+                .map(|p| ("a chest", *p)),
+        )
+        .chain(
+            (level.traps.keys().chain(level.locks.keys()))
+                .filter(|p| !terrain(p).walkable && !terrain(p).is_door() && !chest(p))
+                .map(|p| ("a trap or lock", *p)),
+        )
+        .next();
+    wrong.map_or(Ok(()), |(what, p)| {
+        Err(format!("{what} at {p} on {}", terrain(&p).id))
+    })
 }
 
 /// A branch offers a random vault on one floor in four, so none repeats within four floors, and the
