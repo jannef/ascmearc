@@ -6,6 +6,8 @@
 //! game's sounds come to over many seeds, through core's public API.
 
 use super::{Probe, Unit};
+use ascmearc_simulation::World;
+use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::character::CharacterSpec;
 use ascmearc_simulation::content::Content;
 use ascmearc_simulation::content::danger::{self, Candidate};
@@ -71,6 +73,19 @@ fn start(c: &Content, character: &str, seed: u64) -> Option<ascmearc_simulation:
     let spec: CharacterSpec = character.parse().ok()?;
     let today = GameTime::from_calendar(1444, 11, 11, 8, 0)?;
     spec.start(c, seed, today).ok()
+}
+
+/// How burdened the character of `seed` starts on the shipped world's scenario, with their kit,
+/// their story's things, and the scenario's own: the races and classes in turn, a pair a seed;
+/// `None` for a pair the rules refuse.
+fn burden(c: &Arc<Content>, seed: u64) -> Option<Burden> {
+    let (races, classes) = (&c.races().list, c.classes());
+    let n = usize::try_from(seed).ok()?;
+    let race = &races[n / classes.len() % races.len()];
+    let pair = format!("{},{}", race.id, classes[n % classes.len()].id);
+    let spec: CharacterSpec = pair.parse().ok()?;
+    let w = World::start_run(c.clone(), "world", Some(seed), Some(&spec), None, true).ok()?;
+    Some(w.perception().own_load().burden())
 }
 
 /// The weather of block `k` (at its middle, past any shift of its start) in the run of `seed`.
@@ -178,6 +193,12 @@ pub(super) fn probes() -> Vec<Probe> {
             let rapier = c.object_id("rapier")?;
             let stack = kit.items.iter().find(|s| s.object == rapier)?;
             Some(stack.rarity() > Rarity::Normal)
+        }),
+        each("kit_starts_burdened", |c, seed| {
+            Some(burden(c, seed)? == Burden::Burdened)
+        }),
+        each("kit_starts_strained", |c, seed| {
+            Some(burden(c, seed)? >= Burden::Strained)
         }),
         share("sound_noise_held_at_every_rate", super::sound::held),
     ]
