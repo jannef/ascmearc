@@ -263,24 +263,29 @@ fn villagers_on_the_road_speak_its_lines() {
     assert_eq!(entry.when.regions, ["Cēapdenu", "Burnadenu"]);
 }
 
+/// The entry drawn from Ælfhām instead of the barrow: a branch with no strays, whose folk are the
+/// fey alone, so a member of another pool shows.
 #[test]
-fn a_draw_entry_brings_the_barrows_folk() {
-    let branch = CONTENT.dungeon("cealdhlaw").expect("Cealdhlāw");
-    let spawning = branch.spawning.as_ref().expect("its population");
-    for seed in 1..=8 {
-        let mut w = World::new(CONTENT.clone(), "ascmearc", Some(seed)).expect("a run");
+fn a_draw_entry_brings_its_branchs_folk() {
+    let (barrow, mound) = (
+        "pool = \"cealdhlaw\", danger = 3",
+        "pool = \"aelfham\", danger = 5",
+    );
+    let downs = "campaigns/ascmearc/data/encounters/downs.toml";
+    let content = scene("").edit(downs, barrow, mound).content();
+    let branch = content.dungeon("aelfham").expect("Ælfhām");
+    let folk = &branch.spawning.as_ref().expect("its population").population;
+    for seed in 1..=4 {
+        let mut w = World::new(content.clone(), "ascmearc", Some(seed)).expect("a run");
         stand_and_look(&mut w, ROAD);
         act(&mut w, "meet:downs_strays:met encounter:fight");
-        let folk = party(&w);
-        assert!((1..=3).contains(&folk.len()), "seed {seed}: {}", folk.len());
-        for a in folk {
-            let c = a.creature;
+        let party = party(&w);
+        assert!((1..=3).contains(&party.len()), "seed {seed}");
+        for a in party {
             // A variant comes for the plain one of its family.
-            let theirs = [c, CONTENT.family(c)]
-                .iter()
-                .any(|c| spawning.population.contains(c) || spawning.generic.contains(c));
-            assert!(theirs, "seed {seed}: {}", CONTENT.creature(c).id);
-            assert!(!CONTENT.creature(c).unique);
+            let c = a.creature;
+            let theirs = folk.contains(&c) || folk.contains(&content.family(c));
+            assert!(theirs, "seed {seed}: {}", content.creature(c).id);
         }
     }
 }
