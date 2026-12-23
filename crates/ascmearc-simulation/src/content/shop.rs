@@ -26,7 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU16;
+use std::num::{NonZeroU16, NonZeroU32};
 
 /// Index of a kind of shop in [`Shops::defs`]; assigned in file order (in the save fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -57,6 +57,7 @@ pub(super) struct ShopFile {
     #[serde(default)]
     staples: Vec<Ref<ObjectDef>>,
     outside: Outside,
+    full_deal: NonZeroU32,
     keeper: KeeperSpec,
     #[serde(default)]
     shop: Vec<ShopSpec>,
@@ -230,6 +231,8 @@ pub struct Shops {
     /// Goods every shop that stocks them draws whatever its `floor`: healing, cures, identify.
     pub staples: Vec<ObjectId>,
     pub outside: Outside,
+    /// The gold's worth at which a deal counts whole (`world/people/barter.rs`).
+    pub full_deal: NonZeroU32,
     pub keeper: Keeper,
     defs: Table<ShopDef>,
 }
@@ -523,6 +526,7 @@ impl super::table::Rules for Shops {
             floor: parsed.floor,
             staples,
             outside: parsed.outside,
+            full_deal: parsed.full_deal,
             keeper,
             defs,
         };

@@ -585,9 +585,17 @@ fn dagger_bought() -> World {
     w
 }
 
+/// What the dagger's price, of the 60 gold the player had, counts for of a full deal.
+fn bought(w: &World) -> i32 {
+    let paid = 60 - crate::world::test_actors::gold(w, w.player_id());
+    shift().buy * paid as i32 / 100
+}
+
 #[test]
 fn buying_is_a_little_good() {
-    assert_eq!(score(&dagger_bought()), shift().buy);
+    let w = dagger_bought();
+    assert!(score(&w) > 0);
+    assert_eq!(score(&w), bought(&w));
 }
 
 #[test]
@@ -595,7 +603,7 @@ fn attacking_a_keeper_who_trades_with_you_is_evil() {
     let mut w = dagger_bought();
     run(&mut w, "move:E throw:b:3,1");
     assert!(said(&w, "\"You will pay for that!\""));
-    assert_eq!(score(&w), shift().buy + shift().attack_shopkeeper);
+    assert_eq!(score(&w), bought(&w) + shift().attack_shopkeeper);
 }
 
 #[test]
@@ -604,7 +612,7 @@ fn attacking_an_outraged_keeper_again_is_no_further_deed() {
     run(&mut w, "move:E throw:b:3,1");
     let keeper = w.state.current().shops[0].keeper;
     w.provoke(keeper);
-    assert_eq!(score(&w), shift().buy + shift().attack_shopkeeper);
+    assert_eq!(score(&w), bought(&w) + shift().attack_shopkeeper);
 }
 
 /// What the good keeper asks for the dagger as look mode shows it, of a player at

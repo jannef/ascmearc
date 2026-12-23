@@ -117,6 +117,20 @@ every level.
 
 {{#include generated/shop-purses.md}}
 
+### What a deal counts for
+
+Buying for gold is a deed that moves your [alignment](alignment.md#what-moves-you) and that some
+[gods](piety.md#what-pleases-your-god) notice, and dealing trains [Negotiation](skills.md#skill-negotiation).
+Both go by the worth of what you get in the deal, goods at the keeper's price and gold together:
+
+- **100 gold or more** counts whole: a purchase is worth what the tables of deeds say, and the deal
+  trains you once.
+- **Less** counts for its share. A purchase of 50 gold is worth half.
+
+What falls short of a whole point, or of 100 gold for the training, is kept for your next deal
+in the same shop. Buying arrows one at a time comes to the same as buying them for the same gold at
+once.
+
 ## Prices
 
 Each kind of shop asks a share above an object's worth, and pays a share of the worth for what

@@ -219,6 +219,7 @@ above.
 | Shop, buying, selling, prices | `shops.md#buying`, `shops.md#selling`, `shops.md#prices` |
 | Trading with a shopkeeper, the trade window | `shops.md#the-trade-window` |
 | Gold, money | `shops.md#money` |
+| What a deal is worth to a god, to alignment, to Negotiation | `shops.md#what-a-deal-counts-for` |
 | Purse, coins and gems found, finding more gems or coins | `wealth.md`, `wealth.md#every-places-purse`, `wealth.md#talents-that-find-more` |
 | Loot on a dungeon floor, items a floor | `dungeons.md#loot-on-the-floor` |
 | A magic item's worth, its price in shops | `shops.md#magic-items` |
