@@ -162,6 +162,22 @@ fn walls_take_time_by_hardness_power_and_strength() {
 }
 
 #[test]
+fn the_digging_talents_go_through_a_wall_sooner() {
+    let took = |talent: Option<&str>| {
+        let mut w = cellar(10);
+        run(&mut w, "move:E*3");
+        if let Some(id) = talent {
+            crate::test_support::take(&mut w, id);
+        }
+        dig(&mut w, "N")
+    };
+    let plain = took(None);
+    for talent in ["breaker", "tunneler", "stone_sense", "stonewise"] {
+        assert!(took(Some(talent)) < plain, "{talent}");
+    }
+}
+
+#[test]
 fn burden_slows_digging() {
     // At Strength and Toughness 3 the limit is 13.5 kg: the pick-axe alone (3 kg) is no burden,
     // with the mattock (7.5 kg in all) the digger is Burdened, and every turn takes ×1.25.

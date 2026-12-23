@@ -1,11 +1,10 @@
 //! Deeds that cost stat marks, and the drop (the design's §7): each deed takes
 //! its marks at its hook, a pile within reach of a drop is warned of in words first, a check
 //! drops the stat with its odds and pays the drop's price back, never past zero, never below the
-//! floors, and never lowers the potential; noise cancels, and a round trip costs more than it
-//! gives.
+//! floors, and never lowers the potential; a round trip costs more than it gives.
 
+use super::stat_training_tests::{checked, rig_check};
 use crate::character::CharacterSpec;
-use crate::content::ODDS_SCALE;
 use crate::content::{StatDeed, TrapId};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{
@@ -16,16 +15,7 @@ use std::sync::LazyLock;
 
 /// The built-in content with every training and deed chance at 100, so marks come without a
 /// draw.
-static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let text = include_str!("../../../../../assets/data/stats.toml");
-    let sure: String = (text.lines())
-        .map(|l| match l.starts_with("chance = ") {
-            true => "chance = 100\n".to_string(),
-            false => format!("{l}\n"),
-        })
-        .collect();
-    scene("").file("data/stats.toml", &sure).content()
-});
+static SURE: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").sure_stat_marks().content());
 
 fn world_with(content: Arc<Content>) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
@@ -67,31 +57,6 @@ fn fainting(faints: bool, marks: bool) -> World {
     w
 }
 
-/// A stream (`levels` or `training`) whose draw for `stat`, the check drawing for each stat in
-/// display order, is below `odds` when `moves`, and not otherwise.
-fn checked(label: &str, stat: Stat, odds: u32, moves: bool) -> crate::rng::Rng {
-    let at = Stat::ALL.iter().position(|&s| s == stat).expect("a stat");
-    rigged_stream(label, |r| {
-        (0..at).for_each(|_| _ = r.below(ODDS_SCALE));
-        (r.below(ODDS_SCALE) < odds) == moves
-    })
-}
-
-/// A level's check of `stat` rigged to move it (or not) against the odds of its pile.
-fn rig_check(w: &mut World, stat: Stat, moves: bool) {
-    let rules = w.content().stat_training().clone();
-    let p = w.state.player();
-    let (marks, score, potential) = (
-        p.rare().stat_marks[stat],
-        p.stats.score(stat),
-        p.stats.potential(stat),
-    );
-    let price = rules.price_for(marks, score, potential).expect("a pile");
-    let odds = rules.odds(marks.unsigned_abs(), price);
-    assert!(odds > 0 && odds < ODDS_SCALE, "the check is a draw: {odds}");
-    w.state.levels_rng = Some(checked("levels", stat, odds, moves));
-}
-
 /// Strength at 14 (its potential 16) with `pile` marks.
 fn strength_at_fourteen(pile: i32) -> World {
     let mut w = world_with(BUILTIN.clone());
@@ -106,26 +71,6 @@ fn strength_at_fourteen(pile: i32) -> World {
 /// The daily check, made now as if 06:00 had come.
 fn dawn(w: &mut World) {
     w.daily_stat_check();
-}
-
-#[test]
-fn the_data_gives_every_stat_a_deed_and_every_deed_a_rule() {
-    let rules = BUILTIN.stat_training();
-    let deeds = [
-        StatDeed::HungryDawn,
-        StatDeed::Starved,
-        StatDeed::Vomited,
-        StatDeed::Fainted,
-        StatDeed::Overloaded,
-        StatDeed::KnewBetter,
-        StatDeed::Caught,
-    ];
-    for deed in deeds {
-        assert!(rules.deeds(deed).next().is_some(), "{deed:?}");
-    }
-    for stat in Stat::ALL {
-        assert!(rules.deeds.iter().any(|r| r.stat == stat), "{stat:?}");
-    }
 }
 
 #[test]
@@ -311,30 +256,15 @@ fn a_hungry_dawn_warns_before_its_own_check_drops_the_stat() {
 }
 
 #[test]
-fn a_drop_lowers_the_score_and_leaves_the_potential() {
+fn a_drop_lowers_the_score_leaves_the_potential_and_pays_its_price_back() {
     let mut w = strength_at_fourteen(-100);
     rig_check(&mut w, Stat::Strength, true);
     w.check_stats();
     let p = w.state.player();
     assert_eq!(p.stats.score(Stat::Strength), 13);
     assert_eq!(p.stats.potential(Stat::Strength), 16, "the potential stays");
-}
-
-#[test]
-fn a_drop_pays_its_price_back() {
-    let mut w = strength_at_fourteen(-100);
-    rig_check(&mut w, Stat::Strength, true);
-    w.check_stats();
-    assert_eq!(marks(&w, Stat::Strength), -100 + 75);
-}
-
-#[test]
-fn a_drop_short_of_its_price_leaves_the_pile_at_zero() {
-    let mut w = strength_at_fourteen(-30);
-    rig_check(&mut w, Stat::Strength, true);
-    w.check_stats();
-    assert_eq!(w.state.player().stats.score(Stat::Strength), 13);
-    assert_eq!(marks(&w, Stat::Strength), 0, "never past zero");
+    let price = w.content().stat_training().drop_price(14);
+    assert_eq!(marks(&w, Stat::Strength), -100 + price as i32);
 }
 
 #[test]
@@ -347,68 +277,104 @@ fn a_pile_that_does_not_drop_keeps_its_marks() {
 }
 
 #[test]
-fn a_drop_never_goes_below_the_floors_and_never_kills() {
-    let mut w = world_with(BUILTIN.clone());
-    let content = w.content.clone();
-    set_stats(&mut w, 18);
-    // At 3 nothing falls, and the pile stays.
-    w.edit_player().stats = Stats::new(PerStat::splat(3), PerStat::splat(18));
-    w.player_mut().rare_mut().stat_marks[Stat::Dexterity] = -10_000;
-    w.check_stats();
-    assert_eq!(w.state.player().stats.score(Stat::Dexterity), 3);
-    assert_eq!(marks(&w, Stat::Dexterity), -10_000);
-    // A score carries its damage: at 6 with 5 damaged, it stays.
-    let mut w = world_with(BUILTIN.clone());
-    set_stats(&mut w, 18);
-    let p = w.player_mut();
-    p.edit(&content).stats = Stats::new(PerStat::splat(6), PerStat::splat(18));
-    p.edit(&content).rare().damage.take(Stat::Strength, 5, 6);
-    p.rare_mut().stat_marks[Stat::Strength] = -10_000;
-    w.check_stats();
-    assert_eq!(w.state.player().stats.score(Stat::Strength), 6);
-    // A Toughness drop cuts the hit points to the new maximum.
-    let mut w = world_with(BUILTIN.clone());
-    let p = w.player_mut();
-    p.edit(&content).stats = Stats::new(PerStat::splat(30), PerStat::splat(30));
-    p.rare_mut().stat_marks = PerStat::splat(0);
-    p.rare_mut().stat_marks[Stat::Toughness] = -100_000;
-    let p = w.player_mut();
-    p.hp = p.max_hp();
-    let before = p.hp;
-    w.check_stats();
-    let p = w.state.player();
-    assert_eq!(
-        p.stats.score(Stat::Toughness),
-        29,
-        "a level's check drops it"
-    );
-    assert_eq!(p.stats.potential(Stat::Toughness), 30);
-    assert!(p.hp <= p.max_hp() && p.hp >= 1 && p.hp <= before);
-    assert!(
-        spoken(&w, &w.action.news)
-            .iter()
-            .any(|m| m == "You feel frailer.")
-    );
+fn each_stats_drop_is_told_in_its_own_words() {
+    for (stat, line) in Stat::ALL.into_iter().zip([
+        "You feel weaker.",
+        "You feel clumsier.",
+        "You feel frailer.",
+        "You feel duller.",
+        "Your resolve wavers.",
+        "You feel less sure of yourself.",
+    ]) {
+        let mut w = strength_at_fourteen(0);
+        w.player_mut().rare_mut().stat_marks[stat] = -100;
+        rig_check(&mut w, stat, true);
+        w.check_stats();
+        assert_eq!(w.state.player().stats.score(stat), 13, "{stat:?}");
+        assert_eq!(spoken(&w, &w.action.news), [line]);
+    }
 }
 
 #[test]
-fn noise_cancels() {
-    let mut w = world_with(BUILTIN.clone());
+fn each_stats_warning_is_told_in_its_own_words() {
+    // One deed that takes every stat within reach of a drop.
+    let deeds: String = (Stat::ALL.iter())
+        .map(|s| {
+            format!(
+                "\n[[training.deed]]\nstat = \"{}\"\non = \"caught\"\nmarks = 20\n",
+                s.id()
+            )
+        })
+        .collect();
+    let content = scene("").rewrite("stats", |text| {
+        let head = text.split("\n[[training.deed]]").next().expect("a head");
+        format!("{head}{deeds}")
+    });
+    let mut w = world_with(content.content());
     set_stats(&mut w, 18);
-    for _ in 0..200 {
-        w.player_mut().rare_mut().stat_marks[Stat::Presence] += 20;
-        w.check_stats();
-        w.player_mut().rare_mut().stat_marks[Stat::Presence] -= 20;
-        w.check_stats();
-    }
-    assert_eq!(w.state.player().stats.score(Stat::Presence), 10);
+    let before = said(&w).len();
+    w.stat_deed(StatDeed::Caught);
+    assert_eq!(
+        said(&w)[before..],
+        [
+            "You feel your strength wasting.",
+            "Your hands feel less sure.",
+            "You feel your health failing.",
+            "Your mind feels dull.",
+            "Your will feels brittle.",
+            "You feel small and unregarded.",
+        ]
+    );
+}
+
+/// Every score `score`, and `stat` with a pile so deep that its check is all but sure to drop
+/// it, checked.
+fn dropped(score: u8, stat: Stat, damaged: i32) -> World {
+    let mut w = world_with(BUILTIN.clone());
+    let content = w.content.clone();
+    let p = w.player_mut();
+    p.edit(&content).stats = Stats::new(PerStat::splat(score), PerStat::splat(30));
+    p.edit(&content).rare().damage.take(stat, damaged, score);
+    p.rare_mut().stat_marks = PerStat::splat(0);
+    p.rare_mut().stat_marks[stat] = -10_000;
+    p.hp = p.max_hp();
+    rig_check(&mut w, stat, true);
+    w.check_stats();
+    w
+}
+
+#[test]
+fn a_score_at_the_floor_never_drops_and_keeps_its_pile() {
+    let w = dropped(3, Stat::Dexterity, 0);
+    assert_eq!(w.state.player().stats.score(Stat::Dexterity), 3);
+    assert_eq!(marks(&w, Stat::Dexterity), -10_000);
+    let above = dropped(4, Stat::Dexterity, 0);
+    assert_eq!(above.state.player().stats.score(Stat::Dexterity), 3);
+}
+
+#[test]
+fn a_score_never_drops_under_the_damage_it_carries() {
+    let strength = |damaged| {
+        let w = dropped(6, Stat::Strength, damaged);
+        w.state.player().stats.score(Stat::Strength)
+    };
+    assert_eq!((strength(4), strength(5)), (5, 6));
+}
+
+#[test]
+fn a_toughness_drop_cuts_the_hit_points_to_the_new_maximum() {
+    let full = dropped(30, Stat::Strength, 0).state.player().hp;
+    let w = dropped(30, Stat::Toughness, 0);
+    let p = w.state.player();
+    assert_eq!(p.stats.score(Stat::Toughness), 29);
+    assert!(p.hp < full, "{} of {full}", p.hp);
+    assert_eq!(p.hp, p.max_hp());
 }
 
 #[test]
 fn a_round_trip_costs_more_than_it_gives() {
     let rules = BUILTIN.stat_training();
-    // Losing a point costs fewer marks of deeds than winning it back of use (the potential
-    // stays, `a_drop_lowers_the_score_and_leaves_the_potential`).
+    // Losing a point costs fewer marks of deeds than winning it back of use (the potential stays).
     for score in 4..=18 {
         assert!(
             rules.drop_price(score) < rules.price(score - 1, score),

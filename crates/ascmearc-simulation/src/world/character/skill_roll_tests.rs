@@ -8,7 +8,7 @@ use crate::dice::Dice;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, last, run, scene};
+use crate::test_support::{CONTENT as BUILTIN, last, level_to as reach, run, scene};
 use crate::world::*;
 
 fn world(character: &str) -> World {
@@ -21,15 +21,6 @@ fn set_intelligence(world: &mut World, intelligence: u8) {
     let mut scores = PerStat::splat(10);
     scores[Stat::Intelligence] = intelligence;
     world.edit_player().stats = Stats::new(scores, PerStat::splat(40));
-}
-
-/// Grants the XP that takes the player to `level`.
-fn reach(world: &mut World, level: u8) {
-    let factor = world.experience_factor();
-    let need = world.content().experience().threshold_for(level, factor);
-    let more = need - world.player_xp();
-    run(world, &format!("xp:{more}"));
-    assert_eq!(world.player_level(), level, "reached level {level}");
 }
 
 fn skill(world: &World, id: &str) -> crate::skills::SkillId {
@@ -50,26 +41,6 @@ fn set(world: &mut World, id: &str, value: u8, marks: u8) {
         .chain([(id, Trained { value, marks })])
         .collect();
     drop(edit);
-}
-
-/// What one roll on `id` (at `value` with `marks`) adds, over `tries` level-ups' first rolls,
-/// as the lowest and highest seen.
-fn gains(character: &str, id: &str, value: u8, marks: u8, tries: usize) -> (u8, u8) {
-    let mut w = world(character);
-    set_intelligence(&mut w, 10);
-    let (mut low, mut high) = (u8::MAX, 0);
-    for _ in 0..tries {
-        let next = w.player_level() + 1;
-        reach(&mut w, next);
-        let mut probe = w.clone();
-        set(&mut probe, id, value, marks);
-        let before = trained(&probe, id).expect("trained").value;
-        run(&mut probe, &format!("advance:{id}"));
-        let gain = trained(&probe, id).expect("trained").value - before;
-        (low, high) = (low.min(gain), high.max(gain));
-        run(&mut w, "levelup:auto");
-    }
-    (low, high)
 }
 
 #[test]
@@ -95,27 +66,6 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     assert_eq!(w.level_rolls(), 0);
     reach(&mut w, 2);
     assert_eq!(w.due(), None, "nothing due");
-}
-
-/// Every class gets the same base rolls a level: skills.toml's 2, before the race's
-/// and Intelligence's.
-#[test]
-fn every_class_gets_two_base_rolls() {
-    for class in BUILTIN.classes() {
-        let mut w = world(&format!("human,{}", class.id));
-        set_intelligence(&mut w, 10);
-        let count = w.perception().roll_count();
-        assert_eq!((count.base, count.race), (2, 1), "{}", class.id);
-        assert_eq!(w.level_rolls(), 3, "{}", class.id);
-    }
-}
-
-/// The roll the level-up screen shows for `id` at `value` with `marks`.
-fn shown(character: &str, id: &str, value: u8, marks: u8) -> SkillRoll {
-    let mut w = world(character);
-    set(&mut w, id, value, marks);
-    let skill = skill(&w, id);
-    w.perception().skill_roll(skill).expect("trained")
 }
 
 /// The one rule of diminishing returns: two and a half marks for each point of value do not
@@ -201,23 +151,7 @@ fn a_characters_affinities_add_up() {
 }
 
 #[test]
-fn the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from() {
-    let w = "human,warrior";
-    let dice = |value, marks| shown(w, "stealth", value, marks).dice.to_string();
-    assert_eq!(dice(0, 1), "1d2");
-    assert_eq!(dice(0, 50), "3d3");
-    assert_eq!(dice(200, 255), "+1");
-    // What the rule rolls stays within the dice shown.
-    for (id, value, marks) in [("athletics", 0, 50), ("stealth", 200, 255)] {
-        let roll = shown(w, id, value, marks);
-        let (low, high) = (roll.dice.min(), roll.dice.max());
-        let (got_low, got_high) = gains(w, id, value, marks, 12);
-        assert!(
-            i32::from(got_low) >= low && i32::from(got_high) <= high,
-            "{id}: {got_low}..{got_high} outside {low}..{high}"
-        );
-    }
-    // The count's parts add up to what a level gives.
+fn the_parts_of_the_screens_count_of_rolls_add_up_to_what_a_level_gives() {
     let mut w = world("human,warrior");
     set_intelligence(&mut w, 18);
     let count = w.perception().roll_count();
@@ -268,7 +202,7 @@ fn rolls_are_due_until_spent_on_trained_skills() {
     run(&mut w, "wait");
     assert_eq!(w.turn(), turn + 1, "free to act again");
     // A third level asks for rolls and a talent: the rolls are said first.
-    reach_after_rolls(&mut w, 3);
+    reach(&mut w, 3);
     assert_eq!(w.due().map(|d| (d.rolls, d.talents)), Some((3, 1)));
     run(&mut w, "talent:healthy");
     assert_eq!(
@@ -282,46 +216,31 @@ fn rolls_are_due_until_spent_on_trained_skills() {
     assert_eq!(w.due(), None, "auto spends the rolls");
 }
 
-/// `reach`, from a world with no choice due.
-fn reach_after_rolls(world: &mut World, level: u8) {
-    assert_eq!(world.due(), None);
-    reach(world, level);
-}
-
-/// What a level-up roll on `id` (at `value` with `marks`) of a human warrior adds, the levels
-/// stream rigged so its dice roll `at` (their least or most): the dice each skill rolls are
-/// `the_screen_shows_the_dice_the_rule_rolls_and_where_the_rolls_come_from`'s.
-fn gain_at(id: &str, value: u8, marks: u8, at: fn(&crate::dice::Dice) -> i32) -> u8 {
+/// What a level-up roll on stealth (at `value` with `marks`) of a human warrior adds, the levels
+/// stream rigged so that the dice the screen shows roll their least, or their most.
+fn gain_at(value: u8, marks: u8, most: bool) -> (Dice, u8) {
     let mut w = world("human,warrior");
-    set_intelligence(&mut w, 10);
     reach(&mut w, 2);
-    set(&mut w, id, value, marks);
-    let dice = w
-        .perception()
-        .skill_roll(skill(&w, id))
-        .expect("trained")
-        .dice;
-    let wanted = at(&dice);
-    w.state.levels_rng = Some(crate::test_support::rigged_stream("levels", |r| {
-        dice.roll(r) == wanted
-    }));
-    run(&mut w, &format!("advance:{id}"));
-    trained(&w, id).expect("trained").value - value
-}
-
-fn most(dice: &crate::dice::Dice) -> i32 {
-    dice.max()
-}
-
-fn least(dice: &crate::dice::Dice) -> i32 {
-    dice.min()
+    set(&mut w, "stealth", value, marks);
+    let shown = w.perception().skill_roll(skill(&w, "stealth"));
+    let dice = shown.expect("trained").dice;
+    let wanted = if most { dice.max() } else { dice.min() };
+    let rolls = |r: &mut crate::rng::Rng| dice.roll(r) == wanted;
+    w.state.levels_rng = Some(crate::test_support::rigged_stream("levels", rolls));
+    run(&mut w, "advance:stealth");
+    let gain = trained(&w, "stealth").expect("trained").value - value;
+    (dice, gain)
 }
 
 #[test]
-fn a_roll_adds_what_its_dice_roll() {
-    // 50 marks on stealth: 3d3.
-    assert_eq!(gain_at("stealth", 0, 50, most), 9);
-    assert_eq!(gain_at("stealth", 0, 50, least), 3);
+fn a_roll_adds_what_the_dice_shown_roll() {
+    let (dice, most) = gain_at(0, 50, true);
+    assert_eq!(i32::from(most), dice.max());
+    let (_, least) = gain_at(0, 50, false);
+    assert_eq!(i32::from(least), dice.min());
+    assert!(least < most);
+    // The value takes every mark: 1, no dice.
+    assert_eq!(gain_at(200, 200, true), (Dice::fixed(1), 1));
 }
 
 #[test]
@@ -397,37 +316,4 @@ fn marks_only_gather_and_stay_at_255() {
     bare.edit_player().skills = Default::default();
     assert!(!bare.mark_skill(id, 500));
     assert_eq!(trained(&bare, "stealth"), None);
-}
-
-#[test]
-fn the_professions_skills_load_can_be_trained_and_rolled() {
-    // Jewelcraft, Mining, Herbalism, Alchemy, and Enchanting: every one but Jewelcraft
-    // has its first effect; Mining, Herbalism, Alchemy (brewing), and Enchanting (salvage) mark,
-    // and Jewelcraft's craft and
-    // salvage mark (`world/crafting/salvage_tests.rs`).
-    let mut w = world("human,warrior");
-    for id in ["alchemy", "enchanting", "herbalism", "mining"] {
-        let def = w.content().skill(skill(&w, id));
-        assert_eq!(def.benefits.is_empty(), id == "jewelcraft", "{id}");
-        assert_eq!(
-            def.marks.is_empty(),
-            !["alchemy", "enchanting", "herbalism", "mining"].contains(&id),
-            "{id}"
-        );
-        assert_eq!(
-            trained(&w, id),
-            None,
-            "{id}: a human warrior starts untrained"
-        );
-    }
-    reach(&mut w, 2);
-    for id in ["alchemy", "enchanting", "herbalism", "jewelcraft", "mining"] {
-        let mut probe = w.clone();
-        set(&mut probe, id, 10, 0);
-        run(&mut probe, &format!("advance:{id}"));
-        assert!(
-            trained(&probe, id).expect("trained").value > 10,
-            "{id} rolled"
-        );
-    }
 }

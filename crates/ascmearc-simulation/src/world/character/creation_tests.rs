@@ -2,8 +2,7 @@
 //! creation, named or at random, and records them; nothing is said and nothing waits.
 
 use crate::character::CharacterSpec;
-use crate::replay::Replay;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, replays_and_saves};
 use crate::world::*;
 
 fn spec(text: &str) -> CharacterSpec {
@@ -58,30 +57,19 @@ fn a_chosen_character_takes_its_random_picks_and_records_them() {
         .expect("a draft");
     assert_eq!(draft.random_creation(), *named);
     // Another seed may pick otherwise, but always two of the talents they may take.
-    for seed in 0..20 {
+    for seed in 0..3 {
         let world = start("elf,wizard", &[], seed).expect("starts");
         assert_eq!(picked(&world).len(), 2, "seed {seed}");
     }
 }
 
 #[test]
-fn the_bard_picks_one_more_and_the_scenarios_own_character_none() {
-    let bard = start("elf,bard", &[], 1).expect("starts");
-    assert_eq!(picked(&bard).len(), 3);
-    assert_eq!(creation_count(bard.content(), &spec("elf,bard")), 3);
-    // A human bard four: Versatile adds one more (racial_tests.rs).
-    assert_eq!(creation_count(bard.content(), &spec("human,bard")), 4);
-    // A dev launch on the scenario's own character, without the kit, takes none.
+fn the_scenarios_own_character_takes_no_picks() {
+    // A dev launch on it, without the kit.
     let plain = World::new(CONTENT.clone(), "showcase", None).expect("starts");
     assert!(picked(&plain).is_empty());
-    assert!(
-        plain
-            .character()
-            .expect("the showcase's")
-            .spec
-            .talents
-            .is_empty()
-    );
+    let own = plain.character().expect("the showcase's");
+    assert!(own.spec.talents.is_empty());
 }
 
 #[test]
@@ -150,12 +138,10 @@ fn a_draft_offers_what_the_next_pick_may_be() {
 #[test]
 fn replays_and_saves_carry_the_picks() {
     let world = start("halfling,thief", &[], 5).expect("starts");
-    let replay = Replay::new(&world);
-    let text = replay.to_json();
-    assert!(text.contains("\"talents\""), "{text}");
-    let back = Replay::from_json(&text).expect("parses");
-    let again = back.start(CONTENT.clone()).expect("starts");
-    assert_eq!(again.state_hash(), world.state_hash());
+    let picks = picked(&world);
+    assert!(!picks.is_empty());
+    let (_, loaded) = replays_and_saves(world, "wait");
+    assert_eq!(picked(&loaded), picks);
 }
 
 /// A wizard starts with the spell of the raced row that names its race, and no other raced

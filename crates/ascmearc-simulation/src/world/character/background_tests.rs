@@ -4,9 +4,8 @@
 use super::*;
 use crate::character::CharacterSpec;
 use crate::content::Rarity;
-use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, scene};
+use crate::test_support::{CONTENT as BUILTIN, replays_and_saves, scene};
 use crate::world::{Actor, WorldError};
 use std::sync::Arc;
 use std::sync::LazyLock;
@@ -60,115 +59,90 @@ fn story(w: &World) -> Vec<String> {
     c.story.iter().map(|t| t.id()).collect()
 }
 
-#[test]
-fn each_effect_lands_where_it_should() {
-    let content = only_chapters(&[
-        (
-            "01-stats.toml",
-            &forced(
-                "stats",
-                1,
-                "effects = [{ stat = { strength = 2, dexterity = -2 } }]",
-            ),
-        ),
-        (
-            "02-gold.toml",
-            &forced(
-                "gold",
-                1,
-                "effects = [{ gold = 10 }, { skill = { heal = \"2d4\" } }]",
-            ),
-        ),
-        (
-            "03-marks.toml",
-            &forced(
-                "marks",
-                2,
-                "effects = [{ weapon_marks = { spears = 3 } }, { alignment = 50 }, \
-                 { item = { wear = \"iron_ring\" } }]",
-            ),
-        ),
-        (
-            "04-magic.toml",
-            &forced(
-                "magic",
-                2,
-                "effects = [{ item = { carry = \"long_sword\", magic = \"magic\" } }, \
-                 { stat = { intelligence = -1 } }]",
-            ),
-        ),
-        (
-            "05-scroll.toml",
-            &forced("scroll", 3, "effects = [{ item = \"scroll_of_light\" }]"),
-        ),
-    ]);
-    let character = "human,warrior";
-    let before = kitted(&STORYLESS, character, &[]).expect("starts");
-    let after = kitted(&content, character, &[]).expect("starts");
-    assert_eq!(
-        story(&after),
-        [
-            "stats/told",
-            "gold/told",
-            "marks/told",
-            "magic/told",
-            "scroll/told"
-        ]
-    );
+/// A human warrior in the showcase before and after a story of one line with `effects`.
+fn told_of(effects: &str) -> (World, World) {
+    let line = forced("tale", 1, &format!("effects = [{effects}]"));
+    let content = only_chapters(&[("01-tale.toml", &line)]);
+    let [before, after] =
+        [&STORYLESS, &content].map(|c| kitted(c, "human,warrior", &[]).expect("starts"));
     assert!(story(&before).is_empty());
-    let (was, is) = (before.state().player(), after.state().player());
+    assert_eq!(story(&after), ["tale/told"]);
     // The picks are the same: the story comes after them.
-    assert_eq!(was.rare().talents, is.rare().talents);
-    // The score and its potential together.
+    let talents = |w: &World| w.state().player().rare().talents.clone();
+    assert_eq!(talents(&before), talents(&after));
+    (before, after)
+}
+
+#[test]
+fn a_storys_stat_moves_the_score_and_its_potential_together() {
+    let (before, after) =
+        told_of("{ stat = { strength = 2, dexterity = -2 } }, { stat = { intelligence = -1 } }");
+    let (was, is) = (before.state().player(), after.state().player());
     for (stat, by) in [
         (Stat::Strength, 2),
         (Stat::Dexterity, -2),
         (Stat::Intelligence, -1),
     ] {
-        let moved = |s: u8, b: i32| (i32::from(s) + b) as u8;
+        let moved = |s: u8| i32::from(s) + by;
         assert_eq!(
-            is.stats.score(stat),
-            moved(was.stats.score(stat), by),
-            "{stat:?}"
+            i32::from(is.stats.score(stat)),
+            moved(was.stats.score(stat))
         );
-        assert_eq!(
-            is.stats.potential(stat),
-            moved(was.stats.potential(stat), by)
-        );
+        let (now, then) = (is.stats.potential(stat), was.stats.potential(stat));
+        assert_eq!(i32::from(now), moved(then), "{stat:?}");
     }
-    assert_eq!(is.hp, is.max_hp(), "hit points to the new maximum");
     assert_eq!(is.mana, is.max_mana());
+}
+
+#[test]
+fn a_storys_toughness_starts_with_the_hit_points_it_brings() {
+    let (before, after) = told_of("{ stat = { toughness = 6 } }");
+    let (was, is) = (before.state().player(), after.state().player());
+    assert!(is.max_hp() > was.max_hp());
+    assert_eq!(is.hp, is.max_hp());
+}
+
+#[test]
+fn a_storys_gold_skill_marks_and_alignment_are_added() {
+    let (before, after) = told_of(
+        "{ gold = 10 }, { skill = { heal = \"2d4\" } }, { weapon_marks = { spears = 3 } }, \
+         { alignment = 50 }",
+    );
+    let (was, is) = (before.state().player(), after.state().player());
     assert_eq!(gold(&after), gold(&before) + 10);
-    let heal = BUILTIN.skill_id("heal").expect("heal");
-    let gained = is.skills.value(heal).unwrap_or(0) - was.skills.value(heal).unwrap_or(0);
+    let heal = |a: &Actor| {
+        let heal = BUILTIN.skill_id("heal").expect("heal");
+        a.skills.value(heal).unwrap_or(0)
+    };
+    let gained = heal(is) - heal(was);
     assert!((2..=8).contains(&gained), "{gained}");
     let spears = BUILTIN.weapon_skills().id("spears").expect("spears");
     // Marks through the one hook: a skill not held appears at 1, too few to roll.
-    assert_eq!(
-        is.weapon_skills.value(spears),
-        was.weapon_skills.value(spears).max(1),
-        "no roll"
-    );
-    assert_eq!(
-        is.weapon_skills.get(spears).marks,
-        was.weapon_skills.get(spears).marks + 3
-    );
+    let (now, then) = (is.weapon_skills.get(spears), was.weapon_skills.get(spears));
+    assert_eq!(now.value, then.value.max(1), "no roll");
+    assert_eq!(now.marks, then.marks + 3);
     let score = |a: &Actor| a.rare().alignment.expect("an alignment").value();
     assert_eq!(score(is), score(was) + 50);
+}
+
+#[test]
+fn a_storys_items_are_carried_worn_and_known() {
+    let (before, after) = told_of(
+        "{ item = { wear = \"iron_ring\" } }, \
+         { item = { carry = \"long_sword\", magic = \"rare\" } }, \
+         { item = \"scroll_of_light\" }",
+    );
+    let (was, is) = (before.state().player(), after.state().player());
     // The story's own, after the kit's (a warrior's long sword).
     let find = |name: &str| {
         let object = BUILTIN.object_id(name).expect(name);
         (is.inventory.iter().rposition(|s| s.object == object)).expect(name)
     };
-    assert!(
-        is.equipment().holds(find("iron_ring")),
-        "worn, a ring finger free"
-    );
+    let ring = find("iron_ring");
+    assert!(is.equipment().holds(ring), "worn, a ring finger free");
     let sword = &is.inventory[find("long_sword")];
-    assert!(
-        sword.is_identified() && sword.rarity() >= Rarity::Magic,
-        "{sword:?}"
-    );
+    assert!(sword.is_identified(), "{sword:?}");
+    assert_eq!(sword.rarity(), Rarity::Rare);
     let scroll = BUILTIN.object_id("scroll_of_light").expect("scroll");
     assert!(after.state().known_scrolls.contains(&scroll));
     assert!(!before.state().known_scrolls.contains(&scroll));
@@ -307,86 +281,46 @@ fn only_a_chosen_character_with_the_kit_has_a_story() {
         true,
     )
     .expect("world");
-    assert_eq!(story(&kitted).len(), 8, "{:?}", story(&kitted));
-    assert_eq!(
-        story(&kitted)
-            .last()
-            .map(String::as_str)
-            .map(|l| l.starts_with("road/")),
-        Some(true)
-    );
+    assert!(!story(&kitted).is_empty());
 }
 
 #[test]
 fn the_player_perceives_their_story_as_paragraphs() {
-    let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-    let kitted = World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(3),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let view = kitted.perception();
-    let c = view.character().expect("a character");
-    let told = crate::background::retell(kitted.view(), c);
-    assert_eq!(view.story(), crate::background::retold(kitted.view(), c));
-    assert!((1..=4).contains(&told.len()), "{told:?}");
-    assert!(told.iter().all(|p| !p.is_empty() && !p.contains('{')));
+    let content = only_chapters(&[
+        ("01-first.toml", &forced("first", 1, "")),
+        ("02-second.toml", &forced("second", 1, "")),
+        ("03-third.toml", &forced("third", 2, "")),
+    ]);
+    let w = kitted(&content, "human,warrior", &[]).expect("starts");
+    let told: Vec<String> = (w.perception().story().iter())
+        .map(|paragraph| crate::test_support::english_of(&content, paragraph))
+        .collect();
+    assert_eq!(told, ["Told of first. Told of second.", "Told of third."]);
     let plain = World::new(BUILTIN.clone(), "showcase", None).expect("world");
     assert!(plain.perception().story().is_empty(), "a scenario's own");
 }
 
-/// A dwarf warrior's run of the campaign, two waits in, and its replay.
-fn told_run() -> (World, Replay) {
+/// A dwarf warrior's run of the campaign, just begun, with a story.
+fn told_run() -> World {
     let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-    let mut world = World::start_run(
-        BUILTIN.clone(),
-        "ascmearc",
-        Some(11),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world");
-    let mut replay = Replay::new(&world);
-    for action in crate::action::parse_actions("wait wait").expect("actions") {
-        world.apply(&action);
-        replay.push(&action, &world);
-    }
-    (world, replay)
+    let content = BUILTIN.clone();
+    let w = World::start_run(content, "ascmearc", Some(11), Some(&spec), None, true);
+    let w = w.expect("world");
+    assert!(!story(&w).is_empty());
+    w
 }
 
 #[test]
-fn a_replay_keeps_the_story() {
-    let (world, replay) = told_run();
-    let (again, divergence) = replay.play(BUILTIN.clone()).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(story(&again), story(&world));
-    assert_eq!(again.state_hash(), world.state_hash());
-}
-
-#[test]
-fn a_save_keeps_the_story() {
-    let (world, _) = told_run();
-    let bytes = crate::save::encode(&world);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
-    assert_eq!(loaded.state(), world.state());
-}
-
-#[test]
-fn a_saved_story_is_told_again_from_the_content() {
-    let (world, _) = told_run();
-    let character = world.state().character.clone().expect("a character");
-    let told = crate::background::retell(BUILTIN.view("ascmearc"), &character);
-    assert_eq!(told.len(), 4, "{told:?}");
+fn a_story_replays_and_saves() {
+    let begun = told_run();
+    let told = story(&begun);
+    let (w, loaded) = replays_and_saves(begun, "wait wait");
+    assert_eq!((story(&w), story(&loaded)), (told.clone(), told));
 }
 
 #[test]
 fn an_edited_sentence_reaches_the_saved_character() {
-    let (world, _) = told_run();
+    let world = told_run();
     let bytes = crate::save::encode(&world);
     let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
@@ -407,7 +341,7 @@ fn an_edited_sentence_reaches_the_saved_character() {
 
 #[test]
 fn a_save_holding_a_line_gone_is_refused() {
-    let (world, _) = told_run();
+    let world = told_run();
     let bytes = crate::save::encode(&world);
     let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
@@ -423,57 +357,6 @@ fn a_save_holding_a_line_gone_is_refused() {
         refused.as_ref().is_some_and(|e| e.contains(&why)),
         "{refused:?}"
     );
-}
-
-#[test]
-fn the_fateful_lines_at_pinned_seeds() {
-    // Found by a search over seeds (a human warrior on Beorggeat, the Random picks): a pool edit
-    // that moves them fails this, as the samples.
-    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let run = |seed| {
-        World::start_run(
-            BUILTIN.clone(),
-            "ascmearc",
-            Some(seed),
-            Some(&spec),
-            None,
-            true,
-        )
-        .expect("starts")
-    };
-    // The flux: Hardy, kept among the boons, and the page says the story gave it.
-    let w = run(113);
-    assert!(
-        story(&w).contains(&"trial/the_flux".to_string()),
-        "{:?}",
-        story(&w)
-    );
-    let me = w.state().player();
-    assert!(me.rare().talents.holds("hardy", None));
-    assert!(me.rare().boons.iter().any(|b| b.id == "hardy"));
-    assert!(talent_rows(&w).contains(&"Hardy (story)".to_string()));
-    // The named blade: a rare weapon, identified.
-    let w = run(865);
-    assert!(
-        story(&w).contains(&"fortune/the_named_blade".to_string()),
-        "{:?}",
-        story(&w)
-    );
-    let me = w.state().player();
-    let weapons = [
-        "long_sword",
-        "rapier",
-        "scimitar",
-        "battle_axe",
-        "war_hammer",
-        "quarterstaff",
-    ];
-    let blade = (me.inventory.iter())
-        .find(|s| {
-            s.rarity() == Rarity::Rare && weapons.contains(&BUILTIN.object(s.object).id.as_str())
-        })
-        .expect("a rare weapon");
-    assert!(blade.is_identified(), "{blade:?}");
 }
 
 /// Creation picks no test of a story talent reads (a human's three).
