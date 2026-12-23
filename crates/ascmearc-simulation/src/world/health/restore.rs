@@ -4,7 +4,8 @@
 //! [`World::try_restore`], runs where a death is decided and before anything of the death procedure:
 //! in [`World::undo_death`] (every death of [`World::hurt`]: blow, missile, spell, trap, status,
 //! disease, starving, drowning, fall, fire, and altar; and a disease's Toughness run out), and
-//! alone in the two deaths nothing else undoes (a vortex's burst, the player choking on food).
+//! alone where Rise from the ashes and the reprieves do not help (a vortex's burst, the player
+//! choking on food).
 //! Restored, the creature did not die: no `Died` event, no corpse or loot, no experience
 //! or kill counted, no on-death effect; the player's run goes on.
 

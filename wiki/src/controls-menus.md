@@ -32,9 +32,10 @@ keys do everything it does.
 | Right button | `Esc` |
 
 While `--more--` waits, a click on the [message line](the-screen.md#messages) shows the next
-messages. The mouse does nothing while you hold `Shift`, `Ctrl`, `Alt`, or `Command`, and nothing
-about it can be rebound. It also [aims](controls-prompts.md#aiming), but does nothing else on the map
-yet. The version for the terminal has no mouse.
+messages. The click that brings the window to the front does nothing else. The mouse does nothing
+while you hold `Shift`, `Ctrl`, `Alt`, or `Command`, and nothing about it can be rebound. It also
+[aims](controls-prompts.md#aiming), but does nothing else on the map yet. The version for the
+terminal has no mouse.
 
 ## Text fields
 

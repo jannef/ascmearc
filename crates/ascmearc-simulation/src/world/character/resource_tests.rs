@@ -5,7 +5,6 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::action::Rest;
 use crate::combat::Strike;
 use crate::content::{Build, ClassActive, ResourceId};
 use crate::test_support::{Rolled, Scene, last, refused, rig_blow, run, scene};
@@ -119,19 +118,23 @@ fn rage_decays_a_point_a_base_turn_and_ends_at_zero_with_its_bar() {
 
 #[test]
 fn it_makes_no_difference_how_time_is_cut_up() {
-    let by = |actions: &str| {
+    let by = |pass: &dyn Fn(&mut World)| {
         let mut w = hall().world();
         run(&mut w, "resource:rage resource:stamina resource:poise");
         set(&mut w, "stamina", 1);
         set(&mut w, "poise", 2);
-        run(&mut w, actions);
+        pass(&mut w);
         let state = w.state.player().rare().resources.clone();
         (state, w.time())
     };
     // 45 seconds: by waits of 6 and a skip-free half turn's worth of rest are not comparable,
     // so cut 60 seconds by waits, and by two rests of 30 seconds each.
-    let waits = by("wait*10");
-    let rests = by("rest:30s rest:30s");
+    let waits = by(&|w| drop(run(w, "wait*10")));
+    let rests = by(&|w| {
+        for _ in 0..2 {
+            w.rest_until(w.time() + Duration::seconds(30), &mut Vec::new());
+        }
+    });
     assert_eq!(waits.1, rests.1, "the same time passed");
     let get =
         |pools: &crate::resource::Pools, w: &World, n: &str| pools.get(id(w, n)).map(|p| p.value);
@@ -163,9 +166,9 @@ fn it_makes_no_difference_how_time_is_cut_up() {
     // One long rest and many short waits end the rage at the same moment.
     let mut w = hall().world();
     run(&mut w, "resource:rage");
-    w.apply(&Action::Rest(Rest::For(Duration::seconds(71))));
+    w.rest_until(w.time() + Duration::seconds(71), &mut Vec::new());
     assert_eq!(held(&w, "rage"), Some(1));
-    w.apply(&Action::Rest(Rest::For(Duration::seconds(1))));
+    w.rest_until(w.time() + Duration::seconds(1), &mut Vec::new());
     assert_eq!(held(&w, "rage"), None, "gone at 72 seconds exactly");
 }
 
@@ -446,7 +449,7 @@ fn resources_are_saved_and_hashed_and_replay() {
     let w = hall().world();
     let (w, _) = crate::test_support::replays_and_saves(
         w,
-        "resource:rage resource:poise wait*2 rest:30s wait*8",
+        "resource:rage resource:poise wait*2 rest wait*8",
     );
     assert_eq!(held(&w, "rage"), None, "it ran out");
     assert_eq!(held(&w, "poise"), Some(10));

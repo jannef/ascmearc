@@ -39,7 +39,7 @@ These are the default keys. `?` shows them in the game, as you have bound them (
 | `a` | The [abilities menu](abilities.md#the-abilities-menu): your spells and class abilities |
 | `t` | Shoot or throw what is ready in your Missile weapon slot |
 | `e` | Eat or drink |
-| `b` | [Rest](resting.md) |
+| `.` then `w` | [Rest](resting.md): wait an hour |
 | `>` / `<` | Go down / up stairs; `>` also enters a place on the overworld map |
 | `@` | Your [character](the-screen.md#character): stats, level, and experience |
 | `?` | Every key |
@@ -80,7 +80,7 @@ talent at every third (see [When you level up](experience.md#when-you-level-up))
 
 ## Staying alive
 
-- **Rest when you are hurt.** Press `b` once no enemy is about. You heal twice as fast resting
+- **Rest when you are hurt.** Press `.` and then `w` to wait an hour, once no enemy is about. You heal twice as fast resting
   (see [Healing](healing.md)).
 - **Eat when you are hungry.** Press `e`. Carry food; the corpses of what you kill can be eaten
   too, but not all of them safely (see [Food and corpses](food.md)).

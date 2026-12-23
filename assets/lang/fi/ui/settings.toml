@@ -177,10 +177,6 @@ text = "Lue käärö"
 of = "c3dffa"
 text = "Käytä viime kykyä uudelleen"
 
-[command_rest]
-of = "ccc96c"
-text = "Lepää"
-
 [command_roundhouse]
 of = "39f2b6"
 text = "Kieppupotku"
@@ -468,19 +464,6 @@ text = "Suuri kontrasti"
 [plain_keys_only]
 of = "d73ca0"
 text = "{name:bare} hyväksyy vain pelkät näppäimet: Ctrl, Alt ja Super ovat pelin näppäimiä varten"
-
-# The rest prompt's choices (keys h, d, n; shown after the word when it does not start with it).
-[rest_dawn]
-of = "d73f79"
-text = "aamuun"
-
-[rest_hour]
-of = "d8522a"
-text = "tunnin"
-
-[rest_nightfall]
-of = "db5ef0"
-text = "iltaan"
 
 [unit_celsius]
 of = "a2456b"

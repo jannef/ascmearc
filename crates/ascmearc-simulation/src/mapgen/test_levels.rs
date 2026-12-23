@@ -52,6 +52,17 @@ pub(crate) fn any_way(level: &LevelTemplate, p: Pos) -> bool {
         || (level.terrain.get(p)).is_some_and(|t| content.terrain(*t).is_way())
 }
 
+/// Every room `vault` may be: each of its sizes with each run of its doors as many as it asks for.
+pub(crate) fn drawings(vault: &Vault) -> Vec<Vault> {
+    (std::iter::once(vault).chain(&vault.grown))
+        .flat_map(|v| {
+            v.entrances
+                .windows(v.doors)
+                .map(|doors| v.with_doors(doors))
+        })
+        .collect()
+}
+
 /// Every way `vault` lies stamped on `level`: its top-left corner and its turn. Its terrain is
 /// read as it was laid: open ground (`void`) stamps nothing, and shallows the floor graded deeper
 /// (`shallows.rs`) are still its `shallow_water`, a lair's hidden way down its staircase.

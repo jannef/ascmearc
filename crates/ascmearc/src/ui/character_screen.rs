@@ -1000,12 +1000,14 @@ mod tests {
 
     #[test]
     fn names_a_disease_once_known_and_shows_its_stat_damage() {
-        use ascmearc_simulation::Rest;
-        use ascmearc_simulation::time::Duration;
         let mut world = crate::ui::hoard();
         world.apply(&Action::Infect("the_shakes".into()));
-        let day = Action::Rest(Rest::For(Duration::hours(24)));
-        world.apply(&day);
+        let day = |world: &mut World| {
+            for _ in 0..24 {
+                world.apply(&Action::Rest);
+            }
+        };
+        day(&mut world);
         // It shows: Diseased, but not yet which disease.
         let text = drawn(&world, 80, 30).join("\n");
         assert!(text.contains("Status        Diseased"), "{text}");
@@ -1016,7 +1018,7 @@ mod tests {
             if world.perception().own_diseases().next().is_some() {
                 break;
             }
-            world.apply(&day);
+            day(&mut world);
         }
         let text = drawn(&world, 80, 30).join("\n");
         for expected in ["Status        Diseased", "Diseased      The shakes"] {

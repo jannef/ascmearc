@@ -32,7 +32,9 @@ altar_slay = "You slay {who:the} on the altar."
 altar_spent = "Whatever listened here has stopped."
 # Pray's description beside a living altar whose faith a faithless player may take up.
 altar_take_up = "To pray here is to take up this god's faith."
-# `talent`: the flaw the altar gave.
+# `talent`: the bargain struck at an old altar.
+bargain_struck = "The bargain is struck: {talent:bare}."
+# `talent`: the flaw a god's wrath gave.
 bear_the_mark = "You bear the mark: {talent:bare}."
 chest_blown_apart = "{chest:The} is blown apart!"
 chest_bursts_apart = "{chest:The} bursts apart!"
@@ -65,8 +67,6 @@ feature_mass_here = "There is {what:bare} here."
 feature_plural_here = "There are {what:bare} here."
 # `what`: what the chest held, as it lies (a stack, a list of two or three, or a count).
 find_inside = "Inside you find {what:a}."
-# `talent`: the talent the altar gave.
-gain_talent = "You gain {talent:bare}."
 # A grave's `name` (`Fallen::grave_name`): `name`, as typed; `race` and `class`, a `race:` and a
 # `class:` phrase (said in lower case, "dwarf", "warrior"), or an id this content lacks.
 grave_name = "{name:bare} the {race:bare} {class:bare}"
@@ -81,6 +81,8 @@ pray = "You kneel before the altar and pray."
 prayer_broken = "Your prayer is broken."
 prayer_broken_by = "{came:bare}; your prayer is broken."
 prayer_unheard = "Your prayer goes unheard."
+# Death's debtor (`boons.rs`): the player died, and rises.
+rise_indebted = "You die, and something pays for you to rise. There is less of you now."
 # A seal gate walked into from the front (`seal.rs`): `mark`, its sign's name ("hand").
 seal_gate_holds = "The gate does not move. It bears the sign of {mark:the}."
 # The same, a gate with no mark.

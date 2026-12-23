@@ -238,7 +238,7 @@ fn a_patrol_heard_turn_after_turn_is_said_once_per_pass() {
 #[test]
 fn footsteps_heard_are_said_but_do_not_stop_a_rest() {
     let mut rested = world_at("closet");
-    rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    rested.apply(&Action::Rest);
     let said: Vec<_> = rested.messages().iter().map(|m| m.text.clone()).collect();
     // Footsteps are calm (`SoundKind::calm`): each pass is said, and the rest goes on.
     assert!(hearing_messages(&rested).len() >= 4, "{said:?}");
@@ -250,7 +250,7 @@ fn footsteps_heard_are_said_but_do_not_stop_a_rest() {
 
 #[test]
 fn hearing_is_part_of_the_state_and_replays_reproduce_it() {
-    let (w, loaded) = replays_and_saves(world_at("closet"), "wait*14 rest:1h open:N close:N wait");
+    let (w, loaded) = replays_and_saves(world_at("closet"), "wait*14 rest open:N close:N wait");
     assert!(!w.state.recent_sounds.is_empty());
     // A save loaded perceives the same sounds.
     assert_eq!(loaded.perception().sounds(), w.perception().sounds());

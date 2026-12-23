@@ -4,7 +4,7 @@ start_level = "glow"
 seed = 1
 # No character table (docs/dev/character.md): the scenario gives the eyes, stats, hit
 # points, and mana itself, so every spell below is cast from the start without a class's level
-# table, and 300 mana casts the twenty-two of them more than once over. A rest refills it (`rest:1h`). No
+# table, and 300 mana casts the twenty-two of them more than once over. A rest refills it (`rest`). No
 # potions of mana: a scenario's pack rides on top of every character's heaviest kit (kit.rs's
 # burden test), and five of them would strain the weakest.
 vision = "normal"

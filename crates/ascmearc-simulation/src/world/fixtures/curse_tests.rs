@@ -137,11 +137,11 @@ fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
             .all(|&c| w.content().creature(c).level == rat.level)
     );
     // Not yet after a minute...
-    run(&mut w, "rest:1m");
+    w.rest_until(w.time() + Duration::minutes(1), &mut Vec::new());
     assert_eq!(corpses(&w, INSIDE), 1);
     assert_eq!(w.risings().len(), 1);
     // ...and it has risen after two: the corpse is gone, and an undead stands there.
-    run(&mut w, "rest:2m");
+    w.rest_until(w.time() + Duration::minutes(2), &mut Vec::new());
     assert_eq!(corpses(&w, INSIDE), 0);
     assert!(w.risings().is_empty());
     let risen = at(&w, INSIDE).expect("the risen dead");
@@ -164,7 +164,7 @@ fn a_corpse_taken_or_eaten_does_not_rise() {
     kill(&mut w, INSIDE, None);
     let level = w.state.current_mut();
     level.set_pile(INSIDE, Vec::new());
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     assert!(w.risings().is_empty());
     assert!(at(&w, INSIDE).is_none(), "nothing rose");
 }
@@ -177,7 +177,7 @@ fn a_corpse_carried_out_and_dropped_is_not_cursed_again() {
     let level = w.state.current_mut();
     level.set_pile(INSIDE, Vec::new());
     level.set_pile(Pos::new(4, 2), pile);
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     assert!(at(&w, INSIDE).is_none() && at(&w, Pos::new(4, 2)).is_none());
 }
 
@@ -188,7 +188,7 @@ fn the_dead_outside_and_the_undead_never_rise() {
     assert!(w.risings().is_empty());
     // A risen one killed in the room stays dead.
     kill(&mut w, INSIDE, None);
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     kill(&mut w, INSIDE, None);
     assert!(w.risings().is_empty());
 }
@@ -241,7 +241,7 @@ fn on_a_cursed_level_the_dead_rise_anywhere() {
     kill(&mut w, OUTSIDE, None);
     kill(&mut w, INSIDE, None);
     assert_eq!(w.risings().len(), 2);
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     assert!(at(&w, OUTSIDE).is_some() && at(&w, INSIDE).is_some());
 }
 
@@ -250,7 +250,7 @@ fn a_frozen_level_s_dead_rise_when_the_player_returns() {
     let mut w = world(false);
     kill(&mut w, INSIDE, None);
     w.travel("test_curse_away", None).expect("away");
-    run(&mut w, "rest:10m");
+    w.rest_until(w.time() + Duration::minutes(10), &mut Vec::new());
     // Nothing rose while the player was away...
     let rising = w.state.levels["scene"].risings.clone();
     assert_eq!(rising.len(), 1);
@@ -324,7 +324,7 @@ fn consecrate_lifts_a_cursed_room_for_good() {
     assert!(w.risings().is_empty(), "nothing rises there now");
     assert_eq!(w.state.player().mana, mana - 15);
     assert!(w.state.player().rare().alignment > alignment, "a good deed");
-    run(&mut w, "rest:3m");
+    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
     assert!(at(&w, INSIDE).is_none());
     // Now there is nothing to consecrate: refused, no time.
     let turn = w.state.turn;

@@ -178,20 +178,6 @@ fn an_elixir_at_the_top_of_the_scores_says_no_different() {
 }
 
 #[test]
-fn an_old_altar_may_leave_an_elixir() {
-    let w = world("[]");
-    let table = w.content.outcomes().get("dead_altar").expect("table");
-    let elixir = (table.outcomes.iter())
-        .find(|o| o.id == "elixir")
-        .expect("the elixir outcome");
-    let named = format!("{:?}", elixir.effect);
-    for &(id, _) in ELIXIRS {
-        let object = w.content.object_id(id).expect("elixir");
-        assert!(named.contains(&format!("{object:?}")), "{id}: {named}");
-    }
-}
-
-#[test]
 fn content_refuses_an_elixir_without_a_stat_or_with_another_kinds_fields() {
     let might = "kind = \"elixir\"\nstat = \"strength\"";
     drink_loads(&format!("{might}\npotential = \"1d2\""));

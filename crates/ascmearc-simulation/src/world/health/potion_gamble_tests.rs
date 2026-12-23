@@ -71,7 +71,9 @@ fn a_draught_of_chance_falls_as_its_draw_does() {
         let said = said(&w);
         assert!(lines.iter().any(|m| said.contains(m)), "{kind:?}: {said:?}");
     };
-    OutcomeKind::ALL.into_iter().for_each(falls);
+    [OutcomeKind::Boon, OutcomeKind::Nothing, OutcomeKind::Bane]
+        .into_iter()
+        .for_each(falls);
 }
 
 #[test]

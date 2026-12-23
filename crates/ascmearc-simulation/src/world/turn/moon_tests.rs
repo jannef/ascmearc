@@ -255,7 +255,7 @@ fn creatures_are_seen_by_the_full_moon_but_not_the_new() {
 #[test]
 fn moonlight_replays_and_keeps_the_light_invariants() {
     // The built-in courtyard on the night of the full moon.
-    let night = "skip:113h skip:30m move:E move:E move:SE rest:1h move:E";
+    let night = "skip:113h skip:30m move:E move:E move:SE rest move:E";
     let (mut w, _) = replays_and_saves(world("courtyard"), night);
     assert!(!moon_sources(&w.perception()).is_empty(), "moonlit");
     check_invariants(&w).expect("light invariants");

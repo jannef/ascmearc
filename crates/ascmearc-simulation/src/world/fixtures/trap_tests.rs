@@ -534,7 +534,7 @@ fn known_traps_show_and_stay_in_memory_out_of_sight() {
 #[test]
 fn a_rest_stops_when_a_trap_goes_off_in_view() {
     let mut w = world("##########\n#@...W.s.#\n##########\n");
-    let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let out = w.apply(&Action::Rest);
     assert!(out.elapsed < Duration::minutes(1), "{:?}", out.elapsed);
     let said = texts(&w);
     assert!(said.contains(&"Spears spring from the floor!".to_string()));

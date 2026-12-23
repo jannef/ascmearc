@@ -13,7 +13,7 @@
 //!
 //! [`Message::display`]: crate::messages::Message::display
 
-use crate::action::{Event, Outcome, parse_actions};
+use crate::action::{Action, Event, Outcome, parse_actions};
 use crate::content::{Content, ContentFiles, LevelTemplate};
 use crate::lang::{Entry, Msg, written_key};
 use crate::messages::english;
@@ -25,7 +25,9 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 mod peace;
 mod scene;
 mod tables;
-pub(crate) use crate::mapgen::test_levels::{any_way, floors, open_ground, stamps, walked};
+pub(crate) use crate::mapgen::test_levels::{
+    any_way, drawings, floors, open_ground, stamps, walked,
+};
 pub(crate) use crate::world::test_actors::{
     Noticed, QUIET, actor_at, afflict, all_of, ask, attacks, bare_warrior, beside, beside_actor,
     beside_person, born_under, carried, creature_at, events, first_of, gives, gives_pieces,
@@ -185,6 +187,24 @@ pub(crate) fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
     (parse_actions(actions).expect("actions").iter())
         .map(|action| world.apply(action))
         .collect()
+}
+
+/// Rests hour after hour, `hours` at most, until something cuts one short; what the last came to.
+pub(crate) fn rest_on(world: &mut World, hours: usize) -> Outcome {
+    let mut last = Outcome::default();
+    for _ in 0..hours {
+        last = world.apply(&Action::Rest);
+        if last.elapsed < crate::time::Duration::hours(1) {
+            break;
+        }
+    }
+    last
+}
+
+/// Rests hour after hour until the next six o'clock, whole hours away.
+pub(crate) fn rest_to_dawn(world: &mut World) {
+    let hours = (world.state().next_dawn.since(world.time()).as_seconds() / 3600) as usize;
+    rest_on(world, hours);
 }
 
 /// [`run`], for what the last action came to.

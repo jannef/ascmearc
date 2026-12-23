@@ -93,9 +93,9 @@ through them), then the rules that span modules.
 - **Granted talents** are never offered (`may_take` refuses them): `stars::grant` (through
   `Talents::regrant`) puts the race's talents and the birth sign's gifts into `Actor::talents`
   at the start, and a save holds them.
-- **Boons** (`Actor::boons`) are talents given for life outside every pick: an altar's Chosen and
-  Forsaken, a story's talent and flaw, oath and craving rows, profane gifts, templates. All are
-  given by `World::bestow` (`World::bestow_gift` for a profane gift) and kept in grant order by
+- **Boons** (`Actor::boons`) are talents given for life outside every pick: an old altar's
+  bargains (the `bargain` tree), a wrath's flaw, a story's talent and flaw, oath and craving rows,
+  profane gifts, templates. All are given by `World::bestow` (`World::bestow_gift` for a profane gift) and kept in grant order by
   `stars::grant` whenever the granted talents change. A stripped talent (`Progress::stripped`)
   is never granted again.
 - Class tables: `class::grant` gives each talent the table names up to the level that the player
@@ -239,7 +239,7 @@ through them), then the rules that span modules.
   makes the player immune.
 - A template is a layer like a gift, given to any actor whose body fits (`World::bestow`). Its
   `needs` are asked only then. It survives a change of species.
-- An altar's Forsaken never draws a profane bane.
+- A wrath's Forsaken never draws a profane bane.
 - A gift's `needs = "slots"` effects lie dormant in a body without slots; the gift stays held.
 - The craving: what a row does later is read off the rows' talents held (a row's talent is never
   taken). `Actor::fought_as` is the stance every fight rule reads; the status bar and creatures

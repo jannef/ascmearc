@@ -56,7 +56,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the pieces (needs Node.js; run when
   the corpus or the pin changes; `music.md`).
 - `music [PIECE.abc...] [--midi] [--dump] [--wav] [--sheet]`, `--check [--bless]` (the golden
-  hashes), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
+  hashes), `PIECE.abc --against READING` (proofread it against a second reading of the print:
+  `xtask/src/music_compare.rs`), `--bench-ahead`, `--surround`: compile, export, render, and check the pieces into
   `target/music/`; plays nothing (`music.md`).
 - `fuzz <abc | timed> [--minutes N]`: libFuzzer; needs nightly and `cargo-fuzz`; not in CI.
 - `hygiene`: conflict markers, backup files, any `docs/dev/` file over 400 lines, and a
@@ -277,14 +278,13 @@ Actions are whitespace-separated `verb:args` words; `ACTION*N` repeats one (`wai
   (`0,2,30`; mixed, `ac,30`); none means everything. `LETTER` is one (`b` or `27`). Positions are
   where stacks are stored, never the letters a screen's page shows.
 - `SLOT` = an id in `assets/data/slots.toml`; `PROFILE` an id in `assets/data/vision.toml`;
-  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id);
-  `GOAL` = `dawn`, `dusk`, or a duration up to `24h`.
+  `NAME` a stance (`aggressive`, `neutral`, `defensive`, `coward`, or a martial stance's id).
 
 ### Moving, doors, and the level
 
 - `move:DIR`; `run:DIR`; `run:>` and `run:<` to the nearest known stairs;
   `run:X,Y` to a cell by the way the player knows (`world.md`).
-- `wait` is `search` (one turn); `search:N` up to N turns; `rest:GOAL`.
+- `wait` is `search` (one turn); `search:N` up to N turns; `rest` waits an hour.
 - `open:DIR`, `close:DIR`, `kick:DIR`, `pick:DIR` (pick a lock), `wedge:DIR`, `listen:DIR`
   (`world.md`).
 - `ascend`, `descend`; `depart` ends the run on an ending's place (`campaign.md` "Endings").
@@ -356,8 +356,8 @@ do with a dev message.
 - `meet:ENTRY[:OUTCOME]`: an encounter table's entry met now on the overworld.
 - `effect:ID@X,Y[>X,Y]`: a spell effect shown, with no rules effect.
 - `identify[:LETTERS]` (F8 records it), `afflict:STATUS`, `drain:N` (mana spent through
-  `World::spend_mana`), `resource:ID`, `infect:DISEASE`, `gift:ID` and `rescind:ID` (profane
-  gifts).
+  `World::spend_mana`), `resource:ID`, `infect:DISEASE`, `gift:ID` (a profane gift, or an old
+  altar's bargain) and `rescind:ID` (a profane gift).
 - `reveal:ID` (a hidden location), `lure:ID` (a lure quest's creature beside the player),
   `quest_done:ID`, `quest_given:ID`, `quest_roll:ID:TARGET` (`creatures.md`).
 - `travel:LEVEL` (`travel:steorratorr_tower:5`), `goto:X,Y`: move the player at once, meeting

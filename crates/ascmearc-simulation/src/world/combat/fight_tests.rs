@@ -750,7 +750,7 @@ fn hit_points_come_back_with_time_by_toughness() {
     assert_eq!(w.state().player().hp, 6);
     assert_eq!(w.state().player().regen, 0);
     // An hour's rest (twice as fast as waiting: 30) fills them up to the maximum of 20.
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     assert_eq!(w.state().player().hp, 20);
     assert_eq!(w.state().player().regen, 0, "nothing banked at full health");
     // Toughness 25: a minute each.
@@ -813,7 +813,7 @@ fn the_players_death_is_recorded_with_its_place_time_and_killer() {
 fn after_death_every_action_is_refused_and_no_time_passes() {
     let (mut w, _) = dead();
     let (turn, time, hash) = (w.turn(), w.time(), w.state_hash());
-    for action in parse_actions("wait move:E rest:1h skip:1h").expect("actions") {
+    for action in parse_actions("wait move:E rest skip:1h").expect("actions") {
         assert_eq!(w.apply(&action), Outcome::default());
     }
     assert_eq!((w.turn(), w.time(), w.state_hash()), (turn, time, hash));

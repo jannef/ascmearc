@@ -51,6 +51,13 @@ impl Rect {
         self.off_x(p.x) + self.off_y(p.y) == 0
     }
 
+    /// The cells in both boxes; none where they lie apart.
+    pub fn common(&self, o: &Self) -> Self {
+        let (x, y) = (self.x.max(o.x), self.y.max(o.y));
+        let w = (self.x + self.w).min(o.x + o.w) - x;
+        Self::new(x, y, w, (self.y + self.h).min(o.y + o.h) - y)
+    }
+
     /// Its cells, row by row.
     #[inline]
     pub fn cells(self) -> impl Iterator<Item = Pos> {

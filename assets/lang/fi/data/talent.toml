@@ -263,6 +263,9 @@ description = { text = "Silmäsi oppivat pimeän: näet kaksi ruutua kauemmas, o
 [deadly_aim]
 description = { text = "Laukauksesi osuvat sinne, missä sattuu eniten: vahinkoa 2 enemmän jokaisella laukauksella.", of = "a2af7f" }
 
+[deaths_debtor]
+description = { text = "Aina kun kuolisit, nouset heti, ja suurin terveytesi puolittuu lopullisesti. Kun puolitettavaa ei enää ole, kuolet.", of = "abedf3" }
+
 [deep_eyed]
 description = { text = "Näet niin kuin kääpiö, olipa kansasi mikä tahansa, ja kauemmas pimeään; ja näet ne, jotka eivät ole nähneet sinua.", of = "648f34" }
 
@@ -415,6 +418,9 @@ description = { text = "Olit jalokivenhiojan oppipoikana: aloitat jalokivityöh�
 
 [glass_boned]
 description = { text = "Kevyet, hauraat luut: iskut osuvat kovemmin, raskaat iskut haavoittavat syvemmin, ja ansat satuttavat sinua enemmän.", of = "227dfe" }
+
+[glass_saint]
+description = { text = "Kaikki tekemäsi vahinko kaksinkertaistuu, ja samoin kaikki, mitä itse kärsit.", of = "aba10c" }
 
 [gnomish_glamour]
 description = { text = "Jokainen maahinen oppii lapsena vanhan harhan: osaat harhakuvan loitsun (maksaa manaa).", of = "6b3e3b" }
@@ -676,6 +682,9 @@ description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enem
 
 [natures_ward]
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }
+
+[never_hungry]
+description = { text = "Sinulla ei ole koskaan nälkä etkä tarvitse ruokaa, vaikka voit yhä syödä. Mikään taikajuoma ei vaikuta sinuun.", of = "fd1724" }
 
 [night_eyes]
 description = { text = "Silmäsi tottuvat pimeään: näet puolella siitä valosta, jota ennen tarvitsit.", of = "52a56a" }
