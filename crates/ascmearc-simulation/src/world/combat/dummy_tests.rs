@@ -180,6 +180,20 @@ fn blows_past_its_value_teach_nothing_and_say_so_once() {
     assert_eq!(times_said(&w, LEARNED_ALL), 1);
 }
 
+/// The skill and the style each learn nothing more: told of each once, not in turn at every blow.
+#[test]
+fn a_skill_and_a_style_past_its_value_are_each_said_once() {
+    let (mut w, dummy) = yard(1);
+    w.player_mut().stance = w.content().stances().find("stone").expect("a stance");
+    at(&mut w, "unarmed", 20);
+    at(&mut w, "stone_style", 20);
+    for _ in 0..3 {
+        hits(&mut w, dummy);
+        run(&mut w, "move:E");
+    }
+    assert_eq!(times_said(&w, LEARNED_ALL), 2);
+}
+
 /// An archer three cells off with ten arrows, bows at `bows`, shoots and hits.
 fn shot(bows: u8) -> (World, ActorId) {
     let (mut w, dummy) = yard(3);

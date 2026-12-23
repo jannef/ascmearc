@@ -61,7 +61,7 @@ impl World {
 
     /// The player hit `target`, an opponent of `level`, with weapon skill or style `skill` in an
     /// attack of `kind`: its marks ([`World::practise`]), a dummy's share of them below its
-    /// value, nothing from it up, where the first hit on it is told so (once until the skill or
+    /// value, nothing from it up, where the first hit on it is told so (once of each skill until
     /// its value changes, [`crate::world::WorldState::dummy_told`]).
     pub(super) fn practise_on(
         &mut self,
@@ -75,7 +75,7 @@ impl World {
         };
         let value = self.state.player().weapon_skills.get(skill).value;
         if !training.teaches(kind, u16::from(value)) {
-            if self.state.dummy_told.replace((skill, value)) != Some((skill, value)) {
+            if self.state.dummy_told.insert(skill, value) != Some(value) {
                 self.action
                     .news
                     .push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
