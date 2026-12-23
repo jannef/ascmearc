@@ -84,7 +84,7 @@
 //! ground_noise = 2.5            # optional: how strongly the ground's colours vary, 0 to 10
 //!                               # (presentation only); default 1
 //! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
-//!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
+//!                               # (`mapgen/seals.rs`); a floor of rooms with `walls` and
 //!                               # `no_teleport` only; default none
 //! danger = 4                    # required on every floor (`super::danger`): the
 //! population = ["rat"]          # level's danger, who lives there, how many, and how they
@@ -702,7 +702,7 @@ pub struct LevelPlan {
     /// Its floors' ground noise in hundredths (100: as written), a level's own key's twin.
     pub ground_noise_pct: u16,
     /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
-    /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
+    /// floor of rooms with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
     /// none.
     pub seals: [u8; 2],
     /// How many items of loot lie on its floor, fewest and most (item level: its danger,

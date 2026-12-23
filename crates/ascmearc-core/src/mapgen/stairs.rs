@@ -66,12 +66,14 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
         )
     };
     if def.endless.is_some() {
-        // Each plan by a depth that has it, and each lair.
+        // Each plan by a depth that has it, and each lair, in rooms and in caves.
         let rows = (def.pinned_floors().into_iter())
             .chain([1])
             .chain(def.bosses.iter().map(|b| b.depth));
-        let plans = rows.filter_map(|d| Some((d, def.plan(d)?)));
-        let mut plans = plans.chain(def.caves_plan().map(|p| (1, p)));
+        let mut plans = rows.flat_map(|d| {
+            let caves = def.caves_plan().filter(|_| !def.pinned(d));
+            def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
+        });
         let shut = plans.find(|p| {
             given(content, def, *p).is_some_and(|floor| open(&[Some(floor)], true)[0].is_empty())
         });

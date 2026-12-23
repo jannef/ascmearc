@@ -3,8 +3,8 @@
 //! checks the finished grid without trusting it. The rules of a gate and a stone are
 //! `world/fixtures/seal.rs`.
 //!
-//! **The planner** runs inside the kind's `build` after the `>` (`rooms` asks for it with the
-//! level's `seals = [fewest, most]`):
+//! **The planner** runs inside the kind's `build` after the `>` (a floor of rooms asks for it
+//! with the level's `seals = [fewest, most]`):
 //!
 //! 1. The **spine**: the fewest links from the arrival room to the room of the `>` (on a floor
 //!    without one, its first vault's), links tried in index order.
@@ -21,11 +21,11 @@
 //! 3. **Regions**: the gates cut the floor into regions 0 (the arrival's) to *k*, in order along
 //!    the spine; the `>` is in region *k*.
 //! 4. **Stones**: the stone of gate *i* stands in region *i − 1* (with the kind's `backtrack`
-//!    percent, or where that region has no room, in an earlier one, drawn), in the room of that region farthest to walk from
-//!    the gate, a room off the spine before one on it (never the arrival's, the `>`'s, or a
-//!    vault, never two stones in one), on a free spot of it drawn and stood through the
-//!    placement step (`place.rs`), so it cuts no way. Gate *i* takes the *i*-th mark of scope
-//!    `level` in `data/seals.toml`'s order, and its stone the same.
+//!    percent, or where that region has no room, in an earlier one, drawn), in the room of that
+//!    region farthest to walk from the gate, a room off the spine before one on it (never the
+//!    arrival's, the `>`'s, or a vault, never two stones in one), on a free spot of it drawn and
+//!    stood through the placement step (`place.rs`), so it cuts no way. Gate *i* takes
+//!    the *i*-th mark of scope `level` in `data/seals.toml`'s order, and its stone the same.
 //!
 //! The planner draws from the floor's map stream, after the `>`, so a failed attempt redraws it.
 //! Nothing it cannot fit is forced: too few candidates or no room for a stone fails the attempt.
