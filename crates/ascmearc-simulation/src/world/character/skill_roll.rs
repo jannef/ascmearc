@@ -3,15 +3,15 @@
 //! points of Intelligence from `intelligence_from`, and the talents'), kept in the level's `Due`
 //! until spent. Each is spent with `advance:SKILL` ([`crate::action::Action::Advance`]) on a
 //! trained skill of the player's choice, any number on one skill: the dice are [`skill_roll`]'s,
-//! the die the marks that count set on the ladder (`[ladder]` in `data/skills.toml`). Half the marks are spent by the roll, so the next roll on
+//! the die its marks, as they count at its value, set on the ladder (`[ladder]` in `data/skills.toml`). Half the marks are spent by the roll, so the next roll on
 //! the same skill is smaller. Rolls draw from the `levels` stream, never the gameplay stream, and
 //! only when the player chooses the skill.
 //!
 //! **Diminishing returns** have one rule, the same for every skill, weapon skill, style, and
 //! spell: every so many points of value halve what the marks count for
-//! ([`crate::skills::RollRules::counted`], `[rolls] halving`); with no marks a roll adds exactly
-//! 1. How fast a skill grows against another is set by how it gathers its marks alone, never
-//! here. What differs is the character: their **affinity** for the skill ([`affinity`]), which
+//! ([`crate::skills::RollRules::counted`], `[rolls] halving`); with no marks a roll adds
+//! exactly 1. How fast a skill grows against another is set by how it gathers its marks alone,
+//! never here. What differs is the character: their **affinity** for the skill ([`affinity`]), which
 //! puts the halvings further apart, or closer.
 //!
 //! No skill rolls by itself: marks gather to 255 ([`crate::skills::MOST_MARKS`]) and

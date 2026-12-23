@@ -159,6 +159,7 @@ impl SkillBook {
                 ladder = Some((file, l));
             }
             if let Some(r) = parsed.rolls {
+                r.check().map_err(err)?;
                 if let Some((first, _)) = rolls {
                     return Err(err(format!("`[rolls]` is set in {first} too")));
                 }
@@ -323,6 +324,13 @@ mod tests {
                 (
                     format!("[ladder]\ndice = [1]\nmarks = [0, 3]\n{ONE}"),
                     "one entry per step",
+                ),
+                (
+                    format!(
+                        "[rolls]\nbase = 2\nintelligence_from = 14\nintelligence_every = 4\nspend = 50\n\
+                         halving = 8\naffinity = 2\ntrade = 2\ntaught = 1\n{ONE}"
+                    ),
+                    "`halving` must stay above 0 at the worst affinity",
                 ),
                 (
                     format!("[increase]\nmarks = 4\n{ONE}"),

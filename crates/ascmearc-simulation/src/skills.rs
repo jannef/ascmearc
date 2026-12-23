@@ -36,7 +36,7 @@
 //! and whittling among them ([`Effect::Craft`]; [`Use::Temper`], [`Use::Whittle`]), and Swim to wading and a plunge through the ice
 //! ([`Effect::Wade`], [`Use::Wade`]; [`Effect::Swim`], [`Use::Swim`], [`Use::Stroke`]).
 
-use crate::content::Content;
+use crate::content::{AFFINITY, Content};
 use crate::dice::Dice;
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
@@ -944,6 +944,20 @@ impl Default for RollRules {
 }
 
 impl RollRules {
+    /// Checks that a halving takes at least a point of value, at the worst affinity too
+    /// ([`RollRules::counted`] divides by it).
+    pub(crate) fn check(&self) -> Result<(), String> {
+        if self.halved_every(*AFFINITY.start()) < 1 {
+            return Err("rolls: `halving` must stay above 0 at the worst affinity".into());
+        }
+        Ok(())
+    }
+
+    /// The points of value that halve the marks at affinity `affinity`.
+    fn halved_every(&self, affinity: i32) -> i32 {
+        i32::from(self.halving) + i32::from(self.affinity) * affinity
+    }
+
     /// The rolls an Intelligence score of `score` adds to a level's.
     pub fn for_intelligence(&self, score: u8) -> u8 {
         match score.checked_sub(self.intelligence_from) {
@@ -957,8 +971,7 @@ impl RollRules {
     /// point, the same on every machine.
     pub fn counted(&self, marks: u8, value: u8, affinity: i32) -> u8 {
         const ONE: u64 = 1 << 30;
-        let halving = i32::from(self.halving) + i32::from(self.affinity) * affinity;
-        let halving = halving.max(1) as u32;
+        let halving = self.halved_every(affinity) as u32;
         let mut share = ONE.checked_shr(u32::from(value) / halving).unwrap_or(0);
         // The part of a halving left over, a binary digit at a time: ½^½, ½^¼, …
         let (mut rest, mut root) = (u32::from(value) % halving, ONE / 2);
@@ -1014,8 +1027,8 @@ impl Trained {
     }
 }
 
-/// How practised a skill whose `counted` marks count at its value is, in [`PROGRESS_STEPS`]:
-/// their step on the ladder ([`Ladder::step`]), scaled to the meter (0 at
+/// How practised a skill whose marks count for `counted` at its value is, in [`PROGRESS_STEPS`]:
+/// its step on the ladder ([`Ladder::step`]), scaled to the meter (0 at
 /// `1d2`, 2 at `2d4`, full near the top). What the player senses of how big their next roll on
 /// it is, never the marks or the die.
 pub fn progress(counted: u8, ladder: &Ladder) -> u8 {
