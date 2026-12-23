@@ -8,8 +8,8 @@
 //! again until they carry another light or the sun rises or sets ([`Gloom`]). With only such
 //! ground left the run ends and says so; with nothing left that a safe walk reaches, it runs to
 //! the stairs, and says so there. Where someone who will not make way holds every way on, it
-//! stops where it is and names them. A known
-//! danger or a door found locked ([`Ground::danger`]) on the only way ends it beside it.
+//! stops where it is and names them. A known danger or a door found locked ([`Ground::danger`]) on
+//! the only way ends it beside it.
 //!
 //! It stops for whatever a run stops for, and besides ([`World::explore_sees`]) for a hostile
 //! creature coming into view at any distance, a thing not known of before, and hit points falling
@@ -28,7 +28,7 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::light::Area;
 use crate::msg;
-use crate::perception::PerceptionView;
+use crate::perception::{PerceptionView, SeenActor};
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 use std::cell::Cell;
@@ -111,6 +111,7 @@ impl Exploring {
 fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<Dir, Why> {
     let (ground, at) = (Ground::of(view), view.viewer());
     let unseen = |p: Pos| view.beside_the_unknown(p, area);
+    let open = |p: Pos| !dark.contains(&p) && unseen(p);
     // The stairs to end at, noted on the way so that one search finds both: down first, the way
     // out last, the nearest of each.
     let rank = |p: Pos| match (
@@ -128,17 +129,18 @@ fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<
         {
             end.set(Some((rank, p)));
         }
-        !dark.contains(&p) && unseen(p)
+        open(p)
     };
     let way = ground.walk(area, at, i32::MAX, to_unseen);
     if way.is_none() {
-        // Who holds it: the first on a way there that would be open but for them.
-        let open = |p: Pos| !dark.contains(&p) && unseen(p);
-        let through = Ground::of(view)
-            .through_all()
-            .walk(area, at, i32::MAX, open);
-        let holds = |p: Pos| view.actor_at(p).filter(|a| !view.makes_way(a));
-        if let Some(who) = through.and_then(|way| at.walk(&way).skip(1).find_map(holds)) {
+        // Who holds it: the first on a way there that would be open but for them. Sought only with
+        // such a one in view: each step to the stairs comes by here.
+        let holds = |a: &&SeenActor| a.pos != at && !view.makes_way(a);
+        let ground = Ground::of(view).through_all();
+        if view.actors().iter().any(|a| holds(&a))
+            && let Some(way) = ground.walk(area, at, i32::MAX, open)
+            && let Some(who) = at.walk(&way).find_map(|p| view.actor_at(p).filter(holds))
+        {
             return Err(Why::Held(who.id));
         }
         if unseen(at) || dark.iter().any(|&p| unseen(p)) {
