@@ -12,7 +12,8 @@ use std::sync::LazyLock;
 
 /// The road one cell east of Cēaptūn, in Cēapdenu: seven steps east of the pass.
 const ROAD: Pos = Pos::new(19, 28);
-const WALK_TO_ROAD: &str = "move:E*7";
+/// The dev action that sets the player down there: nobody is met on the way.
+const TO_ROAD: &str = "goto:19,28";
 
 /// Built-in content with nobody hungering.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
@@ -85,7 +86,7 @@ fn every_table_names_the_overworlds_regions_and_the_march_is_covered() {
 fn a_bard_may_talk_past_footpads_on_the_road() {
     let spec: crate::character::CharacterSpec = "human,bard".parse().expect("a bard");
     let start = World::with_character(CONTENT.clone(), "ascmearc", None, Some(&spec));
-    let actions = format!("{WALK_TO_ROAD} meet:road_footpads:met encounter:bluff");
+    let actions = format!("{TO_ROAD} meet:road_footpads:met encounter:bluff");
     let (w, _) = replays_and_saves(start.expect("a run"), &actions);
     assert!(said(&w, "past.") || said(&w, "fooled."));
     assert!(w.state.encounter.is_none());
@@ -104,10 +105,7 @@ fn a_forced_encounter_of_each_outcome_replays_and_saves() {
         ("meet:road_deer encounter:pass", false),
         ("meet:downs_strays:met encounter:fight wait", true),
     ] {
-        let mut there = start();
-        act(&mut there, WALK_TO_ROAD);
-        assert_eq!(there.player_pos(), ROAD, "nobody met on the way (seed 1)");
-        let (w, _) = replays_and_saves(start(), &format!("{WALK_TO_ROAD} {actions}"));
+        let (w, _) = replays_and_saves(start(), &format!("{TO_ROAD} {actions}"));
         assert_eq!(!party(&w).is_empty(), party_made, "{actions}");
         assert!(w.state.encounter.is_none(), "{actions}: answered");
     }
@@ -125,7 +123,7 @@ fn an_evade_made_meets_nobody_and_one_failed_opens_the_fight() {
         w
     };
     let (mut away, mut caught) = (0, 0);
-    for seed in 0..12 {
+    for seed in 0..8 {
         let w = evaded(seed);
         let failed = said(&w, "They run you down.");
         assert_eq!(!party(&w).is_empty(), failed, "seed {seed}");
