@@ -4,7 +4,7 @@
 
 use crate::content::{InvestShare, Shops, TownRestock};
 use crate::geom::Pos;
-use crate::test_support::{builtin as content, quests_done, replays_and_saves};
+use crate::test_support::{builtin as content, quests_done, replays_and_saves, scene};
 use crate::world::*;
 
 /// What lies on a shop's floor, by cell: each stack's object, count, and magic.
@@ -90,6 +90,34 @@ fn a_level_gained_restocks_the_shop_once() {
             || def.always.contains(&object)
             || before.iter().any(|(_, b, _, _)| b == id);
         assert!(stocked, "{id} is the store's");
+    }
+}
+
+#[test]
+fn a_restock_brings_a_gem_dealer_gems_at_their_own_price() {
+    let shop =
+        "[[shop]]\nkind = \"gem_dealer\"\nkeeper = \"Hilda\"\narea = [1, 1, 4, 1]\npost = [4, 1]";
+    let (stock, gems) = (
+        r#"stock = ["gems", "rings", "amulets"]"#,
+        r#"stock = ["gems"]"#,
+    );
+    let mut w = (scene("######\n#@...#\n######").level(shop))
+        .edit("data/shops.toml", stock, gems)
+        .world();
+    to_level(&mut w, 2);
+    let (content, level) = (w.content(), w.state.current());
+    let kind = level.shops[0].kind;
+    let came: Vec<_> = level.objects.values().flatten().collect();
+    assert!(!came.is_empty(), "new goods came");
+    for gem in came {
+        let (material, cutting) = gem.gem(content).expect("a gem of its kind, size, and cut");
+        let def = content.material(material).gem.as_ref().expect("a gem");
+        assert_eq!(
+            gem.worth(content),
+            u64::from(content.gems().value(def, cutting))
+        );
+        let price = shops(&w).price(content, kind, gem, 0);
+        assert!(price > shops(&w).offer(content, kind, gem, 0), "{price}");
     }
 }
 

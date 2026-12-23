@@ -225,14 +225,13 @@ impl Shops {
     /// Whether a shop of kind `kind` stocks `object` when it is generated: it is worth
     /// something as it is made, of a class the shop stocks, and not one it never lays out.
     pub fn stocks(&self, content: &Content, kind: ShopId, object: ObjectId) -> bool {
-        let def = content.object(object);
-        object != self.currency
-            && def.value > 0
+        let (def, shop) = (content.object(object), self.get(kind));
+        shop.stock.contains(&def.class)
+            && !shop.never.contains(&object)
             && def.burning.is_none()
             // A grimoire is stocked only as a spell scroll drawn that turns out to be one.
             && def.grimoire.is_none()
-            && self.get(kind).stock.contains(&def.class)
-            && !self.get(kind).never.contains(&object)
+            && self.trades(content, &crate::gem::plain(content, object))
     }
 
     /// What a shop of kind `kind` draws its goods made at item level `level` from
@@ -297,7 +296,8 @@ impl Shops {
     /// One stack of `object` as a shop of kind `kind` lays it out, made at item level `level`:
     /// a spell scroll may be its grimoire, a stackable object comes in a bundle, and anything
     /// that may be magic draws its magic (and an ornament) as loot of that level does
-    /// ([`crate::magic::loot::make`]). It stays of its base material (spec/06-content.md).
+    /// ([`crate::magic::loot::make`]). It stays of its base material (spec/06-content.md). A loose
+    /// gem is one gem as a purse of that level finds it ([`crate::gem::loose`]).
     pub fn lay_out(
         &self,
         content: &Content,
@@ -306,6 +306,11 @@ impl Shops {
         level: u8,
     ) -> Stack {
         use crate::magic::loot::{Finder, Origin, Spec, make};
+        if object == content.gems().object
+            && let Some(gem) = crate::gem::loose(content, rng, level)
+        {
+            return gem;
+        }
         let object = content.grimoire_or(rng, object);
         let count = if content.object(object).stackable {
             let (lo, hi) = self.bundle;
@@ -447,7 +452,7 @@ impl super::table::Rules for Shops {
             };
             defs.push(Self::PATH, def).map_err(|e| e.message)?;
         }
-        Ok(Self {
+        let shops = Self {
             currency,
             outraged,
             presence: parsed.presence,
@@ -459,7 +464,23 @@ impl super::table::Rules for Shops {
             staples,
             keeper,
             defs,
-        })
+        };
+        for (k, def) in shops.defs.iter().enumerate() {
+            let kind = ShopId(k as u8);
+            let sells = |class: ItemClassId| {
+                (content.object_defs().iter().enumerate()).any(|(o, d)| {
+                    d.class == class && shops.stocks(content, kind, ObjectId(o as u16))
+                })
+            };
+            if let Some(&class) = def.stock.iter().find(|&&c| !sells(c)) {
+                return Err(format!(
+                    "shop `{}`: `stock` names `{}`, of which it could lay out nothing",
+                    def.id,
+                    content.item_class(class).id
+                ));
+            }
+        }
+        Ok(shops)
     }
 }
 
@@ -516,6 +537,13 @@ mod tests {
                 assert!(!shops.stocks(&c, kind, id(name)), "{name}");
             }
         }
+        // Loose gems are for sale only in a town's own shop, never in a generated one.
+        let sell_gems: Vec<&ShopDef> = (shops.defs().iter().enumerate())
+            .filter(|&(k, _)| shops.stocks(&c, ShopId(k as u8), id("gem")))
+            .map(|(_, def)| def)
+            .collect();
+        assert!(!sell_gems.is_empty());
+        assert!(sell_gems.iter().all(|def| !def.generated));
     }
 
     /// Whether a shop of kind `shop` draws `good` at item level `level`.
@@ -699,6 +727,11 @@ mod tests {
                 "stock = [\"melee_weapons\", \"missiles\"]",
                 "stock = [\"swords\"]",
                 "unknown item class `swords`",
+            ),
+            (
+                "stock = [\"gems\", \"rings\", \"amulets\"]",
+                "stock = [\"gems\", \"coins\"]",
+                "shop `gem_dealer`: `stock` names `coins`, of which it could lay out nothing",
             ),
             (
                 "id = \"fletcher\"",
