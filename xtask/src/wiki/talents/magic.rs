@@ -102,8 +102,9 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
                                 its full effect, at a target drawn evenly from you and everyone you \
                                 see within its range in a clear line, friends too; a spell on \
                                 yourself, or about you, simply goes off twice. A damage spell that \
-                                turns on you bursts around you. Scrolls, wands, and spells aimed at \
-                                an item, a corpse, or a lock go off once"
+                                turns on you bursts around you; Gale and Beguile never choose \
+                                you. Scrolls, wands, and spells aimed at an item, a corpse, or a \
+                                lock go off once"
             .to_string(),
         MagicEffect::PotionsInert => {
             "a [potion](potions.md) you drink does nothing, not even show what it is".to_string()

@@ -3,12 +3,12 @@
 //! each. That a run can be won under any is `world/campaigns/ascmearc_tests.rs`.
 
 use crate::action::{Action, Meal, ReadTarget};
-use crate::content::{OutcomeKind, TalentId};
+use crate::content::{OutcomeKind, TalentId, ZoneKind};
 use crate::geom::Pos;
 use crate::object::Stack;
 use crate::test_support::{
     Noticed, carried, creature_at, gives, hp_lost, learn, rig, rig_all_at, rig_hits, run, scene,
-    set_nutrition, spawn_at, terrain_at, times_said,
+    set_nutrition, spawn_at, terrain_at, times_said, times_said_part,
 };
 use crate::world::combat::fight::Harm;
 use crate::world::{ActorId, Cause, World};
@@ -302,6 +302,37 @@ fn a_spell_goes_off_again_at_whom_its_echo_chooses() {
         assert!(lost[1] > 0, "the first is as aimed");
         assert_eq!((lost[0] > 0, lost[2] > 0), (k == 0, k == 2), "{lost:?}");
     }
+}
+
+/// A hex that lays no status is no harm to its caster: a zone is laid about them, and a wind, which
+/// does nothing to them, turns only on another.
+#[test]
+fn an_echo_of_a_zone_lies_about_its_caster_and_a_wind_never_chooses_them() {
+    let (_, mut w, foes) = casters();
+    for spell in ["mirk", "gale"] {
+        learn(&mut w, spell);
+    }
+    let hp = w.state.player().hp;
+    let here = w.player_pos();
+    let echoed = |w: &World| times_said_part(w, "Your spell echoes");
+    let far = Some(ReadTarget::Cell(Pos::new(9, 1)));
+
+    let mut dark = w.clone();
+    echoes_at(&mut dark, 0);
+    dark.cast_spell("mirk", far, &mut Vec::new());
+    let zone = dark.state.current().zone_at(here, dark.state.time);
+    assert_eq!(zone.map(|z| z.kind()), Some(ZoneKind::Dark));
+    assert_eq!(dark.state.player().hp, hp);
+
+    let mut both = w.clone();
+    both.cast_spell("gale", far, &mut Vec::new());
+    let line = "Your spell echoes, and turns on the kobold.";
+    assert_eq!(times_said(&both, line), 1);
+    for foe in foes {
+        w.state.actors.remove(&foe);
+    }
+    w.cast_spell("gale", far, &mut Vec::new());
+    assert_eq!((echoed(&w), w.state.player().hp), (0, hp));
 }
 
 #[test]
