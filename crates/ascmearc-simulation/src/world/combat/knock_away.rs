@@ -62,13 +62,8 @@ pub fn hold(content: &Content, who: &crate::world::Actor, weapon: crate::content
 pub(super) struct KnockAway(pub(super) Disarms);
 
 impl CombatPower for KnockAway {
-    fn when(&self) -> Moments {
-        Moments::WOUND_DEALT
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::WOUND_DEALT;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.other == world.state.player && on.owner != on.other {

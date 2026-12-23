@@ -46,13 +46,8 @@ use crate::world::{ActorId, World};
 pub(in crate::world) struct Snatch(pub(in crate::world) Steals);
 
 impl CombatPower for Snatch {
-    fn when(&self) -> Moments {
-        Moments::WOUND_DEALT
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::WOUND_DEALT;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         if on.other == world.state.player && on.owner != on.other {

@@ -5,8 +5,7 @@ description = "A shield bash that lands leaves the foe staggered, slow to act ne
 skills = ["shield_bash"]
 value = 50
 kind = "triggered"
-trigger = "hit"
 systems = ["weapon_abilities", "weapon_skills", "status"]
-[weapon_ability.effect]
-kind = "status"
-status = "staggered"
+[weapon_ability.power]
+when = "hit"
+effect = { kind = "status", status = "staggered" }

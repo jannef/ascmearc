@@ -5,8 +5,7 @@ description = "When both your blades bite in one attack, the wound they open bet
 skills = ["twin_blades"]
 value = 40
 kind = "triggered"
-trigger = "both_hands_hit"
 systems = ["weapon_abilities", "styles"]
-[weapon_ability.effect]
-kind = "extra_damage"
-dice = "main_hand"
+[weapon_ability.power]
+when = "both_hands_hit"
+effect = { kind = "extra_damage", dice = "main_hand" }

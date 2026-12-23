@@ -30,9 +30,7 @@ impl Negate {
 }
 
 impl CombatPower for Negate {
-    fn when(&self) -> Moments {
-        Moments::AVERT
-    }
+    const WHEN: Moments = Moments::AVERT;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         on.blow = on.blow.map(|blow| world.negated(on.owner, self, blow));

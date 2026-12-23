@@ -55,9 +55,7 @@ impl Pain {
 }
 
 impl CombatPower for Pain {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
+    const WHEN: Moments = Moments::LANDED;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.blow.is_none_or(|b| b.damage <= 0) {
@@ -89,9 +87,7 @@ impl Scars {
 }
 
 impl CombatPower for Scars {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
+    const WHEN: Moments = Moments::LANDED;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         if on.critical() {
@@ -118,9 +114,7 @@ impl Ring {
 }
 
 impl CombatPower for Ring {
-    fn when(&self) -> Moments {
-        Moments::LANDED
-    }
+    const WHEN: Moments = Moments::LANDED;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         world.ring(on.owner, on.critical(), self, events);
