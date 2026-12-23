@@ -392,7 +392,7 @@ impl World {
         let (to, at) = match &placed {
             Some((on, by)) => (
                 on.as_str(),
-                at.or_else(|| self.placed_arrival(to, &from, *by)),
+                at.or_else(|| self.placed_arrival(to, &from, (on, *by))),
             ),
             None => (to, at),
         };

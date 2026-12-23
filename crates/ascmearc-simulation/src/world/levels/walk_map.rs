@@ -99,16 +99,21 @@ impl World {
         self.make_surface().then_some(c)
     }
 
-    /// Where the way up from level `from` comes out in hand-made level `to`, stamped in the surface
-    /// with its top-left cell at `origin`: on its stairs that lead down to `from`, else at the
-    /// level's player start; `None` (the travel's own rule) if neither is there.
-    pub(super) fn placed_arrival(&self, to: &str, from: &str, origin: Pos) -> Option<Pos> {
-        let surface = self.state.levels.get(SURFACE)?;
-        let back = (surface.stairs())
+    /// Where the way up from level `from` comes out in hand-made level `to`, stamped in the world
+    /// level `on` with its top-left cell at `by`: on its stairs that lead down to `from`, else at
+    /// the level's player start; `None` (the travel's own rule) if neither is there.
+    pub(super) fn placed_arrival(
+        &self,
+        to: &str,
+        from: &str,
+        (on, by): (&str, Pos),
+    ) -> Option<Pos> {
+        let world = self.state.levels.get(on)?;
+        let back = (world.stairs())
             .find(|s| s.to.as_deref() == Some(from))
             .map(|s| s.pos);
-        let start = (self.content.level(to)?.player_start)
-            .map(|p| Pos::new(origin.x + p.x, origin.y + p.y));
+        let start =
+            (self.content.level(to)?.player_start).map(|p| Pos::new(by.x + p.x, by.y + p.y));
         back.or(start)
     }
 

@@ -237,6 +237,19 @@ fn travel_to_a_stamped_level_arrives_in_its_square() {
     assert!(w.player_pos().chebyshev(start) <= 1, "{:?}", w.player_pos());
 }
 
+#[test]
+fn a_stamped_levels_hidden_location_goes_by_its_own_maps_name() {
+    let table = "campaigns/ascmearc/levels/ceaptun.toml";
+    let hidden = r#""x" = { terrain = "grass", hidden = { id = "hollow", terrain = "cellar_stairs", to = "ceaptun_cellar_01", name = "the Hollow" } }"#;
+    let scene = scene("").edit(table, r#""x" = "dead_tree""#, hidden);
+    let mut w = ascmearc_at(scene.world_of("ascmearc"), CEAPTUN);
+    let (at, _) = (w.content.hidden_location("ascmearc", "hollow")).expect("hidden");
+    run(&mut w, "reveal:hollow");
+    let link = (w.state.current().stairs_at(in_town(&w, at))).expect("the way down");
+    let name = crate::content::place_word::hidden("ceaptun", "hollow");
+    assert_eq!(link.name, Some(name.into()));
+}
+
 /// An aristocrat's run of the Ascmearc: the Stipend from level one.
 fn aristocrat() -> World {
     let spec: crate::character::CharacterSpec = "human,aristocrat".parse().expect("a character");
