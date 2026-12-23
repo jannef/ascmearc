@@ -312,7 +312,10 @@ fn sheen_lit(color: vec3<f32>, light: vec3<f32>, amount: f32) -> vec3<f32> {
 }
 
 // How high a point light burns, in cells: a thing as tall or taller casts to the light's reach.
-const LIGHT_HEIGHT: f32 = 1.5;
+const LIGHT_HEIGHT: f32 = 2.0;
+// The most of a light its shadow takes, at the thing's foot, less along it to none at its tip: a
+// flame is wide, and the ground gives some of its light back.
+const SHADE_MOST: f32 = 0.66;
 // The most reads along a light's way over one thing's cell.
 const INK_STEPS: i32 = 40;
 // The least way between two of them, in cell widths: half a thin glyph's stroke.
@@ -355,11 +358,16 @@ fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: 
     let slot = slot_of(standing_slot(draw_cell(cell - vec2(LIGHT_MARGIN))), params.atlas_columns);
     let from_corner = start - vec2<f32>(cell);
     let long = length(d);
-    // A cell of the way to the thing gives so many of shadow behind it; none reaches this far where
-    // even the far end of its cell's does not.
+    // How far past the thing's middle the point is, of the shadow's length: a cell of the way from
+    // the light to the thing gives so many of shadow. On the thing's own cell only what lies behind
+    // it is shaded, not the ground within its glyph.
     let reach = (tall - stands) / max(LIGHT_HEIGHT - tall, 1e-3);
-    let ground = select(1.0, 1.0 - stands / tall, leave >= 1.0);
-    if ground <= 0.0 || (1.0 - leave * (1.0 + reach)) * long > PENUMBRA_MOST {
+    let to_middle = dot(vec2(0.5) - from_corner, d) / long;
+    let past = long - to_middle;
+    let own = select(1.0, smoothstep(0.2, 0.5, past), leave >= 1.0);
+    let along = max(past, 0.0) / max(reach * to_middle, 1e-6);
+    let deep = SHADE_MOST * own * (1.0 - along * along);
+    if deep <= 0.0 {
         return 1.0;
     }
     let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
@@ -379,8 +387,7 @@ fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: 
     // The way's length in cell widths, and what a width off the way is across it, in cells.
     let widths = max(length(d * aspect), 1e-6);
     let across = length(d.yx / aspect) / long;
-    // How far the point is from being shaded, 1 in full light and -1 in full shadow: past the
-    // shadow's side and past its tip, softer the longer the shadow is for its thing's height.
+    // How far past the shadow's side the point is, 1 in full light and -1 in full shadow.
     var lit = 1.0;
     var t = enter;
     for (var i = 0; i <= INK_STEPS && lit > -1.0; i++) {
@@ -391,14 +398,12 @@ fn ink_kept(cell: vec2<i32>, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: 
             let away = abs(at - vec2(0.5)) * aspect;
             off = min(off, min(length(vec2(near.x, away.y)), length(vec2(away.x, near.y))) - JOIN_WIDE);
         }
-        let behind = (1.0 - t) * long;
-        let soft = widened(behind, 1.0);
         let aside = off * across / max(t, 1e-3);
-        lit = min(lit, max(aside / select(soft, INK_DEEP, aside < 0.0), (behind - reach * t * long) / (soft * (1.0 + reach))));
+        lit = min(lit, aside / select(widened((1.0 - t) * long, 1.0), INK_DEEP, aside < 0.0));
         if t >= leave {
             break;
         }
         t = min(t + max(off, INK_STRIDE) / widths, leave);
     }
-    return 1.0 - ground * smoothstep(-1.0, 1.0, -lit);
+    return 1.0 - deep * smoothstep(-1.0, 1.0, -lit);
 }

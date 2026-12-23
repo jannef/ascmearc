@@ -188,6 +188,7 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
     let delta = select(1.0 / abs(d), vec2(1e30), none);
     var leaving = (light_flags(cell) & BLOCKS) != 0u;
     var kept = 1.0;
+    var shaped = 1.0;
     for (var i = 0; i < MAX_STEPS; i++) {
         if all(cell == end) {
             return kept;
@@ -210,10 +211,8 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
         let flags = light_flags(cell);
         if walls && stands >= 0.0 && (flags & FOOTPRINT) != 0u {
             leaving = false;
-            kept *= ink_kept(cell, start, d, enter, min(min(t.x, t.y), 1.0));
-            if kept <= 0.0 {
-                return 0.0;
-            }
+            // One light's shadows on each other are no darker than the darkest.
+            shaped = min(shaped, ink_kept(cell, start, d, enter, min(min(t.x, t.y), 1.0)));
         } else if walls && !last {
             if (flags & BLOCKS) == 0u {
                 leaving = false;
@@ -222,11 +221,11 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
             }
         }
         if last {
-            return kept;
+            return kept * shaped;
         }
         if casters && (flags & CASTER) != 0u {
             kept *= caster_keep(distance(vec2<f32>(cell) + 0.5, stop));
         }
     }
-    return kept;
+    return kept * shaped;
 }

@@ -665,10 +665,10 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
     }
 }
 
-/// The caster `ink` at the bottom, 3 cells tall, known to stop light and to have a shape, on dark
+/// The caster `ink` at the bottom, `quarters` of a cell tall, known to stop light and to have a shape, on dark
 /// ground under a torch far south of it.
-fn by_a_torch(ink: &[u8]) -> Option<Vec<u8>> {
-    drawn_with(ink, (BOTTOM, 12), [0.0; 2], |frame| {
+fn by_a_torch(ink: &[u8], quarters: u8) -> Option<Vec<u8>> {
+    drawn_with(ink, (BOTTOM, quarters), [0.0; 2], |frame| {
         let light = frame.light.as_mut().expect("light");
         // `BLOCKS` and `FOOTPRINT`.
         light.flags[(4 * ((BOTTOM[1] + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
@@ -689,10 +689,11 @@ fn by_a_torch(ink: &[u8]) -> Option<Vec<u8>> {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_casts_its_inks_shape_from_a_torch_too() {
-    let (Some(bar), Some(u), Some(block)) = (
-        by_a_torch(&bar()),
-        by_a_torch(&letter_u()),
-        by_a_torch(&its_box()),
+    let (Some(bar), Some(low), Some(u), Some(block)) = (
+        by_a_torch(&bar(), 12),
+        by_a_torch(&bar(), 4),
+        by_a_torch(&letter_u(), 12),
+        by_a_torch(&its_box(), 12),
     ) else {
         return;
     };
@@ -706,4 +707,9 @@ fn a_thing_casts_its_inks_shape_from_a_torch_too() {
         let (hollow, whole) = (red(&u, x, 25), red(&block, x, 25));
         assert!(hollow.abs_diff(whole) <= 2, "at {x}: {hollow}, {whole}");
     }
+    // The ground within it, behind its foot, is lit.
+    assert!(red(&u, 15, 33) + 10 > red(&bar, 17, 33));
+    // A low thing's shadow lightens along its length.
+    let taken = |y| red(&low, 17, y) - red(&low, 12, y);
+    assert!(taken(25) > taken(5) + 10, "{} to {}", taken(25), taken(5));
 }
