@@ -6,15 +6,15 @@
 //! then down, its taps taken in linear-filtered pairs. Nothing is tonemapped: every colour within
 //! display range stays exactly as it was drawn, and only what glows gains a halo.
 //!
-//! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to the
-//! screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos, all of it
-//! read where the warp ([`Post::warp`](ascmearc_engine::Post)) moves it. The halos show only over
-//! the map's cells in sight and off the map: the LOS mask (`sight.wgsl`), applied there, after
-//! everything that blurs, so no halo reaches a cell the player does not see. Each term is neutral
-//! when nothing glows (an exposure of exactly 1, halos of 0), so such a frame is the same picture
-//! as without bloom. The UI is not in the scene: it is drawn over the screen, in the same format
-//! the scene was, so neither term touches it, and the screen then goes to the output (`screen.rs`,
-//! whose texture it is).
+//! The halos are added in the **screen pass** (`composite`), one triangle from the scene to the
+//! output, or to the screen (`screen.rs`) when something reads it back: the scene times the
+//! exposure ([`exposure`](super::exposure)), then the halos, all of it read where the warp
+//! ([`Post::warp`](ascmearc_engine::Post)) moves it. The halos show only over the map's cells in
+//! sight and off the map: the LOS mask (`sight.wgsl`), applied there, after everything that blurs,
+//! so no halo reaches a cell the player does not see. Each term is neutral when nothing glows (an
+//! exposure of exactly 1, halos of 0), so such a frame is the same picture as without bloom. The
+//! UI is not in the scene: it is drawn over the output, so neither term touches it. With bloom off
+//! and a warp set the screen pass runs alone, for the warp.
 //!
 //! Two halos and not one: a thin, very bright line (a lightning bolt) lights the wide one only a
 //! little, its light spread thin over a broad blur, so it keeps a crisp core with a close, faint
@@ -33,7 +33,7 @@ use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{EXPOSURE_FORMAT, HDR_FORMAT, Pipelines};
 use super::store::Uniform;
-use super::{BLACK, attachment, begin};
+use super::{BLACK, attachment, begin, cover};
 use ascmearc_engine::Warp;
 
 /// Colours up to this bloom nothing: display white. Mirrored in `bloom.wgsl`.
@@ -81,7 +81,7 @@ pub fn blur_size(sigma: f32, cell_height: f32, scale: f32) -> (f32, u32) {
 #[derive(Debug)]
 pub(super) struct Pass {
     pub params: Uniform,
-    group: wgpu::BindGroup,
+    pub group: wgpu::BindGroup,
 }
 
 /// A compute step of `bloom.wgsl` into a smaller target: what a pass has, and the target.
@@ -125,8 +125,7 @@ pub(super) fn view(texture: &wgpu::Texture) -> wgpu::TextureView {
 }
 
 /// The textures bloom draws through, for one size of output, and its passes: the halos', the
-/// exposure's ([`exposure`](super::exposure)), and the screen pass, into the screen
-/// ([`Screen`](super::screen::Screen)).
+/// exposure's ([`exposure`](super::exposure)), and the screen pass.
 #[derive(Debug)]
 pub(super) struct Bloom {
     size: [u32; 2],
@@ -147,7 +146,8 @@ pub(super) struct Bloom {
     /// This frame's, as the adapt pass's target.
     next: wgpu::TextureView,
     adapt: Pass,
-    composite: Pass,
+    /// The screen pass, which the renderer draws.
+    pub composite: Pass,
 }
 
 /// The exposure's measure is averaged down until it is at most this many texels a side, then
@@ -249,52 +249,57 @@ impl Bloom {
 
     /// The passes' parameters for a frame: the map's cells `cell_height` pixels tall, the
     /// screen read where `warp` moves it, and the exposure's step at `rates`
-    /// ([`exposure::rates`](super::exposure::rates)). Before [`Bloom::run`].
+    /// ([`exposure::rates`](super::exposure::rates)). Without `bloom` only the screen
+    /// pass's, with no halos and an exposure of 1: the scene, read where `warp` moves it.
     pub(super) fn write(
         &mut self,
         gpu: &Gpu,
+        bloom: bool,
         cell_height: f32,
         rates: [f32; 2],
         warp: Option<&Warp>,
     ) {
         let texel = |size: [u32; 2]| size.map(|side| 1.0 / side as f32);
+        let none = [0.0; 2];
+        let (gain, least) = if bloom {
+            ([BLOOM_GAIN, BLOOM_WIDE_GAIN], 0.0)
+        } else {
+            (none, 1.0)
+        };
+        let params = bytes::composite(texel(self.size), none, (1.0, 0), gain, none, least, warp);
+        self.composite.params.write(gpu, &params);
+        if !bloom {
+            return;
+        }
         let [u, v] = texel(self.half);
         let [s, t] = texel(self.quarter);
-        let write = |pass: &mut Pass, texel, step, (sigma, reach), gain| {
-            let params = bytes::bloom(texel, step, sigma, reach, gain, rates);
+        let write = |pass: &mut Pass, texel, step, blur| {
+            let params = bytes::bloom(texel, step, blur, rates);
             pass.params.write(gpu, &params);
         };
         let tight = blur_size(BLOOM_SIGMA, cell_height, TIGHT_SCALE);
         let wide = blur_size(BLOOM_WIDE_SIGMA, cell_height, WIDE_SCALE);
-        let none = [0.0; 2];
-        write(&mut self.bright.pass, [u, v], none, tight, none);
-        write(&mut self.blurs[0].pass, [u, v], [u, 0.0], tight, none);
-        write(&mut self.blurs[1].pass, [u, v], [0.0, v], tight, none);
-        write(&mut self.blurs[2].pass, [s, t], none, (1.0, 0), none);
-        write(&mut self.blurs[3].pass, [s, t], [s, 0.0], wide, none);
-        write(&mut self.blurs[4].pass, [s, t], [0.0, t], wide, none);
+        write(&mut self.bright.pass, [u, v], none, tight);
+        write(&mut self.blurs[0].pass, [u, v], [u, 0.0], tight);
+        write(&mut self.blurs[1].pass, [u, v], [0.0, v], tight);
+        write(&mut self.blurs[2].pass, [s, t], none, (1.0, 0));
+        write(&mut self.blurs[3].pass, [s, t], [s, 0.0], wide);
+        write(&mut self.blurs[4].pass, [s, t], [0.0, t], wide);
         let mut source = self.quarter;
         for (size, step) in &mut self.reduces {
-            write(&mut step.pass, texel(*size), texel(source), tight, none);
+            write(&mut step.pass, texel(*size), texel(source), tight);
             source = *size;
         }
-        write(&mut self.adapt, [1.0; 2], none, tight, none);
-        let gain = [BLOOM_GAIN, BLOOM_WIDE_GAIN];
-        let (sigma, reach) = tight;
-        let params = bytes::composite(texel(self.size), none, sigma, reach, gain, rates, warp);
-        self.composite.params.write(gpu, &params);
+        write(&mut self.adapt, [1.0; 2], none, tight);
     }
 
-    /// The passes after the scene was drawn into [`Bloom::scene`], at the parameters
-    /// [`Bloom::write`] gave them, the halos kept to the map's cells in sight by `sight` (the
-    /// LOS mask's group): the result goes to `screen`.
+    /// The halos and the exposure of the scene drawn into [`Bloom::scene`], for the screen pass, at
+    /// the parameters [`Bloom::write`] gave them.
     pub(super) fn run(
         &self,
         pipelines: &Pipelines,
         encoder: &mut wgpu::CommandEncoder,
         frame: &wgpu::BindGroup,
-        screen: &wgpu::TextureView,
-        sight: &wgpu::BindGroup,
     ) {
         {
             let mut halos = Step::begin(encoder, frame);
@@ -306,9 +311,10 @@ impl Bloom {
                 reduce.run(&mut halos, &pipelines.reduce);
             }
         }
-        (self.adapt).draw(encoder, &pipelines.adapt, frame, &self.next);
-        let composite = &pipelines.composite;
-        (self.composite).draw_with(encoder, composite, frame, screen, Some(sight));
+        let next = attachment(&self.next, BLACK);
+        let mut adapt = begin(encoder, "exposure adapt", next, frame);
+        cover(&mut adapt, &pipelines.adapt, &self.adapt.group);
+        drop(adapt);
         // This frame's exposure is the next one's last.
         let [last, next] = &self.exposure;
         encoder.copy_texture_to_texture(next.as_image_copy(), last.as_image_copy(), next.size());
@@ -366,7 +372,7 @@ impl Pass {
         let params = Uniform::new(
             &gpu.device,
             label,
-            &bytes::bloom([0.0; 2], [0.0; 2], 1.0, 0, [0.0; 2], [1.0; 2]),
+            &bytes::bloom([0.0; 2], [0.0; 2], (1.0, 0), [1.0; 2]),
         );
         let [scene, read, wide, exposure] = views.map(wgpu::BindingResource::TextureView);
         let group = super::group(
@@ -382,36 +388,6 @@ impl Pass {
             ],
         );
         Pass { params, group }
-    }
-
-    /// One triangle over `target`.
-    pub(super) fn draw(
-        &self,
-        encoder: &mut wgpu::CommandEncoder,
-        pipeline: &wgpu::RenderPipeline,
-        frame: &wgpu::BindGroup,
-        target: &wgpu::TextureView,
-    ) {
-        self.draw_with(encoder, pipeline, frame, target, None);
-    }
-
-    /// One triangle over `target`, with the screen pass's LOS mask (`sight`, group 2) when the
-    /// pipeline reads one.
-    pub(super) fn draw_with(
-        &self,
-        encoder: &mut wgpu::CommandEncoder,
-        pipeline: &wgpu::RenderPipeline,
-        frame: &wgpu::BindGroup,
-        target: &wgpu::TextureView,
-        sight: Option<&wgpu::BindGroup>,
-    ) {
-        let mut draw = begin(encoder, "bloom", attachment(target, BLACK), frame);
-        draw.set_pipeline(pipeline);
-        draw.set_bind_group(1, &self.group, &[]);
-        if let Some(sight) = sight {
-            draw.set_bind_group(2, sight, &[]);
-        }
-        draw.draw(0..3, 0..1);
     }
 }
 
