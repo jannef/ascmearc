@@ -7,11 +7,11 @@
 //! comes out in the nearest of the ways walked to from the arrival without a key or a search; on a
 //! floor that is `one_way`, no nearer the arrival than that staircase stood, so it is no short cut;
 //! and where the map hides its way to the other place (Gimmwīc's slab), behind that cell, which
-//! stays shut. It goes the cheapest way, never through a vault, and breaks the wall of what it
-//! passes only where there is no way round.
+//! stays shut. It goes the cheapest way, and breaks into what it passes, or a vault, only where there
+//! is no way round: as the staircase was walked to, there is always a way.
 
 use super::plan::Plan;
-use super::{Palette, Terrain};
+use super::{GenError, Palette, Terrain};
 use crate::chunk::{CHUNK, chunks_of};
 use crate::content::{Content, Placement};
 use crate::geom::{Dir, Pos};
@@ -19,19 +19,21 @@ use crate::grid::Grid;
 use ascmearc_floors::search::{cheapest_path, distances, flood};
 
 /// What a cell costs the tunnel over plain rock's 1: a bend, lava or water, and a cell beside a way
-/// or in the line between the chunks.
+/// or in the line between the chunks. And what it cuts through last of all: a way it does not join, a
+/// vault, a light, a feature.
 const BEND: u32 = 4;
 const WET: u32 = 12;
 const BESIDE: u32 = 100;
+const THROUGH: u32 = 1_000_000;
 
 /// Opens the half of each of `plan`'s passages that the place `terrain` is, lying at `place`,
-/// carves. Returns the tunnels' cells outside its map, on the world's grid, for the rock round it;
-/// `None` if one finds no way.
+/// carves. Returns the tunnels' cells outside its map, on the world's grid, for the rock round it.
 pub fn open(
     content: &Content,
     terrain: &mut Terrain,
     (plan, place): (&Plan, &Placement),
-) -> Option<Vec<Pos>> {
+) -> Result<Vec<Pos>, GenError> {
+    let pal = Palette::resolve(content)?;
     let id = terrain.id().to_owned();
     let mut outside = Vec::new();
     for passage in &plan.passages {
@@ -41,19 +43,21 @@ pub fn open(
             [_, true] => (passage.cells.1, ends[0]),
             _ => continue,
         };
-        outside.extend(tunnel(content, terrain, place, (line, to))?);
+        let cells = tunnel((content, &pal), terrain, place, (line, to));
+        let none = || GenError::Content(format!("`{id}` keeps no way to `{to}` for its tunnel"));
+        outside.extend(cells.ok_or_else(none)?);
     }
-    Some(outside)
+    Ok(outside)
 }
 
-/// [`open`] for the passage to place `to` that crosses at `line`.
+/// [`open`] for the passage to place `to` that crosses at `line`; `None` if the map has neither a
+/// staircase nor a hidden way there.
 fn tunnel(
-    content: &Content,
+    (content, pal): (&Content, &Palette),
     terrain: &mut Terrain,
     place: &Placement,
     (line, to): (Pos, &str),
 ) -> Option<Vec<Pos>> {
-    let pal = Palette::resolve(content).ok()?;
     let one_way = (content.branch_level(terrain.id()))
         .and_then(|(def, depth)| def.plan(depth))
         .is_some_and(|plan| plan.generator.is_one_way());
@@ -75,8 +79,9 @@ fn tunnel(
     let map = &level.terrain;
     let plain = |p: Pos| (map.get(p)).is_some_and(|t| content.terrain(*t).is_plain_ground());
     let ways = level.ways(content);
-    let joins: Grid<bool> = match (stair, level.player_start) {
-        (Some(at), Some(start)) => {
+    let joins: Grid<bool> = match stair {
+        Some(at) => {
+            let start = level.player_start.unwrap_or(at);
             let walk = distances(mw, mh, [start], |p| ways.unlocked(p));
             let least = if one_way { walk[at] } else { 0 };
             let joins = |(p, d): (Pos, &u32)| {
@@ -84,11 +89,9 @@ fn tunnel(
             };
             Grid::from_vec(mw, mh, walk.iter().map(joins).collect())
         }
-        _ => {
-            // It goes by the other place's branch.
-            let (branch, _) = content.branch_level(to)?;
-            let slab =
-                (level.hidden.iter()).find_map(|(p, h)| (h.id == branch.id).then_some(*p))?;
+        None => {
+            let mut hidden = level.hidden.iter();
+            let slab = hidden.find_map(|(p, h)| (h.to.as_deref() == Some(to)).then_some(*p))?;
             flood(mw, mh, [slab], |p| p == slab)
         }
     };
@@ -99,8 +102,9 @@ fn tunnel(
         if joined(p) {
             return Some(1);
         }
-        if ways.passable(p) || is_in(stamped, p) || level.lights.contains_key(&p) {
-            return None;
+        let feature = inside.is_some_and(|t| t.stands_on_ground());
+        if ways.passable(p) || is_in(stamped, p) || level.lights.contains_key(&p) || feature {
+            return Some(THROUGH);
         }
         let wet = inside.is_some_and(|t| t.transparent);
         let on_line = at.x == 0 || at.y == 0 || at.x == w - 1 || at.y == h - 1;
@@ -110,9 +114,11 @@ fn tunnel(
     let start = Pos::new(line.x - corner.x, line.y - corner.y);
     let mut path = cheapest_path(w, h, &[(start, 0)], cost, |p| joined(on_map(p)), BEND)?;
     path.pop();
+    path.retain(|at| !ways.passable(on_map(*at)));
     let mut outside = Vec::new();
     for at in path {
         let p = on_map(at);
+        level.lights.remove(&p);
         if !level.terrain.set(p, pal.floor) {
             outside.push(Pos::new(corner.x + at.x, corner.y + at.y));
         }

@@ -108,7 +108,7 @@ map = '''
 # a floor of its own (data/dungeons/skeul_hir.toml, whose `bottom` this town is), whose top comes
 # out on Lytelscræf 2 (data/dungeons/lytelscraef.toml), on a cell that level's generation picks; the
 # one reveal opens both ends.
-"H" = { terrain = "wall", hidden = { id = "skeul_hir", terrain = "stairs_up", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab swings up on a stair climbing steep into the dark: the Skeul Hir." } }
+"H" = { terrain = "wall", hidden = { id = "skeul_hir", terrain = "stairs_up", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab in the west wall swings open on a stair climbing steep into the dark: the Skeul Hir." } }
 
 # The Glimmering, walls and door included, is a sanctuary (data/room_effects/).
 [[room]]

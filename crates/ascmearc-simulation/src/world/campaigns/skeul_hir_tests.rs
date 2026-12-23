@@ -1,11 +1,11 @@
 //! The Skeul Hir: the deep gnomes' old long stair from Gimmwīc's arrival cave up
 //! to Lytelscræf 2, a hidden way with two ends (`world/levels/reveal.rs`, `mapgen/hidden.rs`) and
 //! a floor of its own between them (`skeul_hir:1`, a passage whose `bottom` is Gimmwīc and whose
-//! `above` is Lytelscræf 2). The one end is plain wall and the other plain floor until Headman Peran
-//! gives the moot's answer (`gnome_reply`); then Gimmwīc's is stairs up and Lytelscræf 2's stairs down, each leading to
-//! the stair's floor, whose `>` leads down to the town and `<` up to Lytelscræf 2 however it was
-//! entered. Lytelscræf 2 keeps its end on the cell its own generation picks, the same for the
-//! same seed, whether the floor was made before the reveal or after.
+//! `above` is Lytelscræf 2). The one end is plain wall and the other plain floor until Headman
+//! Peran gives the moot's answer (`gnome_reply`); then Gimmwīc's is stairs up and Lytelscræf 2's
+//! stairs down, each leading to the stair's floor, whose `>` leads down to the town and `<` up to
+//! Lytelscræf 2 however it was entered. Lytelscræf 2 keeps its end on the cell its own generation
+//! picks, the same for the same seed, whether the floor was made before the reveal or after.
 
 use crate::content::{StairsDir, StairsLink};
 use crate::test_support::{
