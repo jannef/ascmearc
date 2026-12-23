@@ -106,7 +106,11 @@ which is the path reduced effects take, to the byte.
   fade never changes which cells are lit. Light does not bounce (#3373).
 - **Dynamic light is never brighter than basic light** (`settings/lighting.rs`): a light lights
   only the cells the game says it reaches, and its 2D shadows stop at walls the player knows.
-  The two modes agree at every open cell's centre while every light is steady.
+  The two modes agree at every open cell's centre while every light is steady, but in the shadow
+  of a thing with a shape (`shadow` other than `box`): a light shines past its ink
+  (`shape.wgsl`'s `ink_kept`), on cells the game leaves without it too, where the player sees
+  every cell on the way. The shadow has the sky's edge, joins, and heights; a thing not seen
+  keeps the whole cells, and nothing of it shows.
 - **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
   has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls

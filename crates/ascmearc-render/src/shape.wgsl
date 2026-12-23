@@ -314,7 +314,7 @@ fn sheen_lit(color: vec3<f32>, light: vec3<f32>, amount: f32) -> vec3<f32> {
 // How high a point light burns, in cells: a thing as tall or taller casts to the light's reach.
 const LIGHT_HEIGHT: f32 = 1.5;
 // The most reads along a light's way over one thing's cell.
-const INK_STEPS: i32 = 16;
+const INK_STEPS: i32 = 10;
 // How deep in a shadow, in cells, no light is left: less than half a glyph's stroke, so a ring or
 // an arch casts the whole of its width, as from the sky.
 const INK_DEEP: f32 = 0.03;
@@ -345,18 +345,21 @@ fn ink_top(t: vec2<i32>, at: vec2<f32>) -> f32 {
 // The share of a light at `start` that the thing on light grid cell `cell` leaves the point `d`
 // from it, whose way crosses the cell between the shares `enter` and `leave` of `d`: its glyph's ink
 // is a footprint stood up as tall as it is, as for the sky's shadows (`sky_shadow.wgsl`), so its
-// shadow has their edge and ends where the light clears its top (none falls on ink as high). The way is followed through the
-// glyph's distance field, in strides as long as the ink is far.
+// shadow has their edge and ends where the light clears its top (none falls on ink as high). The
+// way is followed through the glyph's distance field, in strides as long as the ink is far.
 fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: f32, leave: f32) -> f32 {
     let solid = cell + vec2(SOLID_MARGIN - LIGHT_MARGIN);
     let tall = f32(cast_quarters(solid)) / 4.0;
     let slot = slot_of(standing_slot(draw_cell(cell - vec2(LIGHT_MARGIN))), params.atlas_columns);
     let from_corner = start - vec2<f32>(cell);
+    let long = length(d);
+    // A cell of the way to the thing gives so many of shadow behind it; none reaches this far where
+    // even the far end of its cell's does not.
+    let reach = (tall - max(stands, 0.0)) / max(LIGHT_HEIGHT - tall, 1e-3);
     let ground = select(1.0, 1.0 - stands / tall, leave >= 1.0);
-    if ground <= 0.0 {
+    if ground <= 0.0 || (1.0 - leave * (1.0 + reach)) * long > PENUMBRA_MOST {
         return 1.0;
     }
-    let long = length(d);
     let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
     // Plants side by side, or a fence's lengths, cast one shadow, with no light through the gap
     // between their inks: a bar joins them, from the cell's middle to its sides.
@@ -390,8 +393,7 @@ fn ink_kept(cell: vec2<i32>, flags: u32, start: vec2<f32>, d: vec2<f32>, enter: 
         let behind = (1.0 - t) * long;
         let soft = widened(behind, 1.0);
         let aside = off * across / max(t, 1e-3);
-        let tip = (tall - max(stands, 0.0)) * t * long / max(LIGHT_HEIGHT - tall, 1e-3);
-        lit = min(lit, max(aside / select(soft, INK_DEEP, aside < 0.0), (behind - tip) / soft));
+        lit = min(lit, max(aside / select(soft, INK_DEEP, aside < 0.0), (behind - reach * t * long) / soft));
         if t >= leave {
             break;
         }

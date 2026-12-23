@@ -664,3 +664,46 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
         assert!(resized.contains(&255), "{name}, resized");
     }
 }
+
+/// The caster `ink` at the bottom, 3 cells tall, known to stop light and to have a shape, on dark
+/// ground under a torch far south of it.
+fn by_a_torch(ink: &[u8]) -> Option<Vec<u8>> {
+    drawn_with(ink, (BOTTOM, 12), [0.0; 2], |frame| {
+        let light = frame.light.as_mut().expect("light");
+        // `BLOCKS` and `FOOTPRINT`.
+        light.flags[(4 * ((BOTTOM[1] + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
+        let cells = light.cells.as_mut().expect("cells");
+        (cells.sky, cells.reach) = (None, None);
+        let params = &mut frame.light_params;
+        params.mode = LightMode::Dynamic;
+        params.lights = vec![PointLight {
+            at: [2.5, 9.0],
+            reach2: 200.0,
+            rgb: [0.8; 3],
+            fade: 1.0,
+            ..PointLight::default()
+        }];
+    })
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_casts_its_inks_shape_from_a_torch_too() {
+    let (Some(bar), Some(u), Some(block)) = (
+        by_a_torch(&bar()),
+        by_a_torch(&letter_u()),
+        by_a_torch(&its_box()),
+    ) else {
+        return;
+    };
+    // The cell north of the bar: under its shadow, and beside it.
+    let (shaded, lit) = (red(&bar, 12, 25), red(&bar, 17, 25));
+    assert!(shaded + 40 < lit, "shaded {shaded}, beside {lit}");
+    // Its own ink takes the light, as does the ground south of it.
+    assert!(red(&bar, 12, 34) + 10 > lit && red(&bar, 12, 39) + 10 > lit);
+    // A hollow glyph casts its whole width, as from the sun.
+    for x in [11, 13, 15, 17, 18] {
+        let (hollow, whole) = (red(&u, x, 25), red(&block, x, 25));
+        assert!(hollow.abs_diff(whole) <= 2, "at {x}: {hollow}, {whole}");
+    }
+}
