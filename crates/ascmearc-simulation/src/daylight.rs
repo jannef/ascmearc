@@ -46,16 +46,29 @@ pub fn phase(sun: &Sun) -> DayPhase {
     }
 }
 
+/// The cells daylight adds to [`SIGHT_NIGHT`]: one less for each degree the sun sinks through
+/// twilight, so dusk never jumps.
+fn daylight_cells(sun: &Sun) -> i32 {
+    let above = i32::from(sun.elevation - CIVIL_TWILIGHT).max(0);
+    // Rounded up: all of the day's with the sun above the horizon, the night's only after dusk.
+    ((above + TENTHS_PER_CELL - 1) / TENTHS_PER_CELL).min(SIGHT_DAY - SIGHT_NIGHT)
+}
+
+/// The cells of a gift that adds `by_day` to overworld sight by day and `by_night` at night: in
+/// twilight, between the two as the daylight is.
+pub fn gift_sight(sun: &Sun, by_day: i32, by_night: i32) -> i32 {
+    let (day, all) = (daylight_cells(sun), SIGHT_DAY - SIGHT_NIGHT);
+    (by_day * day + by_night * (all - day)) / all
+}
+
 /// How far the player sees on the overworld under `sun` (line of sight within this radius) with
 /// `moonlight` (the moons' light on open ground through the clouds,
 /// [`crate::light::Sky::moonlight`]) and the weather taking `lost` cells away
-/// ([`crate::content::WeatherDef::sight`]): as far as the daylight allows, a cell less for each
-/// degree the sun sinks through twilight, so dusk never jumps; at night farther the brighter the moonlight, up to [`SIGHT_MOONLIT`]; then rain takes its
-/// cells, but never below [`SIGHT_NIGHT`].
+/// ([`crate::content::WeatherDef::sight`]): as far as the daylight allows ([`daylight_cells`]), at
+/// night farther the brighter the moonlight, up to [`SIGHT_MOONLIT`]; then rain takes its cells,
+/// but never below [`SIGHT_NIGHT`].
 pub fn overworld_sight(sun: &Sun, moonlight: Light, lost: u8) -> i32 {
-    let above = i32::from(sun.elevation - CIVIL_TWILIGHT).max(0);
-    // Rounded up: all of the day's with the sun above the horizon, the night's only after dusk.
-    let by_day = (SIGHT_NIGHT + (above + TENTHS_PER_CELL - 1) / TENTHS_PER_CELL).min(SIGHT_DAY);
+    let by_day = SIGHT_NIGHT + daylight_cells(sun);
     let by_moon = SIGHT_NIGHT + i32::from(moonlight.luma() / MOONLIGHT_PER_CELL);
     let clear = by_day.max(by_moon.min(SIGHT_MOONLIT));
     (clear - i32::from(lost)).max(SIGHT_NIGHT)
@@ -122,6 +135,18 @@ mod tests {
         ] {
             let sight = overworld_sight(&sun(elevation), Light::DARK, 0);
             assert_eq!(sight, cells, "{elevation}");
+        }
+    }
+
+    #[test]
+    fn a_sight_gift_passes_from_day_to_night_a_cell_at_a_time() {
+        for (by_day, by_night) in [(2, 1), (-1, 3), (-2, 0), (-1, 5)] {
+            let gift = |e| gift_sight(&sun(e), by_day, by_night);
+            assert_eq!((gift(1), gift(-60)), (by_day, by_night));
+            for e in -70..10 {
+                let (low, high) = (gift(e), gift(e + 1));
+                assert!((high - low).abs() <= 1, "{e}: {low} to {high}");
+            }
         }
     }
 
