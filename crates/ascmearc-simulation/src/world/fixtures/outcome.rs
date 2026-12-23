@@ -27,10 +27,11 @@ use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::stats::Stat;
+use crate::talent::MagicEffect;
 use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, TalentEffect, World};
 
 /// The hunger state `states` states better than `at` (or worse): never past Satiated, never into
 /// Starving; one already beyond them is left as is.
@@ -58,10 +59,16 @@ impl World {
         self.draw_in(table, kind)
     }
 
-    /// Whether `outcome` may befall the player: any but a bargain they have struck.
+    /// Whether `outcome` may befall the player: any but a bargain they have struck, and
+    /// Echo to one who knows no spell.
     fn may_befall(&self, outcome: &OutcomeDef) -> bool {
-        let held = |t| (self.state.player().rare().talents).has(&self.content.talents().get(t).id);
-        !outcome.effect.bargain.is_some_and(held)
+        let (me, content) = (self.state.player(), &self.content);
+        outcome.effect.bargain.is_none_or(|t| {
+            let bargain = content.talents().get(t);
+            let echoes = |e: &TalentEffect| matches!(e, TalentEffect::Magic(MagicEffect::Echoes));
+            !me.rare().talents.has(&bargain.id)
+                && (!bargain.effects.iter().any(echoes) || !me.known_spells(content).is_empty())
+        })
     }
 
     /// One of `table`'s outcomes of `kind` that may befall the player, by weight. `None` when none

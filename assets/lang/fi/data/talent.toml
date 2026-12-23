@@ -323,6 +323,9 @@ description = { text = "Vaikea sairastua: myrkky jättää sinut pikemmin, ja ka
 [early_mastery]
 description = { text = "Mitä asetaitosi ja taistelutyylisi opettavat, tulee sinulle kymmenen pistettä aiemmin.", of = "51d5af" }
 
+[echo]
+description = { text = "Jokainen loitsusi laukeaa kahdesti. Toinen valitsee kohteensa itse, ja se voi valita sinut.", of = "cfda11" }
+
 [elemental_ward]
 description = { text = "Karistat osan yhden alkuaineen vahingosta.", of = "2f465d" }
 

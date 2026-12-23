@@ -263,6 +263,8 @@ marked "altar", and cost none of your picks.
   and they take it doubled.
 - Death's debtor does not save you from the doom that comes with too many
   [profane gifts](profane-gifts.md).
+- Echo is only offered to someone who knows a [spell](magic.md). An echo asks for no
+  [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
 - The game can be won with any of them.
 
 ### The rite at an altar

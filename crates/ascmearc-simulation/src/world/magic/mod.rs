@@ -7,6 +7,7 @@ mod caster;
 mod concentration;
 mod corpse_spell;
 pub(in crate::world) mod decipher;
+mod echo;
 mod familiar_spell;
 pub(in crate::world) mod flash;
 mod forget;

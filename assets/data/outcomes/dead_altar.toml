@@ -5,7 +5,7 @@
 #
 # One prayer in six strikes a bargain, any of them alike: a talent of the `bargain` tree
 # (../talents/trees/195-bargain.toml), for life, never purely good or bad. One already struck is
-# never drawn. Messages stay vague: never a number.
+# never drawn, nor Echo for one who knows no spell. Messages stay vague: never a number.
 seconds = 60
 kinds = { boon = 3, nothing = 4, bane = 3, bargain = 2 }
 exhaust = 50
@@ -81,3 +81,11 @@ id = "never_hungry"
 weight = 1
 effect = { bargain = "never_hungry", becomes = "spent_altar" }
 message = "A cold hand reaches down your throat and closes on your hunger. You will never need food again, and no potion will find anything in you to work on."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "echo"
+weight = 1
+effect = { bargain = "echo", becomes = "spent_altar" }
+message = "Something repeats your prayer after you, word for word, in your own voice. It will repeat your spells too, and it does not care where they fall."

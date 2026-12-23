@@ -206,6 +206,7 @@ impl World {
                 // The spell's own marks, after its school's and its style's.
                 let marks = content.spell_rules().cast_marks;
                 self.mark_spell(spell, u32::from(marks));
+                self.echo_cast(&cast, events);
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
             self.after_cast(player, &cast, super::miscast::Aim::Player(target), events);
@@ -976,7 +977,8 @@ enum Pay {
     Flask,
     /// A unique's power, free (`unique_spell.rs`).
     Power,
-    /// The player's own spell again, by a miscast (`miscast.rs`): paid for already.
+    /// The player's own spell again, by a miscast (`miscast.rs`) or the bargain Echo (`echo.rs`):
+    /// paid for already.
     Echo,
 }
 
@@ -1089,7 +1091,8 @@ impl<'c> Cast<'c> {
         Self::settle(caster, content, spell, Pay::Creature)
     }
 
-    /// `caster`'s, the player's, own spell once more, by its miscast (`miscast.rs`).
+    /// `caster`'s, the player's, own spell once more, by its miscast (`miscast.rs`) or its
+    /// bargain (`echo.rs`).
     pub(super) fn echo(caster: &Actor, content: &Content, spell: (SpellId, &'c SpellData)) -> Self {
         Self::settle(caster, content, spell, Pay::Echo)
     }
