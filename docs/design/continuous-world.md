@@ -374,7 +374,7 @@ has to change is the few places that assume the level is small enough to scan or
 | Reaches of the level's size (`magic/corpse_spell.rs:226`, `people/escort_waits.rs:73`, `creatures/incorporeal.rs:88`, `levels/travel.rs:555`) | `max(width, height)` | level size | capped at focus |
 | Encounter placement (`levels/encounter_area.rs:96`) | the level's middle | one area | the chunk's middle |
 | Digging's edge (`crafting/dig.rs:79`) | every level edge unbreakable | level edge | the world's edge only |
-| Run to stairs (`world/turn/run_stairs.rs:68-81,163`) | Dijkstra over the perception's whole size | whole level | over remembered cells in focus |
+| Run to stairs (`world/turn/run_to.rs`) | Dijkstra over the perception's whole size | whole level | over remembered cells in focus |
 | Known leavings (`perception/view.rs:129`) | loops every cell | whole level | the loaded chunks |
 | Dumps (`dump/truth.rs`, `known.rs`, `map.rs`) | print the level | whole level | print focus (a `--window` layer) |
 | The client (25 width and height reads: camera, map screen, minimap) | the level's size | whole level | focus and remembered chunks |

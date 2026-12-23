@@ -3,4 +3,4 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  Open air. Far below: a dagger, on withered grass.
- Looking: direction keys move, Esc or l to stop.
+ Looking: direction keys move, Enter walks there, Esc or l to stop.

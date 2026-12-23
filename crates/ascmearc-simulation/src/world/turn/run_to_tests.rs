@@ -1,19 +1,21 @@
-//! Running to the stairs (`run_stairs.rs`): to the nearest by the walk, not the crow's
-//! flight; never to stairs the player has not found; stopped as a run is; refused, taking no
-//! time, with nothing to walk to.
+//! Running to a cell and to the stairs (`run_to.rs`): by the shortest walk the player knows,
+//! told by nothing they do not know; to the nearest stairs by that walk, not the crow's flight;
+//! stopped as a run is; refused, taking no time, with nowhere to walk to.
 
 use crate::test_support::{last_text as last, replays_and_saves, scene};
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
-/// (transparent, not walkable) at `F`, a secret door at `S`, an alarm trap the player knows of at `^` and a hidden one
-/// at `_`, stairs at `<` and `>` (to a level of their own).
+/// (transparent, not walkable) at `F`, a secret door at `S`, a chest at `C`, an alarm trap
+/// the player knows of at `^` and a hidden one at `_`, stairs at `<` and `>` (to a level of
+/// their own).
 fn world(map: &str) -> World {
     scene(map)
         .level("ambient = [200, 200, 200, 0]")
         .legend('k', "creature = \"kobold\"")
         .legend('F', "terrain = \"fence\"")
         .legend('S', "terrain = \"door_closed\", secret = true")
+        .legend('C', "terrain = \"chest\"")
         .legend('^', "trap = \"alarm\", known = true")
         .legend('_', "trap = \"alarm\"")
         .legend('>', "terrain = \"stairs_down\", to = \"test_below\"")
@@ -267,7 +269,8 @@ fn row_of_chunks(east: i32, stairs: (i32, i32)) -> World {
 
 fn toward_down(w: &World) -> Option<Dir> {
     let view = w.perception();
-    super::run_stairs::toward_stairs(&view, w.player_pos(), view.focus(), StairsDir::Down)
+    let stairs = super::run_to::stairs_toward(&view, StairsDir::Down)?;
+    view.way_to(stairs)?.first().copied()
 }
 
 #[test]
@@ -282,4 +285,191 @@ fn on_a_chunked_level_the_walk_to_the_stairs_crosses_chunk_lines_in_focus() {
 fn on_a_chunked_level_stairs_known_beyond_focus_are_not_walked_to() {
     let w = row_of_chunks(2, (20, 60));
     assert_eq!(toward_down(&w), None, "the walk holds focus only");
+}
+
+/// The cells of the way the player knows to `to`, their own left out; `None` for none.
+fn way(w: &World, to: Pos) -> Option<Vec<Pos>> {
+    let way = w.perception().way_to(to)?;
+    Some(w.player_pos().walk(&way).skip(1).collect())
+}
+
+/// Runs to `to` and gives the line said last, checking that no time passed and nothing moved.
+fn refused(w: &mut World, to: Pos) -> String {
+    let before = (w.player_pos(), w.state.turn, w.state.time);
+    w.apply(&Action::RunTo(to));
+    assert_eq!((w.player_pos(), w.state.turn, w.state.time), before);
+    last(w)
+}
+
+#[test]
+fn a_run_to_a_cell_walks_the_way_it_shows_and_replays() {
+    let mut w = world(PENNED);
+    let to = Pos::new(8, 1);
+    let shown = way(&w, to).expect("a way round the fences");
+    let mut walked = Vec::new();
+    w.start(&Action::RunTo(to));
+    walked.push(w.player_pos());
+    while w.run_pending() {
+        w.go_on();
+        walked.push(w.player_pos());
+    }
+    assert_eq!(walked, shown);
+    assert_eq!(w.player_pos(), to);
+    replays_and_saves(world(PENNED), "run:8,1 run:3,2");
+}
+
+#[test]
+fn a_run_ends_beside_what_stands_on_its_cell() {
+    let map = "\
+##########
+#@...F...#
+#....F...#
+#....+..C#
+##########
+";
+    let door = Pos::new(5, 3);
+    let mut w = world(map);
+    w.apply(&Action::RunTo(door));
+    assert_eq!(w.player_pos().chebyshev(door), 1);
+    assert!(w.state.current().is_closed_door(&w.content, door), "shut");
+    assert_eq!(refused(&mut w, door), "You need go no farther.");
+    // A chest, through the door, which is opened on the way.
+    let chest = Pos::new(8, 3);
+    w.apply(&Action::RunTo(chest));
+    assert_eq!(w.player_pos().chebyshev(chest), 1);
+}
+
+/// A hidden door, a hidden trap, and what lies out of sight leave the way, its absence, and
+/// what is said of that as they are without them.
+#[test]
+fn the_way_tells_nothing_the_player_does_not_know() {
+    // The fenced cells are seen; the room below is not, nor the short cut to them through it.
+    let hidden = "\
+############
+#@..._....F.#
+#.FFFFFFF.F.#
+#...........#
+###S########
+#...........#
+############
+";
+    let plain = hidden.replace('_', ".").replace('S', "#");
+    let (mut secret, mut open) = (world(hidden), world(&plain));
+    let mut found = 0;
+    for p in (0..7).flat_map(|y| (0..13).map(move |x| Pos::new(x, y))) {
+        let shown = way(&secret, p);
+        assert_eq!(shown, way(&open, p), "{p:?}");
+        found += usize::from(shown.is_some());
+    }
+    assert!(found > 0, "some cells have a way");
+    // The hidden door, the wall beside it, a cell never seen, and one off the level.
+    for p in [(3, 4), (5, 4), (3, 5), (99, -1)].map(|(x, y)| Pos::new(x, y)) {
+        for w in [&mut secret, &mut open] {
+            assert_eq!(refused(w, p), "You know of no way there.");
+        }
+    }
+}
+
+#[test]
+fn the_way_goes_round_harm_and_stops_beside_it_where_there_is_no_other() {
+    let round = "\
+#########
+#@..W...#
+#.FFFFF.#
+#.......#
+#########
+";
+    let web = |map: &str| {
+        scene(map)
+            .legend('W', "terrain = \"web\"")
+            .legend('F', "terrain = \"fence\"")
+            .world()
+    };
+    let mut w = web(round);
+    let to = Pos::new(7, 1);
+    let shown = way(&w, to).expect("a way round");
+    assert!(!shown.contains(&Pos::new(4, 1)), "{shown:?}");
+    // Fire they remember there is harm as the web is.
+    let burning = w
+        .content
+        .terrain_id("burning_grass")
+        .expect("burning grass");
+    let ground = super::run_to::Ground::of(&w.perception());
+    assert!(ground.danger(Pos::new(3, 1)).is_none());
+    drop(ground);
+    w.state.current_mut().set_terrain(
+        (&w.content.clone(), &mut crate::light::LightCache::default()),
+        [(Pos::new(3, 1), burning)],
+    );
+    let view = w.perception();
+    assert!(
+        super::run_to::Ground::of(&view)
+            .danger(Pos::new(3, 1))
+            .is_some()
+    );
+
+    let mut w = web("#######\n#@.W..#\n#######");
+    w.apply(&Action::RunTo(Pos::new(5, 1)));
+    assert_eq!(w.player_pos(), Pos::new(2, 1));
+    assert_eq!(last(&w), "Danger lies in the way.");
+}
+
+/// Two ways as long as each other round a block, both remembered, the walls along them learnt on
+/// the way: the run takes one of them and keeps to it.
+#[test]
+fn a_run_never_swings_between_two_equal_ways() {
+    let mut w = world(
+        "\
+#############
+#...........#
+#.####.####.#
+#@F.......F.#
+#.####.####.#
+#...........#
+#############
+",
+    );
+    let floor = w.state.current().terrain[Pos::new(1, 1)];
+    let ring = (1..12).flat_map(|x| [(x, 1), (x, 5)]);
+    for (x, y) in ring.chain([(11, 2), (11, 4)]) {
+        let level = w.state.current_mut();
+        level.terrain.remember(Pos::new(x, y), floor);
+    }
+    let to = Pos::new(11, 3);
+    let known = |w: &World| {
+        let view = w.perception();
+        (view.focus().cells())
+            .filter(|&p| super::run::terrain_at(&view, p).is_some())
+            .count()
+    };
+    let (mut left, before) = (way(&w, to).expect("a way").len(), known(&w));
+    w.start(&Action::RunTo(to));
+    loop {
+        let now = way(&w, to).expect("a way still").len();
+        assert_eq!(now, left - 1, "at {:?}", w.player_pos());
+        left = now;
+        if !w.run_pending() {
+            break;
+        }
+        w.go_on();
+    }
+    assert_eq!(w.player_pos(), to);
+    assert!(known(&w) > before, "the map became known on the way");
+}
+
+#[test]
+fn on_the_surface_only_places_of_the_players_square_are_listed() {
+    use crate::chunk::Chunk;
+    for (east, listed) in [(0, true), (1, false)] {
+        let w = row_of_chunks(east, (20, 60));
+        let view = w.perception();
+        let stairs = super::run_to::stairs_toward(&view, StairsDir::Down).expect("in focus");
+        let places = view.places();
+        assert_eq!(places.iter().any(|p| p.at == stairs), listed, "{east} east");
+        let here = Chunk::of(w.player_pos());
+        assert!(
+            places.iter().all(|p| Chunk::of(p.at) == here),
+            "{east} east"
+        );
+    }
 }

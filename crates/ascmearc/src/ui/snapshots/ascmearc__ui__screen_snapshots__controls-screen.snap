@@ -26,7 +26,7 @@ expression: shown
                            │   Run southwest                        Alt+Num1 Alt+End       │
                            │   Run west                             Alt+Num4 Alt+←         │
                            │   Run northwest                        Alt+Num7 Alt+Home      │
-                           │   Run (then a direction or stairs)     . Num.                 │
+                           │   Go (then a direction or a place)     . Num.                 │
                            │   Wait/search                          Num5 s                 │
                            │   Search for a while                   Alt+Num5 S             │
                            │   Open a door                          o                      │

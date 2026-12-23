@@ -28,7 +28,7 @@
 
 use super::look;
 use super::text::{target as T, ui, ui_with};
-use crate::client::watch::Tracked;
+use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::input::{InputMode, KeyCommand};
 use crate::render::color::LinearRgba;
@@ -540,36 +540,51 @@ fn sight_line(view: &PerceptionView<'_>, at: Pos, range: Option<i32>) -> Line {
     }
 }
 
-/// The cells the line of fire is drawn over while aiming (`mode`), but those where a creature
-/// stands: none otherwise.
-pub fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
-    let InputMode::Aim(aim) = mode else {
-        return Vec::new();
+/// The cells the way ahead is drawn over in input mode `mode`: the line of fire while aiming,
+/// the way there in look mode and with a place picked in the go menu, none otherwise.
+fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
+    let to = match mode {
+        InputMode::Aim(aim) => return aim.line(view).cells,
+        InputMode::Look(to) => to,
+        InputMode::Go(Some(place)) => place.at,
+        _ => return Vec::new(),
     };
-    let line = aim.line(view);
-    (line.cells.into_iter())
-        .filter(|&p| view.actor_at(p).is_none())
+    let way = view.way_to(to).unwrap_or_default();
+    (view.viewer().walk(&way).skip(1))
+        .filter(|&p| p != to)
         .collect()
 }
 
-/// Draws the line of fire's dots on the free-glyph layer while aiming: faint, unlit (so they
-/// read in the dark), in the palette's colors; kept from the last frame when they are the same
-/// (`FreeGlyphs::renew`).
-pub(super) fn emit_path(
-    game: &Tracked<Game>,
-    mode: &Tracked<InputMode>,
-    grid: &MapGrid,
-    settings: &Tracked<Settings>,
-    (own, free): (&mut Own, &mut FreeGlyphs),
-) {
-    let view = game.world.perception();
-    let c = settings.palette.apply(PATH_COLOR, Role::Fg);
-    let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
-    for p in path_cells(&view, **mode) {
-        let at = grid.to_screen(point(p));
-        own.push(FreeGlyph::upright(at, PATH_GLYPH, color));
+/// The way ahead as drawn: its cells ([`path_cells`]) but those where a creature stands, found
+/// again when the run or the input mode changes, and their dots.
+#[derive(Debug, Default)]
+pub(super) struct Path {
+    pub cells: Vec<Pos>,
+    seen: [Seen; 2],
+    own: Own,
+}
+
+impl Path {
+    pub fn look(&mut self, game: &Tracked<Game>, mode: &Tracked<InputMode>) {
+        let run = self.seen[0].changed(game.revision());
+        if self.seen[1].changed(mode.revision()) || run {
+            let view = game.world.perception();
+            self.cells = path_cells(&view, **mode);
+            self.cells.retain(|&p| view.actor_at(p).is_none());
+        }
     }
-    free.renew(own);
+
+    /// Draws the dots on the free-glyph layer: faint, unlit (so they read in the dark), in the
+    /// palette's colors; kept from the last frame when they are the same (`FreeGlyphs::renew`).
+    pub fn emit(&mut self, grid: &MapGrid, settings: &Tracked<Settings>, free: &mut FreeGlyphs) {
+        let c = settings.palette.apply(PATH_COLOR, Role::Fg);
+        let color = LinearRgba::from_srgb_u8(c.r, c.g, c.b).with_alpha(PATH_ALPHA);
+        for p in &self.cells {
+            let at = grid.to_screen(point(*p));
+            (self.own).push(FreeGlyph::upright(at, PATH_GLYPH, color));
+        }
+        free.renew(&mut self.own);
+    }
 }
 
 /// Draws the cursor at console cell `at` over level cell `p`: the look cursor, or on a target

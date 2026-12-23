@@ -1,5 +1,5 @@
 //! A run presented step by step: [`World::start`] takes a run's first step (`run.rs`,
-//! to the stairs too, `run_stairs.rs`) and keeps the run under way; [`World::go_on`] takes each
+//! to a cell too, `run_to.rs`) and keeps the run under way; [`World::go_on`] takes each
 //! next step, the last one ending the action as [`World::apply`] would; [`World::halt`] ends it
 //! where it is (a key pressed while it runs). The steps are the run's own stretches of turns
 //! (`World::keep_stretch`) in the same order, so a run taken to its end this way is the one

@@ -206,12 +206,12 @@ struct Memory {
     sources: effects::Sources,
     burning: flames::Burning,
     /// The glyphs of the creatures and the terrain on the free-glyph layer, of the heard
-    /// sounds, of the sensed marks, of the line of fire, and of the standing flames, as last
+    /// sounds, of the sensed marks, and of the standing flames, as last
     /// pushed (`FreeGlyphs::renew`).
     creatures: Own,
     sounds: Own,
     sensed: Own,
-    path: Own,
+    path: target::Path,
     flames: Own,
     /// Fire on the ground by its own clock, and its burn mask (`Frame::burn` in a run).
     fire: fire_burn::Fire,
@@ -414,6 +414,7 @@ impl MapPresentation {
         sway::track(game, &looks.sway, &beat, &mut self.sway);
         (m.fire).update(game, &looks.fire, visual, effects, &self.grid.held.cells);
 
+        m.path.look(game, mode);
         super::draw_map_layer(
             game,
             console,
@@ -421,7 +422,7 @@ impl MapPresentation {
             &self.motion,
             &self.spells,
             &self.dying,
-            mode,
+            &m.path.cells,
             visual,
             (anims, atlas, looks),
             overlays,
@@ -549,7 +550,7 @@ impl MapPresentation {
             emitters,
             &mut m.marks,
         );
-        target::emit_path(game, mode, grid, settings, (&mut m.path, free));
+        m.path.emit(grid, settings, free);
         // The particles of the layer `over` go between what is pushed above and below here.
         free.split();
         // Burning terrain's standing flames (`flames.rs`), under the spells.
