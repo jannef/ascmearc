@@ -515,8 +515,6 @@ impl Client {
 mod tests {
     use super::*;
     use crate::frontend::PointerButton;
-    use crate::ui::{Aim, AimKind};
-    use ascmearc_simulation::{Action, Dir, Pos};
     use crate::frontend::{ButtonState, Key, KeyCode, KeyInput};
     use crate::render::Rect;
     use crate::render::color::LinearRgba;
@@ -524,6 +522,8 @@ mod tests {
     use crate::settings::mods::Mods;
     use crate::test_support::{CONTENT, GAME};
     use crate::ui::ScreenName;
+    use crate::ui::{Aim, AimKind};
+    use ascmearc_simulation::{Action, Dir, Pos};
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;
