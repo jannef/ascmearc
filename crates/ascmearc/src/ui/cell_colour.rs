@@ -21,7 +21,7 @@ pub(crate) fn wall_of(view: &PerceptionView<'_>, p: Pos, terrain: TerrainId) -> 
 
 /// The background of a cell showing `terrain`, fully lit: that of the `wall` it is set in
 /// ([`wall_of`]), else under a feature that of the `ground` it stands on
-/// (`PerceptionView::ground`), else its own.
+/// (`PerceptionView::ground`; its default where none is known), else its own.
 pub(super) fn bg(
     content: &Content,
     terrain: TerrainId,
@@ -31,14 +31,14 @@ pub(super) fn bg(
     content.terrain(shown(content, terrain, ground, wall)).bg
 }
 
-/// The terrain whose background a cell shows ([`bg`]).
+/// The terrain whose ground a cell shows, its background ([`bg`]) and its noise.
 pub(super) fn shown(
     content: &Content,
     terrain: TerrainId,
     ground: Option<TerrainId>,
     wall: Option<TerrainId>,
 ) -> TerrainId {
-    (wall.or(content.terrain(terrain).ground.and(ground))).unwrap_or(terrain)
+    wall.unwrap_or_else(|| ascmearc_simulation::ground::over(content, terrain, ground))
 }
 
 /// The colour of plant `t` of `year` whose prototype's leaves are at `leaf`
@@ -74,7 +74,8 @@ mod tests {
         let own = |name: &str| content.terrain(id(name)).bg;
         let (planks, timber) = (Some(id("plank_floor")), Some(id("timber_wall")));
         assert_eq!(bg(&content, id("altar"), planks, None), own("plank_floor"));
-        assert_eq!(bg(&content, id("altar"), None, None), own("altar"));
+        // With no ground known, its default's whole look, the noise with the colour (#4158).
+        assert_eq!(shown(&content, id("tree"), None, None), id("grass"));
         let torch = id("wall_sconce");
         assert_eq!(bg(&content, torch, planks, timber), own("timber_wall"));
         // A terrain that stands on no ground (a shut door) keeps its own.

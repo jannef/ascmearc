@@ -23,6 +23,8 @@
 //!   `crate::ground`). Events are taken earliest first, so a chain keeps its own game time
 //!   however long a turn or a rest was, and a turn costs only the events due in it: nothing scans
 //!   the level.
+//!   What never burns but stands on ground that does (a statue on grass) waits as that ground
+//!   would, which at its catch is burnt at once, without a fire of its own.
 //! - **Soot**: a burn-out chars what it stood beside, and a feature burnt away to its ground its
 //!   own cell (`world/combat/sear.rs`, [`crate::scorch::burn_out`]): a stain no rule reads.
 //! - **Harm** ([`World::fire_turn_start`], [`World::fire_tread`]): whoever starts a turn in a
@@ -44,7 +46,7 @@
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk};
 use crate::combat::Blow;
-use crate::content::{ActionKind, DamageTypeId, LevelKind, Trait};
+use crate::content::{ActionKind, Burn, DamageTypeId, LevelKind, Trait};
 use crate::damage::{Damage, IMMUNE};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Msg, Phrase};
@@ -157,6 +159,8 @@ impl World {
             return;
         };
         let Some(burn) = self.content.terrain(from).burn else {
+            self.state.current_mut().spare(p);
+            self.burn_under(p);
             return;
         };
         // The fire melts the snow there (`snow.rs`).
@@ -185,7 +189,8 @@ impl World {
         if level.is_burning(p) || level.catching.contains_key(&p) || !level.in_focus(p) {
             return;
         }
-        let Some(burn) = (level.terrain_at(p)).and_then(|t| self.content.terrain(t).burn) else {
+        let burn = (level.terrain_at(p)).and_then(|t| self.content.terrain(t).burn);
+        let Some(burn) = burn.or_else(|| self.burn_of_ground(p)) else {
             return;
         };
         // A place's own weather (a castle's roof's) is its own; the run's is the same over every
@@ -274,7 +279,8 @@ impl World {
 
     /// The fire on `p` has burned out at `when`: the cell is what its terrain leaves, or the
     /// ground a laid web covered, which may catch in turn; a feature that leaves nothing named
-    /// burns away to the ground its cell keeps (`crate::ground`), else to its own default.
+    /// burns away to the ground its cell keeps (`crate::ground`), else to its own default, or to
+    /// what fire leaves of that.
     fn fire_out(&mut self, p: Pos, blaze: Blaze, when: GameTime, events: &mut Vec<Event>) {
         self.state.current_mut().burning.remove(&p);
         self.burn_away(p, blaze, when, events);
@@ -292,18 +298,39 @@ impl World {
         let under = self.web_burnt(p, blaze.from, events);
         let left = under.or(burn.leaves).or_else(|| {
             let kept = self.state.current().ground_at(&self.content, p);
-            kept.or(ground)
+            let ground = kept.or(ground)?;
+            let burnt = self.content.terrain(ground).burn.and_then(|b| b.leaves);
+            burnt.or(Some(ground))
         });
         let Some(left) = left else {
             return;
         };
         self.set_terrain(p, left);
+        self.burn_under(p);
         // Its soot on what it stood beside, and char on its own cell where it burnt away to the
         // ground (`sear.rs`); a laid web's ground that catches in turn chars as it burns out.
         let own = under.is_none() && !self.content.terrain(left).remains;
         self.sear_burn_out(p, own, when);
         if under.is_some() {
             self.set_alight(p, when);
+        }
+    }
+
+    /// How the ground under what stands on `p` of the current level burns, if it does.
+    fn burn_of_ground(&self, p: Pos) -> Option<Burn> {
+        let level = self.state.current();
+        let stands =
+            (level.terrain_at(p)).filter(|&t| self.content.terrain(t).stands_on_ground())?;
+        let ground = (level.ground_at(&self.content, p)).or(self.content.default_ground(stands))?;
+        self.content.terrain(ground).burn
+    }
+
+    /// What stands on `p` and burns no more, or never did (a burnt tree, a statue), stands on
+    /// what the fire leaves of its ground.
+    fn burn_under(&mut self, p: Pos) {
+        if let Some(burnt) = self.burn_of_ground(p).and_then(|b| b.leaves) {
+            self.clear_snow(p);
+            self.state.current_mut().ground.insert(p, burnt);
         }
     }
 
