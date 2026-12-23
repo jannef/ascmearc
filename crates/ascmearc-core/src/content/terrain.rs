@@ -758,6 +758,13 @@ impl TerrainDef {
         }
     }
 
+    /// The tallest its glyph's shadow may be drawn for, in quarter cells: that height with all of
+    /// its `height_noise`.
+    pub fn tallest_drawn(&self) -> u8 {
+        let most = u32::from(self.glyph_shadow_height()) * (100 + u32::from(self.height_noise));
+        most.div_ceil(100) as u8
+    }
+
     pub fn is_closed_door(&self) -> bool {
         self.opens_to.is_some()
     }

@@ -117,8 +117,8 @@ impl PerceptionView<'_> {
         cells
     }
 
-    /// The cells the player does not see whose sky shadow, drawn by their glyph, falls on an open
-    /// cell they see under the sky, in position order: from the sun and each moon that shines,
+    /// The cells the player does not see whose sky shadow, drawn by their glyph, may fall on an
+    /// open cell they see under the sky, in position order: from the sun and each moon that shines,
     /// each cell not seen within the tallest glyph's shadow of the cells seen walks its own
     /// shadow. None on the overworld, where nothing casts its glyph's shadow.
     pub fn hidden_casters(&self) -> Vec<HiddenCaster> {
@@ -130,7 +130,7 @@ impl PerceptionView<'_> {
             return Vec::new();
         };
         let tallest = (self.content.terrain_defs().iter())
-            .map(|t| t.glyph_shadow_height())
+            .map(TerrainDef::tallest_drawn)
             .max()
             .unwrap_or(0);
         let sun = sky.sun.is_up().then_some(sky.sun.shadow);
@@ -148,15 +148,14 @@ impl PerceptionView<'_> {
                     let Some((_, def)) = self.unseen(q) else {
                         continue;
                     };
-                    let glyph_height = def.glyph_shadow_height();
-                    if ShadowSteps::new(shadow, glyph_height)
+                    if ShadowSteps::new(shadow, def.tallest_drawn())
                         .any(|(dx, dy)| lit(Pos::new(x + dx, y + dy)))
                     {
                         casters.push(HiddenCaster {
                             pos: q,
                             glyph: def.glyph_at(q),
                             height: def.height,
-                            glyph_height,
+                            glyph_height: def.glyph_shadow_height(),
                             shadow: def.shadow,
                             height_noise: def.height_noise,
                         });

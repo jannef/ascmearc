@@ -54,6 +54,7 @@ glyph = "b"
 fg = "#40a040"
 walkable = false
 height = 2
+height_noise = 100
 
 [[terrain]]
 id = "sun_stump"
@@ -323,6 +324,14 @@ fn a_caster_out_of_sight_whose_shadow_falls_in_sight_casts_it() {
     );
     let casters: Vec<Pos> = view.hidden_casters().iter().map(|c| c.pos).collect();
     assert_eq!(casters, [behind]);
+
+    // At noon a bush's and a stump's shadows are a cell long and end on the wall; the bush's may
+    // be drawn twice as long, over it.
+    let w = outdoors("@........\n#########\n....s...b\n", "12:00");
+    let casters: Vec<Pos> = (w.perception().hidden_casters().iter())
+        .map(|c| c.pos)
+        .collect();
+    assert_eq!(casters, [Pos::new(8, 2)]);
 }
 
 #[test]
