@@ -184,8 +184,8 @@ One line each of what a new one must keep; the module docs list the steps.
 - **Caves** (`mapgen/caves.rs`, `mapgen/voronoi/caves.rs`): by the rule of the voronoi floors
   above, the stairs are given and the first attempt stands. Each region draws one of the floor's
   styles, each the trained weights of one small net (`data/rules/cave_styles.toml`), never written by
-  hand but trained (`cargo xtask style`) on an example drawn for the game or in the public domain;
-  whatever the weights say, the floor stays joined.
+  hand but trained (`cargo xtask style`); an example map is our own or in the public domain.
+  Whatever the weights say, the floor stays joined.
   Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
   style. `one_way` (Ūtgang, the Skeul Hir) leaves no second route: no step opens a cell that closes a
   ring, or closes one that starts a pillar, and no pool is laid.

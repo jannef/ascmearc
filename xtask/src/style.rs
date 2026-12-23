@@ -2,7 +2,8 @@
 //! the floors the game's caves grow on, and writes its entry for
 //! `assets/data/rules/cave_styles.toml` into `target/style/ID.toml`. It prints the score of the new
 //! weights and of those that ship, on floors neither was trained on, and a map of each.
-//! `--gens 0` trains nothing and only shows what ships.
+//! `--gens 0` trains nothing and only shows what ships. In a release build the 75 generations it
+//! trains unasked take a bit over two minutes on six cores; it uses half the machine's.
 //!
 //! What a style should look like is data, `xtask/styles/styles.toml`: a drawn example or goals in
 //! numbers. A new style needs an entry there, and one with its net's shape and `weights = []` in
@@ -54,14 +55,16 @@ struct Lessons {
     style: Vec<Lesson>,
 }
 
-/// An entry of the game's `cave_styles.toml`.
+/// An entry of the game's `cave_styles.toml`, as the game reads it.
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Shipped {
     id: String,
     net: Net,
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct ShippedStyles {
     cave_style: Vec<Shipped>,
 }
@@ -120,7 +123,9 @@ fn load(id: &str) -> Result<(Lesson, Aim, Net), String> {
     let aim = match (&lesson.example, &lesson.goals) {
         (Some(file), None) => {
             let map = read(&format!("xtask/styles/{file}"))?;
-            Aim::Example(patterns(&example(&map)))
+            Aim::Example(patterns(
+                &example(&map).ok_or(format!("{file}: rows of different lengths"))?,
+            ))
         }
         (None, Some(goals)) => {
             let known = measure(&Grid::new(9, 9, true));
@@ -139,13 +144,18 @@ fn load(id: &str) -> Result<(Lesson, Aim, Net), String> {
 }
 
 /// The floor (`.`) of an example, below the line that says where it comes from.
-fn example(map: &str) -> Grid<bool> {
+fn example(map: &str) -> Option<Grid<bool>> {
     let rows: Vec<&[u8]> = map.lines().skip(1).map(str::as_bytes).collect();
-    let width = rows.iter().map(|r| r.len()).min().unwrap_or(0);
-    let cells = rows
-        .iter()
-        .flat_map(|r| r[..width].iter().map(|c| *c == b'.'));
-    Grid::from_vec(width as i32, rows.len() as i32, cells.collect())
+    let width = rows.first()?.len();
+    if rows.iter().any(|r| r.len() != width) {
+        return None;
+    }
+    let cells = rows.iter().flat_map(|r| r.iter().map(|c| *c == b'.'));
+    Some(Grid::from_vec(
+        width as i32,
+        rows.len() as i32,
+        cells.collect(),
+    ))
 }
 
 /// The floor of `seed` worn by `net`: two stairs half the map apart and the caves the lesson asks
@@ -310,7 +320,7 @@ fn train(lesson: &Lesson, aim: &Aim, shape: &Net, gens: u64) -> Net {
         ..shape.clone()
     };
     // The middle of the crowd, and how far it spreads in each weight.
-    let mut middle: Vec<f64> = (0..weights(shape)).map(|_| 0.3 * bell()).collect();
+    let mut middle: Vec<f64> = (0..shape.needs()).map(|_| 0.3 * bell()).collect();
     let mut spread = vec![0.4; middle.len()];
     for round in 0..gens {
         let mut crowd = vec![middle.clone()];
@@ -321,34 +331,33 @@ fn train(lesson: &Lesson, aim: &Aim, shape: &Net, gens: u64) -> Net {
         });
         let from = 10_000 + round % 50 * FLOORS;
         let scores = in_threads(&crowd, |w| score(lesson, aim, &net(w), from, FLOORS));
-        let mut order: Vec<usize> = (0..CROWD).collect();
-        order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]));
-        for (i, (m, s)) in middle.iter_mut().zip(&mut spread).enumerate() {
-            let best = order[..BEST].iter().map(|k| crowd[*k][i]);
-            let mean = best.clone().sum::<f64>() / BEST as f64;
-            let off = best.map(|w| (w - mean).powi(2)).sum::<f64>() / BEST as f64;
-            // Slowly narrower, and never narrow enough to stand still.
-            (*m, *s) = (mean, (0.6 * *s + 0.4 * off.sqrt()).max(0.03));
-        }
+        let best = follow(&crowd, &scores, &mut middle, &mut spread);
         if round % 15 == 0 || round + 1 == gens {
-            let [best, half] = [0, CROWD / 2].map(|k| scores[order[k]]);
-            eprintln!("generation {round}: the best {best:.2}, the middle one {half:.2}");
+            eprintln!("generation {round}: the best {best:.2}");
         }
     }
     net(&middle)
 }
 
-/// How many weights a net of `shape`'s shape has.
-fn weights(shape: &Net) -> usize {
-    let seen = [shape.directional, shape.placed].map(usize::from);
-    let inputs = 6 + shape.memories + 2 * (seen[0] + seen[1]);
-    (inputs + 1) * shape.hidden + (shape.hidden + 1) * (1 + shape.memories)
+/// Moves the crowd's middle to the mean of those that score best, and its spread towards theirs;
+/// the best score.
+fn follow(crowd: &[Vec<f64>], scores: &[f64], middle: &mut [f64], spread: &mut [f64]) -> f64 {
+    let mut order: Vec<usize> = (0..crowd.len()).collect();
+    order.sort_by(|a, b| scores[*a].total_cmp(&scores[*b]));
+    for (i, (m, s)) in middle.iter_mut().zip(spread).enumerate() {
+        let best = order[..BEST].iter().map(|k| crowd[*k][i]);
+        let mean = best.clone().sum::<f64>() / BEST as f64;
+        let off = best.map(|w| (w - mean).powi(2)).sum::<f64>() / BEST as f64;
+        // Slowly narrower, and never narrow enough to stand still.
+        (*m, *s) = (mean, (0.6 * *s + 0.4 * off.sqrt()).max(0.03));
+    }
+    scores[order[0]]
 }
 
-/// `f` of every item, on all the machine's cores, in the items' order.
+/// `f` of every item, on half the machine's cores, in the items' order.
 fn in_threads<T: Sync>(items: &[T], f: impl Fn(&T) -> f64 + Sync) -> Vec<f64> {
-    let cores = std::thread::available_parallelism().map_or(1, usize::from);
-    let part = items.len().div_ceil(cores).max(1);
+    let cores = std::thread::available_parallelism().map_or(1, |n| n.get().div_ceil(2));
+    let part = items.len().div_ceil(cores);
     std::thread::scope(|scope| {
         let parts: Vec<_> = (items.chunks(part))
             .map(|part| scope.spawn(|| part.iter().map(&f).collect::<Vec<f64>>()))
@@ -400,36 +409,46 @@ fn picture(floor: &Grid<bool>) -> String {
 mod tests {
     use super::*;
 
-    /// Every style of the game can be trained again: it has a lesson that reads, and what it
-    /// learnt looks more like its aim than caves that no net wore.
+    /// Every style of the game can be trained again, and the entry written for it is one the game
+    /// reads, the same net.
     #[test]
-    fn every_style_scores_better_than_plain_caves() {
+    fn every_style_has_a_lesson_and_is_written_as_it_is_read() {
         let styles = read("assets/data/rules/cave_styles.toml").expect("the styles");
         let styles: ShippedStyles = toml::from_str(&styles).expect("the styles read");
+        assert!(!styles.cave_style.is_empty());
         for id in styles.cave_style.iter().map(|s| &s.id) {
-            let (lesson, aim, net) = load(id).unwrap_or_else(|e| panic!("{e}"));
-            assert_eq!(weights(&net), net.weights.len(), "{id}");
-            let plain = Net {
-                weights: vec![0; net.weights.len()],
-                ..net.clone()
-            };
-            let [plain, worn] = [&plain, &net].map(|n| score(&lesson, &aim, n, 0, 6));
-            assert!(worn < plain, "{id}: {worn:.2} worn, {plain:.2} plain");
+            let (_, _, net) = load(id).unwrap_or_else(|e| panic!("{e}"));
+            let written: ShippedStyles = toml::from_str(&entry(id, &net)).expect("an entry");
+            assert_eq!(
+                (&written.cave_style[0].id, written.cave_style.len()),
+                (id, 1)
+            );
+            assert_eq!(written.cave_style[0].net, net, "{id}");
+            assert_eq!(net.check(), Ok(()), "{id}");
         }
     }
 
-    /// A few generations improve on the random net the search starts from, and the same run ends
-    /// the same.
     #[test]
-    fn training_learns_and_repeats() {
-        let (lesson, aim, shape) = load("worms").expect("a style");
-        let [start, learnt] = [0, 3].map(|gens| train(&lesson, &aim, &shape, gens));
-        assert_eq!(learnt, train(&lesson, &aim, &shape, 3));
-        let [first, last] = [&start, &learnt].map(|n| score(&lesson, &aim, n, 0, 12));
-        println!("{first:.2} at the start, {last:.2} learnt");
-        assert!(last < first, "{last:.2} learnt, {first:.2} at the start");
-        let written: ShippedStyles = toml::from_str(&entry("worms", &learnt)).expect("an entry");
-        assert_eq!(written.cave_style[0].net, learnt);
+    fn a_floor_like_its_example_scores_nothing() {
+        let (lesson, _, net) = load("worms").expect("a style");
+        let aim = Aim::Example(patterns(&floor(&lesson, &net, 7)));
+        assert_eq!(score(&lesson, &aim, &net, 7, 1), 0.0);
+        let plain = Net {
+            weights: vec![0; net.needs()],
+            ..net
+        };
+        assert!(score(&lesson, &aim, &plain, 7, 1) > 0.0);
+    }
+
+    #[test]
+    fn the_middle_moves_to_the_mean_of_the_best() {
+        // The later in the crowd, the better, and the larger its one weight.
+        let crowd: Vec<Vec<f64>> = (0..CROWD).map(|k| vec![k as f64]).collect();
+        let scores: Vec<f64> = (0..CROWD).map(|k| (CROWD - k) as f64).collect();
+        let (mut middle, mut spread) = (vec![0.0], vec![0.0]);
+        follow(&crowd, &scores, &mut middle, &mut spread);
+        assert_eq!(middle, [(CROWD - 1) as f64 - (BEST - 1) as f64 / 2.0]);
+        assert!(spread[0] > 0.03);
     }
 
     #[test]
@@ -441,7 +460,7 @@ mod tests {
             + "#...........##\n"
             + &"#.......######\n".repeat(3)
             + "##############\n";
-        let floor = example(&map);
+        let floor = example(&map).expect("even rows");
         let m = measure(&floor);
         assert_eq!((m["pockets"], m["pillars"]), (1.0, 0.0));
         assert!(

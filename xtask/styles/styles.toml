@@ -3,7 +3,7 @@
 # - `cover`, `sizes`, `pull`, `loops`: the floors it learns on, as a caves generator has them
 #   (`assets/data/generators.toml`).
 # - `example`: a map beside this file whose looks it learns. Its first line says where it comes
-#   from: drawn for the game, or in the public domain.
+#   from: our own, or in the public domain.
 # - `goals`, for a style without an example: what a floor should measure, and how far off costs 1.
 #   In percent, `open` (floor, of the whole map), and of the floor `narrow` (no 3×3 square of floor
 #   holds it), `hall` (five steps from rock or more), `biggest` (the largest open ground, three
