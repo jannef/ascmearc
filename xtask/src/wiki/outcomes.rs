@@ -3,18 +3,18 @@
 //! what a healing spring's drink may bring, per drink (`data/outcomes/spring.toml`); and what
 //! each gamble potion may bring, per draught.
 
-use super::util::stat_name;
-use super::util::{capital, percent};
+use super::talents::effects_text;
+use super::util::{Term, anchored, capital, link, percent, stat_name};
 use ascmearc_simulation::content::{
     Amount, Content, Draught, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeTable,
     OutcomeTier,
 };
-use ascmearc_simulation::magic::loot::LootGrade;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("divine-wrath.md", divine_wrath),
+    ("altar-bargains.md", altar_bargains),
     ("altar-outcomes.md", altar_outcomes),
     ("altar-shares.md", altar_shares),
     ("spring-outcomes.md", spring_outcomes),
@@ -36,7 +36,6 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
     let amount = |a: Amount| match a {
         Amount::Dice(d) => d.to_string(),
         Amount::Half => "half the maximum of".to_string(),
-        Amount::Full => "all".to_string(),
     };
     let damage = |kind: Option<ascmearc_simulation::content::DamageTypeId>| {
         kind.map_or(String::new(), |k| format!(" {}", content.damage_type(k).id))
@@ -44,20 +43,6 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
     let mut out: Vec<String> = Vec::new();
     if let Some(heal) = effect.heal {
         out.push(format!("{} hit points back", amount(heal)));
-    }
-    if !effect.cure.is_empty() {
-        let names: Vec<String> = (effect.cure.iter())
-            .map(|&s| content.status(s).name.to_lowercase())
-            .collect();
-        out.push(format!("{} cured", names.join(" and ")));
-    }
-    if let Some(means) = &effect.cure_by {
-        out.push(format!(
-            "every disease (and status) cured by `{means}` cured"
-        ));
-    }
-    if effect.mend {
-        out.push("all stat damage mended, and drained points restored".into());
     }
     if let Some(mana) = effect.mana {
         out.push(format!("{} mana back", amount(mana)));
@@ -94,30 +79,6 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
             .collect();
         out.push(format!("at the altar's foot: {}", each.join(" or ")));
     }
-    if let Some(bonus) = effect.loot {
-        let level = if bonus == 0 {
-            "the floor's item level".to_string()
-        } else {
-            format!("the floor's item level + {bonus}")
-        };
-        let floor = match effect.rarity {
-            LootGrade::Any => "",
-            LootGrade::Magic => ", magic at least",
-            LootGrade::Rare => ", rare (the top rarity its base allows)",
-        };
-        out.push(format!(
-            "an item of loot at {level}{floor} at the altar's foot"
-        ));
-        if let Some(purse) = &effect.purse {
-            out.push(format!("beside it {}", super::purses::purse_words(purse)));
-        }
-    }
-    if let Some(reach) = effect.know_traps {
-        out.push(format!("every trap within {reach} cells known"));
-    }
-    if effect.identify {
-        out.push("one unidentified item carried identified".into());
-    }
     if effect.forget {
         out.push("one identified magic item carried unidentified again".into());
     }
@@ -133,12 +94,6 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
             "{}{} damage from above, which can kill (resistance counts)",
             smite.damage,
             damage(smite.kind)
-        ));
-    }
-    if effect.lose_coins > 0 {
-        out.push(format!(
-            "{}% of every stack of coins carried lost",
-            effect.lose_coins
         ));
     }
     if effect.snuff {
@@ -175,19 +130,10 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
             stat_name(stat)
         ));
     }
-    if effect.xp > 0 {
-        out.push(format!(
-            "{}% of the experience to your next level",
-            effect.xp
-        ));
-    }
     if effect.tithe {
         out.push(
             "the most valuable stack carried (worn and wielded too, never a quest's) gone".into(),
         );
-    }
-    if effect.teleport {
-        out.push("teleported to a random cell of the level".into());
     }
     if let Some(x) = &effect.explode {
         out.push(format!(
@@ -207,29 +153,21 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
             "+{gift} to a random stat's score and potential, for good"
         ));
     }
-    if let Some(wrath) = effect.wrath {
-        out.push(format!(
-            "−{wrath} to a random stat's potential and score, for good, never below 3"
-        ));
-    }
-    match effect.levels {
-        0 => {}
-        1 => out.push("experience to the next level's threshold: a whole level".into()),
-        -1 => out.push(
+    if effect.level_lost {
+        out.push(
             "one experience level lost: experience to the threshold of the level below, its \
              hit points and mana taken back (never the last hit point); its choices, once \
              made, are kept, and the level gained again gives none"
                 .into(),
-        ),
-        n if n > 0 => out.push(format!("{n} experience levels gained")),
-        n => out.push(format!("{} experience levels lost", -n)),
-    }
-    if effect.talent {
-        out.push(
-            "a talent you may take and do not hold, drawn, given free and kept for life (never \
-             one of your picks)"
-                .into(),
         );
+    }
+    if let Some(bargain) = effect.bargain {
+        let def = content.talents().get(bargain);
+        let named = link(Term::Talent, &def.id, &def.name);
+        out.push(format!(
+            "the bargain {} for life",
+            named.replace("talents.md", "")
+        ));
     }
     if effect.flaw {
         out.push("a flaw talent of the birth signs you lack, drawn, kept for life".into());
@@ -311,73 +249,68 @@ pub(super) fn divine_wrath(content: &Content) -> String {
     out
 }
 
-/// How often a prayer at an old altar brings each tier, and what an altar gives over its
-/// prayers: the kinds' weights, the shares per prayer of nothing, minor, moderate, and great
-/// outcomes and of the altar exploding, and per altar the prayers it takes on average and the
-/// chance it explodes, a row each. Then the facts the table gives.
+/// The bargains an old altar strikes: each one's name, and what it does for life.
+pub(super) fn altar_bargains(content: &Content) -> String {
+    let bargains = altar(content).into_iter().flat_map(|t| &t.outcomes);
+    let mut out = String::from("| Bargain | What it does, for life |\n|---|---|\n");
+    for bargain in bargains.filter_map(|o| o.effect.bargain) {
+        let def = content.talents().get(bargain);
+        let _ = writeln!(
+            out,
+            "| {} | {} |",
+            anchored(Term::Talent, &def.id, &def.name),
+            effects_text(content, def)
+        );
+    }
+    out
+}
+
+/// How often a prayer at an old altar brings each kind and bursts the altar, and what an altar
+/// gives over its prayers, a row each. Then the facts the table gives.
 pub(super) fn altar_shares(content: &Content) -> String {
     let Some(table) = altar(content) else {
         return String::new();
     };
-    let e = f64::from(table.exhaust) / 100.0;
+    let all = f64::from(table.kinds.iter().sum::<u32>().max(1));
+    let kind = |k| f64::from(table.weight(k)) / all;
+    // The share of prayers whose outcome `is` so.
+    let of = |is: fn(&OutcomeEffect) -> bool| -> f64 {
+        (table.outcomes.iter().filter(|o| is(&o.effect)))
+            .map(|o| kind(o.kind) * f64::from(o.weight) / f64::from(table.total(o.kind).max(1)))
+            .sum()
+    };
+    let burst = of(|e| e.explode.is_some());
+    // Each prayer goes on to another unless the altar changes for good or is spent.
+    let go_on = (1.0 - of(|e| e.becomes.is_some())) * (1.0 - f64::from(table.exhaust) / 100.0);
+    let prayers = 1.0 / (1.0 - go_on);
+    let bargain = kind(OutcomeKind::Bargain);
+    let rows = [
+        (
+            "Nothing happens, per prayer",
+            share(kind(OutcomeKind::Nothing)),
+        ),
+        ("A small boon, per prayer", share(kind(OutcomeKind::Boon))),
+        ("A bane, per prayer", share(kind(OutcomeKind::Bane))),
+        ("A bargain, per prayer", share(bargain)),
+        ("The altar bursts, per prayer", share(burst)),
+        (
+            "Prayers an altar takes, on average",
+            format!("{prayers:.2}"),
+        ),
+        (
+            "An altar strikes a bargain before it is spent",
+            share(bargain * prayers),
+        ),
+        ("An altar bursts before it is spent", share(burst * prayers)),
+    ];
     let mut out = String::from("| What | How often |\n|---|:---:|\n");
-    {
-        let kinds = table.kinds;
-        let sum = f64::from(kinds.iter().sum::<u32>().max(1));
-        let mut tiers = [0.0f64; 3];
-        let mut nothing = 0.0;
-        let mut burst = 0.0;
-        for (kind, w) in OutcomeKind::ALL.into_iter().zip(kinds) {
-            let total = f64::from(table.total(kind).max(1));
-            for o in table.of(kind) {
-                let p = f64::from(w) / sum * f64::from(o.weight) / total;
-                if kind == OutcomeKind::Nothing {
-                    nothing += p;
-                } else {
-                    tiers[o.tier as usize] += p;
-                }
-                if o.effect.explode.is_some() {
-                    burst += p;
-                }
-            }
-        }
-        // Each prayer goes on to another unless the altar explodes or is spent.
-        let go_on = (1.0 - burst) * (1.0 - e);
-        let prayers = 1.0 / (1.0 - go_on);
-        let explodes = burst / (1.0 - go_on);
-        let rows = [
-            (
-                "Boon, nothing, or bane (weights)",
-                format!("{} / {} / {}", kinds[0], kinds[1], kinds[2]),
-            ),
-            ("Nothing happens, per prayer", share(nothing)),
-            (
-                "A minor outcome, per prayer",
-                share(tiers[OutcomeTier::Minor as usize]),
-            ),
-            (
-                "A moderate outcome, per prayer",
-                share(tiers[OutcomeTier::Moderate as usize]),
-            ),
-            (
-                "A great outcome, per prayer",
-                share(tiers[OutcomeTier::Great as usize]),
-            ),
-            ("The altar explodes, per prayer", share(burst)),
-            (
-                "Prayers an altar takes, on average",
-                format!("{prayers:.2}"),
-            ),
-            ("An altar explodes before it is spent", share(explodes)),
-        ];
-        for (what, how) in rows {
-            let _ = writeln!(out, "| {what} | {how} |");
-        }
+    for (what, how) in rows {
+        let _ = writeln!(out, "| {what} | {how} |");
     }
     let _ = write!(
         out,
         "\nA prayer takes {} seconds. After a completed prayer the altar is spent with {}% \
-         chance, whatever the prayer gave, unless it exploded.\n",
+         chance; a bargain always spends it.\n",
         table.seconds, table.exhaust,
     );
     out

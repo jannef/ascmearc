@@ -147,7 +147,7 @@ pub(crate) struct Entry {
     capture_after_frames: Option<u32>,
     /// Open this menu screen over the game (`--screen`, e.g. `pause`).
     screen: Option<String>,
-    /// More game flags, e.g. `["--fire"]` (start aiming the readied missile weapon).
+    /// More game flags, e.g. `["--fire"]` (start aiming what is ready).
     #[serde(default)]
     args: Vec<String>,
     pub tolerance: Option<u8>,

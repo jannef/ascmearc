@@ -18,6 +18,7 @@
 use crate::action::{AttackKind, Caught, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike};
 use crate::content::{Build, Content, ObjectId, Power, SlotId, Trigger};
+use crate::damage;
 use crate::geom::Pos;
 use crate::noise::Act;
 use crate::rng::draw;
@@ -304,7 +305,28 @@ impl World {
         // Holy wrath's die (`smite.rs`).
         let blow = self.holy_wrathed(attacker, target, blow);
         // Lēohtfōt's momentum, on a bare-handed blow (`gather.rs`).
-        self.momentum_blow((attacker, target), (made.kind, made.with), blow)
+        let blow = self.momentum_blow((attacker, target), (made.kind, made.with), blow);
+        self.share_blow((attacker, target), made, blow)
+    }
+
+    /// `blow`, if it is the hit of a natural attack with a `share`, takes that much of `target`'s
+    /// maximum hit points, whatever it wears and however it was struck.
+    fn share_blow(&self, (attacker, target): (ActorId, ActorId), made: Made, blow: Blow) -> Blow {
+        let actors = &self.state.actors;
+        let share = (actors.get(&attacker))
+            .filter(|_| made.kind == AttackKind::Melee && made.with.is_none())
+            .and_then(|me| {
+                let n = usize::from(made.natural.unwrap_or(0));
+                let def = self.content.creature(me.creature);
+                def.natural_attacks().nth(n)
+            })
+            .map_or(0, |attack| attack.share);
+        match actors.get(&target) {
+            Some(them) if share > 0 && blow.strike.is_hit() => {
+                Blow::plain(damage::share(them.max_hp(), share), blow.kind)
+            }
+            _ => blow,
+        }
     }
 
     /// What `blow` came to is told, heard, minded, and learned from, and fires what fires on a

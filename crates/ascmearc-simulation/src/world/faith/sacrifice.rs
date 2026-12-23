@@ -172,7 +172,7 @@ impl World {
 
     /// The creature on the altar on `at` a god could take (module docs): not the player, a
     /// creature that is the player's ally or helpless, and never a summoned or risen one, a
-    /// target dummy, a unique, a named one, or one a quest escorts.
+    /// deathless one, a unique, a named one, or one a quest escorts.
     fn altar_victim(&self, at: Pos) -> Option<ActorId> {
         let player = self.state.player;
         let level = &self.state.current_level;
@@ -187,7 +187,7 @@ impl World {
             || actor.rare().npc.is_some()
             || self.content.creature(actor.true_type()).unique
             || ally.is_some_and(|a| a.source.is_escort())
-            || self.dummy(actor.id).is_some();
+            || self.deathless(actor.id);
         let ours = ally.is_some_and(|a| a.master == player);
         (!spared && (ours || self.helpless(actor.id))).then_some(actor.id)
     }

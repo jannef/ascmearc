@@ -25,7 +25,9 @@ use std::sync::{Arc, LazyLock, Mutex, OnceLock};
 mod peace;
 mod scene;
 mod tables;
-pub(crate) use crate::mapgen::test_levels::{any_way, floors, open_ground, stamps, walked};
+pub(crate) use crate::mapgen::test_levels::{
+    any_way, drawings, floors, open_ground, stamps, walked,
+};
 pub(crate) use crate::world::test_actors::{
     Noticed, QUIET, actor_at, afflict, all_of, ask, attacks, bare_warrior, beside, beside_actor,
     beside_person, born_under, carried, creature_at, events, first_of, gives, gives_pieces,

@@ -92,6 +92,10 @@ text = "immuuni {kinds:all}"
 of = "6c9d7e"
 text = "{room:counted_ine}"
 
+[keeper]
+of = "b2f98e"
+text = "{who:Nom} tarkkailee käsiäsi yhtä tyynesti kuin se, joka on haudannut varkaita ennenkin."
+
 [known]
 of = "48a80b"
 text = "Tiedät, että {who:nom} on {parts:and}."

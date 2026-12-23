@@ -172,7 +172,7 @@ fn the_kind_is_drawn_by_the_springs_kind_weights() {
         {
             let mut w = fresh.clone();
             crate::test_support::rig(&mut w, "outcome/kind/player", |r| r.below(total) == drawn);
-            let o = w.draw_outcome(&table, table.kinds).expect("an outcome");
+            let o = w.draw_outcome(&table).expect("an outcome");
             assert_eq!(o.kind, kind, "{kind:?} at {drawn}");
         }
         at += weight;

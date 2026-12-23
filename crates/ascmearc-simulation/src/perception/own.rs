@@ -98,7 +98,7 @@ pub struct OwnTalent {
     /// What it gives once in a life has been given (Rise from the ashes,
     /// risen): "(spent)".
     pub spent: bool,
-    /// An old altar gave it (Chosen, Forsaken).
+    /// An old altar's bargain, or a god's wrath, gave it.
     pub boon: bool,
     /// The background story gave it: "(story)", "(story, flaw)".
     pub story: bool,

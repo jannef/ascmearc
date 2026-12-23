@@ -1,0 +1,8 @@
+[[talent]]
+id = "never_hungry"
+name = "Never hungry"
+tree = "bargain"
+granted = true
+description = "You never hunger and need no food, though you may still eat. No potion does anything for you."
+effects = [{ kind = "never_hungers" }, { kind = "potions_inert" }]
+systems = ["hunger", "potions"]

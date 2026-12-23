@@ -81,11 +81,11 @@ text = "Listen at which door? (Esc to cancel)"
 
 # The look mode's hint: `own`, the look key as bound.
 [look_hint]
-text = "Looking: direction keys move, Enter walks there, Esc or {own:bare} to stop."
+text = "Looking: Tab or direction keys move, Enter walks there, Esc or {own:bare} to stop."
 
 # The same without a look key.
 [look_hint_esc]
-text = "Looking: direction keys move, Enter walks there, Esc to stop."
+text = "Looking: Tab or direction keys move, Enter walks there, Esc to stop."
 
 # A condition in the status bar: Lēohtfōt's momentum (a unique's), one step built, and two.
 [momentum_one]

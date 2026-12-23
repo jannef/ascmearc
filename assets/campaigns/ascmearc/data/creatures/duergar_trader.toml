@@ -4,16 +4,16 @@
 # The duergar traders of Fyrdelf (§7.1): a duergar who keeps a store in the delf's galleries
 # (the branch's `shops`, data/shops.toml's shared kit and purse) and stays at its post beside the
 # door. Like every keeper it trades with all and fights no one until robbed or attacked: then it
-# is outraged, and dangerous. Dour and tough rather than quick, and it sees in the dark.
+# is outraged, and dangerous. Dour, and it sees in the dark.
 [[creature]]
 id = "duergar_trader"
 level = 18
 xp = 400
 name = "duergar trader"
-traits = ["sapient", "breathing", "opens-doors"]
+traits = ["sapient", "breathing", "shopkeeper"]
 glyph = "h"
 fg = "#c8a070"
-speed = 1100
+speed = 1500
 faction = "merchants"
 # One of the people: never greater or lesser than their kind.
 grades = false
@@ -24,10 +24,22 @@ vision = "darkvision"
 budge = "off_post"
 # Its purse grows with the player, and gold is heavy.
 unburdened = true
-sight = 12
+sight = 20
 footsteps = 60
 ears = 2
 weight = 70000
-stats = { strength = 18, dexterity = 13, toughness = 20, intelligence = 13, willpower = 16, presence = 11 }
-base_hp = 64
+stats = { strength = 22, dexterity = 18, toughness = 22, intelligence = 13, willpower = 16, presence = 11 }
+base_hp = 240
+resist = { fire = 50, cold = 50, electricity = 50, acid = 50 }
+regen = 300
+weapon_skills = { spears = 80, sword_and_board = 40, thrown = 100 }
 skills = { appraise = 60, negotiation = 60 }
+
+[creature.throw]
+object = "dagger"
+damage = "4d6"
+damage_type = "piercing"
+range = 20
+verb = "hurls"
+to_hit = 10
+cooldown = 6

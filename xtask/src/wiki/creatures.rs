@@ -853,11 +853,11 @@ pub(super) fn creature_attacks(content: &Content) -> String {
             let kinds: Vec<String> = (profile.kinds.iter())
                 .map(|k| content.damage_type(k).name.clone())
                 .collect();
-            let damage = format!(
-                "{} {}",
-                damage_text(profile.damage, profile.bonus),
-                kinds.join(" or ")
-            );
+            let dice = match natural.map_or(0, |a| a.share) {
+                0 => damage_text(profile.damage, profile.bonus),
+                share => format!("{share}% of the target's maximum hit points,"),
+            };
+            let damage = format!("{dice} {}", kinds.join(" or "));
             let attack = natural.map_or("fists", |a| a.name.as_str());
             let (attack, takes) = match index {
                 None => (

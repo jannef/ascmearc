@@ -14,7 +14,7 @@
 //!   by its `breaks` chance ([`World::dummy_catches`], called by `World::fly`).
 
 use crate::action::AttackKind;
-use crate::content::{DummyTraining, WeaponSkillId};
+use crate::content::{DummyTraining, Trait, WeaponSkillId};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
 use crate::rng::{Rng, draw};
@@ -59,10 +59,16 @@ impl World {
         self.content.creature(actor.creature).training
     }
 
+    /// Whether nothing harms or kills actor `id`: a target dummy, or one with the trait.
+    pub(in crate::world) fn deathless(&self, id: ActorId) -> bool {
+        self.dummy(id).is_some() || self.has_trait(id, Trait::Deathless)
+    }
+
     /// The player hit `target`, an opponent of `level`, with weapon skill or style `skill` in an
     /// attack of `kind`: its marks ([`World::practise`]), a dummy's share of them below its
     /// value, nothing from it up, where the first hit on it is told so (once of each skill,
-    /// [`crate::world::WorldState::dummy_told`], and once a blow).
+    /// [`crate::world::WorldState::dummy_told`], and once a blow); any other deathless one teaches
+    /// nothing.
     pub(super) fn practise_on(
         &mut self,
         target: ActorId,
@@ -70,7 +76,9 @@ impl World {
         level: u32,
     ) {
         let Some(training) = self.dummy(target) else {
-            self.practise(skill, true, level);
+            if !self.deathless(target) {
+                self.practise(skill, true, level);
+            }
             return;
         };
         let value = self.state.player().weapon_skills.get(skill).value;

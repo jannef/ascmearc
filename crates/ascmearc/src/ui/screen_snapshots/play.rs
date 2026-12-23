@@ -244,6 +244,116 @@ fn go_content() -> Arc<Content> {
     Arc::new(Content::load(&files).expect("content"))
 }
 
+/// Look mode's Tab goes to the creatures in sight, the nearest first, then to the places the go
+/// menu picks from, and round again; Shift+Tab goes back.
+#[test]
+fn look_modes_tab_goes_to_creatures_then_places() {
+    let case = Case {
+        scenario: "hall",
+        run: true,
+        ..BASE
+    };
+    let content = hall_content();
+    let at = |keys: &str| {
+        let mut app = start(&case, content.clone());
+        press_keys(&mut app, keys);
+        match *app.client.mode() {
+            InputMode::Look(at) => at,
+            other => panic!("{keys}: {other:?}"),
+        }
+    };
+    let [near, next, dagger] = [Pos::new(52, 1), Pos::new(77, 19), Pos::new(38, 10)];
+    assert_eq!(at("l Tab"), near);
+    assert_eq!(at("l Tab Tab"), next);
+    assert_eq!(at("l Tab Tab Tab Tab Tab"), dagger);
+    assert_eq!(at("l Tab Tab Shift+Tab"), near);
+    let places = start(&case, content.clone());
+    let places = places.game().world.perception().places();
+    let last = places.last().expect("a place").at;
+    assert_eq!(at("l Shift+Tab"), last);
+    assert_eq!(at("l Shift+Tab Tab"), near, "round again");
+}
+
+/// The panel beside the cursor, in the smallest window: a creature, a thing, a cell remembered
+/// and one unknown, and at each edge of the screen, where it stays whole, off the cursor, and off the line
+/// from the player.
+#[test]
+fn the_look_panel_as_text() {
+    let small = Case {
+        run: true,
+        size: (80, 24),
+        ..BASE
+    };
+    let hall = hall_content();
+    for (name, keys, lang) in [
+        ("look-top-edge", "l Tab", None),
+        ("look-top-edge-finnish", "l Tab", Some("fi")),
+        ("look-bottom-edge", "l Tab Tab", None),
+        ("look-right-edge", "l Tab Tab Tab", None),
+        ("look-left-edge", "l Tab Tab Tab Tab", None),
+        ("look-thing", "l Tab Tab Tab Tab Tab", None),
+    ] {
+        let case = Case {
+            name,
+            scenario: "hall",
+            keys: Some(keys),
+            lang,
+            ..small
+        };
+        check_with(&case, hall.clone());
+    }
+    // From the passage the dagger in the room is out of sight; from the room, the passage unknown.
+    let (away, back) = ("goto:8,5 wait", "l Left Left Left Left Left Up Up Up");
+    let go = go_content();
+    for (name, actions, keys, lang) in [
+        ("look-remembered", away, back, None),
+        ("look-remembered-finnish", away, back, Some("fi")),
+        ("look-unknown", "", "l Down Down Down", None),
+    ] {
+        let case = Case {
+            name,
+            scenario: "go",
+            actions,
+            keys: Some(keys),
+            lang,
+            ..small
+        };
+        check_with(&case, go.clone());
+    }
+}
+
+/// Scenario `hall`: a lit hall as large as the map of an 80 by 24 window, a goblin at each edge
+/// of it, and a dagger beside the player in the middle.
+fn hall_content() -> Arc<Content> {
+    let mut map = vec![vec!['.'; 80]; 21];
+    map[0].fill('#');
+    map[20].fill('#');
+    for row in &mut map {
+        (row[0], row[79]) = ('#', '#');
+    }
+    map[10][40] = '@';
+    map[10][38] = 'd';
+    for (x, y) in [(52, 1), (1, 10), (78, 5), (77, 19)] {
+        map[y][x] = 'g';
+    }
+    let map: Vec<String> = map.into_iter().map(String::from_iter).collect();
+    let level = format!(
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{}\n'''\n[legend]\n\
+         \".\" = \"floor\"\n\"#\" = \"wall\"\n\
+         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+         \"g\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
+         \"d\" = {{ terrain = \"floor\", objects = [\"dagger\"] }}\n",
+        map.join("\n")
+    );
+    let mut files = ascmearc_assets::files();
+    files.insert("levels/hall.toml", &level);
+    files.insert(
+        "scenarios/hall.toml",
+        "name = \"H\"\nstart_level = \"hall\"\n",
+    );
+    Arc::new(Content::load(&files).expect("content"))
+}
+
 /// The go menu's own keys: Tab and Shift+Tab pick a place, Enter walks there as the core action
 /// does, `l` goes on to look mode with the cursor on it, whose Enter walks there too; a
 /// movement key and Esc still answer with a place picked.
@@ -287,6 +397,57 @@ fn the_go_menu_walks_to_the_place_picked() {
     assert_eq!(at(". Tab l Enter"), first.at);
     assert_eq!(at(". Tab Down"), at("Alt+Down"));
     assert_eq!(at(". Tab Esc"), at(""));
+}
+
+/// The map stays still while look mode's cursor is on the screen, scrolls to it when it goes off,
+/// or starts off it on a place the go menu picked, stays there while it moves back over what is
+/// shown, and returns to the player when look mode ends.
+#[test]
+fn the_map_scrolls_to_a_cursor_off_the_screen() {
+    let mut files = ascmearc_assets::files();
+    let row = format!("#@{}>#", ".".repeat(196));
+    let wall = "#".repeat(row.len());
+    files.insert(
+        "levels/long.toml",
+        &format!(
+            "name = \"Long\"\nambient = [255, 255, 255, 0]\nmap = '''\n{wall}\n{row}\n{wall}\n'''\n\
+             [legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\
+             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+             \">\" = {{ terrain = \"stairs_down\", to = \"long\" }}\n"
+        ),
+    );
+    files.insert(
+        "scenarios/long.toml",
+        "name = \"L\"\nstart_level = \"long\"\n",
+    );
+    let case = Case {
+        scenario: "long",
+        actions: "goto:197,1 wait goto:1,1 wait",
+        ..BASE
+    };
+    let mut app = start(&case, Arc::new(Content::load(&files).expect("content")));
+    let resized = crate::frontend::InputEvent::Resized {
+        size: [960, 540],
+        scale: 1.0,
+    };
+    app.client.frame(&[resized], 0.0);
+    let cols = app.console().cols() as i32;
+    let mut left = |keys: &str| {
+        press_keys(&mut app, keys);
+        // The scroll begins, and is over.
+        app.client.frame(&[], 1.0);
+        app.client.frame(&[], 1.0);
+        app.client.map_grid().level_origin.x
+    };
+    // The cursor starts on the player's cell, 1.
+    assert_eq!(left(&format!("l{}", " Right".repeat(cols as usize - 2))), 0);
+    let scrolled = left("Right");
+    assert!((1..=cols).contains(&scrolled), "{scrolled}");
+    assert_eq!(left("Left Left Left"), scrolled);
+    assert_eq!(left("Esc"), 0);
+    // The stairs remembered at the far end, the last of the places.
+    assert_eq!(left(". Shift+Tab"), 200 - cols);
+    assert_eq!(left("Esc"), 0);
 }
 
 /// `.` and a direction run as Alt with it does; so does the numpad's decimal key,

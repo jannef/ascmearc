@@ -24,7 +24,7 @@ fn shield(w: &World) -> Option<Shield> {
 fn a_shield_takes_damage_before_hit_points() {
     let mut w = shielded(5);
     let (player, hp) = (w.state.player, w.state.player().hp);
-    w.hurt(player, 8, Harm::Barbs, &mut Vec::new());
+    w.hurt(player, 8, Harm::Barbs(w.state.player), &mut Vec::new());
     assert_eq!(
         (w.state.player().hp, shield(&w)),
         (hp - 3, None),

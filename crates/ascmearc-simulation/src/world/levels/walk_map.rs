@@ -119,7 +119,7 @@ impl World {
 
     /// `>` on the map's cell `at` onto the walk, saying `what` (module docs). Whether it was
     /// done.
-    pub(super) fn descend_onto_walk(
+    pub(in crate::world) fn descend_onto_walk(
         &mut self,
         at: Pos,
         what: Msg,
