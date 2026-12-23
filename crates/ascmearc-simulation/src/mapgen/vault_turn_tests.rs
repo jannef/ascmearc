@@ -3,9 +3,10 @@
 
 use super::*;
 use crate::content::{ContentFiles, Turn, validate_route};
-use crate::test_support::{CONTENT, any_way, rig_level, rigged_stream, stamps, walked};
+use crate::test_support::{CONTENT, Memo, any_way, rig_level, rigged_stream, stamps, walked};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 fn shared(id: &str) -> &'static Vault {
     (CONTENT.vaults().iter())
@@ -23,15 +24,22 @@ pub(super) fn reached(level: &LevelTemplate) -> Grid<bool> {
     walked(level, up, |p| any_way(level, p))
 }
 
-/// A floor of `level_id` (of `campaign`) on which `vault` lies turned, the first seed's, with
-/// where and how it lies.
-fn turned_on(vault: &Vault, (campaign, level_id): (&str, &str)) -> (LevelTemplate, Pos, Turn) {
-    let lies = |l: &LevelTemplate| stamps(l, vault).into_iter().find(|(_, t)| *t != Turn::NONE);
-    let (_, level) = rig_level(&CONTENT, (campaign, level_id), None, |_, l| {
-        lies(l).is_some()
-    });
-    let (at, turn) = lies(&level).expect("turned");
-    (level, at, turn)
+/// A floor of `level_id` (of `campaign`) on which shared vault `id` lies turned, the first seed's,
+/// with where and how it lies.
+fn turned_on(
+    id: &'static str,
+    (campaign, level_id): (&'static str, &'static str),
+) -> Arc<(LevelTemplate, Pos, Turn)> {
+    static MADE: Memo<(&str, &str), (LevelTemplate, Pos, Turn)> = Memo::new();
+    MADE.get((id, level_id), || {
+        let vault = shared(id);
+        let lies = |l: &LevelTemplate| stamps(l, vault).into_iter().find(|(_, t)| *t != Turn::NONE);
+        let (_, level) = rig_level(&CONTENT, (campaign, level_id), None, |_, l| {
+            lies(l).is_some()
+        });
+        let (at, turn) = lies(&level).expect("turned");
+        (level, at, turn)
+    })
 }
 
 /// On a floor of a rooms and of a cave branch, the shared vault lies turned, and its doors lead
@@ -41,9 +49,10 @@ fn flooded_cell_and_guard_post_come_turned_and_their_doors_lead_out() {
     for id in ["flooded_cell", "guard_post"] {
         let vault = shared(id);
         for floor in [("showcase", "depths:4"), ("ascmearc", "wulfeshol:2")] {
-            let (level, at, turn) = turned_on(vault, floor);
-            let reach = reached(&level);
-            for (door, _) in &vault.turned(turn).entrances {
+            let made = turned_on(id, floor);
+            let (level, at, turn) = &*made;
+            let reach = reached(level);
+            for (door, _) in &vault.turned(*turn).entrances {
                 let door = Pos::new(at.x + door.x, at.y + door.y);
                 assert!(reach[door], "{id} on {}: {door}", floor.1);
             }
@@ -67,11 +76,12 @@ fn a_vault_turned_across_lies_across() {
 #[test]
 fn a_stamped_guard_post_keeps_its_patrol_and_its_key() {
     let key = CONTENT.object_id("brass_key").expect("the key");
-    let (level, _, _) = turned_on(shared("guard_post"), ("showcase", "depths:4"));
+    let made = turned_on("guard_post", ("showcase", "depths:4"));
+    let (level, _, _) = &*made;
     let guard = (level.creatures.iter())
         .find(|c| c.carry.iter().any(|s| s.object == key))
         .expect("the guard");
-    validate_route(&level, &CONTENT, guard).expect("the patrol");
+    validate_route(level, &CONTENT, guard).expect("the patrol");
     let (_, lock) = (level.locks.iter())
         .find(|(_, l)| l.id.as_deref() == Some("guard_post"))
         .expect("the lock");

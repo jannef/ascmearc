@@ -25,6 +25,11 @@ use crate::time::HOUR;
 use crate::world::{LevelState, World, WorldState};
 
 impl LevelState {
+    /// Whether any plant here can follow the year: under no sky the sums are not worked out.
+    fn shows_the_year(&self) -> bool {
+        self.kind().is_sky_exposed() || self.any_place(None, |r| r.kind.is_sky_exposed())
+    }
+
     /// Shows each plant under the open sky in chunk `c` (every loaded cell for `None`) in its
     /// prototype's phase of `seen`, or as the plant in leaf for `None` (module docs), and the
     /// plant a feature there stands on likewise (its `ground`); whether sight changed.
@@ -109,6 +114,9 @@ pub(in crate::world) fn bring(
     state: &mut WorldState,
     (content, lights): (&Content, &mut LightCache),
 ) -> Kept {
+    if !state.current().shows_the_year() {
+        return (None, None);
+    }
     let h = state.time.seconds() / HOUR;
     let Some(seen) = leaves_at(curves, state, content, h) else {
         return (None, None);
@@ -143,6 +151,10 @@ impl World {
     /// Brings the plants of the player's level to the clock, when a prototype's phase has
     /// changed or the player is on another level (module docs).
     pub(in crate::world) fn update_leaves(&mut self) {
+        if !self.state.current().shows_the_year() {
+            self.leaves_shown = None;
+            return;
+        }
         let Some(now) = self.leaves_now() else {
             return;
         };

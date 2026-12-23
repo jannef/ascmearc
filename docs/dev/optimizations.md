@@ -56,6 +56,13 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
 
 ## Rejected
 
+### Another allocator for the tests (#2632 item 4), 2026-12-23
+
+Not built: preloaded under the tests of combat and skills (824 tests). On Linux, instructions:
+jemalloc −1 %, tcmalloc −3 %, CPU time within the noise. What paid was in the content's load, which
+nearly every test does once with files of its own: 214 loads of 2,851 are repeats, so keeping more
+of them would save little.
+
 ### The map's light and what the sky takes of it in one pass (#3887 part 4), 2026-12-23
 
 Branch `light-one-pass`: one fragment function with two targets, +4 lines of code. On Linux,
