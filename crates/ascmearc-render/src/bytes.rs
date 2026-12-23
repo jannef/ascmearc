@@ -348,7 +348,6 @@ pub(super) fn glyphs(p: &FreeGlyphParams, map: &ConsoleParams) -> Packed {
         .vec2("sdf_cell", map.sdf_cell)
         .f32("sdf_scale", map.sdf_scale)
         .vec2("grid_origin", map.origin)
-        .vec2("grid_cell", map.cell_size)
         .f32("shape_lean", p.shape_lean)
         .f32("keep", p.keep)
         .f32("air_dim", p.air_dim)
