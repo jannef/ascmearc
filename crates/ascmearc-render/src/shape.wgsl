@@ -319,7 +319,7 @@ const INK_STEPS: i32 = 40;
 const INK_STRIDE: f32 = 0.05;
 // How deep in a shadow, in cells, no light is left: less than half a glyph's stroke, so a ring or
 // an arch casts the whole of its width, as from the sky.
-const INK_DEEP: f32 = 0.03;
+const INK_DEEP: f32 = 0.02;
 // Half the width of what joins a plant or a run to the one beside it, in cell widths.
 const JOIN_WIDE: f32 = 0.1;
 
