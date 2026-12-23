@@ -64,7 +64,7 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
 - xtask and the game built in one job for the docs, wiki, and smoke steps: those steps take about
   100 s in all after the build, and the jobs that ran them would wait for it.
 
-### Dev build settings for ascmearc-core, and mapgen as a crate (#2632), 2026-12-22
+### Dev build settings for ascmearc-simulation, and mapgen as a crate (#2632), 2026-12-22
 
 On Linux, CPU seconds, with line tables only: the library 580 to 650, its tests 1,122 to 1,189 to
 build and 2,452 to 2,801 to run. `lto = "off"`: 475 to 487, 814, and 2,924, so a filtered run gains

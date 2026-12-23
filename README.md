@@ -102,9 +102,9 @@ screenshots and a tour of every feature.
 
 ## For developers
 
-Ascmearc is written in Rust. The simulation lives in `ascmearc-core` (plain Rust, deterministic, no
-engine); the game draws it with the project's own small engine (the `ascmearc-engine` seam and its
-crates for the renderer, the sound, and the host: winit + wgpu).
+Ascmearc is written in Rust. The simulation lives in `ascmearc-simulation` (plain Rust,
+deterministic, no engine); the game draws it with the project's own small engine (the
+`ascmearc-engine` seam and its crates for the renderer, the sound, and the host: winit + wgpu).
 
 - What we are building: the design document, [`specification.md`](specification.md) (the index;
   the sections are in [`spec/`](spec/))

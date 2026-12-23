@@ -4,8 +4,8 @@
 
 use super::util::word;
 use super::util::{capital, signed, signed_or_zero};
-use ascmearc_core::alignment::{Alignment, Band, Score};
-use ascmearc_core::content::Content;
+use ascmearc_simulation::alignment::{Alignment, Band, Score};
+use ascmearc_simulation::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -36,7 +36,7 @@ fn worth(amount: i32) -> String {
 pub(super) fn alignment_bands(content: &Content) -> String {
     let rules = content.alignment();
     let mut out = String::from("| Band | Scores | What it means |\n|---|:---:|---|\n");
-    let mut top = ascmearc_core::alignment::MAX;
+    let mut top = ascmearc_simulation::alignment::MAX;
     for def in rules.bands() {
         let scores = format!("{} to {}", signed_or_zero(def.from), signed_or_zero(top));
         let _ = writeln!(

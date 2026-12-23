@@ -4,16 +4,16 @@ use crate::cli::Args;
 use crate::client::watch::Tracked;
 use crate::looks::Looks;
 use crate::save::{Resume, SaveStore};
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::{Content, ContentError, ContentFiles};
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::lang::{Entry, Msg};
-use ascmearc_core::messages::MessageLog;
-use ascmearc_core::replay::{Divergence, Replay};
-use ascmearc_core::world::WorldError;
-use ascmearc_core::{Action, Outcome, World};
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::Pieces;
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::{Content, ContentError, ContentFiles};
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::lang::{Entry, Msg};
+use ascmearc_simulation::messages::MessageLog;
+use ascmearc_simulation::replay::{Divergence, Replay};
+use ascmearc_simulation::world::WorldError;
+use ascmearc_simulation::{Action, Outcome, World};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -220,9 +220,9 @@ impl Game {
                 let talents = args
                     .talents
                     .as_deref()
-                    .map(ascmearc_core::world::parse_talents);
+                    .map(ascmearc_simulation::world::parse_talents);
                 let character = match &talents {
-                    Some(picks) => ascmearc_core::world::chosen_with_talents(
+                    Some(picks) => ascmearc_simulation::world::chosen_with_talents(
                         &content,
                         scenario,
                         args.character.as_ref(),
@@ -396,8 +396,8 @@ fn play_replay(
     replay: &Replay,
     content: Arc<Content>,
     (dead, departed): (
-        Vec<ascmearc_core::world::Fallen>,
-        Vec<ascmearc_core::world::Departed>,
+        Vec<ascmearc_simulation::world::Fallen>,
+        Vec<ascmearc_simulation::world::Departed>,
     ),
 ) -> Result<(World, Option<Divergence>, Outcome, MessageLog), WorldError> {
     let mut start = replay.start(content)?;
@@ -461,15 +461,15 @@ pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::messages::CAPACITY;
-    use ascmearc_core::{Dir, Event};
+    use ascmearc_simulation::messages::CAPACITY;
+    use ascmearc_simulation::{Dir, Event};
     use clap::Parser;
 
     fn texts(messages: &[&Entry]) -> Vec<String> {
         use crate::test_support::CONTENT;
-        let keys = ascmearc_core::lang::written_key;
+        let keys = ascmearc_simulation::lang::written_key;
         (messages.iter())
-            .map(|m| ascmearc_core::messages::english(&CONTENT, m, &keys))
+            .map(|m| ascmearc_simulation::messages::english(&CONTENT, m, &keys))
             .collect()
     }
 
@@ -477,7 +477,7 @@ mod tests {
     fn unread_is_what_was_logged_since_the_mark() {
         let mut read = MessageLog::default();
         let mut log = MessageLog::default();
-        log.push(1, ascmearc_core::lang::literal("A"));
+        log.push(1, ascmearc_simulation::lang::literal("A"));
         let news = |read: &MessageLog, log: &MessageLog| {
             let all: Vec<&Entry> = log.iter().collect();
             texts(&all[unread_from(read, &all)..])
@@ -486,13 +486,13 @@ mod tests {
         assert_eq!(news(&read, &log), ["A"]);
         read = log.clone();
         assert!(news(&read, &log).is_empty());
-        log.push(2, ascmearc_core::lang::literal("B"));
-        log.push(2, ascmearc_core::lang::literal("C"));
+        log.push(2, ascmearc_simulation::lang::literal("B"));
+        log.push(2, ascmearc_simulation::lang::literal("C"));
         assert_eq!(news(&read, &log), ["B", "C"]);
         // The last one read, logged again, is news again with its count.
         read = log.clone();
-        log.push(3, ascmearc_core::lang::literal("C"));
-        log.push(3, ascmearc_core::lang::literal("D"));
+        log.push(3, ascmearc_simulation::lang::literal("C"));
+        log.push(3, ascmearc_simulation::lang::literal("D"));
         assert_eq!(news(&read, &log), ["C (×2)", "D"]);
     }
 
@@ -500,11 +500,14 @@ mod tests {
     fn unread_lines_up_after_the_full_log_drops_its_oldest() {
         let mut log = MessageLog::default();
         for i in 0..CAPACITY {
-            log.push(i as u64, ascmearc_core::lang::literal(format!("m{i}")));
+            log.push(
+                i as u64,
+                ascmearc_simulation::lang::literal(format!("m{i}")),
+            );
         }
         let read = log.clone();
         for i in 0..5 {
-            log.push(1000, ascmearc_core::lang::literal(format!("n{i}")));
+            log.push(1000, ascmearc_simulation::lang::literal(format!("n{i}")));
         }
         let all: Vec<&Entry> = log.iter().collect();
         assert_eq!(all.len(), CAPACITY);
@@ -514,7 +517,7 @@ mod tests {
         );
         // More news than the log keeps: all of it is news.
         for i in 0..CAPACITY {
-            log.push(2000, ascmearc_core::lang::literal(format!("o{i}")));
+            log.push(2000, ascmearc_simulation::lang::literal(format!("o{i}")));
         }
         let all: Vec<&Entry> = log.iter().collect();
         assert_eq!(unread_from(&read, &all), 0);
@@ -526,7 +529,9 @@ mod tests {
         let store = SaveStore::from_args(&Args::parse_from(["ascmearc", "--capture", "x.png"]));
         let mut game = Game::new_run(content, &store, "showcase", None, None, None).expect("run");
         assert!(texts(&game.unread())[0].starts_with("Welcome to Showcase."));
-        for action in ascmearc_core::action::parse_actions("move:N*3 open:N").expect("actions") {
+        for action in
+            ascmearc_simulation::action::parse_actions("move:N*3 open:N").expect("actions")
+        {
             game.apply(&action);
         }
         assert_eq!(texts(&game.unread()), ["You open the door."]);

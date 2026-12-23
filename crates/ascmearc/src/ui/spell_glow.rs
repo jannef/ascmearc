@@ -23,9 +23,9 @@ use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
 use crate::render::post::emissive;
 use crate::settings::{Role, Settings};
-use ascmearc_core::Pos;
-use ascmearc_core::content::School;
-use ascmearc_core::world::{ActorId, ActorKind};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::School;
+use ascmearc_simulation::world::{ActorId, ActorKind};
 use glam::{Vec2, Vec4};
 
 /// How emissive a glow's colour is with the `glow` switch on (`post::emissive`: × 1.1).

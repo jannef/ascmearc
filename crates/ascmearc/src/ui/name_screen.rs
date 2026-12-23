@@ -15,9 +15,9 @@ use super::text_field::TextField;
 use super::{TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use crate::settings::fixed;
-use ascmearc_core::character::{MAX_NAME, NAMELESS, random_name};
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::{Arg, Modifier, Phrase, Word};
+use ascmearc_simulation::character::{MAX_NAME, NAMELESS, random_name};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::{Arg, Modifier, Phrase, Word};
 
 /// How many random names Random goes through before it starts over.
 const DRAWS: u32 = 64;

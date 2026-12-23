@@ -1,6 +1,6 @@
 [package]
 name = "workspace-hack"
-description = "No code: pins the features the game's tree turns on below ascmearc-core, so the CLI and xtask build the same ascmearc-core as the game and the tests (#1572)."
+description = "No code: pins the features the game's tree turns on below ascmearc-simulation, so the CLI and xtask build the same ascmearc-simulation as the game and the tests (#1572)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,13 +10,13 @@ authors.workspace = true
 repository.workspace = true
 
 # Cargo resolves features per command: `cargo dev-cli`, `cargo xtask`, or `cargo test -p
-# ascmearc-core` sees only its own tree, and the whole workspace's turns on more features in crates
-# below ascmearc-core. A feature set that differs anywhere below a crate gives it another
-# fingerprint, so ascmearc-core was built once per tree. The features below are the difference (a
-# dependency's features reach everything built on it, proc macros included); the binaries, xtask,
-# the client, and ascmearc-core's tests depend on this crate to take them on. Each crate named here
-# is itself below them, so it names every feature the workspace turns on in it.
-# `cargo xtask hygiene` checks it: docs/dev/merging.md, "One build of ascmearc-core".
+# ascmearc-simulation` sees only its own tree, and the whole workspace's turns on more features in
+# crates below ascmearc-simulation. A feature set that differs anywhere below a crate gives it
+# another fingerprint, so ascmearc-simulation was built once per tree. The features below are the
+# difference (a dependency's features reach everything built on it, proc macros included); the
+# binaries, xtask, the client, and ascmearc-simulation's tests depend on this crate to take them on.
+# Each crate named here is itself below them, so it names every feature the workspace turns on in
+# it. `cargo xtask hygiene` checks it: docs/dev/merging.md, "One build of ascmearc-simulation".
 [dependencies]
 bitflags = { version = "2", features = ["std"] }
 bytemuck = { version = "1", features = ["aarch64_simd", "derive", "extern_crate_alloc", "min_const_generics"] }

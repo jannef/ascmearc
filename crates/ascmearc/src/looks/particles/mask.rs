@@ -2,7 +2,7 @@
 //! player sees now. The built-in ones are the client's, made from perception; the content adds up
 //! to eight of its own, each a list of terrains (`[[mask]]`).
 
-use ascmearc_core::content::TerrainId;
+use ascmearc_simulation::content::TerrainId;
 use serde::Deserialize;
 
 /// The built-in masks, by the name data writes: their bits are the mask texture's first byte.
@@ -68,7 +68,7 @@ pub struct ContentMask {
     pub id: String,
     /// The terrains.
     #[serde(
-        deserialize_with = "ascmearc_core::content::Ref::<ascmearc_core::content::TerrainDef>::ids"
+        deserialize_with = "ascmearc_simulation::content::Ref::<ascmearc_simulation::content::TerrainDef>::ids"
     )]
     pub terrain: Vec<TerrainId>,
 }

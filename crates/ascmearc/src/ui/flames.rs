@@ -18,10 +18,10 @@ use crate::render::rng::{self, Rng};
 use crate::render::spells::shape_slot;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::TerrainId;
-use ascmearc_core::perception::CellView;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::TerrainId;
+use ascmearc_simulation::perception::CellView;
 use glam::{IVec2, UVec2, Vec2};
 
 /// Seed bit that keeps the flames' randomness apart from other sources'.

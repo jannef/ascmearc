@@ -3,7 +3,7 @@
 
 use super::order;
 use super::util::{at_normal_pace, at_speed, capital};
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, NORMAL_COST, price};
+use ascmearc_simulation::content::{ActionKind, BASE_TURN, Content, NORMAL_COST, price};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

@@ -2,11 +2,11 @@
 //! run, and how often each comes in a century.
 
 use super::util::capital;
-use ascmearc_core::content::Content;
-use ascmearc_core::light::almanac;
-use ascmearc_core::light::events::{self, Eclipse, SkyEvent};
-use ascmearc_core::messages::english_msg;
-use ascmearc_core::time::{DAY, GameTime, YEAR};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::light::almanac;
+use ascmearc_simulation::light::events::{self, Eclipse, SkyEvent};
+use ascmearc_simulation::messages::english_msg;
+use ascmearc_simulation::time::{DAY, GameTime, YEAR};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 

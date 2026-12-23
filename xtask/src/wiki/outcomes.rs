@@ -5,11 +5,11 @@
 
 use super::util::stat_name;
 use super::util::{capital, percent};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Amount, Content, Draught, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeTable,
     OutcomeTier,
 };
-use ascmearc_core::magic::loot::LootGrade;
+use ascmearc_simulation::magic::loot::LootGrade;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -38,7 +38,7 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
         Amount::Half => "half the maximum of".to_string(),
         Amount::Full => "all".to_string(),
     };
-    let damage = |kind: Option<ascmearc_core::content::DamageTypeId>| {
+    let damage = |kind: Option<ascmearc_simulation::content::DamageTypeId>| {
         kind.map_or(String::new(), |k| format!(" {}", content.damage_type(k).id))
     };
     let mut out: Vec<String> = Vec::new();

@@ -5,10 +5,10 @@ use super::{Ask, Gameplay, InputMode, KeyCommand, Pressed};
 use crate::game::PlayerAction;
 use crate::ui::step_dialogs::{depart_dialog, step_asks};
 use crate::ui::{Aim, AimKind, ScreenAction, ScreenName, quit_dialog};
-use ascmearc_core::ability::Ability;
-use ascmearc_core::beside::Beside;
-use ascmearc_core::content::ClassActive;
-use ascmearc_core::{Action, Dir, Positions};
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::beside::Beside;
+use ascmearc_simulation::content::ClassActive;
+use ascmearc_simulation::{Action, Dir, Positions};
 
 impl KeyCommand {
     /// What a command that only opens a screen or uses an ability asks of the screens. An

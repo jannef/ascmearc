@@ -1,10 +1,10 @@
-//! What the movement talents do, in the wiki's words (`ascmearc_core::talent::MovementEffect`):
-//! one arm a variant, beside the area's enum and sum in
-//! `ascmearc-core/src/talent/movement.rs`.
+//! What the movement talents do, in the wiki's words
+//! (`ascmearc_simulation::talent::MovementEffect`): one arm a variant, beside the area's enum and
+//! sum in `ascmearc-simulation/src/talent/movement.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::talent::MovementEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::talent::MovementEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
@@ -78,7 +78,7 @@ pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
         MovementEffect::Trait { id } => {
             format!(
                 "the trait [{}](creature-traits.md#trait-{id})",
-                ascmearc_core::content::spoken(&id)
+                ascmearc_simulation::content::spoken(&id)
             )
         }
         MovementEffect::BurdenDex { value } => {

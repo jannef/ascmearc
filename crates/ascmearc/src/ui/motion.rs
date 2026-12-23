@@ -19,9 +19,9 @@ use crate::looks::Looks;
 use crate::render::Effects;
 use crate::render::console::Console;
 use crate::render::grid::point;
-use ascmearc_core::perception::{PerceptionView, SeenActor};
-use ascmearc_core::world::ActorId;
-use ascmearc_core::{AttackKind, Event, Pos};
+use ascmearc_simulation::perception::{PerceptionView, SeenActor};
+use ascmearc_simulation::world::ActorId;
+use ascmearc_simulation::{AttackKind, Event, Pos};
 use glam::{IVec2, Vec2};
 
 /// How long a slide (and a camera move) takes, in seconds of visual time. The camera uses the

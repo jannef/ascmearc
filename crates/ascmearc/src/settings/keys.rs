@@ -14,7 +14,7 @@ use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed;
 use crate::settings::mods::{self, Mods, Platform};
 use crate::ui::text::{UiText, settings as T, ui};
-use ascmearc_core::Dir;
+use ascmearc_simulation::Dir;
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
@@ -162,8 +162,8 @@ pub static REBINDABLE: LazyLock<Vec<KeyCommand>> = LazyLock::new(|| commands(|_|
 /// group (the owner).
 pub static ABILITY_KEYS: LazyLock<Vec<KeyCommand>> = LazyLock::new(|| commands(|row| row.ability));
 
-/// Rebindable commands with no key by default: abilities (`ascmearc_core::ability`), which the
-/// abilities menu lists instead of a key each; save and quit, which the pause menu does;
+/// Rebindable commands with no key by default: abilities (`ascmearc_simulation::ability`), which
+/// the abilities menu lists instead of a key each; save and quit, which the pause menu does;
 /// the previous target and the previous info page, which Shift with the next one's key picks;
 /// and Back (in menus and in text fields) and skipping the rest at `--more--`, which Esc always
 /// does. The player may bind one in Controls.

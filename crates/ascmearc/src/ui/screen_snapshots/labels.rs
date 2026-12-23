@@ -1,14 +1,14 @@
 //! The labels unknown types show in a case, pinned: the run's own draw
-//! (`ascmearc_core::scroll_label`) takes every labelled type from one stream in object id order,
-//! so a scroll, wand, rod, or potion added anywhere renamed the unknown items of cases that never
-//! show it. Here each type draws its label from a stream of its own, named by its object id, from
-//! its kind's syllables or words; a label another type of its kind took first (in object id
+//! (`ascmearc_simulation::scroll_label`) takes every labelled type from one stream in object id
+//! order, so a scroll, wand, rod, or potion added anywhere renamed the unknown items of cases that
+//! never show it. Here each type draws its label from a stream of its own, named by its object id,
+//! from its kind's syllables or words; a label another type of its kind took first (in object id
 //! order) is drawn again. A new type so renames nothing of another kind, and of its own kind
 //! only a type whose label it took (then the one whose label that one took, and so on).
 
 use super::*;
-use ascmearc_core::content::{ObjectId, ScrollLabelDef};
-use ascmearc_core::rng::Rng;
+use ascmearc_simulation::content::{ObjectId, ScrollLabelDef};
+use ascmearc_simulation::rng::Rng;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Gives every type `world` labels now (every unknown labelled type) its pinned label.

@@ -3,9 +3,9 @@
 
 use super::talents::{effects_text, needs_text, talent_link};
 use super::util::{Term, anchored, signed, table_text};
-use ascmearc_core::character::BirthDate;
-use ascmearc_core::content::{Content, Horoscope, Need, TalentDef};
-use ascmearc_core::time::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
+use ascmearc_simulation::character::BirthDate;
+use ascmearc_simulation::content::{Content, Horoscope, Need, TalentDef};
+use ascmearc_simulation::time::{DAYS_PER_MONTH, MONTHS_PER_YEAR};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -195,7 +195,8 @@ pub(super) fn flavour(content: &Content) -> String {
          second; Ashen is no cooldown and is untouched |",
         f.birth_month_cooldown
     );
-    let parts = ascmearc_core::content::PHASE_ONE / ascmearc_core::content::FULL_MOON_WITHIN;
+    let parts =
+        ascmearc_simulation::content::PHASE_ONE / ascmearc_simulation::content::FULL_MOON_WITHIN;
     let example = (content.moons().first())
         .map(|m| {
             format!(
@@ -270,9 +271,9 @@ pub(super) fn seasons(content: &Content) -> String {
 
 /// What `more` adds to first gift `def` in its season, in the gift's own unit.
 fn in_season(content: &Content, def: &TalentDef, more: i32) -> String {
-    use ascmearc_core::content::TalentEffect;
-    use ascmearc_core::dice::Dice;
-    use ascmearc_core::talent::SignEffect;
+    use ascmearc_simulation::content::TalentEffect;
+    use ascmearc_simulation::dice::Dice;
+    use ascmearc_simulation::talent::SignEffect;
     let hotter = |damage: Dice| {
         let die = Dice::of(more.unsigned_abs(), damage.sides());
         format!("{} instead of {damage}", damage.and(die))
@@ -341,7 +342,7 @@ pub(super) fn lucky(content: &Content) -> String {
     );
     let mut anchored_ids = BTreeSet::new();
     for l in &h.lucky {
-        let sign = ascmearc_core::content::Sign {
+        let sign = ascmearc_simulation::content::Sign {
             animal: l.animal.clone(),
             element: l.element.clone(),
         };

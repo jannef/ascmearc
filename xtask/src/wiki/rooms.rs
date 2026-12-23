@@ -2,8 +2,8 @@
 
 use super::util::time_words;
 use super::util::{Term, anchored, article, capital};
-use ascmearc_core::content::{Content, Offer, Trait};
-use ascmearc_core::world::rise_candidates;
+use ascmearc_simulation::content::{Content, Offer, Trait};
+use ascmearc_simulation::world::rise_candidates;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

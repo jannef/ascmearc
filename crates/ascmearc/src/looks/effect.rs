@@ -1,8 +1,10 @@
 //! What each spell effect of core's `data/effects.toml` looks like (`data/looks/effects.toml`):
-//! the renderer draws each perceived [`ascmearc_core::Event::Spell`] with its effect.
+//! the renderer draws each perceived [`ascmearc_simulation::Event::Spell`] with its effect.
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, ContentError, EffectDef, EffectShape, Ref, duplicate_id};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{
+    Content, ContentError, EffectDef, EffectShape, Ref, duplicate_id,
+};
 use serde::Deserialize;
 
 /// Most the renderer lets an effect dim the rest of the view: never all the way to black.

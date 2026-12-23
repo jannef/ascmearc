@@ -59,11 +59,11 @@ use crate::frontend::{
 use crate::game::Game;
 use crate::looks::MAX_DARKEN;
 use crate::ui::held::Held;
-use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
-use ascmearc_core::fov::{compute_fov, radius2};
-use ascmearc_core::light::{Light, SHADOW_ONE, ShadowSteps, falloff};
-use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::{Content, Form, LightId, Stability, ZoneKind};
+use ascmearc_simulation::fov::{compute_fov, radius2};
+use ascmearc_simulation::light::{Light, SHADOW_ONE, ShadowSteps, falloff};
+use ascmearc_simulation::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -105,7 +105,11 @@ const SMOKE_FACE: u8 = LIT | MARKED;
 
 /// `flags` without this frame's marks ([`VisualLight::mark`]).
 fn unmarked(flags: u8) -> u8 {
-    if flags & LIT == 0 { flags & !MARKED } else { flags }
+    if flags & LIT == 0 {
+        flags & !MARKED
+    } else {
+        flags
+    }
 }
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
@@ -195,7 +199,7 @@ pub struct SpellLights {
     /// sorted: the light of the snapshot's flash sources ([`SeenLight::is_flash`]); a preset not
     /// listed is drawn in full.
     ///
-    /// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+    /// [`SeenLight::is_flash`]: ascmearc_simulation::perception::SeenLight::is_flash
     pub flash: Vec<(LightId, f32)>,
 }
 
@@ -573,15 +577,20 @@ impl VisualLight {
         };
         for (point, slot) in slots.iter().enumerate().filter(|_| shapes) {
             let light = content.light(slot.preset);
-            compute_fov(slot.pos, light.radius, |p| !open(p), |p| {
-                let Some(i) = index(p).filter(|_| open(p) && p != slot.pos) else {
-                    return;
-                };
-                if !points.reaches(point, i) && view.zone_at(p) != Some(ZoneKind::Dark) {
-                    let given = falloff(light.color, light.radius, slot.pos.dist2(p));
-                    points.cell(point, i, folded(light_vec(view.vision().perceive(given))));
-                }
-            });
+            compute_fov(
+                slot.pos,
+                light.radius,
+                |p| !open(p),
+                |p| {
+                    let Some(i) = index(p).filter(|_| open(p) && p != slot.pos) else {
+                        return;
+                    };
+                    if !points.reaches(point, i) && view.zone_at(p) != Some(ZoneKind::Dark) {
+                        let given = falloff(light.color, light.radius, slot.pos.dist2(p));
+                        points.cell(point, i, folded(light_vec(view.vision().perceive(given))));
+                    }
+                },
+            );
         }
         // What the point lights leave to the cells after all ([`Collector::finish`]).
         let Collected {
@@ -955,8 +964,8 @@ impl VisualLight {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::content::TerrainDef;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::content::TerrainDef;
 
     #[test]
     fn shader_constants_match() {
@@ -1028,7 +1037,7 @@ mod tests {
         assert_eq!(darkvision(Vec3::ONE, 1.0, 0.5), Vec3::ONE);
     }
 
-    fn showcase(actions: &[ascmearc_core::Action]) -> World {
+    fn showcase(actions: &[ascmearc_simulation::Action]) -> World {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         for action in actions {
@@ -1152,7 +1161,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, scenario, None).expect("world");
         // On to midsummer's day, two hours later in the day: the sun high, short shadows.
-        let actions = ascmearc_core::action::parse_actions("skip:5282h weather:clear");
+        let actions = ascmearc_simulation::action::parse_actions("skip:5282h weather:clear");
         for action in actions.expect("actions") {
             world.apply(&action);
         }
@@ -1225,7 +1234,7 @@ mod tests {
             me.x + 3,
             me.y
         );
-        for action in ascmearc_core::action::parse_actions(&actions).expect("ok") {
+        for action in ascmearc_simulation::action::parse_actions(&actions).expect("ok") {
             world.apply(&action);
         }
         let view = world.perception();
@@ -1271,7 +1280,7 @@ mod tests {
         let (bush, tall) = seen(&world, |t| t.glyph_shadow_height() > 0 && t.walkable);
         assert_eq!(height(&packed(&world, GLYPHS), bush), -tall);
         let drop = format!("goto:{},{} wish:torch drop:a", bush.x, bush.y);
-        for action in ascmearc_core::action::parse_actions(&drop).expect("ok") {
+        for action in ascmearc_simulation::action::parse_actions(&drop).expect("ok") {
             world.apply(&action);
         }
         assert!(!world.perception().objects(bush).is_empty());
@@ -1348,7 +1357,9 @@ mod tests {
     fn low_sun(scenario: &str) -> World {
         let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, scenario, None).expect("world");
-        for action in ascmearc_core::action::parse_actions("skip:4h weather:clear").expect("ok") {
+        for action in
+            ascmearc_simulation::action::parse_actions("skip:4h weather:clear").expect("ok")
+        {
             world.apply(&action);
         }
         world
@@ -1365,7 +1376,7 @@ mod tests {
         let mut world = World::new(content, "courtyard", None).expect("world");
         // Noon in Darkening: a low sun and long shadows, under clouds.
         for action in
-            ascmearc_core::action::parse_actions("skip:210m weather:overcast").expect("ok")
+            ascmearc_simulation::action::parse_actions("skip:210m weather:overcast").expect("ok")
         {
             world.apply(&action);
         }
@@ -1425,7 +1436,7 @@ mod tests {
     fn creatures_seen_or_not_cast_shadows_and_none_when_they_are_off() {
         // A rat in the room, and one out of sight behind its door.
         let rats = "goto:13,13 summon:rat@7,16 summon:rat@7,10";
-        let world = showcase(&ascmearc_core::action::parse_actions(rats).expect("ok"));
+        let world = showcase(&ascmearc_simulation::action::parse_actions(rats).expect("ok"));
         let view = world.perception();
         let setup = Setup {
             shadows: true,
@@ -1629,7 +1640,7 @@ mod tests {
     fn light_that_grows_is_packed_with_the_share_it_eases_from() {
         // The light hall's door, closed and then opened.
         let walk = "move:N move:N move:N";
-        let parse = |a: &str| ascmearc_core::action::parse_actions(a).expect("actions parse");
+        let parse = |a: &str| ascmearc_simulation::action::parse_actions(a).expect("actions parse");
         let closed = showcase(&parse(walk));
         let open = showcase(&parse(&format!("{walk} open:N")));
         let (was, seen) = (closed.perception(), open.perception());
@@ -1828,7 +1839,10 @@ mod tests {
              \"#\" = \"wall\"\n\"B\" = \"brazier\"\n\"O\" = \"standing_stone\"\n\
              \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
         );
-        files.insert("scenarios/stones.toml", "name = \"S\"\nstart_level = \"stones\"\n");
+        files.insert(
+            "scenarios/stones.toml",
+            "name = \"S\"\nstart_level = \"stones\"\n",
+        );
         let content = std::sync::Arc::new(Content::load(&files).expect("content"));
         let world = World::new(content, "stones", None).expect("world");
         let view = world.perception();
@@ -1855,7 +1869,7 @@ mod tests {
         ];
         for (scenario, goto, (x, y), what) in cases {
             let mut world = World::new(content.clone(), scenario, None).expect("world");
-            for action in ascmearc_core::action::parse_actions(goto).expect("parses") {
+            for action in ascmearc_simulation::action::parse_actions(goto).expect("parses") {
                 world.apply(&action);
             }
             let flags = cell_flags(&world.perception(), Pos::new(x, y));
@@ -1871,7 +1885,7 @@ mod tests {
             "move:E ".repeat(30),
             "move:N ".repeat(4)
         );
-        let actions = ascmearc_core::action::parse_actions(&actions).expect("actions parse");
+        let actions = ascmearc_simulation::action::parse_actions(&actions).expect("actions parse");
         showcase(&actions)
     }
 

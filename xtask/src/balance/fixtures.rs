@@ -10,9 +10,9 @@
 
 use super::rig;
 use super::{Probe, Unit};
-use ascmearc_core::Pos;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::ContentFiles;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::ContentFiles;
 use std::sync::Arc;
 
 /// The fixture levels, each the player starts on with a scenario of the same id: its map (the player at `@`), and the
@@ -100,7 +100,7 @@ fn altar_spent(content: &Arc<Content>, seed: u64) -> Option<bool> {
 }
 
 /// The id of the terrain at `p` on the player's level.
-fn terrain(w: &ascmearc_core::World, p: Pos) -> String {
+fn terrain(w: &ascmearc_simulation::World, p: Pos) -> String {
     let level = w.ground_truth().0;
     let t = level.terrain_at(p).expect("a cell of the level");
     w.content().terrain(t).id.clone()

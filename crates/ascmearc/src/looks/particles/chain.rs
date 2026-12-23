@@ -5,8 +5,8 @@
 
 use super::kind::{ParticleKind, THEN_COUNT};
 use super::{ParticleKindId, Particles, reach};
-use ascmearc_core::content::ContentError;
-use ascmearc_core::content::Table;
+use ascmearc_simulation::content::ContentError;
+use ascmearc_simulation::content::Table;
 
 /// Sets every kind's `then` (`thens`, in the kinds' order) and refuses a cycle, naming it, and a
 /// follow-up that is not a burst of 1 to [`THEN_COUNT`].

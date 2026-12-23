@@ -32,11 +32,12 @@ jobs:
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
   # when no crate reads what changed), on a push, a manual run, or if this
   # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request"). `core` says
-  # whether ascmearc-core is among them (its tests are the `core` job's) and `others` is the rest.
-  # `release`, `wasm`, `deny`, `smoke`, `wiki`, `music`, and `abc` say whether the other jobs and
-  # steps have anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
-  # (the job runs) if this job fails. Each pattern names what its job reads (`release`: what no
-  # other job checks): widen it when the job reads more.
+  # whether ascmearc-simulation is among them (its tests are the `core` job's) and `others` is the
+  # rest. `release`, `wasm`, `deny`, `smoke`, `wiki`, `music`, and `abc` say whether the other jobs
+  # and steps have anything to check on a pull request, from the files it touches: `true` on a push,
+  # a manual run, a PR that touches `.github/`, or one too big to list, and empty (the job runs) if
+  # this job fails. Each pattern names what its job reads (`release`: what no other job checks):
+  # widen it when the job reads more.
   changes:
     name: What changed
     runs-on: ubuntu-latest
@@ -89,9 +90,9 @@ jobs:
             echo "Clippy and tests: $packages"
           fi
           core=true
-          others="--workspace --exclude ascmearc-core"
+          others="--workspace --exclude ascmearc-simulation"
           if [ "$packages" != --workspace ]; then
-            others=${packages/-p ascmearc-core /}
+            others=${packages/-p ascmearc-simulation /}
             if [ "$others" = "$packages" ]; then core=false; fi
             others=${others:-none}
           fi
@@ -139,8 +140,8 @@ jobs:
             echo "abc=$(hits '^(tools/abc-oracle|crates/ascmearc-score|assets/music|tests/music/abcjs)/|^xtask/src/(abc_oracle|main)\.rs$')"
           } >> "$GITHUB_OUTPUT"
 
-  # The lints, and every test but ascmearc-core's (`core`, beside this job). `linux-result` joins
-  # the two into the required check.
+  # The lints, and every test but ascmearc-simulation's (`core`, beside this job). `linux-result`
+  # joins the two into the required check.
   linux:
     name: Lints and the other crates' tests
     needs: changes
@@ -180,13 +181,13 @@ jobs:
         if: needs.changes.outputs.others != 'none'
         run: cargo test $OTHERS --locked
         env:
-          OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-core' }}
+          OTHERS: ${{ needs.changes.outputs.others || '--workspace --exclude ascmearc-simulation' }}
           # insta lists every snapshot file a test reads here, for the orphan check (#1537).
           INSTA_SNAPSHOT_REFERENCES_FILE: ${{ runner.temp }}/insta-references.txt
       # Here, where the crate is already built as a library (`core-build` builds only its tests).
       - name: Core's doc tests
         if: needs.changes.outputs.core != 'false'
-        run: cargo test $PACKAGES --doc --locked -- crates/ascmearc-core/
+        run: cargo test $PACKAGES --doc --locked -- crates/ascmearc-simulation/
         env:
           PACKAGES: ${{ needs.changes.outputs.packages || '--workspace' }}
       - uses: actions/upload-artifact@v4
@@ -196,10 +197,11 @@ jobs:
           if-no-files-found: ignore
           overwrite: true
 
-  # ascmearc-core's tests, built once: `core-build` compiles the test binary and `core` runs it in
-  # shares, each beside a checkout at the same path (the tests read `assets/` and the snapshots
-  # there). The crate keeps its tests in `src/`: a file under `tests/` would cost a second build
-  # of the crate (4 minutes), and fails `Build`, which takes one binary. `linux` runs its doc tests.
+  # ascmearc-simulation's tests, built once: `core-build` compiles the test binary and `core` runs
+  # it in shares, each beside a checkout at the same path (the tests read `assets/` and the
+  # snapshots there). The crate keeps its tests in `src/`: a file under `tests/` would cost a second
+  # build of the crate (4 minutes), and fails `Build`, which takes one binary. `linux` runs its doc
+  # tests.
   core-build:
     name: Core tests (build)
     needs: changes
@@ -214,7 +216,7 @@ jobs:
           save-if: ${{ github.event_name != 'pull_request' }}
       - name: Build
         run: |
-          cargo test --package ascmearc-core --locked --tests --no-run --message-format json-render-diagnostics \
+          cargo test --package ascmearc-simulation --locked --tests --no-run --message-format json-render-diagnostics \
             | jq -r 'select(.executable != null and .profile.test) | .executable' > executables
           cat executables
           [ "$(wc -l < executables)" = 1 ]
@@ -251,7 +253,7 @@ jobs:
       - name: Test
         run: |
           tar -xf core-tests.tar.zst
-          cd crates/ascmearc-core
+          cd crates/ascmearc-simulation
           ../../core-tests --list --format terse | sed -n 's/: test$//p' > "$RUNNER_TEMP/all"
           awk '{ module = $0; sub(/::[^:]*$/, "", module)
                  if (!(module in dealt)) dealt[module] = n++
@@ -399,7 +401,7 @@ jobs:
       # Clippy, not only a check: the web-only code (`cfg(target_arch = "wasm32")`) is linted
       # nowhere else (#2591).
       - name: Clippy (the client and core)
-        run: cargo clippy --package ascmearc --package ascmearc-app --package ascmearc-core --target wasm32-unknown-unknown --locked -- -D warnings
+        run: cargo clippy --package ascmearc --package ascmearc-app --package ascmearc-simulation --target wasm32-unknown-unknown --locked -- -D warnings
       # The web's audio module, `audio.wasm`, alone: built with the client and core, cargo would
       # merge their features into synth, sfx, and music (serde), and not check them as shipped.
       - name: Clippy (the web's audio module)

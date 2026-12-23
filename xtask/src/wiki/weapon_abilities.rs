@@ -6,7 +6,7 @@
 
 use super::util::{Term, anchored, link, table_text};
 use super::weapon_skills::is_caster_style;
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     ActiveAim, Content, ExtraDice, FreeBlowKind, On, Role, WeaponAbility, WeaponDoes,
     WeaponSkillId, WeaponSkillTable,
 };

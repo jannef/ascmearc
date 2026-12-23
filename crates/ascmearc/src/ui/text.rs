@@ -13,9 +13,9 @@
 //! warnings, rendered before the game's content can load (it needs the settings' mods). The
 //! tests, which set none, read the built-in too.
 
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::{Arg, Entry, Keys, MessageId, Msg, written_key};
-use ascmearc_core::world::Speech;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::{Arg, Entry, Keys, MessageId, Msg, written_key};
+use ascmearc_simulation::world::Speech;
 use std::sync::{Arc, LazyLock, RwLock};
 
 include!(concat!(env!("OUT_DIR"), "/ui_text_ids.rs"));
@@ -145,7 +145,12 @@ pub fn ui_msg_in(content: &Content, msg: Msg) -> String {
     #[cfg(test)]
     if let Some(shown) = SHOWN_IN.with(|l| l.borrow().clone()) {
         let chain = [&*shown, content.english()];
-        return ascmearc_core::lang::render_entry(&chain, &entry, content.lexicon(), &written_key);
+        return ascmearc_simulation::lang::render_entry(
+            &chain,
+            &entry,
+            content.lexicon(),
+            &written_key,
+        );
     }
     message(content, &entry, &written_key)
 }
@@ -153,18 +158,18 @@ pub fn ui_msg_in(content: &Content, msg: Msg) -> String {
 /// A logged message in the current language, English for what it lacks, each key it names by
 /// `keys` (the message line, the history, `--more--`).
 pub fn message(content: &Content, entry: &Entry, keys: Keys<'_>) -> String {
-    ascmearc_core::messages::render_in(content, &language_code(), entry, keys)
+    ascmearc_simulation::messages::render_in(content, &language_code(), entry, keys)
 }
 
 /// What a creature said in the current language (the dialogue screen).
 pub fn speech(content: &Content, speech: &Speech) -> String {
-    ascmearc_core::messages::speech_in(content, &language_code(), speech)
+    ascmearc_simulation::messages::speech_in(content, &language_code(), speech)
 }
 
-/// A line of data by its key (`ascmearc_core::content::data_line`) alone, in the current
+/// A line of data by its key (`ascmearc_simulation::content::data_line`) alone, in the current
 /// language: a race's or a talent's `description`, a status's `death`.
 pub fn data_line(key: String) -> String {
-    ui_msg(ascmearc_core::lang::data_line(Arg::said(key)))
+    ui_msg(ascmearc_simulation::lang::data_line(Arg::said(key)))
 }
 
 /// A word core picks (a message id: `Stat::name`, `Hunger::name`) or a message (a span of time,
@@ -183,7 +188,7 @@ pub fn word_in(content: &Content, word: impl Into<Arg>, form: &str) -> String {
     {
         return text;
     }
-    ascmearc_core::messages::arg_in(content, &language_code(), &word, form)
+    ascmearc_simulation::messages::arg_in(content, &language_code(), &word, form)
 }
 
 /// A data name shown alone, as a label (a list row, a heading, a status bar segment), in the
@@ -191,18 +196,20 @@ pub fn word_in(content: &Content, word: impl Into<Arg>, form: &str) -> String {
 /// the `label` form, the name as the data writes it ("Twin Blades", "Hasted") where a sentence
 /// says it in lower case.
 pub fn label(name: impl Into<Arg>) -> String {
-    word(name, ascmearc_core::lang::LABEL_FORM)
+    word(name, ascmearc_simulation::lang::LABEL_FORM)
 }
 
 /// [`label`] rendered with the run's `content`, whose lines of data it may be: a level's name
 /// (`PerceptionView::level_name`) in the status bar, the death screen, a save's summary.
 pub fn label_in(content: &Content, name: impl Into<Arg>) -> String {
-    word_in(content, name, ascmearc_core::lang::LABEL_FORM)
+    word_in(content, name, ascmearc_simulation::lang::LABEL_FORM)
 }
 
 /// The description of `id` of a `kind` of data ("talent", "race") in the current language.
 pub fn description(kind: &str, id: &str) -> String {
-    data_line(ascmearc_core::content::data_line::description(kind, id))
+    data_line(ascmearc_simulation::content::data_line::description(
+        kind, id,
+    ))
 }
 
 /// `parts` joined with ` · ` into lines of at most `width` characters, a new line where the next
@@ -237,14 +244,14 @@ pub fn fit_joined<S: AsRef<str>>(
 thread_local! {
     /// The language this thread's UI text is shown in, English as its fallback: the screen
     /// snapshots' check in each language (`screen_snapshots/languages.rs`).
-    static SHOWN_IN: std::cell::RefCell<Option<Arc<ascmearc_core::lang::Language>>> =
+    static SHOWN_IN: std::cell::RefCell<Option<Arc<ascmearc_simulation::lang::Language>>> =
         const { std::cell::RefCell::new(None) };
 }
 
 /// Runs `f` with this thread's UI text in `language` (what it lacks in English).
 #[cfg(test)]
 pub(crate) fn shown_in<R>(
-    language: Arc<ascmearc_core::lang::Language>,
+    language: Arc<ascmearc_simulation::lang::Language>,
     f: impl FnOnce() -> R,
 ) -> R {
     let before = SHOWN_IN.with(|l| l.replace(Some(language)));

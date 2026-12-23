@@ -182,7 +182,7 @@ crates/ascmearc-worklet (audio PR 9: the web's audio side, the mixer and the syn
                         module) GROWS: ascmearc-music's build, cursor, and stream behind a few
                         more exports (§11.4).
 
-crates/ascmearc-core    content/music.rs: loads `assets/music/`, compiles each piece, checks it
+crates/ascmearc-simulation content/music.rs: loads `assets/music/`, compiles each piece, checks it
                         against the sounds (every patch exists and has a root; the voice limit;
                         the sizes), packs it (`ascmearc_music::pack`), blames the file. Integers
                         only: it makes no sample. Presentation only: not in the content
@@ -240,7 +240,7 @@ assets/data/sounds/mix.toml     gains a `[music]` table (§10.5, §11.3)
 - **The transcription's path is adopted as it is**: `assets/music/rheingold_vorspiel.abc`.
   Audio §15's sketch said `assets/data/music/`; music is not a data definition table, and a
   folder of its own lets its files have two extensions without touching `data/`'s walker.
-- `ascmearc_core::content`'s `CONTENT_DIRS` and the embedding build script gain `music`, and
+- `ascmearc_simulation::content`'s `CONTENT_DIRS` and the embedding build script gain `music`, and
   in that folder the walker takes `.abc` beside `.toml` (`content/walk.rs` takes only `.toml`
   today: M4a changes it, for that folder alone). A mod replaces a file whole, as everywhere
   (`docs/dev/mods.md`).

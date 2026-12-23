@@ -10,8 +10,8 @@
 //! is a buff or hex spell's (which says whether its glow is a buff's or a hex's), never a sleep's
 //! (`sleeps`: never glows). A buff or hex spell's status without a row simply does not glow.
 
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{
     Content, ContentError, Ref, School, SpellPurpose, StatusDef, StatusId,
 };
 use serde::Deserialize;

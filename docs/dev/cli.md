@@ -60,7 +60,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   `target/music/`; plays nothing (`music.md`).
 - `fuzz <abc | timed> [--minutes N]`: libFuzzer; needs nightly and `cargo-fuzz`; not in CI.
 - `hygiene`: conflict markers, backup files, any `docs/dev/` file over 400 lines, and a
-  command that builds an ascmearc-core of its own (`merging.md` "One build of ascmearc-core").
+  command that builds an ascmearc-simulation of its own (`merging.md` "One build of
+  ascmearc-simulation").
 - `msrv [--install]`, `no-std [--install]`: the `MIT OR Apache-2.0` crates on their
   `rust-version` and on `thumbv7em-none-eabihf` (`releases.md`).
 - `icon [--out DIR]`: every size, `sheet.png`, `.icns`, `.ico`, the web and Linux icons into
@@ -72,7 +73,7 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
 - `balance [--seeds N] [--only TEXT] [--strict]`: local report, never CI (`balance.md`).
 - `bench-frames [WxH]`, `bench-turns [ROW...]`: frame and turn benchmarks in release; budgets and
   rows in `xtask/src/bench.rs` and `docs/perf.md`. Light stress: `cargo test --release -p
-  ascmearc-core turn_cost -- --ignored --nocapture`; synth finish timing: the same with
+  ascmearc-simulation turn_cost -- --ignored --nocapture`; synth finish timing: the same with
   `finish_step`.
 
 ## The game: `ascmearc`
@@ -199,16 +200,16 @@ No window, no engine. `replay --create` records the `--mod`s given; `replay --ve
   chest, `V` an ore vein, a special room's floor by its letter; a `voronoi` floor's room
   graph, a floor's seal gates (`seal N:`), and a local area's ports (`port SIDE KIND at OFFSET`). `--edge`
   replaces the ports of the sides it names (`SIDE:KIND@OFFSET`, a stream's width after `x`).
-  Squares side by side: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-core --lib print_areas --
-  --ignored --nocapture` (`overworld.md`).
+  Squares side by side: `ASCMEARC_AROUND=25,20 cargo test -p ascmearc-simulation --lib print_areas
+  -- --ignored --nocapture` (`overworld.md`).
 
 ### Probes
 
 `content`, `sweep`, and `loot` print stable text (ground truth, dev only) to diff between `main`
 and a branch instead of writing a throwaway test: the same content and arguments print the same
-bytes (`ascmearc_core::probe`). `content` prints the loaded content's `Debug`, for a refactor that
-must change nothing. `sweep [--seeds N] [--branches ...] [--areas N] [--area-size WxH]` prints a
-line per generated floor ending in a hash of its `Debug`; `sweep --time` prints a table of
+bytes (`ascmearc_simulation::probe`). `content` prints the loaded content's `Debug`, for a refactor
+that must change nothing. `sweep [--seeds N] [--branches ...] [--areas N] [--area-size WxH]` prints
+a line per generated floor ending in a hash of its `Debug`; `sweep --time` prints a table of
 generation times instead (compare on one machine, release builds; targets in `mapgen.md`).
 `loot` rolls one source of `data/loot_sources.toml` `--rolls` times and counts what it finds.
 

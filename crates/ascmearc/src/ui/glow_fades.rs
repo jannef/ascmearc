@@ -6,7 +6,7 @@
 //! `--freeze-time`) every glow is whole, and one that went is gone at once. An actor the player
 //! no longer sees loses its glows at once.
 
-use ascmearc_core::world::ActorId;
+use ascmearc_simulation::world::ActorId;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Seconds a glow takes to come, and to go (`motion` on).

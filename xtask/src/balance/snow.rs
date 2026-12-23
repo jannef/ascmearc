@@ -7,12 +7,12 @@
 //! start under the climate's weather), so the table is the season the built-in climate gives.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::ice::{TICK, season_start, tick_moment};
-use ascmearc_core::snow::{self, Pack};
-use ascmearc_core::temperature::outdoors;
-use ascmearc_core::time::GameTime;
-use ascmearc_core::weather::snowfall;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::ice::{TICK, season_start, tick_moment};
+use ascmearc_simulation::snow::{self, Pack};
+use ascmearc_simulation::temperature::outdoors;
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::weather::snowfall;
 use std::sync::Arc;
 
 /// The dates of the season's table: (probe id, year, month, day). Year 1's autumn and year 2's

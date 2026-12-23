@@ -77,8 +77,8 @@ use crate::input::Bindings;
 use crate::looks::{DrawnLight, QualityLimits};
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui, ui_with};
-use ascmearc_core::lang::Arg;
-use ascmearc_core::temperature::Temperature;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::temperature::Temperature;
 pub use audio::AudioSettings;
 pub use clock::Clock;
 pub use graphics_quality::{GraphicsQuality, QualitySource};
@@ -583,7 +583,7 @@ pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
         setting.write(&mut own, &mut table);
     }
     let out = FileOut {
-        game_version: ascmearc_core::GAME_VERSION,
+        game_version: ascmearc_simulation::GAME_VERSION,
         font_px: settings.font_px,
         language: (settings.file_language.as_ref()).unwrap_or(&settings.language),
         graphics_quality: (settings.quality_source != QualitySource::Unchosen)
@@ -659,7 +659,7 @@ impl SettingsStore {
                         *w = format!("{place}: {w}");
                     }
                     let newer = (loaded.written_by.as_deref())
-                        .is_some_and(|v| newer_version(v, ascmearc_core::GAME_VERSION));
+                        .is_some_and(|v| newer_version(v, ascmearc_simulation::GAME_VERSION));
                     if !loaded.damaged && !newer && !loaded.warnings.is_empty() {
                         // Healed once: the file is rewritten without what it could not use.
                         if let Err(e) = self.save(&loaded.settings, &loaded.bindings) {
@@ -763,7 +763,7 @@ pub fn load_for(args: &Args) -> (SettingsStore, Settings, Bindings) {
 pub fn check_language(
     args: &Args,
     settings: &Settings,
-    content: &ascmearc_core::content::Content,
+    content: &ascmearc_simulation::content::Content,
 ) -> Result<(), String> {
     if content.has_language(&settings.language) {
         return Ok(());
@@ -1340,7 +1340,7 @@ mod tests {
         let table: toml::Table = toml::from_str(&text).expect("TOML");
         assert_eq!(
             table["game_version"].as_str(),
-            Some(ascmearc_core::GAME_VERSION)
+            Some(ascmearc_simulation::GAME_VERSION)
         );
         assert!(parse(&text).warnings.is_empty());
         let loaded = parse("game_version = 25\n");
@@ -1379,7 +1379,7 @@ mod tests {
         assert_eq!(store.load().warnings.len(), 1);
         let rewritten = file_text(&store);
         assert!(!rewritten.contains("circles"), "{rewritten}");
-        let version = format!("game_version = \"{}\"", ascmearc_core::GAME_VERSION);
+        let version = format!("game_version = \"{}\"", ascmearc_simulation::GAME_VERSION);
         assert!(rewritten.contains(&version), "{rewritten}");
         let again = store.load();
         assert!(again.warnings.is_empty(), "{:?}", again.warnings);

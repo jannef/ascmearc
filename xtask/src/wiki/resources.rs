@@ -4,7 +4,7 @@
 
 use super::util::stat_name;
 use super::util::{Term, anchored};
-use ascmearc_core::content::{Build, Content, OverTime, ResourceDef};
+use ascmearc_simulation::content::{Build, Content, OverTime, ResourceDef};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

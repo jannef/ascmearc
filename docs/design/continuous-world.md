@@ -108,7 +108,7 @@ Appendix: the two reviews' findings and where each is answered.
 |---|---|
 | The overworld is one hand-made level of 120 × 60 squares; a step costs the terrain's `travel_minutes` (road 20, plains 45, grassland 50, forest 90, hills 120, swamp and dense forest 150, ford, pass, and locations 30) | `assets/campaigns/ascmearc/levels/ascmearc.toml`, `assets/data/terrain/*.toml` |
 | Of its 7,200 squares, 2,161 are not walkable on the map (mountains 1,470, lake 473, river 214, volcano 4), and 25 more are walkable with no local area (2 bridges, 2 fords, the pass, 20 locations): 30 % of the map | counted from the map; `local` in `assets/data/terrain/` |
-| A local area is 80 × 40 (`SIZE`), made on the first `>` | `crates/ascmearc-core/src/mapgen/local/mod.rs:70` |
+| A local area is 80 × 40 (`SIZE`), made on the first `>` | `crates/ascmearc-simulation/src/mapgen/local/mod.rs:70` |
 | **Merged (#2640, O1–O4)**: world fields sampled at world coordinates, the rim rule (`Rim` above `Fixed`), ports after bands, streams from the fall, which sides keep a way out; `level-generators.md` §7.1 already treats the world as one continuous map cut into squares | `mapgen/local/noise.rs`, `fields.rs`, `land.rs`, `ports.rs`, `fall.rs`, `reach.rs`; `docs/design/level-generators.md` §7 |
 | **Merged (O2)**: arriving opposite where you left | `mapgen/local/reach.rs:238`, `world/levels/edge_exit.rs` |
 | **Merged (D5)**: the per-branch site | `mapgen/site.rs` |

@@ -1,10 +1,10 @@
-//! What the vigour talents do, in the wiki's words (`ascmearc_core::talent::VigourEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/vigour.rs`.
+//! What the vigour talents do, in the wiki's words (`ascmearc_simulation::talent::VigourEffect`):
+//! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/vigour.rs`.
 
 use super::super::util::stat_name;
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, Ref, StatusDef};
-use ascmearc_core::talent::VigourEffect;
+use ascmearc_simulation::content::{Content, Ref, StatusDef};
+use ascmearc_simulation::talent::VigourEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {

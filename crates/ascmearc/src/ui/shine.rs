@@ -6,10 +6,10 @@
 //! sconce, a lit lantern, a creature carrying a light) and a glowing terrain or creature (lava,
 //! a fire elemental). Perception only.
 
-use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, TerrainId};
-use ascmearc_core::object::Stack;
-use ascmearc_core::perception::{PerceptionView, SeenActor};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::{Content, TerrainId};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::perception::{PerceptionView, SeenActor};
 
 /// No shine: a matte thing's, and a light's own.
 pub(super) const MATTE: (f32, u8) = (0.0, 1);
@@ -71,8 +71,8 @@ mod tests {
     use crate::render::anim::AnimTable;
     use crate::render::grid::MapGrid;
     use crate::test_support::LOOKS;
-    use ascmearc_core::perception::CellView;
-    use ascmearc_core::{Pos, World};
+    use ascmearc_simulation::perception::CellView;
+    use ascmearc_simulation::{Pos, World};
 
     /// What gives off light takes no highlights: in the hub a lit sconce's cell is written
     /// matte though its terrain shines, and the gold beside it as its material is.

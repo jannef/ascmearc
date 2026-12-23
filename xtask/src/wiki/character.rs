@@ -5,13 +5,13 @@ use super::talents::talent_link;
 use super::util::{Term, anchored, damage_link, link, signed, table_text};
 use super::util::{stat_abbrev, stat_name, times};
 use super::weapon_skills;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::TalentEffect;
-use ascmearc_core::dice::Dice;
-use ascmearc_core::object::format_weight;
-use ascmearc_core::stats::{self, AVERAGE, PerStat, SCORES, Stat};
-use ascmearc_core::talent::VigourEffect;
-use ascmearc_core::{burden, combat};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::TalentEffect;
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::object::format_weight;
+use ascmearc_simulation::stats::{self, AVERAGE, PerStat, SCORES, Stat};
+use ascmearc_simulation::talent::VigourEffect;
+use ascmearc_simulation::{burden, combat};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -197,7 +197,7 @@ pub(super) fn potentials(content: &Content) -> String {
 
 /// What a lineage's template hands out to each stat as it is given (its `stat` effects): none
 /// for a race.
-fn lineage_gifts(content: &Content, race: &ascmearc_core::content::RaceDef) -> PerStat<i32> {
+fn lineage_gifts(content: &Content, race: &ascmearc_simulation::content::RaceDef) -> PerStat<i32> {
     let mut gifts = PerStat::splat(0);
     let template = (race.lineage.as_ref()).and_then(|l| content.talents().id(&l.template));
     for effect in template.map_or(&[][..], |t| &content.talents().get(t).effects[..]) {

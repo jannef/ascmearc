@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-assets"
-description = "The content under assets/ embedded for the binaries, handed to ascmearc-core as ContentFiles (#1587)."
+description = "The content under assets/ embedded for the binaries, handed to ascmearc-simulation as ContentFiles (#1587)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,7 +10,7 @@ authors.workspace = true
 repository.workspace = true
 
 [dependencies]
-ascmearc-core.workspace = true
+ascmearc-simulation.workspace = true
 # The packed pieces' type, with `packed-music`.
 ascmearc-sfx = { workspace = true, features = ["serde"], optional = true }
 serde.workspace = true

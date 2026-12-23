@@ -28,7 +28,7 @@ use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::keys::REBINDABLE;
 use crate::storage::Backend;
 use crate::ui::text::{settings as T, ui, ui_with};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 use std::path::{Path, PathBuf};
 
 /// The file's name in the config folder, and the web download's.
@@ -447,7 +447,7 @@ mod web {
 mod tests {
     use super::*;
     use crate::frontend::KeyCode;
-    use ascmearc_core::Dir;
+    use ascmearc_simulation::Dir;
 
     fn ch(s: &str) -> KeyBinding {
         KeyBinding::Char(s.into())

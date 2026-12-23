@@ -5,10 +5,12 @@ use super::util::stat_name;
 use super::util::word;
 use super::util::{capital, percent_of};
 use super::vision::glow_word;
-use ascmearc_core::content::Effect as ItemEffect;
-use ascmearc_core::content::{AffixDef, AffixKind, Content, ItemKind, MAX_ITEM_LEVEL, Rarity};
-use ascmearc_core::magic::describe;
-use ascmearc_core::object::format_weight;
+use ascmearc_simulation::content::Effect as ItemEffect;
+use ascmearc_simulation::content::{
+    AffixDef, AffixKind, Content, ItemKind, MAX_ITEM_LEVEL, Rarity,
+};
+use ascmearc_simulation::magic::describe;
+use ascmearc_simulation::object::format_weight;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -41,7 +43,7 @@ pub(super) fn banes(content: &Content) -> String {
     banes.sort_by_key(|a| a.name.to_lowercase());
     for a in banes {
         let tag = a.tag.as_deref().unwrap_or_default();
-        let against = content.plural(&ascmearc_core::content::spoken(tag));
+        let against = content.plural(&ascmearc_simulation::content::spoken(tag));
         let _ = writeln!(out, "| {} | {against} | {} |", a.name, a.weight);
     }
     out
@@ -109,7 +111,7 @@ pub(super) fn magic_bases(content: &Content) -> String {
         let total: u32 = bases.iter().map(|o| o.frequency).sum();
         for o in bases {
             let stats = (describe::base_stats(o, content).iter())
-                .map(|s| ascmearc_core::messages::english_msg(content, s))
+                .map(|s| ascmearc_simulation::messages::english_msg(content, s))
                 .filter(|s| !s.starts_with("Worn") && !s.starts_with("Held"))
                 .collect::<Vec<_>>();
             let stats = if stats.is_empty() {
@@ -206,7 +208,7 @@ fn effect_text(content: &Content, a: &AffixDef) -> String {
         };
     }
     if let Some(tag) = &a.tag {
-        let against = content.plural(&ascmearc_core::content::spoken(tag));
+        let against = content.plural(&ascmearc_simulation::content::spoken(tag));
         return format!("to hit and damage against {against}");
     }
     match (a.skill, a.damage_type) {
@@ -290,7 +292,11 @@ fn effect_words(content: &Content, effect: ItemEffect) -> String {
 /// What a tier of affix `a` rolls, exactly: `+1–2`, `1d3–1d4`, `2d8`, `20–35%`, `5–8% less time`
 /// (speed takes its percent off the cost, `magic::mods::faster`); a curse's the other way, `20–25%
 /// more time`.
-fn tier_value(a: &AffixDef, tier: &ascmearc_core::content::Tier, content: &Content) -> String {
+fn tier_value(
+    a: &AffixDef,
+    tier: &ascmearc_simulation::content::Tier,
+    content: &Content,
+) -> String {
     let range = |prefix: &str, suffix: &str| {
         if tier.min == tier.max {
             format!("{prefix}{}{suffix}", tier.min)

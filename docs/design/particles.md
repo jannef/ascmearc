@@ -64,7 +64,7 @@ stay where they are (§5.7).
 ## 1. What there is today, and what is wrong with it
 
 Particles are already data and already stateless. A `ParticleEmitter`
-(`ascmearc-core/src/content/particles.rs`) is written inline on a terrain, a creature, an
+(`ascmearc-simulation/src/content/particles.rs`) is written inline on a terrain, a creature, an
 object, a spell effect, or a weather; `render/particles.rs` evaluates it each frame on the CPU
 from visual time and a SplitMix64 generator; the producers (`ui/effects.rs`, `ui/rain.rs`,
 `ui/missiles.rs`, `ui/spells.rs`) push the result onto the free-glyph layer. There are 79
@@ -1376,7 +1376,7 @@ always leaves its particles behind) or on a field (nothing moves).
 ### 9.5 Determinism
 
 **Visual only.** No rule reads a particle, a kind, or the hash; nothing here reaches
-`ascmearc-core`'s state or its random streams. Kinds are not in the content fingerprint.
+`ascmearc-simulation`'s state or its random streams. Kinds are not in the content fingerprint.
 
 **One integer hash, the same on both sides.** WGSL has no 64-bit integers, so today's
 SplitMix64 cannot run in the shader as it is. It is replaced, on the CPU first, by a 32-bit
@@ -1437,7 +1437,7 @@ whole seconds and a fraction, in the shader's parameters only.
 
 ### 9.7 Loading and validation
 
-All of it in `ascmearc-core`, where content is loaded, so a mod's mistake is a load error
+All of it in `ascmearc-simulation`, where content is loaded, so a mod's mistake is a load error
 that names the mod's file (`ContentFiles::blame`), never a wrong picture or a crash at draw:
 
 - unknown fields are errors (as today); every number is finite and in its range (§3.1);

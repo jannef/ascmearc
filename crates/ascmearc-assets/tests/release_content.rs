@@ -5,7 +5,7 @@
 //! --workspace`, whose binaries' tests turn the feature on) checks the same content with the test
 //! world's files taken out.
 
-use ascmearc_core::content::{CampaignKind, Content};
+use ascmearc_simulation::content::{CampaignKind, Content};
 
 #[test]
 fn release_content() {

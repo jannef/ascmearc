@@ -1,12 +1,12 @@
 //! What a class, a race, or a birth sign makes easy and hard to learn (its skill affinities,
-//! `ascmearc_core::content::Affinities`), in words, as creation and the Talents page say it:
+//! `ascmearc_simulation::content::Affinities`), in words, as creation and the Talents page say it:
 //! "Easy to learn: stealth, steal". The numbers are the level-up screen's (`level_up_screen`)
 //! and the wiki's. The words are `assets/lang/en/ui/affinity_lines.toml`.
 
 use super::text::{UiText, affinity_lines as T, ui, ui_with, word};
-use ascmearc_core::character::Character;
-use ascmearc_core::content::{Affinities, AffinityGroup, Content, Learnt};
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::character::Character;
+use ascmearc_simulation::content::{Affinities, AffinityGroup, Content, Learnt};
+use ascmearc_simulation::lang::Arg;
 
 /// A line of what `affinities` make easy, then one of what they make hard, the most so first:
 /// as many of each as fit in `width`. No line for none.

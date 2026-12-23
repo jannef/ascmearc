@@ -32,8 +32,8 @@ use super::ui::Request;
 use super::{bus, duck, jitter, linear};
 use crate::frontend::Play;
 use crate::settings::AudioSettings;
-use ascmearc_core::noise::Volume;
 use ascmearc_sfx::files::{Heard, HeardVolume, Key, SoundMix, Sounds, Trigger};
+use ascmearc_simulation::noise::Volume;
 
 /// A play asked for, before the burst rules have placed it.
 #[derive(Clone, Copy, Debug)]

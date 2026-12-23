@@ -65,7 +65,7 @@ mod tests {
     use super::*;
     use crate::settings::Settings;
     use crate::test_support::{CONTENT, GAME};
-    use ascmearc_core::color::Rgb;
+    use ascmearc_simulation::color::Rgb;
     use glam::{UVec2, Vec2};
 
     #[test]

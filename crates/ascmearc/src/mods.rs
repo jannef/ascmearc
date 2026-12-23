@@ -11,8 +11,8 @@ use crate::settings::Settings;
 use crate::ui::text::{UiText, mods_screen as T, ui_msg, ui_msg_in};
 use crate::ui::{MenuChoice, ScreenStack};
 use ascmearc_assets::mods::{self, Found, Mod};
-use ascmearc_core::content::ContentFiles;
-use ascmearc_core::lang::{Arg, Msg};
+use ascmearc_simulation::content::ContentFiles;
+use ascmearc_simulation::lang::{Arg, Msg};
 use std::path::PathBuf;
 
 /// The mods folder's name in the config folder.

@@ -2,12 +2,14 @@
 
 use super::util::time_words;
 use super::util::{Term, anchored, article, capital, percent_of, signed_or_zero};
-use ascmearc_core::check;
-use ascmearc_core::content::{Bolt, Burst, BurstIce, Content, RigTakes, TrapEffect, TrapNoise};
-use ascmearc_core::skills::Effect;
-use ascmearc_core::stats::modifier;
-use ascmearc_core::time::Duration;
-use ascmearc_core::world::takes_words;
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{
+    Bolt, Burst, BurstIce, Content, RigTakes, TrapEffect, TrapNoise,
+};
+use ascmearc_simulation::skills::Effect;
+use ascmearc_simulation::stats::modifier;
+use ascmearc_simulation::time::Duration;
+use ascmearc_simulation::world::takes_words;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

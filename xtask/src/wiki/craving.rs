@@ -6,10 +6,10 @@
 
 use super::talents::{effects_text, talent_link};
 use super::util::{Term, anchored, link};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     CombatStance, Content, CravingRules, CravingThreshold, GiftTier, ProfaneRolls,
 };
-use ascmearc_core::talent::TalentMods;
+use ascmearc_simulation::talent::TalentMods;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -18,10 +18,10 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[("craving.md", craving)];
 /// The craving's rows, from the first corpse on.
 pub(super) fn craving(content: &Content) -> String {
     let rules = content.craving();
-    // The race's average body's pace (`ascmearc_core::body`).
+    // The race's average body's pace (`ascmearc_simulation::body`).
     let race = (content.race(&rules.race)).map_or(100, |r| {
-        let mass = ascmearc_core::body::average(content, r).unwrap_or(0);
-        ascmearc_core::body::pace(mass, ascmearc_core::body::reference(content))
+        let mass = ascmearc_simulation::body::average(content, r).unwrap_or(0);
+        ascmearc_simulation::body::pace(mass, ascmearc_simulation::body::reference(content))
     });
     let marks = match rules.mark {
         1 => "1 training mark".to_string(),

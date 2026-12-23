@@ -50,10 +50,10 @@ use crate::render::spells::{
 };
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, LightId, School};
-use ascmearc_core::perception::CellView;
-use ascmearc_core::{Event, Pos, SpellShape};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, LightId, School};
+use ascmearc_simulation::perception::CellView;
+use ascmearc_simulation::{Event, Pos, SpellShape};
 use glam::{Vec2, Vec3};
 
 /// The pause between two effects of one action, in seconds.
@@ -148,7 +148,7 @@ fn particle_life(looks: &Looks, index: usize, on: ParticleTrigger) -> f32 {
 /// in visual time: from `on` (the first of the turn's effects striking) to `full` (the last of
 /// them done striking); then each fades out over its light preset's `fade`.
 ///
-/// [`SeenLight::is_flash`]: ascmearc_core::perception::SeenLight::is_flash
+/// [`SeenLight::is_flash`]: ascmearc_simulation::perception::SeenLight::is_flash
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct FlashTiming {
     on: f32,
@@ -974,7 +974,7 @@ mod tests {
     use super::*;
     use crate::test_support::LOOKS;
     use crate::ui::presentation::LastBeat;
-    use ascmearc_core::World;
+    use ascmearc_simulation::World;
 
     fn arena() -> World {
         let content = crate::test_support::CONTENT.clone();

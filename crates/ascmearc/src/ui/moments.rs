@@ -21,7 +21,7 @@
 use super::{missiles, motion, spells};
 use crate::looks::Looks;
 use crate::render::spells::Timeline;
-use ascmearc_core::{AttackKind, Event};
+use ascmearc_simulation::{AttackKind, Event};
 
 /// The least time between the beginnings of two actions' missiles or spells, in seconds: two
 /// arrows on one way are two.
@@ -112,10 +112,10 @@ mod tests {
     use super::*;
     use crate::test_support::LOOKS;
     use Event::ActionEnds;
-    use ascmearc_core::combat::Strike;
-    use ascmearc_core::content::ObjectId;
-    use ascmearc_core::world::ActorId;
-    use ascmearc_core::{MissileEnd, Pos, SpellShape};
+    use ascmearc_simulation::combat::Strike;
+    use ascmearc_simulation::content::ObjectId;
+    use ascmearc_simulation::world::ActorId;
+    use ascmearc_simulation::{MissileEnd, Pos, SpellShape};
     use proptest::prelude::*;
 
     fn attack(kind: AttackKind, target: u32, to_x: i32) -> Event {

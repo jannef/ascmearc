@@ -22,7 +22,8 @@ const BLOOM_FACTS: &str = include_str!("cell_facts.wgsl");
 const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
 /// [`SHAPE`]'s `ink_kept` for the shaders that light whole cells and specks: a shaped thing stops
 /// a light by its cell, as a wall does.
-const WHOLE_CELLS: &str = "fn ink_kept(c: vec2<i32>, flags: u32, s: vec2<f32>, d: vec2<f32>, a: f32, b: f32) -> f32 {
+const WHOLE_CELLS: &str =
+    "fn ink_kept(c: vec2<i32>, flags: u32, s: vec2<f32>, d: vec2<f32>, a: f32, b: f32) -> f32 {
     return select(1.0, 0.0, (flags & BLOCKS) != 0u);
 }";
 const LIGHTING: &str = include_str!("lighting.wgsl");

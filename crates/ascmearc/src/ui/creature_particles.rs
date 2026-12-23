@@ -24,9 +24,9 @@ use crate::game::Game;
 use crate::looks::{ParticleTrigger, Placement};
 use crate::render::grid::point;
 use crate::render::particles::{self, Emitters, Placer, Row, key};
-use ascmearc_core::Pos;
-use ascmearc_core::perception::{PerceptionView, SeenActor};
-use ascmearc_core::world::ActorId;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::perception::{PerceptionView, SeenActor};
+use ascmearc_simulation::world::ActorId;
 use std::collections::BTreeMap;
 
 /// Seed bits that keep these rows apart from a creature's own placements and from cells'.
@@ -145,8 +145,8 @@ pub(super) mod tests {
     use super::*;
     use crate::settings::Palette;
     use crate::test_support::LOOKS;
-    use ascmearc_core::World;
-    use ascmearc_core::content::Content;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::content::Content;
     use std::sync::Arc;
 
     /// A room at `celsius` with the player, a goblin beside them, a skeleton beside them, and a

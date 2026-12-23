@@ -26,11 +26,11 @@ use super::text::{UiText, dialogue_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::content::ServiceKind;
-use ascmearc_core::lang::{Arg, Phrase};
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::{ActorId, Conversation, TopicName};
-use ascmearc_core::{Action, Dir, Event, Outcome};
+use ascmearc_simulation::content::ServiceKind;
+use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::{ActorId, Conversation, TopicName};
+use ascmearc_simulation::{Action, Dir, Event, Outcome};
 
 /// The panel's width.
 const WIDTH: i32 = 64;
@@ -368,8 +368,8 @@ pub fn last_talk(outcome: &Outcome) -> Option<&Conversation> {
 mod tests {
     use super::*;
     use crate::ui::dialog_screen::DialogScreen;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
 
     fn text(console: &Console) -> String {
         (0..console.rows() as i32)
@@ -418,7 +418,7 @@ mod tests {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
-        talk.topics.push(ascmearc_core::world::TopicView {
+        talk.topics.push(ascmearc_simulation::world::TopicView {
             id: "cure".into(),
             name: TopicName::Line("dialogue:ascmearc.hild.service_name.cure".into()),
             price: Some(60),
@@ -464,7 +464,7 @@ mod tests {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
-        talk.topics.push(ascmearc_core::world::TopicView {
+        talk.topics.push(ascmearc_simulation::world::TopicView {
             id: "identify".into(),
             name: TopicName::Line("dialogue:ascmearc.wulfrun.service_name.identify".into()),
             price: Some(0),
@@ -497,7 +497,7 @@ mod tests {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
-        talk.topics.push(ascmearc_core::world::TopicView {
+        talk.topics.push(ascmearc_simulation::world::TopicView {
             id: "identify".into(),
             name: TopicName::Line("dialogue:ascmearc.wulfrun.service_name.identify".into()),
             price: Some(100),
@@ -544,7 +544,7 @@ mod tests {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
-        talk.topics.push(ascmearc_core::world::TopicView {
+        talk.topics.push(ascmearc_simulation::world::TopicView {
             id: "decurse".into(),
             name: TopicName::Line("dialogue:ascmearc.hild.service_name.decurse".into()),
             price: Some(500),
@@ -571,7 +571,7 @@ mod tests {
         let (world, outcome) = at_the_hermit();
         let view = world.perception();
         let mut talk = last_talk(&outcome).expect("talked").clone();
-        talk.topics.push(ascmearc_core::world::TopicView {
+        talk.topics.push(ascmearc_simulation::world::TopicView {
             id: "wares".into(),
             name: TopicName::Line("dialogue:ascmearc.pedlar.offer_name".into()),
             price: Some(340),

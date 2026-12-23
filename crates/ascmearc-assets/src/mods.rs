@@ -7,7 +7,7 @@
 //! one under it by id instead, and a mod whose files all lie under `lang/` is a text mod, which
 //! saves and replays never record. Not in the web build.
 
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Content, ContentFiles, ModStamp, is_content_file, is_text_path, merges_by_id,
 };
 use serde::Deserialize;

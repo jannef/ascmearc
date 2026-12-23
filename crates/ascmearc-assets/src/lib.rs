@@ -1,13 +1,13 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The content under `assets/` for the binaries: `build.rs` embeds it here, and ascmearc-core
+//! The content under `assets/` for the binaries: `build.rs` embeds it here, and ascmearc-simulation
 //! takes it as input, [`ContentFiles`], so a data edit rebuilds this crate and the binaries above
 //! it, never the core. The game, the CLI, and xtask load the built-in copy with [`files`] (or
 //! [`content`]) and a content directory (`--content-dir`) with [`from_dir`]; the desktop's mods
 //! are laid over either ([`mods`]).
 
-use ascmearc_core::content::{Content, ContentError, ContentFiles};
+use ascmearc_simulation::content::{Content, ContentError, ContentFiles};
 use std::path::Path;
 
 /// Built for the web too (the Mods screen's types compile there), but never called there.

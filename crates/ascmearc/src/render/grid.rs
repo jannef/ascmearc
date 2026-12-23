@@ -6,8 +6,8 @@
 
 use super::console::Console;
 use crate::render::Rect;
-use ascmearc_core::Pos;
-use ascmearc_core::content::TerrainId;
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::TerrainId;
 use glam::{IVec2, Vec2};
 
 /// The map grid and where it sits on screen.
@@ -40,7 +40,7 @@ pub struct MapGrid {
     /// The casters out of sight whose sky shadows fall in sight, from the last draw
     /// (`PerceptionView::hidden_casters`): each frame places their glyphs for their shadows'
     /// shapes (`ui::place_creature_shadows`).
-    pub hidden_casters: Vec<ascmearc_core::perception::HiddenCaster>,
+    pub hidden_casters: Vec<ascmearc_simulation::perception::HiddenCaster>,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; all 0 with it off.
     pub air: ([f32; 2], [f32; 3]),

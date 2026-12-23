@@ -11,14 +11,14 @@
 
 use super::rig::{self, DARK, DIM, LIT, START};
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::magic::{Affix, Magic, Rarity};
-use ascmearc_core::object::Stack;
-use ascmearc_core::skills::Trained;
-use ascmearc_core::stats::{PerStat, Stat, Stats};
-use ascmearc_core::time::GameTime;
-use ascmearc_core::world::Actor;
-use ascmearc_core::{Dir, Pos};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::magic::{Affix, Magic, Rarity};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::skills::Trained;
+use ascmearc_simulation::stats::{PerStat, Stat, Stats};
+use ascmearc_simulation::time::GameTime;
+use ascmearc_simulation::world::Actor;
+use ascmearc_simulation::{Dir, Pos};
 use serde_json::json;
 use std::sync::Arc;
 
@@ -204,7 +204,9 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
                 1.0
             });
         }
-        w.apply(&ascmearc_core::Action::Move(Dir::toward(here, there)?));
+        w.apply(&ascmearc_simulation::Action::Move(Dir::toward(
+            here, there,
+        )?));
     }
     None
 }
@@ -379,7 +381,7 @@ fn with_rare(content: &Content, object: &str, key: &str, value: serde_json::Valu
 /// `me` wears `stack` in `slot` (and the slots it takes with it), in place of what was there.
 fn wear(content: &Content, me: &mut Actor, slot: &str, stack: Stack) {
     let slot = content.slot_id(slot).expect("a slot");
-    let slots = ascmearc_core::equipment::slots_taken(content, stack.object, slot);
+    let slots = ascmearc_simulation::equipment::slots_taken(content, stack.object, slot);
     let mut me = me.edit(content);
     let item = me.inventory.push(stack, content);
     me.inventory.put_on(&slots, item, content);

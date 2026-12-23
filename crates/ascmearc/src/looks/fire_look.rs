@@ -8,7 +8,7 @@
 //! share above 0 and at most 1; `dabs` at most 32 and `dab_size` at most 2; `dab_glyphs` 1 to 16
 //! glyphs, none of them a blank.
 
-use ascmearc_core::content::ContentError;
+use ascmearc_simulation::content::ContentError;
 use serde::Deserialize;
 
 /// The numbers of `data/looks/fire_look.toml`; times in game seconds unless named otherwise.

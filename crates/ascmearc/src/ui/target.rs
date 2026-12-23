@@ -37,14 +37,16 @@ use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
 use crate::render::grid::{MapGrid, point};
 use crate::settings::fixed;
 use crate::settings::{Role, Settings};
-use ascmearc_core::ability::Ability;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{ActionKind, ClassActive, Shape, SpellData, SpellId, SpellPurpose};
-use ascmearc_core::fov::radius2;
-use ascmearc_core::lang::{Arg, Phrase};
-use ascmearc_core::perception::{CellView, PerceptionView};
-use ascmearc_core::world::{ActorId, cone_cells};
-use ascmearc_core::{Action, Dir, Pos, ReadTarget};
+use ascmearc_simulation::ability::Ability;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{
+    ActionKind, ClassActive, Shape, SpellData, SpellId, SpellPurpose,
+};
+use ascmearc_simulation::fov::radius2;
+use ascmearc_simulation::lang::{Arg, Phrase};
+use ascmearc_simulation::perception::{CellView, PerceptionView};
+use ascmearc_simulation::world::{ActorId, cone_cells};
+use ascmearc_simulation::{Action, Dir, Pos, ReadTarget};
 
 /// The warrior's Charge, aimed as a rush is: the straight line to the foe, which a wall or a
 /// creature on it blocks.
@@ -235,7 +237,7 @@ impl Aim {
     }
 
     /// The action that looses it at the cursor (`None`: an ability that aims at no cell).
-    pub fn action(&self, content: &ascmearc_core::content::Content) -> Option<Action> {
+    pub fn action(&self, content: &ascmearc_simulation::content::Content) -> Option<Action> {
         Some(match self.kind {
             AimKind::Fire | AimKind::Zap(_) => Action::Fire(self.at),
             AimKind::Throw(item) => Action::Throw { item, at: self.at },
@@ -586,8 +588,8 @@ pub fn draw_cursor(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::World;
-    use ascmearc_core::content::Content;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::content::Content;
     use std::sync::Arc;
 
     fn line(view: &PerceptionView<'_>, from: Pos, to: Pos, range: Option<i32>) -> Line {
@@ -648,12 +650,12 @@ mod tests {
     #[test]
     fn the_cursor_starts_only_within_range() {
         let content = crate::test_support::CONTENT.clone();
-        let spec: ascmearc_core::character::CharacterSpec =
+        let spec: ascmearc_simulation::character::CharacterSpec =
             "human,wizard".parse().expect("a wizard");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
             .expect("a run");
-        for action in
-            ascmearc_core::action::parse_actions("xp:2000000 levelup:auto wait*8").expect("ok")
+        for action in ascmearc_simulation::action::parse_actions("xp:2000000 levelup:auto wait*8")
+            .expect("ok")
         {
             w.apply(&action);
         }
@@ -772,9 +774,9 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "traps", None).expect("trap hall");
         // The lantern put down first, so the scrolls keep their letters.
-        w.apply(&Action::Drop(ascmearc_core::Positions::of([0])));
+        w.apply(&Action::Drop(ascmearc_simulation::Positions::of([0])));
         w.apply(&Action::Move(Dir::E));
-        w.apply(&Action::PickUp(ascmearc_core::Positions::default()));
+        w.apply(&Action::PickUp(ascmearc_simulation::Positions::default()));
         let view = w.perception();
         let me = view.viewer();
         let fireball = Aim {
@@ -814,11 +816,13 @@ mod tests {
     /// A caster of `class` of a high level in the showcase's first room (a wizard's Arcane
     /// bolt, a druid's Flame), with `content`.
     fn caster(content: Arc<Content>, class: &str) -> World {
-        let spec: ascmearc_core::character::CharacterSpec =
+        let spec: ascmearc_simulation::character::CharacterSpec =
             format!("human,{class}").parse().expect("a caster");
         let mut w =
             World::start_run(content, "showcase", Some(7), Some(&spec), None, true).expect("a run");
-        for action in ascmearc_core::action::parse_actions("xp:2000000 levelup:auto").expect("ok") {
+        for action in
+            ascmearc_simulation::action::parse_actions("xp:2000000 levelup:auto").expect("ok")
+        {
             w.apply(&action);
         }
         w
@@ -865,7 +869,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content.clone(), "chests", None).expect("the chest hall");
         // Above the hall's locked chest (8,4).
-        for action in ascmearc_core::action::parse_actions("move:SE move:E*4").expect("ok") {
+        for action in ascmearc_simulation::action::parse_actions("move:SE move:E*4").expect("ok") {
             w.apply(&action);
         }
         let view = w.perception();
@@ -899,7 +903,7 @@ map = '''
 "L" = { terrain = "door_closed", lock = "door" }
 "@" = { terrain = "floor", spawn = "player" }
 "##;
-        let mut files: ascmearc_core::content::ContentFiles = ascmearc_assets::files();
+        let mut files: ascmearc_simulation::content::ContentFiles = ascmearc_assets::files();
         files.insert("levels/door.toml", level);
         let scenario = "name = \"Door\"\nstart_level = \"door\"\nseed = 7\n";
         files.insert("scenarios/door.toml", scenario);
@@ -1021,7 +1025,7 @@ map = '''
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         let walk = "move:E*6 move:NE*3 ally:brimwolf:2 wait";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }
         let view = w.perception();
@@ -1045,18 +1049,21 @@ map = '''
         assert_eq!(aim.range(&view), None);
         assert_eq!(
             aim.action(view.content()),
-            Some(Action::Order(ascmearc_core::action::Command::SetOn(aim.at)))
+            Some(Action::Order(ascmearc_simulation::action::Command::SetOn(
+                aim.at
+            )))
         );
     }
 
     #[test]
     fn a_shot_priced_weapon_ability_aims_as_far_as_the_readied_bow() {
         let content = crate::test_support::CONTENT.clone();
-        let spec: ascmearc_core::character::CharacterSpec =
+        let spec: ascmearc_simulation::character::CharacterSpec =
             "human,ranger".parse().expect("a ranger");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
             .expect("a run");
-        for action in ascmearc_core::action::parse_actions("weapon:marksman:70").expect("ok") {
+        for action in ascmearc_simulation::action::parse_actions("weapon:marksman:70").expect("ok")
+        {
             w.apply(&action);
         }
         let view = w.perception();

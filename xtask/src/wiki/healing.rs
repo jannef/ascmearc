@@ -3,16 +3,16 @@
 use super::order;
 use super::util::{Term, anchored, capital, link, percent_of, signed, stat_link, yes};
 use super::util::{stat_name, time_words, word};
-use ascmearc_core::check;
-use ascmearc_core::content::{
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{
     Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect, Trait,
 };
-use ascmearc_core::dice::Dice;
-use ascmearc_core::hunger::Hunger;
-use ascmearc_core::stats;
-use ascmearc_core::status::MAGICAL_HEALING;
-use ascmearc_core::talent::{MartialEffect, SignEffect};
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::hunger::Hunger;
+use ascmearc_simulation::stats;
+use ascmearc_simulation::status::MAGICAL_HEALING;
+use ascmearc_simulation::talent::{MartialEffect, SignEffect};
+use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -107,7 +107,7 @@ fn exactly(seconds: u32) -> String {
 /// A creature's attack (or gaze) a hit with which may cause something: the creature, the
 /// attack's name, the chance a hit has, and what the matcher added after the chance.
 struct Causing<'a> {
-    creature: &'a ascmearc_core::content::CreatureDef,
+    creature: &'a ascmearc_simulation::content::CreatureDef,
     attack: String,
     chance: u8,
     detail: String,
@@ -244,7 +244,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
     causes.extend(
         (content.weapon_abilities().iter())
             .filter(|a| {
-                matches!(a.effect, ascmearc_core::content::WeaponDoes::Status { status: s, .. }
+                matches!(a.effect, ascmearc_simulation::content::WeaponDoes::Status { status: s, .. }
                     if usize::from(s.0) == status)
             })
             .map(|a| format!("{} (a weapon ability)", a.name)),
@@ -264,10 +264,10 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
             .map(|(_, t)| t)
             .filter(|t| {
                 t.effects.iter().any(|e| match e {
-                    ascmearc_core::content::TalentEffect::Martial(
+                    ascmearc_simulation::content::TalentEffect::Martial(
                         MartialEffect::StunningStrike { status: s, .. },
                     )
-                    | ascmearc_core::content::TalentEffect::Martial(
+                    | ascmearc_simulation::content::TalentEffect::Martial(
                         MartialEffect::QuiveringPalm { status: s, .. },
                     ) => usize::from(s.id().0) == status,
                     _ => false,
@@ -277,7 +277,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
     );
     // The songs sung over their hearers (the Lullaby): a check failed.
     for (_, song) in content.songs().iter() {
-        if let (ascmearc_core::content::SongOn::Hearers, Some((stat, difficulty))) =
+        if let (ascmearc_simulation::content::SongOn::Hearers, Some((stat, difficulty))) =
             (song.on, song.check)
             && usize::from(song.status.0) == status
         {
@@ -405,7 +405,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
             hold.difficulty
         ));
     }
-    let rider = |r: ascmearc_core::damage::Rider| {
+    let rider = |r: ascmearc_simulation::damage::Rider| {
         format!("{} {}", r.dice, content.damage_type(r.kind).name)
     };
     if let Some(r) = def.blows {

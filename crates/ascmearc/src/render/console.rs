@@ -5,7 +5,7 @@
 //! through. Each cell can also carry in-cell animation data and effects (glow, the depth blur)
 //! for the grid shader.
 
-use ascmearc_core::color::Rgb;
+use ascmearc_simulation::color::Rgb;
 use glam::IVec2;
 
 /// One console cell.

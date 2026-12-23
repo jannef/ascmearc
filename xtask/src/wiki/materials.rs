@@ -5,12 +5,12 @@
 use super::order;
 use super::util::stat_name;
 use super::util::{capital, percent, signed, times};
-use ascmearc_core::content::{
+use ascmearc_simulation::content::{
     Content, Fit, Found, MaterialDef, MaterialId, ObjectDef, PartRole, VERY_RARE,
 };
-use ascmearc_core::item_parts::ItemPart;
-use ascmearc_core::object::{Stack, format_weight};
-use ascmearc_core::variant;
+use ascmearc_simulation::item_parts::ItemPart;
+use ascmearc_simulation::object::{Stack, format_weight};
+use ascmearc_simulation::variant;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -489,7 +489,8 @@ pub(super) fn pieces(content: &Content) -> String {
          |---|---|---|---:|---:|---:|---|\n",
     );
     for (id, m) in by_group(content) {
-        let (Some(group), Some(piece)) = (&m.group, ascmearc_core::piece::make(content, id, 1))
+        let (Some(group), Some(piece)) =
+            (&m.group, ascmearc_simulation::piece::make(content, id, 1))
         else {
             continue;
         };

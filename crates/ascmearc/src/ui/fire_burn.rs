@@ -38,9 +38,9 @@ use crate::render::grid::MapGrid;
 use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
-use ascmearc_core::content::{Content, TerrainId};
-use ascmearc_core::perception::{CellView, PerceptionView};
-use ascmearc_core::{Dir, Pos};
+use ascmearc_simulation::content::{Content, TerrainId};
+use ascmearc_simulation::perception::{CellView, PerceptionView};
+use ascmearc_simulation::{Dir, Pos};
 use glam::{IVec2, UVec2};
 use std::collections::BTreeMap;
 

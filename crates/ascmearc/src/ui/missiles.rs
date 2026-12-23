@@ -34,9 +34,9 @@ use crate::render::lighting::{ACTOR_FLOOR, TransientLight, Transients};
 use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::ObjectId;
-use ascmearc_core::{Event, MissileEnd, Pos};
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::ObjectId;
+use ascmearc_simulation::{Event, MissileEnd, Pos};
 use glam::Vec2;
 
 /// How fast a missile flies, in cells per second.
@@ -412,7 +412,7 @@ pub(super) fn emit(
 mod tests {
     use super::*;
     use crate::test_support::LOOKS;
-    use ascmearc_core::content::ObjectId;
+    use ascmearc_simulation::content::ObjectId;
 
     fn flight(from: Option<(i32, i32)>, path: &[(i32, i32)], end: MissileEnd) -> Flight {
         let path: Vec<Pos> = path.iter().map(|&(x, y)| Pos::new(x, y)).collect();

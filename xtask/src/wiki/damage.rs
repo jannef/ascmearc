@@ -3,7 +3,7 @@
 
 use super::order;
 use super::util::{Term, anchored, capital, yes};
-use ascmearc_core::content::{Content, DamageTypeId, Effect};
+use ascmearc_simulation::content::{Content, DamageTypeId, Effect};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

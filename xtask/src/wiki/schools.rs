@@ -4,7 +4,7 @@
 
 use super::util::{Term, anchored};
 use super::weapon_skills::{grip_text, rank_table};
-use ascmearc_core::content::{Content, School};
+use ascmearc_simulation::content::{Content, School};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).

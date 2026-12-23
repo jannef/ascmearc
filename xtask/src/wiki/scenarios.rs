@@ -2,7 +2,7 @@
 
 use super::order;
 use super::util::table_text;
-use ascmearc_core::content::Content;
+use ascmearc_simulation::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -31,7 +31,7 @@ pub(super) fn scenarios(content: &Content) -> String {
 }
 
 /// The rows of `list`.
-fn table(content: &Content, list: &[&ascmearc_core::content::ScenarioDef], out: &mut String) {
+fn table(content: &Content, list: &[&ascmearc_simulation::content::ScenarioDef], out: &mut String) {
     for s in list {
         let _ = writeln!(
             out,

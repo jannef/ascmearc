@@ -3,15 +3,15 @@
 //! checks and their odds, the skill ladders, where everyone stands, and each campaign's tables.
 
 use super::util::{Term, capital, exact_time_words, link, percent_of, signed};
-use ascmearc_core::check;
-use ascmearc_core::content::{
+use ascmearc_simulation::check;
+use ascmearc_simulation::content::{
     Content, EncounterEntry, EncounterTable, EncounterWhen, EntryStance, Landscape, TalentEffect,
 };
-use ascmearc_core::daylight::DayPhase;
-use ascmearc_core::dice::Dice;
-use ascmearc_core::skills::{Effect, MAX_VALUE};
-use ascmearc_core::talent::DelvingEffect;
-use ascmearc_core::time::Duration;
+use ascmearc_simulation::daylight::DayPhase;
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::skills::{Effect, MAX_VALUE};
+use ascmearc_simulation::talent::DelvingEffect;
+use ascmearc_simulation::time::Duration;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -214,7 +214,7 @@ pub(super) fn ladders(content: &Content) -> String {
         Effect::Stalk => "stalk",
         _ => "slipping away",
     };
-    let columns: Vec<(String, &ascmearc_core::skills::Benefit)> = (content.skills().iter())
+    let columns: Vec<(String, &ascmearc_simulation::skills::Benefit)> = (content.skills().iter())
         .flat_map(|s| s.benefits.iter().map(move |b| (s, b)))
         .filter(|(_, b)| matches!(b.effect, Effect::Lookout | Effect::Stalk | Effect::Evade))
         .map(|(s, b)| {

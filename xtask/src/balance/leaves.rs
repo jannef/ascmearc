@@ -3,13 +3,13 @@
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! The leaves' probes: the day of the year each phase of the leaves begins for a tree of middling
 //! lateness (the two middle prototypes'), in the second year of the run's weather (seeds 1 to N),
-//! reckoned as the game reckons it ([`ascmearc_core::leaves::year`]). Day 0 is Frostmere 1; the
-//! table in `ranges.toml` says each range's date.
+//! reckoned as the game reckons it ([`ascmearc_simulation::leaves::year`]). Day 0 is Frostmere 1;
+//! the table in `ranges.toml` says each range's date.
 
 use super::{Probe, Unit};
-use ascmearc_core::content::Content;
-use ascmearc_core::leaves::{PROTOTYPES, Phase, year};
-use ascmearc_core::time::{DAY, GameTime, YEAR};
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::leaves::{PROTOTYPES, Phase, year};
+use ascmearc_simulation::time::{DAY, GameTime, YEAR};
 use std::sync::Arc;
 
 /// The phases a year brings after midwinter's bare, with their probe ids.

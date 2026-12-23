@@ -24,7 +24,7 @@ pub use mask::{ContentMask, MaskSet};
 pub(crate) use placement::Span;
 pub use placement::{ParticleTrigger, Placement, PlacementWhen, Source, Sun};
 
-use ascmearc_core::content::{ContentError, Table};
+use ascmearc_simulation::content::{ContentError, Table};
 use mask::MaskNames;
 use std::collections::BTreeMap;
 
@@ -32,7 +32,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ParticleKindId(pub u16);
 
-ascmearc_core::record!(ParticleKind: ParticleKindId = "particle kind");
+ascmearc_simulation::record!(ParticleKind: ParticleKindId = "particle kind");
 
 /// Everything under `data/looks/particles/`, checked.
 #[derive(Clone, Debug, Default, PartialEq)]

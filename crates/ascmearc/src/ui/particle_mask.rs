@@ -15,9 +15,9 @@ use crate::game::Game;
 use crate::looks::{GlyphAnim, Looks, MaskSet};
 use crate::render::grid::MapGrid;
 use crate::render::particles::Layer;
-use ascmearc_core::Pos;
-use ascmearc_core::content::TerrainDef;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::TerrainDef;
+use ascmearc_simulation::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
 /// Whether `def` belongs to a building when it stands beside a roof: a wall (solid and opaque) or
@@ -164,8 +164,8 @@ pub(super) fn update(marked: &mut Vec<Pos>, mask: &mut Mask, layer: &mut Layer) 
 mod tests {
     use super::*;
     use crate::test_support::LOOKS;
-    use ascmearc_core::World;
-    use ascmearc_core::content::Content;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::content::Content;
     use std::sync::Arc;
 
     /// A walled garden under the sky: grass, a pond, a roofed porch (the player on it, by a

@@ -8,19 +8,19 @@
 
 use super::text::{UiText, look as T, ui_msg_in, ui_with};
 use crate::render::console::{Cell, Console};
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::data_line::{animated_moves, description};
-use ascmearc_core::content::{
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::data_line::{animated_moves, description};
+use ascmearc_simulation::content::{
     ActionKind, Altar, Content, CreatureId, MaterialId, Noun, ServiceKind, Stance, TerrainId,
     TrapId, ZoneKind,
 };
-use ascmearc_core::damage::ResistanceWord;
-use ascmearc_core::lang::{Arg, MessageId, Modifier, Msg, Person, Phrase, Word};
-use ascmearc_core::magic::Numbers;
-use ascmearc_core::object::Stack;
-use ascmearc_core::perception::{BelowView, CellView, PerceptionView, SeenActor};
-use ascmearc_core::world::ActorId;
+use ascmearc_simulation::damage::ResistanceWord;
+use ascmearc_simulation::lang::{Arg, MessageId, Modifier, Msg, Person, Phrase, Word};
+use ascmearc_simulation::magic::Numbers;
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::perception::{BelowView, CellView, PerceptionView, SeenActor};
+use ascmearc_simulation::world::ActorId;
 
 /// Cursor colors: dark glyph on a warm highlight, so it reads on any terrain and under any light.
 pub const CURSOR_FG: Rgb = Rgb::new(0x14, 0x12, 0x10);
@@ -361,7 +361,7 @@ fn fixture(view: &PerceptionView<'_>, p: Pos, t: TerrainId, blood: bool) -> (Phr
     };
     // Char reads before the blood: "charred blood-stained stone floor"; a wall the player found
     // sounds hollow (a sealed room's breach) says so: "a hollow stone wall".
-    let char = (view.scorch(p).filter(|_| blood)).map(ascmearc_core::scorch::adjective);
+    let char = (view.scorch(p).filter(|_| blood)).map(ascmearc_simulation::scorch::adjective);
     let stain = (view.blood(p).filter(|_| blood)).map(|stain| stain.adjective(!def.transparent));
     // Snow reads nearest the ground's name, blood over it: "blood-stained snow-covered grass".
     let snow = (content.climate().snow())
@@ -582,7 +582,7 @@ fn proper_name(content: &Content, actor: &SeenActor) -> Option<Phrase> {
     let name = &content.creature(actor.creature).name;
     match (actor.dialogue).and_then(|d| content.proper_name_phrase(d)) {
         Some(name) => Some(name),
-        None => ascmearc_core::content::is_proper(name).then(|| kind(content, actor)),
+        None => ascmearc_simulation::content::is_proper(name).then(|| kind(content, actor)),
     }
 }
 
@@ -707,9 +707,9 @@ pub fn draw_cursor_on(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::content::Content;
-    use ascmearc_core::messages::english_arg;
-    use ascmearc_core::{Action, Dir, World};
+    use ascmearc_simulation::content::Content;
+    use ascmearc_simulation::messages::english_arg;
+    use ascmearc_simulation::{Action, Dir, World};
     use std::sync::Arc;
 
     fn world() -> World {
@@ -719,7 +719,7 @@ mod tests {
 
     /// Applies action text (`goto:74,15 move:S`) to `w`.
     fn run(w: &mut World, actions: &str) {
-        for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
             w.apply(&action);
         }
     }
@@ -738,7 +738,7 @@ mod tests {
             .position(|s| w.content().object(s.object).id == "bone_amulet")
             .expect("the amulet");
         let give = format!("give:{amulet}");
-        for action in ascmearc_core::action::parse_actions(&give).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(&give).expect("actions") {
             w.apply(&action);
         }
         let view = w.perception();
@@ -790,22 +790,25 @@ mod tests {
         }
         w.apply(&Action::Descend);
         // The yard is its square of the walk, stamped centred in it.
-        assert_eq!(w.perception().level_id(), ascmearc_core::content::SURFACE);
+        assert_eq!(
+            w.perception().level_id(),
+            ascmearc_simulation::content::SURFACE
+        );
         let content = w.content();
         let square = (content.world_of("ascmearc")).and_then(|d| d.chunk_of("lictun"));
         let yard = content.level("lictun").expect("the yard");
         let size = (yard.terrain.width(), yard.terrain.height());
-        let chunk = ascmearc_core::chunk::CHUNK;
-        let at = ascmearc_core::content::centred((chunk, chunk), size);
+        let chunk = ascmearc_simulation::chunk::CHUNK;
+        let at = ascmearc_simulation::content::centred((chunk, chunk), size);
         let o = square.expect("the yard's square").origin();
         // On the road outside the gate, where the yard's map starts a player.
         let gate = format!("goto:{},{} wait", o.x + at.x + 2, o.y + at.y + 13);
-        for action in ascmearc_core::action::parse_actions(&gate).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(&gate).expect("actions") {
             w.apply(&action);
         }
         // One of the town's own, by the chapel (a fixed grave, `docs/dev/world.md`).
         let stone = Pos::new(o.x + at.x + 21, o.y + at.y + 19);
-        let cut = ascmearc_core::messages::english_arg(
+        let cut = ascmearc_simulation::messages::english_arg(
             w.content(),
             &w.ground_truth().0.graves()[&stone],
             "bare",
@@ -848,7 +851,7 @@ mod tests {
         let mut w = World::new(content, "shrine", None).expect("the shrine");
         // A church's altar, south of the hall: its kind's name, its church's words.
         let walk = "open:S move:S";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }
         assert_eq!(
@@ -857,7 +860,7 @@ mod tests {
         );
         let mut w = World::new(w.content().clone(), "shrine", None).expect("the shrine");
         let walk = "move:N open:N move:N*3";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }
         let altar = Pos::new(13, 3);
@@ -1010,7 +1013,7 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "showcase", None).expect("the hub");
         let me = w.player_pos();
-        let spot = ascmearc_core::geom::Pos::new(me.x + 1, me.y);
+        let spot = ascmearc_simulation::geom::Pos::new(me.x + 1, me.y);
         let words: Vec<(ZoneKind, String)> = (ZoneKind::ALL.iter())
             .map(|&kind| {
                 let lay = format!("zone:{}@{},{},0", kind.id(), spot.x, spot.y);
@@ -1289,7 +1292,7 @@ mod tests {
             .filter(|a| a.pos != view.viewer())
             .map(|a| {
                 let def = content.creature(a.creature);
-                let word = ascmearc_core::grade::word(def, a.grade).map(str::to_string);
+                let word = ascmearc_simulation::grade::word(def, a.grade).map(str::to_string);
                 (a.pos, word)
             })
             .collect();
@@ -1356,7 +1359,7 @@ map = '''
     /// ticked (every 40 seconds, a hit point: the time passing is what hurts it).
     fn bled_kobold() -> World {
         let mut w = kobold_with("\"asleep\", \"bleeding\"");
-        let tick = w.time() + ascmearc_core::time::Duration::seconds(40);
+        let tick = w.time() + ascmearc_simulation::time::Duration::seconds(40);
         while w.time() < tick {
             w.apply(&Action::Wait);
         }
@@ -1370,7 +1373,7 @@ map = '''
         let view = w.perception();
         let kobold = Pos::new(2, 1);
         let health = view.actor_at(kobold).expect("the kobold").health;
-        assert_ne!(health, ascmearc_core::combat::Health::Unhurt);
+        assert_ne!(health, ascmearc_simulation::combat::Health::Unhurt);
         let text = describe(&view, kobold, true);
         let word = crate::ui::text::word(health.word(), "bare");
         let named = [format!(", {word})"), format!(", {word}, ")];
@@ -1383,7 +1386,11 @@ map = '''
         let w = bled_kobold();
         let view = w.perception();
         let health = view.actor_at(Pos::new(2, 1)).expect("the kobold").health;
-        assert_ne!(health, ascmearc_core::combat::Health::Unhurt, "the premise");
+        assert_ne!(
+            health,
+            ascmearc_simulation::combat::Health::Unhurt,
+            "the premise"
+        );
         let text = describe(&view, Pos::new(2, 1), true);
         assert!(!text.chars().any(|c| c.is_ascii_digit()), "{text}");
     }
@@ -1415,7 +1422,7 @@ map = '''
     fn blood_beside() -> (World, Pos) {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
-        for action in ascmearc_core::action::parse_actions("blood:30,12").expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions("blood:30,12").expect("actions") {
             w.apply(&action);
         }
         (w, Pos::new(30, 12))
@@ -1679,7 +1686,7 @@ map = '''
             "name = \"Hall\"\nstart_level = \"hall\"\n",
         );
         let content = Arc::new(Content::load(&files).expect("content"));
-        let spec = "dwarf,warrior".parse::<ascmearc_core::character::CharacterSpec>();
+        let spec = "dwarf,warrior".parse::<ascmearc_simulation::character::CharacterSpec>();
         let mut said = Vec::new();
         let talents = ["sworn_foe:kobold", "healthy", "lean"]
             .map(String::from)
@@ -1697,7 +1704,8 @@ map = '''
     fn an_ally_is_yours() {
         let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "showcase", None).expect("showcase");
-        for action in ascmearc_core::action::parse_actions("ally:dire_warg").expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions("ally:dire_warg").expect("actions")
+        {
             w.apply(&action);
         }
         let view = w.perception();
@@ -1716,7 +1724,7 @@ map = '''
         let mut w = World::new(content, "quarry", None).expect("the quarry");
         // To the staff, wielded, and a wolf called for a minute that stays by the player.
         let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m rest:3m";
-        for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
+        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
             w.apply(&action);
         }
         let view = w.perception();
@@ -1753,7 +1761,7 @@ map = '''
         );
         let content = Arc::new(Content::load(&files).expect("content"));
         let spec = "dwarf,ranger"
-            .parse::<ascmearc_core::character::CharacterSpec>()
+            .parse::<ascmearc_simulation::character::CharacterSpec>()
             .expect("a character")
             .with_talents(
                 ["sworn_foe:kobold", "healthy", "lean"]
@@ -1766,7 +1774,7 @@ map = '''
             let mut w =
                 World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
                     .expect("starts");
-            for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
+            for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
                 w.apply(&action);
             }
             describe(&w.perception(), Pos::new(4, 1), true)

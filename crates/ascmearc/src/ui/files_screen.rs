@@ -10,7 +10,7 @@ use super::text::{files_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::paths::{Entry, Locations, Reason};
 use crate::render::console::Console;
-use ascmearc_core::lang::Arg;
+use ascmearc_simulation::lang::Arg;
 use std::path::Path;
 
 type Opener = fn(&Path) -> Result<(), String>;

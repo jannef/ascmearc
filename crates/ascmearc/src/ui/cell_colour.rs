@@ -1,11 +1,11 @@
 //! A cell's colours the map composer ([`super::compose`]) works out from what the snapshot tells
 //! of it: its background fully lit, and a deciduous plant's colour of the hour.
 
-use ascmearc_core::Pos;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, Seasons, TerrainId};
-use ascmearc_core::leaves::Leaf;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::color::Rgb;
+use ascmearc_simulation::content::{Content, Seasons, TerrainId};
+use ascmearc_simulation::leaves::Leaf;
+use ascmearc_simulation::perception::{CellView, PerceptionView};
 
 /// The wall a solid feature at `p` showing `terrain` (a wall torch) is set in, among the walls
 /// beside it the player sees or remembers (`ground::wall_beside`): it takes that wall's
@@ -16,7 +16,7 @@ pub(crate) fn wall_of(view: &PerceptionView<'_>, p: Pos, terrain: TerrainId) -> 
         CellView::Visible(t) | CellView::Remembered(t) => Some(t),
         CellView::Unknown => None,
     };
-    ascmearc_core::ground::wall_beside(view.content(), terrain, p, known)
+    ascmearc_simulation::ground::wall_beside(view.content(), terrain, p, known)
 }
 
 /// The background of a cell showing `terrain`, fully lit: that of the `wall` it is set in
@@ -56,7 +56,7 @@ pub(super) fn leaf_colour(year: &Seasons, t: TerrainId, leaf: Leaf) -> Option<Rg
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_core::leaves::Phase;
+    use ascmearc_simulation::leaves::Phase;
 
     #[test]
     fn a_cell_s_background_is_its_wall_s_else_its_ground_s_else_its_own() {

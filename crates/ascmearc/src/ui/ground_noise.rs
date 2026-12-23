@@ -4,7 +4,7 @@
 //! terrain's entry in it.
 
 use crate::frontend::GROUND_PROFILES;
-use ascmearc_core::content::{Content, TerrainId};
+use ascmearc_simulation::content::{Content, TerrainId};
 
 /// The shader's table: two rows a profile, in the file's order, each factor `strength` times as far
 /// from 1 as the file has it (a level's `ground_noise`), never below 0.

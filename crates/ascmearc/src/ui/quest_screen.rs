@@ -15,11 +15,11 @@ use super::text::{quest_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
 use crate::render::console::Console;
-use ascmearc_core::content::Content;
-use ascmearc_core::lang::Arg;
-use ascmearc_core::messages::{arg_in, msg_in, speech_in};
-use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::world::QuestView;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::lang::Arg;
+use ascmearc_simulation::messages::{arg_in, msg_in, speech_in};
+use ascmearc_simulation::perception::PerceptionView;
+use ascmearc_simulation::world::QuestView;
 
 /// Width of the panel: the dialogue screen's.
 const WIDTH: i32 = 64;
@@ -196,8 +196,8 @@ fn info_tabs_line(console: &mut Console, panel: &Panel) {
 mod tests {
     use super::*;
     use crate::input::KeyBinding;
-    use ascmearc_core::World;
-    use ascmearc_core::action::parse_actions;
+    use ascmearc_simulation::World;
+    use ascmearc_simulation::action::parse_actions;
 
     /// The showcase beside the old hermit (put there), with the rats taken up and the
     /// apples' quest done.

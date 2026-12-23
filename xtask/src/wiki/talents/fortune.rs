@@ -1,10 +1,11 @@
-//! What the fortune talents do, in the wiki's words (`ascmearc_core::talent::FortuneEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/fortune.rs`.
+//! What the fortune talents do, in the wiki's words (`ascmearc_simulation::talent::FortuneEffect`):
+//! one arm a variant, beside the area's enum and sum in
+//! `ascmearc-simulation/src/talent/fortune.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
-use ascmearc_core::dice::Dice;
-use ascmearc_core::talent::FortuneEffect;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::dice::Dice;
+use ascmearc_simulation::talent::FortuneEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {

@@ -3,8 +3,8 @@
 //! and what offends each. The game says none of it; the wiki states every number.
 
 use super::util::capital;
-use ascmearc_core::content::offering::{ANY, Rows};
-use ascmearc_core::content::{Content, Offerings, OutcomeTier};
+use ascmearc_simulation::content::offering::{ANY, Rows};
+use ascmearc_simulation::content::{Content, Offerings, OutcomeTier};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -24,7 +24,7 @@ pub(super) fn offerings(content: &Content) -> String {
         let Some(table) = rules.table(id) else {
             continue;
         };
-        let god = ascmearc_core::text::capitalized(&def.name);
+        let god = ascmearc_simulation::text::capitalized(&def.name);
         for (worth, things) in by_worth(content, &table.offerings).into_iter().rev() {
             let _ = writeln!(out, "| {god} | {} | {worth} % |", things.join(", "));
         }
@@ -79,7 +79,7 @@ pub(super) fn offences(content: &Content) -> String {
         let Some(table) = rules.table(id) else {
             continue;
         };
-        let god = ascmearc_core::text::capitalized(&def.name);
+        let god = ascmearc_simulation::text::capitalized(&def.name);
         for (thing, offence) in things(content, &table.offences) {
             let least = match offence.least {
                 OutcomeTier::Minor => "minor",

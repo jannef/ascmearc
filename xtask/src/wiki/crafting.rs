@@ -4,10 +4,10 @@
 
 use super::util::capital;
 use super::util::stat_name;
-use ascmearc_core::content::{Content, ObjectId};
-use ascmearc_core::object::Stack;
-use ascmearc_core::piece;
-use ascmearc_core::world::salvageable;
+use ascmearc_simulation::content::{Content, ObjectId};
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::piece;
+use ascmearc_simulation::world::salvageable;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -24,7 +24,7 @@ const WORKS: [i32; 6] = [-3, 0, 2, 4, 6, 8];
 
 /// The chance of a check of `modifier` against `against`, in percent (`check::ways`).
 fn chance(modifier: i32, against: i32) -> f64 {
-    f64::from(ascmearc_core::check::ways(modifier, against)) * 100.0 / 144.0
+    f64::from(ascmearc_simulation::check::ways(modifier, against)) * 100.0 / 144.0
 }
 
 /// Each material group's stock word and the skill and stat that work it, then the gems, by
@@ -37,7 +37,7 @@ pub(super) fn crafting_groups(content: &Content) -> String {
     );
     let mut groups: Vec<_> = stock.groups.iter().collect();
     groups.sort_by(|a, b| a.group.cmp(&b.group));
-    let worked = |p: Option<&ascmearc_core::content::Profession>| match p {
+    let worked = |p: Option<&ascmearc_simulation::content::Profession>| match p {
         Some(p) => (content.skill(p.skill).name.clone(), stat_name(p.stat)),
         None => ("nothing yet".to_string(), "-".to_string()),
     };

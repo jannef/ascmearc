@@ -6,14 +6,14 @@
 //! game's sounds come to over many seeds, through core's public API.
 
 use super::{Probe, Unit};
-use ascmearc_core::character::CharacterSpec;
-use ascmearc_core::content::Content;
-use ascmearc_core::content::danger::{self, Candidate};
-use ascmearc_core::magic::Rarity;
-use ascmearc_core::rng::Rng;
-use ascmearc_core::stats::Stat;
-use ascmearc_core::time::{DAY, GameTime};
-use ascmearc_core::weather::{self, BLOCK, SHIFT, Weather};
+use ascmearc_simulation::character::CharacterSpec;
+use ascmearc_simulation::content::Content;
+use ascmearc_simulation::content::danger::{self, Candidate};
+use ascmearc_simulation::magic::Rarity;
+use ascmearc_simulation::rng::Rng;
+use ascmearc_simulation::stats::Stat;
+use ascmearc_simulation::time::{DAY, GameTime};
+use ascmearc_simulation::weather::{self, BLOCK, SHIFT, Weather};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
@@ -57,7 +57,7 @@ fn barrow(c: &Content) -> (Vec<Candidate>, Vec<Candidate>, danger::Odds) {
 fn barrow_draws(
     c: &Content,
     seed: u64,
-    what: impl Fn(&Content, &[Candidate], ascmearc_core::content::CreatureId) -> bool,
+    what: impl Fn(&Content, &[Candidate], ascmearc_simulation::content::CreatureId) -> bool,
 ) -> Option<Vec<bool>> {
     let (own, generic, odds) = barrow(c);
     let mut rng = Rng::stream(seed, "danger");
@@ -67,7 +67,7 @@ fn barrow_draws(
 }
 
 /// A start of `character` with `seed` on the default date (11 Darkening 1444).
-fn start(c: &Content, character: &str, seed: u64) -> Option<ascmearc_core::character::Start> {
+fn start(c: &Content, character: &str, seed: u64) -> Option<ascmearc_simulation::character::Start> {
     let spec: CharacterSpec = character.parse().ok()?;
     let today = GameTime::from_calendar(1444, 11, 11, 8, 0)?;
     spec.start(c, seed, today).ok()
@@ -94,7 +94,9 @@ fn month_mean(c: &Content, seed: u64, month: u32) -> Option<i64> {
     let tenths: Vec<i64> = (0..30 * 24)
         .map(|h| {
             let t = GameTime::from_seconds(first.seconds() + h * DAY / 24);
-            i64::from(ascmearc_core::temperature::outdoors(seed, t, c.climate(), None).tenths())
+            i64::from(
+                ascmearc_simulation::temperature::outdoors(seed, t, c.climate(), None).tenths(),
+            )
         })
         .collect();
     Some(tenths.iter().sum::<i64>() / tenths.len() as i64)
@@ -198,7 +200,7 @@ fn gear(c: &Content, seed: u64, id: &str, with: &[&str]) -> Option<Vec<bool>> {
     Some(
         (0..DRAWS)
             .map(|_| {
-                let pack = ascmearc_core::gear::roll(c, &mut rng, creature, 10);
+                let pack = ascmearc_simulation::gear::roll(c, &mut rng, creature, 10);
                 let has = |o| pack.items.iter().any(|s| s.object == o);
                 match with {
                     [] => weapon.is_some_and(has),

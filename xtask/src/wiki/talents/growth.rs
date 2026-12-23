@@ -1,9 +1,9 @@
-//! What the growth talents do, in the wiki's words (`ascmearc_core::talent::GrowthEffect`):
-//! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/growth.rs`.
+//! What the growth talents do, in the wiki's words (`ascmearc_simulation::talent::GrowthEffect`):
+//! one arm a variant, beside the area's enum and sum in `ascmearc-simulation/src/talent/growth.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, Ref, SkillDef};
-use ascmearc_core::talent::GrowthEffect;
+use ascmearc_simulation::content::{Content, Ref, SkillDef};
+use ascmearc_simulation::talent::GrowthEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
@@ -27,11 +27,11 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
                 Some((first, rest)) if first == "at creation" && !rest.is_empty() => {
                     format!(
                         "at creation and at levels {}",
-                        ascmearc_core::text::and_list(rest)
+                        ascmearc_simulation::text::and_list(rest)
                     )
                 }
                 Some((first, [])) if first == "at creation" => "at creation".to_string(),
-                _ => format!("at levels {}", ascmearc_core::text::and_list(&at)),
+                _ => format!("at levels {}", ascmearc_simulation::text::and_list(&at)),
             };
             format!("a free {link} of your choosing {at}, besides your other talents")
         }

@@ -14,10 +14,10 @@
 //! wherever that shadow falls in sight.
 
 use crate::frontend::{CAST_DROP, CAST_JOIN};
-use ascmearc_core::Pos;
-use ascmearc_core::content::ShadowShape;
-use ascmearc_core::object::Stack;
-use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
+use ascmearc_simulation::Pos;
+use ascmearc_simulation::content::ShadowShape;
+use ascmearc_simulation::object::Stack;
+use ascmearc_simulation::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
 /// shadows in quarter cells (the game's own unit), what that shadow joins (a plant's or a run's,
