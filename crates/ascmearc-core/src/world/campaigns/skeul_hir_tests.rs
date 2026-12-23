@@ -272,12 +272,6 @@ fn the_stairs_floor_needs_its_two_ends() {
             "bottom = \"ceaptun\"",
             "with a `<` back",
         ),
-        // Only a passage has `random_vaults` (a parameter of its generator).
-        (
-            "generator = { kind = \"passage\", random_vaults = [2, 3] }",
-            "generator = { kind = \"caves\", random_vaults = [2, 3] }",
-            "unknown field `random_vaults`",
-        ),
     ] {
         assert!(text.contains(from), "{from}");
         let error = scene("").file(path, &text.replacen(from, to, 1)).refusal();

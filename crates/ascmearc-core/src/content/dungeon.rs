@@ -60,7 +60,7 @@
 //! depth = 8                     # or, instead: [dungeon.endless] (below)
 //!
 //! [dungeon.level]               # the template: every level unless a row says otherwise
-//! generator = { kind = "rooms" } # "rooms", "caves", "tunnels", "passage", "minster", "mines",
+//! generator = { kind = "rooms" } # "rooms", "caves", "minster", "mines",
 //!                               # or a tower's "tower", with any of the kind's parameters
 //!                               # (`super::generator`, data/generators.toml)
 //! size = [80, 21]
@@ -100,7 +100,7 @@
 //! [[dungeon.levels]]            # optional per-depth rows, first match wins: the template's
 //! from = 3                      # fields, each optional, over the template
 //! to = 5                        # inclusive; default: just `from`
-//! generator = { kind = "caves", rock = 50 }  # or { kind = "passage", random_vaults = [2, 3] }
+//! generator = { kind = "caves", rock = 50 }
 //! size = [120, 60]
 //! temperature = 7
 //! danger = { base = 9, per_depth = 2 }

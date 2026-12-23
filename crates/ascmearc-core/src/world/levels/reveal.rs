@@ -66,13 +66,12 @@ impl World {
         let Some((level, _, _)) =
             (content.hidden_locations(&self.state.campaign)).find(|(_, _, h)| h.id == id)
         else {
-            self.say(Msg::new(msg::levels::NO_HIDDEN_LOCATION_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::levels::NO_HIDDEN_LOCATION_DEV).role("id", Arg::id(id)));
         };
         let place = Arg::from(place_word::hidden(level, id));
         if !self.reveal_location(id) {
-            self.say(Msg::new(msg::levels::NO_SECRET_DEV).role("place", place));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::levels::NO_SECRET_DEV).role("place", place));
         }
         self.say(Msg::new(msg::levels::MARKED_DEV).role("place", place));
         Spent::NoTime

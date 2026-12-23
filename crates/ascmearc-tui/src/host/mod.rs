@@ -12,6 +12,7 @@ mod compose;
 mod keys;
 mod light;
 mod screen;
+mod shade;
 mod snow;
 
 use ascmearc_audio::sound::Sound;
@@ -235,13 +236,14 @@ fn surface((columns, rows): (u16, u16), cell: [u32; 2]) -> [u32; 2] {
 
 #[cfg(test)]
 mod tests {
-    const FILES: [(&str, &str); 7] = [
+    const FILES: [(&str, &str); 8] = [
         ("chars.rs", include_str!("chars.rs")),
         ("compose.rs", include_str!("compose.rs")),
         ("keys.rs", include_str!("keys.rs")),
         ("light.rs", include_str!("light.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("screen.rs", include_str!("screen.rs")),
+        ("shade.rs", include_str!("shade.rs")),
         ("snow.rs", include_str!("snow.rs")),
     ];
 

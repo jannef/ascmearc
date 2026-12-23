@@ -17,8 +17,7 @@ impl World {
     pub(in crate::world) fn quest_done_dev(&mut self, id: &str) -> Spent {
         let content = self.content.clone();
         let Some(def) = content.quest_id(id).map(|q| content.quest(q)) else {
-            self.say(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
         };
         self.state
             .quests
@@ -36,12 +35,11 @@ impl World {
     pub(in crate::world) fn quest_given_dev(&mut self, id: &str) -> Spent {
         let content = self.content.clone();
         let Some(def) = content.quest_id(id).map(|q| content.quest(q)) else {
-            self.say(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
         };
         if def.is_rolled() {
-            self.say(Msg::new(msg::people::DRAWN_BY_GIVER_DEV).role("quest", def.name_arg()));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::people::DRAWN_BY_GIVER_DEV).role("quest", def.name_arg()));
         }
         // As `give` counts: every kill for a first time, the kills from now on for a repeat.
         let kills = self.state.quests.kills_for(&content, def);

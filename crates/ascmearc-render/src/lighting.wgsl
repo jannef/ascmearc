@@ -1,5 +1,5 @@
 // Visual lighting of the map grid, joined after `light_table.wgsl` and before the console
-// shader. The client's `render/lighting.rs` mirrors the shading (`shade`): change both together.
+// shader. The terminal's `host/shade.rs` mirrors the shading (`shade`): change both together.
 //
 // `light_values` holds each cell's light (red, green, blue: 1.0 = fully lit, more = overbright)
 // and in alpha its colour saturation and its intensity gain (light stability): the compose pass's
@@ -30,7 +30,7 @@ const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
 const GLOW: f32 = 0.03;
 
-// `CellLight` in lighting.rs.
+// The light one cell is drawn with.
 struct CellLight {
     rgb: vec3<f32>,
     saturation: f32,
@@ -191,8 +191,7 @@ fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
 
 // Whether console cell `cell` is a wall in sight: lit, and solid terrain the player knows
 // (`OPAQUE` and `BLOCKS`: a wall, a closed door, what is set in a wall), for shape
-// light. The title's and the death scene's dark cells (`VisualLight::show`'s walls) are opaque
-// but block nothing, so they are none.
+// light.
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
     return (light_flags(cell + vec2(LIGHT_MARGIN)) & wall) == wall;
@@ -293,13 +292,13 @@ fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     return sum;
 }
 
-// `knee` in lighting.rs: how overbright the light is, 0 at full light approaching 1.
+// How overbright the light is, 0 at full light approaching 1.
 fn knee(light: vec3<f32>) -> vec3<f32> {
     let over = max(light - 1.0, vec3(0.0));
     return over / (1.0 + over);
 }
 
-// The overbright glow of `shade` in lighting.rs, in the light's hue.
+// The overbright glow of `shade`, in the light's hue.
 fn glow(light: vec3<f32>) -> vec3<f32> {
     let peak = max(light.r, max(light.g, light.b));
     if peak <= 1.0 {
@@ -308,14 +307,14 @@ fn glow(light: vec3<f32>) -> vec3<f32> {
     return light / peak * (GLOW * knee(vec3(peak)).r);
 }
 
-// `exposure` in lighting.rs, per channel.
+// How bright a surface under `light` is relative to its base colour, per channel.
 fn exposure(light: vec3<f32>, floor: f32) -> vec3<f32> {
     let dim = floor + (1.0 - floor) * max(light, vec3(0.0));
     let bright = 1.0 + OVERBRIGHT * knee(light);
     return select(dim, bright, light > vec3(1.0));
 }
 
-// `shade` in lighting.rs: a linear color under `light` (from `light_at`), with readability
+// A linear color under `light` (from `light_at`), with readability
 // floor `floor` (`TERRAIN_FLOOR`, less while a spell effect darkens the view).
 fn shade(color: vec3<f32>, light: CellLight, floor: f32) -> vec3<f32> {
     let lit = color * exposure(light.rgb, floor) + glow(light.rgb);

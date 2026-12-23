@@ -13,7 +13,7 @@ const fn tint(kind: ZoneKind) -> (Rgb, u16) {
         ZoneKind::Rime => (Rgb::new(150, 190, 215), 30),
         ZoneKind::Slick => (Rgb::new(60, 82, 94), 35),
         ZoneKind::Dark => (Rgb::new(10, 6, 16), 60),
-        ZoneKind::Smoke => (Rgb::new(92, 92, 88), 40),
+        ZoneKind::Smoke => (Rgb::new(84, 92, 102), 25),
     }
 }
 

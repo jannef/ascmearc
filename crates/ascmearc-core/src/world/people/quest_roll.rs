@@ -86,16 +86,15 @@ impl World {
     pub(in crate::world) fn quest_roll_dev(&mut self, id: &str, target: &str) -> Spent {
         let content = self.content.clone();
         let Some(def) = content.quest_id(id).map(|q| content.quest(q)) else {
-            self.say(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::people::NO_QUEST_DEV).role("id", Arg::id(id)));
         };
         if !def.is_rolled() || !self.state.quests.is_active(def) {
-            self.say(Msg::new(msg::people::NOT_ROLLED_DEV).role("quest", def.name_arg()));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::people::NOT_ROLLED_DEV).role("quest", def.name_arg()));
         }
         if self.progress_of(def).0 > 0 {
-            self.say(Msg::new(msg::people::GOT_SOMEWHERE_DEV).role("quest", def.name_arg()));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::people::GOT_SOMEWHERE_DEV).role("quest", def.name_arg()));
         }
         let pool = def.candidates(&content, &|_| true);
         let variant_id = |c: &Candidate| match (&def.roll, c.variant) {
@@ -105,12 +104,11 @@ impl World {
         let Some(drawn) =
             (pool.iter()).find(|c| c.target == target || variant_id(c) == Some(target))
         else {
-            self.say(
+            return self.refuse(
                 Msg::new(msg::people::CANNOT_DRAW_DEV)
                     .role("quest", def.name_arg())
                     .role("target", Arg::id(target)),
             );
-            return Spent::Nothing;
         };
         let roll = roll_of(def, drawn);
         let quests = &mut self.state.quests;

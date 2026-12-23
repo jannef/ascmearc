@@ -31,8 +31,7 @@
 // its colour times `keep`. One flagged `IS_LIGHT` (a burning missile) is only darkened by
 // `keep`. Then one flagged `GLOWS` is kept at most 1 and multiplied by its gain, for bloom.
 // The colour and the bands all take the one light. So the instance carries the unlit colour
-// and stays the same while the light under it flickers (the client's `FreeGlyph::resolved` is
-// this on the CPU, for the death scene's sheet).
+// and stays the same while the light under it flickers.
 //
 // A glyph on a curve (`CURVE_WAVE`, `CURVE_PULSE`: a creature's bob, an altar's heartbeat) is
 // animated here from the frame's visual time, so its instance stays the same frame after frame
@@ -340,7 +339,7 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
 
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
 // made them) as `light`, the glyph's, makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are
-// without those flags. The client's `FreeGlyph::resolved`.
+// without those flags.
 fn lit_colours(
     glyph: Instance,
     flags: u32,
@@ -465,6 +464,9 @@ fn morphed(in: VertexOutput, crisp: bool, pixel: f32) -> f32 {
     return mix(ink(end, crisp, in.local), shape, smoothstep(0.0, MORPH_SETTLE, min(t, 1.0 - t)));
 }
 
+// Only the ink, into the scene's alpha, for a kept picture (`picture.wgsl`): not the outline.
+override INK_ALPHA: bool = false;
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Derivatives are taken before any branch: the pixels of the cell one framebuffer pixel
@@ -497,6 +499,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if in.sheen.w > 0.0 && coverage > 0.0 {
         let amount = sheen_amount(in.local, array(in.spots0, in.spots1), SHEEN_SPOTS, in.sheen.w, in.tilt.yz);
         color = sheen_lit(color, in.sheen.rgb, amount.x);
+    }
+    if INK_ALPHA {
+        return vec4(0.0, 0.0, 0.0, in.color.a * coverage);
     }
     // On snow, a dark outline round the ink (from the distance field), the ink over it.
     var alpha = coverage;

@@ -2,17 +2,18 @@
 //! composed into a grid of terminal cells back to front. The map console under its flat light;
 //! the free glyphs snapped to the cells under their centres; the tints and the frosts' tints;
 //! the UI console over all. What only a GPU draws (glow, particles, bloom, the burn, the warp,
-//! the occlusion, the air, the highlights, animation) is not drawn.
+//! the occlusion, the air, the highlights, animation) is not drawn. Behind the death screen the
+//! run's last map stands still as ink on the paper it turned to.
 
 use super::chars;
 use super::light::MapLight;
 use super::screen::Cell;
+use super::shade::{LUMA, TERRAIN_FLOOR, shade};
 use super::snow::snowed;
 use ascmearc_engine::{
-    Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH,
-    GlyphInstance, HIDDEN, LightParams, Post,
+    BurnField, Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
+    GLYPH_MORPH, GlyphInstance, HIDDEN, LightParams, PictureParams, Post,
 };
-use ascmearc_shade::{TERRAIN_FLOOR, shade};
 use glam::Vec3;
 
 /// The least height of a free glyph drawn, in cells: smaller ones are marks and dabs.
@@ -29,6 +30,9 @@ pub struct Picture {
     glyphs: (FreeGlyphParams, Vec<GlyphInstance>),
     post: Post,
     ui: (ConsoleParams, Cells),
+    /// The run's kept picture, when the last frame showed one, and its paper.
+    kept: Option<PictureParams>,
+    paper: BurnField,
 }
 
 /// A cell being composed: colours linear.
@@ -51,6 +55,17 @@ impl Picture {
         if let Some(atlas) = frame.atlas {
             self.chars = atlas.chars;
         }
+        self.post = frame.post;
+        self.ui.0 = frame.ui.params;
+        if let Some(cells) = frame.ui.cells {
+            self.ui.1 = cells;
+        }
+        self.kept = frame.picture.as_ref().map(|picture| picture.params);
+        if let Some(picture) = frame.picture {
+            // The map stays the one the picture is of, the last taken before it.
+            self.paper = picture.field.unwrap_or(std::mem::take(&mut self.paper));
+            return;
+        }
         self.map.0 = frame.map.params;
         if let Some(cells) = frame.map.cells {
             self.map.1 = cells;
@@ -62,11 +77,6 @@ impl Picture {
         self.glyphs.0 = frame.glyphs.params;
         if let Some(instances) = frame.glyphs.instances {
             self.glyphs.1 = instances;
-        }
-        self.post = frame.post;
-        self.ui.0 = frame.ui.params;
-        if let Some(cells) = frame.ui.cells {
-            self.ui.1 = cells;
         }
     }
 
@@ -80,6 +90,9 @@ impl Picture {
         };
         self.map(&mut grid);
         self.glyphs(&mut grid);
+        if let Some(picture) = &self.kept {
+            self.ink(&mut grid, picture);
+        }
         for tint in &self.post.tints {
             let rgb = Vec3::from_slice(&tint.color);
             grid.over(tint.clip.min, tint.clip.max, |at| (rgb, tint.opacity(at)));
@@ -191,6 +204,21 @@ impl Picture {
             }
             let under = &mut grid.cells[k];
             (under.ch, under.fg) = (ch, under.bg.lerp(rgb, g.color[3].clamp(0.0, 1.0)));
+        }
+    }
+
+    /// The kept picture's cells as ink on its paper, a glyph as strong as it was bright.
+    fn ink(&self, grid: &mut Grid, picture: &PictureParams) {
+        let [w, h] = self.paper.size.map(|side| side as usize);
+        for (k, cell) in grid.cells.iter_mut().enumerate() {
+            // Stretched over a terminal resized since.
+            let (col, row) = (k % grid.size[0], k / grid.size[0]);
+            let i = 16 * (row * h / grid.size[1] * w + col * w / grid.size[0]);
+            let texel = self.paper.texels[i..i + 12].as_chunks().0;
+            cell.bg = Vec3::from_array([0, 1, 2].map(|c| f32::from_ne_bytes(texel[c])));
+            let bright = (2.0 * cell.fg.dot(LUMA)).min(1.0);
+            let strength = picture.faint + (1.0 - picture.faint) * bright;
+            cell.fg = cell.bg.lerp(Vec3::from(picture.ink), strength);
         }
     }
 
@@ -397,6 +425,29 @@ mod tests {
             [0, 1].map(|i| (grid[i].ch, grid[i].bg)),
             [(' ', [255; 3]), ('b', [255; 3])]
         );
+    }
+
+    /// Behind the death screen the map is the last one before it, in ink on the paper, whatever the
+    /// frames draw under the picture.
+    #[test]
+    fn a_kept_picture_is_the_last_map_in_ink_on_paper() {
+        let mut picture = picture(row(&[(1, WHITE, OPAQUE_BLACK)]), [0.0; 2]);
+        let mut frame = Frame {
+            picture: Some(ascmearc_engine::Picture {
+                params: PictureParams {
+                    ink: [0.0, 0.0, 1.0],
+                    ..PictureParams::default()
+                },
+                field: Some(BurnField::paper([1, 1], [([1.0; 3], 0.0)])),
+            }),
+            ..Frame::default()
+        };
+        frame.map.cells = Some(row(&[(2, WHITE, WHITE)]));
+        frame.ui.params = picture.ui.0;
+        picture.take(frame);
+        let grid = picture.compose([2, 1], false);
+        assert_eq!(grid[0], cell('a', [0, 0, 255], [255; 3]));
+        assert_eq!(grid[1].bg, [255; 3], "the paper is stretched");
     }
 
     /// The camera's slide within a cell snaps to the nearest column.

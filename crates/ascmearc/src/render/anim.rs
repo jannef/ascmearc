@@ -3,13 +3,13 @@
 //!
 //! Everything here is a pure function of visual time, so `--freeze-time` makes frames
 //! reproducible. Animation that stays inside its cell (`wave`, `flow`, `shimmer`, `cycle`) runs in
-//! the grid shader (`console.wgsl`, which mirrors the curves below) from per-cell data. On the
+//! the grid shader (`console.wgsl`) from per-cell data. On the
 //! free-glyph layer (creatures, and `pulse` terrain, which grows beyond its cell) a glyph that
 //! moves or grows (`wave`, `pulse`) carries its [`Curve`], which the free-glyph shader evaluates
 //! from the frame's visual time, so the glyph's instance stays the same while it only animates;
 //! what changes its colour or its glyph (`shimmer`, `cycle`) is its look
 //! (`render/free_glyph.rs`), which the shader evaluates too. The curves both shaders
-//! share are the engine's `anim.wgsl`; `shader_constants_match` holds its numbers against these.
+//! share are the engine's `anim.wgsl`.
 //!
 //! Water (still water is a `wave`, running water a `flow`, either may glint) is in
 //! [`super::water`].
@@ -24,7 +24,6 @@ use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{Content, Flow, TerrainId};
 use glam::Vec2;
-use std::f32::consts::{PI, TAU};
 
 /// Shader kind of a grid animation (`GridAnim::kind`); 0 means static.
 const KIND_WAVE: u32 = 1;
@@ -38,21 +37,11 @@ pub const MAX_GRID_ANIMS: usize = crate::frontend::GRID_ANIMS;
 /// Most frames a grid `cycle` may have (two 16-bit atlas slots per `u32`).
 pub const MAX_CYCLE_FRAMES: usize = 8;
 
-/// Sideways sway of a wave relative to its vertical bob: together they trace an ellipse, the way
-/// water moves under a passing wave. Mostly vertical, because wide glyphs like `~` have room to
-/// move up and down in their cell but not sideways.
-const WAVE_SWAY: f32 = 0.35;
-
 /// Cycles the wave phase advances per cell along x and y, so crests travel across a pool.
 const WAVE_TRAVEL: Vec2 = Vec2::new(0.13, 0.06);
 
 /// How far (in cycles) a cell's wave phase may stray from the travelling front.
 const WAVE_JITTER: f32 = 0.15;
-
-/// Heartbeat bumps as (center, half width) in beats; the "dub" is smaller than the "lub".
-const LUB: (f32, f32) = (0.10, 0.10);
-const DUB: (f32, f32) = (0.32, 0.10);
-const DUB_HEIGHT: f32 = 0.6;
 
 /// A well-mixed 32-bit hash of a grid position, identical on every platform. Mirrored in
 /// `console.wgsl`.
@@ -92,64 +81,14 @@ pub fn phase_byte(phase: f32) -> u8 {
     ((phase.rem_euclid(1.0) * 256.0) as u32).min(255) as u8
 }
 
-/// Offset of a `wave` glyph at `time`, in cell widths (x right, y down): a bob of `amount` with
-/// a smaller sideways sway.
-pub fn wave_offset(time: f32, speed: f32, amount: f32, phase: f32) -> Vec2 {
-    let a = TAU * (time * speed - phase);
-    Vec2::new(WAVE_SWAY * a.cos(), a.sin()) * amount
-}
-
-/// How far a `shimmer` has moved toward its color at `time`, in `[0, 1]`.
-pub fn shimmer_mix(time: f32, speed: f32, phase: f32) -> f32 {
-    0.5 - 0.5 * (TAU * (time * speed + phase)).cos()
-}
-
-/// A slow breath at `time`, in `[0, 1]`: 0 at the start of each `period` seconds (shifted by
-/// `phase`, in periods), 1 halfway through: the unaware mark's (`ui/glyphs.rs`), which the
-/// free-glyph shader draws (`anim.wgsl`'s `breathe`).
-pub fn breathe(time: f32, period: f32, phase: f32) -> f32 {
-    0.5 - 0.5 * (TAU * (time / period + phase)).cos()
-}
-
-/// The frame a `cycle` of `frames` frames shows at `time`.
-pub fn cycle_frame(time: f32, fps: f32, phase: f32, frames: usize) -> usize {
-    if frames == 0 {
-        return 0;
-    }
-    let n = frames as f32;
-    ((time * fps + phase * n).floor().rem_euclid(n) as usize).min(frames - 1)
-}
-
-/// A raised-cosine bump: 1 at `center`, falling smoothly to 0 at `center ± half_width`.
-fn bump(x: f32, (center, half_width): (f32, f32)) -> f32 {
-    let d = (x - center).abs() / half_width;
-    if d >= 1.0 {
-        0.0
-    } else {
-        0.5 + 0.5 * (PI * d).cos()
-    }
-}
-
-/// The "lub-dub" heartbeat envelope over one beat, in `[0, 1]`: a strong beat, a softer echo,
-/// then rest.
-pub fn heartbeat(beat: f32) -> f32 {
-    let x = beat.rem_euclid(1.0);
-    bump(x, LUB) + DUB_HEIGHT * bump(x, DUB)
-}
-
-/// Scale of a `pulse` glyph at `time` (1 at rest).
-pub fn pulse_scale(time: f32, bpm: f32, amount: f32, phase: f32) -> f32 {
-    1.0 + amount * heartbeat(time * bpm / 60.0 + phase)
-}
-
 /// A free glyph's motion, which the free-glyph shader evaluates from the frame's visual time
 /// (`frontend::CURVE_WAVE`, `frontend::CURVE_PULSE`; `anim.wgsl`): the glyph's instance carries
 /// it unchanged while the glyph only animates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Curve {
-    /// [`wave_offset`]: a bob with a sideways sway, `amount` cell widths, `speed` a second.
+    /// `wave_offset`: a bob with a sideways sway, `amount` cell widths, `speed` a second.
     Wave { speed: f32, amount: f32, phase: f32 },
-    /// [`pulse_scale`]: a heartbeat of `amount` at `bpm` beats a minute.
+    /// `pulse_scale`: a heartbeat of `amount` at `bpm` beats a minute.
     Pulse { bpm: f32, amount: f32, phase: f32 },
 }
 
@@ -165,22 +104,6 @@ impl Curve {
             }),
             GlyphAnim::Pulse { bpm, amount } => Some(Curve::Pulse { bpm, amount, phase }),
             _ => None,
-        }
-    }
-
-    /// Where the curve has the glyph at `time`: its offset from its cell, in cell widths, and
-    /// its scale about the cell centre. What the shader draws, here for the tests and for the
-    /// glyphs a picture holds still.
-    pub fn at(self, time: f32) -> (Vec2, f32) {
-        match self {
-            Curve::Wave {
-                speed,
-                amount,
-                phase,
-            } => (wave_offset(time, speed, amount, phase), 1.0),
-            Curve::Pulse { bpm, amount, phase } => {
-                (Vec2::ZERO, pulse_scale(time, bpm, amount, phase))
-            }
         }
     }
 }
@@ -353,24 +276,6 @@ mod tests {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
         assert!(src.contains(&format!("array<GridAnim, {MAX_GRID_ANIMS}>")));
-        // The curves the console and the free glyphs share.
-        let curves = crate::render::shader_source!("anim");
-        for (name, value) in [
-            ("PI", PI),
-            ("TAU", TAU),
-            ("WAVE_SWAY", WAVE_SWAY),
-            ("LUB_CENTER", LUB.0),
-            ("LUB_HALF_WIDTH", LUB.1),
-            ("DUB_CENTER", DUB.0),
-            ("DUB_HALF_WIDTH", DUB.1),
-            ("DUB_HEIGHT", DUB_HEIGHT),
-        ] {
-            let shader = crate::render::shader_const(curves, name);
-            assert!(
-                (shader - value).abs() <= 1e-6,
-                "{name}: {shader} and {value}"
-            );
-        }
         let free = crate::render::shader_source!("free_glyph");
         assert_eq!(
             crate::render::shader_const(free, "CURVE_WAVE"),
@@ -380,46 +285,6 @@ mod tests {
             crate::render::shader_const(free, "CURVE_PULSE"),
             crate::frontend::CURVE_PULSE as f32
         );
-    }
-
-    /// The shader's curves are these functions, written as `anim.wgsl` writes them (the same
-    /// operations in the same order), so on the CPU they agree to the bit.
-    #[test]
-    fn the_shaders_curves_are_these() {
-        fn bump_wgsl(x: f32, center: f32, half_width: f32) -> f32 {
-            let d = (x - center).abs() / half_width;
-            if d >= 1.0 {
-                return 0.0;
-            }
-            0.5 + 0.5 * (PI * d).cos()
-        }
-        fn pulse_wgsl(t: f32, bpm: f32, amount: f32, phase: f32) -> f32 {
-            let beat = t * bpm / 60.0 + phase;
-            let x = beat - beat.floor();
-            let heartbeat = bump_wgsl(x, LUB.0, LUB.1) + DUB_HEIGHT * bump_wgsl(x, DUB.0, DUB.1);
-            1.0 + amount * heartbeat
-        }
-        for i in 0..2000 {
-            let t = i as f32 * 0.0137;
-            let pulse = pulse_wgsl(t, 54.0, 0.18, 0.3);
-            assert_eq!(pulse, pulse_scale(t, 54.0, 0.18, 0.3), "{t}");
-            let a = TAU * (t * 0.6 - 0.3);
-            let wave = Vec2::new(WAVE_SWAY * a.cos(), a.sin()) * 0.25;
-            assert_eq!(wave, wave_offset(t, 0.6, 0.25, 0.3), "{t}");
-        }
-        // And `anim.wgsl` writes them so.
-        let curves = crate::render::shader_source!("anim");
-        for line in [
-            "let a = TAU * (t * speed - phase);",
-            "return vec2(WAVE_SWAY * cos(a), sin(a)) * amount;",
-            "let d = abs(x - center) / half_width;",
-            "return 0.5 + 0.5 * cos(PI * d);",
-            "let x = fract(beat);",
-            "return bump(x, LUB_CENTER, LUB_HALF_WIDTH) + DUB_HEIGHT * bump(x, DUB_CENTER, DUB_HALF_WIDTH);",
-            "return 1.0 + amount * heartbeat(t * bpm / 60.0 + phase);",
-        ] {
-            assert!(curves.contains(line), "anim.wgsl: {line}");
-        }
     }
 
     #[test]
@@ -462,72 +327,13 @@ mod tests {
     }
 
     #[test]
-    fn heartbeat_has_lub_then_smaller_dub_then_rest() {
-        let lub = heartbeat(LUB.0);
-        let dub = heartbeat(DUB.0);
-        assert!((lub - 1.0).abs() < 1e-6);
-        assert!((dub - DUB_HEIGHT).abs() < 1e-6);
-        assert!(heartbeat(0.21) < 0.05, "a pause between lub and dub");
-        assert_eq!(heartbeat(0.7), 0.0);
-        // Continuous across the beat boundary.
-        assert!((heartbeat(0.999) - heartbeat(1.001)).abs() < 1e-3);
-        let peak = (0..1000)
-            .map(|i| heartbeat(i as f32 / 1000.0))
-            .fold(0.0, f32::max);
-        assert!(peak <= 1.0 + 1e-6);
-    }
-
-    #[test]
-    fn pulse_grows_beyond_the_cell_and_rests_at_one() {
-        assert_eq!(pulse_scale(0.7, 60.0, 0.2, 0.0), 1.0);
-        let peak = pulse_scale(LUB.0, 60.0, 0.2, 0.0);
-        assert!((peak - 1.2).abs() < 1e-5);
-        // 120 bpm beats twice as fast.
-        assert!((pulse_scale(LUB.0 / 2.0, 120.0, 0.2, 0.0) - 1.2).abs() < 1e-5);
-    }
-
-    #[test]
-    fn wave_bobs_within_amount() {
-        for i in 0..100 {
-            let o = wave_offset(i as f32 * 0.037, 0.6, 0.25, 0.3);
-            assert!(o.y.abs() <= 0.25 + 1e-6 && o.x.abs() <= 0.25 * WAVE_SWAY + 1e-6);
-        }
-        // A quarter period apart, the glyph moves from center height to the bottom of its bob.
-        let speed = 0.5;
-        let a = wave_offset(0.0, speed, 0.2, 0.0);
-        let b = wave_offset(0.25 / speed, speed, 0.2, 0.0);
-        assert!(a.y.abs() < 1e-6 && (b.y - 0.2).abs() < 1e-5);
-        // Phase shifts the wave in time: a cell further along the front lags behind.
-        let ahead = wave_offset(1.0, speed, 0.2, 0.25);
-        assert!((ahead - wave_offset(0.5, speed, 0.2, 0.0)).length() < 1e-5);
-    }
-
-    #[test]
-    fn shimmer_oscillates_between_base_and_color() {
-        assert!(shimmer_mix(0.0, 1.0, 0.0).abs() < 1e-6);
-        assert!((shimmer_mix(0.5, 1.0, 0.0) - 1.0).abs() < 1e-6);
-        assert!((shimmer_mix(0.0, 1.0, 0.5) - 1.0).abs() < 1e-6);
-    }
-
-    #[test]
-    fn cycle_steps_through_frames() {
-        let frames: Vec<usize> = (0..6)
-            .map(|i| cycle_frame(i as f32 * 0.5, 2.0, 0.0, 3))
-            .collect();
-        assert_eq!(frames, vec![0, 1, 2, 0, 1, 2]);
-        assert_eq!(cycle_frame(0.0, 1.0, 0.5, 2), 1);
-        assert_eq!(cycle_frame(3.0, 1.0, 0.0, 0), 0);
-    }
-
-    #[test]
     fn only_a_wave_and_a_pulse_are_curves() {
         let wave = GlyphAnim::Wave {
             speed: 1.0,
             amount: 0.2,
             glint: 0.0,
         };
-        let curve = Curve::of(&wave, 0.0).expect("a wave moves");
-        assert!((curve.at(0.25).0.y - 0.2).abs() < 1e-5);
+        assert!(Curve::of(&wave, 0.0).is_some());
         let flow = GlyphAnim::Flow {
             speed: 1.0,
             glint: 0.0,
@@ -542,12 +348,7 @@ mod tests {
             bpm: 60.0,
             amount: 0.5,
         };
-        let curve = Curve::of(&pulse, 0.0).expect("a pulse grows");
-        assert_eq!(
-            curve.at(LUB.0),
-            (Vec2::ZERO, pulse_scale(LUB.0, 60.0, 0.5, 0.0))
-        );
-        assert!(curve.at(LUB.0).1 > 1.4);
+        assert!(Curve::of(&pulse, 0.0).is_some());
     }
 
     #[test]

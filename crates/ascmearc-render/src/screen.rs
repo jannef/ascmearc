@@ -1,7 +1,7 @@
 //! The screen: a texture of the output's size in [`HDR_FORMAT`] that a frame is put together in
-//! when something reads it back (bloom, a frost), and the `present` pass that copies it to the
+//! when something reads it back (bloom, a frost, a picture kept), and the `present` pass that copies it to the
 //! output. Bloom's screen pass draws into it, or with bloom off the scene's pass resolves into it;
-//! the frosts and the UI console are drawn over it. A frame with neither bloom nor a frost does
+//! the frosts and the UI console are drawn over it. A frame with none of them does
 //! without it and draws straight into the output.
 
 use super::bloom::{Pass, texture, view};
@@ -26,8 +26,9 @@ impl Screen {
         sampler: &wgpu::Sampler,
         size: [u32; 2],
     ) -> Self {
-        let none = wgpu::TextureUsages::empty();
-        let view = view(&texture(gpu, "screen", size, HDR_FORMAT, none));
+        // A frame may keep a picture of it (`picture.rs`).
+        let copied = wgpu::TextureUsages::COPY_SRC;
+        let view = view(&texture(gpu, "screen", size, HDR_FORMAT, copied));
         // `present` reads the screen alone, and its target is the output.
         let present = Pass::new(gpu, pipelines, sampler, "present", [&view; 4]);
         Self {

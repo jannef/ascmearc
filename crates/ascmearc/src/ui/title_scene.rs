@@ -5,11 +5,10 @@
 //! (the sky's colour, the air the lights light, the clouds' veil) as the light on the map
 //! grid's white cells, its dabs as free glyphs much smaller than a cell, and its particles as
 //! emitter rows the engine draws. The menu's window is the UI console over it, as over a run.
-//! The painting is made by `render/title/`; this module puts it on the layers.
+//! The painting is made by `render/title/`; this module puts it on the layers. The wash is made
+//! on the CPU for both hosts: the terminal draws it as the title's background.
 //!
-//! Behind the death screen the scene is drawn covered (`death_scene.rs`): where the paper still
-//! is, its light in place of the wash and none of the dabs; elsewhere the night, as much of it
-//! as has come up.
+//! Behind the death screen it lies whole under the burning picture (`death_scene.rs`).
 //!
 //! What moves is a function of visual time only, so a frozen time (`--freeze-time`) draws the
 //! same picture every run. Each switch stills its part: `motion` the clouds and the storm,
@@ -17,7 +16,6 @@
 //! water's glitter, `particles` the ash, the smoke, and the sparks, `glow` the bloom; reduced
 //! effects leave a still painting.
 
-use super::death_scene::Cover;
 use super::particle_mask;
 use super::presentation::Shared;
 use crate::client::watch::{Revision, Tracked};
@@ -25,7 +23,6 @@ use crate::frontend::particles::{EMITTER_OVER, EmitterRow, KIND_LIT, KindRow, em
 use crate::game::GameContent;
 use crate::looks::{FramePace, TitleScene};
 use crate::looks::{GraphicsQuality, MaskSet, ParticleKindId};
-use crate::render::color::LinearRgba;
 use crate::render::console::Cell;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
 use crate::render::grid::MapGrid;
@@ -35,7 +32,6 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
@@ -60,23 +56,13 @@ pub(super) struct Memory {
     /// The moment the wash and the emitters were last made for, and they.
     washed: Option<f32>,
     wash: Vec<Vec3>,
-    cells: Vec<CellLight>,
     emitters: Vec<EmitterRow>,
     /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
     dabs: Vec<FreeGlyph>,
-    /// The dabs that show under the cover the light was last laid under, as they show.
-    shown: Vec<FreeGlyph>,
-    /// The cover the light was last laid under (`Cover::key`), if any.
-    covered: Option<(u32, u32)>,
 }
 
 impl Memory {
-    /// The wash as the light of each cell of the light's grid, and the moment it was made for.
-    pub(super) fn wash(&self) -> (Option<f32>, &[CellLight]) {
-        (self.washed, &self.cells)
-    }
-
     /// A dab's size against a cell: here a particle kind's size is against a dab.
     pub(super) fn dab(&self) -> f32 {
         self.painting.as_ref().map_or(1.0, |p| p.easel.scale)
@@ -130,9 +116,7 @@ fn moment(time: f32, rate: f32, moves: bool) -> f32 {
 
 /// Draws the scene on the map's layers: the painting is made when what it is made for
 /// changed, the wash and the particles' emitters when it was or their moment passed, and the
-/// dabs at theirs; under a `cover` (the death scene's), the light is laid under it whenever it
-/// changed too, and the dabs show only as much as the night does where they are. Between two
-/// the dabs are kept ([`FreeGlyphs::keep`]), so they do not cross again. Nothing without a scene
+/// dabs at theirs. Between two the dabs are kept ([`FreeGlyphs::keep`]), so they do not cross again. Nothing without a scene
 /// in the content. Returns whether it drew.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn present(
@@ -143,7 +127,6 @@ pub(super) fn present(
     light: &mut VisualLight,
     (free, particles): (&mut FreeGlyphs, &mut Layer),
     m: &mut Memory,
-    cover: Option<&Cover>,
 ) -> bool {
     let (layout, effects, visual) = (shared.layout, shared.effects, shared.visual);
     let scene = &shared.looks.title;
@@ -178,9 +161,10 @@ pub(super) fn present(
         let first = origin - cell * MARGIN as f32;
         let painting = Painting::new(scene, window, cell, lit.as_ivec2(), first);
         free.sky = painting.sky();
-        // Every particle shows anywhere on the grid and its margin.
+        // Every particle shows anywhere on the grid and its margin, the death scene's embers
+        // (a kind `over` the `sky`) too.
         let (at, cells) = (-IVec2::splat(margin as i32), size + 2 * margin);
-        let seen = vec![MaskSet::SEEN.bits(); (cells.x * cells.y) as usize];
+        let seen = vec![MaskSet::SEEN.union(MaskSet::SKY).bits(); (cells.x * cells.y) as usize];
         particle_mask::write(&seen, &[], at, cells, particles);
         (m.painting, m.washed, m.painted) = (Some(painting), None, None);
     }
@@ -188,12 +172,9 @@ pub(super) fn present(
         painting: Some(painting),
         washed,
         wash,
-        cells,
         emitters,
         painted,
         dabs,
-        shown,
-        covered,
         ..
     } = m
     else {
@@ -211,27 +192,7 @@ pub(super) fn present(
     let washing = washed.replace(now) != Some(now);
     if washing {
         painting.wash(scene, now, moves, wash);
-        cells.clear();
-        cells.extend(wash.iter().map(|&rgb| CellLight {
-            rgb,
-            saturation: 1.0,
-            gain: 1.0,
-        }));
-    }
-    let under = cover.and_then(|c| c.key);
-    let recovered = std::mem::replace(covered, under) != under;
-    if washing || recovered {
-        match cover {
-            Some(cover) if cover.cells.len() == cells.len() => {
-                let laid: Vec<CellLight> = (cells.iter().zip(&cover.cells))
-                    .map(|(&wash, look)| look.light(wash))
-                    .collect();
-                light.show(IVec2::splat(-MARGIN), lit, &laid, &cover.walls);
-            }
-            _ => light.show(IVec2::splat(-MARGIN), lit, cells, &[]),
-        }
-    }
-    if washing {
+        light.show(IVec2::splat(-MARGIN), lit, wash);
         emitters.clear();
         if effects.particles {
             let placer = Placer {
@@ -262,35 +223,10 @@ pub(super) fn present(
         // host reads it where each glyph is).
         let tilt = shared.looks.shape_light.title;
         painting.draw(scene, now, moves, |mark| {
-            let rgb = mark.rgb.min(Vec3::splat(most));
-            let color = LinearRgba::new(rgb.x, rgb.y, rgb.z, mark.alpha);
-            let dab = FreeGlyph {
-                scale: mark.scale,
-                turn: mark.turn,
-                under_sky: mark.behind,
-                ..FreeGlyph::upright(mark.at - cell / 2.0, mark.ch, color)
-            };
-            dabs.push(dab.shaped(tilt));
+            dabs.push(mark.glyph(cell, most).shaped(tilt));
         });
     }
-    // A cover not worked out yet may change unseen: the dabs are laid under it again.
-    let fresh = repainted || recovered || cover.is_some() && under.is_none();
-    let dabs = match cover {
-        None => dabs,
-        Some(cover) => {
-            if fresh {
-                shown.clear();
-                shown.extend(dabs.iter().filter_map(|&glyph| {
-                    let shows = cover.night_at(glyph.pos + cell / 2.0);
-                    let mut glyph = glyph;
-                    glyph.color.alpha *= shows;
-                    (shows > 0.0).then_some(glyph)
-                }));
-            }
-            shown
-        }
-    };
-    if fresh {
+    if repainted {
         dabs.iter().for_each(|&glyph| free.push(glyph));
     } else {
         free.keep(dabs);
@@ -369,10 +305,8 @@ mod tests {
         pub(crate) fn held(&self) -> usize {
             self.painting.as_ref().map_or(0, Painting::held)
                 + heap(&self.wash)
-                + heap(&self.cells)
                 + heap(&self.emitters)
                 + heap(&self.dabs)
-                + heap(&self.shown)
         }
     }
 
@@ -420,21 +354,18 @@ mod tests {
             free.clear();
             let layers = (&mut free, &mut particles);
             assert!(present(
-                &content, &settings, shared, &mut grid, light, layers, m, None
+                &content, &settings, shared, &mut grid, light, layers, m
             ));
             free.glyphs().to_vec()
         };
         let first = dabs(&mut light, &mut m);
         assert!(first.iter().any(|g| g.shape_tilt > 0.0), "shaped dabs");
         let lit = UVec2::new(40, 12) + 2 + 2 * MARGIN as u32;
-        assert_eq!(m.cells.len(), (lit.x * lit.y) as usize);
-        let other: Vec<CellLight> = (m.cells.iter().enumerate())
-            .map(|(i, c)| CellLight {
-                rgb: c.rgb * (1.0 + (i % 3) as f32),
-                ..*c
-            })
+        assert_eq!(m.wash.len(), (lit.x * lit.y) as usize);
+        let other: Vec<Vec3> = (m.wash.iter().enumerate())
+            .map(|(i, &rgb)| rgb * (1.0 + (i % 3) as f32))
             .collect();
-        light.show(IVec2::splat(-MARGIN), lit, &other, &[]);
+        light.show(IVec2::splat(-MARGIN), lit, &other);
         m.painted = None;
         assert_eq!(dabs(&mut light, &mut m), first);
     }

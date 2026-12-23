@@ -218,8 +218,7 @@ impl World {
         let me = self.state.player();
         if let Some(why) = Ability::Pray.unavailable(me, &content) {
             let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return Spent::Nothing;
+            return self.refuse(refusal);
         }
         let (Some(faith), Some(face)) = (me.rare().faith, me.prayer_face(&content)) else {
             return Spent::Nothing;
@@ -256,8 +255,7 @@ impl World {
         let Hearer { words, face, .. } = hearer;
         let rules = content.prayer();
         let Some(prayer) = self.held_prayer() else {
-            self.say(msg::classes::NOTHING_TO_PRAY_FOR);
-            return Spent::Nothing;
+            return self.refuse(msg::classes::NOTHING_TO_PRAY_FOR);
         };
         let problems = self.prayer_problems().unwrap_or_default();
         let unheard = hearer.asks.is_some_and(|f| !self.standing(f).answers());
@@ -266,8 +264,7 @@ impl World {
             return self.worship(hearer);
         }
         if problems.is_empty() {
-            self.say(self.prayer_line(words, face, "nothing"));
-            return Spent::Nothing;
+            return self.refuse(self.prayer_line(words, face, "nothing"));
         }
         let spent = Spent::Turn(self.price_of(player, ActionKind::Cast));
         // Not heard: silence, and nothing is taken.

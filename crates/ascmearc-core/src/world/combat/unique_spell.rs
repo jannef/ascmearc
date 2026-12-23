@@ -113,7 +113,7 @@ impl World {
         let content = self.content.clone();
         let cast = Cast::by_power(bearer, &content, &power);
         // Said after the blow's own lines, as a kill's news is.
-        let lines = self.aside(|w| {
+        self.told_after(|w| {
             let me = &w.state.actors[&bearer];
             if bearer == w.state.player {
                 w.say(msg::uniques::FLAMES_FROM_YOUR_SHIELD);
@@ -123,6 +123,5 @@ impl World {
             }
             w.spell_goes_off(&cast, (here, at), events);
         });
-        self.action.news.extend(lines);
     }
 }

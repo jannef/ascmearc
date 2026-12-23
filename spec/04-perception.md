@@ -21,6 +21,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 ## Visibility and eyes
 
 - A cell is visible if it is in line of sight and either bright enough for the eye or within darkvision. The player's own cell is always visible.
+- Smoke blocks sight as a wall does. Its near face is seen, as smoke, where light or darkvision shows it; its cells are not visible, and nothing in or behind it is.
 - Creatures and objects are seen only on visible cells. What a creature carries is never seen; what it wears and wields is.
 - Eyes are data (a light threshold, a darkvision radius, UV). Talents may improve the player's eyes.
 - Strong light dazzles light-blind races: sight is cut short and attacks are worse while the light on their own cell is too bright. The game says when it begins and ends, never the numbers. Creatures are never light-blind.

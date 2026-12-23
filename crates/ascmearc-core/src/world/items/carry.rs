@@ -114,8 +114,7 @@ impl World {
         }
         let len = self.state.player().inventory.len();
         if len == 0 {
-            self.say(msg::items::NOT_CARRYING_ANYTHING);
-            return Spent::Nothing;
+            return self.refuse(msg::items::NOT_CARRYING_ANYTHING);
         }
         let Some(chosen) = chosen(positions, len) else {
             return self.refuse(msg::items::CARRY_NO_SUCH_THING);

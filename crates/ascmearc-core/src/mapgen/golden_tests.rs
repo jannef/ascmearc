@@ -80,9 +80,9 @@ fn a_floor_s_terrain_is_unchanged() {
     check(
         "the floor",
         [
-            17812886210544214927,
-            15438723445338330298,
-            1830096624898908188,
+            18232561123485244477,
+            14911730210995569286,
+            9889287007566161203,
         ],
         |seed| {
             terrain(
@@ -118,7 +118,11 @@ fn a_voronoi_floor_s_terrain_is_unchanged() {
 fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
-        [6458260819852486647, 7367852531700363771, 438736351516812160],
+        [
+            7681587681982778722,
+            7224086488476616544,
+            2844499185901249168,
+        ],
         |seed| {
             let at = ("ascmearc", seed);
             terrain(&CONTENT, at, "deopgang:9", None, Shape::default())

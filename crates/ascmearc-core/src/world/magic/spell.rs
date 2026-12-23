@@ -204,8 +204,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Spent {
         let Some(def) = self.content.effect(id) else {
-            self.say(Msg::new(msg::magic::NO_EFFECT).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::magic::NO_EFFECT).role("id", Arg::id(id)));
         };
         let level = self.state.current();
         let content = &self.content;
@@ -220,15 +219,14 @@ impl World {
             EffectShape::Bolt => {
                 let path = to.map_or_else(Vec::new, |to| bolt_path(at, to, opaque));
                 if path.is_empty() {
-                    self.say(msg::magic::BOLT_NEEDS_A_WAY);
-                    return Spent::Nothing;
+                    return self.refuse(msg::magic::BOLT_NEEDS_A_WAY);
                 }
                 (SpellShape::Bolt { path: path.clone() }, path)
             }
         };
         if cells.is_empty() {
-            self.say(Msg::new(msg::magic::EFFECT_REACHES_NO_CELL).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::magic::EFFECT_REACHES_NO_CELL).role("id", Arg::id(id)));
         }
         self.say(Msg::new(msg::magic::EFFECT_DEV).role("id", Arg::id(id)));
         events.push(Event::Spell {

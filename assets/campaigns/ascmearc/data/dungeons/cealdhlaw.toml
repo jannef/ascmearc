@@ -59,5 +59,5 @@ vaults = ["barrow_chamber"]
 [[dungeon.levels]]
 from = 3
 to = 6
-generator = { kind = "tunnels" }
+generator = { kind = "caves", growth = "regions", cover = 28, pull = 75, loops = 35, sizes = [[1, [45, 75]], [5, [16, 32]]], styles = [[1, "tunnels"]], outline = { box = 1, round = 0 } }
 size = [84, 34]

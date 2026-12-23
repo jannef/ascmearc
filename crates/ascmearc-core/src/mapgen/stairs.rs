@@ -57,15 +57,7 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
 pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
-    let none = |depth: u32| {
-        format!(
-            "floor {depth} has no room for its stairs {} cells apart (`[stairs]` in \
-             data/generators.toml) and a spot beside them for every vault it names, or a floor \
-             below it has none",
-            content.stairs_params().apart
-        )
-    };
-    if def.endless.is_some() {
+    let shut = if def.endless.is_some() {
         // Each plan by a depth that has it, and each lair, in rooms and in caves.
         let rows = (def.pinned_floors().into_iter())
             .chain([1])
@@ -74,16 +66,26 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
             let caves = def.caves_plan().filter(|_| !def.pinned(d));
             def.plan(d).into_iter().chain(caves).map(move |p| (d, p))
         });
-        let shut = plans.find(|p| {
-            given(content, def, *p).is_some_and(|floor| open(&[Some(floor)], true)[0].is_empty())
-        });
-        return shut.map_or(Ok(()), |(depth, _)| Err(none(depth)));
-    }
-    let floors = of_branch(content, def);
-    let open = open(&floors, def.leads_down(def.depth));
-    let shut = |(floor, cells): (&Option<Floor>, &Vec<Pos>)| floor.is_some() && cells.is_empty();
-    match floors.iter().zip(&open).position(shut) {
-        Some(i) => Err(none(i as u32 + 1)),
+        plans.find_map(|p| {
+            let floor = given(content, def, p)?;
+            let apart = floor.apart;
+            (open(&[Some(floor)], true)[0].is_empty()).then_some((p.0, apart))
+        })
+    } else {
+        let floors = of_branch(content, def);
+        let open = open(&floors, def.leads_down(def.depth));
+        let mut floors = (1..).zip(floors.iter().zip(&open));
+        floors.find_map(|(depth, (floor, cells))| {
+            let apart = floor.as_ref()?.apart;
+            cells.is_empty().then_some((depth, apart))
+        })
+    };
+    match shut {
+        Some((depth, apart)) => Err(format!(
+            "floor {depth} has no room for its stairs {apart} cells apart (`[stairs]` in \
+             data/generators.toml) and a spot beside them for every vault it names, or a floor \
+             below it has none"
+        )),
         None => Ok(()),
     }
 }
@@ -120,7 +122,10 @@ fn given(content: &Content, def: &DungeonDef, (depth, plan): (u32, &LevelPlan)) 
     Some(Floor {
         size,
         vaults: Stands::new(size, &vaults),
-        apart: content.stairs_params().apart,
+        apart: match plan.generator.is_one_way() {
+            true => size.0 * 2 / 3,
+            false => content.stairs_params().apart,
+        },
     })
 }
 

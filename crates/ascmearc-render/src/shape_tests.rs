@@ -6,8 +6,8 @@ use super::tests::{LightGrid, LightSources, TestLight};
 use super::tests::{frame, linear};
 use super::*;
 use ascmearc_engine::{
-    Atlas, Bitmap, Burn, BurnField, BurnParams, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED,
-    GlyphInstance, LightCells, LightMode, PointLight, SkyShadow, TILTED_ALPHA,
+    Atlas, Bitmap, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED, GlyphInstance, LightCells,
+    LightMode, PointLight, SkyShadow, TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -428,35 +428,6 @@ fn more_facets_take_more_points() {
     };
     assert_eq!(points(1), 1);
     assert!(points(6) > 1);
-}
-
-/// Where the map has burnt away (`burn.wgsl`: the death scene), its highlights are gone with
-/// it: a shiny bar's cell burnt to blue is drawn as a matte one's.
-#[test]
-#[ignore = "renders a frame: run locally with --ignored"]
-fn a_burnt_away_cell_takes_no_highlight() {
-    let Some(gpu) = super::test_gpu::shared() else {
-        return;
-    };
-    let burnt = |shine: u8| {
-        let mut frame = shiny_map(0.5, shine, 6);
-        frame.burn = Burn {
-            params: BurnParams {
-                on: true,
-                texel: [16.0, 4.0],
-                grain: 1.0,
-                ..BurnParams::default()
-            },
-            field: Some(BurnField::new([1, 1], [([0.0, 0.0, 1.0], 0.0)])),
-        };
-        drawn(&gpu, &frame)
-    };
-    let matte = burnt(0);
-    assert!(
-        matte.iter().all(|p| p[2] > p[0]),
-        "burnt to blue: {matte:?}"
-    );
-    assert_eq!(burnt(255), matte);
 }
 
 /// A free glyph's highlights face the light on the screen, however the glyph is turned: the

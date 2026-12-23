@@ -95,7 +95,7 @@ fn unpack_look(alpha: f32) -> vec2<f32> {
 // The cells the grid's light is read between at `frac` (0 to 1 each way) in light grid cell `t`,
 // an open one, and their weights, summing to 1: bilinear between the centres of its cell and the
 // three nearest, leaving out those not open (and the diagonal unless an orthogonal one next to
-// it is open): `interpolation_weights` and `VisualLight::sample` in lighting.rs. The one
+// it is open), so light never crosses a wall or a wall's corner. The one
 // weighting of the grid's light (`grid_light_at`), the point lights' reach (`sources_at`), and
 // the share of it the glyphs' shadows take (`sky_shadow.wgsl`'s `sky_share`), so a shadow takes
 // that share of the very light it darkens.

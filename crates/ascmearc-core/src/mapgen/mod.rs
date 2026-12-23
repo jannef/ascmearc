@@ -9,8 +9,8 @@
 //! 2. Build the map with the branch's generator for that depth: `rooms` (rooms joined by
 //!    corridors, doors at room entrances; with the branch's `key`, a few rooms locked and the
 //!    key left where the player can reach it), `voronoi` (the same, its rooms pushed apart round
-//!    stairs the branch places, `stairs.rs`), `caves` (cellular automata), `tunnels` (caverns
-//!    joined by narrow winding tunnels), or `passage` (one long way between the stairs). All stamp
+//!    stairs the branch places, `stairs.rs`), or `caves` (natural ones, narrow ways, or one
+//!    hewn way, by its parameters). All stamp
 //!    [vaults](crate::content::Vault) where they fit (with their locks and keys), place the
 //!    stairs, light sources (torches in rooms; lamps and glowing fungus in caves), and a few
 //!    patrolling creatures, and last now and then make a room (a cave chamber) special
@@ -74,7 +74,6 @@ mod special;
 pub(crate) mod stairs;
 mod tower;
 mod treasury;
-mod tunnels;
 mod vault;
 mod vein;
 mod voronoi;
@@ -808,8 +807,6 @@ fn terrain_counting(
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => caves::build(&mut canvas, &mut rng, (needs, given.as_ref()), p),
-            Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
-            Generator::Passage(p) => tunnels::build_passage(&mut canvas, &mut rng, needs, p),
             Generator::Minster(p) => minster::build(&mut canvas, &mut rng, needs, p),
             Generator::Mines(p) => mine_site
                 .as_ref()
@@ -828,7 +825,7 @@ fn terrain_counting(
         let Some(extra) = way_up::place(&mut canvas, &ways_up) else {
             continue;
         };
-        if plan.generator.kind() == GeneratorKind::Caves {
+        if plan.generator.kind() == GeneratorKind::Caves && !plan.generator.is_one_way() {
             deep::lay(&mut canvas, seed, id);
         }
         // A tower's walls are built, and its outside is no rock to wall in.
@@ -1374,6 +1371,8 @@ mod minster_tests;
 #[cfg(test)]
 mod neutral_share_tests;
 #[cfg(test)]
+mod one_way_tests;
+#[cfg(test)]
 mod outline_tests;
 #[cfg(test)]
 mod place_tests;
@@ -1389,8 +1388,6 @@ mod tests;
 mod tower_tests;
 #[cfg(test)]
 mod treasury_tests;
-#[cfg(test)]
-mod tunnels_tests;
 #[cfg(test)]
 mod vault_danger_tests;
 #[cfg(test)]

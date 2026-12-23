@@ -93,6 +93,10 @@ sizes = [[1, [160, 300]], [3, [45, 85]]]
 pull = 55
 loops = 50
 styles = [[1, "river"]]
+# Regions: a floor that is one way from stair to stair, with caves off it and no second route: no
+# loops, not a ring within a cave, only vaults with one entrance, no pools, and the stairs two thirds
+# of the floor's width apart.
+one_way = false
 # Side of the blocks lamps are scattered over.
 lamp_block = 16
 # Chance that a cave level gets a vault (besides the ones its branch level names), and that one
@@ -112,94 +116,6 @@ hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_
 # outside it is plain rock. `box` (the floor's box), `round` (the ellipse filling it). A branch that
 # gives `outline` gives the whole table.
 outline = { box = 70, round = 15 }
-
-# Natural caverns of varied size joined by narrow winding tunnels (`mapgen/tunnels/mod.rs`).
-[tunnels]
-# The kinds of cavern, each `[weight, half-width range, half-height range]`: small chambers,
-# caverns, and a few large halls.
-cavern_kinds = [[40, [3, 5], [2, 3]], [42, [6, 9], [3, 5]], [18, [10, 14], [5, 7]]]
-# The map is cut into zones about this big, `[width, height]`, and a cavern is tried for in each
-# but about `zone_skip` percent of them.
-zone = [14, 9]
-zone_skip = 5
-# Then a small chamber is tried for anywhere per this many zones, to fill the gaps.
-fill_per = 2
-# Rock kept between the boxes of two caverns.
-cavern_gap = 2
-# Spots tried for a cavern before it is given up.
-place_tries = 60
-# A cavern is this many overlapping ellipses, each but the first at least `lobe_least` percent of
-# the cavern's size.
-lobes = [1, 4]
-lobe_least = 60
-# Percent of a cavern's cells that start as rock at its middle, and at its rim.
-rock_middle = 10
-rock_rim = 45
-# Smoothing passes over each cavern.
-cavern_smoothing = 3
-# A cavern's kept piece must have at least this many cells; it is drawn `carve_tries` times.
-min_cavern = 8
-carve_tries = 3
-# Fewest caverns a level needs.
-min_caverns = 3
-# Squeezes bored after the `<` where they save a long walk (as the rooms' `loops`), each through
-# at most `reach` cells of rock: the caverns lie farther apart than rooms do.
-loops = { most = 2, min_detour = 20, gap = 10, reach = 12 }
-# How far (percent of a stretch's length) a tunnel's midpoint is pushed aside; stretches no
-# longer than `bend_segment` are not bent further.
-bend = 50
-bend_segment = 5
-# How the tunnels are carved: `widths` each `[weight, width]` (1 to 3), `stretch` the cells a
-# width holds before the next is drawn, `squeeze` the cells a 1-wide squeeze holds, a squeeze for
-# certain after `squeeze_within` stretches without one, and `nibble` the chance that a cell of a
-# wider stretch gets one more cell of floor beside it.
-bore = { widths = [[20, 1], [65, 2], [15, 3]], stretch = [3, 8], squeeze = [2, 3], squeeze_within = 6, nibble = 6 }
-# Dead-end spurs a level gets, and how far one runs.
-spurs = [1, 3]
-spur_reach = [6, 14]
-# The kept cave must cover at least this percent of the inner area.
-min_floor = 15
-# Chance that a level gets a random vault, and that one with a vault gets a second.
-vault_chance = 40
-second_vault_chance = 15
-# Longest tunnel from a vault entrance to the cave, and the side of the blocks lamps are scattered
-# over (as the caves').
-max_tunnel = 40
-lamp_block = 16
-# Hidden caves (as the caves').
-hidden_caves = { chance = 30, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }
-
-# One long hewn way between the stairs, no second route (`mapgen/tunnels/passage.rs`).
-[passage]
-# How the way is carved (as the tunnels' `bore`): steadier than the tunnels'.
-bore = { widths = [[22, 1], [63, 2], [15, 3]], stretch = [4, 10], squeeze = [2, 3], squeeze_within = 2, nibble = 2 }
-# How far from the map's side the first and last waypoints stand.
-end = 5
-# How far along the width each waypoint is from the last.
-leg = [7, 14]
-# Chance that a waypoint between the ends gets a hall, a hall's half-width and half-height, and
-# the chance that each of its corners is left as rock.
-hall_chance = 35
-hall_x = [2, 4]
-hall_y = [1, 2]
-chip = 50
-# Dead-end pockets tried for, how far one runs, and the tries at each before it is given up.
-pockets = [3, 6]
-pocket_len = [2, 5]
-pocket_tries = 20
-# The most rock the way may ring round (a pillar a hall or a wide stretch leaves); more is a
-# second route, and the attempt fails.
-pillar = 4
-# The kept way must cover at least this percent of the inner area.
-min_floor = 5
-# Random vaults a floor stamps, `[fewest, most]`, only those with one entrance (two would open a
-# second route), each dug to from the nearest floor by a cut of its own; none by default: a branch
-# gives its own, `generator = { kind = "passage", random_vaults = [2, 3] }`.
-random_vaults = [0, 0]
-# Longest tunnel from a vault entrance to the way, and the side of the blocks lamps are scattered
-# over (as the caves').
-max_tunnel = 40
-lamp_block = 16
 
 # A worked mine read from the ore, opening up and growing lava the deeper it lies
 # (`mapgen/mines.rs`): the branch's shaft, lodes, and plot are the same on every floor

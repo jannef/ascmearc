@@ -18,8 +18,6 @@ ascmearc-engine.workspace = true
 ascmearc-audio.workspace = true
 # The loop every host shares: the frame's time, and the signals that ask the client to close.
 ascmearc-pump.workspace = true
-# The client's CPU shading, for the map's flat light (host/light.rs).
-ascmearc-shade.workspace = true
 glam.workspace = true
 clap.workspace = true
 tracing.workspace = true

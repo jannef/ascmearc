@@ -139,18 +139,16 @@ impl World {
         let content = self.content.clone();
         let def = (content.quest_id(id)).map(|q| content.quest(q));
         let Some((def, (creature, ..))) = def.and_then(|d| Some((d, d.lure()?))) else {
-            self.say(Msg::new(msg::people::NO_LURE_QUEST_DEV).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::people::NO_LURE_QUEST_DEV).role("id", Arg::id(id)));
         };
         if !self.state.quests.is_active(def) {
-            self.say(Msg::new(msg::people::NOT_UNDER_WAY_DEV).role("quest", def.name_arg()));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::people::NOT_UNDER_WAY_DEV).role("quest", def.name_arg()));
         }
         let here = self.state.current_level.clone();
         let at = self.player_pos();
         let Some(cell) = self.free_cell_within(&here, at, 1, |_| true) else {
-            self.say(msg::people::NO_ROOM_BESIDE_YOU);
-            return Spent::Nothing;
+            return self.refuse(msg::people::NO_ROOM_BESIDE_YOU);
         };
         // The whole map: the lured creature wherever it is (§6.1), by its unique type, as in
         // `lure_places` (a dev action).

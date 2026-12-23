@@ -186,8 +186,9 @@ One line each of what a new one must keep; the module docs list the steps.
   (`data/rules/cave_styles.toml`), never written by hand; whatever the weights say, the floor stays
   joined. `voronoi/rock.rs`, `wear.rs`, and `regions.rs` are to become a library of their own: no
   `Canvas`, `Content`, or `Rng` in what they add.
-- **Tunnels** and **passage** (`mapgen/tunnels/`): a passage's vaults have one entrance, and a
-  floor that rings round more than a pillar of rock fails.
+  Cealdhlāw's tunnels are such caves, small and far apart. `one_way` (Ūtgang, the Skeul Hir)
+  leaves no second route: no step opens a cell that closes a ring, or closes one that starts a
+  pillar, and no pool is laid.
 - **Loops** (`mapgen/loops.rs`): open a wall only where two places are close through it and far
   apart on foot; the pass draws nothing. A looped room is never locked.
 - **Deep water** (`mapgen/deep.rs`, caves only) and **shallows** (`mapgen/shallows.rs`): graded
@@ -228,7 +229,7 @@ secret doors, locks, or veins (`world.md` "Towers").
 
 ### Hidden caves
 
-Small sealed caves in the rock of caves, tunnels, and mines floors, each a sealed special room
+Small sealed caves in the rock of caves and mines floors, each a sealed special room
 with one breach, from `hidden_caves/<level id>` after validation. Arriving, the player is told one
 is on the level (its room effect's `arrive`), never where.
 

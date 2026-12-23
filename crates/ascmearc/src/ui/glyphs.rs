@@ -30,7 +30,7 @@ use crate::render::anim::{self, Curve, MAX_CYCLE_FRAMES};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{Bands, Change, FreeGlyph, FreeGlyphs, Look, Own};
 use crate::render::grid::{MapGrid, point};
-use crate::render::lighting::ACTOR_FLOOR;
+use crate::render::lighting::{ACTOR_FLOOR, TERRAIN_FLOOR};
 use crate::render::particles::linear;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
@@ -38,7 +38,6 @@ use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
-use ascmearc_shade::TERRAIN_FLOOR;
 use glam::Vec2;
 
 pub(super) fn emit(
@@ -353,7 +352,7 @@ mod tests {
     }
 
     // An altar's pulse is the shader's: the glyph pushed for it is the same at every
-    // moment, so its instance is too (and crosses once), while the pulse still beats.
+    // moment, so its instance is too (and crosses once).
     #[test]
     fn a_pulsing_altar_is_the_same_glyph_at_every_moment() {
         let (game, mut grid) = run("showcase", "");
@@ -365,14 +364,10 @@ mod tests {
         let at = |seconds: f32| made(&scene, &effects, seconds)[0];
         let first = at(0.0);
         assert!(matches!(first.curve, Some(Curve::Pulse { .. })));
-        let scales: Vec<f32> = (1..60)
-            .map(|i| {
-                let t = i as f32 * 0.05;
-                assert_eq!(at(t), first, "{t}");
-                first.held(t, scene.1.cell).scale
-            })
-            .collect();
-        assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
+        for i in 1..60 {
+            let t = i as f32 * 0.05;
+            assert_eq!(at(t), first, "{t}");
+        }
         // Where it gives way, it is not made.
         let all = made(&scene, &effects, 0.0);
         scene.1.gives_way = vec![Pos::new(7, 14)];

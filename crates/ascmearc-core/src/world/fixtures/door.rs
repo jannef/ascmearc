@@ -80,14 +80,8 @@ impl World {
             Some(def) if def.is_closed_door() => {}
             // A shut chest opens as a door does.
             Some(def) if def.is_shut_chest() => return self.open_chest(p, events),
-            Some(def) if def.is_open_door() => {
-                self.say(msg::doors::ALREADY_OPEN);
-                return Spent::Nothing;
-            }
-            _ => {
-                self.say(msg::doors::NOTHING_TO_OPEN);
-                return Spent::Nothing;
-            }
+            Some(def) if def.is_open_door() => return self.refuse(msg::doors::ALREADY_OPEN),
+            _ => return self.refuse(msg::doors::NOTHING_TO_OPEN),
         }
         let player = self.state.player;
         let Some(lock) = self.state.current().locks.get(&p).cloned() else {
@@ -101,8 +95,7 @@ impl World {
             return Spent::Turn(price);
         };
         let Some(key) = self.state.player().key_for(&self.content, &lock) else {
-            self.say(msg::doors::LOCKED);
-            return Spent::Nothing;
+            return self.refuse(msg::doors::LOCKED);
         };
         let price =
             self.price_of(player, ActionKind::Unlock) + self.price_of(player, ActionKind::OpenDoor);
@@ -185,13 +178,9 @@ impl World {
             Some(def) if def.statue.is_some() => self.kick_statue(at, events),
             Some(def) if !def.walkable => {
                 let what = Phrase::id(format!("terrain:{}", def.id));
-                self.say(Msg::new(msg::doors::KICK_HURTS).role("what", what));
-                Spent::Nothing
+                self.refuse(Msg::new(msg::doors::KICK_HURTS).role("what", what))
             }
-            _ => {
-                self.say(msg::doors::KICK_EMPTY);
-                Spent::Nothing
-            }
+            _ => self.refuse(msg::doors::KICK_EMPTY),
         }
     }
 

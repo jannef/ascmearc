@@ -174,8 +174,7 @@ impl World {
             self.content.shops().currency,
         );
         if gold < price {
-            self.say(msg::people::CANNOT_PAY);
-            return Some(Spent::Nothing);
+            return Some(self.refuse(msg::people::CANNOT_PAY));
         }
         // Free for the town's goodwill (`goodwill.rs`): nothing changes hands.
         if price > 0 {

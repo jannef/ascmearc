@@ -111,8 +111,7 @@ impl World {
         }
         let level = self.state.current();
         let Some(&terrain) = level.terrain.get(to) else {
-            self.say(msg::levels::CANNOT_GO_THAT_WAY);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::CANNOT_GO_THAT_WAY);
         };
         let def = self.content.terrain(terrain);
         // A hostile incorporeal creature the player sees inside solid terrain there
@@ -129,8 +128,7 @@ impl World {
         }
         if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
             let what = Phrase::id(format!("terrain:{}", def.id));
-            self.say(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
         }
         // Deep water, from the shore: seen first, and only for a swimmer (`swim.rs`).
         if def.swim
@@ -274,8 +272,7 @@ impl World {
     ) -> Spent {
         let from = self.state.current_level.clone();
         if let Err(err) = self.travel(&to, Some(pos)) {
-            self.say(Msg::new(msg::levels::CANNOT_LEAVE).role("error", Arg::text(err.to_string())) /* lang: error */);
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::levels::CANNOT_LEAVE).role("error", Arg::text(err.to_string())) /* lang: error */);
         }
         events.push(Event::LevelChanged { from, to });
         let place = self.level_name(&self.state.current_level);

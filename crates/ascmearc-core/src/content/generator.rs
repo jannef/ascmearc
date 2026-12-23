@@ -37,11 +37,6 @@ pub enum GeneratorKind {
     Voronoi,
     /// Cellular-automata caverns.
     Caves,
-    /// Natural caverns of varied size joined by narrow winding tunnels (`mapgen/tunnels/`).
-    Tunnels,
-    /// One long hewn way from the stairs up at one end to the stairs down at the other, with no
-    /// second route: the tunnels' linear mode, for shortcuts (`mapgen/tunnels/passage.rs`).
-    Passage,
     /// Cellars and crypts built round a central room, drowning deeper (`mapgen/minster.rs`).
     Minster,
     /// A worked mine that opens up and grows lava the deeper it lies (`mapgen/mines.rs`).
@@ -60,8 +55,6 @@ impl GeneratorKind {
         match self {
             GeneratorKind::Rooms | GeneratorKind::Voronoi => ([40, 15], [200, 100]),
             GeneratorKind::Caves => ([40, 30], [400, 300]),
-            GeneratorKind::Tunnels => ([40, 20], [400, 300]),
-            GeneratorKind::Passage => ([40, 15], [400, 300]),
             GeneratorKind::Minster => ([90, 36], [200, 100]),
             GeneratorKind::Mines => ([40, 20], [400, 300]),
             // A tower's floors are its clearing's size, which a hand-made level may have.
@@ -91,8 +84,6 @@ impl GeneratorKind {
             GeneratorKind::Rooms => "rooms",
             GeneratorKind::Voronoi => "voronoi",
             GeneratorKind::Caves => "caves",
-            GeneratorKind::Tunnels => "tunnels",
-            GeneratorKind::Passage => "passage",
             GeneratorKind::Minster => "minster",
             GeneratorKind::Mines => "mines",
             GeneratorKind::Tower => "tower",
@@ -108,8 +99,6 @@ pub enum Generator {
     Rooms(RoomsParams),
     Voronoi(VoronoiParams),
     Caves(CavesParams),
-    Tunnels(TunnelsParams),
-    Passage(PassageParams),
     Minster(MinsterParams),
     Mines(MinesParams),
     Tower(TowerParams),
@@ -126,21 +115,6 @@ impl Generator {
                 ("tip_weight", p.tip_weight < 1),
                 ("lamp_block", p.lamp_block < 1),
             ],
-            Generator::Tunnels(p) => vec![
-                (
-                    "cavern_kinds",
-                    (p.cavern_kinds.iter()).any(|(_, x, y)| x.0.min(y.0) < 1),
-                ),
-                ("zone", p.zone.0.min(p.zone.1) < 1),
-                ("fill_per", p.fill_per < 1),
-                ("min_cavern", p.min_cavern < 1),
-                ("min_caverns", p.min_caverns < 1),
-                ("bend_segment", p.bend_segment < 1),
-                ("lamp_block", p.lamp_block < 1),
-            ],
-            Generator::Passage(p) => {
-                vec![("leg", p.leg.0 < 1), ("lamp_block", p.lamp_block < 1)]
-            }
             Generator::Mines(p) => vec![
                 ("chamber_area", p.chamber_area < 1),
                 ("hollow_area", p.hollow_area < 1),
@@ -155,14 +129,6 @@ impl Generator {
             return Err(format!("`{field}` is at least 1"));
         }
         match self {
-            Generator::Passage(p) if p.random_vaults[0] > p.random_vaults[1] => {
-                Err("`random_vaults` is [fewest, most]".into())
-            }
-            Generator::Tunnels(p) if p.cavern_kinds.is_empty() => {
-                Err("`cavern_kinds` names at least one kind".into())
-            }
-            // Past about 86 the halves of a bent tunnel can be longer than the whole, without end.
-            Generator::Tunnels(p) if !(0..=65).contains(&p.bend) => Err("`bend` is 0 to 65".into()),
             Generator::Minster(p) if p.grains.is_empty() || p.grains.iter().any(|g| g[0] < 1) => {
                 Err("`grains` gives at least one range, each from 1 or more".into())
             }
@@ -190,11 +156,15 @@ impl Generator {
         }
     }
 
-    /// Its hidden caves' parameters, on a kind that has them (caves, tunnels, mines).
+    /// Whether its floors have no second route.
+    pub(crate) fn is_one_way(&self) -> bool {
+        matches!(self, Generator::Caves(p) if p.one_way)
+    }
+
+    /// Its hidden caves' parameters, on a kind that has them (caves, mines).
     pub fn hidden_caves(&self) -> Option<&HiddenCaves> {
         match self {
             Generator::Caves(p) => Some(&p.hidden_caves),
-            Generator::Tunnels(p) => Some(&p.hidden_caves),
             Generator::Mines(p) => Some(&p.hidden_caves),
             _ => None,
         }
@@ -205,8 +175,6 @@ impl Generator {
             Generator::Rooms(_) => GeneratorKind::Rooms,
             Generator::Voronoi(_) => GeneratorKind::Voronoi,
             Generator::Caves(_) => GeneratorKind::Caves,
-            Generator::Tunnels(_) => GeneratorKind::Tunnels,
-            Generator::Passage(_) => GeneratorKind::Passage,
             Generator::Minster(_) => GeneratorKind::Minster,
             Generator::Mines(_) => GeneratorKind::Mines,
             Generator::Tower(_) => GeneratorKind::Tower,
@@ -222,8 +190,6 @@ pub(super) enum GeneratorSpec {
     Rooms(RoomsOver),
     Voronoi(VoronoiOver),
     Caves(CavesOver),
-    Tunnels(TunnelsOver),
-    Passage(PassageOver),
     Minster(MinsterOver),
     Mines(MinesOver),
     Tower(TowerOver),
@@ -236,8 +202,6 @@ impl GeneratorSpec {
             GeneratorSpec::Rooms(_) => GeneratorKind::Rooms,
             GeneratorSpec::Voronoi(_) => GeneratorKind::Voronoi,
             GeneratorSpec::Caves(_) => GeneratorKind::Caves,
-            GeneratorSpec::Tunnels(_) => GeneratorKind::Tunnels,
-            GeneratorSpec::Passage(_) => GeneratorKind::Passage,
             GeneratorSpec::Minster(_) => GeneratorKind::Minster,
             GeneratorSpec::Mines(_) => GeneratorKind::Mines,
             GeneratorSpec::Tower(_) => GeneratorKind::Tower,
@@ -253,8 +217,6 @@ impl GeneratorSpec {
             (Rooms(a), Rooms(b)) => Rooms(a.over(b)),
             (Voronoi(a), Voronoi(b)) => Voronoi(a.over(b)),
             (Caves(a), Caves(b)) => Caves(a.over(b)),
-            (Tunnels(a), Tunnels(b)) => Tunnels(a.over(b)),
-            (Passage(a), Passage(b)) => Passage(a.over(b)),
             (Minster(a), Minster(b)) => Minster(a.over(b)),
             (Mines(a), Mines(b)) => Mines(a.over(b)),
             (Tower(a), Tower(b)) => Tower(a.over(b)),
@@ -271,8 +233,6 @@ impl GeneratorSpec {
             GeneratorSpec::Rooms(o) => Generator::Rooms(o.resolve(&defaults.rooms)),
             GeneratorSpec::Voronoi(o) => Generator::Voronoi(o.resolve(&defaults.voronoi)),
             GeneratorSpec::Caves(o) => Generator::Caves(o.resolve(&defaults.caves)),
-            GeneratorSpec::Tunnels(o) => Generator::Tunnels(o.resolve(&defaults.tunnels)),
-            GeneratorSpec::Passage(o) => Generator::Passage(o.resolve(&defaults.passage)),
             GeneratorSpec::Minster(o) => Generator::Minster(o.resolve(&defaults.minster).at(place)),
             GeneratorSpec::Mines(o) => Generator::Mines(o.resolve(&defaults.mines).at(place)),
             GeneratorSpec::Tower(o) => Generator::Tower(o.resolve(&defaults.tower)),
@@ -290,8 +250,6 @@ pub struct GeneratorDefaults {
     pub rooms: RoomsParams,
     pub voronoi: VoronoiParams,
     pub caves: CavesParams,
-    pub tunnels: TunnelsParams,
-    pub passage: PassageParams,
     pub minster: MinsterSpec,
     pub mines: MinesSpec,
     pub tower: TowerParams,
@@ -329,8 +287,6 @@ impl GeneratorDefaults {
             GeneratorSpec::Rooms(RoomsOver::default()),
             GeneratorSpec::Voronoi(VoronoiOver::default()),
             GeneratorSpec::Caves(CavesOver::default()),
-            GeneratorSpec::Tunnels(TunnelsOver::default()),
-            GeneratorSpec::Passage(PassageOver::default()),
             GeneratorSpec::Minster(MinsterOver::default()),
             GeneratorSpec::Mines(MinesOver::default()),
             GeneratorSpec::Tower(TowerOver::default()),
@@ -617,6 +573,10 @@ params! {
         /// Chance (percent) of a loop between two regions that meet and are far apart by the
         /// links (regions).
         loops: u32,
+        /// One way from stair to stair, with caves off it, and no second route anywhere: no
+        /// loops, not a ring within a cave, only vaults with one entrance, no pools, and the
+        /// stairs at the floor's far ends (regions).
+        one_way: bool,
         /// The styles of its caves, each `[weight, style]`: one is drawn for every region
         /// (regions).
         styles: Vec<(u32, Ref<super::CaveStyle>)>,
@@ -749,23 +709,6 @@ impl HiddenCaves {
     }
 }
 
-/// How a tunnel is carved along its line (`mapgen/tunnels/`).
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Bore {
-    /// Its widths, each `[weight, width]`, 1 to 3.
-    pub widths: [(u32, i32); 3],
-    /// Cells a width holds before the next is drawn, and a squeeze (width 1) holds: two at
-    /// least, as the first cell after a 3-wide stretch has floor beside it.
-    pub stretch: (i32, i32),
-    pub squeeze: (i32, i32),
-    /// Stretches at most between two squeezes: the next one is a squeeze for certain.
-    pub squeeze_within: u32,
-    /// Chance (percent) that a cell of a stretch 2 or 3 wide gets one more cell of floor beside
-    /// it, for a rougher wall.
-    pub nibble: u32,
-}
-
 /// Loops that cut a detour (`mapgen/loops.rs`): a wall is
 /// opened where two places are close through it and far apart on foot.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -780,100 +723,6 @@ pub struct Loops {
     pub gap: u32,
     /// The most rock cells in a row an opening crosses (room walls included).
     pub reach: u32,
-}
-
-params! {
-    /// The tunnels generator's (`mapgen/tunnels/mod.rs`). A range is `[least, most]`, inclusive.
-    TunnelsParams / TunnelsOver {
-        /// The kinds of cavern, each `[weight, half-width range, half-height range]`: small
-        /// chambers, caverns, and a few large halls.
-        cavern_kinds: Vec<(u32, (i32, i32), (i32, i32))>,
-        /// The map is cut into zones about this big, `[width, height]`, and a cavern is tried
-        /// for in each but about `zone_skip` percent of them.
-        zone: (i32, i32),
-        zone_skip: u32,
-        /// Then a small chamber is tried for anywhere per this many zones, to fill the gaps.
-        fill_per: i32,
-        /// Rock kept between the boxes of two caverns.
-        cavern_gap: i32,
-        /// Spots tried for a cavern before it is given up.
-        place_tries: u32,
-        /// A cavern is this many overlapping ellipses, each but the first at least `lobe_least`
-        /// percent of the cavern's size.
-        lobes: (i32, i32),
-        lobe_least: i32,
-        /// Percent of a cavern's cells that start as rock at its middle, and at its rim.
-        rock_middle: i32,
-        rock_rim: i32,
-        /// Smoothing passes over each cavern.
-        cavern_smoothing: usize,
-        /// A cavern's kept piece must have at least this many cells; it is drawn `carve_tries`
-        /// times.
-        min_cavern: usize,
-        carve_tries: usize,
-        /// Fewest caverns a level needs.
-        min_caverns: usize,
-        /// Squeezes bored where they save a long walk (`mapgen/loops.rs`).
-        loops: Loops,
-        /// How far (percent of a stretch's length) a tunnel's midpoint is pushed aside.
-        bend: i32,
-        /// Stretches no longer than this are not bent further.
-        bend_segment: i32,
-        /// How the tunnels are carved: mostly 2 wide, now and then 3, now and then a 1-wide
-        /// squeeze.
-        bore: Bore,
-        /// Dead-end spurs a level gets, and how far one runs.
-        spurs: (i32, i32),
-        spur_reach: (i32, i32),
-        /// The kept cave must cover at least this percent of the inner area.
-        min_floor: i32,
-        /// Chance (percent) that a level gets a random vault, and that one with a vault gets a
-        /// second.
-        vault_chance: u32,
-        second_vault_chance: u32,
-        /// Longest tunnel from a vault entrance to the cave (as the caves').
-        max_tunnel: usize,
-        /// Side of the blocks lamps are scattered over (as the caves').
-        lamp_block: i32,
-        /// Its hidden caves (`mapgen/hidden_cave.rs`).
-        hidden_caves: HiddenCaves,
-    }
-}
-
-params! {
-    /// The passage generator's (`mapgen/tunnels/passage.rs`). A range is `[least, most]`.
-    PassageParams / PassageOver {
-        /// How the way is carved: steadier than the tunnels'.
-        bore: Bore,
-        /// How far from the map's side the first and last waypoints stand.
-        end: i32,
-        /// How far along the width each waypoint is from the last.
-        leg: (i32, i32),
-        /// Chance (percent) that a waypoint between the ends gets a hall.
-        hall_chance: u32,
-        /// A hall's half-width and half-height.
-        hall_x: (i32, i32),
-        hall_y: (i32, i32),
-        /// Chance (percent) that each corner of a hall is left as rock.
-        chip: u32,
-        /// Dead-end pockets tried for, and how far one runs.
-        pockets: (i32, i32),
-        pocket_len: (i32, i32),
-        /// Tries at each pocket before it is given up.
-        pocket_tries: u32,
-        /// The most rock the way may ring round (a pillar a hall or a wide stretch leaves); more
-        /// is a second route, and the attempt fails.
-        pillar: usize,
-        /// The kept way must cover at least this percent of the inner area.
-        min_floor: i32,
-        /// Random vaults a floor stamps, `[fewest, most]`, only those with one entrance (two would
-        /// open a second route), each dug to by a cut of its own; `[0, 0]`: none.
-        random_vaults: [u8; 2],
-        /// Longest tunnel from a vault entrance to the way (as the caves').
-        max_tunnel: usize,
-        /// Side of the blocks lamps are scattered over (as the caves').
-        lamp_block: i32,
-    }
 }
 
 params! {
@@ -1370,13 +1219,6 @@ mod tests {
         let least = |field: &str| format!("`{field}` is at least 1");
         for (field, given, zero) in [
             ("lamp_block", "16", "0"),
-            ("cavern_kinds", "[[40, [3, 5]", "[[40, [0, 5]"),
-            ("zone", "[14, 9]", "[14, 0]"),
-            ("fill_per", "2", "0"),
-            ("min_cavern", "8", "0"),
-            ("min_caverns", "3", "0"),
-            ("bend_segment", "5", "0"),
-            ("leg", "[7, 14]", "[0, 0]"),
             ("chamber_area", "80", "0"),
             ("hollow_area", "300", "0"),
             ("lamp_every", "12", "0"),
@@ -1391,7 +1233,6 @@ mod tests {
         refused(&[
             ("generators", grains, "grains = []", "`grains`"),
             ("generators", grains, "grains = [[-9, 6]]", "`grains`"),
-            ("generators", "bend = 50", "bend = 100", "`bend`"),
             ("generators", "per_cells = 14", "per_cells = 0", dressing),
             ("generators", "14, most = 2", "14, most = 0", dressing),
         ]);

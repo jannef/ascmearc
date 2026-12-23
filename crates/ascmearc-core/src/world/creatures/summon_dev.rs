@@ -30,22 +30,21 @@ impl World {
         count: u8,
     ) -> Spent {
         if self.state.current().record.kind == LevelKind::Overworld {
-            self.say(msg::creatures::NO_SUMMONING_HERE_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::NO_SUMMONING_HERE_DEV);
         }
         let Some(kind) =
             (self.content.creature_id(creature)).filter(|&c| Some(c) != self.content.ids().player)
         else {
-            self.say(Msg::new(msg::allies::NO_SUCH_CREATURE).role("creature", Arg::id(creature)));
-            return Spent::Nothing;
+            return self.refuse(
+                Msg::new(msg::allies::NO_SUCH_CREATURE).role("creature", Arg::id(creature)),
+            );
         };
         let level = self.state.current();
         let center = at.unwrap_or_else(|| self.player_pos());
         let off =
             center.x < 0 || center.y < 0 || center.x >= level.width() || center.y >= level.height();
         if off {
-            self.say(msg::creatures::OFF_THE_LEVEL_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::OFF_THE_LEVEL_DEV);
         }
         let here = self.state.current_level.clone();
         let mut made = 0;
@@ -77,8 +76,7 @@ impl World {
             made += 1;
         }
         if made == 0 {
-            self.say(msg::creatures::NO_ROOM_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::creatures::NO_ROOM_DEV);
         }
         let what = fight::creature(self.content.creature(kind)).count(made);
         self.say(Msg::new(msg::creatures::SUMMONED_DEV).role("what", what));
