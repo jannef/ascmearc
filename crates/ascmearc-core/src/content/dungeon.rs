@@ -100,7 +100,7 @@
 //! [[dungeon.levels]]            # optional per-depth rows, first match wins: the template's
 //! from = 3                      # fields, each optional, over the template
 //! to = 5                        # inclusive; default: just `from`
-//! generator = { kind = "caves", rock = 50 }
+//! generator = { kind = "caves", cover = 50 }
 //! size = [120, 60]
 //! temperature = 7
 //! danger = { base = 9, per_depth = 2 }
@@ -1875,7 +1875,7 @@ mod tests {
             "d",
             4,
             "creatures = [\"rat\"]\n\
-             [[dungeon.levels]]\nfrom = 2\nto = 3\ngenerator = { kind = \"caves\", rock = 50 }\n\
+             [[dungeon.levels]]\nfrom = 2\nto = 3\ngenerator = { kind = \"caves\", cover = 40 }\n\
              size = [120, 60]\n",
         ))
         .unwrap();
@@ -1894,7 +1894,7 @@ mod tests {
         let Generator::Caves(p) = &caves.generator else {
             panic!("{:?}", caves.generator);
         };
-        assert_eq!((p.rock, p.smoothing), (50, 5));
+        assert_eq!((p.cover, p.pull), (40, 55));
         assert_eq!(d.plan(4).map(|p| p.width), Some(80));
         assert!(d.plan(5).is_none() && d.plan(0).is_none());
         assert_eq!(d.level_id(2), "d:2");
@@ -1920,7 +1920,7 @@ mod tests {
         // Another kind starts from its own defaults.
         assert!(matches!(
             &defs[0].plan(3).unwrap().generator,
-            Generator::Caves(p) if p.rock == 45
+            Generator::Caves(p) if p.cover == 50
         ));
         let bad = branch(
             "d",

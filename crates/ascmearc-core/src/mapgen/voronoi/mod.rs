@@ -248,6 +248,19 @@ fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos
     sound.then_some(stairs)
 }
 
+/// The given stairs on the canvas; the first of each way is its own.
+fn place_stairs(canvas: &mut Canvas, needs: Needs, given: &Given) {
+    let down: &[Pos] = if needs.down { &given.down } else { &[] };
+    for (stairs, dir) in [
+        (given.up.as_slice(), StairsDir::Up),
+        (down, StairsDir::Down),
+    ] {
+        for s in stairs.iter().rev() {
+            canvas.place_stairs(*s, dir);
+        }
+    }
+}
+
 /// Steps 1 to 3: the rooms on the canvas, not yet joined (the hand-made ones, the stairs', then
 /// the others), and whose region each cell is. `None` for stairs a floor cannot take or a named
 /// vault with no spot, which `stairs.rs` never gives.
@@ -259,7 +272,6 @@ fn lay_out(
 ) -> Option<(Vec<Room>, Grid<u16>)> {
     let size = (canvas.width(), canvas.height());
     let stairs = given_stairs(size, needs, given)?;
-    let down: &[Pos] = if needs.down { &given.down } else { &[] };
     let others = usize::from(rng.chance(p.vault_chance));
     let made = hand_made(canvas, rng, (needs, &stairs), (others, &[]))?;
     let boxes: Vec<Rect> = made.iter().map(|(_, r)| *r).collect();
@@ -296,15 +308,7 @@ fn lay_out(
         }
         rooms.push(room(r, Vec::new(), false));
     }
-    // The first of each way is the canvas's own.
-    for (stairs, dir) in [
-        (given.up.as_slice(), StairsDir::Up),
-        (down, StairsDir::Down),
-    ] {
-        for s in stairs.iter().rev() {
-            canvas.place_stairs(*s, dir);
-        }
-    }
+    place_stairs(canvas, needs, given);
     Some((rooms, owner))
 }
 

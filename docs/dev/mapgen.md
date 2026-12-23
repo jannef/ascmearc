@@ -177,17 +177,17 @@ One line each of what a new one must keep; the module docs list the steps.
   stairs, then hand-made rooms, then ordinary ones: a hand-made room the level names always stands,
   and only ordinary rooms shrink or drop. It is made to need no second attempt, and its tests fail
   on one. A dungeon's look is its numbers in `[voronoi]`; no code asks which dungeon it is.
-- **Caves** (`mapgen/caves.rs`): automata or branching growth (`mapgen/growth.rs`, exactly one
-  draw a cell added, no rejection loop). Only caves draw an outline; the ring outline was
-  removed (the owner, 2026-12-07, #3261). `growth = "regions"` (`mapgen/voronoi/caves.rs`) has
-  replaced both in every dungeon, by the rule of the voronoi floors above: the stairs are given, and
-  the first attempt stands. Each region draws one of the floor's styles, each the trained weights of one small net
-  (`data/rules/cave_styles.toml`), never written by hand; whatever the weights say, the floor stays
-  joined. `voronoi/rock.rs`, `wear.rs`, and `regions.rs` are to become a library of their own: no
-  `Canvas`, `Content`, or `Rng` in what they add.
-  Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
-  style. `one_way` (Ūtgang, the Skeul Hir) leaves no second route: no step opens a cell that closes a ring, or closes one that starts a
-  pillar, and no pool is laid.
+- **Caves** (`mapgen/caves.rs`, `mapgen/voronoi/caves.rs`): by the rule of the voronoi floors
+  above, the stairs are given and the first attempt stands. Each region draws one of the floor's
+  styles, each the trained weights of one small net (`data/rules/cave_styles.toml`), never written by
+  hand; whatever the weights say, the floor stays joined. `voronoi/rock.rs`, `wear.rs`, and
+  `regions.rs` are to become a library of their own: no `Canvas`, `Content`, or `Rng` in what they
+  add. Cealdhlāw's tunnels are such caves, small and far apart. Grundlēas's floors draw on every
+  style. `one_way` (Ūtgang, the Skeul Hir) leaves no second route: no step opens a cell that closes a
+  ring, or closes one that starts a pillar, and no pool is laid.
+- **The last attempt** (`voronoi::caves::open`): one open hall, for any kind of floor. It has the
+  given stairs, the vaults the level names, and a lair's way down; anything new a floor cannot do
+  without must stand there too.
 - **Loops** (`mapgen/loops.rs`): open a wall only where two places are close through it and far
   apart on foot; the pass draws nothing. A looped room is never locked.
 - **Deep water** (`mapgen/deep.rs`, caves only) and **shallows** (`mapgen/shallows.rs`): graded

@@ -14,7 +14,7 @@ depth = 3
 below = "fyrdelf:12"
 
 [dungeon.level]
-generator = { kind = "caves", growth = "regions", one_way = true, cover = 35, pull = 20, sizes = [[1, [32, 48]], [4, [20, 32]]], styles = [[1, "rooms"]], vault_chance = 0, second_vault_chance = 0, hidden_caves = { chance = 0, count = [1, 1], size = [12, 60], system = 0, tip_weight = 3 }, outline = { box = 1, round = 0 } }
+generator = { kind = "caves", one_way = true, cover = 35, pull = 20, sizes = [[1, [32, 48]], [4, [20, 32]]], styles = [[1, "rooms"]], vault_chance = 0, second_vault_chance = 0, hidden_caves = { chance = 0, count = [1, 1], size = [12, 60], system = 0, tip_weight = 3 } }
 size = [80, 30]
 traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # Orc country: its altars old or unhallowed, never hallowed.

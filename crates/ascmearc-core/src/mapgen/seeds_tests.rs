@@ -4,7 +4,7 @@
 //! hundred: no rock was left big enough to hold the vault on any of the 16 attempts.
 
 use super::*;
-use crate::test_support::{CONTENT, run, scene};
+use crate::test_support::{CONTENT, run, scene, stamps};
 use crate::world::World;
 
 /// The levels of every branch (`bottom`: only each branch's last), each with the campaign whose
@@ -82,6 +82,65 @@ fn a_floor_no_attempt_can_make_is_made_by_the_last() {
     let told = run(&mut world, "travel:fyrdelf:4 wait").into_iter();
     let told: Vec<_> = told.map(|outcome| outcome.fallbacks).collect();
     assert_eq!(told, [vec![("fyrdelf:4".to_string(), 1)], vec![]]);
+}
+
+/// The last attempt makes every floor of every branch, forced here as no play reaches it: valid,
+/// with its stairs where they were given, every vault it names, and its lair's way down.
+#[test]
+fn the_last_attempt_makes_every_floor() {
+    for (campaign, id) in levels(false) {
+        for seed in 0..4 {
+            let effort = &mut Effort {
+                attempts: MAX_ATTEMPTS,
+                ..Effort::default()
+            };
+            let visit = &Visit::default();
+            let made = generate_counting(&CONTENT, (&campaign, seed), &id, None, (visit, effort));
+            let level = made.unwrap_or_else(|e| panic!("{id} seed {seed}: {e}"));
+            assert!(effort.fell_back());
+            assert!(connect::validate(&level, &CONTENT).is_ok(), "{id} {seed}");
+            let (def, depth, plan) = floor_plan(&CONTENT, seed, &id).expect("a floor");
+            let boss = def.boss_at(depth);
+            let hidden = boss.is_some() && def.leads_down(depth);
+            assert!(!hidden || !level.hidden.is_empty(), "{id} {seed}");
+            let on = (def.leads_down(depth) && !hidden) || def.tower.is_some();
+            let ways = 1 + usize::from(on) + CONTENT.ways_up_from(&id).len();
+            assert_eq!(level.stairs.len(), ways, "{id} {seed}");
+            if let Some(given) = stairs::of_floor(&CONTENT, seed, &id) {
+                assert_eq!(level.player_start, given.up.first().copied(), "{id} {seed}");
+            }
+            let named = boss.map_or(plan.vaults.as_slice(), |b| std::slice::from_ref(&b.vault));
+            for v in named.iter().filter_map(|v| CONTENT.vault(v)) {
+                assert!(!stamps(&level, v).is_empty(), "{id} {seed}: no {}", v.id());
+            }
+        }
+    }
+}
+
+/// Every caves floor of the built-in content, the endless branches' to depth 30, is made by its
+/// own generator, at the first attempt.
+#[test]
+fn every_caves_floor_is_made_at_once() {
+    let mut made = 0;
+    for def in CONTENT.dungeons() {
+        let depths = if def.endless.is_some() { 30 } else { def.depth };
+        for depth in 1..=depths {
+            let pit = if def.portal.is_some() { "@1" } else { "" };
+            let id = format!("{}{pit}:{depth}", def.id);
+            for seed in 1..=3 {
+                let plan = floor_plan(&CONTENT, seed, &id).expect("a floor").2;
+                if plan.generator.kind() != GeneratorKind::Caves {
+                    continue;
+                }
+                let at = ("ascmearc", seed);
+                let (level, effort) = generate_measured(&CONTENT, at, &id, Finder::NONE);
+                assert!(level.is_ok(), "{id} seed {seed}: {level:?}");
+                assert_eq!(effort.attempts, 1, "{id} seed {seed}");
+                made += 1;
+            }
+        }
+    }
+    assert!(made > 0);
 }
 
 // The default run sweeps a few dozen seeds; the long sweeps below are `#[ignore]`d and run weekly

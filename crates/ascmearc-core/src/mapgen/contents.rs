@@ -59,7 +59,7 @@ struct Kept {
     /// Its vaults' cells.
     stamped: Grid<bool>,
     hollows: Option<hidden_cave::Hollows>,
-    /// Whether it is the last attempt's open cave.
+    /// Whether it is the last attempt's open hall.
     fell_back: bool,
 }
 

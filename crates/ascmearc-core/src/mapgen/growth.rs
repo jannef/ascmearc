@@ -1,19 +1,15 @@
-//! Branching growth: open ground grown one cell at
-//! a time from a few seeds, each new cell drawn from the frontier (the closed cells beside the
-//! open ones, 4-adjacent) by weight, read from the open cells within two steps of it (its 5×5
-//! block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];
+//! Branching growth: open ground grown one cell at a time from where some is open, each new cell
+//! drawn from the frontier (the closed cells beside the open ones, 4-adjacent) by weight, read from
+//! the open cells within two steps of it (its 5×5 block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];
 //! three or four, a turn or a fork at a tip, weighs 1; more, a cell beside a passage or near
 //! another branch, weighs nothing, as does any cell with more than two open cells among its eight
 //! neighbours (so never the fourth of a 2×2 square). Every passage stays one wide, branches keep
 //! rock between them and fork at their tips: thin, forking, coral-like caves with many dead ends.
 //!
-//! Every draw adds exactly one cell (a seed is drawn among the closed cells, a growth cell by
-//! weight over the frontier): no rejection loop, so a cave of `n` cells costs `n` draws. The
-//! weights sit in a Fenwick tree over the cells in row order, so a draw and the update after it
+//! Every draw adds exactly one cell: no rejection loop, so `n` cells cost `n` draws. The weights sit in a Fenwick tree over the cells in row order, so a draw and the update after it
 //! cost a logarithm of the area. Integers only; ties cannot arise.
 //!
-//! The caves' `growth = "branching"` uses it (`caves.rs`); it works on a grid of its own so a
-//! smaller pocket can grow with it too.
+//! The hidden caves' pockets grow by it (`hidden_cave.rs`), each on a grid of its own.
 
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -23,29 +19,6 @@ use crate::grid::Grid;
 pub(super) struct Branching {
     /// The weight of the cell straight ahead of a branch's tip; a turn or a fork weighs 1.
     pub tip: u32,
-}
-
-/// Opens `count` seeds among the cells `can_open` accepts and `open` does not yet hold, each one
-/// draw (`draw(n)` is uniform in `0..n`) over those cells in row order. Returns how many it
-/// opened: fewer only when the cells run out.
-pub(super) fn seed(
-    open: &mut Grid<bool>,
-    can_open: impl Fn(Pos) -> bool,
-    count: usize,
-    mut draw: impl FnMut(u32) -> u32,
-) -> usize {
-    let mut free: Vec<Pos> = open
-        .iter()
-        .filter(|(p, o)| !**o && can_open(*p))
-        .map(|(p, _)| p)
-        .collect();
-    let mut opened = 0;
-    while opened < count && !free.is_empty() {
-        let p = free.remove(draw(free.len() as u32) as usize);
-        open.set(p, true);
-        opened += 1;
-    }
-    opened
 }
 
 /// Grows `open` by up to `cells` cells among those `can_open` accepts, one draw each. Returns
