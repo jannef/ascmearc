@@ -12,7 +12,7 @@
 use super::flinch::{self, Flinch, Look};
 use super::moments::{self, Moment};
 use super::presentation::Beat;
-use super::{camera_origin, map_area};
+use super::{camera_origin, camera_origin_showing, map_area};
 use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::Looks;
@@ -313,7 +313,8 @@ pub fn camera_split(camera: Vec2, cell: Vec2) -> (IVec2, Vec2) {
 }
 
 /// Starts motion for a new turn, completes it on new input, and keeps the camera on target
-/// (at once when the console was laid out anew, `layout_changed`).
+/// (at once when the console was laid out anew, `layout_changed`): the player, or the `cursor`
+/// of the input mode once it is off the screen.
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
@@ -321,7 +322,7 @@ pub(super) fn track(
     beat: &Beat,
     effects: &Effects,
     motion: &mut Motion,
-    layout_changed: bool,
+    (layout_changed, cursor): (bool, Option<Pos>),
 ) {
     let now = beat.now;
     let animate = effects.motion && !beat.frozen;
@@ -356,10 +357,18 @@ pub(super) fn track(
     motion.flinches.retain(|f| !f.is_done(now));
     if let Some(area) = map_area(console.cols() as i32, console.rows() as i32) {
         let viewer = view.viewer();
-        let target = Vec2::new(
-            camera_origin(area.w, view.width(), viewer.x) as f32,
-            camera_origin(area.h, view.height(), viewer.y) as f32,
+        let mut target = IVec2::new(
+            camera_origin(area.w, view.width(), viewer.x),
+            camera_origin(area.h, view.height(), viewer.y),
         );
+        if let Some(at) = cursor {
+            let now = motion.camera.map_or(target, |c| c.to.as_ivec2());
+            target = IVec2::new(
+                camera_origin_showing(area.w, view.width(), now.x, at.x),
+                camera_origin_showing(area.h, view.height(), now.y, at.y),
+            );
+        }
+        let target = target.as_vec2();
         if snap || motion.camera.map(|c| c.to) != Some(target) {
             motion.aim_camera(target, now, snap);
         }
