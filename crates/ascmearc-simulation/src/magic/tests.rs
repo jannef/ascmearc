@@ -126,7 +126,7 @@ fn made(c: &Content, object: &str, (level, grade): (u8, LootGrade), rng: &mut Rn
 /// rarity's draw comes to magic. How often each comes is a balance probe (`cargo xtask balance
 /// --only loot_magic_two`).
 #[test]
-fn a_affixeds_shape_is_drawn_by_the_magic_affixes_weights() {
+fn a_magic_items_shape_is_drawn_by_the_magic_affixes_weights() {
     let c = content();
     let affixes = c.affixes();
     let rarities = affixes.rarity_weight(Rarity::Magic) + affixes.rarity_weight(Rarity::Rare);
@@ -198,62 +198,43 @@ fn a_finds_rarity_is_drawn_by_the_rarity_weights() {
 #[test]
 fn an_identified_item_is_called_by_its_affixes_or_its_name() {
     let c = content();
-    let rare = &[("hale", 3), ("of_the_owl", 1), ("radiant", 0)];
-    let rows: [(&str, u32, &[(&str, i32)], [&str; 3]); 4] = [
-        (
-            "long_sword",
-            1,
-            &[("sharp", 2), ("of_the_bear", 1)],
-            [
-                "a long sword (magic)",
-                "a Sharp long sword of the Bear",
-                "Sharp long sword of the Bear",
-            ],
-        ),
-        (
-            "iron_ring",
-            1,
-            &[("accurate", 1)],
-            [
-                "an iron ring (magic)",
-                "an Accurate iron ring",
-                "Accurate iron ring",
-            ],
-        ),
-        (
-            "arrow",
-            12,
-            &[("sharp", 1), ("of_durability", 25)],
-            [
-                "12 arrows (magic)",
-                "12 Sharp arrows of Durability",
-                "Sharp arrow of Durability",
-            ],
-        ),
-        (
-            "iron_helm",
-            1,
-            rare,
-            [
-                "an iron helm (rare)",
-                "Grim Bite, an iron helm",
-                "Grim Bite",
-            ],
-        ),
-    ];
-    for (object, count, affixes, [unknown, known, label]) in rows {
-        let mut stack = affixed(&c, object, affixes);
-        stack.count = count;
+    let called = |mut stack: Stack, unknown: &str, known: &str, label: &str| {
         assert_eq!(stack.describe(&c), unknown);
         assert!(stack.known_magic().is_none() && !stack.is_identified());
         assert!(stack.identify() && !stack.identify(), "once is enough");
         assert!(stack.known_magic().is_some());
         assert_eq!(
-            (stack.describe(&c), stack.title(&c)),
-            (known.into(), label.into())
+            [
+                stack.describe(&c),
+                stack.describe_truth(&c),
+                stack.title(&c)
+            ],
+            [known, known, label]
         );
-        assert_eq!(stack.describe_truth(&c), known);
-    }
+    };
+    let sword = affixed(&c, "long_sword", &[("sharp", 2), ("of_the_bear", 1)]);
+    let label = "Sharp long sword of the Bear";
+    called(sword, "a long sword (magic)", &format!("a {label}"), label);
+    let ring = affixed(&c, "iron_ring", &[("accurate", 1)]);
+    let label = "Accurate iron ring";
+    called(ring, "an iron ring (magic)", &format!("an {label}"), label);
+    let mut arrows = affixed(&c, "arrow", &[("sharp", 1), ("of_durability", 25)]);
+    arrows.count = 12;
+    let known = "12 Sharp arrows of Durability";
+    called(
+        arrows,
+        "12 arrows (magic)",
+        known,
+        "Sharp arrow of Durability",
+    );
+    let rare = [("hale", 3), ("of_the_owl", 1), ("radiant", 0)];
+    let helm = affixed(&c, "iron_helm", &rare);
+    called(
+        helm,
+        "an iron helm (rare)",
+        "Grim Bite, an iron helm",
+        "Grim Bite",
+    );
     let unknown = affixed(&c, "arrow", &[("sharp", 1)]);
     assert_eq!(unknown.describe_truth(&c), "a Sharp arrow (unidentified)");
 }

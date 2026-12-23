@@ -263,7 +263,7 @@ fn of_farcasting_adds_to_the_range_never_to_the_radius() {
         // Past the ladder's last rung too: only the engine's reach holds it.
         for more in [1, 5] {
             let farther = (range.map(|r| r + more), radius);
-            assert_eq!(reach(more as i32, id), farther, "{id}");
+            assert_eq!(reach(more, id), farther, "{id}");
         }
     }
 }
