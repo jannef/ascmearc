@@ -3,6 +3,7 @@
 //! is told as it rises; quests from elsewhere do not count; it is derived from the saved records.
 
 use super::goodwill::discounted;
+use crate::stats::Stat;
 use crate::test_support::{beside_person, carried, person, quests_done, run as act, scene, texts};
 use crate::world::*;
 
@@ -49,12 +50,15 @@ fn a_quest_done_for_the_reeve_makes_the_town_cheaper_and_says_so() {
     w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 99}}}"#);
     w.state.quests.rebuild(&w.content);
     let dir = beside_person(&mut w, "leofric");
+    let bearing = |w: &World| w.state.player().rare().stat_marks[Stat::Presence];
+    let marks = bearing(&w);
     act(
         &mut w,
         &"ask:DIR:quest-barrow_rats "
             .repeat(2)
             .replace("DIR", &dir.to_string()),
     );
+    assert_eq!(bearing(&w), marks + 1, "a quest done trains");
     let told = texts(&w);
     let complete = (told.iter()).position(|m| m.starts_with("Quest complete:"));
     assert_eq!(

@@ -2,6 +2,7 @@
 //! check at the end, the scroll made and known, the refusals, the dumps, saves and replays.
 
 use crate::check::{self, Checked};
+use crate::stats::Stat;
 use crate::test_support::{
     act, carried, last, learn, object, refuses, rig_all_at, run, said_in_order, scene, spell_id,
 };
@@ -123,12 +124,15 @@ fn a_scroll_is_written_in_its_listed_time_and_known() {
     let scroll = object(&w, "scroll_of_magic_missile");
     assert!(w.lore().label(scroll).is_some(), "unknown before");
     let mana = w.state.player().mana;
+    let mind = |w: &World| w.state.player().rare().stat_marks[Stat::Intelligence];
+    let marks = mind(&w);
     let (price, time) = (cost(&w, "magic_missile"), listed_time(&w, "magic_missile"));
     let started = w.state.time.seconds();
     scribe_rigged(&mut w, "magic_missile", |c| c == Checked::Made);
     let took = Duration::seconds(w.state.time.seconds() - started);
     assert_eq!(took, time);
     assert_eq!(w.state.player().mana, mana - price);
+    assert_eq!(mind(&w), marks + 1, "a scroll written trains");
     assert_eq!(carried(&w, "blank_scroll"), 1, "one used up");
     assert_eq!(carried(&w, "scroll_of_magic_missile"), 1);
     assert!(

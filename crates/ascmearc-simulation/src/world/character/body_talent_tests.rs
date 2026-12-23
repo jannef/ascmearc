@@ -311,7 +311,7 @@ fn pack_mule_raises_the_burden_cap_on_dexterity() {
 }
 
 /// The world with a pit next to the player; returns the way to it.
-fn beside_a_pit(w: &mut World) -> Dir {
+pub(super) fn beside_a_pit(w: &mut World) -> Dir {
     beside_a_trap(w, "pit")
 }
 

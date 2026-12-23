@@ -63,7 +63,7 @@ fn lizardfolk_are_cold_blooded_and_humans_are_not() {
 }
 
 /// A step's price by the air: slower in the cold, plain where it is mild, quicker in the heat,
-/// a band from its first degree to its last; a human the same in all.
+/// a band from its first degree to its last, each by its percent; a human the same in all.
 #[test]
 fn a_lizardfolks_speed_follows_the_air_and_a_humans_does_not() {
     let at = |w: &World, c| {
@@ -77,6 +77,10 @@ fn a_lizardfolks_speed_follows_the_air_and_a_humans_does_not() {
         assert_eq!((at(&h, first), at(&h, last)), (plain, plain));
         let price = at(&l, first);
         assert_eq!(at(&l, last), price, "{first} to {last} °C");
+        let mut w = l.clone();
+        set_air(&mut w, first);
+        let (_, percent) = w.warmth_band(w.state.player).expect("a band");
+        assert_eq!(price, plain * 100 / i64::from(100 + percent));
         price
     });
     assert_eq!(bands[2], plain);

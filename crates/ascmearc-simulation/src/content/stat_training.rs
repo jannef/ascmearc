@@ -640,4 +640,24 @@ mod tests {
         let t = parse(&drank).unwrap();
         assert_eq!(t.rules(StatUse::Drank).next().map(|r| r.stat), Some(None));
     }
+
+    /// Every use there is trains a stat in the shipped rules: one no rule heard would be reported
+    /// for nothing, unseen.
+    #[test]
+    fn every_use_trains_some_stat() {
+        use serde::de::{IntoDeserializer, value::Error};
+        // The type's own names, all of them, as its refusal of another lists them.
+        let other: Result<StatUse, Error> = StatUse::deserialize("?".into_deserializer());
+        let names = other.expect_err("no use").to_string();
+        let names: Vec<&str> = names.split('`').skip(3).step_by(2).collect();
+        assert!(names.contains(&"burdened") && names.contains(&"elixir"));
+        let content = crate::test_support::builtin();
+        for name in names {
+            let used: Result<StatUse, Error> = StatUse::deserialize(name.into_deserializer());
+            let used = used.expect(name);
+            let named = matches!(used, StatUse::Drank | StatUse::Elixir);
+            let mut rules = content.stat_training().rules(used);
+            assert!(rules.any(|r| r.stat.is_some() != named), "{name}");
+        }
+    }
 }

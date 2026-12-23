@@ -600,6 +600,8 @@ fn the_gatekeepers_gift_strikes_at_its_stances_odds() {
     arm(&mut w, "fb_axe");
     let (player, kobold) = (w.player_id(), actor_at(&w, 3, 2));
     w.player_takes("gatekeeper", None);
+    let mods = w.state.player().talent_mods(&w.content);
+    let one_in = mods.offence.gatekeeper_one_in.expect("a chance");
     let mut chances = Vec::new();
     for stance in [
         S::Coward,
@@ -611,6 +613,9 @@ fn the_gatekeepers_gift_strikes_at_its_stances_odds() {
         w.player_mut().stance = stance;
         let (odds, of) = w.gatekeeper_odds(w.state.player()).expect("the gift");
         chances.push(odds);
+        // One in the gift's, by the stance's percent, at most always.
+        let percent = w.content.stance_def(stance).gatekeeper;
+        assert_eq!(odds * one_in * 100, (of * percent).min(of * one_in * 100));
         // Its draw of the approach, one under the odds and one on them.
         let label = format!(
             "gatekeeper/{}/{}/{}",

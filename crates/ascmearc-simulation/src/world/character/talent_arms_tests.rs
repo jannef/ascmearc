@@ -134,31 +134,32 @@ fn stylist_reads_a_style_one_rank_higher_but_never_past_the_top() {
 
 #[test]
 fn a_role_talent_adds_to_every_skill_of_its_role_and_to_no_other() {
-    let gains = |talent: &str| {
-        let plain = world();
+    /// A talent, its role, and what it adds to the skill's own.
+    type Row = (&'static str, Role, fn(&mut Benefit));
+    let rows: [Row; 4] = [
+        ("deadly_aim", Role::Launcher, |b| b.damage += 2),
+        ("rapid_reload", Role::Launcher, |b| b.reload += 25),
+        ("thrower", Role::Thrown, |b| {
+            b.damage += 1;
+            b.speed += 10;
+        }),
+        ("two_weapon_training", Role::Style, |b| {
+            b.ease_main += 2;
+            b.ease_off += 2;
+        }),
+    ];
+    let plain = world();
+    for (talent, role, adds) in rows {
         let mut w = world();
         give(&mut w, talent, None);
-        let table = w.content().weapon_skills();
-        (table.ids())
-            .filter(|&(id, _)| {
-                let of = |w: &World| w.state.player().benefit(w.content(), Some(id));
-                of(&w) != of(&plain)
-            })
-            .map(|(_, def)| def.id.clone())
-            .collect::<Vec<String>>()
-    };
-    for (talent, role) in [
-        ("deadly_aim", Role::Launcher),
-        ("rapid_reload", Role::Launcher),
-        ("thrower", Role::Thrown),
-        ("two_weapon_training", Role::Style),
-    ] {
-        let of_role = BUILTIN
-            .weapon_skills()
-            .ids()
-            .filter(|(_, d)| d.role == role);
-        let of_role: Vec<String> = of_role.map(|(_, d)| d.id.clone()).collect();
-        assert_eq!(gains(talent), of_role, "{talent}");
+        for (id, def) in BUILTIN.weapon_skills().ids() {
+            let of = |w: &World| w.state.player().benefit(w.content(), Some(id));
+            let mut expected = of(&plain);
+            if def.role == role {
+                adds(&mut expected);
+            }
+            assert_eq!(of(&w), expected, "{talent}: {}", def.id);
+        }
     }
 }
 

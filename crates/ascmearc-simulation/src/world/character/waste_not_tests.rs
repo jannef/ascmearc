@@ -73,12 +73,6 @@ fn the_craftsperson_takes_waste_not_at_level_six() {
 }
 
 #[test]
-fn the_thrifty_salvage_half_again_as_much() {
-    let percent = |w: &World| u32::from(salvage_percent(&w.content, w.state.player()));
-    assert_eq!(percent(&world(true)), percent(&world(false)) * 3 / 2);
-}
-
-#[test]
 fn a_salvage_by_the_thrifty_gives_back_three_quarters() {
     // A quarterstaff taken apart. Its check is made on any roll: this woodworker's margin holds
     // even at a natural 2 (a rig of the salvage's draw to a 2 or a 24 gives the same), so no

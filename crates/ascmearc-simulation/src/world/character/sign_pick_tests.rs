@@ -479,7 +479,12 @@ fn bedrock_soaks_more_and_falls_into_no_pit() {
     let (earth, bedrock) = (born("hydra", "earth"), with("hydra", "earth", "bedrock"));
     let soak = |w: &World| w.state.player().protection(&BUILTIN, None).against(None);
     assert!(soak(&bedrock) > soak(&earth));
-    assert!(mods(&bedrock).delving.pit_proof && !mods(&earth).delving.pit_proof);
+    for (mut w, falls) in [(earth, true), (bedrock, false)] {
+        let dir = super::body_talent_tests::beside_a_pit(&mut w);
+        let events = run(&mut w, &format!("move:{dir}")).remove(0).events;
+        let sprung = events.iter().any(|e| matches!(e, Event::TrapSprung { .. }));
+        assert_eq!(sprung, falls);
+    }
 }
 
 #[test]

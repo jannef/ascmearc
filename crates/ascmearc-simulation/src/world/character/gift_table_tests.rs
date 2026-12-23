@@ -46,7 +46,7 @@ fn give(w: &mut World, id: &str) {
 }
 
 /// The acceptance's fixture run: a meal of each keeper in turn. Each gives its one signature
-/// and draws beside it, never a gift twice, and what may still be drawn only shrinks, past the
+/// and a new gift for each of its rolls, and what may still be drawn only shrinks, past the
 /// thirteenth gift received, which dooms (`profane_taken.rs`).
 #[test]
 fn ten_meals_give_ten_signatures_and_a_shrinking_pool() {
@@ -56,8 +56,12 @@ fn ten_meals_give_ten_signatures_and_a_shrinking_pool() {
     for (meals, keeper) in KEEPERS.iter().enumerate() {
         let had = w.state.gifts_received.clone();
         eat(&mut w, keeper);
-        let new = w.state.gifts_received.difference(&had);
-        let signatures = new.filter(|id| {
+        let new: Vec<&String> = w.state.gifts_received.difference(&had).collect();
+        let def = w.content.creature_id(keeper).expect("a keeper");
+        let on_eat = w.content.creature(def).on_eat.as_ref().expect("a corpse");
+        let rolls = on_eat.profane.as_ref().expect("its draws").rolls;
+        assert_eq!(new.len(), 1 + usize::from(rolls), "{keeper}: a gift a roll");
+        let signatures = new.into_iter().filter(|id| {
             let talent = w.content.talents().id(id).expect("a gift");
             !w.content.profane().gift(talent).expect("a gift").drawn()
         });
