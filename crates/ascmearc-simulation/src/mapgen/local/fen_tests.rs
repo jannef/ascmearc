@@ -147,6 +147,7 @@ fn pools_are_joined_along_the_low_ground() {
         let inside = |p: Pos| p.x > 0 && p.y > 0 && p.x < w - 1 && p.y < h - 1;
         let low = |p: Pos| inside(p) && fields.wet(p) > -fen.hummock;
         let water = |p: Pos| inside(p) && land.get(p).is_some_and(wet);
+        assert!(land.cells().all(|p| !water(p) || low(p)), "water is low");
         let waters = pieces(w, h, water, &CARDINALS);
         for stretch in pieces(w, h, low, &CARDINALS) {
             let own = waters.iter().filter(|pool| stretch.contains(&pool[0]));

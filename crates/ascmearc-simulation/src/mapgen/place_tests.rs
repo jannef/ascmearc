@@ -2,9 +2,9 @@
 //! is nudged to the nearest cell that cuts none, or dropped (on the generated floors:
 //! `floors_tests.rs`).
 
-use super::place::{Placing, blocking, cuts};
+use super::place::{Level, Placing, blocking, cuts};
 use super::*;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 use ascmearc_floors::search;
 use proptest::prelude::*;
 
@@ -174,6 +174,33 @@ fn the_way_without_a_key_is_kept() {
     );
     assert!(cuts(&plan, at));
     nudged(&plan, at);
+}
+
+/// A ring of corridor, the `<` in its corner and a locked closet off its far side. Blocked beside
+/// the `<`, the longest walk is all the way round, twice what it was: a key a third of the old one
+/// from the door is then too near, one farther off is not, and one too near before is no matter.
+#[test]
+fn a_thing_that_brings_the_key_near_its_door_is_kept_off() {
+    for (key, near) in [(7, false), (13, true), (19, false)] {
+        let mut row = "#...................#".to_string();
+        row.replace_range(key..=key, "k");
+        let map = format!(
+            "#####################\n#@..................#\n#.#################.#\n{row}\n\
+             #####+###############\n#####.###############\n#####################"
+        );
+        let content = (scene(&map).legend('@', "terrain = \"stairs_up\""))
+            .legend('+', "terrain = \"door_closed\", lock = \"guard_post\"")
+            .legend('k', "objects = [\"brass_key\"]")
+            .content();
+        let level = content.level("scene").expect("the level");
+        let stamped = Grid::new(level.terrain.width(), level.terrain.height(), false);
+        let on = Level {
+            level,
+            content: &content,
+            stamped: &stamped,
+        };
+        assert_eq!(cuts(&on, Pos::new(1, 2)), near, "the key at {key}");
+    }
 }
 
 #[test]

@@ -1,5 +1,6 @@
 //! Land borders: over every edge of the Ascmearc between squares made as two lands (or a
-//! land and the mountains), the border leaves the square line.
+//! land and the mountains), the border leaves the square line, and the harder land holds its
+//! ground.
 
 use super::*;
 use crate::geom::Dir;
@@ -97,6 +98,54 @@ fn no_land_border_runs_along_a_square_edge() {
         }
     }
     assert!(faults.is_empty(), "{} edges: {faults:#?}", faults.len());
+}
+
+/// Whatever its field and hash give a cell, a square is entered less deep by a softer land than it
+/// enters that one, and a mountain's never.
+#[test]
+fn the_harder_land_holds_its_ground() {
+    use Landscape::*;
+    let lands = CONTENT.lands();
+    let ground = CONTENT.terrain_id("grass").expect("grass");
+    let kinds = [
+        Plains,
+        Grassland,
+        Forest,
+        DenseForest,
+        Hills,
+        Swamp,
+        Farmland,
+    ];
+    let mut made: Vec<Made> = kinds.map(|l| Made::Land(l, ground)).into();
+    made.push(Made::Rock);
+    // How many half cells `other` reaches into `own` over its side `side`.
+    let deep = |own: Made, other: Made, side: i32| {
+        let taken = |u: &i32| {
+            let place = (side, *u, N / 2 - 2);
+            let draws = (0..=1000)
+                .step_by(50)
+                .flat_map(|f| [(f, 0), (f, 500), (f, 1000)]);
+            let mut past = draws.map(|d| beyond(lands, (Some(own), Some(other)), place, d));
+            past.any(|p| p.is_some())
+        };
+        (1..N).step_by(2).filter(taken).max().unwrap_or(0)
+    };
+    let mut pairs = 0;
+    for &hard in &made {
+        for &soft in &made {
+            let rock = hard == Made::Rock && soft != Made::Rock;
+            if !rock && (soft == Made::Rock || give(lands, hard) >= give(lands, soft)) {
+                continue;
+            }
+            for side in [-1, 1] {
+                let (held, given) = (deep(hard, soft, side), deep(soft, hard, -side));
+                assert!(held < given, "{hard:?} {held}, {soft:?} {given}");
+                assert!(!rock || held == 0, "{soft:?} {held} into the rock");
+            }
+            pairs += 1;
+        }
+    }
+    assert!(pairs > made.len(), "{pairs}");
 }
 
 /// Two squares side by side (a location's, a river's, and a crossing's too) read their facing

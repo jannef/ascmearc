@@ -151,10 +151,8 @@ the world fields. **A new land is a table there**; the loader refuses a land wit
 
 ### Tune by eye
 
-`ASCMEARC_AREAS="25,20 60,44" cargo test -p ascmearc-simulation --lib print_areas -- --ignored
---nocapture` prints areas one character a terrain (`ASCMEARC_SEED`; `ASCMEARC_AROUND=25,20`
-prints the 3×3 squares around a cell as one map, to see a seam); `cargo dev-cli gen --level
-local:25,20 --edge "E:way@17"` sets ports by hand (`cli.md`); the `forest` scenario captures one.
+`cargo dev-cli gen --level local:25,20` prints an area one character a terrain, `--edge "E:way@17"`
+sets its ports by hand (`cli.md`); the `forest` scenario captures one.
 
 ## Hidden locations and named places
 

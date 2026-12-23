@@ -57,22 +57,30 @@ pub(crate) fn any_way(level: &LevelTemplate, p: Pos) -> bool {
 /// (`shallows.rs`) are still its `shallow_water`, a lair's hidden way down its staircase.
 pub(crate) fn stamps(level: &LevelTemplate, vault: &Vault) -> Vec<(Pos, Turn)> {
     let void = crate::test_support::CONTENT.terrain_id("void");
-    let (lw, lh) = (level.terrain.width(), level.terrain.height());
-    let laid = |p: Pos| {
+    let mut ground = level.terrain.clone();
+    let mut count = BTreeMap::new();
+    for (p, t) in level.terrain.iter() {
         let hidden = level.hidden.get(&p).map(|h| h.terrain);
-        hidden.or_else(|| level.terrain.get(p).map(|t| shallows::laid(*t)))
-    };
+        let laid = hidden.unwrap_or_else(|| shallows::laid(*t));
+        ground.set(p, laid);
+        *count.entry(laid).or_insert(0) += 1;
+    }
     let mut found = Vec::new();
     for turn in Turn::ALL {
         let turned = vault.turned(turn);
         let v = &turned.template.terrain;
-        for y in 0..=lh - v.height() {
-            for x in 0..=lw - v.width() {
-                let same = (v.iter())
-                    .all(|(p, t)| Some(*t) == void || laid(Pos::new(x + p.x, y + p.y)) == Some(*t));
-                if same {
-                    found.push((Pos::new(x, y), turn));
-                }
+        let cells: Vec<_> = v.iter().filter(|(_, t)| Some(**t) != void).collect();
+        // Looked for only where the rarest of its terrains lies: most vaults have one of their own.
+        let rarest = cells.iter().min_by_key(|(_, t)| count.get(t));
+        let (own, rare) = *rarest.expect("a vault has cells");
+        for (p, _) in ground.iter().filter(|(_, t)| *t == rare) {
+            let at = Pos::new(p.x - own.x, p.y - own.y);
+            let end = Pos::new(at.x + v.width() - 1, at.y + v.height() - 1);
+            let on = |(q, t): &(Pos, &TerrainId)| {
+                ground.get(Pos::new(at.x + q.x, at.y + q.y)) == Some(*t)
+            };
+            if ground.in_bounds(at) && ground.in_bounds(end) && cells.iter().all(on) {
+                found.push((at, turn));
             }
         }
     }

@@ -255,12 +255,15 @@ fn every_floor_is_as_its_branch_asks() {
 }
 
 /// Whether all of `vault`, turned, lies on `level` with its top-left corner at `corner`: those who
-/// keep it, what lies in it, and its chests, locked, trapped, and filled as it says.
+/// keep it, on their rounds with what they carry, what lies in it, its locks and traps, and its
+/// chests, filled as it says.
 fn lies_whole(level: &LevelTemplate, vault: &LevelTemplate, corner: Pos) -> bool {
     let at = |p: Pos| Pos::new(corner.x + p.x, corner.y + p.y);
     let kept = (vault.creatures.iter()).all(|c| {
-        (level.creatures.iter())
-            .any(|o| o.pos == at(c.pos) && o.creature == c.creature && o.npc == c.npc)
+        (level.creatures.iter()).any(|o| {
+            (o.pos, o.creature, &o.npc, &o.route) == (at(c.pos), c.creature, &c.npc, &c.route)
+                && c.carry.iter().all(|s| o.carry.contains(s))
+        })
     });
     let lies = (vault.objects.iter()).all(|(p, pile)| {
         let here = level.objects.get(&at(*p)).map_or(&[][..], Vec::as_slice);
@@ -271,7 +274,11 @@ fn lies_whole(level: &LevelTemplate, vault: &LevelTemplate, corner: Pos) -> bool
             && level.locks.contains_key(&at(*p)) == vault.locks.contains_key(p)
             && level.traps.contains_key(&at(*p)) == vault.traps.contains_key(p)
     });
-    kept && lies && chests
+    let shut = (vault.locks.iter())
+        .all(|(p, own)| (level.locks.get(&at(*p))).is_some_and(|l| l.id == own.id));
+    let trapped = (vault.traps.iter())
+        .all(|(p, own)| (level.traps.get(&at(*p))).is_some_and(|t| t.kind == own.kind));
+    kept && lies && chests && shut && trapped
 }
 
 /// Every vault it names lies whole on it, once, and no other vault that is only ever named does.
@@ -307,6 +314,24 @@ fn a_named_vault_lies_with_all_it_holds_where_it_is_named_and_nowhere_else() {
     holds(only_its_named_vaults, &SWEPT);
 }
 
+/// No vault drawn at random that keeps to a range of dangers lies on a floor out of it.
+fn vaults_in_their_range(f: &Made) -> Result<(), String> {
+    let danger = (CONTENT.spawning(&f.level.id)).map_or(0, |(rule, at, _)| {
+        rule.at(at, Visit::default().player_level)
+    });
+    let vaults = (CONTENT.vaults().iter()).filter(|v| !v.pinned && !v.is_outdoor());
+    let strays = vaults.filter(|v| !v.suits(danger)).filter(|v| {
+        (stamps(&f.level, v).iter())
+            .any(|(at, turn)| lies_whole(&f.level, &v.turned(*turn).template, *at))
+    });
+    none("out of its danger", strays.map(|v| v.id()))
+}
+
+#[test]
+fn a_vault_of_a_danger_range_lies_on_no_floor_out_of_it() {
+    holds(vaults_in_their_range, &SWEPT);
+}
+
 /// The last attempt too, forced here as no play reaches it, makes every floor so.
 #[test]
 fn the_last_attempt_makes_every_floor() {
@@ -314,6 +339,7 @@ fn the_last_attempt_makes_every_floor() {
     assert!(floors.iter().all(|f| f.effort.fell_back()));
     holds(valid, &floors);
     holds(as_its_branch_asks, &floors);
+    holds(only_its_named_vaults, &floors);
 }
 
 /// A floor its own generator can never make is made by the last attempt: a mines station
@@ -472,7 +498,11 @@ fn own_traps(f: &Made) -> impl Iterator<Item = (Pos, &Trap)> {
         .map(|(p, trap)| (*p, trap))
 }
 
+/// And a chest's trap is one that opening it sets off.
 fn traps_of_its_kinds(f: &Made) -> Result<(), String> {
+    let in_chests = (f.level.traps.iter()).filter(|(p, _)| f.level.chests.contains_key(p));
+    let fits = |t: &Trap| CONTENT.trap(t.kind).effect.fits_fixture();
+    none("chest's trap", in_chests.filter(|(_, t)| !fits(t)))?;
     none(
         "trap",
         own_traps(f).filter(|(_, t)| t.known || !f.plan.traps.contains(&t.kind)),
@@ -497,19 +527,26 @@ fn a_floor_hides_as_many_traps_as_its_branch_says() {
     }
 }
 
-/// None by a staircase, where the player arrives, nor on a patrol, which would spring it every
-/// round.
+/// None by a staircase (a lair's hidden one too), where the player arrives, nor on a patrol, which
+/// would spring it every round, nor in a shop or a sealed room.
 fn traps_out_of_the_way(f: &Made) -> Result<(), String> {
     let walked: BTreeSet<Pos> = (f.level.creatures.iter())
         .flat_map(|c| c.pos.walk(&c.route))
         .collect();
-    let by_stairs = |p: Pos| f.level.stairs.iter().any(|s| s.pos.chebyshev(p) <= 1);
-    let wrong = |(p, _): &(Pos, &Trap)| by_stairs(*p) || walked.contains(p);
+    let by_stairs = |p: Pos| {
+        let mut ways = (f.level.stairs.iter().map(|s| s.pos)).chain(f.level.hidden.keys().copied());
+        ways.any(|s| s.chebyshev(p) <= 1)
+    };
+    let shut = |p: Pos| {
+        f.level.shops.iter().any(|s| s.contains(p))
+            || f.level.in_room(&CONTENT, p, |e| e.sealed.is_some())
+    };
+    let wrong = |(p, _): &(Pos, &Trap)| by_stairs(*p) || walked.contains(p) || shut(*p);
     none("trap", own_traps(f).filter(wrong))
 }
 
 #[test]
-fn no_trap_lies_by_a_staircase_or_on_a_patrol() {
+fn no_trap_lies_by_a_staircase_on_a_patrol_or_in_a_shop() {
     holds(traps_out_of_the_way, &SWEPT);
 }
 
@@ -546,6 +583,8 @@ fn veins_of_its_ores(f: &Made) -> Result<(), String> {
             || row.is_none_or(|row| row.danger > danger)
             || p.x == 0
             || p.y == 0
+            || p.x == f.level.terrain.width() - 1
+            || p.y == f.level.terrain.height() - 1
     };
     let veins = (f.level.terrain.iter()).filter_map(|(p, t)| Some((p, rules.vein_of(*t)?)));
     none("vein", veins.filter(|(p, metal)| wrong(*p, *metal)))
@@ -686,7 +725,7 @@ fn the_population_is_of_its_branch_s_folk_and_count() {
 #[test]
 fn the_floors_swept_have_what_their_rules_are_about() {
     type Has = fn(&Made) -> bool;
-    let cases: [(&str, Has); 14] = [
+    let cases: [(&str, Has); 17] = [
         ("as many special rooms as the odds allow", |f| {
             let most = usize::from(f.plan.room_odds.per_level);
             most > 0 && drawn_rooms(&CONTENT, &f.level).count() == most
@@ -717,6 +756,12 @@ fn the_floors_swept_have_what_their_rules_are_about() {
         ("a trap where someone patrols", |f| {
             own_traps(f).next().is_some() && f.level.creatures.iter().any(|c| !c.route.is_empty())
         }),
+        ("a trap where a shop is kept", |f| {
+            own_traps(f).next().is_some() && !f.level.shops.is_empty()
+        }),
+        ("a trapped chest", |f| {
+            f.level.chests.keys().any(|p| f.level.traps.contains_key(p))
+        }),
         ("a shop", |f| !f.level.shops.is_empty()),
         ("a locked room", |f| !locked(f).0.is_empty()),
         ("a vein", |f| {
@@ -731,6 +776,13 @@ fn the_floors_swept_have_what_their_rules_are_about() {
         ("a lair's hidden way down", |f| {
             f.def.boss_at(f.depth).is_some() && !f.level.hidden.is_empty()
         }),
+        ("a vault of a danger range", |f| {
+            let mut ranged = CONTENT.vaults().iter().filter(|v| v.danger.is_given());
+            ranged.any(|v| {
+                (stamps(&f.level, v).iter())
+                    .any(|(at, turn)| lies_whole(&f.level, &v.turned(*turn).template, *at))
+            })
+        }),
         ("a chest off a vault", |f| {
             f.level.chests.keys().any(|p| !f.stamped[*p])
         }),
@@ -743,11 +795,12 @@ fn the_floors_swept_have_what_their_rules_are_about() {
     assert!(missing.is_empty(), "{missing:?}");
 }
 
-const RULES: [Rule; 18] = [
+const RULES: [Rule; 19] = [
     made_by_its_generator,
     valid,
     as_its_branch_asks,
     only_its_named_vaults,
+    vaults_in_their_range,
     laid_right,
     shares_nothing,
     walled_in,
