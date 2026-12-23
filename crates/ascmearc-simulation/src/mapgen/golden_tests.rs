@@ -96,7 +96,7 @@ fn a_floor_s_terrain_is_unchanged() {
     );
 }
 
-/// A voronoi floor, whose physics must settle alike on every system (`voronoi/regions.rs`).
+/// A voronoi floor, whose physics must settle alike on every system (`ascmearc_floors::regions`).
 #[test]
 fn a_voronoi_floor_s_terrain_is_unchanged() {
     check(

@@ -40,7 +40,7 @@
 //!    Then everything walkable is joined again without deep water (`rejoin`), so a path
 //!    between the stairs never needs a swim.
 //! 8. The stairs (up in a room at the high end, down on a free cell of another room among the
-//!    farthest third of the walk from it, `connect::farthest`), a few lights (the arrival room
+//!    farthest third of the walk from it, `search::farthest`), a few lights (the arrival room
 //!    always lit, candles by the altar, lamps over the central room), patrols, locked stores (the branch's key), and last the special rooms
 //!    (`special.rs`), as a floor of rooms does.
 //!
@@ -48,7 +48,6 @@
 //! [`MinsterParams`] (`content/generator.rs`, `data/generators.toml`): the flood and the ruin run
 //! from the branch's first minster floor to its last.
 
-use super::connect::{cheapest_path, farthest, flood, walks};
 use super::place::{self, Placing};
 use super::{Canvas, Needs, ruin, special, vault};
 use crate::content::{Flow, MinsterParams, ObjectId, StairsDir, TerrainId, Vault};
@@ -57,6 +56,7 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, farthest, flood, walks};
 
 /// The cloister walk's interior, columns and rows (odd, so its arcade has a pillar at each
 /// corner). The plan's other dimensions are [`MinsterParams`].
@@ -1205,7 +1205,7 @@ fn rejoin(canvas: &mut Canvas, plan: &Plan, stones: Stones) -> Option<()> {
 
 /// Up stairs in a room at the high end (among the highest third with free floor), down stairs
 /// (if needed) on a free cell of another room, among the farthest third of the walk from the `<`
-/// that such cells reach (`connect::walks`, `farthest`, as on a rooms floor). Returns the arrival
+/// that such cells reach (`search::walks`, `farthest`, as on a rooms floor). Returns the arrival
 /// room.
 fn place_stairs(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, needs: Needs) -> Option<usize> {
     let mut dry: Vec<usize> = (0..plan.rooms.len())

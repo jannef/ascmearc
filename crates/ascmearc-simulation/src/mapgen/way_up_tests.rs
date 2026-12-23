@@ -2,10 +2,10 @@
 //! Fyrdelf and the overworld. Its floors and their links, the staircase up that Fyrdelf 12 gains
 //! beside the drake's hoard (and no other floor does), and the content check on `below`.
 
-use super::connect::distances;
 use super::*;
 use crate::content::ContentFiles;
 use crate::test_support::CONTENT;
+use ascmearc_floors::search::distances;
 
 fn level(id: &str, seed: u64, from: Option<&str>) -> LevelTemplate {
     generate(&CONTENT, ("ascmearc", seed), id, from).expect("generates")

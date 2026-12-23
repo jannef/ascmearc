@@ -2,14 +2,15 @@
 //! (`rooms_tests.rs`) run on their own floors.
 
 use super::*;
-use crate::content::{Content, Loops};
+use crate::content::Content;
+use crate::geom::Dir;
 use crate::mapgen::Palette;
-use crate::mapgen::connect::longest_walk;
 use crate::test_support::CONTENT;
+use ascmearc_floors::search::{longest_walk, walks};
 
 /// Replays `opened` on `before`, the floor as it was before the loops, in order, and checks
 /// each: its cells were rock, and its two sides were at least `min_detour` percent of the floor's
-/// longest walk (`connect::longest_walk` from `up`) more apart on foot, by a true walk, than
+/// longest walk (`search::longest_walk` from `up`) more apart on foot, by a true walk, than
 /// through the opening.
 pub(in crate::mapgen) fn detours_hold(
     mut before: Canvas,
