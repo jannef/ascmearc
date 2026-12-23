@@ -30,7 +30,9 @@ fn moments() -> impl Iterator<Item = Moments> {
         Moments::HARM_DONE,
         Moments::HARM_TAKEN,
     ];
-    (Trigger::ALL.into_iter().map(Moments::on)).chain(own)
+    (Trigger::ALL.into_iter().map(Moments::on))
+        .filter(move |m| !own.contains(m))
+        .chain(own)
 }
 
 /// The player, asked for their powers at `moment` of an attack of `kind` made with what they hold.
@@ -58,13 +60,14 @@ fn ascetic() -> World {
 
 /// `w`'s player carries these uniques in this order, each worn or wielded in its slot.
 fn wears(w: &mut World, uniques: &[(&str, &str)]) {
+    let content = &w.content().clone();
     let mut me = w.edit_player();
-    let stacks = (uniques.iter()).map(|(_, id)| CONTENT.unique(id).expect(id).stack.clone());
-    (me.inventory).set_equipment(Default::default(), &CONTENT);
-    (me.inventory).set_stacks(stacks.collect::<Vec<Stack>>(), &CONTENT);
+    let stacks = (uniques.iter()).map(|(_, id)| content.unique(id).expect(id).stack.clone());
+    (me.inventory).set_equipment(Default::default(), content);
+    (me.inventory).set_stacks(stacks.collect::<Vec<Stack>>(), content);
     for (item, (slot, _)) in uniques.iter().enumerate() {
-        let slot = CONTENT.slot_id(slot).expect(slot);
-        me.inventory.put_on(&[slot], item, &CONTENT);
+        let slot = content.slot_id(slot).expect(slot);
+        me.inventory.put_on(&[slot], item, content);
     }
 }
 
@@ -118,7 +121,6 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         ("Negate", Moments::AVERT, any),
         ("Catch", Moments::AVERT, missile),
         ("Ring", Moments::LANDED, any),
-        ("Pain", Moments::LANDED, any),
         ("Scars", Moments::LANDED, any),
         ("Roar", Moments::on(Trigger::Kill), melee),
         ("Pickpocket", Moments::BEFORE_HARM, melee),
@@ -126,7 +128,6 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         ("Barbs", Moments::WOUND_TAKEN, melee),
         ("Halves", Moments::WOUND_TAKEN, any),
         ("Snatch", Moments::WOUND_DEALT, melee),
-        ("KnockAway", Moments::WOUND_DEALT, melee),
         ("Corrode", Moments::HARM_DONE, melee),
         ("Corrode", Moments::HARM_TAKEN, melee),
     ];
@@ -156,7 +157,7 @@ fn powers_act_by_kind_then_slot_however_the_gear_was_put_on() {
             .collect()
     };
     // The pudding corrodes after its own hit and after one on it.
-    let order = "Catch Ring Pain Scars snaffle fambles Halves Corrode Corrode";
+    let order = "Catch Ring Scars snaffle fambles Halves Corrode Corrode";
     let mut gear = GEAR;
     for _ in 0..gear.len() {
         gear.rotate_left(1);
@@ -236,4 +237,78 @@ fn a_power_of_the_data_acts_by_its_chance_from_a_stream_of_its_name() {
         w.state.player().effects.has(staggered)
     };
     at_the_edge(&w, "power/x_a/player", 30, staggers, (true, false));
+}
+
+#[test]
+fn powers_of_the_data_act_by_their_source_however_the_gear_was_put_on() {
+    let power = |id: &str| format!("powers = [{{ when = \"hit\", id = \"{id}\", {STAGGER} }}]\n");
+    let unique = |id: &str, object: &str| {
+        let head = format!("id = \"{id}\"\nname = \"X\"\nobject = \"{object}\"\naffixes = []\n");
+        format!("[[unique]]\n{head}phrase = \"x\"\n{}", power("x"))
+    };
+    let talent = "[[talent]]\nid = \"d\"\nname = \"X\"\ntree = \"class\"\ngranted = true\n\
+                  description = \"x\"\n";
+    let yard = scene("####\n#@.#\n####\n")
+        .file("data/talents/zz.toml", &format!("{talent}{}", power("x")))
+        .file("data/uniques/zz_a.toml", &unique("a", "dagger"))
+        .file("data/uniques/zz_b.toml", &unique("b", "banded_mail"))
+        .file("data/uniques/zz_c.toml", &unique("c", "leather_cap"))
+        .edit("data/creatures/kobold.toml", "id = \"kobold\"\n", &{
+            format!("id = \"kobold\"\n{}", power("x"))
+        });
+    let content = yard.content();
+    let mut gear = [("main_hand", "a"), ("body", "b"), ("head", "c")];
+    for _ in 0..gear.len() {
+        gear.rotate_left(1);
+        let mut w = World::new(content.clone(), "scene", None).expect("world");
+        w.player_mut().take_talent(&content, "d", None);
+        w.edit_player().creature = content.creature_id("kobold").expect("a kobold");
+        wears(&mut w, &gear);
+        let listed = asked(&w, Moments::on(Trigger::Hit), AttackKind::Melee);
+        let listed: Vec<String> = listed.iter().map(|p| format!("{p:?}")).collect();
+        let of = |id: &str| {
+            listed
+                .iter()
+                .position(|p| p.contains(&format!("\"{id}.x\"")))
+        };
+        let order = ["kobold", "d", "c", "b", "a"].map(|id| of(id).expect(id));
+        assert_eq!(order, [0, 1, 2, 3, 4], "{listed:#?}");
+    }
+}
+
+#[test]
+fn a_power_builds_a_resource_by_its_kind_of_attack_up_to_the_most() {
+    let stamina = CONTENT.resource_id("stamina").expect("stamina");
+    let mut w = world("ascetic");
+    w.player_takes("battle_rhythm", None);
+    let max = w.resource_max(w.state.player, stamina);
+    let (wounds, kill) = (Trigger::Wounds, Trigger::Kill);
+    for (held, moment, kind, after) in [
+        (0, wounds, AttackKind::Melee, 1),
+        (0, kill, AttackKind::Melee, 2),
+        (0, kill, AttackKind::Ranged, 0),
+        (max - 1, kill, AttackKind::Melee, max),
+    ] {
+        let set = |w: &mut World| w.player_mut().rare_mut().resources.set(stamina, held);
+        set(&mut w);
+        let on = situation(&w, Moments::on(moment), kind);
+        w.trigger(on, &mut Vec::new());
+        let pool = w.state.player().rare().resources.get(stamina);
+        assert_eq!(pool.map(|p| p.value), Some(after), "{moment:?} {kind:?}");
+    }
+}
+
+#[test]
+fn a_power_set_off_by_another_sets_off_no_more() {
+    let mut w = taught(&[("zz_1", "x_a", STAGGER)]);
+    let staggered = w.content().status_id("staggered").expect("staggered");
+    // As many powers deep: a blow's, one it set off, and one that set off.
+    for (deep, acts) in [(0, true), (1, true), (2, false)] {
+        w.edit_player().effects.remove(staggered);
+        w.blow.chain = deep;
+        let on = situation(&w, Moments::on(Trigger::Hit), AttackKind::Melee);
+        w.trigger(on, &mut Vec::new());
+        assert_eq!(w.state.player().effects.has(staggered), acts, "{deep}");
+        assert_eq!(w.blow.chain, deep);
+    }
 }

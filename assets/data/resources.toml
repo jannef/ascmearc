@@ -36,8 +36,7 @@
 #   everyone      every character holds it from creation, at its start (default false; on one
 #                 resource at most); creatures never do
 #   builds        what builds it up: [{ on = "kill", amount = 5 }]; events are
-#                 kill (a kill credited to the holder), hit (a blow of theirs hits), melee_hit
-#                 (a melee blow of theirs hits), melee_kill (a melee blow of theirs kills),
+#                 kill (a kill credited to the holder), hit (a blow of theirs hits),
 #                 critical (a blow of theirs is a critical), and struck (they are hit)
 #
 # The numbers are the progression design's first guesses (§4.18).

@@ -33,7 +33,9 @@
 #                 that rolls an attack on the actor, a bolt, a ray, or a touch, misses by its
 #                 Shield: what it holds counts), both_hands_hit (both blows of a
 #                 two-weapon attack hit one foe, which lives), approaches (a hostile steps up
-#                 beside the actor: its missile weapon or what it has ready to throw counts)
+#                 beside the actor: its missile weapon or what it has ready to throw counts),
+#                 wounds, wounded (a blow, shot, or throw of the actor's, or on it, does harm
+#                 and leaves the one hit alive)
 #     how         the kinds of attack it works in: melee, ranged, thrown, spell, or a list (any)
 #     chance      in a hundred (100)
 #     effect      by `kind`, with only its own fields:
@@ -53,6 +55,10 @@
 #                                 caster from the actor's cell, as the caster cast it (its own
 #                                 attack roll, no mana spent again), at most `per_turn` times a
 #                                 turn of the actor's; a reflected spell is never reflected again
+#                 resource        `amount` (`critical` for a critical) of `resource`
+#                                 (resources.toml), if the actor holds it, up to its most
+#                 disarm          `difficulty`: knocks the weapon from the player's main hand
+#                                 unless a Dexterity check holds it; a creature's, on the player
 #   [weapon_ability.effect]   what a switch or an active does, by `kind`, with only its own fields:
 #                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
 #                                 gatekeeper, or flurry (a second blow of bare hands, as the

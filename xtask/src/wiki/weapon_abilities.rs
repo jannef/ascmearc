@@ -156,8 +156,13 @@ fn power_fires(p: &PowerDef) -> String {
     fires
 }
 
+/// A power of the data whole: when it works, how often, and what it does.
+pub(super) fn written_power(content: &Content, p: &PowerDef) -> String {
+    format!("when {}: {}", power_fires(p), power_does(content, p))
+}
+
 /// What a power of the data does, exactly.
-fn power_does(content: &Content, p: &PowerDef) -> String {
+pub(super) fn power_does(content: &Content, p: &PowerDef) -> String {
     let defending = p.when.iter().any(Trigger::defending);
     match p.effect {
         PowerDoes::Status {
@@ -200,6 +205,19 @@ fn power_does(content: &Content, p: &PowerDef) -> String {
                                  without"
                 .into()
         }
+        PowerDoes::Resource {
+            resource,
+            amount,
+            critical,
+        } => {
+            let name = content.resource(resource).name.to_lowercase();
+            let critical = critical.map_or_else(String::new, |n| format!(", {n} for a critical"));
+            format!("{amount} {name}{critical}, up to your most")
+        }
+        PowerDoes::Disarm { difficulty } => format!(
+            "the weapon in the player's main hand is knocked onto a cell beside them, unless a \
+             Dexterity check against {difficulty} holds it"
+        ),
         PowerDoes::ReflectSpell { per_turn } => {
             let times = if per_turn == 1 {
                 "once".to_string()

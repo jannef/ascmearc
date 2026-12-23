@@ -3,6 +3,7 @@
 use super::aura::touch_key;
 use super::burst::BurstSpec;
 use super::parsed::{Parsed, read_rows};
+use super::power::PowerSpec;
 use super::table::Ref;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
@@ -132,6 +133,8 @@ impl Content {
                     .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
                 attacks.push(attack);
             }
+            let powers = PowerSpec::all(std::mem::take(&mut spec.powers), &spec.id)
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let mut attacks = attacks.into_iter();
             let mut attack = attacks.next();
             let mut more_attacks: Vec<_> = attacks.collect();
@@ -211,6 +214,7 @@ impl Content {
                 stats,
                 attack,
                 more_attacks,
+                powers,
                 breath,
                 gaze,
                 burst,

@@ -36,8 +36,8 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 - `World::mark_weapon`: the one hook of weapon marks. A level's roll on a weapon skill goes
   through `World::roll_skill`, the regular skills' one path.
 - `World::attack_price`: an attack's price, fixed as the attack begins.
-- `World::trigger`: the one place a fighter is asked for its powers and they act, weapon abilities
-  among them; their order is stated in `combat/powers.rs`.
+- `World::trigger`: the one place a fighter is asked for its powers and they act, those the
+  data writes (`content/power.rs`) among them; their order is stated in `combat/powers.rs`.
   `World::ability_switches` is the one reader of the switch abilities.
 - `World::spend_actions`: where `per_action` statuses ease, called where each action's price
   is paid.

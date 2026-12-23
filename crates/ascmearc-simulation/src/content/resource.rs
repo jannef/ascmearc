@@ -32,11 +32,6 @@ pub enum Build {
     Kill,
     /// A blow of the holder's hit (any attack: melee, a shot, a throw, a bash, a kick).
     Hit,
-    /// A melee blow of the holder's hit (raised beside `Hit`; Battle rhythm's).
-    MeleeHit,
-    /// A melee blow of the holder's killed its target (raised at the blow's kill point, beside
-    /// `dies`' `Kill`; a wound bleeding it to death later does not count).
-    MeleeKill,
     /// A blow of the holder's was a critical.
     Critical,
     /// The holder was hit by a blow: any that hit, even one their armour soaked or they
@@ -46,22 +41,13 @@ pub enum Build {
 
 impl Build {
     /// Every event, in the order the wiki lists them.
-    pub const ALL: [Build; 6] = [
-        Build::Kill,
-        Build::Hit,
-        Build::MeleeHit,
-        Build::MeleeKill,
-        Build::Critical,
-        Build::Struck,
-    ];
+    pub const ALL: [Build; 4] = [Build::Kill, Build::Hit, Build::Critical, Build::Struck];
 
-    /// Its id in data: `melee_hit`.
+    /// Its id in data: `struck`.
     pub const fn id(self) -> &'static str {
         match self {
             Build::Kill => "kill",
             Build::Hit => "hit",
-            Build::MeleeHit => "melee_hit",
-            Build::MeleeKill => "melee_kill",
             Build::Critical => "critical",
             Build::Struck => "struck",
         }
@@ -72,8 +58,6 @@ impl Build {
         match self {
             Build::Kill => "a kill",
             Build::Hit => "a hit",
-            Build::MeleeHit => "a melee hit",
-            Build::MeleeKill => "a kill in melee",
             Build::Critical => "a critical",
             Build::Struck => "being hit",
         }

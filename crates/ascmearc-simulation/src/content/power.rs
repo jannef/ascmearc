@@ -10,12 +10,16 @@
 //! effect = { kind = "status", status = "staggered" }   # [`PowerDoes`]
 //! ```
 //!
+//! A creature type, a talent, and a unique item hold a list of them (`[[creature.powers]]`,
+//! `[[talent.powers]]`, `[[unique.powers]]`), each with an `id` where there are two or more: a
+//! power is named by its owner's id and its own (`battle_rhythm.kill`), or by its owner's alone.
+//!
 //! One that can never come to anything is refused: a moment no attack of its `how` has, or one
 //! its effect finds nothing to work on.
 
 use super::de::{self, OneOrMany};
 use super::table::Ref;
-use super::{DamageTypeDef, DamageTypeId, StatusDef, StatusId};
+use super::{DamageTypeDef, DamageTypeId, ResourceDef, ResourceId, StatusDef, StatusId};
 use crate::action::AttackKind;
 use crate::dice::Dice;
 use crate::ident::Ident;
@@ -72,13 +76,17 @@ pub enum Trigger {
     SpellBlocked,
     /// Both blows of the actor's two-weapon attack hit the same target, which lives.
     BothHandsHit,
-    /// A hostile steps up beside the actor.
+    /// A hostile steps up beside the actor, which has something ready to shoot or throw.
     Approaches,
+    /// A blow, shot, or throw does the actor harm and leaves it alive.
+    Wounded,
+    /// A blow, shot, or throw of the actor's does harm and leaves the target alive.
+    Wounds,
 }
 
 impl Trigger {
     /// Every trigger, in the wiki's order.
-    pub const ALL: [Trigger; 12] = [
+    pub const ALL: [Trigger; 14] = [
         Trigger::Hit,
         Trigger::Critical,
         Trigger::BigHit,
@@ -91,6 +99,8 @@ impl Trigger {
         Trigger::SpellBlocked,
         Trigger::BothHandsHit,
         Trigger::Approaches,
+        Trigger::Wounded,
+        Trigger::Wounds,
     ];
 
     /// When it fires, in words (the wiki).
@@ -108,6 +118,8 @@ impl Trigger {
             Trigger::SpellBlocked => "a spell's attack on you misses by your Shield",
             Trigger::BothHandsHit => "both blows of your two-weapon attack hit, and the foe lives",
             Trigger::Approaches => "a hostile steps up beside you",
+            Trigger::Wounded => "a blow, shot, or throw does you harm",
+            Trigger::Wounds => "a blow, shot, or throw of yours does harm and leaves the foe alive",
         }
     }
 
@@ -122,6 +134,7 @@ impl Trigger {
                 | Trigger::Dodged
                 | Trigger::SpellBlocked
                 | Trigger::Approaches
+                | Trigger::Wounded
         )
     }
 
@@ -129,7 +142,9 @@ impl Trigger {
     const fn ways(self) -> Ways {
         match self {
             Trigger::Hit | Trigger::Critical | Trigger::SneakAttack | Trigger::Struck => Ways::ANY,
-            Trigger::BigHit | Trigger::Kill => Ways::MELEE.and(Ways::MISSILE),
+            Trigger::BigHit | Trigger::Kill | Trigger::Wounded | Trigger::Wounds => {
+                Ways::MELEE.and(Ways::MISSILE)
+            }
             Trigger::Parried | Trigger::Blocked | Trigger::Dodged | Trigger::BothHandsHit => {
                 Ways::MELEE
             }
@@ -227,6 +242,16 @@ pub enum PowerDoes {
     /// it, at most `per_turn` times a turn of the actor's; a reflected spell is never reflected
     /// again (`world/combat/reflect.rs`).
     ReflectSpell { per_turn: u8 },
+    /// `amount` (`critical`, if the attack was one) of a resource the actor holds, up to its most.
+    Resource {
+        #[serde(deserialize_with = "Ref::<ResourceDef>::read")]
+        resource: ResourceId,
+        amount: u16,
+        critical: Option<u16>,
+    },
+    /// The weapon in the player's main hand, if they are the other end, is knocked away unless a
+    /// Dexterity check against `difficulty` holds it (`world/combat/knock_away.rs`).
+    Disarm { difficulty: i32 },
 }
 
 impl PowerDoes {
@@ -237,6 +262,8 @@ impl PowerDoes {
             PowerDoes::ExtraDamage { .. } => 1,
             PowerDoes::FreeShot {} => 2,
             PowerDoes::ReflectSpell { .. } => 3,
+            PowerDoes::Resource { .. } => 4,
+            PowerDoes::Disarm { .. } => 5,
         }
     }
 
@@ -250,7 +277,8 @@ impl PowerDoes {
                 return Some("a `per_turn` of 0 turns nothing back");
             }
             PowerDoes::Status { on, .. } => on == On::Target,
-            PowerDoes::ExtraDamage { .. } => true,
+            PowerDoes::ExtraDamage { .. } | PowerDoes::Disarm { .. } => true,
+            PowerDoes::Resource { .. } => false,
             PowerDoes::FreeShot {} => {
                 return (when != Trigger::Approaches)
                     .then_some("a `free_shot` fires on `approaches`");
@@ -278,9 +306,11 @@ pub struct PowerDef {
     pub effect: PowerDoes,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct PowerSpec {
+pub struct PowerSpec {
+    /// Its own name, among its owner's.
+    id: Option<String>,
     when: OneOrMany<Trigger>,
     how: Option<OneOrMany<AttackKind>>,
     #[serde(default = "de::n_u8::<100>")]
@@ -289,7 +319,20 @@ pub(super) struct PowerSpec {
 }
 
 impl PowerSpec {
-    /// The power named `id`, unless it can never come to anything.
+    /// The powers of the owner `id`, unless two have one name.
+    pub(super) fn all(specs: Vec<Self>, id: &str) -> Result<Vec<PowerDef>, String> {
+        let mut all: Vec<PowerDef> = Vec::new();
+        for spec in specs {
+            let power = spec.resolve(id)?;
+            if all.iter().any(|p| p.id == power.id) {
+                return Err(format!("two powers are named `{}`", &*power.id));
+            }
+            all.push(power);
+        }
+        Ok(all)
+    }
+
+    /// The power, its owner's `id` in its name, unless it can never come to anything.
     pub(super) fn resolve(self, id: &str) -> Result<PowerDef, String> {
         let how = self.how.map_or(Ways::ANY, |how| {
             let kinds = how.as_slice().iter();
@@ -324,12 +367,54 @@ impl PowerSpec {
         ) {
             return Err("a `status` effect has a `severity` or `turns`, not both".into());
         }
+        if matches!(self.effect, PowerDoes::Resource { amount: 0, .. }) {
+            return Err("it never works: a `resource` effect's `amount` is 1 or more".into());
+        }
+        let id = match self.id {
+            Some(own) => Ident::new(&format!("{id}.{own}")),
+            None => Ident::new(id),
+        };
         Ok(PowerDef {
-            id: Ident::new(id),
+            id,
             when,
             how,
             chance: self.chance,
             effect: self.effect,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::test_support::scene;
+
+    #[test]
+    fn an_owners_powers_are_named_after_it_and_no_two_alike() {
+        let load = |powers: &str| {
+            let of = format!("id = \"kobold\"\npowers = [{powers}]\n");
+            let hall = scene("###\n#@#\n###\n");
+            let hall = hall.edit("data/creatures/kobold.toml", "id = \"kobold\"\n", &of);
+            hall.load().map(|content| {
+                let kobold = content.creature_id("kobold").expect("a kobold");
+                let powers = content.creature(kobold).powers.iter();
+                powers.map(|p| p.id.to_string()).collect::<Vec<_>>()
+            })
+        };
+        let power = |id: &str, amount: u16| {
+            format!(
+                "{{ {id}when = \"hit\", effect = {{ kind = \"resource\", resource = \"stamina\", \
+                 amount = {amount} }} }}"
+            )
+        };
+        let (own, plain) = (power("id = \"x\", ", 1), power("", 1));
+        let named = load(&format!("{own}, {plain}")).expect("loads");
+        assert_eq!(named, ["kobold.x", "kobold"]);
+        for (powers, why) in [
+            (format!("{plain}, {plain}"), "two powers are named `kobold`"),
+            (power("", 0), "`amount` is 1 or more"),
+        ] {
+            let e = load(&powers).expect_err(&powers).to_string();
+            assert!(e.contains(why), "{e}");
+        }
     }
 }
