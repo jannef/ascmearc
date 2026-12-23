@@ -3,7 +3,7 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelKind, SURFACE};
-use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
+use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT};
 use crate::fov::radius2;
 use crate::light::Light;
 use crate::perception::Emitter;
@@ -306,7 +306,7 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
     // 18:04 and is 6° down about 18:28. 08:00 is day; skip to noon, the dusk at 18:15, and night.
     for (skip, radius) in [
         (Duration::hours(4), SIGHT_DAY),
-        (Duration::minutes(6 * 60 + 15), SIGHT_TWILIGHT),
+        (Duration::minutes(6 * 60 + 15), 5),
         (Duration::hours(4), SIGHT_NIGHT),
     ] {
         world.apply(&Action::SkipTime(skip));

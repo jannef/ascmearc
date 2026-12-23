@@ -34,10 +34,11 @@ the wild, the more you meet.
 ## Sight by daylight and moonlight
 
 Sight on the overworld is plain [line of sight](sight.md#line-of-sight) within a radius. The radius
-depends on the time of day, at night on the moon, and on the [weather](weather.md): rain shortens
+depends on how high the sun is, at night on the moon, and on the [weather](weather.md): rain shortens
 it, and clouds dim the moon. [Light](light.md#what-light-is), your eyes' threshold, and
 [darkvision](vision.md#the-four-types) play no part. Mountain ranges and dense forest block sight;
-ordinary forest does not.
+ordinary forest does not. A gift that changes your sight by day or by night passes from the one to
+the other bit by bit through dusk and dawn.
 
 {{#include generated/overworld-sight.md}}
 
