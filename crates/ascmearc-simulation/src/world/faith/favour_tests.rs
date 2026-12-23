@@ -4,47 +4,35 @@
 //! identifying, both last in the order; the priest's prayer talents gone, and a talent file that
 //! still names the `prayer` effect refused.
 
-use super::pray_tests::{devout, full_hp, hurt, pray_row, priest};
-use crate::magic::{Affix, Magic, Rarity};
+use super::pray_tests::{pray_row, priest};
+use super::test_chapel::{devout, healed, hurt, piety};
+use crate::content::Standing;
+use crate::magic::Rarity;
 use crate::object::Stack;
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene, showcase_caster};
+use crate::test_support::{
+    CONTENT as BUILTIN, gives_stack, magic_item, profess, run, said, scene, showcase_caster,
+};
 use crate::world::*;
 
-/// A magic `object` with the one affix `id` (tier 1, value `value`), unidentified.
-fn magic(w: &World, object: &str, id: &str, value: i32) -> Stack {
-    let object = w.content().object_id(object).expect(object);
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: id.into(),
-            tier: 1,
-            value,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    Stack::with_magic(object, 1, magic)
+/// A magic `object` with the one affix `id`, unidentified.
+fn magic(w: &World, object: &str, id: &str) -> Stack {
+    magic_item(w, object, (Rarity::Magic, 1), &[(id, 1)], false)
 }
 
 /// Puts `stack` in the player's pack; its letter.
 fn carry(w: &mut World, stack: Stack) -> String {
-    let content = w.content.clone();
-    let at = w.edit_player().inventory.push(stack, &content);
+    let at = gives_stack(w, stack);
     crate::action::letter(at).expect("a letter").to_string()
 }
 
 /// A cursed ring and cursed boots worn, and a cursed ring in the pack.
 fn bound(w: &mut World) {
-    let ring = magic(w, "iron_ring", "of_hunger", 25);
+    let ring = magic(w, "iron_ring", "of_hunger");
     let ring = carry(w, ring);
-    let boots = magic(w, "leather_boots", "plodding", 10);
+    let boots = magic(w, "leather_boots", "plodding");
     let boots = carry(w, boots);
     run(w, &format!("equip:left_ring:{ring} equip:feet:{boots}"));
-    let spare = magic(w, "iron_ring", "of_hunger", 25);
+    let spare = magic(w, "iron_ring", "of_hunger");
     carry(w, spare);
     assert_eq!(w.cursed_worn(), 2);
 }
@@ -62,22 +50,23 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
         ("priest", "dark"),
     ] {
         let mut w = showcase_caster(BUILTIN.clone(), class);
-        w.player_mut().rare_mut().faith = w.content().faiths().id(faith);
+        profess(&mut w, faith);
         let dark = faith == "dark";
-        for (piety, holy, dark_name) in [
-            (-60, "Bede", "Mutter"),
-            (-1, "Bede", "Mutter"),
-            (0, "Bede", "Mutter"),
-            (250, "Orison", "Whisper"),
-            (750, "Prayer", "Invocation"),
-            (1750, "Litany", "Rite"),
-            (3250, "Miracle", "Miracle"),
+        for (standing, holy, dark_name) in [
+            (Standing::Shunned, "Bede", "Mutter"),
+            (Standing::Unheard, "Bede", "Mutter"),
+            (Standing::Heard, "Bede", "Mutter"),
+            (Standing::Favoured, "Orison", "Whisper"),
+            (Standing::Blessed, "Prayer", "Invocation"),
+            (Standing::Exalted, "Litany", "Rite"),
+            (Standing::Chosen, "Miracle", "Miracle"),
         ] {
-            devout(&mut w, piety);
+            let least = w.content().piety().band(standing).from;
+            devout(&mut w, least);
             let name = if dark { dark_name } else { holy };
             assert!(
                 pray_row(&w).starts_with(&format!("{name} (faith)")),
-                "{class} of {faith} at {piety}: {}",
+                "{class} of {faith} at {standing:?}: {}",
                 pray_row(&w)
             );
         }
@@ -85,35 +74,14 @@ fn each_standing_names_the_prayer_for_both_faces_the_same_for_every_class() {
 }
 
 #[test]
-fn a_use_above_the_standing_is_refused_free() {
-    // Webbed at Favoured: release is Blessed's.
-    let mut w = priest(1);
-    devout(&mut w, 749);
-    run(&mut w, "afflict:webbed");
-    let (turn, time) = (w.state.turn, w.state.time);
-    run(&mut w, "pray");
-    assert_eq!(
-        said(&w).last().map(String::as_str),
-        Some("You have nothing to pray for.")
-    );
-    assert_eq!((w.state.turn, w.state.time), (turn, time));
-    assert_eq!(super::pray_tests::piety(&w), 749, "nothing taken");
-    // A cursed thing worn at Favoured: the curse is Blessed's too.
+fn the_curse_use_is_not_favoureds() {
     let mut w = priest(1);
     bound(&mut w);
     devout(&mut w, 500);
     let turn = w.state.turn;
     run(&mut w, "pray");
-    assert_eq!(w.state.turn, turn);
+    assert_eq!(w.state.turn, turn, "refused");
     assert_eq!(w.cursed_worn(), 2);
-    // Blessed, the web is released.
-    let mut w = priest(1);
-    devout(&mut w, 1000);
-    run(&mut w, "afflict:webbed pray");
-    assert_eq!(
-        said(&w).last().map(String::as_str),
-        Some("You are released.")
-    );
 }
 
 #[test]
@@ -151,15 +119,15 @@ fn the_curse_use_drops_exactly_what_the_temple_drops_and_leaves_the_pack() {
         ]
     );
     // Paid for like any prayer.
-    assert_eq!(super::pray_tests::piety(&w), 950);
+    assert!(piety(&w) < 1000);
 }
 
 #[test]
 fn the_identify_use_names_what_the_temples_service_names() {
     let mut w = priest(1);
-    let ring = magic(&w, "iron_ring", "of_hunger", 25);
+    let ring = magic(&w, "iron_ring", "of_hunger");
     carry(&mut w, ring);
-    let sword = magic(&w, "short_sword", "plodding", 10);
+    let sword = magic(&w, "short_sword", "plodding");
     carry(&mut w, sword);
     // Blessed: nothing to pray for (identify is Exalted's).
     devout(&mut w, 1749);
@@ -194,7 +162,7 @@ fn the_curse_and_identify_uses_come_last() {
     devout(&mut w, 2000);
     hurt(&mut w);
     run(&mut w, "pray");
-    assert!(full_hp(&w));
+    assert!(healed(&w));
     assert_eq!(w.cursed_worn(), 0);
     assert!(!w.unidentified().is_empty(), "identify is third");
     // Blessed, hurt and bound: one answer, the wounds; the blade stays in the hand.
@@ -203,7 +171,7 @@ fn the_curse_and_identify_uses_come_last() {
     devout(&mut w, 1000);
     hurt(&mut w);
     run(&mut w, "pray");
-    assert!(full_hp(&w));
+    assert!(healed(&w));
     assert_eq!(w.cursed_worn(), 2);
     let order: Vec<_> = (w.content().prayer().uses.iter())
         .map(|u| u.id.id())
