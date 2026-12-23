@@ -5,6 +5,7 @@ https://github.com/jannef/ascmearc
 This product includes the following crates of Ascmearc:
 
     ascmearc-fi
+    ascmearc-floors
     ascmearc-lang
     ascmearc-music
     ascmearc-score

@@ -11,7 +11,7 @@
 //! its cell, and its route. The cell is one a creature may stand on
 //! ([`LevelTemplate::free_for`]), outside a sanctuary or a teeming den (its sleepers come on top,
 //! `den.rs`), and at least [`AWAY`] steps on foot from every staircase (the player arrives
-//! on one; [`super::connect::walks`]: eight ways round walls, through doors and secret doors, so
+//! on one; [`ascmearc_floors::search::walks`]: eight ways round walls, through doors and secret doors, so
 //! a creature behind a wall near a stair is not near it); the route is a short out-and-back walk
 //! over cells as free (no door, no trap), else
 //! the creature keeps a post. A unique type comes once a run: not
@@ -28,7 +28,6 @@
 //! `route` (a walk is drawn regardless, so the stream is the same), and the first placed carries
 //! its `carry` ([`leave_unborne`] lays it down when no one was).
 
-use super::connect::{band, walks};
 use super::place::Thing;
 use super::{Visit, out_and_back};
 use crate::content::danger::{self, Spawning};
@@ -39,9 +38,10 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::add_to_pile;
 use crate::rng::Rng;
+use ascmearc_floors::search::{band, walks};
 use std::collections::BTreeSet;
 
-/// The fewest steps on foot ([`super::connect::walks`]) between a staircase and a creature
+/// The fewest steps on foot ([`ascmearc_floors::search::walks`]) between a staircase and a creature
 /// of the initial population.
 pub const AWAY: u32 = 8;
 

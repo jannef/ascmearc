@@ -27,7 +27,6 @@
 //! glade and ruins.
 
 use super::super::CARDINALS;
-use super::super::connect::{flood, pieces, spread};
 use super::fields::Fields;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
@@ -35,6 +34,7 @@ use super::reach;
 use crate::content::Fen;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::{flood, pieces, spread};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 

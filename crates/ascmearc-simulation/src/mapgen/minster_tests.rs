@@ -9,6 +9,7 @@ use super::*;
 use crate::content::ContentFiles;
 use crate::mapgen::shallows::laid;
 use crate::test_support::any_way;
+use ascmearc_floors::search;
 use proptest::prelude::*;
 use std::sync::{Arc, LazyLock};
 
@@ -31,7 +32,7 @@ fn stairs(level: &LevelTemplate, dir: StairsDir) -> Option<Pos> {
 /// Steps from `from` over walkable cells and doors (never deep water), 4-connected.
 fn reached(level: &LevelTemplate, from: Pos) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
-    connect::flood(w, h, [from], |p| any_way(level, p))
+    search::flood(w, h, [from], |p| any_way(level, p))
 }
 
 #[test]

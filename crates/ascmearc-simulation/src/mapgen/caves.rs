@@ -9,12 +9,12 @@
 //!
 //! [`open`] is the last attempt's floor, whatever the generator.
 
-use super::connect::distances;
 use super::stairs::Given;
 use super::{Canvas, Needs, growth, out_and_back, special, voronoi};
 use crate::content::CavesParams;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
+use ascmearc_floors::search::distances;
 
 // The tunables are [`CavesParams`] (`content/generator.rs`, `data/generators.toml`).
 

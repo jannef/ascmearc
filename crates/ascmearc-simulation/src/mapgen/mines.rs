@@ -40,7 +40,6 @@
 //!
 //! Everything but the site draws from the level's map stream.
 
-use super::connect::{cheapest_path, distances, flood};
 use super::site::MineFloor;
 use super::{CARDINALS, Canvas, Needs, growth, place, shop, special, vault};
 use crate::content::{MinesParams, ObjectId, StairsDir, TerrainId};
@@ -49,6 +48,7 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, distances, flood};
 
 /// A worked chamber: its interior (inclusive) and its one way in, with the way out of it.
 #[derive(Clone, Copy, Debug)]

@@ -20,9 +20,9 @@
 //! deterministic.
 
 use super::Canvas;
-use super::connect::pieces;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::pieces;
 use std::collections::VecDeque;
 
 /// What a room of the graph is.

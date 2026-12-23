@@ -8,12 +8,12 @@
 //! From each of its doors a track, one cell of dirt road, runs to the nearest road by the cheapest
 //! way, as the steading's does. The square's record is the town's (`world/levels/surface.rs`).
 
-use super::super::connect::cheapest_path;
 use super::Setting;
 use super::land::Land;
 use super::ports::Port;
 use crate::content::Vault;
 use crate::geom::Pos;
+use ascmearc_floors::search::cheapest_path;
 
 /// Sites and stamps each of `vaults` in the square (module docs), the town's square lying one
 /// step of `toward` (each of x and y -1, 0, or 1) from it.

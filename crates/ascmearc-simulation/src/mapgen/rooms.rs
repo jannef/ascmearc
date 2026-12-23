@@ -22,17 +22,18 @@
 //! A room with a seal gate in its door or a seal-stone in it is never locked, special, or a
 //! shop.
 
-use super::connect::{band, cheapest_path, cheapest_path_out, flood, longest_walk, walks};
 use super::graph::{Bounds, Plan};
-use super::loops::{self, Opening};
+use super::loops;
 use super::seals::{self, Ask};
 use super::{CARDINALS, Canvas, Needs, shop, special};
-use crate::content::{Loops, ObjectId};
+use crate::content::ObjectId;
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
+use ascmearc_floors::loops::{Loops, Opening};
+use ascmearc_floors::search::{band, cheapest_path, cheapest_path_out, flood, longest_walk, walks};
 use std::collections::BTreeMap;
 
 /// A room with its walls.

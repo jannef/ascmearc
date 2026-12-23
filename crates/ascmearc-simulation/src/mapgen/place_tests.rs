@@ -6,6 +6,7 @@ use super::connect;
 use super::place::{Placing, blocking, cuts};
 use super::*;
 use crate::test_support::CONTENT;
+use ascmearc_floors::search;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
 
@@ -85,7 +86,7 @@ fn floor(plan: &Plan) -> impl Fn(Pos) -> bool + '_ {
 /// The walking distance from `a` to `b` on `plan`.
 fn steps(plan: &Plan, a: Pos, b: Pos) -> u32 {
     let (w, h) = plan.size();
-    connect::distances(w, h, [a], |p| plan.passable(p))[b]
+    search::distances(w, h, [a], |p| plan.passable(p))[b]
 }
 
 /// Checks that `at` is nudged to a cell that cuts nothing, and that no cell the plan allows
@@ -168,7 +169,7 @@ fn the_way_without_a_key_is_kept() {
     ]);
     let at = Pos::new(4, 3);
     let (w, h) = plan.size();
-    let without = connect::flood(w, h, [plan.find('<')], |p| p != at && plan.passable(p));
+    let without = search::flood(w, h, [plan.find('<')], |p| p != at && plan.passable(p));
     assert!(
         without[plan.find('>')],
         "the `>` is still reached through the lock"
@@ -246,8 +247,8 @@ fn cuts_by_floods(plan: &Plan, p: Pos) -> bool {
     }
     let (w, h) = plan.size();
     let lost = |way: &dyn Fn(Pos) -> bool| {
-        let before = connect::flood(w, h, [from], way);
-        let after = connect::flood(w, h, [from], |q| q != p && way(q));
+        let before = search::flood(w, h, [from], way);
+        let after = search::flood(w, h, [from], |q| q != p && way(q));
         plan.cells().any(|q| q != p && before[q] && !after[q])
     };
     lost(&|q| plan.passable(q)) || (plan.has_locks() && lost(&|q| plan.unlocked(q)))

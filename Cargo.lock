@@ -271,6 +271,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascmearc-floors"
+version = "0.29.0"
+dependencies = [
+ "ascmearc-floors",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ascmearc-host"
 version = "0.29.0"
 dependencies = [
@@ -379,6 +388,7 @@ dependencies = [
 name = "ascmearc-simulation"
 version = "0.29.0"
 dependencies = [
+ "ascmearc-floors",
  "ascmearc-lang",
  "flate2",
  "insta",

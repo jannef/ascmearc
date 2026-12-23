@@ -8,12 +8,12 @@
 //! hedges, and crosses a line square on, where it must. Laid `Fixed` with the other courses,
 //! before the rim is sealed; it draws nothing.
 
-use super::super::connect::cheapest_path;
 use super::farm::Blocks;
 use super::land::{Claim, Land};
 use super::ports::{Port, PortKind};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::cheapest_path;
 
 /// How far a lane runs straight in from its port, square to the side.
 const STUB: i32 = 2;
