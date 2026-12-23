@@ -1,10 +1,11 @@
 # Blessing's (the priest's spell): ten minutes of a god's favour, blows truer and the will firmer.
-# Up to three degrees: the caster's Presence lengthens it (a degree is ten minutes; spells.toml).
+# Up to five degrees: the caster's Presence and the spell's value lengthen it (a degree is ten
+# minutes; spells.toml).
 [[status]]
 id = "blessed"
 name = "Blessed"
 seen = "blessed"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 600
 combat = { to_hit = 1 }

@@ -4,7 +4,7 @@
 id = "transfixed"
 name = "Transfixed"
 seen = "transfixed"
-max = 4
+max = 6
 stacking = "refresh"
 eases = 12
 cost = 200

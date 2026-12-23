@@ -1,10 +1,10 @@
 # Glamour's: Barkskin's cousin for the arcane, a seeming to one side of where one stands. Up to
-# three degrees, a minute each.
+# five degrees, a minute each.
 [[status]]
 id = "glamoured"
 name = "Glamoured"
 seen = "glamoured"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 60
 combat = { dodge = 3 }

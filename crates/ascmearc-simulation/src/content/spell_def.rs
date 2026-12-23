@@ -1177,6 +1177,21 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         )?,
         None => super::Ranks::default(),
     };
+    if let (Some((status, base)), Some(_)) = (effect.laid(), status_degrees) {
+        let status = content.status(status);
+        let ladder = grows.degrees.as_ref();
+        let grown = (ladder.and_then(|l| l.value(l.rung_at(HIGH_SCORE - 1))))
+            .and_then(RungValue::number)
+            .unwrap_or(i32::from(base));
+        let most = grown + ranks.at_value(u8::MAX).degrees;
+        if most > i32::from(status.max) {
+            return Err(format!(
+                "it lays {most} degrees at value 100, and `{}` holds {} (its `max`): the points \
+                 past it give nothing",
+                status.id, status.max
+            ));
+        }
+    }
     let look = look(spec.cast, shape, radius, damage_type, content)?;
     let look = SpellLook {
         noun: look.noun.unwrap_or_else(|| spec.name.to_lowercase()),
@@ -1227,10 +1242,14 @@ struct Bases {
     degrees: bool,
 }
 
+/// The score from which a caster's own stat may pass what a spell's status holds: below it, every
+/// degree its ladder and its value give is one the status takes (#4168).
+const HIGH_SCORE: i32 = 18;
+
 /// `[spell.grows]` checked against the spell's `bases` (the spell scaling design §6.3): a
 /// ladder only for a dimension the spell has (another would never be read), and a jump count
-/// in whole numbers. Nothing reads how much a rung does (decision 16); casting clamps reach to
-/// the engine's limits (`world/magic/spell_rung.rs`).
+/// in whole numbers. Nothing reads how much a rung does (decision 16) but a status's `max`
+/// ([`HIGH_SCORE`]); casting clamps reach to the engine's limits (`world/magic/spell_rung.rs`).
 fn grows(spec: GrowsSpec, bases: &Bases) -> Result<Grows, String> {
     let ladder = |name: &str, text: Option<String>, has: bool, unit: Unit, why: &str| {
         let Some(text) = text else {
@@ -2098,7 +2117,7 @@ damage = "2d6"
     }
 
     /// The spell scaling design §6.3: a ladder only for a dimension the spell has, its stat
-    /// known, its scores rising. Nothing reads how much a rung does (decision 16).
+    /// known, its scores rising, and no degree below [`HIGH_SCORE`] past its status's `max`.
     #[test]
     fn ladders_are_checked_against_the_base_and_the_engine() {
         let spell = |body: &str, grows: &str| {

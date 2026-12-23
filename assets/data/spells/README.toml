@@ -176,7 +176,9 @@
 #                 (only on a spell with a `range` or a `length`; casting still holds reach to 20)
 #     radius      cells wider on a burst's radius (a `burst` only; held to the table's length)
 #     degrees     degrees longer a buff's or a hex's status, minutes longer a summon's or a
-#                 charm's stay (only with a status or minutes; the status's `max` still holds)
+#                 charm's stay (only with a status or minutes; the status's `max` still holds,
+#                 so a spell whose ladder below a score of 18 and whose points together pass it
+#                 is refused)
 #     mana_off    percent off the spell's mana, with the talents' percents (`mana_off = 10`)
 #     time_off    percent off the casting time (`time_off = 50`: half the time; never more than
 #                 nine tenths off in all)

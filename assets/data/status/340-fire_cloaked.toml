@@ -1,10 +1,11 @@
-# Fire cloak's: flames that burn whoever strikes the wearer, and show them to everyone. Up to
-# three degrees: the caster's Presence lengthens it (a degree is a minute; spells.toml).
+# Fire cloak's: flames that burn whoever strikes the wearer, and show them to everyone. Up to five
+# degrees: the caster's Presence and the spell's value lengthen it (a degree is a minute;
+# spells.toml).
 [[status]]
 id = "fire_cloaked"
 name = "Fire-cloaked"
 seen = "cloaked in flame"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 60
 light = "ember"

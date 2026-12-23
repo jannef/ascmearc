@@ -4,7 +4,7 @@
 id = "lit"
 name = "Lit"
 seen = "glowing"
-max = 3
+max = 5
 stacking = "refresh"
 eases = 1800
 light = "spell_light"
