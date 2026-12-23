@@ -152,6 +152,7 @@ impl World {
         }
         // The companion's grade follows its master's level (`companion.rs`).
         self.grow_companion();
+        self.pace_keepers();
         self.settle_due();
     }
 

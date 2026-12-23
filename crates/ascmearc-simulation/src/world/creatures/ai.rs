@@ -622,16 +622,20 @@ impl World {
 
     /// Which cells creature `id` keeps out of on the current level: a creature hostile to the
     /// player does not step into a special room whose effect it shuns (a sanctuary) from outside
-    /// it; one already inside may move about in it, and leave.
+    /// it; one already inside may move about in it, and leave. A shopkeeper keeps out of every
+    /// place but its own (its town's chunk on the walk).
     pub(in crate::world) fn shuns(&self, id: ActorId) -> impl Fn(Pos) -> bool + '_ {
         let level = self.state.current();
         let hostile = self.stance(id, self.state.player) == Stance::Hostile;
-        let inside = (self.state.actors.get(&id)).and_then(|me| level.room_at(me.pos));
+        let me = self.state.actors.get(&id);
+        let inside = me.and_then(|me| level.room_at(me.pos));
+        let home = (me.filter(|me| me.is(Trait::Shopkeeper))).map(|me| level.record_at(me.pos).id);
         move |p: Pos| {
-            hostile
-                && level.room_at(p).is_some_and(|room| {
-                    inside != Some(room) && self.content.room_effect(room.effect).shunned
-                })
+            home.is_some_and(|home| level.record_at(p).id != home)
+                || hostile
+                    && level.room_at(p).is_some_and(|room| {
+                        inside != Some(room) && self.content.room_effect(room.effect).shunned
+                    })
         }
     }
 

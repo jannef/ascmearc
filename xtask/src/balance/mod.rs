@@ -18,6 +18,7 @@ mod folk;
 mod growth;
 mod hunger;
 mod items;
+mod keeper;
 mod leaves;
 mod loot;
 mod noise;
@@ -77,6 +78,7 @@ struct Expected {
 fn all() -> Vec<Probe> {
     let mut all = stealth::probes();
     all.extend(fight::probes());
+    all.extend(keeper::probes());
     all.extend(chase::probes());
     all.extend(swim::probes());
     all.extend(hunger::probes());

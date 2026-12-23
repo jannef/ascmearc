@@ -954,6 +954,9 @@ touch = { text = "{subject:Ela} tulvii kammoa.", of = "49884d" }
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
 
+[deep_gnome_trader.throw]
+verb = { text = "viskaa", of = "29f535" }
+
 [deer.attack.0]
 verb = { text = "potkaisee", of = "32934e" }
 you = { text = "potkaiset", of = "1c13d9" }
@@ -1184,6 +1187,9 @@ message = { text = "Sitkeää ja hapanta, ja se maistuu hämähäkiltä.", of = 
 
 [duergar_thane.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
+
+[duergar_trader.throw]
+verb = { text = "viskaa", of = "29f535" }
 
 [duergar_veteran.on_eat]
 message = { text = "Sitkeää ja hapanta kuin vanha nahka.", of = "2609a0" }
@@ -2637,6 +2643,9 @@ you = { text = "pusket", of = "ff430f" }
 
 [sheep.on_eat]
 message = { text = "Lampaanlihaa, raakana. Se täyttää vatsan.", of = "fbfb28" }
+
+[shopkeeper.throw]
+verb = { text = "viskaa", of = "29f535" }
 
 [skeletal_rat.attack.0]
 verb = { text = "puree", of = "bd3846" }
