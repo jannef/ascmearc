@@ -635,9 +635,9 @@ impl Gameplay<'_> {
     }
 }
 
-/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming the
-/// readied missile weapon, as `f` would, so captures show the targeting line; (`--look X,Y`) in
-/// look mode with the cursor there.
+/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming what is
+/// ready, as `t` would (a shot of nothing, with nothing ready), so captures show the targeting
+/// line; (`--look X,Y`) in look mode with the cursor there.
 pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputMode> {
     let game = game?;
     if let Some(at) = args.look {
@@ -645,7 +645,8 @@ pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputM
     }
     args.fire.then(|| {
         let view = game.world.perception();
-        InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()))
+        let kind = AimKind::readied(&view).unwrap_or(AimKind::Fire);
+        InputMode::Aim(Aim::start(kind, &view, &LastTarget::default()))
     })
 }
 

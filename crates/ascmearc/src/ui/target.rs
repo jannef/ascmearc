@@ -132,6 +132,17 @@ pub(super) fn in_view<'a>(view: &'a PerceptionView<'_>) -> Vec<&'a SeenActor> {
 }
 
 impl AimKind {
+    /// What `t` aims: the wand, rod, missile weapon or throw the player has ready, if any.
+    pub fn readied(view: &PerceptionView<'_>) -> Option<Self> {
+        if let Some(item) = view.ready_wand().or(view.ready_rod()) {
+            Some(AimKind::Zap(item))
+        } else if view.ready_to_fire().is_some() {
+            Some(AimKind::Fire)
+        } else {
+            view.ready_to_throw().map(AimKind::Throw)
+        }
+    }
+
     /// The play command a prompt names beside Enter as looser: the key that starts the aim (`t`
     /// for a shot, a throw, a zap, `r` for a scroll, `a` for an ability).
     pub fn confirm(self) -> KeyCommand {

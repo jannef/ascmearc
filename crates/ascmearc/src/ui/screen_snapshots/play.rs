@@ -262,7 +262,7 @@ fn look_modes_tab_goes_to_creatures_then_places() {
             other => panic!("{keys}: {other:?}"),
         }
     };
-    let [near, next, dagger] = [Pos::new(60, 1), Pos::new(77, 19), Pos::new(38, 10)];
+    let [near, next, dagger] = [Pos::new(52, 1), Pos::new(77, 19), Pos::new(38, 10)];
     assert_eq!(at("l Tab"), near);
     assert_eq!(at("l Tab Tab"), next);
     assert_eq!(at("l Tab Tab Tab Tab Tab"), dagger);
@@ -275,7 +275,8 @@ fn look_modes_tab_goes_to_creatures_then_places() {
 }
 
 /// The panel beside the cursor, in the smallest window: a creature, a thing, a cell remembered
-/// and one unknown, and at each edge of the screen, where it stays whole and off the cursor.
+/// and one unknown, and at each edge of the screen, where it stays whole, off the cursor, and off the line
+/// from the player.
 #[test]
 fn the_look_panel_as_text() {
     let small = Case {
@@ -332,7 +333,7 @@ fn hall_content() -> Arc<Content> {
     }
     map[10][40] = '@';
     map[10][38] = 'd';
-    for (x, y) in [(60, 1), (1, 10), (78, 5), (77, 19)] {
+    for (x, y) in [(52, 1), (1, 10), (78, 5), (77, 19)] {
         map[y][x] = 'g';
     }
     let map: Vec<String> = map.into_iter().map(String::from_iter).collect();

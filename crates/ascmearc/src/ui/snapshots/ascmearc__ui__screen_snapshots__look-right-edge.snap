@@ -4,12 +4,9 @@ expression: shown
 ---
  Looking: Tab or direction keys move, Enter walks there, Esc or l to stop.
 
-
-
-
-
                                        ┌────────────────────────────────────┐
-                                       │ A big goblin (hostile, unhurt),    │ g
+                                       │ A big goblin (hostile, unhurt),    │
                                        │ wielding a club, wearing a leather │
                                        │ cap, on stone floor.               │
                                        └────────────────────────────────────┘
+                                                                              g

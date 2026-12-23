@@ -25,9 +25,12 @@ use ascmearc_simulation::magic::Numbers;
 use ascmearc_simulation::object::Stack;
 use ascmearc_simulation::perception::{BelowView, CellView, PerceptionView, SeenActor};
 use ascmearc_simulation::world::ActorId;
+use std::cmp::Ordering;
 
 /// The widest the panel gets: beside a cursor in the middle of 80 columns.
 const PANEL_W: i32 = 38;
+/// The least room the side away from the player needs, or the panel goes to the other side.
+const PANEL_ROOM: i32 = 24;
 
 /// Cursor colors: dark glyph on a warm highlight, so it reads on any terrain and under any light.
 pub const CURSOR_FG: Rgb = Rgb::new(0x14, 0x12, 0x10);
@@ -42,8 +45,8 @@ fn about(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Vec<String> {
 }
 
 /// Draws the panel that tells what is on the cell `p`, shown at console cell `at` of the map's
-/// `area`, beside it: on the side away from the player, whence a line of fire comes, where it
-/// has room, and its first line level with the cell where the screen's edge lets it.
+/// `area`, beside it and level with it, on the side away from the player, whence a line of fire
+/// comes. With no room there it stands on their side, above or below that line.
 pub(super) fn draw_panel(
     console: &mut Console,
     area: Rect2,
@@ -52,20 +55,33 @@ pub(super) fn draw_panel(
     p: Pos,
     blood: bool,
 ) {
-    let (left, right) = (at.0 - 1 - area.x, area.x + area.w - at.0 - 2);
-    let width = PANEL_W.min(left.max(right));
+    let me = view.viewer();
+    let room = |right| match right {
+        true => area.x + area.w - at.0 - 2,
+        false => at.0 - 1 - area.x,
+    };
+    let away = p.x >= me.x;
+    let beyond = room(away) >= PANEL_ROOM.min(room(!away));
+    let on_right = away == beyond;
+    let width = PANEL_W.min(room(on_right));
+    if width < 5 || area.h < 3 {
+        return;
+    }
     let lines: Vec<String> = (about(view, p, blood).iter())
         .flat_map(|text| wrap_hard(text, width - 4))
-        .take((area.h - 2).max(0) as usize)
+        .take((area.h - 2) as usize)
         .collect();
     let widest = lines.iter().map(|l| l.chars().count()).max();
     let (w, h) = (widest.unwrap_or(0) as i32 + 4, lines.len() as i32 + 2);
-    let on_right = match p.x >= view.viewer().x {
-        true => right >= w,
-        false => left < w,
-    };
     let x = if on_right { at.0 + 2 } else { at.0 - 1 - w };
-    let y = (at.1 - 1).clamp(area.y, area.y + area.h - h);
+    let last = area.y + area.h - h;
+    let y = match me.y.cmp(&p.y) {
+        _ if beyond => at.1 - 1,
+        Ordering::Less => at.1 + 1,
+        Ordering::Equal if at.1 < last => at.1 + 1,
+        Ordering::Equal | Ordering::Greater => at.1 - h,
+    };
+    let y = y.clamp(area.y, last);
     console.frame(x, y, w, h, TEXT_DIM, PANEL_BG);
     for (row, line) in (y + 1..).zip(&lines) {
         console.print(x + 2, row, line, TEXT);
