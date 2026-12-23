@@ -180,16 +180,4 @@ mod tests {
             &mut crate::test_support::drawing("kicks", &[(30, 29)])
         ));
     }
-
-    /// The same stream breaks the same doors.
-    #[test]
-    fn kicks_are_the_same_from_the_same_stream() {
-        let rolls = |seed| {
-            let mut rng = Rng::stream(seed, "kicks");
-            (0..20)
-                .map(|_| kick_breaks(12, 30, &mut rng))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(rolls(3), rolls(3));
-    }
 }

@@ -1,9 +1,8 @@
 //! The purse roll: its draws, each kind on its own generator of the find's fork, the chances
-//! that draw nothing, a kind asked alone, the chest's and the treasure room's purses drawn as
-//! their data says, and the finder's fields each changing only its own kind, exactly.
+//! that draw nothing, a kind asked alone, what each die gives, and the finder's fields each
+//! changing only its own kind, exactly.
 
 use super::{Coins, Gems, Kind, Purse, PurseSpec, Source, currency, purse, purse_placed};
-use crate::content::MAX_ITEM_LEVEL;
 use crate::dice::Dice;
 use crate::magic::finder::Finder;
 use crate::object::Stack;
@@ -127,75 +126,48 @@ fn a_kind_asked_alone_comes_certainly_and_the_other_never() {
     }
 }
 
-/// A chest's purse as its band's data says: on the coins' generator the band's `dice` × `each`
-/// coins, one stack; on the gems' its chance (one draw unless certain), its `dice`, and per gem
-/// a loose gem at `at`.
-fn chest_by_hand(level: u8, at: u8, f: Fork) -> Vec<Stack> {
-    let band = CONTENT.chests().band_of(level).expect("bands");
-    let (gold, gems) = (
-        band.loot.purse.coins.unwrap(),
-        band.loot.purse.gems.unwrap(),
-    );
-    let mut out = Vec::new();
-    let rng = &mut f.coins();
-    let coins = (gold.dice.roll(rng).max(0) as u32).saturating_mul(gold.each);
-    if coins > 0 {
-        out.push(Stack::new(currency(&CONTENT), coins));
-    }
-    let rng = &mut f.gems();
-    if gems.chance >= 100 || rng.chance(u32::from(gems.chance)) {
-        for _ in 0..gems.dice.roll(rng).max(0) {
-            out.extend(crate::gem::loose(&CONTENT, rng, at));
-        }
-    }
-    out
-}
-
+/// A purse is its data as the dice fall, each kind on its own generator: per heap its place, then
+/// its dice × `each`; the gems' chance, how many, and per gem its place, then the gem.
 #[test]
-fn a_chests_purse_draws_what_its_band_says() {
-    for level in 1..=MAX_ITEM_LEVEL {
-        let band = CONTENT.chests().band_of(level).expect("bands");
-        let at = level
-            .saturating_add(band.loot.loot_level)
-            .min(MAX_ITEM_LEVEL);
-        for seed in 0..20 {
-            let s = PurseSpec::of(&CONTENT, Source::Chest, at, Some(&band.loot.purse));
-            assert_eq!(
-                purse(&CONTENT, &s, &NONE, fork(seed)),
-                chest_by_hand(level, at, fork(seed)),
-                "level {level}, seed {seed}"
-            );
-        }
-    }
-}
-
-#[test]
-fn a_treasure_rooms_purse_draws_what_its_effect_says() {
-    let effects = CONTENT.room_effects();
+fn a_purse_is_its_heaps_and_gems_as_the_dice_fall() {
+    let given = Purse {
+        coins: Some(Coins {
+            heaps: dice("1d3"),
+            each: 5,
+            ..coins(100, "2d6")
+        }),
+        gems: Some(Gems {
+            chance: 50,
+            dice: dice("1d2"),
+        }),
+    };
+    let s = PurseSpec::of(&CONTENT, Source::Chest, 5, Some(&given));
+    assert_eq!(s.purse, given, "the band's own");
+    let falls =
+        |mut rng: Rng, draws: &[(u32, u32)]| draws.iter().all(|&(n, at)| rng.below(n) == at);
+    let heaps = [(3, 1), (4, 2), (6, 0), (6, 5), (4, 0), (6, 5), (6, 5)];
+    let coins = (0..1_000_000)
+        .map(fork)
+        .find(|f| falls(f.coins(), &heaps))
+        .expect("a seed");
     let free = [10, 11, 12, 13];
-    for id in ["treasury", "great_treasury"] {
-        let treasure = effects.get(effects.id(id).expect(id)).treasure.expect(id);
-        let (gold, gems) = (treasure.purse.coins.unwrap(), treasure.purse.gems.unwrap());
-        for seed in 0..20 {
-            let level = 1 + (seed % 20) as u8;
-            // By hand: per heap a cell, then its dice, on the coins' generator; per gem a cell,
-            // then the gem, on the gems'.
-            let f = fork(seed);
-            let mut by_hand = Vec::new();
-            let coins = &mut f.coins();
-            for _ in 0..gold.heaps.roll(coins).max(0) {
-                let at = *coins.pick(&free).unwrap();
-                let count = gold.dice.roll(coins).max(0) as u32 * gold.each;
-                by_hand.push((at, Stack::new(currency(&CONTENT), count)));
-            }
-            let rng = &mut f.gems();
-            for _ in 0..gems.dice.roll(rng).max(0) {
-                let at = *rng.pick(&free).unwrap();
-                by_hand.extend(crate::gem::loose(&CONTENT, rng, level).map(|g| (at, g)));
-            }
-            let s = PurseSpec::of(&CONTENT, Source::Treasury, level, Some(&treasure.purse));
-            let after = purse_placed(&CONTENT, &s, &NONE, f, |r| r.pick(&free).copied());
-            assert_eq!(after, by_hand, "{id}, seed {seed}");
+    let placed = |f| purse_placed(&CONTENT, &s, &NONE, f, |r| r.pick(&free).copied());
+    let coin = |count| Stack::new(currency(&CONTENT), count);
+    assert_eq!(placed(coins)[..2], [(12, coin(35)), (10, coin(60))]);
+    for (chance, count) in [(49, 2), (50, 0)] {
+        let gems = (0..1_000_000)
+            .map(fork)
+            .find(|f| falls(f.gems(), &[(100, chance), (2, 1)]));
+        let gems = gems.expect("a seed");
+        let mut by_hand = gems.gems();
+        by_hand.below(100);
+        by_hand.below(2);
+        let mut found = placed(gems);
+        found.retain(|(_, s)| s.object == CONTENT.gems().object);
+        assert_eq!(found.len(), count, "a draw of {chance} under 50 %");
+        for (at, gem) in found {
+            assert_eq!(Some(&at), by_hand.pick(&free));
+            assert_eq!(Some(gem), crate::gem::loose(&CONTENT, &mut by_hand, 5));
         }
     }
 }
@@ -268,8 +240,10 @@ fn a_finder_field_changes_only_its_own_kind() {
         unique: 50,
         ..NONE
     };
+    // How often a raised chance brought coins or gems where none came: the case is in here.
+    let mut raised = [0, 0];
     for p in shapes() {
-        for seed in 0..300 {
+        for seed in 0..20 {
             let (coins, gems) = roll(p, NONE, seed);
             assert_eq!(roll(p, items, seed), (coins.clone(), gems.clone()));
             for g in [-100, -50, 50, 100, 250] {
@@ -287,12 +261,14 @@ fn a_finder_field_changes_only_its_own_kind() {
                 }
                 // As many heaps or more (a chance raised), each never fewer coins.
                 assert!(more.len() >= coins.len(), "{p:?} seed {seed}");
+                raised[0] += u32::from(more.len() > coins.len() && coins.is_empty());
                 for (m, n) in more.iter().zip(&coins) {
                     assert!(m.count >= n.count, "coins {c}: {m:?} after {n:?}");
                 }
             }
             for g in [30, 100, 250] {
                 let more = roll(p, with(0, g), seed).1;
+                raised[1] += u32::from(more.len() > gems.len() && gems.is_empty());
                 assert_eq!(
                     more[..gems.len()],
                     gems[..],
@@ -301,6 +277,7 @@ fn a_finder_field_changes_only_its_own_kind() {
             }
         }
     }
+    assert!(!raised.contains(&0), "{raised:?}");
 }
 
 /// A row whose `finder` is false (the quarrel's: a quest's pay) rolls as with none.

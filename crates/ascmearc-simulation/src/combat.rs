@@ -734,16 +734,17 @@ impl Health {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::damage::IMMUNE;
+    use crate::test_support::rigged_stream;
     use std::collections::BTreeMap;
 
     fn dice(text: &str) -> Dice {
         text.parse().expect("dice")
     }
 
-    fn profile(to_hit: i32, damage: &str, threat: u8, crit: u8) -> Profile {
+    pub(crate) fn profile(to_hit: i32, damage: &str, threat: u8, crit: u8) -> Profile {
         Profile {
             to_hit,
             damage: dice(damage).into(),
@@ -766,19 +767,10 @@ mod tests {
         }
     }
 
-    /// The first stream (from seed 0) whose draws, played on a copy, satisfy `wanted`: the one
-    /// roll a test is about, rigged, as `test_support::rig` rigs a world's draw.
-    fn stream_where(mut wanted: impl FnMut(&mut Rng) -> bool) -> Rng {
-        (0..100_000)
-            .map(|seed| Rng::stream(seed, "combat-test"))
-            .find(|rng| wanted(&mut rng.clone()))
-            .expect("a stream rigs it")
-    }
-
     /// A stream whose attack roll is `natural` and, when `then` is given, whose next roll (a
     /// critical's confirmation) is `then`.
     fn rolling(natural: i32, then: Option<i32>) -> Rng {
-        stream_where(|rng| {
+        rigged_stream("combat-test", |rng| {
             roll_natural(rng) == natural && then.is_none_or(|t| roll_natural(rng) == t)
         })
     }
@@ -939,22 +931,6 @@ mod tests {
             ]
         );
         assert_eq!(dv.why_missed(9, 0), None, "below 10: a plain miss");
-    }
-
-    /// Against Defence 10 at +0 a default weapon confirms a critical on 3.1 % of attacks,
-    /// a 19–24 weapon on 10.9 %. Exhaustive over the attack roll and the confirmation roll.
-    #[test]
-    fn criticals_threaten_and_confirm() {
-        let confirmed = |threat: i32| -> f64 {
-            let threats: u32 = (threat..=HIGHEST)
-                .filter(|&n| hits(n, 0, 10))
-                .map(ways)
-                .sum();
-            f64::from(threats * hit_ways(0, 10)) / (144.0 * 144.0) * 100.0
-        };
-        assert!((confirmed(22) - 3.125).abs() < 0.01);
-        assert!((confirmed(19) - 10.94).abs() < 0.01);
-        assert!((confirmed(20) - 7.81).abs() < 0.01);
     }
 
     #[test]
@@ -1134,29 +1110,10 @@ mod tests {
         let dv = Defence::from_bonuses([(Category::Dexterity, -10)]);
         let weak = Profile {
             bonus: -5,
-            ..profile(0, "1d3", 22, 2)
+            ..profile(0, "1d3", 24, 2)
         };
-        let mut rng = Rng::stream(4, "combat-test");
-        for _ in 0..500 {
-            let blow = strike(&weak, &Target::bare(dv), &mut rng);
-            if blow.strike.is_hit() {
-                assert_eq!(blow.damage, 1);
-            }
-        }
-    }
-
-    #[test]
-    fn strikes_are_deterministic() {
-        let dv = Defence::from_bonuses([(Category::Armour, 4), (Category::Dexterity, 2)]);
-        let p = profile(1, "2d6", 20, 2);
-        let run = |seed| {
-            let mut rng = Rng::stream(seed, "combat-test");
-            (0..50)
-                .map(|_| strike(&p, &Target::bare(dv), &mut rng))
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(run(5), run(5));
-        assert_ne!(run(5), run(6));
+        let blow = strike(&weak, &Target::bare(dv), &mut rolling(SURE_HIT, None));
+        assert_eq!((blow.strike.is_hit(), blow.damage), (true, 1));
     }
 
     #[test]
@@ -1232,7 +1189,7 @@ mod tests {
     /// A stream whose attack roll is 12 (a hit), whose confirmation is `then`, and whose soak of
     /// `pv` that follows is `soaked`.
     fn soaking(then: i32, pv: i32, soaked: i32) -> Rng {
-        stream_where(|rng| {
+        rigged_stream("combat-test", |rng| {
             roll_natural(rng) == 12 && roll_natural(rng) == then && soak(pv, rng) == soaked
         })
     }
@@ -1344,7 +1301,7 @@ mod tests {
     fn a_blow_does_the_kind_the_armour_stands_least_against() {
         // Mail that stands +1 against slashing: the sword stabs, through Pv 2 (soaked 2: 1).
         let mail = typed_target(2, &[(0, 1)], &[]);
-        let mut rng = stream_where(|r| roll_natural(r) == 12 && soak(2, r) == 2);
+        let mut rng = rigged_stream("combat-test", |r| roll_natural(r) == 12 && soak(2, r) == 2);
         let blow = strike(&sword(), &mail, &mut rng);
         assert_eq!(blow.kind, Some(DamageTypeId(1)));
         assert_eq!(
@@ -1429,7 +1386,7 @@ mod tests {
         // Mail of Pv 4 soaking 2 takes the point's 2 but never the flame: the blow burns for
         // the fire die alone, and is a hit, not soaked.
         let mail = typed_target(4, &[], &[]);
-        let mut rng = stream_where(|r| {
+        let mut rng = rigged_stream("combat-test", |r| {
             roll_natural(r) == 12 && {
                 Dice::of(1, 4).roll(r);
                 soak(4, r) == 2

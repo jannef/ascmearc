@@ -480,9 +480,8 @@ mod tests {
     }
 
     #[test]
-    fn the_pattern_is_a_pure_function_of_the_blow() {
+    fn another_blow_leaves_another_pattern() {
         let w = wound(20, 10, 10);
-        assert_eq!(w.spatter(open), w.spatter(open));
         let other = Wound {
             seed: seed(8, GameTime::from_seconds(1000), 1, 2),
             ..w

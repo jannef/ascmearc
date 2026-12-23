@@ -130,6 +130,7 @@ pub const CONTEST_WAYS: u32 = 144 * 144;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::drawing;
 
     /// 2d12 + 0 against 13: 78 of 144; every point of modifier is a point of difficulty.
     #[test]
@@ -186,16 +187,16 @@ mod tests {
         assert_eq!([-3, 0, 4, 5, 14].map(|m| steps(m, 5)), [0, 0, 0, 1, 2]);
     }
 
-    /// One check is two draws, the same as an attack roll, made on the natural roll the ways
-    /// count: so it is made as often as its ways say.
+    /// A check is an attack roll's two draws, 12 or 13 here, and a contest the other side's two
+    /// first: each made where the margin is 0, and not one below.
     #[test]
-    fn a_check_is_an_attack_rolls_two_draws() {
-        for seed in 0..50 {
-            let mut a = Rng::stream(seed, "check-test");
-            let mut b = a.clone();
-            let natural = combat::roll_natural(&mut b);
-            assert_eq!(check(&mut a, 1, 15), makes(natural, 1, 15), "seed {seed}");
-            assert_eq!(a, b);
+    fn a_check_and_a_contest_are_attack_rolls_two_draws_a_side() {
+        for (die, made) in [(6, true), (5, false)] {
+            let mine = [(12, 5), (12, die)];
+            let rng = &mut drawing("check-test", &mine);
+            assert_eq!(check(rng, 1, 14), made, "a check, {die}");
+            let rng = &mut drawing("check-test", &[&[(12, 4), (12, 6)], &mine[..]].concat());
+            assert_eq!(contest(rng, 1, 2), made, "a contest, {die}");
         }
     }
 
@@ -223,24 +224,6 @@ mod tests {
         assert_eq!(contest_ways(-50, 50), 0);
         assert_eq!(contest_ways(50, -50), CONTEST_WAYS);
         assert_eq!(contest_ways(0, 22), 1);
-    }
-
-    /// Four draws: the other side's natural roll, then the check's against it: so it is won as
-    /// often as its ways say.
-    #[test]
-    fn a_contest_is_a_check_against_the_other_sides_roll() {
-        for seed in 0..50 {
-            let mut a = Rng::stream(seed, "check-test");
-            let mut b = a.clone();
-            let theirs = combat::roll_natural(&mut b);
-            let mine = combat::roll_natural(&mut b);
-            assert_eq!(
-                contest(&mut a, 1, 2),
-                makes(mine, 1, theirs + 2),
-                "seed {seed}"
-            );
-            assert_eq!(a, b);
-        }
     }
 
     #[test]

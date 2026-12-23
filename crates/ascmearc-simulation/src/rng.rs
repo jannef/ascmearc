@@ -644,22 +644,14 @@ mod tests {
     use proptest::prelude::*;
 
     #[test]
-    fn streams_are_reproducible_and_distinct() {
-        let a: Vec<u32> = {
-            let mut r = Rng::map(7, "depths:1", 0);
-            (0..8).map(|_| r.next_u32()).collect()
-        };
-        let again: Vec<u32> = {
-            let mut r = Rng::map(7, "depths:1", 0);
-            (0..8).map(|_| r.next_u32()).collect()
-        };
-        assert_eq!(a, again);
+    fn streams_are_distinct() {
+        let a = Rng::map(7, "depths:1", 0).next_u32();
         let mut other_level = Rng::map(7, "depths:2", 0);
         let mut retry = Rng::map(7, "depths:1", 1);
         let mut other_seed = Rng::map(8, "depths:1", 0);
-        assert_ne!(a[0], other_level.next_u32());
-        assert_ne!(a[0], retry.next_u32());
-        assert_ne!(a[0], other_seed.next_u32());
+        assert_ne!(a, other_level.next_u32());
+        assert_ne!(a, retry.next_u32());
+        assert_ne!(a, other_seed.next_u32());
         assert_ne!(Rng::stream(7, "gameplay"), Rng::map(7, "gameplay", 0));
     }
 

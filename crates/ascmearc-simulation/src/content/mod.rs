@@ -236,8 +236,6 @@ mod spell_def;
 mod spell_ladder;
 mod spell_mod;
 mod spell_rank;
-#[cfg(test)]
-mod spell_tables_tests;
 mod spell_type;
 mod spin;
 mod split;

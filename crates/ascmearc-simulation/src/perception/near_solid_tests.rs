@@ -2,33 +2,16 @@
 //! cells of it; one further off, or one seen, does not. So too the air a fire not seen sends
 //! into sight (`hidden_air`).
 
-use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
 use crate::test_support::scene;
-use crate::world::World;
-use std::sync::Arc;
 
 /// A lit room under three rows of wall: the first is seen (wall completion), the second lies two
 /// cells from the room's floor, the third three.
-const LEVEL: &str = "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-#######\n#######\n#######\n#.....#\n#..@..#\n#######\n'''\n\
-[legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\".\" = { terrain = \"floor\" }\n";
-
-/// The hall's world, with `legend` lines after its own.
-fn hall(legend: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", &format!("{LEVEL}{legend}"));
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"H\"\nstart_level = \"hall\"\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content loads"));
-    World::new(content, "hall", Some(1)).expect("world")
-}
+const HALL: &str = "#######\n#######\n#######\n#.....#\n#..@..#\n#######";
 
 #[test]
 fn solid_cells_not_seen_within_two_of_seen_floor_shade_it() {
-    let world = hall("");
+    let world = scene(HALL).world();
     let view = world.perception();
     let near_solid = view.near_solid();
     let near = |x, y| near_solid.contains(&Pos::new(x, y));
@@ -49,7 +32,7 @@ fn a_tree_not_seen_shades_no_more_than_one_seen() {
     // The rows over the room are trees, each solid and opaque, each standing on its ground: an
     // object in the open shades nothing in sight, so it shades nothing out of sight either, or the
     // shade under a tree would go as the tree comes into view.
-    let world = hall("\"#\" = \"tree\"\n");
+    let world = scene(HALL).legend('#', "terrain = \"tree\"").world();
     let view = world.perception();
     assert!(!view.is_visible(Pos::new(2, 1)), "the second row is unseen");
     assert!(!view.near_solid().contains(&Pos::new(2, 1)));

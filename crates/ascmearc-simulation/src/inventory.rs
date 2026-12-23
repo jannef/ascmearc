@@ -123,13 +123,11 @@ impl Inventory {
     }
 
     /// Adds `stack`: it joins a stack of the same object if it stacks
-    /// ([`object::add_to_inventory`]), else goes last. Where it is now.
+    /// ([`object::add_to_inventory`]), else goes last. Where it is now. Only
+    /// stacks of the same magic join, so the sum of what is worn holds.
     pub fn add(&mut self, stack: Stack, content: &Content) -> usize {
         let at = object::add_to_inventory_at(&mut self.stacks, stack, content);
         self.weigh(content);
-        if self.equipment.holds(at) {
-            self.sum_worn(content);
-        }
         at
     }
 

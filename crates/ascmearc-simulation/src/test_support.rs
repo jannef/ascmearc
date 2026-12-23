@@ -81,6 +81,20 @@ pub(crate) fn builtin() -> Arc<Content> {
     CONTENT.clone()
 }
 
+/// The built-in content with `mods`, each its id and its files, laid over in order at version
+/// 1.0.0.
+pub(crate) fn with_mods(mods: &[(&str, Vec<(String, String)>)]) -> Arc<Content> {
+    let mut files = ContentFiles::builtin();
+    for (id, own) in mods {
+        let stamp = crate::content::ModStamp {
+            id: (*id).into(),
+            version: "1.0.0".into(),
+        };
+        files.overlay(stamp, own.iter().map(|(p, t)| (p.as_str(), t.as_str())));
+    }
+    Arc::new(Content::load(&files).expect("the mods load"))
+}
+
 /// The built-in content without the exploding item level (`[item] explode = 0` in
 /// `data/loot_sources.toml`), loaded once: for a test of what a find is made of at a
 /// stated item level (`magic/loot.rs`'s steps 1 to 10), which the roll would otherwise raise

@@ -548,37 +548,4 @@ mod tests {
             "a node period of 0 stands still"
         );
     }
-
-    /// The built-in sky's events, a line per day with any, and their counts: `ASCMEARC_FROM`
-    /// (a year, default 1444) for `ASCMEARC_YEARS` (default 10) years. `cargo test --release -p
-    /// ascmearc-simulation --lib print_sky_events -- --ignored --nocapture`.
-    #[test]
-    #[ignore]
-    fn print_sky_events() {
-        let content = crate::test_support::builtin();
-        let sky = content.sky();
-        let var = |name: &str, default: u64| {
-            std::env::var(name)
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(default)
-        };
-        let (from, years) = (var("ASCMEARC_FROM", 1444), var("ASCMEARC_YEARS", 10));
-        let mut counts: std::collections::BTreeMap<String, u32> = Default::default();
-        for day in 0..years * 360 {
-            let t = GameTime::from_seconds((from - 1) * YEAR + day * DAY);
-            let events = on_day(t, sky);
-            if events.is_empty() {
-                continue;
-            }
-            println!("{t}: {events:?}");
-            for e in events {
-                let key = format!("{e:?}");
-                *counts.entry(key).or_default() += 1;
-            }
-        }
-        for (k, n) in counts {
-            println!("{n:5} {k}");
-        }
-    }
 }

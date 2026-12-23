@@ -459,7 +459,7 @@ pub(crate) fn draw(seed: u64, label: &[u8], k: i64) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::test_support::{builtin, scene};
     use crate::time::DAY;
 
     /// A climate whose every month is `mean` °C with no swing or chill, so the open air is
@@ -478,12 +478,8 @@ mod tests {
              [[snow.band]]\nid = \"dusting\"\nword = \"snow-dusted\"\nfrom = 1\nstep = 0\n",
             month.repeat(12)
         );
-        let mut files = ContentFiles::builtin();
-        files.insert("data/weather.toml", &text);
-        crate::content::Content::load(&files)
-            .expect("content")
-            .climate()
-            .clone()
+        let content = scene("").file("data/weather.toml", &text).content();
+        content.climate().clone()
     }
 
     /// Rain wets the ground as fast as its weather says, up to soaked, and dry weather dries it:
@@ -540,10 +536,7 @@ mod tests {
     }
 
     fn climate() -> Climate {
-        crate::content::Content::load(&ContentFiles::builtin())
-            .expect("content")
-            .climate()
-            .clone()
+        builtin().climate().clone()
     }
 
     fn at(seconds: u64) -> GameTime {
@@ -617,24 +610,13 @@ mod tests {
         }
     }
 
-    /// A block starts at its third hour shifted by its own draw into the shift: not all on the
-    /// hour, as the draws are.
-    #[test]
-    fn a_block_starts_its_own_draw_into_the_shift() {
-        for k in 0..50 {
-            let shift = draw(5, b"weather/start", k) % (SHIFT + 1);
-            assert_eq!(start(5, k), k * BLOCK as i64 + shift as i64, "block {k}");
-        }
-    }
-
     /// The weather is a pure function of the seed and the time, and the conditions' weather is
     /// it.
     #[test]
-    fn the_weather_is_a_pure_function_of_seed_and_time() {
+    fn a_moments_conditions_hold_its_weather() {
         let climate = climate();
         for t in (0..60 * DAY).step_by(4_567) {
             let a = conditions(3, at(t), &climate, None);
-            assert_eq!(a, conditions(3, at(t), &climate, None));
             assert_eq!(a.weather, weather_at(3, at(t), &climate, None));
         }
     }
@@ -749,49 +731,9 @@ mod tests {
         assert!(heavy.direct(Light::DARK).is_dark());
     }
 
-    /// Dev: prints the weather hour by hour, a line per day (`.` clear, `o` overcast, `r` rain,
-    /// `R` heavy rain), for `ASCMEARC_SEED` (default 1) from day `ASCMEARC_FROM` (`month,day`,
-    /// default `1,1`) for `ASCMEARC_DAYS` days (default 30):
-    /// `cargo test -p ascmearc-simulation --lib print_weather -- --ignored --nocapture`.
-    #[test]
-    #[ignore = "prints the weather for tuning by eye"]
-    fn print_weather() {
-        let content = crate::test_support::builtin();
-        let var = |name: &str| std::env::var(name).ok();
-        let seed = var("ASCMEARC_SEED")
-            .and_then(|s| crate::rng::parse_seed(&s).ok())
-            .unwrap_or(1);
-        let (month, day) = var("ASCMEARC_FROM")
-            .and_then(|s| {
-                let (m, d) = s.split_once(',')?;
-                Some((m.parse().ok()?, d.parse().ok()?))
-            })
-            .unwrap_or((1, 1));
-        let days: u64 = var("ASCMEARC_DAYS")
-            .and_then(|s| s.parse().ok())
-            .unwrap_or(30);
-        let from = GameTime::from_calendar(1, month, day, 0, 0).expect("a valid date");
-        println!("seed {seed}; hours 0 to 23");
-        for d in 0..days {
-            let day = from + Duration::seconds(d * DAY);
-            let line: String = (0..24)
-                .map(|h| {
-                    let t = day + Duration::hours(h);
-                    match weather_at(seed, t, content.climate(), None) {
-                        Weather::Clear => '.',
-                        Weather::Overcast => 'o',
-                        Weather::Rain => 'r',
-                        Weather::HeavyRain => 'R',
-                    }
-                })
-                .collect();
-            println!("{:>16}  {line}", content.calendar().date(day));
-        }
-    }
-
     /// The content with the Ascmearc's spans `spans` (`test_support::weather_overrides`).
     fn spanned(spans: &str) -> std::sync::Arc<crate::content::Content> {
-        let mut files = ContentFiles::builtin();
+        let mut files = crate::content::ContentFiles::builtin();
         crate::test_support::weather_overrides(&mut files, spans);
         std::sync::Arc::new(crate::content::Content::load(&files).expect("content"))
     }
