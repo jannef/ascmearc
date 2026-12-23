@@ -43,7 +43,7 @@ fn portal(w: &mut World, id: &str) {
 
 /// The Pits' mouths on the current level: (cell, Pit).
 fn mouths(w: &World) -> Vec<(Pos, u32)> {
-    (w.state.current().record.stairs.iter())
+    (w.state.current().stairs())
         .filter_map(|s| {
             let (pit, depth) = super::pit::pit_of(&CONTENT, s.to.as_deref()?)?;
             (s.dir == StairsDir::Down && depth == 1).then_some((s.pos, pit))
@@ -64,7 +64,7 @@ fn standing(w: &World, id: &str) -> Vec<Pos> {
 fn take(w: &mut World, dir: StairsDir, at: Option<Pos>) {
     let content = w.content.clone();
     let at = at.unwrap_or_else(|| {
-        (w.state.current().record.stairs.iter())
+        (w.state.current().stairs())
             .find(|s| s.dir == dir)
             .expect("stairs")
             .pos
@@ -212,7 +212,7 @@ fn the_first_floors_way_up_leads_to_the_mouth_after_a_climb() {
     let first = format!("hellegeat@{s}:1");
     assert_eq!(w.state.current_level, first);
     let up = |w: &World| {
-        (w.state.current().record.stairs.iter())
+        (w.state.current().stairs())
             .find(|l| l.dir == StairsDir::Up)
             .and_then(|l| l.to)
     };

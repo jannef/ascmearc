@@ -32,7 +32,7 @@ impl World {
         let anchor = self.content.tuning().teleport.map(|t| t.anchor);
         let here = self.state.current();
         (self.state.actors.get(&id)).is_some_and(|a| {
-            a.level == here.record.id && here.record_at(a.pos).no_teleport
+            a.level == *here.id() && here.record_at(a.pos).no_teleport
                 || anchor.is_some_and(|s| a.effects.has(s))
         })
     }

@@ -48,7 +48,7 @@ fn terrain_at(world: &World, level: &str, at: Pos) -> String {
 
 /// The staircase link on cell `at` of `level`, if there is one.
 fn link(world: &World, level: &str, at: Pos) -> Option<StairsLink> {
-    (world.state.levels[level].record.stairs.iter())
+    (world.state.levels[level].stairs())
         .find(|s| s.pos == at)
         .cloned()
 }
@@ -108,7 +108,7 @@ fn both_ends_are_floor_until_peran_gives_the_moots_answer() {
 
 /// The stair's own staircases: their direction, where each leads, and where each stands.
 fn stair_ways(world: &World) -> Vec<(StairsDir, Option<&str>, Pos)> {
-    (world.state.levels[STAIR].record.stairs.iter())
+    (world.state.levels[STAIR].stairs())
         .map(|s| (s.dir, s.to.as_deref(), s.pos))
         .collect()
 }
@@ -141,7 +141,7 @@ fn the_stairs_floor_leads_up_to_lytelscraef_however_it_is_entered() {
     let mut top = town();
     ask_peran(&mut top);
     top.travel(FLOOR, None).expect("Lytelscræf 2");
-    let end = (top.state.levels[FLOOR].record.stairs.iter())
+    let end = (top.state.levels[FLOOR].stairs())
         .find(|s| s.to.as_deref() == Some(STAIR))
         .expect("open from the start")
         .pos;
@@ -197,7 +197,7 @@ fn the_long_stair_goes_both_ways_and_its_end_is_the_seeds() {
     );
 
     // Lytelscræf 2's own stairs are as ever: its `<` to the first floor, its `>` to the third.
-    let ways: Vec<(StairsDir, Option<&str>)> = (w.state.levels[FLOOR].record.stairs.iter())
+    let ways: Vec<(StairsDir, Option<&str>)> = (w.state.levels[FLOOR].stairs())
         .map(|s| (s.dir, s.to.as_deref()))
         .collect();
     assert_eq!(

@@ -76,7 +76,7 @@ pub(crate) fn landscape_at(
     level: &LevelState,
     at: Pos,
 ) -> Option<Landscape> {
-    if level.record.kind == LevelKind::Overworld {
+    if level.kind() == LevelKind::Overworld {
         return content.terrain(level.terrain_at(at)?).landscape;
     }
     // On the walk `at` is the world's cell; in a local area of its own, the square's.

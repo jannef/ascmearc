@@ -10,7 +10,7 @@ use crate::perception::Sale;
 use crate::replay::Replay;
 use crate::stats::{Stat, Stats};
 use crate::test_support::{
-    Rolled, builtin as content, draws, last_text as last, rig_blow, rig_level, scene,
+    Rolled, builtin as content, draws, here_mut, last_text as last, rig_blow, rig_level, scene,
 };
 use crate::world::*;
 
@@ -1183,18 +1183,14 @@ fn a_debtors_own_ways_out_ask_first() {
     crate::world::test_casters::learn(&mut w, "blink");
     w.player_mut().mana = 40;
     for (dir, action) in [(StairsDir::Up, "ascend"), (StairsDir::Down, "descend")] {
-        w.state
-            .current_mut()
-            .record
-            .stairs
-            .push(crate::content::StairsLink {
-                pos: FRONT,
-                dir,
-                to: Some("hub".into()),
-                name: None,
-            });
+        here_mut(&mut w).stairs.push(crate::content::StairsLink {
+            pos: FRONT,
+            dir,
+            to: Some("hub".into()),
+            name: None,
+        });
         assert!(asks(&w, action), "{action}");
-        w.state.current_mut().record.stairs.pop();
+        here_mut(&mut w).stairs.pop();
     }
     let ways = [read.as_str(), &drink, "use:blink"];
     for action in ways {

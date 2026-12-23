@@ -40,7 +40,6 @@ use crate::msg;
 use crate::world::turn::stamp::moved;
 use crate::world::{Departed, Fallen, Graveyard, LevelState};
 use std::borrow::Cow;
-use std::collections::BTreeSet;
 
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say,
 /// its cells moved by `by` in `level`; a level without one is left as it is.
@@ -102,7 +101,7 @@ pub(in crate::world) fn bury(
             ..link
         };
         change(level, link.pos, stairs);
-        level.record.stairs.push(link);
+        level.record_at_mut(link.pos).stairs.push(link);
     }
 }
 
@@ -181,14 +180,13 @@ fn unbury(level: &mut LevelState) {
     for (&p, &was) in &buried {
         level.terrain.decorate(p, was);
     }
-    level.record.stairs.retain(|s| !buried.contains_key(&s.pos));
-    // A level stamped in a chunk of the surface keeps its way down on the chunk's record. Stored,
-    // the chunk's cells are unburied already (`turn/stored.rs`).
-    for (c, record) in &mut level.chunks {
-        let stored: BTreeSet<Pos> = (record.stored.iter())
-            .flat_map(|s| moved(s.buried(), c.origin()))
-            .collect();
-        (record.stairs).retain(|s| !buried.contains_key(&s.pos) && !stored.contains(&s.pos));
+    // A stored chunk's cells are unburied already (`turn/stored.rs`), its way down is not.
+    let stored: Vec<Pos> = (level.chunks.iter())
+        .filter_map(|(c, r)| Some(moved(r.stored.as_ref()?.buried(), c.origin())))
+        .flatten()
+        .collect();
+    for p in buried.into_keys().chain(stored) {
+        level.record_at_mut(p).stairs.retain(|s| s.pos != p);
     }
 }
 

@@ -59,7 +59,7 @@ fn losses(w: &mut World, id: &str, times: usize) -> Vec<i32> {
 fn a_sprung_trap_reads_the_levels_danger() {
     for (danger, want) in [(0, "1d4"), (2, "1d4"), (3, "2d4"), (10, "3d6"), (30, "8d6")] {
         let mut w = rungs(danger).world();
-        assert_eq!(w.danger(&w.state.current().record.id), danger);
+        assert_eq!(w.danger(w.state.current().id()), danger);
         let want = roll(want);
         let lost = losses(&mut w, "fireball", 12);
         for l in &lost {

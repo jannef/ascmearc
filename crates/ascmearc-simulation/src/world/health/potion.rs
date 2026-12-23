@@ -217,7 +217,7 @@ impl World {
     /// A potion of blinking: the player is teleported at once to a cell of the level
     /// ([`World::teleport_away`]). Not on the overworld, a map of the land.
     fn blink_draught(&mut self, events: &mut Vec<Event>) {
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             self.say(msg::health::LAND_LURCHES);
             return;
         }

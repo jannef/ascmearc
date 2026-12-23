@@ -193,7 +193,7 @@ impl World {
         let here = me.pos;
         // Noise and zones go off on the level in play only (a creature's miscast elsewhere is
         // unheard and lays nothing).
-        let in_play = me.level == self.state.current().record.id;
+        let in_play = me.level == *self.state.current().id();
         // A portal the level refuses is told as the gate it makes alone (`pit.rs`).
         let refused = match entry.effect {
             MishapEffect::Portal { .. } if in_play => self.pit_refused(here),
@@ -469,12 +469,12 @@ impl World {
         let free = (Dir::ALL.iter().map(|&d| here.step(d))).find(|&p| {
             Some(p) != besides
                 && level.is_walkable(&self.content, p)
-                && self.state.actor_at(&level.record.id, p).is_none()
+                && self.state.actor_at(level.id(), p).is_none()
         });
         let Some(pos) = free else {
             return;
         };
-        let id = level.record.id;
+        let id = *level.id();
         let spawn = CreatureSpawn {
             creature,
             faction: None,

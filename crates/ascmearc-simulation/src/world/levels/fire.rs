@@ -150,7 +150,7 @@ impl World {
     fn set_alight(&mut self, p: Pos, at: GameTime) {
         let level = self.state.current();
         // Nothing catches in a frozen chunk (§5.4).
-        if level.record.kind == LevelKind::Overworld || !level.in_focus(p) {
+        if level.kind() == LevelKind::Overworld || !level.in_focus(p) {
             return;
         }
         let Some(from) = level.terrain_at(p) else {

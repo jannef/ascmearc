@@ -81,7 +81,7 @@ impl World {
     /// where it joins the retinue; `None` with no free cell.
     pub(in crate::world) fn familiar_cell(&self) -> Option<Pos> {
         let here = self.player_pos();
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             return Some(here);
         }
         let at = self.free_cell_near(&self.state.current_level, here);
@@ -106,7 +106,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let overworld = self.state.current().record.kind == LevelKind::Overworld;
+        let overworld = self.state.current().kind() == LevelKind::Overworld;
         let own = content.creature(creature).level;
         let master = self.player_level();
         let grade = content.companions().growth.grade(master, own);

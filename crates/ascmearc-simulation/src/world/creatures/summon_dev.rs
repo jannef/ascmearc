@@ -29,7 +29,7 @@ impl World {
         at: Option<Pos>,
         count: u8,
     ) -> Spent {
-        if self.state.current().record.kind == LevelKind::Overworld {
+        if self.state.current().kind() == LevelKind::Overworld {
             return self.refuse(msg::creatures::NO_SUMMONING_HERE_DEV);
         }
         let Some(kind) =

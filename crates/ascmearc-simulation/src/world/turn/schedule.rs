@@ -341,7 +341,7 @@ impl World {
         // The airborne pay nothing for the ground: off the overworld a plain step's
         // price, whatever the terrain, and no snow anywhere. Its journey on the map is as long.
         let flies = self.has_trait(id, Trait::Airborne);
-        let mut price = if flies && level.record.kind != LevelKind::Overworld {
+        let mut price = if flies && level.kind() != LevelKind::Overworld {
             crate::content::price(step, BASE_TURN).max(1)
         } else {
             level.step_price(to, step)
@@ -363,14 +363,14 @@ impl World {
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);
         } else if !flies
-            && (self.rough_step(to) || (snow > 0 && level.record.kind != LevelKind::Overworld))
+            && (self.rough_step(to) || (snow > 0 && level.kind() != LevelKind::Overworld))
         {
             // Rough ground that is not water, or snow: Balance spares a part of what it adds.
             let spared = actor.skill_effect(&self.content, Effect::Footing);
             let plain = crate::content::price(step, BASE_TURN).max(1);
             price = surcharge_spared(price, plain, spared);
         }
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             price = shortened(price, actor.skill_effect(&self.content, Effect::Travel));
             // Then its talents (Long strider): a signed percent of the journey's time.
             let percent = talents.movement.travel_percent;
@@ -404,7 +404,7 @@ impl World {
     /// Whether a step onto `to` on the current level is wading: off the overworld, onto wading
     /// terrain, or deep water, that makes the step dearer.
     pub(in crate::world) fn wading_step(&self, to: &TerrainDef) -> bool {
-        self.state.current().record.kind != LevelKind::Overworld
+        self.state.current().kind() != LevelKind::Overworld
             && to.move_cost > 100
             && (to.swim || crate::world::character::stars::wading(&self.content, to))
     }
@@ -648,7 +648,7 @@ impl World {
         };
         // Only those in focus can come: the others are frozen (§5.3; every one of a dense
         // level's).
-        let ids = self.state.in_focus(&level.record.id);
+        let ids = self.state.in_focus(level.id());
         (self.state.actors.of(&ids))
             .filter(|a| self.disturbs_rest(a))
             .map(|a| {

@@ -73,7 +73,7 @@ impl World {
         let now = self.state.time;
         let content = &self.content;
         let level = self.state.current_mut();
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             return;
         }
         for burn in scorch::area(shares, wall, |p| level.is_opaque(content, p), seed) {
@@ -93,7 +93,7 @@ impl World {
         let seed = scorch::seed(self.state.turn, when, p);
         let content = &self.content;
         let level = self.state.current_mut();
-        if level.record.kind == LevelKind::Overworld {
+        if level.kind() == LevelKind::Overworld {
             return;
         }
         let beside = |q: Pos, d: Dir| {
@@ -141,7 +141,7 @@ impl World {
         let Some(level) = self.state.levels.get_mut(level) else {
             return;
         };
-        if level.record.kind != LevelKind::Overworld {
+        if level.kind() != LevelKind::Overworld {
             level.char(content, burn, colors, now);
         }
     }

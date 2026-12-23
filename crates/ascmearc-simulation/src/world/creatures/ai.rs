@@ -531,7 +531,7 @@ impl World {
         target: ActorId,
     ) -> bool {
         let level = self.state.current();
-        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
+        let near = (self.state.actors).in_focus(level.id(), level.focus_bound());
         let occupied = |p: Pos| {
             (self.state.actors.of(&near)).any(|a| a.pos == p && a.id != shooter && a.id != target)
         };
@@ -556,7 +556,7 @@ impl World {
         let phases = me.is(Trait::Incorporeal);
         let phaseable = |p: Pos| phases && level.phaseable(&self.content, p);
         // Sorted once, searched for every cell the path search expands.
-        let near = (self.state.actors).in_focus(&level.record.id, level.focus_bound());
+        let near = (self.state.actors).in_focus(level.id(), level.focus_bound());
         let mut others: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != id && !unseen_by(&self.state, &self.content, me, a))
             .map(|a| a.pos)
@@ -687,7 +687,7 @@ impl World {
         if !(self.open_to(id, def) || through) || overloaded {
             return Stepped::Blocked;
         }
-        if self.state.actor_at(&level.record.id, to).is_some() {
+        if self.state.actor_at(level.id(), to).is_some() {
             // One it does not see there, it bumps into (`swing.rs`).
             return self
                 .bump_into(id, to)

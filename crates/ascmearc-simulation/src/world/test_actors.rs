@@ -12,6 +12,12 @@ use crate::object::Stack;
 use crate::skills::Trained;
 use crate::test_support::{known, noticed, run};
 
+/// The record of the place the player is in ([`crate::WorldState::here`]), to change.
+pub(crate) fn here_mut(w: &mut World) -> &mut super::ChunkRecord {
+    let at = w.player_pos();
+    w.state.current_mut().record_at_mut(at)
+}
+
 /// The player stands at `at` and has looked around from there (`test_support::stand_at` only
 /// puts them there: what they see is still the old place's).
 pub(crate) fn stand_and_look(world: &mut World, at: Pos) {
@@ -22,7 +28,7 @@ pub(crate) fn stand_and_look(world: &mut World, at: Pos) {
 
 /// Who stands at (`x`, `y`) of the current level.
 pub(crate) fn actor_at(w: &World, x: i32, y: i32) -> ActorId {
-    let level = &w.state.current().record.id;
+    let level = w.state.current().id();
     w.state.actor_at(level, Pos::new(x, y)).expect("someone").id
 }
 
