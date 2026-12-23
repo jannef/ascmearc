@@ -13,7 +13,7 @@
 //! A holy power (Lay on hands, Smite: a talent with `side =
 //! "good"`) is held only while the player leans good by the sign of their alignment
 //! ([`crate::content::TalentDef::held_for`]); otherwise it is not had, so `use:` refuses it free
-//! (`may_use_class`). No faith is asked.
+//! (`may_use`). No faith is asked.
 //!
 //! [`Action::Use`]: crate::action::Action::Use
 //! [`Action::UseAt`]: crate::action::Action::UseAt
@@ -42,7 +42,7 @@ impl World {
             let why = Msg::new(msg::classes::AIMS_AT_NO_PLACE);
             return self.refuse(why.role("id", Arg::id(active.id())));
         }
-        if let Err(why) = self.may_use_class(active) {
+        if let Err(why) = self.may_use(Ability::Class(active)) {
             return self.refuse(why);
         }
         match active {
@@ -80,24 +80,12 @@ impl World {
             (ClassActive::Smite, Some(dir)) => self.smite(dir, events),
             (ClassActive::StunningStrike, Some(dir)) => self.stunning_strike(dir, events),
             (ClassActive::QuiveringPalm, Some(dir)) => self.quivering_palm(dir, events),
-            (ClassActive::FieldForge, Some(dir)) => self.set_to(self.plan_field_forge(dir)),
             (
-                ClassActive::Smite
-                | ClassActive::StunningStrike
-                | ClassActive::QuiveringPalm
-                | ClassActive::FieldForge,
+                ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm,
                 None,
             ) => Spent::Nothing,
             // Asked where above.
             (ClassActive::Sic | ClassActive::Charge, _) => Spent::Nothing,
-            (ClassActive::MerchantsEye | ClassActive::MakeDo, _) => {
-                self.say(msg::classes::USE_IT_ON_WHAT);
-                Spent::Nothing
-            }
-            (ClassActive::Rig, _) => {
-                self.say(msg::classes::RIG_WHAT_WHERE);
-                Spent::Nothing
-            }
         };
         self.pay_in_blood(blood, events);
         done
@@ -106,7 +94,7 @@ impl World {
     /// Whether the player may use class active `active`, aimed `dir`, now; else why not, before
     /// anything is spent.
     fn may_use_toward(&self, active: ClassActive, dir: Option<Dir>) -> Result<(), Msg> {
-        self.may_use_class(active)?;
+        self.may_use(Ability::Class(active))?;
         // One aimed at a cell asks where (`use_class_at` uses it).
         if active.aims_cell() {
             return Err(msg::classes::ASK_WHERE.into());
@@ -121,7 +109,7 @@ impl World {
         }
         // An aimed blow needs somebody hostile there, and one of the bare hand (Stunning strike,
         // Quivering palm) no weapon in hand.
-        if let Some(dir) = dir.filter(|_| active.strikes()) {
+        if let Some(dir) = dir.filter(|_| active.aimed()) {
             self.hostile_toward(dir)?;
         }
         if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
@@ -130,10 +118,8 @@ impl World {
         Ok(())
     }
 
-    /// Whether the player may use class active `active` now: they have it, and it is available;
-    /// else why not.
-    pub(in crate::world) fn may_use_class(&self, active: ClassActive) -> Result<(), Msg> {
-        let ability = Ability::Class(active);
+    /// Whether the player may use `ability` now: they have it, and it is available; else why not.
+    pub(in crate::world) fn may_use(&self, ability: Ability) -> Result<(), Msg> {
         let me = self.state.player();
         if !ability.had_by(me, &self.content) {
             return Err(msg::classes::NO_SUCH_ABILITY.into());
@@ -167,7 +153,7 @@ impl World {
         }
     }
 
-    /// Lay on hands: it spends all the mana the player holds (`may_use_class` refused it at
+    /// Lay on hands: it spends all the mana the player holds (`may_use` refused it at
     /// none) and heals `heal_per_mana` hit points a point spent, by magic
     /// ([`World::heal_by_magic`]: bleeding stops). What would heal past the maximum becomes a
     /// shield for `shield_seconds` ([`World::grant_shield`]). Takes the time of a `cast`.

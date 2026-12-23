@@ -27,7 +27,7 @@ pub struct Particles {
     pub mask: Option<CellMask>,
 }
 
-/// The particle shader's parameters (its uniform). The visual time is the map console's.
+/// The particle shader's parameters (its uniform).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ParticleParams {

@@ -1,7 +1,7 @@
 //! The ally talents: what a talent does for the holder's allies: Beast-bond's edge, the share of an
-//! ally's kill, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
-//! `[[effect]]`), [`AllyMods`] the sum every rule reads (`TalentMods::ally`). A new effect of the
-//! area is a variant here, its field and its arm in [`AllyMods::add`] here, its wiki text in
+//! ally's kill, and Sic 'em. [`AllyEffect`] is the data (a talent's `[[effect]]`), [`AllyMods`] the
+//! sum every rule reads (`TalentMods::ally`). A new effect of the area is a variant here, its field
+//! and its arm in [`AllyMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/ally.rs`, and its one read.
 
 use crate::content::{Ref, StatusDef, StatusId};
@@ -22,9 +22,6 @@ pub enum AllyEffect {
     /// What an ally's kill pays the holder, in percent of their own kill (Beast-bond, Wild
     /// kinship): the highest held, never below `[xp] ally_percent` (`World::ally_share`).
     AllyShare { percent: u8 },
-    /// The summon draw's bias: a creature of a summon spell's pool that
-    /// carries `tag` is `weight` times as likely to come (0: it never comes while another may).
-    SummonBias { tag: String, weight: u32 },
     /// The active Sic 'em (`world/allies/sic.rs`): the companion is set on a creature the player
     /// sees within `range`, and suffers `blows` degrees of `status`, one that makes its hits
     /// criticals (`auto_critical`; what it costs is the talent's `resource`).
@@ -46,9 +43,6 @@ pub struct AllyMods {
     /// What an ally's kill pays, in percent of the holder's own kill, if a talent says (the
     /// highest held).
     pub share: Option<u8>,
-    /// The summon draw's bias: a pool creature carrying the tag weighs this many times as much
-    /// (`world/magic/summon_spell.rs`), in the order taken.
-    pub summon_bias: Vec<(String, u32)>,
     /// The active Sic 'em, if it has it (`world/allies/sic.rs`).
     pub sic: Option<Sic>,
 }
@@ -64,7 +58,6 @@ impl AllyMods {
             AllyEffect::AllyShare { percent } => {
                 self.share = Some(self.share.map_or(percent, |p| p.max(percent)));
             }
-            AllyEffect::SummonBias { tag, weight } => self.summon_bias.push((tag, weight)),
             AllyEffect::Sic {
                 status,
                 blows,

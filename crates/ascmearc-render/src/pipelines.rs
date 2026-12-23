@@ -235,9 +235,8 @@ const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     )
 }
 
-/// Group 0, `frame.wgsl`: the frame's parameters (only the vertex stages place things on the
-/// screen by it).
-pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
+/// Group 0, `frame.wgsl`: the frame's parameters.
+pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, VF)];
 
 /// `console.wgsl` with `lighting.wgsl` and `burn.wgsl`; the painted highlights' vertex stage
 /// reads some of it. From 8 on, the bindings every layer lit by the map shares (`lighting.wgsl`,

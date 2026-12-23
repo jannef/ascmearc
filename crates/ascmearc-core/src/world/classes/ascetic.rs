@@ -12,7 +12,7 @@
 //! - **Step of the wind** (`use:step_of_the_wind`, level 6, for a point of stamina): a degree of its
 //!   status (Light-footed) on the player, **taking no time**: the next action they take, whatever
 //!   it is, costs half its price and ends it. Refused, no time and no stamina, while they are
-//!   Light-footed already (one degree is the most it holds), and by `may_use_class` with no stamina.
+//!   Light-footed already (one degree is the most it holds), and by `may_use` with no stamina.
 //!   The talent's passive half (Fleet's quicker steps, unarmoured and shieldless) is a
 //!   `step_percent` read in `schedule.rs`.
 //! - **Stunning strike** and the palm blow it shares with Quivering palm (below).

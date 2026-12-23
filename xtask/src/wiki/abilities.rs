@@ -42,21 +42,18 @@ pub(super) fn abilities(content: &Content) -> String {
                 ),
                 None => sign_holders(content, active),
             },
-            // Rigging is the rigs' skill's, not a class's.
-            Ability::Class(ClassActive::Rig) => format!(
+            Ability::Rig => format!(
                 "everyone trained in {}",
                 content.skill(content.rigs().skill).name
             ),
-            // Mending is the professions', the field forge Metalcraft's, not a class's.
-            Ability::Class(ClassActive::MakeDo) => {
+            Ability::MakeDo => {
                 "everyone trained in a craft, on what that craft works".into()
             }
-            Ability::Class(ClassActive::FieldForge) => format!(
+            Ability::FieldForge => format!(
                 "everyone trained in {}",
                 content.skill(content.mend().forge_skill).name
             ),
-            // The identification look is Appraise's, not a class's.
-            Ability::Class(ClassActive::MerchantsEye) => {
+            Ability::MerchantsEye => {
                 content.tuning().merchants_eye.map_or(String::new(), |bar| {
                     format!(
                         "everyone with {} at {} or more (what raises it counts)",
@@ -199,11 +196,11 @@ pub(super) fn abilities(content: &Content) -> String {
                 let minutes = content.salvage().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
-            Some(_) if a == Ability::Class(ClassActive::MakeDo) => {
+            Some(_) if a == Ability::MakeDo => {
                 let minutes = content.mend().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
-            Some(_) if a == Ability::Class(ClassActive::FieldForge) => {
+            Some(_) if a == Ability::FieldForge => {
                 let minutes = content.mend().forge_seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes"))
             }
@@ -274,17 +271,13 @@ fn read_more(content: &Content, a: Ability) -> String {
             },
         ),
         Ability::Song(_) => page("Songs", "#songs"),
-        Ability::Class(ClassActive::FieldForge) => page(
+        Ability::FieldForge => page(
             "The makeshift anvil",
             "altars-forges-springs.md#the-makeshift-anvil",
         ),
-        Ability::Class(ClassActive::Rig) => page("Rigging traps", "traps.md#rigging-traps"),
-        Ability::Class(ClassActive::MakeDo) => {
-            page("Mending in the field", "crafting.md#mending-in-the-field")
-        }
-        Ability::Class(ClassActive::MerchantsEye) => {
-            page("Looking things over", "skill-uses.md#looking-things-over")
-        }
+        Ability::Rig => page("Rigging traps", "traps.md#rigging-traps"),
+        Ability::MakeDo => page("Mending in the field", "crafting.md#mending-in-the-field"),
+        Ability::MerchantsEye => page("Looking things over", "skill-uses.md#looking-things-over"),
         Ability::Class(active) => class_of(content, active),
         Ability::Spell(spell) => content.spell_of(spell).map_or_else(
             || page("Magic", "magic.md"),

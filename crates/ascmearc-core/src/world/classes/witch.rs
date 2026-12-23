@@ -12,7 +12,7 @@
 //!
 //! Refused, taking no time, when no creature in sight is under a hex of hers (the player knows
 //! their own hexes: nothing leaks), as well as without the ability and while a status blocks a
-//! cast (`World::may_use_class`). No draws, and no marks (no school, no skill: Intimidate is not
+//! cast (`World::may_use`). No draws, and no marks (no school, no skill: Intimidate is not
 //! trained by it).
 
 use crate::action::Event;

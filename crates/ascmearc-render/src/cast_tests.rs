@@ -619,7 +619,7 @@ fn still_shadows_are_drawn_once_and_changed_ones_again() {
     // What the next frame has besides the parameters, from the first one.
     type Next = fn(&mut Frame, Frame);
     let cases: [(&str, [f32; 2], Next, bool); 8] = [
-        ("time", [0.0, -2.0], |f, _| f.map.params.time = 1.0, false),
+        ("time", [0.0, -2.0], |f, _| f.time = 1.0, false),
         ("atlas", [0.0, -2.0], |f, first| f.atlas = first.atlas, true),
         (
             "cells",

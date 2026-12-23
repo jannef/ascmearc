@@ -1,6 +1,6 @@
 // The glow layer (`glow.rs`): an instance per glowing glyph, a quad about its square. A spell
 // glow's glyph glows and glints in its colour; an own halo (an altar's) glows about its ink alone.
-// The time is the parameters', so an instance stays as it was sent while its glow does.
+// The time is the frame's, so an instance stays as it was sent while its glow does.
 // `frame.wgsl` is joined before it.
 //
 // Two draws of the same instances, from the glyph atlas (`glyph_glow.rs::GlyphGlow`): `halo`
@@ -23,8 +23,7 @@ struct GlowParams {
     glyph_square: f32,
     // 1 with the `glow` switch on (glints bloom), else 0.
     bloom: f32,
-    // The visual time, and 1 with motion on (else 0): the glints' clock.
-    time: f32,
+    // 1 with motion on (else 0): the glints beat.
     motion: f32,
 }
 
@@ -134,15 +133,14 @@ fn show_at(frag: vec2<f32>, own: vec2<i32>) -> f32 {
 }
 
 // `glow.rs::glint_phase` and `glint`: glint `g` of a glyph's (`seed`), and how bright it is at
-// the frame's time (`clock`: the visual time, and 1 with motion on, from `params`): a moment's
-// sparkle, then gone. None without motion or with reduced effects.
+// the frame's time: a moment's sparkle, then gone. None without motion or with reduced effects.
 fn glint_phase(seed: u32, g: u32) -> f32 {
     return fract(f32(seed) * 0.137036 + f32(g) * 0.5);
 }
 
-fn glint(phase: f32, period: f32, clock: vec2<f32>) -> f32 {
-    let s = max(sin(TAU * (clock.x / period + phase)), 0.0);
-    return pow(s, GLINT_SHARP) * clock.y;
+fn glint(phase: f32, period: f32) -> f32 {
+    let s = max(sin(TAU * (frame.time / period + phase)), 0.0);
+    return pow(s, GLINT_SHARP) * params.motion;
 }
 
 // A glint's colour: the glow's colour most of the way to white, and overbright with the `glow`
@@ -177,10 +175,9 @@ fn glints(in: VertexOutput) -> @location(0) vec4<f32> {
         return vec4(0.0);
     }
     let tex = glyph_texel(in);
-    let clock = vec2(params.time, params.motion);
     let seed = in.glyph & 0xffffu;
-    let first = tex.b * glint(glint_phase(seed, 0u), GLINT_PERIOD_A, clock);
-    let second = tex.a * glint(glint_phase(seed, 1u), GLINT_PERIOD_B, clock);
+    let first = tex.b * glint(glint_phase(seed, 0u), GLINT_PERIOD_A);
+    let second = tex.a * glint(glint_phase(seed, 1u), GLINT_PERIOD_B);
     let a = min(GLINT_ALPHA * max(first, second) * in.color.a, 1.0);
     return vec4(glint_colour(in.color.rgb) * in.cell.z, a);
 }

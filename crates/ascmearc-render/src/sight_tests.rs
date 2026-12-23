@@ -91,7 +91,7 @@ fn heat_haze_moves_no_glyph_out_of_sight() {
     let hazed = |own: u8, haze: u8| {
         let mut f = frame();
         f.map.params.haze_px = 1.0;
-        f.map.params.time = 0.3;
+        f.time = 0.3;
         let side = 2 + 2 * SOLID_MARGIN;
         let mut heat = vec![0; (side * side) as usize];
         heat[((SOLID_MARGIN + 1) * side + SOLID_MARGIN) as usize] = haze;

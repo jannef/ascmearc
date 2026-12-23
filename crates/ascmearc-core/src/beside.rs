@@ -10,7 +10,7 @@
 
 use crate::ability::Ability;
 use crate::action::Action;
-use crate::content::{ActiveAim, ClassActive, Content, LevelKind, Stance, Trait, WeaponDoes};
+use crate::content::{ActiveAim, Content, LevelKind, Stance, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::perception::{CellView, PerceptionView, SeenActor};
 use crate::world::ActorKind;
@@ -134,7 +134,7 @@ impl Beside {
                 Ability::Spell(spell) if content.spell_of(spell).is_some_and(|s| s.aims_lock()) => {
                     Target::Lock
                 }
-                Ability::Class(ClassActive::FieldForge) => Target::Ground,
+                Ability::FieldForge => Target::Ground,
                 Ability::Steal => Target::Mark,
                 Ability::Tame => Target::Beast,
                 Ability::Gather => Target::Fungus,

@@ -41,7 +41,7 @@ use crate::ability::Ability;
 use crate::action::Event;
 use crate::combat;
 use crate::content::data_line;
-use crate::content::{ActionKind, ClassActive, Content, LevelKind, RigDef, RigId, RigTakes, Trap};
+use crate::content::{ActionKind, Content, LevelKind, RigDef, RigId, RigTakes, Trap};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;
@@ -266,7 +266,7 @@ impl PerceptionView<'_> {
     /// Empty without the ability.
     pub fn rigs(&self) -> Vec<RigRow> {
         let rules = self.content.rigs();
-        if !Ability::Class(ClassActive::Rig).had_by(self.player, self.content) {
+        if !Ability::Rig.had_by(self.player, self.content) {
             return Vec::new();
         }
         (rules.iter())
@@ -323,7 +323,7 @@ impl World {
     /// `rig:ID:DIR`: the rigging of a trap of rig `name` on the cell `dir` of the player, or why it
     /// is refused (module docs).
     pub(in crate::world) fn plan_rig(&self, name: &str, dir: Option<Dir>) -> Begun {
-        self.may_use_class(ClassActive::Rig)?;
+        self.may_use(Ability::Rig)?;
         let content = self.content.clone();
         let rules = content.rigs();
         let Some(rig) = rules.id(name) else {
