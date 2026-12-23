@@ -84,7 +84,7 @@
 //! ground_noise = 2.5            # optional: how strongly the ground's colours vary, 0 to 10
 //!                               # (presentation only); default 1
 //! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
-//!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
+//!                               # (`mapgen/seals.rs`); a floor of rooms with `walls` and
 //!                               # `no_teleport` only; default none
 //! danger = 4                    # required on every floor (`super::danger`): the
 //! population = ["rat"]          # level's danger, who lives there, how many, and how they
@@ -702,7 +702,7 @@ pub struct LevelPlan {
     /// Its floors' ground noise in hundredths (100: as written), a level's own key's twin.
     pub ground_noise_pct: u16,
     /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
-    /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
+    /// floor of rooms with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
     /// none.
     pub seals: [u8; 2],
     /// How many items of loot lie on its floor, fewest and most (item level: its danger,
@@ -791,7 +791,7 @@ pub struct DungeonDef {
 }
 
 /// Refuses a plan's `seals` without what makes the puzzle hold:
-/// a `rooms` floor (the one kind with the planner), `walls` nothing breaks,
+/// a floor of rooms (the kinds with the planner), `walls` nothing breaks,
 /// `no_teleport`, and enough marks of scope `level` (`marks`) for its most gates.
 fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
     let [fewest, most] = plan.seals;
@@ -801,8 +801,9 @@ fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
     if fewest == 0 || fewest > most {
         return Err("`seals` is [fewest, most], at least 1".into());
     }
-    if plan.generator.kind() != GeneratorKind::Rooms {
-        return Err("`seals` is planned on a `rooms` floor only".into());
+    let kind = plan.generator.kind();
+    if ![GeneratorKind::Rooms, GeneratorKind::Voronoi].contains(&kind) {
+        return Err("`seals` is planned on a floor of rooms only".into());
     }
     if plan.walls.is_none() || !plan.no_teleport {
         return Err("`seals` needs `walls` nothing breaks and `no_teleport = true`".into());
@@ -855,8 +856,7 @@ impl DungeonDef {
     }
 
     /// The first floor of each of an endless branch's `[[dungeon.levels]]` rows; none for any
-    /// other branch (for the seeds sweep's tests).
-    #[cfg(test)]
+    /// other branch.
     pub(crate) fn pinned_floors(&self) -> Vec<u32> {
         self.rows.iter().map(|(from, _)| *from).collect()
     }

@@ -166,7 +166,7 @@ fn seals_are_refused_without_what_holds_the_puzzle() {
         ),
         (
             "walls = \"adamant\"\nno_teleport = true\nseals = [2, 3]\ngenerator = { kind = \"caves\" }\nsize = [100, 40]\n",
-            "a `rooms` floor only",
+            "a floor of rooms only",
         ),
     ] {
         refused(&[(GRUNDLEAS, row, to, wants)]);

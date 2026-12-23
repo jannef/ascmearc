@@ -1,7 +1,7 @@
 use super::*;
 use crate::content::StairsDir;
 use crate::mapgen::{generate, generate_measured};
-use crate::test_support::{CONTENT, refused_files, scene};
+use crate::test_support::{CONTENT, scene};
 
 /// A branch of the kind, and its folder.
 const BRANCH: &str = "pushed_rooms";
@@ -13,7 +13,7 @@ fn two_floors_share_the_stair_between_them() {
     let def = CONTENT.dungeon(BRANCH).expect("the branch");
     for seed in 0..20 {
         let floors: Vec<Given> = (1..=def.depth)
-            .map(|d| of_floor(&CONTENT, seed, def, d).expect("given"))
+            .map(|d| of_floor(&CONTENT, seed, &def.level_id(d)).expect("given"))
             .collect();
         for (above, below) in floors.iter().zip(&floors[1..]) {
             assert_eq!(above.down, below.up, "seed {seed}");
@@ -22,7 +22,7 @@ fn two_floors_share_the_stair_between_them() {
         }
         assert_eq!(floors.last().expect("a floor").down, []);
     }
-    let first = of_floor(&CONTENT, 1, def, 1).expect("given");
+    let first = of_floor(&CONTENT, 1, "pushed_rooms:1").expect("given");
     let level = generate(&CONTENT, ("showcase", 1), "pushed_rooms:1", None).expect("made");
     let at = |dir| (level.stairs.iter()).find(|s| s.dir == dir).map(|s| s.pos);
     assert_eq!(at(StairsDir::Up), Some(first.up[0]));
@@ -39,8 +39,6 @@ fn a_floor_its_stairs_can_never_suit_is_refused() {
         )
     };
     let path = "data/dungeons/d.toml";
-    let endless = branch("[dungeon.endless]\ncaves = 0", "[80, 21]", "");
-    refused_files(&[(path, endless, "no endless or portal branch")]);
     let no_room = "no room for its stairs";
     // No two cells of so small a floor are this far apart.
     let small = branch("depth = 2", "[40, 21]", "");
@@ -63,6 +61,29 @@ fn a_floor_its_stairs_can_never_suit_is_refused() {
         )
         .refusal();
     assert!(said.contains(no_room), "{said}");
+}
+
+/// Every kind of floor of an endless branch that is given its stairs has them far enough apart,
+/// its lairs too, and it is made with them; no floor has the last one's.
+#[test]
+fn an_endless_floor_has_stairs_of_its_own() {
+    let mut last = None;
+    for depth in [1, 2, 5, 10, 100] {
+        let id = format!("grundleas:{depth}");
+        let given = (0..10).find_map(|seed| Some((seed, of_floor(&CONTENT, seed, &id)?)));
+        let (seed, given) = given.expect("a floor of rooms");
+        let (up, down) = (given.up[0], given.down[0]);
+        assert!(up.chebyshev(down) >= CONTENT.stairs_params().apart, "{id}");
+        assert_ne!(last, Some(up), "{id}");
+        last = Some(down);
+        let at = ("ascmearc", seed);
+        let level = generate(&CONTENT, at, &id, None).expect("made");
+        assert!(level.stairs.iter().any(|s| s.pos == up), "{id}");
+        let lair = CONTENT
+            .dungeon("grundleas")
+            .is_some_and(|d| d.boss_at(depth).is_some());
+        assert_eq!(level.stairs.iter().any(|s| s.pos == down), !lair, "{id}");
+    }
 }
 
 /// A floor that names four vaults is made at the first attempt, which fails without them all, and
