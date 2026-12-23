@@ -35,7 +35,6 @@ use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::noise::{self, Act, Heard, SoundKind, Volume};
-use crate::world::turn::scratch::Long;
 use crate::world::{Actor, ActorId, ActorKind, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -567,9 +566,8 @@ impl World {
             let Some(heard) = voices.iter().find(|h| h.source == m.at) else {
                 continue;
             };
-            let seen = self.perception.sees_actors_at(m.at);
             let said = match self.state.actors.get(&m.actor) {
-                Some(actor) if seen => Msg::new(msg::talk::MUTTERS)
+                Some(actor) if self.perception.sees_actors_at(m.at) => Msg::new(msg::talk::MUTTERS)
                     .role("who", self.called_phrase(actor))
                     .role("verb", m.verb)
                     .role("line", m.line),
@@ -588,8 +586,7 @@ impl World {
                     }
                 }
             };
-            // Heard unseen, it stops an exploring run (`explore.rs`).
-            self.tell(said, !seen && self.action.long == Long::Explore);
+            self.note(said);
         }
     }
 

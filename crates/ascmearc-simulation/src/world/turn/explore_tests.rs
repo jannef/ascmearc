@@ -110,39 +110,45 @@ fn a_hidden_door_changes_nothing() {
     assert_eq!(last(&wall), DONE);
 }
 
+/// However far off, and each time; a hare never does.
 #[test]
-fn a_creature_coming_into_view_stops_it_however_far_off_and_once() {
-    let mut w = rooms(
-        "\
+fn a_foe_coming_into_view_stops_it_and_a_harmless_creature_does_not() {
+    let map = "\
 #########################
-#@.#...................r#
+#@.#...................k#
 #..+....................#
-#########################",
-    )
-    .world();
-    assert_eq!(
-        explore(&mut w),
-        "A hare comes into view; you stop exploring."
-    );
+#########################";
+    let mut w = rooms(map).world();
+    let line = "A kobold comes into view; you stop exploring.";
+    assert_eq!(explore(&mut w), line);
     assert!(w.player_pos().x < 5, "seen from the door");
+    let mut w = rooms(&map.replace('k', "r")).world();
+    assert_eq!(explore(&mut w), DONE);
 }
 
-/// An ogre paces round the corner of the passage the player explores: heard before it is seen.
+/// A guard who keeps their post bars the near way, and only the crossing sees them there: turned
+/// back, the player forgets them and would turn again for ever.
 #[test]
-fn a_creature_heard_stops_it() {
-    let map = "\
-###############
-#@............#
-#############.#
-#............k#
-###############";
-    let mut w = rooms(map)
-        .legend('k', "creature = \"ogre\", route = \"W10 E10\"")
-        .without_hearing_checks()
-        .without_noticing()
-        .world();
-    let line = explore(&mut w);
-    assert!(line.contains("hear footsteps"), "{line}");
+fn it_goes_to_and_fro_before_no_one() {
+    let mut w = rooms(
+        "\
+########################
+#..@...................#
+###.##################.#
+###.##################.#
+###g##################.#
+###.##################.#
+###.........##########.#
+########################",
+    )
+    .legend('g', "creature = \"shopkeeper\"")
+    .world();
+    w.start(&Action::Explore);
+    for _ in 0..50 {
+        w.go_on();
+    }
+    assert!(!w.run_pending());
+    assert_eq!(last(&w), "Something is in the way.");
 }
 
 #[test]
@@ -298,6 +304,20 @@ fn on_the_surface_it_keeps_to_the_players_square() {
     assert_eq!(
         step(Pos::new(o.x + 121, o.y + 60)),
         Err(crate::msg::turn::NOTHING_LEFT_TO_EXPLORE)
+    );
+}
+
+/// On the map of the land every step is a journey: no key sets out over all of it.
+#[test]
+fn on_the_map_it_is_refused() {
+    let mut w = scene("ggg\ng@g\nggg")
+        .level("kind = \"overworld\"")
+        .legend('g', "terrain = \"plains\"")
+        .legend('@', "terrain = \"plains\"")
+        .world();
+    assert_eq!(
+        refused(&mut w),
+        "You can explore only a square you have gone down into."
     );
 }
 

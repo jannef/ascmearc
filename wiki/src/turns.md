@@ -144,12 +144,13 @@ stops you there.
 Exploring goes only where you know a way, as [going to a place](#going-to-a-place) does. It opens
 shut [doors](doors.md) on its way, but not [chests](chests.md). It picks nothing up and fights no
 one. It never finds a [hidden door](searching.md#how-to-search) for you. Under the open sky it
-explores the square of the [overworld](overworld.md) you stand in, and no farther.
+explores the square of the [overworld](overworld.md) you stand in, and no farther. On the map of the
+land it does nothing: go down into a square first.
 
 It stops for everything that stops a [run](#running), and also when:
 
-- a [creature](creatures.md) comes into view at any distance, even a peaceful one, but not your own [allies](allies.md);
-- you hear something, even footsteps or a door;
+- a [hostile](creatures.md#factions) creature comes into view, at any distance. A deer or a
+  townsman does not stop you;
 - you see a [thing](objects.md) lying about that you did not know of ("You see a dagger and stop
   exploring.");
 - your [hunger](hunger.md) grows worse;
@@ -158,7 +159,8 @@ It stops for everything that stops a [run](#running), and also when:
   [trap](traps.md#finding-traps) you know of, or other dangerous ground. You stop beside it, and the
   game says what it is.
 
-Press `x` again to go on.
+Press `x` again to go on. If someone who will not make way keeps turning you back, the game says
+"Something is in the way." and you stop: go around them yourself.
 
 When nothing is left to explore, you walk to the stairs you know of, down if there are any, and the
 game says "There is nothing left here that you can explore." There may still be something hidden.

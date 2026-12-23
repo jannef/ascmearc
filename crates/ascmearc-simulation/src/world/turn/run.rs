@@ -282,20 +282,18 @@ impl World {
     /// The next step of `run` through [`World::keep_stretch`], perceived, and the one after it
     /// found.
     pub(in crate::world) fn run_step(&mut self, run: &mut Running, events: &mut Vec<Event>) {
+        self.action.long = Long::Run;
         let Running { keep, steps } = run;
-        self.action.long = match steps.toward {
-            Toward::Explore(_) => Long::Explore,
-            _ => Long::Run,
-        };
         let more = Cell::new(true);
         let act = |w: &mut Self, events: &mut Vec<Event>| {
             let price = steps.act(w, events);
             more.set(steps.next.is_some());
             price
         };
+        let seen = keep.seen.clone();
         self.keep_stretch(keep, events, |_| more.get(), act);
         if let Toward::Explore(exploring) = &steps.toward {
-            self.explore_sees(keep, exploring);
+            self.explore_sees(keep, &seen, exploring);
         }
         // Stopped, it looks no further, but for the stairs' own line: those may be its end.
         let on_stairs = (self.state.current().stairs_at(self.player_pos())).is_some();

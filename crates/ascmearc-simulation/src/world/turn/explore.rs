@@ -1,7 +1,8 @@
 //! Exploring: [`crate::action::Action::Explore`], a run (`run.rs`) to the nearest ground with
 //! something unseen beside it, again and again, over the level as the player knows it (the
 //! perception, never ground truth), by the way-finding of a run to a cell (`run_to.rs`). On the
-//! surface it keeps to the square the player stands in (`LevelState::place_area`).
+//! surface it keeps to the square the player stands in (`LevelState::place_area`), and on the map
+//! of the land it is refused.
 //!
 //! Ground that shows nothing more to a player standing on it lies in the dark: it is not made for
 //! again until they carry another light or the sun rises or sets ([`Gloom`]). With only such
@@ -9,24 +10,27 @@
 //! the stairs, and says so there. A known
 //! danger or a door found locked ([`Ground::danger`]) on the only way ends it beside it.
 //!
-//! It stops for whatever a run stops for, and besides ([`World::explore_sees`]) for a creature
-//! coming into view at any distance, one heard (`World::hear`), a thing not known of before, and
-//! hit points falling under a share of all of them.
+//! It stops for whatever a run stops for, and besides ([`World::explore_sees`]) for a hostile
+//! creature coming into view at any distance, a thing not known of before, and hit points falling
+//! under a share of all of them.
 //!
 //! It ends: each step is nearer the ground it makes for or shows something new, and dark ground
-//! is made for once.
+//! is made for once. Someone in the way who is lost from view as it turns back would send it to
+//! and fro: come to a cell a third time with nothing new seen between, it stops
+//! ([`Exploring::trodden`]).
 
 use super::rest::{Came, Keep};
-use super::run_to::{Ground, stairs, stairs_toward, way_to};
-use crate::content::{LightId, StairsDir};
+use super::run::terrain_at;
+use super::run_to::{Ground, stairs, way_to};
+use crate::content::{LevelKind, LightId, StairsDir};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::light::Area;
 use crate::msg;
 use crate::perception::PerceptionView;
-use crate::world::turn::actor::ActorKind;
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
+use std::cell::Cell;
 use std::collections::BTreeSet;
 
 /// The ground from which the player could not see all that lies beside it, for the dark, by an
@@ -44,11 +48,13 @@ pub struct Gloom {
 pub(in crate::world) struct Exploring {
     /// The ground it explores.
     area: Area,
-    /// Where the player knew things to lie, whom they saw, and whether they were hurt, as it
-    /// began.
+    /// Where the player knew things to lie, and whether they were hurt, as it began.
     things: BTreeSet<Pos>,
-    met: Vec<ActorId>,
     hurt: bool,
+    /// How many cells of the ground the player knows or found dark, and the cells come to since
+    /// there were more.
+    known: usize,
+    trodden: Vec<Pos>,
     /// The dark ground found, in this run and before.
     pub gloom: Gloom,
     /// Why it has no next step.
@@ -60,6 +66,20 @@ impl Exploring {
     pub fn look(&mut self, view: &PerceptionView) -> Option<Dir> {
         if view.beside_the_unknown(view.viewer(), self.area) {
             self.gloom.cells.insert(view.viewer());
+        }
+        let seen = |p: &Pos| terrain_at(view, *p).is_some();
+        let known = self.area.cells().filter(seen).count() + self.gloom.cells.len();
+        if known != self.known {
+            self.known = known;
+            self.trodden.clear();
+        }
+        let at = view.viewer();
+        if self.trodden.last() != Some(&at) {
+            self.trodden.push(at);
+        }
+        if self.trodden.iter().filter(|&&p| p == at).count() > 2 {
+            self.over = Some(msg::talk::SOMETHING_IN_THE_WAY);
+            return None;
         }
         match next_step(view, self.area, &self.gloom.cells) {
             Ok(step) => Some(step),
@@ -76,21 +96,30 @@ impl Exploring {
 fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<Dir, MessageId> {
     let (ground, at) = (Ground::of(view), view.viewer());
     let unseen = |p: Pos| view.beside_the_unknown(p, area);
-    let to_stairs = || {
-        let way = [StairsDir::Down, StairsDir::Up]
-            .into_iter()
-            .find_map(|way| {
-                let here = stairs(view, at, way).then_some(at);
-                here.or_else(|| stairs_toward(view, way).filter(|&p| area.contains(p)))
-            });
-        way_to(view, way?)
+    // The stairs to end at, noted on the way so that one search finds both: down first, the way
+    // out last, the nearest of each.
+    let rank = |p: Pos| match (
+        stairs(view, p, StairsDir::Down),
+        stairs(view, p, StairsDir::Up),
+    ) {
+        (true, _) => Some(0),
+        (_, true) => Some(1 + u8::from(view.way_out(p))),
+        _ => None,
     };
-    let to_unseen = |p: Pos| p != at && !dark.contains(&p) && unseen(p);
+    let end = Cell::new(rank(at).map(|rank| (rank, at)));
+    let to_unseen = |p: Pos| {
+        if let Some(rank) = rank(p)
+            && end.get().is_none_or(|(best, _)| rank < best)
+        {
+            end.set(Some((rank, p)));
+        }
+        !dark.contains(&p) && unseen(p)
+    };
     let way = ground.walk(area, at, i32::MAX, to_unseen);
     if way.is_none() && (unseen(at) || dark.iter().any(|&p| unseen(p))) {
         return Err(msg::turn::TOO_DARK_TO_EXPLORE);
     }
-    let way = way.or_else(to_stairs);
+    let way = way.or_else(|| way_to(view, end.get()?.1));
     let step = way.and_then(|way| way.first().copied());
     let step = step.ok_or(msg::turn::NOTHING_LEFT_TO_EXPLORE)?;
     ground.danger(at.step(step)).map_or(Ok(step), Err)
@@ -100,6 +129,10 @@ impl World {
     /// The first step of the player's exploring from where they stand, or why there is none.
     pub(in crate::world) fn explore_step(&self) -> Result<Dir, MessageId> {
         let view = self.perception();
+        // The map of the land: a step there is a journey of half an hour.
+        if view.level.kind() == LevelKind::Overworld {
+            return Err(msg::turn::EXPLORE_FROM_BELOW);
+        }
         let area = view.level.place_area(view.viewer());
         next_step(&view, area, &self.gloom().cells)
     }
@@ -123,8 +156,9 @@ impl World {
         Exploring {
             area: view.level.place_area(view.viewer()),
             things: view.things(),
-            met: view.actors().iter().map(|a| a.id).collect(),
             hurt: self.badly_hurt(),
+            known: 0,
+            trodden: Vec::new(),
             gloom: self.gloom(),
             over: None,
         }
@@ -137,19 +171,21 @@ impl World {
     }
 
     /// Stops an exploring run for what its last step showed that no other run stops for (see the
-    /// module).
-    pub(super) fn explore_sees(&mut self, keep: &mut Keep, exploring: &Exploring) {
-        let view = self.perception();
-        let newcomer = (view.actors().iter())
-            .find(|a| a.kind != ActorKind::Player && !a.ally && !exploring.met.contains(&a.id));
-        if let Some(a) = newcomer {
-            let came = Came {
-                id: a.id,
-                seen: false,
-            };
-            keep.came.get_or_insert(came);
+    /// module). `seen`: the hostile creatures in view before it.
+    pub(super) fn explore_sees(
+        &mut self,
+        keep: &mut Keep,
+        seen: &[ActorId],
+        exploring: &Exploring,
+    ) {
+        if self.state.death.is_some() {
             return;
         }
+        if let Some(&id) = keep.seen.iter().find(|id| !seen.contains(id)) {
+            keep.came.get_or_insert(Came { id, seen: false });
+            return;
+        }
+        let view = self.perception();
         let thing = (view.things().difference(&exploring.things))
             .min_by_key(|p| p.dist2(view.viewer()))
             .and_then(|&p| view.objects(p).first())
