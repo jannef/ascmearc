@@ -156,8 +156,7 @@ impl World {
         }
         let burden = self.load_of(self.state.player).penalty();
         let said = shore_refusal(burden)?;
-        self.say(said);
-        Some(Spent::Nothing)
+        Some(self.refuse(said))
     }
 
     /// A step that starts where the player stands (`player_moves`, once nothing else stands in its

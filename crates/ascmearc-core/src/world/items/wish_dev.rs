@@ -31,12 +31,11 @@ impl World {
                     stacks
                 }
                 Err(e) => {
-                    self.say(
+                    return self.refuse(
                         Msg::new(msg::items::CANNOT_WISH_DEV)
                             .role("item", Arg::id(item))
                             .role("error", Arg::text(e)), /* lang: error */
                     );
-                    return Spent::Nothing;
                 }
             },
         };

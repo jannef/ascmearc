@@ -87,8 +87,7 @@ impl World {
     /// (as stairs are).
     pub(in crate::world) fn depart(&mut self) -> Spent {
         let Some(id) = self.ending_here().first().map(|e| e.id.clone()) else {
-            self.say(msg::levels::NO_WAY_UP);
-            return Spent::Nothing;
+            return self.refuse(msg::levels::NO_WAY_UP);
         };
         if self.refused_overloaded() {
             return Spent::Nothing;

@@ -1,323 +1,136 @@
 use super::*;
-use crate::render::Rect;
-use crate::render::color::LinearRgba;
+use crate::render::free_glyph::FreeGlyph;
+use crate::render::title::Mark;
 
 fn scene() -> DeathScene {
     let title = &crate::test_support::GAME.3.title;
     title.death.clone().expect("the death scene")
 }
 
-const CELL: Vec2 = Vec2::new(10.0, 20.0);
-/// The title's grid: its cell (0, 0) one cell up and left of the window's corner, and a
-/// window of 12 by 10 cells (the title's grid one more on every side).
-const ORIGIN: Vec2 = Vec2::new(-10.0, -20.0);
-const EXTENT: IVec2 = IVec2::new(14, 12);
-/// The viewport's first cell on the title's grid (and so on the sheet).
-const VIEW: IVec2 = IVec2::new(1, 3);
-/// Where the player died, a level position: the map's cell (6, 4), the title's (7, 7).
-const SPOT: IVec2 = IVec2::new(11, 7);
-
-/// A map of 12 by 7 cells under a viewport two rows down the window, a wall in its
-/// corner, a creature on it, and nothing drawn in its last row.
-fn grid() -> (MapGrid, Vec<FreeGlyph>) {
-    let mut grid = MapGrid {
-        cell: CELL,
-        origin: Vec2::new(0.0, 40.0),
-        level_origin: IVec2::new(5, 3),
-        clip: Rect::from_corners(Vec2::new(0.0, 40.0), Vec2::new(120.0, 180.0)),
-        ..MapGrid::default()
-    };
-    grid.console.resize(13, 8);
-    let floor = Cell {
-        ch: '.',
-        fg: Rgb::new(0x80, 0x80, 0x80),
-        bg: Rgb::new(0x10, 0x10, 0x10),
-    };
-    grid.console.fill(0, 0, 13, 6, floor);
-    let wall = Cell {
-        ch: '#',
-        fg: Rgb::new(0xc0, 0x80, 0x40),
-        bg: Rgb::new(0x30, 0x20, 0x10),
-    };
-    grid.console.put(0, 0, wall);
-    let rat = FreeGlyph::upright(Vec2::new(30.0, 60.0), 'r', LinearRgba::rgb(0.6, 0.3, 0.2));
-    (grid, vec![rat])
-}
-
-fn sheet(scene: &DeathScene) -> Sheet {
-    let (grid, glyphs) = grid();
-    let light = VisualLight::default();
-    let on = (ORIGIN, EXTENT);
-    let title = &crate::test_support::GAME.3.title;
-    // The window: the title's grid less a cell on every side.
-    let window = (EXTENT - 2).as_vec2() * CELL;
-    let work = Brushwork {
-        easel: Easel::new(&title.canvas, window, CELL),
-        brush: &title.brush,
-    };
-    Sheet::take(scene, 7, &grid, &light, &glyphs, on, SPOT, work).expect("a sheet")
-}
-
-fn at(scene: &DeathScene, t: f32) -> Moment {
-    Moment::at(scene, t, false)
-}
-
-fn paper(look: Look) -> (Cell, u8, CellLight) {
-    match look {
-        Look::Paper(cell, glow, light) => (cell, glow, light),
-        Look::Burnt(..) => panic!("burnt, not paper"),
-        Look::Night(a) => panic!("night {a}, not paper"),
-    }
-}
-
-/// The sheet's free glyphs at `m`, bloom allowed.
-fn marks(sheet: &Sheet, scene: &DeathScene, m: Moment) -> Vec<FreeGlyph> {
-    let mut out = Vec::new();
-    sheet.marks(scene, m, f32::MAX, &mut out);
-    out
-}
-
-#[test]
-fn the_sheet_is_the_whole_title_grid_with_the_viewport_on_its_cells() {
-    let scene = scene();
-    let sheet = sheet(&scene);
-    assert_eq!((sheet.at, sheet.size), (IVec2::ZERO, EXTENT));
-    // The creature, on the map's cell (3, 1), stays where it was on the screen.
-    let [rat] = sheet.glyphs.as_slice() else {
-        panic!("one glyph: {:?}", sheet.glyphs);
-    };
-    assert_eq!(rat.pos, Vec2::new(30.0, 60.0));
-    // Before anything happens, each cell is as the map drew it, fully lit (a cell the run
-    // did not light keeps the colour it was drawn in).
-    let (wall, glow, light) = paper(sheet.look(&scene, VIEW, at(&scene, 0.0)));
-    assert_eq!(wall.ch, '#');
-    assert_eq!(wall.fg, Rgb::new(0xc0, 0x80, 0x40));
-    assert_eq!(wall.bg, Rgb::new(0x30, 0x20, 0x10));
-    assert_eq!((glow, light.rgb, light.saturation), (0, Vec3::ONE, 1.0));
-    // Off the viewport (where the message line was) the sheet is blank, so dark at first.
-    let (blank, _, _) = paper(sheet.look(&scene, IVec2::new(5, 1), at(&scene, 0.0)));
-    assert_eq!(blank, Cell::BLANK);
-    // Off the sheet (the light's margin, outside the window) the night shows, as much of it
-    // as has come up.
-    let (early, late) = (at(&scene, 0.0), at(&scene, scene.night[1]));
-    assert_eq!(sheet.look(&scene, -IVec2::ONE, early), Look::Night(0.0));
-    assert_eq!(sheet.look(&scene, -IVec2::ONE, late), Look::Night(1.0));
-}
-
-#[test]
-fn no_cell_of_the_window_shows_the_night_before_the_burn() {
-    let scene = scene();
-    let sheet = sheet(&scene);
-    let first = sheet.catches.iter().fold(f32::MAX, |a, &b| a.min(b));
-    assert!(first >= scene.burn - 1e-4);
-    let mut t = 0.0;
-    while t < first {
-        let m = at(&scene, t);
-        for y in 0..EXTENT.y {
-            for x in 0..EXTENT.x {
-                let g = IVec2::new(x, y);
-                let look = sheet.look(&scene, g, m);
-                assert!(matches!(look, Look::Paper(..)), "{g} at {t}: {look:?}");
-            }
-        }
-        t += 0.25;
-    }
-    // Once turned, the rows the message line and the status bar had are bare parchment.
-    let turned = at(&scene, scene.paper[1].min(first - 1e-3));
-    for g in [IVec2::new(5, 1), IVec2::new(5, 11)] {
-        let (cell, _, _) = paper(sheet.look(&scene, g, turned));
-        assert_eq!((cell.ch, cell.bg), (' ', scene.parchment), "{g}");
-    }
-}
-
-#[test]
-fn the_runs_light_keeps_its_floor() {
-    let lit = Some(CellLight {
-        rgb: Vec3::new(0.0, 0.5, 2.0),
-        saturation: 0.8,
-        gain: 1.0,
-    });
-    let l = floored(lit);
-    assert!((l.rgb.x - TERRAIN_FLOOR).abs() < 1e-6, "{l:?}");
-    assert!((l.rgb.y - exposure(0.5, TERRAIN_FLOOR)).abs() < 1e-6);
-    assert_eq!((l.rgb.z, l.saturation), (2.0, 0.8));
-    assert_eq!(floored(None).rgb, Vec3::ONE);
-}
-
-#[test]
-fn the_colour_drains_then_the_map_is_ink_on_parchment() {
-    let scene = scene();
-    let sheet = sheet(&scene);
-    let drained = at(&scene, scene.drain[1].min(scene.paper[0]));
-    let (_, _, light) = paper(sheet.look(&scene, VIEW, drained));
-    assert!(light.saturation < 0.1, "{light:?}");
-    // Turned well before the fire comes near.
-    let scene = DeathScene {
-        paper: [1.0, 2.0],
-        ..scene
-    };
-    let sheet = self::sheet(&scene);
-    // Once turned, the never seen last row is bare parchment, and the wall is in ink.
-    let turned = at(&scene, scene.paper[1]);
-    let (blank, _, light) = paper(sheet.look(&scene, VIEW + IVec2::new(5, 6), turned));
-    assert_eq!((blank.ch, blank.bg), (' ', scene.parchment));
-    assert!((light.saturation - 1.0).abs() < 1e-6);
-    let (wall, _, _) = paper(sheet.look(&scene, VIEW, turned));
-    assert!(luma(lin(wall.fg)) < luma(lin(wall.bg)), "{wall:?}");
-}
-
-#[test]
-fn the_fire_spreads_from_where_the_player_died_and_leaves_the_night() {
-    let scene = DeathScene {
+/// The shipped scene with one smooth front, from the death.
+fn smooth_front() -> DeathScene {
+    DeathScene {
         ragged: 0.0,
         fray: 0.0,
         edge_fires: 0,
         ..scene()
-    };
-    let sheet = sheet(&scene);
-    let catches = |c: IVec2| sheet.catches[(c.y * sheet.size.x + c.x) as usize];
-    // It starts at the death and grows outwards: nearer cells first, the corners last.
-    let death = IVec2::new(7, 7);
-    let first = sheet.catches.iter().fold(f32::MAX, |a, &b| a.min(b));
-    assert_eq!(catches(death), first);
-    assert!((first - scene.burn).abs() < 1e-4);
-    let (near, far) = (death + IVec2::new(2, 0), death + IVec2::new(5, 0));
-    assert!(catches(death) < catches(near) && catches(near) < catches(far));
-    let corner = IVec2::ZERO;
-    assert!(catches(far) < catches(corner));
-    assert!(sheet.burnt(&scene) <= scene.burn + scene.burn_most + 1e-3);
-    // Burning: burnt paper under the flames' dabs, lit by them; then char; then ash the night
-    // comes up through; then a hole. Burnt paper is the night's white cell under a dark
-    // light, so the light eases from it straight into the night's.
-    let char = lin(scene.char);
-    let burnt = |look: Look| match look {
-        Look::Burnt(light, gone) => (light, gone),
-        other => panic!("{other:?}, not burnt"),
-    };
-    let burning = at(&scene, catches(corner) + 0.01);
-    let (light, gone) = burnt(sheet.look(&scene, sheet.at, burning));
-    assert!(light.rgb.x > char.x * 1.5 && gone == 0.0, "{light:?}");
-    let wash = CellLight {
-        rgb: Vec3::new(0.1, 0.1, 0.3),
-        saturation: 1.0,
-        gain: 1.0,
-    };
-    let charred = at(
-        &scene,
-        catches(corner) + sheet.burning + sheet.charring / 2.0,
-    );
-    let look = sheet.look(&scene, sheet.at, charred);
-    assert_eq!(burnt(look).1, 0.0);
-    assert!(look.light(wash).rgb.max_element() < 0.1);
-    let ash = |k: f32| {
-        let t = catches(corner) + sheet.burning + sheet.charring + scene.ash * k;
-        sheet.look(&scene, sheet.at, at(&scene, t))
-    };
-    let (early, late) = (ash(0.2).night(), ash(0.8).night());
-    assert!(0.0 < early && early < late && late < 1.0, "{early} {late}");
-    let lit = ash(0.8).light(wash).rgb;
-    assert!(
-        (lit - wash.rgb).length() < (char - wash.rgb).length() * 0.5,
-        "{lit}"
-    );
-    let gone = at(&scene, catches(corner) + sheet.gone(&scene) + 1e-3);
-    assert_eq!(sheet.look(&scene, sheet.at, gone), Look::Night(1.0));
-    // The creature goes as its cell catches.
-    let rat = catches(VIEW + IVec2::new(3, 1));
-    assert_eq!(sheet.glyphs(&scene, at(&scene, rat)).count(), 0);
-    let before = at(&scene, rat - sheet.scorching - 0.01);
-    assert_eq!(sheet.glyphs(&scene, before).count(), 1);
-    // At the end everything is night.
-    let end = at(&scene, sheet.burnt(&scene) + 1e-3);
-    for y in 0..sheet.size.y {
-        for x in 0..sheet.size.x {
-            let g = sheet.at + IVec2::new(x, y);
-            assert_eq!(sheet.look(&scene, g, end), Look::Night(1.0), "{g}");
-        }
     }
+}
+
+const CELL: Vec2 = Vec2::new(10.0, 20.0);
+/// The window, a part of a cell over at its right and its bottom.
+const WINDOW: Vec2 = Vec2::new(135.0, 230.0);
+const SIZE: IVec2 = IVec2::new(14, 12);
+/// The cell the player died in.
+const DIED: IVec2 = IVec2::new(7, 7);
+
+fn seeded(scene: &DeathScene, seed: u64, died: IVec2) -> Sheet {
+    let title = &crate::test_support::GAME.3.title;
+    let work = Brushwork {
+        easel: Easel::new(&title.canvas, WINDOW, CELL),
+        brush: &title.brush,
+    };
+    Sheet::new(scene, seed, (died.as_vec2() + 0.5) * CELL, died, work)
+}
+
+fn sheet(scene: &DeathScene) -> Sheet {
+    seeded(scene, 7, DIED)
+}
+
+fn catches(sheet: &Sheet, c: IVec2) -> f32 {
+    sheet.catches[sheet.index(c).expect("on the sheet")]
+}
+
+/// The sheet's free glyphs at `t`, no brighter than `most`.
+fn marks(sheet: &Sheet, scene: &DeathScene, t: f32, most: f32) -> Vec<FreeGlyph> {
+    let mut out = Vec::new();
+    sheet.marks(scene, (t, false), most, (CELL, CELL), &mut out);
+    out
+}
+
+fn flame(sheet: &Sheet, scene: &DeathScene, d: &Dab, t: f32) -> Option<Mark> {
+    sheet.fire(scene, d, t, false)
+}
+
+#[test]
+fn the_sheet_covers_the_window() {
+    let sheet = sheet(&scene());
+    assert_eq!((sheet.span, sheet.size), (WINDOW / CELL, SIZE));
+    assert_eq!(sheet.field().count(), (SIZE.x * SIZE.y) as usize);
+}
+
+#[test]
+fn the_fire_spreads_from_where_the_player_died() {
+    let scene = smooth_front();
+    let sheet = sheet(&scene);
+    let at = |c| catches(&sheet, c);
+    let first = sheet.catches.iter().fold(f32::MAX, |a, &b| a.min(b));
+    assert_eq!(at(DIED), first);
+    assert!((first - scene.burn).abs() < 1e-4);
+    let (near, far) = (DIED + IVec2::new(2, 0), DIED + IVec2::new(5, 0));
+    assert!(at(DIED) < at(near) && at(near) < at(far));
+    assert!(at(far) < at(IVec2::ZERO));
+}
+
+#[test]
+fn a_death_off_the_window_burns_from_its_middle() {
+    let sheet = seeded(&smooth_front(), 7, IVec2::new(-3, 40));
+    let first = sheet.catches.iter().fold(f32::MAX, |a, &b| a.min(b));
+    let middle = (sheet.span / 2.0).as_ivec2();
+    assert_eq!(catches(&sheet, middle), first);
 }
 
 #[test]
 fn the_same_sheet_every_time() {
     let scene = scene();
     let (a, b) = (sheet(&scene), sheet(&scene));
-    assert_eq!(a.catches, b.catches);
-    assert_eq!(a.paper, b.paper);
-    let m = at(&scene, 12.3);
-    let g = a.at + IVec2::new(4, 2);
-    assert_eq!(a.look(&scene, g, m), b.look(&scene, g, m));
+    assert!(a.field().eq(b.field()));
 }
 
 #[test]
-fn it_burns_at_papers_speed_and_chars_ahead_of_the_flames() {
-    let scene = DeathScene {
-        ragged: 0.0,
-        fray: 0.0,
-        edge_fires: 0,
-        ..scene()
-    };
+fn it_burns_at_papers_speed() {
+    let scene = smooth_front();
     let sheet = sheet(&scene);
-    // The window is `sheet_width` cm across its 14 cells: the front runs `spread` cm a
-    // second, so a cell 5 cells along the row from the death catches 5 / 14 of the width
-    // over `spread` later.
-    let catches = |c: IVec2| sheet.catches[(c.y * sheet.size.x + c.x) as usize];
-    let death = IVec2::new(7, 7);
-    let cm = 5.0 * scene.sheet_width / EXTENT.x as f32;
-    let late = catches(death + IVec2::new(5, 0)) - catches(death);
+    // The window is `sheet_width` cm across: the front runs `spread` cm a second.
+    let cm = 5.0 * scene.sheet_width / sheet.span.x;
+    let late = catches(&sheet, DIED + IVec2::new(5, 0)) - catches(&sheet, DIED);
     assert!((late - cm / scene.spread).abs() < 1e-3, "{late}");
-    assert!((sheet.burning - scene.flame_band / scene.spread).abs() < 1e-6);
-    assert!((sheet.scorching - scene.scorch / scene.spread).abs() < 1e-6);
-    assert!((sheet.fraying - scene.fray / scene.spread).abs() < 1e-6);
-    // Charring, as the burn mask draws it over the paper: from the bare parchment, darker
-    // and darker to scorched black at the front, where the fire's light reaches it.
-    let fire = sheet.stages(&scene);
-    assert_eq!(fire.tints.len(), scene.scorched.len() + 1);
-    assert_eq!(fire.tints[0], Vec3::ONE);
+    let p = sheet.picture(&scene, 0.0, CELL);
+    assert!((p.flame - scene.flame_band / scene.spread).abs() < 1e-6);
+    assert!((p.scorch - scene.scorch / scene.spread).abs() < 1e-6);
+    assert!((p.cooling - scene.char_band / scene.spread).abs() < 1e-6);
+}
+
+/// The charring multiplies the paper's colour: from the bare parchment, darker and darker, to
+/// the last of `scorched`.
+#[test]
+fn the_paper_chars_through_the_scorched_colours() {
+    let scene = scene();
+    let tints = (sheet(&scene).picture(&scene, 0.0, CELL).tints).map(Vec3::from);
+    assert_eq!(tints[0], Vec3::ONE);
     assert!(
-        fire.tints.windows(2).all(|w| luma(w[1]) < luma(w[0])),
-        "{fire:?}"
+        tints.windows(2).all(|w| w[1].cmplt(w[0]).all()),
+        "{tints:?}"
     );
     let last = lin(*scene.scorched.last().expect("scorched"));
-    let parchment = lin(scene.parchment);
-    assert!((fire.tints[scene.scorched.len()] * parchment - last).length() < 1e-5);
-    assert_eq!(fire.heat, lin(scene.heat) * WARM);
-    assert_eq!((fire.scorch, fire.flame), (sheet.scorching, sheet.burning));
-    // The cell itself stays the paper, unscorched (the mask chars it pixel by pixel), until
-    // its latest neighbour has caught: the front reaches its pixels between their middles.
-    let c = death + IVec2::new(5, 0);
-    let light = |t: f32| paper(sheet.look(&scene, c, at(&scene, t))).2.rgb;
-    let early = light(catches(c) - sheet.scorching - 0.01);
-    assert_eq!(light(catches(c) - 0.01), early);
-    let latest = (-1..=1)
-        .flat_map(|y| (-1..=1).map(move |x| catches(c + IVec2::new(x, y))))
-        .fold(f32::MIN, f32::max);
-    assert!(latest > catches(c));
-    assert_eq!(light(latest - 0.01), early);
-    // (Here a cell is 3 cm across, so by then the cell itself may be gone.)
-    let burnt = sheet.look(&scene, c, at(&scene, latest + 0.01));
-    assert!(!matches!(burnt, Look::Paper(..)), "{burnt:?}");
+    let end = tints[PICTURE_TINTS - 1] * lin(scene.parchment);
+    assert!((end - last).length() < 1e-5);
 }
 
 #[test]
 fn a_second_fire_is_lit_on_the_edge() {
     let scene = DeathScene {
-        ragged: 0.0,
-        fray: 0.0,
-        ..scene()
+        edge_fires: scene().edge_fires,
+        ..smooth_front()
     };
     assert!(scene.edge_fires > 0);
-    let sheet = sheet(&scene);
-    let single = self::sheet(&DeathScene {
-        edge_fires: 0,
-        ..scene.clone()
-    });
+    let (sheet, single) = (sheet(&scene), sheet(&smooth_front()));
     // Some cell of the edge catches sooner than the death's front alone would reach it,
     // `edge_fire` seconds after the first.
     let first = scene.burn + scene.edge_fire;
     let lit = (sheet.catches.iter().zip(&single.catches))
         .any(|(&both, &alone)| both < alone - 1e-3 && (both - first).abs() < 1e-3);
     assert!(lit);
-    assert!(sheet.burnt(&scene) <= single.burnt(&scene));
 }
 
 #[test]
@@ -330,19 +143,25 @@ fn a_long_burn_is_sped_up_to_end_in_time() {
     assert!(sheet.burnt(&scene) <= scene.burn + scene.burn_most + 1e-3);
 }
 
+/// The last pixel, put off as late as the noise can, has crumbled away by the scene's end.
 #[test]
-fn the_fire_is_drawn_in_dabs_finer_than_the_cells() {
+fn every_pixel_is_gone_at_the_end() {
     let scene = scene();
     let sheet = sheet(&scene);
-    // Several dabs to a cell, each catching at its own moment, and none before the burn.
-    assert!(
-        sheet.dabs.len() > 3 * sheet.cells.len(),
-        "{}",
-        sheet.dabs.len()
-    );
+    let p = sheet.picture(&scene, 0.0, CELL);
+    let gone = p.flame + p.cooling + p.ash + p.fray;
+    let end = sheet.burnt(&scene);
+    assert!(sheet.catches.iter().all(|at| at + gone <= end + 1e-4));
+}
+
+#[test]
+fn a_cells_dabs_catch_at_their_own_moments() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    assert!(sheet.dabs.len() > 3 * sheet.paper.len());
     assert!(sheet.dabs.iter().all(|d| d.catches >= scene.burn));
-    assert!(sheet.dabs.windows(2).all(|w| w[0].catches <= w[1].catches));
-    let split = (0..sheet.cells.len()).any(|i| {
+    assert!(sheet.dabs.is_sorted_by_key(|d| d.catches));
+    let split = (0..sheet.paper.len()).any(|i| {
         let mine = sheet.dabs.iter().filter(|d| d.cell == i);
         let (lo, hi) = mine.fold((f32::MAX, f32::MIN), |(lo, hi), d| {
             (lo.min(d.catches), hi.max(d.catches))
@@ -350,84 +169,71 @@ fn the_fire_is_drawn_in_dabs_finer_than_the_cells() {
         hi - lo > sheet.burning
     });
     assert!(split, "a cell whose dabs are not all on the flames at once");
-    // While it burns, flames (blooming), char, and ash are drawn about the front; without bloom
-    // nothing is brighter than white.
-    let mid = (sheet.catches.iter().fold(0.0, |a: f32, &b| a.max(b)) + scene.burn) / 2.0;
-    let m = at(&scene, mid);
-    let fire = marks(&sheet, &scene, m);
+}
+
+/// The middle of the burn.
+fn midway(sheet: &Sheet, scene: &DeathScene) -> f32 {
+    (sheet.catches.iter().fold(0.0, |a: f32, &b| a.max(b)) + scene.burn) / 2.0
+}
+
+#[test]
+fn the_fire_is_drawn_in_glyphs_smaller_than_a_cell() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    let mid = midway(&sheet, &scene);
+    let fire = marks(&sheet, &scene, mid, f32::MAX);
     let flames: Vec<_> = (fire.iter())
-        .filter(|g| scene.flame_glyphs.contains(g.ch))
+        .filter(|g| scene.flame_glyphs.contains(g.ch) && g.color.red > 1.0)
         .collect();
-    assert!(!flames.is_empty());
-    assert!(flames.iter().any(|g| g.color.red > 1.0));
-    assert!(flames.iter().all(|g| g.scale < 1.0), "smaller than a cell");
+    assert!(!flames.is_empty(), "flames that bloom");
+    assert!(flames.iter().all(|g| g.scale < 1.0));
     assert!(fire.iter().any(|g| scene.char_glyphs.contains(g.ch)));
-    let mut dim = Vec::new();
-    sheet.marks(&scene, m, 1.0, &mut dim);
+    // Without bloom nothing is brighter than white.
+    let dim = marks(&sheet, &scene, mid, 1.0);
     assert!(dim.iter().all(|g| g.color.red <= 1.0));
-    // Without flicker a flame stands still; with it, it changes.
+}
+
+#[test]
+fn a_flame_changes_only_with_flicker_on() {
+    let scene = scene();
+    let sheet = sheet(&scene);
+    let mid = midway(&sheet, &scene);
     let d = (sheet.dabs.iter())
         .find(|d| (0.0..sheet.burning / 4.0).contains(&(mid - d.catches)))
         .expect("a dab just caught");
-    let flame = |m: Moment| sheet.fire(&scene, d, m, f32::MAX).map(|g| (g.ch, g.turn));
+    let shape = |t: f32, flicker| sheet.fire(&scene, d, t, flicker).map(|g| (g.ch, g.turn));
     let later = mid + sheet.burning / 2.0;
-    assert_eq!(flame(m), flame(at(&scene, later)));
-    let flickering = |t: f32| flame(Moment::at(&scene, t, true));
-    let beats = (0..8).map(|k| flickering(mid + k as f32 / scene.flicker / 4.0));
-    let first = flickering(mid);
-    assert!(beats.into_iter().any(|f| f != first));
-}
-
-/// `flame_dabs` of the flames' dabs to a dab of the paper: the more ones are flames
-/// only, never scorching, char, ash, or grain; with 1 there are none.
-fn flame_only(scene: &DeathScene) -> Vec<Dab> {
-    let sheet = sheet(scene);
-    sheet.dabs.into_iter().filter(|d| d.flame_only).collect()
+    assert_eq!(shape(mid, false), shape(later, false));
+    let mut beats = (0..8).map(|k| shape(mid + k as f32 / scene.flicker / 4.0, true));
+    let first = beats.next();
+    assert!(beats.any(|f| Some(f) != first));
 }
 
 #[test]
-fn more_flames_than_one_lay_dabs_of_flames_only() {
-    assert!(scene().flame_dabs > 1.0);
-    assert!(!flame_only(&scene()).is_empty());
-}
-
-#[test]
-fn one_flame_lays_no_dab_of_flames_only() {
+fn one_flame_to_a_dab_lays_no_dab_of_flames_only() {
     let one = DeathScene {
         flame_dabs: 1.0,
         ..scene()
     };
-    assert!(flame_only(&one).is_empty());
+    assert!(!sheet(&one).dabs.iter().any(|d| d.flame_only));
 }
 
-#[test]
-fn a_dab_of_flames_only_has_no_grain() {
-    assert!(flame_only(&scene()).iter().all(|d| d.grain.is_none()));
-}
-
-/// Shown while it burns and never else, in the flames' glyphs.
+/// The more flames' dabs show while they burn, in the flames' glyphs, and never else.
 #[test]
 fn a_dab_of_flames_only_is_shown_only_while_it_burns() {
     let scene = scene();
     let sheet = sheet(&scene);
-    for d in sheet.dabs.iter().filter(|d| d.flame_only).take(200) {
+    let more: Vec<_> = sheet.dabs.iter().filter(|d| d.flame_only).collect();
+    assert!(!more.is_empty());
+    for d in more {
+        assert!(d.grain.is_none());
         for k in -8..16 {
             let t = d.catches + k as f32 * sheet.burning / 4.0;
-            let shown = sheet.fire(&scene, d, at(&scene, t), f32::MAX);
+            let shown = flame(&sheet, &scene, d, t);
             let flaming = (0.0..sheet.burning).contains(&(t - d.catches));
             assert_eq!(shown.is_some(), flaming, "{t}: {shown:?}");
+            assert!(shown.is_none_or(|g| scene.flame_glyphs.contains(g.ch)));
         }
-    }
-}
-
-#[test]
-fn a_dab_of_flames_only_burns_in_the_flames_glyphs() {
-    let scene = scene();
-    let sheet = sheet(&scene);
-    for d in sheet.dabs.iter().filter(|d| d.flame_only).take(200) {
-        let shown = sheet.fire(&scene, d, at(&scene, d.catches), f32::MAX);
-        let g = shown.expect("burning");
-        assert!(scene.flame_glyphs.contains(g.ch), "{g:?}");
     }
 }
 
@@ -435,84 +241,24 @@ fn a_dab_of_flames_only_burns_in_the_flames_glyphs() {
 fn the_paper_has_its_grain_once_turned() {
     let scene = scene();
     let sheet = sheet(&scene);
-    // Before the turn only the creature is drawn over the map.
-    let before = marks(&sheet, &scene, at(&scene, 0.0));
-    assert_eq!(before.len(), 1, "{before:?}");
-    // On the paper, before the fire: the ink bled about the map's glyphs, fibres, foxing, and
-    // the creases of the folds, all faint, and nothing of the fire.
-    let paper = DeathScene {
-        paper: [1.0, 2.0],
-        ..scene.clone()
-    };
-    let sheet = self::sheet(&paper);
-    let grain = marks(&sheet, &paper, at(&paper, 3.0));
-    let bled = grain.iter().filter(|g| g.ch == '#' || g.ch == '.').count();
-    assert!(bled > 0);
-    let fibres = (grain.iter())
-        .filter(|g| paper.fibre_glyphs.contains(g.ch))
-        .count();
-    assert!(fibres > 0);
-    assert!(grain.iter().all(|g| g.color.alpha < 1.0 || g.ch == 'r'));
-    let creases = (grain.iter())
-        .filter(|g| paper.crease_glyphs.ends_with(g.ch))
-        .count();
-    assert!(paper.creases == 0 || creases > 0);
-    let char = |g: &&FreeGlyph| scene.char_glyphs.contains(g.ch) && g.scale < 1.0;
-    assert!(!grain.iter().any(|g| char(&g)), "no fire yet");
+    let [from, to] = scene.paper;
+    assert_eq!(marks(&sheet, &scene, from, 1.0), []);
+    let grain = marks(&sheet, &scene, to.min(scene.burn - sheet.scorching), 1.0);
+    let of = |glyphs: &str| grain.iter().filter(|g| glyphs.contains(g.ch)).count();
+    assert!(of(&scene.fibre_glyphs) > 0 && of(&scene.crease_glyphs) > 0);
+    assert!(grain.iter().all(|g| g.color.alpha < 1.0));
+    assert_eq!(of(&scene.char_glyphs), 0, "no fire yet");
 }
 
+/// The scene stops at `burnt`: a dab still on the fire then would stay on the night for good.
 #[test]
 fn nothing_of_the_fire_is_left_at_the_last_moment() {
-    // The scene stops at `burnt`: a dab still on the fire then (one beyond the last cell's
-    // middle, or frayed later) would stay on the night for good.
     let scene = scene();
-    let title = &crate::test_support::GAME.3.title;
-    let work = Brushwork {
-        easel: Easel::new(&title.canvas, (EXTENT - 2).as_vec2() * CELL, CELL),
-        brush: &title.brush,
-    };
-    let (grid, glyphs) = grid();
-    let light = VisualLight::default();
     for seed in 0..200 {
-        for spot in [SPOT, IVec2::new(5, 3), IVec2::new(16, 9), IVec2::new(16, 3)] {
-            let on = (ORIGIN, EXTENT);
-            let sheet =
-                Sheet::take(&scene, seed, &grid, &light, &glyphs, on, spot, work).expect("a sheet");
-            let end = at(&scene, sheet.burnt(&scene));
-            let left = marks(&sheet, &scene, end);
-            assert!(left.is_empty(), "seed {seed} at {spot}: {left:?}");
+        for died in [DIED, IVec2::ZERO, IVec2::new(13, 9), IVec2::new(11, 0)] {
+            let sheet = seeded(&scene, seed, died);
+            let left = marks(&sheet, &scene, sheet.burnt(&scene), 1.0);
+            assert!(left.is_empty(), "seed {seed} at {died}: {left:?}");
         }
     }
-}
-
-/// The burn mask's field: each cell's moment it catches. A pixel's ash starts
-/// to crumble once its char has cooled, when `Look::Burnt`'s night starts to come up, and
-/// crumbles within `ash` seconds; the front's noise puts it off by at most `fraying` either
-/// way; so the last pixel has crumbled by the scene's end.
-#[test]
-fn the_ash_crumbles_within_its_seconds_and_is_gone_at_the_end() {
-    let scene = scene();
-    let sheet = sheet(&scene);
-    let field = sheet.catches();
-    assert_eq!(field, &sheet.catches[..]);
-    let end = sheet.burnt(&scene);
-    let fire = sheet.stages(&scene);
-    assert_eq!((fire.cooling, fire.ash), (sheet.charring, scene.ash));
-    for &catches in field {
-        let crumbles = catches + fire.flame + fire.cooling;
-        assert!(crumbles + fire.ash + fire.fray <= end + 1e-4);
-    }
-    // The death's cell: no night through it just before its ash, all of it once the ash has
-    // passed.
-    let death = IVec2::new(7, 7);
-    let i = ((death - sheet.at).y * sheet.size.x + (death - sheet.at).x) as usize;
-    let crumbles = field[i] + sheet.burning + sheet.charring;
-    let before = sheet.look(&scene, death, at(&scene, crumbles - 1e-3));
-    assert_eq!(before.night(), 0.0, "{before:?}");
-    // (Once it has caught all over: here a cell is 3 cm across.)
-    let after = (crumbles + scene.ash).max(sheet.holds[i]);
-    assert_eq!(sheet.look(&scene, death, at(&scene, after)).night(), 1.0);
-    // Its pieces: `pieces` cm of a sheet `sheet_width` cm over its cells' width.
-    let piece = scene.pieces * sheet.size.x as f32 / scene.sheet_width * CELL.x;
-    assert!((sheet.piece(&scene) - piece).abs() < 1e-4);
 }

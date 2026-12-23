@@ -295,8 +295,7 @@ impl World {
     pub(in crate::world) fn chat(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let at = self.player_pos().step(dir);
         let Some(id) = self.seen_creature_at(at) else {
-            self.say(msg::talk::NO_ONE_TO_TALK_TO);
-            return Spent::Nothing;
+            return self.refuse(msg::talk::NO_ONE_TO_TALK_TO);
         };
         let price = self.price_of(self.state.player, ActionKind::Chat);
         let dialogue = match self.listens(id) {
@@ -368,8 +367,7 @@ impl World {
     ) -> Spent {
         let at = self.player_pos().step(dir);
         let Some(id) = self.seen_creature_at(at) else {
-            self.say(msg::talk::NO_ONE_TO_TALK_TO);
-            return Spent::Nothing;
+            return self.refuse(msg::talk::NO_ONE_TO_TALK_TO);
         };
         let dialogue = match self.listens(id) {
             Ok(dialogue) => dialogue,

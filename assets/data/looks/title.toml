@@ -130,8 +130,7 @@
 #              opened; a [from, to] is when a change begins and when it is done.
 #   settle     how long the world is shown as it was (the last blow lands) before it stands
 #              still (0 to 10)
-#   drain      its colour drains away; paper: it turns to ink on parchment; night: the night
-#              comes up where there is no sheet (only when the map showed nothing to take)
+#   drain      its colour drains away; paper: it turns to ink on parchment
 #   burn       when the first cell catches fire (0 to 60). The burn then runs as real paper
 #              burns: the window is a sheet `sheet_width` cm wide (1 to 200), and the flame
 #              front spreads over it at `spread` cm a second (0.1 to 20); `burn_most`: the
@@ -142,7 +141,7 @@
 #   hue        how much of a glyph's own colour its ink keeps, as on a hand-coloured map (0 to 1)
 #   faint      the dimmest glyph's ink, a share of the darkest's (0 to 1): what was only
 #              remembered is drawn fainter
-#   patchy     how unevenly the cells turn to paper, a share of `paper`'s length (0 to 1)
+#   patchy     how unevenly the picture turns to paper, a share of `paper`'s length (0 to 1)
 #   edge_dark  how much darker the sheet's very edge is than its browning (0 to 1); warmth:
 #              how much the parchment's tone wanders between warm and cool (0 to 1)
 #              The paper's grain and the fire are dabs, free glyphs smaller than a cell on the
@@ -152,8 +151,7 @@
 #              `fox_glyphs`; creases: how many folds cross the sheet (0 to 4: down, across,
 #              down, across), their glyphs `crease_glyphs` (an across fold's, then a down
 #              fold's), how dark: `crease` (0 to 1)
-#   ink_vary   how unevenly the ink lies (0 to 1); bleed: how much of it bleeds into the paper
-#              about a glyph (0 to 1)
+#   ink_vary   how unevenly the ink lies (0 to 1)
 #   scorch     the band of charring ahead of the flames, in cm (0 to 10): the paper browns,
 #              then darkens to scorched black through `scorched` (1 to 4 colours), its dabs
 #              `scorch_glyphs` (light to heavy) coming in as the flames near, and only then
@@ -455,7 +453,6 @@ at = [0.8, 0.26]
 settle = 0.6
 drain = [0.6, 3.5]
 paper = [3.0, 7.5]
-night = [5.0, 9.0]
 burn = 8.0
 sheet_width = 42.0
 spread = 1.5
@@ -479,7 +476,6 @@ creases = 3
 crease_glyphs = "-|"
 crease = 0.5
 ink_vary = 0.35
-bleed = 0.3
 scorch = 0.8
 scorched = ["#9a6630", "#4a2810", "#140a04"]
 flame_band = 0.4

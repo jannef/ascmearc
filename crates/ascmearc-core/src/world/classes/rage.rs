@@ -97,7 +97,7 @@ impl World {
         let will = actor.check_modifier(&content, Stat::Willpower);
         let draw = &mut draw!(self, "rage/provoked/{}", actor.key);
         let made = check::check(draw, will, rules.difficulty);
-        // Said after the blow's own line, as a kill's news is (inside a free blow, already held).
+        // Said after the blow's own line, as a kill's news is.
         self.told_after(|w| {
             if !made {
                 w.grant_resource_with_status(id, resource, Some(id), events);

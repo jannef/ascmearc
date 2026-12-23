@@ -28,6 +28,9 @@
 //! asks, the most the adapter offers that is no more ([`Renderer::info`]); its target and pipelines
 //! are made anew when that changes (`pipelines.rs`, `Pipelines::resample`).
 //!
+//! **A kept picture** ([`Frame::keep`], `picture.rs`) is the screen before the frosts; the frames that
+//! show it draw it between the free glyphs' two parts.
+//!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
 
@@ -54,6 +57,9 @@ mod look_tests;
 #[cfg(test)]
 mod particle_tests;
 mod particles;
+mod picture;
+#[cfg(test)]
+mod picture_tests;
 mod pipelines;
 mod screen;
 mod shaders;
@@ -77,7 +83,8 @@ mod warp_tests;
 pub use gpu::{Gpu, OFFSCREEN_FORMAT, Offscreen};
 
 use ascmearc_engine::{
-    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post, Rect,
+    Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Picture, Post,
+    Rect,
 };
 use bloom::Bloom;
 use cell_facts::{DrawFacts, LightFacts, Plane};
@@ -85,6 +92,7 @@ use compose::{Compose, Lit};
 use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
+use picture::Kept;
 use pipelines::{Layer, Pipelines};
 use screen::Screen;
 use solid::SolidField;
@@ -204,6 +212,9 @@ pub struct Renderer {
     /// changes; the frosts' targets, made when a frame first has a frost and again with it.
     screen: Option<Screen>,
     frosts: Option<Frosts>,
+    /// The next frame drawn keeps its picture ([`Frame::keep`]), and the one kept.
+    keep: bool,
+    kept: Option<Kept>,
     /// The warp's scene and screen pass without bloom, made when a frame first has a warp and
     /// no bloom, and again when the size changes.
     warped: Option<Warped>,
@@ -219,8 +230,9 @@ pub struct Renderer {
     multisampling: Multisampling,
 }
 
-/// What a target starts from: black, white, or what is there.
+/// What a target starts from: black, black without ink, white, or what is there.
 const BLACK: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+const CLEAR: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT);
 const WHITE: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::WHITE);
 const KEPT: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Load;
 
@@ -303,16 +315,17 @@ impl Multisampled {
         }
     }
 
-    /// The attachment that draws into `target` through `samples`, or straight into it with one
+    /// The attachment that draws into `target`, which starts from `load`, through `samples`, or straight into it with one
     /// sample a pixel.
     fn attachment<'a>(
         samples: Option<&'a Self>,
         target: &'a wgpu::TextureView,
+        load: wgpu::LoadOp<wgpu::Color>,
     ) -> wgpu::RenderPassColorAttachment<'a> {
         let Some(samples) = samples else {
-            return attachment(target, BLACK);
+            return attachment(target, load);
         };
-        let mut color = attachment(&samples.view, BLACK);
+        let mut color = attachment(&samples.view, load);
         color.resolve_target = Some(target);
         color.ops.store = wgpu::StoreOp::Discard;
         color
@@ -460,6 +473,8 @@ impl Renderer {
             bloom: None,
             screen: None,
             frosts: None,
+            keep: false,
+            kept: None,
             warped: None,
             output,
             samples: None,
@@ -484,6 +499,16 @@ impl Renderer {
     /// it has because it changed, out of the frame and into the textures and buffers. Every
     /// frame of the client is given here, in order, whether or not it is drawn.
     pub fn take(&mut self, frame: &mut Frame) {
+        if self.keep
+            && let Some(Picture { params, .. }) = &frame.picture
+        {
+            // The frame to keep was never drawn (a hidden window, a capture of a later one):
+            // drawn now, for its picture alone.
+            let size = [0, 1].map(|i| ((params.texel[i] * params.span[i]).round() as u32).max(1));
+            let used = wgpu::TextureUsages::empty();
+            let unseen = bloom::texture(&self.gpu, "unseen", size, self.output, used);
+            self.draw(&bloom::view(&unseen), size);
+        }
         let gpu = &self.gpu;
         // Something a bind group names was made anew.
         let mut made = false;
@@ -564,6 +589,15 @@ impl Renderer {
         }
         if made {
             self.groups = None;
+        }
+
+        self.keep = frame.keep;
+        if let Some(picture) = &mut frame.picture {
+            // None kept (the graphics were lost): bare paper.
+            let kept = self.kept.get_or_insert_with(|| Kept::new(gpu, [1, 1]));
+            kept.take(gpu, &self.pipelines, &self.sampler, picture);
+        } else {
+            self.kept = None;
         }
 
         self.post = std::mem::take(&mut frame.post);
@@ -766,7 +800,7 @@ impl Renderer {
             warped.write(&self.gpu, warp);
         }
         let warped = self.warped.as_ref().filter(|_| bloom.is_none()).zip(warp);
-        let screened = bloom.is_some() || frosted || warped.is_some();
+        let screened = bloom.is_some() || frosted || warped.is_some() || self.keep;
         if screened && self.screen.as_ref().is_none_or(|s| s.size() != size) {
             let screen = Screen::new(&self.gpu, &self.pipelines, &self.sampler, size);
             self.screen = Some(screen);
@@ -814,7 +848,7 @@ impl Renderer {
                 (None, None, Some(screen)) => &screen.view,
                 (None, None, None) => target,
             };
-            let scene = Multisampled::attachment(samples, scene);
+            let scene = Multisampled::attachment(samples, scene, if hdr { CLEAR } else { BLACK });
             let mut pass = begin(&mut encoder, "scene", scene, frame);
             let mode = self.compose.mode;
             let pipeline = |layer| pipelines.scene(layer, mode, hdr);
@@ -836,10 +870,28 @@ impl Renderer {
             let glyphs = &groups.glyphs;
             let instances = (&self.glyph_instances, bytes::GLYPH_INSTANCE);
             let (specks, split) = (&groups.particles, self.glyph_split);
-            (self.particles).draw(&mut pass, particle, specks, false);
-            quads(&mut pass, glyph, glyphs, instances, 0..split);
-            (self.particles).draw(&mut pass, particle, specks, true);
-            quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            if let Some(picture) = self.kept.as_ref().and_then(|k| k.group.as_ref()) {
+                // The kept picture between the two parts, each with its particles over it.
+                quads(&mut pass, glyph, glyphs, instances, 0..split);
+                (self.particles).draw(&mut pass, particle, specks, false);
+                cover(&mut pass, pipeline(Layer::Picture), picture);
+                quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+                (self.particles).draw(&mut pass, particle, specks, true);
+            } else {
+                (self.particles).draw(&mut pass, particle, specks, false);
+                quads(&mut pass, glyph, glyphs, instances, 0..split);
+                (self.particles).draw(&mut pass, particle, specks, true);
+                quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            }
+            if self.keep {
+                quads(
+                    &mut pass,
+                    pipeline(Layer::Ink),
+                    glyphs,
+                    instances,
+                    0..u32::MAX,
+                );
+            }
             quads(&mut pass, pipeline(Layer::Glints), glow, glows, 0..u32::MAX);
             for ((_, tint), at) in self.tints.iter().zip(&self.post.tints) {
                 clip(&mut pass, at.clip, size);
@@ -857,6 +909,18 @@ impl Renderer {
                 bloom.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
             } else if let Some((warped, _)) = warped {
                 warped.run(pipelines, &mut encoder, frame, &screen.view, &groups.sight);
+            }
+            if std::mem::take(&mut self.keep) {
+                let kept = Kept::new(&self.gpu, size);
+                let (from, to) = (screen.view.texture(), &kept.texture);
+                encoder.copy_texture_to_texture(
+                    from.as_image_copy(),
+                    to.as_image_copy(),
+                    to.size(),
+                );
+                self.kept = Some(kept);
+                // The exposure is in the picture: the next frame's starts anew.
+                self.drawn = None;
             }
             if let Some(frosts) = self.frosts.as_mut().filter(|_| frosted) {
                 frosts.run(

@@ -48,20 +48,23 @@ impl CombatPower for Retaliation {
         let mut rng = draw!(world, "gifts/retaliate/{}/{}", label.0, label.1);
         let damage = Damage::new(rider.dice.roll(&mut rng), Some(rider.kind));
         let hit = Strike::Hit { critical: false };
-        let mut made = Vec::new();
-        world.spell_strikes(me, attacker, (from, false), (damage, hit), true, &mut made);
-        let harmed = harmed_by(me, &made).contains(&attacker);
-        // Fire burns ("The fire burns you."); a physical kind strikes by the status's name (an
-        // innate Barbed hide: "The barbed hide stabs you.").
-        let content = world.content.clone();
-        let noun = match content.damage_type(rider.kind).physical {
-            true => content.status_phrase(status),
-            false => content.damage_type_phrase(rider.kind),
-        };
-        world.say_spell(Words::of_kind(noun, rider.kind, &content), made, events);
-        if harmed {
-            world.spell_type_lands(me, Some(rider.kind), &[attacker], events);
-        }
+        // Said after the blow's own line.
+        world.told_after(|w| {
+            let mut made = Vec::new();
+            w.spell_strikes(me, attacker, (from, false), (damage, hit), true, &mut made);
+            let harmed = harmed_by(me, &made).contains(&attacker);
+            // Fire burns ("The fire burns you."); a physical kind strikes by the status's name (an
+            // innate Barbed hide: "The barbed hide stabs you.").
+            let content = w.content.clone();
+            let noun = match content.damage_type(rider.kind).physical {
+                true => content.status_phrase(status),
+                false => content.damage_type_phrase(rider.kind),
+            };
+            w.say_spell(Words::of_kind(noun, rider.kind, &content), made, events);
+            if harmed {
+                w.spell_type_lands(me, Some(rider.kind), &[attacker], events);
+            }
+        });
     }
 }
 

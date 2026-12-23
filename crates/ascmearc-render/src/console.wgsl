@@ -1,6 +1,6 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
 // `lighting.wgsl`, `sight.wgsl` (the LOS mask), `air.wgsl`, `atlas.wgsl`, `shape.wgsl`,
-// `burn.wgsl` (the map's burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the
+// `burn.wgsl` (the map's burn mask: fire on the ground), `anim.wgsl` (the
 // curves it shares with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined
 // before it.
 //
@@ -12,8 +12,8 @@
 // In-cell animation is evaluated here from visual time: `wave` bobs the glyph inside its cell
 // (sampling the supersampled atlas with linear filtering), `flow` moves it downstream along the
 // cell's flow (running water), `shimmer` moves the foreground toward a color, `cycle` steps through
-// glyph frames. Water may also glint in the color of the light on it. The curves mirror
-// `render/anim.rs` and `render/water.rs`.
+// glyph frames. Water may also glint in the color of the light on it. The curves are
+// `anim.wgsl`'s; the water's mirror `render/water.rs`.
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
 // hot cells by shifting where their coverage is read. The glow comes from a per-cell byte next to
@@ -232,7 +232,7 @@ fn coverage_smooth(index: u32, local: vec2<f32>) -> f32 {
     return slot_level(smooth_atlas, smooth_sampler, slot, params.cell_size * ss, local * ss);
 }
 
-// `cycle_frame` in anim.rs, returning the frame's atlas slot.
+// `cycle_frame`, returning the frame's atlas slot.
 fn cycle_glyph(anim: GridAnim, t: f32, phase: f32) -> u32 {
     return cycle_slot(anim.frames, cycle_frame(t, anim.speed, phase, anim.frame_count));
 }
@@ -330,13 +330,21 @@ fn haze_offset(p: vec2<f32>, t: f32) -> vec2<f32> {
 
 // -----------------------------------------------------------------------------------------------
 
+// The map's console into the scene that bloom, a frost, or a kept picture reads: the first layer
+// there, over nothing, so its alpha is free to carry how much of the pixel is ink (`picture.wgsl`).
+override INK_ALPHA: bool = false;
+
 // Glyph over background over whatever is below (non-premultiplied output for alpha blending).
 fn compose(fg: vec3<f32>, coverage: f32, bg: vec4<f32>) -> vec4<f32> {
     let alpha = coverage + bg.a * (1.0 - coverage);
     if alpha <= 0.0 {
         return vec4(0.0);
     }
-    return vec4((fg * coverage + bg.rgb * bg.a * (1.0 - coverage)) / alpha, alpha);
+    let over = fg * coverage + bg.rgb * bg.a * (1.0 - coverage);
+    if INK_ALPHA {
+        return vec4(over, coverage);
+    }
+    return vec4(over / alpha, alpha);
 }
 
 @fragment
@@ -347,12 +355,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if any(px < vec2(0.0)) || any(px >= grid_px) {
         return vec4(0.0);
     }
-    // Where the map burns (`burn.wgsl`; never on the UI): what shows there instead, or how the
-    // cell scorches.
+    // How the map burns there (`burn.wgsl`; never on the UI).
     let burning = burn_stage(frag);
-    if burning.mode == BURN_SHOW {
-        return vec4(burning.color, 1.0);
-    }
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
     // The LOS mask (`sight.wgsl`): a cell out of sight takes neither haze nor glow.
@@ -428,7 +432,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             coverage = coverage_at(index, glyph_local, hazed, blur);
         }
     }
-    // The map's fire (`burn_map`): the cell drawn toward the fire's colour, before the light.
+    // The map's fire (`burn.wgsl`): the cell drawn toward the fire's colour, before the light.
     if burning.mode == BURN_PAINT {
         fg = mix(fg, burning.color, burning.amount);
         bg = vec4(mix(bg.rgb, burning.color, burning.amount), bg.a);
@@ -533,11 +537,6 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg *= keep;
         bg = vec4(bg.rgb * keep, bg.a);
     }
-    if burning.mode == BURN_TINT {
-        fg *= burning.color;
-        bg = vec4(bg.rgb * burning.color, bg.a);
-        coverage *= burning.ink;
-    }
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.
     if params.glow_gain > 0.0 {
@@ -574,7 +573,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
 // glyph's moved, a cycling one's frame; none on flowing water); the fragment stage paints them
 // over the glyph's ink (`sheen_amount`, blurred as the glyph is by depth), and on a very shiny
 // object (`TILTED_ALPHA`; `look.star_from`: steel faintly, gold, gems) their star glints over
-// the background too. None where the map has burnt away (`burn.wgsl`).
+// the background too.
 struct SheenOutput {
     @builtin(position) position: vec4<f32>,
     // The pixel's place in the glyph's cell, less the wave's offset.
@@ -660,12 +659,9 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
 @fragment
 fn sheen_fragment(in: SheenOutput) -> @location(0) vec4<f32> {
     let frag = in.position.xy;
-    // Where the map burns (`burn.wgsl`), the highlights go with its ink: none where it has
-    // burnt away, less as it chars or catches.
+    // Where the map burns (`burn.wgsl`), the highlights go with its ink: less as it chars or
+    // catches.
     let burning = burn_stage(frag);
-    if burning.mode == BURN_SHOW {
-        return vec4(0.0);
-    }
     let amount = sheen_amount(in.local, array(in.spots0, in.spots1), i32(in.gleam.z), in.light.w, in.gleam.xy);
     let coverage = coverage_at(in.glyph, in.local, in.moved > 0.0, in.gleam.w);
     // The ink with its highlight, and over it the star, as bright as a highlight gets.

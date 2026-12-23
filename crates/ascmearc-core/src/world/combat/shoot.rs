@@ -111,15 +111,13 @@ impl World {
         }
         let (Some((launcher, _)), Some(profile)) = (me.launcher(&content), me.ranged(&content))
         else {
-            self.say(msg::combat::NOTHING_READY);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::NOTHING_READY);
         };
         let Some(item) = me.ammunition_item(&content) else {
-            self.say(match ammunition(&content, launcher) {
+            return self.refuse(match ammunition(&content, launcher) {
                 Some(what) => Msg::new(msg::combat::NO_AMMUNITION).role("what", what),
                 None => msg::combat::NO_AMMUNITION_KIND.into(),
             });
-            return Spent::Nothing;
         };
         let range = me.launcher_range(&content).unwrap_or(1);
         if let Err(why) = self.may_loose(item) {
@@ -169,8 +167,7 @@ impl World {
         }
         let me = self.state.player();
         let Some(stack) = me.inventory.get(item) else {
-            self.say(msg::combat::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::combat::CARRY_NO_SUCH_THING);
         };
         // A cursed weapon is never thrown: it leaps into the main hand (`curse.rs`).
         let main = content.hand_slots().next();
@@ -187,8 +184,7 @@ impl World {
             (me.throw_range(item, &content), me.thrown(item, &content))
         else {
             let what = self.lore().phrase(&stack.single());
-            self.say(Msg::new(msg::combat::CANNOT_THROW).role("what", what));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::combat::CANNOT_THROW).role("what", what));
         };
         let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
         if let Err(why) = self.may_loose(item) {

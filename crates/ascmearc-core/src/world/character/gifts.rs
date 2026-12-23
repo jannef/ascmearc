@@ -41,34 +41,26 @@ impl World {
         let ability = Ability::Sign(active);
         let me = self.state.player();
         if !ability.had_by(me, &content) {
-            self.say(msg::character::NO_SUCH_GIFT);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_SUCH_GIFT);
         }
         if let Some(why) = ability.unavailable(me, &content) {
-            self.say(match why {
+            return self.refuse(match why {
                 Unavailable::While(status) => Msg::new(msg::character::STILL_STATUS)
                     .role("status", content.status_phrase(status)),
                 other => {
                     Msg::new(msg::character::CANNOT_REASON).role("reason", other.reason(&content))
                 }
             });
-            return Spent::Nothing;
         }
         match (active, at) {
             (SignActive::HornsGrace, _) => self.horns_grace(events),
             (SignActive::TransfixingStare, Some(at)) => self.transfixing_stare(at, events),
-            (SignActive::TransfixingStare, None) => {
-                self.say(msg::character::AT_WHOM);
-                Spent::Nothing
-            }
+            (SignActive::TransfixingStare, None) => self.refuse(msg::character::AT_WHOM),
             (SignActive::Blaze, _) => self.blaze(events),
             (SignActive::HoundsBay, _) => self.hounds_bay(events),
             // The rest are the breaths, one per damage type (`sign_picks.rs`).
             (breath, Some(at)) => self.breathe(breath, at, events),
-            (_, None) => {
-                self.say(msg::character::WHERE_TO);
-                Spent::Nothing
-            }
+            (_, None) => self.refuse(msg::character::WHERE_TO),
         }
     }
 
@@ -95,8 +87,7 @@ impl World {
             .take(usize::from(grace.diseases))
             .collect();
         if cured.is_empty() && diseases.is_empty() && heal == 0 {
-            self.say(msg::character::NOTHING_TO_MEND);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NOTHING_TO_MEND);
         }
         self.say(msg::character::CLEAN_WARMTH);
         self.end_statuses(player, &cured, events);
@@ -139,13 +130,11 @@ impl World {
         let level = self.state.current().record.id;
         let target = (self.state.actor_at(&level, at)).map(|a| a.id);
         let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
-            self.say(msg::character::NO_ONE_TO_STARE_AT);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_ONE_TO_STARE_AT);
         };
         let who = self.called_phrase(&self.state.actors[&target]);
         if !self.may_strike(player, target) {
-            self.say(Msg::new(msg::character::MEANS_NO_HARM).role("who", who));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::MEANS_NO_HARM).role("who", who));
         }
         let price = self.price_of(player, ActionKind::Wait);
         if !self.sees_now(target, player) {

@@ -331,8 +331,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Spent {
         let Some(resource) = self.content.resource_id(id) else {
-            self.say(Msg::new(msg::character::NO_RESOURCE).role("id", Arg::id(id)));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::NO_RESOURCE).role("id", Arg::id(id)));
         };
         let player = self.state.player;
         self.grant_resource_with_status(player, resource, None, events);

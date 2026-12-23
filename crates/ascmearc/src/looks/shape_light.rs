@@ -20,8 +20,6 @@ pub struct ShapeLight {
     pub map: f32,
     /// The same for the title scene's painted glyphs.
     pub title: f32,
-    /// The same for the death scene's dabs.
-    pub death: f32,
     /// The band of a wall's cell, in cells from a face to open space, that the open
     /// neighbour's light lights fully in basic light.
     pub face_band: f32,
@@ -122,8 +120,6 @@ struct Tilt {
     map: f32,
     #[serde(default)]
     title: f32,
-    #[serde(default)]
-    death: f32,
 }
 
 /// Parses and checks `data/looks/shape_light.toml`.
@@ -134,7 +130,7 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
         return Err(err("`lean` is a share, above 0".into()));
     }
     let t = file.tilt;
-    for (scene, tilt) in [("map", t.map), ("title", t.title), ("death", t.death)] {
+    for (scene, tilt) in [("map", t.map), ("title", t.title)] {
         if !(0.0..=1.0).contains(&tilt) {
             return Err(err(format!("[tilt] `{scene}` is 0 to 1")));
         }
@@ -156,7 +152,6 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
         lean: file.lean,
         map: t.map,
         title: t.title,
-        death: t.death,
         face_band: face.band,
         face_fall: face.fall,
         highlights: h,
@@ -203,7 +198,7 @@ mod tests {
     #[test]
     fn the_shipped_file_tilts_every_scene_short_of_embossed() {
         let shape = crate::test_support::GAME.3.shape_light;
-        for tilt in [shape.map, shape.title, shape.death] {
+        for tilt in [shape.map, shape.title] {
             assert!(tilt > 0.0 && tilt <= 0.8, "{shape:?}");
         }
     }

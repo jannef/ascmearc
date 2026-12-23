@@ -152,17 +152,15 @@ impl World {
         let me = self.state.player();
         let spell = content.spell_id(name);
         let Some(spell) = spell else {
-            self.say(msg::magic::NO_SUCH_ABILITY);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NO_SUCH_ABILITY);
         };
         let def = content.spell(spell);
         let ability = Ability::Spell(spell);
         if !ability.had_by(me, &content) {
-            self.say(msg::magic::NO_SUCH_ABILITY);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NO_SUCH_ABILITY);
         }
         if let Some(why) = ability.unavailable(me, &content) {
-            self.say(match why {
+            return self.refuse(match why {
                 // Said of the spell: a status may deny only some (Silenced the spoken ones).
                 Unavailable::While(status) => Msg::new(msg::magic::CANNOT_CAST_WHILE)
                     .role("spell", content.spell_phrase(def))
@@ -173,12 +171,10 @@ impl World {
                 }
                 other => Msg::new(msg::magic::CANNOT_REASON).role("reason", other.reason(&content)),
             });
-            return Spent::Nothing;
         }
         let me = self.state.player();
         if me.mana < me.spell_cost(&content, def) {
-            self.say(msg::magic::TOO_LITTLE_MANA);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::TOO_LITTLE_MANA);
         }
         let target = match cast_aim(def, target, &format!("use:{name}")) {
             Ok(target) => target,

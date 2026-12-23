@@ -20,13 +20,11 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         let Some(wind) = me.talent_mods(&content).vigour.vigour else {
-            self.say(msg::character::NO_VIGOUR);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_VIGOUR);
         };
         if me.effects.has(wind.cooldown) {
             let name = content.status_phrase(wind.cooldown);
-            self.say(Msg::new(msg::character::STILL_STATUS).role("status", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::character::STILL_STATUS).role("status", name));
         }
         let back = wind.hp_at(self.player_level());
         self.heal_player(back);

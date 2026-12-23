@@ -1,15 +1,12 @@
 // The animation curves the console (in-cell `wave`, `shimmer`, `cycle`) and the free glyphs (a
 // glyph's curve, `wave` and `pulse`, and its look: `shimmer`, `cycle`, the unaware mark's breath)
-// share, joined before both. Each mirrors its function of the same name in the client's
-// `render/anim.rs`, whose constants are the curves' numbers; its `shader_constants_match` test
-// holds these against them.
+// share, joined before both.
 
 const PI: f32 = 3.14159265;
 const TAU: f32 = 6.2831853;
 // A wave's sideways sway relative to its bob.
 const WAVE_SWAY: f32 = 0.35;
-// The heartbeat's bumps, in beats: the "lub" and the smaller "dub" (`LUB` and `DUB`, each a
-// centre and a half width), and the dub's height.
+// The heartbeat's bumps, in beats: the "lub" and the smaller "dub", and the dub's height.
 const LUB_CENTER: f32 = 0.10;
 const LUB_HALF_WIDTH: f32 = 0.10;
 const DUB_CENTER: f32 = 0.32;

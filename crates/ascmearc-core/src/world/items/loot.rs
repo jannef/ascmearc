@@ -91,8 +91,7 @@ impl World {
             .filter(|&i| matches!(self.identify(i), Identified::Now(_)))
             .count();
         if learned == 0 {
-            self.say(msg::items::NOTHING_TO_IDENTIFY_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::items::NOTHING_TO_IDENTIFY_DEV);
         }
         Spent::NoTime
     }

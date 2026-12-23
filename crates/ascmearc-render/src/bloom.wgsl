@@ -255,8 +255,8 @@ fn composite(in: VertexOutput) -> @location(0) vec4<f32> {
     return vec4(base.rgb * dim + halos, base.a);
 }
 
-// The screen pass's result (`scene` here), the UI drawn over it, into the output as it is.
+// The screen pass's result (`scene` here), the UI drawn over it, into the output as it is, opaque.
 @fragment
 fn present(in: VertexOutput) -> @location(0) vec4<f32> {
-    return textureLoad(scene, vec2<i32>(in.position.xy), 0);
+    return vec4(textureLoad(scene, vec2<i32>(in.position.xy), 0).rgb, 1.0);
 }

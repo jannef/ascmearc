@@ -74,7 +74,7 @@ impl World {
         let difficulty = crate::world::classes::war_cry::threat(me, &content, rules.difficulty);
         let (pos, level) = (me.pos, me.level);
         // Said after the blow's own lines, as a kill's news is.
-        let lines = self.aside(|w| {
+        self.told_after(|w| {
             if wielder == w.state.player {
                 w.say(msg::uniques::ROAR_YOURS);
             } else if w.perception.sees_actors_at(pos) {
@@ -104,7 +104,6 @@ impl World {
                 w.quail(id, wielder, (power, difficulty), events);
             }
         });
-        self.action.news.extend(lines);
     }
 
     /// `id` takes `wielder`'s roar of `power` at `difficulty` by the fear rule (`fear.rs`):

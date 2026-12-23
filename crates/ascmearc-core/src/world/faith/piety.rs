@@ -212,8 +212,7 @@ impl World {
     /// without a faith. Takes no time.
     pub(in crate::world) fn set_piety_dev(&mut self, score: i32) -> Spent {
         let Some(faith) = self.state.player().rare().faith else {
-            self.say(msg::character::NO_FAITH_DEV);
-            return Spent::Nothing;
+            return self.refuse(msg::character::NO_FAITH_DEV);
         };
         let piety = Piety::new(score);
         self.state.progress.piety.insert(faith, piety);

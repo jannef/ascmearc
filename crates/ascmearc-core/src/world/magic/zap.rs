@@ -49,8 +49,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         let Some(stack) = me.inventory.get(item) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
         };
         let Some(wand) = content.object(stack.object).wand else {
             return Spent::Nothing;

@@ -36,8 +36,7 @@ impl World {
         let content = self.content.clone();
         let me = self.state.player();
         if !crate::ability::Ability::PickLock.had_by(me, &content) {
-            self.say(msg::skills::PICK_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::PICK_UNTRAINED);
         }
         let modifier =
             me.check_modifier(&content, Stat::Dexterity) + me.skill_effect(&content, Effect::Pick);
@@ -51,8 +50,7 @@ impl World {
         // A shut chest's lock is picked as a door's.
         let chest = def.is_some_and(|d| d.is_shut_chest());
         if !def.is_some_and(|d| d.is_closed_door()) && !chest {
-            self.say(msg::skills::NO_LOCK);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_LOCK);
         }
         if !level.locks.contains_key(&at) {
             match chest {

@@ -521,8 +521,8 @@ impl World {
     }
 
     /// Strikes `blow`, a blow like any other (`fight.rs`). The player's is said as they strike
-    /// it, or, in another's turn, after that turn's reports: what is said meanwhile is held
-    /// ([`World::aside`]) and joins the news, which `perceive` says last. Returns the blow.
+    /// it, or, in another's turn, after that turn's reports: what is said meanwhile joins the
+    /// news ([`World::told_after`]), which `perceive` says last. Returns the blow.
     pub(in crate::world) fn strike_free(
         &mut self,
         blow: FreeBlow,
@@ -533,11 +533,8 @@ impl World {
         if blow.by != self.state.player || !blow.kind.out_of_turn() {
             return self.strike_more(blow, seen, events);
         }
-        let earlier = std::mem::take(&mut self.action.news);
         let mut struck = None;
-        let held = self.aside(|w| struck = w.strike_more(blow, seen, events));
-        self.action.news = earlier;
-        self.action.news.extend(held);
+        self.told_after(|w| struck = w.strike_more(blow, seen, events));
         struck
     }
 }

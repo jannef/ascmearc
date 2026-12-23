@@ -46,14 +46,12 @@ impl World {
         let player = self.state.player;
         let trained = crate::ability::Ability::Steal.had_by(self.state.player(), &content);
         if !trained {
-            self.say(msg::skills::STEAL_UNTRAINED);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::STEAL_UNTRAINED);
         }
         let rules = *content.steal();
         let at = self.player_pos().step(dir);
         let Some(victim) = self.seen_creature_at(at) else {
-            self.say(msg::skills::NO_ONE_TO_STEAL_FROM);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_ONE_TO_STEAL_FROM);
         };
         let who = self.called_phrase(&self.state.actors[&victim]);
         // An animated thing: what it carries is what it is.
@@ -62,17 +60,14 @@ impl World {
             .animated)
             .is_some()
         {
-            self.say(msg::skills::ALL_OF_A_PIECE);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::ALL_OF_A_PIECE);
         }
         // A mimic: what it carries is inside it.
         if content.is_mimic(self.state.actors[&victim].creature) {
-            self.say(msg::skills::NO_POCKETS);
-            return Spent::Nothing;
+            return self.refuse(msg::skills::NO_POCKETS);
         }
         if self.stance(player, victim) == Stance::Hostile {
-            self.say(Msg::new(msg::skills::HOSTILE_TO_THIEF).role("who", who));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::skills::HOSTILE_TO_THIEF).role("who", who));
         }
         // Priced before anything changes hands.
         let price = self.price_of(player, ActionKind::Steal);

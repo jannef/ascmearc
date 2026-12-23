@@ -54,9 +54,12 @@ pub(super) enum Layer {
     Glints,
     Particles,
     Tint,
+    /// The kept picture (`picture.rs`), and the free glyphs' ink for it.
+    Picture,
+    Ink,
 }
 
-const LAYERS: [Layer; 7] = [
+const LAYERS: [Layer; 9] = [
     Layer::Console,
     Layer::Sheens,
     Layer::Glyphs,
@@ -64,6 +67,8 @@ const LAYERS: [Layer; 7] = [
     Layer::Glints,
     Layer::Particles,
     Layer::Tint,
+    Layer::Picture,
+    Layer::Ink,
 ];
 /// In the order the pipelines are made, which counts ([`Pipelines::new`]).
 const LIGHTS: [LightMode; 3] = [LightMode::Basic, LightMode::Dynamic, LightMode::Flat];
@@ -80,6 +85,7 @@ pub(super) struct Pipelines {
     pub glow_layout: BindGroupLayout,
     pub particles_layout: BindGroupLayout,
     pub tint_layout: BindGroupLayout,
+    pub picture_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
     pub halo_layout: BindGroupLayout,
     /// Bloom's screen pass's third group: the LOS mask (`sight.wgsl`).
@@ -342,6 +348,10 @@ pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
 /// `tint.wgsl`.
 pub(super) const TINT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F)];
 
+/// `picture.wgsl`.
+pub(super) const PICTURE_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), filtered(1, F), sampler(2, F), texels(3, F)];
+
 /// `bloom.wgsl`.
 pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, FC),
@@ -384,6 +394,7 @@ struct Recipe<'a> {
     constants: &'a [(&'a str, f64)],
     format: TextureFormat,
     blend: Option<wgpu::BlendState>,
+    write_mask: wgpu::ColorWrites,
     count: u32,
 }
 
@@ -407,6 +418,7 @@ impl<'a> Recipe<'a> {
             constants: &[],
             format,
             blend: None,
+            write_mask: wgpu::ColorWrites::ALL,
             count: 1,
         }
     }
@@ -439,6 +451,7 @@ impl<'a> Recipe<'a> {
             constants,
             format,
             blend,
+            write_mask,
             count,
         } = self;
         let options = || wgpu::PipelineCompilationOptions {
@@ -478,7 +491,7 @@ impl<'a> Recipe<'a> {
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
                     blend,
-                    write_mask: wgpu::ColorWrites::ALL,
+                    write_mask,
                 })],
             }),
             multiview_mask: None,
@@ -495,6 +508,7 @@ struct SceneModules {
     glow: wgpu::ShaderModule,
     particles: wgpu::ShaderModule,
     tint: wgpu::ShaderModule,
+    picture: wgpu::ShaderModule,
 }
 
 /// The vertex buffer of a layer of instances, `stride` bytes each.
@@ -530,6 +544,7 @@ impl Pipelines {
         let glow_layout = layout("glow", GLOW_ENTRIES);
         let particles_layout = layout("particles", PARTICLES_ENTRIES);
         let tint_layout = layout("tint", TINT_ENTRIES);
+        let picture_layout = layout("picture", PICTURE_ENTRIES);
         let bloom_layout = layout("bloom", BLOOM_ENTRIES);
         let halo_layout = layout("halo", HALO_ENTRIES);
         let sight_layout = layout("sight", SIGHT_ENTRIES);
@@ -553,6 +568,7 @@ impl Pipelines {
             glow: module("glow", shaders::glow()),
             particles: module("particles", shaders::particles()),
             tint: module("tint", shaders::tint()),
+            picture: module("picture", shaders::picture()),
         };
         let bloom = module("bloom", shaders::bloom());
         let frost = module("frost", shaders::frost());
@@ -667,6 +683,7 @@ impl Pipelines {
             glow_layout,
             particles_layout,
             tint_layout,
+            picture_layout,
             bloom_layout,
             halo_layout,
             sight_layout,
@@ -708,7 +725,7 @@ impl Pipelines {
                 let shiny = instances(8, &SHINY_ATTRIBUTES);
                 console("highlights").quads(["sheen_vertex", "sheen_fragment"], Some(shiny))
             }
-            Layer::Glyphs => cover("free glyphs", &self.glyphs_layout, &m.glyphs)
+            Layer::Glyphs | Layer::Ink => cover("free glyphs", &self.glyphs_layout, &m.glyphs)
                 .quads(quads, Some(instances(GLYPH_INSTANCE, &GLYPH_ATTRIBUTES))),
             Layer::Halos => glow("glow halos", "halo"),
             Layer::Glints => glow("glow glints", "glints"),
@@ -718,17 +735,29 @@ impl Pipelines {
                 cover("particles", &self.particles_layout, &m.particles).quads(quads, None)
             }
             Layer::Tint => cover("tint", &self.tint_layout, &m.tint),
+            Layer::Picture => cover("picture", &self.picture_layout, &m.picture),
         };
         let constants: &[(&str, f64)] = match light {
             LightMode::Flat => &[("FLAT_LIGHT", 1.0)],
             LightMode::Basic => &[],
             LightMode::Dynamic => &[("REAL_LIGHTS", 1.0)],
         };
-        let recipe = Recipe {
+        let mut recipe = Recipe {
             constants,
             count: self.samples,
             ..recipe.over()
         };
+        // The scene's alpha is the glyphs' ink, for a kept picture: the map's, and in a frame that
+        // is kept the free glyphs' over it. Nothing else adds to it.
+        let inked = [constants, &[("INK_ALPHA", 1.0)]].concat();
+        match layer {
+            Layer::Console if hdr => (recipe.constants, recipe.blend) = (&inked, None),
+            Layer::Console => {}
+            Layer::Ink => {
+                (recipe.constants, recipe.write_mask) = (&inked, wgpu::ColorWrites::ALPHA);
+            }
+            _ => recipe.write_mask = wgpu::ColorWrites::COLOR,
+        }
         recipe.build(&self.device, &self.frame_layout)
     }
 
@@ -769,8 +798,9 @@ mod tests {
         };
         assert_eq!(built(&renderer), 0);
         // Into each of the two targets: the console in the three lights, the highlights, the free
-        // glyphs, and the particles in two, and the halos, the glints, and the tint in one.
-        let all = 2 * (3 + 3 * 2 + 3);
+        // glyphs, and the particles in two, and the halos, the glints, the tint, the kept
+        // picture, and the ink in one.
+        let all = 2 * (3 + 3 * 2 + 5);
         renderer.take(&mut frame());
         drawn(&gpu, &mut renderer, [16; 2]);
         let first = built(&renderer);

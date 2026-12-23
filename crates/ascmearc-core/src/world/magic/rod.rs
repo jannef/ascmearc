@@ -86,8 +86,7 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let Some(stack) = self.state.player().inventory.get(item) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::CARRY_NO_SUCH_THING);
         };
         let Some(rod) = content.object(stack.object).rod else {
             return Spent::Nothing;
@@ -97,8 +96,7 @@ impl World {
         }
         let here = self.player_pos();
         if at == here {
-            self.say(msg::magic::CANNOT_ZAP_YOURSELF);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::CANNOT_ZAP_YOURSELF);
         }
         let effect = content.rod_effect(rod.effect.id());
         let reach = self.state.player().rod_reach(effect);
@@ -110,13 +108,11 @@ impl World {
         let me = self.state.player();
         if let Some(status) = me.effects.blocking(&content, ActionKind::Cast) {
             let name = content.status_phrase(status);
-            self.say(Msg::new(msg::magic::CANNOT_USE_ROD_WHILE).role("status", name));
-            return Spent::Nothing;
+            return self.refuse(Msg::new(msg::magic::CANNOT_USE_ROD_WHILE).role("status", name));
         }
         let base = me.rod_base(&content, &rod);
         if !self.spend_mana(player, base) {
-            self.say(msg::magic::NO_MANA_FOR_ROD);
-            return Spent::Nothing;
+            return self.refuse(msg::magic::NO_MANA_FOR_ROD);
         }
         if let Some(used) = self.state.player().inventory.get(item).cloned() {
             self.learn_by_use(&used, msg::magic::ZAP);

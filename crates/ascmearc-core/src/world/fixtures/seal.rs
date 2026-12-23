@@ -61,18 +61,16 @@ impl World {
                 self.say(msg::fixtures::SEAL_GATE_OPENS);
                 return Some(Spent::Turn(price));
             }
-            self.say(match seal {
+            return Some(self.refuse(match seal {
                 Some(g) => Msg::new(msg::fixtures::SEAL_GATE_HOLDS).role("mark", mark(&g.mark)),
                 None => msg::fixtures::SEAL_GATE_HOLDS_BARE.into(),
-            });
-            return Some(Spent::Nothing);
+            }));
         }
         if terrain != stone {
             return None;
         }
         let Some(seal) = (level.record_at(to).seals().stones.get(&to)).filter(|s| !s.struck) else {
-            self.say(msg::fixtures::SEAL_STONE_SPENT);
-            return Some(Spent::Nothing);
+            return Some(self.refuse(msg::fixtures::SEAL_STONE_SPENT));
         };
         let id = seal.mark.clone();
         let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);

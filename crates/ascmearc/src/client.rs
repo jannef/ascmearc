@@ -314,6 +314,7 @@ impl Client {
         let light = self.map.pack_light(resend);
         let light_params = self.map.light_params();
         let burn = self.map.pack_burn(resend);
+        let picture = self.map.pack_picture(resend);
         let glow = self.map.pack_glow(resend, shared);
         let shape = (self.map.shape_tilt(shared), self.content.3.shape_light);
         let glyphs = self.map.pack_glyphs(resend, shared, shape.1.lean);
@@ -357,6 +358,8 @@ impl Client {
             light_params,
             solid: layers.solid,
             burn,
+            keep: self.map.keep_picture,
+            picture,
             glow,
             particles,
             glyphs,
@@ -1463,13 +1466,21 @@ mod tests {
         assert!(near(client.frame(&[], 0.016).wait, 1.0 / 60.0));
     }
 
+    /// A dead player's run.
+    fn dead() -> Game {
+        let world = crate::test_support::bled_out(CONTENT.clone());
+        Game::from_world(world, "pip-1".into())
+    }
+
+    /// A client whose first frame shows a dead player's run.
+    fn dying(arguments: &[&str]) -> Client {
+        Client::for_test(&args(arguments), CONTENT.clone(), Some(dead()))
+    }
+
     /// A dead player's run, framed a quarter of a second at a time for a minute: the client
     /// and each frame's wait.
     fn death_waits() -> (Client, Vec<std::time::Duration>) {
-        let content = CONTENT.clone();
-        let world = crate::test_support::bled_out(content.clone());
-        let game = Game::from_world(world, "pip-1".into());
-        let mut client = Client::for_test(&args(&[]), content, Some(game));
+        let mut client = dying(&[]);
         let mut waits = vec![client.frame(&[resized()], 0.0).wait];
         for _ in 0..240 {
             waits.push(client.frame(&[], 0.25).wait);
@@ -1496,10 +1507,7 @@ mod tests {
     // field is the empty one.
     #[test]
     fn the_death_scene_draws_nothing_of_the_runs_solid_field() {
-        let content = CONTENT.clone();
-        let world = crate::test_support::bled_out(content.clone());
-        let game = Game::from_world(world, "pip-1".into());
-        let mut client = Client::for_test(&args(&[]), content, Some(game));
+        let mut client = dying(&[]);
         let first = client.frame(&[resized()], 0.0);
         assert!(first.map.params.occlusion > 0.0, "the run's corner shadows");
         let mut solid = first.solid;
@@ -1516,6 +1524,67 @@ mod tests {
         );
         let p = frame.map.params;
         assert_eq!([p.occlusion, p.drop, p.air_dim, p.air_glow], [0.0; 4]);
+    }
+
+    /// The frames of `client`'s death, a quarter of a second each, to the first with the picture:
+    /// whether each asks to be kept.
+    fn burnt(client: &mut Client, input: &[InputEvent]) -> (Vec<bool>, Frame) {
+        let (mut frame, mut kept) = (client.frame(input, 0.0), Vec::new());
+        while frame.picture.is_none() {
+            kept.push(frame.keep);
+            assert!(kept.len() < 20, "no picture");
+            frame = client.frame(&[], 0.25);
+        }
+        (kept, frame)
+    }
+
+    /// One frame of the run is kept, once it has settled, and the next one burns it: its field
+    /// comes with it, and not again until the host asks for everything.
+    #[test]
+    fn a_death_keeps_one_frame_and_burns_it() {
+        let mut client = dying(&[]);
+        let (kept, frame) = burnt(&mut client, &[resized()]);
+        assert!(kept.len() > 1 && kept.iter().position(|&k| k) == Some(kept.len() - 1));
+        assert!(!frame.keep && frame.picture.expect("the picture").field.is_some());
+        let next = client.frame(&[], 0.25).picture.expect("the picture");
+        assert!(next.field.is_none());
+    }
+
+    /// With the clock frozen, or nothing moving, the first frame is the one kept.
+    #[test]
+    fn a_still_death_keeps_its_first_frame() {
+        for arguments in [["--freeze-time", "7.5"].as_slice(), &["--reduced-effects"]] {
+            let (kept, frame) = burnt(&mut dying(arguments), &[resized()]);
+            assert_eq!(kept, [true], "{arguments:?}");
+            assert!(frame.picture.expect("the picture").params.time > 0.0);
+        }
+    }
+
+    /// A window resized while the picture burns stretches it: the same texels, of another size.
+    #[test]
+    fn a_resize_stretches_the_burning_picture() {
+        let mut client = dying(&[]);
+        let before = burnt(&mut client, &[resized()]).1.picture.expect("one");
+        let wide = InputEvent::Resized {
+            size: [1600, 600],
+            scale: 1.0,
+        };
+        let frame = client.frame(&[wide], 0.0);
+        let after = frame.picture.expect("the picture").params;
+        assert_eq!(after.span, before.params.span);
+        assert_eq!(after.texel[0], 2.0 * before.params.texel[0]);
+        assert_eq!(after.texel[1], before.params.texel[1]);
+    }
+
+    /// A second death soon after the first is shown and kept anew, from its own beginning.
+    #[test]
+    fn a_second_death_has_its_own_picture() {
+        let mut client = dying(&[]);
+        burnt(&mut client, &[resized()]);
+        client.run = Some(dead().into());
+        let (kept, frame) = burnt(&mut client, &[]);
+        assert!(kept.len() > 1 && kept.iter().position(|&k| k) == Some(kept.len() - 1));
+        assert!(frame.picture.expect("the picture").field.is_some());
     }
 
     #[test]

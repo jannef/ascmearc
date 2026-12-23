@@ -406,10 +406,7 @@ impl World {
             return;
         }
         // In another's turn: said after that turn's reports, as a free blow is.
-        let earlier = std::mem::take(&mut self.action.news);
-        let held = self.aside(|w| w.player_looses(at, loose, events));
-        self.action.news = earlier;
-        self.action.news.extend(held);
+        self.told_after(|w| w.player_looses(at, loose, events));
     }
 
     /// The missile skills of actor `id` for a free shot: its missile weapon's (a shot), else
@@ -620,8 +617,8 @@ impl World {
         let content = self.content.clone();
         let table = content.weapon_skills();
         let Some(id) = table.id(skill) else {
-            self.say(Msg::new(msg::combat::NO_WEAPON_SKILL).role("skill", Arg::id(skill)));
-            return Spent::Nothing;
+            return self
+                .refuse(Msg::new(msg::combat::NO_WEAPON_SKILL).role("skill", Arg::id(skill)));
         };
         let before = self.state.player().weapon_abilities(&content);
         self.player_mut().weapon_skills.raise(id, value);

@@ -35,7 +35,7 @@ use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
 use super::solid::SolidField;
 use super::store::{Texels, Uniform};
-use super::{Multisampled, begin, bloom};
+use super::{BLACK, Multisampled, begin, bloom};
 use ascmearc_engine::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
 use std::sync::{Arc, OnceLock};
@@ -347,7 +347,7 @@ impl FillProbe {
             let mut pass = begin(
                 &mut encoder,
                 "fill probe",
-                Multisampled::attachment(self.samples.as_ref(), &self.target),
+                Multisampled::attachment(self.samples.as_ref(), &self.target, BLACK),
                 &self.frame_group,
             );
             for _ in 0..layers {

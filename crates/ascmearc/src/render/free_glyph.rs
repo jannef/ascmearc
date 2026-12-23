@@ -20,8 +20,7 @@
 //! A glyph may be **lit by the map's light** ([`FreeGlyph::light`], [`GlyphLight`]): it
 //! carries its unlit colours and the point whose light it takes, and the host lights it there
 //! as the console lights a map glyph (`free_glyph.wgsl`), so its instance stays the same while
-//! the light flickers. [`FreeGlyph::resolved`] is the same on the CPU, for a picture of the map
-//! (the death scene's sheet).
+//! the light flickers.
 //!
 //! A glyph may have a **look** ([`FreeGlyph::look`], [`Look`]): what the host changes of
 //! it with the frame's visual time besides its curve (the unaware mark's breath, its bands'
@@ -30,18 +29,17 @@
 //! applies the look and then lights what it made. A producer whose glyphs only animate keeps
 //! them ([`FreeGlyphs::renew`]), and they do not cross again.
 
-use super::anim::{self, Curve, MAX_CYCLE_FRAMES};
+use super::anim::{Curve, MAX_CYCLE_FRAMES};
 use super::atlas::{self, GlyphAtlas};
 use super::grid::MapGrid;
-use super::lighting::VisualLight;
-use super::post::{GLOW_GAIN, emissive, in_range};
+use super::post::GLOW_GAIN;
 use crate::frontend::{
     self, CURVE_PULSE, CURVE_STILL, CURVE_WAVE, GLYPH_BREATH, GLYPH_CRISP, GLYPH_CYCLE, GLYPH_GLOW,
     GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH, GLYPH_SHAPED, GLYPH_SHIMMER, GLYPH_SKY, GLYPH_SWAY,
     GlyphInstance, GlyphLook,
 };
 use crate::render::color::LinearRgba;
-use glam::{UVec2, Vec2, Vec3};
+use glam::{UVec2, Vec2};
 
 /// One glyph on the free-glyph layer. [`FreeGlyph::upright`] makes the plain one; a caller
 /// writes only the fields that differ (`FreeGlyph { scale, ..FreeGlyph::upright(pos, ch, color) }`).
@@ -102,16 +100,6 @@ pub enum GlyphLight {
     Light,
 }
 
-/// Seconds for one breath of the unaware mark ([`Look::breath`]); `free_glyph.wgsl`'s
-/// `BREATH_PERIOD`.
-pub const BREATH_PERIOD: f32 = 6.0;
-
-/// The most a composite's band borders sway either way, in band heights, and the seconds for
-/// one sway down and back ([`Look::sway`]); `free_glyph.wgsl`'s `SWAY_AMOUNT` and
-/// `SWAY_PERIOD`.
-pub const SWAY_AMOUNT: f32 = 0.3;
-pub const SWAY_PERIOD: f32 = 7.0;
-
 /// What the host changes of a glyph with the frame's visual time besides its curve, on
 /// its own phase: its colours by the unaware mark's breath and by a `shimmer`, its glyph by a
 /// `cycle`, its bands' borders by their sway. The colours here are as the glyph's own: unlit,
@@ -121,12 +109,12 @@ pub const SWAY_PERIOD: f32 = 7.0;
 pub struct Look {
     /// In cycles, for all of them.
     pub phase: f32,
-    /// The breath's far end (`anim::breathe` over [`BREATH_PERIOD`] goes there and back): the
+    /// The breath's far end (`anim.wgsl`'s `breathe` goes there and back): the
     /// glyph's colour, then its bands'. The glyph's own ([`FreeGlyph::color`], its
     /// [`Bands::more`]) are its near end. Between the two the colour moves in linear light.
     pub breath: Option<[LinearRgba; 4]>,
-    /// Its bands' borders sway up and down on top of their drift, [`SWAY_AMOUNT`] band heights
-    /// over [`SWAY_PERIOD`] seconds.
+    /// Its bands' borders sway up and down on top of their drift (`free_glyph.wgsl`'s `SWAY_AMOUNT`
+    /// and `SWAY_PERIOD`).
     pub sway: bool,
     /// A `shimmer` or a `cycle`.
     pub change: Option<Change>,
@@ -136,56 +124,15 @@ pub struct Look {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Change {
     /// The glyph's colours move toward `tint` and back, `speed` times a second
-    /// (`anim::shimmer_mix`).
+    /// (`anim.wgsl`'s `shimmer_mix`).
     Shimmer { speed: f32, tint: LinearRgba },
-    /// The glyph is the frame of the first `count` of `frames` that `anim::cycle_frame` picks at
+    /// The glyph is the frame of the first `count` of `frames` that `anim.wgsl`'s `cycle_frame` picks at
     /// `fps` frames a second.
     Cycle {
         fps: f32,
         frames: [char; MAX_CYCLE_FRAMES],
         count: u8,
     },
-}
-
-impl Look {
-    /// The glyph `g` as the host draws it at `time`, with no look: what a picture holds still.
-    /// In the order `free_glyph.wgsl` takes them: the breath, the shimmer, the cycle, the sway.
-    fn hold(self, mut g: FreeGlyph, time: f32) -> FreeGlyph {
-        let toward = |g: &mut FreeGlyph, to: &[LinearRgba; 4], t: f32| {
-            let rgb = |c: LinearRgba, to: LinearRgba| {
-                LinearRgba::new(
-                    c.red + (to.red - c.red) * t,
-                    c.green + (to.green - c.green) * t,
-                    c.blue + (to.blue - c.blue) * t,
-                    c.alpha,
-                )
-            };
-            g.color = rgb(g.color, to[0]);
-            for (band, &to) in g.bands.more.iter_mut().zip(&to[1..]) {
-                *band = rgb(*band, to);
-            }
-        };
-        if let Some(far) = &self.breath {
-            toward(&mut g, far, anim::breathe(time, BREATH_PERIOD, self.phase));
-        }
-        match self.change {
-            Some(Change::Shimmer { speed, tint }) => {
-                let t = anim::shimmer_mix(time, speed, self.phase);
-                toward(&mut g, &[tint; 4], t);
-            }
-            Some(Change::Cycle { fps, frames, count }) => {
-                let n = usize::from(count.max(1));
-                g.ch = frames[anim::cycle_frame(time, fps, self.phase, n)];
-            }
-            None => {}
-        }
-        if self.sway {
-            let turn = time / SWAY_PERIOD + self.phase;
-            g.bands.drift += SWAY_AMOUNT * (turn * std::f32::consts::TAU).sin();
-        }
-        g.look = None;
-        g
-    }
 }
 
 impl FreeGlyph {
@@ -218,44 +165,6 @@ impl FreeGlyph {
         }
     }
 
-    /// The glyph as it is under `light` on the CPU, as the host draws it ([`GlyphLight`],
-    /// [`FreeGlyph::glow`]; `free_glyph.wgsl::lit_colours`): its colours lit, with no light
-    /// left to apply. For a picture of the map that keeps it (the death scene's sheet): a glyph
-    /// with a look is held first ([`FreeGlyph::held`]), so the light lights what its look made.
-    pub fn resolved(self, light: &VisualLight, keep: f32) -> Self {
-        let lit = |c: LinearRgba| {
-            let c = match self.light {
-                GlyphLight::None => c,
-                GlyphLight::Light => darkened(c, keep),
-                GlyphLight::Lit { at, home, floor } => {
-                    let center = Vec2::splat(0.5);
-                    match light
-                        .sample(at + center)
-                        .or_else(|| light.sample(home + center))
-                    {
-                        Some(cell) => {
-                            let rgb = Vec3::new(c.red, c.green, c.blue);
-                            let rgb = ascmearc_shade::shade(rgb, cell, floor * keep);
-                            LinearRgba::new(rgb.x, rgb.y, rgb.z, c.alpha)
-                        }
-                        None => darkened(c, keep),
-                    }
-                }
-            };
-            self.glow.map_or(c, |glow| emissive(in_range(c), glow))
-        };
-        Self {
-            color: lit(self.color),
-            bands: Bands {
-                more: self.bands.more.map(lit),
-                ..self.bands
-            },
-            light: GlyphLight::None,
-            glow: None,
-            ..self
-        }
-    }
-
     /// The glyph lit by its shape at its scene's tilt `tilt` (the host reads the way the light
     /// falls across it at its centre); as it is when the tilt is 0.
     pub fn shaped(self, tilt: f32) -> Self {
@@ -270,24 +179,6 @@ impl FreeGlyph {
         Self { shine, ..self }
     }
 
-    /// The glyph as its curve and its look have it at `time` (cells of `cell` pixels), on no
-    /// curve and with no look: moved, scaled, coloured, and drawn as the shader would draw it
-    /// then, before its light ([`FreeGlyph::resolved`] lights it). For a picture that holds the
-    /// glyph still.
-    pub fn held(self, time: f32, cell: Vec2) -> Self {
-        let g = self.look.map_or(self, |look| look.hold(self, time));
-        let Some(curve) = g.curve else {
-            return g;
-        };
-        let (offset, scale) = curve.at(time);
-        Self {
-            pos: g.pos + offset * cell.x,
-            scale,
-            curve: None,
-            ..g
-        }
-    }
-
     /// Whether the glyph sits exactly on the pixel grid, unscaled and upright, so it can be drawn
     /// 1:1. A glyph on a curve is at its rest (the shader draws it smooth when the curve moves
     /// or scales it).
@@ -296,17 +187,6 @@ impl FreeGlyph {
             && self.turn == 0.0
             && self.pos == self.pos.round()
     }
-}
-
-/// `color` with its red, green, and blue scaled by `keep` (a spell effect's darkening), alpha
-/// kept.
-fn darkened(color: LinearRgba, keep: f32) -> LinearRgba {
-    LinearRgba::new(
-        color.red * keep,
-        color.green * keep,
-        color.blue * keep,
-        color.alpha,
-    )
 }
 
 /// A glyph drawn in horizontal colour bands, top first (a composite animated thing): the glyph's
@@ -410,6 +290,7 @@ impl FreeGlyphs {
     }
 
     /// The glyphs pushed this frame, in order.
+    #[cfg(test)]
     pub fn glyphs(&self) -> &[FreeGlyph] {
         &self.glyphs
     }
@@ -689,9 +570,6 @@ mod tests {
             ("SHIMMER", GLYPH_SHIMMER as f32),
             ("CYCLE", GLYPH_CYCLE as f32),
             ("LOOKS", frontend::GLYPH_LOOKS as f32),
-            ("BREATH_PERIOD", BREATH_PERIOD),
-            ("SWAY_AMOUNT", SWAY_AMOUNT),
-            ("SWAY_PERIOD", SWAY_PERIOD),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
@@ -789,86 +667,29 @@ mod tests {
         assert_eq!(corner(&upright[0], 2).to_array(), upright[0].max);
     }
 
-    /// The rectangle and the flags of a glyph on a curve at `time`, as `free_glyph.wgsl`'s
-    /// vertex shader makes them (the curves are `anim.rs`'s, which `anim.wgsl` mirrors).
-    fn shader_rect(g: &GlyphInstance, cell: Vec2, time: f32) -> ([f32; 2], [f32; 2], u32) {
-        let [kind, rate, amount, phase] = g.curve;
-        let (rate, amount, phase) = (
-            f32::from_bits(rate),
-            f32::from_bits(amount),
-            f32::from_bits(phase),
-        );
-        let (offset, scale) = match kind {
-            CURVE_WAVE => (
-                super::super::anim::wave_offset(time, rate, amount, phase),
-                1.0,
-            ),
-            CURVE_PULSE => (
-                Vec2::ZERO,
-                super::super::anim::pulse_scale(time, rate, amount, phase),
-            ),
-            _ => return (g.min, g.max, g.glyph[1]),
-        };
-        let size = cell * scale;
-        let lo = Vec2::from(g.min) + offset * cell.x + (cell - size) * 0.5;
-        let hi = lo + size;
-        let moved = scale != 1.0 || offset != Vec2::ZERO;
-        let flags = if moved {
-            g.glyph[1] & !GLYPH_CRISP
-        } else {
-            g.glyph[1]
-        };
-        (lo.to_array(), hi.to_array(), flags)
-    }
-
-    // A glyph on a curve crosses as its cell at rest and its curve, and the shader draws
-    // it where the client drew it before: the glyph moved and scaled by the curve on the CPU
-    // (`FreeGlyph::held`), to the bit, crisp only where that one was.
+    // A glyph on a curve crosses as its cell at rest and its curve.
     #[test]
-    fn a_glyph_on_a_curve_is_drawn_where_the_curve_has_it() {
+    fn a_glyph_on_a_curve_crosses_at_rest() {
         let cell = Vec2::new(11.0, 22.0);
         let at = Vec2::new(143.0, 66.0);
-        let curves = [
-            Curve::Pulse {
-                bpm: 54.0,
-                amount: 0.18,
-                phase: 0.37,
-            },
-            Curve::Wave {
-                speed: 0.6,
-                amount: 0.2,
-                phase: 0.81,
-            },
-        ];
-        for curve in curves {
-            let g = FreeGlyph {
-                curve: Some(curve),
-                ..glyph(at, 1.0)
-            };
-            let sent = glyph_instances(&[g], (cell, Vec2::ZERO), |_| 3)[0];
-            assert_eq!(
-                (sent.min, sent.max),
-                (at.to_array(), (at + cell).to_array())
-            );
-            assert_eq!(sent.glyph[1], GLYPH_CRISP, "at rest it is crisp");
-            let mut rested = false;
-            for i in 0..400 {
-                let time = i as f32 * 0.0173;
-                let before = glyph_instances(&[g.held(time, cell)], (cell, Vec2::ZERO), |_| 3)[0];
-                let drawn = shader_rect(&sent, cell, time);
-                assert_eq!(drawn, (before.min, before.max, before.glyph[1]), "{time}");
-                rested |= drawn.2 == GLYPH_CRISP;
-            }
-            assert_eq!(
-                rested,
-                matches!(curve, Curve::Pulse { .. }),
-                "a pulse rests"
-            );
-        }
-        // Without a curve the glyph is as it was.
-        let plain = glyph_instances(&[glyph(at, 1.5)], (cell, Vec2::ZERO), |_| 3)[0];
+        let pulse = Curve::Pulse {
+            bpm: 54.0,
+            amount: 0.18,
+            phase: 0.37,
+        };
+        let g = FreeGlyph {
+            curve: Some(pulse),
+            ..glyph(at, 1.5)
+        };
+        let sent = glyph_instances(&[g], (cell, Vec2::ZERO), |_| 3)[0];
+        assert_eq!(
+            (sent.min, sent.max),
+            (at.to_array(), (at + cell).to_array())
+        );
+        assert_eq!(sent.glyph[1], GLYPH_CRISP);
+        assert_eq!(sent.curve[0], CURVE_PULSE);
+        let plain = glyph_instances(&[glyph(at, 1.0)], (cell, Vec2::ZERO), |_| 3)[0];
         assert_eq!(plain.curve, [CURVE_STILL, 0, 0, 0]);
-        assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
     }
 
     // A glyph that only animates is the same glyph frame after frame: its instance is
@@ -954,39 +775,6 @@ mod tests {
         assert_eq!(instance.glyph[1], GLYPH_CRISP | GLYPH_SHIMMER);
         let row = glyph_looks(&one, slot)[0];
         assert_eq!((row.tint, row.rate), ([0.25, 0.5, 1.0], 0.5));
-    }
-
-    // A picture holds a glyph with a look as the shader draws it then: at the top of its
-    // breath in its far colours, its cycle's frame, its bands' borders swayed; with no look.
-    #[test]
-    fn a_held_glyph_is_drawn_as_its_look_has_it() {
-        let g = FreeGlyph {
-            look: Some(look()),
-            bands: Bands {
-                count: 2,
-                more: [LinearRgba::BLACK; 3],
-                drift: 0.0,
-            },
-            ..FreeGlyph::upright(Vec2::ZERO, '@', LinearRgba::new(0.0, 0.0, 0.0, 0.5))
-        };
-        // A quarter of a breath on from its phase of a quarter: halfway, the far end.
-        let time = 0.25 * BREATH_PERIOD;
-        let held = g.held(time, Vec2::ONE);
-        assert_eq!(held.look, None);
-        let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
-        assert!(near(held.color.red, 1.0) && near(held.bands.more[0].green, 1.0));
-        assert_eq!(held.color.alpha, 0.5, "the breath leaves the alpha");
-        // Frames a second 2, two frames, a quarter on: frame `(2t + 0.5)` of two.
-        let frame = anim::cycle_frame(time, 2.0, 0.25, 2);
-        assert_eq!(held.ch, ['x', 'y'][frame]);
-        let turn = time / SWAY_PERIOD + 0.25;
-        assert!(near(
-            held.bands.drift,
-            SWAY_AMOUNT * (turn * std::f32::consts::TAU).sin()
-        ));
-        // Without a look a glyph is held as it was.
-        let plain = glyph(Vec2::ZERO, 1.0);
-        assert_eq!(plain.held(time, Vec2::ONE), plain);
     }
 
     // A producer's glyphs that are the same as the last frame's are kept, and do not
@@ -1118,7 +906,13 @@ mod tests {
         assert_eq!(v.glyph[1] & GLYPH_GLOW, GLYPH_GLOW);
         assert_eq!(v.color, color.to_f32_array(), "unlit");
         assert_eq!(v.light, [2.75, 2.5, 2.5, 2.5]);
-        assert_eq!(v.shade, [0.3, emissive(LinearRgba::WHITE, 0.5).red]);
+        assert_eq!(
+            v.shade,
+            [
+                0.3,
+                crate::render::post::emissive(LinearRgba::WHITE, 0.5).red
+            ]
+        );
         let light = FreeGlyph {
             light: GlyphLight::Light,
             ..FreeGlyph::upright(Vec2::ZERO, '@', color)
@@ -1127,57 +921,6 @@ mod tests {
         assert_eq!(
             v.glyph[1] & (GLYPH_LIT | GLYPH_LIGHT | GLYPH_GLOW),
             GLYPH_LIGHT
-        );
-    }
-
-    /// The light a glyph's colours and bands take on the CPU (the death scene's sheet): the
-    /// visual light where it is, or at home, or none; then the glow.
-    #[test]
-    fn a_glyph_resolved_is_lit_where_it_is_or_at_home() {
-        let content = crate::test_support::CONTENT.clone();
-        let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
-        let view = world.perception();
-        let mut light = VisualLight::default();
-        let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.pack(
-            &view,
-            &[],
-            glam::IVec2::ZERO,
-            size,
-            crate::render::lighting::Setup::PLAIN,
-        );
-
-        let color = LinearRgba::new(0.5, 0.5, 0.5, 0.8);
-        let band = LinearRgba::rgb(0.2, 0.4, 0.1);
-        let glyph = FreeGlyph {
-            bands: Bands {
-                more: [band; 3],
-                count: 2,
-                drift: 0.0,
-            },
-            ..FreeGlyph::upright(Vec2::ZERO, '@', color)
-        };
-        let resolved = |at: Vec2, home: Vec2| glyph.lit(at, home, 0.1).resolved(&light, 1.0);
-        let home = Vec2::new(7.0, 15.0);
-        let at_home = resolved(home, home);
-        assert_ne!(at_home.color, color, "lit by the start room's torches");
-        assert_ne!(at_home.bands.more[0], band, "and its bands");
-        assert_eq!(at_home.color.alpha, 0.8);
-        assert_eq!((at_home.light, at_home.glow), (GlyphLight::None, None));
-        // Halfway in from an unseen cell: lit as at home. Nowhere lit: unchanged.
-        let outside = Vec2::new(5.0, 10.0);
-        assert_eq!(resolved(outside, home), at_home);
-        assert_eq!(resolved(outside, outside).color, color);
-        // A glow keeps it in range, then brightens it.
-        let bright = LinearRgba::rgb(2.0, 0.5, 0.0);
-        let glowing = FreeGlyph {
-            color: bright,
-            glow: Some(1.0),
-            ..FreeGlyph::upright(Vec2::ZERO, '@', bright)
-        };
-        assert_eq!(
-            glowing.resolved(&light, 1.0).color,
-            emissive(LinearRgba::rgb(1.0, 0.5, 0.0), 1.0)
         );
     }
 
