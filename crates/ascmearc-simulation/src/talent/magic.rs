@@ -52,6 +52,8 @@ pub enum MagicEffect {
     PotionsInert,
     /// Its own bursts never catch it (Scroll savant).
     SparesSelf,
+    /// No magic works for it or on it (Hole in the world; `world/magic/hole.rs`).
+    Hole,
     /// The class active Cackle: a voice `noise` loud; every hex of the player's on a creature
     /// they see grows `degrees` and starts its degree afresh, to its status's `max`
     /// (`world/classes/witch.rs`).
@@ -127,6 +129,8 @@ pub struct MagicMods {
     pub potions_inert: bool,
     /// Its own bursts never catch it.
     pub spares_self: bool,
+    /// No magic works for it or on it.
+    pub hole: bool,
     /// Points on the check of its studies, and percent more time they take (negative: less;
     /// Quick study).
     pub study_bonus: i32,
@@ -169,6 +173,7 @@ impl MagicMods {
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),
             MagicEffect::PotionsInert => self.potions_inert = true,
             MagicEffect::SparesSelf => self.spares_self = true,
+            MagicEffect::Hole => self.hole = true,
             MagicEffect::Spell { spell } => {
                 if !self.spells.contains(&spell.id()) {
                     self.spells.push(spell.id());

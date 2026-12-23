@@ -256,8 +256,12 @@ impl Actor {
     }
 
     /// What everything it wears and wields does to it (their global
-    /// effects, [`Mods::worn`]).
+    /// effects, [`Mods::worn`]): nothing to a hole in the world.
     pub fn mods(&self) -> &Mods {
+        static DEAD: Mods = Mods::NONE;
+        if self.is_hole() {
+            return &DEAD;
+        }
         self.inventory.worn()
     }
 

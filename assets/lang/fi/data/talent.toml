@@ -479,6 +479,9 @@ description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511
 [hoard_sense]
 description = { text = "Löytämäsi ja surmaamasi on useammin rikkaampaa, ja jalokiviä tulee vastaasi useammin.", of = "26e663" }
 
+[hole_in_the_world]
+description = "Mikään taika ei koske sinuun, ei hyvässä eikä pahassa. Et voi loitsia, taikaesineet ovat käsissäsi kuolleita, eikä yksikään taikajuoma vaikuta sinuun."
+
 [hollow_of_the_night]
 description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pimeässä, et pelkää mitään, ja terät ja iskut kulkevat osin lävitsesi, mutta olet hauraampi, ja muut tuntevat puutteen.", of = "c2697b" }
 

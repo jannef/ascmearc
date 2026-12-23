@@ -2,15 +2,21 @@
 //! no rule asks a stack an actor holds for its affixes, its unique, or its power by itself.
 //! [`Actor::mods`] is the sum of what it wears; a stack's own is asked here. (What a thing is, its
 //! name, its worth, and its description are the stack's.)
+//!
+//! To a hole in the world (`world/magic/hole.rs`) none of it does anything: only what its things
+//! are made of and an anvil's work count.
 
 use crate::content::{Content, Power, UniqueDef};
-use crate::magic::Mods;
+use crate::magic::{Effect, Mods};
 use crate::object::Stack;
 use crate::world::Actor;
 
 impl Actor {
     /// What inventory stack `item` does as the unique it is, if it is one.
     pub fn unique_at<'c>(&self, item: usize, content: &'c Content) -> Option<&'c UniqueDef> {
+        if self.is_hole() {
+            return None;
+        }
         self.inventory.get(item)?.unique(content)
     }
 
@@ -36,11 +42,20 @@ impl Actor {
 
     /// What its `stack` does to itself and to the attacks made with it ([`Mods::local`]).
     pub(crate) fn local(&self, stack: &Stack, content: &Content) -> Mods {
-        Mods::local(stack, content)
+        match self.is_hole() {
+            true => Mods::crafted(stack, content),
+            false => Mods::local(stack, content),
+        }
     }
 
-    /// The Protection its `stack` gives while worn ([`Stack::protection`]).
+    /// The Protection its `stack` gives while worn ([`Stack::protection`], less any magic's to a
+    /// hole in the world).
     pub(in crate::world) fn piece_protection(&self, stack: &Stack, content: &Content) -> i32 {
-        stack.protection(content)
+        match self.is_hole() {
+            true => {
+                stack.base_protection(content) + self.local(stack, content).get(Effect::Protection)
+            }
+            false => stack.protection(content),
+        }
     }
 }

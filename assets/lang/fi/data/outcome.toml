@@ -99,6 +99,9 @@ message = { text = "Kuulet jonkin liikahtavan.", of = "789de9" }
 [dead_altar.outcome.glass_saint]
 message = { text = "Valo virtaa sinuun, kunnes soit kuin lasi. Mihin isketkin, se särkyy herkemmin, ja niin säryt sinäkin.", of = "42d1ce" }
 
+[dead_altar.outcome.hole_in_the_world]
+message = "Kiven alla oleva pimeys juo sinusta taian viimeistä pisaraa myöten, ja tyhjäksi jäänyt paikka pysyy tyhjänä. Yksikään loitsu ei enää vastaa sinulle, eikä yksikään enää löydä sinua."
+
 [dead_altar.outcome.never_hungry]
 message = { text = "Kylmä käsi työntyy kurkustasi alas ja sulkeutuu nälkäsi ympärille. Et enää koskaan tarvitse ruokaa, eikä yksikään taikajuoma löydä sinusta mitään, mihin tarttua.", of = "5ecd89" }
 

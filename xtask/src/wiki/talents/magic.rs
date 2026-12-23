@@ -98,6 +98,11 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
         MagicEffect::SparesSelf => {
             "your own bursts, a scroll's or a spell's, never catch you".to_string()
         }
+        MagicEffect::Hole => {
+            "you cast nothing, magic items do nothing for you, and [no magic touches \
+             you](altars-forges-springs.md#bargains)"
+                .to_string()
+        }
         MagicEffect::PotionsInert => {
             "a [potion](potions.md) you drink does nothing, not even show what it is".to_string()
         }

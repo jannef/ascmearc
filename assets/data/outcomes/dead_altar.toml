@@ -81,3 +81,11 @@ id = "never_hungry"
 weight = 1
 effect = { bargain = "never_hungry", becomes = "spent_altar" }
 message = "A cold hand reaches down your throat and closes on your hunger. You will never need food again, and no potion will find anything in you to work on."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "hole_in_the_world"
+weight = 1
+effect = { bargain = "hole_in_the_world", becomes = "spent_altar" }
+message = "The dark under the stone drinks the magic out of you to the last drop, and what it leaves empty stays empty. No spell will answer you again, and none will find you."

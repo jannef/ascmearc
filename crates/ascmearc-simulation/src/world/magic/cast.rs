@@ -705,7 +705,7 @@ impl World {
             })
             .collect();
         let reached: Vec<ActorId> = (struck.iter())
-            .filter(|&&(_, hit)| hit)
+            .filter(|&&(id, hit)| hit && !self.untouched(id))
             .map(|&(id, _)| id)
             .collect();
         // A spell type's rule falls on those it harmed: not one that resisted it all.
