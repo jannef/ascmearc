@@ -4,10 +4,11 @@
 //! gems.
 //!
 //! - On a rooms level the room is a room of the generator, eligible only with a door, no stairs,
-//!   nothing lying in it (a key), and no locked door ([`fits_room`]). On a cave level it is a box
-//!   stamped into the rock ([`stamp`]): its floor, a ring of rock (walls once the walls are
-//!   built), and one closed door in the ring facing the cave; eligible only where such a box
-//!   fits ([`spots`]). Both come from the level's map stream, as every special room's draws.
+//!   nothing lying in it (a key), no locked door, and no way in too wide to hide ([`fits_room`]).
+//!   On a cave level it is a box stamped into the rock ([`stamp`]): its floor, a ring of rock
+//!   (walls once the walls are built), and one closed door in the ring facing the cave; eligible
+//!   only where such a box fits ([`spots`]). Both come from the level's map stream, as every
+//!   special room's draws.
 //! - A sealed room (`sealed = "dig"`, a greater treasure room) is a box on either generator
 //!   ([`stamp`]; on a rooms level in the rock the corridors left, so no corridor leads to it):
 //!   no door at all, and one cell of its ring beside a walkable cell reached from the up
@@ -30,7 +31,8 @@ use super::place::Thing;
 use super::{Canvas, Palette, connect};
 use crate::chest::ChestState;
 use crate::content::{
-    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom, has_key_for, secret_look,
+    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom, TerrainId, has_key_for,
+    secret_look,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -52,13 +54,27 @@ fn box_size(min_cells: u16) -> (i32, i32) {
     (w, (n + w - 1) / w)
 }
 
-/// Whether a room of a rooms level, its box `min` to `max` (walls included) with `doors`, may
-/// hold an effect with secret doors: it has a door, no staircase, nothing lying in it (the key
-/// of the level's locked rooms), no locked door, no creature starting or patrolling in it, and
-/// it is on no way the level must lead ([`aside`]).
-pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos), doors: &[Pos]) -> bool {
+/// The ways into the box `min` to `max` (walls included): every cell of its rim one may walk
+/// through, a door, a doorway, or a breach in the wall.
+fn ways_in(terrain: &Grid<TerrainId>, content: &Content, (min, max): (Pos, Pos)) -> Vec<Pos> {
+    let rim = |p: Pos| p.x == min.x || p.x == max.x || p.y == min.y || p.y == max.y;
+    (min.y..=max.y)
+        .flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)))
+        .filter(|&p| rim(p) && content.terrain(terrain[p]).is_way())
+        .collect()
+}
+
+/// Whether a room of a rooms level, its box `min` to `max` (walls included), may hold an effect
+/// with secret doors: it has a way in and each has a wall beside it to look like (the middle of a
+/// wide breach has none), no staircase, nothing lying in it (the key of the level's locked rooms),
+/// no locked door, no creature starting or patrolling in it, and it is on no way the level must
+/// lead ([`aside`]).
+pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos)) -> bool {
+    let (terrain, content) = (&canvas.terrain, canvas.content);
     let inside = |p: Pos| (min.x..=max.x).contains(&p.x) && (min.y..=max.y).contains(&p.y);
+    let doors = ways_in(terrain, content, (min, max));
     !doors.is_empty()
+        && (doors.iter()).all(|&d| secret_look(terrain, content, d).is_some())
         && !doors.iter().any(|d| canvas.locks.contains_key(d))
         && !canvas.stairs().any(inside)
         && !canvas.objects.keys().any(|p| inside(*p))
@@ -70,7 +86,7 @@ pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos), doors: &[Pos]) 
                     inside(p)
                 })
         })
-        && aside(canvas, doors)
+        && aside(canvas, &doors)
 }
 
 /// Whether every staircase, and a key for every lock but a chest's, are still reached from the
@@ -208,37 +224,28 @@ pub(super) fn seal(template: &mut LevelTemplate, content: &Content, pal: Palette
             i += 1;
             continue;
         }
-        let (min, max) = (room.min, room.max);
-        let rim = |p: Pos| p.x == min.x || p.x == max.x || p.y == min.y || p.y == max.y;
-        let doors: Vec<Pos> = (room.cells().into_iter())
-            .filter(|&p| rim(p))
-            .filter(|&p| content.terrain(template.terrain[p]).is_way())
+        let doors = ways_in(&template.terrain, content, (room.min, room.max));
+        let looks: Option<Vec<TerrainId>> = (doors.iter())
+            .map(|&p| secret_look(&template.terrain, content, p))
             .collect();
-        let before: Vec<_> = doors.iter().map(|&p| (p, template.terrain[p])).collect();
-        for &p in &doors {
-            template.terrain.set(p, pal.door_closed);
-        }
-        let mut hidden = Vec::new();
-        for &p in &doors {
-            if let Some(look) = secret_look(&template.terrain, content, p) {
-                hidden.push((p, look));
+        if let Some(looks) = looks {
+            let before: Vec<_> = doors.iter().map(|&p| (p, template.terrain[p])).collect();
+            for (&p, look) in doors.iter().zip(looks) {
+                template.terrain.set(p, look);
+                let secret = Secret {
+                    door: pal.door_closed,
+                    difficulty,
+                };
+                template.secrets.insert(p, secret);
             }
-        }
-        for &(p, look) in &hidden {
-            template.terrain.set(p, look);
-            let secret = Secret {
-                door: pal.door_closed,
-                difficulty,
-            };
-            template.secrets.insert(p, secret);
-        }
-        if hidden.len() == doors.len() && connect::validate(template, content).is_ok() {
-            i += 1;
-            continue;
-        }
-        for (p, t) in before {
-            template.terrain.set(p, t);
-            template.secrets.remove(&p);
+            if connect::validate(template, content).is_ok() {
+                i += 1;
+                continue;
+            }
+            for (p, t) in before {
+                template.terrain.set(p, t);
+                template.secrets.remove(&p);
+            }
         }
         template.rooms.remove(i);
     }

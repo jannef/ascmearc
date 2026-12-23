@@ -237,10 +237,9 @@ pub(super) fn special_rooms(
     let spots: Vec<special::Spot> = (floor.rooms.iter().enumerate())
         .filter(|&(i, room)| i != up_room && plain(canvas, room))
         .filter(|(_, room)| room.role.is_none_or(|k| s.roles[k].effect.is_none()))
-        .map(|(i, room)| special::Spot {
+        .map(|(_, room)| special::Spot {
             min: room.min.step(Dir::NW),
             max: room.max.step(Dir::SE),
-            doors: floor.doors(i).iter().map(|d| d.0).collect(),
             cells: room
                 .cells
                 .iter()

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::content::ContentFiles;
-use crate::test_support::rig_level;
+use crate::test_support::{CONTENT, rig_level};
 
 /// The built-in content with every generated level's one special room drawn, a treasure room
 /// most often; without its `treasure` when `treasure` is false.
@@ -370,4 +370,23 @@ fn a_box_is_stamped_only_in_rock_beside_a_reached_cell() {
         !stamps(true, false, Some(Pos::new(2, 2))),
         "no rock for the box"
     );
+}
+
+/// A room's fallen wall is a way in the seal must hide too: one or two cells of it look like the
+/// wall beside them, the middle of three has none beside it (a castle's treasure room was lost so,
+/// #4045).
+#[test]
+fn a_room_with_a_breach_too_wide_to_hide_takes_no_secret_doors() {
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let odds = RoomOdds::shared(CONTENT.room_effects());
+    let fits = |wide: i32| {
+        let mut canvas = Canvas::new(&CONTENT, pal, (&odds, None), Vec::new(), (20, 12));
+        let floor = (1..=5).flat_map(|y| (1..=5).chain(7..=12).map(move |x| Pos::new(x, y)));
+        for p in floor.chain((0..wide).map(|i| Pos::new(6, 2 + i))) {
+            canvas.set(p, pal.floor);
+        }
+        canvas.up = Some(Pos::new(1, 1));
+        treasury::fits_room(&canvas, (Pos::new(6, 0), Pos::new(13, 6)))
+    };
+    assert_eq!([0, 1, 2, 3].map(fits), [false, true, true, false]);
 }
