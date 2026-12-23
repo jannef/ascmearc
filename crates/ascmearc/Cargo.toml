@@ -29,8 +29,6 @@ ascmearc-synth.workspace = true
 ascmearc-music.workspace = true
 # The seam (`frontend`) alone: the hosts are `ascmearc-app`'s.
 ascmearc-engine.workspace = true
-# The CPU shading it shares with the terminal host (docs/design/tui-client.md §4).
-ascmearc-shade.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The app icon for `--install-desktop-entry` (`crates/ascmearc-icon/src/lib.rs`).

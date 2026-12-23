@@ -339,7 +339,7 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
 
 // The glyph's colour and its three bands' (`colours`, unlit: the instance's, or as its look
 // made them) as `light`, the glyph's, makes them (`IN_LIGHT`, `IS_LIGHT`, `GLOWS`); as they are
-// without those flags. The client's `FreeGlyph::resolved`.
+// without those flags.
 fn lit_colours(
     glyph: Instance,
     flags: u32,

@@ -5,7 +5,8 @@
 //! (the sky's colour, the air the lights light, the clouds' veil) as the light on the map
 //! grid's white cells, its dabs as free glyphs much smaller than a cell, and its particles as
 //! emitter rows the engine draws. The menu's window is the UI console over it, as over a run.
-//! The painting is made by `render/title/`; this module puts it on the layers.
+//! The painting is made by `render/title/`; this module puts it on the layers. The wash is made
+//! on the CPU for both hosts: the terminal draws it as the title's background.
 //!
 //! Behind the death screen it lies whole under the burning picture (`death_scene.rs`).
 //!
@@ -31,7 +32,6 @@ use crate::render::title::{Moves, Painting};
 use crate::render::{Effects, Rect};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3};
 
 /// How many of a particle kind's cells lie across a span: its motion is measured in them.
@@ -56,7 +56,6 @@ pub(super) struct Memory {
     /// The moment the wash and the emitters were last made for, and they.
     washed: Option<f32>,
     wash: Vec<Vec3>,
-    cells: Vec<CellLight>,
     emitters: Vec<EmitterRow>,
     /// The moment the dabs were last painted for, and they.
     painted: Option<f32>,
@@ -173,7 +172,6 @@ pub(super) fn present(
         painting: Some(painting),
         washed,
         wash,
-        cells,
         emitters,
         painted,
         dabs,
@@ -194,13 +192,7 @@ pub(super) fn present(
     let washing = washed.replace(now) != Some(now);
     if washing {
         painting.wash(scene, now, moves, wash);
-        cells.clear();
-        cells.extend(wash.iter().map(|&rgb| CellLight {
-            rgb,
-            saturation: 1.0,
-            gain: 1.0,
-        }));
-        light.show(IVec2::splat(-MARGIN), lit, cells);
+        light.show(IVec2::splat(-MARGIN), lit, wash);
         emitters.clear();
         if effects.particles {
             let placer = Placer {
@@ -313,7 +305,6 @@ mod tests {
         pub(crate) fn held(&self) -> usize {
             self.painting.as_ref().map_or(0, Painting::held)
                 + heap(&self.wash)
-                + heap(&self.cells)
                 + heap(&self.emitters)
                 + heap(&self.dabs)
         }
@@ -370,12 +361,9 @@ mod tests {
         let first = dabs(&mut light, &mut m);
         assert!(first.iter().any(|g| g.shape_tilt > 0.0), "shaped dabs");
         let lit = UVec2::new(40, 12) + 2 + 2 * MARGIN as u32;
-        assert_eq!(m.cells.len(), (lit.x * lit.y) as usize);
-        let other: Vec<CellLight> = (m.cells.iter().enumerate())
-            .map(|(i, c)| CellLight {
-                rgb: c.rgb * (1.0 + (i % 3) as f32),
-                ..*c
-            })
+        assert_eq!(m.wash.len(), (lit.x * lit.y) as usize);
+        let other: Vec<Vec3> = (m.wash.iter().enumerate())
+            .map(|(i, &rgb)| rgb * (1.0 + (i % 3) as f32))
             .collect();
         light.show(IVec2::splat(-MARGIN), lit, &other);
         m.painted = None;
