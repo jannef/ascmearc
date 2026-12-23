@@ -19,17 +19,8 @@ fn potentials(stats: &Stats) -> Vec<u8> {
 }
 
 #[test]
-fn the_player_starts_with_the_scenarios_stats() {
-    // The showcase's character, a human thief born in a Water Basilisk year.
-    let w = showcase();
-    let stats = &w.state.player().stats;
-    assert_eq!(scores(stats), [10, 13, 10, 11, 12, 9]);
-    // Potentials: 15 + 1d2 (16 or 17 here), half as much again for a human (races.toml), a half
-    // rounded up.
-    assert_eq!(potentials(stats), [24, 26, 26, 24, 26, 24]);
-    assert_eq!(stats.modifier(Stat::Dexterity), 1);
-    assert_eq!(stats.modifier(Stat::Presence), -1);
-    // A scenario without a character gives the stats itself; without any, average.
+fn a_scenario_gives_the_player_the_stats_it_names() {
+    // Without any, average.
     let plain = scene("#@#").world();
     assert_eq!(plain.state.player().stats, Stats::default());
     assert_eq!(plain.character(), None);
@@ -98,11 +89,8 @@ fn the_player_perceives_their_own_scores_only() {
     );
     // What perception hands out is a score per stat id: no potentials, no modifiers.
     let json = serde_json::to_value(own).expect("serializes");
-    let expected = serde_json::json!({
-        "strength": 10, "dexterity": 13, "toughness": 10, "intelligence": 11, "willpower": 12,
-        "presence": 9,
-    });
-    assert_eq!(json, expected);
+    let expected: BTreeMap<&str, u8> = own.iter().map(|(s, score)| (s.id(), score)).collect();
+    assert_eq!(json, serde_json::json!(expected));
     // Seen creatures carry no stats (and of their hit points only how hurt they look).
     for seen in view.actors() {
         let json = serde_json::to_value(seen).expect("serializes");

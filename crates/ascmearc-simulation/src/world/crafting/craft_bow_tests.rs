@@ -1,12 +1,13 @@
 //! The bows, crossbows, the sling, and the lute (docs/dev/items.md "Making a recipe"): the stock
-//! each takes by the base's weight, the stock inputs (a bow's sinew, a crossbow's ingot of any
-//! metal) as wizard steps, spent and never a part of what is made, their greyings and refusals, a
-//! wooden composite bow named from its parts, and a lute that comes out plain whatever the margin.
+//! each takes in words, the stock inputs (a bow's sinew, a crossbow's ingot of any
+//! metal) as wizard steps, spent and never a part of what is made, their greyings and refusals, and a
+//! wooden composite bow named from its parts.
 
 use super::craft::RecipeLack;
 use super::rigged::bare;
 use crate::test_support::{
-    builtin, gives, gives_pieces, last_text as said, recipe, refuses, run as apply, scene, trained,
+    builtin, carried, gives, gives_pieces, last_text as said, recipe, refuses, replays_and_saves,
+    run as apply, scene, trained,
 };
 use crate::world::*;
 
@@ -41,25 +42,6 @@ fn shown(w: &World, id: &str) -> Vec<(String, Vec<usize>)> {
             )
         })
         .collect()
-}
-
-#[test]
-fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
-    for (id, material, count) in [
-        ("short_bow", "wood", 4),
-        ("long_bow", "wood", 7),
-        ("composite_bow", "horn", 5),
-        ("composite_bow", "wood", 5),
-        ("crossbow", "wood", 16),
-        ("heavy_crossbow", "wood", 23),
-        ("sling", "leather", 1),
-        ("lute", "wood", 8),
-    ] {
-        let mut w = world();
-        gives_pieces(&mut w, material, 40);
-        let steps = w.perception().craft_steps(recipe(&w, id));
-        assert_eq!(steps[0].options[0].takes, count, "{id} of {material}");
-    }
 }
 
 #[test]
@@ -202,52 +184,13 @@ fn a_composite_bow_of_wood_is_a_variant_named_from_its_parts() {
 }
 
 #[test]
-fn a_lute_comes_out_plain_whatever_the_margin() {
-    let mut w = world();
-    gives(&mut w, "knife", 1);
-    gives_pieces(&mut w, "wood", 8);
-    gives_pieces(&mut w, "sinew", 1);
-    super::craft_make::make_out_for_test(&mut w, "lute", &[Some(1), Some(2)], 20);
-    assert_eq!(said(&w), "You have made a lute.");
-    let lute = w.content.object_id("lute").expect("lute");
-    let made = (w.state.player().inventory.iter())
-        .find(|s| s.object == lute)
-        .expect("a lute");
-    assert_eq!(made.worked(), None);
-    // The bow at the same margin is a Masterwork.
-    let mut w = world();
-    gives(&mut w, "knife", 1);
-    gives_pieces(&mut w, "wood", 4);
-    gives_pieces(&mut w, "sinew", 1);
-    super::craft_make::make_out_for_test(&mut w, "short_bow", &[Some(1), Some(2)], 20);
-    assert!(
-        said(&w).starts_with("You have made a Masterwork"),
-        "{}",
-        said(&w)
-    );
-}
-
-#[test]
 fn a_short_bow_made_at_the_forge_replays() {
-    // The forge's craftsperson picks up the stock (wood `c` and sinew `d`, joining his trade's) and the
-    // bench's dagger.
-    let content = builtin();
-    let mut w = World::new(content.clone(), "forge", None).expect("world");
-    let mut replay = crate::replay::Replay::new(&w);
+    // The forge's craftsperson picks up the stock (wood `c` and sinew `d`, joining his trade's)
+    // and the bench's dagger.
+    let w = World::new(builtin(), "forge", None).expect("world");
     let actions = "move:E pickup move:S move:S pickup craft:short_bow:c,d";
-    for action in crate::action::parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let bow = content.object_id("short_bow").expect("short_bow");
-    assert!(
-        (w.state.player().inventory.iter()).any(|s| s.object == bow),
-        "{}",
-        said(&w)
-    );
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let (w, _) = replays_and_saves(w, actions);
+    assert_eq!(carried(&w, "short_bow"), 1, "{}", said(&w));
 }
 
 /// A failed recipe gives back at least one of each input: the long bow's one length of

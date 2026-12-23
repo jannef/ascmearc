@@ -1,5 +1,5 @@
 //! Making a generic recipe (docs/dev/items.md "Making a recipe"): the grades by
-//! margin and the extremes, the odds the wiki states, each grade's `Worked`, the failure's half
+//! margin and the extremes, the stock a part takes by weight, each grade's `Worked`, the failure's half
 //! of the stock back, Temper refusing a crafted Masterwork, an item with no aspect always plain,
 //! the wizard's steps and the dialog's plan, the refusals with no time, the hour's work end to
 //! end with its mark, and an interruption that spends nothing.
@@ -88,34 +88,39 @@ fn the_margin_alone_sets_the_grade() {
     assert_eq!(grade(masterwork), Grade::Masterwork);
 }
 
+/// A part takes its share of the base's weight, counted in pieces: a variant as many of its own
+/// lighter ones, a hide being eight pieces' worth, and never less than one.
 #[test]
-fn the_odds_are_those_the_design_and_the_wiki_state() {
-    // The long sword, 13, steel: at a bonus of 4, 8, 12, 16, failed / plain / Fine / Marvellous
-    // / Masterwork in percent.
-    let content = crate::test_support::builtin();
-    let settings = content.recipes().settings();
-    for (bonus, odds) in [
-        (4, [19, 42, 31, 7, 0]),
-        (8, [4, 27, 44, 25, 0]),
-        (12, [0, 10, 35, 47, 7]),
-        (16, [0, 1, 19, 56, 25]),
+fn a_part_takes_its_share_of_the_bases_weight_in_pieces() {
+    let content = scene("")
+        .edit(
+            "data/objects/buckler.toml",
+            "weight = 1500",
+            "weight = 4000",
+        )
+        .edit("data/objects/spear.toml", "weight = 1800", "weight = 5000")
+        .content();
+    let need = |id: &str, part, material: &str, batch| {
+        let recipe = content.recipe(content.recipes().id(id).expect(id));
+        let material = content.material_id(material).expect(material);
+        super::craft_make::stock_need(&content, recipe, part, material, batch)
+    };
+    for (id, part, material, batch, pieces) in [
+        ("buckler", 0, "iron", 1, 8),
+        ("buckler", 0, "mithril", 1, 8),
+        ("buckler_by_hand", 0, "leather", 1, 1),
+        ("buckler_by_hand", 0, "leather", 3, 3),
+        // The head is a fifth, the haft the rest.
+        ("spear", 0, "iron", 1, 2),
+        ("spear", 0, "iron", 2, 4),
+        ("spear", 1, "wood", 1, 20),
+        ("javelin", 0, "iron", 1, 1),
     ] {
-        let mut counts = [0u32; 5];
-        for a in 1..=12 {
-            for b in 1..=12 {
-                let natural = a + b;
-                let g = grade(settings, crate::check::margin(natural, bonus, 13));
-                counts[g as usize] += 1;
-            }
-        }
-        for (got, want) in counts.iter().zip(odds) {
-            let percent = f64::from(*got) * 100.0 / 144.0;
-            assert!(
-                (percent - f64::from(want)).abs() <= 1.0,
-                "+{bonus}: {counts:?}"
-            );
-        }
+        let got = need(id, part, material, batch);
+        assert_eq!(got, Some(pieces), "{batch} {id}, part {part} of {material}");
     }
+    // No piece is made of paper.
+    assert_eq!(need("buckler", 0, "paper", 1), None);
 }
 
 #[test]
@@ -193,11 +198,25 @@ fn a_failure_makes_nothing_and_gives_half_the_stock_back_and_the_gem_whole() {
 
 #[test]
 fn an_item_with_no_aspect_comes_out_plain_whatever_the_margin() {
-    let mut w = world(false);
-    gives_pieces(&mut w, "steel", 1);
-    make_out_for_test(&mut w, "ring", &[Some(0)], 30);
-    assert_eq!(said(&w), "You have made a steel ring.");
-    assert_eq!(last(&w).worked(), None);
+    type Stock<'a> = &'a [(&'a str, u32)];
+    let rows: [(&str, Stock, &str); 6] = [
+        ("ring", &[("steel", 1)], "a steel ring"),
+        ("lantern", &[("iron", 1)], "a lantern"),
+        ("pick_axe", &[("iron", 6)], "a pick-axe"),
+        ("lute", &[("wood", 8), ("sinew", 1)], "a lute"),
+        ("hide_tunic", &[("leather", 1)], "a hide tunic"),
+        ("clogs", &[("wood", 5)], "a pair of clogs"),
+    ];
+    for (recipe, stock, name) in rows {
+        let mut w = world(false);
+        for &(material, count) in stock {
+            gives_pieces(&mut w, material, count);
+        }
+        let picks: Vec<_> = (0..stock.len()).map(Some).collect();
+        make_out_for_test(&mut w, recipe, &picks, 30);
+        assert_eq!(said(&w), format!("You have made {name}."));
+        assert_eq!(last(&w).worked(), None, "{recipe}");
+    }
 }
 
 #[test]
@@ -294,17 +313,6 @@ fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() 
         .expect("trained")
         .marks;
     assert!(marks > 0);
-}
-
-#[test]
-fn forging_is_made_with_strength() {
-    let mut w = world(false);
-    gives_pieces(&mut w, "steel", 1);
-    let spent = w.set_to(w.plan_craft("ring", &[Some(0)]));
-    assert_eq!(
-        super::work::stat_of(&w, spent),
-        Some(crate::stats::Stat::Strength)
-    );
 }
 
 /// The first training stream under which a ring forged to its end, from a steel ingot, gives

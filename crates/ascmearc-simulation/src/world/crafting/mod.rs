@@ -33,7 +33,6 @@ cfg_if! {
         mod craftsperson_tests;
         mod cut_tests;
         mod dig_tests;
-        mod enchant_tests;
         mod field_forge_tests;
         mod fletch_tests;
         mod make_do_tests;

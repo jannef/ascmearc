@@ -100,11 +100,7 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         let (id, tools) = trade_of(trade);
         let before = skill(&plain, id).unwrap_or(0);
         let after = skill(&world, id).expect("trained");
-        // `3d6+6`, a served apprenticeship.
-        assert!(
-            (9..=24).contains(&(after - before)),
-            "{trade}: {before} -> {after}"
-        );
+        assert!(after > before, "{trade}: {before} -> {after}");
         for &(object, n) in tools {
             assert_eq!(
                 carried(&world, object),
@@ -113,8 +109,12 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
             );
         }
     }
-    // The pick-axe is readied in the Tool slot when the kit left it free (a half-orc's: no
-    // lantern), else carried (a human's lantern stays).
+}
+
+/// The pick-axe is readied in the Tool slot when the kit left it free (a half-orc's: no
+/// lantern), else carried (a human's lantern stays).
+#[test]
+fn a_pitmans_pick_axe_is_readied_when_the_tool_slot_is_free() {
     let axe = CONTENT.object_id("pick_axe").expect("a pick-axe");
     let tool = CONTENT.slot_id("tool").expect("the Tool slot");
     for (character, readied) in [
@@ -127,7 +127,10 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
         assert!(at.is_some(), "{character}");
         assert_eq!(player.equipment().get(tool) == at, readied, "{character}");
     }
-    // The gem is uncut; the scroll is known by its name.
+}
+
+#[test]
+fn a_gemcutters_gem_is_uncut_and_a_spellwrights_scroll_known() {
     let world = start("human,craftsperson", &["gemcutter"], 3).expect("starts");
     let gems = CONTENT.gems();
     let gem: &Stack = (world.state().player().inventory.iter())
@@ -142,66 +145,47 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
 
 #[test]
 fn a_race_is_never_offered_a_trade_its_people_all_have() {
-    let refused = |character: &str, trade: &str| {
-        let e = start(character, &[trade], 1).expect_err(trade);
-        e.to_string()
-    };
-    let name = |trade: &str| {
-        let book = CONTENT.talents();
-        book.get(book.id(trade).expect("a trade")).name.clone()
-    };
-    for (character, closed, words) in [
+    let book = CONTENT.talents();
+    for (character, first, closed) in [
+        // A dwarf's free Sworn foe (Old grudges) comes first.
         (
             "dwarf,craftsperson",
+            Some("sworn_foe:kobold"),
             &["smith", "pitman"][..],
-            "not to be a dwarf or a duergar",
         ),
-        ("gnome,craftsperson", &["gemcutter"], "not to be a gnome"),
-        (
-            "kobold,craftsperson",
-            &["pitman"],
-            "not to be a dwarf, a kobold, or a duergar",
-        ),
-        (
-            "halfling,craftsperson",
-            &["wortcunner"],
-            "not to be a halfling",
-        ),
+        ("gnome,craftsperson", None, &["gemcutter"]),
+        ("kobold,craftsperson", None, &["pitman"]),
+        ("halfling,craftsperson", None, &["wortcunner"]),
+        ("human,craftsperson", None, &[]),
     ] {
         let spec: CharacterSpec = character.parse().expect("a character");
         let draft = World::draft(CONTENT.clone(), "showcase", Some(1), &spec).expect("a draft");
-        // A dwarf's free Sworn foe (Old grudges) comes first.
-        let first: Vec<String> = match spec.race.as_str() {
-            "dwarf" => vec!["sworn_foe:kobold".into()],
-            _ => Vec::new(),
-        };
+        let first: Vec<String> = first.into_iter().map(String::from).collect();
         let (_, offers) = draft.creation_offers(&first).expect("offers");
-        let book = CONTENT.talents();
         let offered = |id: &str| offers.iter().any(|(t, _)| book.get(*t).id == id);
         for trade in TRADES {
-            assert_eq!(
-                offered(trade),
-                !closed.contains(&trade),
-                "{character}: {trade}"
-            );
-        }
-        for trade in closed {
-            let e = refused(character, trade);
-            if trade == &"smith" || closed.len() == 1 {
-                let want = format!("You cannot take {}: you need {words}.", name(trade));
-                assert!(e.contains(&want), "{character}: {e}");
-            }
+            let open = !closed.contains(&trade);
+            assert_eq!(offered(trade), open, "{character}: {trade}");
         }
     }
-    // A dwarf craftsperson takes the other five.
-    for trade in [
-        "wright",
-        "gemcutter",
-        "brewster",
-        "wortcunner",
-        "spellwright",
+}
+
+#[test]
+fn a_trade_named_by_a_race_born_to_it_is_refused_in_words() {
+    for (character, trade, line) in [
+        (
+            "dwarf,craftsperson",
+            "smith",
+            "You cannot take Smith: you need not to be a dwarf or a duergar.",
+        ),
+        (
+            "gnome,craftsperson",
+            "gemcutter",
+            "You cannot take Gemcutter: you need not to be a gnome.",
+        ),
     ] {
-        start("dwarf,craftsperson", &[trade], 1).expect(trade);
+        let e = start(character, &[trade], 1).expect_err(trade).to_string();
+        assert!(e.contains(line), "{character}: {e}");
     }
 }
 

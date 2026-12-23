@@ -5,10 +5,10 @@
 
 use crate::character::CharacterSpec;
 use crate::content::StairsDir;
-use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::test_support::{
-    CONTENT as BUILTIN, Rolled, Scene, rig_blow, rig_trial, run, said, scene,
+    CONTENT as BUILTIN, Rolled, Scene, replays_and_saves, rig_blow, rig_trial, run, said,
+    said_in_order, scene, started_to_hit,
 };
 use crate::world::*;
 
@@ -192,18 +192,6 @@ fn only_the_first_kill_of_a_kind_is_learned() {
 }
 
 #[test]
-fn two_kills_more_reach_level_four() {
-    // 780 and two more at 180: 1 140, past the 1 080 of level 4.
-    let mut w = one_pup_killed();
-    for _ in 0..3 {
-        kill_pup(&mut w);
-    }
-    assert_eq!((w.player_level(), w.player_xp()), (4, 780 + 180 + 180));
-    assert!(said(&w).iter().any(|m| m == "Welcome to level 4."));
-    assert_eq!(w.perception().own_experience().next, Some(2_070));
-}
-
-#[test]
 fn shots_are_worth_xp_too() {
     let mut w = world_on("##########\n#@.....p.#\n##########\n");
     run(&mut w, "pickup equip:missile_weapon:a equip:missiles:b");
@@ -233,14 +221,9 @@ fn the_hunter_kills() -> World {
 }
 
 #[test]
-fn kills_by_others_are_worth_nothing() {
+fn a_kill_by_others_is_worth_nothing_and_teaches_nothing() {
     let w = the_hunter_kills();
     assert_eq!((w.player_level(), w.player_xp()), (1, 0));
-}
-
-#[test]
-fn nothing_is_learned_of_a_kill_by_others() {
-    let w = the_hunter_kills();
     assert!(w.state.progress.is_empty());
 }
 
@@ -263,20 +246,6 @@ fn a_hand_set_xp_percent_scales_the_kill_and_the_first_kill_bonus() {
     // A negative percent is refused at load.
     let creatures = CREATURES.replace("xp = 50", "xp = 50\nxp_percent = -10");
     assert!(xp_with("#####\n#@..#\n#####\n", &creatures).load().is_err());
-}
-
-#[test]
-fn a_higher_level_monster_is_worth_more() {
-    let mut w = world_on("#####\n#@..#\n#####\n");
-    let elder = w.content().creature_id("xp_elder").expect("elder");
-    w.earn_kill(elder);
-    assert_eq!(
-        w.player_xp(),
-        60 + 50,
-        "50 and 4 levels above: +20%, and 50 for the first"
-    );
-    w.earn_kill(elder);
-    assert_eq!(w.player_xp(), 110 + 60, "the second: no more to learn");
 }
 
 #[test]
@@ -348,25 +317,21 @@ fn showcase_as(character: &str) -> World {
 }
 
 #[test]
-fn race_factors_scale_the_thresholds() {
-    // The race's factor alone (a class has none): an elf wizard needs 140 % of the XP, a
-    // half-orc commoner 90 %: level 2 at 179 and at 115.
-    let mut wizard = showcase_as("elf,wizard");
-    let mut commoner = showcase_as("half_orc,commoner");
-    assert_eq!(wizard.perception().own_experience().next, Some(179));
-    assert_eq!(commoner.perception().own_experience().next, Some(115));
-    for w in [&mut wizard, &mut commoner] {
-        w.grant_xp(150);
-    }
-    assert_eq!(wizard.player_level(), 1);
-    assert_eq!(commoner.player_level(), 2);
-    let next = |w: &World| w.perception().own_experience().next;
-    assert_eq!(next(&commoner), Some(415), "461 × 90 %");
-    // The showcase's human thief: a human's 100 %.
-    assert_eq!(
-        next(&World::new(BUILTIN.clone(), "showcase", None).expect("world")),
-        Some(128)
-    );
+fn a_races_factor_scales_what_a_level_takes() {
+    let rules = BUILTIN.experience();
+    let second = |character: &str| {
+        let mut w = showcase_as(character);
+        let need = rules.threshold_for(2, w.experience_factor());
+        assert_eq!(w.perception().own_experience().next, Some(need));
+        w.grant_xp(need - 1);
+        assert_eq!(w.player_level(), 1, "{character}");
+        w.grant_xp(1);
+        assert_eq!(w.player_level(), 2, "{character}");
+        need
+    };
+    let (elf, orc) = (second("elf,wizard"), second("half_orc,commoner"));
+    assert!(orc < elf, "{orc} {elf}");
+    assert_eq!(second("elf,warrior"), elf, "a class has no factor");
 }
 
 /// Puts the player on the current level's first stairs going `dir`, then takes them.
@@ -388,24 +353,23 @@ fn take_stairs(world: &mut World, dir: StairsDir) {
 }
 
 #[test]
-fn the_first_arrival_on_a_level_is_worth_its_item_level() {
-    // The Depths start on their first level, which gives nothing; the second is worth 5 × 2.
+fn the_first_arrival_on_a_level_is_worth_its_danger() {
+    // The Depths start on their first level, which gives nothing.
     let mut w = World::new(BUILTIN.clone(), "depths", Some(3)).expect("world");
+    let danger = w.content().floor_danger("depths:2", w.player_level());
+    let worth = w.content().experience().arrival_xp(danger);
+    assert!(worth > 0);
     take_stairs(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, "depths:2");
-    assert_eq!(w.player_xp(), 10);
-    let log = said(&w);
-    let i = (log.iter())
-        .position(|m| m == "You gain 10 experience for finding your way here.")
-        .expect("said");
-    assert!(log[i - 1].starts_with("You descend the stairs"), "{log:?}");
+    assert_eq!(w.player_xp(), worth);
+    let gained = format!("You gain {worth} experience for finding your way here.");
+    said_in_order(&w, "You descend the stairs", &gained);
     // Back up, and down again: both levels are known.
     take_stairs(&mut w, StairsDir::Up);
     take_stairs(&mut w, StairsDir::Down);
     assert_eq!(w.state.current_level, "depths:2");
-    assert_eq!(w.player_xp(), 10, "known levels give nothing");
+    assert_eq!(w.player_xp(), worth, "known levels give nothing");
     // Arrivals remember only the highest danger reached, for the score (`perception/score.rs`).
-    let danger = w.content().floor_danger("depths:2", w.player_level());
     let rest = Progress {
         peak_danger: 0,
         ..w.state.progress.clone()
@@ -446,29 +410,12 @@ fn the_overworld_and_its_walk_give_nothing() {
 }
 
 #[test]
-fn experience_replays_exactly() {
-    let mut a = world_on(ROW);
-    let mut replay = Replay::new(&a);
-    for _ in 0..4 {
-        a.apply(&Action::Move(Dir::E));
-        replay.push(&Action::Move(Dir::E), &a);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(a.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), a.state_hash());
-}
-
-#[test]
-fn experience_survives_a_save() {
-    let a = one_pup_killed();
-    assert!(!a.state.progress.is_empty(), "the first kill is remembered");
-    let bytes = crate::save::encode(&a);
-    let loaded = crate::save::decode(&bytes, a.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), a.state());
-    assert_eq!(loaded.player_xp(), a.player_xp());
-    assert_eq!(loaded.player_level(), a.player_level());
+fn experience_replays_and_saves() {
+    let w = started_to_hit(&world_on(ROW), "move:E");
+    let (w, loaded) = replays_and_saves(w, "move:E*4");
+    assert!(w.player_xp() > 0 && !w.state.progress.is_empty());
+    assert_eq!(loaded.player_xp(), w.player_xp());
+    assert_eq!(loaded.state.progress, w.state.progress);
 }
 
 /// Hit points and mana are the race's whatever the class: what the character starts

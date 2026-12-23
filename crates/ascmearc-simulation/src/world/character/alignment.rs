@@ -90,6 +90,15 @@ pub(super) fn kill_deed(foe: bool, nature: Alignment, talks: bool) -> Deed {
     }
 }
 
+/// What a kill of one of `nature`, judged as `deed` ([`kill_deed`]), is worth to alignment.
+pub(super) const fn kill_worth(deed: Deed, nature: Alignment, shift: &Shifts) -> i32 {
+    match deed {
+        Deed::KilledHostile => shift.kill_hostile.of(nature),
+        Deed::Hunted => shift.kill_beast,
+        _ => shift.kill_peaceful.of(nature),
+    }
+}
+
 impl World {
     /// The one place an alignment score changes: `actor`'s moves by a deed worth `amount` (good
     /// if positive), diminishing as [`crate::alignment::Score::shifted`] says. The player is
@@ -154,13 +163,8 @@ impl World {
             .dialogue_of(creature, actor.rare().npc.as_deref())
             .is_some();
         let deed = kill_deed(self.foe_of_itself(actor), nature, talks);
-        let shift = self.content.alignment().shift;
-        let amount = match deed {
-            Deed::KilledHostile => shift.kill_hostile.of(nature),
-            Deed::Hunted => shift.kill_beast,
-            _ => shift.kill_peaceful.of(nature),
-        };
-        self.shift_alignment(self.state.player, amount);
+        let worth = kill_worth(deed, nature, &self.content.alignment().shift);
+        self.shift_alignment(self.state.player, worth);
         self.please_kill(creature, deed);
     }
 

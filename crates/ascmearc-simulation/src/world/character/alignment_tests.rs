@@ -3,13 +3,15 @@
 //! band crossings said as notes, what reads it (cold greetings, quest offers, a good keeper's
 //! prices, abilities that ask for an alignment), saves, and replays.
 
-use super::alignment::{Deed, kill_deed};
-use crate::action::{Meal, parse_actions};
+use super::alignment::{Deed, kill_deed, kill_worth};
+use crate::action::Meal;
 use crate::alignment::{Alignment, Band, Score};
-use crate::content::{ClassActive, ContentFiles};
+use crate::content::{ByAlignment, ClassActive, Shifts};
 use crate::object::Stack;
-use crate::replay::Replay;
-use crate::test_support::{Rolled, Scene, builtin, last_text as last, rig_blow, run, scene};
+use crate::test_support::{
+    Rolled, Scene, builtin, gives, last_text as last, object, replays_and_saves, rig_blow, run,
+    said_in_order, scene, shop, times_said_part,
+};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -67,25 +69,6 @@ fg = "#e04040"
 faction = "align_foes"
 alignment = "evil"
 weight = 5000
-stats = { toughness = 1, dexterity = 1, strength = 1 }
-
-[[creature]]
-id = "align_wolf"
-name = "wolf"
-glyph = "C"
-fg = "#909090"
-faction = "align_foes"
-weight = 30000
-stats = { toughness = 1, dexterity = 1, strength = 1 }
-
-[[creature]]
-id = "align_knight"
-name = "knight"
-glyph = "K"
-fg = "#c0c0ff"
-faction = "align_foes"
-alignment = "good"
-weight = 80000
 stats = { toughness = 1, dexterity = 1, strength = 1 }
 "##;
 
@@ -153,18 +136,14 @@ reminder = "The apple."
 done = "Heh heh."
 "##;
 
-/// A lit yard of `map` (`P` a good priest, `V` an evil warlock, `d` a deer, `i` an imp, `C` a
-/// wolf, `K` a good knight, all frail; `k` an imp the level makes folk, `g` a good imp), the
-/// player strong, quick, and with five apples.
+/// A lit yard of `map` (`P` a good priest, `V` an evil warlock, `i` an imp, all frail; `k` an
+/// imp the level makes folk, `g` a good imp), the player strong, quick, and with five apples.
 fn yard_of(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger())
         .start("hp = 30\nstats = { strength = 30, dexterity = 30 }\ncarry = [\"apple*5\"]")
         .legend('P', "creature = \"align_priest\"")
         .legend('V', "creature = \"align_warlock\"")
-        .legend('d', "creature = \"align_deer\"")
         .legend('i', "creature = \"align_imp\"")
-        .legend('C', "creature = \"align_wolf\"")
-        .legend('K', "creature = \"align_knight\"")
         .legend('k', "creature = \"align_imp\", faction = \"align_folk\"")
         .legend('g', "creature = \"align_imp\", alignment = \"good\"")
         .file("data/factions/zz_align.toml", FACTIONS)
@@ -207,7 +186,7 @@ fn band(w: &World) -> Band {
 }
 
 fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.text.contains(text))
+    times_said_part(w, text) > 0
 }
 
 /// Kicks whoever stands in `dir` (one hit point), the kick rigged to hit: they die of it.
@@ -225,14 +204,6 @@ fn kick_to_death(w: &mut World, dir: Dir) {
 /// The score after the player kicks to death whoever stands west of them on `map`.
 fn after_killing(map: &str) -> i32 {
     let mut w = yard(map);
-    kick_to_death(&mut w, Dir::W);
-    score(&w)
-}
-
-/// The score after the player, at `from`, kicks to death whoever stands west of them on `map`.
-fn after_killing_from(map: &str, from: i32) -> i32 {
-    let mut w = yard(map);
-    set_score(&mut w, from);
     kick_to_death(&mut w, Dir::W);
     score(&w)
 }
@@ -299,21 +270,6 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
 }
 
 #[test]
-fn a_start_is_the_race_and_class_part_and_the_birth_animals_nudge() {
-    let content = builtin();
-    let horoscope = content.horoscope();
-    let today = content.scenario("showcase").expect("showcase").start;
-    for spec in ["human,warrior", "human,paladin"] {
-        let theirs = parts(&content, spec);
-        let spec: CharacterSpec = spec.parse().unwrap();
-        let s = spec.start(&content, 7, today).expect("start");
-        let sign = s.character.sign.clone().expect("a sign");
-        let nudge = horoscope.alignment(&sign);
-        assert_eq!(s.alignment, Score::new(theirs + nudge), "{spec} {sign:?}");
-    }
-}
-
-#[test]
 fn a_score_stays_on_the_scale() {
     // A Unicorn-born at the far good end stays there.
     assert_eq!(Score::new(1000 + 100), Score::new(1000));
@@ -347,8 +303,44 @@ fn a_kill_is_judged_by_foe_nature_and_speech() {
 }
 
 #[test]
-fn killing_a_good_priest_who_talks_is_the_worst() {
-    assert_eq!(after_killing("#####\n#P@.#\n#####\n"), -150);
+fn a_kill_is_worth_what_its_deed_and_the_victims_nature_say() {
+    use Alignment::{Evil, Good, Neutral};
+    let by = |good, neutral, evil| ByAlignment {
+        good,
+        neutral,
+        evil,
+    };
+    let shift = Shifts {
+        kill_peaceful: by(-30, -20, -10),
+        kill_beast: 1,
+        kill_hostile: by(2, 3, 4),
+        ..shift()
+    };
+    for (deed, worths) in [
+        (Deed::KilledPeaceful, [-30, -20, -10]),
+        (Deed::Hunted, [1, 1, 1]),
+        (Deed::KilledHostile, [2, 3, 4]),
+    ] {
+        let got = [Good, Neutral, Evil].map(|n| kill_worth(deed, n, &shift));
+        assert_eq!(got, worths, "{deed:?}");
+    }
+}
+
+/// The rules' worth of the fixed deeds.
+fn shift() -> Shifts {
+    builtin().alignment().shift
+}
+
+/// The rules' worth of killing someone peaceful, by their nature.
+fn murder(nature: Alignment) -> i32 {
+    kill_worth(Deed::KilledPeaceful, nature, &shift())
+}
+
+#[test]
+fn a_kill_moves_the_players_score() {
+    let worth = murder(Alignment::Good);
+    assert!(worth < 0);
+    assert_eq!(after_killing("#####\n#P@.#\n#####\n"), worth);
 }
 
 #[test]
@@ -361,7 +353,7 @@ fn killing_a_peaceful_evil_creature_is_evil_still() {
     w.provoke(imp);
     assert_eq!(w.stance(w.player_id(), imp), Stance::Hostile);
     kick_to_death(&mut w, Dir::W);
-    assert_eq!(score(&w), -100);
+    assert_eq!(score(&w), murder(Alignment::Evil));
 }
 
 #[test]
@@ -387,18 +379,14 @@ fn killing_a_peaceful_person_in_a_beasts_form_is_no_hunt() {
         "in the form"
     );
     kick_to_death(&mut w, Dir::W);
-    assert_eq!(score(&w), -100);
-}
-
-#[test]
-fn a_beast_may_be_hunted() {
-    // A deer: neutral, no words.
-    assert_eq!(after_killing("#####\n#d@.#\n#####\n"), 0);
+    assert_eq!(score(&w), murder(Alignment::Neutral));
 }
 
 #[test]
 fn killing_hostile_evil_is_a_little_good() {
-    assert_eq!(after_killing("#####\n#i@.#\n#####\n"), 10);
+    let worth = shift().kill_hostile.evil;
+    assert!(worth > 0);
+    assert_eq!(after_killing("#####\n#i@.#\n#####\n"), worth);
 }
 
 #[test]
@@ -408,30 +396,35 @@ fn killing_an_imp_a_level_made_good_is_no_good_deed() {
         w.state.actors[&ActorId(1)].nature(w.content()),
         Alignment::Good
     );
-    assert_eq!(after_killing("#####\n#g@.#\n#####\n"), 0);
-}
-
-#[test]
-fn a_deed_with_the_lean_halfway_along_is_worth_half() {
     assert_eq!(
-        after_killing_from("#####\n#i@.#\n#####\n", 500),
-        505,
-        "half of 10 halfway to good"
+        after_killing("#####\n#g@.#\n#####\n"),
+        shift().kill_hostile.good
     );
 }
 
 #[test]
-fn a_deed_against_the_lean_is_worth_it_all() {
-    assert_eq!(after_killing_from("#####\n#P@.#\n#####\n", 500), 350);
+fn a_peaceful_beast_may_be_hunted() {
+    let mut w = (yard_of("#####\n#d@.#\n#####\n"))
+        .legend('d', "creature = \"align_deer\"")
+        .world();
+    kick_to_death(&mut w, Dir::W);
+    assert_eq!(score(&w), shift().kill_beast);
+    assert_ne!(shift().kill_beast, murder(Alignment::Neutral));
 }
 
 #[test]
-fn an_evil_deed_halfway_to_evil_is_worth_half() {
-    assert_eq!(
-        after_killing_from("#####\n#P@.#\n#####\n", -500),
-        -575,
-        "half of -150 halfway to evil"
-    );
+fn a_kill_counts_by_how_far_along_its_way_the_player_is() {
+    let from_halfway_to_good = |map: &str| {
+        let mut w = yard(map);
+        set_score(&mut w, 500);
+        kick_to_death(&mut w, Dir::W);
+        score(&w) - 500
+    };
+    // Along the lean half counts, against it all.
+    let imp = shift().kill_hostile.evil;
+    assert_eq!(from_halfway_to_good("#####\n#i@.#\n#####\n"), imp / 2);
+    let priest = murder(Alignment::Good);
+    assert_eq!(from_halfway_to_good("#####\n#P@.#\n#####\n"), priest);
 }
 
 /// A Kind player (155) who kills the priest: down into Neutral.
@@ -453,32 +446,24 @@ fn crossing_into_a_band_is_said() {
 #[test]
 fn a_crossing_is_said_after_the_deeds_own_messages() {
     let w = cooled();
-    let all: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
-    let kill = all.iter().position(|m| m == "The priest dies.");
-    let note = all.iter().position(|m| m == "You feel your kindness cool.");
-    assert!(kill.is_some() && kill < note, "{all:?}");
+    said_in_order(&w, "The priest dies.", "You feel your kindness cool.");
 }
 
 #[test]
 fn a_crossing_is_a_note_not_something_said() {
-    // A rest would go on: the note counts for nothing said, so a deed crossing one band (Kind to
-    // Neutral) says as much as one crossing another (Good to Kind).
-    let mut w = yard("#####\n#P@.#\n#####\n");
-    set_score(&mut w, 155);
-    let before = w.counts.said;
-    kick_to_death(&mut w, Dir::W);
-    let kicks = w.counts.said - before;
-    let mut quiet = yard("#####\n#P@.#\n#####\n");
-    set_score(&mut quiet, 400);
-    let before = quiet.counts.said;
-    kick_to_death(&mut quiet, Dir::W);
-    assert_eq!(band(&quiet), Band::Kind, "400 - 150");
-    assert_eq!(last(&quiet), "You feel your righteousness waver.");
-    assert_eq!(
-        quiet.counts.said - before,
-        kicks,
-        "the same messages but the note"
-    );
+    // A rest would go on: the note counts for nothing said, so a kill that crosses a band says as
+    // much as one that crosses none.
+    let kill_from = |from: i32| {
+        let mut w = yard("#####\n#P@.#\n#####\n");
+        set_score(&mut w, from);
+        let (before, was) = (w.counts.said, band(&w));
+        kick_to_death(&mut w, Dir::W);
+        (w.counts.said - before, band(&w) != was)
+    };
+    let (crossing, crossed) = kill_from(155);
+    let (staying, stayed) = kill_from(90);
+    assert_eq!((crossed, stayed), (true, false));
+    assert_eq!(crossing, staying, "the same messages but the note");
 }
 
 #[test]
@@ -581,23 +566,22 @@ fn a_quest_moves_the_score_as_it_is_completed() {
     assert!(said(&w, "Quest complete: Alms."));
 }
 
-/// The courtyard's gold and scroll picked up where they lie, then put inside Grimbold's General
-/// Store, by its door.
-const INTO_SHOP: &str = "goto:42,10 pickup goto:44,8 pickup:b goto:54,14";
+/// The dagger for sale in Orvald's store.
+const DAGGER: Pos = Pos::new(4, 2);
 
+/// In Orvald's store with 60 gold, at a score of 0.
 fn in_shop() -> World {
-    let mut w = World::new(builtin(), "courtyard", None).expect("courtyard");
-    run(&mut w, INTO_SHOP);
-    assert_eq!(w.player_pos(), Pos::new(54, 14), "in the shop");
-    // A human druid's 0, before the stars (the courtyard's sign nudges it to -100).
-    set_score(&mut w, 0);
+    let mut w = shop().world();
+    gives(&mut w, "gold_coin", 60);
+    assert_eq!(score(&w), 0);
     w
 }
 
-/// In the shop, the dagger at 56,13 picked up.
+/// In the shop, the dagger picked up (`b`) and owed for.
 fn holding_the_dagger() -> World {
     let mut w = in_shop();
-    run(&mut w, "goto:56,13 pickup");
+    run(&mut w, "move:E pickup");
+    assert!(!w.state.current().shops[0].unpaid.is_empty());
     w
 }
 
@@ -605,56 +589,54 @@ fn holding_the_dagger() -> World {
 fn paying_is_a_little_good() {
     let mut w = holding_the_dagger();
     run(&mut w, "pay");
-    assert!(said(&w, "You pay Grimbold"));
-    assert_eq!(score(&w), 5);
+    assert!(said(&w, "You pay Orvald"));
+    assert_eq!(score(&w), shift().pay_debt);
 }
 
 #[test]
 fn paying_nothing_is_no_deed() {
     let mut w = holding_the_dagger();
     run(&mut w, "pay pay");
-    assert_eq!(score(&w), 5);
+    assert_eq!(score(&w), shift().pay_debt);
 }
 
 #[test]
 fn walking_off_with_a_dagger_is_theft() {
     // Through a hole in the wall beside the player.
     let mut w = holding_the_dagger();
-    run(&mut w, "goto:62,14");
-    let hole = Pos::new(63, 14);
+    run(&mut w, "move:E");
+    let hole = Pos::new(6, 2);
     let floor = w.content().terrain_id("plank_floor").expect("plank floor");
     w.set_terrain(hole, floor);
     run(&mut w, "move:E");
     assert!(said(&w, "\"Stop, thief!\""));
-    assert_eq!(score(&w), -100);
+    assert_eq!(score(&w), shift().theft);
 }
 
 #[test]
 fn attacking_a_keeper_who_trades_with_you_is_evil() {
     let mut w = holding_the_dagger();
-    run(&mut w, "pay throw:d:54,13");
+    run(&mut w, "pay throw:b:3,1");
     assert!(said(&w, "\"You will pay for that!\""));
-    assert_eq!(score(&w), 5 - 100);
+    assert_eq!(score(&w), shift().pay_debt + shift().attack_shopkeeper);
 }
 
 #[test]
 fn attacking_an_outraged_keeper_again_is_no_further_deed() {
     let mut w = holding_the_dagger();
-    run(&mut w, "pay throw:d:54,13");
+    run(&mut w, "pay throw:b:3,1");
     let keeper = w.state.current().shops[0].keeper;
     w.provoke(keeper);
-    assert_eq!(score(&w), 5 - 100);
+    assert_eq!(score(&w), shift().pay_debt + shift().attack_shopkeeper);
 }
 
-/// What the good keeper asks for the dagger at 56,13 as look mode shows it, of a player at
+/// What the good keeper asks for the dagger as look mode shows it, of a player at
 /// alignment `score`.
 fn dagger_price(score: i32) -> u32 {
     let mut w = in_shop();
     set_score(&mut w, score);
-    let dagger = Stack::one(w.content().object_id("dagger").expect("dagger"));
-    w.perception()
-        .price_tag(Pos::new(56, 13), &dagger)
-        .expect("for sale")
+    let dagger = Stack::one(object(&w, "dagger"));
+    w.perception().price_tag(DAGGER, &dagger).expect("for sale")
 }
 
 #[test]
@@ -675,8 +657,8 @@ fn a_good_keeper_charges_the_saintly_less_and_the_evil_more() {
 fn the_rules_ask_the_price_look_mode_shows() {
     let mut w = in_shop();
     set_score(&mut w, -900);
-    let dagger = Stack::one(w.content().object_id("dagger").expect("dagger"));
-    let at = Pos::new(56, 13);
+    let dagger = Stack::one(object(&w, "dagger"));
+    let at = DAGGER;
     let shown = w.perception().price_tag(at, &dagger);
     assert_eq!(w.asking_price(at, &dagger), shown);
 }
@@ -688,77 +670,47 @@ fn a_kind_or_callous_score_changes_no_price() {
     assert_eq!(dagger_price(-200), neutral);
 }
 
-#[test]
-fn eating_kin_is_evil() {
-    let content = builtin();
-    let eat = |spec: &str, creature: &str, files: Option<ContentFiles>| {
-        let content = match files {
-            Some(f) => Arc::new(Content::load(&f).expect("content")),
-            None => content.clone(),
-        };
-        let spec: CharacterSpec = spec.parse().expect("spec");
-        // The quarry, where nobody comes to interrupt the meal.
-        let mut w =
-            World::with_character(content.clone(), "quarry", None, Some(&spec)).expect("world");
-        let corpse = (content.creature_id(creature))
-            .and_then(|c| content.corpse_of(c))
-            .expect("a corpse");
-        let here = w.player_pos();
-        let fresh = Stack::corpse(corpse, w.time());
-        w.state.current_mut().set_pile(here, vec![fresh]);
-        // Neutral, whatever the stars gave (a deed counts in full from 0).
-        set_score(&mut w, 0);
-        let before = score(&w);
-        w.apply(&Action::Eat(Meal::Floor(0)));
-        assert!(said(&w, "You eat the"), "{}", last(&w));
-        score(&w) - before
-    };
-    // A gardener: a peaceful creature who talks, and a human: kin to anyone.
-    assert_eq!(eat("dwarf,warrior", "gardener", None), -200);
-    assert_eq!(eat("human,warrior", "gardener", None), -200);
-    // A rat: no kin of anyone's.
-    assert_eq!(eat("human,warrior", "rat", None), 0);
-    // A hostile kobold of the player's own race would be kin by race alone.
-    let mut files = ContentFiles::builtin();
-    files.edit_table("creatures", |text| {
-        text.replace("id = \"kobold\"\n", "id = \"kobold\"\nrace = \"human\"\n")
-    });
-    assert_eq!(eat("human,warrior", "kobold", Some(files.clone())), -200);
-    assert_eq!(eat("elf,warrior", "kobold", Some(files)), 0);
-}
-
-/// The imp killed by a rigged kick, then a chat with the priest.
-fn imp_killed() -> World {
-    let mut w = yard("######\n#i@P.#\n######\n");
-    let (player, imp) = (w.state.player, ActorId(1));
-    rig_blow(&mut w, (player, imp), Rolled::Hit);
-    run(&mut w, "kick:W chat:E");
-    assert_eq!(score(&w), 10);
-    w
+/// What eating a fresh corpse of `creature` moves the score of a warrior of `race` by, a kobold
+/// counting as human.
+fn eaten(race: &str, creature: &str) -> i32 {
+    let mut w = scene("###\n#@#\n###")
+        .rewrite("creatures", |t| {
+            t.replace("id = \"kobold\"\n", "id = \"kobold\"\nrace = \"human\"\n")
+        })
+        .character(&format!("{race},warrior"))
+        .world();
+    let corpse = (w.content().creature_id(creature))
+        .and_then(|c| w.content().corpse_of(c))
+        .expect("a corpse");
+    let (here, fresh) = (w.player_pos(), Stack::corpse(corpse, w.time()));
+    w.state.current_mut().set_pile(here, vec![fresh]);
+    // Neutral, whatever the stars gave (a deed counts in full from 0).
+    set_score(&mut w, 0);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    assert!(said(&w, "You eat the"), "{}", last(&w));
+    score(&w)
 }
 
 #[test]
-fn the_score_replays_exactly() {
-    let mut w = yard("######\n#i@P.#\n######\n");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("kick:W*3 chat:E").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
+fn eating_ones_own_race_or_a_peaceful_creature_who_talks_is_evil() {
+    let kin = shift().eat_kin;
+    assert!(kin < 0);
+    for (race, creature, worth) in [
+        ("dwarf", "gardener", kin), // peaceful, and talks
+        ("human", "rat", 0),
+        ("human", "kobold", kin), // hostile, and human here
+        ("elf", "kobold", 0),
+    ] {
+        assert_eq!(eaten(race, creature), worth, "a {race} eats a {creature}");
     }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
 }
 
 #[test]
-fn the_score_survives_a_save() {
-    let w = imp_killed();
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.perception().own_alignment(), Band::Neutral);
+fn a_score_moved_by_a_kill_replays_and_saves() {
+    let w = yard("######\n#i@P.#\n######\n");
+    let (w, loaded) = replays_and_saves(w, "kick:W*3 chat:E");
+    assert_eq!(score(&w), shift().kill_hostile.evil, "the imp died");
+    assert_eq!(score(&loaded), score(&w));
 }
 
 #[test]

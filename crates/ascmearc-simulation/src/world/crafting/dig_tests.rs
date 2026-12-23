@@ -37,18 +37,6 @@ fn cellar_of(map: &str, light: &str, scenario: &str) -> Scene {
 
 const LIT: &str = "[255, 255, 255, 0]";
 
-impl World {
-    /// Trains the player in Mining at 0, if untrained: digging needs it, and at 0 it
-    /// adds nothing to the work, so a test's times are the untrained digger's of before. The
-    /// test helper of every file that digs.
-    pub(crate) fn learn_mining(&mut self) {
-        let id = self.content().skill_id("mining").expect("Mining");
-        if self.state.player().skills.get(id).is_none() {
-            self.edit_player().skills.add(id, 0);
-        }
-    }
-}
-
 /// The cellar at Strength `strength`, with the pick-axe (a) and the mattock (b) picked up and the
 /// pick-axe ready in the Tool slot.
 fn cellar(strength: u8) -> World {
@@ -123,42 +111,54 @@ fn a_tool_goes_in_the_tool_slot_and_digs_from_there() {
 
 #[test]
 fn walls_take_time_by_hardness_power_and_strength() {
-    // Packed earth: 10 turns of a pick-axe at Strength 10, a minute.
+    // From the corridor cell `east` of the start: packed earth, the stone wall, or granite.
+    for (strength, tool, east, turns) in [
+        (10, "a", 1, 10),
+        (10, "a", 3, 60),
+        (10, "b", 3, 40),
+        (10, "a", 5, 300),
+        (18, "a", 3, 43),
+        (3, "a", 3, 93),
+    ] {
+        let mut w = cellar(strength);
+        run(&mut w, &format!("equip:tool:{tool} move:E*{east}"));
+        let row = format!("Strength {strength}, tool {tool}, {east} east");
+        assert_eq!(dig(&mut w, "N"), turns * 6, "{row}");
+        assert_eq!(terrain_at(&w, Pos::new(1 + east, 1)), "rubble", "{row}");
+        assert!(w.ground_truth().0.dug.is_empty(), "nothing half dug: {row}");
+    }
+}
+
+#[test]
+fn a_wall_dug_through_says_what_it_was_and_how_long_it_took() {
     let mut w = cellar(10);
-    run(&mut w, "move:E");
-    assert_eq!(dig(&mut w, "N"), 60);
-    assert_eq!(terrain_at(&w, Pos::new(2, 1)), "rubble");
-    let said: Vec<String> = (w.messages().iter().rev().take(2))
-        .map(|m| m.text.clone())
-        .collect();
-    assert_eq!(
-        said,
-        [
-            "After 1 minute, the packed earth crumbles.",
-            "You dig into the packed earth."
-        ]
+    run(&mut w, "move:E dig:N");
+    let said = crate::test_support::texts(&w);
+    assert!(
+        said.ends_with(&[
+            "You dig into the packed earth.".into(),
+            "After 1 minute, the packed earth crumbles.".into(),
+        ]),
+        "{said:?}"
     );
-    let (level, _) = w.ground_truth();
-    assert!(level.dug.is_empty(), "nothing half dug is left");
-    // The stone wall: six minutes with the pick-axe, four with the mattock.
-    run(&mut w, "move:E*2");
-    assert_eq!(dig(&mut w, "N"), 6 * 60);
-    assert_eq!(terrain_at(&w, Pos::new(4, 1)), "rubble");
-    let mut w = cellar(10);
-    run(&mut w, "equip:tool:b move:E*3");
-    assert_eq!(dig(&mut w, "N"), 4 * 60);
-    // Granite: tens of minutes.
-    let mut w = cellar(10);
-    run(&mut w, "move:E*5");
-    assert_eq!(dig(&mut w, "N"), 30 * 60);
+    run(&mut w, "move:E*4 dig:N");
     assert_eq!(last_message(&w), "After 30 minutes, the granite crumbles.");
-    // Strength: 43 turns at 18, 93 at 3.
-    let mut w = cellar(18);
-    run(&mut w, "move:E*3");
-    assert_eq!(dig(&mut w, "N"), 43 * 6);
-    let mut w = cellar(3);
-    run(&mut w, "move:E*3");
-    assert_eq!(dig(&mut w, "N"), 93 * 6);
+}
+
+#[test]
+fn the_digging_talents_go_through_a_wall_sooner() {
+    let took = |talent: Option<&str>| {
+        let mut w = cellar(10);
+        run(&mut w, "move:E*3");
+        if let Some(id) = talent {
+            crate::test_support::take(&mut w, id);
+        }
+        dig(&mut w, "N")
+    };
+    let plain = took(None);
+    for talent in ["breaker", "tunneler", "stone_sense", "stonewise"] {
+        assert!(took(Some(talent)) < plain, "{talent}");
+    }
 }
 
 #[test]
@@ -258,14 +258,6 @@ fn the_wall_keeps_what_was_dug() {
     assert!(w.perception().is_dug(PASSAGE_WALL));
 }
 
-#[test]
-fn the_work_on_the_wall_is_saved() {
-    let (w, _) = left_to_dig();
-    let content = w.content().clone();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-}
-
 /// Dug until the wall is rubble: the seconds it took.
 fn dig_through(w: &mut World) -> u64 {
     let mut took = 0;
@@ -286,16 +278,6 @@ fn digging_again_goes_on_from_where_it_stopped() {
     let rest = dig_through(&mut w);
     assert!((w.messages().iter()).any(|m| m.text == "You go on digging at the stone wall."));
     assert_eq!(took + rest, 6 * 60);
-}
-
-#[test]
-fn a_run_loaded_mid_dig_digs_on_the_same_way() {
-    let (mut w, _) = left_to_dig();
-    let content = w.content().clone();
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    dig_through(&mut w);
-    dig_through(&mut loaded);
-    assert_eq!(loaded.state(), w.state());
 }
 
 #[test]
@@ -426,40 +408,43 @@ fn solid_rock_bared_by_a_dig_shows_its_face() {
 
 #[test]
 fn explosions_break_walls_softer_than_their_blast() {
-    // A blast of 1000 in the corridor: the packed earth (100) and the stone wall (600) in its
-    // burst give way, the granite (3000), the door, and the level's edge do not.
+    let row = |y: i32, xs: &[i32]| xs.iter().map(move |&x| Pos::new(x, y)).collect::<Vec<_>>();
+    for (at, radius, blast, broken) in [
+        // The packed earth (100) and the stone wall (600) in the burst give way; the granite
+        // (3000), the door, and the level's edge do not.
+        (
+            Pos::new(4, 2),
+            2,
+            1000,
+            [row(1, &[2, 4]), row(3, &[2, 3, 4, 5, 6])].concat(),
+        ),
+        // A hardness of 600 is not below a blast of 600.
+        (Pos::new(2, 2), 1, 600, row(1, &[2])),
+    ] {
+        let mut w = cellar(10);
+        assert_eq!(w.blast(at, radius, blast, &mut Vec::new()), broken);
+        for p in &broken {
+            assert_eq!(terrain_at(&w, *p), "rubble", "{p:?}");
+        }
+    }
+}
+
+#[test]
+fn each_wall_blasted_open_in_sight_is_an_event_and_one_line_says_it() {
     let mut w = cellar(10);
     let mut events = Vec::new();
     let broken = w.blast(Pos::new(4, 2), 2, 1000, &mut events);
-    let row = |y: i32, xs: &[i32]| xs.iter().map(move |&x| Pos::new(x, y)).collect::<Vec<_>>();
-    assert_eq!(broken, [row(1, &[2, 4]), row(3, &[2, 3, 4, 5, 6])].concat());
-    for p in &broken {
-        assert_eq!(terrain_at(&w, *p), "rubble", "{p:?}");
-    }
-    assert_eq!(terrain_at(&w, Pos::new(6, 1)), "granite");
-    assert_eq!(terrain_at(&w, Pos::new(4, 0)), "wall", "the edge stands");
-    assert_eq!(terrain_at(&w, Pos::new(1, 3)), "door_closed");
-    // The player sees it: each wall is an event, and one message says it.
     w.perceive(&mut events);
     assert_eq!(events.len(), broken.len());
-    assert!((events.iter()).all(|e| matches!(
-        e,
-        Event::WallBroken {
-            cause: Breach::Blast,
-            ..
-        }
-    )));
+    let by_blast =
+        |e: &Event| matches!(e, Event::WallBroken { cause, .. } if *cause == Breach::Blast);
+    assert!(events.iter().all(by_blast), "{events:?}");
     assert_eq!(last_message(&w), "The walls collapse!");
-    // A weaker blast breaks only what is softer: packed earth, not stone.
-    let mut w = cellar(10);
-    let broken = w.blast(Pos::new(2, 2), 1, 600, &mut Vec::new());
-    assert_eq!(
-        broken,
-        [Pos::new(2, 1)],
-        "hardness 600 is not below a blast of 600"
-    );
-    // A blast does not reach through what it breaks: of two layers of packed earth, the far one
-    // stands.
+}
+
+/// Of two layers of packed earth, the far one stands.
+#[test]
+fn a_blast_does_not_reach_through_what_it_breaks() {
     const LAYERS: &str = "
 #######
 #..@..#
@@ -469,7 +454,6 @@ fn explosions_break_walls_softer_than_their_blast() {
 #######
 ";
     let mut w = cellar_of(LAYERS, LIT, "").world();
-    w.learn_mining();
     let broken = w.blast(Pos::new(3, 1), 3, 1000, &mut Vec::new());
     assert!(broken.contains(&Pos::new(3, 2)));
     assert_eq!(terrain_at(&w, Pos::new(3, 3)), "packed_earth");

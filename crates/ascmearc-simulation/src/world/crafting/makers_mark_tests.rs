@@ -141,35 +141,23 @@ fn the_mark_is_saved_and_survives_damage_and_repair() {
     let mut w = world(true);
     gives_pieces(&mut w, "steel", 2);
     make_out_for_test(&mut w, "short_sword", &[Some(0), None], 0);
-    let sword = made(&w).clone();
-    let text = serde_json::to_string(&sword).expect("saved");
-    assert!(text.contains("\"marked\":true"), "{text}");
-    let back: Stack = serde_json::from_str(&text).expect("loaded");
-    assert_eq!(back, sword);
-    let mut worked = sword.worked().cloned().expect("worked");
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert!(marked(made(&loaded)));
+    let mut worked = made(&w).worked().cloned().expect("worked");
     worked.damage(crate::content::ItemHarm::Rust);
     assert!(worked.marked());
     worked.repair();
     assert!(worked.marked());
 }
 
-/// A level-60 craftsperson in Cēaptūn beside their patron, Metalcraft at 40 at least.
+/// A craftsperson trained in Metalcraft with a patron east of them.
 fn at_the_patron() -> World {
-    let spec: CharacterSpec = "human,craftsperson".parse().expect("a character");
-    let mut w = World::start_run(CONTENT.clone(), "ceaptun", None, Some(&spec), None, true)
-        .expect("a run in Cēaptūn");
-    let factor = w.experience_factor();
-    let more = CONTENT.experience().threshold_for(60, factor) - w.player_xp();
-    act(&mut w, &format!("xp:{more}"));
-    while w.due().is_some() {
-        act(&mut w, "levelup:auto");
-    }
-    assert!(w.state.player().rare().talents.has("makers_mark"));
-    let metalcraft = CONTENT.skill_id("metalcraft").expect("metalcraft");
-    w.edit_player().skills.add(metalcraft, 40);
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = Pos::new(59, 8);
-    w.perceive(&mut Vec::new());
+    let mut w = scene("####\n#@p#\n####")
+        .in_campaign("ascmearc")
+        .legend('p', "creature = \"patron\", npc = \"patron\"")
+        .character("human,craftsperson")
+        .world();
+    trained(&mut w, "metalcraft", Some(40));
     w
 }
 
