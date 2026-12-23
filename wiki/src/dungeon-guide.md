@@ -105,11 +105,13 @@ The four quarters between the corridors are each laid out on their own, so no tw
 seldom two quarters, look alike. A quarter may hold a few big halls or many small rooms, and a
 large one sometimes a cloister: a walk round a ring of pillars and an open court. Each quarter
 opens onto both of its corridors by one to three doors, so there is usually a way round the
-centre as well as through it. The rooms are chapels with a statue at the back, tombs of
+centre as well as through it. The stairs up and the stairs down are never in the same quarter, nor
+in the central room or a corridor. The rooms are chapels with a statue at the back, tombs of
 [sarcophagi](terrain.md#terrain-sarcophagus), ossuaries walled with bones, stores, and now and
 then a chapter house with a pillar in its middle.
 
-One end of each floor lies lower than the other, and the water gathers there. On the first floor
+One end of each floor, the one away from the stairs up, lies lower than the other, and the water
+gathers there. On the first floor
 only the lowest corners stand in [shallow water](terrain.md#terrain-shallow-water). Each floor
 down, the water rises: from the third floor a channel of
 [running water](terrain.md#terrain-running-water) runs down the east or west corridor toward the

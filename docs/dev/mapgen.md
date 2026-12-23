@@ -175,8 +175,10 @@ One line each of what a new one must keep; the module docs list the steps.
   corridors, which wall a loop opens, the caves and their styles, growth, and noise. Chance comes in as `draw(n)`. A pure step goes there; one that
   reads `Canvas`, `Content`, or `Rng` stays here.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
-  of rooms and corridors. **Placing stairs is never its job** (the owner): the branch gives each
-  floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins. A locked room's
+  of rooms and corridors. **Placing stairs is never a generator's job** (the owner): the branch
+  gives each floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins.
+  Every kind but the mines takes them. A place a kind cannot give a stair is a rule there, which
+  the floor above and below keep too, never another attempt. A locked room's
   key lies at least a third of the floor's longest walk from each locked door. The priority is
   stairs, then hand-made rooms, then ordinary ones: a hand-made room the level names always stands,
   and only ordinary rooms shrink or drop. It is made to need no second attempt, and its tests fail
@@ -214,7 +216,8 @@ refuses a named vault too big for the plot.
 ### The minster
 
 The owner's plan (2026-12-03): a central room, four corridors, four quarters each divided alone,
-the named vaults first. Deeper floors flood and fall to ruin by ramps. **The stairs are always
+the named vaults first. A room lies round each stair it is given, no two in one quarter. Deeper
+floors flood and fall to ruin by ramps. **The stairs are always
 joined without a swim**: deep water is a choice, never a toll (#1752).
 
 ### The castle

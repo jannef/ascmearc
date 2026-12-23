@@ -1,7 +1,7 @@
-//! Where a branch puts the stairs of the floors that are given them (`voronoi` floors and
-//! caves): placing stairs is never that generator's job (the owner). Two floors share
-//! the stair between them, so a stair stands at the same cell of both, and its place is a function
-//! of the seed, the branch, and which two floors it joins.
+//! Where a branch puts its floors' stairs: placing them is never a generator's job (the owner),
+//! though a mine still does. Two floors share the stair between them, so a stair stands at the
+//! same cell of both, and its place is a function of the seed, the branch, and which two floors it
+//! joins. A castle's and a tower's come from the site their floors share; the others' are drawn:
 //!
 //! **Boundary** *b* lies between floors *b* and *b + 1*; boundary 0 is the first floor's way out.
 //! From the last boundary up, [`open`] keeps the cells a stair may stand on: those from which the
@@ -13,8 +13,10 @@
 //! A floor of an endless branch shares no stair, as every one leads to a floor that has never been:
 //! it is drawn as a branch of its own, one floor deep. A Pit's floors share theirs within the Pit.
 
+use super::castle::site::castle_site;
+use super::minster;
 use super::voronoi::{self, Stands};
-use crate::content::{Content, DungeonDef, LevelPlan};
+use crate::content::{Content, DungeonDef, Generator, LevelPlan};
 use crate::geom::Pos;
 use crate::rng::Rng;
 
@@ -25,10 +27,34 @@ pub(crate) struct Given {
     pub down: Vec<Pos>,
 }
 
-/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for a floor of a
-/// kind that places its own.
+/// The stairs of floor `id` in a run of `seed` (an endless floor's own); `None` for a mine, and a
+/// castle no site passes for.
 pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> {
     let (def, depth, plan) = super::floor_plan(content, seed, id)?;
+    let (up, down) = match &plan.generator {
+        Generator::Castle(_) => {
+            let (way_in, on) = castle_site(content, seed, def)?.stairs(depth);
+            (way_in, def.leads_down(depth).then_some(on))
+        }
+        Generator::Tower(_) => {
+            let (down, up) = def.tower.as_ref()?.stairs_at(depth)?;
+            (up, Some(down))
+        }
+        _ => drawn(content, seed, id, (def, depth, plan))?,
+    };
+    Some(Given {
+        up: vec![up],
+        down: down.into_iter().collect(),
+    })
+}
+
+/// [`of_floor`] where they are drawn: the way up, and the way down if there is one.
+fn drawn(
+    content: &Content,
+    seed: u64,
+    id: &str,
+    (def, depth, plan): (&DungeonDef, u32, &LevelPlan),
+) -> Option<(Pos, Option<Pos>)> {
     let floor = given(content, def, (depth, plan))?;
     let (floors, depth) = match def.endless {
         Some(_) => (vec![Some(floor)], 1),
@@ -49,10 +75,7 @@ pub(crate) fn of_floor(content: &Content, seed: u64, id: &str) -> Option<Given> 
         // Only a boundary between floors that place their own has no cells: nobody asks for it.
         at.push(rng.pick(&suited).copied().unwrap_or(Pos::new(0, 0)));
     }
-    Some(Given {
-        up: vec![at[depth - 1]],
-        down: at.get(depth).copied().into_iter().collect(),
-    })
+    Some((at[depth - 1], at.get(depth).copied()))
 }
 
 /// Refuses a branch with a floor whose stairs and named vaults never fit together.
@@ -96,8 +119,9 @@ pub(crate) fn check(content: &Content, def: &DungeonDef) -> Result<(), String> {
     }
 }
 
-/// A floor that is given its stairs.
-struct Floor {
+/// A floor whose stairs are drawn.
+struct Floor<'a> {
+    generator: &'a Generator,
     size: (i32, i32),
     /// How the vaults it names may stand.
     vaults: Stands,
@@ -106,7 +130,7 @@ struct Floor {
 }
 
 /// The floors of `def` from the first down, each if it is given its stairs.
-fn of_branch(content: &Content, def: &DungeonDef) -> Vec<Option<Floor>> {
+fn of_branch<'a>(content: &Content, def: &'a DungeonDef) -> Vec<Option<Floor<'a>>> {
     (1..=def.depth)
         .map(|d| given(content, def, (d, def.plan(d)?)))
         .collect()
@@ -114,7 +138,11 @@ fn of_branch(content: &Content, def: &DungeonDef) -> Vec<Option<Floor>> {
 
 /// The floor of `def` at a depth with its plan, if it is given its stairs. A boss's stands round
 /// its lair.
-fn given(content: &Content, def: &DungeonDef, (depth, plan): (u32, &LevelPlan)) -> Option<Floor> {
+fn given<'a>(
+    content: &Content,
+    def: &DungeonDef,
+    (depth, plan): (u32, &'a LevelPlan),
+) -> Option<Floor<'a>> {
     if !plan.generator.is_given_stairs() {
         return None;
     }
@@ -126,6 +154,7 @@ fn given(content: &Content, def: &DungeonDef, (depth, plan): (u32, &LevelPlan)) 
     let vaults = named.iter().filter_map(|v| content.vault(v));
     let vaults: Vec<_> = vaults.map(|v| (v.width(), v.height())).collect();
     Some(Floor {
+        generator: &plan.generator,
         size,
         vaults: Stands::new(size, &vaults),
         apart: match plan.generator.is_one_way() {
@@ -135,11 +164,16 @@ fn given(content: &Content, def: &DungeonDef, (depth, plan): (u32, &LevelPlan)) 
     })
 }
 
-impl Floor {
-    /// Whether it takes `stairs`: far enough apart, with a spot for its vaults.
+impl Floor<'_> {
+    /// Whether it takes `stairs`: far enough apart, with a spot for its vaults, and where its
+    /// generator has a room for each.
     fn suits(&self, stairs: &[Pos]) -> bool {
         (stairs.windows(2)).all(|s| s[0].chebyshev(s[1]) >= self.apart)
             && self.vaults.beside(stairs).is_some()
+            && match self.generator {
+                Generator::Minster(p) => minster::takes(self.size, stairs, p),
+                _ => true,
+            }
     }
 }
 
@@ -160,7 +194,10 @@ fn open(floors: &[Option<Floor>], on: bool, most: usize) -> Vec<Vec<Pos>> {
         open.push(
             (size.into_iter().flat_map(voronoi::stair_cells))
                 .filter(|p| match (below, next) {
-                    (Some(floor), Some(next)) => next.iter().any(|q| floor.suits(&[*p, *q])),
+                    // A cell the floor takes for no stair is not tried with each cell below.
+                    (Some(floor), Some(next)) => {
+                        floor.suits(&[*p]) && next.iter().any(|q| floor.suits(&[*p, *q]))
+                    }
                     (Some(floor), None) => floor.suits(&[*p]),
                     (None, _) => true,
                 })

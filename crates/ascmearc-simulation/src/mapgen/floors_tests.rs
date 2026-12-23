@@ -243,7 +243,11 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
         ),
         (
             "arrival",
-            given.is_none_or(|g| level.player_start == g.up.first().copied()),
+            (given.as_ref()).is_none_or(|g| level.player_start == g.up.first().copied()),
+        ),
+        (
+            "given way down",
+            given.is_none_or(|g| !down || level.stairs.iter().any(|s| g.down == [s.pos])),
         ),
     ];
     none("not as asked", promises.iter().filter(|(_, kept)| !kept))

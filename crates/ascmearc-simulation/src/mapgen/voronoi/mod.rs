@@ -169,7 +169,7 @@ pub(super) fn joined(
 }
 
 /// The stairs the floor of `size` gets, the ways up first; `None` for some no floor can take.
-fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos>> {
+pub(super) fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos>> {
     let down: &[Pos] = if needs.down { &given.down } else { &[] };
     let stairs: Vec<Pos> = given.up.iter().chain(down).copied().collect();
     let clear = |(i, a): (usize, &Pos)| {
@@ -182,7 +182,7 @@ fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Option<Vec<Pos
 }
 
 /// The given stairs on the canvas; the first of each way is its own.
-fn place_stairs(canvas: &mut Canvas, needs: Needs, given: &Given) {
+pub(super) fn place_stairs(canvas: &mut Canvas, needs: Needs, given: &Given) {
     let down: &[Pos] = if needs.down { &given.down } else { &[] };
     for (stairs, dir) in [
         (given.up.as_slice(), StairsDir::Up),

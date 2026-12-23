@@ -8,8 +8,7 @@
 //!    room-sized ([`divide`]). A wall never runs through a staircase nor ends against a doorway,
 //!    and leaves three cells of floor on each side, so every room is reached.
 //! 3. A window every third cell of the ring, never at a corner nor where an inside wall meets it.
-//! 4. The stairs where the tower's stair runs ([`crate::content::Tower::stairs_at`]): the `>` on
-//!    the cell of the floor below's `<`, the `<` in the far corner.
+//! 4. The stairs it is given (`stairs.rs`), where the tower's stair runs.
 //! 5. Sconces in every room, more in the big ones, clear of the doorways (a lamp if none is lit):
 //!    wizards light their towers.
 //!
@@ -18,8 +17,9 @@
 //! patrols. The terrain is `content/tower.rs`'s four ids (docs/dev/world.md "Towers"), and
 //! every floor gets `below = clearing` and `storey = depth` (`generate_for`).
 
-use super::{Canvas, Palette};
-use crate::content::{Content, StairsDir, Tower, TowerParams, tower};
+use super::stairs::Given;
+use super::{Canvas, Needs, Palette, voronoi};
+use crate::content::{Content, Tower, TowerParams, tower};
 use crate::geom::Pos;
 use crate::rng::Rng;
 
@@ -40,14 +40,13 @@ pub(super) fn palette(content: &Content, pal: Palette) -> Result<Palette, String
 }
 
 /// Builds tower `tower`'s floor at `depth` on `canvas` (the clearing's size, filled with the
-/// outside). `None`: the tower has no such floor.
+/// outside).
 pub(super) fn build(
     canvas: &mut Canvas,
     rng: &mut Rng,
+    (needs, given): (Needs, &Given),
     (tower, p): (&Tower, &TowerParams),
-    depth: u32,
 ) -> Option<()> {
-    let (down, up) = tower.stairs_at(depth)?;
     let window = canvas.content.terrain_id(tower::WINDOW)?;
     let pal = canvas.pal;
     let (min, max) = (tower.min, tower.max);
@@ -58,10 +57,10 @@ pub(super) fn build(
         }
     }
     let mut doors = Vec::new();
-    let rooms = divide(canvas, rng, tower.interior(), &[down, up], (&mut doors, p));
+    let stairs = [given.up.as_slice(), &given.down].concat();
+    let rooms = divide(canvas, rng, tower.interior(), &stairs, (&mut doors, p));
     windows(canvas, tower, window);
-    canvas.place_stairs(down, StairsDir::Down);
-    canvas.place_stairs(up, StairsDir::Up);
+    voronoi::place_stairs(canvas, needs, given);
     // Wizards light their towers: sconces in every room, clear of the doorways.
     let mut lit = false;
     for (lo, hi) in rooms {

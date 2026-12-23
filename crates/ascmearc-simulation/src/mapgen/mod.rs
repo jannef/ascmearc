@@ -104,7 +104,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 46;
+pub const MAPGEN_VERSION: u32 = 47;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -776,17 +776,23 @@ fn terrain_counting(
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => (given.as_ref())
                 .and_then(|given| caves::build(&mut canvas, &mut rng, (needs, given), p)),
-            Generator::Minster(p) => minster::build(&mut canvas, &mut rng, needs, p),
+            Generator::Minster(p) => (given.as_ref())
+                .and_then(|given| minster::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Mines(p) => mine_site
                 .as_ref()
                 .and_then(|site| mines::build(&mut canvas, &mut rng, (needs, site), p)),
-            Generator::Tower(p) => (def.tower.as_ref())
-                .and_then(|t| tower::build(&mut canvas, &mut rng, (t, p), depth)),
-            // A climbing castle's top floor is its roof (`castle/roof.rs`).
-            Generator::Castle(_) if def.is_roof(depth) => (castle_site.as_ref())
-                .and_then(|site| castle::roof::build(&mut canvas, &mut rng, (needs, site, depth))),
-            Generator::Castle(p) => (castle_site.as_ref())
-                .and_then(|site| castle::build(&mut canvas, &mut rng, (needs, site, depth), p)),
+            Generator::Tower(p) => (def.tower.as_ref().zip(given.as_ref()))
+                .and_then(|(t, given)| tower::build(&mut canvas, &mut rng, (needs, given), (t, p))),
+            // A climbing castle's top floor is its roof.
+            Generator::Castle(p) => {
+                (castle_site.as_ref().zip(given.as_ref())).and_then(|(site, given)| {
+                    let at = (needs, given, site, depth);
+                    match def.is_roof(depth) {
+                        true => castle::roof::build(&mut canvas, &mut rng, at),
+                        false => castle::build(&mut canvas, &mut rng, at, p),
+                    }
+                })
+            }
         };
         if built.is_none() {
             continue;
