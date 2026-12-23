@@ -566,6 +566,16 @@ fn a_free_blow_keeps_the_lines_held_around_it() {
 }
 
 #[test]
+fn an_aside_holds_what_is_told_after_in_it() {
+    // A far-off cast's lines, a burst's among them, are its own to note: none joins the news.
+    let mut w = world("####\n#.@#\n####\n");
+    w.action.news = vec![crate::msg::health::BREAK_FREE.into()];
+    let lines = w.aside(|w| w.told_after(|w| w.say(crate::msg::classes::RAGE_MASTERED)));
+    assert_eq!(spoken(&w, &lines), ["Your blood rises, but you master it."]);
+    assert_eq!(w.action.news.len(), 1);
+}
+
+#[test]
 fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
     let mut w = world("#######\n#.....#\n#.@.k.#\n#.....#\n#######\n");
     arm(&mut w, "fb_axe");
