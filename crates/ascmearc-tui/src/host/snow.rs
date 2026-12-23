@@ -1,6 +1,6 @@
 //! The snow on the terminal's map: flat, where `console.wgsl` draws it per pixel.
 
-use ascmearc_shade::{CellLight, LUMA};
+use super::shade::{CellLight, LUMA};
 use glam::Vec3;
 
 /// Snow lies whole from this deep, in cm; thinner, it lies in patches. Mirrored in

@@ -64,7 +64,6 @@ use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
-use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 use std::cell::OnceCell;
 
@@ -130,6 +129,11 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     if occupied { LIT | OCCUPIED } else { LIT }
 }
 
+/// Lowest exposure (linear) of visible terrain, so dim cells stay readable and a little brighter
+/// than remembered terrain. Mirrored in `lighting.wgsl`.
+pub const TERRAIN_FLOOR: f32 = 0.12;
+/// Linear-light luma weights (Rec. 709). Mirrored in `light_table.wgsl`.
+const LUMA: Vec3 = Vec3::new(0.2126, 0.7152, 0.0722);
 /// Lowest exposure of creatures: they stand out more than the terrain they stand on.
 pub const ACTOR_FLOOR: f32 = 0.3;
 /// The violet UV light tints with, per unit of perceived UV.
@@ -278,7 +282,9 @@ struct Slot {
 #[derive(Clone, Copy, Debug)]
 pub struct WasLit {
     flags: u8,
-    light: CellLight,
+    light: Vec3,
+    /// Its colour saturation, as packed ([`saturation_byte`]).
+    saturation: u8,
     /// Its steady light: the packed base, with as much of the table's lights as showed over it.
     base: Vec3,
     /// The sky's light apart, as packed.
@@ -295,9 +301,11 @@ pub struct VisualLight {
     origin: IVec2,
     /// Size in cells.
     size: UVec2,
-    /// Row-major: the steady light of each cell (the snapshot's, with darkvision's glow and
-    /// saturation), [`CellLight::DARK`] where not [`LIT`].
-    cells: Vec<CellLight>,
+    /// Row-major: the steady light of each cell (the snapshot's, with darkvision's glow), none
+    /// where not [`LIT`].
+    cells: Vec<Vec3>,
+    /// Each cell's colour saturation ([`saturation_byte`]), full where not [`LIT`].
+    saturation: Vec<u8>,
     flags: Vec<u8>,
     /// Each cell's field light (0 where not [`LIT`]).
     fields: Vec<f32>,
@@ -530,14 +538,12 @@ impl VisualLight {
         let vision = view.vision();
         let reach2 = radius2(vision.darkvision).max(1) as f32;
         let threshold = f32::from(vision.threshold);
-        let mut cells = vec![CellLight::DARK; n];
+        let mut cells = vec![Vec3::ZERO; n];
+        let mut saturation = vec![u8::MAX; n];
         let mut base_rgb = vec![[0.0; 4]; n];
         for i in (0..n).filter(|&i| flags[i] & LIT != 0) {
             let mut rgb = folded(base[i]) + back[i];
-            let mut cell = CellLight {
-                rgb: folded(sums[i]),
-                ..CellLight::DARK
-            };
+            cells[i] = folded(sums[i]);
             if let Some(seen) = view.light(at(i)).filter(|l| l.darkvision) {
                 // Brightness relative to the eye's threshold, as gameplay measures it.
                 let sum = sums[i];
@@ -545,11 +551,11 @@ impl VisualLight {
                     * 255.0
                     / threshold.max(1.0);
                 let far = (seen.dist2 as f32 / reach2).sqrt();
-                let glowing = darkvision(cell.rgb, lit, far);
-                rgb += glowing.rgb - cell.rgb;
-                cell = glowing;
+                let glowing = darkvision(cells[i], lit, far);
+                rgb += glowing - cells[i];
+                cells[i] = glowing;
+                saturation[i] = saturation_byte(darkvision_saturation(lit, far));
             }
-            cells[i] = cell;
             base_rgb[i] = rgb.extend(0.0).to_array();
         }
 
@@ -562,7 +568,8 @@ impl VisualLight {
             let was = cell.light;
             if (was.flags ^ flags[i]) & (LIT | OPAQUE | BLOCKS) != 0 || was.steady != lit_steady[i]
             {
-                (flags[i], cells[i], lit_steady[i]) = (was.flags, was.light, was.steady);
+                (flags[i], lit_steady[i]) = (was.flags, was.steady);
+                (cells[i], saturation[i]) = (was.light, was.saturation);
                 (base_rgb[i], share[i]) = (was.base.extend(0.0).to_array(), Default::default());
                 (sky[i], shade[i]) = (was.sky.with_w(0.0), was.sky.w > 0.0);
             }
@@ -620,7 +627,7 @@ impl VisualLight {
         .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
-        self.store(origin, size, cells, flags, fields, packed);
+        self.store(origin, size, (cells, saturation), flags, fields, packed);
         (self.made, self.stale) = (Some(made_for(origin, size, &setup)), false);
     }
 
@@ -732,11 +739,12 @@ impl VisualLight {
             } else {
                 sky.truncate()
             };
-        let room = (1.0 - (base + sky.truncate()).dot(ascmearc_shade::LUMA)).max(0.0);
+        let room = (1.0 - (base + sky.truncate()).dot(LUMA)).max(0.0);
         Some(WasLit {
             flags: self.flags[i] & !MARKED,
             light,
-            base: base + (light.rgb - day).max(Vec3::ZERO) * room * room,
+            saturation: self.saturation[i],
+            base: base + (light - day).max(Vec3::ZERO) * room * room,
             sky,
             steady: self.easing.at(p).map(|(_, to)| to),
         })
@@ -765,15 +773,13 @@ fn light_vec(light: Light) -> Vec4 {
     Vec4::new(r.into(), g.into(), b.into(), uv.into()) / 255.0
 }
 
-pub fn darkvision(rgb: Vec3, lit: f32, far: f32) -> CellLight {
+/// The light `rgb` with darkvision's glow, by how `lit` the cell is against the eye's threshold
+/// and how `far` it is in the radius.
+pub fn darkvision(rgb: Vec3, lit: f32, far: f32) -> Vec3 {
     let dark = 1.0 - lit.clamp(0.0, 1.0);
     let far = far.clamp(0.0, 1.0);
     let glow = DARKVISION_NEAR + (DARKVISION_EDGE - DARKVISION_NEAR) * far;
-    CellLight {
-        rgb: rgb + Vec3::splat(glow * dark),
-        saturation: darkvision_saturation(lit, far),
-        gain: 1.0,
-    }
+    rgb + Vec3::splat(glow * dark)
 }
 
 /// Saturation of a darkvision cell (see [`darkvision`]): 1 at the eye's threshold, falling the
@@ -814,19 +820,20 @@ impl VisualLight {
     /// Shows a light made elsewhere (the title scene's wash, `render/title/`): `cells`, row-major,
     /// are the light of the `size` cells from level position `origin` on, every one of them
     /// lit and open. It is the base light of a light with no table: the GPU draws it as it is.
-    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[CellLight]) {
+    pub fn show(&mut self, origin: IVec2, size: UVec2, cells: &[Vec3]) {
         debug_assert_eq!(cells.len(), (size.x * size.y) as usize);
-        let fields = cells.iter().map(|c| c.rgb.max_element()).collect();
+        let fields = cells.iter().map(|c| c.max_element()).collect();
         let flags = vec![LIT; cells.len()];
         let packed = frontend::LightCells {
-            base: f32_bytes(cells.iter().map(|c| c.rgb.extend(0.0).to_array())),
+            base: f32_bytes(cells.iter().map(|c| c.extend(0.0).to_array())),
             ..frontend::LightCells::default()
         };
         self.lights.clear();
         self.slots.clear();
         (self.shown, self.ease, self.made) = (true, None, None);
         self.easing.clear();
-        self.store(origin, size, cells.to_vec(), flags, fields, packed);
+        let cells = (cells.to_vec(), vec![u8::MAX; cells.len()]);
+        self.store(origin, size, cells, flags, fields, packed);
     }
 
     /// Keeps the light of the `size` cells from `origin` on, marked changed only where it is:
@@ -835,24 +842,17 @@ impl VisualLight {
         &mut self,
         origin: IVec2,
         size: UVec2,
-        cells: Vec<CellLight>,
+        (cells, saturation): (Vec<Vec3>, Vec<u8>),
         flags: Vec<u8>,
         fields: Vec<f32>,
         packed: frontend::LightCells,
     ) {
         let moved = (origin, size) != (self.origin, self.size);
-        let saturation = |cells: &[CellLight]| -> Vec<u8> {
-            cells
-                .iter()
-                .map(|c| saturation_byte(c.saturation))
-                .collect()
-        };
         self.dirty.0 |= moved || packed != self.packed;
-        self.dirty.1 |= moved
-            || flags != self.flags
-            || fields != self.fields
-            || saturation(&cells) != saturation(&self.cells);
-        (self.origin, self.size, self.cells) = (origin, size, cells);
+        self.dirty.1 |=
+            moved || flags != self.flags || fields != self.fields || saturation != self.saturation;
+        (self.origin, self.size) = (origin, size);
+        (self.cells, self.saturation) = (cells, saturation);
         (self.flags, self.fields, self.packed) = (flags, fields, packed);
     }
 
@@ -888,10 +888,10 @@ impl VisualLight {
         }
         let size = [self.size.x.max(1), self.size.y.max(1)];
         let texels = (size[0] * size[1]) as usize;
-        let mut bytes: Vec<u8> = (self.flags.iter().zip(&self.cells).zip(&self.fields))
-            .flat_map(|((&f, c), &field)| {
+        let mut bytes: Vec<u8> = (self.flags.iter().zip(&self.saturation).zip(&self.fields))
+            .flat_map(|((&f, &s), &field)| {
                 let [low, high] = frontend::field_light_bytes(field);
-                [f, saturation_byte(c.saturation), low, high]
+                [f, s, low, high]
             })
             .collect();
         bytes.resize(texels * 4, 0);
@@ -915,14 +915,12 @@ impl VisualLight {
 mod tests {
     use super::*;
     use ascmearc_core::World;
-    use ascmearc_shade::{GLOW, LUMA, OVERBRIGHT, TERRAIN_FLOOR};
 
     #[test]
     fn shader_constants_match() {
         let facts = crate::render::shader_source!("cell_facts");
         let table = crate::render::shader_source!("light_table");
         let src = crate::render::shader_source!("lighting");
-        let compose = crate::render::shader_source!("compose_light");
         for (src, name, value) in [
             (facts, "LIGHT_MARGIN", MARGIN as f32),
             (facts, "LIT", f32::from(LIT)),
@@ -933,9 +931,6 @@ mod tests {
             (facts, "MARKED", f32::from(MARKED)),
             (facts, "CASTER", f32::from(CASTER)),
             (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
-            (src, "OVERBRIGHT", OVERBRIGHT),
-            (src, "GLOW", GLOW),
-            (compose, "DIFFUSE", ascmearc_shade::DIFFUSE),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
@@ -986,8 +981,8 @@ mod tests {
         // The glow lights darkness, dimming toward the edge, and vanishes at the threshold.
         let near = darkvision(Vec3::ZERO, 0.0, 0.0);
         let edge = darkvision(Vec3::ZERO, 0.0, 1.0);
-        assert!(near.rgb.x > edge.rgb.x && edge.rgb.x > 0.0);
-        assert_eq!(darkvision(Vec3::ONE, 1.0, 0.5).rgb, Vec3::ONE);
+        assert!(near.x > edge.x && edge.x > 0.0);
+        assert_eq!(darkvision(Vec3::ONE, 1.0, 0.5), Vec3::ONE);
     }
 
     fn showcase(actions: &[ascmearc_core::Action]) -> World {
@@ -1067,7 +1062,7 @@ mod tests {
                 // Solid terrain's own light is none: it takes its neighbours'.
                 if light.flags[i] & BLOCKS == 0 {
                     assert!(
-                        (light.cells[i].rgb - expected).abs().max_element() < 1e-4,
+                        (light.cells[i] - expected).abs().max_element() < 1e-4,
                         "{p}"
                     );
                 }
@@ -1099,7 +1094,7 @@ mod tests {
                 continue;
             }
             let day = floats(&light.packed.base, i) + floats(sky, i);
-            let room = (1.0 - day.dot(ascmearc_shade::LUMA)).max(0.0);
+            let room = (1.0 - day.dot(LUMA)).max(0.0);
             let lamp = summed(&light, i) - day;
             let was = light.was(p).expect("in the grid");
             let off = was.base + was.sky.truncate() - (day + lamp * room * room);
@@ -1654,11 +1649,7 @@ mod tests {
     fn a_shown_light_is_the_base_light_with_no_table() {
         let world = showcase(&[]);
         let mut light = whole_level(&world);
-        let cells = [0.25, 2.0].map(|level| CellLight {
-            rgb: Vec3::splat(level),
-            ..CellLight::DARK
-        });
-        light.show(IVec2::ZERO, UVec2::new(2, 1), &cells);
+        light.show(IVec2::ZERO, UVec2::new(2, 1), &[0.25, 2.0].map(Vec3::splat));
         assert_eq!(floats(&light.packed.base, 1), Vec3::splat(2.0));
         assert_eq!(light.flags, [LIT; 2]);
         assert_eq!(light.packed.reach, None);
@@ -1812,11 +1803,12 @@ mod tests {
         let at = |p: Pos| {
             let seen = view.light(p).expect("in view");
             assert!(seen.darkvision, "{p} is seen through darkvision");
-            light.cells[(p.y * view.width() + p.x) as usize]
+            let i = (p.y * view.width() + p.x) as usize;
+            (light.cells[i], light.saturation[i])
         };
         let (near, far) = (at(Pos::new(36, 7)), at(Pos::new(33, 7)));
-        assert!(near.saturation < 1.0 && far.saturation < near.saturation);
-        assert!(far.rgb.min_element() > 0.0, "the glow lights darkness");
-        assert!(far.rgb.x < near.rgb.x, "and fades with distance");
+        assert!(near.1 < u8::MAX && far.1 < near.1);
+        assert!(far.0.min_element() > 0.0, "the glow lights darkness");
+        assert!(far.0.x < near.0.x, "and fades with distance");
     }
 }

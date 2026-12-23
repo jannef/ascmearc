@@ -4,6 +4,7 @@
 use super::*;
 use crate::content::{Generator, Growth, Vault};
 use crate::mapgen::Palette;
+use crate::mapgen::one_way_tests::{PILLAR, holes_of};
 use crate::mapgen::voronoi::tests::{faults, sound};
 use crate::test_support::CONTENT;
 
@@ -64,7 +65,9 @@ fn fault(size: (i32, i32), given: &Given, p: &CavesParams, seed: u64) -> Result<
 
     let mut laid = blank.clone();
     let (rock, _) = lay_out(&mut laid, &mut rng(), (needs, given), p).ok_or("not laid out")?;
-    if let Some(cave) = rock.caves.iter().find(|c| rock.cave[c.first] == NOBODY) {
+    if let Some(cave) =
+        (rock.caves.iter()).find(|c| rock.cave[c.first] == NOBODY && !c.links.is_empty())
+    {
         return Err(format!("no cave at {}", cave.first));
     }
     for (q, &a) in rock.cave.iter().filter(|(_, c)| **c != NOBODY) {
@@ -82,6 +85,13 @@ fn fault(size: (i32, i32), given: &Given, p: &CavesParams, seed: u64) -> Result<
     build(&mut again, &mut rng(), (needs, given), p).ok_or("not built again")?;
     if canvas.terrain != again.terrain {
         return Err("another floor from the same seed".into());
+    }
+    if p.one_way {
+        let made = |q| rock.boxes.iter().any(|b| b.contains(q));
+        let holes = holes_of(size, |q| made(q) || !canvas.is_passable(q));
+        if let Some(n) = holes.into_iter().find(|n| *n > PILLAR) {
+            return Err(format!("a second route round {n} cells"));
+        }
     }
     sound(given, &laid, &canvas)
 }

@@ -102,12 +102,10 @@ atlas's characters), then composes a grid the size of the terminal, back to fron
    light's colour × fade × (`keep` unless bright) × `eyes` × `falloff(centre)` × the cell's
    share; steady. Free lights (missiles, spells) are not in a cell's reach and are dropped.
    `shade` is colour × light with the readability floor and the cell's saturation; clamped to
-   1, then sRGB. A few lines in `host/light.rs`.
-   **One shading, not two** (the owner): if this turns out to be the same math as the
-   client's own CPU `shade` (`crates/ascmearc/src/render/lighting.rs`), it is not duplicated and
-   not put in the engine's seam: it moves into a small shared crate both depend on.
+   1, then sRGB. It is the terminal's own (`host/shade.rs`): the client lights nothing on the
+   CPU.
 2. **Free glyphs** (§1's rule) over it, in list order: a `GLYPH_LIT` glyph shaded at its light
-   point with its own floor (`GlyphInstance::shade`), as `FreeGlyph::resolved` does; its alpha
+   point with its own floor (`GlyphInstance::shade`); its alpha
    blended over the cell's background.
 3. **Tints and frosts** over the map cells.
 4. **UI console**: a cell with alpha 255 replaces what is under it; alpha 0 shows it.
@@ -190,7 +188,7 @@ title's painted landscape dabs; the ally underline mark and other sub-cell marks
 | # | PR | Holds |
 |---|---|---|
 | 1 | `ascmearc-tui`: the host and the UI | crate, crossterm, raw mode and restore, loop, size handshake, keys (with Home/PageUp/End/PageDown as default diagonals, §9), the atlas's characters (§2), the UI console only, diff output; title, menus, character creation playable; `docs/dev/client.md` "The terminal host", `docs/dev/cli.md` |
-| 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii`. **Built**: the shading was the same math as the client's, so `shade` moved into `crates/ascmearc-shade`, which both use |
+| 2 | the map | map console with the flat shading, free glyphs snapped, tints, frosts, the fallback table and `--ascii`. **Built** |
 | 3 | sound | `audio::Output` forwarding. **Built**: the window host's `Sound` moved to the engine's `sound` (`audio-device`, no window), which both hosts use |
 
 Tests: the key table, the size handshake, the composition order, the shading, the atlas's
@@ -208,5 +206,5 @@ checked by hand in a terminal on Mac and Linux and noted in its PR.
    feature (`crossterm_winapi`, `winapi`, MIT/Apache) on its target only.
 3. **Text in the terminal's own font**; the atlas names each slot's character, so the game's
    font has no part in the terminal (§4; amended the same day: no glyph recognition).
-4. **Shared code**: the terminal's shading shares the client's CPU `shade` through a small
-   shared crate if the math is the same, never through the engine's seam (§4).
+4. **Shared code**: the shading on the CPU is the terminal's own, in its crate, never in the
+   engine's seam or the client (the owner, 2026-12-22; §4).

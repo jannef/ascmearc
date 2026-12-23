@@ -8,12 +8,12 @@
 use super::chars;
 use super::light::MapLight;
 use super::screen::Cell;
+use super::shade::{LUMA, TERRAIN_FLOOR, shade};
 use super::snow::snowed;
 use ascmearc_engine::{
     BurnField, Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT,
     GLYPH_MORPH, GlyphInstance, HIDDEN, LightParams, PictureParams, Post,
 };
-use ascmearc_shade::{LUMA, TERRAIN_FLOOR, shade};
 use glam::Vec3;
 
 /// The least height of a free glyph drawn, in cells: smaller ones are marks and dabs.

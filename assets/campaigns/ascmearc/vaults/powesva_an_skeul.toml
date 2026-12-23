@@ -6,7 +6,7 @@
 # the cutters' shifts, a tool store, and, behind a secret door, the cache they kept for the
 # stair's upkeep: their rod of digging, a heart-crystal, four gems, a rare find rolled when the
 # level is made, and their chest (filled at the floor's level). Two of the way's own (the floor's
-# pool) have taken the hall. One entrance, as every vault on a passage floor has (two would open a
+# pool) have taken the hall. One entrance, as every vault on a one-way floor has (two would open a
 # second route). The Skeul Hir names it for its one floor (`vaults` in its `[[dungeon.levels]]`),
 # so it is stamped there for certain and nowhere else, and lies the way this file draws it.
 # Borrows: the waystations of the old Cornish mines' adits.
