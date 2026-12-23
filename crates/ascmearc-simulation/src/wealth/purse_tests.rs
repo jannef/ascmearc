@@ -153,7 +153,9 @@ fn a_purse_is_its_heaps_and_gems_as_the_dice_fall() {
     let free = [10, 11, 12, 13];
     let placed = |f| purse_placed(&CONTENT, &s, &NONE, f, |r| r.pick(&free).copied());
     let coin = |count| Stack::new(currency(&CONTENT), count);
-    assert_eq!(placed(coins)[..2], [(12, coin(35)), (10, coin(60))]);
+    let mut found = placed(coins);
+    found.retain(|(_, s)| s.object == currency(&CONTENT));
+    assert_eq!(found, [(12, coin(35)), (10, coin(60))]);
     for (chance, count) in [(49, 2), (50, 0)] {
         let gems = (0..1_000_000)
             .map(fork)

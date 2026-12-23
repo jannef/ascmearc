@@ -1583,6 +1583,9 @@ mod tests {
         assert!(Source::ALL.is_sorted());
         let every = Ability::every(&content);
         assert!(every.is_sorted_by_key(|a| a.source()));
+        for (i, a) in every.iter().enumerate() {
+            assert!(!every[..i].contains(a), "{a:?} twice");
+        }
         let skill = |id: &str| content.skill_id(id).expect(id);
         for (id, listed) in [
             ("steal", Ability::Steal),

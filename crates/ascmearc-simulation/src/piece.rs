@@ -451,6 +451,11 @@ mod tests {
                 "a block of grit or slate",
                 "3 blocks of grit or slate",
             ),
+            (
+                &["grit", "slate", "flake"],
+                "a block of hard",
+                "3 blocks of hard",
+            ),
             (&["thick"], "a thick fell", "3 thick fells"),
         ] {
             let of: Vec<MaterialId> = ids.iter().map(|id| material(&content, id)).collect();

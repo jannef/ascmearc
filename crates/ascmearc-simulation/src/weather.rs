@@ -600,6 +600,7 @@ mod tests {
     /// A block lasts its three hours, give or take a shift.
     #[test]
     fn a_block_lasts_three_hours_give_or_take_a_shift() {
+        let (mut shorter, mut longer) = (false, false);
         for k in 0..200 {
             let b = Block::nth(5, k);
             let len = b.end - b.start;
@@ -607,7 +608,10 @@ mod tests {
                 (BLOCK - SHIFT) as i64 <= len && len <= (BLOCK + SHIFT) as i64,
                 "{b:?}"
             );
+            shorter |= len < BLOCK as i64;
+            longer |= len > BLOCK as i64;
         }
+        assert!(shorter && longer, "each start has its own shift");
     }
 
     /// The weather is a pure function of the seed and the time, and the conditions' weather is

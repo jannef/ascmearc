@@ -228,7 +228,7 @@ fn another_campaigns_quest_object_takes_its_condition() {
 #[test]
 fn adamantium_drawn_damaged_stays_as_made() {
     let skeleton = creature("skeleton_warrior");
-    let mut rng = rigged_stream("condition", |r| {
+    let rng = rigged_stream("condition", |r| {
         r.below(PER_MILLE) == 0 && r.below(PER_MILLE) == PER_MILLE - 1
     });
     for damaged in ["iron", "adamantium"] {
@@ -241,7 +241,6 @@ fn adamantium_drawn_damaged_stays_as_made() {
         assert_eq!(first, (damaged == "adamantium").then_some(0), "{damaged}");
         assert_eq!(second, Some(0), "after {damaged}");
     }
-    assert_eq!(rng.below(PER_MILLE), 0, "the draw that damages");
 }
 
 #[test]

@@ -67,6 +67,11 @@ fn the_make_lines_tell_the_improvements_left() {
     let sword = w.state().player().inventory.len() - 1;
     for (improved, damaged, said) in [
         (
+            most - 2,
+            false,
+            "It will take two more improvements at the anvil.",
+        ),
+        (
             most - 1,
             false,
             "It will take one more improvement at the anvil.",

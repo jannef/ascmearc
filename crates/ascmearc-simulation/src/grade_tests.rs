@@ -80,8 +80,11 @@ fn the_words_are_the_types_own_else_its_tags_else_small_and_big() {
     assert_eq!(words(Some(own.clone()), true), own);
     assert_eq!(words(None, true), UNDEAD_WORDS);
     assert_eq!(words(None, false), DEFAULT_WORDS);
-    let kobold = CONTENT.creature_id("kobold").expect("kobold");
-    let mut def = CONTENT.creature(kobold).clone();
+    let of = |id: &str| CONTENT.creature(CONTENT.creature_id(id).expect(id));
+    assert_ne!(of("kobold").grade_words, DEFAULT_WORDS, "its file's own");
+    assert_eq!(of("zombie").grade_words, UNDEAD_WORDS);
+    assert_eq!(of("rat").grade_words, DEFAULT_WORDS);
+    let mut def = of("kobold").clone();
     def.grade_words = own;
     assert_eq!(
         (word(&def, -1), word(&def, 0), word(&def, 1)),
