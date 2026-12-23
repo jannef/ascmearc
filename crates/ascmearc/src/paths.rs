@@ -340,7 +340,15 @@ pub fn init(args: &Args, check_only: bool) -> &'static Locations {
     LOCATIONS.get_or_init(|| found)
 }
 
-/// The locations of this launch. Without [`init`] (tests), nowhere.
+/// The locations of this launch. Panics before [`init`]: a game that went on would keep the
+/// player's saves nowhere, or not where the command line says.
+#[cfg(not(test))]
+pub fn locations() -> &'static Locations {
+    (LOCATIONS.get()).expect("the folders are found (`startup::locate`) before they are used")
+}
+
+/// This crate's tests never call [`init`]: nowhere.
+#[cfg(test)]
 pub fn locations() -> &'static Locations {
     LOCATIONS.get_or_init(|| resolve(&Inputs::default(), &|_| false))
 }

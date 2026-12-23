@@ -15,10 +15,11 @@ fn logs_of(name: &str, flags: &[&str]) -> Vec<String> {
         .expect("the game runs");
     let told = String::from_utf8_lossy(&run.stderr);
     assert!(told.contains("requested a test panic"), "{name}: {told}");
+    assert!(!run.status.success(), "{name}: {}", run.status);
     let names = std::fs::read_dir(dir.join("logs")).expect("the logs folder");
-    let names = names.map(|e| e.unwrap().file_name().into_string().unwrap());
+    let names = names.map(|e| e.expect("a file").file_name().display().to_string());
     let names = names.collect();
-    std::fs::remove_dir_all(&dir).unwrap();
+    std::fs::remove_dir_all(&dir).expect("the test's folder");
     names
 }
 
