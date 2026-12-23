@@ -95,7 +95,7 @@ pub(super) fn dry_way(land: &mut Land, from: &[Pos], wade: usize) {
             Some(CLEARING)
         }
     };
-    let middle = land.center();
+    let middle = land.center;
     let Some(path) = cheapest_path(w, h, &starts, cost, |p| p == middle, 1) else {
         return;
     };
@@ -136,7 +136,7 @@ pub(super) fn trail(land: &mut Land, rng: &mut Rng, from: Pos, side: Dir) {
 
 /// The walkable cell nearest the middle, on dry footing if any (rows count double).
 pub(super) fn start(land: &Land) -> Option<Pos> {
-    let c = land.center();
+    let c = land.center;
     land.cells()
         .filter(|p| land.is_walkable(*p) && !land.is_water(*p) && !land.on_edge(*p))
         .min_by_key(|p| {

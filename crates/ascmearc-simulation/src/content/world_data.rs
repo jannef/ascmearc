@@ -71,9 +71,9 @@ pub struct Watercourse {
 pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
-    /// A location's entrance, stamped in the middle: the map's stairs there.
+    /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
-    /// A hidden location's entrance, plain ground in the middle until revealed.
+    /// A hidden location's entrance, plain ground until revealed.
     Hidden(&'a HiddenLocation),
 }
 

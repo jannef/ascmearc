@@ -191,12 +191,27 @@ fn walled_off() -> (Land<'static>, Pos) {
     (land, road)
 }
 
+/// A stream that would run through a location's entrance bends round it, unbroken, and goes on.
+#[test]
+fn a_stream_bends_round_an_entrance() {
+    let (land, _) = walled_off();
+    let (run, at) = (
+        water::line4(Pos::new(1, 5), Pos::new(11, 5)),
+        Pos::new(6, 5),
+    );
+    let way = water::past(&land, &run, (at, (1, 1)));
+    assert_eq!((way.first(), way.last()), (run.first(), run.last()));
+    let step = |p: &[Pos]| (p[0].x - p[1].x).abs() + (p[0].y - p[1].y).abs();
+    assert!(way.windows(2).all(|p| step(p) == 1), "{way:?}");
+    assert!(way.iter().all(|p| p.chebyshev(at) > 1), "{way:?}");
+}
+
 /// The last attempt's join reaches a pocket walled off by what is laid, which the ordinary join
 /// gives up on.
 #[test]
 fn the_last_attempts_join_crosses_what_is_laid() {
     let (mut land, road) = walled_off();
-    let start = land.center();
+    let start = land.center;
     assert!(reach::join(&mut land.clone(), start, false).is_none());
     assert!(reach::join(&mut land, start, true).is_some());
     let (w, h) = (land.width(), land.height());
@@ -210,7 +225,7 @@ fn the_last_attempts_join_crosses_what_is_laid() {
 #[test]
 fn the_last_attempts_join_fords_deep_water_with_shallow() {
     let (mut land, road) = walled_off();
-    let start = land.center();
+    let start = land.center;
     assert!(reach::join(&mut land, start, true).is_some());
     let kit = land.kit;
     let ford: Vec<Pos> = (Dir::ALL.iter())
