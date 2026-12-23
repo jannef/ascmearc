@@ -395,7 +395,7 @@ impl Gameplay<'_> {
         let (next, open) = match (**self.mode, step) {
             (InputMode::Aim(aim), _) => return self.release(Aim { at, ..aim }),
             (InputMode::Way(ask), Some(step)) => self.way(ask, step)?,
-            (InputMode::Way(_) | InputMode::Rest | InputMode::More(_), _) => return None,
+            (InputMode::Way(_) | InputMode::More(_), _) => return None,
             (_, Some(step)) => self.play(step, false, None)?,
             (_, None) => {
                 if at != me && !foe_at(&view, at) {

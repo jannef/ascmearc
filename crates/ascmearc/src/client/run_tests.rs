@@ -235,7 +235,6 @@ fn a_click_steps_beside_the_player_and_walks_to_no_foe() {
         (InputMode::Go(None), beside, Some(Action::Move(Dir::NE))),
         (kick, beside, Some(Action::Kick(Dir::NE))),
         (kick, far, None),
-        (InputMode::Rest, far, None),
     ] {
         let mut client = in_window(hall(map));
         *client.mode = mode;
