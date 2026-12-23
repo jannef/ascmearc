@@ -138,7 +138,9 @@ impl World {
         if pick >= actor.inventory.len() {
             return None;
         }
-        let stack = actor.edit(&content).inventory.remove_one(pick, &content);
+        let mut stack = actor.edit(&content).inventory.remove_one(pick, &content);
+        // Its keeper's no more (`goods.rs`).
+        stack.set_for_sale(false);
         self.edit_player().inventory.add(stack.clone(), &content);
         Some(stack)
     }

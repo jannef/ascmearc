@@ -356,7 +356,10 @@ impl World {
             // The doors it reaches are found first: it never reaches through a wall it breaks.
             let doors =
                 typed.map_or_else(Vec::new, |kind| self.doors_blasted(kind, center, radius));
-            self.blast(center, radius, burst.blast, events);
+            let broken = self.blast(center, radius, burst.blast, events);
+            if matches!(caster, Caster::Actor(id) if id == self.state.player) {
+                broken.into_iter().for_each(|p| self.broke_in_shop(p));
+            }
             self.blast_doors(&doors, events);
         }
         let rule = typed.and_then(|kind| self.content.spell_type(kind));

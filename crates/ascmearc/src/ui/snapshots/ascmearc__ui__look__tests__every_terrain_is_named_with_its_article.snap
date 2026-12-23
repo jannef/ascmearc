@@ -33,7 +33,9 @@ table: A table.
 counter: A counter.
 desk: A desk.
 barrel: A barrel.
+glass_case: A glass case.
 sacks: Sacks.
+smashed_case: A smashed glass case.
 stool: A stool.
 chair: A chair.
 portative_organ: A portative organ.

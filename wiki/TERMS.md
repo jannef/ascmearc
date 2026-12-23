@@ -218,6 +218,7 @@ above.
 | Signature gift (a keeper's own, sure) | `profane-gifts.md#each-keepers-own-gift` |
 | Shop, buying, selling, prices | `shops.md#buying`, `shops.md#selling`, `shops.md#prices` |
 | Trading with a shopkeeper, the trade window | `shops.md#the-trade-window` |
+| Glass case, a shop's; goods in the keeper's pack | `shops.md#where-the-goods-are` |
 | Gold, money | `shops.md#money` |
 | Purse, coins and gems found, finding more gems or coins | `wealth.md`, `wealth.md#every-places-purse`, `wealth.md#talents-that-find-more` |
 | Loot on a dungeon floor, items a floor | `dungeons.md#loot-on-the-floor` |

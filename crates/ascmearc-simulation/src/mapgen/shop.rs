@@ -8,7 +8,8 @@
 //! room (a floor of rooms offers those, [`Candidate`]), with no stairs, nothing lying, no
 //! special room, and no patrol in it.
 //! Its kind and keeper's name are drawn uniformly; the keeper stands beside the cell inside the
-//! door, so the way in stays free; a lamp hangs in the middle of the room; and its floor
+//! door, so the way in stays free; a lamp hangs in the middle of the room; glass cases stand in
+//! its corners, by its size; and its floor
 //! is laid with stock: between the kind's least and most stacks (as many as there are free
 //! cells), one a cell, first what its kind always lays out (`always`: the general store's
 //! scrolls of identify), then each drawn from what it stocks by its loot `frequency` (100 for
@@ -79,6 +80,7 @@ pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, candidates: &[Candidate]
         return;
     };
     light(canvas, room, front, post);
+    stand_cases(canvas, room, front, post);
     let content = canvas.content;
     let made_at = content.restock().item_level(1, canvas.item_level, 0);
     let goods = shops.goods(content, kind, made_at);
@@ -124,6 +126,22 @@ fn suits(canvas: &Canvas, room: &Candidate) -> bool {
     let special = (canvas.rooms.iter()).any(|r| r.cells().into_iter().any(|p| room.walled(p)));
     let patrolled = (canvas.creatures.iter()).any(|c| c.pos.walk(&c.route).any(|p| room.walled(p)));
     plain && !special && !patrolled
+}
+
+/// A glass case in as many of the room's corners as its size calls for (`data/shops.toml`'s
+/// `[places]`), where it closes no way; none beside the way in. `world/people/goods.rs` fills them.
+fn stand_cases(canvas: &mut Canvas, room: &Candidate, front: Pos, post: Pos) {
+    let Some(case) = canvas.content.case_terrain() else {
+        return;
+    };
+    let (min, max) = (room.min, room.max);
+    let mut corners = vec![min, Pos::new(max.x, min.y), Pos::new(min.x, max.y), max];
+    corners.dedup();
+    corners.retain(|&p| p.chebyshev(front) > 1 && p != post && canvas.is_free_floor(p));
+    let count = room.cells().count() / usize::from(canvas.content.shops().places.room.get());
+    for p in corners.into_iter().take(count) {
+        canvas.set(p, case);
+    }
 }
 
 /// A shop is lit: a lamp hangs over the free cell nearest the middle of the room (the first in

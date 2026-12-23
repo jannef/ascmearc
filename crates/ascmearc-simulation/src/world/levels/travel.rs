@@ -127,6 +127,12 @@ impl World {
         if def.is_closed_door() || def.is_shut_chest() {
             return self.open_door(to, events);
         }
+        // What a shop's glass case holds is asked about (`goods.rs`).
+        if def.case
+            && (level.objects_at(to).first()).is_some_and(|s| self.asking_price(to, s).is_some())
+        {
+            return self.barter(Some(to), events);
+        }
         if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
             let what = Phrase::id(format!("terrain:{}", def.id));
             return self.refuse(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
@@ -158,7 +164,7 @@ impl World {
             let water = self.swimming() && !self.has_trait(target, Trait::Aquatic);
             // Walking into a keeper who trades with them opens the barter (`barter.rs`).
             if seen && self.trades_with(target) {
-                return self.barter(false, events);
+                return self.barter(None, events);
             }
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {

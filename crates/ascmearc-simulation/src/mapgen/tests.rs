@@ -281,6 +281,23 @@ fn a_shops_kind_is_the_one_of_the_odds_its_draw_names() {
     }
 }
 
+#[test]
+fn a_shops_cases_stand_in_its_corners() {
+    let (rooms, odds) = (RoomOdds::shared(CONTENT.room_effects()), shared_shop_odds());
+    let (mut canvas, room) = shop_canvas((&rooms, &odds));
+    let cells = 40 / usize::from(CONTENT.shops().places.room.get());
+    let mut rng = rigged_stream("tests", |r| r.chance(u32::from(odds.chance)));
+    shop::place(&mut canvas, &mut rng, &[room]);
+    let case = CONTENT.case_terrain().expect("a glass case");
+    let corners = [(3, 3), (10, 3), (3, 7), (10, 7)].map(|(x, y)| Pos::new(x, y));
+    let stand = |cells: &[Pos]| cells.iter().filter(|&&p| canvas.get(p) == case).count();
+    let floor: Vec<Pos> = (3..=7)
+        .flat_map(|y| (3..=10).map(move |x| Pos::new(x, y)))
+        .collect();
+    assert_eq!(stand(&corners), cells.min(4));
+    assert_eq!(stand(&floor), stand(&corners), "nowhere else");
+}
+
 /// Every kind generated levels draw is in the shared odds; a town's own never is.
 #[test]
 fn the_shared_shop_odds_draw_every_generated_kind_and_no_other() {

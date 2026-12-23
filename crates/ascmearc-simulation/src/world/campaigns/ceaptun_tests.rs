@@ -167,7 +167,12 @@ fn furniture_cuts_no_room_in_two() {
         assert!(reached.contains(&shop.post), "{:?} is cut off", shop.post);
     }
     for p in level.objects.keys() {
-        assert!(reached.contains(p), "the goods on {p:?} are cut off");
+        // What a glass case holds is reached from beside it.
+        let beside = Dir::ALL.iter().any(|&dir| reached.contains(&p.step(dir)));
+        assert!(
+            reached.contains(p) || !passable(*p) && beside,
+            "the goods on {p:?} are cut off"
+        );
     }
 }
 

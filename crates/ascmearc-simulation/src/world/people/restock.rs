@@ -3,7 +3,7 @@
 //! `content/town.rs`).
 //!
 //! - **When** ([`World::restock_shops`], one line in `experience.rs::rise_from` and one after each
-//!   level is first made in `travel.rs`): every shop on every level made so far catches up to the
+//!   level is first made): every shop on every level made so far catches up to the
 //!   player's level, one restock for each level from the one after its `stocked` (or 2) to the
 //!   player's, then `stocked` is the player's level. Every level made is kept in the world state,
 //!   so a level-up restocks the shops of levels the player is away from at once, with the
@@ -11,14 +11,14 @@
 //!   again restocks nothing: each level counts once. Only a shop whose keeper trades restocks.
 //! - **A restock** ([`World::restock`]): from its own stream, `restock/<level>/<shop>/<player
 //!   level>`, so what comes does not depend on when or whether the player looks: `gone` stacks
-//!   of goods lying on the shop floor (what the shop trades, never its kind's `always`) leave,
+//!   of its goods, wherever they lie (`goods.rs`; never its kind's `always`), leave,
 //!   chosen evenly, first from what the shop has outgrown (goods of a class it stocks that it
 //!   no longer draws at this item level); then the kind's `always` objects missing from
-//!   the floor come back, and `come` stacks more are drawn from what the kind stocks
+//!   them come back, and `come` stacks more are drawn from what the kind stocks
 //!   (`Shops::goods`: a base item only once the restock's item level reaches its own, as
 //!   loot's; any other good within the `reach` above it and not below its class's floor, a
-//!   staple at any level), each on a free cell of the
-//!   shop floor (plain ground, nothing lying there, no trap or fire, not the keeper's
+//!   staple at any level), each where its worth puts it or on a free cell
+//!   of the shop floor (plain ground, nothing lying there, no trap or fire, not the keeper's
 //!   post; who stands where does not count, so goods may come to lie under a creature), made at
 //!   the restock's item level (`Shops::lay_out`).
 //! - **The keeper's purse** is filled up to what its kind of shop has for the player's level
@@ -29,12 +29,14 @@
 //! - **The talk** ([`World::economy_lines`], from `talk.rs::one_liner`): in a town, a speaker's
 //!   `[dialogue.economy]` `better` lines while its bonus is above 0, else its `hard` ones.
 
-use crate::content::{Content, Dialogue, DialogueLine, TownDef};
+use super::goods::Place;
+use crate::content::{Content, Dialogue, DialogueLine, ObjectId, TownDef};
 use crate::geom::Pos;
 use crate::magic::loot::pick_weighted;
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::world::{World, count_of};
+use std::collections::BTreeMap;
 
 impl World {
     /// What town `town` adds to its shops' restocking now, in hundredths of an item level: each
@@ -53,9 +55,6 @@ impl World {
         let content = self.content.clone();
         let rules = content.restock();
         let player = self.player_level();
-        if player <= 1 {
-            return;
-        }
         let ids: Vec<String> = self.state.levels.keys().cloned().collect();
         for id in ids {
             for i in 0..self.state.levels[&id].shops.len() {
@@ -73,11 +72,15 @@ impl World {
                     Some(_) => 0,
                     None => level.record_at(shop.min).item_level,
                 };
-                let from = shop.stocked.max(1);
-                if from >= player {
+                let (stocked, open) = (shop.stocked, shop.is_open());
+                if stocked >= player {
                     continue;
                 }
-                if shop.is_open() {
+                if stocked == 0 && open {
+                    self.arrange_goods((&id, i));
+                }
+                let from = stocked.max(1);
+                if from < player && open {
                     for level in from + 1..=player {
                         let made_at = rules.item_level(level, danger, bonus);
                         self.restock(&content, (&id, i), level, made_at);
@@ -115,30 +118,21 @@ impl World {
         let (shops, rules) = (content.shops(), content.restock());
         let mut rng = Rng::stream(self.state.seed, &format!("restock/{id}/{i}/{level}"));
         let now = self.state.time;
-        let Some(state) = self.state.levels.get_mut(id) else {
-            return;
-        };
-        let shop = state.shops[i].clone();
+        let shop = self.state.levels[id].shops[i].clone();
         let def = shops.get(shop.kind);
-        // What goes: goods lying on the floor, by cell and then top first.
-        let lying: Vec<(Pos, usize)> = (state.objects.iter())
-            .filter(|(p, _)| shop.contains(**p))
-            .flat_map(|(&p, pile)| {
-                (pile.iter().enumerate())
-                    .filter(|(_, s)| s.is_for_sale() && !def.always.contains(&s.object))
-                    .map(move |(k, _)| (p, k))
-            })
+        let lying: Vec<(Place, ObjectId, u32)> = (self.goods_of(id, i).into_iter())
+            .map(|(place, s)| (place, s.object, s.count))
+            .filter(|(_, o, _)| !def.always.contains(o))
             .collect();
         // Stock the shop has outgrown (a good of a class it stocks that it no longer draws at
         // this item level: below its class's floor) goes first.
         let goods = shops.goods(content, shop.kind, made_at);
-        let outgrown = |(p, k): &(Pos, usize)| {
-            let o = state.objects[p][*k].object;
+        let outgrown = |&(_, o, _): &(Place, ObjectId, u32)| {
             shops.stocks(content, shop.kind, o) && !goods.iter().any(|&(g, _)| g == o)
         };
         let (mut stale, mut lying): (Vec<_>, Vec<_>) = lying.into_iter().partition(outgrown);
         let gone = rng.range(i32::from(rules.gone.0), i32::from(rules.gone.1));
-        let mut chosen: Vec<(Pos, usize)> = Vec::new();
+        let mut chosen = BTreeMap::new();
         for _ in 0..usize::try_from(gone)
             .unwrap_or(0)
             .min(stale.len() + lying.len())
@@ -148,29 +142,17 @@ impl World {
             } else {
                 &mut stale
             };
-            chosen.push(from.remove(rng.index(from.len())));
+            let (place, _, count) = from.remove(rng.index(from.len()));
+            chosen.insert(place, count);
         }
-        for (p, _) in &chosen {
-            if let Some(pile) = state.objects.get_mut(p) {
-                let mut k = 0;
-                pile.retain(|_| {
-                    k += 1;
-                    !chosen.contains(&(*p, k - 1))
-                });
-            }
-        }
-        state.objects.retain(|_, pile| !pile.is_empty());
+        self.take_goods((id, i), &chosen);
         // What comes: what the kind always has and is missing, then goods drawn.
-        let on_floor = |o| {
-            (state.objects.iter()).any(|(p, pile)| {
-                shop.contains(*p) && pile.iter().any(|s| s.is_for_sale() && s.object == o)
-            })
-        };
+        let left = self.goods_of(id, i);
         let missing: Vec<_> = (def.always.iter().copied())
-            .filter(|&o| !on_floor(o))
+            .filter(|&o| !left.iter().any(|(_, s)| s.object == o))
             .collect();
-        let mut free: Vec<Pos> = (shop.min.y..=shop.max.y)
-            .flat_map(|y| (shop.min.x..=shop.max.x).map(move |x| Pos::new(x, y)))
+        let state = &self.state.levels[id];
+        let mut free: Vec<Pos> = (shop.cells())
             .filter(|&p| {
                 p != shop.post
                     && (state.terrain.get(p)).is_some_and(|&t| content.terrain(t).is_plain_ground())
@@ -181,12 +163,9 @@ impl World {
             .collect();
         rng.shuffle(&mut free);
         let come = rng.range(i32::from(rules.come.0), i32::from(rules.come.1));
-        let mut cells = free.into_iter();
         let drawn = (0..usize::try_from(come).unwrap_or(0)).map(|_| None);
-        for always in missing.into_iter().map(Some).chain(drawn) {
-            let Some(p) = cells.next() else {
-                break;
-            };
+        let coming = missing.into_iter().map(Some).chain(drawn);
+        for (always, p) in coming.zip(free) {
             let object = match always {
                 Some(object) => object,
                 None => match pick_weighted(&mut rng, &goods) {
@@ -196,8 +175,7 @@ impl World {
             };
             let mut stack = shops.lay_out(content, &mut rng, object, made_at);
             crate::rot::made_at([&mut stack], content, now);
-            stack.set_for_sale(true);
-            state.objects.insert(p, vec![stack]);
+            self.lay_good((id, i), stack, p);
         }
     }
 
