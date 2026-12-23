@@ -231,7 +231,7 @@ fn cell_meets(d: DrawFacts) -> u32 {
     return (d.tread >> MEETS_SHIFT) & BYTE;
 }
 
-// How damp the ground is after rain, dry (0) to soaked (1).
+// How damp the ground is after rain or a thaw, dry (0) to soaked (1).
 fn cell_damp(d: DrawFacts) -> f32 {
     return f32((d.tread >> DAMP_SHIFT) & BYTE) / 255.0;
 }

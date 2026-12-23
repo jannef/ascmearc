@@ -25,6 +25,7 @@
 
 use crate::content::{Climate, WeatherDef};
 use crate::light::Light;
+use crate::snow::Cover;
 use crate::time::{Duration, GameTime, HOUR, MINUTE};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -40,7 +41,7 @@ pub const CHANGE: u64 = HOUR;
 /// How long a dev override lasts.
 pub const OVERRIDE: Duration = Duration::hours(3);
 /// How far back [`damp`] looks: longer than the ground takes to dry.
-const DAMP_LASTS: u64 = 8 * HOUR;
+pub(crate) const DAMP_LASTS: u64 = 8 * HOUR;
 /// How many blocks' draws a block's weather sums: the more, the longer weather lasts.
 pub const WINDOW: usize = 4;
 
@@ -264,10 +265,19 @@ pub fn snows(seed: u64, time: GameTime, climate: &Climate, over: Option<&Overrid
 }
 
 /// How damp the open ground is at `now`, from dry (0) to soaked (255): what the weather of the last
-/// hours gave and took ([`WeatherDef::damp`]), under those `set` by hand, the first that holds then.
-/// Rain that fell as snow gave none. Presentation only.
-pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>; 2]) -> u8 {
+/// hours gave and took ([`WeatherDef::damp`]), under those `set` by hand, the first that holds then,
+/// and the snow of `cover` that melted, as much as rain of its water gives. Rain that fell as snow
+/// gave none till then. Presentation only.
+pub fn damp(
+    seed: u64,
+    now: GameTime,
+    climate: &Climate,
+    set: [Option<&Override>; 2],
+    cover: &Cover<'_>,
+) -> u8 {
     let whole = 100 * HOUR as i64;
+    let rain = i64::from(climate.def(Weather::Rain).damp);
+    let an_hour = climate.snow().map_or(1, |s| i64::from(s.light.max(1)));
     let (mut damp, mut ago) = (0, DAMP_LASTS);
     while ago > 0 {
         // Fine steps where rain may have just begun, so the damp grows smoothly.
@@ -278,8 +288,10 @@ pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>
         let weather = weather_at(seed, then, climate, over);
         if !(weather.is_rain() && snows(seed, then, climate, over)) {
             let change = i64::from(climate.def(weather).damp);
-            damp = (damp + change * step as i64).clamp(0, whole);
+            damp += change * step as i64;
         }
+        damp += rain * step as i64 * i64::from(cover.melting(then)) / an_hour;
+        damp = damp.clamp(0, whole);
         ago -= step;
     }
     (damp * 255 / whole) as u8
@@ -497,7 +509,8 @@ mod tests {
         let rain = set(Weather::HeavyRain, 0, 40);
         let damp = |mean, weather, at| {
             let over = set(weather, 10, 40);
-            damp(1, hours(at), &steady(mean), [Some(&over), Some(&rain)])
+            let set = [Some(&over), Some(&rain)];
+            damp(1, hours(at), &steady(mean), set, &Cover::NONE)
         };
         for (weather, at, want) in [
             (Weather::HeavyRain, 14, 255),

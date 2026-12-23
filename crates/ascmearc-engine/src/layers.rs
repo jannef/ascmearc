@@ -93,7 +93,7 @@ pub struct Cells {
     /// glyph's with 128 added for petals, which keep their hue. Then how far the snow is packed,
     /// from as it fell (0) to trodden firm (255); a bit for each quarter of it (left and right,
     /// then the lower two) that touches another ground its own blends with; how damp it is
-    /// after rain, from dry (0) to soaked (255), which darkens it; and a byte of none.
+    /// after rain or a thaw, from dry (0) to soaked (255), which darkens it; and a byte of none.
     /// Then the blood or char on it, which the shader lays over ground and snow: its sRGB colour,
     /// and the share of them it hides (0 none). Empty: all none.
     pub ground: Vec<u8>,

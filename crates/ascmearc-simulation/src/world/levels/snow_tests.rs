@@ -12,7 +12,7 @@ use crate::test_support::{
     Noticed, Scene, chunked_world, lay_terrain, run, scene, spawn_at, trained,
 };
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
-use crate::weather::snowfall;
+use crate::weather::{Weather, snowfall};
 use crate::world::levels::ice_curve::IceCurves;
 use crate::world::{ActorId, World};
 
@@ -45,6 +45,7 @@ sky = 80
 [rain]
 direct = 30
 sky = 70
+damp = 100
 [heavy_rain]
 direct = 20
 sky = 60
@@ -323,6 +324,32 @@ fn rain_dampens_the_ground_that_would_hold_snow() {
     }
 }
 
+/// Snow that melts dampens the ground as rain does, though none falls, until it dries.
+#[test]
+fn a_thaw_dampens_the_ground_until_it_dries() {
+    let month = |t: i8, sky: &str| format!("[[month]]\ntemperature = {t}\n{sky}\n");
+    let snows = month(-10, "clear = 0\novercast = 0\nrain = 0\nheavy_rain = 100");
+    let dry = |t| month(t, "clear = 100\novercast = 0\nrain = 0\nheavy_rain = 0");
+    // The snow is reckoned anew in the warmest month: July, long after it has melted.
+    let (spring, rest) = (dry(10).repeat(5), dry(10).repeat(5));
+    let weather = format!("swing = 0\n{snows}{spring}{}{rest}{SNOWY}", dry(12));
+    let mut w = snowed(field_level())
+        .file("data/weather.toml", &weather)
+        .world();
+    run(&mut w, "skip:11d");
+    assert!(w.perception().snow_pack() > Some(0));
+    while w.perception().snow_pack() > Some(0) {
+        assert_eq!(w.weather_over(PLAYER), Weather::Clear);
+        run(&mut w, "skip:1h");
+    }
+    let damp = |w: &World| [GRASS, ROOFED].map(|p| w.perception().damp(p));
+    let [open, roofed] = damp(&w);
+    assert!(open > 200, "{open}");
+    assert_eq!(roofed, 0);
+    run(&mut w, "skip:9h");
+    assert_eq!(damp(&w), [0, 0]);
+}
+
 #[test]
 fn a_bare_tree_stands_on_the_snow_of_the_ground_around_it() {
     let w = field();
@@ -414,6 +441,7 @@ fn a_marked_cell_holds_the_snow_since_never_more() {
         start: 0,
         total: 5000,
         hours: &hours,
+        ..Cover::NONE
     };
     level
         .snow_marks
@@ -442,6 +470,7 @@ fn a_mark_is_dropped_once_fresh_snow_fills_it() {
         start: 0,
         total: 5000,
         hours: &hours,
+        ..Cover::NONE
     };
     let (full, filling) = (
         GameTime::from_seconds(HOUR),
@@ -500,6 +529,7 @@ fn blood_is_buried_once_enough_snow_has_fallen_on_it() {
         start: 0,
         total: 6000,
         hours: &hours,
+        ..Cover::NONE
     };
     let at = |h| GameTime::from_seconds(h * HOUR);
     let buries = |p, h| crate::snow::buries(&level, &content, &cover, p, at(h));

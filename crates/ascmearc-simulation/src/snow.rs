@@ -141,7 +141,15 @@ pub struct Cover<'a> {
     pub(crate) total: u64,
     /// The tally at the start of each hour of the season, in µm.
     pub(crate) hours: &'a [u32],
+    /// The tick the cover is as of.
+    pub(crate) tick: u64,
+    /// The water melted in each of the last [`MELT_TICKS`] ticks, in µm, tick `k`'s at
+    /// `k % MELT_TICKS`.
+    pub(crate) melted: &'a [u32],
 }
+
+/// How many ticks back the melt is known: as long as the ground stays damp.
+pub const MELT_TICKS: u64 = crate::weather::DAMP_LASTS / crate::ice::TICK + 1;
 
 impl Cover<'_> {
     /// No snow at all.
@@ -153,7 +161,17 @@ impl Cover<'_> {
         start: 0,
         total: 0,
         hours: &[],
+        tick: 0,
+        melted: &[],
     };
+
+    /// The water melting at `time`, within the last [`MELT_TICKS`], in µm an hour.
+    pub fn melting(&self, time: GameTime) -> u32 {
+        // Tick `k` stands for the ten minutes before it; the one under way melts as the last.
+        let k = (time.seconds() / crate::ice::TICK + 1).min(self.tick);
+        let um = self.melted.get((k % MELT_TICKS) as usize);
+        um.map_or(0, |um| um * TICKS_PER_HOUR as u32)
+    }
 
     /// The water fallen as snow since `time`, in µm: the tally now less the tally at the start
     /// of `time`'s hour (all of this season's for a moment before it began).
@@ -424,6 +442,7 @@ mod tests {
             start: 0,
             total: 1000,
             hours: &[0, 400],
+            ..Cover::NONE
         };
         let now = GameTime::from_seconds(3600 + 1800);
         let firm = Mark {

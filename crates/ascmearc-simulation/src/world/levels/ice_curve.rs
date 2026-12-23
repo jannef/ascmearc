@@ -67,6 +67,8 @@ struct SnowCurve {
     /// `total` at the start of each hour since `start` (each [`crate::snow::TICKS_PER_HOUR`]
     /// ticks), as far as `tick`.
     hours: Vec<u32>,
+    /// The water melted in each of the last ticks ([`Cover::melting`]).
+    melted: Vec<u32>,
 }
 
 /// The leaves' sums under the open sky ([`crate::leaves`]), as of one hour.
@@ -162,6 +164,7 @@ impl IceCurves {
             *curve = SnowCurve {
                 start,
                 tick: start,
+                melted: vec![0; snow::MELT_TICKS as usize],
                 ..SnowCurve::default()
             };
             curve.hours.push(0);
@@ -176,12 +179,16 @@ impl IceCurves {
             let moment = GameTime::from_seconds(ice::tick_moment(j));
             let fell = (crate::weather::snowfall(seed, moment, climate, None))
                 .map_or(0, |w| snow::falls(w, def));
+            let melted = &mut curve.melted[(j % snow::MELT_TICKS) as usize];
+            *melted = 0;
             // Bare ground and nothing falling: nothing to reckon, the air need not be asked.
             if fell == 0 && curve.pack.water == 0 {
                 continue;
             }
             let air = crate::temperature::outdoors(seed, moment, climate, None);
+            let lay = curve.pack.water + fell;
             curve.pack = snow::tick(curve.pack, air, fell, def);
+            *melted = lay - curve.pack.water;
             curve.total += u64::from(fell);
         }
         curve.tick = k;
@@ -195,6 +202,8 @@ impl IceCurves {
             start: s.start * ice::TICK,
             total: s.total,
             hours: &s.hours,
+            tick: s.tick,
+            melted: &s.melted,
         })
     }
 
@@ -212,8 +221,7 @@ impl IceCurves {
             start: k,
             tick: k,
             pack,
-            total: 0,
-            hours: Vec::new(),
+            ..SnowCurve::default()
         });
     }
 }
