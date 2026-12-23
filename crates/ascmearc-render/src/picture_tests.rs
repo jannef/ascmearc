@@ -167,7 +167,8 @@ fn the_drained_picture_is_grey() {
     assert!(all(&picture[2..4], [0.7152; 3]), "{picture:?}");
 }
 
-/// On paper a stroke is ink, and the ground is bare, lit (the green cell) up to its edge or not.
+/// On paper a glyph is whole in ink, the map's (dark red) as a free one (white), and the ground is
+/// bare: lit (the green cell) or under a tint, with bloom or without.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_turned_picture_is_ink_on_paper() {
@@ -179,13 +180,24 @@ fn the_turned_picture_is_ink_on_paper() {
         p.ink = [0.0, 0.0, 0.5];
     });
     turned.glyphs.instances = Some(Vec::new());
-    let mut kept = keep();
-    kept.map.cells.as_mut().expect("the console").glyphs = vec![0; 16];
-    kept.glyphs.instances = Some(glyph([1.0; 2], [1.0; 4]));
-    let picture = picture(&gpu, &[kept, turned]);
-    assert!(all(&picture[10..11], [0.0, 0.0, 0.5]), "{picture:?}");
-    for bare in [2..4, 12..16] {
-        assert!(all(&picture[bare], [1.0; 3]), "{picture:?}");
+    for bloom in [false, true] {
+        let mut kept = keep();
+        kept.glyphs.instances = Some(glyph([2.0; 2], [1.0; 4]));
+        kept.post.bloom = bloom;
+        kept.post.tints = vec![ascmearc_engine::Tint {
+            clip: Rect {
+                min: [0.0; 2],
+                max: [4.0; 2],
+            },
+            color: [1.0, 1.0, 1.0, 0.5],
+            falloff: None,
+        }];
+        let picture = picture(&gpu, &[kept, turned.clone()]);
+        for (i, pixel) in picture.iter().enumerate() {
+            let inked = i % 4 / 2 == i / 8;
+            let to = if inked { [0.0, 0.0, 0.5] } else { [1.0; 3] };
+            assert!(all(&[*pixel], to), "{bloom} {i} {picture:?}");
+        }
     }
 }
 

@@ -230,8 +230,9 @@ pub struct Renderer {
     multisampling: Multisampling,
 }
 
-/// What a target starts from: black, white, or what is there.
+/// What a target starts from: black, black without ink, white, or what is there.
 const BLACK: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+const CLEAR: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT);
 const WHITE: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::WHITE);
 const KEPT: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Load;
 
@@ -314,16 +315,17 @@ impl Multisampled {
         }
     }
 
-    /// The attachment that draws into `target` through `samples`, or straight into it with one
+    /// The attachment that draws into `target`, which starts from `load`, through `samples`, or straight into it with one
     /// sample a pixel.
     fn attachment<'a>(
         samples: Option<&'a Self>,
         target: &'a wgpu::TextureView,
+        load: wgpu::LoadOp<wgpu::Color>,
     ) -> wgpu::RenderPassColorAttachment<'a> {
         let Some(samples) = samples else {
-            return attachment(target, BLACK);
+            return attachment(target, load);
         };
-        let mut color = attachment(&samples.view, BLACK);
+        let mut color = attachment(&samples.view, load);
         color.resolve_target = Some(target);
         color.ops.store = wgpu::StoreOp::Discard;
         color
@@ -846,7 +848,7 @@ impl Renderer {
                 (None, None, Some(screen)) => &screen.view,
                 (None, None, None) => target,
             };
-            let scene = Multisampled::attachment(samples, scene);
+            let scene = Multisampled::attachment(samples, scene, if hdr { CLEAR } else { BLACK });
             let mut pass = begin(&mut encoder, "scene", scene, frame);
             let mode = self.compose.mode;
             let pipeline = |layer| pipelines.scene(layer, mode, hdr);
@@ -880,6 +882,15 @@ impl Renderer {
                 quads(&mut pass, glyph, glyphs, instances, 0..split);
                 (self.particles).draw(&mut pass, particle, specks, true);
                 quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
+            }
+            if self.keep {
+                quads(
+                    &mut pass,
+                    pipeline(Layer::Ink),
+                    glyphs,
+                    instances,
+                    0..u32::MAX,
+                );
             }
             quads(&mut pass, pipeline(Layer::Glints), glow, glows, 0..u32::MAX);
             for ((_, tint), at) in self.tints.iter().zip(&self.post.tints) {

@@ -332,13 +332,21 @@ fn haze_offset(p: vec2<f32>, t: f32) -> vec2<f32> {
 
 // -----------------------------------------------------------------------------------------------
 
+// The map's console into the scene that bloom, a frost, or a kept picture reads: the first layer
+// there, over nothing, so its alpha is free to carry how much of the pixel is ink (`picture.wgsl`).
+override INK_ALPHA: bool = false;
+
 // Glyph over background over whatever is below (non-premultiplied output for alpha blending).
 fn compose(fg: vec3<f32>, coverage: f32, bg: vec4<f32>) -> vec4<f32> {
     let alpha = coverage + bg.a * (1.0 - coverage);
     if alpha <= 0.0 {
         return vec4(0.0);
     }
-    return vec4((fg * coverage + bg.rgb * bg.a * (1.0 - coverage)) / alpha, alpha);
+    let over = fg * coverage + bg.rgb * bg.a * (1.0 - coverage);
+    if INK_ALPHA {
+        return vec4(over, coverage);
+    }
+    return vec4(over / alpha, alpha);
 }
 
 @fragment

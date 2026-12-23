@@ -12,7 +12,7 @@ use wgpu::{BindGroup, TextureFormat};
 
 #[derive(Debug)]
 pub(super) struct Kept {
-    /// The picture, its colours linear.
+    /// The picture, its colours linear, its alpha the glyphs' ink.
     pub texture: wgpu::Texture,
     params: Uniform,
     field: Texels,

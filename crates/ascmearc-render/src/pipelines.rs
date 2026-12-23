@@ -54,11 +54,12 @@ pub(super) enum Layer {
     Glints,
     Particles,
     Tint,
-    /// The kept picture (`picture.rs`).
+    /// The kept picture (`picture.rs`), and the free glyphs' ink for it.
     Picture,
+    Ink,
 }
 
-const LAYERS: [Layer; 8] = [
+const LAYERS: [Layer; 9] = [
     Layer::Console,
     Layer::Sheens,
     Layer::Glyphs,
@@ -67,6 +68,7 @@ const LAYERS: [Layer; 8] = [
     Layer::Particles,
     Layer::Tint,
     Layer::Picture,
+    Layer::Ink,
 ];
 /// In the order the pipelines are made, which counts ([`Pipelines::new`]).
 const LIGHTS: [LightMode; 3] = [LightMode::Basic, LightMode::Dynamic, LightMode::Flat];
@@ -393,6 +395,7 @@ struct Recipe<'a> {
     constants: &'a [(&'a str, f64)],
     format: TextureFormat,
     blend: Option<wgpu::BlendState>,
+    write_mask: wgpu::ColorWrites,
     count: u32,
 }
 
@@ -416,6 +419,7 @@ impl<'a> Recipe<'a> {
             constants: &[],
             format,
             blend: None,
+            write_mask: wgpu::ColorWrites::ALL,
             count: 1,
         }
     }
@@ -448,6 +452,7 @@ impl<'a> Recipe<'a> {
             constants,
             format,
             blend,
+            write_mask,
             count,
         } = self;
         let options = || wgpu::PipelineCompilationOptions {
@@ -487,7 +492,7 @@ impl<'a> Recipe<'a> {
                 targets: &[Some(wgpu::ColorTargetState {
                     format,
                     blend,
-                    write_mask: wgpu::ColorWrites::ALL,
+                    write_mask,
                 })],
             }),
             multiview_mask: None,
@@ -721,7 +726,7 @@ impl Pipelines {
                 let shiny = instances(8, &SHINY_ATTRIBUTES);
                 console("highlights").quads(["sheen_vertex", "sheen_fragment"], Some(shiny))
             }
-            Layer::Glyphs => cover("free glyphs", &self.glyphs_layout, &m.glyphs)
+            Layer::Glyphs | Layer::Ink => cover("free glyphs", &self.glyphs_layout, &m.glyphs)
                 .quads(quads, Some(instances(GLYPH_INSTANCE, &GLYPH_ATTRIBUTES))),
             Layer::Halos => glow("glow halos", "halo"),
             Layer::Glints => glow("glow glints", "glints"),
@@ -738,11 +743,22 @@ impl Pipelines {
             LightMode::Basic => &[],
             LightMode::Dynamic => &[("REAL_LIGHTS", 1.0)],
         };
-        let recipe = Recipe {
+        let mut recipe = Recipe {
             constants,
             count: self.samples,
             ..recipe.over()
         };
+        // The scene's alpha is the glyphs' ink, for a kept picture: the map's, and in a frame that
+        // is kept the free glyphs' over it. Nothing else adds to it.
+        let inked = [constants, &[("INK_ALPHA", 1.0)]].concat();
+        match layer {
+            Layer::Console if hdr => (recipe.constants, recipe.blend) = (&inked, None),
+            Layer::Console => {}
+            Layer::Ink => {
+                (recipe.constants, recipe.write_mask) = (&inked, wgpu::ColorWrites::ALPHA);
+            }
+            _ => recipe.write_mask = wgpu::ColorWrites::COLOR,
+        }
         recipe.build(&self.device, &self.frame_layout)
     }
 
@@ -783,9 +799,9 @@ mod tests {
         };
         assert_eq!(built(&renderer), 0);
         // Into each of the two targets: the console in the three lights, the highlights, the free
-        // glyphs, and the particles in two, and the halos, the glints, the tint, and the kept
-        // picture in one.
-        let all = 2 * (3 + 3 * 2 + 4);
+        // glyphs, and the particles in two, and the halos, the glints, the tint, the kept
+        // picture, and the ink in one.
+        let all = 2 * (3 + 3 * 2 + 5);
         renderer.take(&mut frame());
         drawn(&gpu, &mut renderer, [16; 2]);
         let first = built(&renderer);

@@ -464,6 +464,9 @@ fn morphed(in: VertexOutput, crisp: bool, pixel: f32) -> f32 {
     return mix(ink(end, crisp, in.local), shape, smoothstep(0.0, MORPH_SETTLE, min(t, 1.0 - t)));
 }
 
+// Only the ink, into the scene's alpha, for a kept picture (`picture.wgsl`): not the outline.
+override INK_ALPHA: bool = false;
+
 @fragment
 fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Derivatives are taken before any branch: the pixels of the cell one framebuffer pixel
@@ -496,6 +499,9 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if in.sheen.w > 0.0 && coverage > 0.0 {
         let amount = sheen_amount(in.local, array(in.spots0, in.spots1), SHEEN_SPOTS, in.sheen.w, in.tilt.yz);
         color = sheen_lit(color, in.sheen.rgb, amount.x);
+    }
+    if INK_ALPHA {
+        return vec4(0.0, 0.0, 0.0, in.color.a * coverage);
     }
     // On snow, a dark outline round the ink (from the distance field), the ink over it.
     var alpha = coverage;
