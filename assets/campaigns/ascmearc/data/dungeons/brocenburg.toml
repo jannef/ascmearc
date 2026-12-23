@@ -11,7 +11,8 @@ arrival = "Goblin marks on the old fort's stones, and a soldier's boot-prints am
 depth = 4
 
 [dungeon.level]
-generator = { kind = "rooms" }
+# Cellars laid out by masons: plain boxes in even order.
+generator = { kind = "voronoi", shapes = { rectangle = 1 }, sizes = [[3, [5, 9], [3, 5]], [1, [10, 15], [5, 7]]], fill = 75, even = 6, bend = 8 }
 size = [80, 21]
 traps = ["arrow", "spear", "alarm"]
 secret_doors = [0, 1]

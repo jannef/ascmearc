@@ -1,9 +1,8 @@
-//! The martial talents: the warrior's, berserker's, and ascetic's class actives
-//! and what changes them: Rage, War cry, Charge, and the ascetic's strikes and steps. [`MartialEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
-//! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
-//! [`MartialMods::add`] here, its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one
-//! read.
+//! The martial talents: the warrior's, berserker's, and ascetic's class actives and what changes
+//! them: Rage, War cry, Charge, and the ascetic's strikes and steps. [`MartialEffect`] is the data
+//! (a talent's `[[effect]]`), [`MartialMods`] the sum every rule reads (`TalentMods::martial`). A
+//! new effect of the area is a variant here, its field and its arm in [`MartialMods::add`] here,
+//! its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one read.
 
 use crate::content::{Content, Ref, ResourceCost, ResourceDef, ResourceId, StatusDef, StatusId};
 use serde::Deserialize;
@@ -98,28 +97,6 @@ pub enum MartialEffect {
         resource: Ref<ResourceDef>,
         cost: u16,
     },
-}
-
-impl MartialEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`MartialEffect`]).
-    pub const KINDS: [&'static str; 15] = [
-        "blind_fury",
-        "catch_missiles",
-        "charge",
-        "flurry_cost",
-        "quivering_palm",
-        "rage",
-        "rage_unbidden",
-        "roundhouse",
-        "stillness",
-        "stunning_strike",
-        "trample",
-        "unstoppable",
-        "war_cry",
-        "whirling_charge",
-        "wind_step",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

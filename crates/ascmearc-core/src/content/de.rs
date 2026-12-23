@@ -41,6 +41,30 @@ impl<T> OneOrMany<T> {
     }
 }
 
+/// Every `kind` the enum `E` (`#[serde(tag = "kind")]`) reads, as serde's derive lists them for its
+/// "unknown variant" error: `E` is read with a kind none has, and the error keeps the list.
+pub(crate) fn kinds<E: serde::de::DeserializeOwned>() -> &'static [&'static str] {
+    #[derive(Debug)]
+    struct Expected(&'static [&'static str]);
+    impl std::fmt::Display for Expected {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "expected {:?}", self.0)
+        }
+    }
+    impl std::error::Error for Expected {}
+    impl serde::de::Error for Expected {
+        fn custom<T: std::fmt::Display>(_: T) -> Self {
+            Expected(&[])
+        }
+        fn unknown_variant(_: &str, expected: &'static [&'static str]) -> Self {
+            Expected(expected)
+        }
+    }
+    let nothing = std::iter::once(("kind", ""));
+    let read = E::deserialize(serde::de::value::MapDeserializer::new(nothing));
+    read.err().map_or(&[], |Expected(kinds)| kinds)
+}
+
 pub(crate) fn yes() -> bool {
     true
 }

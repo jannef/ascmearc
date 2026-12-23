@@ -1,9 +1,9 @@
-//! The offence talents: what a talent does to the holder's attacks: damage, criticals,
-//! weapon skills and their actives, free blows, kicks, and foes it is sworn against.
-//! [`OffenceEffect`] is the data (a talent's `[[effect]]` of one of [`OffenceEffect::KINDS`]),
-//! [`OffenceMods`] the sum every rule reads (`TalentMods::offence`). A new effect of the area is a
-//! variant here, its field and its arm in [`OffenceMods::add`] here, its wiki text in
-//! `xtask/src/wiki/talents/offence.rs`, and its one read.
+//! The offence talents: what a talent does to the holder's attacks: damage, criticals, weapon
+//! skills and their actives, free blows, kicks, and foes it is sworn against. [`OffenceEffect`] is
+//! the data (a talent's `[[effect]]`), [`OffenceMods`] the sum every rule reads
+//! (`TalentMods::offence`). A new effect of the area is a variant here, its field and its arm in
+//! [`OffenceMods::add`] here, its wiki text in `xtask/src/wiki/talents/offence.rs`, and its one
+//! read.
 
 use crate::action::AttackKind;
 use crate::content::{
@@ -200,43 +200,6 @@ impl WayAttacks {
             Self::Spell => kind == AttackKind::Spell,
         }
     }
-}
-
-impl OffenceEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`OffenceEffect`]).
-    pub const KINDS: [&'static str; 30] = [
-        "ability_value",
-        "attack_price_percent",
-        "best_skill_threat",
-        "brace",
-        "critical_confirm",
-        "critical_penetration",
-        "critical_status",
-        "ferocity",
-        "free_blow",
-        "grip",
-        "kick_back",
-        "kick_die",
-        "launcher_range",
-        "melee_damage",
-        "off_hand_damage",
-        "penetration",
-        "reroll_fumble",
-        "status_damage",
-        "streak",
-        "sworn_foe",
-        "sworn_foes",
-        "threat",
-        "throw_range",
-        "two_handed_price",
-        "unarmed_die",
-        "unarmed_on_hit",
-        "way",
-        "weapon",
-        "weapon_energy_percent",
-        "weapon_stamina",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

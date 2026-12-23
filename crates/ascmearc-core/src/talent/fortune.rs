@@ -1,9 +1,9 @@
-//! The fortune talents: what a talent does to the holder's wealth and standing: the
-//! stipend, investments, quest gold, prices, gems, loot, what is handed down, and who trusts it.
-//! [`FortuneEffect`] is the data (a talent's `[[effect]]` of one of [`FortuneEffect::KINDS`]),
-//! [`FortuneMods`] the sum every rule reads (`TalentMods::fortune`). A new effect of the area is a
-//! variant here, its field and its arm in [`FortuneMods::add`] here, its wiki text in
-//! `xtask/src/wiki/talents/fortune.rs`, and its one read.
+//! The fortune talents: what a talent does to the holder's wealth and standing: the stipend,
+//! investments, quest gold, prices, gems, loot, what is handed down, and who trusts it.
+//! [`FortuneEffect`] is the data (a talent's `[[effect]]`), [`FortuneMods`] the sum every rule
+//! reads (`TalentMods::fortune`). A new effect of the area is a variant here, its field and its arm
+//! in [`FortuneMods::add`] here, its wiki text in `xtask/src/wiki/talents/fortune.rs`, and its one
+//! read.
 
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -69,27 +69,6 @@ pub enum FortuneEffect {
     },
     /// No one makes way for it (Trusted by none), whatever else would have them.
     Distrusted,
-}
-
-impl FortuneEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`FortuneEffect`]).
-    pub const KINDS: [&'static str; 14] = [
-        "distrusted",
-        "favour_percent",
-        "gem_find_percent",
-        "gem_worth",
-        "heirloom",
-        "identify_carried",
-        "invest",
-        "loot_magic_percent",
-        "patron",
-        "quest_gold_percent",
-        "starting_gems",
-        "starting_gold",
-        "stipend",
-        "stipend_more",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

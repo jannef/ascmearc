@@ -9,7 +9,8 @@ name = "Grundlēas"
 arrival = "Words are cut over the stair: no stair goes twice to one place."
 
 [dungeon.level]
-generator = { kind = "rooms" }
+# Rooms of every shape and size, as if from many places.
+generator = { kind = "voronoi", shapes = { rectangle = 4, oval = 2, circle = 2, octagon = 2, cross = 2 }, sizes = [[1, [3, 5], [3, 5]], [2, [5, 11], [4, 7]], [1, [12, 18], [6, 9]]], fill = 80 }
 size = [80, 21]
 traps = ["arrow", "spear", "pit", "alarm"]
 secret_doors = [1, 2]

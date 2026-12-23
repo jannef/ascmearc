@@ -1,9 +1,8 @@
-//! The delving talents: what a talent does to the holder in the dungeon: searching, traps,
-//! spawns, chests and mimics, special rooms, doors, and digging. [`DelvingEffect`] is the data (a
-//! talent's `[[effect]]` of one of [`DelvingEffect::KINDS`]), [`DelvingMods`] the sum every rule
-//! reads (`TalentMods::delving`). A new effect of the area is a variant here, its field and its arm
-//! in [`DelvingMods::add`] here, its wiki text in `xtask/src/wiki/talents/delving.rs`, and its one
-//! read.
+//! The delving talents: what a talent does to the holder in the dungeon: searching, traps, spawns,
+//! chests and mimics, special rooms, doors, and digging. [`DelvingEffect`] is the data (a talent's
+//! `[[effect]]`), [`DelvingMods`] the sum every rule reads (`TalentMods::delving`). A new effect of
+//! the area is a variant here, its field and its arm in [`DelvingMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/delving.rs`, and its one read.
 
 use serde::Deserialize;
 
@@ -55,31 +54,6 @@ pub enum DelvingEffect {
     PitProof,
     /// It can disarm traps (the Disarm ability) without Disable device.
     Disarm,
-}
-
-impl DelvingEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`DelvingEffect`]).
-    pub const KINDS: [&'static str; 18] = [
-        "chest_wise",
-        "dig_percent",
-        "disarm",
-        "door_kick",
-        "kick_noise_percent",
-        "notice_hidden",
-        "pit_proof",
-        "search",
-        "search_reach",
-        "searching",
-        "sees_mimics",
-        "slick",
-        "smash_destroy_percent",
-        "spawn_every_percent",
-        "stone_find",
-        "stone_sense",
-        "sure_step",
-        "trap_damage_percent",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

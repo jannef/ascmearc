@@ -6,8 +6,11 @@
 //! 1. The ordinary rooms are joined first, each time by the cheapest corridor between two parts
 //!    still apart, among rooms whose regions meet (or meet the same hand-made room: the way goes
 //!    round it).
-//! 2. Then each hand-made room hangs on the cheapest side of one of them. No way leads through one,
-//!    as what stands in it (a lock, a secret door) may shut it.
+//! 2. Then each hand-made room hangs on the cheapest side of one of them, and each other side of it
+//!    with a doorway on the cheapest it faces, so no corridor turns back round it to reach that
+//!    door. No room is reached only through one, as what stands in it (a lock, a secret door) may
+//!    shut it. The `>`'s room of a floor with seals hangs by one side: every other room is then
+//!    before the gates, with room for their stones.
 
 use super::regions::NOBODY;
 use crate::geom::{Dir, Pos};
@@ -40,10 +43,23 @@ struct Pair {
 }
 
 /// What the graph is made from: for each room the cells before its doorways, each with the way
-/// out, and how many of the rooms, the first ones, are hand-made.
+/// out, how many of the rooms, the first ones, are hand-made, and an ordinary one that no
+/// other is reached through either.
 pub(super) struct Rooms<'a> {
     pub fronts: &'a [Vec<(Pos, Dir)>],
     pub boxes: usize,
+    pub last: Option<usize>,
+}
+
+impl Rooms<'_> {
+    /// The rooms no other is reached through.
+    fn hung(&self) -> impl Iterator<Item = usize> {
+        (0..self.boxes).chain(self.last)
+    }
+
+    fn is_hung(&self, room: usize) -> bool {
+        self.hung().any(|r| r == room)
+    }
 }
 
 /// The corridors that join all the rooms, in the order they are dug, each as the two rooms and the
@@ -54,34 +70,45 @@ pub(super) fn plan(rooms: &Rooms, owner: &Grid<u16>, bend: u32) -> Option<Vec<[(
         sides: sides(rooms.fronts),
         links: Vec::new(),
     };
-    let pairs = pairs(&graph.sides, &neighbours(owner, rooms.boxes), bend);
+    let pairs = pairs(&graph.sides, &neighbours(owner, rooms), bend);
     // The part of the floor each room is joined to.
     let mut part: Vec<usize> = (0..n).collect();
-    for _ in rooms.boxes + 1..n {
+    for _ in rooms.hung().count() + 1..n {
         let apart = pairs.iter().filter(|p| {
             let [a, b] = graph.rooms(p);
-            a >= rooms.boxes && b >= rooms.boxes && part[a] != part[b]
+            !rooms.is_hung(a) && !rooms.is_hung(b) && part[a] != part[b]
         });
         let next = *apart.min_by_key(|p| graph.price(p))?;
         let [a, b] = graph.rooms(&next).map(|r| part[r]);
         part.iter_mut().filter(|p| **p == b).for_each(|p| *p = a);
         graph.join(next);
     }
-    for made in 0..rooms.boxes {
-        let its = pairs.iter().filter(|p| {
-            let [a, b] = graph.rooms(p);
-            a == made && b >= rooms.boxes
-        });
-        let next = *its.min_by_key(|p| graph.price(p))?;
-        graph.join(next);
+    for hung in rooms.hung() {
+        let its: Vec<Pair> = (pairs.iter().copied())
+            .filter(|p| {
+                let ends = graph.rooms(p);
+                ends.contains(&hung) && ends.iter().filter(|r| rooms.is_hung(**r)).count() == 1
+            })
+            .collect();
+        let first = *its.iter().min_by_key(|p| graph.price(p))?;
+        graph.join(first);
+        for side in (0..graph.sides.len()).filter(|_| hung < rooms.boxes) {
+            if graph.sides[side].room == hung && !first.ends.contains(&side) {
+                let faced = |p: &&Pair| p.ends.contains(&side) && p.cost < AWAY;
+                let next = its.iter().filter(faced).min_by_key(|p| graph.price(p));
+                if let Some(next) = next.copied() {
+                    graph.join(next);
+                }
+            }
+        }
     }
     let end = |i: usize| (graph.sides[i].room, graph.sides[i].dir);
     Some(graph.links.iter().map(|l| l.ends.map(end)).collect())
 }
 
-/// The rooms whose regions meet, lower index first; and as no way leads through a hand-made room,
-/// every two that meet the same one.
-fn neighbours(owner: &Grid<u16>, boxes: usize) -> BTreeSet<(usize, usize)> {
+/// The rooms whose regions meet, lower index first; and every two that meet the same one of
+/// [`Rooms::hung`].
+fn neighbours(owner: &Grid<u16>, rooms: &Rooms) -> BTreeSet<(usize, usize)> {
     let mut meet = BTreeSet::new();
     for (p, &a) in owner.iter() {
         for q in [p.step(Dir::E), p.step(Dir::S)] {
@@ -91,10 +118,10 @@ fn neighbours(owner: &Grid<u16>, boxes: usize) -> BTreeSet<(usize, usize)> {
             }
         }
     }
-    for made in 0..boxes {
+    for hung in rooms.hung() {
         let round: Vec<usize> = (meet.iter())
-            .filter(|(a, b)| *a == made || *b == made)
-            .map(|(a, b)| if *a == made { *b } else { *a })
+            .filter(|(a, b)| *a == hung || *b == hung)
+            .map(|(a, b)| if *a == hung { *b } else { *a })
             .collect();
         for (i, a) in round.iter().enumerate() {
             meet.extend(round[i + 1..].iter().map(|b| (*a.min(b), *a.max(b))));
