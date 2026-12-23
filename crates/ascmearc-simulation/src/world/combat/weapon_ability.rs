@@ -72,7 +72,7 @@ impl Written {
             }
         }
         for (slot, item) in actor.equipment().items() {
-            if let Some(unique) = actor.inventory.get(item).and_then(|s| s.unique(content)) {
+            if let Some(unique) = actor.unique_at(item, content) {
                 let held = if content.slot(slot).hand { 256 } else { 0 };
                 add(3 + held + u16::from(slot.0), &unique.powers);
             }

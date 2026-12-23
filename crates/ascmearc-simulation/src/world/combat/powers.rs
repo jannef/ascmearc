@@ -145,7 +145,7 @@ impl Actor {
         // The powers of the uniques it wears and wields, by slot, with their pack positions.
         let worn = || {
             (self.equipment().items())
-                .filter_map(|(_, item)| Some((item, self.inventory.get(item)?.power(content)?)))
+                .filter_map(|(_, item)| Some((item, self.power_at(item, content)?)))
         };
         let creature = content.creature(self.creature);
         // Negate costs nothing, so it is asked before the catch.

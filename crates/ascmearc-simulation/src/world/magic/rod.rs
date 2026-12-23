@@ -91,6 +91,9 @@ impl World {
         let Some(rod) = content.object(stack.object).rod else {
             return Spent::Nothing;
         };
+        if let Some(dead) = self.dead_in_hand(item) {
+            return self.refuse(dead);
+        }
         if !self.can_loose_here() {
             return Spent::Nothing;
         }

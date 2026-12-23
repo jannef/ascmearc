@@ -2,7 +2,7 @@
 
 pub(in crate::world) mod ally;
 pub(in crate::world) mod beast_friend;
-mod bond;
+pub(in crate::world) mod bond;
 mod charm;
 pub(in crate::world) mod collar;
 pub(in crate::world) mod companion;

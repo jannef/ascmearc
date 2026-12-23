@@ -396,6 +396,8 @@ pub enum Unavailable {
     /// What the body the actor has in a form refuses (a bear casts nothing,
     /// `World::why_not_in_body`): that body's type.
     InBody(crate::content::CreatureId),
+    /// Magic, to a hole in the world (`world/magic/hole.rs`).
+    NoMagic,
 }
 
 impl Unavailable {
@@ -408,6 +410,7 @@ impl Unavailable {
             Unavailable::NotYet => msg::ability::NOT_YET.into(),
             Unavailable::NoUnknownScroll => msg::ability::NO_UNKNOWN_SCROLL.into(),
             Unavailable::NoMana => msg::ability::NO_MANA.into(),
+            Unavailable::NoMagic => msg::ability::NO_MAGIC.into(),
             Unavailable::NoFreeHand => msg::ability::NO_FREE_HAND.into(),
             Unavailable::NotHere => msg::ability::NOT_HERE.into(),
             Unavailable::Untrained(skill) => {
@@ -470,6 +473,7 @@ impl Unavailable {
             Unavailable::NotYet => "not_yet".into(),
             Unavailable::NoUnknownScroll => "no_unknown_scroll".into(),
             Unavailable::NoMana => "no_mana".into(),
+            Unavailable::NoMagic => "no_magic".into(),
             Unavailable::NoFreeHand => "no_free_hand".into(),
             Unavailable::NotHere => "not_here".into(),
             Unavailable::Untrained(skill) => {
@@ -1273,6 +1277,11 @@ impl Ability {
     /// Why `actor` cannot use it now; `None` when it can. Its own reasons come first, then a
     /// status of the actor's that blocks the kind of action it costs ([`Unavailable::While`]).
     pub(crate) fn unavailable(self, actor: &Actor, content: &Content) -> Option<Unavailable> {
+        // A prayer is priced as a cast, but is none.
+        let kind = self.cost().filter(|_| self != Ability::Pray);
+        if kind.is_some_and(|kind| actor.hole_refuses(content, kind)) {
+            return Some(Unavailable::NoMagic);
+        }
         let own = match self {
             Ability::Class(active) => {
                 (class_cooldown(actor, content, active).map(Unavailable::While))

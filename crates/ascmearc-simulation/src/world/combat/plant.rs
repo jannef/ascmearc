@@ -35,11 +35,10 @@ impl Actor {
     /// The Protection each planted turn adds, if a unique item it wears has the Plant power or
     /// the stance it fights in plants (both add).
     fn plant_power(&self, content: &Content) -> Option<u8> {
-        let worn = (crate::magic::worn_powers(&self.inventory, self.equipment(), content))
-            .find_map(|p| match p {
-                Power::Plant { per_turn } => Some(*per_turn),
-                _ => None,
-            });
+        let worn = (self.worn_powers(content)).find_map(|p| match p {
+            Power::Plant { per_turn } => Some(*per_turn),
+            _ => None,
+        });
         let stance = content.stances().get(self.fought_as(content)).plant;
         match (worn, stance) {
             (None, 0) => None,

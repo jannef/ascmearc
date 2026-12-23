@@ -105,6 +105,9 @@ message = { text = "Valo virtaa sinuun, kunnes soit kuin lasi. Mihin isketkin, s
 [dead_altar.outcome.gold_touched]
 message = { text = "Jokin painaa kolikon kumpaankin kämmeneesi ja sulkee sormesi niiden ympärille. Kaikki, minkä tapat, maksaa sinulle eikä jätä muuta jälkeensä.", of = "4b8800" }
 
+[dead_altar.outcome.hole_in_the_world]
+message = { text = "Kiven alla oleva pimeys juo sinusta taian viimeistä pisaraa myöten, ja tyhjäksi jäänyt paikka pysyy tyhjänä. Yksikään loitsu ei enää vastaa sinulle, eikä yksikään enää löydä sinua.", of = "8d047a" }
+
 [dead_altar.outcome.inside_out]
 message = { text = "Ihosi kihelmöi ja kääntyy. Se, mikä parantaa muita, repii sinua, ja se, mikä heitä myrkyttää, tekee sinut eheäksi.", of = "7f4340" }
 

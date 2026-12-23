@@ -98,8 +98,10 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         }
     };
     let mut w = world("ascetic");
-    for (_, talent) in CONTENT.talents().iter() {
-        w.player_mut().take_talent(&CONTENT, &talent.id, None);
+    // Every talent but the bargain to which a unique's power is dead (`world/magic/hole.rs`).
+    let talents = CONTENT.talents().iter().map(|(_, t)| &t.id);
+    for id in talents.filter(|id| *id != "hole_in_the_world") {
+        w.player_mut().take_talent(&CONTENT, id, None);
     }
     for (skill, _) in CONTENT.weapon_skills().ids() {
         w.player_mut().weapon_skills.raise_to(skill, 100);
@@ -273,6 +275,15 @@ fn powers_of_the_data_act_by_their_source_however_the_gear_was_put_on() {
         };
         let order = ["kobold", "d", "c", "b", "a"].map(|id| of(id).expect(id));
         assert_eq!(order, [0, 1, 2, 3, 4], "{listed:#?}");
+        // To a hole in the world what it wears is dead, and its own is not.
+        w.player_mut()
+            .take_talent(&content, "hole_in_the_world", None);
+        let left = format!(
+            "{:?}",
+            asked(&w, Moments::on(Trigger::Hit), AttackKind::Melee)
+        );
+        let left = ["kobold", "d", "c", "b", "a"].map(|id| left.contains(&format!("\"{id}.x\"")));
+        assert_eq!(left, [true, true, false, false, false]);
     }
 }
 
