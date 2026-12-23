@@ -47,13 +47,8 @@ impl Roar {
 }
 
 impl CombatPower for Roar {
-    fn when(&self) -> Moments {
-        Moments::on(Trigger::Kill)
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::on(Trigger::Kill);
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         let me = world.state.actors.get(&on.owner);

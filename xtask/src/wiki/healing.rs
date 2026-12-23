@@ -5,7 +5,8 @@ use super::util::{Term, anchored, capital, link, percent_of, signed, stat_link, 
 use super::util::{stat_name, time_words, word};
 use ascmearc_simulation::check;
 use ascmearc_simulation::content::{
-    Affliction, Content, DiseaseDef, DiseaseId, PrayerUse, StatusDef, StatusId, TalentEffect, Trait,
+    Affliction, Content, DiseaseDef, DiseaseId, PowerDef, PowerDoes, PrayerUse, StatusDef,
+    StatusId, TalentEffect, Trait, WeaponDoes,
 };
 use ascmearc_simulation::dice::Dice;
 use ascmearc_simulation::hunger::Hunger;
@@ -244,8 +245,10 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
     causes.extend(
         (content.weapon_abilities().iter())
             .filter(|a| {
-                matches!(a.effect, ascmearc_simulation::content::WeaponDoes::Status { status: s, .. }
-                    if usize::from(s.0) == status)
+                matches!(a.effect, WeaponDoes::Power(PowerDef {
+                    effect: PowerDoes::Status { status: s, .. },
+                    ..
+                }) if usize::from(s.0) == status)
             })
             .map(|a| format!("{} (a weapon ability)", a.name)),
     );

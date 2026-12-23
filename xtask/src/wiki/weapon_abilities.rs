@@ -7,8 +7,8 @@
 use super::util::{Term, anchored, link, table_text};
 use super::weapon_skills::is_caster_style;
 use ascmearc_simulation::content::{
-    ActiveAim, Content, ExtraDice, FreeBlowKind, On, Role, WeaponAbility, WeaponDoes,
-    WeaponSkillId, WeaponSkillTable,
+    ActiveAim, Content, ExtraDice, FreeBlowKind, On, PowerDef, PowerDoes, Role, Trigger,
+    WeaponAbility, WeaponDoes, WeaponSkillId, WeaponSkillTable,
 };
 use std::fmt::Write as _;
 
@@ -98,11 +98,12 @@ pub(super) fn table(content: &Content, taught: Taught) -> String {
             );
             continue;
         }
-        let fires = if a.triggers.is_empty() {
-            switch_trigger(a.effect)
-        } else {
-            let when: Vec<&str> = a.triggers.iter().map(|t| t.describe()).collect();
-            when.join("; or ")
+        let fires = match a.effect {
+            WeaponDoes::Power(p) => {
+                let when: Vec<&str> = p.when.iter().map(|t| t.describe()).collect();
+                when.join("; or ")
+            }
+            switch => switch_trigger(switch),
         };
         let _ = writeln!(
             out,
@@ -134,9 +135,70 @@ fn switch_trigger(effect: WeaponDoes) -> String {
     .into()
 }
 
+/// What a power of the data does, exactly.
+fn power_does(content: &Content, p: &PowerDef) -> String {
+    let defending = p.when.iter().any(Trigger::defending);
+    match p.effect {
+        PowerDoes::Status {
+            status,
+            severity,
+            turns,
+            on,
+        } => {
+            let name = &content.status(status).name;
+            let whom = match on {
+                On::Target if defending => "your attacker",
+                On::Target => "the one you struck",
+                On::Own => "you",
+            };
+            let degrees = match turns {
+                Some(dice) => format!("{dice} degrees (one roll)"),
+                None if severity == 1 => "1 degree".into(),
+                None => format!("{severity} degrees"),
+            };
+            format!("{name} on {whom}, {degrees}")
+        }
+        PowerDoes::ExtraDamage { dice, kind } => {
+            let dice = match dice {
+                ExtraDice::MainHand => "the main hand's damage dice".to_string(),
+                ExtraDice::OffHand => "the off hand's damage dice".to_string(),
+                ExtraDice::Fixed(d) => d.to_string(),
+            };
+            let kind = kind.map_or_else(
+                || "of the blow's kind".to_string(),
+                |k| format!("of {}", content.damage_type(k).name.to_lowercase()),
+            );
+            format!(
+                "{dice} rolled once more (no bonus) on the target, {kind}: resistances count, \
+                 Protection does not"
+            )
+        }
+        PowerDoes::FreeShot {} => {
+            "a free shot with your missile weapon and the ammunition you have \
+                                 ready, else a free throw of what you have ready to throw; nothing \
+                                 without"
+                .into()
+        }
+        PowerDoes::ReflectSpell { per_turn } => {
+            let times = if per_turn == 1 {
+                "once".to_string()
+            } else {
+                format!("{per_turn} times")
+            };
+            format!(
+                "the spell is cast back at its caster from your cell, as they cast it (their \
+                 ladders, cap, and to-hit), rolling its own attack against their Defence; \
+                 it costs them no more mana and you nothing; at most {times} a turn of yours, and \
+                 a spell turned back is never turned back again. Bursts, cones, lines, and hexes \
+                 roll no attack and are never turned back, nor a spell that missed you by your \
+                 Parry or Dexterity"
+            )
+        }
+    }
+}
+
 /// What ability `a`'s effect does, exactly.
 fn does(content: &Content, a: &WeaponAbility) -> String {
-    let defending = a.triggers.iter().any(|t| t.defending());
     match a.effect {
         WeaponDoes::FreeBlow(kind) => {
             let flurry = format!(
@@ -159,63 +221,11 @@ fn does(content: &Content, a: &WeaponAbility) -> String {
             };
             format!("{what}; a free blow brings none of its own")
         }
-        WeaponDoes::Status {
-            status,
-            severity,
-            turns,
-            on,
-        } => {
-            let name = &content.status(status).name;
-            let whom = match on {
-                On::Target if defending => "your attacker",
-                On::Target => "the one you struck",
-                On::Own => "you",
-            };
-            let degrees = match turns {
-                Some(dice) => format!("{dice} degrees (one roll)"),
-                None if severity == 1 => "1 degree".into(),
-                None => format!("{severity} degrees"),
-            };
-            format!("{name} on {whom}, {degrees}")
-        }
-        WeaponDoes::ExtraDamage { dice, kind } => {
-            let dice = match dice {
-                ExtraDice::MainHand => "the main hand's damage dice".to_string(),
-                ExtraDice::OffHand => "the off hand's damage dice".to_string(),
-                ExtraDice::Fixed(d) => d.to_string(),
-            };
-            let kind = kind.map_or_else(
-                || "of the blow's kind".to_string(),
-                |k| format!("of {}", content.damage_type(k).name.to_lowercase()),
-            );
-            format!(
-                "{dice} rolled once more (no bonus) on the target, {kind}: resistances count, \
-                 Protection does not"
-            )
-        }
-        WeaponDoes::FreeShot => "a free shot with your missile weapon and the ammunition you have \
-                                 ready, else a free throw of what you have ready to throw; nothing \
-                                 without"
-            .into(),
+        WeaponDoes::Power(p) => power_does(content, &p),
         WeaponDoes::ParryMissiles => {
             "your Parry counts against shots and throws too (without it, Parry counts against \
              blows only)"
                 .into()
-        }
-        WeaponDoes::ReflectSpell { per_turn } => {
-            let times = if per_turn == 1 {
-                "once".to_string()
-            } else {
-                format!("{per_turn} times")
-            };
-            format!(
-                "the spell is cast back at its caster from your cell, as they cast it (their \
-                 ladders, cap, and to-hit), rolling its own attack against their Defence; \
-                 it costs them no more mana and you nothing; at most {times} a turn of yours, and \
-                 a spell turned back is never turned back again. Bursts, cones, lines, and hexes \
-                 roll no attack and are never turned back, nor a spell that missed you by your \
-                 Parry or Dexterity"
-            )
         }
         WeaponDoes::ReachBlow { reach } => format!(
             "a blow at the first foe within {reach} cells along the direction, every cell before \

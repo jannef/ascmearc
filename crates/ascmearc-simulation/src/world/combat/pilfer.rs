@@ -45,13 +45,8 @@ impl Pickpocket {
 }
 
 impl CombatPower for Pickpocket {
-    fn when(&self) -> Moments {
-        Moments::BEFORE_HARM
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::BEFORE_HARM;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         // The weapon's own works with its blows, a worn one's with its skill's.

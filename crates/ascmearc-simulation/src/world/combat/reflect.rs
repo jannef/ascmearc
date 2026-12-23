@@ -8,7 +8,7 @@
 //!   [`Trigger::SpellBlocked`] for the target, with what it holds (`cast.rs::cast_single`, the
 //!   one place a spell's attack roll is made). A miss by Parry or Dexterity, a fumble, and every
 //!   spell with no attack roll (bursts, cones, lines, hexes asking a check) raise nothing.
-//! - **Effect**: [`WeaponDoes::ReflectSpell`] in [`World::trigger`], the one place triggered
+//! - **Effect**: [`PowerDoes::ReflectSpell`] in [`World::trigger`], the one place triggered
 //!   abilities fire, only marks the reflector ([`World::count_reflection`]) while its `per_turn` cap
 //!   allows; the cast code then casts the spell again ([`World::turn_back`]): from the reflector's
 //!   cell back along the way it came (cells it flew through empty) at its caster, with the
@@ -25,7 +25,7 @@
 //! and dice are drawn as the caster's cast draws them, after the blocked roll.
 //!
 //! [`Trigger::SpellBlocked`]: crate::content::Trigger::SpellBlocked
-//! [`WeaponDoes::ReflectSpell`]: crate::content::WeaponDoes::ReflectSpell
+//! [`PowerDoes::ReflectSpell`]: crate::content::PowerDoes::ReflectSpell
 
 use super::blow::Made;
 use super::fight::creature;
@@ -79,7 +79,7 @@ pub(in crate::world) struct Turned<'s> {
 }
 
 impl World {
-    /// [`crate::content::WeaponDoes::ReflectSpell`] fired for `by`: it turns the spell back if
+    /// [`crate::content::PowerDoes::ReflectSpell`] fired for `by`: it turns the spell back if
     /// it has made fewer than `per_turn` reflections this turn of its own.
     pub(super) fn count_reflection(&mut self, by: ActorId, per_turn: u8) {
         let made = &mut self.reflection.made;

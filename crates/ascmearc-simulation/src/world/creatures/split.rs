@@ -69,9 +69,7 @@ pub(super) fn halves(hp: i32, least: i32) -> Option<(i32, i32)> {
 pub(in crate::world) struct Halves(pub(in crate::world) Splits);
 
 impl CombatPower for Halves {
-    fn when(&self) -> Moments {
-        Moments::WOUND_TAKEN
-    }
+    const WHEN: Moments = Moments::WOUND_TAKEN;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
         let kind = on.blow.and_then(|b| b.kind);

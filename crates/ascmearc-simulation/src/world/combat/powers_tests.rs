@@ -3,18 +3,50 @@
 
 use std::collections::BTreeSet;
 
-use super::powers::{CombatPower, Moments, Ways};
+use super::blow::Made;
+use super::powers::{Listed, Moments, Situation};
+use crate::action::AttackKind;
 use crate::content::Trigger;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Noticed, beside};
+use crate::test_support::{CONTENT, Noticed, at_the_edge, beside, scene, weapon_values};
 use crate::world::classes::class_active_tests::{reach, world};
 use crate::world::*;
 
 /// The name of its type.
-fn name(power: &dyn CombatPower) -> String {
+fn name(power: &dyn Listed) -> String {
     let all = format!("{power:?}");
     let end = all.find(|c: char| !c.is_alphanumeric());
     all[..end.unwrap_or(all.len())].to_owned()
+}
+
+/// Every moment, those of one blow in its order.
+fn moments() -> impl Iterator<Item = Moments> {
+    let own = [
+        Moments::AVERT,
+        Moments::LANDED,
+        Moments::BEFORE_HARM,
+        Moments::WOUND_TAKEN,
+        Moments::WOUND_DEALT,
+        Moments::HARM_DONE,
+        Moments::HARM_TAKEN,
+    ];
+    (Trigger::ALL.into_iter().map(Moments::on)).chain(own)
+}
+
+/// The player, asked for their powers at `moment` of an attack of `kind` made with what they hold.
+fn asked(w: &World, moment: Moments, kind: AttackKind) -> Vec<Box<dyn Listed>> {
+    (w.state.player()).powers(w.content(), &situation(w, moment, kind))
+}
+
+fn situation(w: &World, moment: Moments, kind: AttackKind) -> Situation {
+    let me = w.state.player;
+    Situation {
+        owner: me,
+        moment,
+        other: me,
+        made: Made::handless(kind, w.held_skills(me)),
+        blow: None,
+    }
 }
 
 /// A level-40 ascetic, with Diamond soul's catch.
@@ -46,16 +78,20 @@ const GEAR: [(&str, &str); 5] = [
 
 #[test]
 fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
-    // Every power the content's talents, weapon skills, uniques, creatures, and statuses give. A
-    // weapon ability's moments are its data's.
+    // Every power the content's talents, weapon skills, uniques, creatures, and statuses give. One
+    // of the data states its own.
+    let kinds = [
+        AttackKind::Melee,
+        AttackKind::Ranged,
+        AttackKind::Thrown,
+        AttackKind::Spell,
+    ];
     let mut found = BTreeSet::new();
     let mut note = |w: &World| {
-        for p in w.state.player().powers(&CONTENT) {
-            let when = match name(&*p).as_str() {
-                "Triggered" => Moments::default(),
-                _ => p.when(),
-            };
-            found.insert((name(&*p), format!("{when:?} {:?}", p.how())));
+        for (moment, kind) in moments().flat_map(|m| kinds.map(|k| (m, k))) {
+            let listed = asked(w, moment, kind);
+            let of_code = listed.iter().map(|p| name(&**p)).filter(|n| n != "Written");
+            found.extend(of_code.map(|n| (n, format!("{moment:?} {kind:?}"))));
         }
     };
     let mut w = world("ascetic");
@@ -77,27 +113,27 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         (w.edit_player().effects).add(status, def, 1, None);
     }
     note(&w);
-    let either = Moments::HARM_DONE.and(Moments::HARM_TAKEN);
+    let (any, missile, melee) = (&kinds[..], &kinds[1..3], &kinds[..1]);
     let stated = [
-        ("Negate", Moments::AVERT, Ways::ANY),
-        ("Catch", Moments::AVERT, Ways::MISSILE),
-        ("Ring", Moments::LANDED, Ways::ANY),
-        ("Pain", Moments::LANDED, Ways::ANY),
-        ("Scars", Moments::LANDED, Ways::ANY),
-        ("Triggered", Moments::default(), Ways::ANY),
-        ("Roar", Moments::on(Trigger::Kill), Ways::MELEE),
-        ("Pickpocket", Moments::BEFORE_HARM, Ways::MELEE),
-        ("Retaliation", Moments::WOUND_TAKEN, Ways::MELEE),
-        ("Barbs", Moments::WOUND_TAKEN, Ways::MELEE),
-        ("Halves", Moments::WOUND_TAKEN, Ways::ANY),
-        ("Snatch", Moments::WOUND_DEALT, Ways::MELEE),
-        ("KnockAway", Moments::WOUND_DEALT, Ways::MELEE),
-        ("Corrode", Moments::HARM_DONE, Ways::MELEE),
-        ("Corrode", Moments::HARM_TAKEN, Ways::MELEE),
-        ("Corrode", either, Ways::MELEE),
+        ("Negate", Moments::AVERT, any),
+        ("Catch", Moments::AVERT, missile),
+        ("Ring", Moments::LANDED, any),
+        ("Pain", Moments::LANDED, any),
+        ("Scars", Moments::LANDED, any),
+        ("Roar", Moments::on(Trigger::Kill), melee),
+        ("Pickpocket", Moments::BEFORE_HARM, melee),
+        ("Retaliation", Moments::WOUND_TAKEN, melee),
+        ("Barbs", Moments::WOUND_TAKEN, melee),
+        ("Halves", Moments::WOUND_TAKEN, any),
+        ("Snatch", Moments::WOUND_DEALT, melee),
+        ("KnockAway", Moments::WOUND_DEALT, melee),
+        ("Corrode", Moments::HARM_DONE, melee),
+        ("Corrode", Moments::HARM_TAKEN, melee),
     ];
-    let stated = stated.map(|(name, when, how)| (name.to_owned(), format!("{when:?} {how:?}")));
-    assert_eq!(found, BTreeSet::from(stated));
+    let stated = stated.into_iter().flat_map(|(name, when, how)| {
+        (how.iter()).map(move |kind| (name.to_owned(), format!("{when:?} {kind:?}")))
+    });
+    assert_eq!(found, stated.collect::<BTreeSet<_>>());
 }
 
 #[test]
@@ -106,19 +142,21 @@ fn powers_act_by_kind_then_slot_however_the_gear_was_put_on() {
         let mut w = ascetic();
         wears(&mut w, gear);
         w.edit_player().creature = CONTENT.creature_id("black_pudding").expect("a pudding");
-        let me = w.state.player();
-        // Which unique each pack position is, so two of a kind are told apart.
-        (me.powers(&CONTENT).iter())
-            .filter(|p| name(&***p) != "Triggered")
+        // A shot's too, for the catch. Each worn one is told by its pack position.
+        let shot = asked(&w, Moments::AVERT, AttackKind::Ranged);
+        let struck = moments().flat_map(|m| asked(&w, m, AttackKind::Melee));
+        (shot.into_iter().chain(struck))
+            .filter(|p| name(&**p) != "Written")
             .map(|p| match format!("{p:?}").split_once("item: ") {
                 Some((_, item)) => gear[item[..1].parse::<usize>().expect("an item")]
                     .1
                     .to_owned(),
-                None => name(&**p),
+                None => name(&*p),
             })
             .collect()
     };
-    let order = "Catch Ring Pain Scars snaffle fambles Halves Corrode";
+    // The pudding corrodes after its own hit and after one on it.
+    let order = "Catch Ring Pain Scars snaffle fambles Halves Corrode Corrode";
     let mut gear = GEAR;
     for _ in 0..gear.len() {
         gear.rotate_left(1);
@@ -148,4 +186,54 @@ fn the_same_gear_put_on_in_another_order_gives_the_same_fight() {
     let mut other = GEAR;
     other.reverse();
     assert_eq!(fight(&GEAR), fight(&other));
+}
+
+/// The player of a yard where a value of 10 in bare hands teaches powers at a hit, each `(file, id,
+/// power)`.
+fn taught(powers: &[(&str, &str, &str)]) -> World {
+    let mut yard = scene("####\n#@.#\n####\n");
+    for (file, id, power) in powers {
+        let text = format!(
+            "[[weapon_ability]]\nid = \"{id}\"\nname = \"X\"\ndescription = \"x\"\n\
+             skills = [\"unarmed\"]\nvalue = 10\nkind = \"triggered\"\n\
+             [weapon_ability.power]\nwhen = \"hit\"\n{power}\n"
+        );
+        yard = yard.file(&format!("data/weapon_abilities/{file}.toml"), &text);
+    }
+    let mut w = World::new(yard.content(), "scene", None).expect("world");
+    let me = w.player_id();
+    weapon_values(&mut w, me, &[("unarmed", 10)]);
+    w
+}
+
+const STAGGER: &str = "effect = { kind = \"status\", status = \"staggered\" }";
+
+#[test]
+fn powers_of_the_data_act_by_what_they_do_then_by_name_whatever_their_files() {
+    let harm = "effect = { kind = \"extra_damage\", dice = \"1d6\" }";
+    let powers = [("x_b", STAGGER), ("x_c", STAGGER), ("x_a", harm)];
+    let mut files = ["zz_1", "zz_2", "zz_3"];
+    for _ in 0..files.len() {
+        files.rotate_left(1);
+        let named = |i: usize| (files[i], powers[i].0, powers[i].1);
+        let w = taught(&[named(0), named(1), named(2)]);
+        let listed = asked(&w, Moments::on(Trigger::Hit), AttackKind::Melee);
+        let listed: Vec<String> = listed.iter().map(|p| format!("{p:?}")).collect();
+        assert_eq!(listed.len(), powers.len());
+        for (said, (id, _)) in listed.iter().zip(powers) {
+            assert!(said.contains(id), "{files:?}: {said}");
+        }
+    }
+}
+
+#[test]
+fn a_power_of_the_data_acts_by_its_chance_from_a_stream_of_its_name() {
+    let w = taught(&[("zz_1", "x_a", &format!("chance = 30\n{STAGGER}"))]);
+    let staggers = |w: &mut World| {
+        let on = situation(w, Moments::on(Trigger::Hit), AttackKind::Melee);
+        w.trigger(on, &mut Vec::new());
+        let staggered = w.content().status_id("staggered").expect("staggered");
+        w.state.player().effects.has(staggered)
+    };
+    at_the_edge(&w, "power/x_a/player", 30, staggers, (true, false));
 }

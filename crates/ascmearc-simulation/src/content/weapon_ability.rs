@@ -11,18 +11,16 @@
 //! skills = ["twin_blades"]   # one or more weapon skills or styles
 //! value = 40
 //! kind = "triggered"
-//! trigger = "both_hands_hit" # or a list of triggers
 //! systems = ["weapon_abilities", "styles"]
-//! [weapon_ability.effect]
-//! kind = "extra_damage"
-//! dice = "main_hand"
+//! [weapon_ability.power]
+//! when = "both_hands_hit"
+//! effect = { kind = "extra_damage", dice = "main_hand" }
 //! ```
 //!
 //! An ability names its skills; a skill does not list its abilities. A **triggered** ability
-//! fires by itself on a combat event ([`Trigger`]), instantly and for free, so it has no
-//! `stamina`, `energy`, or `cooldown`; an effect that is a switch ([`WeaponDoes::FreeBlow`],
-//! [`WeaponDoes::ParryMissiles`]) has no `trigger` either: the switch is read where its event
-//! already is. An **active** ability (W3) is used from the abilities menu, aimed as its
+//! is a power (`power.rs`) or a switch ([`WeaponDoes::FreeBlow`], [`WeaponDoes::ParryMissiles`]: an
+//! `effect`, read where its event already is), instant and for free, so it has no `stamina`,
+//! `energy`, or `cooldown`. An **active** ability (W3) is used from the abilities menu, aimed as its
 //! `aim` says, and paid in two things after its own refusals ([`Active`]): its `stamina` points
 //! and its `energy`, a percent (50 to 300) of the price of the action it is, so none is instant.
 //!
@@ -39,7 +37,7 @@
 //! reach = 2
 //! ```
 
-use super::de::OneOrMany;
+use super::power::{PowerDef, PowerSpec};
 use super::table::{Ref, Table};
 use super::{
     ActionKind, Content, ContentError, DamageTypeDef, StatusDef, StatusId, WeaponSkillDef,
@@ -56,113 +54,6 @@ pub const STAMINA: &str = "stamina";
 /// A weapon ability: an index in [`Content::weapon_abilities`], in path order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct WeaponAbilityId(pub u16);
-
-/// The combat events triggered abilities fire on (the design §4.3), each raised at one line that
-/// already marks it (`world/combat/weapon_ability.rs`). Closed: [`Trigger::ALL`] in the wiki's order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub enum Trigger {
-    /// A blow, shot, or throw of the actor's hits (soaked or resisted too: it landed).
-    Hit,
-    /// A critical of the actor's is confirmed.
-    Critical,
-    /// A blow, shot, or throw of the actor's is a big hit (a third of the target's hit points)
-    /// and leaves it alive.
-    BigHit,
-    /// A blow, shot, or throw of the actor's kills.
-    Kill,
-    /// A sneak attack of the actor's hits (`world/combat/ambush.rs`).
-    SneakAttack,
-    /// The actor is hit.
-    Struck,
-    /// A melee attack on the actor missed by its Parry.
-    Parried,
-    /// A melee attack on the actor missed by its Shield.
-    Blocked,
-    /// A melee attack on the actor missed by its Dexterity or Dodge.
-    Dodged,
-    /// A hostile's spell that rolls an attack against the actor's Defence (a bolt, a ray, a
-    /// touch; a wand's too) missed by its Shield.
-    SpellBlocked,
-    /// Both blows of the actor's two-weapon attack hit the same target, which lives.
-    BothHandsHit,
-    /// A hostile steps up beside the actor.
-    Approaches,
-}
-
-impl Trigger {
-    /// Every trigger, in the wiki's order.
-    pub const ALL: [Trigger; 12] = [
-        Trigger::Hit,
-        Trigger::Critical,
-        Trigger::BigHit,
-        Trigger::Kill,
-        Trigger::SneakAttack,
-        Trigger::Struck,
-        Trigger::Parried,
-        Trigger::Blocked,
-        Trigger::Dodged,
-        Trigger::SpellBlocked,
-        Trigger::BothHandsHit,
-        Trigger::Approaches,
-    ];
-
-    /// Its id, as data writes it.
-    pub const fn id(self) -> &'static str {
-        match self {
-            Trigger::Hit => "hit",
-            Trigger::Critical => "critical",
-            Trigger::BigHit => "big_hit",
-            Trigger::Kill => "kill",
-            Trigger::SneakAttack => "sneak_attack",
-            Trigger::Struck => "struck",
-            Trigger::Parried => "parried",
-            Trigger::Blocked => "blocked",
-            Trigger::Dodged => "dodged",
-            Trigger::SpellBlocked => "spell_blocked",
-            Trigger::BothHandsHit => "both_hands_hit",
-            Trigger::Approaches => "approaches",
-        }
-    }
-
-    /// When it fires, in words (the wiki).
-    pub const fn describe(self) -> &'static str {
-        match self {
-            Trigger::Hit => "a blow, shot, throw, or spell attack of yours hits",
-            Trigger::Critical => "a critical of yours is confirmed",
-            Trigger::BigHit => "a hit of yours takes a third of the target's hit points",
-            Trigger::Kill => "a blow, shot, or throw of yours kills",
-            Trigger::SneakAttack => "a sneak attack of yours hits",
-            Trigger::Struck => "you are hit",
-            Trigger::Parried => "a melee attack on you misses by your Parry",
-            Trigger::Blocked => "a melee attack on you misses by your Shield",
-            Trigger::Dodged => "a melee attack on you misses by your Dexterity or Dodge",
-            Trigger::SpellBlocked => "a spell's attack on you misses by your Shield",
-            Trigger::BothHandsHit => "both blows of your two-weapon attack hit, and the foe lives",
-            Trigger::Approaches => "a hostile steps up beside you",
-        }
-    }
-
-    /// Whether the actor it fires for is the one attacked (its skills are what it holds), not
-    /// the attacker (its skills are the attack's).
-    pub const fn defending(self) -> bool {
-        matches!(
-            self,
-            Trigger::Struck
-                | Trigger::Parried
-                | Trigger::Blocked
-                | Trigger::Dodged
-                | Trigger::SpellBlocked
-                | Trigger::Approaches
-        )
-    }
-
-    fn parse(id: &str) -> Result<Self, String> {
-        (Trigger::ALL.into_iter().find(|t| t.id() == id)).ok_or_else(|| {
-            let ids: Vec<&str> = Trigger::ALL.iter().map(|t| t.id()).collect();
-            format!("unknown trigger `{id}` ({})", ids.join(", "))
-        })
-    }
-}
 
 /// The free blow a `free_blow` effect switches on (`FreeBlows` in `world/combat/free_blow.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -196,25 +87,6 @@ impl FreeBlowKind {
             FreeBlowKind::Flurry => "flurry",
         }
     }
-}
-
-/// Whose a `status` effect's status is: the other end of the event (the one struck, or the
-/// attacker of a defending trigger), or the actor's own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum On {
-    Target,
-    Own,
-}
-
-/// The dice an `extra_damage` effect rolls once more.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExtraDice {
-    /// The main hand's weapon's damage dice.
-    MainHand,
-    /// The off hand's weapon's.
-    OffHand,
-    /// These.
-    Fixed(Dice),
 }
 
 /// A set of Defence categories: what an `ignore_defence` effect rolls without.
@@ -265,31 +137,12 @@ pub struct Active {
 /// What a weapon ability does (the design §4.4): a closed list, each on one existing mechanism.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WeaponDoes {
+    /// Fires by itself.
+    Power(PowerDef),
     /// Switches a free blow on for the holder (read by `World::free_blows_of`).
     FreeBlow(FreeBlowKind),
-    /// `status` on the other end or on the actor: `severity` degrees, or degrees drawn from
-    /// `turns` (one draw, as a hold's turns are).
-    Status {
-        status: StatusId,
-        severity: u16,
-        turns: Option<Dice>,
-        on: On,
-    },
-    /// One more roll of `dice` (no bonus, no riders) on the target, after the blow's own damage,
-    /// of the blow's kind of damage (or `kind`), resisted but never soaked.
-    ExtraDamage {
-        dice: ExtraDice,
-        kind: Option<super::DamageTypeId>,
-    },
-    /// A shot (or, with nothing to shoot, a throw) at the one that stepped up beside the actor,
-    /// free, with what it has ready; nothing without.
-    FreeShot,
     /// Switches on Parry against shots and throws for the holder.
     ParryMissiles,
-    /// The blocked spell is cast back at its caster from the actor's cell, as the caster cast
-    /// it, at most `per_turn` times a turn of the actor's; a reflected spell is never reflected
-    /// again (`world/combat/reflect.rs`).
-    ReflectSpell { per_turn: u8 },
     /// (Active) a blow at the first hostile along the direction within `reach` cells, the cells
     /// between empty of actors and passable: Lunge.
     ReachBlow { reach: u8 },
@@ -331,12 +184,9 @@ impl WeaponDoes {
     /// Its kind's id, as data writes it.
     pub const fn kind(&self) -> &'static str {
         match self {
+            WeaponDoes::Power(_) => "power",
             WeaponDoes::FreeBlow(_) => "free_blow",
-            WeaponDoes::Status { .. } => "status",
-            WeaponDoes::ExtraDamage { .. } => "extra_damage",
-            WeaponDoes::FreeShot => "free_shot",
             WeaponDoes::ParryMissiles => "parry_missiles",
-            WeaponDoes::ReflectSpell { .. } => "reflect_spell",
             WeaponDoes::ReachBlow { .. } => "reach_blow",
             WeaponDoes::SureCritical => "sure_critical",
             WeaponDoes::IgnoreDefence { .. } => "ignore_defence",
@@ -366,11 +216,6 @@ impl WeaponDoes {
                 | WeaponDoes::DoubleDice { .. }
         )
     }
-
-    /// Whether it is a switch, read where its own event already is: no trigger of its own.
-    pub const fn is_switch(&self) -> bool {
-        matches!(self, WeaponDoes::FreeBlow(_) | WeaponDoes::ParryMissiles)
-    }
 }
 
 /// A weapon ability (`data/weapon_abilities/`).
@@ -384,8 +229,6 @@ pub struct WeaponAbility {
     pub skills: Vec<WeaponSkillId>,
     /// The value in one of them that teaches it (a step's, 10 to 100).
     pub value: u16,
-    /// What it fires on; empty for a switch.
-    pub triggers: Vec<Trigger>,
     /// The systems it touches (the wiki's): ids of the talent table's systems (the shipped
     /// abilities' are checked against it by a test; a test's own talent table may have others).
     pub systems: Vec<String>,
@@ -412,7 +255,6 @@ struct WeaponAbilitySpec {
     skills: Vec<Ref<WeaponSkillDef>>,
     value: u16,
     kind: String,
-    trigger: Option<OneOrMany<String>>,
     // An active's: refused on a triggered ability.
     aim: Option<String>,
     stamina: Option<u16>,
@@ -420,7 +262,8 @@ struct WeaponAbilitySpec {
     cooldown: Option<Ref<StatusDef>>,
     #[serde(default, deserialize_with = "Ref::<super::SystemDef>::names")]
     systems: Vec<String>,
-    effect: EffectSpec,
+    power: Option<PowerSpec>,
+    effect: Option<EffectSpec>,
 }
 
 #[derive(Deserialize)]
@@ -442,12 +285,8 @@ struct EffectSpec {
     trigger: Option<String>,
     status: Option<Ref<StatusDef>>,
     severity: Option<u16>,
-    turns: Option<Dice>,
-    on: Option<String>,
-    dice: Option<String>,
     #[serde(rename = "damage")]
     damage_kind: Option<Ref<DamageTypeDef>>,
-    per_turn: Option<u8>,
     slam: Option<Dice>,
     shots: Option<u8>,
 }
@@ -488,7 +327,11 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         ("energy", spec.energy.is_some()),
         ("cooldown", spec.cooldown.is_some()),
     ];
-    let effect = effect(spec.effect)?;
+    let effect = match (spec.power, spec.effect) {
+        (Some(power), None) => WeaponDoes::Power(power.resolve(&spec.id)?),
+        (None, Some(does)) => effect(does)?,
+        _ => return Err("an ability has a `power` or an `effect`".into()),
+    };
     let active = match spec.kind.as_str() {
         "triggered" => {
             if let Some((name, _)) = costs.iter().find(|(_, set)| *set) {
@@ -505,9 +348,6 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
             None
         }
         "active" => {
-            if spec.trigger.is_some() {
-                return Err("an active ability has no `trigger`: it is used".into());
-            }
             let cooldown = spec.cooldown.map(Ref::id);
             Some(active(
                 (spec.aim.as_deref(), spec.stamina, spec.energy, cooldown),
@@ -516,29 +356,6 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         }
         other => return Err(format!("unknown kind `{other}` (triggered, active)")),
     };
-    let trigger = spec.trigger.as_ref().map_or(&[][..], OneOrMany::as_slice);
-    let triggers: Vec<Trigger> = trigger
-        .iter()
-        .map(|t| Trigger::parse(t))
-        .collect::<Result<_, _>>()?;
-    match (effect.is_switch(), triggers.is_empty()) {
-        (true, false) => {
-            return Err(format!(
-                "a `{}` effect is a switch: no `trigger`",
-                effect.kind()
-            ));
-        }
-        (false, true) if active.is_none() => {
-            return Err("a triggered ability needs a `trigger`".into());
-        }
-        _ => {}
-    }
-    if effect == WeaponDoes::FreeShot && triggers != [Trigger::Approaches] {
-        return Err("a `free_shot` fires on `approaches`".into());
-    }
-    if matches!(effect, WeaponDoes::ReflectSpell { .. }) && triggers != [Trigger::SpellBlocked] {
-        return Err("a `reflect_spell` fires on `spell_blocked`".into());
-    }
     // `use:ID` names an active: never a spell's id, nor one the action text reads as another
     // ability's (one it knows not is a [`Action::Cast`]).
     let free = |id: &str| {
@@ -554,7 +371,6 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         description: spec.description,
         skills,
         value: spec.value,
-        triggers,
         systems: spec.systems,
         effect,
         active,
@@ -650,22 +466,13 @@ fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
         ("trigger", spec.trigger.is_some()),
         ("status", spec.status.is_some()),
         ("severity", spec.severity.is_some()),
-        ("turns", spec.turns.is_some()),
-        ("on", spec.on.is_some()),
-        ("dice", spec.dice.is_some()),
         ("damage", spec.damage_kind.is_some()),
-        ("per_turn", spec.per_turn.is_some()),
         ("slam", spec.slam.is_some()),
         ("shots", spec.shots.is_some()),
     ];
     let reads: &[&str] = match spec.kind.as_str() {
         "free_blow" => &["trigger"],
-        "status" => &["status", "severity", "turns", "on"],
-        "extra_damage" => &["dice", "damage"],
-        "reflect_spell" => &["per_turn"],
-        "free_shot" | "parry_missiles" | "sure_critical" | "ignore_protection" | "pierce_shot" => {
-            &[]
-        }
+        "parry_missiles" | "sure_critical" | "ignore_protection" | "pierce_shot" => &[],
         "reach_blow" => &["reach"],
         "ignore_defence" => &["categories"],
         "sweep" | "double_dice" => &["to_hit"],
@@ -674,9 +481,8 @@ fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
         "buff" => &["status", "severity"],
         other => {
             return Err(format!(
-                "unknown effect kind `{other}` (free_blow, status, extra_damage, free_shot, \
-                 parry_missiles, reflect_spell, reach_blow, sure_critical, ignore_defence, \
-                 ignore_protection, sweep, pierce_shot, volley, knockback, buff, double_dice)"
+                "unknown effect kind `{other}` (free_blow, parry_missiles, reach_blow, \
+                 sure_critical, ignore_defence, ignore_protection, sweep, pierce_shot, volley, knockback, buff, double_dice)"
             ));
         }
     };
@@ -697,44 +503,6 @@ fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
                     )
                 })?;
             WeaponDoes::FreeBlow(kind)
-        }
-        "status" => {
-            let status = spec
-                .status
-                .ok_or("a `status` effect needs a `status`")?
-                .id();
-            if spec.severity.is_some() && spec.turns.is_some() {
-                return Err("a `status` effect has a `severity` or `turns`, not both".into());
-            }
-            let severity = spec.severity.unwrap_or(1);
-            let on = match spec.on.as_deref() {
-                None | Some("target") => On::Target,
-                Some("self") => On::Own,
-                Some(other) => return Err(format!("unknown `on` `{other}` (target, self)")),
-            };
-            WeaponDoes::Status {
-                status,
-                severity,
-                turns: spec.turns,
-                on,
-            }
-        }
-        "extra_damage" => {
-            let dice = match spec.dice.as_deref() {
-                Some("main_hand") => ExtraDice::MainHand,
-                Some("off_hand") => ExtraDice::OffHand,
-                Some(dice) => ExtraDice::Fixed(dice.parse().map_err(|e| {
-                    format!("`dice` is main_hand, off_hand, or dice (\"1d6\"): {e}")
-                })?),
-                None => return Err("an `extra_damage` effect needs `dice`".into()),
-            };
-            let kind = spec.damage_kind.map(Ref::id);
-            WeaponDoes::ExtraDamage { dice, kind }
-        }
-        "free_shot" => WeaponDoes::FreeShot,
-        "reflect_spell" => {
-            let per_turn = (spec.per_turn).ok_or("a `reflect_spell` effect needs `per_turn`")?;
-            WeaponDoes::ReflectSpell { per_turn }
         }
         "parry_missiles" => WeaponDoes::ParryMissiles,
         "sure_critical" => WeaponDoes::SureCritical,
@@ -806,13 +574,6 @@ mod tests {
     }
 
     #[test]
-    fn every_trigger_reads_back_from_its_id() {
-        for t in Trigger::ALL {
-            assert_eq!(Trigger::parse(t.id()), Ok(t));
-        }
-    }
-
-    #[test]
     fn a_shipped_ability_names_known_systems_and_is_no_aimed_shot() {
         let content = crate::test_support::builtin();
         // Every system named is one of the talent table's.
@@ -831,110 +592,151 @@ mod tests {
     #[test]
     fn malformed_abilities_are_refused() {
         let base = "[[weapon_ability]]\nid = \"x\"\nname = \"X\"\ndescription = \"x\"\n";
+        // A triggered ability of duelists with this power, and one that is all right.
+        let power = |power: &str| {
+            format!(
+                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\n\
+                 [weapon_ability.power]\n{power}"
+            )
+        };
+        let stagger = "effect = { kind = \"status\", status = \"staggered\" }";
+        read(&format!(
+            "{base}{}",
+            power(&format!("when = \"hit\"\n{stagger}"))
+        ))
+        .expect("read");
         let cases = [
             (
-                "skills = [\"nunchaku\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 [weapon_ability.effect]\nkind = \"parry_missiles\"",
+                "skills = [\"nunchaku\"]\nvalue = 40\nkind = \"triggered\"\n\
+                 [weapon_ability.effect]\nkind = \"parry_missiles\""
+                    .to_owned(),
                 "unknown weapon skill",
             ),
             (
                 "skills = [\"conjuration\"]\nvalue = 100\nkind = \"triggered\"\n\
-                 trigger = \"hit\"\n[weapon_ability.effect]\nkind = \"status\"\n\
-                 status = \"staggered\"",
+                 [weapon_ability.effect]\nkind = \"parry_missiles\""
+                    .to_owned(),
                 "unknown weapon skill `conjuration`",
             ),
             (
-                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\ntrigger = \"hit\"\n\
-                 aim = \"direction\"\n[weapon_ability.effect]\nkind = \"parry_missiles\"",
-                "an active ability has no `trigger`",
-            ),
-            (
-                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
-                 stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
-                 [weapon_ability.effect]\nkind = \"parry_missiles\"",
+                format!(
+                    "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
+                     [weapon_ability.power]\nwhen = \"hit\"\n{stagger}"
+                ),
                 "a triggered ability's",
             ),
             (
                 "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
-                 stamina = 3\n[weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2",
+                 stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
+                 [weapon_ability.effect]\nkind = \"parry_missiles\""
+                    .to_owned(),
+                "a triggered ability's",
+            ),
+            (
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"direction\"\n\
+                 stamina = 3\n[weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2"
+                    .to_owned(),
                 "an active needs `energy`",
             ),
             (
                 "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"cell\"\n\
                  stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
-                 [weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2",
+                 [weapon_ability.effect]\nkind = \"reach_blow\"\nreach = 2"
+                    .to_owned(),
                 "aims at direction",
             ),
             (
-                "skills = [\"spears\"]\nvalue = 90\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 [weapon_ability.effect]\nkind = \"sure_critical\"",
+                "skills = [\"spears\"]\nvalue = 90\nkind = \"triggered\"\n\
+                 [weapon_ability.effect]\nkind = \"sure_critical\""
+                    .to_owned(),
                 "an active's",
             ),
             (
                 "skills = [\"spears\"]\nvalue = 90\nkind = \"active\"\naim = \"nothing\"\n\
                  stamina = 3\nenergy = { action = \"hold_back\", percent = 100 }\n\
-                 [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\nreach = 2",
+                 [weapon_ability.effect]\nkind = \"buff\"\nstatus = \"blessed\"\nreach = 2"
+                    .to_owned(),
                 "a `buff` effect has no `reach`",
             ),
             (
-                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 stamina = 3\n[weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
-                "has no `stamina`",
-            ),
-            (
-                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 energy = { action = \"melee\", percent = 100 }\n[weapon_ability.effect]\n\
-                 kind = \"status\"\nstatus = \"staggered\"",
-                "has no `energy`",
-            ),
-            (
-                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"\n\
-                 dice = \"1d6\"",
-                "a `status` effect has no `dice`",
-            ),
-            (
-                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 [weapon_ability.effect]\nkind = \"free_blow\"\ntrigger = \"riposte\"",
-                "is a switch",
-            ),
-            (
                 "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\n\
-                 [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
-                "needs a `trigger`",
-            ),
-            (
-                "skills = [\"duelist\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"wink\"\n\
-                 [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\"",
-                "unknown trigger",
-            ),
-            (
-                "skills = [\"bows\"]\nvalue = 40\nkind = \"triggered\"\ntrigger = \"hit\"\n\
-                 [weapon_ability.effect]\nkind = \"free_shot\"",
-                "fires on `approaches`",
-            ),
-            (
-                "skills = [\"sword_and_board\"]\nvalue = 100\nkind = \"triggered\"\n\
-                 trigger = \"blocked\"\n[weapon_ability.effect]\nkind = \"reflect_spell\"\n\
-                 per_turn = 1",
-                "fires on `spell_blocked`",
-            ),
-            (
-                "skills = [\"sword_and_board\"]\nvalue = 100\nkind = \"triggered\"\n\
-                 trigger = \"spell_blocked\"\n[weapon_ability.effect]\nkind = \"status\"\n\
-                 status = \"staggered\"\nper_turn = 1",
-                "a `status` effect has no `per_turn`",
+                 [weapon_ability.effect]\nkind = \"status\"\nstatus = \"staggered\""
+                    .to_owned(),
+                "unknown effect kind `status`",
             ),
             (
                 "skills = [\"unarmed\"]\nvalue = 40\nkind = \"active\"\naim = \"direction\"\n\
                  stamina = 3\nenergy = { action = \"melee\", percent = 100 }\n\
-                 [weapon_ability.effect]\nkind = \"knockback\"\ncells = 11",
+                 [weapon_ability.effect]\nkind = \"knockback\"\ncells = 11"
+                    .to_owned(),
                 "`cells` is 1 to 10",
+            ),
+            (
+                format!(
+                    "stamina = 3\n{}",
+                    power(&format!("when = \"hit\"\n{stagger}"))
+                ),
+                "has no `stamina`",
+            ),
+            (
+                power(&format!(
+                    "when = \"hit\"\n{stagger}\n[weapon_ability.energy]\n\
+                                action = \"melee\"\npercent = 100"
+                )),
+                "has no `energy`",
+            ),
+            (
+                power(&format!("when = \"wink\"\n{stagger}")),
+                "unknown variant `wink`",
+            ),
+            (power(stagger), "missing field `when`"),
+            (power(&format!("when = []\n{stagger}")), "names no moment"),
+            (
+                power(&format!(
+                    "when = [\"hit\", \"parried\"]\nhow = \"ranged\"\n{stagger}"
+                )),
+                "no attack of its `how`",
+            ),
+            (
+                power(&format!("when = \"kill\"\n{stagger}")),
+                "leaves no one",
+            ),
+            (
+                power(&format!("when = \"hit\"\nchance = 0\n{stagger}")),
+                "a `chance` is 1 to 100",
+            ),
+            (
+                power(&format!("when = \"hit\"\nchance = 101\n{stagger}")),
+                "a `chance` is 1 to 100",
+            ),
+            (
+                power(
+                    "when = \"hit\"\neffect = { kind = \"status\", status = \"staggered\", dice = \"1d6\" }",
+                ),
+                "unknown field `dice`",
+            ),
+            (
+                power(
+                    "when = \"hit\"\neffect = { kind = \"status\", status = \"staggered\", severity = 2, turns = \"1d3\" }",
+                ),
+                "not both",
+            ),
+            (
+                power("when = \"hit\"\neffect = { kind = \"free_blow\", trigger = \"riposte\" }"),
+                "unknown variant `free_blow`",
+            ),
+            (
+                power("when = \"hit\"\neffect = { kind = \"free_shot\" }"),
+                "fires on `approaches`",
+            ),
+            (
+                power("when = \"blocked\"\neffect = { kind = \"reflect_spell\", per_turn = 1 }"),
+                "fires on `spell_blocked`",
             ),
         ];
         for (body, want) in cases {
             let err = read(&format!("{base}{body}\n"))
-                .expect_err(body)
+                .expect_err(&body)
                 .to_string();
             assert!(err.contains(want), "{body}: {err}");
         }
