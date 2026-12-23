@@ -26,6 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
+use std::num::NonZeroU16;
 
 /// Index of a kind of shop in [`Shops::defs`]; assigned in file order (in the save fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -98,15 +99,15 @@ struct ShopSpec {
 #[serde(deny_unknown_fields)]
 pub struct ShopPurse {
     /// At the player's first level.
-    pub first: u32,
+    pub first: NonZeroU16,
     /// More for each level after it.
-    pub per_level: u32,
+    pub per_level: u16,
 }
 
 impl ShopPurse {
     /// What it is filled up to for a player of level `level`.
     pub fn at(self, level: u8) -> u32 {
-        self.first + self.per_level * u32::from(level.saturating_sub(1))
+        u32::from(self.first.get()) + u32::from(self.per_level) * u32::from(level.saturating_sub(1))
     }
 }
 
@@ -753,6 +754,16 @@ mod tests {
             ),
             ("bundle = [6, 15]", "bundle = [0, 15]", "`bundle`"),
             ("floor = 50", "floor = 150", "`floor`"),
+            (
+                "purse = { first = 500, ",
+                "purse = { first = 0, ",
+                "nonzero",
+            ),
+            (
+                "purse = { first = 500, per_level = 200 }",
+                "purse = { first = 500, per_level = 70000 }",
+                "invalid value",
+            ),
             (
                 "\"potion_of_healing\", \"scroll_of_identify\",",
                 "\"potion_of_healing\", \"nothing\",",

@@ -106,7 +106,7 @@ A keeper buys with the gold in their own purse. How much that is depends on the 
 a gem dealer has more than a provisioner. Each time you gain a [level](experience.md#when-you-level-up),
 every purse is filled up to the amount for your new level. A purse that already holds more, from
 what you have spent there, keeps it. A purse you have emptied, by selling or by
-[stealing](skill-uses.md#stealing), stays empty until your next level.
+[stealing](skill-uses.md#stealing), holds only what you spend there until your next level.
 
 The table gives the gold in a full purse at some of your levels. It grows by the same amount at
 every level.
