@@ -142,11 +142,12 @@ struct ShadowOut {
 
 // How tall what cell `s` of the solid cells casts stands for the sky's shadows, in cells: its
 // height varied either way by up to its height noise by the ground's fine noise at its cell's
-// middle, as the console reads it, so no two trees of a stand cast alike.
+// middle, so no two trees of a stand cast alike. The noise is not stretched as the console's: that
+// holds many cells at one end, and a row of trees then casts a straight edge.
 fn cast_height(s: vec2<i32>) -> f32 {
     let aspect = vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
     let middle = (vec2<f32>(s - vec2(SOLID_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
-    let n = 2.0 * smoothstep(0.3, 0.7, fine_noise(middle)) - 1.0;
+    let n = 2.0 * fine_noise(middle) - 1.0;
     return f32(cast_quarters(s)) / 4.0 * (1.0 + height_noise(s) * n);
 }
 
