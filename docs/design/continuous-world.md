@@ -65,7 +65,7 @@ position shared by the two floors it joins; towers and Heretogaburg stand in the
   worker may make ahead and a store may regenerate; and contents (loot, population, lairs,
   uniques), drawn once, in turn, from the run's state, and never regenerated (§3.2).
 - **A plan says what each chunk at each depth holds** and where every stair and passage lies, so
-  any floor is made alone (§10.2). A floor lies in one chunk, or covers up to 2 × 2 (§3.4).
+  any floor is made alone (§10.2). A floor lies in one chunk, or covers up to four (§3.4).
 - **A staircase is one cell of the two floors it joins** (§10.3). Two dungeons side by side at one
   depth are joined by a passage that is walked (§10.4). **Portals are the one exception to
   distance.**
@@ -157,8 +157,9 @@ on load). **Actors never leave the one actor map** (§7.1).
 ### 3.4 A floor over several chunks
 
 A floor larger than a chunk is **one level, made whole and stamped into each chunk it covers**
-(`LevelState::stamp`). **At most 2 × 2 chunks, 240 × 240 cells**: with the anchor on such a floor
-all of it is in focus, so it lives and fights as one level.
+(`LevelState::stamp`). **At most four chunks, in any rectangle**: 2 × 2 (240 × 240 cells), or three
+or four in a row. A floor two chunks wide or less is always in focus whole. On a longer one the far
+end, more than a chunk away, is frozen, as land that far off is on the surface.
 
 - **Its chunks are made together**: the first one needed commits them all in that action, the
   contents drawn once for the whole floor. A stored chunk of it needs the whole floor's terrain
@@ -177,8 +178,8 @@ median and worst; the web takes about 1.7 times as long, §8.3):
 
 | Generator | 120 × 60 | 240 × 120 | 240 × 240 | Largest in the world |
 |---|---|---|---|---|
-| Rooms (`voronoi`) | 7, 15 ms | 123, 158 ms | 479, 637 ms | 2 × 2, its limit raised from 200 × 100 |
-| Mines | 4, 6 ms | 26, 43 ms | 56, 79 ms | 2 × 2 |
+| Rooms (`voronoi`) | 7, 15 ms | 123, 158 ms | 479, 637 ms | four chunks, its limit raised from 200 × 100 |
+| Mines | 4, 6 ms | 26, 43 ms | 56, 79 ms | four chunks |
 | Caves, by style | 16, 18 ms | 224 to 780, 897 ms | 1.2 to 5.7, 8.7 s | **two chunks**, until they are made faster |
 | Minster, castle | — | — | — | as today, 200 × 100: two chunks side by side |
 
@@ -858,7 +859,7 @@ be dug away, and no way to the ducal ring uses a passage or a portal.
 | Simulating joined floors, sight between floors, walked stairs, falling, creatures' paths between floors, generators of several z | deferred (#3577 to #3582); shared stair cells and even z leave room for them |
 | The summary of which sides of a chunk are open (#3575) | nothing reads it before #3577, so it is built there. It is worked out from the terrain, so adding it later moves no address |
 | A generator that lays a path through chunks nobody owns (#3574) | every passage joins two neighbours |
-| A floor larger than 2 × 2 chunks, or not a rectangle | part of it would always be frozen (§3.4); no generator makes another shape |
+| A floor larger than four chunks, or not a rectangle | the time to make one (§3.4); no generator makes another shape |
 | Digging down and up | sideways digging already makes each depth one place |
 | Caves and creatures in open rock | not needed to be seamless |
 
@@ -884,7 +885,7 @@ dungeon has a floor over several chunks yet, so V5d's is a new one of the test w
 | V5a | Rock chunks at every depth, shafts, Grundlēas's column | #3573 | V4 | a cell at (52, 52, 4) breaks to no pick or blast; one under an empty square mines at that square's danger |
 | V5b | Passages: each floor carves its half | #3574 | V4 | Fyrdelf 12 and Ūtgang 3, made in either order, meet at the line with no gap |
 | V5c | Floors stamped in their chunks, their edges breakable; arrival by any way | #3573 | V5a | digging into Fyrdelf 1 from the rock marks it on the map |
-| V5d | Floors over several chunks: made whole, stamped in each; the generators' limits; the floors below made ahead | #3574 | V5c | a test-world dungeon, given a world by the test: one chunk, then 2 × 2, then on down from the south-east chunk. The large floor is the same whichever of its chunks is asked for first, has no seam, and is walked across with one arrival; each stair is one cell of both floors |
+| V5d | Floors over several chunks: made whole, stamped in each; the generators' limits; the floors below made ahead | #3574 | V5c | a test-world dungeon, given a world by the test: one chunk, then three in a row, then on down from the last; and one of 2 × 2. The large floor is the same whichever of its chunks is asked for first, has no seam, and is walked across with one arrival; each stair is one cell of both floors |
 | V6 | **The underground goes live**: stairs between depths, the entrances' places, Ūtgang's mouth, Gimmwīc's slab, the `delve` row | #3572 | V5b, V5c | a walk down Lytelscræf and back keeps (X, Y) at each stair |
 | V7 | The Skeul Hir's portal and its words, in both languages | new | V6 | after Peran's answer, the portal in Lytelscræf 2 leads to the Skeul Hir and back |
 | V8 | Towers: storeys and open air above the clearing, the view over the held surface | #3576 | V6 | from Wedertorr's top the air shows the cell of `world:0` below it, and the land does not tick |
