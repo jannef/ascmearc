@@ -117,7 +117,8 @@ fn a_deepening_made_gives_marks_then_one_free_roll() {
         marks: rules.marks,
     };
     let rolls = content.skill_rolls();
-    let rolled = (ladder.die(ladder.step(rules.marks - rolls.taken(10, learns)))).roll(&mut levels);
+    let rolled =
+        (ladder.die(ladder.step(rolls.counted(rules.marks, 10, learns)))).roll(&mut levels);
     expected.grow(rolled, rolls);
     let frost = w.state.player().spell_value(&content, frost);
     assert_eq!(frost, Some(expected));
@@ -256,7 +257,7 @@ fn due_a_roll(held: Trained) -> (World, u8) {
     (w, rolls)
 }
 
-/// The skills' own roll: the ladder's die at what counts of its marks.
+/// The skills' own roll: the ladder's die at what its marks count for.
 #[test]
 fn advance_spends_a_level_roll_on_a_spell() {
     let held = Trained {
@@ -267,7 +268,7 @@ fn advance_spends_a_level_roll_on_a_spell() {
     let content = w.content.clone();
     let (ladder, rules) = (content.ladder(), content.skill_rolls());
     let roll = (w.perception().spell_roll(spell_id("magic_missile"))).expect("a roll");
-    let counts = held.marks - rules.taken(held.value, roll.affinity.total());
+    let counts = rules.counted(held.marks, held.value, roll.affinity.total());
     assert_eq!(roll.dice, ladder.die(ladder.step(counts)));
     let seed = w.state.seed;
     let mut levels = (w.state.levels_rng.clone()).unwrap_or_else(|| Rng::levels(seed));

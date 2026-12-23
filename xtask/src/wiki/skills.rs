@@ -27,7 +27,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("skill-resist.md", skill_resist),
     ("skill-grants.md", skill_grants),
     ("skill-ladder.md", skill_ladder),
-    ("skill-drag.md", skill_drag),
+    ("skill-halving.md", skill_halving),
     ("skill-rolls.md", skill_rolls),
     ("affinities-classes.md", class_affinities),
     ("affinities-races.md", race_affinities),
@@ -966,10 +966,10 @@ pub(super) fn heal_targets(content: &Content) -> String {
     out
 }
 
-/// The skill ladder: the die a level-up roll throws by the skill's marks that count.
+/// The skill ladder: the die a level-up roll throws by what the skill's marks count as.
 pub(super) fn skill_ladder(content: &Content) -> String {
     let ladder = content.ladder();
-    let mut out = String::from("| Marks that count | Die | Average |\n|---:|---|---:|\n");
+    let mut out = String::from("| Marks count as | Die | Average |\n|---:|---|---:|\n");
     for (&marks, die) in ladder.marks.iter().zip(&ladder.dice) {
         let average = f64::from(die.min() + die.max()) / 2.0;
         let _ = writeln!(out, "| {marks} | `{die}` | {average:.1} |");
@@ -977,17 +977,17 @@ pub(super) fn skill_ladder(content: &Content) -> String {
     out
 }
 
-/// How many marks do not count at each value ([`ascmearc_simulation::skills::RollRules::taken`]),
+/// What 100 marks count as at each value ([`ascmearc_simulation::skills::RollRules::counted`]),
 /// for the worst affinity, none, a good one, and the best.
-fn skill_drag(content: &Content) -> String {
+fn skill_halving(content: &Content) -> String {
     let rules = content.skill_rolls();
     let mut out = String::from(
         "| Value | Affinity \u{2212}4 | No affinity | Affinity +3 | Affinity +6 |\n\
          |---:|---:|---:|---:|---:|\n",
     );
-    for value in (0..=100).step_by(10) {
-        let taken = [-4, 0, 3, 6].map(|a| rules.taken(value, a).to_string());
-        let _ = writeln!(out, "| {value} | {} |", taken.join(" | "));
+    for value in (0..=100).step_by(10).chain([150, 200]) {
+        let counted = [-4, 0, 3, 6].map(|a| rules.counted(100, value, a).to_string());
+        let _ = writeln!(out, "| {value} | {} |", counted.join(" | "));
     }
     out
 }

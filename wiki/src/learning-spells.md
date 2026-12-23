@@ -128,9 +128,9 @@ A spell grows the way a skill grows: by **training marks** and **skill rolls**.
   any skill. Marks gather up to 255.
 - **Level-up rolls.** You may spend a level's [skill rolls](experience.md#levelling-up) on a spell
   you know, below 255. The level-up screen lists each spell under its school. A roll on a spell
-  works as on any skill: it throws the die the spell's marks have reached, fewer of them counting
+  works as on any skill: it throws the die the spell's marks have reached, counting for less
   the higher its value ([why](skills.md#why-a-high-skill-grows-slowly)), and spends half of the
-  marks. Your class and race add nothing to a roll on a spell.
+  marks. Your [affinity](skills.md#affinity) for the spell is the one you have for its school.
 - **Reading its grimoire again.** A reading that succeeds gives the spell 128 marks at once, then
   one free roll on it, straight away ("The words settle deeper." "Your Frost improves."). The
   free roll is not one of your level's rolls. Then the book crumbles.
