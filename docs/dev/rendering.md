@@ -156,7 +156,7 @@ drawn of them:
   its glyph (buried, standing out, or left whole); drawn in the map shader. A glyph too pale
   for the snow turns dark in its own hue; a creature on snow takes a dark outline.
 - **Damp ground** after rain: the snapshot's damp, worked out from the weather's schedule
-  (`weather::damp`), wherever snow would lie; darker, most and longest by the walls. No switch.
+  (`weather::damp`), wherever snow would lie; dark patches that dry back to the walls. No switch.
 - **Leaves**: a plant shown in its prototype's colour (`ui/cell_colour.rs`); a
   remembered plant of another phase keeps its terrain's colour.
 
