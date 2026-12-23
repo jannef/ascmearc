@@ -73,6 +73,7 @@ use crate::rng::draw;
 use crate::skills::Use;
 use crate::talent::TalentMods;
 use crate::time::GameTime;
+use crate::world::creatures::split::Split;
 use crate::world::turn::phrase::something;
 use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
 use serde::{Deserialize, Serialize};
@@ -1180,15 +1181,17 @@ impl World {
     }
 
     /// What `actor`, just killed by the player's gold touch, leaves in place of `dropped`: of it
-    /// only what a quest wants ([`World::untakeable`]), and `dice` coins for each of its level.
+    /// only what a quest wants ([`World::untakeable`]), and `dice` coins for each of its level, cut
+    /// as a kill's experience is for a half or what crawled out of a corpse ([`Split::share`]).
     /// The line that says so, if the player saw it.
     fn turns_to_gold(&mut self, actor: &Actor, dice: Dice, dropped: &mut Vec<Stack>) -> Vec<Msg> {
         dropped.retain(|s| self.untakeable(s));
         let level = i32::from(self.content.creature(actor.true_type()).level).max(1);
         let mut rng = draw!(self, "gold_touch/{}", actor.id.0);
         let coins: i32 = (0..level).map(|_| dice.roll(&mut rng)).sum();
-        let coins = u32::try_from(coins).unwrap_or(0).max(1);
-        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins));
+        let (share, _) = Split::share(actor.rare().split_from, 100);
+        let coins = u32::try_from(coins * i32::from(share) / 100).unwrap_or(0);
+        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins.max(1)));
         let seen =
             actor.level == self.state.current_level && self.perception.sees_actors_at(actor.pos);
         (seen.then(|| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", self.called_phrase(actor))))

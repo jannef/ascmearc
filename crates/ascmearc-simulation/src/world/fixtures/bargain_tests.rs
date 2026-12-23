@@ -12,6 +12,7 @@ use crate::test_support::{
 };
 use crate::world::combat::fight::Harm;
 use crate::world::combat::item_damage::Harmed;
+use crate::world::creatures::split::Split;
 use crate::world::{Cause, World};
 
 const ALTAR: Pos = Pos::new(5, 2);
@@ -320,6 +321,23 @@ fn only_the_gold_touched_ones_own_kills_turn() {
     assert!(matches!(&left_at_east(&bled)[..], [(gold, _)] if gold == "gold_coin"));
     w.hurt(foe, 1, Harm::Fire, &mut Vec::new());
     assert!(left_at_east(&w).iter().any(|(o, _)| o == "kobold_corpse"));
+}
+
+/// Cutting a creature up earns no more gold than it does experience.
+#[test]
+fn a_half_turns_to_a_quarter_of_the_gold() {
+    let (_, mut w) = without_and_with("gold_touched");
+    let foe = spawn_at(&mut w, "black_pudding", EAST, 1, Noticed::ByPlayer);
+    let mut cut = w.clone();
+    let half = cut.state.actors.get_mut(&foe).expect("the pudding");
+    half.rare_mut().split_from = Some(Split::Half);
+    let [whole, half] = [w, cut].map(|mut w| {
+        let me = Harm::Actor(w.state.player);
+        w.hurt(foe, 1, me, &mut Vec::new());
+        left_at_east(&w)[0].1
+    });
+    assert!(whole >= 4);
+    assert_eq!(half, whole / 4);
 }
 
 #[test]
