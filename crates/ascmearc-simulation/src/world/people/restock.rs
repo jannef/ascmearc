@@ -38,21 +38,9 @@ impl World {
     /// quest its `[town.restock]` names that is done, and its share of the player's stake's bonus
     /// once its `after` quest is done.
     pub(crate) fn restock_bonus(&self, town: &TownDef) -> u32 {
-        let Some(restock) = &town.restock else {
-            return 0;
-        };
         let done = |quest: &str| (self.state.quests.record(quest)).is_some_and(|r| r.completed > 0);
-        let quests: u32 = (restock.quests.iter())
-            .filter(|(q, _)| done(q))
-            .map(|(_, &b)| b)
-            .sum();
-        let invest = match &restock.invest {
-            Some(share) if share.after.as_deref().is_none_or(done) => {
-                (self.content.restock()).invest_bonus(self.state.fund.gold()) * share.share / 100
-            }
-            _ => 0,
-        };
-        quests.saturating_add(invest)
+        let stake = (self.content.restock()).invest_bonus(self.state.fund.gold());
+        (town.restock.as_ref()).map_or(0, |restock| restock.bonus(stake, done))
     }
 
     /// Every shop's goods catch up to the player's level (the module docs). A shop out of focus

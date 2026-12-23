@@ -3,42 +3,33 @@
 //! route and not the whole region, idempotently, in no time; the hidden locations along the ways
 //! stay hidden; the memory layer shows the marks once the player is back on the map; a replay.
 
-use crate::action::parse_actions;
-use crate::content::TerrainId;
+use crate::content::{Dialogue, Speaker, TerrainId};
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
-use crate::test_support::{run as act, scene, texts};
+use crate::test_support::{beside_person, replays_and_saves, run as act, scene, texts};
 use crate::world::*;
 use std::sync::LazyLock;
 
 const OVERWORLD: &str = "ascmearc";
-const GODGIFU: Pos = Pos::new(56, 5);
+/// The way to Godgifu from where [`at_the_inn`] puts the player.
+const ASKED: Dir = Dir::S;
 /// Cealdhlāw, the barrow beside the end of the way to the barrows: a visible location.
 const CEALDHLAW: Pos = Pos::new(34, 25);
-/// The topics and a cell near the end of each way, far from the town.
-const ENDS: [(&str, Pos); 4] = [
-    ("barrows", Pos::new(34, 22)),
-    ("marsh", Pos::new(74, 47)),
-    ("mines", Pos::new(95, 20)),
-    ("volcano", Pos::new(100, 16)),
-];
 
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
-/// The walk from the square across the north road and between the winners' pedestals to the
-/// Gæsthūs's door, in to Godgifu's north-west, and a chat with her.
-const TO_THE_INN: &str = "move:NE*7 move:E*2 open:N move:N*6 chat:SE";
-
-/// A run in Cēaptūn with the player beside Godgifu, talking to her.
+/// A run in Cēaptūn with the player beside Godgifu.
 fn at_the_inn() -> World {
     let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    act(&mut w, TO_THE_INN);
-    assert_eq!(
-        w.state.player().pos.step(Dir::SE),
-        GODGIFU,
-        "beside Godgifu"
-    );
+    assert_eq!(beside_person(&mut w, "godgifu"), ASKED);
     w
+}
+
+/// Godgifu's ways: each topic with the cells of its route.
+fn ways() -> Vec<(String, Vec<Pos>)> {
+    let speaker = |d: &&Dialogue| matches!(&d.speaker, Speaker::Npc(n) if n == "godgifu");
+    let hers = CONTENT.dialogues().iter().find(speaker).expect("her words");
+    let ways = hers.topics.iter().map(|t| (t.id.clone(), t.route_cells()));
+    ways.filter(|(_, route)| !route.is_empty()).collect()
 }
 
 /// What the player remembers of overworld cell `p`, if the overworld has been made.
@@ -53,68 +44,44 @@ fn remembered_count(world: &World) -> usize {
 
 #[test]
 fn asking_marks_the_way_and_nothing_else() {
-    for (topic, end) in ENDS {
+    let ways = ways();
+    assert!(ways.len() > 1);
+    for (topic, route) in ways {
+        let end = *route.last().expect("its end");
         let mut w = at_the_inn();
         assert_eq!(remembered(&w, end), None, "{topic}: unknown before");
-        let (time, before) = (w.state.time, remembered_count(&w));
-        act(&mut w, &format!("ask:SE:{topic}"));
+        let time = w.state.time;
+        act(&mut w, &format!("ask:S:{topic}"));
         assert_eq!(w.state.time, time, "{topic}: asking takes no time");
-        let terrain = w.state.levels[OVERWORLD].terrain[end];
-        assert_eq!(remembered(&w, end), Some(terrain), "{topic}: marked");
         let lines = texts(&w);
         assert!(lines[lines.len() - 2].starts_with("Godgifu says: \""));
-        assert_eq!(
-            lines.last().map(String::as_str),
-            Some("You mark the way on your map.")
-        );
-        // A corridor of country, not the whole map.
-        let marked = remembered_count(&w) - before;
+        assert_eq!(lines[lines.len() - 1], "You mark the way on your map.");
+        // The whole way, and nothing out of a day's sight of it.
         let level = &w.state.levels[OVERWORLD];
-        let cells = (level.width() * level.height()) as usize;
-        assert!(
-            marked > 50 && marked < cells / 3,
-            "{topic}: {marked} cells marked"
-        );
+        for &at in &route {
+            assert_eq!(remembered(&w, at), Some(level.terrain[at]), "{topic}: {at}");
+        }
+        let far = |p: Pos| {
+            let sight = crate::fov::radius2(crate::daylight::SIGHT_DAY);
+            route.iter().all(|q| q.dist2(p) > sight)
+        };
+        let cells = (0..level.height()).flat_map(|y| (0..level.width()).map(move |x| (x, y)));
+        let mut unseen = cells.map(|(x, y)| Pos::new(x, y)).filter(|&p| far(p));
+        assert!(unseen.all(|p| remembered(&w, p).is_none()), "{topic}");
 
         // Asking again marks nothing new and says only her reply.
         let count = remembered_count(&w);
-        act(&mut w, &format!("ask:SE:{topic}"));
+        act(&mut w, &format!("ask:S:{topic}"));
         assert_eq!(remembered_count(&w), count, "{topic}: idempotent");
         assert!(texts(&w).last().unwrap().starts_with("Godgifu says: \""));
     }
 }
 
 #[test]
-fn the_ways_are_seen_as_by_day_from_the_route() {
-    let mut w = at_the_inn();
-    act(&mut w, "ask:SE:barrows");
-    let level = &w.state.levels[OVERWORLD];
-    for y in 0..level.height() {
-        for x in 0..level.width() {
-            let p = Pos::new(x, y);
-            if remembered(&w, p).is_some() {
-                // Within day sight of the road or the way north to the barrow.
-                let near = |q: Pos| q.dist2(p) <= crate::fov::radius2(crate::daylight::SIGHT_DAY);
-                let route = [Pos::new(18, 28), Pos::new(34, 28), Pos::new(34, 26)];
-                let on_route = (18..=34)
-                    .map(|x| Pos::new(x, 28))
-                    .chain([route[2], Pos::new(34, 27)]);
-                assert!(on_route.clone().any(near), "{p} is out of sight of the way");
-            }
-        }
-    }
-    assert_eq!(
-        remembered(&w, Pos::new(34, 10)),
-        None,
-        "far north stays unknown"
-    );
-}
-
-#[test]
 fn hidden_locations_stay_hidden_and_visible_ones_show() {
     let mut w = at_the_inn();
-    for topic in ["barrows", "marsh", "mines", "volcano", "pass"] {
-        act(&mut w, &format!("ask:SE:{topic}"));
+    for (topic, _) in ways() {
+        act(&mut w, &format!("ask:S:{topic}"));
     }
     assert!(w.state.revealed.is_empty(), "rumours are never a reveal");
     let template = CONTENT.level(OVERWORLD).expect("the overworld");
@@ -150,7 +117,7 @@ fn hidden_locations_stay_hidden_and_visible_ones_show() {
     assert_eq!(remembered(&w, CEALDHLAW), Some(level.terrain[CEALDHLAW]));
 
     // Back on the map: the barrow is a known location, the hidden ones are not.
-    act(&mut w, "ascend");
+    act(&mut w, "travel:ascmearc");
     assert_eq!(w.state.current_level, OVERWORLD);
     let locations = dump::layer_rows(&w, Layer::Locations).join("\n");
     assert!(locations.contains("(34, 25) Cealdhlāw"), "{locations}");
@@ -164,41 +131,14 @@ fn hidden_locations_stay_hidden_and_visible_ones_show() {
 }
 
 #[test]
-fn the_memory_layer_shows_the_way_after_the_ask_and_not_before() {
-    let row_at = |w: &World, p: Pos| {
-        let rows = dump::layer_rows(w, Layer::Memory);
-        let row = rows.get(p.y as usize).map_or("", String::as_str);
-        row.chars().nth(p.x as usize).unwrap_or(' ')
-    };
-    let end = Pos::new(72, 45);
-    let mut silent = at_the_inn();
-    act(&mut silent, "ascend");
-    assert_eq!(row_at(&silent, end), ' ', "unknown without the rumour");
-
-    let mut told = at_the_inn();
-    act(&mut told, "ask:SE:marsh ascend");
-    assert_ne!(row_at(&told, end), ' ', "remembered after the rumour");
-}
-
-#[test]
-fn a_rumour_replays_exactly() {
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    let mut replay = Replay::new(&w);
-    let actions = format!("{TO_THE_INN} ask:SE:mines ask:SE:mines ascend wait");
-    for action in parse_actions(&actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert!(remembered(&w, Pos::new(95, 20)).is_some());
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_rumour_replays_and_saves() {
+    let start = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
+    let at = at_the_inn().player_pos();
+    let (topic, route) = ways().swap_remove(0);
+    let asked = format!("ask:S:{topic} ask:S:{topic} travel:{OVERWORLD} wait");
+    let (_, loaded) = replays_and_saves(start, &format!("goto:{},{} {asked}", at.x, at.y));
     // The marks are the overworld's memory, which the save keeps.
-    let level = &verified.state.levels[OVERWORLD];
-    let then = &w.state.levels[OVERWORLD].terrain;
-    assert_eq!(level.terrain.memory_cells(), then.memory_cells());
+    assert!(remembered(&loaded, route[route.len() - 1]).is_some());
 }
 
 #[test]

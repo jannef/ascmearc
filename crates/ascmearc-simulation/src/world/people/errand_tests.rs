@@ -2,7 +2,7 @@
 //! names is carried (in the pack or worn), `seeking` otherwise, and counted by no tally.
 
 use crate::content::QuestKind;
-use crate::test_support::{english_of, run, scene, world};
+use crate::test_support::{beside_actor, english_of, first_of, run, scene, world};
 use crate::world::World;
 
 /// The log's first entry: its kind, and its status in English.
@@ -46,7 +46,9 @@ fn the_errand_is_borne_while_its_unique_is_carried_or_worn() {
 fn the_errand_stays_first_before_the_quests_and_after_them() {
     // The hub's hermit's quest, taken up beside him: the errand is still the log's first entry.
     let mut w = world("showcase");
-    run(&mut w, "goto:77,17 ask:SE:quest-rats");
+    let hermit = first_of(&w, "hermit");
+    let dir = beside_actor(&mut w, hermit);
+    run(&mut w, &format!("ask:{dir}:quest-rats"));
     let kinds: Vec<QuestKind> = (w.perception().quests().iter()).map(|q| q.kind).collect();
     assert_eq!(kinds, [QuestKind::Errand, QuestKind::Kill]);
 }

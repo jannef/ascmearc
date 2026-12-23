@@ -5,11 +5,13 @@
 //! all-dead case, the already-trained skills, both partings, and the hoard.
 
 use super::quarrel::{PartingChoice, Side};
-use crate::action::{Action, Event, parse_actions};
-use crate::content::Stance;
-use crate::geom::{Dir, Pos};
-use crate::replay::Replay;
-use crate::test_support::{Rolled, plain_marks, rig_blow, run, texts, world};
+use crate::action::{Action, Event};
+use crate::content::{CreatureSpawn, Stance};
+use crate::geom::Pos;
+use crate::test_support::{
+    Rolled, beside_person, gives, plain_marks, replays_and_saves, rig_blow, run, stand_and_look,
+    texts, world,
+};
 use crate::world::*;
 
 const QUEST: &str = "quarrel";
@@ -49,9 +51,7 @@ fn hostile(w: &World, npc: &str) -> bool {
 
 /// Puts the player on `at` of the current level (no time passes) and perceives.
 fn put(w: &mut World, at: Pos) {
-    let id = w.state.player;
-    w.state.actors.get_mut(&id).expect("player").pos = at;
-    w.perceive(&mut Vec::new());
+    stand_and_look(w, at);
 }
 
 /// From the hall, climbs the stair at `stair`; the arrival's events.
@@ -78,31 +78,11 @@ fn offered(events: &[Event]) -> bool {
     })
 }
 
-/// Puts the player beside wizard `npc` on the current level; the way to them.
-fn beside(w: &mut World, npc: &str) -> Dir {
-    let id = wizard(w, npc).expect("the wizard");
-    let at = w.state.actors[&id].pos;
-    let level = w.state.current_level.clone();
-    let content = w.content().clone();
-    let free = Dir::ALL.iter().map(|&d| at.step(d)).find(|&p| {
-        let walkable =
-            (w.state.current().terrain.get(p)).is_some_and(|&t| content.terrain(t).walkable);
-        walkable
-            && w.state
-                .actor_at(&level, p)
-                .is_none_or(|a| a.id == w.state.player)
-    });
-    put(w, free.expect("a free cell beside them"));
-    Dir::toward(w.player_pos(), at).expect("beside")
-}
-
-/// Asks wizard `npc` (beside the player) about `topic`.
+/// Asks wizard `npc`, the player put beside them, about `topic`.
 fn ask(w: &mut World, npc: &str, topic: &str) -> Outcome {
-    let dir = beside(w, npc);
-    w.apply(&Action::Ask {
-        dir,
-        topic: topic.into(),
-    })
+    let dir = beside_person(w, npc);
+    let topic = topic.into();
+    w.apply(&Action::Ask { dir, topic })
 }
 
 /// Wizard `npc`, on the current level, is killed by the player ([`super::slain::slain`]): the
@@ -161,18 +141,10 @@ fn the_wizards_are_found_by_their_npc_ids_alone() {
 fn a_rival_arrived_at_is_found_by_her_npc_id_alone() {
     let mut w = given();
     w.travel("quarrel_storm", None).expect("up");
-    let rat = crate::content::CreatureSpawn {
-        creature: w.content().creature_id("rat").expect("a rat"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: w.player_pos(),
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
+    let rat = w.content().creature_id("rat").expect("a rat");
+    let rat = CreatureSpawn {
         asleep: true,
-        status: Vec::new(),
+        ..CreatureSpawn::bare(rat, w.player_pos())
     };
     let (content, level) = (w.content.clone(), w.state.current_level.clone());
     let rat = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &rat);
@@ -192,7 +164,7 @@ fn a_rival_offers_her_side_on_the_first_arrival_only() {
     assert_eq!(side(&w, "stormcaller"), Some(Side::Offered));
     assert!(!hostile(&w, "stormcaller"));
     // Chatting again shows the topics again; closing the screen leaves them.
-    let dir = beside(&mut w, "stormcaller");
+    let dir = beside_person(&mut w, "stormcaller");
     let topics = w.topics(wizard(&w, "stormcaller").expect("her"));
     let her = crate::lang::Phrase::id("speaker:showcase.stormcaller").proper(true);
     assert!(
@@ -285,38 +257,22 @@ fn a_rival_met_and_left_undecided_turns_for_good_when_another_is_taken() {
     assert!(hostile(&w, "maker"));
 }
 
-/// The quarrel given, a dagger carried, and thrown at the scholar, the throw rigged to come to
-/// `rolled`.
-fn dagger_thrown_at_the_scholar(rolled: Rolled) -> World {
-    let mut w = given();
-    let dagger = w.content().object_id("dagger").expect("dagger");
-    let content = w.content().clone();
-    w.edit_player()
-        .inventory
-        .add(crate::object::Stack::one(dagger), &content);
-    let item = (w.state.player().inventory.iter())
-        .position(|s| s.object == dagger)
-        .expect("the dagger");
-    let scholar = wizard(&w, "scholar").expect("him");
-    let at = w.state.actors[&scholar].pos;
-    let player = w.state.player;
-    rig_blow(&mut w, (player, scholar), rolled);
-    w.apply(&Action::Throw { item, at });
-    w
-}
-
 #[test]
-fn attacking_a_wizard_decides_against_the_player() {
-    let w = dagger_thrown_at_the_scholar(Rolled::Hit);
-    assert!(said(&w, "Master Bookhold"), "{:?}", texts(&w));
-    assert_eq!(side(&w, "scholar"), Some(Side::Hostile));
-}
-
-#[test]
-fn a_wizard_missed_fights_the_player() {
-    let w = dagger_thrown_at_the_scholar(Rolled::Miss);
-    assert_eq!(side(&w, "scholar"), Some(Side::Hostile));
-    assert!(hostile(&w, "scholar"));
+fn a_wizard_attacked_hit_or_missed_turns_on_the_player() {
+    for rolled in [Rolled::Hit, Rolled::Miss] {
+        let mut w = given();
+        let dagger = gives(&mut w, "dagger", 1);
+        let scholar = wizard(&w, "scholar").expect("him");
+        assert!(!hostile(&w, "scholar"));
+        let (player, at) = (w.player_id(), w.state.actors[&scholar].pos);
+        w.state.actors.get_mut(&scholar).expect("him").hp = 1000;
+        rig_blow(&mut w, (player, scholar), rolled);
+        w.apply(&Action::Throw { item: dagger, at });
+        let hurt = w.state.actors[&scholar].hp < 1000;
+        assert_eq!(hurt, matches!(rolled, Rolled::Hit), "{rolled:?}");
+        assert_eq!(side(&w, "scholar"), Some(Side::Hostile), "{rolled:?}");
+        assert!(hostile(&w, "scholar"), "{rolled:?}");
+    }
 }
 
 /// The owner's path, up to the maker's offer: the storm-caller's side taken, the
@@ -597,38 +553,12 @@ fn a_wizard_killed_before_anyone_wins_carries_no_hoard() {
     assert!(!floor.iter().any(|o| o == "gold_coin"), "{floor:?}");
 }
 
-/// By action text alone: the quest, the climb, a side taken, back down.
-const SIDED: &str = "ask:E:quest-quarrel goto:2,2 ascend move:N ask:N:side-quarrel move:S descend";
-
 #[test]
-fn the_quarrel_replays_exactly() {
-    let mut w = world("quarrel");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(SIDED).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    assert_eq!(
-        side(&w, "stormcaller"),
-        Some(Side::Allied),
-        "{:?}",
-        texts(&w)
-    );
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(w.content().clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-}
-
-#[test]
-fn the_quarrel_survives_a_save() {
-    let mut w = world("quarrel");
-    run(&mut w, SIDED);
+fn the_quarrel_replays_and_saves() {
+    // The quest, the climb, a side taken, back down.
+    let sided = "ask:E:quest-quarrel goto:2,2 ascend move:N ask:N:side-quarrel move:S descend";
+    let (w, _) = replays_and_saves(world("quarrel"), sided);
     assert_eq!(side(&w, "stormcaller"), Some(Side::Allied));
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
 }
 
 #[test]

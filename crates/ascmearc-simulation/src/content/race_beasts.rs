@@ -38,18 +38,6 @@ impl RaceBeasts {
             .map(|(_, list)| list.as_slice())
     }
 
-    /// Every beast a start may draw, the races' lists and the rares, each once, in file order.
-    #[cfg(test)]
-    pub(crate) fn every_start(&self) -> Vec<CreatureId> {
-        let mut out: Vec<CreatureId> = Vec::new();
-        for id in (self.by_race.iter().flat_map(|(_, l)| l.iter())).chain(&self.rare) {
-            if !out.contains(id) {
-                out.push(*id);
-            }
-        }
-        out
-    }
-
     /// Reads `[start]` of `path` once the creatures and the races are known: every list is a
     /// known race's and holds known creatures (a race without a list draws no starting beast:
     /// test fixtures add races), and the lists are not empty (the draws index them).
