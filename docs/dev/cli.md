@@ -157,7 +157,7 @@ those that open by themselves (death, level-up, the end) have none.
 - `--portable [DIR]`, `--paths`, `--move-data native|portable [DIR] [--dry-run]` (`saves.md`
   "Storage and file locations").
 - `--reset-keys`; `--export-keys FILE`, `--import-keys FILE` (the keymap format; they exit).
-- `--install-desktop-entry`, `--uninstall-desktop-entry` (Linux; the `ascmearc-icon` crate's docs).
+- `--install-desktop-entry`, `--uninstall-desktop-entry` (Linux, not `ascmearc-tui`; the `ascmearc-icon` crate's docs).
 - `--save-dir DIR`: saves in `DIR/saves/<id>.sav`; read-only under `--capture` or `--replay`.
 
 ## The terminal client: `ascmearc-tui`

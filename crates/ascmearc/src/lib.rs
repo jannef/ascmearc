@@ -48,8 +48,8 @@ pub use client::Client;
 pub use desktop_entry::APP_ID;
 #[cfg(not(target_arch = "wasm32"))]
 pub use logging::create_log_file;
-#[cfg(not(target_arch = "wasm32"))]
-pub use startup::file_command;
 pub use startup::{Failed, Prepared, locate, prepare};
+#[cfg(not(target_arch = "wasm32"))]
+pub use startup::{desktop_entry, file_command};
 #[cfg(target_arch = "wasm32")]
 pub use storage::web::hook_page_hide;
