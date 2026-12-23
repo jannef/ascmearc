@@ -182,14 +182,12 @@ impl<'a> PerceptionView<'a> {
         self.level.place(self.content, p)
     }
 
-    /// The locations the player knows on the overworld, by position, each with its name: the
-    /// ways into other places on cells they see or remember (a hidden location only once
-    /// revealed, when it is one of them). Empty on any other level.
+    /// The locations the player knows under the open sky, on the overworld's map and on the
+    /// surface alike, by position, each with its name: the ways into other places on cells they
+    /// see or remember (a hidden location only once revealed, when it is one of them).
     pub fn known_locations(&self) -> Vec<(Pos, Arg)> {
-        if self.level.kind() != LevelKind::Overworld {
-            return Vec::new();
-        }
-        let mut known: Vec<(Pos, Arg)> = (self.level.record.stairs.iter())
+        let mut known: Vec<(Pos, Arg)> = (self.level.stairs())
+            .filter(|s| self.level.record_at(s.pos).kind.is_sky_exposed())
             .filter_map(|s| Some((s.pos, self.leads_to(s.pos)?)))
             .collect();
         known.sort_by_key(|(p, _)| (p.y, p.x));

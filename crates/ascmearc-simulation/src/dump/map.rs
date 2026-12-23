@@ -169,7 +169,7 @@ pub fn ice_char(ice: Ice) -> char {
 }
 
 /// The ice on the level (ground truth): a line with the temperature where the player stands (a
-/// hot or a cold room's included) and when the ice was
+/// hot or a cold room's included) and when the ice of that place was
 /// brought up to date, then the map, each iced cell's thickness ([`ice_char`]) over the terrain.
 pub(super) fn ice_rows(world: &World) -> Vec<String> {
     let content = world.content();
@@ -177,7 +177,7 @@ pub(super) fn ice_rows(world: &World) -> Vec<String> {
     let mut out = vec![format!(
         "temperature {}, ice as of {}",
         world.temperature(),
-        level.ice_until()
+        world.state().here().ice_until
     )];
     out.extend(rows(level, world.perception().focus(), |p| {
         match level.ice_at(p) {

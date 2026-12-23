@@ -4,9 +4,10 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, SURFACE};
+use crate::dump::{self, Layer};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{placed_cell, run, scene, stand_at, texts};
+use crate::test_support::{placed_cell, run, scene, stand_and_look, stand_at, texts};
 use crate::world::turn::record::Residency;
 use crate::world::{Stage, World};
 use std::sync::{Arc, LazyLock};
@@ -163,6 +164,30 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
         w.state.current().terrain.get(middle(square)),
         Some(&hidden.terrain)
     );
+}
+
+#[test]
+fn the_ways_into_other_places_are_known_on_the_walk_as_on_the_map() {
+    let mut w = campaign();
+    let content = w.content.clone();
+    let (_, at, _) = (content.hidden_locations("ascmearc"))
+        .find(|(_, _, h)| h.id == "fyrdelf")
+        .expect("a hidden location of the map");
+    let square = Chunk::new(at.x, at.y);
+    come_down(&mut w, square);
+    run(&mut w, "reveal:fyrdelf");
+    stand_and_look(&mut w, middle(square));
+    let known = w.perception().known_locations();
+    assert!(known.iter().any(|(p, _)| *p == middle(square)), "{known:?}");
+}
+
+#[test]
+fn the_dump_tells_the_ices_time_by_the_place() {
+    let (mut w, _) = in_the_wild();
+    run(&mut w, "skip:5h");
+    let rows = dump::layer_rows(&w, Layer::Ice);
+    let now = crate::ice::tick_floor(w.time());
+    assert!(rows[0].ends_with(&format!("as of {now}")), "{}", rows[0]);
 }
 
 #[test]

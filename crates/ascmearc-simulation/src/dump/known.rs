@@ -2,8 +2,8 @@
 
 use super::*;
 
-/// The overworld locations the player knows, one a line by position: `(45, 23) The Hall`; `no
-/// known locations` when there are none (and on any other level).
+/// The locations the player knows, one a line by position: `(45, 23) The Hall`; `no known
+/// locations` when there are none (and underground).
 pub(super) fn location_rows(view: &PerceptionView<'_>) -> Vec<String> {
     let rows: Vec<String> = (view.known_locations().into_iter())
         .map(|(p, name)| {

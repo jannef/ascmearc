@@ -67,11 +67,6 @@ impl LevelState {
         self.ice.get(&p).copied()
     }
 
-    /// When the ice was last brought up to date (dev dumps).
-    pub fn ice_until(&self) -> GameTime {
-        self.record.ice_until
-    }
-
     /// Makes the ice at `p`, on `water`, `um` thick (none at all at 0), and shows it: the ice
     /// terrain its thickness reaches, else the water beneath.
     pub(crate) fn set_ice(
