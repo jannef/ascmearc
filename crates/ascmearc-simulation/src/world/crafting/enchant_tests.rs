@@ -140,13 +140,13 @@ fn crystal_object(content: &Content, id: &str) -> ObjectId {
 }
 
 /// The affixes work of `recipe` with `picks` binds on draws that would stray without a bound of
-/// its own: the same draws with the bound `open`ed bind only affixes that `strays`.
+/// its own: what the same draws bind with the bound `open`ed `strays`.
 fn tempted(
     w: &World,
     recipe: &str,
     picks: &[Option<usize>],
     open: impl Fn(&mut Resolved),
-    strays: impl Fn(&Affix) -> bool,
+    strays: impl Fn(&[Affix]) -> bool,
 ) -> Vec<Affix> {
     let (kind, resolved, item) = work(w, recipe, picks);
     let (_, mut opened, _) = work(w, recipe, picks);
@@ -160,7 +160,7 @@ fn tempted(
         let affixes = made.magic().expect("magic").affixes.clone();
         affixes.into_iter().filter(|a| !kept.contains(a)).collect()
     };
-    let mut rng = rigged_stream("enchant", |r| bound(r, &opened).iter().all(&strays));
+    let mut rng = rigged_stream("enchant", |r| strays(&bound(r, &opened)));
     bound(&mut rng, &resolved)
 }
 
@@ -221,9 +221,22 @@ fn a_work_binds_only_what_its_crystals_hold_and_no_seal_shuts() {
             let held = colours.iter().any(|c| families(&w, c).contains(&category));
             held && !shut.contains(&category.as_str())
         };
-        let open = |r: &mut Resolved| r.families.fill(every.clone());
+        // Without the colours' bound every affix would stray; without the seals', one of a
+        // family shut would be bound.
+        let open = |r: &mut Resolved| {
+            for (own, colour) in std::iter::zip(&mut r.families, colours) {
+                *own = match shut {
+                    [] => every.clone(),
+                    _ => families(&w, colour),
+                };
+            }
+        };
+        let strays = |bound: &[Affix]| match shut {
+            [] => bound.iter().all(|a| !allowed(a)),
+            _ => bound.iter().any(|a| !allowed(a)),
+        };
         let picks = picks(&w, item, colours, shut);
-        let bound = tempted(&w, recipe, &picks, open, |a| !allowed(a));
+        let bound = tempted(&w, recipe, &picks, open, strays);
         assert_eq!(bound.len(), binds, "{recipe} {colours:?}");
         assert!(bound.iter().all(allowed), "{recipe} {colours:?}: {bound:?}");
     }
@@ -239,7 +252,9 @@ fn imbues_crystals_each_give_an_affix_of_their_colour() {
         r.families.fill(all);
     };
     let picks = picks(&w, 3, &["green", "black", "black"], &[]);
-    let bound = tempted(&w, "imbue", &picks, any_of_them, |a| !of("green", a));
+    let bound = tempted(&w, "imbue", &picks, any_of_them, |bound| {
+        !bound.iter().any(|a| of("green", a))
+    });
     assert!(bound.iter().any(|a| of("green", a)), "{bound:?}");
     assert!(bound.iter().filter(|a| of("black", a)).count() >= 2);
 }
@@ -258,7 +273,9 @@ fn a_work_rolls_tiers_within_its_level() {
     let (kind, resolved, item) = work(&w, "kindle", &picks);
     let reach = resolved.level;
     let highest = |r: &mut Resolved| r.level = 40;
-    let bound = tempted(&w, "kindle", &picks, highest, |a| tier(a) > reach);
+    let bound = tempted(&w, "kindle", &picks, highest, |bound| {
+        bound.iter().all(|a| tier(a) > reach)
+    });
     assert!(tier(&bound[0]) <= reach, "{bound:?} at {reach}");
     let mut made = item.clone();
     made.set_magic(Some(Magic {
@@ -302,6 +319,10 @@ fn the_reach_grows_with_enchanting_and_a_higher_item_keeps_its_level() {
     assert!(low < 9 && 9 < high, "{low}, {high}");
     assert_eq!((kept, raised), (9, high));
     assert_eq!(levels(0).0, 1, "never below 1");
+    // The reach is the skill's own benefit.
+    let benefits = &content.skill(content.enchanting().skill.id()).benefits;
+    let reach = (benefits.iter()).find(|b| b.effect == Effect::EnchantLevel);
+    assert_eq!(i32::from(high), reach.expect("a reach").at(110));
 }
 
 /// A prefix goes after the last prefix, a suffix to the end.

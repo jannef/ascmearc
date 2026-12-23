@@ -72,6 +72,7 @@ fn a_built_in_row_says_what_the_work_takes() {
     let mut w = world(builtin(), "showcase");
     trained(&mut w, "metalcraft", Some(1));
     trained(&mut w, "woodcraft", Some(1));
+    trained(&mut w, "jewelcraft", Some(10));
     for (profession, name, says) in [
         (
             "metalcraft",
@@ -93,6 +94,11 @@ fn a_built_in_row_says_what_the_work_takes() {
             "woodcraft",
             "Whittle",
             "Whittle: a wooden weapon, a knife, about 10 minutes (no knife)",
+        ),
+        (
+            "jewelcraft",
+            "Set",
+            "Set: an item and a cut gem, about 20 minutes (nothing to set a gem in)",
         ),
     ] {
         assert_eq!(row(&w, profession, name), says);

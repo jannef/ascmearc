@@ -141,6 +141,8 @@ fn a_wall_dug_through_says_what_it_was_and_how_long_it_took() {
         ]),
         "{said:?}"
     );
+    run(&mut w, "move:E*4 dig:N");
+    assert_eq!(last_message(&w), "After 30 minutes, the granite crumbles.");
 }
 
 #[test]

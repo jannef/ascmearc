@@ -333,7 +333,8 @@ fn a_recut_no_finer_takes_stone_and_says_so() {
 }
 
 /// Master's hand eases a made cut by its grade: a margin short of the fine band by that much
-/// is cut fine, and one more short is not (a small fair ruby, "a ruby"); a failure stays one.
+/// is cut fine, and one more short is not (a small fair ruby, "a ruby"); a failure, which eased
+/// would be a crude cut, stays one.
 #[test]
 fn masters_hand_cuts_a_gem_finer() {
     let master = || {
@@ -348,12 +349,12 @@ fn masters_hand_cuts_a_gem_finer() {
         .craft
         .grade_ease;
     assert!(ease > 0);
-    for (margin, left) in [
-        (10 - ease, "a medium fine ruby"),
-        (9 - ease, "a ruby"),
-        (-1, "a ruby"),
+    for (size, cut, margin, left) in [
+        ("medium", "fair", 10 - ease, "a medium fine ruby"),
+        ("medium", "fair", 9 - ease, "a ruby"),
+        ("large", "uncut", -1, "an uncut medium ruby"),
     ] {
-        let w = recut_by(master(), "ruby", "medium", "fair", margin);
+        let w = recut_by(master(), "ruby", size, cut, margin);
         assert_eq!(pack(&w), [left], "margin {margin}");
     }
 }
