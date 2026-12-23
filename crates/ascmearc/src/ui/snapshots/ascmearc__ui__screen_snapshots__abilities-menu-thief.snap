@@ -16,7 +16,7 @@ expression: shown
                     │   d  Disarm a trap      no known trap beside you         │
                     │   e  Heal               nothing to treat                 │
                     │   f  Pick lock          no lock beside you               │
-                    │   g  Steal              no one beside you to rob         │
+                    │   g  Steal              nothing beside you to steal      │
                     │   h  Rig a trap         a trap beside you                │
                     │   i  Salvage            on something you carry           │
                     │                                                          │

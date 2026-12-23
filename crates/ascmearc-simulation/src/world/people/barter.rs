@@ -164,6 +164,15 @@ impl World {
         if self.refuse_bound(gone.iter()) {
             return Spent::Nothing;
         }
+        // Their own goods, stolen, are known at once (`shoplift.rs`).
+        let shops = &self.state.current().shops;
+        if let Some(i) = shops.iter().position(|s| s.keeper == keeper)
+            && give.iter().any(|s| self.stolen_from(s, &shops[i]))
+        {
+            let spent = self.price_for(&[ActionKind::Drop]);
+            self.caught_in_shop(i, msg::people::SEES_STOLEN);
+            return spent;
+        }
         let mut kinds = self.take_off_before_dropping(gone.iter());
         kinds.extend((!give.is_empty()).then_some(ActionKind::Drop));
         kinds.extend((!take.is_empty()).then_some(ActionKind::PickUp));

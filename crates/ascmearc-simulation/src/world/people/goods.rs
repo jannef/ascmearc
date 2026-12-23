@@ -5,7 +5,7 @@
 //!
 //! - **A glass case** is terrain (its `case` field) one cannot step onto but sees into: what it
 //!   holds is the pile on its cell, one stack. Walking into it opens the trade window with that
-//!   marked. It has no lock to pick, no trap, and nothing rolled for it. A kick breaks it, as
+//!   marked. Its lock is picked only to steal (`shoplift.rs`). A kick breaks it, as
 //!   digging and an explosion do, with the noise of a kick, and that robs the shop
 //!   ([`World::broke_case`]).
 //! - **The keeper's pack** holds its goods beside its own kit and purse. A dead keeper drops them
@@ -128,6 +128,8 @@ impl World {
     fn put_good(&mut self, (id, i): (&str, usize), mut stack: Stack, laid: Shelf, floor: Pos) {
         let content = self.content.clone();
         stack.set_for_sale(true);
+        // Sold on, it is this keeper's.
+        stack.set_stolen(None);
         let level = self.state.levels.get_mut(id).expect("the shop's level");
         let shop = &level.shops[i];
         if laid == Shelf::Keeper
@@ -178,6 +180,7 @@ impl World {
         let shops = &self.state.current().shops;
         if let Some(i) = shops.iter().position(|s| s.is_open() && s.contains(p)) {
             self.robbed(i);
+            self.turn_shop(i);
             self.player_did(Deed::Theft);
         }
     }

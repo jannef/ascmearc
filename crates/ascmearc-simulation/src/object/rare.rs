@@ -10,7 +10,7 @@
 //! fields (`world/turn/actor_rare.rs` is the same for an actor). A stack saves its block as it
 //! holds it: `None`, or the block.
 
-use super::{Charges, LightMode, Stack};
+use super::{Charges, LightMode, Stack, Stolen};
 use crate::item_parts::ItemPart;
 use crate::magic::scars::Scars;
 use crate::magic::{Magic, Worked};
@@ -32,6 +32,7 @@ pub(super) struct Rare {
     pub(super) scars: Option<Box<Scars>>,
     /// The goods of the shop it lies in ([`Stack::is_for_sale`]).
     pub(super) for_sale: bool,
+    pub(super) stolen: Option<Box<Stolen>>,
 }
 
 /// The block every stack without one reads.
@@ -45,6 +46,7 @@ static EMPTY: Rare = Rare {
     worked: None,
     scars: None,
     for_sale: false,
+    stolen: None,
 };
 
 impl Rare {
@@ -123,6 +125,7 @@ impl fmt::Debug for Stack {
             .field("worked", &r.worked)
             .field("scars", &r.scars)
             .field("for_sale", &r.for_sale)
+            .field("stolen", &r.stolen)
             .finish()
     }
 }

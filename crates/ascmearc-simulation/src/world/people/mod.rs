@@ -18,6 +18,7 @@ mod restock;
 pub(in crate::world) mod rumour;
 mod service;
 pub(in crate::world) mod shop;
+pub(in crate::world) mod shoplift;
 pub(in crate::world) mod talk;
 pub(in crate::world) mod town_outrage;
 pub(in crate::world) mod wares;
@@ -44,6 +45,7 @@ cfg_if! {
         mod service_haggle_tests;
         mod service_tests;
         mod shop_tests;
+        mod shoplift_tests;
         pub(in crate::world) mod slain;
         mod talk_tests;
         mod train_service_tests;

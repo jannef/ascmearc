@@ -85,8 +85,8 @@ The dearer a thing is beside the shop's other goods, the safer it is kept:
 
 - The dearest **10 %** are in the keeper's pack. You see them only in the trade window. A shop with
   five goods or fewer keeps none there.
-- The next **25 %** lie in locked glass cases (`⊓`), one thing or stack in each. You cannot reach
-  into a case, but look mode tells what is in it and for how much. When no case is empty, the thing
+- The next **25 %** lie in locked glass cases (`⊓`), one thing or stack in each. Look mode tells
+  what is in a case and for how much. When no case is empty, the thing
   lies on the floor.
 - The rest lie on the floor.
 
@@ -97,7 +97,7 @@ none.
 
 A [kick](doors.md#kicking-a-door-open) always breaks a case. So does digging through it, or an
 explosion. If you did it, you have robbed the shop: the keeper shouts "You will pay for that!" and
-turns on you (see [Theft](#theft)). What was in the case is then free to take.
+turns on you, and the town with them (see [Theft](#theft)). What was in the case is then free to take.
 
 ## Selling
 
@@ -256,16 +256,37 @@ If Wulfrun dies, your stake dies with her.
 
 ## Theft
 
-A shopkeeper you attack shouts "You will pay for that!", turns [hostile](creatures.md#factions), and comes
-after you. So does one whose [glass case](#where-the-goods-are) you break, and one who catches you
-picking their pocket with the
-[Steal](skills.md#skill-steal) skill ("Ælfric catches you stealing. \"Stop, thief!\""; see
-[Stealing](skill-uses.md#stealing)). Once the purse is gone, the next thing you lift may be one of the
-goods in the keeper's pack. A purse lifted unnoticed leaves the shop open, but the
-shopkeeper has no gold to pay with until they have some again.
+If you are trained in [Steal](skills.md#skill-steal), choose **[Steal](abilities.md#ability-steal)** in
+your [abilities menu](abilities.md) and a direction. In a shop you can take, from the easiest to the
+hardest:
 
-The town stays safe unless you make it otherwise. An angry shopkeeper trades no more, and is far
-too strong for you (see [Fighting a shopkeeper](#fighting-a-shopkeeper)).
+- **a thing on the floor** beside you. You take the top thing there, the whole stack.
+- **a thing in a [glass case](#where-the-goods-are)** beside you. You must also pick its lock, so you
+  need [Open lock](skills.md#skill-open-lock) too. Picking the lock with
+  [Pick lock](abilities.md#ability-pick-lock) does the same. The case stays whole.
+- **what the shopkeeper carries.** Their purse goes first. After that you get a thing at random,
+  perhaps one of the shop's dearest goods. Without a purse they cannot pay for what you sell.
+
+A shopkeeper who does not see you notices nothing. One who sees you may notice, just as anyone may
+[notice someone hiding](skill-uses.md#being-noticed). They roll 2d12 plus their
+[Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) and their Notice. Your
+[Dexterity](stats.md#stat-dexterity), your [Stealth](skills.md#skill-stealth), the distance, and the
+light all make you harder or easier to notice, and so does what you steal.
+
+{{#include generated/shop-theft.md}}
+
+**You still have to get out.** Stolen goods are marked in your pack: "a dagger (stolen from
+Orvald)". While you carry them in that shop, every step is another chance to be caught. The nearer
+the shopkeeper, the greater the chance. If you leave unseen the goods are yours, but the shopkeeper
+remembers them: come back with them and every step is a risk again. Offer them to that shopkeeper
+in a [trade](#the-trade-window) and you are caught at once. Other shopkeepers buy them like anything
+else.
+
+**If you are caught**, the shopkeeper shouts "Stop, thief!", turns
+[hostile](creatures.md#factions), and comes after you, and the whole town turns on you for good. In a
+dungeon, other shopkeepers who see you turn too. The same happens if you break a glass case ("You
+will pay for that!"). Attacking a shopkeeper turns them, and their town, too. An angry shopkeeper trades no
+more, and is far too strong for you (see [Fighting a shopkeeper](#fighting-a-shopkeeper)).
 
 ## Fighting a shopkeeper
 
@@ -294,8 +315,8 @@ shopkeepers come close to it.
 ## A dead shopkeeper
 
 When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking. The
-keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: break
-them for what they hold.
+keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: pick
+their locks or break them for what they hold.
 
 ## Magic items
 

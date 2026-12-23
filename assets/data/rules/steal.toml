@@ -13,8 +13,26 @@
 # - You are caught: it turns on you, joining the faction below. A shopkeeper is outraged as an
 #   attacked one is (shops.toml `outraged`): its shop trades no more.
 #
+# - A shopkeeper is watched for otherwise, and so are their goods: `[shop]` below.
+#
 # Try as often as you like: a creature that caught you stays angry, and that is the price.
 
 # The faction a creature that catches you stealing joins (factions/): one hostile to you, so
 # the creature comes after you.
 caught = "outraged"
+
+# Stealing in a shop that trades (world/people/shoplift.rs): goods off its floor, out of a glass
+# case (its lock picked too), or whatever a hand finds in its keeper's pack. A keeper who does not
+# see you notices nothing. One who does rolls 2d12 + Willpower modifier + Notice against how hard
+# you are to notice (surprise.toml `[notice]`: its `base`, your Dexterity and Stealth, the
+# distance, the light) + the number below + what your Steal skill gives. The same check is made at
+# each step in the shop with goods stolen there in your pack, then and whenever you come back,
+# without the Steal skill. Higher is safer for the thief. A keeper who notices turns the town, or
+# in a dungeon those of their faction who see you.
+[shop]
+display = 12
+case = 8
+keeper = 4
+step = 14
+# What a check of your Open lock (2d12 + Dexterity modifier + its `pick`) must reach to open a case.
+lock = 16

@@ -20,7 +20,7 @@ no_target_foe = { text = "ulottuvillasi ei ole vihollista", of = "4afa66" }
 no_target_fungus = { text = "vierelläsi ei ole sientä", of = "26377b" }
 no_target_ground = { text = "vierelläsi ei ole vapaata maata", of = "b72a3a" }
 no_target_lock = { text = "vierelläsi ei ole lukkoa", of = "84a3d2" }
-no_target_mark = { text = "vierelläsi ei ole ketään ryöstettävää", of = "fafe28" }
+no_target_mark = { text = "vierelläsi ei ole mitään varastettavaa", of = "fb0aa6" }
 no_target_open_door = { text = "vierelläsi ei ole avointa ovea", of = "bc1325" }
 no_target_openable = { text = "vierelläsi ei ole mitään avattavaa", of = "c3c195" }
 no_target_someone = { text = "vierelläsi ei ole ketään", of = "4909c1" }

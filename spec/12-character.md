@@ -145,7 +145,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - **Steal**'s use, in a direction, works on a creature seen there that is not hostile.
   - The contest is the player's Dexterity plus Steal against the victim's Willpower; the tie goes to the thief.
   - Unnoticed, the player takes one whole stack the victim carries but does not wear or wield: its gold if it carries any (the owner's rule, #2119), else one picked at random, because the player never sees a creature's pack. It is a theft deed.
-  - Caught, the victim turns hostile; a shopkeeper is outraged as if robbed. Shop goods are never stolen this way.
+  - Caught, the victim turns hostile; a shopkeeper is outraged as if robbed. In a shop the keeper's notice stands in for the contest ([`07-generation.md`](07-generation.md)).
   - No limit on trying again.
 - **Survival**'s use is foraging, in the wild only. The owner: "survival can be used on wilderness map, some chance to gather food items".
   - A forage takes ten minutes and finds food, plus a chance of a herb for a herbalist.

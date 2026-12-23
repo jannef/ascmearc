@@ -25,7 +25,7 @@ rig = { text = "Viritä ansa vierelläsi olevaan ruutuun: kompastuslanka nuolist
 salvage = { text = "Pura kantamasi esine kymmenessä minuutissa sen metalliksi, puuksi, luuksi, jalokiviksi ja muiksi aineiksi, joista se on tehty. Kunkin aineen säästää sitä työstävä taito, tai se menetetään; esine menee joka tapauksessa. Kuka tahansa osaa sen, jotenkuten.", of = "278a2d" }
 scribe = { text = "Kirjoita tuntemasi loitsu kantamaasi tyhjään kääröön. Se vie yhtä kauan kuin loitsun loitsukirjan lukeminen ja muutaman loitsimisen verran manaa; sitten kirjoitetun taikuuden taitosi ratkaisee, tarttuvatko sanat. Jos epäonnistut, menetät manan; jos epäonnistut pahasti, pilaat myös tyhjän käärön.", of = "1dc6e0" }
 set_on = { text = "Usuta liittolaisesi näkemääsi paikkaan: ne menevät sinne ja taistelevat sitä vastaan, mikä on sen lähellä, ja palaavat sitten luoksesi. Huuto; se ei vie aikaa.", of = "dafa9d" }
-steal = { text = "Nappaa kukkaro tai koriste vieressäsi olevalta, joka ei ole vihamielinen; jos jäät kiinni, hän käy kimppuusi.", of = "72d8aa" }
+steal = { text = "Nappaa kukkaro tai koriste vieressäsi olevalta, joka ei ole vihamielinen, tai tavaraa kaupan lattialta tai vitriinistä; jos jäät kiinni, hän käy kimppuusi.", of = "853210" }
 tame = { text = "Vietä hetki vieressäsi olevan eläimen luona ja voita se puolellesi, ruoalla, jos sinulla on sitä mukanasi; se ei saa olla vihollisesi, ellei se ole vielä nähnyt sinua. Voitettuna se on seuralaisesi lopullisesti.", of = "258d5e" }
 throw_voice = { text = "Saa ääni kuulumaan näkemästäsi paikasta lähellä: sen kuulijat menevät katsomaan sinne.", of = "0adff4" }
 vigour = { text = "Vedä henkeä kesken taistelun: osa osumapisteistäsi palaa heti, ja sitten olet hetken hengästynyt.", of = "58ef28" }

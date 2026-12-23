@@ -529,7 +529,7 @@ pub use status::{
     Affliction, CombatBonus, Drain, Healing, MAX_SEVERITY, OnHit, Penalty, Stacking, StatusDef,
     StatusId, Wound,
 };
-pub use steal::StealRules;
+pub use steal::{ShopTheft, StealRules, Theft};
 pub use stipend::StipendRules;
 pub use stock::{Profession, Stock, StockGroup, StockMaterial};
 pub use summon::Summon;
