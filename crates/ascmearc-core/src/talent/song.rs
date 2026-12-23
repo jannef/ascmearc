@@ -1,9 +1,9 @@
-//! The song talents: what a talent does to the songs, the Music skill's uses
-//! (`content/song.rs`, sung in `world/skills/song.rs`). A talent never gives a song; it makes one
-//! better (the bard's Rousing song and Virtuoso). [`SongEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`SongEffect::KINDS`]), [`SongMods`] the sum every rule reads
-//! (`TalentMods::song`). A new effect of the area is a variant here, its field and its arm in
-//! [`SongMods::add`] here, its wiki text in `xtask/src/wiki/talents/song.rs`, and its one read.
+//! The song talents: what a talent does to the songs, the Music skill's uses (`content/song.rs`,
+//! sung in `world/skills/song.rs`). A talent never gives a song; it makes one better (the bard's
+//! Rousing song and Virtuoso). [`SongEffect`] is the data (a talent's `[[effect]]`), [`SongMods`]
+//! the sum every rule reads (`TalentMods::song`). A new effect of the area is a variant here, its
+//! field and its arm in [`SongMods::add`] here, its wiki text in `xtask/src/wiki/talents/song.rs`,
+//! and its one read.
 
 use crate::content::{Content, Ref, SongCost, SongDef, SongId, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
@@ -19,12 +19,6 @@ pub enum SongEffect {
     /// Every song costs nothing and gives a degree more; a song on the singer gives `status`
     /// instead (Virtuoso: Inspired greatly).
     Virtuoso { status: Ref<StatusDef> },
-}
-
-impl SongEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`SongEffect`]).
-    pub const KINDS: [&'static str; 2] = ["cheaper_song", "virtuoso"];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

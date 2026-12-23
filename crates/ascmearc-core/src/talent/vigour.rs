@@ -1,9 +1,8 @@
-//! The vigour talents: what a talent does to the holder's body: hit points, healing, stats
-//! and checks, statuses, diseases, and the once-in-a-life escapes from death. [`VigourEffect`] is
-//! the data (a talent's `[[effect]]` of one of [`VigourEffect::KINDS`]), [`VigourMods`] the sum
-//! every rule reads (`TalentMods::vigour`). A new effect of the area is a variant here, its field
-//! and its arm in [`VigourMods::add`] here, its wiki text in `xtask/src/wiki/talents/vigour.rs`,
-//! and its one read.
+//! The vigour talents: what a talent does to the holder's body: hit points, healing, stats and
+//! checks, statuses, diseases, and the once-in-a-life escapes from death. [`VigourEffect`] is the
+//! data (a talent's `[[effect]]`), [`VigourMods`] the sum every rule reads (`TalentMods::vigour`).
+//! A new effect of the area is a variant here, its field and its arm in [`VigourMods::add`] here,
+//! its wiki text in `xtask/src/wiki/talents/vigour.rs`, and its one read.
 
 use super::{Vigour, per_levels_at};
 use crate::content::{Content, DamageTypeDef, DamageTypeId, Ref, StatusDef, StatusId};
@@ -101,38 +100,6 @@ pub enum VigourEffect {
         by: i32,
         message: String,
     },
-}
-
-impl VigourEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`VigourEffect`]).
-    pub const KINDS: [&'static str; 25] = [
-        "checks",
-        "clotting",
-        "disease_checks",
-        "disease_immune",
-        "disease_interval_percent",
-        "disease_recovery",
-        "drain_checks",
-        "healing_percent",
-        "immune",
-        "max_hp_per_levels",
-        "max_hp_percent",
-        "no_penalty",
-        "no_penalty_to",
-        "penalty_percent",
-        "reborn_whole",
-        "reprieve",
-        "resting_percent",
-        "rise_from_ashes",
-        "second_rising",
-        "starving_heals",
-        "stat",
-        "status_eases",
-        "status_lasts",
-        "vigour",
-        "wound_more",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one

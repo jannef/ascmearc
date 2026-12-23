@@ -21,8 +21,10 @@ use crate::talent::{
     GrowthEffect, HungerEffect, MagicEffect, MartialEffect, MovementEffect, OffenceEffect,
     ResourceEffect, SensesEffect, SignEffect, SlotEffect, SongEffect, StealthEffect, VigourEffect,
 };
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
 /// A talent, an index into the book (file order). Saves name talents by id, never by this.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -197,7 +199,7 @@ impl Choice {
 /// the area's sum, its wiki words in `xtask/src/wiki/talents/<area>.rs`, and its one read.
 ///
 /// The data is flat (`kind = "companion"` as `kind = "dodge"`): the deserializer hands each kind
-/// to the enum of its area (the areas' `KINDS`).
+/// to the enum of its area.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TalentEffect {
     /// What the holder's companion, familiar, and beasts get ([`BeastEffect`],
@@ -314,6 +316,52 @@ pub enum SongOn {
     Hearers,
 }
 
+/// Reads an effect as its area's.
+type ReadEffect = Box<dyn Fn(toml::Value) -> Result<TalentEffect, toml::de::Error> + Send + Sync>;
+
+/// Every `kind` of the data, in alphabetical order, with the reader of its area: the one list of
+/// the areas.
+static KINDS: LazyLock<BTreeMap<&'static str, ReadEffect>> = LazyLock::new(|| {
+    fn area<E: DeserializeOwned + 'static>(
+        of: fn(E) -> TalentEffect,
+    ) -> Vec<(&'static str, ReadEffect)> {
+        let read = move |value: toml::Value| value.try_into().map(of);
+        (super::de::kinds::<E>().iter())
+            .map(|&kind| (kind, Box::new(read) as ReadEffect))
+            .collect()
+    }
+    let areas = [
+        area(TalentEffect::Beast),
+        area(TalentEffect::Offence),
+        area(TalentEffect::Defence),
+        area(TalentEffect::Vigour),
+        area(TalentEffect::Hunger),
+        area(TalentEffect::Magic),
+        area(TalentEffect::Senses),
+        area(TalentEffect::Stealth),
+        area(TalentEffect::Movement),
+        area(TalentEffect::Slots),
+        area(TalentEffect::Delving),
+        area(TalentEffect::Fortune),
+        area(TalentEffect::Growth),
+        area(TalentEffect::Craft),
+        area(TalentEffect::Sign),
+        area(TalentEffect::Faith),
+        area(TalentEffect::Martial),
+        area(TalentEffect::Resource),
+        area(TalentEffect::Song),
+        area(TalentEffect::Ally),
+    ];
+    let mut kinds = BTreeMap::new();
+    for (kind, read) in areas.into_iter().flatten() {
+        assert!(
+            kinds.insert(kind, read).is_none(),
+            "`{kind}` is of two areas"
+        );
+    }
+    kinds
+});
+
 impl<'de> Deserialize<'de> for TalentEffect {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         use serde::de::Error;
@@ -324,52 +372,15 @@ impl<'de> Deserialize<'de> for TalentEffect {
                 .map(TalentEffect::Beast)
                 .map_err(D::Error::custom);
         };
-        let effect = if BeastEffect::KINDS.contains(&kind) {
-            BeastEffect::deserialize(value).map(TalentEffect::Beast)
-        } else if OffenceEffect::KINDS.contains(&kind) {
-            OffenceEffect::deserialize(value).map(TalentEffect::Offence)
-        } else if DefenceEffect::KINDS.contains(&kind) {
-            DefenceEffect::deserialize(value).map(TalentEffect::Defence)
-        } else if VigourEffect::KINDS.contains(&kind) {
-            VigourEffect::deserialize(value).map(TalentEffect::Vigour)
-        } else if HungerEffect::KINDS.contains(&kind) {
-            HungerEffect::deserialize(value).map(TalentEffect::Hunger)
-        } else if MagicEffect::KINDS.contains(&kind) {
-            MagicEffect::deserialize(value).map(TalentEffect::Magic)
-        } else if SensesEffect::KINDS.contains(&kind) {
-            SensesEffect::deserialize(value).map(TalentEffect::Senses)
-        } else if StealthEffect::KINDS.contains(&kind) {
-            StealthEffect::deserialize(value).map(TalentEffect::Stealth)
-        } else if MovementEffect::KINDS.contains(&kind) {
-            MovementEffect::deserialize(value).map(TalentEffect::Movement)
-        } else if SlotEffect::KINDS.contains(&kind) {
-            SlotEffect::deserialize(value).map(TalentEffect::Slots)
-        } else if DelvingEffect::KINDS.contains(&kind) {
-            DelvingEffect::deserialize(value).map(TalentEffect::Delving)
-        } else if FortuneEffect::KINDS.contains(&kind) {
-            FortuneEffect::deserialize(value).map(TalentEffect::Fortune)
-        } else if GrowthEffect::KINDS.contains(&kind) {
-            GrowthEffect::deserialize(value).map(TalentEffect::Growth)
-        } else if CraftEffect::KINDS.contains(&kind) {
-            CraftEffect::deserialize(value).map(TalentEffect::Craft)
-        } else if SignEffect::KINDS.contains(&kind) {
-            SignEffect::deserialize(value).map(TalentEffect::Sign)
-        } else if FaithEffect::KINDS.contains(&kind) {
-            FaithEffect::deserialize(value).map(TalentEffect::Faith)
-        } else if MartialEffect::KINDS.contains(&kind) {
-            MartialEffect::deserialize(value).map(TalentEffect::Martial)
-        } else if ResourceEffect::KINDS.contains(&kind) {
-            ResourceEffect::deserialize(value).map(TalentEffect::Resource)
-        } else if SongEffect::KINDS.contains(&kind) {
-            SongEffect::deserialize(value).map(TalentEffect::Song)
-        } else if AllyEffect::KINDS.contains(&kind) {
-            AllyEffect::deserialize(value).map(TalentEffect::Ally)
-        } else {
+        let Some(read) = KINDS.get(kind) else {
             // The derived enum's words, every area's kinds listed, under the key as toml says it.
-            let unknown = serde::de::value::Error::unknown_variant(kind, TalentEffect::kinds());
-            return Err(D::Error::custom(format!("{unknown}\nin `kind`")));
+            let known: Vec<String> = KINDS.keys().map(|k| format!("`{k}`")).collect();
+            return Err(D::Error::custom(format!(
+                "unknown variant `{kind}`, expected one of {}\nin `kind`",
+                known.join(", ")
+            )));
         };
-        effect.map_err(D::Error::custom)
+        read(value).map_err(D::Error::custom)
     }
 }
 
@@ -378,37 +389,6 @@ impl TalentEffect {
     /// slot effects, which bar and open slots.
     pub fn needs_slots(&self) -> bool {
         matches!(self, TalentEffect::Slots(_))
-    }
-
-    /// Every `kind` of the data, of every area, in alphabetical order.
-    pub fn kinds() -> &'static [&'static str] {
-        static KINDS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
-            let mut kinds: Vec<&'static str> = (BeastEffect::KINDS.iter())
-                .chain(OffenceEffect::KINDS.iter())
-                .chain(DefenceEffect::KINDS.iter())
-                .chain(VigourEffect::KINDS.iter())
-                .chain(HungerEffect::KINDS.iter())
-                .chain(MagicEffect::KINDS.iter())
-                .chain(SensesEffect::KINDS.iter())
-                .chain(StealthEffect::KINDS.iter())
-                .chain(MovementEffect::KINDS.iter())
-                .chain(SlotEffect::KINDS.iter())
-                .chain(DelvingEffect::KINDS.iter())
-                .chain(FortuneEffect::KINDS.iter())
-                .chain(GrowthEffect::KINDS.iter())
-                .chain(CraftEffect::KINDS.iter())
-                .chain(SignEffect::KINDS.iter())
-                .chain(FaithEffect::KINDS.iter())
-                .chain(MartialEffect::KINDS.iter())
-                .chain(ResourceEffect::KINDS.iter())
-                .chain(SongEffect::KINDS.iter())
-                .chain(AllyEffect::KINDS.iter())
-                .copied()
-                .collect();
-            kinds.sort_unstable();
-            kinds
-        });
-        &KINDS
     }
 }
 
@@ -2094,153 +2074,12 @@ systems = ["hit_points"]
         );
     }
 
-    /// Every effect kind of [`TalentEffect`] is documented in `data/talents/README.toml`, the
-    /// content's schema notes: a comment line `#   kind ...` names it. The kinds are
-    /// read from the sources, each area's enum's variants in snake case as serde names them, and
-    /// each area's `KINDS` are checked against them; together they are [`TalentEffect::kinds`],
-    /// every kind once.
+    /// Every effect kind is documented in `data/talents/README.toml`, the content's schema notes: a
+    /// comment line `#   kind ...` names it.
     #[test]
     fn readme_documents_every_effect_kind() {
         let readme = include_str!("../../../../assets/data/talents/README.toml");
-        let variants = |source: &str, head: &str| -> Vec<String> {
-            let start = source.find(head).expect("the enum");
-            let body = &source[start..];
-            let body = &body[..body.find("\n}\n").expect("the enum's end")];
-            (body.lines())
-                .filter_map(|l| l.strip_prefix("    "))
-                .filter(|l| l.starts_with(|c: char| c.is_ascii_uppercase()))
-                .map(|l| {
-                    let name = l.split(|c: char| !c.is_ascii_alphanumeric()).next();
-                    let mut snake = String::new();
-                    for (i, c) in name.unwrap_or_default().chars().enumerate() {
-                        if c.is_ascii_uppercase() && i > 0 {
-                            snake.push('_');
-                        }
-                        snake.push(c.to_ascii_lowercase());
-                    }
-                    snake
-                })
-                .collect()
-        };
-        let areas: [(&str, &str, &[&str]); 20] = [
-            (
-                "ally",
-                include_str!("../talent/ally.rs"),
-                &AllyEffect::KINDS,
-            ),
-            (
-                "beast",
-                include_str!("../talent/beast.rs"),
-                &BeastEffect::KINDS,
-            ),
-            (
-                "craft",
-                include_str!("../talent/craft.rs"),
-                &CraftEffect::KINDS,
-            ),
-            (
-                "defence",
-                include_str!("../talent/defence.rs"),
-                &DefenceEffect::KINDS,
-            ),
-            (
-                "delving",
-                include_str!("../talent/delving.rs"),
-                &DelvingEffect::KINDS,
-            ),
-            (
-                "faith",
-                include_str!("../talent/faith.rs"),
-                &FaithEffect::KINDS,
-            ),
-            (
-                "fortune",
-                include_str!("../talent/fortune.rs"),
-                &FortuneEffect::KINDS,
-            ),
-            (
-                "growth",
-                include_str!("../talent/growth.rs"),
-                &GrowthEffect::KINDS,
-            ),
-            (
-                "hunger",
-                include_str!("../talent/hunger.rs"),
-                &HungerEffect::KINDS,
-            ),
-            (
-                "magic",
-                include_str!("../talent/magic.rs"),
-                &MagicEffect::KINDS,
-            ),
-            (
-                "martial",
-                include_str!("../talent/martial.rs"),
-                &MartialEffect::KINDS,
-            ),
-            (
-                "movement",
-                include_str!("../talent/movement.rs"),
-                &MovementEffect::KINDS,
-            ),
-            (
-                "offence",
-                include_str!("../talent/offence.rs"),
-                &OffenceEffect::KINDS,
-            ),
-            (
-                "resource",
-                include_str!("../talent/resource.rs"),
-                &ResourceEffect::KINDS,
-            ),
-            (
-                "senses",
-                include_str!("../talent/senses.rs"),
-                &SensesEffect::KINDS,
-            ),
-            (
-                "sign",
-                include_str!("../talent/sign.rs"),
-                &SignEffect::KINDS,
-            ),
-            (
-                "slot",
-                include_str!("../talent/slots.rs"),
-                &SlotEffect::KINDS,
-            ),
-            (
-                "song",
-                include_str!("../talent/song.rs"),
-                &SongEffect::KINDS,
-            ),
-            (
-                "stealth",
-                include_str!("../talent/stealth.rs"),
-                &StealthEffect::KINDS,
-            ),
-            (
-                "vigour",
-                include_str!("../talent/vigour.rs"),
-                &VigourEffect::KINDS,
-            ),
-        ];
-        let mut kinds: Vec<String> = Vec::new();
-        for (area, source, listed) in areas {
-            let head = format!(
-                "pub enum {}{}Effect {{",
-                area[..1].to_uppercase(),
-                &area[1..]
-            );
-            let mut read = variants(source, &head);
-            read.sort();
-            assert_eq!(read, listed, "{area}: KINDS are its variants, sorted");
-            kinds.extend(read);
-        }
-        let mut every: Vec<&str> = kinds.iter().map(String::as_str).collect();
-        every.sort_unstable();
-        assert_eq!(every, TalentEffect::kinds(), "every kind of one area");
-        assert!(every.windows(2).all(|w| w[0] != w[1]), "every kind once");
-        assert!(kinds.len() > 200, "{} kinds read", kinds.len());
+        assert!(KINDS.len() > 200, "{} kinds", KINDS.len());
         // An entry's head runs to the first double space: `kind { fields }`, or several kinds
         // that share their words, `pick_lock, steal`.
         let named = |kind: &str| {
@@ -2250,7 +2089,7 @@ systems = ["hit_points"]
                 .flat_map(|head| head.split(", "))
                 .any(|head| head.split(' ').next() == Some(kind))
         };
-        let missing: Vec<&String> = kinds.iter().filter(|k| !named(k)).collect();
+        let missing: Vec<&&str> = KINDS.keys().filter(|k| !named(k)).collect();
         assert!(missing.is_empty(), "undocumented effect kinds: {missing:?}");
     }
 }

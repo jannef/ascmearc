@@ -1,8 +1,8 @@
-//! The senses talents: what a talent does to the holder's senses: Notice, Listen,
-//! sight, darkvision, scent, and the lights it sheds. [`SensesEffect`] is the data (a talent's
-//! `[[effect]]` of one of [`SensesEffect::KINDS`]), [`SensesMods`] the sum every rule reads
-//! (`TalentMods::senses`). A new effect of the area is a variant here, its field and its arm in
-//! [`SensesMods::add`] here, its wiki text in `xtask/src/wiki/talents/senses.rs`, and its one read.
+//! The senses talents: what a talent does to the holder's senses: Notice, Listen, sight,
+//! darkvision, scent, and the lights it sheds. [`SensesEffect`] is the data (a talent's
+//! `[[effect]]`), [`SensesMods`] the sum every rule reads (`TalentMods::senses`). A new effect of
+//! the area is a variant here, its field and its arm in [`SensesMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/senses.rs`, and its one read.
 
 use crate::content::{Content, LightId, LightPreset, Ref, StatusDef, StatusId};
 use serde::Deserialize;
@@ -38,23 +38,6 @@ pub enum SensesEffect {
     /// Its eyes are vision profile `profile` (an id in `data/vision.toml`), not its race's
     /// (Deep-eyed; [`crate::world::WorldState::eyes`]); the first such talent's.
     Vision { profile: String },
-}
-
-impl SensesEffect {
-    /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
-    /// deserializer hands these to [`SensesEffect`]).
-    pub const KINDS: [&'static str; 10] = [
-        "darkvision",
-        "day_sight",
-        "inner_light",
-        "lantern_light",
-        "listen",
-        "night_sight",
-        "notice",
-        "scent",
-        "threshold_percent",
-        "vision",
-    ];
 }
 
 /// What an actor's talents of the area do, summed: one field per effect kind, read by one
