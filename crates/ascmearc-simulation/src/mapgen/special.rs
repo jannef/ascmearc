@@ -11,7 +11,7 @@
 //! one a creature patrols through. Every generator decides this last, from the same stream, so a
 //! level without a special room is exactly what it would be without them.
 
-use super::{Canvas, connect};
+use super::Canvas;
 use crate::alignment::Alignment;
 use crate::content::{
     Altar, RoomEffectDef, RoomEffectId, RoomEffects, RoomOdds, SpecialRoom, TerrainId,
@@ -19,6 +19,7 @@ use crate::content::{
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search;
 use std::collections::VecDeque;
 
 /// Chambers a cave level tries for a special room: about as many as a rooms level has rooms.
@@ -318,5 +319,5 @@ fn chamber(canvas: &Canvas, middle: Pos) -> Vec<Pos> {
     let open =
         |p: Pos| canvas.is_walkable(p) && !canvas.is_stamped(p) && p.dist2(middle) <= CHAMBER_R2;
     let mut seen = Grid::new(canvas.width(), canvas.height(), false);
-    connect::spread(&mut seen, [middle], open, &super::CARDINALS)
+    search::spread(&mut seen, [middle], open, &super::CARDINALS)
 }

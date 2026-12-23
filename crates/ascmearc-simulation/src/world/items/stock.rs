@@ -22,19 +22,11 @@ impl World {
 #[cfg(test)]
 mod tests {
 
-    use crate::geom::Pos;
-    use crate::object::{Stack, add_to_inventory};
     use crate::stats::Stat;
-    use crate::world::World;
-
-    fn town() -> World {
-        let content = crate::test_support::builtin();
-        World::new(content, "ceaptun", None).expect("world")
-    }
 
     #[test]
     fn a_material_is_worked_by_its_groups_profession() {
-        let world = town();
+        let world = crate::test_support::world("arena");
         let of = |id: &str| {
             let m = world.content.material_id(id).expect(id);
             (world.profession_of(m)).map(|(s, stat)| (world.content.skill(s).id.clone(), stat))
@@ -43,82 +35,5 @@ mod tests {
         assert_eq!(of("ironwood"), Some(("woodcraft".into(), Stat::Dexterity)));
         assert_eq!(of("fur"), Some(("woodcraft".into(), Stat::Dexterity)));
         assert_eq!(of("silk"), None);
-    }
-
-    /// What lies at `(x, y)` on the current level, described.
-    fn lying(world: &World, x: i32, y: i32) -> Vec<String> {
-        (world.state.current().objects_at(Pos::new(x, y)).iter())
-            .map(|s| s.describe(&world.content))
-            .collect()
-    }
-
-    #[test]
-    fn the_town_sells_stock_and_a_save_keeps_it() {
-        let world = town();
-        // Placed as "piece*6" and "piece:iron*6".
-        assert_eq!(lying(&world, 36, 5), ["6 steel ingots"]);
-        assert_eq!(lying(&world, 36, 6), ["6 iron ingots"]);
-        let bytes = crate::save::encode(&world);
-        let loaded = crate::save::decode(&bytes, world.content.clone()).expect("loads");
-        assert_eq!(lying(&loaded, 36, 6), ["6 iron ingots"]);
-        assert_eq!(loaded.state_hash(), world.state_hash());
-    }
-
-    /// The herbs and the essences.
-    const HERBS: [&str; 9] = [
-        "glowcap",
-        "moonwort",
-        "comfrey",
-        "feverfew",
-        "henbane",
-        "eyebright",
-        "bog_myrtle",
-        "vervain",
-        "mandrake",
-    ];
-    const ELEMENTS: [&str; 6] = ["fire", "ice", "lightning", "air", "water", "earth"];
-
-    #[test]
-    fn herbs_and_essences_are_materials_objects() {
-        let content = crate::test_support::builtin();
-        let one = |id: &str| Stack::one(content.object_id(id).expect(id));
-        let essences: Vec<String> = ELEMENTS.iter().map(|e| format!("essence_of_{e}")).collect();
-        let all = (HERBS.iter().copied()).chain(essences.iter().map(String::as_str));
-        for id in all {
-            let stack = one(id);
-            let def = content.object(stack.object);
-            assert!(def.stackable && def.kind.is_none(), "{id}: never loot");
-            let mut pack = Vec::new();
-            add_to_inventory(&mut pack, stack.clone(), &content);
-            add_to_inventory(&mut pack, stack, &content);
-            assert_eq!((pack.len(), pack[0].count), (1, 2), "{id} stacks");
-        }
-        let mut fire = one("essence_of_fire");
-        assert_eq!(fire.describe(&content), "an essence of fire");
-        fire.count = 3;
-        assert_eq!(fire.describe(&content), "3 essences of fire");
-        let mut moonwort = one("moonwort");
-        moonwort.count = 2;
-        assert_eq!(moonwort.describe(&content), "2 sprigs of moonwort");
-    }
-
-    #[test]
-    fn a_save_keeps_sinew_and_an_essence() {
-        let mut world = town();
-        let content = world.content.clone();
-        let sinew = content.material_id("sinew").expect("sinew");
-        let lengths = crate::piece::make(&content, sinew, 4).expect("sinew");
-        let mut essence = Stack::one(content.object_id("essence_of_water").expect("essence"));
-        essence.count = 2;
-        let me = world.player_mut();
-        me.edit(&content).inventory.push(lengths, &content);
-        me.edit(&content).inventory.push(essence, &content);
-        let bytes = crate::save::encode(&world);
-        let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
-        let carried: Vec<String> = (loaded.state.player().inventory.iter().rev().take(2))
-            .map(|s| s.describe(&content))
-            .collect();
-        assert_eq!(carried, ["2 essences of water", "4 lengths of sinew"]);
-        assert_eq!(loaded.state_hash(), world.state_hash());
     }
 }

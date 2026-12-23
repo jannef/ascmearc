@@ -12,8 +12,10 @@
 // corner counts as shut. Its Gaussian is centred a little off the point, by a value noise over the
 // level (`air_shift`), so a cloud's edge wavers and never shows its cells' outline, while the air
 // inside keeps its density. Its blue is the heat haze there, the cells' under the solid's
-// Gaussian. The cells' air and haze are `spread`'s, made first. `SOLID_TEXELS` texels a cell
-// each way; it is read filtered (`lighting.wgsl`'s `field_at`).
+// Gaussian. Its alpha is the solid's share again under the air's wider Gaussian, which fades out
+// about a cell from a wall: what gathers there (the damp). The cells' air and haze are `spread`'s,
+// made first. `SOLID_TEXELS` texels a cell each way; it is read filtered (`lighting.wgsl`'s
+// `field_at`).
 
 struct SolidParams {
     // A cell's width and height, in pixels: the Gaussian is round on the screen.
@@ -156,6 +158,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
     let home = vec2<i32>(floor(at));
     let air_at = air_shift(at, aspect);
     var share = 0.0;
+    var wide = 0.0;
     var open = 0.0;
     var air = 0.0;
     var haze = 0.0;
@@ -169,6 +172,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             haze += solid_share * textureLoad(air_cells, cell, 0).g;
             if is_solid(cell) {
                 share += solid_share;
+                wide += box_share(cell, at, air_sides);
                 continue;
             }
             // By the cell half way there (the home cell for a neighbour): a wall stops the air,
@@ -181,5 +185,5 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             }
         }
     }
-    return vec4(share, select(0.0, air / open, open > 0.0), haze, 1.0);
+    return vec4(share, select(0.0, air / open, open > 0.0), haze, wide);
 }

@@ -129,6 +129,7 @@ fn no_library_crate_reads_outside_its_directory() {
         .collect();
     for name in [
         "ascmearc-fi",
+        "ascmearc-floors",
         "ascmearc-lang",
         "ascmearc-music",
         "ascmearc-score",

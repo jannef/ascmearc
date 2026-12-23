@@ -1,15 +1,14 @@
 //! Objects: piles, picking up and dropping, inventories, weights, and memory.
 
-use crate::action::{Positions, parse_actions};
 use crate::dump::{Layer, layer_rows};
 use crate::perception::CellView;
-use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last_message, scene, texts};
+use crate::test_support::{
+    Scene, act, last_text as last_message, refuses, replays_and_saves, scene, texts,
+};
 use crate::world::*;
 
 const PILE: Pos = Pos::new(3, 1);
 const ARROWS: Pos = Pos::new(4, 1);
-const DAGGER: Pos = Pos::new(3, 2);
 const RUBY: Pos = Pos::new(8, 2);
 const HEAP: Pos = Pos::new(5, 3);
 const DOOR: Pos = Pos::new(6, 2);
@@ -34,14 +33,6 @@ fn store() -> Scene {
 
 fn world() -> World {
     store().world()
-}
-
-fn run(w: &mut World, actions: &str) -> Outcome {
-    let mut last = Outcome::default();
-    for action in parse_actions(actions).expect("actions parse") {
-        last = w.apply(&action);
-    }
-    last
 }
 
 fn ids(w: &World, stacks: &[Stack]) -> Vec<(String, u32)> {
@@ -104,18 +95,18 @@ fn the_player_sees_piles_in_sight_and_nothing_behind_the_door() {
 #[test]
 fn stepping_onto_objects_says_what_lies_there() {
     let mut w = world();
-    run(&mut w, "move:E move:E");
+    act(&mut w, "move:E move:E");
     assert_eq!(last_message(&w), "There are several objects here.");
-    run(&mut w, "move:S");
+    act(&mut w, "move:S");
     assert_eq!(last_message(&w), "You see here a dagger.");
 }
 
 #[test]
 fn picking_up_and_dropping_take_the_level_turn() {
     let mut w = world();
-    run(&mut w, "move:E move:E");
+    act(&mut w, "move:E move:E");
     let turn = w.turn();
-    let outcome = run(&mut w, "pickup:b");
+    let outcome = act(&mut w, "pickup:b");
     assert!(outcome.took_turn);
     assert_eq!(outcome.elapsed, Duration::seconds(6));
     assert_eq!(w.turn(), turn + 1);
@@ -132,7 +123,7 @@ fn picking_up_and_dropping_take_the_level_turn() {
     assert_eq!(truth(&w, PILE), [pair("dagger", 1)]);
     assert_eq!(known(&w, PILE), [pair("dagger", 1)], "seen at once");
 
-    let outcome = run(&mut w, "drop:a");
+    let outcome = act(&mut w, "drop:a");
     assert!(outcome.took_turn);
     assert_eq!(last_message(&w), "You drop 5 arrows.");
     assert!(inventory(&w).is_empty());
@@ -146,14 +137,14 @@ fn picking_up_and_dropping_take_the_level_turn() {
 #[test]
 fn picking_up_everything_and_dropping_it_restores_the_pile() {
     let mut w = world();
-    run(&mut w, "move:E move:E");
+    act(&mut w, "move:E move:E");
     let before = truth(&w, PILE);
-    run(&mut w, "pickup");
+    act(&mut w, "pickup");
     let said = texts(&w);
     assert_eq!(said[said.len() - 2], "You pick up a dagger and 5 arrows.");
     assert!(truth(&w, PILE).is_empty());
     assert!(!w.state().current().objects.contains_key(&PILE));
-    run(&mut w, "drop");
+    act(&mut w, "drop");
     assert_eq!(truth(&w, PILE), before);
     assert!(inventory(&w).is_empty());
 }
@@ -162,17 +153,17 @@ fn picking_up_everything_and_dropping_it_restores_the_pile() {
 fn stackable_objects_join_their_stack() {
     let mut w = world();
     // Arrows dropped where arrows lie join them.
-    run(&mut w, "move:E move:E pickup:b move:E drop");
+    act(&mut w, "move:E move:E pickup:b move:E drop");
     assert_eq!(truth(&w, ARROWS), [pair("arrow", 8)]);
-    run(&mut w, "pickup");
+    act(&mut w, "pickup");
     let said = texts(&w);
     assert_eq!(said[said.len() - 2], "You pick up 8 arrows.");
     // A dagger takes the next letter; more arrows join theirs.
-    run(&mut w, "move:W pickup move:E drop:a");
+    act(&mut w, "move:W pickup move:E drop:a");
     assert_eq!(inventory(&w), [pair("dagger", 1)]);
-    run(&mut w, "pickup");
+    act(&mut w, "pickup");
     assert_eq!(inventory(&w), [pair("dagger", 1), pair("arrow", 8)]);
-    run(&mut w, "move:SW pickup");
+    act(&mut w, "move:SW pickup");
     assert_eq!(
         inventory(&w),
         [pair("dagger", 1), pair("arrow", 8), pair("dagger", 1)],
@@ -183,21 +174,13 @@ fn stackable_objects_join_their_stack() {
 #[test]
 fn refused_pick_ups_and_drops_take_no_time() {
     let mut w = world();
-    let refused = |w: &mut World, action: &str, message: &str| {
-        let turn = w.turn();
-        let outcome = run(w, action);
-        assert!(!outcome.took_turn, "{action}");
-        assert_eq!(w.turn(), turn, "{action}");
-        assert_eq!(last_message(w), message, "{action}");
-    };
-    refused(&mut w, "pickup", "There is nothing here to pick up.");
-    refused(&mut w, "drop", "You are not carrying anything.");
-    run(&mut w, "move:E move:E");
-    refused(&mut w, "pickup:c", "There is no such thing here.");
-    run(&mut w, "pickup:a");
-    refused(&mut w, "drop:ab", "You carry no such thing.");
-    refused(&mut w, "drop:1", "You carry no such thing.");
-    assert_eq!(inventory(&w), [pair("dagger", 1)]);
+    refuses(&mut w, "pickup", "There is nothing here to pick up.");
+    refuses(&mut w, "drop", "You are not carrying anything.");
+    act(&mut w, "move:E move:E");
+    refuses(&mut w, "pickup:c", "There is no such thing here.");
+    act(&mut w, "pickup:a");
+    refuses(&mut w, "drop:ab", "You carry no such thing.");
+    refuses(&mut w, "drop:1", "You carry no such thing.");
 }
 
 #[test]
@@ -205,23 +188,23 @@ fn the_pack_holds_any_number_of_stacks_named_by_position() {
     // No count limit: weight is the only one. Past `z`, action text names stacks by
     // number, and equipment follows positions past the 26th.
     let mut w = world();
-    run(&mut w, "move:SE move:SE move:E move:E");
+    act(&mut w, "move:SE move:SE move:E move:E");
     assert_eq!(w.player_pos(), HEAP);
-    run(&mut w, "pickup");
+    act(&mut w, "pickup");
     assert_eq!(inventory(&w).len(), 30);
     assert_eq!(last_message(&w), "You pick up 30 objects.");
     assert!(truth(&w, HEAP).is_empty());
     let main_hand = w.content().slot_id("main_hand").expect("main hand");
-    run(&mut w, "equip:main_hand:29");
+    act(&mut w, "equip:main_hand:29");
     assert_eq!(w.state.player().equipment().get(main_hand), Some(29));
     let turn = w.turn();
-    run(&mut w, "drop:a,27");
+    act(&mut w, "drop:a,27");
     assert!(w.turn() > turn);
     assert_eq!((inventory(&w).len(), truth(&w, HEAP).len()), (28, 2));
     assert_eq!(w.state.player().equipment().get(main_hand), Some(27));
     assert_eq!(last_message(&w), "You drop a dagger and a dagger.");
     let turn = w.turn();
-    run(&mut w, "drop:28");
+    act(&mut w, "drop:28");
     assert_eq!(
         (w.turn(), last_message(&w)),
         (turn, "You carry no such thing.".into())
@@ -240,7 +223,7 @@ fn the_inventory_dump_groups_by_class_and_keeps_positions() {
     // A ruby picked up first, then a dagger: the dagger's class (melee weapons) comes first in
     // the list, but each keeps its position.
     let mut w = world();
-    run(
+    act(
         &mut w,
         "move:SE move:E*3 open:E move:E*3 pickup move:W*5 pickup",
     );
@@ -272,7 +255,7 @@ fn weights_are_base_plus_carried() {
     assert_eq!(weight.carried, grams("spear") + 3 * grams("gold_coin"));
     assert_eq!(weight.total(), weight.base + weight.carried);
 
-    run(&mut w, "move:E move:E pickup");
+    act(&mut w, "move:E move:E pickup");
     let player = w.perception().own_weight();
     assert_eq!(player.carried, grams("dagger") + 5 * grams("arrow"));
     assert_eq!(player.total(), 70_000 + player.carried);
@@ -288,7 +271,7 @@ fn memory_keeps_piles_as_last_seen() {
     let mut w = world();
     // Into room B (the fourth step east opens the door), closing it behind: room A is
     // remembered.
-    run(
+    act(
         &mut w,
         "move:SE move:E move:E move:E move:E move:E move:E close:W",
     );
@@ -313,7 +296,7 @@ fn memory_keeps_piles_as_last_seen() {
     let memory = layer_rows(&w, Layer::Memory);
     assert_eq!(memory[1].chars().nth(3), Some(')'), "{memory:?}");
     // Seen again, it is gone from memory too.
-    run(&mut w, "open:W move:W");
+    act(&mut w, "open:W move:W");
     assert!(w.perception().sees_objects_at(PILE));
     assert!(known(&w, PILE).is_empty());
     assert!(!w.state().current().object_memory.contains_key(&PILE));
@@ -322,13 +305,13 @@ fn memory_keeps_piles_as_last_seen() {
 #[test]
 fn a_door_with_objects_in_the_doorway_does_not_close() {
     let mut w = world();
-    run(
+    act(
         &mut w,
         "move:E move:E pickup:a move:S move:E move:E move:E move:E drop move:E",
     );
     assert_eq!(truth(&w, DOOR), [pair("dagger", 1)]);
     let turn = w.turn();
-    run(&mut w, "close:W");
+    act(&mut w, "close:W");
     assert_eq!(last_message(&w), "Something is in the way.");
     assert_eq!(w.turn(), turn);
     assert_eq!(terrain_id(&w, DOOR), "door_open");
@@ -339,60 +322,53 @@ fn terrain_id(w: &World, p: Pos) -> String {
     w.content().terrain(t).id.clone()
 }
 
+/// Things of every kind on the floor and in the pack: with parts of their own, a gem, stock of a
+/// material, a stack.
 #[test]
-fn objects_and_inventories_survive_a_save() {
-    let mut w = world();
-    run(&mut w, "move:E move:E pickup:b move:S drop move:N");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(
-        known(&loaded, DAGGER),
-        [pair("arrow", 5), pair("dagger", 1)]
-    );
-
-    // A save whose objects this content does not have is refused.
-    let mut state = w.state().clone();
-    let level = state.current_level.clone();
-    let bogus = Stack::one(crate::content::ObjectId(9999));
-    state
-        .levels
-        .get_mut(&level)
-        .unwrap()
-        .objects
-        .insert(PILE, vec![bogus.clone()]);
-    assert!(World::from_state(w.content().clone(), state).is_err());
-    let mut state = w.state().clone();
-    let player = state.player;
-    // Weighing a stack the content lacks would panic: the pack is put in place unweighed.
-    let inputs = state.actors.get_mut(&player).unwrap().inputs_unmade();
-    let mut stacks = inputs.inventory.stacks().to_vec();
-    stacks.push(bogus);
-    let equipment = inputs.inventory.equipment().clone();
-    inputs.inventory = crate::inventory::Inventory::unsummed(stacks, equipment);
-    assert!(World::from_state(w.content().clone(), state).is_err());
+fn objects_replay_and_save() {
+    let things = "\"dagger\", \"arrow*5\", \"gold_amulet\", \"gem:ruby*2\", \
+                  \"piece*6\", \"piece:sinew*4\", \"essence_of_water*2\"";
+    let place = store().legend('a', &format!("objects = [{things}]"));
+    let actions = "move:E move:E pickup:b move:S pickup drop:a move:N pickup drop:a move:E drop";
+    let (w, loaded) = replays_and_saves(place.world(), actions);
+    let named = |w: &World| {
+        let piles = w.ground_truth().0.objects.values().flatten();
+        let names: Vec<String> = piles.map(|s| s.describe(w.content())).collect();
+        names.join("; ")
+    };
+    assert_eq!(named(&loaded), named(&w));
+    for thing in [
+        "gold and ruby amulet",
+        "2 rubies",
+        "6 steel ingots",
+        "4 lengths of sinew",
+    ] {
+        assert!(named(&w).contains(thing), "{thing}: {}", named(&w));
+    }
 }
 
 #[test]
-fn pick_up_and_drop_replay_deterministically() {
-    let actions = parse_actions("move:E move:E pickup:b move:S pickup drop:a move:E drop").unwrap();
-    let mut w = world();
-    let mut replay = Replay::new(&w);
-    for action in &actions {
-        w.apply(action);
-        replay.push(action, &w);
+fn a_save_whose_objects_the_content_lacks_is_refused() {
+    let w = world();
+    let bogus = Stack::one(crate::content::ObjectId(9999));
+    let mut lying = w.state().clone();
+    let level = lying.current_level.clone();
+    let floor = &mut lying.levels.get_mut(&level).expect("the level").objects;
+    floor.insert(PILE, vec![bogus.clone()]);
+    let mut carried = w.state().clone();
+    let player = carried.player;
+    // Weighing a stack the content lacks would panic: the pack is put in place unweighed.
+    let inputs = carried
+        .actors
+        .get_mut(&player)
+        .expect("the player")
+        .inputs_unmade();
+    let equipment = inputs.inventory.equipment().clone();
+    inputs.inventory = crate::inventory::Inventory::unsummed(vec![bogus], equipment);
+    for state in [lying, carried] {
+        assert!(matches!(
+            World::from_state(w.content().clone(), state),
+            Err(WorldError::InconsistentState(_))
+        ));
     }
-    let text = replay.to_json();
-    assert!(text.contains("\"pickup:b\"") && text.contains("\"drop:a\""));
-    let (played, divergence) = Replay::from_json(&text)
-        .unwrap()
-        .play(w.content().clone())
-        .unwrap();
-    assert_eq!(divergence, None);
-    assert_eq!(played.state_hash(), w.state_hash());
-    assert_eq!(
-        Action::PickUp(Positions::of([1])).to_string(),
-        actions[2].to_string()
-    );
 }

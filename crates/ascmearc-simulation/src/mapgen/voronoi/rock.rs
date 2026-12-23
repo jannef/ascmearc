@@ -1,7 +1,7 @@
 //! Caves in rock, with nothing of the game: plain grids and numbers in and out, chance as a
 //! closure (`draw(n)` is uniform in `0..n`), whole numbers only.
 //!
-//! 1. The regions push each other (`regions.rs`) until each holds its cave with a cell of rock
+//! 1. The regions push each other (`ascmearc_floors::regions`) until each holds its cave with a cell of rock
 //!    round it.
 //! 2. The graph: the cheapest tree over the caves, regions that meet first, and some loops.
 //! 3. Every cave gets its first cell, then all grow at once through rock of uneven hardness,
@@ -12,16 +12,16 @@
 //! 6. The caves are worn into a style (`wear.rs`).
 
 use super::Rect;
-use super::regions::{Floor, distance, reach};
 use super::wear::Net;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
-use crate::mapgen::connect::{cheapest_path, pieces};
+use ascmearc_floors::regions::{Floor, distance, reach};
+use ascmearc_floors::search::{cheapest_path, pieces};
 use std::cmp::Reverse;
 use std::collections::{BTreeSet, BinaryHeap};
 
-pub(super) use super::regions::NOBODY;
+pub(super) use ascmearc_floors::regions::NOBODY;
 
 /// The least cells a cave asks for: the ground round a stair always holds them.
 pub(super) const LEAST: i32 = 12;
@@ -85,7 +85,7 @@ pub(super) struct Rock<'a> {
 }
 
 /// What caves are asked for: the stairs, each with the cells of its cave, the hand-made rooms where
-/// they first stand, and points ([`super::regions::anywhere`]) with the cells of theirs.
+/// they first stand, and points ([`ascmearc_floors::regions::anywhere`]) with the cells of theirs.
 type Asked<'a> = (&'a [(Pos, i32)], &'a [Rect], Vec<((i32, i32), i32)>);
 
 impl<'a> Rock<'a> {

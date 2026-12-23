@@ -12,16 +12,16 @@
 //!    it are kept, and no cell is ever opened that would close a ring.
 //! 5. Each region is worn into its style, one of those the floor names (`wear.rs`).
 
-use super::regions;
 use super::rock::{LEAST, NOBODY, Rock};
 use super::{Rect, Stands, given_stairs, hand_made, place_stairs};
 use crate::content::{CavesParams, StairsDir};
 use crate::geom::{Dir, Pos};
-use crate::mapgen::connect::walks;
 use crate::mapgen::local::noise;
 use crate::mapgen::stairs::Given;
 use crate::mapgen::{Canvas, Needs, caves, vault};
 use crate::rng::Rng;
+use ascmearc_floors::regions;
+use ascmearc_floors::search::walks;
 
 pub(in crate::mapgen) fn build(
     canvas: &mut Canvas,
@@ -109,7 +109,7 @@ fn lay_out<'a>(
     while free > 0 {
         let cells = ask(rng);
         free -= cells;
-        points.push((regions::anywhere(rng, size), cells));
+        points.push((regions::anywhere(|n| rng.below(n), size), cells));
     }
     let at: Vec<Pos> = points.iter().map(|(at, _)| regions::cell(*at)).collect();
     let others = caves::random_vaults(rng, p);

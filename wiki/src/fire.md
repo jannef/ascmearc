@@ -4,6 +4,8 @@ Grass, bushes, trees, wooden doors, furniture, and [webs](terrain.md#webs) can c
 burns for a while, spreads to whatever burns around it, and then dies out, leaving scorched earth
 or a charred tree. Webs, furniture, and doors burn away to the floor they stood on: a
 burnt table leaves the planks under it, not a patch of stone, and a burnt door an empty doorway.
+Where that ground burns too, it goes with them: a burnt gate on grass leaves scorched earth, and
+the grass under a statue or a standing stone burns with the field around it.
 A fire also leaves soot on the floor and walls around it as it dies out (see
 [char](hit-points.md#char)).
 

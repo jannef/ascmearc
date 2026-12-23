@@ -4,7 +4,6 @@
 //! the course bends. A stream is shallow water from its ports and its spring to a meeting place
 //! inside (`fall.rs` routes it), or in a river's square to the river.
 
-use super::super::connect::{cheapest_path, flood};
 use super::Setting;
 use super::course::Segment;
 use super::land::{Claim, Land};
@@ -14,6 +13,7 @@ use crate::content::{Flow, RiverBand, Rivers};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, flood};
 
 /// Water deeper than this many columns in is deep water where water lies all around it, the
 /// shore three columns wide staying wadeable.

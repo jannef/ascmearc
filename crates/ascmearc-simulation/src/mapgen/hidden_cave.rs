@@ -51,6 +51,7 @@ use crate::grid::Grid;
 use crate::magic::{LootCell, LootGrade};
 use crate::object::add_to_pile;
 use crate::rng::Rng;
+use ascmearc_floors::search;
 use std::collections::{BTreeSet, VecDeque};
 
 /// Starts tried for a cave before it is given up.
@@ -243,7 +244,7 @@ fn depth(template: &LevelTemplate, pal: Palette, stamped: &Grid<bool>) -> Grid<u
         let shop = template.shops.iter().any(|s| s.contains(p));
         edge || open || stamped[p] || blocked[p] || shop
     });
-    connect::walks(w, h, out.map(|(p, _)| p), |_| true)
+    search::walks(w, h, out.map(|(p, _)| p), |_| true)
 }
 
 /// A cave found room for, not yet carved.
@@ -283,7 +284,7 @@ fn starts(map: &Map, least: i32) -> Vec<Pos> {
     let (w, h) = (map.depth.width(), map.depth.height());
     let deep = |p: Pos| map.deep(p, DEEP) && map.void(p);
     let least = usize::try_from(least).unwrap_or(0);
-    let mut starts: Vec<Pos> = (connect::pieces(w, h, deep, &CARDINALS).into_iter())
+    let mut starts: Vec<Pos> = (search::pieces(w, h, deep, &CARDINALS).into_iter())
         .filter(|cells| cells.len() >= least)
         .flatten()
         .collect();

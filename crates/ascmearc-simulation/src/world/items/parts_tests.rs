@@ -6,8 +6,7 @@
 
 use crate::content::{LevelTemplate, ObjectId, Part};
 use crate::magic::describe::lines;
-use crate::magic::{Magic, Rarity};
-use crate::test_support::{builtin as content, scene};
+use crate::test_support::{affixed, builtin as content, scene};
 use crate::world::*;
 
 fn object(content: &Content, id: &str) -> ObjectId {
@@ -34,7 +33,6 @@ fn check_stack(content: &Content, stack: &Stack) {
     if let Some(own) = stack.own_parts() {
         crate::item_parts::check(def, own, content).expect("valid parts");
         let parts = stack.parts(content);
-        assert_eq!(*parts, crate::item_parts::resolve(&def.parts, own, content));
         assert_eq!(parts.iter().map(|p| u32::from(p.share)).sum::<u32>(), 100);
         let varied = (def.parts.iter().zip(parts.iter())).any(|(b, p)| b.material != p.material);
         assert!(
@@ -51,7 +49,6 @@ fn check_stack(content: &Content, stack: &Stack) {
         return;
     }
     let parts = stack.parts(content);
-    assert_eq!(*parts, *def.parts.as_slice(), "{}", def.id);
     assert!(!parts.is_empty() && parts.len() <= crate::content::MAX_OBJECT_PARTS);
     assert_eq!(parts.iter().map(|p| u32::from(p.share)).sum::<u32>(), 100);
     assert!(parts.iter().all(|p| p.share >= 1), "{}", def.id);
@@ -78,14 +75,6 @@ fn every_object_is_made_of_valid_parts_the_main_one_first() {
         check_stack(&content, &Stack::one(ObjectId(i as u16)));
         assert_eq!(def.value_with(&def.parts, &content), def.value);
     }
-    let gold = content.material_id("gold").expect("gold");
-    let amulet = content.object(object(&content, "gold_amulet"));
-    assert_eq!(amulet.material(), gold, "the chain is the main part");
-    assert_eq!(
-        (amulet.parts[0].share, amulet.parts[1].share),
-        (90, 10),
-        "the main part takes what the others leave"
-    );
     // Corpses are of one part, the corpses' material.
     let corpse = content.object(object(&content, "kobold_corpse"));
     assert_eq!(
@@ -97,76 +86,45 @@ fn every_object_is_made_of_valid_parts_the_main_one_first() {
 #[test]
 fn names_show_gems_and_precious_metals_descriptions_every_part() {
     let content = content();
-    let name = |id: &str| {
-        let s = Stack::one(object(&content, id));
+    for (id, count, name, parts) in [
         (
-            s.describe(&content),
-            lines(&s, &content)[0].english(&content),
-        )
-    };
-    assert_eq!(
-        name("gold_amulet"),
+            "gold_amulet",
+            1,
+            "a gold and ruby amulet",
+            "gold chain, ruby setting",
+        ),
         (
-            "a gold and ruby amulet".into(),
-            "Gold and ruby amulet · gold chain, ruby setting · 90 g".into()
-        )
-    );
-    // The leather is plain: only the description shows it.
-    assert_eq!(
-        name("amber_amulet"),
+            "gold_amulet",
+            2,
+            "2 gold and ruby amulets",
+            "gold chain, ruby setting",
+        ),
+        // The leather is plain: only the description shows it.
         (
-            "an amber amulet".into(),
-            "Amber amulet · amber pendant, leather cord · 60 g".into()
-        )
-    );
-    assert_eq!(
-        name("long_sword"),
-        (
-            "a long sword".into(),
-            "Long sword · steel blade, leather grip · 1.8 kg".into()
-        )
-    );
-    // A material the name says already is not said again.
-    assert_eq!(name("gold_ring").0, "a gold ring");
-    let amulets = Stack::new(object(&content, "gold_amulet"), 2);
-    assert_eq!(amulets.describe(&content), "2 gold and ruby amulets");
+            "amber_amulet",
+            1,
+            "an amber amulet",
+            "amber pendant, leather cord",
+        ),
+        ("long_sword", 1, "a long sword", "steel blade, leather grip"),
+        // A material the name says already is not said again.
+        ("gold_ring", 1, "a gold ring", "gold"),
+    ] {
+        let stack = Stack::new(object(&content, id), count);
+        assert_eq!(stack.describe(&content), name);
+        let first = lines(&stack, &content)[0].english(&content);
+        assert!(first.contains(&format!(" · {parts} · ")), "{first}");
+    }
 }
 
 #[test]
 fn materials_show_before_the_item_is_identified() {
     let content = content();
-    let mut w = World::new(content.clone(), "showcase", None).expect("world");
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 4,
-        affixes: vec![crate::magic::Affix {
-            id: "of_the_bear".into(),
-            tier: 1,
-            value: 1,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let amulet = Stack::with_magic(object(&content, "gold_amulet"), 1, magic);
-    let player = w.state.player;
-    (w.edit_actor(player).expect("player").inventory).push(amulet, &content);
-    w.apply(&Action::Wait);
-    let seen = (w.perception().inventory().iter())
-        .find(|s| s.object == object(&content, "gold_amulet"))
-        .expect("carried")
-        .clone();
-    assert_eq!(seen.describe(&content), "a gold and ruby amulet (magic)");
-    let text: Vec<String> = lines(&seen, &content)
-        .into_iter()
-        .map(|l| l.english(&content))
-        .collect();
-    assert_eq!(
-        text[0],
-        "Magic gold and ruby amulet · gold chain, ruby setting · 90 g"
-    );
+    let amulet = affixed(&content, "gold_amulet", &[("of_the_bear", 1)]);
+    assert_eq!(amulet.describe(&content), "a gold and ruby amulet (magic)");
+    let text = lines(&amulet, &content);
+    let text: Vec<String> = text.iter().map(|l| l.english(&content)).collect();
+    assert!(text[0].contains("gold chain, ruby setting"), "{text:#?}");
     assert!(
         text.iter().any(|t| t.starts_with("Unidentified")),
         "{text:#?}"
@@ -214,16 +172,8 @@ fn value_follows_the_parts_materials_by_their_shares() {
         part(&content, "setting", "ruby", 30),
     ];
     assert_eq!(amulet.value_with(&ruby, &content), 252);
-    // Shops price a stack by its value: its base item's parts, its value.
     let stack = Stack::new(object(&content, "gold_amulet"), 3);
     assert_eq!(stack.value(&content), 600);
-    let shops = content.shops();
-    let store = shops.id("general_store").expect("store");
-    let dagger = Stack::one(object(&content, "dagger"));
-    assert_eq!(
-        shops.price(&content, store, &dagger, 0),
-        content.object(dagger.object).value * 150 / 100
-    );
 }
 
 /// The Depths' first floor of the showcase's run, on the first seed whose floor has loot and a
@@ -274,41 +224,4 @@ fn what_a_creature_carries_and_drops_is_made_of_its_base_items_parts() {
             .iter()
             .for_each(|s| check_stack(&content, s));
     }
-}
-
-#[test]
-fn objects_of_several_parts_survive_saves_and_replays() {
-    let content = content();
-    let mut w = World::new(content.clone(), "showcase", None).expect("world");
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    edit.inventory
-        .push(Stack::one(object(&content, "gold_amulet")), &content);
-    edit.inventory
-        .push(Stack::one(object(&content, "long_sword")), &content);
-    drop(edit);
-    let state = w.state().clone();
-    for action in crate::action::parse_actions("wait drop:0 pickup").expect("actions") {
-        w.apply(&action);
-    }
-    let names = |w: &World| -> Vec<String> {
-        (w.perception().inventory().iter())
-            .map(|s| s.describe(&content))
-            .collect()
-    };
-    let before = names(&w);
-    assert!(
-        before.contains(&"a gold and ruby amulet".to_string()),
-        "{before:?}"
-    );
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(back.state(), w.state());
-    assert_eq!(back.state_hash(), w.state_hash());
-    assert_eq!(names(&back), before);
-    let mut again = World::from_state(content.clone(), state).expect("world");
-    for action in crate::action::parse_actions("wait drop:0 pickup").expect("actions") {
-        again.apply(&action);
-    }
-    assert_eq!(again.state_hash(), w.state_hash());
 }

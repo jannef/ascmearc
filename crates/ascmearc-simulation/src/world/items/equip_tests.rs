@@ -3,11 +3,13 @@
 //! and wield.
 
 use super::equip::displaced;
-use crate::action::{letter, parse_actions};
-use crate::content::SlotId;
+use crate::content::{ActionKind, SlotId};
 use crate::equipment::{self, Equipment};
-use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last_message, scene};
+use crate::magic::Rarity;
+use crate::test_support::{
+    Scene, act, gives, last_text as last_message, magic_item, refuses, replays_and_saves, scene,
+    texts, wear,
+};
 use crate::world::*;
 
 // Inventory letters once everything is picked up.
@@ -44,24 +46,16 @@ wield = \"short_sword\"",
 /// Nothing is worn: the arrows, quivered as they were picked up (`quiver.rs`), are put away.
 fn world() -> World {
     let mut w = armory().world();
-    run(&mut w, PICK_ALL);
+    act(&mut w, PICK_ALL);
     assert_eq!(last_message(&w), "You ready 12 arrows in your quiver.");
-    run(&mut w, "remove:missiles");
+    act(&mut w, "remove:missiles");
     assert_eq!(w.perception().inventory().len(), 10);
     w
 }
 
-fn run(w: &mut World, actions: &str) -> Outcome {
-    let mut last = Outcome::default();
-    for action in parse_actions(actions).expect("actions parse") {
-        last = w.apply(&action);
-    }
-    last
-}
-
 /// Seconds the action took.
 fn took(w: &mut World, action: &str) -> u64 {
-    run(w, action).elapsed.as_seconds()
+    act(w, action).elapsed.as_seconds()
 }
 
 /// What is in each slot that holds something: slot id and object id.
@@ -85,10 +79,15 @@ fn pairs(list: &[(&str, &str)]) -> Vec<(String, String)> {
         .collect()
 }
 
+/// What the inventory says of where the player's stack `item` is worn.
+fn marked(w: &World, item: usize) -> Option<String> {
+    let mark = equipment::mark(w.content(), w.perception().equipment(), item)?;
+    Some(w.content().english_word(mark, "bare"))
+}
+
 #[test]
 fn objects_go_only_where_they_fit_and_refusals_take_no_time() {
     let mut w = world();
-    let turn = w.turn();
     for (action, says) in [
         ("equip:head:d", "A leather jerkin does not go there."),
         ("equip:missile_weapon:i", "12 arrows do not go there."),
@@ -97,53 +96,90 @@ fn objects_go_only_where_they_fit_and_refusals_take_no_time() {
         ("equip:body:z", "You carry no such thing."),
         ("remove:body", "You have nothing there (body)."),
     ] {
-        assert_eq!(took(&mut w, action), 0, "{action}");
-        assert_eq!(last_message(&w), says, "{action}");
+        refuses(&mut w, action, says);
     }
-    assert_eq!(w.turn(), turn);
     assert!(worn(&w).is_empty());
-    // Putting on what is already there is refused too.
-    run(&mut w, "equip:body:d");
-    assert_eq!(took(&mut w, "equip:body:d"), 0);
-    assert_eq!(last_message(&w), "You already have a leather jerkin there.");
+    act(&mut w, "equip:body:d");
+    refuses(
+        &mut w,
+        "equip:body:d",
+        "You already have a leather jerkin there.",
+    );
+}
+
+/// The seconds of the player's action `kind`: at normal speed 1000 energy a second.
+fn costs(w: &World, kind: ActionKind) -> u64 {
+    let price = w.price_of(w.player_id(), kind);
+    u64::try_from(price).expect("a price") / 1000
 }
 
 #[test]
-fn equipping_takes_the_time_of_the_slots_action() {
+fn putting_on_and_taking_off_take_the_slots_action_and_say_so() {
     let mut w = world();
-    // Body armor costs 3000 (18 s at normal speed); the rest 1000 (6 s), on and off alike.
-    assert_eq!(took(&mut w, "equip:body:d"), 18);
-    assert_eq!(last_message(&w), "You put on a leather jerkin.");
-    assert_eq!(took(&mut w, "equip:head:j"), 6);
-    assert_eq!(took(&mut w, "equip:left_ring:f"), 6);
-    assert_eq!(took(&mut w, "equip:main_hand:c"), 6);
-    assert_eq!(last_message(&w), "You wield a short sword.");
-    assert_eq!(took(&mut w, "equip:missile_weapon:h"), 6);
-    assert_eq!(took(&mut w, "equip:missiles:i"), 6);
-    assert_eq!(last_message(&w), "You ready 12 arrows.");
-    assert_eq!(took(&mut w, "remove:head"), 6);
-    assert_eq!(last_message(&w), "You take off an iron helm.");
-    assert_eq!(took(&mut w, "remove:missile_weapon"), 6);
-    assert_eq!(last_message(&w), "You put away a short bow.");
-    // A swap takes the old thing off and puts the new one on: both take their time.
-    assert_eq!(took(&mut w, "equip:body:e"), 36);
-    assert!(
-        (w.messages().iter().rev().take(2).map(|m| m.text.as_str())).eq([
-            "You put on a chain mail shirt.",
-            "You take off a leather jerkin."
-        ]),
-        "{:?}",
-        w.messages()
-    );
-    assert_eq!(took(&mut w, "remove:body"), 18);
+    for (action, kind, says) in [
+        (
+            "equip:body:d",
+            ActionKind::BodyArmor,
+            "You put on a leather jerkin.",
+        ),
+        ("equip:head:j", ActionKind::Wear, "You put on an iron helm."),
+        (
+            "equip:main_hand:c",
+            ActionKind::Wield,
+            "You wield a short sword.",
+        ),
+        (
+            "equip:missiles:i",
+            ActionKind::Ready,
+            "You ready 12 arrows.",
+        ),
+        (
+            "equip:missile_weapon:h",
+            ActionKind::Ready,
+            "You ready a short bow.",
+        ),
+        (
+            "remove:body",
+            ActionKind::BodyArmor,
+            "You take off a leather jerkin.",
+        ),
+        (
+            "remove:head",
+            ActionKind::Wear,
+            "You take off an iron helm.",
+        ),
+        (
+            "remove:main_hand",
+            ActionKind::Wield,
+            "You put away a short sword.",
+        ),
+        (
+            "remove:missile_weapon",
+            ActionKind::Ready,
+            "You put away a short bow.",
+        ),
+    ] {
+        let price = costs(&w, kind);
+        assert_eq!(took(&mut w, action), price, "{action}");
+        assert_eq!(last_message(&w), says, "{action}");
+    }
+}
+
+#[test]
+fn a_swap_pays_for_what_comes_off_and_what_goes_on() {
+    let mut w = world();
+    act(&mut w, "equip:body:d");
+    let price = costs(&w, ActionKind::BodyArmor);
+    assert_eq!(took(&mut w, "equip:body:e"), 2 * price);
+    let said = texts(&w);
     assert_eq!(
-        worn(&w),
-        pairs(&[
-            ("main_hand", "short_sword"),
-            ("left_ring", "silver_ring"),
-            ("missiles", "arrow")
-        ])
+        said[said.len() - 2..],
+        [
+            "You take off a leather jerkin.",
+            "You put on a chain mail shirt."
+        ]
     );
+    assert_eq!(worn(&w), pairs(&[("body", "chain_mail")]));
 }
 
 #[test]
@@ -167,7 +203,7 @@ fn what_comes_off_is_the_thing_itself_then_each_in_the_slots_it_takes_once() {
 #[test]
 fn rings_fit_either_hand() {
     let mut w = world();
-    run(&mut w, "equip:left_ring:f equip:right_ring:g");
+    act(&mut w, "equip:left_ring:f equip:right_ring:g");
     let rings = |w: &World| {
         let view = w.perception();
         let slot = |id| view.content().slot_id(id).expect("slot");
@@ -180,52 +216,50 @@ fn rings_fit_either_hand() {
     assert_eq!(took(&mut w, "equip:right_ring:f"), 18);
     assert_eq!(rings(&w), (None, Some(5)));
     assert_eq!(last_message(&w), "You put on a silver ring.");
-    assert_eq!(
-        equipment::mark(w.content(), w.perception().equipment(), 5)
-            .map(|m| w.content().english_word(m, "bare"))
-            .as_deref(),
-        Some("on right hand")
-    );
+    assert_eq!(marked(&w, 5).as_deref(), Some("on right hand"));
 }
 
 /// The armory as a human of `class`, everything picked up.
 fn world_as(class: &str) -> World {
     let mut w = armory().character(&format!("human,{class}")).world();
     // The arrows quivered as they are picked up are put away, as in `world`.
-    run(&mut w, &format!("{PICK_ALL} remove:missiles"));
+    act(&mut w, &format!("{PICK_ALL} remove:missiles"));
     w
 }
 
+/// The names of the slots the player has.
+fn own_slots(w: &World) -> Vec<String> {
+    let view = w.perception();
+    view.own_slots()
+        .iter()
+        .map(|(_, s)| s.name.clone())
+        .collect()
+}
+
 #[test]
-fn an_aristocrat_alone_has_three_extra_ring_slots() {
-    // Nobody else has them: refused as no slot at all, never offered, never listed.
-    for mut w in [world(), world_as("warrior")] {
-        assert_eq!(took(&mut w, "equip:extra_ring_1:f"), 0);
-        assert_eq!(last_message(&w), "There is no slot `extra_ring_1`.");
-        assert_eq!(took(&mut w, "remove:extra_ring_3"), 0);
-        let names: Vec<&str> = (w.perception().own_slots().iter())
-            .map(|(_, s)| s.name.as_str())
-            .collect();
-        assert_eq!(names.len(), 13, "{names:?}");
-        assert!(!names.iter().any(|n| n.starts_with("Extra")));
-        let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Equipment);
-        assert!(rows.iter().any(|r| r.starts_with("j Feet:")), "{rows:?}");
-    }
-    // An aristocrat wears a ring in each, after the hands' rings, as on either hand. (Their
-    // Family wealth came first in the pack: the rings are further down.)
+fn nobody_but_an_aristocrat_has_an_extra_ring_slot() {
+    let mut w = world_as("warrior");
+    let none = "There is no slot `extra_ring_1`.";
+    refuses(&mut w, "equip:extra_ring_1:f", none);
+    refuses(&mut w, "remove:extra_ring_1", none);
+    assert!(own_slots(&w).iter().all(|n| !n.starts_with("Extra")));
+}
+
+/// An aristocrat with a silver ring in their first extra slot; its position.
+fn extra_ring() -> (World, usize) {
     let mut w = world_as("aristocrat");
-    let ring = w.content().object_id("silver_ring").expect("a ring");
-    let at: Vec<usize> = (w.state().player().inventory.iter().enumerate())
-        .filter(|(_, s)| s.object == ring)
-        .map(|(i, _)| i)
-        .collect();
-    let (f, g) = (at[0], at[1]);
-    let (lf, lg) = (letter(f).expect("a letter"), letter(g).expect("a letter"));
-    let names: Vec<&str> = (w.perception().own_slots().iter())
-        .map(|(_, s)| s.name.as_str())
-        .collect();
+    let ring = gives(&mut w, "silver_ring", 1);
+    assert!(took(&mut w, &format!("equip:extra_ring_1:{ring}")) > 0);
+    (w, ring)
+}
+
+#[test]
+fn an_aristocrats_three_extra_ring_slots_come_after_the_hands_rings() {
+    let (w, ring) = extra_ring();
+    let slots = own_slots(&w);
+    let left = slots.iter().position(|n| n == "Left ring").expect("rings");
     assert_eq!(
-        names[7..12],
+        slots[left..left + 5],
         [
             "Left ring",
             "Right ring",
@@ -234,54 +268,35 @@ fn an_aristocrat_alone_has_three_extra_ring_slots() {
             "Extra ring 3"
         ]
     );
-    assert!(
-        took(&mut w, &format!("equip:extra_ring_1:{lf}")) > 0,
-        "it takes its time"
-    );
-    assert_eq!(last_message(&w), "You put on a silver ring.");
-    run(&mut w, &format!("equip:extra_ring_3:{lg}"));
-    assert_eq!(
-        worn(&w),
-        pairs(&[
-            ("extra_ring_1", "silver_ring"),
-            ("extra_ring_3", "silver_ring")
-        ])
-    );
-    assert_eq!(
-        equipment::mark(w.content(), w.perception().equipment(), f)
-            .map(|m| w.content().english_word(m, "bare"))
-            .as_deref(),
-        Some("on a finger")
-    );
+    assert_eq!(worn(&w), pairs(&[("extra_ring_1", "silver_ring")]));
+    assert_eq!(marked(&w, ring).as_deref(), Some("on a finger"));
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Equipment);
-    let row = format!("j Extra ring 1: a silver ring ({lf})");
-    assert!(rows.contains(&row), "{rows:?}");
-    assert!(
-        rows.iter()
-            .any(|r| r.starts_with("m Feet:")
-                && rows.last().is_some_and(|t| t.starts_with("p Tool"))),
-        "{rows:?}"
-    );
-    // What is worn there counts as worn: magic read through the equipment reads it.
-    let player = w.state().player();
-    let items: Vec<usize> = player.equipment().items().map(|(_, i)| i).collect();
-    assert_eq!(items, [f, g]);
-    // A ring nobody names a slot for goes to the hands' rings, never an extra one.
-    let mut hands = equipment::Equipment::default();
+    let row = |r: &String| r.contains("Extra ring 1: a silver ring");
+    assert!(rows.iter().any(row), "{rows:?}");
+}
+
+#[test]
+fn a_save_keeps_the_ring_in_an_extra_slot() {
+    let (w, _) = extra_ring();
+    let back = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert_eq!(worn(&back), worn(&w));
+}
+
+#[test]
+fn a_ring_nobody_names_a_slot_for_never_goes_in_an_extra_one() {
+    let w = world();
+    let mut hands = Equipment::default();
     for slot in ["left_ring", "right_ring"] {
         hands.put(&[w.content().slot_id(slot).expect(slot)], 0);
     }
+    let ring = w.content().object_id("silver_ring").expect("a ring");
     assert_eq!(equipment::free_slot(w.content(), &hands, ring), None);
-    // The save keeps them.
-    let state = w.state.as_ref().clone();
-    let back = World::from_state(w.content.clone(), state).expect("restore");
-    assert_eq!(back.state_hash(), w.state_hash());
 }
 
 #[test]
 fn a_two_handed_weapon_takes_both_hands() {
     let mut w = world();
-    run(&mut w, "equip:main_hand:c equip:off_hand:b");
+    act(&mut w, "equip:main_hand:c equip:off_hand:b");
     assert_eq!(
         worn(&w),
         pairs(&[("main_hand", "short_sword"), ("off_hand", "small_shield")])
@@ -293,18 +308,12 @@ fn a_two_handed_weapon_takes_both_hands() {
         pairs(&[("main_hand", "quarterstaff"), ("off_hand", "quarterstaff")])
     );
     assert_eq!(last_message(&w), "You wield a quarterstaff in both hands.");
-    let view = w.perception();
-    assert_eq!(
-        equipment::mark(view.content(), view.equipment(), 0)
-            .map(|m| view.content().english_word(m, "bare"))
-            .as_deref(),
-        Some("wielded in both hands")
-    );
+    assert_eq!(marked(&w, 0).as_deref(), Some("wielded in both hands"));
     // A shield in the off hand puts the staff away from both hands.
     assert_eq!(took(&mut w, "equip:off_hand:b"), 12);
     assert_eq!(worn(&w), pairs(&[("off_hand", "small_shield")]));
     // Taking the staff out of either hand frees both.
-    run(&mut w, "equip:main_hand:a");
+    act(&mut w, "equip:main_hand:a");
     assert_eq!(took(&mut w, "remove:off_hand"), 6);
     assert!(worn(&w).is_empty());
     assert_eq!(last_message(&w), "You put away a quarterstaff.");
@@ -318,7 +327,7 @@ fn launchers_and_missiles_pair_by_kind_and_ready_apart() {
     assert!(content.fires(id("short_bow"), id("arrow")));
     assert!(!content.fires(id("short_bow"), id("rock")));
     // The bow and its arrows go in their own slots.
-    run(&mut w, "equip:missile_weapon:h equip:missiles:i");
+    act(&mut w, "equip:missile_weapon:h equip:missiles:i");
     assert_eq!(
         worn(&w),
         pairs(&[("missile_weapon", "short_bow"), ("missiles", "arrow")])
@@ -331,7 +340,7 @@ fn launchers_and_missiles_pair_by_kind_and_ready_apart() {
 #[test]
 fn dropping_takes_off_first_and_the_letters_follow() {
     let mut w = world();
-    run(&mut w, "equip:body:d equip:head:j");
+    act(&mut w, "equip:body:d equip:head:j");
     // The jerkin comes off (18 s) and is dropped (6 s); the helm moves up a letter, still worn.
     assert_eq!(took(&mut w, "drop:d"), 24);
     let log = w.messages();
@@ -356,7 +365,7 @@ fn dropping_takes_off_first_and_the_letters_follow() {
 fn equipping_changes_no_weight() {
     let mut w = world();
     let before = w.perception().own_weight();
-    run(
+    act(
         &mut w,
         "equip:body:e equip:main_hand:a equip:missiles:i equip:left_ring:f",
     );
@@ -370,45 +379,18 @@ const DRESSING: &str =
     "equip:body:e equip:main_hand:a equip:missiles:i remove:missiles equip:right_ring:g";
 
 #[test]
-fn equipment_counts_in_the_state_hash() {
-    let mut w = world();
-    let bare = w.state_hash();
-    run(&mut w, DRESSING);
-    assert_ne!(w.state_hash(), bare);
-}
-
-#[test]
-fn equipment_survives_a_save() {
-    let mut w = world();
-    run(&mut w, DRESSING);
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
+fn equipment_replays_and_saves() {
+    let actions = format!("{PICK_ALL} {DRESSING} drop:e");
+    let (w, loaded) = replays_and_saves(armory().world(), &actions);
     assert_eq!(worn(&loaded), worn(&w));
-}
-
-#[test]
-fn equipping_replays() {
-    let mut fresh = armory().world();
-    let mut replay = Replay::new(&fresh);
-    for action in parse_actions(&format!("{PICK_ALL} {DRESSING} drop:e")).expect("parse") {
-        fresh.apply(&action);
-        replay.push(&action, &fresh);
-    }
-    let text = replay.to_json();
-    assert!(text.contains("\"equip:main_hand:a\"") && text.contains("\"remove:missiles\""));
-    let (played, divergence) = Replay::from_json(&text)
-        .expect("replay parses")
-        .play(armory().content())
-        .expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(played.state_hash(), fresh.state_hash());
+    assert_eq!(worn(&w).len(), 3, "the staff and a ring: {:?}", worn(&w));
 }
 
 #[test]
 fn a_save_whose_equipment_does_not_fit_its_inventory_is_refused() {
     let mut w = world();
     let content = w.content.clone();
-    run(&mut w, DRESSING);
+    act(&mut w, DRESSING);
     let mut state = w.state().clone();
     let player = state.player;
     let head = w.content().slot_id("head").expect("slot");
@@ -501,35 +483,18 @@ fn spawn_equipment_is_checked() {
 /// reads it as it was.
 #[test]
 fn a_loaded_world_sums_what_is_worn() {
-    let mut w = crate::test_support::world("arena");
-    let content = w.content.clone();
-    let boots = content.object_id("leather_boots").expect("boots");
-    let magic = crate::magic::Magic {
-        rarity: crate::magic::Rarity::Magic,
-        level: 1,
-        affixes: vec![crate::magic::Affix {
-            id: "nimble".into(),
-            tier: 3,
-            value: 2,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let feet = content.slot_id("feet").expect("feet");
-    let me = w.player_mut();
-    if let Some(old) = me.equipment().get(feet) {
-        me.edit(&content).inventory.take_off(old, &content);
-    }
-    let at = me
-        .edit(&content)
-        .inventory
-        .push(Stack::with_magic(boots, 1, magic), &content);
-    me.edit(&content).inventory.put_on(&[feet], at, &content);
-    let before = w.state.player().mods().clone();
-    assert_ne!(before, crate::magic::Mods::NONE, "the boots do something");
-    let back = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(*back.state.player().mods(), before);
+    let mut w = armory().world();
+    let boots = magic_item(
+        &w,
+        "leather_boots",
+        (Rarity::Magic, 1),
+        &[("nimble", 3)],
+        false,
+    );
+    let me = w.player_id();
+    wear(&mut w, me, boots);
+    let sums = w.state.player().mods().clone();
+    assert_ne!(sums, crate::magic::Mods::NONE, "the boots do something");
+    let back = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
+    assert_eq!(*back.state.player().mods(), sums);
 }

@@ -11,12 +11,12 @@
 //! floor reachable from the `<`, on no vault or room, at least half the level's farthest walk from
 //! the `<` and [`AWAY`] cells from every staircase where it can, and never beside one.
 
-use super::connect::distances;
 use super::place::Thing;
 use crate::content::{Content, HiddenLocation, LevelTemplate, StairsDir};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::distances;
 
 /// How far (in cells, any way) the hidden location keeps from every staircase where it can.
 const AWAY: i32 = 5;

@@ -31,7 +31,6 @@
 //! (more young stand), and fewer clearings drawn to.
 
 use super::super::CARDINALS;
-use super::super::connect::{cheapest_path, distances, pieces};
 use super::cover::{field_open, scatter};
 use super::fields::Fields;
 use super::land::Land;
@@ -40,6 +39,7 @@ use crate::content::{TerrainId, Woods};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
+use ascmearc_floors::search::{cheapest_path, distances, pieces};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 

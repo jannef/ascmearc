@@ -128,6 +128,11 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
             "{id}: nothing left"
         );
     }
+    // Laid on grass: what the fire leaves of that.
+    let mut w = hall();
+    let p = Pos::new(15, 1);
+    lay(&mut w, p, "grass");
+    assert_eq!(burn_out(&mut w, p, "gate_closed"), "scorched_earth");
     // Nothing kept: the level's floor; no floor either: the feature's own default.
     let mut w = hall();
     let p = Pos::new(15, 1);
@@ -144,6 +149,23 @@ fn a_feature_burns_away_to_the_ground_it_stood_on() {
         here_mut(&mut w).floor = None;
         lay(&mut w, p, "wall");
         assert_eq!(burn_out(&mut w, p, id), left, "{id}'s own default");
+    }
+}
+
+/// What a fire leaves standing stands on what it left of the ground there, if that burns.
+#[test]
+fn a_burnt_tree_stands_on_burnt_ground() {
+    for (under, left) in [("grass", "scorched_earth"), ("flagstones", "flagstones")] {
+        let mut w = hall();
+        let p = Pos::new(15, 1);
+        lay(&mut w, p, under);
+        lay(&mut w, p, "tree");
+        let start = w.time();
+        w.ignite(fire(&w), &[p]);
+        at(&mut w, start, 200);
+        assert_eq!(terrain(&w, p), "burnt_tree");
+        let ground = w.state.current().ground_at(w.content(), p);
+        assert_eq!(ground, w.content().terrain_id(left), "on {under}");
     }
 }
 

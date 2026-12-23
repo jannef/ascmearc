@@ -31,10 +31,10 @@
 //! state; `world/levels/surface.rs`), and hands it to whatever makes its squares; a
 //! local area of the map makes its own.
 
-use super::super::connect::distances;
 use crate::content::{Content, Landscape, LevelTemplate};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+use ascmearc_floors::search::distances;
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, VecDeque};
 

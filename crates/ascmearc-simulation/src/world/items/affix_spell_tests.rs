@@ -8,10 +8,11 @@
 
 use crate::combat::{DEFAULT_THREAT, Strike, THREATS};
 use crate::content::Grip;
-use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
-use crate::test_support::scene;
-use crate::test_support::{kobold_at, learn, level_to_spent, run, showcase_caster, spell_id};
+use crate::test_support::{
+    affixed, kobold_at, learn, level_to_spent, outfit, run, scene, showcase_caster, spell_id, take,
+    wear,
+};
 use crate::world::magic::cast_tests::{cast_at, scores};
 use crate::world::*;
 
@@ -84,13 +85,13 @@ const RAY: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arc
 
 /// The built-in content with the fixture affixes, and Arcane bolt as [`RAY`] when `ray`.
 fn content(ray: bool) -> Arc<Content> {
-    let mut files = scene("").without_decipher().files();
     // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
-    files.insert("data/affixes/zz_spell_fixture.toml", AFFIXES);
+    let mut place =
+        (scene("").without_decipher()).file("data/affixes/zz_spell_fixture.toml", AFFIXES);
     if ray {
-        files.insert("data/spells/arcane_bolt.toml", RAY);
+        place = place.file("data/spells/arcane_bolt.toml", RAY);
     }
-    Arc::new(Content::load(&files).expect("the fixture affixes load"))
+    place.content()
 }
 
 /// A level-18 wizard with `content`.
@@ -104,225 +105,167 @@ fn wizard(content: Arc<Content>) -> World {
     w
 }
 
-/// One `object` with the affix `id` at `value`, unidentified (affixes work all the same).
-fn item(w: &World, object: &str, id: &str, value: i32) -> Stack {
-    let magic = Magic {
-        rarity: Rarity::Magic,
-        level: 1,
-        affixes: vec![Affix {
-            id: id.into(),
-            tier: 1,
-            value,
-        }],
-        name: None,
-        identified: false,
-        carried: 0,
-        curse_known: false,
-        unique: None,
-    };
-    let object = w.content().object_id(object).expect("object");
-    Stack::with_magic(object, 1, magic)
+/// Actor `id` puts on one `object` with the affix `affix` at `value`, unidentified (affixes work
+/// all the same).
+fn puts_on(w: &mut World, id: ActorId, object: &str, affix: &str, value: i32) {
+    let stack = affixed(w.content(), object, &[(affix, value)]);
+    wear(w, id, stack);
 }
 
-/// Actor `id` carries `stack` and wears it in `slot`; where it lies.
-fn wear(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
-    let content = w.content().clone();
-    let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.edit(&content).inventory.push(stack, &content);
-    let item = actor.inventory.len() - 1;
-    let slot = content.slot_id(slot).expect("slot");
-    let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor
-        .edit(&content)
-        .inventory
-        .put_on(&taken, item, &content);
-    item
-}
-
-/// The player wears a ring with the affix `id` at `value` on the left hand.
+/// The player puts on a ring with the affix `id` at `value`, on the left hand first.
 fn ring(w: &mut World, id: &str, value: i32) {
-    let stack = item(w, "iron_ring", id, value);
-    let player = w.player_id();
-    wear(w, player, "left_ring", stack);
+    puts_on(w, w.player_id(), "iron_ring", id, value);
 }
 
-fn cost(w: &World, base: i32) -> i32 {
-    w.state.player().mana_cost(w.content(), base)
+/// The mana the player pays for each of the costs `base`.
+fn costs<const N: usize>(w: &World, base: [i32; N]) -> [i32; N] {
+    base.map(|b| w.state.player().mana_cost(w.content(), b))
 }
 
 #[test]
-fn of_thrift_cuts_every_mana_cost_until_taken_off() {
+fn of_thrift_cuts_every_mana_cost_but_never_below_one() {
+    let mut w = wizard(content(false));
+    assert_eq!(costs(&w, [10, 1, 0]), [10, 1, 0]);
+    ring(&mut w, "fixture_of_thrift", 20);
+    assert_eq!(costs(&w, [10, 1, 0]), [8, 1, 0]);
+    run(&mut w, "remove:left_ring");
+    assert_eq!(costs(&w, [10]), [10], "taken off");
+}
+
+#[test]
+fn a_spells_price_is_the_cut_one_shown_and_paid() {
     let mut w = wizard(content(false));
     let content = w.content().clone();
     let bolt = content.spell_of(spell_id("arcane_bolt")).expect("the bolt");
-    assert_eq!((cost(&w, 10), cost(&w, 1), cost(&w, 0)), (10, 1, 0));
-    assert_eq!(w.state.player().spell_cost(&content, bolt), 11);
-    ring(&mut w, "fixture_of_thrift", 20);
-    assert!(!w.state.player().inventory.last().unwrap().is_identified());
-    assert_eq!(cost(&w, 10), 8, "a fifth less, unidentified as it is");
-    assert_eq!(cost(&w, 1), 1, "never below 1");
-    assert_eq!(cost(&w, 0), 0);
-    // 11 × 0.8 = 8.8: the spell's price, the menu's too.
-    assert_eq!(w.state.player().spell_cost(&content, bolt), 9);
-    assert_eq!(
-        w.perception().own_spell_cost(spell_id("arcane_bolt")),
-        Some(9)
-    );
-    // The dev drain spends through the same hook.
+    let plain = w.state.player().spell_cost(&content, bolt);
+    ring(&mut w, "fixture_of_thrift", 50);
+    let cut = w.state.player().spell_cost(&content, bolt);
+    assert!(cut < plain, "{cut} of {plain}");
+    let shown = w.perception().own_spell_cost(spell_id("arcane_bolt"));
+    assert_eq!(shown, Some(cut));
     w.player_mut().mana = 40;
     run(&mut w, "drain:10");
-    assert_eq!(w.state.player().mana, 32);
-    run(&mut w, "remove:left_ring");
-    assert_eq!(cost(&w, 10), 10, "taken off, the cut is gone");
+    assert_eq!(w.state.player().mana, 35, "the dev drain pays through it");
 }
 
+/// Frugal caster's 20 % and the rings' are summed before the one rounding, at most 50.
 #[test]
 fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
     let mut w = wizard(content(false));
-    w.player_takes("frugal_caster", None);
-    // Frugal caster alone: 7 × 0.8 = 5.6, 6.
-    assert_eq!(cost(&w, 7), 6);
-    // With 10 % more off, summed before the one rounding: 7 × 0.7 = 4.9, 5.
+    take(&mut w, "frugal_caster");
+    assert_eq!(costs(&w, [7]), [6], "7 × 0.8 = 5.6");
     ring(&mut w, "fixture_of_thrift", 10);
-    assert_eq!(cost(&w, 7), 5);
-    // Three pieces of 20 % and the talent's 20: 80 % off, held to 50.
-    let player = w.player_id();
-    let right = item(&w, "iron_ring", "fixture_of_thrift", 20);
-    wear(&mut w, player, "right_ring", right);
-    let amulet = item(&w, "jade_amulet", "fixture_of_thrift", 20);
-    wear(&mut w, player, "neck", amulet);
-    let worn = w
-        .state
-        .player()
-        .mods()
-        .get(crate::content::Effect::ManaCost);
-    assert_eq!(worn, 50);
-    assert_eq!((cost(&w, 10), cost(&w, 7), cost(&w, 1)), (5, 4, 1));
+    assert_eq!(costs(&w, [7]), [5], "7 × 0.7 = 4.9");
+    ring(&mut w, "fixture_of_thrift", 40);
+    assert_eq!(costs(&w, [10, 7, 1]), [5, 4, 1]);
 }
 
-#[test]
-/// The armoured grip reads the armour before any ease (the spell components design §5: "the armour
-/// you stand in, not how well you wear it"), so a fully eased piece no longer leaves it.
-fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
-    let mut w = wizard(content(false));
+/// What the wizard in armour made of `pieces` (an object, its Mage-wrought ease) pays for it in
+/// percent, and whether they cast in the armoured grip.
+fn in_armour(w: &mut World, pieces: &[(&str, i32)]) -> (u32, bool) {
     let content = w.content().clone();
-    let player = w.player_id();
-    let grip = |w: &World| {
-        let ray = content.spell(content.spell_id("ray_of_frost").expect("ray of frost"));
-        let me = w.state.player();
-        let style = me.spell_skills(&content, ray).style;
-        let table = content.weapon_skills();
-        if style == table.style_for(Grip::ArmouredSpell, &[]) {
-            "armoured"
-        } else {
-            assert_eq!(style, table.style_for(Grip::RangedSpell, &[]));
-            "ranged"
-        }
-    };
-    assert_eq!(grip(&w), "ranged");
-    // Plate armour, 22 kg: 44 %, eased 15 points: 29.
-    let plate = item(&w, "plate_armour", "fixture_mage_wrought", 15);
-    let body = wear(&mut w, player, "body", plate);
-    assert_eq!(w.state.player().worn_spell_cost(&content), 29);
-    assert_eq!(grip(&w), "armoured");
-    // A great helm (3 kg, 6 %) beside it, unhelped: its own 6, the plate's ease never spills.
-    let helm = content.object_id("great_helm").expect("helm");
-    wear(&mut w, player, "head", Stack::new(helm, 1));
-    assert_eq!(w.state.player().worn_spell_cost(&content), 35);
-    run(&mut w, "remove:head");
-    // Chain mail (11 kg, 22 %) eased by 25: never below 0, yet still armour for the grip.
-    run(&mut w, "remove:body");
-    assert!(
-        !w.state.player().equipment().holds(body),
-        "the plate is off"
-    );
-    let chain = item(&w, "chain_mail", "fixture_mage_wrought", 25);
-    wear(&mut w, player, "body", chain);
-    assert_eq!(w.state.player().worn_spell_cost(&content), 0);
-    assert_eq!(w.state.player().armour_spell_cost(&content), 0);
-    assert_eq!(
-        grip(&w),
-        "armoured",
-        "the grip reads the chain before its ease"
-    );
-    // Plain chain mail: all 22 % of it.
-    run(&mut w, "remove:body");
-    let plain = content.object_id("chain_mail").expect("chain");
-    wear(&mut w, player, "body", Stack::new(plain, 1));
-    assert_eq!(w.state.player().worn_spell_cost(&content), 22);
-    assert_eq!(grip(&w), "armoured");
+    let worn = pieces.iter().map(|&(object, ease)| match ease {
+        0 => Stack::one(content.object_id(object).expect(object)),
+        _ => affixed(&content, object, &[("fixture_mage_wrought", ease)]),
+    });
+    outfit(w, w.player_id(), worn);
+    let me = w.state.player();
+    let ray = content.spell(spell_id("ray_of_frost"));
+    let armoured = (content.weapon_skills()).style_for(Grip::ArmouredSpell, &[]);
+    let grip = me.spell_skills(&content, ray).style == armoured;
+    (me.worn_spell_cost(&content), grip)
 }
 
 #[test]
-fn the_magus_potent_and_lingering_join_the_hooks() {
+fn mage_wrought_eases_its_own_piece_never_below_nothing() {
+    let mut w = wizard(content(false));
+    let mut cost = |pieces: &[_]| in_armour(&mut w, pieces).0;
+    let (plate, helm) = (cost(&[("plate_armour", 0)]), cost(&[("great_helm", 0)]));
+    assert!(plate > 15 && helm > 0, "{plate}, {helm}");
+    assert_eq!(cost(&[("plate_armour", 15)]), plate - 15);
+    assert_eq!(cost(&[("great_helm", 40)]), 0);
+    let both = [("plate_armour", 0), ("great_helm", 40)];
+    assert_eq!(cost(&both), plate, "the helm's ease never spills over");
+}
+
+/// The armoured grip reads the armour before any ease (the spell components design §5: "the
+/// armour you stand in, not how well you wear it").
+#[test]
+fn a_fully_eased_armour_still_casts_in_the_armoured_grip() {
+    let mut w = wizard(content(false));
+    assert_eq!(in_armour(&mut w, &[]), (0, false));
+    assert_eq!(in_armour(&mut w, &[("chain_mail", 40)]), (0, true));
+}
+
+/// A wizard of [`RAY`]'s content with Dexterity 16 and `intelligence`, a ring or two of `affixes`
+/// (id, value) on.
+fn magus(intelligence: u8, affixes: &[(&str, i32)]) -> World {
     let mut w = wizard(content(true));
-    let content = w.content().clone();
-    let bolt = content.spell(spell_id("arcane_bolt"));
-    let evil_eye = content.spell(spell_id("evil_eye"));
-    scores(&mut w, &[(Stat::Dexterity, 16)]);
-    let read = |w: &World| {
-        let me = w.state.player();
-        let roll = me.spell_roll(&content, bolt, CastBy::Own).expect("a roll");
-        (
-            me.spell_to_hit(&content, bolt),
-            roll.to_string(),
-            me.spell_degrees(&content, evil_eye),
-        )
-    };
-    assert_eq!(read(&w), (3, "3d6".into(), Some(1)));
-    ring(&mut w, "fixture_of_the_magus", 2);
-    let player = w.player_id();
-    let amulet = item(&w, "jade_amulet", "fixture_of_lingering", 2);
-    wear(&mut w, player, "neck", amulet);
-    assert_eq!(
-        read(&w),
-        (5, "3d6".into(), Some(3)),
-        "unidentified as they are"
+    scores(
+        &mut w,
+        &[(Stat::Dexterity, 16), (Stat::Intelligence, intelligence)],
     );
-    // Potent's +2 on the roll after the ladder's rung: Intelligence 16 reaches 5d6.
-    let potent = item(&w, "iron_ring", "fixture_potent", 2);
-    wear(&mut w, player, "right_ring", potent);
-    assert_eq!(read(&w).1, "3d6+2");
-    scores(&mut w, &[(Stat::Intelligence, 16), (Stat::Dexterity, 16)]);
-    assert_eq!(read(&w).1, "5d6+2");
-    // Keen mind's bigger dice on top, for its school only.
-    w.player_takes("keen_mind", Some("evocation"));
-    assert_eq!(read(&w).1, "5d7+2");
-    run(&mut w, "remove:left_ring remove:right_ring remove:neck");
-    scores(&mut w, &[(Stat::Dexterity, 16)]);
-    assert_eq!(
-        read(&w),
-        (3, "3d7".into(), Some(1)),
-        "taken off: Keen mind's size stays"
-    );
+    for &(id, value) in affixes {
+        ring(&mut w, id, value);
+    }
+    w
 }
 
 #[test]
-fn of_farcasting_reaches_farther_on_the_range_never_the_radius() {
-    let mut w = wizard(content(false));
-    let content = w.content().clone();
-    scores(&mut w, &[]);
-    let reach = |w: &World, id: &str| {
-        w.state
-            .player()
-            .spell_reach(&content, content.spell(spell_id(id)))
+fn of_the_magus_adds_to_a_spells_to_hit() {
+    let to_hit = |w: World| {
+        let bolt = w.content.spell(spell_id("arcane_bolt"));
+        w.state.player().spell_to_hit(&w.content, bolt)
     };
-    // The shipped Arcane bolt: length 6 at Willpower 10.
-    let bolt = reach(&w, "arcane_bolt").range;
-    let blight = reach(&w, "blight");
-    assert_eq!(bolt, Some(6));
-    ring(&mut w, "fixture_of_farcasting", 1);
-    assert_eq!(reach(&w, "arcane_bolt").range, Some(7));
-    let farther = reach(&w, "blight");
-    assert_eq!(farther.range, blight.range.map(|r| r + 1));
-    assert_eq!(farther.radius, blight.radius, "never the radius");
-    run(&mut w, "remove:left_ring");
-    ring(&mut w, "fixture_of_farcasting", 5);
-    assert_eq!(
-        reach(&w, "arcane_bolt").range,
-        Some(11),
-        "past the ladder's last rung: only the engine's reach holds it"
-    );
+    let ringed = to_hit(magus(10, &[("fixture_of_the_magus", 2)]));
+    assert_eq!(ringed, to_hit(magus(10, &[])) + 2);
+}
+
+#[test]
+fn of_lingering_adds_to_a_spells_degrees() {
+    let degrees = |w: World| {
+        let evil_eye = w.content.spell(spell_id("evil_eye"));
+        w.state.player().spell_degrees(&w.content, evil_eye)
+    };
+    let ringed = degrees(magus(10, &[("fixture_of_lingering", 2)]));
+    assert_eq!(ringed, degrees(magus(10, &[])).map(|d| d + 2));
+}
+
+/// Potent's bonus is on the roll after the ladder's rung and beside Keen mind's bigger dice.
+#[test]
+fn potent_adds_to_the_roll_its_rung_and_dice_leave() {
+    let roll = |w: &World| {
+        let bolt = w.content.spell(spell_id("arcane_bolt"));
+        let roll = w.state.player().spell_roll(&w.content, bolt, CastBy::Own);
+        roll.expect("a roll").to_string()
+    };
+    for (intelligence, dice) in [(10, "3d6+2"), (16, "5d6+2")] {
+        assert_eq!(roll(&magus(intelligence, &[("fixture_potent", 2)])), dice);
+    }
+    let mut w = magus(16, &[("fixture_potent", 2)]);
+    w.player_takes("keen_mind", Some("evocation"));
+    assert_eq!(roll(&w), "5d7+2");
+}
+
+#[test]
+fn of_farcasting_adds_to_the_range_never_to_the_radius() {
+    let reach = |value: i32, id: &str| {
+        let mut w = wizard(content(false));
+        if value > 0 {
+            ring(&mut w, "fixture_of_farcasting", value);
+        }
+        let reach = (w.state.player()).spell_reach(w.content(), w.content().spell(spell_id(id)));
+        (reach.range, reach.radius)
+    };
+    for id in ["arcane_bolt", "blight"] {
+        let (range, radius) = reach(0, id);
+        assert!(range.is_some(), "{id}");
+        // Past the ladder's last rung too: only the engine's reach holds it.
+        for more in [1, 5] {
+            let farther = (range.map(|r| r + more), radius);
+            assert_eq!(reach(more, id), farther, "{id}");
+        }
+    }
 }
 
 #[test]
@@ -330,24 +273,12 @@ fn baleful_widens_an_own_spells_threat_down_to_the_floor() {
     let mut w = wizard(content(true));
     let content = w.content().clone();
     let bolt = content.spell(spell_id("arcane_bolt"));
-    assert_eq!(
-        w.state.player().spell_threat(&content, bolt),
-        DEFAULT_THREAT
-    );
+    let threat = |w: &World| w.state.player().spell_threat(&content, bolt);
+    assert_eq!(threat(&w), DEFAULT_THREAT);
     ring(&mut w, "fixture_baleful", 2);
-    assert_eq!(
-        w.state.player().spell_threat(&content, bolt),
-        DEFAULT_THREAT - 2
-    );
-    let player = w.player_id();
-    for (slot, object) in [("right_ring", "iron_ring"), ("neck", "jade_amulet")] {
-        let more = item(&w, object, "fixture_baleful", 30);
-        wear(&mut w, player, slot, more);
-    }
-    assert_eq!(
-        w.state.player().spell_threat(&content, bolt),
-        *THREATS.start()
-    );
+    assert_eq!(threat(&w), DEFAULT_THREAT - 2);
+    ring(&mut w, "fixture_baleful", 60);
+    assert_eq!(threat(&w), *THREATS.start());
 }
 
 /// The ray cast at a kobold next to a level-18 wizard, with Baleful 2 on a ring when `baleful`,
@@ -442,14 +373,8 @@ fn a_scroll_and_a_wand_keep_their_own_aim_and_threat() {
         .push(Stack::new(wand, 1), &content);
     let at = (me.inventory.len() - 2, me.inventory.len() - 1);
     let mut worn = World::from_state(content.clone(), plain.state().clone()).expect("restores");
-    let player = worn.player_id();
-    for (slot, object, id, value) in [
-        ("left_ring", "iron_ring", "fixture_baleful", 30),
-        ("right_ring", "iron_ring", "fixture_of_the_magus", 10),
-    ] {
-        let stack = item(&worn, object, id, value);
-        wear(&mut worn, player, slot, stack);
-    }
+    ring(&mut worn, "fixture_baleful", 30);
+    ring(&mut worn, "fixture_of_the_magus", 10);
     let without = zap_and_read(&mut plain, at, target);
     let with = zap_and_read(&mut worn, at, target);
     assert!(without.len() >= 41, "{without:?}");
@@ -466,12 +391,9 @@ fn a_creature_wearing_them_reads_them_too() {
         let k = &w.state.actors[&kobold];
         (k.mana_cost(&content, 10), k.spell_to_hit(&content, bolt))
     };
-    let thrift = item(&w, "iron_ring", "fixture_of_thrift", 30);
-    wear(&mut w, kobold, "left_ring", thrift);
-    let magus = item(&w, "iron_ring", "fixture_of_the_magus", 2);
-    wear(&mut w, kobold, "right_ring", magus);
-    let baleful = item(&w, "jade_amulet", "fixture_baleful", 1);
-    wear(&mut w, kobold, "neck", baleful);
+    puts_on(&mut w, kobold, "iron_ring", "fixture_of_thrift", 30);
+    puts_on(&mut w, kobold, "iron_ring", "fixture_of_the_magus", 2);
+    puts_on(&mut w, kobold, "jade_amulet", "fixture_baleful", 1);
     let k = &w.state.actors[&kobold];
     assert_eq!(before.0, 10);
     assert_eq!(k.mana_cost(&content, 10), 7);
