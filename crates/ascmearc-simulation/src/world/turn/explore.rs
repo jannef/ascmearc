@@ -138,7 +138,7 @@ fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<
             .through_all()
             .walk(area, at, i32::MAX, open);
         let holds = |p: Pos| view.actor_at(p).filter(|a| !view.makes_way(a));
-        if let Some(who) = through.and_then(|way| at.walk(&way).find_map(holds)) {
+        if let Some(who) = through.and_then(|way| at.walk(&way).skip(1).find_map(holds)) {
             return Err(Why::Held(who.id));
         }
         if unseen(at) || dark.iter().any(|&p| unseen(p)) {
