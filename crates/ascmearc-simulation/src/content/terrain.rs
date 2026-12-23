@@ -490,6 +490,9 @@ pub struct GroundNoise {
     pub high: [f32; 3],
     #[serde(default)]
     pub fine: f32,
+    /// Whether the grounds that name it run into one another where two of them meet.
+    #[serde(default)]
+    pub blends: bool,
 }
 
 super::table::record!(GroundNoise = "ground noise");

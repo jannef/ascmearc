@@ -36,7 +36,7 @@ fn facts() {
         put(f32(cell_anim(d))); put(f32(cell_phase(d))); put(cell_glow(d));
         put4(vec4<f32>(vec4(cell_snow(d), cell_glyph_noise(d), u32(cell_petals(d)))));
         put(f32(cell_bg_noise(d))); put(cell_trodden(d));
-        put4(cell_stain(d)); put(f32(cell_stained(d))); put(f32(cell_snowy(d)));
+        put4(cell_stain(d)); put(f32(cell_stained(d))); put(f32(cell_snowy(d))); put(f32(cell_meets(d)));
         put(f32(light_flags(c))); put(light_saturation(c)); put(f32(light_field(c)));
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
@@ -213,6 +213,7 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
         assert_eq!(at(cell.ground, "SNOW_MODE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.ground, "GLYPH_NOISE_SHIFT", "BYTE"), b(2));
         assert_eq!(at(cell.ground, "BG_NOISE_SHIFT", "BYTE"), b(3));
+        assert_eq!(at(cell.tread, "MEETS_SHIFT", "BYTE"), b(5));
         assert_eq!(cell.tread, b(4) | b(5) << 8 | b(6) << 16 | b(7) << 24);
         assert_eq!(at(cell.stain, "STAIN_SHARE_SHIFT", "BYTE"), b(11));
         assert_eq!(cell.stain.to_le_bytes(), [8, 9, 10, 11].map(|i| byte(c, i)));
@@ -281,7 +282,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend([b(0), b(1), b(2) / 255.0]);
     let [noise_glyph, petals] = [byte(c, 2) & 0x7f, byte(c, 2) >> 7].map(f32::from);
     out.extend([b(0), b(1), noise_glyph, petals, b(3), b(4) / 255.0]);
-    out.extend(colour(8).chain([b(11) / 255.0, 1.0, 1.0]));
+    out.extend(colour(8).chain([b(11) / 255.0, 1.0, 1.0, b(5)]));
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
     out.extend(REACH[c].map(|w| w as f32));
     out.extend([shares[0], shares[1], shares[2], 0.0]);

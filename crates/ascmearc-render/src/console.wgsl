@@ -163,10 +163,17 @@ const SNOW_DRIFT: f32 = 1.1;
 const GROUND_BROAD: f32 = 8.0;
 
 fn ground_noise(at: vec2<f32>, k: u32) -> vec3<f32> {
+    return ground_varied(ground_fields(at), k);
+}
+
+// The two fields at level point `at`, broad and fine, and what profile `k` makes of them.
+fn ground_fields(at: vec2<f32>) -> vec2<f32> {
+    return vec2(level_noise(GROUND_TURN * at / GROUND_BROAD), fine_noise(at));
+}
+
+fn ground_varied(fields: vec2<f32>, k: u32) -> vec3<f32> {
     let low = params.ground[2u * k - 2u];
-    let broad = level_noise(GROUND_TURN * at / GROUND_BROAD);
-    let fine = fine_noise(at);
-    let n = smoothstep(0.3, 0.7, mix(broad, fine, low.a));
+    let n = smoothstep(0.3, 0.7, mix(fields.x, fields.y, low.a));
     return mix(low.rgb, params.ground[2u * k - 1u].rgb, n);
 }
 
@@ -183,27 +190,76 @@ fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
     return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
 }
 
+// The four cells round a point, to blend what lies on them: the first's place (the others right of
+// it, below it, and both: `corner_of`) and the weight of each, which sum to 1 but for those out of
+// reach. A cell in sight blends with none out of it, nor one out of it with one in it.
+struct Around {
+    first: vec2<i32>,
+    weight: vec4<f32>,
+}
+
+fn corner_of(k: i32) -> vec2<i32> {
+    return vec2(k & 1, k >> 1);
+}
+
+// Those round the point `p` cells from the middle of `cell`, which has the share `t` each way of
+// the cells right of and below the first.
+fn around(cell: vec2<i32>, p: vec2<f32>, t: vec2<f32>) -> Around {
+    let first = cell + vec2<i32>(floor(p));
+    var weight = vec4((1.0 - t.x) * (1.0 - t.y), t.x * (1.0 - t.y), (1.0 - t.x) * t.y, t.x * t.y);
+    let lit = light_flags(cell + vec2(LIGHT_MARGIN)) & LIT;
+    for (var k = 0; k < 4; k++) {
+        if weight[k] > 0.0 && (light_flags(first + corner_of(k) + vec2(LIGHT_MARGIN)) & LIT) != lit {
+            weight[k] = 0.0;
+        }
+    }
+    return Around(first, weight);
+}
+
+// The share there of a cell alone in its middle, which passes into the next within `rim` (in
+// cells) of their side.
+fn past_rim(p: vec2<f32>, rim: vec2<f32>) -> vec2<f32> {
+    return smoothstep(0.5 - rim, 0.5 + rim, fract(p));
+}
+
+// The background at `at` of `cell`, whose ground lies beside another it blends with
+// (`cell_meets`), before the light: over a narrow rim, which `waver` (-0.5 to 0.5) shifts, the
+// other's, each varied by the noise `fields` there as its own profile has it. Alpha 0 where the
+// point is moved into a cell that blends with none: its own ground lies there.
+const GROUND_RIM: f32 = 0.08;
+const GROUND_WAVER: f32 = 0.4;
+fn ground_laid(cell: vec2<i32>, at: vec2<f32>, fields: vec2<f32>, tall: f32, waver: f32) -> vec4<f32> {
+    let wide = vec2(1.0, tall);
+    let p = at - 0.5 + waver * GROUND_WAVER / wide;
+    let near = around(cell, p, past_rim(p, GROUND_RIM / wide));
+    var laid = vec4(0.0);
+    for (var k = 0; k < 4; k++) {
+        if near.weight[k] > 0.0 {
+            let d = draw_cell(near.first + corner_of(k));
+            if cell_meets(d) != 0u {
+                laid += near.weight[k] * vec4(cell_bg(d).rgb * ground_varied(fields, cell_bg_noise(d)), 1.0);
+            }
+        }
+    }
+    return laid;
+}
+
 // The snow at `at` of `cell` (0 to 1 each way): its depth in cm and how far it is packed, its
 // cell's own but within `SNOW_RIM` cell widths of a side, where it blends into the neighbours'
-// over a rim that `waver` (-0.5 to 0.5) shifts. A cell in sight (`lit`) blends with none out of
-// it, nor one out of it with one in it, and none with a cell without snow.
+// over a rim that `waver` (-0.5 to 0.5) shifts; none with a cell without snow.
 const SNOW_RIM: f32 = 0.25;
 const SNOW_WAVER: f32 = 0.4;
-fn snow_laid(cell: vec2<i32>, at: vec2<f32>, lit: bool, tall: f32, waver: f32) -> vec2<f32> {
-    let rim = SNOW_RIM / vec2(1.0, tall);
-    let p = at - 0.5 + waver * SNOW_WAVER / vec2(1.0, tall);
-    let low = floor(p);
-    let share = smoothstep(0.5 - rim, 0.5 + rim, p - low);
+fn snow_laid(cell: vec2<i32>, at: vec2<f32>, tall: f32, waver: f32) -> vec2<f32> {
+    let wide = vec2(1.0, tall);
+    let p = at - 0.5 + waver * SNOW_WAVER / wide;
+    let near = around(cell, p, past_rim(p, SNOW_RIM / wide));
     // The last the weights' sum: the cells left out give theirs to the rest, so two cells beside
     // one agree along their edge. The cell's own is never 0, as the waver is less than the rim.
     var laid = vec3(0.0);
     for (var k = 0; k < 4; k++) {
-        let corner = vec2(k & 1, k >> 1);
-        let c = cell + vec2<i32>(low) + corner;
-        let d = draw_cell(c);
-        if cell_snowy(d) && ((light_flags(c + vec2(LIGHT_MARGIN)) & LIT) != 0u) == lit {
-            let w = mix(1.0 - share, share, vec2<f32>(corner));
-            laid += w.x * w.y * vec3(f32(cell_snow(d).r) * 0.2, cell_trodden(d), 1.0);
+        let d = draw_cell(near.first + corner_of(k));
+        if cell_snowy(d) {
+            laid += near.weight[k] * vec3(f32(cell_snow(d).r) * 0.2, cell_trodden(d), 1.0);
         }
     }
     return laid.xy / laid.z;
@@ -221,31 +277,26 @@ fn stained(under: vec3<f32>, stain: vec4<f32>) -> vec3<f32> {
 const STAIN_SOFT: f32 = 0.3;
 const STAIN_BITE: f32 = 0.35;
 fn stain_laid(cell: vec2<i32>, at: vec2<f32>, bite: f32) -> vec4<f32> {
-    let lit = light_flags(cell + vec2(LIGHT_MARGIN)) & LIT;
-    let side = select(vec2(-1), vec2(1), at > vec2(0.5));
     // How near its side each way: 0 in the cell's middle, 1 on its edge.
     let near = abs(at - 0.5) * 2.0;
     let share = 0.5 * smoothstep(vec2(0.0), vec2(1.0), near);
+    let blend = around(cell, at - 0.5, select(share, 1.0 - share, at < vec2(0.5)));
     var laid = vec4(0.0);
     var weight = 0.0;
     // How near the sides that no stain lies past, and the corner.
     var bare = vec2(0.0);
     var corner = 0.0;
     for (var k = 0; k < 4; k++) {
-        let off = vec2(k & 1, k >> 1);
-        let c = cell + side * off;
+        let c = blend.first + corner_of(k);
         let d = draw_cell(c);
-        if !cell_stained(d) {
-            if k == 3 {
-                corner = min(near.x, near.y);
-            } else {
-                bare += near * vec2<f32>(off);
-            }
-        } else if (light_flags(c + vec2(LIGHT_MARGIN)) & LIT) == lit {
-            let w = mix(1.0 - share, share, vec2<f32>(off));
+        if cell_stained(d) {
             let stain = cell_stain(d);
-            laid += w.x * w.y * vec4(stain.rgb * stain.a, stain.a);
-            weight += w.x * w.y;
+            laid += blend.weight[k] * vec4(stain.rgb * stain.a, stain.a);
+            weight += blend.weight[k];
+        } else if all(c != cell) {
+            corner = min(near.x, near.y);
+        } else {
+            bare += near * vec2<f32>(c != cell);
         }
     }
     let inside = 1.0 - max(length(bare), corner) - STAIN_BITE * bite;
@@ -471,7 +522,22 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     let bg_noise = cell_bg_noise(facts);
     if bg_noise > 0u {
-        bg = vec4(bg.rgb * ground_noise(at, bg_noise), bg.a);
+        let fields = ground_fields(at);
+        var ground = vec4(0.0);
+        let place = local / params.cell_size;
+        let quarter = select(0u, 1u, place.x > 0.5) + select(0u, 2u, place.y > 0.5);
+        // How far from the nearest side, in cell widths: the rim shifts no farther in.
+        let inside = (0.5 - abs(place - 0.5)) * aspect;
+        if extractBits(cell_meets(facts), quarter, 1u) != 0u
+            && min(inside.x, inside.y) < GROUND_RIM + 0.5 * GROUND_WAVER {
+            let waver = level_noise(at * GROUND_TURN * 3.0) - 0.5;
+            ground = ground_laid(cell, place, fields, aspect.y, waver);
+        }
+        if ground.a > 0.0 {
+            bg = vec4(ground.rgb / ground.a, bg.a);
+        } else {
+            bg = vec4(bg.rgb * ground_varied(fields, bg_noise), bg.a);
+        }
     }
     // The blood and char on the ground, and on its snow below.
     var stain = vec4(0.0);
@@ -561,7 +627,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // grid's axes and off each other's, so neither lattice shows.
         let bite = level_noise(at * GROUND_TURN * 2.5);
         let spot = 0.7 * level_noise(GROUND_TURN * at * 0.6) + 0.3 * bite;
-        let laid = snow_laid(cell, local / params.cell_size, light.lit, aspect.y, bite - 0.5);
+        let laid = snow_laid(cell, local / params.cell_size, aspect.y, bite - 0.5);
         let trodden = laid.y;
         // A trail takes less drift as it packs, firm none.
         let drifted = 1.0 + SNOW_DRIFT * params.occlusion * field.r;
