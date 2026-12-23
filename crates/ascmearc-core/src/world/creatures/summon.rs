@@ -26,7 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::noise::Act;
-use crate::rng::{Rng, draw};
+use crate::rng::draw;
 use crate::sight::LineOfSight;
 use crate::world::combat::fight;
 use crate::world::turn::phrase::something;
@@ -84,41 +84,11 @@ impl World {
         cells
     }
 
-    /// One creature drawn from summoning pool `pool` (not empty) on the gameplay stream, shared by
-    /// the enemy summoner and the player's summon spells (`summon_spell.rs`). Without a `bias`, or
-    /// with one that matches nothing, one `below(pool.len())`, each entry as likely. With one
-    /// (`AllyMods::summon_bias`), an entry whose type carries a bias's tag
-    /// weighs that bias's weight (several multiply), the rest 1, and the draw is one
-    /// `below(total)`; a total of 0 falls back to the plain draw.
-    pub(in crate::world) fn summon_draw(
-        &mut self,
-        by: ActorId,
-        pool: &[CreatureId],
-        bias: &[(String, u32)],
-    ) -> CreatureId {
-        let mut rng = draw!(self, "summon/draw/{}", self.state.actors.key(by));
-        let plain = |rng: &mut Rng| {
-            let len = u32::try_from(pool.len()).unwrap_or(u32::MAX);
-            pool[rng.below(len) as usize]
-        };
-        if bias.is_empty() {
-            return plain(&mut rng);
-        }
-        let weights: Vec<u32> = (pool.iter())
-            .map(|&c| {
-                (bias.iter())
-                    .filter(|(tag, _)| self.content.kind_is(c, tag))
-                    .fold(1u32, |w, &(_, by)| w.saturating_mul(by))
-            })
-            .collect();
-        if weights.iter().all(|&w| w == 1) {
-            return plain(&mut rng);
-        }
-        let weighted: Vec<(CreatureId, u32)> = pool.iter().copied().zip(weights).collect();
-        match rng.weighted(&weighted, |&(_, w)| w) {
-            Some(&(creature, _)) => creature,
-            None => plain(&mut rng),
-        }
+    /// One creature drawn from summoning pool `pool` (not empty) on the gameplay stream, each entry
+    /// as likely: shared by the enemy summoner and the player's summon spells (`summon_spell.rs`).
+    pub(in crate::world) fn summon_draw(&mut self, by: ActorId, pool: &[CreatureId]) -> CreatureId {
+        let len = u32::try_from(pool.len()).unwrap_or(u32::MAX);
+        pool[draw!(self, "summon/draw/{}", self.state.actors.key(by)).below(len) as usize]
     }
 
     /// Creature `id` summons (its AI saw to it that it can). Returns the price: a `cast`.
@@ -157,7 +127,7 @@ impl World {
         let level = self.state.current_level.clone();
         let mut came: Vec<(CreatureId, Pos)> = Vec::new();
         for &at in cells.iter().take(count) {
-            let creature = self.summon_draw(id, &summon.pool, &[]);
+            let creature = self.summon_draw(id, &summon.pool);
             let own = content.creature(creature).faction;
             let spawn = CreatureSpawn {
                 creature,

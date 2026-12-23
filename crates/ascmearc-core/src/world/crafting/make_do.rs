@@ -1,6 +1,6 @@
 //! Make do and mend (the craftsperson design §7.5): the professions' active (anyone trained in
 //! a profession has it, and mends what that profession works),
-//! `use:make_do_and_mend:c` ([`crate::action::Action::UseOn`]), from the abilities menu's Skill
+//! `use:make_do_and_mend:c` ([`crate::action::Action::MakeDo`]), from the abilities menu's Skill
 //! group through the mend list ([`mendable`]). It mends a damaged thing the player carries,
 //! anywhere, with no anvil and no tool; the numbers are `data/rules/mend.toml`'s `[mend]`
 //! ([`crate::content::MendRules`]).
@@ -29,6 +29,7 @@
 //! [`Effect::Craft`]: crate::skills::Effect::Craft
 
 use super::work::{Begun, Job, Task};
+use crate::ability::Ability;
 use crate::action::Event;
 use crate::combat;
 use crate::lang::Msg;
@@ -74,7 +75,9 @@ impl Job for Mending {
 
 impl World {
     /// The mending of the stack at `item`, or why it is refused (module docs).
-    pub(in crate::world) fn plan_make_do(&self, item: usize) -> Begun {
+    pub(in crate::world) fn plan_make_do(&self, item: Option<usize>) -> Begun {
+        self.may_use(Ability::MakeDo)?;
+        let item = item.ok_or(msg::classes::USE_IT_ON_WHAT)?;
         let rules = *self.content.mend();
         let Some(stack) = self.state.player().inventory.get(item) else {
             return Err(msg::crafting::CARRY_NO_SUCH_THING.into());

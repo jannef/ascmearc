@@ -7,12 +7,12 @@ use super::rigged::bare;
 use crate::ability::{Ability, Aim};
 use crate::action::parse_actions;
 use crate::beside::{Beside, Target};
-use crate::content::{ClassActive, Offer, RecipeUse};
+use crate::content::{Offer, RecipeUse};
 use crate::object::Stack;
 use crate::test_support::{gives_pieces, last_text as last, refuses, run, scene, trained};
 use crate::world::*;
 
-const FORGE: ClassActive = ClassActive::FieldForge;
+const FORGE: Ability = Ability::FieldForge;
 
 /// A lit hall: the player at (2, 2), a door at (2, 1), a kobold's place at (6, 2) when asked
 /// for, and floor about.
@@ -75,12 +75,9 @@ fn carried(w: &World) -> u32 {
 #[test]
 fn it_is_aimed_at_open_ground_beside() {
     let w = world(false, false);
-    assert_eq!(Ability::Class(FORGE).aim(&w.content), Aim::Direction);
-    assert_eq!(
-        Beside::Use(Ability::Class(FORGE)).target(&w.content),
-        Some(Target::Ground)
-    );
-    let action = Action::Use(FORGE, Some(Dir::E));
+    assert_eq!(FORGE.aim(&w.content), Aim::Direction);
+    assert_eq!(Beside::Use(FORGE).target(&w.content), Some(Target::Ground));
+    let action = Action::FieldForge(Some(Dir::E));
     assert_eq!(action.to_string(), "use:field_forge:E");
     assert_eq!(
         parse_actions("use:field_forge:E").expect("parses"),
@@ -166,7 +163,7 @@ fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
 fn a_field_forge_trains_strength() {
     let mut w = world(true, false);
     gives_pieces(&mut w, "steel", 1);
-    let spent = w.set_to(w.plan_field_forge(crate::geom::Dir::E));
+    let spent = w.set_to(w.plan_field_forge(Some(crate::geom::Dir::E)));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)

@@ -405,7 +405,7 @@ impl Gameplay<'_> {
         let game = self.game.as_ref()?;
         let by = match ability {
             Ability::Spell(spell) => IdentifyBy::Spell(spell),
-            Ability::Class(active) => IdentifyBy::Class(active),
+            Ability::MerchantsEye => IdentifyBy::MerchantsEye,
             _ => return None,
         };
         let usable = (game.world.perception().abilities().iter())

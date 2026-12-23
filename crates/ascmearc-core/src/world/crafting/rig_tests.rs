@@ -6,7 +6,7 @@
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
-use crate::content::{ClassActive, Trap};
+use crate::content::Trap;
 use crate::replay::Replay;
 use crate::test_support::{
     Rolled, builtin, carried, gives, refuses, rig, run, said as texts, scene, times_said_part,
@@ -355,7 +355,7 @@ fn the_menu_and_the_rig_list_say_what_is_lacking() {
     let mut w = world(HALL);
     let view = w.perception();
     let own = (view.abilities().into_iter())
-        .find(|a| a.ability == Ability::Class(ClassActive::Rig))
+        .find(|a| a.ability == Ability::Rig)
         .expect("Rig a trap in the menu");
     assert_eq!(own.unavailable, None);
     let rows = view.rigs();

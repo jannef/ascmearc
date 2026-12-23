@@ -1,7 +1,7 @@
 //! Merchant's eye: Appraise's use, had from `rules/tuning.toml`'s
 //! `[merchants_eye] from` (`Ability::had_by`), `use:merchants_eye:c`
-//! ([`crate::action::Action::UseOn`]), from the abilities menu's Skill group through the identify
-//! list. It tells one stack the player carries for what it is, as the
+//! ([`crate::action::Action::MerchantsEye`]), from the abilities menu's Skill group
+//! through the identify list. It tells one stack the player carries for what it is, as the
 //! scroll of identify and the Identify spell do ([`World::identify`]: its magic, a labelled
 //! scroll's or wand's type, a wand's charges), for the time of a reading (`read`; a status that
 //! blocks reading blocks it too). It costs nothing else: no mana, no cooldown, no check, and no
@@ -10,32 +10,22 @@
 //! may train the Intelligence the scroll trains (`StatUse::Identified`). It draws nothing at
 //! random but that training.
 
-use crate::content::{ActionKind, ClassActive, StatUse};
-use crate::lang::{Arg, Msg};
+use crate::ability::Ability;
+use crate::content::{ActionKind, StatUse};
+use crate::lang::Msg;
 use crate::msg;
 use crate::world::items::loot::Identified;
 use crate::world::{Spent, World};
 
 impl World {
-    /// `use:ID:LETTER`: the player uses class active `active` on inventory stack `item`; only
-    /// one that asks for a stack ([`ClassActive::aims_item`]) may.
-    pub(in crate::world) fn use_class_on(&mut self, active: ClassActive, item: usize) -> Spent {
-        if !active.aims_item() {
-            let why = Msg::new(msg::classes::WORKS_ON_NOTHING_CARRIED);
-            return self.refuse(why.role("id", Arg::id(active.id())));
-        }
-        if let Err(why) = self.may_use_class(active) {
+    /// Merchant's eye on inventory stack `item` (see the module docs).
+    pub(in crate::world) fn merchants_eye(&mut self, item: Option<usize>) -> Spent {
+        if let Err(why) = self.may_use(Ability::MerchantsEye) {
             return self.refuse(why);
         }
-        match active {
-            ClassActive::MerchantsEye => self.merchants_eye(item),
-            ClassActive::MakeDo => self.set_to(self.plan_make_do(item)),
-            _ => Spent::Nothing,
-        }
-    }
-
-    /// Merchant's eye on inventory stack `item` (see the module docs).
-    fn merchants_eye(&mut self, item: usize) -> Spent {
+        let Some(item) = item else {
+            return self.refuse(msg::classes::USE_IT_ON_WHAT);
+        };
         let Some(stack) = self.state.player().inventory.get(item) else {
             return self.refuse(msg::classes::CARRY_NO_SUCH_THING);
         };

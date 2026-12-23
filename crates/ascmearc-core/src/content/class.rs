@@ -472,19 +472,6 @@ pub enum ClassActive {
     /// A loud cackle that holds every hex of the witch's on the creatures she sees a degree
     /// longer (the witch's Cackle, `world/classes/witch.rs`).
     Cackle,
-    /// A careful look that tells a thing the player carries for what it is, as the scroll of
-    /// identify would (Merchant's eye, Appraise's use).
-    MerchantsEye,
-    /// An ingot set on a heap of stones beside the player in an hour: a makeshift anvil, for
-    /// good (Field forge, Metalcraft's, not a class's: `world/crafting/field_forge.rs`).
-    FieldForge,
-    /// A damaged thing the player carries mended in the field, without an anvil, by a check that
-    /// destroys nothing (Make do and mend, the professions', not a class's:
-    /// `world/crafting/make_do.rs`).
-    MakeDo,
-    /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
-    /// device's, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
-    Rig,
 }
 
 impl ClassActive {
@@ -503,10 +490,6 @@ impl ClassActive {
         ClassActive::Stillness,
         ClassActive::Sic,
         ClassActive::Cackle,
-        ClassActive::MerchantsEye,
-        ClassActive::FieldForge,
-        ClassActive::MakeDo,
-        ClassActive::Rig,
     ];
 
     /// Its id: the id of the class ability that has it, and its replay text (`use:rage`).
@@ -525,10 +508,6 @@ impl ClassActive {
             ClassActive::Stillness => "stillness",
             ClassActive::Sic => "sic",
             ClassActive::Cackle => "cackle",
-            ClassActive::MerchantsEye => "merchants_eye",
-            ClassActive::FieldForge => "field_forge",
-            ClassActive::MakeDo => "make_do_and_mend",
-            ClassActive::Rig => "rig",
         }
     }
 
@@ -537,14 +516,12 @@ impl ClassActive {
         Self::ALL.iter().copied().find(|a| a.id() == id)
     }
 
-    /// Whether it asks for a direction before it is used.
+    /// Whether it asks for a direction before it is used: a blow at someone there (refused with
+    /// nobody hostile there).
     pub const fn aimed(self) -> bool {
         matches!(
             self,
-            ClassActive::Smite
-                | ClassActive::StunningStrike
-                | ClassActive::QuiveringPalm
-                | ClassActive::FieldForge
+            ClassActive::Smite | ClassActive::StunningStrike | ClassActive::QuiveringPalm
         )
     }
 
@@ -557,27 +534,9 @@ impl ClassActive {
         )
     }
 
-    /// Whether it is a blow aimed at someone in its direction (refused with nobody hostile
-    /// there); Field forge is aimed at open ground instead.
-    pub const fn strikes(self) -> bool {
-        self.aimed() && !matches!(self, ClassActive::FieldForge)
-    }
-
     /// Whether it asks for a cell before it is used (`use:sic:12,5`, `use:charge:12,5`).
     pub const fn aims_cell(self) -> bool {
         matches!(self, ClassActive::Sic | ClassActive::Charge)
-    }
-
-    /// Whether it asks for a stack the player carries before it is used
-    /// (`use:merchants_eye:c`, `use:make_do_and_mend:c`).
-    pub const fn aims_item(self) -> bool {
-        matches!(self, ClassActive::MerchantsEye | ClassActive::MakeDo)
-    }
-
-    /// Whether it asks for a rig, then a direction, before it is used (rigging a trap:
-    /// [`crate::action::Action::Rig`], `rig:tripwire:E`).
-    pub const fn aims_rig(self) -> bool {
-        matches!(self, ClassActive::Rig)
     }
 
     /// Whether it takes no time at all (Step of the wind, Stillness): its [`ClassActive::cost`]
@@ -603,13 +562,6 @@ impl ClassActive {
             ClassActive::LayOnHands | ClassActive::Cackle => ActionKind::Cast,
             // A run of steps: what blocks a step blocks it (the blow at its end comes free).
             ClassActive::Charge => ActionKind::Step,
-            ClassActive::MerchantsEye => ActionKind::Read,
-            // A turn of it; setting the block takes its `seconds` of them (`world/crafting/field_forge.rs`).
-            ClassActive::FieldForge => ActionKind::Craft,
-            // A turn of it; a mend takes its `seconds` of them (`world/crafting/make_do.rs`).
-            ClassActive::MakeDo => ActionKind::Craft,
-            // A turn of it; a rig takes its `seconds` of them (`world/crafting/rig.rs`).
-            ClassActive::Rig => ActionKind::Craft,
         }
     }
 }

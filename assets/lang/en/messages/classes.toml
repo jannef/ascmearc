@@ -99,5 +99,3 @@ warmth_flows_from_hands = "Warmth flows from your hands."
 which_way = "Which way?"
 # `who`: the creature whose will held against the fright.
 will_holds = "{who:Poss} will holds."
-# `id`: the class active as typed (dev).
-works_on_nothing_carried = "`{id:bare}` works on nothing you carry."
