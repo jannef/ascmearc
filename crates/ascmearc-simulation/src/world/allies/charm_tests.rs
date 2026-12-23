@@ -4,7 +4,7 @@
 
 use crate::action::parse_actions;
 use crate::content::Stance;
-use crate::test_support::{Scene, run, scene};
+use crate::test_support::{Scene, attacks, events, run, said, scene, times_said_part};
 use crate::world::*;
 
 /// A lit hall: the player at the west end, a kobold a few cells east, its fellow farther on, a
@@ -58,10 +58,6 @@ fn last_said(w: &World) -> String {
     line.split(" (×").next().unwrap_or_default().to_string()
 }
 
-fn said(w: &World, text: &str) -> bool {
-    w.messages().iter().any(|m| m.display().starts_with(text))
-}
-
 /// The near kobold, charmed.
 fn charmed() -> (World, ActorId, ActorId) {
     let mut w = world();
@@ -113,11 +109,8 @@ fn it_fights_its_band() {
     let (mut w, near, far) = charmed_alone();
     let at = w.state.actors[&near].pos.step(Dir::E);
     w.state.actors.get_mut(&far).expect("there").pos = at;
-    let outs = run(&mut w, "wait");
-    let struck = (outs.iter().flat_map(|o| o.events.iter())).any(|e| {
-        matches!(e, Event::Attacked { attacker, target, .. } if *attacker == near && *target == far)
-    });
-    assert!(struck, "{:?}", crate::test_support::said(&w));
+    let events = events(&mut w, "wait");
+    assert!(!attacks(&events, near, far).is_empty(), "{:?}", said(&w));
 }
 
 #[test]
@@ -148,7 +141,7 @@ fn the_charm_ends_and_it_is_hostile_where_it_stands() {
     );
     assert_eq!(kobold.pos, pos, "where it stood");
     assert_eq!(w.stance(w.state.player, near), Stance::Hostile);
-    assert!(said(&w, "The kobold shakes off the charm."));
+    assert_eq!(times_said_part(&w, "The kobold shakes off the charm."), 1);
 }
 
 #[test]
@@ -200,8 +193,8 @@ fn the_charm_ends_when_the_player_leaves_and_it_stays_behind() {
     assert_eq!(kobold.rare().faction_override, None);
     // The witch's familiar came along; the kobold is no one's.
     assert!(!w.allies_of(w.state.player).contains(&near));
-    assert!(!said(&w, "Your kobold is left behind."));
-    assert!(!said(&w, "The kobold follows you"));
+    assert_eq!(times_said_part(&w, "kobold is left behind"), 0);
+    assert_eq!(times_said_part(&w, "kobold follows you"), 0);
 }
 
 #[test]
@@ -285,32 +278,16 @@ fn the_dumps_say_it_is_charmed() {
 }
 
 #[test]
-fn a_save_keeps_the_charm() {
-    let (w, near, _) = charmed();
-    let state = w.state().clone();
-    let text = serde_json::to_string(&state).expect("saves");
-    let back: WorldState = serde_json::from_str(&text).expect("loads");
-    assert_eq!(
-        back.actors[&near].rare().ally,
-        state.actors[&near].rare().ally
-    );
-}
-
-#[test]
-fn a_charm_plays_the_same_from_the_same_state() {
-    let actions = "use:beguile:5,1 wait*3 move:E wait*60 descend";
-    let mut a = hall().world();
-    let beguile = a.content().spell_id("beguile").expect("the spell");
-    a.player_mut()
-        .spells
-        .insert(beguile, crate::skills::Trained::at(10));
-    a.edit_player().mana_base = 400;
-    a.player_mut().mana = 400;
-    let mut b = World::from_state(a.content().clone(), a.state().clone()).expect("restores");
-    for action in parse_actions(actions).expect("actions") {
-        a.apply(&action);
-        b.apply(&action);
-        assert_eq!(a.state_hash(), b.state_hash(), "{action:?}");
+fn a_charm_keeps_through_a_save_and_plays_on_the_same() {
+    let (mut w, near, _) = charmed();
+    let content = w.content().clone();
+    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    let ally = |w: &World| w.state.actors[&near].rare().ally.clone();
+    assert_eq!(ally(&loaded), ally(&w));
+    for action in parse_actions("wait*3 move:E wait*60 descend").expect("actions") {
+        w.apply(&action);
+        loaded.apply(&action);
+        assert_eq!(w.state_hash(), loaded.state_hash(), "{action:?}");
     }
 }
 

@@ -1,10 +1,10 @@
 //! Services (the campaign design §6.1): a fixture sister who cures and mends
 //! for gold, asked for like topics; the price, the refusals, Pious, saves, and replays.
 
-use crate::action::parse_actions;
-use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{Scene, builtin, last_text as last_message, run, scene};
+use crate::test_support::{
+    Scene, builtin, carried, last_text as last_message, replays_and_saves, run, scene,
+};
 use crate::world::*;
 
 /// The sister's words and services, added to the built-in dialogue.
@@ -51,11 +51,6 @@ fn chapel(gold: u32) -> Scene {
 
 fn world(gold: u32) -> World {
     chapel(gold).world()
-}
-
-fn gold(w: &World) -> u32 {
-    let coin = w.content().object_id("gold_coin").expect("gold");
-    super::shop::count_of(&w.state().player().inventory, coin)
 }
 
 fn sick(w: &World) -> bool {
@@ -120,7 +115,7 @@ fn a_cure_is_paid_its_price_to_the_one_who_cures() {
     let mut w = world(100);
     shaking(&mut w);
     run(&mut w, "ask:E:cure");
-    assert_eq!(gold(&w), 40);
+    assert_eq!(carried(&w, "gold_coin"), 40);
     let said: Vec<String> = w.messages().iter().map(|m| m.text.clone()).collect();
     assert!(
         said.contains(&"You pay the old hermit 60 gold.".to_string()),
@@ -159,7 +154,7 @@ fn a_cure_ends_a_disease_still_incubating() {
     assert!(sick(&w) && !w.state().player().rare().diseases.shows());
     run(&mut w, "ask:E:cure");
     assert!(!sick(&w));
-    assert_eq!(gold(&w), 40);
+    assert_eq!(carried(&w, "gold_coin"), 40);
 }
 
 #[test]
@@ -176,7 +171,7 @@ fn nothing_to_cure_or_mend_or_no_gold_is_refused_for_nothing() {
         last_message(&w),
         "The old hermit says: \"You are whole, child.\""
     );
-    assert_eq!((gold(&w), w.time()), (100, time));
+    assert_eq!((carried(&w, "gold_coin"), w.time()), (100, time));
     // Without enough gold.
     let mut w = world(30);
     run(&mut w, "infect:the_shakes");
@@ -184,7 +179,7 @@ fn nothing_to_cure_or_mend_or_no_gold_is_refused_for_nothing() {
     run(&mut w, "ask:E:cure");
     assert_eq!(last_message(&w), "You cannot pay.");
     assert!(sick(&w));
-    assert_eq!((gold(&w), w.time()), (30, time));
+    assert_eq!((carried(&w, "gold_coin"), w.time()), (30, time));
     let mut w = world(0);
     hurt(&mut w, 2);
     run(&mut w, "ask:E:mend");
@@ -200,7 +195,7 @@ fn a_mending_is_refused_while_a_disease_shows() {
     let hurt_now = damage(&w);
     run(&mut w, "ask:E:mend");
     assert_eq!(last_message(&w), "The old hermit says: \"Be cured first.\"");
-    assert_eq!((gold(&w), damage(&w)), (100, hurt_now));
+    assert_eq!((carried(&w, "gold_coin"), damage(&w)), (100, hurt_now));
 }
 
 #[test]
@@ -212,7 +207,7 @@ fn a_mending_restores_every_point_for_its_price() {
     run(&mut w, "ask:E:mend");
     assert_eq!(damage(&w), 0);
     assert_eq!(score(&w), whole);
-    assert_eq!(gold(&w), 60);
+    assert_eq!(carried(&w, "gold_coin"), 60);
     assert_eq!(last_message(&w), "The old hermit says: \"Be whole again.\"");
 }
 
@@ -224,7 +219,7 @@ fn a_cure_then_a_mending_make_the_sick_whole() {
     run(&mut w, "ask:E:cure ask:E:mend");
     assert!(!sick(&w));
     assert_eq!(damage(&w), 0);
-    assert_eq!(gold(&w), 0);
+    assert_eq!(carried(&w, "gold_coin"), 0);
 }
 
 #[test]
@@ -237,9 +232,9 @@ fn pious_pays_half_and_a_cure_mends_a_point() {
     hurt(&mut w, 2);
     run(&mut w, "ask:E:cure");
     assert!(!sick(&w));
-    assert_eq!((gold(&w), damage(&w)), (70, 1));
+    assert_eq!((carried(&w, "gold_coin"), damage(&w)), (70, 1));
     run(&mut w, "ask:E:mend");
-    assert_eq!((gold(&w), damage(&w)), (50, 0));
+    assert_eq!((carried(&w, "gold_coin"), damage(&w)), (50, 0));
 }
 
 /// A cure, a mending refused (nothing to mend), and a cure refused (nothing ails), by action
@@ -247,25 +242,9 @@ fn pious_pays_half_and_a_cure_mends_a_point() {
 const SERVICES: &str = "infect:the_shakes ask:E:cure ask:E:mend ask:E:cure wait";
 
 #[test]
-fn services_replay_exactly() {
-    let mut w = world(100);
-    let mut replay = Replay::new(&w);
-    for action in &parse_actions(SERVICES).expect("text") {
-        w.apply(action);
-        replay.push(action, &w);
-    }
+fn services_replay_and_save() {
+    let (w, _) = replays_and_saves(world(100), SERVICES);
     assert!(!sick(&w));
-    let played = replay.run(chapel(100).content()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-}
-
-#[test]
-fn services_survive_a_save() {
-    let mut w = world(100);
-    run(&mut w, SERVICES);
-    let loaded =
-        crate::save::decode(&crate::save::encode(&w), chapel(100).content()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 #[test]

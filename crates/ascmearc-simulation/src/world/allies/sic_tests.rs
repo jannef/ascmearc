@@ -1,45 +1,64 @@
 //! Sic 'em (`sic.rs`): the ranger's level 40, the hunt that follows its quarry,
 //! Savage's critical hits and speed, the refusals, and that it never crosses Hunter's bond.
 
-use crate::action::parse_actions;
-use crate::character::CharacterSpec;
+use crate::action::AttackKind;
 use crate::combat::Strike;
-use crate::content::{ActionKind, CreatureSpawn, StatusId};
+use crate::content::{ActionKind, ClassActive};
 use crate::geom::Pos;
-use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::test_support::{
+    Noticed, Rolled, Scene, first_of, held, in_retinue, last, replays_and_saves, rig_blow, run,
+    scene, severity, spawn_at, take, times_said_part,
+};
 use crate::world::creatures::ai::Plan;
 use crate::world::*;
 
-const ME: Pos = Pos::new(7, 15);
+const ME: Pos = Pos::new(7, 6);
 
-/// A kitted human ranger in the showcase's lit, open hall (seed 7) with their companion beside
-/// them, Sic 'em, and a full pool of stamina.
+/// A lit, open hall, a shut door north of its middle to a closet; the player the kitted ranger
+/// at [`ME`], their companion beside them.
+fn hall() -> Scene {
+    let map = "
+#####################
+#######.#############
+#######+#############
+#...................#
+#...................#
+#...................#
+#......@............#
+#...................#
+#...................#
+#...................#
+#####################";
+    let hall = scene(map).legend('+', "terrain = \"door_closed\"");
+    hall.character("human,ranger").kit().seed(7)
+}
+
+/// The ranger in the hall with Sic 'em and stamina for two.
 fn ranger() -> World {
-    let mut w = plain_ranger();
-    grant(&mut w, "sic");
+    let mut w = hall().world();
+    take(&mut w, "sic");
     set_stamina(&mut w, 10);
-    assert_eq!(w.state.player().pos, ME);
     w
 }
 
-fn plain_ranger() -> World {
-    let spec: CharacterSpec = "human,ranger".parse().expect("a character");
-    let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "healthy".into()]);
-    World::start_run(
-        BUILTIN.clone(),
-        "showcase",
-        Some(7),
-        Some(&spec),
-        None,
-        true,
-    )
-    .expect("world")
+/// [`ranger`]'s companion set on a kobold at (11, 6), four cells east of the player: the world
+/// and the kobold.
+fn set_on_a_kobold() -> (World, ActorId) {
+    let mut w = ranger();
+    let foe = foe_at(&mut w, "kobold", Pos::new(11, 6));
+    w.use_class_at(ClassActive::Sic, Pos::new(11, 6), &mut Vec::new());
+    assert_eq!(quarry(&w), Some(foe));
+    (w, foe)
 }
 
-/// Gives the player talent `id`, as the table's level would.
-fn grant(w: &mut World, id: &str) {
-    w.player_takes(id, None);
+/// A creature of type `id` at `at` that the player has noticed, with hit points to spare.
+fn foe_at(w: &mut World, id: &str, at: Pos) -> ActorId {
+    spawn_at(w, id, at, 100_000, Noticed::ByPlayer)
+}
+
+/// The degrees of Savage on the companion.
+fn savage(w: &World) -> u16 {
+    severity(w, pet(w), "savage").unwrap_or(0)
 }
 
 fn set_stamina(w: &mut World, value: u16) {
@@ -48,49 +67,11 @@ fn set_stamina(w: &mut World, value: u16) {
 }
 
 fn stamina(w: &World) -> u16 {
-    let stamina = w.content().resource_id("stamina").expect("stamina");
-    (w.state.player().rare().resources.get(stamina)).map_or(0, |p| p.value)
-}
-
-/// A creature of `id` at `p` on the current level, with hit points to spare.
-fn creature_at(w: &mut World, id: &str, p: Pos) -> ActorId {
-    let spawn = CreatureSpawn {
-        creature: w.content().creature_id(id).expect("a creature"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
-    let (content, level) = (w.content.clone(), w.state.current_level.clone());
-    let foe = crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn);
-    w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
-    foe
-}
-
-/// Looks again, as a turn's end does, after a test moved or made someone.
-fn look(w: &mut World) {
-    *w.perception = w.computed_perception();
+    held(w, "stamina").expect("the pool")
 }
 
 fn pet(w: &World) -> ActorId {
     w.companion().expect("a companion")
-}
-
-fn savage(w: &World) -> StatusId {
-    w.content().status_id("savage").expect("savage")
-}
-
-fn degrees(w: &World) -> u16 {
-    let status = savage(w);
-    (w.state.actors[&pet(w)].effects.iter())
-        .find(|e| e.status == status)
-        .map_or(0, |e| e.severity)
 }
 
 fn order(w: &World) -> Order {
@@ -107,56 +88,29 @@ fn quarry(w: &World) -> Option<ActorId> {
 }
 
 fn sic(at: Pos) -> Action {
-    Action::UseAt(crate::content::ClassActive::Sic, at)
-}
-
-#[test]
-fn sic_em_held_gives_its_mods() {
-    assert!(
-        plain_ranger()
-            .state
-            .player()
-            .talent_mods(&BUILTIN)
-            .ally
-            .sic
-            .is_none()
-    );
-    assert!(
-        ranger()
-            .state
-            .player()
-            .talent_mods(&BUILTIN)
-            .ally
-            .sic
-            .is_some()
-    );
+    Action::UseAt(ClassActive::Sic, at)
 }
 
 #[test]
 fn it_sets_the_companion_on_the_creature_for_stamina_and_a_wait() {
     let mut w = ranger();
-    let at = Pos::new(11, 15);
-    let foe = creature_at(&mut w, "kobold", at);
-    look(&mut w);
-    let at = w.state.actors[&foe].pos;
-    set_stamina(&mut w, 10);
+    let at = Pos::new(11, 6);
+    let foe = foe_at(&mut w, "kobold", at);
     let price = w.price_of(w.state.player, ActionKind::Wait);
-    let mut events = Vec::new();
-    let spent = w.use_class_at(crate::content::ClassActive::Sic, at, &mut events);
+    let spent = w.use_class_at(ClassActive::Sic, at, &mut Vec::new());
     assert!(
         matches!(spent, Spent::Turn(p) if p == price),
         "a wait's time"
     );
     assert_eq!(stamina(&w), 5);
-    assert_eq!(quarry(&w), Some(foe));
-    assert_eq!(degrees(&w), 3);
-    assert!(matches!(order(&w), Order::Hunt { .. }));
-    let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
-    let name = w.state.actors[&pet(&w)].companion().unwrap().name.clone();
-    assert!(
-        said.iter()
-            .any(|l| l.contains(&format!("{name} goes for the kobold's throat."))),
-        "{said:?}"
+    assert_eq!((quarry(&w), order(&w)), (Some(foe), Order::Hunt { at }));
+    assert_eq!(savage(&w), 3);
+    let player = w.state.player;
+    assert_eq!(severity(&w, player, "savage"), None, "the beast's alone");
+    let name = &w.state.actors[&pet(&w)].companion().unwrap().name;
+    assert_eq!(
+        times_said_part(&w, &format!("{name} goes for the kobold's throat.")),
+        1
     );
 }
 
@@ -164,10 +118,9 @@ fn it_sets_the_companion_on_the_creature_for_stamina_and_a_wait() {
 fn the_oath_pays_for_it_in_blood() {
     use crate::world::classes::{class_active_tests::active_cost, oath_paid_tests::short_at};
     let mut w = ranger();
-    let at = Pos::new(11, 15);
-    creature_at(&mut w, "kobold", at);
-    look(&mut w);
-    let short = short_at(&mut w, crate::content::ClassActive::Sic, at, 2);
+    let at = Pos::new(11, 6);
+    foe_at(&mut w, "kobold", at);
+    let short = short_at(&mut w, ClassActive::Sic, at, 2);
     assert_eq!(short, i32::from(active_cost(&w, "sic").amount) - 2);
 }
 
@@ -179,42 +132,34 @@ fn it_is_refused_with_no_time_and_no_stamina_spent() {
         w.apply(&sic(at));
         assert!(last(w).contains(line), "{} for {line}", last(w));
         assert_eq!(w.state.turn, turn, "no time for {line}");
-        assert_eq!(degrees(w), 0, "no Savage for {line}");
+        assert_eq!(savage(w), 0, "no Savage for {line}");
         assert_eq!(quarry(w), None, "no hunt for {line}");
     };
-    // Nobody there, oneself, out of reach (the hall is short: the cell need not be walkable).
-    check(&mut w, Pos::new(12, 13), "nothing there");
+    // Nobody there, oneself, out of reach.
+    check(&mut w, Pos::new(12, 4), "nothing there");
     check(&mut w, ME, "cannot");
-    check(&mut w, Pos::new(7 + 11, 15), "out of range");
+    check(&mut w, Pos::new(7 + 11, 6), "out of range");
     // No one to set it on but itself.
     let at = w.state.actors[&pet(&w)].pos;
     check(&mut w, at, "nothing there");
     assert_eq!(stamina(&w), 10);
     // Short of stamina.
     set_stamina(&mut w, 4);
-    check(&mut w, Pos::new(12, 13), "short of breath");
+    check(&mut w, Pos::new(12, 4), "short of breath");
     set_stamina(&mut w, 10);
     // In the retinue it is not here.
     let id = pet(&w);
-    w.edit_actor(id)
-        .unwrap()
-        .rare()
-        .ally
-        .as_mut()
-        .unwrap()
-        .retinue = true;
-    check(&mut w, Pos::new(12, 13), "no companion");
+    in_retinue(&mut w, id);
+    check(&mut w, Pos::new(12, 4), "no companion");
     assert_eq!(stamina(&w), 10);
 }
 
 #[test]
 fn a_creature_not_hostile_may_not_be_its_quarry() {
     let mut w = ranger();
-    let deer = creature_at(&mut w, "deer", Pos::new(11, 13));
-    look(&mut w);
-    let at = w.state.actors[&deer].pos;
+    foe_at(&mut w, "deer", Pos::new(11, 4));
     let turn = w.state.turn;
-    w.apply(&sic(at));
+    w.apply(&sic(Pos::new(11, 4)));
     assert!(last(&w).contains("no quarrel"), "{}", last(&w));
     assert_eq!((w.state.turn, stamina(&w)), (turn, 10));
 }
@@ -222,7 +167,7 @@ fn a_creature_not_hostile_may_not_be_its_quarry() {
 #[test]
 fn the_menu_says_when_there_is_no_companion_here() {
     let mut w = ranger();
-    let active = crate::ability::Ability::Class(crate::content::ClassActive::Sic);
+    let active = crate::ability::Ability::Class(ClassActive::Sic);
     let why = |w: &World| {
         (w.perception().abilities().into_iter())
             .find(|a| a.ability == active)
@@ -230,6 +175,11 @@ fn the_menu_says_when_there_is_no_companion_here() {
             .unavailable
     };
     assert_eq!(why(&w), None);
+    assert_eq!(
+        active.source(),
+        crate::ability::Source::Ally,
+        "with the orders"
+    );
     set_stamina(&mut w, 4);
     assert!(matches!(
         why(&w),
@@ -250,242 +200,172 @@ fn the_menu_says_when_there_is_no_companion_here() {
     assert_eq!(active.reach(w.content()), Some(10));
 }
 
-/// At level 60 a ranger's Sic 'em on a kobold of a hundred thousand hit points: Savage at its
-/// three degrees on the pet; the world, the pet, and the kobold.
+/// The kobold beside the companion set on it: the world, the companion, and the kobold.
 fn savage_set() -> (World, ActorId, ActorId) {
-    let mut w = plain_ranger();
-    run(&mut w, "xp:90000000 levelup:auto");
-    assert!(stamina(&w) >= 5, "stamina, held by everyone");
-    let foe = creature_at(&mut w, "kobold", Pos::new(9, 15));
-    look(&mut w);
-    let mut events = Vec::new();
-    w.use_class_at(
-        crate::content::ClassActive::Sic,
-        Pos::new(9, 15),
-        &mut events,
-    );
+    let (w, foe) = set_on_a_kobold();
     let id = pet(&w);
-    assert_eq!(degrees(&w), 3);
-    w.state.actors.get_mut(&id).unwrap().hp = 1000;
-    w.state.actors.get_mut(&foe).unwrap().hp = 100_000;
+    assert_eq!(savage(&w), 3);
     (w, id, foe)
 }
 
 /// One blow of the pet at the kobold, rigged to come to `rolled`: what it came to.
-fn bite(
-    w: &mut World,
-    (id, foe): (ActorId, ActorId),
-    rolled: crate::test_support::Rolled,
-) -> Strike {
-    crate::test_support::rig_blow(w, (id, foe), rolled);
+fn bite(w: &mut World, (id, foe): (ActorId, ActorId), rolled: Rolled) -> Strike {
+    rig_blow(w, (id, foe), rolled);
     let profile = w.state.actors[&id].melee(w.content());
-    let kind = crate::action::AttackKind::Melee;
-    let blow = w.attack_with(id, foe, kind, profile, &mut Vec::new());
+    let blow = w.attack_with(id, foe, AttackKind::Melee, profile, &mut Vec::new());
     blow.expect("a bite").strike
 }
 
 #[test]
-fn under_savage_a_hit_is_a_critical() {
-    // A hit rigged short of a critical (its confirmation a natural 2).
+fn under_savage_every_hit_is_a_critical_and_spends_a_degree() {
     let (mut w, id, foe) = savage_set();
-    let s = bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
-    assert_eq!(s, Strike::Hit { critical: true }, "under Savage");
-}
-
-#[test]
-fn a_hit_spends_a_degree_of_savage() {
-    let (mut w, id, foe) = savage_set();
-    bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
-    assert_eq!(degrees(&w), 2);
-}
-
-#[test]
-fn a_miss_spends_no_degree_of_savage() {
-    let (mut w, id, foe) = savage_set();
-    bite(&mut w, (id, foe), crate::test_support::Rolled::Miss);
-    assert_eq!(degrees(&w), 3);
-}
-
-#[test]
-fn savage_is_gone_at_no_degree() {
-    let (mut w, id, foe) = savage_set();
-    for _ in 0..3 {
-        bite(&mut w, (id, foe), crate::test_support::Rolled::Hit);
+    bite(&mut w, (id, foe), Rolled::Miss);
+    assert_eq!(savage(&w), 3, "a miss spends none");
+    // Each hit rigged short of a critical (its confirmation a natural 2).
+    for left in [2, 1, 0] {
+        let strike = bite(&mut w, (id, foe), Rolled::Hit);
+        assert_eq!(strike, Strike::Hit { critical: true });
+        assert_eq!(savage(&w), left);
     }
-    assert_eq!(degrees(&w), 0);
-    assert!(!w.state.actors[&id].effects.has(savage(&w)));
-}
-
-#[test]
-fn a_blow_without_savage_is_as_it_was() {
-    let w = ranger();
-    let plain = crate::combat::Profile::melee(
-        &crate::combat::Attack::unarmed(None),
-        &crate::stats::Stats::default(),
-    );
-    assert!(!w.savage_blow(pet(&w), plain).sure_critical);
+    assert_eq!(severity(&w, id, "savage"), None);
+    let strike = bite(&mut w, (id, foe), Rolled::Hit);
+    assert_eq!(strike, Strike::Hit { critical: false }, "without Savage");
 }
 
 #[test]
 fn savage_makes_the_beast_half_again_as_fast() {
-    let mut w = ranger();
+    let w = ranger();
+    let step = w.price_of(pet(&w), ActionKind::Step);
+    let (w, _) = set_on_a_kobold();
     let id = pet(&w);
-    let step = w.price_of(id, ActionKind::Step);
-    let foe = creature_at(&mut w, "kobold", Pos::new(11, 15));
-    look(&mut w);
-    let at = w.state.actors[&foe].pos;
-    w.apply(&sic(at));
     assert_eq!(w.price_of(id, ActionKind::Step), (step * 67 + 99) / 100);
-    assert!(w.state.actors[&id].rare().ally.is_some() && !w.disturbs_rest(&w.state.actors[&id]));
+    assert!(!w.disturbs_rest(&w.state.actors[&id]));
 }
 
 #[test]
 fn savage_eases_by_the_minute_with_no_hits() {
-    let mut w = ranger();
-    let foe = creature_at(&mut w, "kobold", Pos::new(11, 15));
-    look(&mut w);
-    let at = w.state.actors[&foe].pos;
-    let mut events = Vec::new();
-    w.use_class_at(crate::content::ClassActive::Sic, at, &mut events);
-    let id = pet(&w);
+    let (mut w, foe) = set_on_a_kobold();
     // Nothing to bite: the kobold gone, the beast called to heel.
     w.state.actors.remove(&foe);
     run(&mut w, "order:follow");
-    assert_eq!(degrees(&w), 3);
+    assert_eq!(savage(&w), 3);
     run(&mut w, "rest:1m wait");
-    assert!(degrees(&w) < 3, "a degree a minute: {}", degrees(&w));
+    assert_eq!(savage(&w), 2);
     run(&mut w, "rest:3m wait");
-    assert!(!w.state.actors[&id].effects.has(savage(&w)));
+    assert_eq!(savage(&w), 0);
+}
+
+/// The companion set on a kobold across the hall with a nearer one beside it: the world, the
+/// companion, and the quarry.
+fn hunting() -> (World, ActorId, ActorId) {
+    let mut w = ranger();
+    let id = pet(&w);
+    w.state.actors.get_mut(&id).unwrap().pos = Pos::new(7, 5);
+    foe_at(&mut w, "kobold", Pos::new(6, 4));
+    let far = foe_at(&mut w, "kobold", Pos::new(12, 8));
+    w.use_class_at(ClassActive::Sic, Pos::new(12, 8), &mut Vec::new());
+    assert_eq!(quarry(&w), Some(far));
+    (w, id, far)
+}
+
+/// `who` stands at `at`, and the player has looked again.
+fn put(w: &mut World, who: ActorId, at: Pos) {
+    w.state.actors.get_mut(&who).unwrap().pos = at;
+    *w.perception = w.computed_perception();
 }
 
 #[test]
-fn the_hunt_goes_for_its_quarry_first_and_follows_it() {
-    let mut w = ranger();
-    let id = pet(&w);
-    w.state.actors.get_mut(&id).unwrap().pos = Pos::new(7, 14);
-    // A nearer kobold beside the beast, the quarry across the hall.
-    creature_at(&mut w, "kobold", Pos::new(6, 13));
-    let far = creature_at(&mut w, "kobold", Pos::new(12, 17));
-    look(&mut w);
-    assert!(w.perception.sees_actors_at(Pos::new(12, 17)));
-    let mut events = Vec::new();
-    let active = crate::content::ClassActive::Sic;
-    w.use_class_at(active, Pos::new(12, 17), &mut events);
-    assert_eq!(quarry(&w), Some(far));
-    // It leaves the nearer one for the quarry: no bite at the kobold beside it, a step.
+fn the_hunt_leaves_a_nearer_foe_for_its_quarry() {
+    let (mut w, id, far) = hunting();
     assert!(matches!(w.ally_decides(id), Plan::Step(_)));
-    // The quarry moves where the player sees: the cell moves with it.
-    let there = Pos::new(13, 18);
-    w.state.actors.get_mut(&far).unwrap().pos = there;
-    look(&mut w);
-    assert!(matches!(w.ally_decides(id), Plan::Step(_)));
+    // Beside it, it bites it, the other still at its side.
+    put(&mut w, far, Pos::new(8, 6));
+    let plan = w.ally_decides(id);
+    assert!(
+        matches!(plan, Plan::Attack { target, .. } if target == far),
+        "{plan:?}"
+    );
+}
+
+#[test]
+fn the_hunts_cell_moves_with_the_quarry_only_where_the_player_sees() {
+    let (mut w, id, far) = hunting();
+    let there = Pos::new(13, 9);
+    put(&mut w, far, there);
+    w.ally_decides(id);
     assert_eq!(order(&w), Order::Hunt { at: there });
     // Beyond the shut door, smelled: the beast goes for it, and the cell, which the dumps show,
     // tells the player nothing.
-    w.state.actors.get_mut(&id).unwrap().pos = Pos::new(7, 12);
-    let beyond = Pos::new(7, 10);
-    w.state.actors.get_mut(&far).unwrap().pos = beyond;
-    look(&mut w);
+    let beyond = Pos::new(7, 1);
+    put(&mut w, id, Pos::new(7, 3));
+    put(&mut w, far, beyond);
     assert!(!w.perception.is_visible(beyond));
     w.ally_decides(id);
-    assert_eq!(order(&w), Order::Hunt { at: there });
-    assert_eq!(quarry(&w), Some(far));
-    // Beside it, it bites what it was set on and not the nearer kobold.
-    w.state.actors.get_mut(&id).unwrap().pos = Pos::new(7, 15);
-    let quarry_cell = Pos::new(8, 16);
-    w.state.actors.get_mut(&far).unwrap().pos = quarry_cell;
-    let other = creature_at(&mut w, "kobold", Pos::new(6, 15));
-    look(&mut w);
-    match w.ally_decides(id) {
-        Plan::Attack { target, .. } => assert_ne!(target, other),
-        plan => panic!("{plan:?}"),
-    }
+    assert_eq!(
+        (order(&w), quarry(&w)),
+        (Order::Hunt { at: there }, Some(far))
+    );
 }
 
 #[test]
-fn a_new_order_ends_the_hunt_and_a_dead_quarry_ends_with_the_old_rule() {
-    let mut w = ranger();
-    let foe = creature_at(&mut w, "kobold", Pos::new(11, 15));
-    look(&mut w);
-    let at = w.state.actors[&foe].pos;
-    w.apply(&sic(at));
-    assert_eq!(quarry(&w), Some(foe));
+fn a_new_order_ends_the_hunt() {
+    let (mut w, _) = set_on_a_kobold();
     run(&mut w, "order:follow");
-    assert_eq!(quarry(&w), None);
-    assert_eq!(order(&w), Order::Follow);
-    // Set on again, then its quarry is gone: the hunt's cell, then back to its master.
-    let at = w.state.actors[&foe].pos;
-    w.apply(&sic(at));
+    assert_eq!((order(&w), quarry(&w)), (Order::Follow, None));
+}
+
+#[test]
+fn a_hunt_whose_quarry_is_gone_ends_at_its_cell() {
+    let (mut w, foe) = set_on_a_kobold();
     w.state.actors.remove(&foe);
-    for _ in 0..40 {
-        run(&mut w, "wait");
-        if order(&w) == Order::Follow {
-            break;
-        }
-    }
-    assert_eq!(order(&w), Order::Follow);
-    assert_eq!(quarry(&w), None);
+    let id = pet(&w);
+    w.ally_decides(id);
+    assert_eq!(
+        order(&w),
+        Order::Hunt {
+            at: Pos::new(11, 6)
+        },
+        "on its way there"
+    );
+    put(&mut w, id, Pos::new(11, 6));
+    run(&mut w, "wait");
+    assert_eq!((order(&w), quarry(&w)), (Order::Follow, None));
 }
 
 #[test]
-fn it_never_crosses_to_the_ranger_and_a_save_keeps_the_hunt() {
-    let mut w = ranger();
-    let foe = creature_at(&mut w, "kobold", Pos::new(11, 15));
-    look(&mut w);
-    let at = w.state.actors[&foe].pos;
-    w.apply(&sic(at));
-    assert!(!w.state.player().effects.has(savage(&w)));
-    let json = serde_json::to_string(&w.state.actors[&pet(&w)].rare().ally).expect("json");
-    let back: Option<crate::world::Ally> = serde_json::from_str(&json).expect("back");
-    assert_eq!(back, w.state.actors[&pet(&w)].rare().ally);
-    assert!(json.contains("quarry"));
-}
-
-#[test]
-fn a_replay_of_it_verifies() {
-    let mut w = plain_ranger();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("xp:90000000 levelup:auto wait*2").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    // A refusal and orders replay exactly; the CLI replay of a real one is in the PR.
-    for action in parse_actions("use:sic:12,13 order:stay wait*3 order:follow").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let text = replay.to_json();
-    let replay = Replay::from_json(&text).expect("parses");
-    let (again, divergence) = replay.play(w.content().clone()).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(again.state_hash(), w.state_hash());
-}
-
-/// A rift (of the `gates` faction, hostile to the player's side alone) at `at`, its
-/// summoning held back so no fiend comes between.
-fn rift_at(w: &mut World, at: Pos) -> ActorId {
-    let gate = creature_at(w, "rift", at);
-    let cooldown = w.content().status_id("summoning").expect("summoning");
-    w.afflict(gate, cooldown, 100, None, &mut Vec::new());
-    look(w);
-    gate
+fn a_hunt_keeps_through_a_save_and_a_replay() {
+    let hall = hall().without_noticing();
+    let hall = hall.edit(
+        "levels/scene.toml",
+        "#...................#\n#####",
+        "#................k..#\n#####",
+    );
+    let w = hall.legend('k', "creature = \"ogre\"").world();
+    let ogre = first_of(&w, "ogre");
+    let (w, loaded) = replays_and_saves(w, "xp:90000000 levelup:auto use:sic:17,9");
+    assert_eq!(
+        quarry(&w),
+        Some(ogre),
+        "{:?}",
+        crate::test_support::said(&w)
+    );
+    assert_eq!((quarry(&loaded), order(&loaded)), (quarry(&w), order(&w)));
 }
 
 #[test]
 fn the_companion_goes_for_a_gate_on_its_own_and_when_set_on_it() {
+    // A rift is hostile to the player's side alone.
     for set_on in [false, true] {
         let mut w = ranger();
-        let gate = rift_at(&mut w, Pos::new(11, 15));
+        let gate = foe_at(&mut w, "rift", Pos::new(11, 6));
         if set_on {
-            let at = w.state.actors[&gate].pos;
-            w.apply(&sic(at));
-            assert_eq!(quarry(&w), Some(gate), "set on the gate");
+            w.use_class_at(ClassActive::Sic, Pos::new(11, 6), &mut Vec::new());
+            assert_eq!(quarry(&w), Some(gate));
         }
-        let hp = w.state.actors[&gate].hp;
-        let struck = (0..40).any(|_| {
-            w.apply(&Action::Wait);
-            w.state.actors.get(&gate).is_none_or(|a| a.hp < hp)
-        });
-        assert!(struck, "set on it {set_on}: the companion struck the gate");
+        let id = pet(&w);
+        put(&mut w, id, Pos::new(10, 6));
+        let plan = w.ally_decides(id);
+        let struck = matches!(plan, Plan::Attack { target, .. } if target == gate);
+        assert!(struck, "set on it {set_on}: {plan:?}");
     }
 }

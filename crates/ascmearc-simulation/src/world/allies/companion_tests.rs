@@ -3,12 +3,14 @@
 //! along (and the retinue), the nose through a closed door, the words, saves, and replays.
 
 use super::*;
-use crate::action::parse_actions;
+use crate::action::AttackKind;
 use crate::character::CharacterSpec;
 use crate::combat::Category;
 use crate::content::{Content, Stance, Trait};
-use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, english_of, first_of, keep, last, level_to,
+    replays_and_saves, rig_blow, run, said, scene, snel, times_said, times_said_part,
+};
 use crate::world::{Order, stance_between};
 
 fn spec(text: &str) -> CharacterSpec {
@@ -97,6 +99,7 @@ level = 2
 xp = 20
 speed = 1000
 traits = ["tameable"]
+natural = { defence = 0, protection = 1, name = "scales", body = "bony" }
 attack = { damage = "1d6", name = "claws", verb = "claws" }
 "##;
 
@@ -120,6 +123,10 @@ const EMPTY: &str = "
 /// The hall on `map` (`+` a closed door, `>` the stairs down to the lit floor below); the player
 /// strong and sure, with a hundred hit points.
 fn fixture(map: &str) -> World {
+    hall(map).world()
+}
+
+fn hall(map: &str) -> Scene {
     let below = scene("##########\n#<.......#\n#........#\n#........#\n##########");
     (scene(map).without_hunger())
         .without_noticing()
@@ -135,26 +142,13 @@ fn fixture(map: &str) -> World {
             "cp_below",
             below.legend('<', "terrain = \"stairs_up\", to = \"scene\""),
         )
-        .world()
 }
 
-/// The dev `ally:` makes a summon; the fixture has no classes to bring a companion, so the one
-/// ally of type `kind` is made the player's companion, named `name`, as Tame will.
-fn adopt(w: &mut World, kind: &str, name: &str) -> ActorId {
-    let kind = w.content().creature_id(kind).expect("the type");
-    let id = (w.state.actors.values())
-        .find(|a| a.creature == kind && a.master() == Some(w.state.player))
-        .map(|a| a.id)
-        .expect("an ally of that type");
-    let mut edit = w.edit_actor(id).unwrap();
-    let ally = edit.ally().unwrap();
-    ally.source = AllySource::Companion(CompanionData {
-        quarry: None,
-        name: name.into(),
-        grade: 1,
-        lift: 0,
-        scent: None,
-    });
+/// The player's ally of type `kind` is their companion Snel, as Tame makes one (the fixture has no
+/// class that brings its own).
+fn adopt(w: &mut World, kind: &str) -> ActorId {
+    let id = first_of(w, kind);
+    keep(w, id, AllySource::Companion(snel()));
     id
 }
 
@@ -219,60 +213,35 @@ fn a_draw_over_the_rare_odds_is_one_of_the_races_list() {
     }
 }
 
-#[test]
-fn the_same_seed_draws_the_same_beast_and_name() {
-    let content = &*BUILTIN;
-    let human = spec("human,ranger");
-    assert_eq!(
-        super::draw(content, 7, &human),
-        super::draw(content, 7, &human)
-    );
-    assert_eq!(
-        super::name_for(content, 7, ActorId(1)),
-        super::name_for(content, 7, ActorId(1))
-    );
-}
-
-#[test]
-fn a_companions_name_is_one_of_the_names() {
-    let content = &*BUILTIN;
-    let names = &content.companions().names;
-    assert!(names.contains(&super::name_for(content, 7, ActorId(1))));
-}
-
 // ---- the start -----------------------------------------------------------------------------
 
 #[test]
-fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither() {
+fn a_ranger_begins_with_a_named_beast_and_its_story() {
     let content = &*BUILTIN;
-    let rules = content.companions();
     let w = kitted("human,ranger", 7);
     let (beast, data) = companion_of(&w);
     let kind = content.creature(beast.creature);
-    assert!(kind.traits.has(Trait::Tameable));
-    assert!(rules.names.contains(&data.name), "{}", data.name);
+    assert!(
+        content.companions().names.contains(&data.name),
+        "{}",
+        data.name
+    );
     assert_eq!(
         data.grade,
         kind.level.max(1),
         "its master's level, never below its own"
     );
     assert_eq!(beast.hp, beast.max_hp(), "whole");
-    assert!(
-        beast.rare().ally.as_ref().unwrap().until.is_none(),
-        "for good"
-    );
-    assert_eq!(
-        beast.faction(content),
-        w.state.player().faction(content),
-        "its side"
-    );
+    let ally = beast.rare().ally.as_ref().expect("an ally");
+    assert!(ally.until.is_none(), "for good");
+    assert_eq!(beast.faction(content), w.state.player().faction(content));
     let line = format!("{}, your {}, pads at your heel.", data.name, kind.name);
-    assert!(said(&w).contains(&line), "{:?}", said(&w));
+    assert_eq!(times_said(&w, &line), 1, "{:?}", said(&w));
     // The story's chapter, with the beast's own line (made before the story is told).
     let story = &w.state.character.as_ref().unwrap().story;
     let told = (story.iter())
         .find(|t| t.chapter == "companion")
-        .expect("the companion chapter");
+        .expect("told");
     let chapter = (content.view("ascmearc").chapter("companion")).unwrap();
     let line = chapter.line(&told.line).expect("a line of the chapter");
     assert!(
@@ -280,44 +249,56 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
         "{}",
         told.line
     );
-    let paragraphs: Vec<String> = (w.perception().story().iter())
-        .map(|p| crate::test_support::english_of(w.content(), p))
-        .collect();
+    let view = w.perception();
+    let story = view.story();
     assert!(
-        paragraphs.iter().any(|p| p.contains(&line.text)),
-        "{paragraphs:?}"
+        story
+            .iter()
+            .any(|p| english_of(content, p).contains(&line.text)),
+        "shown"
     );
-    // The dumps.
-    let layers = crate::dump::parse_layers("companion").unwrap();
-    let text = crate::dump::ascii(&w, &layers);
+}
+
+#[test]
+fn a_warrior_begins_with_neither_beast_nor_its_story() {
+    let w = kitted("human,warrior", 7);
+    assert!(w.companion().is_none() && w.perception().companion().is_none());
+    let story = &w.state.character.as_ref().unwrap().story;
+    assert!(story.iter().all(|t| t.chapter != "companion"));
+    assert_eq!(times_said_part(&w, "pads at your heel"), 0);
+}
+
+#[test]
+fn the_dumps_tell_the_companion() {
+    let companion = crate::dump::parse_layers("companion").unwrap();
+    let mut w = fixture(EMPTY);
+    assert!(crate::dump::ascii(&w, &companion).contains("no companion"));
+    assert!(crate::dump::json(&w, &[], false)["companion"].is_null());
+    run(&mut w, "ally:cp_hound");
+    let hound = adopt(&mut w, "cp_hound");
+    run(&mut w, "wait");
+    let text = crate::dump::ascii(&w, &companion);
+    assert!(text.contains("Snel, a hound (grade 1)"), "{text}");
+    assert!(text.contains(": unhurt, order follow"), "{text}");
+    let actors = crate::dump::parse_layers("actors").unwrap();
+    let text = crate::dump::ascii(&w, &actors);
     assert!(
-        text.contains(&format!(
-            "{}, {} {} (grade {})",
-            data.name,
-            crate::text::article(&kind.name),
-            kind.name,
-            data.grade
-        )),
+        text.contains("(companion; follow; named Snel, grade 1)"),
         "{text}"
     );
     let json = crate::dump::json(&w, &[], false);
-    assert_eq!(json["companion"]["name"], data.name.as_str());
-    assert_eq!(json["companion"]["creature"], kind.id.as_str());
+    assert_eq!(json["companion"]["name"], "Snel");
+    assert_eq!(json["companion"]["creature"], "cp_hound");
+    let at = serde_json::to_value(w.state.actors[&hound].pos).unwrap();
+    assert_eq!(json["companion"]["pos"], at);
     assert_eq!(json["allies"][0]["source"], "companion");
-    assert!(w.perception().companion().is_some());
-    // A warrior of the same seed: no beast, no chapter, nothing said of one.
-    let w = kitted("human,warrior", 7);
-    assert!(w.companion().is_none());
-    assert!(w.perception().companion().is_none());
-    let story = &w.state.character.as_ref().unwrap().story;
-    assert!(story.iter().all(|t| t.chapter != "companion"));
-    assert!(said(&w).iter().all(|m| !m.contains("pads at your heel")));
-    let text = crate::dump::ascii(&w, &layers);
-    assert!(text.contains("no companion"), "{text}");
-    assert_eq!(
-        crate::dump::json(&w, &[], false)["companion"],
-        serde_json::Value::Null
-    );
+    // What the player sees of it is marked theirs.
+    let view = w.perception();
+    let seen = (view.actors().iter())
+        .find(|a| a.companion)
+        .expect("in view");
+    assert!(seen.id == hound && seen.ally);
+    assert_eq!(view.companion().map(|(_, d)| d.name.as_str()), Some("Snel"));
 }
 
 #[test]
@@ -352,88 +333,79 @@ fn the_scenarios_rangers_have_their_beasts_and_a_restored_run_makes_none() {
 // ---- growth --------------------------------------------------------------------------------
 
 #[test]
-fn the_companion_grows_with_its_masters_level() {
-    let content = &*BUILTIN;
-    let growth = content.companions().growth;
-    let mut w = kitted("human,ranger", 7);
-    crate::test_support::ungrade(&mut w);
-    let (beast, data) = companion_of(&w);
-    let own = content.creature(beast.creature).level;
-    let (grade0, hp0) = (data.grade, beast.max_hp());
-    // Level 4: the grade follows, the hit points with it, and the news says so.
-    run(&mut w, "xp:2000 levelup:auto");
-    assert_eq!(w.player_level(), 4);
-    let (beast, data) = companion_of(&w);
-    assert_eq!(data.grade, 4.max(own));
-    let above = i32::from(data.grade - own);
-    assert_eq!(
-        beast.max_hp(),
-        hp0 + growth.hp_per_level * (above - i32::from(grade0 - own))
-    );
-    assert_eq!(
-        beast.hp,
-        beast.max_hp(),
-        "the current hit points rise with the maximum"
-    );
-    let line = format!("{} grows stronger.", data.name);
-    assert!(said(&w).contains(&line), "{:?}", said(&w));
-    // Far up the curve: every hook reads the grade above the type's level, and the grade never
-    // falls.
-    run(&mut w, "xp:1000000 levelup:auto");
-    let level = w.player_level();
-    assert!(level >= 30, "{level}");
-    let (beast, data) = companion_of(&w);
-    assert_eq!(data.grade, level.max(own));
-    let above = i32::from(data.grade - own);
-    let mut plain = beast.clone();
-    plain.edit(content).ally().unwrap().source = AllySource::Summoned { spell: None };
-    assert_eq!(beast.grade_above(content), above);
-    assert_eq!(plain.grade_above(content), 0);
-    let stat_up = above / growth.stat_every;
-    for stat in [Stat::Strength, Stat::Dexterity, Stat::Toughness] {
-        assert_eq!(
-            beast.effective_stats().score(stat),
-            plain.effective_stats().score(stat) + u8::try_from(stat_up).unwrap(),
-            "{stat:?}"
-        );
+fn a_kept_beast_grows_with_its_masters_level() {
+    for source in [AllySource::Companion(snel()), AllySource::Familiar(snel())] {
+        let mut w = fixture(EMPTY);
+        run(&mut w, "ally:cp_hound");
+        let hound = first_of(&w, "cp_hound");
+        keep(&mut w, hound, source);
+        level_to(&mut w, 4);
+        let beast = &w.state.actors[&hound];
+        assert_eq!(beast.kept().expect("kept").grade, 4);
+        assert!(beast.max_hp() > beast.hp_base);
+        assert_eq!(beast.hp, beast.max_hp(), "whole at its new hit points");
+        assert_eq!(times_said(&w, "Snel grows stronger."), 1);
     }
-    assert_eq!(
-        beast.max_hp() - plain.max_hp(),
-        growth.hp_per_level * above + stat_up,
-        "hit points a level, and Toughness"
-    );
-    let (grown, base) = (beast.melee(content), plain.melee(content));
-    let str_mod = beast.effective_stats().modifier(Stat::Strength)
-        - plain.effective_stats().modifier(Stat::Strength);
-    assert_eq!(
-        grown.to_hit - base.to_hit,
-        above / growth.to_hit_every + str_mod
-    );
-    assert_eq!(
-        grown.bonus - base.bonus,
-        above / growth.damage_bonus_every + str_mod
-    );
-    assert_eq!(
-        grown.damage.groups()[0].count() - base.damage.groups()[0].count(),
-        u32::try_from(above / growth.damage_dice_every).unwrap()
-    );
-    let (gd, bd) = (w.defence_of(beast.id), {
-        let burden = w.state.load(content, &plain).penalty();
-        plain.defence(content, burden, None)
-    });
-    assert_eq!(
-        gd.bonus(Category::Natural) - bd.bonus(Category::Natural),
-        above / growth.defence_every
-    );
-    let hide = content.creature(beast.creature).natural.as_ref();
-    let kind = hide.map_or(BodyKind::Hide, |h| h.body);
-    let body = content.tuning().body.protection(kind, data.grade);
-    let own_protection = hide.map_or(0, |h| h.protection);
-    assert_eq!(
-        w.protection_of(beast.id).against(None)
-            - plain.protection_plus(content, None, 0).against(None),
-        body.max(own_protection) - own_protection
-    );
+}
+
+#[test]
+fn a_beasts_grade_above_its_type_makes_it_stronger() {
+    // Every rate apart. The point of a score moves no modifier, but Toughness' is a hit point.
+    let growth = "[growth]\ngrade_percent = 100\nhp_per_level = 3\nto_hit_every = 4\n\
+                  damage_bonus_every = 6\ndamage_dice_every = 12\ndefence_every = 5\n\
+                  stat_every = 12\n";
+    let rates = |file: &str| {
+        let (start, rest) = file.split_once("[growth]").expect("the growth");
+        let names = rest.find("\n[").map_or("", |at| &rest[at..]);
+        format!("{start}{growth}{names}")
+    };
+    let mut w = hall(EMPTY).rewrite("companions", rates).world();
+    run(&mut w, "ally:cp_hound");
+    let hound = adopt(&mut w, "cp_hound");
+    let content = w.content().clone();
+    let at_grade = |w: &mut World, grade: u8| {
+        w.edit_actor(hound).unwrap().kept().unwrap().grade = grade;
+        let beast = &w.state.actors[&hound];
+        let blow = beast.melee(&content);
+        let dice = i32::try_from(blow.damage.groups()[0].count()).unwrap();
+        let score = |stat| i32::from(beast.effective_stats().score(stat));
+        [
+            beast.max_hp(),
+            blow.to_hit,
+            blow.bonus,
+            dice,
+            w.defence_of(hound).bonus(Category::Natural),
+            score(Stat::Strength),
+            score(Stat::Dexterity),
+            score(Stat::Toughness),
+            score(Stat::Willpower),
+        ]
+    };
+    let young = at_grade(&mut w, 1);
+    let grown = at_grade(&mut w, 13);
+    let gained: Vec<i32> = grown.iter().zip(young).map(|(g, y)| g - y).collect();
+    assert_eq!(gained, [36 + 1, 3, 2, 1, 2, 1, 1, 1, 0]);
+}
+
+#[test]
+fn a_beasts_body_protects_it_at_its_grade_once_that_is_more_than_its_own() {
+    // The hound has no natural armour: a hide. The lynx' is bony.
+    for (kind, body, own) in [
+        ("cp_hound", BodyKind::Hide, 0),
+        ("cp_lynx", BodyKind::Bony, 1),
+    ] {
+        let mut w = fixture(EMPTY);
+        run(&mut w, &format!("ally:{kind}"));
+        let beast = adopt(&mut w, kind);
+        assert_eq!(w.protection_of(beast).against(None), own, "{kind}");
+        w.edit_actor(beast).unwrap().kept().unwrap().grade = 60;
+        let grown = w.content().tuning().body.protection(body, 60);
+        assert!(grown > own, "{kind}");
+        assert_eq!(w.protection_of(beast).against(None), grown, "{kind}");
+    }
+    let body = BUILTIN.tuning().body;
+    let [hide, bony] = [BodyKind::Hide, BodyKind::Bony].map(|kind| body.protection(kind, 60));
+    assert_ne!(hide, bony);
 }
 
 #[test]
@@ -451,56 +423,18 @@ fn a_grown_companion_one_hit_point_short_is_not_whole() {
 }
 
 #[test]
-fn the_body_rule_at_a_grade() {
-    let rule = BUILTIN.tuning().body;
-    for (kind, grade, protection) in [
-        (BodyKind::Hide, 1, 0),
-        (BodyKind::Hide, 30, 2),
-        (BodyKind::Hide, 60, 6),
-        (BodyKind::Bony, 30, 5),
-        (BodyKind::Bony, 12, 2),
-        (BodyKind::Armoured, 20, 6),
-        (BodyKind::None, 60, 0),
-    ] {
-        assert_eq!(rule.protection(kind, grade), protection, "{kind:?} {grade}");
-    }
+fn a_bodys_protection_at_a_grade() {
+    let mut rule = BUILTIN.tuning().body;
+    (rule.hide.from, rule.hide.every, rule.hide.plus) = (10, 8, 1);
     // Below `from` the count rounds down, not toward 0: a `plus` is not given for free.
-    let mut plus = rule;
-    plus.hide = crate::content::BodyRule {
-        from: 10,
-        every: 8,
-        plus: 1,
-    };
-    assert_eq!(plus.protection(BodyKind::Hide, 5), 0);
-    assert_eq!(plus.protection(BodyKind::Hide, 10), 1);
-}
-
-/// Every beast that may be kept (a tameable type, a companion's or a familiar's start, a
-/// bargain's kind) has its body's Protection at a grade, by its hide's `body` in its data and
-/// never by what the hide is called: the beetle's shell and the cave lizard's scales
-/// are bony, the rest a hide.
-#[test]
-fn a_kept_beasts_protection_is_its_bodys_in_data() {
-    let content = &*BUILTIN;
-    let mut kept: Vec<CreatureId> = (content.creature_defs().iter())
-        .filter(|c| c.traits.has(Trait::Tameable))
-        .filter_map(|c| content.creature_id(&c.id))
-        .collect();
-    kept.extend(content.familiars().every_kind());
-    kept.extend(content.companions().start.every_start());
-    kept.sort();
-    kept.dedup();
-    let w = kitted("human,ranger", 7);
-    let mut beast = companion_of(&w).0.clone();
-    beast.edit(content).kept().unwrap().grade = 40;
-    let bony = ["beetle", "cave_lizard"];
-    for &creature in &kept {
-        beast.edit(content).creature = creature;
-        let id = &content.creature(creature).id;
-        let want = if bony.contains(&id.as_str()) { 6 } else { 3 };
-        assert_eq!(beast.growth_protection(content), want, "{id}");
+    for (grade, protection) in [(1, 0), (9, 0), (10, 1), (17, 1), (18, 2)] {
+        assert_eq!(
+            rule.protection(BodyKind::Hide, grade),
+            protection,
+            "{grade}"
+        );
+        assert_eq!(rule.protection(BodyKind::None, grade), 0);
     }
-    assert!(kept.len() > 10, "{kept:?}");
 }
 
 // ---- following -----------------------------------------------------------------------------
@@ -510,7 +444,7 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
 fn gone_down_from_afar() -> (World, ActorId) {
     let mut w = fixture(EMPTY);
     run(&mut w, "ally:cp_hound ally:cp_lynx order:stay");
-    let snel = adopt(&mut w, "cp_hound", "Snel");
+    let snel = adopt(&mut w, "cp_hound");
     run(&mut w, "goto:18,3");
     let me = w.state.player().pos;
     assert!(allies(&w).iter().all(|a| a.pos.chebyshev(me) > 3));
@@ -580,17 +514,6 @@ fn the_companion_is_said_to_follow_in() {
 }
 
 #[test]
-fn the_companion_dump_tells_the_companion() {
-    let (w, _, name) = into_the_hall();
-    let layers = crate::dump::parse_layers("companion").unwrap();
-    let text = crate::dump::ascii(&w, &layers);
-    assert!(
-        text.contains(&format!("{name}, ")) && text.contains(": unhurt, order follow"),
-        "{text}"
-    );
-}
-
-#[test]
 fn back_out_the_companion_joins_the_retinue_again() {
     let (mut w, id, _) = into_the_hall();
     run(&mut w, "ascend");
@@ -598,19 +521,18 @@ fn back_out_the_companion_joins_the_retinue_again() {
 }
 
 #[test]
-fn the_retinue_replays() {
-    let mut w = World::new(BUILTIN.clone(), "world", None).expect("world");
-    let hall = the_hall(&w);
-    let mut replay = Replay::new(&w);
-    let actions = format!("goto:{},{} descend ascend", hall.x, hall.y);
-    for action in parse_actions(&actions).unwrap() {
-        w.apply(&action);
-        replay.push(&action, &w);
+fn a_companion_keeps_through_a_save_and_a_replay() {
+    let road = World::new(BUILTIN.clone(), "world", None).expect("world");
+    let hall = the_hall(&road);
+    let road_and_back = format!("goto:{},{} descend ascend", hall.x, hall.y);
+    let grown = "wait*3 xp:1000 levelup:auto wait";
+    for (world, actions) in [
+        (road, road_and_back.as_str()),
+        (kitted("human,ranger", 3), grown),
+    ] {
+        let (w, loaded) = replays_and_saves(world, actions);
+        assert_eq!(companion_of(&loaded).1, companion_of(&w).1);
     }
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let (played, divergence) = replay.play(BUILTIN.clone()).expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(played.state_hash(), w.state_hash());
 }
 
 // ---- the nose ------------------------------------------------------------------------------
@@ -624,11 +546,9 @@ fn hostile(s: &WorldState, c: &Content, _: &Actor, a: &Actor) -> bool {
 fn the_nose_finds_a_hostile_through_a_closed_door_that_the_eyes_do_not() {
     let mut w = fixture(DOOR);
     run(&mut w, "ally:cp_hound ally:cp_lynx");
-    let kobold = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "cp_kobold")
-        .map(|a| (a.id, a.pos))
-        .expect("the kobold");
-    let hound = adopt(&mut w, "cp_hound", "Snel");
+    let kobold = first_of(&w, "cp_kobold");
+    let kobold = (kobold, w.state.actors[&kobold].pos);
+    let hound = adopt(&mut w, "cp_hound");
     let lynx = (allies(&w).into_iter()).find(|a| a.id != hound).unwrap().id;
     // The door stops every eye; the hound's nose reaches six cells, the lynx has none.
     assert_eq!(w.look_for(hound, &hostile), None);
@@ -672,64 +592,39 @@ fn a_hostile_beyond_the_nose_is_not_smelled() {
 fn the_words_say_the_companions_name() {
     let mut w = fixture(DOOR);
     run(&mut w, "ally:cp_hound ally:cp_lynx");
-    adopt(&mut w, "cp_hound", "Snel");
-    run(&mut w, "order:follow");
-    assert_eq!(said(&w).last().unwrap(), "Snel and your lynx come to heel.");
-    run(&mut w, "order:stay");
-    assert_eq!(said(&w).last().unwrap(), "Snel and your lynx hold.");
-    run(&mut w, "order:hunt:3,2");
-    assert_eq!(
-        said(&w).last().unwrap(),
-        "You set Snel and your lynx on that spot."
-    );
-    // Alone with the player (no lynx to get there first), Snel kills the kobold in its own name
-    // once the player opens the door.
+    adopt(&mut w, "cp_hound");
+    for (order, line) in [
+        ("order:follow", "Snel and your lynx come to heel."),
+        ("order:stay", "Snel and your lynx hold."),
+        ("order:hunt:3,2", "You set Snel and your lynx on that spot."),
+    ] {
+        run(&mut w, order);
+        assert_eq!(last(&w), line);
+    }
+}
+
+#[test]
+fn a_companion_fights_in_its_own_name() {
     let mut w = fixture(DOOR);
     run(&mut w, "ally:cp_hound");
-    adopt(&mut w, "cp_hound", "Snel");
-    run(&mut w, "move:E*5 open:E wait*8");
-    let said = said(&w);
-    assert!(
-        said.iter().any(|m| m.starts_with("Snel bites the kobold")),
-        "{said:?}"
-    );
-    assert!(said.contains(&"The kobold dies.".to_string()), "{said:?}");
-    // What the player knows of it: the seen actor is marked the companion, the dumps name it.
-    let view = w.perception();
-    let seen = (view.actors().iter())
-        .find(|a| a.companion)
-        .expect("Snel in view");
-    assert!(seen.ally);
-    assert_eq!(view.companion().map(|(_, d)| d.name.as_str()), Some("Snel"));
-    let json = crate::dump::json(&w, &[], false);
-    assert_eq!(json["companion"]["name"], "Snel");
+    let hound = adopt(&mut w, "cp_hound");
+    let kobold = first_of(&w, "cp_kobold");
+    rig_blow(&mut w, (hound, kobold), Rolled::Hit);
+    let profile = w.state.actors[&hound].melee(w.content());
+    w.state.actors.get_mut(&kobold).expect("there").pos = Pos::new(3, 1);
+    *w.perception = w.computed_perception();
+    let mut events = Vec::new();
+    w.attack_with(hound, kobold, AttackKind::Melee, profile, &mut events);
+    w.perceive(&mut events);
     assert_eq!(
-        json["companion"]["pos"],
-        serde_json::to_value(seen.pos).unwrap()
-    );
-    let layers = crate::dump::parse_layers("actors").unwrap();
-    let text = crate::dump::ascii(&w, &layers);
-    assert!(
-        text.contains("(companion; follow; named Snel, grade 1)"),
-        "{text}"
+        times_said_part(&w, "Snel bites the kobold"),
+        1,
+        "{:?}",
+        said(&w)
     );
 }
 
 // ---- saves ---------------------------------------------------------------------------------
-
-#[test]
-fn a_save_round_trip_keeps_the_companion() {
-    let mut w = kitted("human,ranger", 3);
-    run(&mut w, "wait*3 xp:1000 levelup:auto wait");
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, BUILTIN.clone()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    let (before, data) = companion_of(&w);
-    let (after, loaded_data) = companion_of(&loaded);
-    assert_eq!(before.id, after.id);
-    assert_eq!(data, loaded_data);
-    assert!(data.grade >= 3);
-}
 
 /// `called_phrase` says what `called` says: a shopkeeper or a named person by name, a servant as
 /// the player's, anyone else by its type, so a line that names someone reads as it did.

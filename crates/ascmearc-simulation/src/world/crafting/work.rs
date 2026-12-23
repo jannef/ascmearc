@@ -182,17 +182,17 @@ impl World {
         match ended {
             Ended::Died => {}
             _ if self.state.time >= until => match self.worked_on(&on) {
-                Some(now) => {
+                Some(now) => self.end_seen(events, |w, events| {
                     job.found(&now);
-                    let stat = job.stat(self);
-                    job.done(self, events);
+                    let stat = job.stat(w);
+                    job.done(w, events);
                     if let Some(stat) = stat {
-                        self.train_craft(stat);
+                        w.train_craft(stat);
                     }
                     if let Some(deed) = job.deed() {
-                        self.player_did(deed);
+                        w.player_did(deed);
                     }
-                }
+                }),
                 None => self.say(job.nothing_left()),
             },
             Ended::Came(came) => {

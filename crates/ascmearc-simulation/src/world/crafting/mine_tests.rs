@@ -513,6 +513,8 @@ fn digging_through_breaks_ore_out() {
         lines[crumbles + 1].starts_with("You break out "),
         "{lines:?}"
     );
+    let known = &w.state.current().object_memory;
+    assert_eq!(known.get(&wall), Some(&found(&w, wall)), "and seen at once");
 }
 
 #[test]

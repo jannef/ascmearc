@@ -3,15 +3,18 @@
 //! change of a quest's stage or draw.
 
 use crate::content::ObjectId;
-use crate::test_support::{builtin, run};
+use crate::test_support::{builtin, run, scene};
 use crate::world::combat::item_damage::quest_objects;
 use crate::world::*;
 use std::collections::BTreeSet;
 
-/// The courtyard, the gardener's two quests (Three apples, fixed; Words for the beds, rolled)
-/// not yet given.
+/// The showcase's gardener beside the player, his two quests (Three apples, fixed; Words for the
+/// beds, rolled) not yet given.
 fn courtyard() -> World {
-    World::new(builtin(), "courtyard", None).expect("courtyard")
+    scene("####\n#@G#\n####")
+        .legend('G', "creature = \"gardener\"")
+        .in_campaign("showcase")
+        .world()
 }
 
 /// The set as stored, and as a fresh look at the quests gives it.
@@ -61,7 +64,7 @@ fn a_restored_world_rebuilds_the_set_it_never_saved() {
 #[test]
 fn a_rolled_quest_given_protects_what_it_drew() {
     let mut w = courtyard();
-    run(&mut w, "goto:22,3 ask:N:quest-slug_charm");
+    run(&mut w, "ask:E:quest-slug_charm");
     let (stored, fresh) = stored_and_fresh(&w);
     assert!(fresh.contains(&drawn(&w)));
     assert_eq!(stored, fresh);
@@ -70,7 +73,7 @@ fn a_rolled_quest_given_protects_what_it_drew() {
 #[test]
 fn a_rolled_quest_done_lets_what_it_drew_go() {
     let mut w = courtyard();
-    run(&mut w, "goto:22,3 ask:N:quest-slug_charm");
+    run(&mut w, "ask:E:quest-slug_charm");
     let scroll = drawn(&w);
     run(&mut w, "quest_done:slug_charm");
     let (stored, fresh) = stored_and_fresh(&w);

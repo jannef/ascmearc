@@ -27,11 +27,12 @@ mod scene;
 mod tables;
 pub(crate) use crate::mapgen::test_levels::{any_way, open_ground, stamps, walked};
 pub(crate) use crate::world::test_actors::{
-    Noticed, actor_at, afflict, all_of, attacks, beside, born_under, carried, events, first_of,
-    gives, gives_pieces, gives_stack, held, here_mut, hp_lost, lay_terrain, level_to,
-    level_to_spent, lull, magic_item, nutrition, object, outfit, pack_names, recipe, set_nutrition,
-    severity, sheep, skill_marks, spawn_at, stand_and_look, status, take, terrain_at, train,
-    trained, weapon_values, wear,
+    Noticed, actor_at, afflict, all_of, attacks, beside, beside_actor, beside_person, born_under,
+    carried, events, first_of, gives, gives_pieces, gives_stack, held, here_mut, hp_lost,
+    in_a_room, in_retinue, keep, lay_terrain, level_to, level_to_spent, lull, magic_item,
+    nutrition, object, outfit, pack_names, person, quests_done, recipe, set_nutrition, severity,
+    sheep, skill_marks, snel, spawn_at, stand_and_look, status, take, terrain_at, train, trained,
+    weapon_values, wear,
 };
 pub(crate) use crate::world::test_casters::{
     bolt_of, cast_untrained, every_spell_at, kobold_at, learn, no_miscasts, pond_hall, put_back,

@@ -153,7 +153,7 @@ impl World {
         if !standing(self)
             && let Some(wall) = wall
         {
-            self.mine(at, wall);
+            self.end_seen(events, |w, _| w.mine(at, wall));
         }
     }
 

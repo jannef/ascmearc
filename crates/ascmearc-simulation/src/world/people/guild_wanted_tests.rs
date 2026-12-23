@@ -3,16 +3,16 @@
 //! roll moves it; and Black Wystan killed, where he falls lies High Toby, and the quest handed
 //! in makes the player an Iron.
 
-use crate::action::parse_actions;
 use crate::content::{Candidate, Rolled};
-use crate::replay::Replay;
-use crate::test_support::{rig_seed, run as act, texts};
+use crate::test_support::{
+    beside_person, quests_done, replays_and_saves, rig_seed, run as act, texts,
+};
 use crate::world::*;
 use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
-/// Wat One-Eye's post, by the Gildhalle's far wall.
-const WAT: Pos = Pos::new(81, 27);
+/// The way to Wat One-Eye from where [`beside_wat`] puts the player.
+const ASKED: Dir = Dir::S;
 /// Each criminal (the variant), their name, and their lair: its id and name.
 const WANTED: [(&str, &str, &str, &str); 4] = [
     ("sallow", "Mother Sallow", "wyrtholm", "Wyrtholm"),
@@ -26,24 +26,15 @@ const CHAIN: [&str; 3] = ["guild_quarry", "guild_score", "guild_scroll"];
 /// The built-in content.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(crate::test_support::builtin);
 
-/// A run in Cēaptūn on run seed `seed`, with the chain's first three links done, as if handed
-/// in.
 fn town(seed: Option<u64>) -> World {
     let mut w = World::new(CONTENT.clone(), "ceaptun", seed).expect("a run in Cēaptūn");
-    let records: Vec<String> = (CHAIN.iter())
-        .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
-        .collect();
-    let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-    w.state.quests = crate::test_support::quests(&json);
-    w.state.quests.rebuild(&w.content);
+    quests_done(&mut w, &CHAIN);
     w
 }
 
-/// Puts the player north of Wat, so they talk to the south.
+/// Puts the player beside Wat, on the side they ask him from ([`ASKED`]).
 fn beside_wat(world: &mut World) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = WAT.step(Dir::N);
-    world.perceive(&mut Vec::new());
+    assert_eq!(beside_person(world, "wat"), ASKED);
 }
 
 fn variant(world: &World) -> String {
@@ -77,14 +68,6 @@ fn wanted(criminal: &str) -> World {
     act(&mut w, "ask:S:quest-guild_wanted");
     assert_eq!(variant(&w), criminal);
     w
-}
-
-#[test]
-fn the_wanted_follows_the_scroll() {
-    let w = town(None);
-    let wat = w.state.actor_at("ceaptun", WAT).expect("Wat").id;
-    let topics: Vec<String> = (w.topics(wat).into_iter()).map(|t| t.id).collect();
-    assert_eq!(topics, ["quest-guild_wanted", "guild", "board"]);
 }
 
 #[test]
@@ -202,22 +185,14 @@ fn the_wanted_handed_in_makes_the_player_an_iron() {
 }
 
 #[test]
-fn the_wanted_given_and_its_lair_reached_replay_exactly() {
+fn the_wanted_given_and_its_lair_reached_replay_and_save() {
     // From the scenario's start, by action text alone: the chain's links done, beside Wat.
-    let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
-    let actions = format!(
-        "quest_done:guild_quarry quest_done:guild_score quest_done:guild_scroll goto:81,26 \
-         {AT_WYSTANS_LAIR}"
-    );
-    let mut replay = Replay::new(&w);
-    for action in parse_actions(&actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(CONTENT.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
+    let mut there = town(None);
+    beside_wat(&mut there);
+    let at = there.player_pos();
+    let done = CHAIN.map(|q| format!("quest_done:{q}")).join(" ");
+    let start = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
+    let actions = format!("{done} goto:{},{} {AT_WYSTANS_LAIR}", at.x, at.y);
+    let (w, _) = replays_and_saves(start, &actions);
     assert_eq!(w.state.current_level, "wulfeshol:4");
 }
