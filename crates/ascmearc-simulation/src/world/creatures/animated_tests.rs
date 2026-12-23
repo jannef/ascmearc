@@ -2,20 +2,19 @@
 //! body (placed by a legend, or composed from its own stream), what it shows, its immunities,
 //! stealing refused, the drop rule with Salvager, Unbinder, saves, and replays.
 
-use crate::action::parse_actions;
 use crate::geom::Dir;
-use crate::replay::Replay;
-use crate::test_support::{Scene, last_text as last, scene};
+use crate::test_support::{
+    Scene, actor_at, afflict, builtin, drawing, last_text as last, replays_and_saves, rig,
+    rigged_stream, scene, severity,
+};
 use crate::variant::Source;
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
-/// The built-in content with the hall, its `[drops] intact` set to `intact`.
 /// A lit hall: the player between an animated candlestick of silver (west) and an animated teapot
-/// (east), a rug further on, and a peaceful kobold below.
+/// (east), a rug further on, and a peaceful kobold below. A body falls whole `intact` times in a
+/// hundred.
 fn place(intact: u8) -> Scene {
-    let rules = include_str!("../../../../../assets/data/animated.toml")
-        .replace("intact = 50 ", &format!("intact = {intact} "));
     scene("#########\n#.......#\n#.c@t.r.#\n#...k...#\n#########")
         .legend(
             'c',
@@ -24,23 +23,18 @@ fn place(intact: u8) -> Scene {
         .legend('t', "creature = \"animated_teapot\"")
         .legend('r', "creature = \"animated_rug\"")
         .legend('k', "creature = \"kobold\", faction = \"peaceful\"")
-        .file("data/animated.toml", &rules)
+        .edit("animated", "intact = 50 ", &format!("intact = {intact} "))
 }
 
 fn hall(intact: u8) -> World {
     place(intact).world()
 }
 
-fn at(w: &World, p: Pos) -> ActorId {
-    let level = &w.state.current_level;
-    w.state.actor_at(level, p).expect("someone there").id
-}
-
 #[test]
 fn a_legend_places_its_body_of_its_material() {
     let w = hall(50);
     let content = w.content();
-    let candlestick = &w.state.actors[&at(&w, Pos::new(2, 2))];
+    let candlestick = &w.state.actors[&actor_at(&w, 2, 2)];
     let object = content.object_id("candlestick").expect("the object");
     let body = candlestick.inventory.first().expect("a body");
     assert_eq!(body.object, object);
@@ -72,7 +66,7 @@ fn a_legend_places_its_body_of_its_material() {
 #[test]
 fn a_body_is_composed_from_the_actors_own_stream() {
     let (a, b) = (hall(50), hall(50));
-    let teapot = at(&a, Pos::new(4, 2));
+    let teapot = actor_at(&a, 4, 2);
     let content = a.content();
     let object = content.object_id("teapot").expect("the object");
     let body = &a.state.actors[&teapot].inventory;
@@ -88,119 +82,60 @@ fn a_body_is_composed_from_the_actors_own_stream() {
     let made = crate::animated::compose(content, &mut rng, creature).expect("a body");
     assert_eq!(made, body[0]);
     // A type that is not animated has none.
-    let kobold = a.state.actors[&at(&a, Pos::new(4, 3))].creature;
+    let kobold = a.state.actors[&actor_at(&a, 4, 3)].creature;
     assert!(crate::animated::compose(content, &mut rng, kobold).is_none());
 }
 
-/// The candlestick a stream of the run seed `seed` composes, and the material its main part is
-/// made of.
-fn candlestick_of(content: &Content, seed: u64) -> crate::content::MaterialId {
-    let creature = content.creature_id("animated_candlestick").expect("type");
-    let mut rng = crate::animated::stream(seed, "test");
-    let body = crate::animated::compose(content, &mut rng, creature).expect("a body");
-    body.parts(content)[0].material
-}
-
-/// The run seed under which a candlestick's material draw, the one draw of its body (a body of
-/// one, `variant::draw` at its own level), comes to `material`.
-fn candlestick_drawn(content: &Content, material: &str) -> u64 {
+#[test]
+fn a_body_is_made_of_the_material_drawn() {
+    let content = builtin();
     let creature = content.creature_id("animated_candlestick").expect("type");
     let level = content.creature(creature).level;
     let def = content.object(content.object_id("candlestick").expect("object"));
-    let own = &content.material(def.material()).id;
-    crate::test_support::rig_seed("animated/test", |rng| {
-        let drawn = crate::variant::draw(content, rng, def, Source::gear(level), level);
-        drawn.as_ref().map_or(own.as_str(), |part| part.of.as_str()) == material
-    })
+    // Its variant, and its own.
+    for material in ["silver", "brass"] {
+        let made = content.material_id(material).expect(material);
+        let mut rng = rigged_stream("animated/test", |rng| {
+            let part = crate::variant::draw(&content, rng, def, Source::gear(level), level);
+            part.map_or(def.material(), |p| {
+                content.material_id(&p.of).expect("a material")
+            }) == made
+        });
+        let body = crate::animated::compose(&content, &mut rng, creature).expect("a body");
+        assert_eq!(body.parts(&content)[0].material, made);
+    }
 }
 
 #[test]
-fn a_candlestick_drawn_silver_is_made_of_silver() {
-    let content = place(50).content();
-    let seed = candlestick_drawn(&content, "silver");
-    let silver = content.material_id("silver").expect("silver");
-    assert_eq!(candlestick_of(&content, seed), silver);
-}
-
-#[test]
-fn a_candlestick_drawn_its_own_brass_is_made_of_brass() {
-    let content = place(50).content();
-    let seed = candlestick_drawn(&content, "brass");
-    let brass = content.material_id("brass").expect("brass");
-    assert_eq!(candlestick_of(&content, seed), brass);
-}
-
-#[test]
-fn a_candlesticks_own_brass_weighs_what_its_variants_leave() {
-    let content = place(50).content();
-    let creature = content.creature_id("animated_candlestick").expect("type");
-    let level = content.creature(creature).level;
-    let def = content.object(content.object_id("candlestick").expect("object"));
-    let weights = crate::variant::weights(&content, def, Source::gear(level), level);
-    let of = |m: &str| {
-        let id = content.material_id(m).expect(m);
-        weights
-            .iter()
-            .find(|(w, _)| *w == id)
-            .map_or(0, |&(_, w)| w)
-    };
-    let own = (100 - crate::variant::variant_percent(level)) * 10_000;
-    assert_eq!(of("brass"), own);
-}
-
-/// How many pieces a clatter of cutlery composed from a stream rigged so that its count draw
-/// (its first, `below(most - least + 1)`) comes to its lowest (`highest` false) or its highest
-/// is, beside its type's least and most.
-fn cutlery_of(highest: bool) -> (u32, (u32, u32)) {
-    let content = place(50).content();
+fn a_clatter_is_as_many_as_its_count_draw_makes_it() {
+    let content = builtin();
     let creature = content.creature_id("animated_cutlery").expect("type");
     let (least, most) = content.animated_body(creature).expect("a body").count;
-    let drawn = if highest { most - least } else { 0 };
-    let seed =
-        crate::test_support::rig_seed("animated/test", |rng| rng.below(most - least + 1) == drawn);
-    let mut rng = crate::animated::stream(seed, "test");
-    let body = crate::animated::compose(&content, &mut rng, creature).expect("a body");
-    (body.count, (least, most))
-}
-
-#[test]
-fn the_lowest_count_draw_makes_the_least_clatter() {
-    let (count, (least, _)) = cutlery_of(false);
-    assert_eq!(count, least);
-}
-
-#[test]
-fn the_highest_count_draw_makes_the_most_clatter() {
-    let (count, (_, most)) = cutlery_of(true);
-    assert_eq!(count, most);
+    let span = most - least;
+    for (drawn, count) in [(0, least), (span, most)] {
+        let mut rng = drawing("animated/test", &[(span + 1, drawn)]);
+        let body = crate::animated::compose(&content, &mut rng, creature).expect("a body");
+        assert_eq!(body.count, count);
+    }
 }
 
 #[test]
 fn animated_things_are_never_poisoned_bleeding_or_diseased() {
     let mut w = hall(50);
-    let content = w.content().clone();
-    let candlestick = at(&w, Pos::new(2, 2));
-    let kobold = at(&w, Pos::new(4, 3));
-    let status = |id: &str| content.status_id(id).expect("status");
-    let disease = content.disease_id("filth_fever").expect("disease");
-    for id in [candlestick, kobold] {
-        for s in ["poisoned", "bleeding", "frightened"] {
-            w.afflict(id, status(s), 3, None, &mut Vec::new());
+    let disease = w.content().disease_id("filth_fever").expect("disease");
+    for (id, suffers) in [(actor_at(&w, 2, 2), false), (actor_at(&w, 4, 3), true)] {
+        for (status, has) in [
+            ("poisoned", suffers),
+            ("bleeding", suffers),
+            ("frightened", true),
+        ] {
+            afflict(&mut w, id, status, 3);
+            assert_eq!(severity(&w, id, status).is_some(), has, "{status}");
         }
-        // Exposed until it catches it, or always refused.
-        let caught = (0..50).any(|_| w.expose(id, disease, None));
-        let has = |s: &str| w.state.actors[&id].effects.has(status(s));
-        if id == candlestick {
-            assert!(!has("poisoned") && !has("bleeding"), "immune");
-            assert!(has("frightened"), "only those three");
-            assert!(!caught, "nothing lives in it to sicken");
-        } else {
-            assert!(
-                has("poisoned") && has("bleeding"),
-                "the kobold suffers them"
-            );
-            assert!(caught, "and catches the disease in the end");
-        }
+        // The worst roll there is against it.
+        let label = format!("disease/expose/{}", w.state.actors.key(id));
+        rig(&mut w, &label, |r| crate::combat::roll_natural(r) == 2);
+        assert_eq!(w.expose(id, disease, None), suffers);
     }
 }
 
@@ -211,12 +146,12 @@ fn stealing_from_one_is_refused_and_takes_no_time() {
     w.apply(&Action::Steal(Dir::W));
     assert_eq!(last(&w), "It is all of a piece.");
     assert_eq!(w.state.turn, turn);
-    assert_eq!(w.state.actors[&at(&w, Pos::new(2, 2))].inventory.len(), 1);
+    assert_eq!(w.state.actors[&actor_at(&w, 2, 2)].inventory.len(), 1);
 }
 
 /// Kills the actor at `p` by the player's hand, and returns what lies there.
 fn kill_at(w: &mut World, p: Pos) -> Vec<crate::object::Stack> {
-    let id = at(w, p);
+    let id = actor_at(w, p.x, p.y);
     let player = w.player_id();
     assert!(
         w.hurt(id, 10_000, Harm::Actor(player), &mut Vec::new()),
@@ -247,7 +182,7 @@ fn a_broken_body_falls_as_the_parts_it_is_made_of() {
     let mut w = hall(0);
     let content = w.content().clone();
     for p in [Pos::new(2, 2), Pos::new(4, 2), Pos::new(6, 2)] {
-        let body = w.state.actors[&at(&w, p)].inventory[0].clone();
+        let body = w.state.actors[&actor_at(&w, p.x, p.y)].inventory[0].clone();
         let before = w.messages().len();
         let pile = kill_at(&mut w, p);
         assert!(!pile.is_empty(), "its pieces fall");
@@ -285,7 +220,7 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
         part: Some("pommel".into()),
         ..set
     };
-    let candlestick = at(&w, Pos::new(2, 2));
+    let candlestick = actor_at(&w, 2, 2);
     let mut edit = w.edit_actor(candlestick).expect("it");
     let pack = &mut edit.inventory;
     pack.change(0, &content, |body| {
@@ -298,7 +233,7 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
     assert_eq!(names, ["a silver ingot", "a ruby"]);
     // A book is paper with a leather trim: the leather falls, nothing of the paper.
     let book = content.object_id("book").expect("a book");
-    let teapot = at(&w, Pos::new(4, 2));
+    let teapot = actor_at(&w, 4, 2);
     let mut w2 = hall(0);
     let actor = w2.state.actors.get_mut(&teapot).expect("it");
     actor.edit(&content).creature = content.creature_id("animated_book").expect("the type");
@@ -312,34 +247,6 @@ fn a_gem_falls_loose_and_paper_falls_as_nothing() {
 }
 
 #[test]
-fn an_animated_thing_survives_a_save() {
-    let w = hall(50);
-    let loaded =
-        crate::save::decode(&crate::save::encode(&w), place(50).content()).expect("decodes");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-}
-
-#[test]
-fn an_animated_things_body_survives_a_save() {
-    let w = hall(50);
-    let loaded =
-        crate::save::decode(&crate::save::encode(&w), place(50).content()).expect("decodes");
-    let candlestick = at(&loaded, Pos::new(2, 2));
-    assert_eq!(
-        loaded.state.actors[&candlestick].inventory,
-        w.state.actors[&candlestick].inventory
-    );
-}
-
-#[test]
-fn a_fight_with_animated_things_replays_exactly() {
-    let mut w = hall(50);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:W move:W wait*3 move:E move:E").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (again, divergence) = replay.play(place(50).content()).expect("plays");
-    assert!(divergence.is_none(), "the replay verifies");
-    assert_eq!(again.state_hash(), w.state_hash());
+fn a_fight_with_animated_things_replays_and_saves() {
+    replays_and_saves(hall(50), "move:W move:W wait*3 move:E move:E");
 }

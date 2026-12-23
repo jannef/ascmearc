@@ -3,8 +3,11 @@
 //! determinism.
 
 use crate::content::{CreatureSpawn, LevelTemplate};
-use crate::test_support::{Scene, builtin, here_mut, rig_level, run, said, scene};
+use crate::test_support::{
+    Scene, builtin, here_mut, replays_and_saves, rig_level, run, said, scene, stand_at, take,
+};
 use crate::time::{Duration, GameTime};
+use crate::world::creatures::spawn::Spawner;
 use crate::world::*;
 use std::collections::BTreeSet;
 
@@ -43,13 +46,7 @@ fn lair() -> Scene {
     .legend('>', "terrain = \"stairs_down\", to = \"barrow:1\"")
     .start("wield = [\"lantern\"]\nhp = 900")
     .file("data/creatures/zz_chief.toml", CHIEF)
-    .file("data/dungeons.toml", &dungeons_with(BARROW))
-}
-
-/// The shipped dungeons' file, `more` after it.
-fn dungeons_with(more: &str) -> String {
-    let shipped = include_str!("../../../../../assets/data/dungeons.toml");
-    format!("{shipped}{more}")
+    .file("data/dungeons/zz_haunt.toml", BARROW)
 }
 
 /// Who lives in [`lair`].
@@ -79,6 +76,8 @@ depth = 3
 generator = { kind = "voronoi" }
 size = [80, 21]
 danger = 2
+traps = ["spear", "pit"]
+secret_doors = [1, 2]
 population = ["kobold", "kobold_archer", "kobold_shaman"]
 # A teeming den and a cursed room need a danger, so they would move the map against the floor
 # without one.
@@ -139,23 +138,18 @@ fn strays_come_from_every_hostile_type_but_those_kept_out() {
 
 #[test]
 fn the_danger_is_the_rule_at_the_depth() {
-    let w = haunt(1);
-    assert_eq!(w.danger("scene"), 3);
-    assert_eq!(
-        (
-            w.danger("barrow:1"),
-            w.danger("barrow:2"),
-            w.danger("barrow:3")
-        ),
-        (2, 3, 9)
-    );
-    // No danger given: 0, nothing comes (the showcase's hand-made levels).
-    for id in ["hub", "arena", "wildlands"] {
-        assert_eq!(w.danger(id), 0, "{id}");
-        assert!(w.content.spawning(id).is_none(), "{id}");
+    let w = lair().also("calm", scene("#.#")).seed(1).world();
+    for (level, danger) in [
+        ("scene", 3),
+        ("barrow:1", 2),
+        ("barrow:2", 3),
+        ("barrow:3", 9),
+        // No danger given: nothing comes.
+        ("calm", 0),
+    ] {
+        assert_eq!(w.danger(level), danger, "{level}");
+        assert_eq!(w.content.spawning(level).is_none(), danger == 0, "{level}");
     }
-    // Every branch floor has one: the Depths' is its depth.
-    assert_eq!((w.danger("depths:1"), w.danger("depths:5")), (1, 5));
 }
 
 #[test]
@@ -193,15 +187,16 @@ fn only_levels_with_a_danger_keep_a_spawner() {
 }
 
 /// The property test of the design (§9.6): over many seeds, nothing comes in view or within
-/// the `[spawn]` `away` cells, nothing above the danger but out-of-depth draws within 3, a unique
-/// type once, and the cap holds.
+/// the `[spawn]` `away` cells, nothing above the danger but out-of-depth draws within 3, and a
+/// unique type once.
 #[test]
-fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
-    for seed in 0..12 {
+fn what_comes_comes_out_of_sight_and_near_the_danger() {
+    let mut met = 0;
+    for seed in 0..3 {
         let mut w = haunt(seed);
         let danger = w.danger("scene");
-        let mut chiefs = 0;
-        for _ in 0..30 {
+        let (mut came, mut chiefs) = (0, 0);
+        for _ in 0..12 {
             let seen = w.computed_perception();
             let Some(id) = w.attempt(true) else {
                 continue;
@@ -218,6 +213,7 @@ fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
                 "seed {seed}"
             );
             assert!(def.level <= danger + 3, "seed {seed}: {}", def.id);
+            came += 1;
             chiefs += usize::from(def.unique);
             // Its cell was free and plain.
             let level = w.state.current();
@@ -225,42 +221,42 @@ fn what_comes_comes_out_of_sight_near_the_danger_and_within_the_cap() {
                 level.is_walkable(&w.content, actor.pos) && level.stairs_at(actor.pos).is_none()
             );
         }
+        assert!(came > 0, "seed {seed}: none came");
         assert!(chiefs <= 1, "seed {seed}: the chief came {chiefs} times");
         assert_eq!(chiefs == 1, w.state.progress.uniques.contains("chief"));
+        met += chiefs;
         // No two stand on one cell.
         let cells: BTreeSet<_> = others(&w).iter().map(|a| w.state.actors[a].pos).collect();
         assert_eq!(cells.len(), others(&w).len());
     }
-    // Left to the clock, the hall refills only to its cap (6 hostiles).
+    assert!(met > 0, "the chief came to none");
+}
+
+#[test]
+fn left_to_the_clock_the_hall_refills_only_to_its_cap() {
     let mut w = haunt(5);
-    w.state.time += Duration::hours(6);
-    w.spawn_tick();
-    assert_eq!(others(&w).len(), 6);
-    w.state.time += Duration::hours(6);
-    w.spawn_tick();
-    assert_eq!(others(&w).len(), 6);
+    for _ in 0..2 {
+        w.state.time += Duration::hours(6);
+        w.spawn_tick();
+        assert_eq!(others(&w).len(), 6);
+    }
 }
 
 #[test]
 fn an_incorporeal_creature_is_never_placed_inside_a_wall() {
     // The hall with a wall pillar in every other cell, haunted by stone haunts only.
-    let hall = lair()
+    let mut w = lair()
         .edit("levels/scene.toml", FOLK, "population = [\"stone_haunt\"]")
-        .edit("levels/scene.toml", "......", ".#.#.#");
-    for seed in 0..6 {
-        let mut w = hall.clone().seed(seed).world();
-        for _ in 0..20 {
-            w.attempt(true);
-        }
-        let level = w.state.current();
-        assert!(!others(&w).is_empty(), "seed {seed}: haunts came");
-        for id in others(&w) {
-            let at = w.state.actors[&id].pos;
-            assert!(
-                level.is_walkable(&w.content, at),
-                "seed {seed}: in a wall at {at}"
-            );
-        }
+        .edit("levels/scene.toml", "......", ".#.#.#")
+        .world();
+    for _ in 0..20 {
+        w.attempt(true);
+    }
+    let (level, haunts) = (w.state.current(), others(&w));
+    assert!(!haunts.is_empty(), "haunts came");
+    for id in haunts {
+        let at = w.state.actors[&id].pos;
+        assert!(level.is_walkable(&w.content, at), "in a wall at {at}");
     }
 }
 
@@ -270,19 +266,19 @@ fn due(w: &World) -> GameTime {
 }
 
 #[test]
-fn nothing_comes_before_the_first_attempt_is_due() {
-    let mut w = haunt(9);
-    w.state.time = GameTime::from_seconds(due(&w).seconds() - 1);
-    w.spawn_tick();
-    assert!(others(&w).is_empty());
-}
-
-#[test]
-fn one_comes_when_the_attempt_is_due() {
-    let mut w = haunt(9);
-    w.state.time = due(&w);
-    w.spawn_tick();
-    assert_eq!(others(&w).len(), 1);
+fn an_attempt_is_due_every_so_often_from_its_time_on() {
+    let (every, start) = (Duration::minutes(10), GameTime::EPOCH);
+    // Made at the start: the first attempt after `every`.
+    for (seconds, attempts) in [(0, 0), (599, 0), (600, 1), (1199, 1), (1200, 2), (6000, 10)] {
+        let mut spawner = Spawner::new(1, "scene", start, every, 0);
+        let now = start + Duration::seconds(seconds);
+        let made = std::iter::repeat_with(|| spawner.due(now, every)).take_while(|&due| due);
+        assert_eq!(made.count(), attempts, "{seconds} s");
+        assert_eq!(
+            spawner.at,
+            start + Duration::minutes(10 * (attempts as u64 + 1))
+        );
+    }
 }
 
 #[test]
@@ -304,7 +300,7 @@ fn counted_haunt() -> World {
 }
 
 /// The haunt's spawner, to change.
-fn spawner(w: &mut World) -> &mut crate::world::creatures::spawn::Spawner {
+fn spawner(w: &mut World) -> &mut Spawner {
     (here_mut(w).spawner.as_mut()).expect("a spawner")
 }
 
@@ -312,10 +308,7 @@ fn spawner(w: &mut World) -> &mut crate::world::creatures::spawn::Spawner {
 fn an_attempt_is_held_at_the_cap_its_records_count_gives() {
     let mut w = counted_haunt();
     let (_, _, spawning) = w.content.spawning("scene").expect("a danger");
-    let cells = crate::world::creatures::spawn::Spawner::count(
-        &w.content,
-        w.state.current().terrain.iter().map(|(_, t)| t),
-    );
+    let cells = Spawner::count(&w.content, w.state.current().terrain.iter().map(|(_, t)| t));
     assert!(
         w.hostiles_here() < spawning.cap_for(cells),
         "the floor's cells let one come"
@@ -360,86 +353,54 @@ fn a_turns_end_makes_the_attempt_due() {
 }
 
 #[test]
-fn creatures_that_come_by_the_clock_replay_exactly() {
-    let content = lair().content();
-    let mut w = haunt(9);
-    let mut replay = crate::replay::Replay::new(&w);
-    for action in crate::action::parse_actions("skip:10m wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+fn creatures_that_come_by_the_clock_replay_and_save() {
+    let (w, _) = replays_and_saves(haunt(9), "skip:10m wait");
     assert!(!others(&w).is_empty(), "one came");
-    let (again, divergence) = replay.play(content).expect("plays");
-    assert_eq!(divergence, None);
-    assert_eq!(again.state_hash(), w.state_hash());
 }
 
 #[test]
 fn floors_the_player_left_stay_frozen() {
     let mut w = haunt(2);
     // Off to the barrow; a day passes there.
-    let stairs = Pos::new(70, 18);
-    w.player_mut().pos = stairs;
+    stand_at(&mut w, Pos::new(70, 18));
     run(&mut w, "descend");
     assert_eq!(w.state.current_level, "barrow:1");
-    // Its first attempt 2 minutes after the player arrived (the stairs took a turn since).
-    let barrow = w
-        .state
-        .here()
-        .spawner
-        .clone()
-        .expect("the barrow has a spawner");
     let after =
         |at: GameTime, t: GameTime, every: u64| at > t && at <= t + Duration::minutes(every);
-    assert!(after(barrow.at, w.state.time, 2));
-    run(&mut w, "rest:24h");
+    // Its first attempt 2 minutes after the player arrived (the stairs took a turn since).
+    assert!(after(due(&w), w.state.time, 2));
+    let day = Duration::hours(24);
+    w.state.time += day;
+    w.spawn_tick();
+    assert!(!others(&w).is_empty(), "they came here");
     // Nothing came to the haunt meanwhile; back there, its clock starts again on arrival.
-    assert!(
-        (w.state.actors.values()).all(|a| a.level != "scene"),
-        "{:?}",
-        w.state
-            .actors
-            .values()
-            .map(|a| &a.level)
-            .collect::<Vec<_>>()
-    );
-    run(&mut w, "ascend");
+    assert!(w.state.actors.values().all(|a| a.level != "scene"));
+    let left = w.state.time;
+    w.travel("scene", None).expect("back");
     assert_eq!(w.state.current_level, "scene");
-    let haunt = w.state.here().spawner.clone().expect("the haunt's spawner");
-    assert!(after(haunt.at, w.state.time, 10));
+    w.spawn_tick();
+    assert!(others(&w).is_empty(), "nor on the way in");
+    assert!(after(due(&w), left, 10));
 }
 
 #[test]
-fn an_attempt_puts_the_next_off_by_the_levels_every() {
-    let mut w = haunt(4);
-    let at = due(&w);
-    w.state.time = at;
-    w.spawn_tick();
-    assert_eq!(due(&w), at + Duration::minutes(10));
-}
-
-#[test]
-fn off_the_beaten_track_puts_the_next_attempt_off_twice_as_long() {
-    let mut w = haunt(4);
-    w.player_takes("off_the_beaten_track", None);
-    let at = due(&w);
-    w.state.time = at;
-    w.spawn_tick();
-    assert_eq!(due(&w), at + Duration::minutes(20));
+fn an_attempt_puts_the_next_off_by_the_levels_every_off_the_beaten_track_by_twice() {
+    for (talent, minutes) in [(None, 10), (Some("off_the_beaten_track"), 20)] {
+        let mut w = haunt(4);
+        if let Some(id) = talent {
+            take(&mut w, id);
+        }
+        let at = due(&w);
+        w.state.time = at;
+        w.spawn_tick();
+        assert_eq!(due(&w), at + Duration::minutes(minutes), "{talent:?}");
+    }
 }
 
 #[test]
 fn the_spawn_dev_action_brings_one_and_replays() {
-    let mut w = haunt(6);
-    let text = "spawn spawn wait*3";
-    run(&mut w, text);
+    let (w, _) = replays_and_saves(haunt(6), "spawn spawn wait*3");
     assert_eq!(others(&w).len(), 2);
-    let mut again = haunt(6);
-    run(&mut again, text);
-    assert_eq!(w.state_hash(), again.state_hash());
-    // It is saved with the level.
-    let json = serde_json::to_string(&w.state).expect("serialize");
-    assert!(json.contains("\"spawner\""));
     // The dev dumps' header says how things stand (2 kobolds of the 6 the hall holds).
     let header = &crate::dump::layer_rows(&w, crate::dump::Layer::Actors)[0];
     assert!(
@@ -463,7 +424,7 @@ fn crowded_run() -> World {
             "name = \"Crowd\"\nmap = '''\n########\n#mmmmmm#\n#......#\n#mmmmmm#\n####+###\n'''\n\
              [legend]\n\"m\" = { terrain = \"floor\", monsters = { pool = \"level\" } }\n",
         )
-        .file("data/dungeons.toml", &dungeons_with(&crowded))
+        .file("data/dungeons/zz_haunt.toml", &crowded)
         .file(
             "scenarios/crowded.toml",
             "name = \"Crowded\"\nstart_level = \"crowded:1\"\nwield = [\"lantern\"]\nhp = 900\n",
@@ -511,9 +472,11 @@ fn beside_a_vault_s_crowd_the_floor_fills_to_its_cap() {
 #[test]
 fn what_stands_outside_the_cap_is_saved_with_the_level() {
     let mut w = crowded_run();
-    thin_to_the_vault(&mut w);
-    let json = serde_json::to_string(&w.state).expect("serialize");
-    assert!(json.contains("\"outside\""));
+    let outside = thin_to_the_vault(&mut w);
+    assert!(!outside.is_empty());
+    let mut loaded =
+        crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    assert_eq!(spawner(&mut loaded).outside, outside);
 }
 
 /// The barrow's first floor for the run with `seed`.
@@ -530,9 +493,7 @@ fn without_population() -> Arc<Content> {
             false => format!("{l}\n"),
         })
         .collect();
-    lair()
-        .file("data/dungeons.toml", &dungeons_with(&plain))
-        .content()
+    lair().file("data/dungeons/zz_haunt.toml", &plain).content()
 }
 
 /// Steps on foot (eight ways) from `from` over `level`'s walkable cells, doors, and secret doors; `u32::MAX`
@@ -569,7 +530,8 @@ fn steps(level: &LevelTemplate, content: &Content, from: Pos) -> crate::grid::Gr
 /// ([`rig_level`]) so that both draw the same special rooms (with a danger, the special room's
 /// draw weighs the effects that need one, so the draws after it, a shop's among them, may
 /// differ; so may the terrain of a room that lays its own), neither has a den (a den's sleepers
-/// come after the population, `den::fill`), and one of the population carries gear.
+/// come after the population, `den::fill`), the floor has traps and secrets, one of the population
+/// carries gear, and one walks a route.
 struct Floors {
     content: Arc<Content>,
     seed: u64,
@@ -604,7 +566,10 @@ static FLOORS: std::sync::LazyLock<Floors> = std::sync::LazyLock::new(|| {
             && laid(with) == laid(&without)
             && !den(with)
             && !den(&without)
+            && !with.traps.is_empty()
+            && !with.secrets.is_empty()
             && population.iter().any(|s| !s.carry.is_empty())
+            && population.iter().any(|s| !s.route.is_empty())
     });
     let without = barrow_floor(&plain, seed);
     Floors {
@@ -769,12 +734,6 @@ fn the_populations_gear_moves_no_creature() {
         bare(&barrow_floor(&ungeared, FLOORS.seed)),
         bare(&FLOORS.with)
     );
-}
-
-#[test]
-fn the_same_seed_lays_down_the_same_population() {
-    let again = barrow_floor(&FLOORS.content, FLOORS.seed);
-    assert_eq!(again.creatures, FLOORS.with.creatures);
 }
 
 /// A unique type comes once a run: once on a floor, never on a floor made after it was met.

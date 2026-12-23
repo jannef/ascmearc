@@ -572,6 +572,26 @@ pub struct CreatureSpawn {
     pub status: Vec<(StatusId, u16)>,
 }
 
+impl CreatureSpawn {
+    /// A creature as its type is, at `pos`: awake, on no round, with nothing on it (and no gear
+    /// to roll).
+    pub fn bare(creature: CreatureId, pos: Pos) -> Self {
+        Self {
+            creature,
+            faction: None,
+            alignment: None,
+            npc: None,
+            pos,
+            route: Vec::new(),
+            carry: Vec::new(),
+            equipment: Equipment::default(),
+            rolls_gear: false,
+            asleep: false,
+            status: Vec::new(),
+        }
+    }
+}
+
 /// A staircase cell and where it leads.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, Deserialize)]
 pub struct StairsLink {

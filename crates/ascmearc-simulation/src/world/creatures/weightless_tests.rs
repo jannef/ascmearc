@@ -86,19 +86,8 @@ fn hall() -> World {
 /// A creature of type `kind` (`kite` or `hob`) at `p`.
 fn at(w: &mut World, kind: &str, p: Pos) -> ActorId {
     let content = w.content.clone();
-    let spawn = CreatureSpawn {
-        creature: content.creature_id(kind).expect("a fixture creature"),
-        faction: None,
-        alignment: None,
-        npc: None,
-        pos: p,
-        route: Vec::new(),
-        carry: Vec::new(),
-        equipment: Default::default(),
-        rolls_gear: false,
-        asleep: false,
-        status: Vec::new(),
-    };
+    let creature = content.creature_id(kind).expect("a fixture creature");
+    let spawn = CreatureSpawn::bare(creature, p);
     let level = w.state.current_level.clone();
     crate::world::levels::travel::make_creature(&mut w.state, &content, &level, &spawn)
 }

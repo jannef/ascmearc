@@ -60,17 +60,8 @@ impl World {
                 break;
             };
             let spawn = CreatureSpawn {
-                creature: kind,
-                faction: None,
-                alignment: None,
-                npc: None,
-                pos: cell,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
                 rolls_gear: true,
-                asleep: false,
-                status: Vec::new(),
+                ..CreatureSpawn::bare(kind, cell)
             };
             make_creature(&mut self.state, &self.content, &here, &spawn);
             made += 1;

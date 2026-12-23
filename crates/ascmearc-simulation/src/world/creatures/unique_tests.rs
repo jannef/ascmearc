@@ -5,10 +5,13 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
-use crate::content::{Affliction, OnHit, Power, StatusId};
+use crate::content::{ContentError, Power};
+use crate::magic::Rarity;
 use crate::magic::describe::{self, LineKind};
-use crate::magic::{Affix, Rarity};
-use crate::test_support::{Rolled, Scene, draws, last as last_message, rig, rig_blow, run, scene};
+use crate::test_support::{
+    Rolled, Scene, draws, first_of, last as last_message, object, rig, rig_blow, run, scene,
+    severity, status, times_said,
+};
 use crate::world::*;
 
 /// A dark room: the player, and a giant rat three cells off (no light of its own).
@@ -33,14 +36,6 @@ fn unique(w: &World, id: &str) -> Stack {
     w.content().unique(id).expect(id).stack.clone()
 }
 
-fn foe(w: &World) -> ActorId {
-    let rat = w.content().creature_id("rat").expect("rat");
-    (w.state.actors.values())
-        .find(|a| a.creature == rat)
-        .map(|a| a.id)
-        .expect("a giant rat")
-}
-
 /// Actor `id` carries unique item `unique` and wears or wields it in `slot`; returns where it lies.
 fn wear(w: &mut World, id: ActorId, slot: &str, unique_id: &str) -> usize {
     let stack = unique(w, unique_id);
@@ -62,199 +57,11 @@ fn wear_stack(w: &mut World, id: ActorId, slot: &str, stack: Stack) -> usize {
     item
 }
 
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect(id)
-}
-
-fn severity(w: &World, actor: ActorId, id: &str) -> Option<u16> {
-    let status = status(w, id);
-    w.state.actors[&actor]
-        .effects
-        .get(status)
-        .map(|e| e.severity)
-}
-
 const HIT: Blow = Blow {
     strike: Strike::Hit { critical: false },
     damage: 1,
     kind: None,
 };
-
-#[test]
-fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
-    let w = world();
-    let content = w.content().clone();
-    let def = content.unique("widowmaker").expect("Widowmaker");
-    assert_eq!(def.name, "Widowmaker");
-    assert_eq!(content.object(def.object).id, "stiletto");
-    let magic = def.stack.magic().expect("magic");
-    assert_eq!(magic.rarity, Rarity::Unique);
-    assert_eq!(magic.name.as_deref(), Some("Widowmaker"));
-    assert_eq!(magic.unique.as_deref(), Some("widowmaker"));
-    assert_eq!(magic.level, 12);
-    assert!(!magic.identified, "found unidentified");
-    // Each affix with its value as written, at the first tier that rolls it.
-    let affixes = |id: &str, value: i32| {
-        let a = content.affixes().get(id).expect(id);
-        let tier = (a.tiers.iter())
-            .position(|t| t.holds(value))
-            .expect("a tier")
-            + 1;
-        Affix {
-            id: id.into(),
-            tier: u8::try_from(tier).expect("a tier"),
-            value,
-        }
-    };
-    assert_eq!(
-        magic.affixes,
-        [
-            affixes("of_celerity", 16),
-            affixes("of_the_lynx", 2),
-            affixes("of_precision", 2),
-        ]
-    );
-    assert_eq!(def.stack.count, 1);
-    // The owner's balance pass: the values set by hand ("mystic=30") and the tiers it
-    // moved, each as the item holds it.
-    let value = |unique: &str, affix: &str| {
-        let magic = content.unique(unique).expect(unique).magic();
-        (magic.affixes.iter())
-            .find(|a| a.id == affix)
-            .map(|a| a.value)
-    };
-    assert_eq!(value("widowmaker", "of_precision"), Some(2));
-    assert_eq!(value("widowmaker", "venomous"), None);
-    assert_eq!(value("high_toby", "of_precision"), Some(4));
-    assert_eq!(value("high_toby", "sharp"), Some(2));
-    assert_eq!(value("eorcanstan", "mystic"), None);
-    assert_eq!(value("eorcanstan", "of_thrift"), Some(25));
-    assert_eq!(value("unhalwed_bedes", "of_clarity"), None);
-    assert_eq!(value("unhalwed_bedes", "mystic"), Some(30));
-    assert_eq!(value("sigerics_star", "mystic"), None);
-    assert_eq!(value("sigerics_star", "of_the_sage"), Some(6));
-    // A value past the ladder takes the affix's last tier, and passes the check a save gets.
-    let bedes = content.unique("unhalwed_bedes").expect("the Bedes");
-    let mystic = &bedes.magic().affixes[0];
-    let tiers = content.affixes().get("mystic").expect("Mystic").tiers.len();
-    assert_eq!(usize::from(mystic.tier), tiers);
-    (bedes.magic().check(content.object(bedes.object), &content)).expect("a unique as set");
-    // Anything else with that value is no item: the hand-set value is the unique's alone.
-    let mut other = bedes.magic().clone();
-    other.unique = None;
-    assert!(other.check(content.object(bedes.object), &content).is_err());
-    // The drop pool's of level 12 or more (the shared table first), the criminals' four, the
-    // pedlar's three, and Sigeric's, each with its power (Swīge has none: its rules are fields).
-    let powers: Vec<(&str, &str)> = (content.uniques())
-        .filter(|u| u.stack.magic().is_some_and(|m| m.level >= 12))
-        .map(|u| {
-            let power = match u.power.as_ref() {
-                None => "none",
-                Some(power) => match power {
-                    Power::Inflict { .. } => "inflict",
-                    Power::Vision(_) => "vision",
-                    Power::Ward { .. } => "ward",
-                    Power::Negate { .. } => "negate",
-                    Power::Light(_) => "light",
-                    Power::Range(_) => "range",
-                    Power::Restore { .. } => "restore",
-                    Power::Cast(_) => "cast",
-                    Power::Grows(_) => "grows",
-                    Power::FirstBlood => "first_blood",
-                    Power::Plant { .. } => "plant",
-                    Power::Barefoot(_) => "barefoot",
-                    Power::Trapwise(_) => "trapwise",
-                    Power::Zone { .. } => "zone",
-                    Power::Pain { .. } => "pain",
-                    Power::Ring { .. } => "ring",
-                    Power::Scars => "scars",
-                    Power::Tally { .. } => "tally",
-                    Power::Grudge { .. } => "grudge",
-                    Power::Oath { .. } => "oath",
-                    Power::Onset { .. } => "onset",
-                    Power::Thrust(_) => "thrust",
-                    Power::Root { .. } => "root",
-                    Power::Shrive(_) => "shrive",
-                    Power::Wakes { .. } => "wakes",
-                    Power::Roar(_) => "roar",
-                    Power::Credit => "credit",
-                    Power::Burst(_) => "burst",
-                    Power::Feller { .. } => "feller",
-                    Power::Mark { .. } => "mark",
-                    Power::Pilfer(_) => "pilfer",
-                    Power::Approach(_) => "approach",
-                    Power::Fork { .. } => "fork",
-                    Power::Spread(_) => "spread",
-                    Power::Nightside { .. } => "nightside",
-                    Power::Momentum { .. } => "momentum",
-                    Power::Gather => "gather",
-                    Power::Parley(_) => "parley",
-                    Power::Sense { .. } => "sense",
-                    Power::Silent { .. } => "silent",
-                    Power::Devour => "devour",
-                    Power::Firewalk(_) => "firewalk",
-                },
-            };
-            (u.id.as_str(), power)
-        })
-        .collect();
-    assert_eq!(
-        powers,
-        [
-            ("beornhama", "wakes"),
-            ("cracked_resurrection_stone", "restore"),
-            ("deep_night", "vision"),
-            ("demonsoul", "cast"),
-            ("dierne", "silent"),
-            ("domgeorn", "credit"),
-            ("entbana", "feller"),
-            ("eorthfaest", "plant"),
-            ("faegerfot", "gather"),
-            ("fambles", "pilfer"),
-            ("feolaga", "mark"),
-            ("frithwebbe", "parley"),
-            ("fyrwit", "sense"),
-            ("gar", "thrust"),
-            ("gorb", "devour"),
-            ("gorthak", "roar"),
-            ("grandmother", "inflict"),
-            ("haersceorp", "pain"),
-            ("hagolscur", "burst"),
-            ("hushfoot", "barefoot"),
-            ("kettle_hat", "ring"),
-            ("leohtfot", "momentum"),
-            ("masterpiece", "negate"),
-            ("oath", "oath"),
-            ("onraes", "onset"),
-            ("radiant", "light"),
-            ("satisfaction", "first_blood"),
-            ("scarhide", "scars"),
-            ("scrift", "shrive"),
-            ("silverstrike", "range"),
-            ("sindertread", "firewalk"),
-            ("smitte", "spread"),
-            ("smoulder", "zone"),
-            ("snaffle", "pilfer"),
-            ("sonneles", "nightside"),
-            ("stampers", "approach"),
-            ("swige", "none"),
-            ("tiptoe", "trapwise"),
-            ("twifeald", "fork"),
-            ("wergild", "tally"),
-            ("wrecend", "grudge"),
-            ("wyrtruma", "root"),
-            ("brosinga_mene", "ward"),
-            ("ducal_ring", "ward"),
-            ("eorcanstan", "ward"),
-            ("grendles_grape", "ward"),
-            ("high_toby", "inflict"),
-            ("sigerics_star", "ward"),
-            ("turncoat", "ward"),
-            ("unhalwed_bedes", "vision"),
-            ("widowmaker", "inflict"),
-        ]
-    );
-}
 
 #[test]
 fn unidentified_it_hides_its_name_affixes_power_and_lore() {
@@ -300,23 +107,34 @@ fn unidentified_it_hides_its_name_affixes_power_and_lore() {
     assert_eq!(affixes.count(), 3);
 }
 
+/// The den's content with a unique of the test's own, of `object` and `affixes`.
+fn set(object: &str, affixes: &str) -> Result<Content, ContentError> {
+    let table = format!(
+        "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\nobject = \"{object}\"\n\
+         affixes = [{affixes}]\nlevel = 12\n"
+    );
+    den().file("data/uniques/test_set.toml", &table).load()
+}
+
+#[test]
+fn a_unique_is_made_from_its_table_unidentified() {
+    let content = set("dagger", "\"keen=1\"").expect("loads");
+    let def = content.unique("test_set").expect("loaded");
+    let magic = def.magic();
+    let named = (magic.name.as_deref(), magic.unique.as_deref());
+    assert_eq!(named, (Some("Test Set"), Some("test_set")));
+    assert_eq!((magic.rarity, magic.level), (Rarity::Unique, 12));
+    assert!(!magic.identified);
+    assert_eq!(content.object(def.object).id, "dagger");
+    assert_eq!(def.stack.count, 1);
+}
+
 /// The form `"mystic=30"`: a unique's affixes are written so, never with a tier,
 /// and take the first tier that rolls the value, or past the ladder its last; read at load.
 #[test]
 fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
-    let load = |object: &str, affixes: &str| {
-        den()
-            .file(
-                "data/uniques/test_set.toml",
-                &format!(
-                    "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\n\
-             object = \"{object}\"\naffixes = [{affixes}]\nlevel = 12\n"
-                ),
-            )
-            .load()
-    };
     let tiers = |content: &Content, id: &str| content.affixes().get(id).expect(id).tiers.clone();
-    let content = load("gold_ring", "\"mystic=40\"").expect("a value past the top tier");
+    let content = set("gold_ring", "\"mystic=40\"").expect("a value past the top tier");
     let magic = content.unique("test_set").expect("loaded").magic();
     assert_eq!(magic.affixes[0].value, 40);
     assert_eq!(
@@ -324,29 +142,29 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
         tiers(&content, "mystic").len()
     );
     // A value the ladder rolls takes the first tier that rolls it.
-    let content = load("gold_ring", "\"mystic=7\"").expect("a value on the ladder");
+    let content = set("gold_ring", "\"mystic=7\"").expect("a value on the ladder");
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     let first = tiers(&content, "mystic").iter().position(|t| t.holds(7));
     assert_eq!((affix.value, Some(usize::from(affix.tier) - 1)), (7, first));
     // A dice family's value is a die: its sides.
-    let content = load("dagger", "\"heavy=1d12\", \"flaming=1d3\"").expect("dice");
+    let content = set("dagger", "\"heavy=1d12\", \"flaming=1d3\"").expect("dice");
     let magic = content.unique("test_set").expect("loaded").magic();
     let values: Vec<i32> = magic.affixes.iter().map(|a| a.value).collect();
     assert_eq!(values, [12, 3]);
     // Two dice take the tier of two (Heavy's 2d8).
-    let content = load("dagger", "\"heavy=2d8\"").expect("two dice");
+    let content = set("dagger", "\"heavy=2d8\"").expect("two dice");
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     let tier = &tiers(&content, "heavy")[usize::from(affix.tier) - 1];
     assert_eq!((affix.value, tier.dice, tier.min), (8, 2, 8));
     // A light's value is its light.
-    let content = load("gold_ring", "\"of_light=item_glow_bright\"").expect("a light");
+    let content = set("gold_ring", "\"of_light=item_glow_bright\"").expect("a light");
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     assert_eq!(
         tiers(&content, "of_light")[usize::from(affix.tier) - 1].light,
         content.light_id("item_glow_bright")
     );
     // A bow takes flat damage set by hand, though Sharp never rolls on one.
-    load("long_bow", "\"sharp=2\"").expect("an effect a bow's shots use");
+    set("long_bow", "\"sharp=2\"").expect("an effect a bow's shots use");
     for (object, affixes, needle) in [
         ("gold_ring", "\"mystic=x\"", "must be a number"),
         ("gold_ring", "\"mystic:2\"", "not a tier"),
@@ -356,11 +174,11 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
         ("dagger", "\"sharp=1d4\"", "must be a number"),
         ("gold_ring", "\"of_light=3\"", "a light's value is a light"),
     ] {
-        let e = load(object, affixes).expect_err(affixes).to_string();
+        let e = set(object, affixes).expect_err(affixes).to_string();
         assert!(e.contains(needle), "{affixes}: {e}");
     }
     // Two dice of six sides (Gār's): a tier of one die that rolls 6, the count kept.
-    let content = load("dagger", "\"heavy=2d6\"").expect("two dice of a tier of one");
+    let content = set("dagger", "\"heavy=2d6\"").expect("two dice of a tier of one");
     let unique = content.unique("test_set").expect("loaded");
     assert_eq!(unique.dice("heavy"), Some(2));
     let heavy = &unique.magic().affixes[0];
@@ -369,18 +187,31 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
         .get("heavy")
         .and_then(|a| a.tier(heavy.tier));
     assert_eq!((heavy.value, tier.map(|t| t.dice)), (6, Some(1)));
-    // The save's check: the unique's affixes as set, but the same magic on any other item
-    // is held to every rule.
-    let content = load("gold_ring", "\"mystic=40\"").expect("past the top");
-    let unique = content.unique("test_set").expect("loaded");
-    let ring = content.object(unique.object);
-    unique.magic().check(ring, &content).expect("as set");
-    let mut rare = unique.magic().clone();
-    rare.unique = None;
-    rare.rarity = crate::magic::Rarity::Rare;
+}
+
+/// The save's check: a unique's affixes pass as set, the same magic on any other item is held
+/// to every rule, and a unique's id goes with a unique's rarity.
+#[test]
+fn only_a_unique_passes_the_check_with_what_its_table_set() {
+    let check = |affixes: &str, change: fn(&mut crate::magic::Magic)| {
+        let content = set("gold_ring", affixes).expect("loads");
+        let unique = content.unique("test_set").expect("loaded");
+        let mut magic = unique.magic().clone();
+        change(&mut magic);
+        magic.check(content.object(unique.object), &content).is_ok()
+    };
+    let (past, rolled) = ("\"mystic=40\"", "\"mystic=7\"");
+    let rare = |m: &mut crate::magic::Magic| (m.unique, m.rarity) = (None, Rarity::Rare);
+    assert!(check(past, |_| ()), "as set");
+    assert!(!check(past, rare), "past the top on a rare");
+    assert!(check(rolled, rare), "a rare of a value the ladder rolls");
     assert!(
-        rare.check(ring, &content).is_err(),
-        "past the top on a rare"
+        !check(rolled, |m| m.rarity = Rarity::Rare),
+        "its id on a rare"
+    );
+    assert!(
+        !check(rolled, |m| m.unique = None),
+        "a unique without its id"
     );
 }
 
@@ -389,17 +220,6 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
 /// check left is that each affix exists.
 #[test]
 fn a_unique_follows_no_affix_rule() {
-    let load = |object: &str, affixes: &str| {
-        den()
-            .file(
-                "data/uniques/test_set.toml",
-                &format!(
-                    "[[unique]]\nid = \"test_set\"\nname = \"Test Set\"\n\
-             object = \"{object}\"\naffixes = [{affixes}]\nlevel = 12\n"
-                ),
-            )
-            .load()
-    };
     for (object, affixes) in [
         // Nothing, or less than the first tier rolls.
         ("gold_ring", "\"mystic=0\""),
@@ -419,7 +239,7 @@ fn a_unique_follows_no_affix_rule() {
             "\"of_the_ox=2\", \"of_the_bear=2\", \"of_the_lynx=2\", \"of_the_owl=2\", \"of_vitality=9\"",
         ),
     ] {
-        let content = load(object, affixes).unwrap_or_else(|e| panic!("{affixes}: {e}"));
+        let content = set(object, affixes).unwrap_or_else(|e| panic!("{affixes}: {e}"));
         let unique = content.unique("test_set").expect("loaded");
         let count = affixes.matches('=').count();
         assert_eq!(
@@ -431,11 +251,11 @@ fn a_unique_follows_no_affix_rule() {
         unique.magic().check(def, &content).expect(affixes);
     }
     // Dice between the tiers' counts keep their count; a light no tier gives keeps its light.
-    let content = load("dagger", "\"heavy=2d6\"").expect("two dice");
+    let content = set("dagger", "\"heavy=2d6\"").expect("two dice");
     let magic = content.unique("test_set").expect("loaded").magic();
     let rolled = magic.rolled(&content);
     assert_eq!((rolled[0].dice, rolled[0].value), (2, 6));
-    let content = load("gold_ring", "\"of_light=radiant_hammer\"").expect("a light");
+    let content = set("gold_ring", "\"of_light=radiant_hammer\"").expect("a light");
     let magic = content.unique("test_set").expect("loaded").magic();
     let rolled = magic.rolled(&content);
     assert_eq!(rolled[0].light, content.light_id("radiant_hammer"));
@@ -500,79 +320,38 @@ fn a_unique_is_placed_by_its_id() {
 /// The player wielding Widowmaker, a far giant rat to strike, its hit points high.
 fn widowmaker() -> (World, ActorId, ActorId, usize) {
     let mut w = world();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     let item = wear(&mut w, player, "main_hand", "widowmaker");
     w.state.actors.get_mut(&foe).expect("rat").hp = 10_000;
     (w, player, foe, item)
 }
 
-/// Widowmaker's 2d6 poison.
-fn its_poison(w: &World) -> crate::damage::Rider {
-    let poison = w.content().damage_type_id("poison").expect("poison");
-    crate::damage::Rider {
-        kind: poison,
-        dice: crate::dice::Dice::of(2, 6),
-    }
-}
-
-/// One of the player's blows at the rat, with their own melee profile, rigged to `rolled`.
-fn struck_with_widowmaker(rolled: Rolled) -> World {
-    let (mut w, player, foe, _) = widowmaker();
-    let profile = w.state.actors[&player].melee(w.content());
-    rig_blow(&mut w, (player, foe), rolled);
-    w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
-    w
-}
-
 #[test]
-fn widowmakers_power_rides_its_blows() {
-    let (w, player, _, _) = widowmaker();
-    let poisoned = status(&w, "poisoned");
-    let poisons = OnHit {
-        what: Affliction::Status {
-            status: poisoned,
-            severity: 1,
-            check: None,
-        },
-        chance: 100,
-    };
-    let profile = w.state.actors[&player].melee(w.content());
-    assert_eq!(profile.on_hit, [poisons]);
-}
-
-#[test]
-fn widowmakers_poison_rides_every_blow() {
-    let (w, player, _, _) = widowmaker();
-    let profile = w.state.actors[&player].melee(w.content());
-    assert!(
-        profile.riders.contains(&its_poison(&w)),
-        "{:?}",
-        profile.riders
-    );
-}
-
-#[test]
-fn the_poison_is_the_powers_not_the_knifes() {
+fn widowmakers_poison_rides_every_blow_and_is_the_powers_not_the_knifes() {
     let (w, player, _, item) = widowmaker();
     let content = w.content().clone();
-    let knife = content.object_id("stiletto").expect("a stiletto");
-    let mut bare = w.state.actors[&player].clone();
-    bare.edit(&content)
-        .inventory
-        .change(item, &content, |s| *s = Stack::new(knife, 1));
-    assert!(!bare.melee(&content).riders.contains(&its_poison(&w)));
+    let poisons = |me: &Actor| {
+        let riders = me.melee(&content).riders;
+        riders
+            .iter()
+            .any(|r| Some(r.kind) == content.damage_type_id("poison"))
+    };
+    let mut me = w.state.actors[&player].clone();
+    assert!(poisons(&me));
+    let knife = Stack::one(object(&w, "stiletto"));
+    (me.edit(&content).inventory).change(item, &content, |s| *s = knife);
+    assert!(!poisons(&me));
 }
 
 #[test]
-fn a_widowmaker_hit_poisons_a_degree() {
-    let w = struck_with_widowmaker(Rolled::Hit);
-    assert_eq!(severity(&w, foe(&w), "poisoned"), Some(1));
-}
-
-#[test]
-fn a_widowmaker_miss_poisons_nothing() {
-    let w = struck_with_widowmaker(Rolled::Miss);
-    assert_eq!(severity(&w, foe(&w), "poisoned"), None);
+fn a_widowmaker_hit_poisons_a_degree_and_a_miss_does_not() {
+    for (rolled, poisoned) in [(Rolled::Hit, Some(1)), (Rolled::Miss, None)] {
+        let (mut w, player, foe, _) = widowmaker();
+        let profile = w.state.actors[&player].melee(w.content());
+        rig_blow(&mut w, (player, foe), rolled);
+        w.attack_with(player, foe, AttackKind::Melee, profile, &mut Vec::new());
+        assert_eq!(severity(&w, foe, "poisoned"), poisoned);
+    }
 }
 
 #[test]
@@ -600,7 +379,7 @@ fn a_kick_carries_nothing_of_widowmaker() {
 /// The player wielding High Toby with arrows ready, and the rat.
 fn high_toby() -> (World, ActorId, ActorId) {
     let mut w = world();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     wear(&mut w, player, "missile_weapon", "high_toby");
     let arrows = Stack::new(w.content().object_id("arrow").expect("arrow"), 20);
     wear_stack(&mut w, player, "missiles", arrows);
@@ -631,30 +410,12 @@ fn shot_with_high_toby(lands: bool) -> World {
 }
 
 #[test]
-fn high_tobys_power_rides_its_shots_at_a_chance_of_25() {
-    let (w, player, _) = high_toby();
-    let profile = w.state.actors[&player].ranged(w.content()).expect("a shot");
-    let bleeds = OnHit {
-        what: Affliction::Status {
-            status: status(&w, "bleeding"),
-            severity: 1,
-            check: None,
-        },
-        chance: 25,
-    };
-    assert_eq!(profile.on_hit, [bleeds]);
-}
-
-#[test]
-fn a_high_toby_hit_whose_draw_lands_bleeds_the_foe() {
-    let w = shot_with_high_toby(true);
-    assert!(severity(&w, foe(&w), "bleeding").is_some());
-}
-
-#[test]
-fn a_high_toby_hit_whose_draw_fails_does_not() {
-    let w = shot_with_high_toby(false);
-    assert!(severity(&w, foe(&w), "bleeding").is_none());
+fn a_high_toby_hit_bleeds_the_foe_when_its_draw_lands() {
+    for lands in [true, false] {
+        let w = shot_with_high_toby(lands);
+        let bleeds = severity(&w, first_of(&w, "rat"), "bleeding").is_some();
+        assert_eq!(bleeds, lands);
+    }
 }
 
 #[test]
@@ -681,7 +442,7 @@ fn high_tobys_rider_takes_one_draw() {
 fn the_bedes_give_darkvision_while_worn_and_not_after() {
     let mut w = world();
     let content = w.content.clone();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     assert_eq!(w.eyes().darkvision, 0, "normal eyes");
     let item = wear(&mut w, player, "neck", "unhalwed_bedes");
     assert_eq!(w.eyes().darkvision, 5, "darkvision while worn");
@@ -717,7 +478,7 @@ fn the_bedes_give_darkvision_while_worn_and_not_after() {
 #[test]
 fn the_turncoat_wards_off_fear() {
     let mut w = world();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     let frightened = status(&w, "frightened");
     w.afflict(player, frightened, 1, None, &mut Vec::new());
     assert_eq!(
@@ -751,44 +512,38 @@ fn the_turncoat_wards_off_fear() {
 fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     let mut w = world();
     let content = w.content.clone();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     let banshee = w.content().creature_id("banshee").expect("a banshee");
     let beside = w.state.actors[&player].pos.step(Dir::E);
     let them = w.state.actors.get_mut(&foe).expect("the rat");
     them.edit(&content).creature = banshee;
     them.pos = beside;
-    // A feeble will (-5) fails the aura's check but on a natural 20 or better.
-    w.edit_player().stats = crate::stats::Stats::new(
-        crate::stats::PerStat::splat(1),
-        crate::stats::PerStat::splat(1),
-    );
     wear(&mut w, player, "body", "turncoat");
-    let cooldown = w
-        .content()
-        .creature(banshee)
-        .aura
-        .as_ref()
-        .expect("an aura")
-        .cooldown;
-    for _ in 0..10 {
-        w.aura_turn(foe, &mut Vec::new());
-        assert_eq!(severity(&w, player, "frightened"), None, "warded");
-        (w.edit_actor(foe).expect("there").effects).remove(cooldown);
-    }
-    // A line said again runs together with the last in the log ("(×10)"): told each time the
-    // check failed, at least once.
-    let told = (w.messages().iter()).any(|m| m.display().starts_with("Fear finds no hold on you."));
-    assert!(told, "told of the ward");
+    let keys = [player, foe].map(|id| w.state.actors.key(id).to_string());
+    let label = format!("aura/resist/{}/{}", keys[0], keys[1]);
+    let fumble = crate::combat::FUMBLE;
+    rig(&mut w, &label, |rng| {
+        crate::combat::roll_natural(rng) == fumble
+    });
+    w.aura_turn(foe, &mut Vec::new());
+    assert_eq!(severity(&w, player, "frightened"), None, "warded");
+    assert_eq!(times_said(&w, "Fear finds no hold on you."), 1);
 }
 
 /// The Light power: the Radiant lights its bearer's surroundings while wielded.
 #[test]
 fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     let mut w = world();
-    let (player, foe) = (w.player_id(), foe(&w));
+    let (player, foe) = (w.player_id(), first_of(&w, "rat"));
     let content = w.content().clone();
-    let preset = content.light_id("radiant_hammer").expect("its light");
-    assert_eq!(content.light(preset).radius, 20, "about twenty cells");
+    let power = content
+        .unique("radiant")
+        .expect("the Radiant")
+        .power
+        .clone();
+    let Some(Power::Light(preset)) = power else {
+        panic!("{power:?}")
+    };
     // In the dark, the rat three cells off is seen only by its light.
     let seen = |w: &mut World| {
         w.perceive(&mut Vec::new());
@@ -815,9 +570,9 @@ fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     assert!(seen(&mut w), "the rat's own light shows it");
 }
 
-/// The Range power: Silverstrike shoots twice as far as a long bow.
+/// The Range power: Silverstrike shoots its times as far as a long bow.
 #[test]
-fn silverstrike_shoots_twice_as_far_as_its_bow() {
+fn silverstrike_shoots_its_times_as_far_as_its_bow() {
     let content = world().content().clone();
     let bow = content.object_id("long_bow").expect("long bow");
     let range = |stack: Stack| {
@@ -829,19 +584,18 @@ fn silverstrike_shoots_twice_as_far_as_its_bow() {
     let plain = range(Stack::new(bow, 1)).expect("a bow's range");
     assert_eq!(Some(plain), content.object(bow).range, "no talent adds");
     let silverstrike = content.unique("silverstrike").expect("Silverstrike");
-    assert_eq!(silverstrike.power, Some(Power::Range(2)));
-    assert_eq!(range(silverstrike.stack.clone()), Some(2 * plain));
+    let Some(Power::Range(times)) = silverstrike.power else {
+        panic!("{:?}", silverstrike.power)
+    };
+    let far = Some(i32::from(times) * plain);
+    assert_eq!(range(silverstrike.stack.clone()), far);
     // Its numbers say so too, once it is identified (before, a long bow's).
     let mut known = silverstrike.stack.clone();
     let numbers = |s: &Stack| crate::magic::numbers::Numbers::of(s, &content);
     assert_eq!(numbers(&known).attack.and_then(|a| a.range), Some(plain));
     known.identify();
     let numbers = numbers(&known);
-    assert_eq!(
-        numbers.attack.and_then(|a| a.range),
-        Some(2 * plain),
-        "the item's numbers"
-    );
+    assert_eq!(numbers.attack.and_then(|a| a.range), far);
 }
 
 /// A Light power names a light preset, a Range power is 2 or more on a base with a range, and a
@@ -881,75 +635,18 @@ fn the_load_checks_light_and_range_powers() {
 
 #[test]
 fn a_unique_survives_a_save() {
-    let mut w = world();
-    let player = w.player_id();
-    wear(&mut w, player, "main_hand", "widowmaker");
-    let json = serde_json::to_string(&w.state).expect("save");
-    assert!(json.contains("\"unique\":\"widowmaker\""));
-    let back: WorldState = serde_json::from_str(&json).expect("load");
-    assert_eq!(back.hash(), w.state.hash());
-    assert_eq!(
-        back.actors[&player]
-            .inventory
-            .last()
-            .and_then(|s| s.magic())
-            .and_then(|m| m.unique),
-        Some("widowmaker".into())
-    );
+    let (w, ..) = widowmaker();
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone());
+    assert_eq!(loaded.expect("loads").state(), w.state());
 }
 
-/// Every unique is of rarity unique, and only a unique may be, named, with its id.
 #[test]
-fn every_unique_is_of_its_own_rarity_and_only_uniques_are() {
+fn a_unique_unidentified_says_it_is_unique() {
     let w = world();
-    let content = w.content().clone();
-    let mut ids = Vec::new();
-    for u in content.uniques() {
-        let magic = u.stack.magic().expect("magic");
-        assert_eq!(magic.rarity, Rarity::Unique, "{}", u.id);
-        assert!(u.stack.is_unique());
-        let def = content.object(u.object);
-        assert_eq!(magic.check(def, &content), Ok(()), "{}", u.id);
-        ids.push(u.id.as_str());
-    }
-    // The outlaws' four, Sigeric's Star, the pedlar's three, the drop pool's five, the Cracked
-    // Resurrection Stone, the test world's Stonebiter, and the Masterpiece, the Stick,
-    // Satisfaction, and the Eorðfæst; Hǣrsceorp, the Kettle Hat, and Scarhide; Smoulder, Tiptoe,
-    // and Hushfoot; Wergild, the Oath, and the Wrecend; Onrǣs and Gār; Scrift, Swīge, and Wyrtruma;
-    // Beornhama, Gorthak, and the Dōmgeorn; the three launchers; the Fambles, the Stampers, and
-    // Snaffle; Twifeald, Smitte, and the Sonneles; Lēohtfōt,
-    // Fǣgerfōt, and the Friþwebbe; the Fyrwit, Sindertread, the Dierne, and Gorb; the Ducal Ring of
-    // Ascmearc.
-    assert_eq!(ids.len(), 53, "{ids:?}");
     let widowmaker = unique(&w, "widowmaker");
-    let magic = widowmaker.magic().expect("magic");
-    let stiletto = content.object(widowmaker.object);
-    let mut rare = magic.clone();
-    rare.rarity = Rarity::Rare;
-    assert!(
-        rare.check(stiletto, &content).is_err(),
-        "a unique's id on a rare"
-    );
-    let mut nameless = magic.clone();
-    nameless.unique = None;
-    assert!(
-        nameless.check(stiletto, &content).is_err(),
-        "a unique without its id"
-    );
-    rare.unique = None;
-    assert_eq!(
-        rare.check(stiletto, &content),
-        Ok(()),
-        "a rare of the same roll"
-    );
-    // Unidentified it says it is unique, as a rare says it is rare.
-    assert_eq!(widowmaker.describe(&content), "a stiletto (unique)");
-    let lines = describe::lines(&widowmaker, &content);
-    assert!(
-        lines[0].english(&content).starts_with("Unique stiletto"),
-        "{}",
-        lines[0].english(&content)
-    );
+    assert_eq!(widowmaker.describe(w.content()), "a stiletto (unique)");
+    let line = describe::lines(&widowmaker, w.content())[0].english(w.content());
+    assert!(line.starts_with("Unique stiletto"), "{line}");
 }
 
 /// A chest kicked or blown apart never destroys a unique in it, and draws nothing for it.

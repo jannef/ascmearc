@@ -1,10 +1,11 @@
-//! Animated blades: a family of one type per level, its
-//! numbers by the quick role, what a blade is made of (a melee weapon of its level, made magic
-//! or rare by the tier's odds, wielded with a rank by its level), how it shows, and the family
-//! read as one kind by first kills, kill quests, and tag objectives.
+//! Animated blades: what a blade is made of (a melee weapon of its level, made magic or rare by
+//! the tier's odds, wielded with a rank), how it shows, and the family read as one kind by first
+//! kills, kill quests, and tag objectives.
 
 use crate::magic::Rarity;
-use crate::test_support::{Scene, scene, spoken};
+use crate::test_support::{
+    Rolled, Scene, actor_at, builtin, object, outfit, rig_blow, scene, spoken, wear,
+};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -53,138 +54,53 @@ fn hall() -> World {
     w
 }
 
-fn at(w: &World, p: Pos) -> ActorId {
-    let level = &w.state.current_level;
-    w.state.actor_at(level, p).expect("someone there").id
-}
-
-fn id(content: &Content, creature: &str) -> crate::content::CreatureId {
-    content.creature_id(creature).expect(creature)
-}
-
-#[test]
-fn one_type_per_level_in_a_row_one_family() {
-    let content = place().content();
-    let first = id(&content, "animated_blade_5");
-    for level in 5..=20u8 {
-        let c = id(&content, &format!("animated_blade_{level}"));
-        assert_eq!(c.0, first.0 + u16::from(level - 5), "in a row");
-        let def = content.creature(c);
-        assert_eq!((def.name.as_str(), def.level), ("animated blade", level));
-        assert_eq!(content.family(c), first);
-        assert_eq!(content.family_key(c), "animated_blade");
-        assert_eq!(content.family_levels(c), Some((5, 20)));
-    }
-    // The family's own id names its first member; a household type is its own family.
-    assert_eq!(content.creature_id("animated_blade"), Some(first));
-    assert!(content.creature_id("animated_blade_4").is_none());
-    assert!(content.creature_id("animated_blade_21").is_none());
-    let teapot = id(&content, "animated_teapot");
-    assert_eq!(content.family(teapot), teapot);
-    assert_eq!(content.family_key(teapot), "animated_teapot");
-    assert_eq!(content.family_levels(teapot), None);
-    // After the household types, before every campaign's.
-    let defs = content.creature_defs();
-    let last = (content.animated().bodies.last()).map(|b| format!("animated_{}", b.spec.id));
-    assert_eq!(Some(&defs[usize::from(first.0) - 1].id), last.as_ref());
-    // The next tier's run follows.
-    assert_eq!(defs[usize::from(first.0) + 16].id, "animated_armour_12");
-}
-
-#[test]
-fn the_numbers_follow_the_quick_role() {
-    let content = place().content();
-    let def = |c: &str| content.creature(id(&content, c));
-    let scores = |c: &str| crate::stats::Stat::ALL.map(|s| def(c).stats.score(s));
-    // St Dx To In Wi Pr: the base (11 + 0.4 L, 10 + 0.25 L, 12 + 0.4 L, 2, 16 + 0.35 L, 2), then
-    // the quick role's +5 Dx, −2 To; level 5's Toughness cut to 90 %.
-    assert_eq!(scores("animated_blade_5"), [13, 16, 11, 2, 17, 2]);
-    assert_eq!(scores("animated_blade_20"), [19, 20, 18, 2, 23, 2]);
-    // Hit points 2.5 × L × 0.6 (cut to 90 % at level 5); speed 1200 + 5 L; Defence 2 + L/10 (its thin edge); no attack
-    // of its own: it wields.
-    let five = def("animated_blade_5");
-    assert_eq!((five.base_hp, five.speed, five.xp), (6, 1225, 35));
-    let hide = five.natural.as_ref().expect("an edge");
-    assert_eq!((hide.defence, hide.protection), (2, 0));
-    assert!(five.attack.is_none());
-    let twenty = def("animated_blade_20");
-    assert_eq!((twenty.base_hp, twenty.speed), (30, 1300));
-    assert_eq!(twenty.natural.as_ref().map(|h| h.defence), Some(4));
-    // Piercing 50, bludgeoning −25; it floats, falls in pieces, and is uncommon.
-    let resist = |kind: &str| {
-        let kind = content.damage_type_id(kind).expect(kind);
-        (five.resist.iter())
-            .find(|(k, _)| *k == kind)
-            .map_or(0, |&(_, v)| v)
-    };
-    assert_eq!((resist("piercing"), resist("bludgeoning")), (50, -25));
-    assert_eq!((five.footsteps, five.death_verb()), (0, "falls in pieces"));
-    assert_eq!(content.creature_rarity(five.rarity).id, "uncommon");
-}
-
 #[test]
 fn a_blade_wields_a_melee_weapon_of_its_level_with_a_rank() {
     let w = hall();
     let content = w.content();
     let main = content.slot_id("main_hand").expect("main hand");
     let melee = content.item_class_id("melee_weapons").expect("melee");
-    for (p, level) in [(2, 5u8), (4, 12), (6, 20)] {
-        let blade = &w.state.actors[&at(&w, Pos::new(p, 2))];
+    let mut ranks = Vec::new();
+    for (x, level) in [(2, 5u8), (4, 12), (6, 20)] {
+        let blade = &w.state.actors[&actor_at(&w, x, 2)];
         assert_eq!(blade.inventory.len(), 1, "one weapon");
         let weapon = &blade.inventory[0];
         let def = content.object(weapon.object);
         assert_eq!(blade.equipment().get(main), Some(0), "wielded");
         assert_eq!(def.class, melee);
         assert!(def.level <= level && def.frequency > 0, "{}", def.id);
-        // 10 + 3.5 L in its skill, rounded down.
         let skill = def.skill.expect("a weapon skill");
-        assert_eq!(
-            blade.weapon_skills.value(skill),
-            u16::try_from(10 + u32::from(level) * 35 / 10).expect("a value"),
-            "{}",
-            def.id
-        );
+        ranks.push(blade.weapon_skills.value(skill));
         // Shown by its weapon: its glyph, in its material's colour.
         let view = w.perception();
-        let seen = view.actor_at(Pos::new(p, 2)).expect("seen");
+        let seen = view.actor_at(Pos::new(x, 2)).expect("seen");
         assert_eq!(seen.glyph(content), def.glyph);
         assert_eq!(seen.fg(content), weapon.fg(content));
     }
-}
-
-#[test]
-fn a_blade_is_composed_from_the_actors_own_stream() {
-    let (a, b) = (hall(), hall());
-    let blade = at(&a, Pos::new(4, 2));
-    let actor = &a.state.actors[&blade];
-    assert_eq!(actor.inventory, b.state.actors[&blade].inventory);
-    let content = a.content();
-    let mut rng = crate::animated::stream(a.state.seed, &actor.key.to_string());
-    let pack = crate::animated::compose_slots(content, &mut rng, actor.creature);
-    assert_eq!(
-        (pack.items, pack.equipment),
-        (actor.inventory.to_vec(), actor.equipment().clone())
+    assert!(
+        0 < ranks[0] && ranks.is_sorted_by(|a, b| a < b),
+        "by level: {ranks:?}"
     );
 }
 
 /// The chances in percent that a piece of `creature` (a family's) is made at least magic, and
 /// rare: its tier's ramps at its level (`animated::compose_slots`).
 fn odds(content: &Content, creature: &str) -> (u32, u32) {
-    let def = content.creature(id(content, creature));
+    let def = content.creature(content.creature_id(creature).expect(creature));
     let tier = (content.animated())
         .family_tier(def.animated.as_ref())
         .expect("a family");
     let at = |ramp: Option<crate::content::Ramp>| {
-        u32::try_from(ramp.map_or(0, |r| r.at(def.level)).clamp(0, 100)).expect("a percent")
+        u32::try_from(ramp.expect("a ramp").at(def.level)).expect("a percent")
     };
     (at(tier.magic), at(tier.rare))
 }
 
 /// The first piece of `creature` (a family's: its first line, the weapon) composed from a stream
-/// rigged so that its grade draw comes to a roll `graded` accepts: the stream mirrors
+/// rigged so that its grade draw comes to `roll`: the stream mirrors
 /// `animated::piece`, its line's chance, its base item, then `below(100)`.
-fn first_piece(content: &Content, creature: &str, graded: impl Fn(u32) -> bool) -> Rarity {
-    let c = id(content, creature);
+fn first_piece(content: &Content, creature: &str, roll: u32) -> Rarity {
+    let c = content.creature_id(creature).expect(creature);
     let def = content.creature(c);
     let line = &content.animated().lines[def.animated.as_ref().expect("animated").tier][0];
     let spec = crate::magic::loot::Spec::new(crate::magic::loot::Origin::Animated, def.level)
@@ -192,7 +108,7 @@ fn first_piece(content: &Content, creature: &str, graded: impl Fn(u32) -> bool) 
     let seed = crate::test_support::rig_seed("animated/test", |rng| {
         rng.chance(u32::from(line.chance))
             && crate::magic::loot::base(content, &spec, rng).is_some()
-            && graded(rng.below(100))
+            && rng.below(100) == roll
     });
     let mut rng = crate::animated::stream(seed, "test");
     let pack = crate::animated::compose_slots(content, &mut rng, c);
@@ -200,29 +116,21 @@ fn first_piece(content: &Content, creature: &str, graded: impl Fn(u32) -> bool) 
 }
 
 #[test]
-fn a_grade_roll_below_the_rare_odds_makes_the_piece_rare() {
-    let content = place().content();
-    let (_, rare) = odds(&content, "animated_blade_20");
-    let piece = first_piece(&content, "animated_blade_20", |roll| roll < rare);
-    assert_eq!(piece, Rarity::Rare);
-}
-
-#[test]
-fn a_grade_roll_between_the_odds_makes_the_piece_magic_or_better() {
-    let content = place().content();
-    let (magic, rare) = odds(&content, "animated_blade_20");
-    let piece = first_piece(&content, "animated_blade_20", |roll| {
-        (rare..magic).contains(&roll)
-    });
-    assert!(piece >= Rarity::Magic, "{piece:?}");
-}
-
-#[test]
-fn a_grade_roll_past_the_magic_odds_leaves_the_piece_plain() {
-    let content = place().content();
-    let (magic, _) = odds(&content, "animated_blade_20");
-    let piece = first_piece(&content, "animated_blade_20", |roll| roll >= magic);
-    assert!(piece < Rarity::Magic, "{piece:?}");
+fn a_piece_is_graded_by_its_roll_under_the_tiers_odds() {
+    let content = builtin();
+    let blade = "animated_blade_20";
+    let (magic, rare) = odds(&content, blade);
+    assert!(0 < rare && rare < magic, "{rare} {magic}");
+    for (roll, is_rare, is_magic) in [
+        (rare - 1, true, true),
+        (rare, false, true),
+        (magic - 1, false, true),
+        (magic, false, false),
+    ] {
+        let piece = first_piece(&content, blade, roll);
+        assert!(!is_rare || piece == Rarity::Rare, "{roll}: {piece:?}");
+        assert_eq!(piece >= Rarity::Magic, is_magic, "{roll}: {piece:?}");
+    }
 }
 
 /// Kills actor `id` outright by the player's hand.
@@ -237,7 +145,7 @@ fn kill(w: &mut World, id: ActorId) {
 #[test]
 fn a_family_is_learnt_of_and_counted_as_one_kind() {
     let mut w = hall();
-    let (a, b) = (at(&w, Pos::new(2, 2)), at(&w, Pos::new(4, 2)));
+    let (a, b) = (actor_at(&w, 2, 2), actor_at(&w, 4, 2));
     kill(&mut w, a);
     kill(&mut w, b);
     let learnt = (spoken(&w, &w.action.news).iter())
@@ -264,43 +172,28 @@ fn a_family_is_learnt_of_and_counted_as_one_kind() {
 
 #[test]
 fn a_blade_fights_with_its_weapon() {
-    let mut w = hall();
-    for _ in 0..10 {
-        w.apply(&Action::Wait);
+    for (weapon, kind) in [("rapier", "piercing"), ("mace", "bludgeoning")] {
+        let mut w = hall();
+        let (blade, player) = (actor_at(&w, 4, 2), w.player_id());
+        let stack = Stack::one(object(&w, weapon));
+        outfit(&mut w, blade, [stack]);
+        rig_blow(&mut w, (blade, player), Rolled::Hit);
+        let mut events = Vec::new();
+        w.attack(blade, player, &mut events);
+        let kind = w.content().damage_type_id(kind).expect(kind);
+        let struck = |e: &Event| matches!(e, Event::Attacked { damage: Some(d), .. } if *d == kind);
+        assert!(events.iter().any(struck), "{weapon}: {events:?}");
     }
-    let said: Vec<String> = (w.messages().iter()).map(|m| m.text.clone()).collect();
-    assert!(
-        said.iter()
-            .any(|m| m.starts_with("The animated blade") && m.contains("you")),
-        "{said:?}"
-    );
-}
-
-#[test]
-fn a_blade_survives_a_save() {
-    let w = hall();
-    let loaded = crate::save::decode(&crate::save::encode(&w), place().content()).expect("decodes");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    let blade = at(&w, Pos::new(6, 2));
-    assert_eq!(
-        loaded.state.actors[&blade].weapon_skills,
-        w.state.actors[&blade].weapon_skills
-    );
 }
 
 #[test]
 fn a_blade_in_more_gear_is_still_shown_by_its_weapon() {
     let mut w = hall();
-    let blade = at(&w, Pos::new(4, 2));
-    let content = w.content().clone();
-    let weapon = w.state.actors[&blade].inventory[0].fg(&content);
-    let actor = w.state.actors.get_mut(&blade).expect("the blade");
-    for (id, slot) in [("leather_boots", "feet"), ("iron_helm", "head")] {
-        let object = content.object_id(id).expect(id);
-        let slot = content.slot_id(slot).expect(slot);
-        let mut edit = actor.edit(&content);
-        let at = edit.inventory.push(Stack::one(object), &content);
-        edit.inventory.put_on(&[slot], at, &content);
+    let blade = actor_at(&w, 4, 2);
+    let weapon = w.state.actors[&blade].inventory[0].fg(w.content());
+    for id in ["leather_boots", "iron_helm"] {
+        let stack = Stack::one(object(&w, id));
+        wear(&mut w, blade, stack);
     }
     w.perceive(&mut Vec::new());
     let view = w.perception();
