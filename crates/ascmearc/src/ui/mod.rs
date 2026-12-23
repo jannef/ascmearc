@@ -614,15 +614,25 @@ fn draw_map(
         let c = grid.to_console(p);
         (0..cols as i32).contains(&c.x) && (0..rows as i32).contains(&c.y)
     };
+    // Out of sight the hidden caster's glyph, as on the grid, else what the map would draw.
+    let glyph = |p: Pos| {
+        let hidden = &grid.hidden_casters;
+        if let Ok(i) = hidden.binary_search_by_key(&p, |c| c.pos) {
+            return Some(hidden[i].glyph);
+        }
+        match shown(p) {
+            CellView::Visible(t) | CellView::Remembered(t)
+                if crate::render::casts::shaped(view, p) =>
+            {
+                Some(content.terrain(t).glyph_at(p))
+            }
+            _ => None,
+        }
+    };
     grid.off_grid = (0..size[0] * size[1])
         .map(at)
-        .filter(|&p| grid.shadows && !drawn(p) && crate::render::casts::shaped(view, p))
-        .filter_map(|p| match view.cell(p) {
-            CellView::Visible(t) | CellView::Remembered(t) => {
-                Some((p, content.terrain(t).glyph_at(p)))
-            }
-            CellView::Unknown => None,
-        })
+        .filter(|&p| grid.shadows && !drawn(p))
+        .filter_map(|p| Some((p, glyph(p)?)))
         .collect();
     let cols = grid.console.cols() as usize;
     let mut grounds = vec![None; cols * grid.console.rows() as usize];
@@ -2387,6 +2397,34 @@ mod tests {
         assert!(view.smoke_face(Pos::new(6, 1)) && !view.unseen_casters().is_empty());
         let solid = sent(&view, true).expect("the cells");
         assert_eq!(at(&solid.creatures, 6), 0, "the kobold in the smoke");
+    }
+
+    /// Off the grid a caster out of sight gives its own glyph, as on it, whatever the player knows
+    /// of the cell.
+    #[test]
+    fn a_caster_out_of_sight_and_off_the_grid_gives_its_glyph() {
+        let content = crate::test_support::CONTENT.clone();
+        let mut world = World::new(content, "forest", None).expect("scenario starts");
+        for action in ["skip:4h", "weather:clear"] {
+            world.apply(&action.parse().expect("parses"));
+        }
+        let view = world.perception();
+        let table = (view.content(), &LOOKS.anims);
+        let anims = AnimTable::new(table, |_| 0, true, Default::default());
+        let mut grid = MapGrid::default();
+        grid.console.resize(3, 3);
+        grid.level_origin = IVec2::new(view.viewer().x - 1, view.viewer().y - 1);
+        draw_map(&mut grid, (&view, &LOOKS), &anims, &key(3, 3), true, true);
+        let solid = grid.solid.as_ref().expect("the cells");
+        let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
+        let end = corner + UVec2::from(solid.size).as_ivec2();
+        let given = (view.hidden_casters().into_iter()).filter(|c| {
+            let at = IVec2::new(c.pos.x, c.pos.y);
+            at.cmpge(corner).all() && at.cmplt(end).all()
+        });
+        let given: Vec<_> = given.map(|c| (c.pos, c.glyph)).collect();
+        assert!(!given.is_empty(), "casters out of sight");
+        assert!(given.iter().all(|c| grid.off_grid.contains(c)));
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

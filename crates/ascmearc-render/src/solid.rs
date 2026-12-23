@@ -13,7 +13,7 @@ use super::cell_facts::{self, Plane, SolidFacts};
 use super::gpu::Gpu;
 use super::pipelines::{AIR_FORMAT, Pipelines, SOLID_FORMAT};
 use super::store::{Texels, Uniform};
-use super::{BLACK, around, attachment, begin, cover};
+use super::{BLACK, attachment, begin, cover};
 use ascmearc_engine::{ConsoleParams, Solid};
 use wgpu::BindGroup;
 
@@ -101,12 +101,12 @@ impl SolidField {
             ),
         ] {
             let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
-            around(
-                &mut pass,
-                self.cells.before,
-                self.grid,
-                (target.size, texels),
-            );
+            // The grid and two cells round it alone, what its pixels read.
+            let before = self.cells.before;
+            let first = [0, 1].map(|i| (before[i].saturating_sub(2) * texels).min(target.size[i]));
+            let end = [0, 1].map(|i| ((before[i] + self.grid[i] + 2) * texels).min(target.size[i]));
+            let [width, height] = [0, 1].map(|i| end[i].saturating_sub(first[i]));
+            pass.set_scissor_rect(first[0], first[1], width, height);
             cover(&mut pass, pipeline, group);
         }
     }

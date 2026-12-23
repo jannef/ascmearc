@@ -1,8 +1,8 @@
 // What the GPU knows about a cell: the raw perceived facts the CPU sends, read exactly at a cell
 // or its neighbours (`cell_facts.rs` packs these structs and holds them against this file). One
 // plane for each grid the CPU sends over, each a storage buffer with its size in front, and how
-// many of its columns and rows come before the console's first (the particles' mask says none): the
-// console's cells, the map's light over the grid and a margin round it (its flags apart, as they
+// many of its columns and rows come before the console's first (said by the light's flags and the
+// solid cells, 0 in the others): the console's cells, the map's light over the grid and a margin round it (its flags apart, as they
 // are sent more often and read alone most), its solid cells over the grid and as far round it as
 // shadows come from (`Solid`), and the particles' mask over its own. Every shader reads them
 // through the accessors here, which name every word and bit; off a plane every fact is 0. What

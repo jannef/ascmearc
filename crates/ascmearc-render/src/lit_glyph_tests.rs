@@ -142,6 +142,16 @@ fn where_its_point_is_not_lit_a_glyph_takes_its_home_light() {
     let mut dark = scene(light(), white(GLYPH_LIT, [0.5, 0.5, 2.5, 0.5], [0.2, 0.0]));
     dark.glyphs.params.keep = 0.5;
     assert_near(rows(&gpu, &dark), 0.5);
+    // A home far off the grid, within the light's margin: the light's first cell.
+    let mut far = scene(light(), white(GLYPH_LIT, [2.5, 0.5, -3.5, 0.5], [0.2, 0.0]));
+    let light = far.light.as_mut().expect("light");
+    let base = [0.5f32, 0.5, 0.5, 0.0].map(f32::to_ne_bytes).concat();
+    (light.size, light.margin) = ([12, 9], 4);
+    light.flags = [vec![1, 255, 0, 0], vec![0; 4 * 107]].concat();
+    light.flags.rotate_right(4 * 4 * 12);
+    let cells = light.cells.as_mut().expect("cells");
+    cells.base = base.repeat(108);
+    assert_near(rows(&gpu, &far), exposure(0.5, 0.2));
 }
 
 /// While the view is darkened the floor is too; a glyph that is light itself is only darkened,

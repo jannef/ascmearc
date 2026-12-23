@@ -385,20 +385,6 @@ fn clip(pass: &mut wgpu::RenderPass<'_>, clip: Rect, size: [u32; 2]) {
     pass.set_scissor_rect(x, y, width, height);
 }
 
-/// Has the draws after it cover the map's grid and two cells round it alone, what its pixels read,
-/// in a target of `size` with `texels` a cell, whose cells before the grid are `before`.
-fn around(
-    pass: &mut wgpu::RenderPass<'_>,
-    before: [u32; 2],
-    grid: [u32; 2],
-    (size, texels): ([u32; 2], u32),
-) {
-    let first = [0, 1].map(|i| (before[i].saturating_sub(2) * texels).min(size[i]));
-    let end = [0, 1].map(|i| ((before[i] + grid[i] + 2) * texels).min(size[i]));
-    let [width, height] = [0, 1].map(|i| end[i].saturating_sub(first[i]));
-    pass.set_scissor_rect(first[0], first[1], width, height);
-}
-
 /// Draws the instances of `buffer` that `part` names (cut to the ones there are), of `stride`
 /// bytes each, in order: each a quad, a strip of four vertices its shader makes.
 fn quads(

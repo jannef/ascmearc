@@ -5,7 +5,7 @@
 //! the spells' flashes and darkening, slow eyes, and the client's own moving lights. Nothing here
 //! runs per frame but [`VisualLight::params`], a few numbers. Gameplay never reads any of it.
 //!
-//! [`VisualLight::pack`] covers the map grid's cells plus a one-cell margin ([`MARGIN`]). For
+//! [`VisualLight::pack`] covers the map grid's cells plus a margin ([`MARGIN`]). For
 //! each visible cell it takes the base light (ambient + sky, steady) and every source's
 //! contribution, and folds in the presentation rules: UV light as a violet tint (perception
 //! reports UV only to eyes that see it) and the [`darkvision`] fade. The frame carries it when
