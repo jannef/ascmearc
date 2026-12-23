@@ -288,16 +288,18 @@ impl World {
         let Some(burn) = from.burn else {
             return;
         };
-        let ground = self.content.default_ground(blaze.from);
+        let ground = (self.state.current().ground_at(&self.content, p))
+            .or(self.content.default_ground(blaze.from));
         let under = self.web_burnt(p, blaze.from, events);
-        let left = under.or(burn.leaves).or_else(|| {
-            let kept = self.state.current().ground_at(&self.content, p);
-            kept.or(ground)
-        });
-        let Some(left) = left else {
+        let Some(left) = under.or(burn.leaves).or(ground) else {
             return;
         };
         self.set_terrain(p, left);
+        // What still stands there (a burnt tree) stands on what the fire left of its ground.
+        let burnt = ground.and_then(|g| self.content.terrain(g).burn?.leaves);
+        if let Some(burnt) = burnt.filter(|_| self.content.terrain(left).stands_on_ground()) {
+            self.state.current_mut().ground.insert(p, burnt);
+        }
         // Its soot on what it stood beside, and char on its own cell where it burnt away to the
         // ground (`sear.rs`); a laid web's ground that catches in turn chars as it burns out.
         let own = under.is_none() && !self.content.terrain(left).remains;
