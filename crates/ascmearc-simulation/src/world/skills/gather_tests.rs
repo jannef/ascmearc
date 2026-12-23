@@ -7,11 +7,13 @@
 
 use super::gather::herbs_found;
 use crate::ability::{Ability, Source, Unavailable};
-use crate::action::parse_actions;
-use crate::replay::Replay;
-use crate::rng::Rng;
-use crate::skills::{SkillId, Trained};
-use crate::test_support::{last_text as last_message, scene, times_said};
+use crate::content::Herb;
+use crate::dice::Dice;
+use crate::object::Stack;
+use crate::test_support::{
+    builtin, last_text, refuses, replays_and_saves, rig_all_at, run, scene, skill_marks,
+    times_said, times_said_part, trained,
+};
 use crate::world::*;
 
 /// A cave with fungus at (5, 2), the player beside it at (4, 3), and at `k` a kobold (also
@@ -53,30 +55,6 @@ fn world(depth: u8, kobold: bool, two: bool) -> World {
         .world()
 }
 
-fn herbalism(w: &World) -> SkillId {
-    w.content().skill_id("herbalism").expect("Herbalism")
-}
-
-/// The player trained in Herbalism at `value` (`None`: untrained).
-fn train(w: &mut World, value: Option<u16>) {
-    let id = herbalism(w);
-    let player = w.state.player;
-    let mut edit = w.edit_actor(player).expect("player");
-    let skills = &mut edit.skills;
-    let mut all: Vec<(SkillId, Trained)> = skills.iter().filter(|(s, _)| *s != id).collect();
-    if let Some(value) = value {
-        all.push((
-            id,
-            Trained {
-                value: u8::try_from(value).unwrap_or(u8::MAX),
-                marks: 0,
-            },
-        ));
-    }
-    *skills = all.into_iter().collect();
-    drop(edit);
-}
-
 fn here(w: &World) -> Vec<Ability> {
     (w.perception().abilities().into_iter())
         .map(|a| a.ability)
@@ -104,20 +82,13 @@ fn gather_is_listed_only_beside_fungus_and_refused_elsewhere() {
     assert!(Ability::every(&w.content).contains(&Ability::Gather));
     assert_eq!(w.perception().gather_ways(), vec![Dir::NE]);
     // Not the way to the fungus: refused, no time.
-    let before = w.state.time;
-    let out = w.apply(&Action::Gather(Dir::S));
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(last_message(&w), "There is nothing here to gather.");
-    assert_eq!(w.state.time, before);
+    refuses(&mut w, "gather:S", "There is nothing here to gather.");
     // Two cells away: not listed, refused.
     w.apply(&Action::Move(Dir::S));
     w.apply(&Action::Move(Dir::S));
     assert!(here(&w).is_empty());
     assert!(w.perception().gather_ways().is_empty());
-    let before = w.state.time;
-    w.apply(&Action::Gather(Dir::N));
-    assert!(times_said(&w, "There is nothing here to gather.") > 0);
-    assert_eq!(w.state.time, before, "refused, no time");
+    refuses(&mut w, "gather:N", "There is nothing here to gather.");
     // With fungus on two sides, the menu asks the way.
     let w = world(1, false, true);
     assert_eq!(w.perception().gather_ways(), vec![Dir::NE, Dir::S]);
@@ -128,96 +99,108 @@ fn gather_is_listed_only_beside_fungus_and_refused_elsewhere() {
 }
 
 #[test]
-fn the_untrained_are_refused_and_the_trained_find_more() {
+fn the_untrained_are_refused_after_the_place_is_asked() {
     let mut w = world(1, false, false);
-    train(&mut w, None);
+    trained(&mut w, "herbalism", None);
     // Listed beside the fungus all the same, greyed out with the reason.
     let gather = (w.perception().abilities().into_iter())
         .find(|a| a.ability == Ability::Gather)
         .expect("listed");
-    let skill = herbalism(&w);
-    assert_eq!(gather.unavailable, Some(Unavailable::Untrained(skill)));
+    let skill = w.content().herbs().skill;
+    let untrained = Unavailable::Untrained(skill);
+    assert_eq!(gather.unavailable, Some(untrained));
+    let reason = untrained.reason(w.content());
     assert_eq!(
-        crate::test_support::english_of(
-            w.content(),
-            &Unavailable::Untrained(skill).reason(w.content())
-        ),
+        crate::test_support::english_of(w.content(), &reason),
         "you are untrained in Herbalism"
     );
-    // Refused, taking no time, with nothing found and nothing marked.
+    let line = "You do not know what to do with these: gathering herbs takes the Herbalism skill.";
+    refuses(&mut w, "gather:NE", line);
+    refuses(&mut w, "gather:S", "There is nothing here to gather.");
+}
+
+#[test]
+fn a_gather_takes_its_time_and_brings_the_herbs_found() {
+    let mut w = world(1, false, false);
+    trained(&mut w, "herbalism", Some(100));
+    let mut rows = w.perception().abilities().into_iter();
+    let gather = rows.find(|a| a.ability == Ability::Gather);
+    assert_eq!(gather.expect("listed").unavailable, None);
     let start = w.state.time;
-    let out = w.apply(&Action::Gather(Dir::NE));
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(w.state.time, start);
-    assert_eq!(
-        last_message(&w),
-        "You do not know what to do with these: gathering herbs takes the Herbalism skill."
-    );
-    assert_eq!(herbs(&w), 0);
-    // Not the way to the fungus: the place is asked first.
-    w.apply(&Action::Gather(Dir::S));
-    assert_eq!(last_message(&w), "There is nothing here to gather.");
-    // Trained at 0: `1d2`, one or two, and the row is no longer greyed out.
-    train(&mut w, Some(0));
-    assert!(
-        (w.perception().abilities().into_iter())
-            .any(|a| a.ability == Ability::Gather && a.unavailable.is_none())
-    );
-    w.apply(&Action::Gather(Dir::NE));
+    run(&mut w, "gather:NE");
     assert_eq!(w.state.time.since(start).as_seconds(), seconds(&w));
-    assert!(times_said(&w, "You search the glowing fungus for herbs.") > 0);
-    assert!((1..=2).contains(&herbs(&w)), "{}", herbs(&w));
-    assert!(
-        (w.messages().iter()).any(|m| m.text.starts_with("You gather ")),
-        "{}",
-        last_message(&w)
+    assert_eq!(
+        times_said(&w, "You search the glowing fungus for herbs."),
+        1
     );
-    // Herbalism 100: `1d2` + 2, so three or four.
-    for seed in 0..8 {
-        let content = world(1, false, false).content.clone();
-        let mut w = World::new(content, "scene", Some(seed)).expect("world");
-        train(&mut w, Some(100));
-        w.apply(&Action::Gather(Dir::NE));
-        assert!((3..=4).contains(&herbs(&w)), "seed {seed}: {}", herbs(&w));
+    assert_eq!(times_said_part(&w, "You gather "), 1);
+    let rules = w.content().herbs();
+    assert!(
+        herbs(&w) > rules.count.max().unsigned_abs(),
+        "Herbalism's own"
+    );
+}
+
+#[test]
+fn a_gather_finds_the_dice_and_one_more_for_each_step_of_the_skill() {
+    let mut rules = builtin().herbs().clone();
+    (rules.count, rules.value_per_count) = (Dice::of(1, 4), 50);
+    for (die, value, found) in [
+        (0, 0, 1),
+        (3, 0, 4),
+        (0, 49, 1),
+        (0, 50, 2),
+        (3, 149, 6),
+        (3, 150, 7),
+    ] {
+        let mut rng = crate::test_support::drawing("herbs", &[(4, die)]);
+        let stacks = herbs_found(&rules, value, 1, &mut rng);
+        let total: u32 = stacks.iter().map(|s| s.count).sum();
+        assert_eq!(total, found, "{die}, Herbalism {value}");
+        let kinds: std::collections::BTreeSet<_> = stacks.iter().map(|s| s.object).collect();
+        assert_eq!(kinds.len(), stacks.len(), "a stack a kind");
     }
 }
 
 #[test]
-fn each_step_of_the_skill_finds_one_herb_more() {
-    let content = world(1, false, false).content.clone();
-    let rules = content.herbs();
-    for seed in 0..20 {
-        let found = |value: u16| {
-            let stacks = herbs_found(rules, value, 1, &mut Rng::stream(seed, "herbs"));
-            let mut kinds: Vec<_> = stacks.iter().map(|s| s.object).collect();
-            kinds.sort();
-            kinds.dedup();
-            assert_eq!(kinds.len(), stacks.len(), "a stack a kind");
-            stacks.iter().map(|s| s.count).sum::<u32>()
-        };
-        let step = rules.value_per_count;
-        let untaught = found(0);
-        assert!(untaught >= 1, "seed {seed}");
-        assert_eq!(found(step - 1), untaught, "seed {seed}");
-        assert_eq!(found(3 * step), untaught + 3, "seed {seed}");
+fn a_herb_is_found_from_its_own_level_down() {
+    let mut rules = builtin().herbs().clone();
+    let [common, deep] = [rules.herbs[0].object, rules.herbs[1].object];
+    let herb = |object, level| Herb {
+        object,
+        find: 1,
+        deeper: 0,
+        level,
+    };
+    rules.herbs = vec![herb(common, 1), herb(deep, 3)];
+    rules.count = Dice::fixed(1);
+    for (level, found) in [(2, common), (3, deep)] {
+        // The last weight of the table: the deep herb's, where it is in it.
+        let last = rules.at(level).len() as u32;
+        let mut rng = crate::test_support::drawing("herbs", &[(last, last - 1)]);
+        let stacks = herbs_found(&rules, 0, level, &mut rng);
+        assert_eq!(stacks[0].object, found, "item level {level}");
     }
 }
 
 #[test]
-fn shallow_fungus_gives_only_the_common_herbs() {
-    let content = world(1, false, false).content.clone();
-    let rules = content.herbs();
-    let common: Vec<_> = rules.at(1).into_iter().map(|(o, _)| o).collect();
-    for seed in 0..6 {
-        let mut w = World::new(content.clone(), "scene", Some(seed)).expect("world");
-        train(&mut w, Some(200));
-        w.apply(&Action::Gather(Dir::NE));
-        for stack in &w.state.player().inventory {
-            if rules.herbs.iter().any(|h| h.object == stack.object) {
-                assert!(common.contains(&stack.object), "seed {seed}");
-            }
-        }
-    }
+fn a_gather_searches_at_the_item_level_of_its_place() {
+    let mut w = world(6, false, false);
+    trained(&mut w, "herbalism", Some(0));
+    let rules = w.content().herbs().clone();
+    let common = rules.at(1);
+    let deep = |stacks: &[Stack]| -> Vec<_> {
+        (stacks.iter().map(|s| s.object))
+            .filter(|o| rules.herbs.iter().any(|h| h.object == *o))
+            .filter(|o| !common.iter().any(|(c, _)| c == o))
+            .collect()
+    };
+    let ends = w.state.time.seconds() + seconds(&w);
+    rig_all_at(&mut w, ends, ["gather/player"], |[mut rng]| {
+        !deep(&herbs_found(&rules, 0, 6, &mut rng)).is_empty()
+    });
+    run(&mut w, "gather:NE");
+    assert!(!deep(w.state.player().inventory.stacks()).is_empty());
 }
 
 #[test]
@@ -228,7 +211,7 @@ fn a_broken_gather_finds_nothing_and_costs_the_time() {
     assert!(
         times_said(&w, "You stop gathering.") > 0,
         "{}",
-        last_message(&w)
+        last_text(&w)
     );
     let spent = w.state.time.since(start).as_seconds();
     assert!(spent > 0 && spent < seconds(&w), "{spent}");
@@ -242,46 +225,32 @@ fn a_broken_gather_finds_nothing_and_costs_the_time() {
 }
 
 #[test]
-fn a_gather_picks_the_fungus_over_and_herbalism_is_marked() {
+fn a_gather_picks_the_fungus_over_for_good() {
     let mut w = world(1, false, false);
-    train(&mut w, Some(10));
-    let rules = w.content().herbs().clone();
-    let mark = |w: &World| {
-        let id = herbalism(w);
-        w.state.player().skills.get(id).map(|t| (t.value, t.marks))
-    };
-    let marks = mark(&w);
-    w.apply(&Action::Gather(Dir::NE));
-    let first = herbs(&w);
-    assert!(first >= 1);
-    assert_ne!(mark(&w), marks, "Herbalism marked");
-    assert!(times_said(&w, "The fungus is picked bare.") > 0);
-    assert_eq!(w.state.current().terrain_at(FUNGUS), Some(rules.picked));
-    // The picked fungus sheds no light, and is seen as it is.
-    assert!(w.content().terrain(rules.picked).light.is_none());
-    assert!(w.content().terrain(rules.terrain).light.is_some());
-    // Picked over: Gather is gone from the menu, and a gather that way is refused, no time.
+    let picked = w.content().herbs().picked;
+    run(&mut w, "gather:NE");
+    let found = herbs(&w);
+    assert!(found >= 1);
+    assert_eq!(times_said(&w, "The fungus is picked bare."), 1);
+    assert_eq!(w.state.current().terrain_at(FUNGUS), Some(picked));
+    // Gather is gone from the menu, and a gather that way is refused.
     assert!(here(&w).is_empty());
     assert!(w.perception().gather_ways().is_empty());
-    let before = w.state.time;
-    let out = w.apply(&Action::Gather(Dir::NE));
-    assert!(!out.took_turn && out.elapsed.is_zero());
-    assert_eq!(w.state.time, before);
-    assert_eq!(last_message(&w), "This fungus has been picked over.");
-    assert_eq!(herbs(&w), first, "nothing more");
-    // It stays picked over through a save, and never grows back.
-    let saved = (*w.state).clone();
-    let mut w = World::from_state(w.content.clone(), saved).expect("loads");
-    for _ in 0..10 {
-        w.apply(&Action::Wait);
-    }
-    assert_eq!(w.state.current().terrain_at(FUNGUS), Some(rules.picked));
+    refuses(&mut w, "gather:NE", "This fungus has been picked over.");
+}
+
+#[test]
+fn a_gather_marks_herbalism() {
+    let mut w = world(1, false, false);
+    trained(&mut w, "herbalism", Some(10));
+    run(&mut w, "gather:NE");
+    assert!(skill_marks(&w, "herbalism") > Some(0));
 }
 
 #[test]
 fn a_picked_fungus_loses_its_glow_when_the_gather_ends() {
     let mut w = world(1, false, false);
-    train(&mut w, Some(10));
+    trained(&mut w, "herbalism", Some(10));
     let before = w.perception().light(FUNGUS).expect("seen").rgb;
     w.apply(&Action::Gather(Dir::NE));
     assert!(times_said(&w, "The fungus is picked bare.") > 0);
@@ -313,15 +282,7 @@ fn a_level_gives_at_most_a_find_a_cell_of_fungus() {
 }
 
 #[test]
-fn a_gather_replays() {
-    let content = world(6, false, false).content.clone();
-    let mut w = World::new(content.clone(), "scene", Some(7)).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("gather:NE wait gather:NE gather:NE").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (verified, divergence) = replay.play(content).expect("replays");
-    assert_eq!(divergence, None);
-    assert_eq!(verified.state_hash(), w.state_hash());
+fn a_gather_replays_and_saves() {
+    let (w, _) = replays_and_saves(world(6, false, false), "gather:NE wait gather:NE");
+    assert_eq!(times_said(&w, "The fungus is picked bare."), 1);
 }

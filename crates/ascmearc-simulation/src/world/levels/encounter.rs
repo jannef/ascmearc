@@ -792,7 +792,7 @@ impl World {
             + player.skill_effect(&content, Effect::Lookout)
             + talents.delving.notice_hidden.unwrap_or(0);
         let mine_against =
-            c.difficulty + lead.skills.effect(&content, Effect::Stalk) + cover + mine_dark + rain;
+            c.difficulty + lead.skill_effect(&content, Effect::Stalk) + cover + mine_dark + rain;
         let mut rng = draw!(self, "encounter/lookouts/player");
         let saw = check::check(&mut rng, mine, mine_against);
         let seen = check::check(&mut rng, theirs, theirs_against);
@@ -831,7 +831,7 @@ impl World {
         let invisible = player.is(Trait::Invisible);
         if invisible && !content.kind_has(lead, Trait::Eyeless) {
             let ears = def.ears.map_or(0, |ears| {
-                (ears + def.skills.effect(content, Effect::Listen))
+                (ears + def.skill_effect(content, Effect::Listen))
                     .min(crate::skills::MAX_ENCOUNTER_BONUS)
             });
             return Some((willpower + ears, c.difficulty + stalk + rain));
@@ -842,7 +842,7 @@ impl World {
         let lit = here.phase != DayPhase::Day
             && !invisible
             && self.state.carried_light(content).is_some();
-        let edge = willpower + def.skills.effect(content, Effect::Lookout);
+        let edge = willpower + def.skill_effect(content, Effect::Lookout);
         let needed = c.difficulty + stalk + rules.cover_of(here.landscape) + dark + rain
             - if lit { c.light } else { 0 };
         Some((edge, needed))
@@ -872,7 +872,7 @@ impl World {
         let mine = player.check_modifier(&content, Stat::Willpower)
             + ears
             + talents.delving.notice_hidden.unwrap_or(0);
-        let against = c.difficulty + lead.skills.effect(&content, Effect::Stalk) + rain;
+        let against = c.difficulty + lead.skill_effect(&content, Effect::Stalk) + rain;
         let woke = check::check(&mut draw!(self, "encounter/sleepers/player"), mine, against);
         if self.trains(Use::Hear) {
             self.train(Use::Hear);
