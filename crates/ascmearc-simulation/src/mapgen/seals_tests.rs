@@ -367,16 +367,17 @@ fn a_loop_never_opens_a_way_past_a_run_gate() {
 /// be reached: it is found with the room. Any other creature there is out of reach.
 #[test]
 fn a_sealed_room_beside_a_seal_is_no_fault() {
-    let (made, effort) = generate_measured(&CONTENT, ("showcase", 163), "depths:7", Finder::NONE);
-    let level = made.expect("made");
     let sealed = |r: &crate::content::SpecialRoom| CONTENT.room_effect(r.effect).sealed.is_some();
-    let room = level
-        .rooms
-        .iter()
-        .find(|r| sealed(r))
-        .expect("a sealed room");
-    assert!(!level.seals.is_empty());
-    assert_eq!(effort.attempts, 1);
+    let made = (0..400).find_map(|seed| {
+        let at = ("showcase", seed);
+        let (made, effort) = generate_measured(&CONTENT, at, "depths:7", Finder::NONE);
+        let level = made
+            .ok()
+            .filter(|l| effort.attempts == 1 && !l.seals.is_empty())?;
+        let room = level.rooms.iter().find(|r| sealed(r))?.clone();
+        Some((level, room))
+    });
+    let (level, room) = made.expect("a sealed room beside a seal");
     let at = room.min.step(Dir::SE);
     let mimic = CONTENT.mimic_at(7);
     let goblin = CONTENT.creature_id("goblin");

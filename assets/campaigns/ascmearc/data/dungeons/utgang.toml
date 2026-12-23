@@ -16,6 +16,9 @@ below = "fyrdelf:12"
 [dungeon.level]
 generator = { kind = "caves", one_way = true, cover = 35, pull = 20, sizes = [[1, [32, 48]], [4, [20, 32]]], styles = [[1, "rooms"]], vault_chance = 0, second_vault_chance = 0, hidden_caves = { chance = 0, count = [1, 1], size = [12, 60], system = 0, tip_weight = 3 } }
 size = [80, 30]
+# In the column beside Fyrdelf's, east of the drake's floor (`below`), counted from its mouth on the
+# map until that moves over it.
+chunk = [-5, 4]
 traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # Orc country: its altars old or unhallowed, never hallowed.
 altars = { unaligned = 1, evil = 1 }
@@ -57,12 +60,15 @@ dread_one_in = 50
 # Warmer with every floor down, toward the drake's 24 °C.
 [[dungeon.levels]]
 from = 1
+z = 8
 temperature = 14
 
 [[dungeon.levels]]
 from = 2
+z = 16
 temperature = 18
 
 [[dungeon.levels]]
 from = 3
+z = 24
 temperature = 22

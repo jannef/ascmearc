@@ -2,7 +2,7 @@ use super::*;
 use crate::mapgen::{generate, generate_measured};
 use crate::test_support::{CONTENT, scene};
 
-/// On every branch, the stair between two floors stands at the same cell of both, and
+/// On every branch, the stair between two floors stands on one cell of the world's grid, and
 /// those drawn for a floor are far enough apart. (`floors_tests.rs` holds the floors to them.)
 #[test]
 fn two_floors_share_the_stair_between_them() {
@@ -16,13 +16,23 @@ fn two_floors_share_the_stair_between_them() {
             let of = |d| of_floor(&CONTENT, seed, &id(d));
             let floors: Option<Vec<Given>> = (1..=def.depth).map(of).collect();
             let floors = floors.unwrap_or_else(|| panic!("{run}: no stairs"));
-            for (floor, next) in floors.iter().zip(&floors[1..]) {
+            for d in 1..def.depth {
+                let (floor, next) = (&floors[d as usize - 1], &floors[d as usize]);
                 // A tower's next floor is the one above.
                 let (on, back) = match def.tower {
                     Some(_) => (&floor.up, &next.down),
                     None => (&floor.down, &next.up),
                 };
-                assert_eq!((on, on.len()), (back, 1), "{run}");
+                assert_eq!((on.len(), back.len()), (1, 1), "{run}");
+                let on_grid = |d, p: Pos| {
+                    let lies = def.plan(d).expect("a floor").lies();
+                    Pos::new(lies.x + p.x, lies.y + p.y)
+                };
+                assert_eq!(
+                    on_grid(d, on[0]),
+                    on_grid(d + 1, back[0]),
+                    "{run} floor {d}"
+                );
             }
             let drawn = def.plans().all(|p| p.generator.is_given_stairs());
             for f in floors.iter().filter(|f| drawn && !f.down.is_empty()) {

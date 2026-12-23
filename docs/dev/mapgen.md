@@ -179,7 +179,7 @@ One line each of what a new one must keep; the module docs list the steps.
   reads `Canvas`, `Content`, or `Rng` stays here.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
   of rooms and corridors. **Placing stairs is never a generator's job** (the owner): the branch
-  gives each floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins.
+  gives each floor its stairs (`mapgen/stairs.rs`), one cell of the world's grid on both floors a stair joins.
   A place a kind cannot give a stair is a rule there, which the floor above and below keep too,
   never another attempt. A locked room's key lies at least a third of the floor's longest walk from
   each locked door. The priority is

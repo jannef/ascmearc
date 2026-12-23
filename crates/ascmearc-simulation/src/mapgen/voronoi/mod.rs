@@ -46,10 +46,10 @@ const BESIDE: u32 = 4;
 /// The ground a room before a hand-made room's door needs, with its walls and the rock round them.
 const AHEAD: i32 = 9;
 
-/// The cells of a floor of `size` a stair may stand on: its least room and the rock round it stay
-/// off the edge.
-pub(super) fn stair_cells((w, h): (i32, i32)) -> impl Iterator<Item = Pos> {
-    Rect::new(0, 0, w, h).grown(-4).cells()
+/// The cells of a `floor` a stair may stand on: its least room and the rock round it stay off the
+/// edge.
+pub(super) fn stair_cells(floor: Rect) -> Rect {
+    floor.grown(-4)
 }
 
 /// Ways the hand-made rooms a level names may stand together on its floor: a sample, always the
@@ -175,8 +175,9 @@ pub(super) fn given_stairs(size: (i32, i32), needs: Needs, given: &Given) -> Opt
     let clear = |(i, a): (usize, &Pos)| {
         (stairs[..i].iter()).all(|b| hall(*a).grown(1).gap(&hall(*b).grown(1)) >= 0)
     };
+    let cells = stair_cells(Rect::new(0, 0, size.0, size.1));
     let sound = !given.up.is_empty()
-        && stairs.iter().all(|s| stair_cells(size).any(|c| c == *s))
+        && stairs.iter().all(|s| cells.contains(*s))
         && stairs.iter().enumerate().all(clear);
     sound.then_some(stairs)
 }
