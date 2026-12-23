@@ -6,6 +6,7 @@
 
 use super::commit::Unmade;
 use super::enter::Entry;
+use super::surface::level_at;
 use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
@@ -350,21 +351,15 @@ impl World {
         let followers = self.stair_followers();
         // Before the travel, which arrives by the place this reveals.
         let found = self.reveal_way_out(&from, &to);
-        let (dest, at, thawed) = match placed {
-            Some(c) => {
-                let thawed = self.anchor_arrival(SURFACE, c.origin());
-                (SURFACE.to_owned(), self.placed_arrival(&to, &from), thawed)
-            }
-            None => (to.clone(), None, Vec::new()),
-        };
-        if let Err(err) = self.travel(&dest, at) {
+        let thawed = placed.map_or_else(Vec::new, |c| self.anchor_arrival(SURFACE, c.origin()));
+        if let Err(err) = self.travel(&to, None) {
             self.say(Msg::new(msg::levels::STAIRS_BLOCKED).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
         }
         self.fire_across(&thawed);
         events.push(Event::LevelChanged {
             from: from.clone(),
-            to: dest,
+            to: self.state.current_level.clone(),
         });
         let arrived = self.state.current().kind();
         let id = match (kind, arrived, dir) {
@@ -385,14 +380,22 @@ impl World {
         true
     }
 
-    /// Moves the player to level `to` (generating it on the first visit), arriving at `at` if
-    /// given, else on the stairs that lead back, else at the level's start, else on its first
-    /// staircase (never a world-sized level's), and does everything an arrival brings: the level
-    /// left freezes and is stored, allies come along, quests, spawner, gates, and lures take note,
-    /// and its lines are said.
+    /// Moves the player to place `to` (generating it on the first visit; one stamped in a world is
+    /// where it lies there), arriving at `at` if given, else on the stairs that lead back, else at
+    /// its start, else on its first staircase (never a world-sized level's), and does everything
+    /// an arrival brings: the level left freezes and is stored, allies come along, quests,
+    /// spawner, gates, and lures take note, and its lines are said.
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
+        let placed = level_at(&self.state, &self.content, to).filter(|(on, _)| on != to);
+        let (to, at) = match &placed {
+            Some((on, by)) => (
+                on.as_str(),
+                at.or_else(|| self.placed_arrival(to, &from, (on, *by))),
+            ),
+            None => (to, at),
+        };
         // A level not yet made is made only once it is sure to have somewhere to arrive (a
         // staircase, maybe a revealed hidden location's, or a start): a failed travel is a
         // pure refusal, nothing made and nothing drawn.
@@ -477,7 +480,7 @@ impl World {
         // An escort brought home completes its quest (`escort.rs`).
         self.escorts_home();
         // A lure quest's creature waits on its level, formed anew if it was killed (`lure.rs`).
-        self.lure_places(to);
+        self.lure_places(&place);
         // A quarrel's wizards fight for their feud while hostile, on a level just made too.
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.

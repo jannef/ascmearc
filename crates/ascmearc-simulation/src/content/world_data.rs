@@ -17,6 +17,14 @@ use std::collections::BTreeMap;
 /// The surface's level id: the world level the walk is on (§3.2).
 pub const SURFACE: &str = "world:0";
 
+/// The depth z of world level `id`, `world:z` (§10.1): 0 the surface, 2, 4, ... down, and -2, -4,
+/// ... up. `None` for any other id, one at an odd z too: that is the rock or the ceiling between
+/// two floors, where nothing is made.
+pub fn world_depth(id: &str) -> Option<i32> {
+    let z: i32 = id.strip_prefix("world:")?.parse().ok()?;
+    (z % 2 == 0 && id == format!("world:{z}")).then_some(z)
+}
+
 /// The level id of a rock chunk's record (§3.2, §10.1): underground, wherever it is.
 pub const ROCK: &str = "rock";
 

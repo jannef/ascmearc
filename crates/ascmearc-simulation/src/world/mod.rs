@@ -599,6 +599,14 @@ impl WorldState {
         if !self.levels.contains_key(&self.current_level) {
             return bad(format!("current level `{}` missing", self.current_level));
         }
+        let misplaced = |(id, level): &(&String, &LevelState)| {
+            level.terrain.dense().is_none() && crate::content::world_depth(id).is_none()
+        };
+        if let Some((id, _)) = self.levels.iter().find(misplaced) {
+            return bad(format!(
+                "world level `{id}` lies at no depth: `world:z`, z even"
+            ));
+        }
         // A dead player stopped where they fell, whether or not they were ready to act.
         match self.actors.get(&self.player) {
             Some(p)
