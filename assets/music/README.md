@@ -22,6 +22,27 @@ Owner, 2026-12-01:
 A score here is the score as printed, at sounding pitch, one voice per printed part. The reduction
 onto synth channels (patches, swells, loop points) is a separate performance file.
 
+## Making the next one
+
+**The *Ring*'s first editions** are all on the Bayerische Staatsbibliothek's servers, open to any client.
+A page is `https://api.digitale-sammlungen.de/iiif/image/v2/<id>_<scan, 5 digits>/full/full/0/default.jpg`;
+`full/500,/0` gives it 500 pixels wide. The ids: *Rheingold* `bsb11134046` (from the catalogue, not
+opened yet), *Walküre* `bsb11176021`, *Siegfried* `bsb11307367` (scan = page + 14),
+*Götterdämmerung* `bsb11326151`.
+
+**Finding a passage:** contact sheets of 12 pages at 500 pixels show the tempo words, the thick and
+the thin pages and the stage directions. Read the notes from crops enlarged two or three times.
+
+**Proofreading:** type a second reading from the scan, as printed, and let `cargo xtask music
+PIECE.abc --against READING` compare it (`xtask/src/music_compare.rs` has its form). The reading
+stays out of the repository.
+
+**Traps:**
+- A fermata on a tied note's first part holds the whole tied note, and a second one inside it is
+  refused. To hold only the end, mark only the last part.
+- abcjs scales its times after a `Q:` inside a tune, so a piece with one differs from it and is
+  listed in `tests/music/abcjs/differences.toml`.
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat

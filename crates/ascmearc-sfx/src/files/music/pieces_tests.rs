@@ -3,6 +3,7 @@
 //! themselves is here, beside the loader's tests (`tests.rs`, which loads every piece the way
 //! the game does: parse, expand, compile, pack, the voices' join, the budget).
 
+use crate::files::tests::shipped_files;
 use ascmearc_music::voices::{cost, count};
 use ascmearc_score::abc::parse;
 use ascmearc_score::expand::{Limits, expand};
@@ -15,9 +16,6 @@ use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
-const VORSPIEL_FILE: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.toml");
-const DEATH: &str = include_str!("../../../../../assets/music/wagner_death.abc");
-const DEATH_FILE: &str = include_str!("../../../../../assets/music/wagner_death.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -133,9 +131,13 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
 }
 
 #[test]
-fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
-    for (abc, file) in [(VORSPIEL, VORSPIEL_FILE), (DEATH, DEATH_FILE)] {
-        let s = game_piece(abc, file);
+fn the_cost_with_every_weight_one_is_the_peak_of_every_piece() {
+    let files = shipped_files("music");
+    let scores = files.keys().filter(|(_, path)| path.ends_with(".abc"));
+    assert!(scores.clone().count() > 0);
+    for key in scores {
+        let performance = (key.0, key.1.replace(".abc", ".toml"));
+        let s = game_piece(&files[key], &files[&performance]);
         for tail in [7_000, 105_000, 405_000] {
             let tails = vec![tail; s.channels.len()];
             let ones = vec![1; s.channels.len()];
