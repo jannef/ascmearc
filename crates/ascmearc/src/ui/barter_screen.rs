@@ -237,6 +237,7 @@ impl BarterScreen {
             let color = if here { ACCENT } else { TEXT };
             let head = ui_with(head, &[keeper.clone(), gold(self.gold[i])]);
             console.print_in(x + 1, y, &head, color, SIDE - 13);
+            let noted = console.hot.rows.len();
             let ys = y + 1..(y + 1 + rows).min(panel.y + panel.h - 6);
             list.draw_with(console, &column, ys, &ui(none), here, |console, row| {
                 let (e, color) = (row.item, row.color());
@@ -252,6 +253,10 @@ impl BarterScreen {
                 console.print(x + 6, row.y, &name, look);
                 console.print(price_x, row.y, &price, color);
             });
+            if !here {
+                let over = [HINTS.left, HINTS.right][i];
+                (console.hot).beside(noted, over, list.at_on_page());
+            }
         }
         let (x, y) = (panel.inner_x(), panel.y + panel.h - 6);
         if let Some(e) = self.sides[self.side].selected() {
