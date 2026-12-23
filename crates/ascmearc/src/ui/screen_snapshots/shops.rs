@@ -33,9 +33,9 @@ cases! {
     barter_generous: Case {
         name: "barter-generous",
         scenario: "courtyard",
-        actions: concat!(shop!(), " wish:plate_armour:2 goto:56,13"),
+        actions: concat!(shop!(), " wish:plate_armour wish:chain_mail goto:56,13"),
         screen: Some("barter"),
-        keys: Some("a"),
+        keys: Some("a b"),
         size: (80, 25),
         ..BASE
     },

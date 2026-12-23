@@ -5,8 +5,8 @@ expression: shown
  ┌─ Grimbold's General Store ─────────────────────────────────────────────────┐
  │ You: 60 gold                          Grimbold: 300 gold       Page 1/2    │
  │  Body armour                           Melee weapons                       │
- │  > a + [ a suit of plate armour 261      a - ) a dagger                47  │
- │    b - [ a suit of plate armour 261      b - ) a short sword           78  │
+ │    a + [ a suit of plate armour 261      a - ) a dagger                47  │
+ │  > b + [ a chain mail shirt      72      b - ) a short sword           78  │
  │  Tools                                 Missile weapons                     │
  │    c - ( a lantern                1      c - } a short bow             93  │
  │  Scrolls                               Missiles                            │
@@ -20,9 +20,9 @@ expression: shown
  │                                        Tools                               │
  │                                          h - ( a coil of rope          16  │
  │                                                                            │
- │ a suit of plate armour (Dv +1, Pv 6)                                       │
+ │ a chain mail shirt (Dv +2, Pv 3)                                           │
  │                                                                            │
- │ You get 261 gold. Grimbold agrees.                                         │
+ │ You get 300 gold and give away 33 gold's worth. Grimbold agrees.           │
  │                                                                            │
  │ ←→ side   a-d mark   +/- how many   Enter trade   Esc leave                │
  └────────────────────────────────────────────────────────────────────────────┘
