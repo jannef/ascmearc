@@ -10,7 +10,8 @@
 //! **Loot** draws from the generator it is given (a find's items' or its gems', `rng.rs`
 //! [`crate::rng::Fork`]), so maps never change:
 //!
-//! - [`loose`]: a loose gem, as a purse finds it ([`crate::wealth::purse`], docs/dev/items.md).
+//! - [`loose`]: a loose gem, as a purse finds it ([`crate::wealth::purse`], docs/dev/items.md) and
+//!   a gem dealer lays it out ([`crate::content::Shops::lay_out`]).
 //! - [`ornament`]: for an item whose class is set with gems, one draw against its `chance`; on a
 //!   hit, a gem (never a rough one) as the class's part, or the object's own `ornament` part.
 //! - [`roll`]: one draw for the gem among the gem materials by `rarity` (by material id), one
@@ -19,7 +20,7 @@
 //!   and finer.
 
 use crate::color::Rgb;
-use crate::content::{Content, Cutting, MaterialId, ObjectDef, PartId, dull};
+use crate::content::{Content, Cutting, MaterialId, ObjectDef, ObjectId, PartId, dull};
 use crate::item_parts::ItemPart;
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::magic::loot::pick_weighted;
@@ -111,6 +112,21 @@ pub fn loose(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
         Stack::one(content.gems().object)
             .with_parts(vec![ItemPart::gem(content, None, gem, cutting)]),
     )
+}
+
+/// One of `object` with nothing drawn: a loose gem is the first gem there is to find, of the
+/// plain size and cut; anything else is made of its own parts.
+pub fn plain(content: &Content, object: ObjectId) -> Stack {
+    let (gems, stack) = (content.gems(), Stack::one(object));
+    let found = (content.materials().iter())
+        .position(|m| object == gems.object && m.gem.as_ref().is_some_and(|g| g.rarity > 0));
+    match found {
+        Some(i) => {
+            let gem = MaterialId(i as u16);
+            stack.with_parts(vec![ItemPart::gem(content, None, gem, gems.plain())])
+        }
+        None => stack,
+    }
 }
 
 /// An uncut loose gem at item level `level`, as a miner breaks one out of the rock

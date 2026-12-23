@@ -48,7 +48,8 @@
 #             ("{keeper:poss} General Store")
 #   stock     the classes generated shops stock (each item drawn from those objects by its loot
 #             `frequency`, objects.toml, 100 for what is never loot: a spell scroll of a low spell
-#             level lies in a general store more often than one of a high level)
+#             level lies in a general store more often than one of a high level; a loose gem is
+#             drawn as a purse finds one). Refused: a class of which nothing could be laid out
 #   always    objects a generated shop always lays out first, a stack of each (as many as its
 #             count of stacks allows): the general store always has scrolls of identify
 #   never     objects a generated shop never lays out, though it stocks their class: elixirs
