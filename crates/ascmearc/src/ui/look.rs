@@ -246,6 +246,7 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
             }
         },
         (CellView::Unknown, Some(heard)) => clause(T::HEARD_HERE, [("heard", heard)]),
+        (CellView::Unknown, None) if view.smoke_face(p) => clause(T::UNKNOWN_SMOKE, []),
         (CellView::Unknown, None) => clause(T::UNKNOWN, []),
     }
 }
@@ -1064,6 +1065,34 @@ mod tests {
         assert_eq!(
             describe(&w.perception(), Pos::new(70, 3), true),
             "You don't know what is there."
+        );
+    }
+
+    /// The near face of smoke, over ground never seen and over the start room's floor, seen
+    /// before: a kobold in it is not named.
+    #[test]
+    fn smoke_that_hides_a_cell_is_named() {
+        let mut w = world();
+        let me = w.player_pos();
+        // Under the closed door (put there), opened on smoke.
+        let (x, y) = (me.x, me.y - 5);
+        run(
+            &mut w,
+            &format!("goto:{x},{} summon:kobold@{x},{y}", me.y - 3),
+        );
+        run(
+            &mut w,
+            &format!("zone:smoke@{x},{y},0 zone:smoke@{x},{},0 open:N", me.y + 1),
+        );
+        let view = w.perception();
+        let [unknown, known] = [y, me.y + 1].map(|y| Pos::new(x, y));
+        assert!(view.smoke_face(unknown) && view.smoke_face(known));
+        assert_eq!(
+            [unknown, known].map(|p| describe(&view, p, true)),
+            [
+                "Thick smoke hangs here, hiding whatever lies behind it.",
+                "You remember a stone floor here, in thick smoke."
+            ]
         );
     }
 
