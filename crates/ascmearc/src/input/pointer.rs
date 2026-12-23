@@ -1,0 +1,337 @@
+//! The mouse on the screens: **a click is a key's press**, read by [`super::route_keys`] as any
+//! other, so no screen has rules of its own for the mouse.
+//!
+//! What is drawn notes in the console's [`Hot`] which cells stand for which key: the shared
+//! drawing code does (`ui::menu::Panel::mark` a row, `Panel::footer` the keys a hint line
+//! names, `ui::info_tabs` the tabs). [`Pointer::presses`] turns the frame's mouse into presses
+//! against what the last frame drew, which is what the player saw:
+//!
+//! - moving onto a row walks the selection there by ↑ or ↓, a press a row;
+//! - a click presses the row's key, or the one under it on a hint line or a tab;
+//! - the wheel is ↑ and ↓, stopping at a list's ends, or the page keys of a list with no cursor;
+//! - the right button is Esc.
+//!
+//! The pointer acts only when it comes to another cell or a button goes down, so lying still it
+//! never fights the keys.
+
+use super::Held;
+use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput, PointerButton, WheelDelta};
+use crate::render::ConsoleLayout;
+use crate::settings::fixed;
+use crate::settings::mods::Mods;
+use glam::{IVec2, Vec2};
+use std::ops::Range;
+
+/// The press of the key a hint line or `--keys` names `name`: a named key, or the key that types
+/// the character. `None` for a name of neither.
+pub fn key_named(name: &str) -> Option<KeyInput> {
+    let (key_code, logical_key) = match name {
+        fixed::CONFIRM => (KeyCode::Enter, Key::Enter),
+        "Esc" => (KeyCode::Escape, Key::Escape),
+        fixed::TEXT_RANDOM => (KeyCode::Tab, Key::Tab),
+        fixed::ERASE => (KeyCode::Delete, Key::Delete),
+        fixed::TEXT_ERASE => (KeyCode::Backspace, Key::Backspace),
+        fixed::MARK => (KeyCode::Space, Key::Space),
+        "Up" | fixed::UP => (KeyCode::ArrowUp, Key::ArrowUp),
+        "Down" | fixed::DOWN => (KeyCode::ArrowDown, Key::ArrowDown),
+        "Left" | fixed::LEFT => (KeyCode::ArrowLeft, Key::ArrowLeft),
+        "Right" | fixed::RIGHT => (KeyCode::ArrowRight, Key::ArrowRight),
+        ch if ch.chars().count() == 1 => (KeyCode::Unidentified, Key::Character(ch.into())),
+        _ => return None,
+    };
+    // A character key types itself, as a keyboard's would (text fields read the text).
+    let text = match &logical_key {
+        Key::Character(ch) => Some(ch.clone()),
+        _ => None,
+    };
+    Some(KeyInput {
+        key_code,
+        logical_key,
+        state: ButtonState::Pressed,
+        text,
+        repeat: false,
+    })
+}
+
+/// The keys the hint line `text` names, each with the characters that stand for it. Hints are
+/// two spaces or more apart. An arrow or a page key (`↑↓`, `> <`) stands for itself; any other
+/// key (`Enter choose`, `C or Esc close`, `D drop`) has its whole hint, the first named key
+/// before a letter, since a letter may be one of a list's (`a or Enter`).
+fn hints(text: &str) -> Vec<(Range<i32>, KeyInput)> {
+    const NAMED: [&str; 6] = [
+        fixed::CONFIRM,
+        "Esc",
+        fixed::TEXT_RANDOM,
+        fixed::ERASE,
+        fixed::TEXT_ERASE,
+        fixed::MARK,
+    ];
+    const ITSELF: [&str; 6] = [
+        fixed::UP,
+        fixed::DOWN,
+        fixed::LEFT,
+        fixed::RIGHT,
+        fixed::NEXT_LIST_PAGE,
+        fixed::PREV_LIST_PAGE,
+    ];
+    let len = |s: &str| s.chars().count() as i32;
+    let mut found = Vec::new();
+    let mut at = 0;
+    for hint in text.split("  ") {
+        let mut word_at = at;
+        for word in hint.split(' ') {
+            // `↑↓` and `↑/↓`, but not the arrows of `Shift+↑↓`.
+            let parts: Vec<String> = word.chars().map(String::from).collect();
+            if (parts.iter()).all(|c| c == "/" || ITSELF.contains(&c.as_str())) {
+                let keys = parts.iter().zip(word_at..);
+                let keys = keys.filter(|(c, _)| *c != "/");
+                found.extend(keys.filter_map(|(c, x)| Some((x..x + 1, key_named(c)?))));
+            }
+            word_at += len(word) + 1;
+        }
+        let mut words = hint.split([' ', '/']).filter(|word| !word.is_empty());
+        let letter = words.clone().next().filter(|word| len(word) == 1);
+        let key = (words.find(|word| NAMED.contains(word))).or(letter);
+        if let Some(key) = key.filter(|key| !ITSELF.contains(key)).and_then(key_named) {
+            let blank = len(hint) - len(hint.trim_start());
+            found.push((at + blank..at + len(hint), key));
+        }
+        at += len(hint) + 2;
+    }
+    found
+}
+
+/// A row that can be selected or chosen, as drawn.
+#[derive(Clone, Debug)]
+pub struct HotRow {
+    pub x: Range<i32>,
+    pub y: Range<i32>,
+    /// The key that chooses it, once selected; none on a page whose rows are only looked at.
+    key: Option<KeyInput>,
+    pub selected: bool,
+}
+
+/// What of the console answers to the mouse, noted as it is drawn and gone when it is cleared.
+#[derive(Debug, Default)]
+pub struct Hot {
+    /// The rows of the one list drawn, in the order ↑ and ↓ go through them.
+    pub rows: Vec<HotRow>,
+    /// The cells `x` of row `y` that stand for a key.
+    pub keys: Vec<(i32, Range<i32>, KeyInput)>,
+    /// The list goes on above, and below, what is drawn.
+    pub hidden: [bool; 2],
+    /// The list has pages and no cursor: the wheel turns them.
+    pub pages: bool,
+    /// The next key is awaited as itself (Controls): only the right button presses one.
+    pub deaf: bool,
+}
+
+impl Hot {
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    /// Notes the row at `y`, chosen by the key named `key`.
+    pub fn row(&mut self, x: Range<i32>, y: i32, key: Option<&str>, selected: bool) {
+        self.rows.push(HotRow {
+            x,
+            y: y..y + 1,
+            key: key.and_then(key_named),
+            selected,
+        });
+    }
+
+    /// The row noted last is `h` lines tall.
+    pub fn tall(&mut self, h: i32) {
+        if let Some(row) = self.rows.last_mut() {
+            row.y.end = row.y.start + h;
+        }
+    }
+
+    /// The row noted last cannot be selected now.
+    pub fn not_a_row(&mut self) {
+        self.rows.pop();
+    }
+
+    /// Notes that the cells `x` of row `y` stand for the key named `key`.
+    pub fn key(&mut self, x: Range<i32>, y: i32, key: &str) {
+        self.keys.extend(key_named(key).map(|key| (y, x, key)));
+    }
+
+    /// Notes the keys the hint line `text`, drawn at `(x, y)`, names.
+    pub fn hints(&mut self, x: i32, y: i32, text: &str) {
+        let keys = hints(text).into_iter();
+        self.keys
+            .extend(keys.map(|(cells, key)| (y, x + cells.start..x + cells.end, key)));
+    }
+
+    fn row_at(&self, at: IVec2) -> Option<usize> {
+        (self.rows.iter()).position(|row| row.x.contains(&at.x) && row.y.contains(&at.y))
+    }
+
+    fn key_at(&self, at: IVec2) -> Option<&KeyInput> {
+        (self.keys.iter())
+            .find(|(y, x, _)| *y == at.y && x.contains(&at.x))
+            .map(|(.., key)| key)
+    }
+
+    /// The presses that take the selection to row `to`; none where nothing is selected.
+    fn steps(&self, to: usize) -> Vec<KeyInput> {
+        let Some(from) = self.rows.iter().position(|row| row.selected) else {
+            return Vec::new();
+        };
+        let name = if to > from { fixed::DOWN } else { fixed::UP };
+        (key_named(name).into_iter().cycle())
+            .take(to.abs_diff(from))
+            .collect()
+    }
+
+    /// The presses of `lines` turns of the wheel, up when positive.
+    fn turned(&self, lines: i32) -> Vec<KeyInput> {
+        let (up, mut n) = (lines > 0, lines.unsigned_abs() as usize);
+        if self.pages {
+            // Whatever the wheel's step, one page a frame.
+            let name = match up {
+                true => fixed::PREV_LIST_PAGE,
+                false => fixed::NEXT_LIST_PAGE,
+            };
+            return key_named(name).into_iter().collect();
+        }
+        if let Some(from) = self.rows.iter().position(|row| row.selected) {
+            // ↑ and ↓ wrap at a list's ends; the wheel stops there.
+            let left = if up { from } else { self.rows.len() - 1 - from };
+            n = n.min(left + usize::from(self.hidden[usize::from(!up)]));
+        }
+        let name = if up { fixed::UP } else { fixed::DOWN };
+        key_named(name).into_iter().cycle().take(n).collect()
+    }
+}
+
+/// The mouse as the host last told it, and what it did this frame.
+#[derive(Debug, Default)]
+pub struct Pointer {
+    /// Where it is, in framebuffer pixels: nowhere until it has moved.
+    at: Option<Vec2>,
+    /// The cell it was last seen to come to.
+    cell: Option<IVec2>,
+    moved: bool,
+    /// The first button that went down this frame, and where.
+    pressed: Option<(PointerButton, Vec2)>,
+    /// Lines the wheel turned that have made no press yet, up positive.
+    wheel: f32,
+}
+
+impl Pointer {
+    /// Takes an event of the frame, in order. `cell` is a cell's height in pixels.
+    pub fn read(&mut self, event: &InputEvent, cell: u32) {
+        match *event {
+            InputEvent::PointerMoved(at) => {
+                self.at = Some(at.into());
+                self.moved = true;
+            }
+            InputEvent::PointerPressed(button) => {
+                self.pressed = self.pressed.or(self.at.map(|at| (button, at)));
+            }
+            InputEvent::Wheel(WheelDelta::Lines(lines)) => self.wheel += lines,
+            InputEvent::Wheel(WheelDelta::Pixels(px)) => self.wheel += px / cell.max(1) as f32,
+            _ => {}
+        }
+    }
+
+    /// The presses the frame's mouse comes to on what is drawn (`hot`), laid out by `layout`.
+    /// Without a `screen` open there is no list to move in: only a click on a key, and Esc. A
+    /// modifier held would make other keys of them: the mouse does nothing then.
+    pub fn presses(
+        &mut self,
+        layout: &ConsoleLayout,
+        hot: &Hot,
+        held: &Held,
+        screen: bool,
+    ) -> Vec<KeyInput> {
+        let moved = std::mem::take(&mut self.moved);
+        let pressed = self.pressed.take();
+        let lines = self.wheel.trunc();
+        self.wheel -= lines;
+        let at = pressed.map(|(_, at)| at).or(self.at);
+        let Some(cell) = at.map(|at| layout.cell_at(at)) else {
+            return Vec::new();
+        };
+        let was = self.cell.replace(cell);
+        let moved = moved && was.is_some_and(|was| was != cell);
+        if Mods::held(held) != Mods::NONE {
+            return Vec::new();
+        }
+        if matches!(pressed, Some((PointerButton::Secondary, _))) {
+            return key_named("Esc").into_iter().collect();
+        }
+        if hot.deaf {
+            return Vec::new();
+        }
+        if pressed.is_some()
+            && let Some(key) = hot.key_at(cell)
+        {
+            return vec![key.clone()];
+        }
+        if !screen {
+            return Vec::new();
+        }
+        if let Some(row) = hot.row_at(cell).filter(|_| moved || pressed.is_some()) {
+            let key = hot.rows[row].key.clone().filter(|_| pressed.is_some());
+            return hot.steps(row).into_iter().chain(key).collect();
+        }
+        match lines as i32 {
+            0 => Vec::new(),
+            lines => hot.turned(lines),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The keys hint lines name, with the words a click on each may land on.
+    #[test]
+    fn a_hint_line_names_its_keys() {
+        for (line, keys) in [
+            (
+                "↑↓ choose   Enter next   Esc back",
+                "↑:↑ ↓:↓ Enter:Enter_next Escape:Esc_back",
+            ),
+            // The named key, not the letter before it: that is a row's, or the screen's own.
+            (
+                "a or Enter use   > < page   C or Esc close",
+                "Enter:a_or_Enter_use >:> <:< Escape:C_or_Esc_close",
+            ),
+            (
+                "a-c mark   , all   D drop   - none",
+                ",:,_all D:D_drop -:-_none",
+            ),
+            ("↑/↓ choose  Enter select", "↑:↑ ↓:↓ Enter:Enter_select"),
+            // Held with Shift, or no key at all: nothing to click.
+            (
+                "Enter/Space on/off   Shift+↑↓ order   1–5 page   Level 3 next",
+                "Enter:Enter/Space_on/off",
+            ),
+        ] {
+            let chars: Vec<char> = line.chars().collect();
+            let mut found = hints(line);
+            found.sort_by_key(|(cells, _)| cells.start);
+            let shown: Vec<String> = (found.into_iter())
+                .map(|(cells, key)| {
+                    let words: String = chars[cells.start as usize..cells.end as usize]
+                        .iter()
+                        .collect();
+                    let key = match key.logical_key {
+                        Key::Character(ch) => ch,
+                        Key::ArrowUp => "↑".into(),
+                        Key::ArrowDown => "↓".into(),
+                        key => format!("{key:?}"),
+                    };
+                    format!("{key}:{}", words.replace(' ', "_"))
+                })
+                .collect();
+            assert_eq!(shown.join(" "), keys);
+        }
+    }
+}

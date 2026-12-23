@@ -1,4 +1,5 @@
-//! Keyboard input: bindings, input modes, and the one router of key presses.
+//! Input: bindings, input modes, and the one router of key presses. The mouse presses keys
+//! ([`mod@pointer`]).
 //!
 //! [`route_keys`] reads every key press exactly once. While a screen is open (the screen stack is
 //! not empty) the press goes to the top screen, as a [`Press`] whose menu meaning comes from the
@@ -24,6 +25,7 @@
 
 mod dev;
 mod play;
+pub mod pointer;
 mod prompts;
 
 pub use self::prompts::Ask;
@@ -32,7 +34,7 @@ use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
 use crate::client::watch::Tracked;
-use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
+use crate::frontend::{ButtonState, InputEvent, KeyCode, KeyInput};
 use crate::game::{Game, PlayerAction};
 use crate::save::SaveCommand;
 use crate::settings::Settings;
@@ -107,6 +109,9 @@ impl Held {
                 InputEvent::Key(key) => self.0.retain(|held| *held != key.key_code),
                 InputEvent::FocusLost => lost = true,
                 InputEvent::Resized { .. }
+                | InputEvent::PointerMoved(_)
+                | InputEvent::PointerPressed(_)
+                | InputEvent::Wheel(_)
                 | InputEvent::SurfaceLost
                 | InputEvent::CloseRequested
                 | InputEvent::AudioOpened { .. }
@@ -648,30 +653,9 @@ pub(crate) fn press_keys_at_startup(args: &Args, presses: &mut FrameInput) {
     let Some(keys) = &args.keys else {
         return;
     };
-    for key in &keys.0 {
-        let (key_code, logical_key) = match key.as_str() {
-            "Enter" => (KeyCode::Enter, Key::Enter),
-            "Esc" => (KeyCode::Escape, Key::Escape),
-            "Tab" => (KeyCode::Tab, Key::Tab),
-            "Up" => (KeyCode::ArrowUp, Key::ArrowUp),
-            "Down" => (KeyCode::ArrowDown, Key::ArrowDown),
-            "Left" => (KeyCode::ArrowLeft, Key::ArrowLeft),
-            "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
-            ch => (KeyCode::Unidentified, Key::Character(ch.into())),
-        };
-        // A character key types itself, as a keyboard's would (text fields read the text).
-        let text = match &logical_key {
-            Key::Character(ch) => Some(ch.clone()),
-            _ => None,
-        };
-        presses.0.push(KeyInput {
-            key_code,
-            logical_key,
-            state: ButtonState::Pressed,
-            text,
-            repeat: false,
-        });
-    }
+    presses
+        .0
+        .extend(keys.0.iter().filter_map(|key| pointer::key_named(key)));
 }
 
 /// The command a key press stands for in input mode `mode`: `--more--`'s keys and aiming's
@@ -708,6 +692,7 @@ pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_simulation::heal::OwnA
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::Key;
     use ascmearc_simulation::Rest;
 
     fn ailment(ally: Option<Dir>) -> ascmearc_simulation::heal::OwnAilment {

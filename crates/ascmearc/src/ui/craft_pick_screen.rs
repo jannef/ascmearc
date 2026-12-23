@@ -406,8 +406,11 @@ impl CraftPickScreen {
         let on_none = self.on_none[self.step];
         if step.optional && panel.fits(y) {
             let color = if on_none { ACCENT } else { TEXT };
-            if on_none {
-                console.print(x, y, ">", ACCENT);
+            panel.mark(console, (x, y), on_none, Some("-"));
+            // From a later page ↑ and ↓ do not go through this row: `-` alone does.
+            if self.list().page().start > 0 {
+                console.hot.not_a_row();
+                console.hot.key(x..x + panel.inner_w(), y, "-");
             }
             console.print_in(x + 2, y, &ui(T::NONE_ROW), color, panel.inner_w() - 2);
             y += 1;

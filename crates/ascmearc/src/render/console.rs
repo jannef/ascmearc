@@ -5,6 +5,7 @@
 //! through. Each cell can also carry in-cell animation data and effects (glow, the depth blur)
 //! for the grid shader.
 
+use crate::input::pointer::Hot;
 use ascmearc_simulation::color::Rgb;
 use glam::IVec2;
 
@@ -107,6 +108,8 @@ pub struct Console {
     hidden: Vec<usize>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
+    /// What answers to the mouse, noted since the last clear.
+    pub hot: Hot,
     /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
     pub dirty: bool,
 }
@@ -168,6 +171,7 @@ impl Console {
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
             self.ground = vec![[0; 12]; (cols * rows) as usize];
+            self.hot.clear();
             self.dirty = true;
         }
     }
@@ -184,6 +188,7 @@ impl Console {
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
+        self.hot.clear();
         self.dirty = true;
     }
 

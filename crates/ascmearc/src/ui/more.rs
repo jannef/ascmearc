@@ -27,7 +27,7 @@ use super::text::{more as T, ui};
 use super::{ACCENT, MESSAGE_ROWS, TEXT, TEXT_DIM, message_text};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
-use crate::input::{Bindings, InputMode};
+use crate::input::{Bindings, InputMode, KeyCommand};
 use crate::render::console::Console;
 use std::collections::VecDeque;
 
@@ -199,6 +199,10 @@ pub(super) fn draw(console: &mut Console, game: &Game, mode: InputMode, bindings
         if let Some(last) = lines.last() {
             let x = 1 + last.chars().count() as i32 + 1;
             console.print(x, lines.len() as i32 - 1, &more(), ACCENT);
+        }
+        if let Some(key) = bindings.key_name(KeyCommand::MoreNext) {
+            let cells = 0..console.cols() as i32;
+            (0..MESSAGE_ROWS).for_each(|y| console.hot.key(cells.clone(), y, &key));
         }
         return;
     }

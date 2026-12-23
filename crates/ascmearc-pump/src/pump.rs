@@ -60,8 +60,13 @@ impl Pump {
         self.pending.push(InputEvent::Key(key));
     }
 
-    /// Another happening for the client: the sound's news (`AudioOpened`, `AudioClosed`).
+    /// Another happening for the client: the mouse's, the sound's news. Of the places the
+    /// pointer passes between two frames only the last is told.
     pub fn event(&mut self, event: InputEvent) {
+        let moved = |event: &InputEvent| matches!(event, InputEvent::PointerMoved(_));
+        if moved(&event) && self.pending.last().is_some_and(moved) {
+            self.pending.pop();
+        }
         self.pending.push(event);
     }
 
