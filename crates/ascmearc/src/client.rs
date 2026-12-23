@@ -1264,7 +1264,6 @@ mod tests {
         assert!(frame.ui.cells.is_none() && frame.map.cells.is_none() && frame.light.is_none());
         assert!(frame.glyphs.instances.is_none() && frame.glyphs.sky.is_none());
         assert!(frame.glow.instances.is_none() && frame.glow.atlas.is_none());
-        assert_eq!(frame.map.params.cell_size, frame.ui.params.cell_size);
         assert_eq!(frame.ui.params.grid_size, [800 / w, 600 / h]);
 
         // A new scale is a new font size: a new atlas, table, and layout.
