@@ -296,7 +296,7 @@ pub struct VisualLight {
     /// Size in cells.
     size: UVec2,
     /// Row-major: the steady light of each cell (the snapshot's, with darkvision's glow and
-    /// saturation), [`CellLight::DARK`] where not [`LIT`]. What [`VisualLight::sample`] reads.
+    /// saturation), [`CellLight::DARK`] where not [`LIT`].
     cells: Vec<CellLight>,
     flags: Vec<u8>,
     /// Each cell's field light (0 where not [`LIT`]).

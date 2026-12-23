@@ -1,8 +1,8 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! A colour under the map's light on the CPU: the one shading the client (the death scene's
-//! sheet, `FreeGlyph::resolved`) and the terminal host (`crates/ascmearc-tui`) both use, kept
+//! A colour under the map's light on the CPU: the terminal host's shading
+//! (`crates/ascmearc-tui`), and the cell's light and the numbers the client shares with it, kept
 //! out of the engine's seam (docs/design/tui-client.md §4). Mirrored on the GPU in
 //! `lighting.wgsl`: change both together.
 
