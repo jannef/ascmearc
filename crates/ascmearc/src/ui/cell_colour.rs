@@ -28,8 +28,17 @@ pub(super) fn bg(
     ground: Option<TerrainId>,
     wall: Option<TerrainId>,
 ) -> Rgb {
-    let shown = wall.or(content.terrain(terrain).ground.and(ground));
-    content.terrain(shown.unwrap_or(terrain)).bg
+    content.terrain(shown(content, terrain, ground, wall)).bg
+}
+
+/// The terrain whose background a cell shows ([`bg`]).
+pub(super) fn shown(
+    content: &Content,
+    terrain: TerrainId,
+    ground: Option<TerrainId>,
+    wall: Option<TerrainId>,
+) -> TerrainId {
+    (wall.or(content.terrain(terrain).ground.and(ground))).unwrap_or(terrain)
 }
 
 /// The colour of plant `t` of `year` whose prototype's leaves are at `leaf`
