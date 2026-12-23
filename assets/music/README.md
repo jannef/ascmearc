@@ -305,8 +305,8 @@ the file's header.
 **Conventions,** besides the *Vorspiel*'s:
 
 - Oboes, clarinets and bassoons in threes are three voices, one a player.
-- Each timpanist is two voices: strokes, and the rolls (`!trill!`).
-- Tremolos, the violins' trills, and the rolls of triangle and drum are written out.
+- Each timpanist is two voices, strokes and rolls. Rolls are `!trill!`, triangle's and drum's too.
+- Tremolos and the trills of winds and strings are written out.
 
 **Performance.** `goetterdaemmerung_funeral_march.toml`: struck timpani, cymbals, triangle and tenor
 drum on patches of their own; looped whole with 3 s of rest; no cue yet.

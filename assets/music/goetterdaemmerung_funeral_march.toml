@@ -11,20 +11,20 @@
 #
 # THE TIMPANI: each player has two voices, the strokes on `timpani` and the rolls on
 # `timpani_roll`, held as one note as wagner_death.toml's are. Triangle, cymbals and tenor drum have
-# one pitch each, the patch's root. Triangle's and drum's rolls are strokes, written out.
+# one pitch each, the patch's root. A long note of triangle or drum is a roll (their patches), a short one a stroke.
 #
 # THE PERFORMANCE NOTES of the score's header, each read here:
 #    4  CB and others  "pizz.": a voice has one patch for the whole piece, so the plucked notes are the
 #                      section's bow, short ([[expression]] below). It lasts to the voice's next
 #                      dynamic, which stands where the bow comes back
 #   15  all            "Zurueckhaltend": the tempo ramp into 16, "Feierlich"
-#   57  horns          "verdoppelt": the [[lane]] below, 3 dB, to 64
+#   57  horns          "verdoppelt": the first [[lane]] below, to 64
 #   71  horns          "gestopft": 4 dB softer ([[expression]]); there is no stopped patch
-#   73  BTr            "gut betont": 3 dB louder ([[expression]])
+#   73  BTr            "gut betont": 6 dB louder ([[expression]])
 #   75  all            "Noch etwas zurueckhaltend": the second ramp
 
 [score.piece]
-gain = -8.0           # the whole orchestra at ff: brought to about -22 LUFS, as the other pieces are
+gain = -9.8           # the whole orchestra at ff: brought to about -22 LUFS, as the other pieces are
 
 [score.ornament]
 trill = { step = 1, from = "main" }
@@ -127,16 +127,66 @@ gain = -4.0
 word = "gut betont"
 at = "73"
 voices = ["BTr"]
-gain = 3.0
+gain = 6.0
 
-[[score.lane]]          # "verdoppelt"
+[[score.lane]]          # "verdoppelt"; and the theme's trumpets and horns stand over the whole orchestra
 voices = ["HrA", "HrB"]
 param = "gain"
 points = [
   { at = "56:4", value = 0.0 },
-  { at = "57", value = 3.0 },
-  { at = "63:4", value = 3.0 },
+  { at = "57", value = 5.0 },
+  { at = "63:4", value = 5.0 },
   { at = "64", value = 0.0 },
+]
+
+[[score.lane]]          # the sword in 41 to 44, and the themes of 26 and 54
+voices = ["TrA"]
+param = "gain"
+points = [
+  { at = "26", value = 2.0 },
+  { at = "30:4", value = 2.0 },
+  { at = "31", value = 7.0 },
+  { at = "44:4", value = 7.0 },
+  { at = "45", value = 0.0 },
+  { at = "53:3", value = 0.0 },
+  { at = "54", value = 3.0 },
+  { at = "62:4", value = 3.0 },
+  { at = "63", value = 0.0 },
+]
+
+[[score.lane]]          # the solos ("ausdrucksvoll")
+voices = ["EH", "ClA"]
+param = "gain"
+points = [
+  { at = "30", value = 0.0 },
+  { at = "30:2", value = 6.0 },
+  { at = "35:4", value = 6.0 },
+  { at = "37", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "64:2", value = 8.0 },
+  { at = "71:3", value = 8.0 },
+  { at = "72", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["ObA"]
+param = "gain"
+points = [
+  { at = "31", value = 0.0 },
+  { at = "32", value = 6.0 },
+  { at = "35:4", value = 6.0 },
+  { at = "37", value = 0.0 },
+]
+
+[[score.lane]]          # the death rhythm, soft and alone or nearly
+voices = ["Pk", "PkB"]
+param = "gain"
+points = [
+  { at = "1", value = 6.0 },
+  { at = "15", value = 6.0 },
+  { at = "16", value = 0.0 },
+  { at = "64", value = 0.0 },
+  { at = "67", value = 5.0 },
 ]
 
 [[score.voice]]
@@ -202,7 +252,7 @@ gm = 71
 [[score.voice]]
 id = "BCl"
 pan = -0.24
-gain = -3.0
+gain = -6.0
 gm = 71
 
 [[score.voice]]
@@ -232,19 +282,19 @@ gm = 60
 [[score.voice]]
 id = "FagA"
 pan = 0.12
-gain = -4.0
+gain = -5.0
 gm = 70
 
 [[score.voice]]
 id = "FagB"
 pan = 0.16
-gain = -4.0
+gain = -5.0
 gm = 70
 
 [[score.voice]]
 id = "FagC"
 pan = 0.2
-gain = -4.0
+gain = -5.0
 gm = 70
 
 [[score.voice]]
@@ -268,7 +318,7 @@ gm = 58
 [[score.voice]]
 id = "TrA"
 pan = 0.18
-gain = -3.0
+gain = -1.0
 gm = 56
 
 [[score.voice]]
@@ -286,7 +336,7 @@ gm = 56
 [[score.voice]]
 id = "BTr"
 pan = 0.36
-gain = -3.0
+gain = -1.0
 gm = 56
 
 [[score.voice]]
@@ -375,33 +425,34 @@ gm = 9
 
 [[score.voice]]
 id = "Vl1"
-players = 8
+players = 6
 pan = -0.65
 gain = 1.0
 gm = 40
 
 [[score.voice]]
 id = "Vl2"
-players = 8
+players = 6
 pan = -0.35
 gm = 40
 
 [[score.voice]]
 id = "Br"
-players = 4
+players = 3
 pan = 0.2
 gm = 41
 
 [[score.voice]]
 id = "Vc"
-players = 6
+players = 4
 pan = 0.42
 gm = 42
 
 [[score.voice]]
 id = "CB"
-players = 8
+players = 4
 pan = 0.65
+gain = -3.0
 gm = 43
 
 [play]
@@ -521,19 +572,19 @@ patch = "contrabass_trombone"
 
 [[play.voice]]
 id = "Hrf1R"
-patch = "harp"
+patch = "harp_damped"
 
 [[play.voice]]
 id = "Hrf1L"
-patch = "harp"
+patch = "harp_damped"
 
 [[play.voice]]
 id = "Hrf2R"
-patch = "harp"
+patch = "harp_damped"
 
 [[play.voice]]
 id = "Hrf2L"
-patch = "harp"
+patch = "harp_damped"
 
 [[play.voice]]
 id = "Pk"

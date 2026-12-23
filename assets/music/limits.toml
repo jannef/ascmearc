@@ -4,7 +4,7 @@
 # mistake cannot ask for gigabytes. Each is 1 or more.
 #
 # `voices` is the rule of design §9.4: the shipped pieces' highest peak with their patches (the
-# death music's 94, its closing chord under the tails of bar 21; the Vorspiel's is 63), plus a
+# funeral march's 96, the great chords of 46 and 47; the death music's is 94), plus a
 # quarter, rounded up to a multiple of 4. `cargo xtask music --check` prints the peaks and fails
 # when this leaves less headroom than that.
 
