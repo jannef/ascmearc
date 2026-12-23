@@ -72,7 +72,7 @@ pub(in crate::world) fn place_lost(state: &mut WorldState, content: &Content, id
         return;
     }
     // Its level as made: itself, or the surface where it is stamped.
-    let Some((on, by)) = super::surface::level_at(state, content, id) else {
+    let Some((on, lies)) = super::surface::level_at(state, content, id) else {
         return;
     };
     let Some(level) = state.levels.get_mut(&on) else {
@@ -85,7 +85,7 @@ pub(in crate::world) fn place_lost(state: &mut WorldState, content: &Content, id
     };
     let Some(at) = named(&level.places).or_else(|| {
         let at = content.level(id).and_then(|l| named(&l.places))?;
-        Some(Pos::new(by.x + at.x, by.y + at.y))
+        Some(lies.cell(at))
     }) else {
         return;
     };

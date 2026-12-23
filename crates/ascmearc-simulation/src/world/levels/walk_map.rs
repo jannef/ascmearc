@@ -31,7 +31,7 @@
 
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, SURFACE};
+use crate::content::{Content, Placement, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::lang::{Arg, Msg};
@@ -100,20 +100,19 @@ impl World {
     }
 
     /// Where the way up from level `from` comes out in hand-made level `to`, stamped in the world
-    /// level `on` with its top-left cell at `by`: on its stairs that lead down to `from`, else at
+    /// level `on` as `lies` says: on its stairs that lead down to `from`, else at
     /// the level's player start; `None` (the travel's own rule) if neither is there.
     pub(super) fn placed_arrival(
         &self,
         to: &str,
         from: &str,
-        (on, by): (&str, Pos),
+        (on, lies): (&str, &Placement),
     ) -> Option<Pos> {
         let world = self.state.levels.get(on)?;
         let back = (world.stairs())
             .find(|s| s.to.as_deref() == Some(from))
             .map(|s| s.pos);
-        let start =
-            (self.content.level(to)?.player_start).map(|p| Pos::new(by.x + p.x, by.y + p.y));
+        let start = (self.content.level(to)?.player_start).map(|p| lies.cell(p));
         back.or(start)
     }
 

@@ -5,7 +5,8 @@
 //! shows, in every way (as a secret door is the wall it looks like). Revealing it turns the cell into its entrance, links the entrance to the
 //! level it leads to, and marks it on the player's map (their memory of the overworld), wherever
 //! they are. Climbing out through one reveals it too ([`World::reveal_way_out`], called by
-//! `world/levels/travel.rs::take_stairs`). `world/people/quest.rs` reveals at a quest's stage ([`crate::content::RevealWhen`]); the
+//! `world/levels/travel.rs::take_stairs`), and so does coming to the place it leads to in the world
+//! ([`World::reveal_way_into`], from `place.rs`). `world/people/quest.rs` reveals at a quest's stage ([`crate::content::RevealWhen`]); the
 //! dev action `reveal:ID` ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only
 //! the dispatch line.
 
@@ -50,11 +51,17 @@ impl World {
     /// to `from` and is still hidden is revealed, so they arrive on it. Returns its name.
     pub(super) fn reveal_way_out(&mut self, from: &str, to: &str) -> Option<Arg> {
         let overworld = self.content.overworld_of(&self.state.campaign)?;
-        if overworld.id != to {
-            return None;
-        }
+        (overworld.id == to).then(|| self.reveal_way_into(from))?
+    }
+
+    /// Reveals the hidden location of the overworld that leads to place `place`, or to the first
+    /// floor of its branch: the player is there. Returns its name; `None` if it has none hidden.
+    pub(super) fn reveal_way_into(&mut self, place: &str) -> Option<Arg> {
+        let overworld = self.content.overworld_of(&self.state.campaign)?;
+        let first = (self.content.branch_level(place)).map(|(def, _)| def.level_id(1));
+        let first = first.as_deref().unwrap_or(place);
         let location = (overworld.hidden.values())
-            .find(|h| h.to.as_deref() == Some(from) && !self.state.revealed.contains(&h.id))?;
+            .find(|h| h.to.as_deref() == Some(first) && !self.state.revealed.contains(&h.id))?;
         let id = location.id.clone();
         let name = Arg::from(place_word::hidden(&overworld.id, &id));
         self.reveal_location(&id).then_some(name)

@@ -153,7 +153,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         return;
     };
     // Its town's level, made: itself, or stamped in its chunk of the surface.
-    let Some((on, by)) = crate::world::levels::surface::level_at(state, content, &servant.level)
+    let Some((on, lies)) = crate::world::levels::surface::level_at(state, content, &servant.level)
     else {
         return;
     };
@@ -162,7 +162,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         faction: None,
         alignment: None,
         npc: Some(npc),
-        pos: Pos::new(by.x + servant.at[0], by.y + servant.at[1]),
+        pos: lies.cell(Pos::new(servant.at[0], servant.at[1])),
         route: Vec::new(),
         carry: Vec::new(),
         equipment: Equipment::default(),
