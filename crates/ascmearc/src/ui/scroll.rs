@@ -1,7 +1,7 @@
 //! The scroll of a page longer than its console: the rows above its window, the presses that
 //! move it, and the arrows that mark hidden rows. A page without a cursor scrolls by a row (↑↓);
 //! one whose ↑↓ choose a row turns by a window (the list page keys) and calls [`Scroll::show`],
-//! or has no keys of its own to scroll and follows its cursor ([`Scroll::showing`]).
+//! or has no keys of its own to scroll and follows its cursor ([`Scroll::follow`]).
 
 use super::TEXT_DIM;
 use super::menu::{HINTS, Nav};
@@ -35,12 +35,16 @@ impl Scroll {
         }
     }
 
-    /// A list of `len` rows in a window of `room` (at least one), scrolled from its top no
-    /// further than it takes to show `row`.
-    pub fn showing(row: usize, room: i32, len: usize) -> Self {
-        let scroll = Self::at((row as i32 + 1 - room.max(1)).max(0));
-        scroll.fit(room.max(1), len as i32);
-        scroll
+    /// Fits a list of `len` lines in a window of `room` (at least one), and moves it no further
+    /// than it takes to show the chosen line `at`: a row picked where it shows stays under the
+    /// pointer. Scrolled up to, it brings the lines over it that are no `row` (its headings).
+    pub fn follow(&self, at: usize, room: i32, len: usize, row: impl Fn(usize) -> bool) {
+        self.fit(room.max(1), len as i32);
+        if (at as i32) < self.first() {
+            let above = (0..at).rev().take_while(|&i| !row(i)).count();
+            self.show((at - above) as i32);
+        }
+        self.show(at as i32);
     }
 
     /// Fits a page of `len` rows in a window of `room`.
@@ -113,10 +117,12 @@ impl Scroll {
 
     /// Marks rows hidden above with an arrow at `(x, above)`, and below at `(x, below)`.
     pub fn arrows(&self, console: &mut Console, x: i32, above: i32, below: i32) {
-        if self.first() > 0 {
+        let hidden = [self.first() > 0, self.first() < self.most()];
+        console.hot.hidden = hidden;
+        if hidden[0] {
             console.print(x, above, "↑", TEXT_DIM);
         }
-        if self.first() < self.most() {
+        if hidden[1] {
             console.print(x, below, "↓", TEXT_DIM);
         }
     }

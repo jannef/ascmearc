@@ -307,6 +307,7 @@ impl GraveyardScreen {
         panel.glaze(console);
         let x = panel.inner_x();
         let right = x + panel.inner_w();
+        console.hot.pages = pages.len() > 1;
         if pages.len() > 1 {
             let args = [
                 ("page", Arg::Number(page as i64 + 1)),

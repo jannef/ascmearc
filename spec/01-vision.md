@@ -27,7 +27,6 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 These are deliberately not in the game, and are not to be built without a decision:
 
-- Mouse input (hover-to-inspect would come first).
 - Infravision.
 - Measuring the frame budget on a real integrated GPU.
 
