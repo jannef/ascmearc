@@ -222,7 +222,7 @@ fn the_funeral_march_begins_with_the_death_rhythm_and_its_brass_agrees_on_the_th
     };
     let sixteenth = |n: i64| Time::new(n, 16).expect("a time");
     let rhythm = [0, 1, 7, 8].map(|n| (sixteenth(n), 49));
-    assert_eq!(line("Pk", 1, 1), rhythm);
+    assert_eq!(line("PkB", 1, 1), rhythm);
     let first_bar = s.notes.iter().filter(|n| n.onset < Time::whole(1));
     assert_eq!(first_bar.count(), 4);
 
@@ -237,7 +237,7 @@ fn the_funeral_march_begins_with_the_death_rhythm_and_its_brass_agrees_on_the_th
     assert_eq!(horns, octaves);
 
     let sword: Vec<i64> = line("TrA", 41, 43).iter().map(|n| n.1).collect();
-    assert_eq!(sword, [67, 72, 67, 76, 79, 72, 76, 72, 72, 80]);
+    assert_eq!(sword, [67, 72, 60, 64, 67, 72, 76, 72, 72]);
 
     let theme = line("TrA", 57, 57);
     assert_eq!(theme.len(), 6);
