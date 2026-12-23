@@ -10,8 +10,8 @@ use crate::chest::{ChestLook, ChestState};
 use crate::combat::Strike;
 use crate::dump::{self, Layer};
 use crate::test_support::{
-    Rolled, Scene, attacks, events, first_of, gives, hp_lost, learn, replays_and_saves, rig_blow,
-    run, scene, stand_and_look, times_said, trained,
+    Rolled, Scene, attacks, events, first_of, gives, hp_lost, known, learn, replays_and_saves,
+    rig_blow, run, scene, stand_and_look, texts, times_said, times_said_part, trained,
 };
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -126,6 +126,10 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
         below(&mut w, 3);
         let (turn, id, player) = (w.state.turn, mimic(&w), w.player_id());
         rig_blow(&mut w, (id, player), Rolled::Hit);
+        // The same blow at one who had noticed it.
+        let mut wary = w.clone();
+        known(&mut wary, id);
+        run(&mut wary, actions);
         let events = events(&mut w, actions);
         assert!(!disguised(&w), "{actions}");
         assert_eq!(times_said(&w, "The coffer lurches: it is a mimicling!"), 1);
@@ -135,7 +139,10 @@ fn a_touch_reveals_it_with_a_free_blow_and_no_time() {
             *kind == AttackKind::Melee && strike.is_some_and(Strike::is_hit)
         };
         assert!(blows.len() == 1 && hits(&blows[0]), "{actions}: {blows:?}");
-        assert!(hp_lost(&w, player) > 0, "{actions}");
+        let lost = [&wary, &w].map(|w| hp_lost(w, player));
+        assert!(0 < lost[0] && lost[0] < lost[1], "a sneak attack: {lost:?}");
+        assert!(times_said_part(&w, "The mimicling") > 0, "{:?}", texts(&w));
+        assert_eq!(times_said_part(&w, "Something"), 0, "{:?}", texts(&w));
         // Revealed, it is a creature: the next step into it is an attack.
         assert!(w.perception().actor_at(MIMIC).is_some(), "{actions}");
     }

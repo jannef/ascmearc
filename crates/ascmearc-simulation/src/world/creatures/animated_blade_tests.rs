@@ -60,6 +60,7 @@ fn a_blade_wields_a_melee_weapon_of_its_level_with_a_rank() {
     let content = w.content();
     let main = content.slot_id("main_hand").expect("main hand");
     let melee = content.item_class_id("melee_weapons").expect("melee");
+    let mut ranks = Vec::new();
     for (x, level) in [(2, 5u8), (4, 12), (6, 20)] {
         let blade = &w.state.actors[&actor_at(&w, x, 2)];
         assert_eq!(blade.inventory.len(), 1, "one weapon");
@@ -69,13 +70,17 @@ fn a_blade_wields_a_melee_weapon_of_its_level_with_a_rank() {
         assert_eq!(def.class, melee);
         assert!(def.level <= level && def.frequency > 0, "{}", def.id);
         let skill = def.skill.expect("a weapon skill");
-        assert!(blade.weapon_skills.value(skill) > 0, "{}", def.id);
+        ranks.push(blade.weapon_skills.value(skill));
         // Shown by its weapon: its glyph, in its material's colour.
         let view = w.perception();
         let seen = view.actor_at(Pos::new(x, 2)).expect("seen");
         assert_eq!(seen.glyph(content), def.glyph);
         assert_eq!(seen.fg(content), weapon.fg(content));
     }
+    assert!(
+        0 < ranks[0] && ranks.is_sorted_by(|a, b| a < b),
+        "by level: {ranks:?}"
+    );
 }
 
 /// The chances in percent that a piece of `creature` (a family's) is made at least magic, and
