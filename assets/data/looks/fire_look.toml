@@ -45,7 +45,7 @@
 # dabs        how many flame dabs to a burning cell, on average (at most 32): about 1.5 times the
 #             death scene's flames' at a window about 100 cells across (title.toml's [canvas])
 # dab_size    a flame dab's size against a cell (at most 2)
-# dab_glyphs  the flame dabs' glyphs (1 to 16)
+# dab_glyphs  the flame dabs' glyphs (1 to 8)
 # dab_flicker how many times a second a flame dab changes its glyph (still with flicker off)
 # cooling     how long a burnt-out place's embers glow
 # warmth      how much of the burning terrain's glyph colour the front gives off (bloom takes it)

@@ -22,20 +22,22 @@
 //!   only what lies between. The fire's light and its embers' particles follow the game at once.
 //! - **The looks** are the data's colours: each burning terrain's background (the paint) and
 //!   glyph colour (the heat), the fire damage type's char (the scorching and the soot). The
-//!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`), read
-//!   from the same field and clock ([`Fire::flaming`], [`Fire::texel`], [`Fire::now`]).
+//!   flames are glyph dabs over the paint, in the colours of its `flames` effect.
 //!
 //! Display only, from the perception only. With `motion` off there is no
 //! field: cells change whole at the turn's end, as the game has them. With `glow` off nothing
-//! glows (the front's heat, the embers); the colours stay.
+//! glows (the front's heat, the embers, the flames); the colours stay. With `flicker` off the
+//! flames keep their glyphs and places.
 
+use super::flames;
 use super::held::{self, HeldCell};
 use crate::client::watch::Tracked;
 use crate::frontend::{BURN_LOOKS, Burn, BurnField, BurnLook, BurnParams, MAP_SPAN_MOST, MapTexel};
 use crate::game::Game;
-use crate::looks::FireLook;
+use crate::looks::{FireLook, Looks};
 use crate::render::grid::MapGrid;
-use crate::render::particles::linear;
+use crate::render::particles::{gradient, linear};
+use crate::render::post::emissive;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Palette, Role};
 use ascmearc_simulation::content::{Content, TerrainId};
@@ -89,19 +91,6 @@ impl Entry {
     fn release(&self) -> f64 {
         (self.out - self.before_out).max(self.hold())
     }
-}
-
-/// A burning cell of the field (`Fire::flaming`): where, what it burns as, and its moments
-/// (game seconds): it catches, holds (has caught all over), is released (shows what the fire
-/// leaves), and burns out.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Flaming {
-    pub(super) p: Pos,
-    pub(super) burning: TerrainId,
-    pub(super) catch: f64,
-    pub(super) out: f64,
-    pub(super) hold: f64,
-    pub(super) release: f64,
 }
 
 /// The display clock (game seconds): from `from` to `to` over `catch_up` real seconds from
@@ -241,45 +230,6 @@ impl Fire {
     /// each is drawn as.
     pub(super) fn shown(&self) -> &[(Pos, TerrainId)] {
         &self.shown
-    }
-
-    /// The shown time this frame (game seconds).
-    pub(super) fn now(&self) -> f64 {
-        self.d
-    }
-
-    /// Sets the shown time, as the clock would.
-    #[cfg(test)]
-    pub(super) fn set_now(&mut self, d: f64) {
-        self.d = d;
-    }
-
-    /// The burning cells of the field (burnt out and cooling too), for their flames' dabs.
-    pub(super) fn flaming(&self) -> impl Iterator<Item = Flaming> + '_ {
-        self.cells.iter().filter_map(|(&p, e)| match e.kind {
-            Kind::Burning { burning, .. } => Some(Flaming {
-                p,
-                burning,
-                catch: e.catch,
-                out: e.out,
-                hold: e.hold(),
-                release: e.release(),
-            }),
-            _ => None,
-        })
-    }
-
-    /// What the mask's texel at `p` holds: when it catches and burns out, and whether it is
-    /// fire (a burning cell or its next), not soot or a cell beside the fire (which hold
-    /// moments later than the fire's beside them, so the fire never leaks into them).
-    pub(super) fn texel(&self, p: Pos) -> (f64, f64, bool) {
-        match self.cells.get(&p) {
-            Some(e) => (e.catch, e.out, e.kind != Kind::Soot),
-            None => {
-                let (catch, out) = self.beside.get(&p).copied().unwrap_or((self.g, self.g));
-                (catch, out, false)
-            }
-        }
     }
 
     /// Whether a cell in sight shows its standing flames (`flames.rs`): not one whose effect
@@ -529,11 +479,12 @@ impl Fire {
     pub(super) fn place(
         &mut self,
         grid: &MapGrid,
-        content: &Content,
-        look: &FireLook,
+        (content, looks): (&Content, &Looks),
+        slot: impl Fn(char) -> u16,
         palette: Palette,
         effects: &Effects,
     ) {
+        let look = &looks.fire;
         if !effects.motion || self.cells.is_empty() {
             self.params.on = false;
             return;
@@ -571,6 +522,10 @@ impl Fire {
             self.sent = false;
         }
         let glow = if effects.glow { 1.0 } else { 0.0 };
+        let mut dab_glyphs = [0; 4];
+        for (i, c) in look.dab_glyphs.chars().enumerate() {
+            dab_glyphs[i / 2] |= u32::from(slot(c)) << (16 * (i % 2));
+        }
         self.params = BurnParams {
             on: true,
             origin: grid.origin.to_array(),
@@ -588,18 +543,29 @@ impl Fire {
             flare: look.flare,
             warmth: look.warmth * glow,
             embers: look.embers * glow,
-            looks: self.table(content, look, palette),
+            dabs: look.dabs,
+            dab_size: look.dab_size,
+            dab_rate: if effects.flicker {
+                look.dab_flicker
+            } else {
+                0.0
+            },
+            dab_count: look.dab_glyphs.chars().count() as u32,
+            dab_glyphs,
+            looks: self.table(content, looks, palette, glow),
         };
     }
 
     /// The looks: each burning terrain's paint (its background) and heat (its glyph colour), over
-    /// the fire damage type's char, and no flame (its flames are dabs: `fire_dabs.rs`); then
-    /// soot's, on a floor and on a wall's face.
+    /// the fire damage type's char, and its flames' colours, as hot as the standing flames'
+    /// (`flames.rs`) and glowing by `glow` of theirs; then soot's, on a floor and on a wall's
+    /// face.
     fn table(
         &self,
         content: &Content,
-        look: &FireLook,
+        looks: &Looks,
         palette: Palette,
+        glow: f32,
     ) -> [BurnLook; BURN_LOOKS] {
         let rgb = |c, role| {
             let c = linear(palette.apply(c, role));
@@ -619,10 +585,18 @@ impl Fire {
             to.paint = rgb(def.bg, Role::Bg);
             to.hot = rgb(def.fg, Role::Fg);
             to.glow = def.glow;
-            // No flame painted: the flames are dabs (`fire_dabs.rs`).
+            if let Some(e) = def.flames.as_deref().and_then(|id| looks.effect(id)) {
+                to.flames = std::array::from_fn(|i| {
+                    let heat = flames::HEAT + flames::FLICKER * (1.0 - i as f32 / 1.5);
+                    let paint = |c| palette.apply(c, Role::Fg);
+                    let c = gradient(&e.colors, 1.0 - heat, paint);
+                    let c = emissive(c, e.glow * heat * glow);
+                    [c.red, c.green, c.blue, looks.fire.flame]
+                });
+            }
         }
-        table[usize::from(SOOT)].soot = look.soot;
-        table[usize::from(SOOT_WALL)].soot = look.soot_wall;
+        table[usize::from(SOOT)].soot = looks.fire.soot;
+        table[usize::from(SOOT_WALL)].soot = looks.fire.soot_wall;
         table
     }
 
