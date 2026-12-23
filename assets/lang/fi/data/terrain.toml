@@ -114,6 +114,9 @@ description = { text = "Vyötärön korkuinen sileä kivilohkare, jonka kylkeen 
 [shelves]
 description = { text = "Hyllyjä täynnä lahoavia kääröjä, notkollaan vanhan kirjoituksen painosta. Suurin osa on murentunut tomuksi; jotain voi vielä lukea.", of = "3f0fc3" }
 
+[glass_case]
+description = { text = "Lukossa. Lasi ei kestäisi potkua.", of = "efff16" }
+
 [spent_altar]
 description = { text = "Kulunut kivialttari, kylmä ja pimeä. Mikä täällä kuunteli, on lakannut.", of = "8e003e" }
 

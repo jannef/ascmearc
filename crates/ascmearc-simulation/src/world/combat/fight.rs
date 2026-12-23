@@ -1112,6 +1112,8 @@ impl World {
         let content = self.content.clone();
         self.state.note_dropped(&content, &loot);
         dropped.extend(loot);
+        // A keeper's goods are no shop's now, wherever they fall (`goods.rs`).
+        dropped.iter_mut().for_each(|s| s.set_for_sale(false));
         // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
         let glass = (!stoned).then(|| self.crystals_left(&actor)).flatten();
         // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).

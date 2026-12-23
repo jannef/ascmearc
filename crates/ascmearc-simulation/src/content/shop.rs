@@ -26,7 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU16;
+use std::num::{NonZeroU8, NonZeroU16};
 
 /// Index of a kind of shop in [`Shops::defs`]; assigned in file order (in the save fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -57,6 +57,7 @@ pub(super) struct ShopFile {
     #[serde(default)]
     staples: Vec<Ref<ObjectDef>>,
     outside: Outside,
+    places: Places,
     keeper: KeeperSpec,
     #[serde(default)]
     shop: Vec<ShopSpec>,
@@ -72,6 +73,41 @@ pub struct Outside {
     pub dealing: u8,
     /// What the Negotiation check that does it must reach.
     pub difficulty: i32,
+}
+
+/// Where a shop's goods lie by their worth (`world/people/goods.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Places {
+    /// Percent of the goods, the dearest, in the keeper's pack.
+    pub keeper: u8,
+    /// Percent of the goods, the next dearest, in glass cases.
+    pub cases: u8,
+    /// A generated shop has a case for each this many cells of floor, at most one a corner.
+    pub room: NonZeroU8,
+}
+
+/// Where a good lies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shelf {
+    Keeper,
+    Case,
+    Floor,
+}
+
+impl Places {
+    /// Where one of a shop's `goods` belongs that `dearer` of the others come before: the shares to the
+    /// nearest whole good, so the smallest shops have none with the keeper.
+    pub fn of(self, dearer: usize, goods: usize) -> Shelf {
+        let within = |percent: u8| dearer * 100 + 50 < usize::from(percent) * goods;
+        if within(self.keeper) {
+            Shelf::Keeper
+        } else if within(self.keeper.saturating_add(self.cases)) {
+            Shelf::Case
+        } else {
+            Shelf::Floor
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -230,6 +266,7 @@ pub struct Shops {
     /// Goods every shop that stocks them draws whatever its `floor`: healing, cures, identify.
     pub staples: Vec<ObjectId>,
     pub outside: Outside,
+    pub places: Places,
     pub keeper: Keeper,
     defs: Table<ShopDef>,
 }
@@ -523,6 +560,7 @@ impl super::table::Rules for Shops {
             floor: parsed.floor,
             staples,
             outside: parsed.outside,
+            places: parsed.places,
             keeper,
             defs,
         };

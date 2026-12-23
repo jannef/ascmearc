@@ -12,14 +12,21 @@ macro_rules! shop {
 
 cases! {
     // Shops, traps, death.
-    // The barter: goods picked up open it with them marked, too dear; nothing marked; the scroll,
-    // outside no trade, for a dagger; more given away than Grimbold's purse holds; in Finnish,
+    // The barter (and look mode at a glass case): walking into a glass case opens it with what is
+    // there marked, too dear; nothing marked; the scroll, outside no trade, for a dagger; more given away than Grimbold's purse holds; in Finnish,
     // part of a stack, the keeper in a mood to deal; nobody to trade with.
     barter_short: Case {
         name: "barter-short",
         scenario: "courtyard",
-        actions: concat!(shop!(), " goto:58,13"),
-        keys: Some(","),
+        actions: concat!(shop!(), " goto:61,13"),
+        keys: Some("Right"),
+        ..BASE
+    },
+    look_case: Case {
+        name: "look-glass-case",
+        scenario: "courtyard",
+        actions: concat!(shop!(), " goto:61,13"),
+        keys: Some("l Right"),
         ..BASE
     },
     barter_even: Case {

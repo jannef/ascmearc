@@ -362,6 +362,7 @@ fn a_generated_shop_has_at_least_its_least_goods() {
     let w = depths_with_a_shop();
     let shop = shop(&w);
     let def = shops(&w).get(shop.kind);
-    let goods = (w.state.current().objects.iter()).filter(|(p, _)| shop.contains(**p));
+    let pack = w.state.actors[&shop.keeper].inventory.stacks();
+    let goods = shop.goods(w.state.current(), pack);
     assert!(goods.count() >= usize::from(def.items.0));
 }

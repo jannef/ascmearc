@@ -7,6 +7,7 @@ crashes_open = "The door crashes open!"
 in_the_way = "Something is in the way."
 kick_empty = "You kick at empty space."
 # `what`: the terrain kicked ("the stone wall").
+case_shatters = "{what:The} shatters under your foot."
 kick_hurts = "Kicking {what:the} would only hurt your foot."
 locked = "The door is locked."
 nothing_to_close = "There is nothing to close there."

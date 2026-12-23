@@ -240,6 +240,7 @@ pub use magic::spell_words::{SpellRoll, reach_words, reroll_words, roll_words};
 pub use magic::zone::Zone;
 pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
+pub use people::goods::Place;
 pub use people::guild::GuildRank;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
@@ -1161,6 +1162,7 @@ impl World {
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
         world.hold_everyones_pool();
+        world.restock_shops();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered, as a load of this state remembers it.
         world.look_round();
@@ -1487,7 +1489,7 @@ impl World {
             progress: &self.state.progress,
             quests: &self.state.quests,
             patron: &self.state.patron,
-            purse: self.trader_purse(),
+            trader: self.trader_pack(),
             messages: &self.state.messages,
             lore: self.lore(),
             snapshot: &self.perception,

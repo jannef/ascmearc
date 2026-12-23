@@ -35,7 +35,7 @@ impl World {
         let named = chosen(positions, pile.len()).unwrap_or_default();
         let own = Positions::of(named.iter().filter(|&i| !for_sale(i)));
         let positions = match (own.is_empty(), named.is_empty()) {
-            (true, false) => return self.barter(true, events),
+            (true, false) => return self.barter(Some(here), events),
             (_, true) => positions,
             _ => &own,
         };

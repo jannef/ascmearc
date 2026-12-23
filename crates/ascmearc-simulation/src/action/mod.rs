@@ -874,10 +874,10 @@ pub enum Event {
     /// The player chatted with a creature, or asked it about a topic, and it answered: what it said
     /// and what the player may ask it about. One with topics opens the dialogue screen.
     Talked(Conversation),
-    /// The player opened the barter with the keeper who trades where they stand, `here` for the
-    /// goods on their own cell: the window opens.
+    /// The player opened the barter with the keeper who trades where they stand, for the goods lying
+    /// on `marked` if any: the window opens.
     Barter {
-        here: bool,
+        marked: Option<Pos>,
     },
     /// The player threw their voice to this cell (a cell they see): where it
     /// sounded.
@@ -968,7 +968,7 @@ pub enum Breach {
     Dug,
     /// Blasted open by an explosion.
     Blast,
-    /// Kicked apart (a statue).
+    /// Kicked apart (a statue, a glass case).
     Kicked,
 }
 
