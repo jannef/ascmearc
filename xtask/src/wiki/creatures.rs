@@ -15,8 +15,8 @@ use ascmearc_simulation::combat::Category;
 use ascmearc_simulation::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
     CorrodesWhat, CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Species, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId,
-    harms_an_area, price, spoken,
+    NaturalAttack, OnHit, PowerDoes, Species, Stance, Takes, TalentEffect, Trait, TraitDef,
+    TraitId, harms_an_area, price, spoken,
 };
 use ascmearc_simulation::geom::Pos;
 use ascmearc_simulation::object::format_weight;
@@ -1232,15 +1232,18 @@ pub(super) fn creature_disarmers(content: &Content) -> String {
     let mut out =
         String::from("| Creature | Chance on a hit | Difficulty to hold on |\n|---|---:|---:|\n");
     for (_, c) in listed(content) {
-        let Some(blow) = c.disarms else {
+        let Some((chance, difficulty)) = c.powers.iter().find_map(|p| match p.effect {
+            PowerDoes::Disarm { difficulty } => Some((p.chance, difficulty)),
+            _ => None,
+        }) else {
             continue;
         };
         let _ = writeln!(
             out,
             "| {} | {}% | {} |",
             link(Term::Creature, &c.id, &capital(&c.name)),
-            blow.chance,
-            blow.difficulty
+            chance,
+            difficulty
         );
     }
     out

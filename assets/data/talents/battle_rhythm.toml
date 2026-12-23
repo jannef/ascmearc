@@ -4,8 +4,8 @@ name = "Battle rhythm"
 tree = "class"
 granted = true
 description = "The fight itself keeps your breath: every blow you land in melee gives back a point of stamina, and a blow that cuts a foe down gives two."
-effects = [
-    { kind = "resource_build", resource = "stamina", on = "melee_hit", amount = 1 },
-    { kind = "resource_build", resource = "stamina", on = "melee_kill", amount = 1 },
+powers = [
+    { id = "hit", when = "wounds", how = "melee", effect = { kind = "resource", resource = "stamina", amount = 1 } },
+    { id = "kill", when = "kill", how = "melee", effect = { kind = "resource", resource = "stamina", amount = 2 } },
 ]
 systems = ["stamina", "combat", "resources"]

@@ -3,7 +3,7 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};
-use crate::content::{Power, ResourceId};
+use crate::content::{Power, PowerDef, PowerDoes, ResourceId};
 use crate::magic::scars::Scar;
 use crate::noise::SoundKind;
 use crate::object::Stack;
@@ -100,13 +100,19 @@ fn hold_stamina(w: &mut World, value: u16) -> u16 {
 
 /// Hǣrsceorp's Pain, by its data: the pool it pays into, and what a hit and a critical pay.
 fn pain() -> (ResourceId, u16, u16) {
-    match CONTENT.unique("haersceorp").expect("Hǣrsceorp").power {
-        Some(Power::Pain {
-            resource,
-            gain,
-            critical,
-        }) => (resource, gain, critical),
-        _ => panic!("Hǣrsceorp's power is Pain"),
+    match CONTENT.unique("haersceorp").expect("Hǣrsceorp").powers[..] {
+        [
+            PowerDef {
+                effect:
+                    PowerDoes::Resource {
+                        resource,
+                        amount,
+                        critical: Some(critical),
+                    },
+                ..
+            },
+        ] => (resource, amount, critical),
+        ref other => panic!("Hǣrsceorp pays into a pool: {other:?}"),
     }
 }
 

@@ -20,8 +20,8 @@ use super::status::{OnHit, OnHitSpec};
 use super::table::{Ref, Table};
 use super::unique_parley::Parley;
 use super::{
-    Build, Content, ContentError, DamageTypeDef, DamageTypeId, ItemKind, LightId, LightPreset,
-    ObjectDef, ObjectId, Rarity, ResourceDef, ResourceId, SizeDef, SlotDef, SlotId, SpellData,
+    Content, ContentError, DamageTypeDef, DamageTypeId, ItemKind, LightId, LightPreset, ObjectDef,
+    ObjectId, PowerDef, Rarity, ResourceDef, ResourceId, SizeDef, SlotDef, SlotId, SpellData,
     SpellId, StatusDef, StatusId, TerrainDef, VisionProfile, WeaponSkillDef, WeaponSkillId,
     ZoneKind,
 };
@@ -126,15 +126,6 @@ pub enum Power {
     /// moved), and the charge's steps make `noise` percent of a step's noise. Read in the Charge
     /// (`world/classes/onset.rs`).
     Onset { knockback: u8, noise: u16 },
-    /// Every blow that lands on its wearer and does damage pays into this resource of theirs
-    /// (`{ pain = "stamina", gain = 1, critical = 2 }`, Hǣrsceorp's): `gain` for a hit,
-    /// `critical` for a critical, up to the pool's maximum; nothing to one without the pool.
-    /// Read where an attack's blow lands (`world/combat/struck.rs`, `World::resolve`).
-    Pain {
-        resource: ResourceId,
-        gain: u16,
-        critical: u16,
-    },
     /// A hostile thinking creature that first becomes aware of its wearer, the player, checks
     /// its Willpower against their Presence and, failing, holds its hand: it stands neutral
     /// toward them until they or an ally strike it, steal from it, or cast at it (`{ parley =
@@ -433,10 +424,9 @@ pub struct UniqueDef {
     /// 200`: twice as fast, Swīge's; 100 without one). Read where the strain's pace is
     /// kept (`world/faith/pray.rs`).
     pub strain_decay: u16,
-    /// What its wielder's events build besides, while it is wielded: `(resource, on, amount)`
-    /// (`resource_build = { resource = "stamina", on = "melee_hit", amount = 1 }`, the Oath's),
-    /// as a talent's `resource_build` (read in `World::gain_resource`).
-    pub resource_build: Option<(ResourceId, Build, u16)>,
+    /// Its powers in its wearer's fights, in the form of the data (`powers`, `content/power.rs`),
+    /// beside its one `power` with a rule of its own.
+    pub powers: Vec<PowerDef>,
     /// The power in words, for the item description ("Its every cut poisons.").
     pub phrase: Option<String>,
     /// The item description's last line.
@@ -567,18 +557,9 @@ struct UniqueSpec {
     /// Whether its wearer counts as wearing no body armour.
     #[serde(default)]
     counts_as_unarmoured: bool,
-    /// What its wielder's events build besides (a talent's `resource_build`).
-    resource_build: Option<BuildSpec>,
+    #[serde(default)]
+    powers: Vec<super::power::PowerSpec>,
     lore: Option<String>,
-}
-
-/// A unique's `resource_build`: `{ resource = "stamina", on = "melee_hit", amount = 1 }`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BuildSpec {
-    resource: Ref<ResourceDef>,
-    on: Build,
-    amount: u16,
 }
 
 #[derive(Deserialize)]
@@ -599,11 +580,7 @@ struct PowerSpec {
     light: Option<Ref<LightPreset>>,
     /// How many times as far it shoots (2 or more).
     range: Option<u8>,
-    /// A resource a blow landing on its wearer pays into.
-    pain: Option<Ref<ResourceDef>>,
-    /// What a hit pays (`pain` only).
-    gain: Option<u16>,
-    /// What a critical pays (`pain`), or the prayer strain it takes off (`shrive`).
+    /// The prayer strain a critical takes off (`shrive`).
     critical: Option<u16>,
     /// How far, in cells, a blow on its wearer rings out.
     ring: Option<u8>,
@@ -872,17 +849,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
     if strain_decay == 0 {
         return Err("`strain_decay` is a percent of the usual pace, 1 or more".into());
     }
-    let resource_build = (spec.resource_build)
-        .map(|b| {
-            if b.amount == 0 {
-                return Err("resource_build: `amount` is 1 or more".to_string());
-            }
-            if def.attack.is_none() {
-                return Err("resource_build: needs a weapon (it builds while wielded)".into());
-            }
-            Ok((b.resource.id(), b.on, b.amount))
-        })
-        .transpose()?;
+    let powers = super::power::PowerSpec::all(spec.powers, &spec.id)?;
     Ok(UniqueDef {
         id: spec.id,
         name: name.into(),
@@ -898,7 +865,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         silence: spec.silence,
         strain_decay,
         unarmoured: spec.counts_as_unarmoured,
-        resource_build,
+        powers,
         phrase,
         lore,
         campaign: None,
@@ -974,7 +941,7 @@ fn off_tier(
 /// with a `message`, on worn armour), `light`, `range` (2 or more, on a base with a range),
 /// `restore` (with a `radius`), `cast` (on a shield), `grows` (with `every` and `to_hit_every`,
 /// on a weapon), `first_blood` (on a weapon), `plant` (on a shield or armour), `barefoot`,
-/// `trapwise`, `zone`, `pain` (with `gain` and `critical`), `ring` (with `stagger` and
+/// `trapwise`, `zone`, `ring` (with `stagger` and
 /// `difficulty`), `scars` (on worn armour), `onset` (with a `knockback` and a `noise`, on worn
 /// armour), `thrust` (1 to 100, on a melee weapon), `tally`, `grudge`, and `oath` (with
 /// `hp_per_point`), each on a weapon, `root` (with a `renew`), `shrive` (perhaps with a
@@ -1002,7 +969,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
         p.barefoot.is_some(),
         p.trapwise.is_some(),
         p.zone.is_some(),
-        p.pain.is_some(),
         p.ring.is_some(),
         p.scars.is_some(),
         p.tally.is_some(),
@@ -1074,11 +1040,8 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     if p.barefoot.is_none() && p.onset.is_none() && p.roar.is_none() && p.noise.is_some() {
         return Err("power: `noise` belongs to `barefoot`, `onset`, and `roar`".into());
     }
-    if p.pain.is_none() && p.gain.is_some() {
-        return Err("power: `gain` belongs to `pain`".into());
-    }
-    if p.pain.is_none() && p.shrive.is_none() && p.critical.is_some() {
-        return Err("power: `critical` belongs to `pain` and `shrive`".into());
+    if p.shrive.is_none() && p.critical.is_some() {
+        return Err("power: `critical` belongs to `shrive`".into());
     }
     if p.fork.is_none() && p.percent.is_some() {
         return Err("power: `percent` belongs to `fork`".into());
@@ -1256,19 +1219,6 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     }
     if let Some(kind) = p.zone {
         return zone(p, kind, def);
-    }
-    if let Some(pool) = p.pain {
-        let resource = pool.id();
-        let gain = p
-            .gain
-            .filter(|&g| g > 0)
-            .ok_or("power: `pain` needs a `gain` (1 or more)")?;
-        let critical = p.critical.unwrap_or(gain);
-        return Ok(Power::Pain {
-            resource,
-            gain,
-            critical,
-        });
     }
     if let Some(cells) = p.ring {
         if cells == 0 {

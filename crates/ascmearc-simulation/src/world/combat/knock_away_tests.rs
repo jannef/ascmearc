@@ -1,10 +1,13 @@
 //! The disarming blow: `knock_away.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;
+use crate::content::{PowerDef, PowerDoes};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
+use crate::rng::Rng;
 use crate::test_support::{
-    CONTENT, Noticed, Scene, actor_at, beside, object, outfit, replays_and_saves, rig, said, scene,
+    CONTENT, Noticed, Scene, actor_at, beside, object, outfit, replays_and_saves, rig_each, said,
+    scene,
 };
 use crate::world::*;
 
@@ -26,22 +29,37 @@ fn main_hand(w: &World) -> Option<usize> {
     w.state.player().equipment().get(hand)
 }
 
-/// The disarms of the ultroloth's data.
-fn disarms() -> crate::content::Disarms {
+/// The chance of the ultroloth's disarming blow, and the difficulty to hold on.
+fn disarms() -> (u8, i32) {
     let ultroloth = CONTENT.creature_id("ultroloth").expect("the ultroloth");
-    CONTENT.creature(ultroloth).disarms.expect("it disarms")
+    match CONTENT.creature(ultroloth).powers[..] {
+        [
+            PowerDef {
+                chance,
+                effect: PowerDoes::Disarm { difficulty },
+                ..
+            },
+        ] => (chance, difficulty),
+        ref other => panic!("it disarms: {other:?}"),
+    }
 }
 
-/// Rigs the next disarming blow's stream: the ultroloth's chance comes up or not (`chance`), and
+/// Rigs the next disarming blow's streams: the ultroloth's chance comes up or not (`chance`), and
 /// the player's hold of their long sword against its difficulty is made or not (`held`).
 fn rig_knock(w: &mut World, chance: bool, held: bool) {
-    let by = disarms();
+    let (percent, difficulty) = disarms();
     let sword = object(w, "long_sword");
     let modifier = super::knock_away::hold(w.content(), w.state.player(), sword);
-    rig(w, "knock_away/player", |r| {
-        let up = r.chance(u32::from(by.chance));
-        up == chance && (!up || crate::check::check(r, modifier, by.difficulty) == held)
-    });
+    let up = |r: &mut Rng| r.chance(u32::from(percent)) == chance;
+    let holds = |r: &mut Rng| crate::check::check(r, modifier, difficulty) == held;
+    let foe = w.state.actors.key(actor_at(w, 4, 2)).to_string();
+    rig_each(
+        w,
+        &[
+            (&format!("power/ultroloth/{foe}"), &up),
+            ("knock_away/player", &holds),
+        ],
+    );
 }
 
 /// The player with a long sword, and the ultroloth beside them.
@@ -120,7 +138,8 @@ fn with_the_hand_empty_nothing_more_is_knocked_away() {
 #[test]
 fn a_disarming_fight_replays_exactly() {
     // A kobold whose every hit knocks the weapon away, whatever the hold.
-    let disarms = "id = \"kobold\"\ndisarms = { chance = 100, difficulty = 60 }\n";
+    let disarms = "id = \"kobold\"\npowers = [{ when = \"wounds\", how = \"melee\", \
+                   effect = { kind = \"disarm\", difficulty = 60 } }]\n";
     let fight = (room("kobold").kit().start("hp = 300")).edit(
         "data/creatures/kobold.toml",
         "id = \"kobold\"\n",

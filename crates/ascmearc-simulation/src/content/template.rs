@@ -119,6 +119,7 @@ pub(super) fn parse(
             needs: Needs::default(),
             effects: spec.effects.clone(),
             effects_while: Vec::new(),
+            powers: Vec::new(),
             needs_slots: (spec.effects.iter().enumerate())
                 .filter(|(_, e)| e.needs_slots())
                 .map(|(i, _)| i)
