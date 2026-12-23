@@ -179,6 +179,30 @@ fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
     return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
 }
 
+// The snow at `at` of `cell` (0 to 1 each way): its depth in cm and how far it is packed, its
+// cell's own but within `SNOW_RIM` cell widths of a side, where it blends into the neighbours'
+// over a rim that `waver` (-0.5 to 0.5) shifts. A cell without snow blends with none.
+const SNOW_RIM: f32 = 0.25;
+const SNOW_WAVER: f32 = 0.4;
+fn snow_laid(cell: vec2<i32>, at: vec2<f32>, own: DrawFacts, tall: f32, waver: f32) -> vec2<f32> {
+    let rim = SNOW_RIM / vec2(1.0, tall);
+    let p = at - 0.5 + waver * SNOW_WAVER / vec2(1.0, tall);
+    let low = floor(p);
+    let share = smoothstep(0.5 - rim, 0.5 + rim, p - low);
+    var laid = vec2(0.0);
+    for (var k = 0; k < 4; k++) {
+        let corner = vec2(k & 1, k >> 1);
+        let there = draw_cell(cell + vec2<i32>(low) + corner);
+        var d = own;
+        if cell_snow(there).r > 0u {
+            d = there;
+        }
+        let w = mix(1.0 - share, share, vec2<f32>(corner));
+        laid += w.x * w.y * vec2(f32(cell_snow(d).r) * 0.2, cell_trodden(d));
+    }
+    return laid;
+}
+
 // The walls' edges at pixel `px` of solid grid cell `cell`, as a share of the colour to add: along
 // its sides toward open cells in sight, a dark contact line on the cell's edge (`EDGE_LINE`) and a
 // lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell widths in), each a Gaussian of
@@ -477,10 +501,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
     let snow = cell_snow(facts);
     if snow.r > 0u {
-        let trodden = cell_trodden(facts);
-        let cm = f32(snow.r) * 0.2 * mix(1.0, TRODDEN_COVER, trodden);
-        // Patches a cell or two across, ragged at their edges.
-        let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
+        // Patches a cell or two across, ragged at their edges, the two noises turned off the
+        // grid's axes and off each other's, so neither lattice shows.
+        let bite = level_noise(at * GROUND_TURN * 2.5);
+        let spot = 0.7 * level_noise(GROUND_TURN * at * 0.6) + 0.3 * bite;
+        let laid = snow_laid(cell, local / params.cell_size, facts, aspect.y, bite - 0.5);
+        let trodden = laid.y;
+        let cm = laid.x * mix(1.0, TRODDEN_COVER, trodden);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
         let white = snow_white(at, light) * mix(vec3(1.0), TRODDEN_TINT, trodden);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
