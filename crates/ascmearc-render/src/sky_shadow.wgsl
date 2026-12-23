@@ -253,7 +253,7 @@ fn strip_shade(slot: u32, strip: i32, a: f32, long: f32, tall: f32) -> f32 {
 }
 
 // The share of the light at point `grid` (in cells) a full shadow takes, each channel's: what the
-// compose pass would take of the cell's light (`compose_sky`) in the light it composed, both read
+// compose pass would take of the cell's light (`Composed`) in the light it composed, both read
 // between the cells as the grid's light is (`grid_weights`), so the shadow is the sky's blue, as
 // deep as the game's own, even up to a cell's edge, and leaves the lights' light alone.
 fn sky_share(grid: vec2<f32>) -> vec3<f32> {

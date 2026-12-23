@@ -11,7 +11,7 @@ use super::cell_facts::{self, LightFacts, Plane};
 use super::gpu::Gpu;
 use super::pipelines::{LIGHT_FORMAT, MODS_FORMAT, Pipelines};
 use super::store::{Rows, Texels, Uniform};
-use super::{BLACK, attachment, begin, cover};
+use super::{BLACK, attachment, cover};
 use ascmearc_engine::{Light, LightMode, LightParams, MAX_LIGHTS};
 use wgpu::{BindGroup, BindingResource};
 
@@ -48,7 +48,7 @@ impl<'a> Lit<'a> {
 pub(super) struct Compose {
     /// The compose pass's target, which the scene reads: one texel a cell.
     pub light: Texels,
-    /// What of it a full shadow of a glyph would take (`compose_sky`, `sky_shadow.wgsl`), and
+    /// What of it a full shadow of a glyph would take (`Composed`, `sky_shadow.wgsl`), and
     /// the share of the lights that shows.
     pub taken: Texels,
     /// The cells' light facts: their flags, the rest, and their reach.
@@ -198,18 +198,28 @@ impl Compose {
         {
             self.runs += 1;
         }
-        let passes = [
+        let passes: [(_, &[&Texels], _, _); 2] = [
             (
                 "light modulation",
-                &self.mods,
+                &[&self.mods],
                 &pipelines.modulate,
                 modulate,
             ),
-            ("light compose", &self.light, &pipelines.compose, compose),
-            ("light taken", &self.taken, &pipelines.compose_sky, compose),
+            (
+                "light compose",
+                &[&self.light, &self.taken],
+                &pipelines.compose,
+                compose,
+            ),
         ];
-        for (label, target, pipeline, group) in passes {
-            let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
+        for (label, targets, pipeline, group) in passes {
+            let targets = targets.iter().map(|t| Some(attachment(&t.view, BLACK)));
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some(label),
+                color_attachments: &targets.collect::<Vec<_>>(),
+                ..Default::default()
+            });
+            pass.set_bind_group(0, frame, &[]);
             cover(&mut pass, pipeline, group);
         }
         true

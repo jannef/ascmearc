@@ -7,7 +7,8 @@
 //   all of its light alike (its fade, the spells' darkening, slow eyes);
 // - `compose`, into the map's light texture (one texel a cell: red, green, and blue light, and
 //   in alpha its colour saturation and the intensity gain the shading applies, `pack_look`), which
-//   every shader that lights by the map reads (`lighting.wgsl`).
+//   every shader that lights by the map reads (`lighting.wgsl`), and what of it a shadow from
+//   the sky takes (`Composed`).
 //
 // A cell's light is its base light (ambient, what is not a light of the table) and the
 // sky's (the sun's under the cloud shadows and the terrain's shadows), with the table's
@@ -73,7 +74,7 @@ const OCTAVE: u32 = 0x9e3779b9u;
 // The cloud noise's seed.
 const CLOUD_SEED: u32 = 0x636c6f75u;
 // The sky's diffuse light on open ground against the direct beam's on ground facing it
-// (`sky_shaded`).
+// (`steady_at`).
 const DIFFUSE: f32 = 0.1;
 // The most steps walked toward the sun for what shades a cell.
 const TIP_STEPS: i32 = 40;
@@ -255,18 +256,6 @@ fn sky_height() -> f32 {
     return radians(clamp(compose_params.sky_shadow.w, 0.0, 90.0));
 }
 
-// The sky's light on light grid cell `t` in the terrain's shadows: the share of the disc hidden
-// takes the beam, and a low sun gives a weaker shadow. A beam at height h lights the ground by sin
-// h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most sin h / (sin h +
-// DIFFUSE) of the light; the light it keeps is grey, under the sky's own blue in the base light.
-fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
-    let sky = light_sky(t).rgb;
-    let hidden = sky_hidden(t);
-    let h = sky_height();
-    let kept = DIFFUSE / (sin(h) + DIFFUSE);
-    return sky * (1.0 - hidden) + vec3(dot(sky, LUMA) * kept * hidden);
-}
-
 // The share of light grid cell `t`'s steady light drawn while it eases in.
 fn eased(t: vec2<i32>) -> vec3<f32> {
     if !switched(EASE) {
@@ -281,25 +270,62 @@ fn eased(t: vec2<i32>) -> vec3<f32> {
     return began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
 }
 
-// The steady light on light grid cell `t`: its base light and the sky's under the clouds, which
-// the darkening scales and the ease eases.
-fn steady_at(t: vec2<i32>) -> vec3<f32> {
-    var steady = light_base(t);
+// The steady light on a cell, and what of it the sky gives.
+struct Steady {
+    // Its base light and the sky's under the clouds, which the darkening scales and the ease
+    // eases.
+    light: vec3<f32>,
+    // What of that a full shadow of a glyph would take (`sky_shadow.wgsl`), and the share of the
+    // sky's light the terrain leaves.
+    taken: vec3<f32>,
+    left: f32,
+    ease: vec3<f32>,
+}
+
+// The steady light on light grid cell `t`, its sky's in the terrain's shadows: the share of the
+// disc hidden takes the beam, and a low sun gives a weaker shadow. A beam at height h lights the
+// ground by sin h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most sin h /
+// (sin h + DIFFUSE) of the light; the light it keeps is grey, under the sky's own blue in the base
+// light.
+fn steady_at(t: vec2<i32>) -> Steady {
+    var steady = Steady(light_base(t), vec3(0.0), 0.0, eased(t));
     if switched(SKY) {
-        steady += sky_shaded(t) * cloud(vec2<f32>(t) + 0.5 + compose_params.origin);
+        let sky = light_sky(t).rgb;
+        let hidden = sky_hidden(t);
+        let grey = vec3(dot(sky, LUMA) * DIFFUSE / (sin(sky_height()) + DIFFUSE));
+        let clouds = cloud(vec2<f32>(t) + 0.5 + compose_params.origin);
+        steady.left = 1.0 - hidden;
+        steady.light += (sky * steady.left + grey * hidden) * clouds;
+        steady.taken = max(sky - grey, vec3(0.0)) * (steady.left * clouds);
     }
-    return steady * eased(t) * (compose_params.keep * compose_params.eyes);
+    let scale = steady.ease * (compose_params.keep * compose_params.eyes);
+    steady.light *= scale;
+    steady.taken *= scale;
+    return steady;
+}
+
+// A cell's light, and what of it a full shadow of a glyph would take. In the second's alpha, the
+// share of the table's lights that shows over the steady light (`adapted`) and the share of the
+// sky's the terrain leaves plus one (`pack_look`: a half of 0 there would leave a denormal, which
+// a GPU may flush), which the painted highlights rank the lights by (`sheen_way`).
+struct Composed {
+    @location(0) light: vec4<f32>,
+    @location(1) taken: vec4<f32>,
 }
 
 @fragment
-fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+fn compose(@builtin(position) position: vec4<f32>) -> Composed {
     let t = vec2<i32>(position.xy);
     let flags = light_flags(t);
     if (flags & LIT) == 0u {
-        return vec4(0.0);
+        return Composed();
     }
+    let steady = steady_at(t);
+    var out: Composed;
+    out.taken = vec4(steady.taken, pack_look(adapted(steady.light), 1.0 + steady.left));
     if (flags & BLOCKS) == 0u {
-        return cell_light(t, !switched(DYNAMIC) || (flags & OPAQUE) != 0u);
+        out.light = cell_light(t, steady, !switched(DYNAMIC) || (flags & OPAQUE) != 0u);
+        return out;
     }
     // A solid cell in sight carries no light of the game's: it takes the light of the brightest
     // open cell seen beside a face it shows the viewer, the table's lights and all, so a wall
@@ -307,18 +333,18 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // through a door; with none it is dark, in its own saturation (the terminal's
     // `solid_light` on the CPU: change both together).
     let toward = vec2<i32>(sign(compose_params.viewer - vec2<f32>(t)));
-    var brightest = vec4(0.0, 0.0, 0.0, pack_look(light_saturation(t), 1.0));
+    out.light = vec4(0.0, 0.0, 0.0, pack_look(light_saturation(t), 1.0));
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
         let q = t + d;
         if (light_flags(q) & (LIT | BLOCKS)) == LIT && faces(t, d, toward) {
-            let near = cell_light(q, true);
-            if dot(near.rgb, LUMA) > dot(brightest.rgb, LUMA) {
-                brightest = near;
+            let near = cell_light(q, steady_at(q), true);
+            if dot(near.rgb, LUMA) > dot(out.light.rgb, LUMA) {
+                out.light = near;
             }
         }
     }
-    return brightest;
+    return out;
 }
 
 // Whether solid cell `t` shows the viewer, the way `toward` it (each axis's sign), a face beside
@@ -331,15 +357,13 @@ fn faces(t: vec2<i32>, d: vec2<i32>, toward: vec2<i32>) -> bool {
     return (x && toward.x == d.x) || (y && toward.y == d.y) || corner;
 }
 
-// The light at the centre of light grid cell `t`, a lit one, as its texel: the steady light and,
+// The light at the centre of light grid cell `t`, a lit one, as its texel: its `steady` light and,
 // with `lights_too`, the table's.
-fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
+fn cell_light(t: vec2<i32>, steady: Steady, lights_too: bool) -> vec4<f32> {
     let centre = vec2<f32>(t) + 0.5;
-    let ease = eased(t);
-    let steady = steady_at(t);
     // The lights' light, as much of it as shows over the steady (`adapted`), and each one's
     // intensity gain weighed by how much light it draws (x) with those weights (y).
-    let shows = adapted(steady);
+    let shows = adapted(steady.light);
     var lights = vec3(0.0);
     var weight = vec2(0.0);
     let count = min(light_table.count, arrayLength(&light_table.lights));
@@ -361,37 +385,13 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
             var lit = light.color.rgb * mods.rgb
                 * (falloff * light_way(light.place.xy, centre, free || switched(DYNAMIC)) * shows);
             if !free {
-                lit *= shares * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
+                lit *= shares * select(steady.ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);
         }
     }
-    weight += vec2(steady.r + steady.g + steady.b);
+    weight += vec2(steady.light.r + steady.light.g + steady.light.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
-    return vec4(steady + lights, pack_look(light_saturation(t), gain));
-}
-
-// What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take
-// (`sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
-// (`sky_shaded`), under the clouds and eased and scaled as the steady light. In alpha, the share
-// of the table's lights that shows over the steady light (`adapted`) and the share of the sky's
-// the terrain leaves plus one (`pack_look`: a half of 0 there would leave a denormal, which a GPU
-// may flush), which the painted highlights rank the lights by (`sheen_way`).
-@fragment
-fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
-    let t = vec2<i32>(position.xy);
-    if (light_flags(t) & LIT) == 0u {
-        return vec4(0.0);
-    }
-    let shows = adapted(steady_at(t));
-    if !switched(SKY) {
-        return vec4(0.0, 0.0, 0.0, pack_look(shows, 1.0));
-    }
-    let sky = light_sky(t).rgb;
-    let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
-    let left = 1.0 - sky_hidden(t);
-    let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * left;
-    let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
-    return vec4(taken * eased(t) * scale, pack_look(shows, 1.0 + left));
+    return vec4(steady.light + lights, pack_look(light_saturation(t), gain));
 }

@@ -97,7 +97,6 @@ pub(super) struct Pipelines {
     /// map's light.
     pub modulate: RenderPipeline,
     pub compose: RenderPipeline,
-    pub compose_sky: RenderPipeline,
     /// The solid field's passes (`solid.wgsl`): the air spread over the cells, and the field.
     pub air_layout: BindGroupLayout,
     pub air: RenderPipeline,
@@ -394,6 +393,8 @@ struct Recipe<'a> {
     buffer: Option<wgpu::VertexBufferLayout<'a>>,
     topology: wgpu::PrimitiveTopology,
     constants: &'a [(&'a str, f64)],
+    /// How many targets, all alike.
+    targets: usize,
     format: TextureFormat,
     blend: Option<wgpu::BlendState>,
     write_mask: wgpu::ColorWrites,
@@ -418,6 +419,7 @@ impl<'a> Recipe<'a> {
             buffer: None,
             topology: wgpu::PrimitiveTopology::TriangleList,
             constants: &[],
+            targets: 1,
             format,
             blend: None,
             write_mask: wgpu::ColorWrites::ALL,
@@ -451,6 +453,7 @@ impl<'a> Recipe<'a> {
             buffer,
             topology,
             constants,
+            targets,
             format,
             blend,
             write_mask,
@@ -490,11 +493,14 @@ impl<'a> Recipe<'a> {
                 module,
                 entry_point: Some(entries[1]),
                 compilation_options: options(),
-                targets: &[Some(wgpu::ColorTargetState {
-                    format,
-                    blend,
-                    write_mask,
-                })],
+                targets: &vec![
+                    Some(wgpu::ColorTargetState {
+                        format,
+                        blend,
+                        write_mask,
+                    });
+                    targets
+                ],
             }),
             multiview_mask: None,
             cache: None,
@@ -626,7 +632,6 @@ impl Pipelines {
                 ..recipe.quads(entries, None)
             })
         };
-        let (mods, map_light) = (MODS_FORMAT, LIGHT_FORMAT);
         Self {
             scenes: Scenes::default(),
             modulate: pass(
@@ -634,22 +639,18 @@ impl Pipelines {
                 &modulate_layout,
                 &light,
                 "modulate",
-                mods,
+                MODS_FORMAT,
             ),
-            compose: pass(
-                "light compose",
-                &compose_layout,
-                &light,
-                "compose",
-                map_light,
-            ),
-            compose_sky: pass(
-                "light taken",
-                &compose_layout,
-                &light,
-                "compose_sky",
-                map_light,
-            ),
+            compose: build(Recipe {
+                targets: 2,
+                ..Recipe::cover(
+                    "light compose",
+                    &compose_layout,
+                    &light,
+                    "compose",
+                    LIGHT_FORMAT,
+                )
+            }),
             air: pass("air cells", &air_layout, &field, "spread", AIR_FORMAT),
             solid: pass("solid field", &solid_layout, &field, "field", SOLID_FORMAT),
             sky_profile: pass(

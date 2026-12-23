@@ -87,7 +87,7 @@ struct Sheen {
 
 // The ways the light comes from at `at` (console cells), the strongest first: toward each of the
 // strongest lights there (xy) and how much of it there is (z, 0 to 1; 0 for none), a point light's
-// as much as shows over the steady light (`compose_sky`'s alpha). A light of the cells' reach where
+// as much as shows over the steady light (`Composed`'s alpha). A light of the cells' reach where
 // the cell's names it, a free one where its way is clear, none on its own cell; the sun or the moon
 // (the sky's shadow step, backwards) by the sky's light on the cell.
 fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
