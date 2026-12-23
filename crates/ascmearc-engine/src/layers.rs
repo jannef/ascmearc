@@ -119,8 +119,6 @@ pub struct ConsoleParams {
     pub atlas_columns: u32,
     /// Linear size of the smooth atlas relative to the crisp one.
     pub supersample: u32,
-    /// Visual time in seconds.
-    pub time: f32,
     /// HDR gain of glowing glyphs (`1 + glow × glow_gain`); 0 turns glow off.
     pub glow_gain: f32,
     /// Largest heat-haze displacement in pixels; 0 turns haze off.
@@ -463,7 +461,7 @@ pub enum LightMode {
 /// The game's light on the map console, as the client has it from the game: sent when it
 /// changed, about once a turn. The renderer makes the light the map is drawn with from it on
 /// the GPU (the compose pass, `compose_light.wgsl`), again on every frame something in it moves
-/// ([`LightParams::moves`]), with no more from the client than [`LightParams`].
+/// ([`LightParams::moves_until`]), with no more from the client than [`LightParams`].
 ///
 /// Every grid is one entry a cell, aligned with the map console's grid plus a margin of one cell
 /// on each side, so `size` is the grid's plus 2 each way.
@@ -534,7 +532,7 @@ pub const SHEEN_LOOK: usize = 32;
 
 /// What of the map's light a frame says anew: the table of point lights and what scales the
 /// light with time. Every frame carries it; the renderer composes the light again only when it
-/// or the [`Light`] changed, or while [`LightParams::moves`].
+/// or the [`Light`] changed, or until [`LightParams::moves_until`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct LightParams {
     pub mode: LightMode,
@@ -588,17 +586,20 @@ impl Default for LightParams {
 }
 
 impl LightParams {
-    /// Whether the light made from these changes with the visual time alone at `time`
-    /// (seconds): a light flickers, the clouds drift, or light is easing in. The renderer
-    /// composes again every frame while it does, and the client keeps the frames coming.
-    pub fn moves(&self, time: f32) -> bool {
-        (self.flicker
+    /// The visual time (seconds) until which the light made from these changes with it alone: a
+    /// light flickers, the clouds drift (both without end), or light is easing in. The renderer
+    /// composes again every frame till then, and the client keeps the frames coming.
+    pub fn moves_until(&self) -> f32 {
+        let endless = (self.flicker
             && self
                 .lights
                 .iter()
                 .any(|l| l.fade > 0.0 && !l.flicker.is_steady()))
-            || self.clouds.is_some_and(|c| c.moves)
-            || (self.ease).is_some_and(|e| time < e.start + e.seconds)
+            || self.clouds.is_some_and(|c| c.moves);
+        if endless {
+            return f32::INFINITY;
+        }
+        (self.ease).map_or(f32::NEG_INFINITY, |e| e.start + e.seconds)
     }
 }
 

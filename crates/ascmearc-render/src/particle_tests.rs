@@ -354,6 +354,7 @@ fn frame() -> Frame {
             sdf: bitmap,
             chars: Vec::new(),
         }),
+        time: 1.0,
         map: Console {
             params: ConsoleParams {
                 cell_size: [4.0; 2],
@@ -361,7 +362,6 @@ fn frame() -> Frame {
                 grid_size: [4, 4],
                 atlas_columns: 2,
                 supersample: 1,
-                time: 1.0,
                 ..ConsoleParams::default()
             },
             cells: Some(Cells {
@@ -785,7 +785,7 @@ fn a_chain_is_drawn_level_by_level() {
         cells(&picture(&gpu, std::slice::from_ref(&frame))),
         [(1, 1)]
     );
-    frame.map.params.time = 2.0;
+    frame.time = 2.0;
     let after = picture(&gpu, std::slice::from_ref(&frame));
     let lit = after.iter().filter(|p| **p != BLACK).count();
     // Four rings of one pixel each, anywhere on the pixel grid: each in up to four pixels.
@@ -825,6 +825,7 @@ fn particle_stress() {
                 sdf: ink.clone(),
                 chars: Vec::new(),
             }),
+            time: 100.0,
             map: Console {
                 params: ConsoleParams {
                     cell_size: CELL.map(|side| side as f32),
@@ -832,7 +833,6 @@ fn particle_stress() {
                     grid_size: VIEW,
                     atlas_columns: 2,
                     supersample: 1,
-                    time: 100.0,
                     ..ConsoleParams::default()
                 },
                 cells: Some(Cells {
@@ -1049,6 +1049,7 @@ fn particle_demo() {
                 sdf: atlas.clone(),
                 chars: Vec::new(),
             }),
+            time: step as f32 / 20.0,
             map: Console {
                 params: ConsoleParams {
                     cell_size: CELL.map(|side| side as f32),
@@ -1056,7 +1057,6 @@ fn particle_demo() {
                     grid_size: VIEW,
                     atlas_columns: 7,
                     supersample: 1,
-                    time: step as f32 / 20.0,
                     ..ConsoleParams::default()
                 },
                 cells: (step == 0).then(|| Cells {

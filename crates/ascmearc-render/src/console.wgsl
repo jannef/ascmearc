@@ -45,8 +45,6 @@ struct ConsoleParams {
     atlas_columns: u32,
     // Linear size of the smooth atlas relative to the 1:1 atlas.
     supersample: u32,
-    // Visual time in seconds (frozen by --freeze-time).
-    time: f32,
     // HDR gain of glowing glyphs; 0 turns glow off.
     glow_gain: f32,
     // Largest heat-haze displacement in pixels; 0 turns haze off.
@@ -280,7 +278,7 @@ fn flow_coverage(index: u32, local: vec2<f32>, anim: GridAnim, code: u32) -> f32
     if speed <= 0.0 {
         return coverage_smooth(index, local);
     }
-    let p = local - flow_shift(params.time, speed, flow_step(code), params.cell_size);
+    let p = local - flow_shift(frame.time, speed, flow_step(code), params.cell_size);
     return coverage_smooth(index, p - floor(p / params.cell_size) * params.cell_size);
 }
 
@@ -378,7 +376,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let hazed = haze > 0.0;
     var glyph_local = local;
     if hazed {
-        glyph_local += haze_offset(px / params.cell_size, params.time) * haze * params.haze_px;
+        glyph_local += haze_offset(px / params.cell_size, frame.time) * haze * params.haze_px;
     }
 
     let facts = draw_cell(cell);
@@ -415,7 +413,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     } else {
         let anim = anim_table.entries[entry - 1u];
         let phase = f32(cell_phase(facts)) / 256.0;
-        let t = params.time;
+        let t = frame.time;
         if anim.glint > 0.0 {
             glint_strength = anim.glint * glint(t, cell_hash(cell + params.level_origin));
         }
@@ -614,10 +612,10 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
         if anim.kind == KIND_FLOW {
             return out;
         } else if anim.kind == KIND_WAVE {
-            offset = wave_offset(params.time, anim.speed, anim.amount, phase) * params.cell_size.x;
+            offset = wave_offset(frame.time, anim.speed, anim.amount, phase) * params.cell_size.x;
             out.moved = 1.0;
         } else if anim.kind == KIND_CYCLE {
-            out.glyph = cycle_glyph(anim, params.time, phase);
+            out.glyph = cycle_glyph(anim, frame.time, phase);
         }
     }
     // The light at the cell's middle, less what the glyphs' shadows from the sky take there.

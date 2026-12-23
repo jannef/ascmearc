@@ -20,6 +20,10 @@ use std::path::PathBuf;
 /// One frame of the client, for the host to present.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Frame {
+    /// Visual time in seconds: every layer moves by it but the burn and the kept picture, which
+    /// have clocks of their own ([`BurnParams::time`](super::BurnParams::time),
+    /// [`PictureParams::time`](super::PictureParams::time)).
+    pub time: f32,
     /// The glyph atlas both consoles read, when it changed (a new font size, display scale, or
     /// glyph set).
     pub atlas: Option<Atlas>,

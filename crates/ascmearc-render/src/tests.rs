@@ -372,7 +372,7 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     // back slowly, frame by frame.
     let mut step = |time: f32| {
         let mut next = dark.clone();
-        next.map.params.time = time;
+        next.time = time;
         next.glyphs.instances = Some(Vec::new());
         renderer.take(&mut next);
         shown(&gpu, &mut renderer)
@@ -410,7 +410,7 @@ fn bloom_turned_on_again_starts_from_no_dip() {
     assert!(at(&shown(&gpu, &mut renderer), 0, 0)[0] < 245);
     for (n, bloom) in [(1, false), (2, true)] {
         let mut next = dark.clone();
-        next.map.params.time = n as f32 / 60.0;
+        next.time = n as f32 / 60.0;
         next.post.bloom = bloom;
         renderer.take(&mut next);
         let picture = shown(&gpu, &mut renderer);

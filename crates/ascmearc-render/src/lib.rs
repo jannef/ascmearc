@@ -537,7 +537,7 @@ impl Renderer {
         if let Some(light) = frame.light.take() {
             made |= self.compose.take(gpu, &light);
         }
-        made |= (self.compose).params(gpu, &frame.light_params, frame.map.params.time);
+        made |= (self.compose).params(gpu, &frame.light_params);
 
         if let Some(solid) = frame.solid.take() {
             self.sky_shadows.stale = true;
@@ -615,7 +615,7 @@ impl Renderer {
                 self.tints.push((params, group));
             }
         }
-        self.time = frame.map.params.time;
+        self.time = frame.time;
         self.cell_height = frame.map.params.cell_size[1];
         self.all |= frame.run;
         let multisampling = frame.multisampling.within(&self.offered);
@@ -836,7 +836,7 @@ impl Renderer {
         let (gpu, frame) = (&self.gpu, &self.frame_group);
         let pipelines = &self.pipelines;
         let light = &groups.compose;
-        let relit = (self.compose).run(gpu, pipelines, &mut encoder, frame, light, self.time);
+        let relit = (self.compose).run(pipelines, &mut encoder, frame, light, self.time);
         (self.solid).run(pipelines, &mut encoder, frame, &groups.solid);
         let shadows = &groups.sky_shadows;
         (self.sky_shadows).run(gpu, pipelines, &mut encoder, frame, shadows, relit);
