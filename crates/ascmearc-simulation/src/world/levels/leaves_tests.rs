@@ -217,8 +217,11 @@ fn a_feature_on_its_default_ground_follows_the_year() {
 
 #[test]
 fn a_tree_under_no_sky_keeps_its_leaves() {
-    let w = world(cellar());
+    let mut w = world(cellar());
     assert_eq!(terrain(&w, Pos::new(3, 1)), "tree");
+    // Nor are the year's sums worked out there, on a new world or as its clock moves.
+    later(&mut w, 1);
+    assert_eq!(w.leaf_hour, None);
 }
 
 #[test]

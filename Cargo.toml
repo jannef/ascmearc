@@ -156,9 +156,12 @@ opt-level = 3
 
 # The synthesiser and the music player at full speed in a dev build too: the music check renders
 # every piece with them (CI runs it on the xtask it has built), and they compile in seconds.
+# And the floors' noise and searches, the inner loops of every generated level (#2632).
 [profile.dev.package.ascmearc-synth]
 opt-level = 3
 [profile.dev.package.ascmearc-music]
+opt-level = 3
+[profile.dev.package.ascmearc-floors]
 opt-level = 3
 
 # objc2 checks every Objective-C message's signature against the runtime when its debug

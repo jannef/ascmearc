@@ -7,3 +7,4 @@
 cc 4246d62613f339538dfd5c186f2f4347b435f4db053888bf63a03c0f0b5076b4 # shrinks to seed = 3220681758882100817, x = 42, y = 39
 cc 64624ed4a473506b72d0363b879d6d8e78b7829b9110131cdff3c64476f79ebf # shrinks to seed = 14342201821345388659
 cc 5d26d2e97ee3585b18a18958fc17fb14d4d0db3baa64bc7bb68f8847625a3c74 # a way port's rim cell taken by the neighbour's ground (#3503), (34, 7) S
+cc f875b9d21f2124fdadceebd01fd8f44842a7e006abbd53a0365353e548e9df7d # a stream's port in the deep water of a lake's band, (54, 27) E

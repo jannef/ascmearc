@@ -5,6 +5,7 @@
 //! `walk_percent` is its usual square, not its worst; the map's percent is the margin that keeps
 //! the hardest squares of a land within its step.
 
+use super::fall::Fall;
 use super::*;
 use crate::chunk::CHUNK;
 use crate::content::local_area_id;
@@ -62,31 +63,44 @@ fn crossing(level: &LevelTemplate, across: bool) -> Option<u64> {
     None
 }
 
-/// The cheapest crossing of the square at `cell` of the map, either way; `None` if it has none.
-fn cheapest_crossing(campaign: &str, cell: Pos) -> Option<u64> {
+/// The cheapest crossing of the world's square at `cell`, either way; `None` if it has none.
+fn cheapest_crossing(at: (&str, u64), cell: Pos, fall: &Fall) -> Option<u64> {
     let id = local_area_id(cell);
-    let (made, _) = generate_sized(&CONTENT, (campaign, 1), &id, SIZE, Default::default());
-    let level = made.expect("the square is made");
+    let made = crate::mapgen::square_terrain(&CONTENT, at, &id, SIZE, fall);
+    let made = made.expect("the square is made");
     [true, false]
         .into_iter()
-        .filter_map(|a| crossing(&level, a))
+        .filter_map(|a| crossing(made.template(), a))
         .min()
 }
 
 #[test]
 fn no_square_is_walked_slower_than_its_map_step() {
-    let campaign = "ascmearc";
-    let map = CONTENT.overworld_of(campaign).expect("the campaign's map");
-    let mut squares = Vec::new();
-    for y in 0..map.terrain.height() {
-        for x in 0..map.terrain.width() {
-            let p = Pos::new(x, y);
-            if CONTENT.local_area(campaign, &local_area_id(p)).is_some() {
-                squares.push(p);
-            }
-        }
-    }
-    // Every square is generated (about 5 000): spread over the cores, then checked in map order.
+    walk_the_squares(8);
+}
+
+#[test]
+#[ignore = "the long sweep: run weekly and by hand (#1514)"]
+fn no_square_of_the_whole_map_is_walked_slower_than_its_map_step() {
+    walk_the_squares(1);
+}
+
+/// The rule for each land's first square of the map and every `nth` after it.
+fn walk_the_squares(nth: usize) {
+    let at = ("ascmearc", 1);
+    let map = CONTENT.overworld_of(at.0).expect("the campaign's map");
+    let fall = &Fall::of_world(&CONTENT, at.0, at.1).expect("an overworld");
+    let mut seen: BTreeMap<TerrainId, usize> = BTreeMap::new();
+    let squares: Vec<Pos> = (map.terrain.iter())
+        .filter(|(p, _)| CONTENT.local_area(at.0, &local_area_id(*p)).is_some())
+        .filter(|(_, land)| {
+            let count = seen.entry(**land).or_default();
+            *count += 1;
+            (*count - 1).is_multiple_of(nth)
+        })
+        .map(|(p, _)| p)
+        .collect();
+    // Spread over the cores (the whole map is about 5 000), then checked in map order.
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let share = squares.len().div_ceil(threads);
     let crossings: Vec<Option<u64>> = std::thread::scope(|s| {
@@ -95,7 +109,7 @@ fn no_square_is_walked_slower_than_its_map_step() {
             .map(|part| {
                 s.spawn(move || {
                     part.iter()
-                        .map(|cell| cheapest_crossing(campaign, *cell))
+                        .map(|cell| cheapest_crossing(at, *cell, fall))
                         .collect::<Vec<_>>()
                 })
             })
@@ -109,6 +123,7 @@ fn no_square_is_walked_slower_than_its_map_step() {
     let open = u64::try_from(CHUNK - 1).expect("a size");
     let map_percent = u64::from(CONTENT.tuning().map.percent);
     let mut crossed: BTreeMap<TerrainId, usize> = BTreeMap::new();
+    let mut hard = 0;
     for (cell, cheapest) in squares.iter().zip(crossings) {
         let terrain = map.terrain[*cell];
         let count = crossed.entry(terrain).or_default();
@@ -125,7 +140,12 @@ fn no_square_is_walked_slower_than_its_map_step() {
             percent * map_percent / 100,
         );
         *count += 1;
+        hard += usize::from(cheapest > percent * open);
     }
+    assert!(
+        hard > 0,
+        "no square needs the map's percent: a harder one is not among them"
+    );
     for (terrain, count) in &crossed {
         assert!(
             *count > 0,

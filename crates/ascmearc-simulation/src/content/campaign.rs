@@ -87,9 +87,8 @@ impl ContentFiles {
     /// The campaign directories, in the order their tables number: those of kind `campaign` in
     /// path order, then the test ones (so a build without the test world numbers a real
     /// campaign's entries exactly as a build with it does). Worked out where the files change, not
-    /// on each of the many reads.
+    /// on each of the many reads ([`Content::load`] asserts once that they are in order).
     pub fn campaign_order(&self) -> &[String] {
-        debug_assert_eq!(self.campaigns, self.order_campaigns());
         &self.campaigns
     }
 

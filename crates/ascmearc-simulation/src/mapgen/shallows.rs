@@ -12,6 +12,8 @@
 use crate::content::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
+#[cfg(test)]
+use std::sync::LazyLock;
 
 /// The shallows from the shore out: the terrain the generators lay first.
 pub(crate) const DEPTHS: [&str; 3] = ["shallow_water", "knee_deep_water", "thigh_deep_water"];
@@ -51,8 +53,9 @@ pub(crate) fn grade(terrain: &mut Grid<TerrainId>, content: &Content) {
 /// `shallow_water`.
 #[cfg(test)]
 pub(crate) fn laid(t: TerrainId) -> TerrainId {
-    let content = &crate::test_support::CONTENT;
-    match depths(content) {
+    static DEPTHS: LazyLock<Option<[TerrainId; 3]>> =
+        LazyLock::new(|| depths(&crate::test_support::CONTENT));
+    match *DEPTHS {
         Some([light, mid, dark]) if t == mid || t == dark => light,
         _ => t,
     }
