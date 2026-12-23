@@ -11,8 +11,8 @@ use super::{SIZE, Setting, fen, reach};
 use crate::content::{Fen, LandKind, Landscape, LevelTemplate, TerrainId, local_area_id};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
-use crate::mapgen::connect::flood;
 use crate::test_support::CONTENT;
+use ascmearc_floors::search::flood;
 use std::collections::VecDeque;
 
 /// Swamp squares of the showcase's overworld, by seed and cell.

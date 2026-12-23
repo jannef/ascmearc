@@ -6,10 +6,10 @@
 //! to its own way up. A level no branch leads down to is untouched.
 
 use super::Canvas;
-use super::connect::distances;
 use crate::content::{StairsDir, StairsLink};
 use crate::geom::Pos;
 use crate::grid::Grid;
+use ascmearc_floors::search::distances;
 
 /// Places a staircase up to each of `ways` (level ids) on `canvas`, built and not yet walled,
 /// and returns their links; `None` if a staircase finds no room (the attempt fails).

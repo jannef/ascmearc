@@ -4,7 +4,7 @@
 # abilities menu's sources, and the chance of a study. Core passes them as message ids
 # (`Stat::name`, `Burden::name`, `Hunger::name`, `Health::word`, `Duration::spoken`,
 # `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`, `Band::name`, `Weather::name`,
-# `Dir::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
+# `geom::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
 # that says them (`docs/dev/localization.md` "Nested messages"). A word is lower case, as it stands
 # in a sentence; a label asks `Bare` for its capital ("Strength", "Not hungry"). Ids alphabetical
 # (`docs/dev/localization.md` "Literal lines").

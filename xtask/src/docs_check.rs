@@ -44,6 +44,7 @@ const CRATES: &[(&str, &str)] = &[
     ("ascmearc_simulation", "crates/ascmearc-simulation/"),
     ("ascmearc_engine", "crates/ascmearc-engine/"),
     ("ascmearc_fi", "crates/ascmearc-fi/"),
+    ("ascmearc_floors", "crates/ascmearc-floors/"),
     // The seam as the client names it (`pub use ascmearc_engine as frontend`).
     ("frontend", "crates/ascmearc-engine/"),
     ("ascmearc_host", "crates/ascmearc-host/"),

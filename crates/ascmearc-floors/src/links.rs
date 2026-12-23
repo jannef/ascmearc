@@ -1,4 +1,4 @@
-//! Which rooms of a voronoi floor a corridor joins, and at which of their sides. The graph's nodes
+//! Which rooms of a floor a corridor joins, and at which of their sides. The graph's nodes
 //! are the sides of rooms, so two rooms that face each other are near and two that turn their
 //! backs are far: a corridor costs its length and its bends, and more on a side that has one
 //! already, so a room is walked through and not only into.
@@ -12,11 +12,10 @@
 //!    shut it. The `>`'s room of a floor with seals hangs by one side: every other room is then
 //!    before the gates, with room for their stones.
 
-use super::regions::NOBODY;
-use crate::geom::{Dir, Pos};
-use crate::grid::Grid;
-use crate::mapgen::CARDINALS;
-use std::collections::BTreeSet;
+use crate::regions::NOBODY;
+use crate::{CARDINALS, Dir, Grid, Pos};
+use alloc::collections::BTreeSet;
+use alloc::vec::Vec;
 
 /// What a side costs for each corridor it has.
 const CROWD: u32 = 7;
@@ -45,7 +44,8 @@ struct Pair {
 /// What the graph is made from: for each room the cells before its doorways, each with the way
 /// out, how many of the rooms, the first ones, are hand-made, and an ordinary one that no
 /// other is reached through either.
-pub(super) struct Rooms<'a> {
+#[derive(Clone, Copy, Debug)]
+pub struct Rooms<'a> {
     pub fronts: &'a [Vec<(Pos, Dir)>],
     pub boxes: usize,
     pub last: Option<usize>,
@@ -64,7 +64,7 @@ impl Rooms<'_> {
 
 /// The corridors that join all the rooms, in the order they are dug, each as the two rooms and the
 /// sides it leaves them by.
-pub(super) fn plan(rooms: &Rooms, owner: &Grid<u16>, bend: u32) -> Option<Vec<[(usize, Dir); 2]>> {
+pub fn plan(rooms: &Rooms, owner: &Grid<u16>, bend: u32) -> Option<Vec<[(usize, Dir); 2]>> {
     let n = rooms.fronts.len();
     let mut graph = Graph {
         sides: sides(rooms.fronts),
@@ -218,5 +218,39 @@ impl Graph {
         let sides = pair.ends.map(|i| &self.sides[i]);
         let crowd = sides.map(|s| if s.only { 0 } else { CROWD * s.corridors });
         pair.cost + crowd[0] + crowd[1]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::vec;
+
+    /// A hall between two rooms, a door at each end: each door leads to the room it faces.
+    #[test]
+    fn each_door_of_a_hall_has_its_own_corridor() {
+        let (hall, west, east) = (0, 1, 2);
+        let front = |x: i32, out: Dir| (Pos::new(x, 5), out);
+        let fronts = [
+            vec![front(9, Dir::W), front(21, Dir::E)],
+            vec![front(5, Dir::E)],
+            vec![front(25, Dir::W)],
+        ];
+        let mut owner = Grid::new(31, 11, 0);
+        for (p, _) in Grid::new(31, 11, ()).iter() {
+            owner[p] = [west, hall, east][p.x as usize / 11] as u16;
+        }
+        let rooms = Rooms {
+            fronts: &fronts,
+            boxes: 1,
+            last: None,
+        };
+        let links = plan(&rooms, &owner, 3).expect("joined");
+        for ends in [
+            [(hall, Dir::W), (west, Dir::E)],
+            [(hall, Dir::E), (east, Dir::W)],
+        ] {
+            assert!(links.contains(&ends), "{ends:?} in {links:?}");
+        }
     }
 }

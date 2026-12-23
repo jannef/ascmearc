@@ -551,14 +551,13 @@ impl World {
                     let dir = Dir::toward(viewer, heard.at);
                     match (heard.volume, dir) {
                         (Volume::Faint, None) => Msg::new(msg::talk::VOICE_FAINT),
-                        (Volume::Faint, Some(d)) => {
-                            Msg::new(msg::talk::VOICE_FAINT_FROM).role("dir", d.compass_word())
-                        }
+                        (Volume::Faint, Some(d)) => Msg::new(msg::talk::VOICE_FAINT_FROM)
+                            .role("dir", crate::geom::compass_word(d)),
                         (Volume::Clear | Volume::Loud, None) => {
                             Msg::new(msg::talk::VOICE).role("line", m.line)
                         }
                         (Volume::Clear | Volume::Loud, Some(d)) => Msg::new(msg::talk::VOICE_FROM)
-                            .role("dir", d.compass_word())
+                            .role("dir", crate::geom::compass_word(d))
                             .role("line", m.line),
                     }
                 }
