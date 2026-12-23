@@ -39,9 +39,8 @@ pub const SHIFT: u64 = 90 * MINUTE;
 pub const CHANGE: u64 = HOUR;
 /// How long a dev override lasts.
 pub const OVERRIDE: Duration = Duration::hours(3);
-/// How far back [`damp`] looks (longer than the ground takes to dry), and in what steps.
+/// How far back [`damp`] looks: longer than the ground takes to dry.
 const DAMP_LASTS: u64 = 8 * HOUR;
-const DAMP_STEP: u64 = 2 * MINUTE;
 /// How many blocks' draws a block's weather sums: the more, the longer weather lasts.
 pub const WINDOW: usize = 4;
 
@@ -269,13 +268,17 @@ pub fn snows(seed: u64, time: GameTime, climate: &Climate, over: Option<&Overrid
 /// Rain that fell as snow gave none. Presentation only.
 pub fn damp(seed: u64, now: GameTime, climate: &Climate, set: [Option<&Override>; 2]) -> u8 {
     let whole = 100 * HOUR as i64;
-    let mut damp = 0;
-    for ago in (0..DAMP_LASTS / DAMP_STEP).rev() {
-        let then = GameTime::from_seconds(now.seconds().saturating_sub(ago * DAMP_STEP));
+    let (mut damp, mut ago) = (0, DAMP_LASTS);
+    while ago > 0 {
+        // Fine steps where rain may have just begun, so the damp grows smoothly.
+        let step = if ago > HOUR { 10 * MINUTE } else { 2 * MINUTE };
+        ago -= step;
+        let then = GameTime::from_seconds(now.seconds().saturating_sub(ago));
         let over = (set.into_iter().flatten()).find(|o| Override::at(Some(o), then).is_some());
-        if !snows(seed, then, climate, over) {
-            let change = climate.def(weather_at(seed, then, climate, over)).damp;
-            damp = (damp + i64::from(change) * DAMP_STEP as i64).clamp(0, whole);
+        let weather = weather_at(seed, then, climate, over);
+        if !(weather.is_rain() && snows(seed, then, climate, over)) {
+            let change = i64::from(climate.def(weather).damp);
+            damp = (damp + change * step as i64).clamp(0, whole);
         }
     }
     (damp * 255 / whole) as u8
@@ -507,8 +510,9 @@ mod tests {
             (Weather::Overcast, 15, 127),
         ] {
             let got = damp(10, weather, at);
+            // Within what ten minutes, the longest step, dry under a clear sky.
             assert!(
-                got.abs_diff(want) <= 3,
+                got.abs_diff(want) <= 11,
                 "{weather} at {at}: {got}, not {want}"
             );
         }

@@ -344,7 +344,7 @@ fn rain_that_ran_out_leaves_damp_ground_and_nothing_else() {
     while (0..16)
         .any(|h| weather_at(w.seed(), from + Duration::hours(h), RAINY.climate(), None).is_rain())
     {
-        from = from + Duration::hours(1);
+        from += Duration::hours(1);
     }
     w.apply(&Action::SkipTime(
         (from + Duration::hours(9)).since(w.time()),
