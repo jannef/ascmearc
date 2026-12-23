@@ -30,7 +30,7 @@ use ascmearc_simulation::content::{ObjectId, TerrainId};
 use ascmearc_simulation::object::Stack;
 use ascmearc_simulation::perception::PerceptionView;
 use ascmearc_simulation::{Dir, Event, Pos};
-use glam::IVec2;
+use glam::{IVec2, UVec2};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A cell drawn as the last turn left it.
@@ -275,11 +275,10 @@ pub(super) fn put_back(grid: &mut MapGrid) {
 /// What the solid cells' field says of `p` (whether it is solid, its air, what it casts, its
 /// heat), after setting it to `to`, if given; 0 for what the field leaves out.
 fn solid_bytes(grid: &mut MapGrid, p: Pos, to: Option<[u16; 6]>) -> [u16; 6] {
-    let corner = grid.level_origin - IVec2::splat(crate::frontend::SOLID_MARGIN as i32);
     let Some(solid) = &mut grid.solid else {
         return [0; 6];
     };
-    let at = IVec2::new(p.x, p.y) - corner;
+    let at = IVec2::new(p.x, p.y) - grid.level_origin + UVec2::from(solid.before).as_ivec2();
     if !(0..solid.size[0] as i32).contains(&at.x) || at.y < 0 {
         return [0; 6];
     }

@@ -53,6 +53,7 @@ impl Row {
         let lines = self.flags.len() / self.wide;
         Light {
             size: [self.wide as u32, lines as u32],
+            margin: 1,
             flags: self.flags.iter().flat_map(|&f| [f, 255, 0, 0]).collect(),
             cells: Some(LightCells {
                 base: (self.base.iter())
@@ -732,6 +733,7 @@ fn flat_light_is_the_cells_own_and_basic_light_is_read_between_cells() {
         let levels = (0..16).map(|i| if i == 5 { 0.2 } else { 1.0 });
         frame.light = Some(Light {
             size: [4, 4],
+            margin: 1,
             flags: [LIT, 255, 0, 0].repeat(16),
             cells: Some(LightCells {
                 base: levels.flat_map(grey).collect(),

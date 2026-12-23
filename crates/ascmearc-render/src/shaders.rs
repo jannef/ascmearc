@@ -443,8 +443,6 @@ pub(crate) mod tests {
     fn the_solid_constants_are_the_shaders() {
         let texels = super::super::solid::SOLID_TEXELS as f32;
         assert_eq!(shader_const(SOLID, "SOLID_TEXELS"), texels);
-        let margin = ascmearc_engine::SOLID_MARGIN as f32;
-        assert_eq!(shader_const(FACTS, "SOLID_MARGIN"), margin);
     }
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's

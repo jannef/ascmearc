@@ -875,6 +875,7 @@ impl TestLight {
         }
         frame.light = Some(Light {
             size: grid.size,
+            margin: 1,
             flags,
             cells: Some(LightCells {
                 base,

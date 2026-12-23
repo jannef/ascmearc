@@ -129,6 +129,7 @@ impl Compose {
     pub(super) fn take(&mut self, gpu: &Gpu, light: &Light) -> bool {
         let size = light.size;
         let n = (size[0] * size[1]) as usize;
+        self.flags.before = [light.margin; 2];
         let mut made = (self.flags).set(gpu, size, &cell_facts::exactly(&light.flags, 4 * n));
         if let Some(cells) = &light.cells {
             made |= self.cells.set(gpu, size, &cell_facts::light(cells, n));

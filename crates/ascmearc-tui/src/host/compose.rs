@@ -366,6 +366,7 @@ mod tests {
             .collect();
         picture.light.take(Light {
             size: [4, 3],
+            margin: 1,
             flags,
             cells: Some(LightCells {
                 base,
@@ -403,6 +404,7 @@ mod tests {
             .collect();
         picture.light.take(Light {
             size: [4, 3],
+            margin: 1,
             flags,
             cells: Some(LightCells {
                 base,
@@ -517,6 +519,7 @@ mod tests {
         flags[4 * 4..4 * 4 + 2].copy_from_slice(&[1, 255]);
         picture.light.take(Light {
             size: [3, 3],
+            margin: 1,
             flags,
             cells: Some(LightCells {
                 base: vec![0; 9 * 16],

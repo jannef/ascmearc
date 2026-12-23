@@ -114,6 +114,7 @@ fn fixture() -> Fixture {
         },
         light: Light {
             size: [2, 1],
+            margin: 1,
             flags: bytes(4, 0),
             cells: Some(LightCells {
                 base: ne(&FLOATS),
@@ -131,6 +132,7 @@ fn fixture() -> Fixture {
         },
         solid: Solid {
             size: [2, 1],
+            before: [0; 2],
             cells: solid(0),
             air: solid(1),
             air_spread: SOLID_WORDS.iter().map(|w| w[0]).collect(),
@@ -186,7 +188,11 @@ fn the_facts_are_laid_out_as_their_wgsl_twins() {
         "ReachPlane",
     ] {
         let (members, _) = layout(&module, plane);
-        assert_eq!(members[1], ("cells".to_string(), HEAD as usize), "{plane}");
+        let head = [
+            ("before".to_string(), 8),
+            ("cells".to_string(), HEAD as usize),
+        ];
+        assert_eq!(members[1..], head, "{plane}");
     }
 }
 

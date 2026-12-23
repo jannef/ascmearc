@@ -43,6 +43,7 @@ fn baked(solid: Solid) -> Option<impl Fn(u32, u32) -> [f32; 4]> {
     let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
     let mut frame = frame();
     frame.map.params.cell_size = [10.0, 20.0];
+    frame.map.params.grid_size = solid.size;
     frame.solid = Some(solid);
     renderer.take(&mut frame);
     drawn(&gpu, &mut renderer, [4, 4]);
@@ -154,7 +155,7 @@ fn the_air_never_slips_between_two_walls_that_meet_at_a_corner() {
 /// with the corner shadows on: its middle row of pixels, the red of each, as drawn.
 fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
     use super::tests::{LightGrid, TestLight, fresh};
-    use ascmearc_engine::{Atlas, Bitmap, Cells, SOLID_MARGIN};
+    use ascmearc_engine::{Atlas, Bitmap, Cells};
     let gpu = shared()?;
     let mut frame = frame();
     // Slots as big as the cells, both empty: no ink is read past a slot's edge.
@@ -190,11 +191,12 @@ fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
         flags: [1, 128, 0, 0].repeat(18),
     })
     .put(&mut frame);
-    let m = SOLID_MARGIN;
+    let m = 2;
     let size = [4 + 2 * m, 1 + 2 * m];
     let cells = (0..size[1]).flat_map(|y| (0..size[0]).map(move |x| (x, y)));
     frame.solid = Some(Solid {
         size,
+        before: [m; 2],
         cells: cells
             .map(|(x, y)| u8::from(y == m && x >= m && x < 4 + m && solid(x - m)))
             .collect(),

@@ -6,7 +6,7 @@ use super::tests::{LightGrid, TestLight, drawn as draw, frame, fresh};
 use super::{OFFSCREEN_FORMAT, Renderer};
 use ascmearc_engine::{
     Atlas, Bitmap, CAST_DROP, CAST_JOIN, Cells, CloudShadows, CreatureShadows, Frame, HIDDEN,
-    LightCells, LightMode, PointLight, SOLID_MARGIN, SkyShadow, Solid,
+    LightCells, LightMode, PointLight, SkyShadow, Solid,
 };
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -142,7 +142,7 @@ fn casting(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Fra
         disc: 0.5,
         direct: 1.0,
     };
-    let m = SOLID_MARGIN;
+    let m = 2;
     let solid = [COLS + 2 * m, ROWS + 2 * m];
     let at = |x: u32, y: u32| (y + m) * solid[0] + x + m;
     let home = at(caster[0], caster[1]);
@@ -150,6 +150,7 @@ fn casting(ink: &[u8], (caster, casts): ([u32; 2], u8), shadow: [f32; 2]) -> Fra
     frame.light_params.shadows = Some(CreatureShadows::default());
     frame.solid = Some(Solid {
         size: solid,
+        before: [m; 2],
         cells: vec![0; (solid[0] * solid[1]) as usize],
         casts: (0..solid[0] * solid[1])
             .map(|i| if i == home { casts } else { 0 })
@@ -351,7 +352,7 @@ fn receiver_at(frame: &mut Frame, receiver: [u32; 2], casts: u8) {
     let cells = frame.map.cells.as_mut().expect("cells");
     cells.glyphs[(4 * (receiver[1] * COLS + receiver[0])) as usize] = 2;
     let solid = frame.solid.as_mut().expect("solid");
-    let m = SOLID_MARGIN;
+    let m = solid.before[0];
     solid.casts[((receiver[1] + m) * solid.size[0] + receiver[0] + m) as usize] = casts;
 }
 
@@ -588,7 +589,7 @@ fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
             sky[alpha..alpha + 4].copy_from_slice(&1.0f32.to_ne_bytes());
         }
         let solid = frame.solid.as_mut().expect("solid");
-        let m = SOLID_MARGIN;
+        let m = solid.before[0];
         for y in 0..ROWS {
             let i = ((y + m) * solid.size[0] + m) as usize;
             solid.cells[i] = 1;
@@ -672,18 +673,54 @@ fn by_a_torch(ink: &[u8], quarters: u8) -> Option<Vec<u8>> {
         let light = frame.light.as_mut().expect("light");
         // `BLOCKS` and `FOOTPRINT`.
         light.flags[(4 * ((BOTTOM[1] + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
-        let cells = light.cells.as_mut().expect("cells");
-        (cells.sky, cells.reach) = (None, None);
-        let params = &mut frame.light_params;
-        params.mode = LightMode::Dynamic;
-        params.lights = vec![PointLight {
-            at: [2.5, 9.0],
-            reach2: 200.0,
-            rgb: [0.8; 3],
-            fade: 1.0,
-            ..PointLight::default()
-        }];
+        torch(frame);
     })
+}
+
+/// `frame` without a sun, under a torch far south of the grid.
+fn torch(frame: &mut Frame) {
+    let light = frame.light.as_mut().expect("light");
+    let cells = light.cells.as_mut().expect("cells");
+    (cells.sky, cells.reach) = (None, None);
+    let params = &mut frame.light_params;
+    params.mode = LightMode::Dynamic;
+    params.lights = vec![PointLight {
+        at: [2.5, 9.0],
+        reach2: 200.0,
+        rgb: [0.8; 3],
+        fade: 1.0,
+        ..PointLight::default()
+    }];
+}
+
+/// A shadow is the same wherever the grid lies: a thing a cell south of it casts its shape onto it,
+/// from the sun and from a torch.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_off_the_grid_casts_its_shape_onto_it() {
+    let off = |frame: &mut Frame| {
+        let solid = frame.solid.as_mut().expect("solid");
+        let m = solid.before[0];
+        let i = ((ROWS + m) * solid.size[0] + BOTTOM[0] + m) as usize;
+        solid.casts[i] = 12;
+        solid.creature_glyphs = vec![0; solid.casts.len()];
+        solid.creature_glyphs[i] = 1;
+        let light = frame.light.as_mut().expect("light");
+        light.flags[(4 * ((ROWS + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
+    };
+    let by_the_sun = drawn_with(&bar(), (BOTTOM, 0), [0.0, -2.0], off);
+    let by_a_torch = drawn_with(&bar(), (BOTTOM, 0), [0.0; 2], |frame| {
+        off(frame);
+        torch(frame);
+    });
+    for (by, picture) in [("sun", by_the_sun), ("torch", by_a_torch)] {
+        let Some(picture) = picture else { return };
+        let (shaded, lit) = (red(&picture, 12, 25), red(&picture, 17, 25));
+        assert!(
+            shaded.saturating_add(30) < lit,
+            "{by}: shaded {shaded}, beside {lit}"
+        );
+    }
 }
 
 #[test]
