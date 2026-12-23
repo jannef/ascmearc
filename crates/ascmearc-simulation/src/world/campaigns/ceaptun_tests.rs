@@ -64,9 +64,7 @@ fn a_town_s_shops_lay_out_only_what_they_trade_with_their_keepers_at_their_posts
             assert!(!goods.is_empty(), "{town}: {id} is bare");
             for stack in goods {
                 let name = &CONTENT.object(stack.object).id;
-                // A piece of wood is worth nothing, yet the outfitter lays some out (#4192).
-                let trades = shops.buys(&CONTENT, shop.kind, stack)
-                    || (id == "outfitter" && name == "piece" && stack.value(&CONTENT) == 0);
+                let trades = shops.buys(&CONTENT, shop.kind, stack);
                 assert!(trades, "{town}: {id} lays out {name}");
             }
             assert_eq!(w.state.actors[&shop.keeper].pos, shop.post, "{town}: {id}");
