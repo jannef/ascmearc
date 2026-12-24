@@ -18,7 +18,7 @@
 //!
 //! **It comes back** ([`World::pursuers_come`], after every turn) once `when` has passed and it
 //! has walked from `at` to the land in focus: on the free cell nearest there, or beside a player
-//! shut in where none leads to them, in the very wall. On the map it brings
+//! shut in where none leads to them, in the very wall, never on open air. On the map it brings
 //! the player down onto the walk [`WARNING`] before it is there.
 //!
 //! Its kills are the player's to earn and nobody's crime (`World::dies`).
@@ -221,11 +221,12 @@ impl World {
             let level = self.state.current();
             let free = |p: Pos| level.in_focus(p) && self.state.actor_at(level.id(), p).is_none();
             let open = |p: Pos| free(p) && level.is_walkable(&self.content, p);
+            let firm = |p: Pos| free(p) && level.terrain.get(p).copied() != self.content.air();
             let (reach, to) = (level.focus_reach(), self.player_pos());
             let cell = (there <= now).then(|| {
                 nearest(edge, open, reach)
                     .filter(|&p| edge != to || self.pursuit(p, to).is_some())
-                    .or_else(|| nearest(edge, free, reach))
+                    .or_else(|| nearest(edge, firm, reach))
             });
             let cell = cell.flatten();
             let Some(cell) = cell else {
