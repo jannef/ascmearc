@@ -66,8 +66,6 @@ const FORK: f32 = 0.55;
 const FAINT: f32 = 0.02;
 /// A burst's body is as opaque as its `fill` from this heat up, thinner below.
 const FILL_FULL: f32 = 0.5;
-/// A burst's body is drawn a little larger than its cell, so neighbors blend without seams.
-const FILL_SCALE: f32 = 1.1;
 /// How long a ray's thin point is behind its head, in cell widths on screen.
 const TIP: f32 = 1.0;
 /// How large a ray's head glyph is drawn: a glint at the point, not an arrowhead.
@@ -780,7 +778,7 @@ pub(super) fn burst_cell(
     if def.fill > 0.0 {
         let mut body = glow(gradient(&def.colors, 1.25 - heat, paint), heat * 0.5);
         body.alpha = alpha * def.fill * (heat / FILL_FULL).min(1.0);
-        put(point(p), FILL_GLYPH, body, FILL_SCALE, 0.0);
+        put(point(p), FILL_GLYPH, body, 1.0, 0.0);
     }
     let mut color = glow(gradient(&def.colors, 1.0 - heat, paint), heat);
     color.alpha = alpha;
