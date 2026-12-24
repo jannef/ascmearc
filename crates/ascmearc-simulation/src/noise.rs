@@ -644,19 +644,22 @@ fn spread(
         }
         for dir in Dir::ALL {
             let q = p.step(dir);
-            let (Some(i), Some(m)) = (field.index(q), muffle(level, content, q)) else {
+            let Some(i) = field.index(q) else {
                 continue;
             };
             let (dx, dy) = dir.delta();
-            let step = if dx != 0 && dy != 0 {
-                if !corner_open(level, content, p, dx, dy) {
-                    continue;
-                }
-                DIAGONAL_LOSS
-            } else {
-                STEP_LOSS
+            let diagonal = dx != 0 && dy != 0;
+            let most = l.saturating_sub(if diagonal { DIAGONAL_LOSS } else { STEP_LOSS });
+            // Terrain only takes more: a cell already as loud needs no look at it.
+            if most <= field.loudness[i] {
+                continue;
+            }
+            let into = muffle(level, content, q);
+            let Some(m) = into.filter(|_| !diagonal || corner_open(level, content, p, dx, dy))
+            else {
+                continue;
             };
-            let left = l.saturating_sub(step.saturating_add(m));
+            let left = most.saturating_sub(m);
             if left >= floor && left > field.loudness[i] {
                 field.loudness[i] = left;
                 queue.push((left, q));
