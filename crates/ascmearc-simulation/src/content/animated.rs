@@ -723,7 +723,8 @@ impl Content {
     }
 
     /// The id first kills, kill quests, and the kill tally know creature type `creature` by:
-    /// its family's (`animated_blade`), else its own.
+    /// its family's (`animated_blade`), else its own. A first kill asks of a templated type's
+    /// base; quests and the tally tell the two apart.
     pub fn family_key(&self, creature: CreatureId) -> &str {
         let def = self.creature(creature);
         if def.mimic.is_some() {

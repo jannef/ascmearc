@@ -86,13 +86,15 @@ What a creature or a gate calls up is not your doing.
 of any age. The corpse is used up, and what it was stands where it lay, or on the nearest free
 cell, without a mind: as a zombie, or as a skeleton if the corpse had rotted. An ogre's corpse makes
 an ogre zombie. [What a corpse rises as](creature-bodies.md#what-a-corpse-rises-as) says what each
-keeps of its kind and which corpses never rise. The spell refuses those at no cost, and says why:
+keeps of its kind and which corpses never rise. The spell refuses those, and says why. The first
+two cost nothing:
 
 - "It will not rise for you.": a unique, a named creature, or a shopkeeper.
 - "It drew no breath before it fell, so it will not rise.": one of the dead already, or a
   [mimic](mimics.md).
 - "Its flesh has rotted, and it has no bones to rise on.": a rotten spider or worm. A fresh one
-  rises.
+  rises. This one costs the casting time and the mana, like a spell that works: you cannot tell by
+  looking how old a corpse is. The corpse stays.
 
 It stands at a share of its hit points, with no gear and no pack, and has no name and no trade. It
 serves as a summon does. When it falls again or its time is up it leaves nothing, so it does not
