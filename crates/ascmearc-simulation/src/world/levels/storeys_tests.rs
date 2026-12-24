@@ -138,6 +138,26 @@ fn from_the_top_the_air_shows_the_land_which_stands_still() {
     );
 }
 
+/// What lies under a roof below does not show from above; its walls do.
+#[test]
+fn from_the_top_a_roof_hides_what_is_under_it() {
+    let mut w = at_the_foot();
+    let lies = (CONTENT.world_of("ascmearc")).and_then(|d| d.place(&tower().clearing));
+    let cells = lies.expect("placed").cells;
+    let floor = Pos::new(cells.x + 2, cells.y + cells.h / 2);
+    let wall = Pos::new(floor.x, floor.y + 1);
+    for (p, id) in [(floor, "plank_floor"), (wall, "timber_wall")] {
+        w.set_terrain(p, CONTENT.terrain_id(id).expect(id));
+    }
+    w.travel(&tower().top, None).expect("the top");
+    let west = Pos::new(tower().min.x + 1, tower().min.y + 7);
+    let at = placed_cell(&w, &tower().top, west);
+    stand_at(&mut w, at);
+    run(&mut w, "wait");
+    let seen: Vec<Pos> = seen_below(&w).into_iter().map(|(p, _)| p).collect();
+    assert_eq!((seen.contains(&floor), seen.contains(&wall)), (false, true));
+}
+
 /// However the player came to be up there, the land is under them; gone from there, it is stored.
 #[test]
 fn the_land_is_held_under_a_storey_come_to_from_anywhere() {

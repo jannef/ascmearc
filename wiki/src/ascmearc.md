@@ -122,9 +122,10 @@ to the ground far below and is lost. Every floor's danger, traps, and folk are l
 
 From the floors above, the windows look out over the wood far below. You see the clearing, the
 land round it as far as your eyes reach, and whatever stands there as it stood when you climbed:
-the land below does not move while you are up there. You see it by day, dimly by moonlight, and not at all on a dark night. What you see
-from up there is remembered when you come down. A creature seen far below cannot be
-attacked or targeted: look at it, and you are told only what it is.
+the land below does not move while you are up there. You see it by day, dimly by moonlight, and
+not at all on a dark night. Of a house you see the walls, not what its roof covers. What you see
+from up there is remembered when you come down. A creature seen far below cannot be attacked or
+targeted: look at it, and you are told only what it is.
 
 You leave the clearing by walking out into the land around, or by going up with `<` anywhere but
 on the stair when nothing hostile is near.
