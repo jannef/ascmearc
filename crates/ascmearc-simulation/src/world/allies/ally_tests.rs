@@ -5,8 +5,8 @@ use crate::action::Command;
 use crate::content::Stance;
 use crate::noise::SoundKind;
 use crate::test_support::{
-    Scene, attacks, builtin, events, first_of, last as last_said, plain_marks, replays_and_saves,
-    run, said, scene, take,
+    Scene, attacks, builtin, creature_at, draws, events, first_of, last as last_said, plain_marks,
+    replays_and_saves, run, said, scene, take,
 };
 use crate::world::*;
 
@@ -112,6 +112,10 @@ fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
 /// The hall on `map` with the fixtures above, under `allies.toml` `allies`; the
 /// player strong and sure, with a hundred hit points.
 fn world_of(map: &str, allies: &str) -> World {
+    scene_of(map, allies).world()
+}
+
+fn scene_of(map: &str, allies: &str) -> Scene {
     (hall(map, "al_kobold", "al_deer").without_hunger())
         .without_noticing()
         .without_hearing_checks()
@@ -120,7 +124,6 @@ fn world_of(map: &str, allies: &str) -> World {
         .file("data/factions/zz_al.toml", FACTIONS)
         .file("data/creatures/zz_al.toml", CREATURES)
         .file("data/allies.toml", allies)
-        .world()
 }
 
 fn world() -> World {
@@ -728,4 +731,161 @@ fn allies_keep_through_a_save_and_a_replay() {
     let kept = |w: &World| -> Vec<_> { allies(w).iter().map(|a| a.rare().ally.clone()).collect() };
     assert!(!kept(&w).is_empty());
     assert_eq!(kept(&loaded), kept(&w));
+}
+
+/// Someone who gives a quest, and the quest.
+const WARDEN: &str = r##"
+[[dialogue]]
+npc = "al_warden"
+name = "Wynn"
+lines = ["Mind the kobolds."]
+"##;
+const QUEST: &str = r##"
+[[quest]]
+id = "al_cull"
+name = "The cull"
+giver = "al_warden"
+type = "kill"
+target = "al_kobold"
+count = 1
+reward = { gold = 1 }
+offer = "Kill one."
+reminder = "Is it dead?"
+done = "Good."
+"##;
+
+/// What hunts the deer, and minds no one else.
+const HUNTER: &str = r##"
+[[creature]]
+id = "al_hunter"
+name = "hunter"
+glyph = "h"
+fg = "#c08040"
+weight = 30000
+faction = "al_hunters"
+"##;
+const HUNTERS: &str = r##"
+[[faction]]
+id = "al_hunters"
+name = "hunters"
+hostile = ["al_wildlife"]
+"##;
+
+/// A passage one cell wide: a wolf that follows the player, a deer beside it, and the player well
+/// down it. The wolf, the deer, and where they stand.
+fn passage(map: &str) -> (World, [ActorId; 2], [Pos; 2]) {
+    let mut w = (scene_of(map, ALLIES))
+        .legend('w', "creature = \"al_deer\", npc = \"al_warden\"")
+        .file("data/dialogue/zz_al.toml", WARDEN)
+        .file("data/quests/zz_al.toml", QUEST)
+        .file("data/creatures/zz_al_hunter.toml", HUNTER)
+        .file("data/factions/zz_al_hunter.toml", HUNTERS)
+        .world();
+    run(&mut w, "ally:al_wolf");
+    let (wolf, deer) = (the_ally(&w), first_of(&w, "al_deer"));
+    let at = w.state.actors[&deer].pos;
+    let behind = Pos::new(at.x - 1, at.y);
+    w.state.actors.set_pos(wolf, behind);
+    (w, [wolf, deer], [behind, at])
+}
+
+const PASSAGE: &str = "
+##############
+#..q.......@.#
+##############";
+
+fn pos_of(w: &World, id: ActorId) -> Pos {
+    w.state.actors[&id].pos
+}
+
+#[test]
+fn a_follower_swaps_places_with_a_peaceful_creature_in_its_way() {
+    let (mut w, [wolf, deer], [_, at]) = passage(PASSAGE);
+    let start = draws(&w);
+    run(&mut w, "wait*9");
+    let heel = w.content.allies().heel;
+    assert_eq!(pos_of(&w, wolf).chebyshev(w.player_pos()), heel);
+    assert_eq!(pos_of(&w, deer), at, "the deer has gone back to its place");
+    assert_eq!(draws(&w), start, "nothing is drawn for it");
+    assert!(
+        !said(&w).iter().any(|m| m.contains("swap")),
+        "{:?}",
+        said(&w)
+    );
+}
+
+#[test]
+fn a_follower_takes_a_short_way_round() {
+    let (mut w, [wolf, deer], [_, at]) = passage(
+        "
+##############
+#..q.......@.#
+#............#
+##############",
+    );
+    for _ in 0..6 {
+        run(&mut w, "wait");
+        assert_eq!(pos_of(&w, deer), at);
+    }
+    assert!(pos_of(&w, wolf).x > at.x);
+}
+
+/// Makes creature `id` one more ally, as the wolf is.
+fn also_an_ally(w: &mut World, id: ActorId) {
+    let like = w.state.actors[&the_ally(w)].rare().ally.clone();
+    let content = w.content.clone();
+    w.state.actors.set_ally(&content, id, like);
+}
+
+#[test]
+fn followers_at_heel_never_swap_with_each_other() {
+    let (mut w, [wolf, deer], _) = passage(PASSAGE);
+    also_an_ally(&mut w, deer);
+    run(&mut w, "wait*9");
+    let (first, second) = (pos_of(&w, deer), pos_of(&w, wolf));
+    assert_eq!(first.x, second.x + 1, "one behind the other");
+    for _ in 0..6 {
+        run(&mut w, "wait");
+        assert_eq!((pos_of(&w, deer), pos_of(&w, wolf)), (first, second));
+    }
+}
+
+#[test]
+fn a_follower_waits_behind_who_keeps_their_place() {
+    type Rig = fn(&mut World, ActorId, Pos);
+    let rows: [(&str, Rig); 5] = [
+        ("asleep", |w, deer, _| {
+            let sleep = w.content.status_id("asleep").expect("asleep");
+            w.afflict(deer, sleep, 1, None, &mut Vec::new());
+        }),
+        ("an ally told to stay", |w, deer, at| {
+            also_an_ally(w, deer);
+            w.set_order(deer, Order::Stay { at });
+        }),
+        ("one hostile to it behind", |w, _, at| {
+            let hunter = creature_at(w, "al_hunter", Pos::new(at.x - 2, at.y), Vec::new());
+            assert_eq!(w.stance(hunter, w.state.player), Stance::Neutral);
+        }),
+        ("a zone behind", |w, _, at| {
+            run(w, &format!("zone:slick@{},{},0", at.x - 1, at.y));
+        }),
+        ("water behind", |w, _, at| {
+            crate::test_support::lay_terrain(w, Pos::new(at.x - 1, at.y), "deep_water");
+        }),
+    ];
+    let rows = (rows.into_iter())
+        .map(|(what, rig)| (what, PASSAGE.to_string(), rig))
+        .chain([(
+            "a quest giver",
+            PASSAGE.replace('q', "w"),
+            (|_, _, _| {}) as Rig,
+        )]);
+    for (what, map, rig) in rows {
+        let (mut w, [_, deer], [_, at]) = passage(&map);
+        rig(&mut w, deer, at);
+        for _ in 0..6 {
+            run(&mut w, "wait");
+            assert_eq!(pos_of(&w, deer), at, "{what}");
+        }
+    }
 }

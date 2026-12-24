@@ -243,6 +243,13 @@ It lands on your cell as any step lands. A [trap](traps.md) you stood on goes of
 walks back to where it stood (waiting beside the spot while you are on it) and carries on with
 whatever it was doing.
 
+Your [allies](allies.md), and anyone you [escort](quests.md#escorts), get past the same way when
+someone stands between you and them and the way around is more than four steps longer. They wait
+behind another ally, a sleeper, someone [held fast](held.md), someone who has quests to give, and
+everyone who will not make way for you. They also wait rather than push someone into
+[deep water](terrain.md#deep-water), a [web](held.md#webs-and-pins), or [fire](fire.md), onto a
+trap or ice that might break, onto ground where a spell still lies, or next to an enemy of theirs.
+
 A few will not make way. Then the move takes no time, and the message says why:
 
 - Some never budge, and some keep their post: a [shopkeeper](creatures.md#creature-shopkeeper)
