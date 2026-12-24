@@ -141,7 +141,7 @@ fn nearest(w: &World) -> i32 {
 /// The hermits come to the player, and their visit over.
 fn visited() -> World {
     let mut w = walk();
-    run(&mut w, "meet:hermits wait*100");
+    run(&mut w, "meet:hermits wait*80");
     assert!(nearest(&w) <= 2, "they came: {}", nearest(&w));
     let now = w.time();
     let leaves = &mut w.state.parties[0].leaves;

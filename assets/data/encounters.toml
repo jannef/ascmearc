@@ -62,7 +62,7 @@ close = 3          # a failed evade: between the player and the edge
 [coming]
 from = 30
 to = 50
-leaves_after = 20
+leaves_after = 10
 
 # A band (an entry with `grows`) is one party met all through a run, anywhere its entry is drawn. Its
 # strongest member is brought to the player's level, `known` levels higher if they have met before,
