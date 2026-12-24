@@ -71,9 +71,8 @@ one.
 
 **Only a [quest](quests.md) reveals a hidden location**, or getting there another way. If you come
 into the square of a hidden tower, over the land or with `>` on its cell, you mark the tower on your
-map. And a few
-dungeons have a second way in, deep down. Climbing out through it marks its hidden mouth on your
-map as you step out onto it ("You mark … on your map.").
+map. Coming into a hidden dungeon marks its mouth on your map too, however you got in: through a
+tunnel from the dungeon beside it, or by [digging](digging.md#digging) ("You mark … on your map.").
 
 A [quest](quests.md) that reveals one has its giver mark the place on your map, either as the quest
 is given to you or as you hand it in ("… marks the old barrow on your map."). From then on the

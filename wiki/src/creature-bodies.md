@@ -155,8 +155,9 @@ behind them. They are:
   [night mares](creatures.md#creature-night-mare), and [ghost lords](creatures.md#creature-ghost-lord);
 - the [earth elementals](creatures.md#creature-earth-elemental), whose element is the stone.
 
-They cannot leave the level through the stone, and [lava](terrain.md#terrain-lava) stops them as
-it stops anyone.
+Deep under the land they can drift through the rock from one place into the next. They cannot leave
+a place outside the world that way, and [lava](terrain.md#terrain-lava) stops them as it stops
+anyone.
 
 Nothing of them presses down: they are [weightless](creature-traits.md#trait-weightless). They
 set off no floor [trap](traps.md) and never break [ice](temperature.md#walking-on-ice), whether

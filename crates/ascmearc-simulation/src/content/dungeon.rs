@@ -15,9 +15,9 @@
 //! field too; `danger` is one value. The resolved result is one [`LevelPlan`] per depth.
 //!
 //! A branch with `below` (a level of another branch, `below = "fyrdelf:12"`) is a way between
-//! that level and the overworld: its deepest level's `>` leads there, that
-//! level gets a `<` back up (`mapgen/way_up.rs`), and its first level's `<` climbs out to its way
-//! in, however the branch was entered.
+//! that level and the overworld: its deepest level lies beside it, a passage between them
+//! (`mapgen/passage.rs`), and its first level's `<` climbs out to its way in, however the branch
+//! was entered.
 //!
 //! A branch with `bottom` (a hand-made level of its campaign, `bottom = "gimmwic"`) ends in that
 //! level: its deepest level's `>` leads there, and the hand-made level's own `<` names the deepest

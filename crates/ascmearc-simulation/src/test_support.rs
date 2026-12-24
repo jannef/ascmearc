@@ -973,21 +973,39 @@ pub(crate) fn stored_crowd(
     ids
 }
 
-/// Cell `p` of hand-made level `level`'s map where the level lies in `world`'s run: as a level of
-/// its own, or stamped centred in its square of the surface (`world/levels/surface.rs::level_at`).
-pub(crate) fn placed_cell(world: &World, level: &str, p: crate::geom::Pos) -> crate::geom::Pos {
-    if world.state().levels.contains_key(level) {
+/// Cell `p` of place `place`'s map where it lies in `world`'s run: as a level of its own, or
+/// stamped in the world (`world/levels/surface.rs::level_at`).
+pub(crate) fn placed_cell(world: &World, place: &str, p: crate::geom::Pos) -> crate::geom::Pos {
+    if world.state().levels.contains_key(place) {
         return p;
     }
-    let content = world.content();
-    let c = (content.world_of(world.campaign()))
-        .and_then(|w| w.chunk_of(level))
-        .expect("placed on the surface");
-    let map = content.level(level).expect("a hand-made level");
-    let square = (crate::chunk::CHUNK, crate::chunk::CHUNK);
-    let at = crate::content::centred(square, (map.terrain.width(), map.terrain.height()));
-    let o = c.origin();
-    crate::geom::Pos::new(o.x + at.x + p.x, o.y + at.y + p.y)
+    let world = world.content().world_of(world.campaign());
+    let lies = world.and_then(|w| w.place(place)).expect("placed");
+    lies.cell(p)
+}
+
+/// The level of `world`'s run that holds place `place`, made.
+pub(crate) fn level_of<'a>(world: &'a World, place: &str) -> &'a crate::world::LevelState {
+    let levels = &world.state().levels;
+    levels.get(place).unwrap_or_else(|| {
+        let lies = (world.content().world_of(world.campaign())).and_then(|w| w.place(place));
+        &levels[&format!("world:{}", lies.expect("placed").z)]
+    })
+}
+
+/// The stairs that stand in place `place` of `world`'s run, made.
+pub(crate) fn stairs_of(world: &World, place: &str) -> Vec<crate::content::StairsLink> {
+    let level = level_of(world, place);
+    let here = level
+        .stairs()
+        .filter(|s| level.record_at(s.pos).id == place);
+    here.cloned().collect()
+}
+
+/// The place of `world`'s run `actor` is in.
+pub(crate) fn place_of<'a>(world: &'a World, actor: &crate::world::Actor) -> &'a str {
+    let level = &world.state().levels[actor.level.as_str()];
+    level.record_at(actor.pos).id.as_str()
 }
 
 /// The pace a hunger test expects: the resting pace of the player's true body, 100 × (mass /

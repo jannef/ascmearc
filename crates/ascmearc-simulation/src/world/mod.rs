@@ -637,6 +637,22 @@ impl WorldState {
     }
 }
 
+/// Says what the place a run starts in says of itself as it is entered.
+fn say_of_the_start(state: &mut WorldState, content: &Content) {
+    if let Some(text) = fixtures::rooms::pervade_line(state, content) {
+        state.messages.push(0, text);
+    }
+    for text in fixtures::treasury::arrive_lines(state, content) {
+        state.messages.push(0, text);
+    }
+    if let Some(text) = enter_room(state, content) {
+        state.messages.push(0, text);
+    }
+    for text in fixtures::feature::feature_lines(state, content, None) {
+        state.messages.push(0, text);
+    }
+}
+
 /// A running game: state plus the content it refers to and the current perception.
 #[derive(Clone, Debug)]
 pub struct World {
@@ -913,9 +929,15 @@ impl World {
         let campaign = def.campaign.clone().unwrap_or_default();
         // A run that starts on a Pit's floor (a dev scenario) climbs out to its campaign's start.
         let pit_from = levels::pit::start_from(&content, &campaign, &def.start_level);
-        // A run on the surface (the `walk` dev scenario) makes it as it arrives, below.
-        let on_surface = def.start_level == crate::content::SURFACE;
-        let start = match on_surface {
+        // A run in the world (the `walk` dev scenario, those on a dungeon's floor) makes where it
+        // starts as it arrives, below.
+        let on_world = match def.start_level.as_str() {
+            crate::content::SURFACE => Some(0),
+            id => (content.world_of(&campaign).and_then(|w| w.place(id)))
+                .map(|p| p.z)
+                .filter(|z| *z > 0),
+        };
+        let start = match on_world.is_some() {
             true => None,
             false => Some(level_template(
                 &content,
@@ -927,7 +949,7 @@ impl World {
                 (pit_from.as_deref(), &Default::default()),
             )?),
         };
-        let start_id = def.start_level.clone();
+        let start_id = on_world.map_or(def.start_level.clone(), |z| format!("world:{z}"));
         let player_pos = match &start {
             Some(start) => {
                 (start.player_start).ok_or_else(|| WorldError::NoPlayerStart(start.id.clone()))?
@@ -1102,10 +1124,10 @@ impl World {
                 instantiate_level(&mut state, &content, &mut LightCache::default(), start)
             }
             None => {
-                let surface =
-                    levels::surface::world_level(&content, (&state.campaign, 0, def.start))
-                        .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
-                state.insert_level(surface);
+                let z = on_world.unwrap_or(0);
+                let level = levels::surface::world_level(&content, (&state.campaign, z, def.start))
+                    .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
+                state.insert_level(level);
             }
         }
         drop(start); // It may borrow `content`, which `assemble` takes.
@@ -1118,24 +1140,17 @@ impl World {
                 .messages
                 .push(0, crate::content::data_line::said(line));
         }
-        if let Some(text) = fixtures::rooms::pervade_line(&state, &content) {
-            state.messages.push(0, text);
-        }
-        for text in fixtures::treasury::arrive_lines(&state, &content) {
-            state.messages.push(0, text);
-        }
-        if let Some(text) = enter_room(&mut state, &content) {
-            state.messages.push(0, text);
-        }
-        for text in fixtures::feature::feature_lines(&state, &content, None) {
-            state.messages.push(0, text);
+        if on_world.is_none() {
+            say_of_the_start(&mut state, &content);
         }
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
-        let place = def.start_place.clone();
+        let (at, place) = (def.start_level.clone(), def.start_place.clone());
         let mut world = Self::assemble(content, state);
-        if on_surface {
-            world.arrive_on_surface(place.as_deref())?;
+        if on_world.is_some() {
+            world.arrive_in_world(&at, place.as_deref())?;
+            let content = world.content.clone();
+            say_of_the_start(&mut world.state, &content);
         }
         // Where a run starts is no arrival: known, and never paid.
         let start = world.place_at(world.player_pos()).to_owned();

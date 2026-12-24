@@ -248,8 +248,8 @@ long stair, climbs from the west wall of the arrival cave all the way up to the 
 winding way with the stair-cutters' old waystation and their hidden cache on it. Its lower end looks
 like plain wall and its upper end like plain floor until Headman Peran gives you the moot's answer to carry up
 ([quests](quests.md#who-gives-quests)). Then he has it opened, and it stays open both ways for
-good: stairs up in Gimmwīc, stairs down on Lytelscræf's second floor, both into the stair.
-Nothing else ever uses it while it is shut, and searching will not find it.
+good: a tunnel from Gimmwīc and stairs down on Lytelscræf's second floor, both into the stair.
+Searching will not find it while it is shut, but you can [dig](digging.md#digging) through to it.
 
 ### The steadings
 

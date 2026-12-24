@@ -6,7 +6,6 @@
 
 use super::commit::Unmade;
 use super::enter::Entry;
-use super::surface::level_at;
 use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
@@ -335,11 +334,10 @@ impl World {
         }
         // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
         // its map cell comes down onto the walk; a way up from below comes out on its stairs.
-        let placed = self.placed_in_world(&to);
         let place = (link.name.clone()).unwrap_or_else(|| self.level_name(&to));
-        if let Some((on, lies)) = &placed
+        if kind == LevelKind::Overworld
+            && let Some((on, lies)) = self.placed_in_world(&to)
             && on == SURFACE
-            && kind == LevelKind::Overworld
         {
             let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
             let c = lies.chunk();
@@ -356,19 +354,10 @@ impl World {
             true => (SURFACE.to_owned(), Some(here)),
             false => (to, None),
         };
-        let thawed = match placed {
-            Some((on, lies)) => {
-                // In a floor of several chunks, the one the stairs stand in.
-                let over = kind != LevelKind::Overworld && lies.cells.contains(here);
-                self.anchor_arrival(&on, if over { here } else { lies.chunk().origin() })
-            }
-            None => Vec::new(),
-        };
         if let Err(err) = self.travel(&to, above) {
             self.say(Msg::new(msg::levels::STAIRS_BLOCKED).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
         }
-        self.fire_across(&thawed);
         events.push(Event::LevelChanged {
             from,
             to: self.state.current_level.clone(),
@@ -402,7 +391,14 @@ impl World {
         let old = self.player_pos();
         // The place the player leaves: on a world the stairs back lead to it, not to the level.
         let back = self.place_at(old).to_owned();
-        let placed = level_at(&self.state, &self.content, to).filter(|(on, _)| on != to);
+        let placed = self.placed_in_world(to);
+        let mut thawed = Vec::new();
+        if let Some((on, lies)) = &placed {
+            // In a floor of several chunks, the one the stairs stand in.
+            let over = world_depth(&from).is_some() && lies.cells.contains(old);
+            let first = if over { old } else { lies.chunk().origin() };
+            thawed = self.anchor_arrival(on, first);
+        }
         let (to, at) = match &placed {
             Some((on, lies)) => (
                 on.as_str(),
@@ -445,7 +441,7 @@ impl World {
         self.pursuers_cross(old, arrival);
         // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
         // (`anchor.rs`, `world/turn/freeze.rs`).
-        let thawed = self.anchor_arrival(to, arrival);
+        thawed.extend(self.anchor_arrival(to, arrival));
         let arrival = self.free_cell_near(to, arrival);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();

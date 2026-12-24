@@ -348,6 +348,14 @@ impl Content {
             }
             self.worlds.push(world);
         }
+        // A branch's passage to the floor `below` it is the world's to lay (`plan.rs`).
+        for def in self.dungeons.iter().filter(|d| d.below.is_some()) {
+            let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
+            if world.and_then(|w| w.place(&def.level_id(1))).is_none() {
+                let m = "`below` needs a place in its campaign's `data/world.toml`";
+                return Err(self.dungeons.err(&def.id, m));
+            }
+        }
         Ok(())
     }
 

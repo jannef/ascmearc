@@ -38,9 +38,10 @@ impl Content {
         Ok(())
     }
 
-    /// Cross-file checks: at most one overworld, stair and hidden location targets, and each scenario's start level,
-    /// vision profile, and character's race and class exist. Levels of dungeon branches (`depths:3`) and local areas
-    /// of the overworld (`local:12,30`) count as existing.
+    /// Cross-file checks: at most one overworld, stair and hidden location targets, and each
+    /// scenario's start level, vision profile, and character's race and class exist. Levels of
+    /// dungeon branches (`depths:3`) and local areas of the overworld (`local:12,30`) count as
+    /// existing.
     pub(super) fn validate(&self) -> Result<(), ContentError> {
         self.check_altars()?;
         // At most one overworld a campaign (and one outside every campaign).
@@ -127,14 +128,14 @@ impl Content {
             }
         }
         // A bottom: `bottom` names a hand-made level of the same
-        // campaign whose `<` leads back to the deepest level (or a hidden one will, once revealed:
-        // the Skeul Hir's in Gimmwīc).
+        // campaign whose `<` leads back to the deepest level (or a hidden way will, once revealed,
+        // by stairs or a passage: the Skeul Hir's in Gimmwīc).
         for def in self.dungeons.iter() {
             let Some(bottom) = &def.bottom else { continue };
             let deepest = def.level_id(def.depth);
             let back = |l: &LevelTemplate| {
                 let to = Some(deepest.as_str());
-                let up = |t| self.terrain(t).stairs == Some(StairsDir::Up);
+                let up = |t| self.terrain(t).stairs != Some(StairsDir::Down);
                 (l.stairs.iter()).any(|s| s.dir == StairsDir::Up && s.to.as_deref() == to)
                     || (l.hidden.values()).any(|h| up(h.terrain) && h.to.as_deref() == to)
             };

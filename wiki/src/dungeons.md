@@ -127,7 +127,7 @@ A newcomer appears somewhere you cannot see, never within 8 steps of you. It nev
 [stairs](terrain.md#stairs), in a doorway, on a shop floor, or in a
 [sanctuary](special-rooms.md#room-sanctuary). A cleared floor fills up again while you stay, and a
 long [rest](resting.md#how-resting-works) below, hour after hour, lets it refill. A floor you are not on is frozen:
-nothing comes while you are away, and the clock starts again when you come back.
+nothing comes while you are away, and the clock goes on from where it stood when you come back.
 
 The [Delver](talents-exploring.md#delver) tree's [Off the beaten track](talents-exploring.md#talent-off-the-beaten-track) talent puts
 off each next arrival twice as long.

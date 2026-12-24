@@ -38,10 +38,13 @@ fn aelfrun(w: &World) -> &Actor {
 fn waits_on_the_moss_bed(w: &World) {
     let girl = aelfruns(w);
     assert_eq!(girl.len(), 1);
-    let places = &w.state.levels[BOTTOM].places;
+    let places = &crate::test_support::level_of(w, BOTTOM).places;
     let bed = places.iter().find(|(_, p)| p.name == "the moss bed");
     let (&bed, _) = bed.expect("the moss bed");
-    assert_eq!((girl[0].level.as_str(), girl[0].pos), (BOTTOM, bed));
+    assert_eq!(
+        (crate::test_support::place_of(w, girl[0]), girl[0].pos),
+        (BOTTOM, bed)
+    );
 }
 
 #[test]
@@ -64,12 +67,13 @@ fn asked_she_marks_the_mound_and_the_girl_waits_at_the_bottom() {
 }
 
 #[test]
-fn a_bottom_made_before_the_asking_gets_her_as_it_is_given() {
+fn a_bottom_made_before_the_asking_has_her_when_it_is_come_to_again() {
     let mut w = quiet("holtwic");
     w.travel(BOTTOM, None).expect("down");
     assert!(aelfruns(&w).is_empty(), "no quest, no girl");
     w.travel("holtwic", None).expect("back");
     ask(&mut w, "wynflaed", HAND_IN);
+    w.travel(BOTTOM, None).expect("down again");
     waits_on_the_moss_bed(&w);
 }
 

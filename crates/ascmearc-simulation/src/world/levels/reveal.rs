@@ -10,7 +10,7 @@
 //! dev action `reveal:ID` ([`crate::action::Action::Reveal`]) at once. `world/mod.rs` has only
 //! the dispatch line.
 
-use crate::content::{Content, SURFACE, StairsDir, StairsLink, place_word};
+use crate::content::{Content, SURFACE, StairsLink, place_word};
 use crate::lang::{Arg, Msg};
 use crate::light::LightCache;
 use crate::msg;
@@ -122,9 +122,11 @@ fn reveal_on(
     // Wherever it lies, it goes by the name of the place whose map has it.
     let map = (content.hidden_locations(&state.campaign))
         .find_map(|(place, _, h)| (h.id == id).then_some(place));
+    // One walked through opens a passage: no stairs.
+    let dir = content.terrain(location.terrain).stairs?;
     level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
-        dir: (content.terrain(location.terrain).stairs).unwrap_or(StairsDir::Down),
+        dir,
         to: location.to,
         name: (map.filter(|_| !two_ends)).map(|map| Arg::from(place_word::hidden(map, id))),
     });

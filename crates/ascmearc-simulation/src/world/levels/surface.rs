@@ -49,7 +49,7 @@ use super::chunk_cache::Base;
 use super::travel::{made_place, make_creatures};
 use super::worker::Key;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{Content, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth};
+use crate::content::{Content, LevelKind, Placed, Placement, ROCK, world_depth};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
@@ -128,18 +128,23 @@ pub(in crate::world) fn level_at(
 }
 
 impl World {
-    /// The run's start on the surface, the current level: at the scenario's `start_place`, the
-    /// first of its cells in the square that lays it (§9.6), else in the square of its map's
-    /// player start, at that square's start; anchored there, the 5 × 5 around it made. Refused
-    /// when that square has no such cell.
-    pub(in crate::world) fn arrive_on_surface(
+    /// The run's start `id` in the world, on the current level: a place under the map, at its own
+    /// start; or the surface, at the scenario's `start_place`, the first of its cells in the
+    /// square that lays it (§9.6), else in the square of its map's player start, at that square's
+    /// start; anchored there, the 5 × 5 around it made. Refused when there is no such cell.
+    pub(in crate::world) fn arrive_in_world(
         &mut self,
+        id: &str,
         place: Option<&str>,
     ) -> Result<(), WorldError> {
         let campaign = self.state.campaign.clone();
-        let refused = || WorldError::NoPlayerStart(SURFACE.to_owned());
+        let level = self.state.current_level.clone();
+        let refused = || WorldError::NoPlayerStart(id.to_owned());
+        let under = self.content.world_of(&campaign).and_then(|w| w.place(id));
+        let under = under.map(|p| p.chunk());
         let at = match place {
             Some(name) => self.content.walk_place(&campaign, name),
+            None if under.is_some() => under,
             None => (self.content.overworld_of(&campaign))
                 .and_then(|map| map.player_start)
                 .map(|p| Chunk::new(p.x, p.y)),
@@ -148,8 +153,8 @@ impl World {
         self.state.current_mut().anchor = Some(at);
         // The player is not placed yet: asked from the middle, the ring alone.
         let o = at.origin();
-        self.ask_ahead(SURFACE, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
-        let starts = self.load_around(SURFACE);
+        self.ask_ahead(&level, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
+        let starts = self.load_around(&level);
         let cell = match place {
             Some(name) => (self.state.current().places.iter())
                 .find(|(p, named)| Chunk::of(**p) == at && named.name == name)
@@ -255,18 +260,19 @@ impl World {
         self.worker.ask((&self.content, lay), keys);
     }
 
-    /// The places at other depths that the stairs in focus on `level`, at depth `z`, lead to and
-    /// that an arrival would generate. None from the surface, whose stairs lead to levels of their
+    /// The places under the map, at other depths, that the stairs in focus on `level`, at depth
+    /// `z`, lead to and that an arrival would generate. None above it: a storey is a level of its
     /// own.
     fn floors_next(&self, (level, z): (&LevelState, i32)) -> Vec<String> {
         let world = self.content.world_of(&self.state.campaign);
-        let (Some(world), Some(a)) = (world.filter(|_| z != 0), level.anchor) else {
+        let (Some(world), Some(a)) = (world, level.anchor) else {
             return Vec::new();
         };
         let unkept = |place: &Placement| {
             let on = format!("world:{}", place.z);
             let there = self.state.levels.get(&on);
-            place.z != z
+            place.z > 0
+                && place.z != z
                 && chunks_of(place.cells).any(|c| {
                     match there.map_or(Residency::Unmade, |l| l.residency(c)) {
                         Residency::Unmade => true,

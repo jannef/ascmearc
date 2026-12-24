@@ -4,7 +4,7 @@
 
 use crate::chest::Chest;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, Noticed, run, said, spawn_at};
+use crate::test_support::{CONTENT, Noticed, level_of, placed_cell, run, said, spawn_at};
 use crate::world::*;
 
 const BRANCH: &str = "grundleas";
@@ -27,16 +27,17 @@ fn jump(world: &mut World, depth: u32) {
     }]);
 }
 
-/// The Ascmearc's lost and found: the altar step in Cēaptūn's Mynster.
-fn altar_step() -> Pos {
+/// What lies in the Ascmearc's lost and found: on the altar step in Cēaptūn's Mynster.
+fn on_the_altar_step(w: &World) -> &[Stack] {
     let lost = (CONTENT.campaign("ascmearc"))
         .and_then(|c| c.lost_and_found.as_ref())
         .expect("the Ascmearc has a lost and found");
     assert_eq!(lost.level, "ceaptun");
-    (CONTENT.level("ceaptun").expect("Cēaptūn").places.iter())
+    let step = (CONTENT.level("ceaptun").expect("Cēaptūn").places.iter())
         .find(|(_, p)| p.name == lost.at)
         .map(|(&at, _)| at)
-        .expect("the altar step")
+        .expect("the altar step");
+    level_of(w, "ceaptun").objects_at(placed_cell(w, "ceaptun", step))
 }
 
 fn letters(stacks: &[Stack]) -> u32 {
@@ -88,10 +89,7 @@ fn a_dropped_letter_waits_for_the_temple_and_turns_up_on_the_altar_step() {
     // Made, the letter lies on the altar step.
     w.travel("ceaptun", None).expect("Cēaptūn");
     assert!(w.state.lost.is_empty());
-    assert_eq!(
-        letters(w.state.levels["ceaptun"].objects_at(altar_step())),
-        1
-    );
+    assert_eq!(letters(on_the_altar_step(&w)), 1);
     w.state.check().expect("consistent");
 }
 
@@ -100,6 +98,7 @@ fn what_a_thief_carries_or_wears_a_chest_and_a_statue_hold_all_come_off() {
     let mut w = start(2);
     let content = w.content.clone();
     w.travel("ceaptun", None).expect("Cēaptūn, made first");
+    let before = on_the_altar_step(&w).to_vec();
     jump(&mut w, 1);
     let letter = CONTENT.object_id("sealed_letter").expect("the letter");
     let dagger = CONTENT.object_id("dagger").expect("a dagger");
@@ -131,9 +130,10 @@ fn what_a_thief_carries_or_wears_a_chest_and_a_statue_hold_all_come_off() {
         },
     );
     level.set_pile(g, vec![Stack::one(dagger), Stack::one(letter)]);
-    let before = w.state.levels["ceaptun"].objects_at(altar_step()).to_vec();
     jump(&mut w, 2);
-    let pile = w.state.levels["ceaptun"].objects_at(altar_step());
+    // Its square is stored: they wait until it is come back to.
+    w.travel("ceaptun", None).expect("back to Cēaptūn");
+    let pile = on_the_altar_step(&w);
     assert_eq!(letters(pile) - letters(&before), 4, "{pile:?}");
     assert!(
         !pile.iter().any(|s| s.object == dagger),

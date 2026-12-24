@@ -5,11 +5,13 @@
 //! kept by a save, and a replay verified without the graveyard.
 
 use crate::action::parse_actions;
+use crate::chunk::Chunk;
 use crate::content::{Burial, Stance};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::test_support::{
-    QUIET as CONTENT, beside_person, person, quiet, run as act, stand_and_look, texts,
+    QUIET as CONTENT, beside_person, level_of, person, placed_cell, quiet, run as act,
+    stand_and_look, texts,
 };
 use crate::world::*;
 
@@ -47,15 +49,14 @@ fn on_the_cell() -> World {
     w
 }
 
-/// A run of the Ascmearc in the yard, given `graveyard` as the run begins: the yard made as a
-/// level of its own (put there, as a run that starts in it has it), so its cells are its map's.
-/// On the walk it is stamped in its square (`world/levels/placed_tests.rs`).
+/// A run of the Ascmearc in the yard, given `graveyard` as the run begins: stamped in its
+/// square of the walk, where [`placed_cell`] has its map's cells.
 fn yard(graveyard: Vec<Fallen>) -> World {
     let mut w = on_the_cell();
     w.set_graveyard(graveyard, Vec::new());
     w.travel("lictun", None).expect("in the yard");
     w.perceive(&mut Vec::new());
-    assert_eq!(w.state.current_level, "lictun");
+    assert_eq!(w.state.here().id, "lictun");
     w
 }
 
@@ -90,23 +91,37 @@ fn burial(level: &str) -> &'static Burial {
         .expect("a burial ground")
 }
 
+/// The words cut on the graves of level `level`, by the cells of its map.
 fn graves(w: &World, level: &str) -> BTreeMap<Pos, String> {
     let words = |arg| crate::messages::english_arg(w.content(), arg, "bare");
-    (w.state.levels[level].graves.iter())
-        .map(|(&p, arg)| (p, words(arg)))
+    let cut = &level_of(w, level).graves;
+    let b = burial(level);
+    (b.places.iter().chain(b.epitaphs.keys()))
+        .filter_map(|&p| Some((p, words(cut.get(&placed_cell(w, level, p))?))))
         .collect()
+}
+
+/// The cell of level `level`'s way down, open or not.
+fn way_down(w: &World, level: &str) -> Pos {
+    let stairs = burial(level).stairs.as_ref().expect("a way down");
+    placed_cell(w, level, stairs.pos)
+}
+
+/// What stands on cell `p` of the yard's map.
+fn on_plot(w: &World, p: Pos) -> &'static crate::content::TerrainDef {
+    CONTENT.terrain(level_of(w, "lictun").terrain[placed_cell(w, "lictun", p)])
 }
 
 /// Whether level `level`'s way down is open in `w`.
 fn open(w: &World, level: &str) -> bool {
-    let at = burial(level).stairs.as_ref().expect("a way down").pos;
-    let state = &w.state.levels[level];
+    let at = way_down(w, level);
+    let state = level_of(w, level);
     state.stairs().any(|s| s.pos == at) && CONTENT.terrain(state.terrain[at]).stairs.is_some()
 }
 
 /// Takes level `from`'s open way down.
 fn go_down(w: &mut World, from: &str) {
-    let at = burial(from).stairs.as_ref().expect("a way down").pos;
+    let at = way_down(w, from);
     stand_and_look(w, at);
     act(w, "descend");
 }
@@ -149,7 +164,13 @@ fn the_yard_has_no_way_down_while_it_has_room() {
 #[test]
 fn nobody_but_the_sexton_is_in_the_yard_and_nothing_comes() {
     let w = yard(Vec::new());
-    let others: Vec<ActorId> = (w.state.actors.on_level("lictun").map(|a| a.id))
+    let map = &CONTENT.level("lictun").expect("the yard").terrain;
+    let others: Vec<ActorId> = (map.iter())
+        .filter_map(|(p, _)| {
+            w.state
+                .actor_at(crate::content::SURFACE, placed_cell(&w, "lictun", p))
+        })
+        .map(|a| a.id)
         .filter(|&id| id != w.state.player)
         .collect();
     assert_eq!(others, [person(&w, "dudda")]);
@@ -206,9 +227,8 @@ fn ten_old_graves_and_forty_empty_plots_without_a_graveyard() {
         cut.values()
             .any(|t| t.starts_with("Here lies Ælfric atte Welle"))
     );
-    let level = &w.state.levels["lictun"];
     for p in &burial("lictun").places {
-        assert_eq!(CONTENT.terrain(level.terrain[*p]).id, "grave_plot", "{p}");
+        assert_eq!(on_plot(&w, *p).id, "grave_plot", "{p}");
     }
     assert!(!open(&w, "lictun"));
 }
@@ -272,8 +292,7 @@ fn a_saves_graves_read_the_same_once_loaded() {
 fn a_filled_plot_is_a_gravestone_and_an_empty_one_stays_a_plot() {
     let w = yard(three_dead());
     let places = &burial("lictun").places;
-    let level = &w.state.levels["lictun"];
-    let at = |p: Pos| CONTENT.terrain(level.terrain[p]).id.as_str();
+    let at = |p: Pos| on_plot(&w, p).id.as_str();
     assert_eq!((at(places[0]), at(places[1])), ("gravestone", "gravestone"));
     assert_eq!(at(places[2]), "grave_plot");
 }
@@ -283,9 +302,10 @@ fn the_player_reads_an_epitaph_beside_it() {
     let mut w = yard(three_dead());
     let places = &burial("lictun").places;
     let cut = graves(&w, "lictun");
-    stand_and_look(&mut w, places[0].step(Dir::N));
+    let grave = placed_cell(&w, "lictun", places[0]);
+    stand_and_look(&mut w, grave.step(Dir::N));
     assert_eq!(
-        (w.perception().epitaph(places[0])).map(|a| crate::messages::english_arg(
+        (w.perception().epitaph(grave)).map(|a| crate::messages::english_arg(
             w.content(),
             a,
             "bare"
@@ -362,7 +382,7 @@ fn a_petrified_one_among_the_dead_takes_no_place() {
 fn down_from_a_full_yard_is_its_first_crypt() {
     let mut w = yard(many(burial("lictun").places.len()));
     go_down(&mut w, "lictun");
-    assert_eq!(w.state.current_level, CHAIN[1]);
+    assert_eq!(w.state.here().id, CHAIN[1]);
     assert!(
         texts(&w)
             .iter()
@@ -406,9 +426,10 @@ fn a_crypts_graves_are_cut_in_its_own_words() {
 fn a_filled_crypts_graves_are_all_cut() {
     let mut w = yard(many(above(CHAIN[2])));
     w.travel(CHAIN[1], None).expect("the first crypt");
-    let level = &w.state.levels[CHAIN[1]];
+    let level = level_of(&w, CHAIN[1]);
     for p in &burial(CHAIN[1]).places {
-        assert!(CONTENT.terrain(level.terrain[*p]).grave, "{p} filled");
+        let at = placed_cell(&w, CHAIN[1], *p);
+        assert!(CONTENT.terrain(level.terrain[at]).grave, "{p} filled");
     }
 }
 
@@ -436,11 +457,8 @@ fn up_from_a_crypt_arrives_on_the_way_down_above() {
     go_down(&mut w, "lictun");
     act(&mut w, "ascend");
     assert_eq!(
-        (w.state.current_level.as_str(), w.player_pos()),
-        (
-            "lictun",
-            burial("lictun").stairs.as_ref().expect("way down").pos
-        )
+        (w.state.here().id.as_str(), w.player_pos()),
+        ("lictun", way_down(&w, "lictun"))
     );
 }
 
@@ -463,8 +481,8 @@ fn given_late(n: usize) -> World {
 #[test]
 fn given_after_the_yard_was_made_they_are_laid_as_if_made_with_it() {
     assert_eq!(
-        given_late(45).state.levels["lictun"],
-        yard(many(45)).state.levels["lictun"]
+        level_of(&given_late(45), "lictun"),
+        level_of(&yard(many(45)), "lictun")
     );
 }
 
@@ -472,7 +490,7 @@ fn given_after_the_yard_was_made_they_are_laid_as_if_made_with_it() {
 fn a_save_keeps_the_dead_laid() {
     let late = given_late(45);
     let loaded = crate::save::decode(&crate::save::encode(&late), CONTENT.clone()).expect("loads");
-    assert_eq!(loaded.state.levels["lictun"], late.state.levels["lictun"]);
+    assert_eq!(level_of(&loaded, "lictun"), level_of(&late, "lictun"));
 }
 
 #[test]
@@ -488,15 +506,28 @@ fn given_none_again_the_yard_is_as_made_without_them() {
     late.set_graveyard(Vec::new(), Vec::new());
     assert!(!open(&late, "lictun"));
     assert_eq!(
-        late.state.levels["lictun"],
-        yard(Vec::new()).state.levels["lictun"]
+        level_of(&late, "lictun"),
+        level_of(&yard(Vec::new()), "lictun")
     );
 }
 
 #[test]
 fn the_yard_on_arrival() {
     let w = yard(many(3));
-    let rows = dump::layer_rows(&w, Layer::View).join("\n");
+    // Its map alone, out of the window on the walk (under the row that heads it).
+    let map = &CONTENT.level("lictun").expect("the yard").terrain;
+    let at = placed_cell(&w, "lictun", Pos::new(0, 0));
+    let (window, side) = (Chunk::of(at).origin(), crate::chunk::CHUNK);
+    let (x, y) = (at.x - window.x + side, at.y - window.y + side);
+    let (wide, high) = (map.width() as usize, map.height() as usize);
+    let rows = (dump::layer_rows(&w, Layer::View)
+        .iter()
+        .skip(1 + y as usize)
+        .take(high))
+    .map(|row| String::from_iter(row.chars().skip(x as usize).take(wide)))
+    .map(|row| row.trim_end().to_owned())
+    .collect::<Vec<_>>()
+    .join("\n");
     insta::with_settings!({ snapshot_path => "../../snapshots" }, {
         insta::assert_snapshot!("lictun_arrival", rows);
     });
@@ -516,8 +547,7 @@ fn a_run_to_the_yard_replays_exactly_under_any_graveyard() {
         replay.push(&action, &w);
     }
     // The yard's way down is open where it is stamped on the walk.
-    let at = burial("lictun").stairs.as_ref().expect("a way down").pos;
-    let at = crate::test_support::placed_cell(&w, "lictun", at);
+    let at = way_down(&w, "lictun");
     assert!(
         w.state.current().stairs_at(at).is_some(),
         "open on the walk"

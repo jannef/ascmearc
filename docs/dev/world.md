@@ -23,7 +23,8 @@ Chokepoints:
 - `World::run_turn` (`world/turn/schedule.rs`) is the energy scheduler: the player's price, then
   every other actor in time order. The clock moves in whole seconds and leftover energy carries,
   so a run of actions takes its exact total time with no drift. Creatures on other levels gain
-  no energy: other levels do not tick, and what came due happens on the return.
+  no energy: other levels do not tick, and what came due happens on the return (on the world's
+  levels nothing did: a place left stands still, `world/turn/freeze.rs`).
 - `World::keep_at`: every long action (rest, dig, meals, search, study, prayer, tempering,
   rigging, a run). It stops on a hostile coming within `World::stop_within` in view (neutral,
   peaceful, and allied creatures never stop it), on a perceived attack, shot, or spell near the

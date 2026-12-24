@@ -2,13 +2,12 @@
 //! overworld and back out, and which vaults and branches a branch and a vault may name. What every
 //! floor keeps is `floors_tests.rs`'s.
 
-use super::floors_tests::swept;
 use super::tests::describe;
 use super::*;
+use crate::content::SURFACE;
 use crate::test_support::{CONTENT, refused, refused_files};
 use crate::test_support::{level_name, replays_and_saves, run, scene, stand_at};
 use crate::world::World;
-use ascmearc_floors::search::distances;
 
 /// A run of the Ascmearc on which nobody hungers or is met on the way.
 fn ascmearc() -> World {
@@ -35,26 +34,30 @@ fn floors_snapshot() {
 }
 
 /// From the overworld, a hidden way once it is revealed, to the branch's floor; and the way back,
-/// up or from a climbing castle down, comes out where it went in.
+/// up or from a climbing castle down, comes out where it went in. One run goes to them all: a
+/// place come to before never takes another's arrival.
 #[test]
 fn every_way_in_leads_to_its_dungeon_and_back() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let known = (map.stairs.iter()).map(|s| (s.pos, s.to.as_deref(), String::new()));
     let hidden =
         (map.hidden.iter()).map(|(p, h)| (*p, h.to.as_deref(), format!("reveal:{} ", h.id)));
-    let mut ways = 0;
+    let (mut w, mut ways) = (ascmearc(), 0);
     for (at, to, reveal) in known.chain(hidden) {
         let Some(to) = to.filter(|to| CONTENT.branch_level(to).is_some()) else {
             continue;
         };
-        let mut w = ascmearc();
         stand_at(&mut w, at);
         run(&mut w, &format!("{reveal}descend levelup:auto"));
-        assert_eq!(w.perception().level_id(), to);
+        assert_eq!(w.state().here().id, to);
         assert_eq!(Some(level_name(&w)), CONTENT.level_display_name(to));
         let here = w.state().current().terrain[w.player_pos()];
         let up = CONTENT.terrain(here).stairs == Some(StairsDir::Up);
+        // Out onto the land over it, where it lies in the world, and to the map from there.
         run(&mut w, if up { "ascend" } else { "descend" });
+        if w.state().current_level == SURFACE {
+            run(&mut w, "ascend");
+        }
         assert_eq!(w.perception().level_id(), "ascmearc", "{to}");
         assert_eq!(w.player_pos(), at, "{to}");
         ways += 1;
@@ -64,7 +67,7 @@ fn every_way_in_leads_to_its_dungeon_and_back() {
 
 #[test]
 fn a_trip_through_a_hidden_way_and_back_replays_and_saves() {
-    let trip = "travel:fyrdelf:1 ascend reveal:fyrdelf descend ascend";
+    let trip = "travel:fyrdelf:1 ascend reveal:fyrdelf descend ascend ascend";
     let (w, _) = replays_and_saves(ascmearc(), trip);
     assert_eq!(w.perception().level_id(), "ascmearc");
 }
@@ -80,27 +83,6 @@ fn the_starter_cave_is_in_sight_from_the_start_on_the_pass() {
     .find(|(_, to)| *to == Some("lytelscraef:1"))
     .expect("its way in");
     assert!(ascmearc().perception().is_visible(cave));
-}
-
-/// Ūtgang's way out lies by the drake's hoard, a mine tunnel's winding away from it.
-#[test]
-fn the_drakes_floor_gets_stairs_up_beside_the_hoard() {
-    let drake = CONTENT.creature_id("fire_drake").expect("the drake");
-    for f in swept("fyrdelf").filter(|f| f.depth == 12) {
-        let (level, terrain) = (&f.level, &f.level.terrain);
-        let ups = level.stairs.iter().filter(|s| s.dir == StairsDir::Up);
-        let to: Vec<_> = ups.map(|s| s.to.as_deref()).collect();
-        assert_eq!(to, [Some("fyrdelf:11"), Some("utgang:3")]);
-        let mut drakes = level.creatures.iter().filter(|c| c.creature == drake);
-        let lair = drakes.next().expect("the drake").pos;
-        let steps = distances(
-            terrain.width(),
-            terrain.height(),
-            [level.stairs[1].pos],
-            |p| CONTENT.terrain(terrain[p]).is_way(),
-        );
-        assert!(steps[lair] <= 36, "seed {}: {} steps", f.seed, steps[lair]);
-    }
 }
 
 /// However the floor nearest the overworld is first reached, its `<` climbs out there.
