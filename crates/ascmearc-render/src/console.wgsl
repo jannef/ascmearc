@@ -183,19 +183,13 @@ fn ground_varied(fields: vec2<f32>, k: u32) -> vec3<f32> {
     return mix(low.rgb, params.ground[2u * k - 1u].rgb, n);
 }
 
-// A terrain's background as its remembered cells have it (`ui::remembered`): its sRGB colour half
-// greyed, and this share of it; linear.
+// The linear colour `c` as remembered (`ui::remembered`): its sRGB colour half greyed, and this
+// share of it.
 const REMEMBERED_SHARE: f32 = 0.35;
-fn remembered_bg(d: DrawFacts) -> vec3<f32> {
-    let c = unpack4x8unorm(d.bg).rgb;
-    let dim = (c + dot(c, LUMA)) * 0.5 * REMEMBERED_SHARE;
+fn remembered(c: vec3<f32>) -> vec3<f32> {
+    let s = select(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, 12.92 * c, c < vec3(0.0031308));
+    let dim = (s + dot(s, LUMA)) * 0.5 * REMEMBERED_SHARE;
     return srgb_texel(pack4x8unorm(vec4(dim, 1.0))).rgb;
-}
-
-// Snow of the linear colour `c`, and what it buries, as remembered: about what `ui::remembered`
-// makes of so pale a colour.
-fn remembered_snow(c: vec3<f32>) -> vec3<f32> {
-    return mix(vec3(dot(c, LUMA)), c, 0.5) * 0.1;
 }
 
 // The snow's colour at level point `at` (in cells) under `light`: white in full light,
@@ -203,7 +197,7 @@ fn remembered_snow(c: vec3<f32>) -> vec3<f32> {
 fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
     let uneven = 0.96 + 0.08 * level_noise(at * 4.0);
     if !light.lit {
-        return remembered_snow(params.snow_shade.rgb) * uneven;
+        return remembered(params.snow_shade.rgb) * uneven;
     }
     let full = smoothstep(0.0, 0.25, dot(light.rgb, LUMA));
     return mix(params.snow_shade.rgb, params.snow_color.rgb, full) * uneven;
@@ -650,8 +644,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // side, and whole again a cell or so in, so no staircase of cells shows. The glyphs keep their
     // light, so what is in sight is told from what is not, but for what the snow buries (`sunk`).
     let whole = smoothstep(0.0, 1.0, light.depth);
-    // How much of the ground its snow hides, and of the glyph.
-    var lies = 0.0;
+    // How much of the glyph its snow buries.
     var sunk = 0.0;
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
     let snow = cell_snow(facts);
@@ -665,7 +658,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // A trail takes less drift as it packs, firm none.
         let drifted = 1.0 + SNOW_DRIFT * params.occlusion * field.r;
         let cm = laid.x * mix(drifted, TRODDEN_COVER, trodden);
-        lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE) * min(laid.x * 5.0, 1.0);
+        let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE) * min(laid.x * 5.0, 1.0);
         var fading = light;
         fading.rgb *= whole;
         var white = snow_white(at, fading) * mix(vec3(1.0), TRODDEN_TINT, trodden);
@@ -709,11 +702,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         fg = shade(fg, light, floor);
         bg = vec4(shade(bg.rgb, bg_light, floor), bg.a);
         if whole < 1.0 {
-            // What varies the ground varies it as remembered too.
-            let bare = ground * remembered_bg(facts) / max(cell_bg(facts).rgb, vec3(1e-5));
-            let past = mix(bare, remembered_snow(ground), lies);
-            fg = mix(fg, remembered_snow(ink) * keep, (1.0 - whole) * sunk);
-            bg = vec4(mix(past * keep, bg.rgb, whole), bg.a);
+            fg = mix(fg, remembered(ink) * keep, (1.0 - whole) * sunk);
+            bg = vec4(mix(remembered(ground) * keep, bg.rgb, whole), bg.a);
         }
         // Drop shadows: the floor under and beside what stands on a cell is darkened after the
         // light, so it shows in a bright room too; the thing's own ink is not.

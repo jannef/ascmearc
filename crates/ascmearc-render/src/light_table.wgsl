@@ -104,8 +104,8 @@ fn unpack_light(alpha: f32) -> vec3<f32> {
 }
 
 // Two shares in one float, the second at least a normal half's least (`compose_sky`).
-fn pack_look(saturation: f32, gain: f32) -> f32 {
-    return bitcast<f32>(pack2x16float(vec2(saturation, gain)));
+fn pack_look(first: f32, second: f32) -> f32 {
+    return bitcast<f32>(pack2x16float(vec2(first, second)));
 }
 
 fn unpack_look(alpha: f32) -> vec2<f32> {

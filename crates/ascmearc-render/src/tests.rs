@@ -946,14 +946,16 @@ fn dark_open_grid() -> LightGrid {
 
 /// Ground in sight, at the least light an eye sees by, beside ground remembered: drawn as that is
 /// at their side, whole a cell and a half in, and never brighter than whole; beside a cell never
-/// seen it stays whole.
+/// seen it stays whole. So does the blood on it.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_ground_in_sight_fades_into_the_ground_remembered() {
     let Some(gpu) = gpu() else { return };
-    // `ui::remembered` of white.
+    // `ui::remembered` of white, and of the blood.
     const PAST: u8 = 89;
-    let row = |last: u8| {
+    const BLOOD: [u8; 4] = [200, 0, 0, 255];
+    const BLOOD_PAST: [u8; 4] = [42, 7, 7, 255];
+    let row = |last: u8, ground: Vec<u8>| {
         let mut grid = dark_open_grid();
         grid.light = [0.157, 0.157, 0.157, 1.0f32]
             .map(f32::to_ne_bytes)
@@ -964,16 +966,21 @@ fn the_ground_in_sight_fades_into_the_ground_remembered() {
             grid.flags[4 * (7 + i)] = flags;
         }
         let mut frame = open_row(TestLight::Grid(grid));
-        frame.map.cells.as_mut().unwrap().bg[12..15].fill(PAST);
+        let cells = frame.map.cells.as_mut().unwrap();
+        cells.bg[12..15].fill(PAST);
+        cells.ground = ground;
         let shown = fresh(&gpu, &frame, [16, 4]);
-        shown[..16].iter().map(|p| p[0]).collect::<Vec<_>>()
+        shown[16..32].iter().map(|p| p[0]).collect::<Vec<_>>()
     };
-    let (unseen, faded) = (row(0), row(16));
+    let (unseen, faded) = (row(0, Vec::new()), row(16, Vec::new()));
     assert!(unseen[..12].iter().all(|&p| p == unseen[0]), "{unseen:?}");
     assert_eq!(faded[..6], unseen[..6]);
     assert!(faded[..12].is_sorted_by(|a, b| a >= b), "{faded:?}");
     assert!(faded[11].abs_diff(PAST) <= 4, "{faded:?}");
     assert_eq!(faded[12..], [PAST; 4]);
+    let stains = [BLOOD, BLOOD, BLOOD, BLOOD_PAST];
+    let bloody = row(16, stains.map(|s| [[0; 4], [0; 4], s].concat()).concat());
+    assert!(bloody[11].abs_diff(bloody[12]) <= 4, "{bloody:?}");
 }
 
 /// Dynamic light with no point source draws what basic light draws, pixel for pixel.
