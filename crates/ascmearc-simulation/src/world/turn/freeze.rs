@@ -482,6 +482,7 @@ impl Actor {
             skills: _,
             // Banks of seconds lived (module docs).
             effects: _,
+            people: _,
             own_level: _,
             grade: _,
             inventory,

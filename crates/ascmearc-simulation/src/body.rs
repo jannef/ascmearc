@@ -4,8 +4,9 @@
 //! Mass is derived, never saved. The player sees words, never numbers ([`Looks`]).
 
 use crate::character::Character;
-use crate::content::{Bulk, Content, Looks as Bands, RaceDef};
+use crate::content::{Bulk, Content, Looks as Bands, People, RaceDef};
 use crate::stats::{Stat, Stats};
+use crate::world::Actor;
 
 /// The thousandths of its race's average mass that Strength and Toughness together give a body:
 /// `per_mille` for each point above or below the pivot, within `least` and `most`.
@@ -28,16 +29,16 @@ pub fn strength_toughness(stats: &Stats) -> i32 {
     i32::from(stats.score(Stat::Strength)) + i32::from(stats.score(Stat::Toughness))
 }
 
-/// The mass in grams of `character`'s true body, their scores `stats`: a creature type's
+/// The mass in grams of the true body of the player, `character` and `actor`: a creature type's
 /// `weight` once they were changed into it for good; the player creature's for a race without a
 /// body; else their race's shape at their height and bulk.
-pub fn of(content: &Content, character: &Character, stats: &Stats) -> u64 {
-    if let Some(species) = character.species {
-        return u64::from(content.creature(species).weight);
+pub fn of(content: &Content, character: &Character, actor: &Actor) -> u64 {
+    if let People::Type(own) = actor.people {
+        return u64::from(content.creature(own).weight);
     }
-    match content.race(&character.spec.race).and_then(|r| r.body) {
+    match actor.own_people(content).body {
         Some(body) if character.height > 0 => {
-            let bulk = bulk(&content.races().bulk, strength_toughness(stats));
+            let bulk = bulk(&content.races().bulk, strength_toughness(&actor.stats));
             mass(body.shape, character.height, bulk)
         }
         _ => reference(content),

@@ -4,10 +4,12 @@
 //! louder steps; dwarves shrugging off Burdened; messages when the burden changes; creatures by
 //! the same rules; nothing new saved.
 
+use crate::geom::Pos;
 use crate::noise::Act;
 use crate::test_support::{
     Scene, last_text as last_message, refuses, replays_and_saves, run, scene, texts,
 };
+use crate::world::test_actors::creature_at;
 use crate::world::*;
 
 // Packed earth (a step 90 % of a normal one), and the overworld's plains, road, and tower.
@@ -247,6 +249,13 @@ fn limits_follow_strength_toughness_and_size() {
     let walker = w.actor_load(ActorId(1)).expect("the walker");
     assert_eq!(walker.limit, 33_750);
     assert_eq!(walker.burden(), Burden::Unburdened);
+}
+
+#[test]
+fn a_met_duergar_shrugs_off_burdened_as_a_played_one_does() {
+    let mut w = world(yard());
+    let smith = creature_at(&mut w, "duergar_smith", Pos::new(1, 1), Vec::new());
+    assert!(w.actor_load(smith).expect("the smith").ignores_burdened);
 }
 
 #[test]

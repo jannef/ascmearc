@@ -66,7 +66,7 @@ fn a_song_is_heard_as_a_voice() {
     let w = bard();
     let content = w.content().clone();
     let me = w.state.player();
-    let burden = w.state.load(&content, me).penalty();
+    let burden = crate::burden::load(me, &content).penalty();
     let song = noise::noise(&content, w.state.current(), me, burden, Act::Sing).expect("heard");
     assert_eq!(
         (song.kind, song.at, song.loudness),

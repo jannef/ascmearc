@@ -37,7 +37,7 @@ impl World {
     pub(in crate::world) fn hunger_percent(&self) -> u16 {
         let content = &self.content;
         let body = (self.state.character.as_ref()).map_or(100, |c| {
-            let mass = crate::body::of(content, c, &self.state.player().stats);
+            let mass = crate::body::of(content, c, self.state.player());
             crate::body::pace(mass, crate::body::reference(content))
         });
         // Then their talents (Lean) and what they wear (of Sustenance: hunger comes slower): a

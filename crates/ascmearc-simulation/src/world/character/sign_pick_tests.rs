@@ -477,7 +477,7 @@ fn wildfire_blazes_farther() {
 #[test]
 fn bedrock_soaks_more_and_falls_into_no_pit() {
     let (earth, bedrock) = (born("hydra", "earth"), with("hydra", "earth", "bedrock"));
-    let soak = |w: &World| w.state.player().protection(&BUILTIN, None).against(None);
+    let soak = |w: &World| w.state.player().protection(&BUILTIN).against(None);
     assert!(soak(&bedrock) > soak(&earth));
     for (mut w, falls) in [(earth, true), (bedrock, false)] {
         let dir = super::body_talent_tests::beside_a_pit(&mut w);

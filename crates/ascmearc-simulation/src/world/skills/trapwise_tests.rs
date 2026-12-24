@@ -129,7 +129,7 @@ fn step_and_dodge(w: &World) -> (u16, i32) {
     let (me, to) = (w.state.player(), w.player_pos().step(Dir::E));
     let burden = w.load_of(me.id).penalty();
     let noise = crate::noise::noise(w.content(), w.state.current(), me, burden, Act::Step(to));
-    let defence = me.defence(w.content(), burden, w.player_race());
+    let defence = me.defence(w.content(), burden);
     (
         noise.map_or(0, |n| n.loudness),
         defence.bonus(Category::Dodge),

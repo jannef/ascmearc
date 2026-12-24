@@ -585,9 +585,9 @@ fn the_numbers_follow_the_improvements() {
     assert_eq!(now.pv.expect("pv"), plain.pv.expect("pv") + 1);
     // What an actor wearing it stands behind.
     let slot = c.slot_id("body").expect("body");
-    let bare = w.state.player().protection(&c, None).base;
+    let bare = w.state.player().protection(&c).base;
     w.edit_player().inventory.put_on(&[slot], 0, &c);
-    let worn = w.state.player().protection(&c, None).base;
+    let worn = w.state.player().protection(&c).base;
     assert_eq!(worn - bare, plain.pv.expect("pv") + 1);
 }
 

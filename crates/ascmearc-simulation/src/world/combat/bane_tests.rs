@@ -82,7 +82,7 @@ fn entbana_fells_the_big_and_spares_the_small() {
     let (player, me) = (w.state.player, w.player_pos());
     let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
-    let size = |id| w.state.size_of(&CONTENT, &w.state.actors[&id]);
+    let size = |id| w.state.actors[&id].size(&CONTENT);
     assert!(size(orc) > larger_than && size(kobold) == larger_than);
     let plain = Stack::one(CONTENT.object_id("sling").expect("a sling"));
     for (sling, kind, target, more) in [

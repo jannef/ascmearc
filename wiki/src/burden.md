@@ -60,7 +60,7 @@ Your **burden** compares what you carry with your limit. It rises by thirds of t
   overloads you.
 
 [Dwarves](races.md#race-dwarf) and [duergar](races.md#race-duergar) have carried loads all
-their lives. Being burdened costs them nothing: no time, no
+their lives, those you meet too. Being burdened costs them nothing: no time, no
 Dexterity, and no [noise](hearing.md#how-loud). From strained on,
 they suffer like everyone else.
 

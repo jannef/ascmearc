@@ -16,11 +16,11 @@ speed = 1050
 faction = "goblins"
 traits = ["goblin", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
+race = "goblin"
 vision = "darkvision"
 footsteps = 120
 ears = 0
 weight = 29000
-size = "small"
 stats = { strength = 10, dexterity = 14, toughness = 8, intelligence = 9, willpower = 8, presence = 6 }
 base_hp = 8
 on_eat = { message = "This goblin meat is rank, and singed!", vomit = 40 }

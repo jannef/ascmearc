@@ -166,9 +166,7 @@ pub(crate) fn world(scenario: &str) -> World {
 /// (`world/character/race_growth_tests.rs`). Only the race the rules read from now on changes; the
 /// stats, skills, and kit made for the human stay.
 pub(crate) fn plain_marks(world: &mut World) {
-    if let Some(c) = world.state_mut().character.as_mut() {
-        c.spec.race = "elf".into();
-    }
+    world.edit_player().people = world.content().race_people("elf").expect("the elves");
 }
 
 /// The player professes faith `id`, as if taken up at its altar: every character starts
@@ -1015,7 +1013,7 @@ pub(crate) fn place_of<'a>(world: &'a World, actor: &crate::world::Actor) -> &'a
 pub(crate) fn pace_with(w: &World, percent: i32) -> u16 {
     let content = w.content();
     let c = w.character().expect("a character");
-    let mass = crate::body::of(content, c, &w.state().player().stats) as f64;
+    let mass = crate::body::of(content, c, w.state().player()) as f64;
     let share = mass / crate::body::reference(content) as f64;
     let body = (100.0 * share.powf(0.75)).round();
     (body * f64::from(100 + percent) / 100.0).floor().max(1.0) as u16

@@ -19,7 +19,6 @@ ears = -1
 weight = 60000
 stats = { strength = 17, dexterity = 16, toughness = 17, intelligence = 16, willpower = 16, presence = 16 }
 base_hp = 35
-resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]
 damage = "2d8"

@@ -9,6 +9,7 @@ use super::craving_tests::*;
 use crate::action::Action;
 use crate::content::TalentId;
 use crate::test_support::said;
+use crate::world::test_actors::become_race;
 use crate::world::*;
 
 const CONSUMED: &str = "Whatever you were is eaten. What remains is hungry, and it is strong.";
@@ -112,7 +113,7 @@ fn a_draw_is_made_once_however_the_count_moves() {
 fn every_overdue_gift_comes_at_the_next_meal() {
     let mut w = human();
     set_eaten(&mut w, 720);
-    w.change_species(crate::content::Species::Race("ratfolk"));
+    become_race(&mut w, "ratfolk");
     eat(&mut w, "kobold");
     assert_eq!((times_said(&w, CONSUMED), times_said(&w, AGAIN)), (1, 2));
     assert_eq!(w.laws_broken().craving_gifts(), 3);

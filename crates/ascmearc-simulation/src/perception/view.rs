@@ -7,7 +7,7 @@ use super::{AllyView, CellView, Perception, Progress, SeenActor, SeenGear, SeenL
 use crate::character::Character;
 use crate::content::TreeId;
 use crate::content::{
-    Content, DamageTypeId, Factor, ItemClassId, RaceDef, SlotDef, SlotId, StatusId, VisionProfile,
+    Content, DamageTypeId, Factor, ItemClassId, SlotDef, SlotId, StatusId, VisionProfile,
 };
 use crate::geom::Pos;
 use crate::light::{Light, Sky, Sun};
@@ -260,7 +260,7 @@ impl<'a> PerceptionView<'a> {
     /// at the highest level). All of it is shown to the player.
     pub fn own_experience(&self) -> Progress {
         let rules = self.content.experience();
-        let factor = Factor::of(self.content, self.character);
+        let factor = Factor::of(self.content, self.player);
         let level = self.player.own_level;
         Progress {
             level,
@@ -319,26 +319,17 @@ impl<'a> PerceptionView<'a> {
     /// lineage whose template they hold (a half-elf). What the
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
-        Some(
-            self.character?
-                .lineage(self.content, &self.player.rare().talents),
-        )
-    }
-
-    /// The player's race, when the run has a character.
-    pub(super) fn own_race(&self) -> Option<&'a RaceDef> {
-        self.character.and_then(|c| c.table(self.content))
+        self.character.map(|_| self.player.lineage(self.content))
     }
 
     /// The words said of the player's own body (`crate::body`): their height against their
     /// lineage's (a half-elf's), their build by their own Strength and Toughness; `None` once
     /// changed into a creature type for good, or for a race without a body.
     pub fn own_looks(&self) -> Option<crate::body::Looks> {
-        let c = self.character.filter(|c| c.species.is_none())?;
-        let race = c.lineage(self.content, &self.player.rare().talents);
+        let c = self.character?;
         crate::body::Looks::of(
             &self.content.races().looks,
-            self.content.race(race)?,
+            self.content.race(self.player.lineage(self.content))?,
             c.height,
             crate::body::strength_toughness(&self.player.stats),
         )
@@ -348,12 +339,9 @@ impl<'a> PerceptionView<'a> {
     /// are vulnerable to, or are immune to, in damage type order; never a percentage, and never
     /// a creature's.
     pub fn own_resistances(&self) -> Vec<(DamageTypeId, crate::damage::ResistanceWord)> {
-        (self
-            .player
-            .resistances(self.content, self.own_race())
-            .iter())
-        .filter_map(|(kind, percent)| Some((kind, crate::damage::ResistanceWord::of(percent)?)))
-        .collect()
+        (self.player.resistances(self.content).iter())
+            .filter_map(|(kind, percent)| Some((kind, crate::damage::ResistanceWord::of(percent)?)))
+            .collect()
     }
 
     /// How the run ended, once the player has died (what killed them only if they saw it).

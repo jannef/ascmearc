@@ -373,7 +373,7 @@ impl World {
                 let said = kind == AttackKind::Spell && strike.is_some();
                 let stops = target == player || close(from) || close(to);
                 if let Some(me) = self.actor_or_fallen(attacker).filter(|_| !said) {
-                    let guard = Guard::of(self.actor_or_fallen(target), &content, &self.state);
+                    let guard = Guard::of(self.actor_or_fallen(target), &content);
                     let (a, t) = (end(attacker, sees_attacker), end(target, sees_target));
                     // A creature's throw is said by what flies (`hurl.rs`).
                     if let Some(throw) = hurl::thrown_by(&content, me, kind, with) {
@@ -533,7 +533,7 @@ impl World {
                         content.trap_verb(trap, true),
                     );
                     let words = Words::said(noun.clone(), verbs, &content);
-                    let guard = Guard::of(self.actor_or_fallen(target), &content, &self.state);
+                    let guard = Guard::of(self.actor_or_fallen(target), &content);
                     let said = attack_message(
                         &End::Trap(noun),
                         &end(target, true),

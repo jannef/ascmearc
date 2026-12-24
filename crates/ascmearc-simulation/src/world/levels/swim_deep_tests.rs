@@ -374,7 +374,7 @@ fn what_falls_from_a_swimmer_lands_on_the_shore() {
     let deep = Pos::new(4, 3);
     crate::test_support::stand_at(&mut w, deep);
     let rat = w.content().creature_id("rat").expect("rats");
-    w.change_species(crate::content::Species::Type(rat));
+    w.change_species(crate::content::People::Type(rat));
     let level = w.state.current();
     let mailed: Vec<Pos> = (level.objects.iter())
         .filter(|(_, pile)| pile.iter().any(|s| s.object == mail))

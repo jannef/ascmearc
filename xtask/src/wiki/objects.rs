@@ -245,7 +245,7 @@ pub(super) fn keeper_growth(content: &Content) -> String {
             actor.max_hp(),
             signed(blow.to_hit),
             damage_text(blow.damage, blow.bonus),
-            actor.defence(content, Burden::Unburdened, None).total(),
+            actor.defence(content, Burden::Unburdened).total(),
         );
     }
     out

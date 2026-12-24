@@ -16,7 +16,7 @@
 
 use super::actor::Actor;
 use super::actor_rare::Rare;
-use crate::content::{Content, CreatureId, TraitId, TraitSet};
+use crate::content::{Content, CreatureId, People, TraitId, TraitSet};
 use crate::hunger::Satiation;
 use crate::inventory::Inventory;
 use crate::skills::Skills;
@@ -85,6 +85,10 @@ pub struct Inputs {
     pub skills: Skills,
     /// The status effects it suffers ([`crate::status`]).
     pub effects: Effects,
+    /// The people it is of, whoever it is and under any form: the player's race, a creature's
+    /// by its type ([`Content::people_of`]). Read through [`Actor::own_people`] and
+    /// [`Actor::body_people`]; changed only by `World::change_species`.
+    pub people: People,
     /// Its experience level, whoever it is ([`Actor::level`] is the place it stands on): its
     /// creature type's as it is made, 1 for a new character. What raises or lowers one
     /// ([`Actor::rise_to`], `World::rise_from`, `World::lose_level`) changes it here, and every

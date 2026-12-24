@@ -98,7 +98,7 @@ fn the_stampers_steps_are_silent_while_unburdened() {
     let to = w.player_pos().step(Dir::E);
     let loud = |w: &World| {
         let me = w.state.player();
-        let burden = w.state.load(w.content(), me).penalty();
+        let burden = crate::burden::load(me, w.content()).penalty();
         noise::noise(w.content(), w.state.current(), me, burden, Act::Step(to))
     };
     // Plain leather boots make a sound.

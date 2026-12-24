@@ -81,15 +81,14 @@ impl World {
 
     /// What `actor` adds to a check against a disease whose `check` stat is `stat`: its
     /// modifier in the stat (of the effective score), its talents' bonus
-    /// (Strong constitution, and what adds to every check of the stat: Iron will), and the player's race's `disease_check`
-    /// (ratfolk shrug diseases off).
+    /// (Strong constitution, and what adds to every check of the stat: Iron will), and its
+    /// people's `disease_check` (ratfolk shrug diseases off).
     pub(in crate::world) fn disease_modifier(&self, actor: &Actor, stat: Stat) -> i32 {
-        let race = self.state.race_of(&self.content, actor);
         let talents = actor.talent_mods(&self.content);
         (actor.check_modifier(&self.content, stat))
             .saturating_add(talents.vigour.disease_checks)
             .saturating_add(actor.mods().get(Effect::DiseaseCheck))
-            .saturating_add(race.map_or(0, |r| r.disease_check))
+            .saturating_add(actor.body_people(&self.content).disease_check)
     }
 
     /// Actor `id` catches `disease`, given by `by` (if anyone): it incubates for its

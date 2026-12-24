@@ -9,7 +9,7 @@
 //!   so a bear-shaped player is still the kobolds' enemy.
 //! - **One form at a time**: the one begun last shapes it until it ends; then another it still
 //!   holds (the last in status order), else its own body ([`World::reshape`]).
-//! - **Scores**: the form's table stands in for its own species' (`Content::species`): each
+//! - **Scores**: the form's table stands in for its own species' (`Content::people`): each
 //!   effective score is the score less its own table's adjustment, plus the form's (a dice
 //!   adjustment at its average, rounded half up). Only the effective scores change
 //!   ([`Underneath::shift`]); the stored ones, and what a level adds, stay its own.
@@ -25,14 +25,14 @@
 //!   a gift given in the form, or a change of species to a beast's type). Death in a form is death; a creature's melded gear falls with it.
 
 use crate::action::Event;
-use crate::content::{ActionKind, Content, CreatureId, RaceDef, Species, StatusId, Trait};
+use crate::content::{ActionKind, Content, CreatureId, RaceDef, StatusId, Trait};
 use crate::dice::Dice;
 use crate::equipment::Equipment;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
 use crate::stats::{PerStat, Stat};
-use crate::world::{Actor, ActorId, ActorKind, Spent, World, WorldState};
+use crate::world::{Actor, ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
 
 /// What lies under an actor's form
@@ -89,8 +89,8 @@ impl Actor {
 }
 
 /// A table's adjustment to `stat`: dice at their average, rounded half up.
-pub(in crate::world) fn adjustment(table: Option<&RaceDef>, stat: Stat) -> i32 {
-    table.map_or(0, |t| average(t.stats[stat]))
+pub(in crate::world) fn adjustment(table: &RaceDef, stat: Stat) -> i32 {
+    average(table.stats[stat])
 }
 
 pub(in crate::world) fn average(dice: Dice) -> i32 {
@@ -117,22 +117,30 @@ pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -
     beast || (actor.rare().underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 
-impl WorldState {
-    /// The table of `actor`'s own species, under any form: the player's race when the run has a
-    /// character, else its true type's (`Content::species`).
-    pub(crate) fn species_of<'c>(
-        &self,
-        content: &'c Content,
-        actor: &Actor,
-    ) -> Option<&'c RaceDef> {
-        match self
-            .character
-            .as_ref()
-            .filter(|_| actor.kind == ActorKind::Player)
-        {
-            Some(c) => c.table(content),
-            None => content.species(Species::Type(actor.true_type())),
+impl Actor {
+    /// The table of its own people, under any form.
+    pub fn own_people<'c>(&self, content: &'c Content) -> &'c RaceDef {
+        content.people(self.people)
+    }
+
+    /// The table of its body's people: its own, or a form's while one shapes it.
+    pub(crate) fn body_people<'c>(&self, content: &'c Content) -> &'c RaceDef {
+        match self.rare().underneath {
+            Some(_) => content.people(content.people_of(self.creature)),
+            None => self.own_people(content),
         }
+    }
+
+    /// The race it is of now, by id: the lineage whose template it holds (a half-elf, a human
+    /// holding it), else its people. The one answer for whatever names a race.
+    pub fn lineage<'c>(&self, content: &'c Content) -> &'c str {
+        let talents = &self.rare().talents;
+        (content.races()).lineage_of(&self.own_people(content).id, |t| talents.has(t))
+    }
+
+    /// The size of its body, an index into [`Content::sizes`]: its type's own, else its people's.
+    pub(crate) fn size(&self, content: &Content) -> usize {
+        (content.creature(self.creature).size).unwrap_or(self.body_people(content).size)
     }
 }
 
@@ -163,9 +171,9 @@ impl World {
             return;
         }
         let own = actor.true_type();
-        let table = self.state.species_of(&content, actor);
+        let table = actor.own_people(&content);
         let underneath = shaping.map(|status| {
-            let body = content.species(Species::Type(form(status).expect("a form")));
+            let body = content.people(content.people_of(form(status).expect("a form")));
             let mut shift = PerStat::splat(0);
             for stat in Stat::ALL {
                 shift[stat] = adjustment(body, stat) - adjustment(table, stat);
