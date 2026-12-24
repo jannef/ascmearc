@@ -106,6 +106,9 @@ pub(crate) mod test_walk;
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
 
+// What tells of sight, for one who cannot see.
+mod felt;
+
 // Travel, levels, and the overworld (docs/dev/overworld.md, creatures.md, mapgen.md, world.md).
 mod levels;
 
@@ -719,8 +722,9 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
-    /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
-    reflection: combat::reflect::Reflections,
+    /// The actor whose ability has just chosen to turn the blocked spell back (not saved;
+    /// `reflect.rs`).
+    turning: Option<ActorId>,
     /// The turn of the player's last lurk blow (not saved; Lurk, `classes/thief.rs`): one a turn.
     lurk_turn: Option<u64>,
 }
@@ -1070,6 +1074,7 @@ impl World {
                 tallies: Default::default(),
                 planted: None,
                 gathered: None,
+                reflected: 0,
                 truce: None,
                 shield: None,
                 streak: None,
@@ -1383,7 +1388,7 @@ impl World {
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
-            reflection: Default::default(),
+            turning: None,
             lurk_turn: None,
         }
     }
@@ -1856,6 +1861,10 @@ impl World {
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
         let turn = self.state.turn;
+        let msg = match self.state.player().is_blind() {
+            true => felt::felt(msg.into()),
+            false => msg.into(),
+        };
         self.state.messages.push_as(turn, msg, self.action.working);
     }
 

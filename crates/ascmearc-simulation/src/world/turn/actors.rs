@@ -294,12 +294,13 @@ impl Actors {
         if let Some(near) = near
             && let Some(chunks) = self.by_chunk.get(level)
         {
-            return Near::Chunks(
-                Span::of(near)
-                    .chunks()
-                    .filter_map(|c| chunks.get(&c))
-                    .collect(),
-            );
+            let sets = Span::of(near).chunks().filter_map(|c| chunks.get(&c));
+            let sets: Vec<_> = sets.collect();
+            // Mostly one chunk, whose set needs no merging.
+            return match sets[..] {
+                [one] => Near::Ids(Cow::Borrowed(one)),
+                _ => Near::Chunks(sets),
+            };
         }
         Near::Ids(self.in_focus(level, near))
     }

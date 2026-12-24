@@ -31,6 +31,7 @@ has_seen_you = { text = "{who:Nom} on nähnyt sinut: sitä ei voi nyt kesyttää
 have_companion = { text = "Sinulla on jo seuralainen.", of = "bc3426" }
 lead_no_more = { text = "Et voi johtaa useampia.", of = "bbc4bd" }
 looks_back = { text = "{who:Nom} katsahtaa sinuun.", of = "fb9177" }
+looks_back_felt = { text = "Tunnet, kuinka {who:nom} kääntyy puoleesi.", of = "1527ce" }
 no_beast_kept = { text = "Sinulla ei ole eläintä, jolle sen antaisit.", of = "c5b47d" }
 no_beast_that_way = { text = "Siinä suunnassa ei ole eläintäsi.", of = "1c2e48" }
 no_beast_to_tame = { text = "Siellä ei ole kesytettävää eläintä.", of = "fadefb" }
@@ -48,6 +49,7 @@ nothing_to_set_on = { text = "Siellä ei ole mitään, minkä kimppuun {who:nom}
 set_on = { by = "pack.number", one = "{pack:Nom} käy käskystäsi {target:gen} kimppuun.", other = "{pack:Nom} käyvät käskystäsi {target:gen} kimppuun.", of = "d7ce69" }
 set_on_spot = { by = "pack.number", one = "{pack:Nom} noudattaa käskyäsi.", other = "{pack:Nom} noudattavat käskyäsi.", of = "46a8b6" }
 set_on_unseen = { text = "Voit usuttaa ne vain paikkaan, jonka näet.", of = "64c35d" }
+set_on_unseen_felt = { text = "Voit usuttaa ne vain paikkaan, jonka aistit.", of = "55e5e8" }
 snaps_and_backs_away = { text = "{who:Nom} näykkäisee sinua ja perääntyy.", of = "835892" }
 something_comes = { text = "Jokin tulee pimeydestä ja istuutuu jalkojesi juureen.", of = "c23046" }
 tame_broken_by = { text = "{came:bare}; lopetat {who:gen} kesyttämisen.", of = "eb6fa7" }

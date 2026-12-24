@@ -47,6 +47,8 @@ pub(in crate::world) struct ActionState {
     pub sleeper_struck: Option<ActorId>,
     /// Lines muttered during the turn: said when perception runs, if the player heard them.
     pub mutters: Vec<Mutter>,
+    /// The mutters the rest under way has logged (`talk.rs`).
+    pub mutters_logged: u32,
     pub long: Long,
     /// The creatures whose last turn in a rest was paid for ahead, many times over
     /// (`World::pays_ahead`), and what one action of it costs.
@@ -135,6 +137,8 @@ pub(in crate::world) struct Counts {
     /// Times an actor froze (`World::freeze_chunk`, `World::stepped_in`): a turn asks whether a
     /// scheduled creature froze only once this has moved since the turn began (`schedule.rs`).
     pub freezes: u64,
+    /// [`Counts::freezes`] when pursuers left behind were last looked for (`pursuer.rs`).
+    pub left_behind: Option<u64>,
     /// Changes the player could perceive: a trap going off, a sound they hear, their own move, a
     /// flash, a disease's news, a turn's event a long action may stop for (`World::stamp_kept`);
     /// a creature made counts by its id (`World::stamp`).

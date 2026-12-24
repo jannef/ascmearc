@@ -84,7 +84,7 @@ impl World {
         self.train_wade(onto, footing);
         self.train_rough_step(onto, to);
         if let Some((other, seen)) = swap {
-            self.swap_places(other, to, from, seen, events);
+            self.swap_places(other, to, from, Some(seen), events);
         }
         // A journey on the overworld trains survival.
         if self.state.current().kind() == LevelKind::Overworld && self.trains(Use::Travel) {

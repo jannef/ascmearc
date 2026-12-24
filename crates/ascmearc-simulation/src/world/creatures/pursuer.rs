@@ -195,7 +195,12 @@ impl World {
 
     /// Those whose way is walked come back into the world (module docs), after a turn.
     pub(in crate::world) fn pursuers_come(&mut self, events: &mut Vec<crate::action::Event>) {
-        self.pursuers_leave(true);
+        // Nobody is left behind but by a freeze.
+        let freezes = Some(self.counts.freezes);
+        if self.counts.left_behind != freezes {
+            self.pursuers_leave(true);
+            self.counts.left_behind = freezes;
+        }
         let now = self.state.time;
         if self.state.current().kind() == LevelKind::Overworld {
             let near = self.state.away.iter().any(|a| a.when <= now + WARNING);

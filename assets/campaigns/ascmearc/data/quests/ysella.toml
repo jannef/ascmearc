@@ -36,7 +36,7 @@ words = [
     "The crystal guardian stops, and rings back, true and clear. The note goes on, and on.",
     "When it ends, the guardian stands quiet, a rose-violet glow about it.",
 ]
-shatters = "The crystal guardian bursts into shards. Far below, in its hollow, crystal begins to grow."
+shatters = "The crystal guardian bursts into shards. In its own hollow, crystal begins to grow anew."
 reforms = "Somewhere on this floor, crystal rings as it grows into a guardian again."
 # Jewelcraft's Cut and Set checks made in Gimmwīc while it stands bound there.
 boon = { skill = "jewelcraft", bonus = 2 }

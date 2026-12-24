@@ -106,6 +106,8 @@ pub struct Rare {
     /// What its unique boots have gathered (Lēohtfōt's momentum, Fǣgerfōt's Dodge,
     /// `world/combat/gather.rs`); `None` for everyone else.
     pub gathered: Option<Gathered>,
+    /// The spells its shield has turned back since its last action (`world/combat/reflect.rs`).
+    pub reflected: u8,
     /// Whether it has checked against a unique's Parley, and whether it holds its hand
     /// (the Friþwebbe's, `world/creatures/parley.rs`); `None` for one that never checked.
     pub truce: Option<Truce>,
@@ -159,6 +161,7 @@ static EMPTY: Rare = Rare {
     },
     planted: None,
     gathered: None,
+    reflected: 0,
     truce: None,
     shield: None,
     inputs: Locked::new(RareInputs::NONE),

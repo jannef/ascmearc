@@ -90,6 +90,7 @@ no_magic_in_you = "No magic stirs in you."
 no_mana_for_rod = "You have not the mana to use it."
 no_one_here_hurt = "No one here is hurt."
 no_one_to_hex = "You see no one there to hex."
+no_one_to_hex_felt = "You sense no one there to hex."
 no_one_to_touch = "There is no one there to touch."
 no_room_beside_you = "There is no room for them beside you."
 no_room_to_stand = "There is no room for it to stand."
@@ -204,6 +205,16 @@ zone_dev = "A {kind:bare} zone lies around {x:bare},{y:bare} (dev)."
 
 # A summon spell's allies: `who` the creatures that came, all of one type, with their count ("a
 # wolf", "two wolves").
+[vanishes_felt]
+by = "who.person"
+you = "You vanish!"
+other = "You sense {who:the} no longer!"
+
+[looks_better_felt]
+by = "who.person"
+you = "You feel better."
+other = "You sense {who:the} grow stronger."
+
 [comes_to_call]
 by = "who.number"
 one = "{who:A} comes to your call."

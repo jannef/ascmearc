@@ -211,7 +211,7 @@ fn swapped_onto(kind: &str, to: Pos) -> (World, ActorId, Vec<Event>) {
     let from = Pos::new(to.x - 1, to.y);
     let id = at(&mut w, kind, from);
     let mut events = Vec::new();
-    w.swap_places(id, from, to, true, &mut events);
+    w.swap_places(id, from, to, Some(true), &mut events);
     (w, id, events)
 }
 

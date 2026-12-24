@@ -154,7 +154,8 @@ pub fn check_words(
     strict: &[String],
 ) -> Report {
     let mut report = Report::default();
-    let ids = word_ids(content);
+    let mut ids = word_ids(content);
+    ids.extend(super::neutral::core_words(&crate::workspace_root()));
     for (code, files) in langs.iter().filter(|(code, _)| *code != super::ENGLISH) {
         let strict = strict.contains(code);
         let mut kinds = BTreeSet::new();

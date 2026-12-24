@@ -24,7 +24,8 @@
 //! **Making way**: moving into a creature that is not hostile swaps places with it ([`World::
 //! refusal`] says when it will not), taking the player's step; the creature remembers where it
 //! stood as its post and walks back there (waiting beside it while someone stands on it), then
-//! carries on with its routine.
+//! carries on with its routine. An ally of the player's passes the same way
+//! ([`World::makes_way_for`]) where its path leads through one (`ai.rs`), and nothing is said.
 
 use crate::action::Event;
 use crate::content::StatUse;
@@ -32,9 +33,11 @@ use crate::content::{
     ActionKind, Budge, Dialogue, DialogueId, DialogueLine, Service, Stance, Trait,
 };
 use crate::geom::{Dir, Pos};
+use crate::ice::gives_way;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::noise::{self, Act, Heard, SoundKind, Volume};
+use crate::world::levels::ice::load_on_ice;
 use crate::world::{Actor, ActorId, ActorKind, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -566,6 +569,13 @@ impl World {
             let Some(heard) = voices.iter().find(|h| h.source == m.at) else {
                 continue;
             };
+            // A rest would fill the log with them.
+            if self.resting() {
+                if self.action.mutters_logged >= self.content.tuning().long_action.mutters {
+                    continue;
+                }
+                self.action.mutters_logged += 1;
+            }
             let said = match self.state.actors.get(&m.actor) {
                 Some(actor) if self.perception.sees_actors_at(m.at) => Msg::new(msg::talk::MUTTERS)
                     .role("who", self.called_phrase(actor))
@@ -606,6 +616,45 @@ impl World {
         (!budges || !self.load_of(id).penalty().can_move()).then_some(Refusal::Budge)
     }
 
+    /// Who on `at`, in the way of `follower`, makes way for it: for an ally of the player's, one
+    /// who would for the player ([`World::refusal`]). Not another ally (two at heel would swap for
+    /// ever), a sleeper, one held fast, or a quest's giver; nor one whom the follower's cell would
+    /// harm or could not hold, or would put beside one hostile to it.
+    pub(in crate::world) fn makes_way_for(&self, follower: ActorId, at: Pos) -> Option<ActorId> {
+        let (state, content) = (&*self.state, &*self.content);
+        let me = state.actors.get(&follower)?;
+        me.rare().ally.as_ref()?;
+        let them = state.actor_at(&me.level, at)?;
+        let id = them.id;
+        let gives_quests = || {
+            let speaks = self.dialogue_of(them);
+            speaks.is_some() && (self.view().quests()).any(|(_, q)| Some(q.giver) == speaks)
+        };
+        let stays = them.kind == ActorKind::Player
+            || them.rare().ally.is_some()
+            || self.stance(state.player, id) == Stance::Hostile
+            || self.refusal(id).is_some()
+            || self.asleep(id)
+            || (them.effects.blocking(content, ActionKind::Step)).is_some()
+            || gives_quests();
+        let (level, to) = (state.current(), me.pos);
+        let ground = level.terrain[to];
+        let harms = self.shuns(id)(to)
+            || !self.open_to(id, content.terrain(ground))
+            || ground == content.webs().web
+            || level.is_burning(to)
+            || level.zone_at(to, state.time).is_some()
+            || level.trap_at(to).is_some()
+            || (level.ice_at(to))
+                .is_some_and(|ice| gives_way(ice.um, load_on_ice(content, them, None)) > 0);
+        let beset = || {
+            let near = state.in_focus_near(&me.level, to, 1);
+            (state.actors.of_near(&near))
+                .any(|a| a.pos.chebyshev(to) <= 1 && self.stance(a.id, id) == Stance::Hostile)
+        };
+        (!stays && !harms && !beset()).then_some(id)
+    }
+
     /// What the player is told when creature `id` will not make way: why, if they see it.
     pub(in crate::world) fn in_the_way(&self, id: ActorId, why: Refusal, seen: bool) -> Msg {
         if !seen {
@@ -618,18 +667,19 @@ impl World {
         Msg::new(line).role("who", self.called_phrase(&self.state.actors[&id]))
     }
 
-    /// Creature `id` steps from `from` onto `to`, where the player stood, making way for them:
+    /// Creature `id` steps from `from` onto `to`, where the player stood, making way for them
+    /// (`seen`: whether they see it), or a follower of theirs ([`World::makes_way_for`]; `None`):
     /// it remembers where it stood (unless it already has a post to return to), which it walks
-    /// back to before it carries on. Says so, and makes its noise. It lands there as any step
-    /// lands: ice there may give way under it, and a trap there goes off. Its own turn is
-    /// unaffected but for what that costs it on top (climbing out of a pit or onto the ice), which
-    /// comes off its energy.
+    /// back to before it carries on. Says so to the player whose way it was, and makes its noise.
+    /// It lands there as any step lands: ice there may give way under it, and a trap there goes
+    /// off. Its own turn is unaffected but for what that costs it on top (climbing out of a pit or
+    /// onto the ice), which comes off its energy.
     pub(in crate::world) fn swap_places(
         &mut self,
         id: ActorId,
         from: Pos,
         to: Pos,
-        seen: bool,
+        seen: Option<bool>,
         events: &mut Vec<Event>,
     ) {
         if !self.state.actors.contains_key(&id) {
@@ -641,11 +691,11 @@ impl World {
         };
         actor.mind.post.get_or_insert(from);
         self.move_actor(id, to);
-        let swapped = match seen {
+        let swapped = seen.map(|seen| match seen {
             true => Msg::new(msg::talk::SWAP_PLACES)
                 .role("who", self.called_phrase(&self.state.actors[&id])),
             false => Msg::new(msg::talk::SWAP_PLACES_UNSEEN),
-        };
+        });
         events.push(Event::ActorMoved {
             actor: id,
             from,
@@ -653,8 +703,10 @@ impl World {
         });
         self.after_tread(id, (from, to), footing, events);
         self.make_noise(id, Act::Step(to));
-        self.say(swapped);
-        self.train_stat(StatUse::Swapped);
+        if let Some(swapped) = swapped {
+            self.say(swapped);
+            self.train_stat(StatUse::Swapped);
+        }
         let extra = self.tread_price(id, footing) + self.step_onto_trap(to, id, events);
         self.pay_energy(id, extra);
     }

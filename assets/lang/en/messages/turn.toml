@@ -13,6 +13,8 @@
 # data names it.
 
 adjusted = "Your eyes adjust to the dimmer light."
+# Exploring, the place all seen, a known way out of it unwalked.
+a_way_leads_on = "Nothing is left to explore here, but a way leads on into the unknown."
 cannot_rest_in_deep_water = "You cannot rest in deep water."
 cannot_search_in_deep_water = "You cannot search in deep water."
 clouds_gather = "Clouds gather."
@@ -20,6 +22,7 @@ clouds_gather = "Clouds gather."
 comes_close = "{who:The} come{who:s} close"
 # `who`: a creature not seen before (said as `came`).
 comes_into_view = "{who:A} come{who:s} into view"
+comes_into_view_felt = "You feel {who:a} near"
 danger_in_the_way = "Danger lies in the way."
 dazzled = "The bright light dazzles you."
 # `who`: the creature; `dies`: how the status that killed it says it ("bleeds to death").
@@ -71,6 +74,7 @@ stop_exploring_came = "{came:bare}; you stop exploring."
 stop_exploring_hurt = "You are badly hurt; you stop exploring."
 # `what`: a thing seen for the first time.
 stop_exploring_thing = "You see {what:a} and stop exploring."
+stop_exploring_thing_felt = "You feel {what:a} and stop exploring."
 # `time`: how long.
 stop_resting = "You stop resting after {time:bare}."
 # `came`: who came, and how; `time`: how long.
@@ -80,10 +84,12 @@ stop_running_came = "{came:bare}; you stop running."
 there_already = "You need go no farther."
 throw_voice = "You throw your voice."
 throw_voice_only_seen = "You can throw your voice only to a place you see."
+throw_voice_only_seen_felt = "You can throw your voice only to a place you sense."
 throw_voice_unknown = "You do not know how to throw your voice."
 # A dev action's: `time` how far.
 time_skips_dev = "Time skips ahead {time:bare} (dev)."
 too_dark_to_explore = "It is too dark to see what lies further on."
+too_dark_to_explore_felt = "You cannot feel what lies further on."
 trap_in_the_way = "A trap lies in the way."
 # A dev action's: `name` the vision profile's.
 vision_dev = "Vision: {name:label}."

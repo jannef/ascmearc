@@ -265,6 +265,13 @@ fn killed_unbound_it_forms_again_in_the_hollow() {
         "{:?}",
         said(&w)
     );
+    let shards = said(&w)
+        .into_iter()
+        .find(|l| l.contains("bursts into shards"));
+    assert!(
+        shards.is_some_and(|l| !l.contains("Far below")),
+        "said in the hollow too"
+    );
     assert_eq!(stage(&w, QUEST), Some(Stage::Active), "nothing fails");
     w.travel("meynbew:3", None).expect("up");
     assert!(guardians(&w).is_empty(), "not until the player comes back");

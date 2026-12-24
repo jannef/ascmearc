@@ -57,6 +57,7 @@ no_magic_in_you = { text = "Sinussa ei ole taikaa.", of = "3d6837" }
 no_mana_for_rod = { text = "Manasi ei riitä sen käyttämiseen.", of = "fd867f" }
 no_one_here_hurt = { text = "Kukaan täällä ei ole haavoittunut.", of = "0015a8" }
 no_one_to_hex = { text = "Et näe siellä ketään kirottavaa.", of = "a1c0ae" }
+no_one_to_hex_felt = { text = "Et aisti siellä ketään kirottavaa.", of = "e1c184" }
 no_one_to_touch = { text = "Siellä ei ole ketään, johon koskea.", of = "d5e012" }
 no_room_beside_you = { text = "Vierelläsi ei ole niille tilaa.", of = "4985c5" }
 no_room_to_stand = { text = "Sille ei ole tilaa seistä.", of = "bf4055" }
@@ -141,6 +142,18 @@ zone_dev = { text = "{kind:bare}-alue ympäröi ruutua {x:bare},{y:bare} (dev)."
 
 # A summon spell's allies: `who` the creatures, all of one type, with their count. A numeral
 # subject takes the singular verb ("Kaksi sutta vastaa").
+[vanishes_felt]
+of = "2d95f4"
+by = "who.person"
+you = "Katoat!"
+other = "Et enää aisti {who:par}!"
+
+[looks_better_felt]
+of = "dbcb6c"
+by = "who.person"
+you = "Olosi kohenee."
+other = "Aistit {who:gen} vahvistuvan."
+
 [comes_to_call]
 of = "7f05b8"
 by = "who.number"

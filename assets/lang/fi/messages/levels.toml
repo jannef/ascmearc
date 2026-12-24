@@ -72,7 +72,9 @@ no_local_area_dev = { text = "Täällä ei kohdata ketään: ei paikallista alue
 # A dev action's: `place`, the hidden location already known.
 no_secret_dev = { text = "{place:Nom} ei ole enää salaisuus.", of = "21eeef" }
 no_way_down = { text = "Täältä ei näy tietä alas.", of = "80b1d3" }
+no_way_down_felt = { text = "Et tunne täällä tietä alas.", of = "66dadc" }
 no_way_up = { text = "Täältä ei näy tietä ylös.", of = "e6bc67" }
+no_way_up_felt = { text = "Et tunne täällä tietä ylös.", of = "35bf85" }
 not_a_choice = { text = "Se ei ole nyt vaihtoehto.", of = "e6207b" }
 not_fooled = { text = "Kukaan ei mene lankaan.", of = "ed40a1" }
 nothing_to_decide = { text = "Ei ole mitään päätettävää.", of = "50e887" }
@@ -88,9 +90,12 @@ portal_here_to = { text = "Täällä on portti, joka vie {to:ill}.", of = "2ca06
 return_to = { text = "Palaat {place:ill}.", of = "ca2d39" }
 run_you_down = { text = "Takaa-ajajat saavat sinut kiinni.", of = "00ba39" }
 see_each_other = { text = "Sinä ja {party:bare} huomaatte toisenne samalla hetkellä.", of = "bd5389" }
+see_each_other_felt = { text = "Sinä ja {party:bare} huomaatte toisenne samalla hetkellä.", of = "8b64be" }
 # `what`: what lies on the cell the player entered, one stack; `price` its price, for sale.
 see_here = { text = "Täällä on {what:counted_nom}.", of = "835e0e" }
+see_here_felt = { text = "Tunnet täällä {what:counted_gen}.", of = "f8ea15" }
 see_here_for_sale = { text = "Täällä on {what:counted_nom} (myytävänä, {price:bare} kultaa).", of = "b21110" }
+see_here_for_sale_felt = { text = "Tunnet täällä {what:counted_gen} (myytävänä, {price:bare} kultaa).", of = "898c16" }
 # `party` is set upon the player from cover, which the land gives.
 set_upon_grass = { text = "Korkeasta heinikosta kimppuusi käy {party:bare}!", of = "04e2dd" }
 set_upon_hills = { text = "Kivien takaa kimppuusi käy {party:bare}!", of = "891b83" }
@@ -103,8 +108,11 @@ slip_away_unseen = { text = "Livahdat pois huomaamatta.", of = "906a8e" }
 soaked = { by = "what.number", one = "{what:Nom} kastuu läpimäräksi ja pilaantuu.", other = "{what:Nom} kastuvat läpimäriksi ja pilaantuvat.", of = "7c97a0" }
 # `party`, seen first; where, as the land runs.
 spot_ahead = { text = "Edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "b067ce" }
+spot_ahead_felt = { text = "Aistit, että edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "a51e71" }
 spot_on_road = { text = "Tiellä edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "b3e85e" }
+spot_on_road_felt = { text = "Aistit, että tiellä edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "29c8d4" }
 spot_on_trail = { text = "Polulla edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "227dc7" }
+spot_on_trail_felt = { text = "Aistit, että polulla edessäpäin on {party:bare}. Sinua ei ole huomattu.", of = "6347e7" }
 stair_crumbles = { text = "Portaat murenevat soraksi takanasi.", of = "d06c2a" }
 staircase_down_here = { text = "Täällä on portaat alas.", of = "858d21" }
 staircase_up_here = { text = "Täällä on portaat ylös.", of = "645f14" }
