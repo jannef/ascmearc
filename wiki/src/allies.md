@@ -97,6 +97,8 @@ keeps of its kind and which corpses never rise. The spell refuses those at no co
 It stands at a share of its hit points, with no gear and no pack, and has no name and no trade. It
 serves as a summon does. When it falls again or its time is up it leaves nothing, so it does not
 rise again. Your own animals rise by the same rule, but as summons, no longer as your companions.
+What has risen is undead, so your healing spells
+[harm it](spell-rules.md#healing-harms-the-undead).
 
 Now and then it rises **berserk**: "The dead thing stands, and it knows no one." It joins
 [the berserk](creatures.md#factions) and is friendly to nothing. It attacks what it sees: you, your

@@ -25,8 +25,8 @@ pub const STATUS: &str = "summoning";
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SummonSpec {
-    #[serde(default)]
     /// Ids, for the templated types have none yet as the creature files are read.
+    #[serde(default)]
     pub creatures: Vec<String>,
     pub tag: Option<String>,
     pub levels: Option<[u8; 2]>,
