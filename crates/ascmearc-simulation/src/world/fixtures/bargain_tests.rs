@@ -786,6 +786,28 @@ fn a_blind_prophet_senses_the_living_through_walls_and_nothing_else() {
     );
 }
 
+/// What tells of sight is told as felt, a line inside another too.
+#[test]
+fn a_blind_prophet_is_told_of_what_they_feel() {
+    let mut w = blind_hall();
+    let beside = w.player_pos().step(Dir::E);
+    let dagger = Stack::one(object(&w, "dagger"));
+    w.state.current_mut().objects.insert(beside, vec![dagger]);
+    run(&mut w, "move:E");
+    assert!(
+        crate::test_support::texts(&w)
+            .iter()
+            .any(|t| t == "You feel a dagger here.")
+    );
+    let rat = crate::lang::Phrase::literal("a rat");
+    let came = crate::lang::Msg::new(crate::msg::turn::COMES_INTO_VIEW).role("who", rat);
+    w.say(crate::lang::Msg::new(crate::msg::magic::READ_BROKEN_BY).role("came", came));
+    assert_eq!(
+        crate::test_support::texts(&w).last().expect("said"),
+        "You feel a rat near; you stop reading."
+    );
+}
+
 #[test]
 fn the_undead_show_to_a_blind_prophet_only_as_they_touch_them() {
     let mut w = blind_hall();

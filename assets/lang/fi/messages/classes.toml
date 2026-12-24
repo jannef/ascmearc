@@ -30,10 +30,12 @@ level_defiled = { text = "Kirous leviää koko paikan läpi.", of = "0c4e51" }
 look_over_merchants_eye = { text = "Tarkastelet {what:counted_par} kauppiaan silmin.", of = "b396cd" }
 mind_already_still = { text = "Mielesi on jo tyyni.", of = "d9b486" }
 no_one_under_hex = { text = "Kukaan näkemistäsi ei ole kirouksesi alaisena.", of = "08559f" }
+no_one_under_hex_felt = { text = "Kukaan aistimistasi ei ole kirouksesi alaisena.", of = "b4d1cc" }
 no_quarrel_there = { text = "Sinulla ei ole siellä riitaa kenenkään kanssa.", of = "9803b9" }
 no_such_ability = { text = "Sinulla ei ole sellaista kykyä.", of = "f10090" }
 nobody_beside_to_kick = { text = "Vierelläsi ei ole ketään potkaistavaa.", of = "321715" }
 nobody_there_to_charge = { text = "Siellä ei näy ketään, jota kohti rynnäköidä.", of = "4b63a1" }
+nobody_there_to_charge_felt = { text = "Et aisti siellä ketään, jota kohti rynnäköidä.", of = "ff1f62" }
 not_carrying_that_much_gold = { text = "Sinulla ei ole niin paljon kultaa.", of = "19cc38" }
 nothing_to_consecrate = { text = "Täällä ei ole mitään pyhitettävää.", of = "fff232" }
 nothing_to_defile = { text = "Täällä ei ole mitään häpäistävää.", of = "2f8913" }

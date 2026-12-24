@@ -567,8 +567,8 @@ pub(in crate::world) fn attack_message(
             .role("weapon", weapon.clone())
             .role("target", t.clone())
     };
-    let off = |armour: Option<&Phrase>, or: &'static str| {
-        let armour = armour.cloned().unwrap_or_else(|| word(or));
+    let off = |armour: Option<&Phrase>, or: Phrase| {
+        let armour = armour.cloned().unwrap_or(or);
         struck(msg::combat::GLANCES_OFF).role("armour", armour)
     };
     let both_seen = !attacker.is_unseen() && !target.is_unseen();
@@ -586,16 +586,16 @@ pub(in crate::world) fn attack_message(
             msg::combat::HIT
         })
         .role("verb", hit.clone()),
-        Strike::Soaked if both_seen => off(guard.soak.as_ref(), "armour"),
+        Strike::Soaked if both_seen => off(guard.soak.as_ref(), word("armour")),
         Strike::Resisted if both_seen => struck(msg::combat::DOES_NO_HARM),
         Strike::Soaked | Strike::Resisted => ends(msg::combat::HIT_NO_HARM).role("verb", hit),
         Strike::Missed { by } => match by.filter(|_| both_seen) {
             None => ends(msg::combat::MISSES),
             Some(Category::Dexterity | Category::Dodge) => struck(msg::combat::DODGES),
-            Some(Category::Armour) => off(None, "armour"),
+            Some(Category::Armour) => off(None, word("armour")),
             Some(Category::Shield) => struck(msg::combat::BLOCKS),
             Some(Category::Parry) => struck(msg::combat::PARRIES),
-            Some(Category::Natural) => off(guard.hide.as_ref(), "hide"),
+            Some(Category::Natural) => off(guard.hide.as_ref(), word("hide")),
             Some(Category::Deflection) => struck(msg::combat::TURNED_ASIDE),
             Some(Category::Wall) => struck(msg::combat::STRIKES_WALL),
         },

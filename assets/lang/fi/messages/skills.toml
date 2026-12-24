@@ -39,8 +39,11 @@ no_heed = { text = "{who:Nom} ei välitä sinusta.", of = "736f57" }
 no_known_trap = { text = "Et tiedä siellä olevan ansaa.", of = "e67a0e" }
 no_lock = { text = "Siinä ei ole lukkoa.", of = "7ad431" }
 no_one_to_intimidate = { text = "Et näe siellä ketään peloteltavaa.", of = "074431" }
+no_one_to_intimidate_felt = { text = "Et aisti siellä ketään peloteltavaa.", of = "38a0af" }
 no_one_to_mark = { text = "Et näe siellä ketään merkittävää.", of = "b81558" }
+no_one_to_mark_felt = { text = "Et aisti siellä ketään merkittävää.", of = "cac151" }
 no_one_to_steal_from = { text = "Et näe siellä ketään, jolta varastaa.", of = "9beaaa" }
+no_one_to_steal_from_felt = { text = "Et aisti siellä ketään, jolta varastaa.", of = "f163dc" }
 no_pockets = { text = "Sillä ei ole taskuja.", of = "08e672" }
 nothing_to_eat = { text = "Et löydä mitään syömisen arvoista.", of = "33fd23" }
 nothing_to_forage = { text = "Täältä ei löydy mitään syötävää.", of = "d93141" }

@@ -106,6 +106,9 @@ pub(crate) mod test_walk;
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
 
+// What tells of sight, for one who cannot see.
+mod felt;
+
 // Travel, levels, and the overworld (docs/dev/overworld.md, creatures.md, mapgen.md, world.md).
 mod levels;
 
@@ -1857,6 +1860,10 @@ impl World {
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
         let turn = self.state.turn;
+        let msg = match self.state.player().is_blind() {
+            true => felt::felt(msg.into()),
+            false => msg.into(),
+        };
         self.state.messages.push_as(turn, msg, self.action.working);
     }
 

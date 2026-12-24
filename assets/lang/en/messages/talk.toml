@@ -9,6 +9,7 @@ in_no_mood = "{who:The} {who:is} in no mood to talk."
 # Asked about a topic it does not have.
 knows_nothing = "{who:The} know{who:s} nothing about that."
 no_one_to_talk_to = "You see no one there to talk to."
+no_one_to_talk_to_felt = "You sense no one there to talk to."
 # What will not make way for the player, unseen.
 something_in_the_way = "Something is in the way."
 swap_places = "You swap places with {who:the}."
