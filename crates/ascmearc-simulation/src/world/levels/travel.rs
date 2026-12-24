@@ -605,10 +605,10 @@ impl World {
         None
     }
 
-    /// Actor `id` crosses to level `to` with the player, onto `pos`; what it heard stays behind,
+    /// Actor `id` crosses to level `to`, onto `pos`; what it heard stays behind,
     /// and one that stood frozen arrives thawed.
     /// The one way an actor changes level but the player (`World::follow_along`,
-    /// `World::followers_arrive`); each says what else it keeps of its mind.
+    /// `World::followers_arrive`, `World::bring_party`); each says what else it keeps of its mind.
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {
         let now = self.state.time;
         if let Some(from) = self.state.actors.set_level(id, to)

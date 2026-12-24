@@ -25,7 +25,7 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{BodyKind, CompanionGrowth, Content, CreatureId, LevelKind};
+use crate::content::{BodyKind, CompanionGrowth, Content, CreatureId, LevelKind, Trait};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -361,17 +361,29 @@ pub(crate) fn smelt_within(
 /// The growth hooks (`data/companions.toml [growth]`; the module docs): what a companion's grade
 /// above its type's level adds, read by `actor.rs` beside the type's own numbers. Nothing for
 /// anyone else but a shopkeeper, whose pace is its grade, by a table of its own
-/// (`data/shops.toml [keeper.growth]`; `world/people/keeper.rs`).
+/// (`data/shops.toml [keeper.growth]`; `world/people/keeper.rs`), and a band's member, whose pace
+/// is the level it fights at (`world/levels/encounter_party.rs`).
 impl Actor {
+    /// Its pace is raised to `level`, never lowered, its hit points rising with their maximum.
+    pub(in crate::world) fn keep_pace(&mut self, content: &Content, level: u8) {
+        if level <= self.rare().pace {
+            return;
+        }
+        let before = self.max_hp();
+        self.edit(content).rare().pace = level;
+        self.hp += self.max_hp() - before;
+    }
+
     fn growth(&self, content: &Content) -> Option<(CompanionGrowth, i32)> {
         let own = content.creature(self.creature).level;
         let (growth, grade) = match (self.kept(), self.rare().pace) {
             (Some(data), _) => (content.companions().growth, data.grade),
             (None, 0) => return None,
-            (None, pace) => {
+            (None, pace) if content.kind_has(self.true_type(), Trait::Shopkeeper) => {
                 let growth = content.shops().keeper.growth;
                 (growth, growth.grade(pace, own))
             }
+            (None, pace) => (content.companions().growth, pace),
         };
         Some((growth, CompanionGrowth::above(grade, own))).filter(|&(_, above)| above > 0)
     }

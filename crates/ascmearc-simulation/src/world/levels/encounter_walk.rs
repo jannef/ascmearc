@@ -3,7 +3,8 @@
 //! from the player, out of their sight, and walks to where they are; sight, noise, and noticing
 //! decide the rest.
 //!
-//! - **Who:** nobody new while a member of an earlier party of the entry is on loaded land.
+//! - **Who:** as on the map (`encounter_party.rs`), but nobody while a member of an earlier party of
+//!   the entry is on loaded land.
 //! - **Where from** ([`World::setting_out`]): the cell nearest the middle of the stretch ahead of
 //!   the player, along their last step; so to another side where none ahead will do.
 //! - **Where to:** each member's post ([`crate::world::Mind::post`]) is a cell at the player's
@@ -13,12 +14,12 @@
 use super::encounter::Party;
 use super::encounter_area::{reachable, spots};
 use crate::chunk::{Chunk, chunks_of};
-use crate::content::{Coming, CreatureId, EncounterEntry, SURFACE, local_area_id};
+use crate::content::{Coming, CreatureId, EncounterEntry, SURFACE};
 use crate::geom::{Dir, Pos};
 use crate::light::Area;
 use crate::sight::LineOfSight;
+use crate::world::World;
 use crate::world::creatures::ai::SEARCH_MARGIN;
-use crate::world::{ActorId, World};
 use ascmearc_floors::Rect;
 use std::collections::BTreeSet;
 
@@ -30,15 +31,20 @@ impl World {
         let Some(rules) = content.meetings() else {
             return;
         };
-        self.forget_parties();
         let loaded = self.state.loaded(SURFACE);
         let about = |p: &Party| p.entry == entry.id && p.members.iter().any(|m| loaded.contains(m));
         if self.state.parties.iter().any(about) {
             return;
         }
-        let Some(types) = self.roll_members(entry) else {
+        let square = Chunk::of(self.player_pos());
+        let square = Pos::new(square.x, square.y);
+        let Some((known, new)) = self.comers(entry, square) else {
             return;
         };
+        let types: Vec<CreatureId> = (known.iter())
+            .map(|id| self.state.actors[id].creature)
+            .chain(new.iter().copied())
+            .collect();
         let (cells, posts) = self.setting_out(rules.coming, &types);
         let mut rng = self.encounters_rng().clone();
         let walkable = |p: Pos| self.state.current().is_walkable(&content, p);
@@ -46,21 +52,11 @@ impl World {
             .map(|&post| crate::mapgen::route_from(&mut rng, post, walkable))
             .collect();
         *self.encounters_rng() = rng;
-        let mut members: Vec<ActorId> = Vec::new();
-        for (((&creature, &from), &post), beat) in types.iter().zip(&cells).zip(&posts).zip(beats) {
-            let id = self.make_member(entry, (creature, types[0]), from, beat);
-            let member = self.state.actors.get_mut(&id).expect("just made");
+        let places = cells.into_iter().zip(beats);
+        let members = self.bring_party(entry, square, (&known, &new), places);
+        for (id, post) in members.into_iter().zip(posts) {
+            let member = self.state.actors.get_mut(&id).expect("it came");
             member.mind.post = Some(post);
-            members.push(id);
-        }
-        if !members.is_empty() {
-            let square = Chunk::of(self.player_pos());
-            self.state.parties.push(Party {
-                entry: entry.id.clone(),
-                area: local_area_id(Pos::new(square.x, square.y)),
-                members,
-                met: false,
-            });
         }
     }
 

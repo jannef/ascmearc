@@ -45,6 +45,7 @@ group = [{ creature = "warg", count = "1d2" }]
 id = "woods_footpads"
 name = "a band of footpads"
 weight = 1
+grows = true
 group = [{ creature = "footpad", count = "1d3+1" }]
 # Talked past as on the roads (roads.toml).
 talk_past = true

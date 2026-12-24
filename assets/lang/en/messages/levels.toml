@@ -49,7 +49,7 @@ go_to_meet = "You go to meet {party:bare}."
 go_under = "You go under and choke."
 ice_creaks = "The ice creaks under your weight."
 keep_your_head = "You keep your head, and the cold bites less deep."
-known = "You remember them: you got away from them here before."
+known = "You remember them: they have crossed your path before."
 # `boss`: the layer boss slain.
 lair_opens = "With {boss:the} dead, stairs open in the floor."
 # `what`: the player's light, theirs.

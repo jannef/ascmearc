@@ -87,6 +87,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - On the land nothing is asked and nothing is said: the party sets out from beyond the player's sight and walks to where they are. The senses decide who notices whom. If the player cannot be reached on foot, nobody comes.
 - On the map, lookout checks decide who spots whom: an ambush, a meeting, or the player's choice to lie in wait, slip past, or fight.
 - An encounter's question must be answered before anything else. A party the player escaped stays and is met again.
+- Some parties are bands: the same people all through a run, met anywhere their sort is. A band stays near the player's level, one already met a little above it. Its dead stay dead and recruits come slowly. Once it is wiped out, its road rests for some days.
 
 ## Shops
 

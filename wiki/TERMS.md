@@ -129,6 +129,7 @@ above.
 | Lookout, stalk, having the drop, ambushed, passing each other by | `encounters.md#who-sees-whom` |
 | Lying in wait, slipping past, giving them the slip, hailing, hunting | `encounters.md#deciding-what-to-do` |
 | Talking your way past a party (Bluff's overworld use) | `encounters.md#talking-past` |
+| A band, met again and again, its recruits, its road at rest | `encounters.md#bands` |
 | Camping (resting on the overworld), the sleeper's lookout | `encounters.md#camping-and-foraging` |
 | An encounter table | `encounters.md#the-ascmearcs-encounters` (a table: `encounters.md#encounter-table-ID`) |
 | The Ascmearc and its places | `ascmearc.md#the-places` |

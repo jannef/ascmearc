@@ -77,16 +77,10 @@ name = { by = "slot.form", gen = "virvatulen", par = "virvatulta", else = "virva
 [ascmearc.orc_raiders]
 name = { by = "slot.form", gen = "örkkien ryöstöjoukon", par = "örkkien ryöstöjoukkoa", else = "örkkien ryöstöjoukko", of = "9243ff" }
 
-[ascmearc.orc_raiders_night]
-name = { by = "slot.form", gen = "örkkien ryöstöjoukon", par = "örkkien ryöstöjoukkoa", else = "örkkien ryöstöjoukko", of = "9243ff" }
-
 [ascmearc.road_deer]
 name = { by = "slot.form", gen = "peuralauman", par = "peuralaumaa", else = "peuralauma", of = "776713" }
 
 [ascmearc.road_footpads]
-name = { by = "slot.form", gen = "maantierosvojen", par = "maantierosvoja", else = "maantierosvojen joukko", of = "674867" }
-
-[ascmearc.road_footpads_night]
 name = { by = "slot.form", gen = "maantierosvojen", par = "maantierosvoja", else = "maantierosvojen joukko", of = "674867" }
 
 [ascmearc.road_goblins]

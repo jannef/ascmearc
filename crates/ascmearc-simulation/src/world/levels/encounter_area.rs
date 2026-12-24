@@ -14,15 +14,13 @@
 //! reachable on foot from A (walkable, not water), so nobody stands across a river from the
 //! fight. No stream is drawn here but the members' gear (`gear/<actor id>`).
 
-use super::encounter::{How, Opening, Party};
+use super::encounter::{How, Opening};
 use crate::action::Event;
 use crate::chunk::Chunk;
-use crate::content::{
-    BASE_TURN, Content, CreatureId, CreatureSpawn, EncounterEntry, SURFACE, local_area_id, price,
-};
+use crate::content::{BASE_TURN, Content, SURFACE, price};
 use crate::geom::{Dir, Pos};
 use crate::light::Area;
-use crate::world::{ActorId, World, levels::travel::make_creature};
+use crate::world::World;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The cells of `within` reachable on foot from `from` on `level` (8 neighbours; walkable and not
@@ -109,25 +107,6 @@ pub(super) fn spots(
 }
 
 impl World {
-    /// Makes a member of `entry`'s party on the surface at `pos`, of the first of the two types
-    /// given, walking `route`. The lead's type, the second, speaks the entry's voice (villagers
-    /// all).
-    pub(super) fn make_member(
-        &mut self,
-        entry: &EncounterEntry,
-        (creature, lead): (CreatureId, CreatureId),
-        pos: Pos,
-        route: Vec<Dir>,
-    ) -> ActorId {
-        let spawn = CreatureSpawn {
-            npc: entry.npc.clone().filter(|_| creature == lead),
-            route,
-            rolls_gear: true,
-            ..CreatureSpawn::bare(creature, pos)
-        };
-        make_creature(&mut self.state, &self.content, SURFACE, &spawn)
-    }
-
     /// Opens the area `opening` names and places everyone (module docs), then perceives; an
     /// ambushed player owes `[ambush] owed_turns` turns, which the party takes before the player
     /// has noticed them: each member's first attack in them finds the player unaware, a sneak
@@ -211,12 +190,8 @@ impl World {
             (way.0 + across.0, way.1 + across.1),
             (way.0 - across.0, way.1 - across.1),
         ];
-        let known = self.known_party(&pending.entry, pending.cell);
-        let count = if known.is_empty() {
-            pending.members.len()
-        } else {
-            known.len()
-        };
+        let known = self.known_party(entry, pending.cell);
+        let count = known.len() + pending.members.len();
         // Whoever stands here now: the player's retinue stepped out beside them (`ally.rs`).
         let near = self.state.in_focus(&id);
         let mut taken: BTreeSet<Pos> = (self.state.actors.of(&near))
@@ -247,43 +222,12 @@ impl World {
                     .collect()
             })
         };
-        let mut members: Vec<ActorId> = Vec::new();
-        for (i, &spot) in spots.iter().enumerate() {
-            let route = if how == How::Ambush {
-                route(spot)
-            } else {
-                Vec::new()
-            };
-            let actor = match known.get(i) {
-                Some(&actor) => {
-                    self.state.actors.set_pos(actor, spot);
-                    let now = self.state.time;
-                    if let Some(x) = self.state.actors.get_mut(&actor) {
-                        // One left frozen in a chunk out of focus comes on by its own gap.
-                        if let Some(since) = x.frozen_at.take() {
-                            x.shift(now.since(since));
-                        }
-                        x.energy = 0;
-                        x.mind = Default::default();
-                        x.patrol = crate::world::Patrol::new(&route);
-                    }
-                    actor
-                }
-                None => {
-                    let types = (pending.members[i], pending.members[0]);
-                    self.make_member(entry, types, spot, route)
-                }
-            };
-            members.push(actor);
-        }
-        if known.is_empty() && !members.is_empty() {
-            self.state.parties.push(Party {
-                entry: pending.entry.clone(),
-                area: local_area_id(pending.cell),
-                members: members.clone(),
-                met: false,
-            });
-        }
+        let places = spots.iter().map(|&spot| match how {
+            How::Ambush => (spot, route(spot)),
+            _ => (spot, Vec::new()),
+        });
+        let comers = (&known[..], &pending.members[..]);
+        let members = self.bring_party(entry, pending.cell, comers, places);
         if let Some(&first) = members.first() {
             self.party_met(first);
         }

@@ -169,6 +169,18 @@ pub(super) fn checks(content: &Content) -> String {
             "An hour of rest rolls".into(),
             format!("{}% of the landscape's rate", m.rest_percent),
         ),
+        (
+            "A band you have met before: its strongest, above your level".into(),
+            format!("{} levels", m.band.known),
+        ),
+        (
+            "A band takes on one new member every".into(),
+            format!("{} days", m.band.recruit_days),
+        ),
+        (
+            "Nobody takes the place of a band wiped out for".into(),
+            format!("{} days", m.band.rest_days),
+        ),
     ];
     for (term, number) in rows {
         let _ = writeln!(out, "| {term} | {number} |");
@@ -428,14 +440,17 @@ fn tables(content: &Content, campaign: &str) -> String {
             t.rate_percent
         );
         for e in &t.entries {
-            let kind = match e.stance {
-                EntryStance::Hostile if e.talk_past => {
-                    "hostile, [talked past](encounters.md#talking-past)"
-                }
+            let mut kind = String::from(match e.stance {
                 EntryStance::Hostile => "hostile",
                 EntryStance::Peaceful => "peaceful",
                 EntryStance::Wildlife => "wildlife",
-            };
+            });
+            if e.talk_past {
+                kind.push_str(", [talked past](encounters.md#talking-past)");
+            }
+            if e.grows {
+                kind.push_str(", a [band](encounters.md#bands)");
+            }
             let narrow = when_text(content, &e.when);
             let name = if narrow.is_empty() {
                 e.name.clone()
