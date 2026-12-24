@@ -17,7 +17,8 @@
 #    entrances, which the generator may make the floor's route.
 # 4. Two entrances only for a vault that is a route by design (a kennel, a catacomb, a
 #    mead-hall); one for every other.
-# 5. `count` is at most two thirds of the cells it marks, so the empty cells move.
+# 5. `count` is at most two thirds of the cells it marks, so the empty cells move. A lone keeper
+#    may have one cell, its own.
 # 6. A deep vault gets its `danger`. A tag pool whose shallowest type is above danger 1
 #    stamps an empty room above it, so give the vault `danger = { from = N }` and the draw
 #    keeps it off the floors where the pool would be empty.
@@ -26,9 +27,9 @@
 #    a direction says `turns = false` at the top of its file, and why in its comment.
 # 8. Symmetry is cheap variety: a vault that is the same mirrored gains nothing from the
 #    mirror; one that is not gains two looks.
-# 9. Size by floor. Draw at most 9 tall and 19 wide: that has a spot on an 80x21 floor, the
-#    lowest there is. A size that a room grows to may be taller, for a floor draws only a size it has
-#    a spot for. A quarter turn swaps width and height.
+# 9. Size by floor. A drawing at most 9 tall and 19 wide has a spot on the lowest floor there is,
+#    80x21. A larger one, and a larger size of a room that grows, stands only on floors with a
+#    spot for it. A quarter turn swaps width and height.
 # 10. Finds lie away from the door and off the pool's cells (a hidden trap of the branch may
 #    take a loot or monster cell and leave it empty: a known cost, no vault should fall apart
 #    over one empty cell).
