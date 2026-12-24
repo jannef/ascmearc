@@ -71,6 +71,7 @@ cfg_if! {
         mod room_temperature_tests;
         mod snow_tests;
         mod stair_followers_tests;
+        mod storeys_tests;
         mod surface_place_tests;
         mod surface_tests;
         mod swim_deep_tests;

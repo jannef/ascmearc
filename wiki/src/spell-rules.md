@@ -73,7 +73,7 @@ a [flask](potions.md#flasks) of it.
   their own zone, though a kill it makes is theirs.
 - A zone laid over another replaces it on the cells they share.
 - It stays when you leave. A place you leave stands still until you come back, its zones too; only
-  in the places outside the world (Grundlēas, the Pits, Meyn Bew, Heretogaburg, a wizard's tower)
+  in the places outside the world (Grundlēas, the Pits, Meyn Bew, Heretogaburg)
   does a zone's time run while you are away.
 - No zone can be laid on the [overworld](overworld.md).
 

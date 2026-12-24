@@ -1201,9 +1201,9 @@ mod tests {
     #[test]
     fn the_suns_light_is_packed_apart_for_the_cloud_shadows() {
         use crate::render::clouds;
-        // The showcase's overworld at 10:00, and Drytorr's clearing at 12:00, on midsummer's
-        // day: the sun is up.
-        for scenario in ["world", "drytorr"] {
+        // The showcase's overworld at 10:00, and Holtwīc at 12:00, on midsummer's day: the sun is
+        // up.
+        for scenario in ["world", "holtwic"] {
             let world = clear_skies(scenario);
             let view = world.perception();
             let effects = crate::render::Effects::ALL_ON;

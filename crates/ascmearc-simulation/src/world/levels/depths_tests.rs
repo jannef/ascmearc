@@ -183,7 +183,7 @@ fn digging_into_a_floor_is_arriving_there() {
 }
 
 /// Takes the stairs `dir` of the place the player is in, which come out on the cell they went by.
-fn take(w: &mut World, dir: StairsDir) {
+pub(super) fn take(w: &mut World, dir: StairsDir) {
     let (level, here) = (w.state.current(), w.state.here());
     let at = (level.stairs())
         .find(|s| s.dir == dir && level.record_at(s.pos).id == here.id)
@@ -242,8 +242,7 @@ fn a_walk_down_a_dungeon_and_back_keeps_its_place_at_each_stair() {
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
-/// While the player is on the land, the worker makes the first floor its stairs lead down to, and
-/// no tower's storey, a level of its own.
+/// While the player is on the land, the worker makes the first floor its stairs lead to, down or up.
 #[test]
 fn the_first_floor_is_made_ahead_from_the_land() {
     let mut w = above_the_cave();
@@ -258,7 +257,7 @@ fn the_first_floor_is_made_ahead_from_the_land() {
     let up = up.expect("the tower's stairs");
     let world = CONTENT.world_of("ascmearc").expect("a world");
     assert!(world.place(&up).expect("placed").z < 0);
-    assert!(!asked(&w, &up), "{up}");
+    assert!(asked(&w, &up), "{up}");
 }
 
 /// From the drake's floor the tunnel leads into Ūtgang, which is marked as it is come to, and up

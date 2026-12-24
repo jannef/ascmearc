@@ -13,6 +13,7 @@
 //! - **the rock of the depths** (`rock:x,y,z`, z from 2; [`deep_rock`]): the same, but with no rim,
 //!   as only more rock or a floor lies beside it. A long stair passes it in a shaft nothing breaks,
 //!   and nothing breaks a closed column's rock at all;
+//! - **the open air** above the map (`air`; [`open_air`]): `air` in every cell, under the sky;
 //! - **the pass** (`local:x,y`, O15): the rock chunk's rock with a way cut through it ([`pass`]),
 //!   under the open sky; the map's named place on its square (Beorggeat) lies on the cells of
 //!   its mouth (O17b, §9.6).
@@ -26,7 +27,7 @@ use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
 use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::content::{
-    Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock, rock_id,
+    AIR, Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock, rock_id,
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -128,9 +129,18 @@ pub(super) fn deep_rock(
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 
-/// The rock of every chunk `place` covers, in one piece, each chunk's as it is alone
-/// ([`deep_rock`]).
-pub(super) fn rock_round(
+/// A chunk of the open air (module docs).
+pub(super) fn open_air(content: &Content, seed: u64) -> Result<Terrain, GenError> {
+    let air = (content.air())
+        .ok_or_else(|| GenError::Content(format!("the open air needs terrain `{AIR}`")))?;
+    let terrain = Grid::new(CHUNK, CHUNK, air);
+    let template = LevelTemplate::bare(content, AIR, LevelKind::Outdoor, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// The rock, or above the map the air, of every chunk `place` covers, in one piece, each chunk's
+/// as it is alone ([`deep_rock`], [`open_air`]).
+pub(super) fn round(
     content: &Content,
     at: (&str, u64),
     place: &Placement,
@@ -145,9 +155,12 @@ pub(super) fn rock_round(
     let (w, h) = (last.x + CHUNK - o.x, last.y + CHUNK - o.y);
     let mut terrain = Grid::new(w, h, Palette::resolve(content)?.void);
     for c in chunks_of(place.cells) {
-        let rock = deep_rock(content, at, (&rock_id(c, z), c, z), plan)?;
+        let alone = match z < 0 {
+            true => open_air(content, at.1)?,
+            false => deep_rock(content, at, (&rock_id(c, z), c, z), plan)?,
+        };
         let by = c.origin();
-        for (p, t) in rock.template().terrain.iter() {
+        for (p, t) in alone.template().terrain.iter() {
             terrain.set(Pos::new(by.x - o.x + p.x, by.y - o.y + p.y), *t);
         }
     }

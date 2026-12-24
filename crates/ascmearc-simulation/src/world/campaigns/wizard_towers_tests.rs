@@ -107,13 +107,13 @@ fn a_towers_stair_climbs_from_its_square_to_its_first_floor_and_back() {
         let foot = placed_cell(&w, id, stair(id)[0]);
         stand_and_look(&mut w, foot);
         run(&mut w, "ascend");
-        assert_eq!(w.perception().level_id(), branch(id).level_id(1));
+        assert_eq!(w.state.here().id, branch(id).level_id(1));
         assert_eq!(
             level_name(&w),
             format!("{name} 2"),
             "the ground is the first"
         );
-        assert_eq!(w.player_pos(), stair(id)[0]);
+        assert_eq!(w.player_pos(), foot);
         run(&mut w, "descend");
         let at = (w.perception().level_id(), w.player_pos());
         assert_eq!(at, (crate::content::SURFACE, foot));
@@ -128,15 +128,17 @@ fn every_wizards_top_is_warm_under_the_roof_and_the_balcony_is_not() {
     let flagstones = CONTENT.terrain_id("flagstones").expect("flagstones");
     for Tower { id, .. } in &TOWERS {
         let mut w = quiet("holtwic");
-        let top = *stair(id).last().expect("the top's stair");
-        w.travel(&format!("{id}_top"), Some(top)).expect("the top");
+        let place = format!("{id}_top");
+        w.travel(&place, None).expect("the top");
+        let top = placed_cell(&w, &place, *stair(id).last().expect("the top's stair"));
         stand_and_look(&mut w, top);
         assert!(heard(&w, "Braziers keep these rooms warm."), "{id}");
         let level = w.state.current();
         let rooms: Vec<_> = level.rooms().iter().map(|r| r.effect).collect();
         assert_eq!(rooms, [hearth], "{id}");
-        let balcony = (level.terrain.iter()).find_map(|(p, &t)| (t == flagstones).then_some(p));
-        let outside = w.temperature_at(balcony.expect("a balcony"));
+        let map = &CONTENT.level(&place).expect("the top").terrain;
+        let balcony = (map.iter()).find_map(|(p, &t)| (t == flagstones).then_some(p));
+        let outside = w.temperature_at(placed_cell(&w, &place, balcony.expect("a balcony")));
         let inside = w.temperature_at(top);
         assert_eq!(inside.tenths() - outside.tenths(), 120, "{id}");
     }
@@ -203,21 +205,22 @@ impl Rival {
         heard(w, &format!("{} says: \"{line}", self.name))
     }
 
-    /// The highest generated floor and its way up.
-    fn below(&self) -> (String, Pos) {
+    /// The highest generated floor and its way up in `w`'s run.
+    fn below(&self, w: &World) -> (String, Pos) {
         let floors = branch(self.tower);
-        let up = stair(self.tower)[floors.depth as usize];
-        (floors.level_id(floors.depth), up)
+        let (floor, up) = (floors.level_id(floors.depth), stair(self.tower).last());
+        let up = placed_cell(w, &floor, *up.expect("a stair"));
+        (floor, up)
     }
 
     /// Up their last stair to the top; whether their offer opened the dialogue as the player
     /// arrived.
     fn arrive(&self, w: &mut World) -> bool {
-        let (floor, up) = self.below();
-        w.travel(&floor, Some(up)).expect("the floor");
+        let (floor, up) = self.below(w);
+        w.travel(&floor, None).expect("the floor");
         stand_and_look(w, up);
         let out = act(w, "ascend");
-        assert_eq!(w.state.current_level, self.top(), "{:?}", texts(w));
+        assert_eq!(w.state.here().id, self.top(), "{:?}", texts(w));
         let side = format!("side-{QUARREL}");
         (out.events.iter())
             .any(|e| matches!(e, Event::Talked(c) if c.topics.iter().any(|t| t.id == side)))
@@ -433,10 +436,9 @@ fn travel_moves_the_player_to_a_level() {
     let now = w.time();
     run(&mut w, "travel:steorratorr_top");
     let stair = *stair("steorratorr").last().expect("the top's stair");
-    assert_eq!(
-        (w.perception().level_id(), w.player_pos(), w.time()),
-        ("steorratorr_top", stair, now)
-    );
+    let stair = placed_cell(&w, "steorratorr_top", stair);
+    assert_eq!(w.state.here().id, "steorratorr_top");
+    assert_eq!((w.player_pos(), w.time()), (stair, now));
     assert!(heard(&w, "You are on the Top of Steorratorr (dev)."));
     run(&mut w, "travel:steorratorr_top travel:no_such_level");
     assert!(heard(&w, "You are on `steorratorr_top` already."));
@@ -454,7 +456,7 @@ fn the_quarrel_answered_either_way_replays_and_saves() {
         let mut there = quiet(rival.tower);
         run(&mut there, &format!("travel:{}", rival.top()));
         let to = beside_person(&mut there, rival.npc);
-        let ((floor, up), by) = (rival.below(), there.player_pos());
+        let ((floor, up), by) = (rival.below(&there), there.player_pos());
         let actions = format!(
             "quest_done:taken_under_the_hill quest_done:rowan_for_the_wizard \
              quest_given:{QUARREL} travel:{floor} levelup:auto goto:{},{} ascend \

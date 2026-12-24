@@ -8,7 +8,7 @@
 //! world-coordinate order; neither
 //! draws from a random stream nor numbers anything, so a run with the cache and one without
 //! hash the same (`evict_tests.rs`). As the player leaves the level, every chunk still loaded
-//! is stored ([`World::store_left`]; the surface left for the map once they go on from there,
+//! is stored ([`World::store_left`]; the surface held once they go on from over it,
 //! `walk_map.rs`), and an arrival loads back those around it.
 
 use super::chunk_cache::Base;

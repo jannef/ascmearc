@@ -2,7 +2,7 @@
 # level the highest trap floor's `<` leads to (data/dungeons/steorratorr_tower.toml's `top`). The
 # clearing's size, the tower on the same cells, and its `>` back down in the south-west corner,
 # where the stair through the tower ends (`Content::fit_tower` checks both). Outside the tower the
-# open air (_), six storeys over the plain (`below`, `storey`): its seen cells show the grass, the
+# open air (_), six storeys over the plain: its seen cells show the grass, the
 # shore, and the grey sea below.
 #
 # South-west, the landing: the stair down, a wall torch, a brazier. North of it, through a door,
@@ -15,8 +15,6 @@
 # facing the sea. No traps and no population: a home.
 name = "The Top of Steorratorr"
 kind = "outdoor"
-below = "steorratorr"
-storey = 6
 # The tower's doors, sconces, stairs, and furniture stand on its stone floor.
 ground = "tower_floor"
 map = '''

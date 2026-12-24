@@ -56,7 +56,8 @@ pub struct Terrain {
     loot: Vec<(Pos, LootCell)>,
     /// A branch floor's: what its contents are laid by.
     floor: Option<Kept>,
-    /// A place's under the map: the rock of its chunks with the place in it, and its corner there.
+    /// A place's under or above the map: the rock or the air of its chunks with the place in it, and
+    /// its corner there.
     rock: Option<Box<(LevelTemplate, Pos)>>,
 }
 
