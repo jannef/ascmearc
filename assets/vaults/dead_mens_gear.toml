@@ -1,17 +1,20 @@
-# Vault: five dead with their gear where they fell, and what killed them still there. The
-# decision: four finds for what is in the room.
-# The scene says what the room is before the player steps in: it is read, not rolled. A dead end
-# with one door, and the fight is the whole of it.
+# Vault: the dead with their gear where they fell, and what killed them still there. The decision:
+# four finds for what is in the room. The scene says what the room is before the player steps in: it
+# is read, not rolled. A dead end with one door, and the fight is the whole of it. It grows by the
+# length of the field of bones.
 name = "Dead Men's Gear"
 map = '''
 #########
 #b.b...b#
-#..w.a..#
+#b.w.a..#
 #.g.g.g.#
 #..a.w..#
 #b.b...b#
 ####+####
 '''
+
+[grow]
+columns = { from = 1, to = 2, most = 3 }
 
 [legend]
 "b" = { terrain = "floor", objects = ["bones"] }
