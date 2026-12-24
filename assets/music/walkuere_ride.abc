@@ -57,6 +57,8 @@
 %   - 22 and 43 EH: the same upbeat has two sharps in 22 and one in 43, as printed
 %   - 34 Vl2: no sharp before the D of the upbeat, where bass clarinet and English horn have one:
 %     D natural, as printed
+%   - 36 EH BCl: the upbeat's third note has a natural, though the flutes and oboes have D sharp in
+%     the same bar: D natural, as printed
 %   - 65 Vl2: the octave E of the second run has no sharp; the lower one keeps the bar's, so both
 %     are sharp
 %   - 62-64 Vl2, 68 and 72 EH: a later note keeps the bar's sharp, as no natural is printed
@@ -77,8 +79,11 @@
 % PROOFREADING: every bar of every voice was read against the scan again after writing. An aid that
 % finds note heads in the image was run over all 22 pages and its differences were looked up; a
 % second one listed every beat where two voices differ in an accidental. The exported MIDI was
-% compared note by note with the typed reading, the grace notes by eye. The study
-% score of about 1900 (plate 27002) was not read.
+% compared note by note with the typed reading, the grace notes by eye. A second reader then typed
+% some 11400 of the notes from the scan without seeing this file, some of every page, and compared
+% them (`--against`): eight notes were wrong (36 EH BCl, 45-46 Cl3) and are mended. Left out were
+% most of the winds in 1-20 and 25 and the cymbals. The study score of about 1900
+% (plate 27002) was not read.
 X:1
 T:Walkuerenritt
 C:Richard Wagner (1813-1883)
@@ -290,7 +295,7 @@ A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/B/ | A)z7(!f!D/4E/4F/4G/4 | A/B/A/B/A/B/ A/B
 A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/F/ | C)z7(!f!c/4B/4^A/4^G/4 | F/^E/F/E/F/E/ F/E/F/E/F/E/ F/E/F/E/F/E/ | F)z7(!f!c/4B/4^A/4^G/4 | % bar 24
 F/^E/F/E/F/E/ F/E/F/E/F/E/ F/E/F/E/F/E/ | F)z7(!f!F/4E/4D/4C/4 | B,/=C/B,/C/B,/C/ B,/^C/B,/C/D/E/ F/G/F/E/D/C/ | B,)z7(!f!F/4E/4D/4C/4 | % bar 28
 B,/=C/B,/C/^C/^D/ E/=C/=D/E/F/G/ F/G/F/G/F/G/ | F)z7(!f!B,/4C/4D/4E/4 | F/G/F/G/F/G/ F/G/F/E/D/C/ B,/C/D/E/F/D/ | B,)z7(!f!F/4E/4D/4C/4 | % bar 32
-B,/=C/B,/C/B,/C/ B,/^C/B,/C/D/E/ F/G/F/E/D/C/ | B,)z7((3:2:3!f!C/^D/E/ | F/^G/F/G/F/G/ F/G/F/E/^D/C/ B,/C/D/E/F/G/ | F)z7(!f!B,/4C/4^D/4E/4 | % bar 36
+B,/=C/B,/C/B,/C/ B,/^C/B,/C/D/E/ F/G/F/E/D/C/ | B,)z7((3:2:3!f!C/^D/E/ | F/^G/F/G/F/G/ F/G/F/E/^D/C/ B,/C/D/E/F/G/ | F)z7(!f!B,/4C/4D/4E/4 | % bar 36
 F/G/F/G/F/G/ F/G/F/G/F/G/ F/G/F/G/F/G/ | F)z7(!f!D/4E/4F/4G/4 | A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/B/ | A)z7(!f!D/4E/4F/4G/4 | % bar 40
 A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/B/ | A)z7((3:2:3!f!F/E/D/ | C)z7(!f!c/4B/4A/4^G/4 | F/^E/F/E/F/E/ F/E/F/E/F/E/ F/E/F/E/(3:2:3F/E/F/) | % bar 44
 !p!!accent!^D6- D2D/D/ | !p!!<(!!accent!^D6- D2D/D/!<)! | !f!Ez8 | z9 | % bar 48
@@ -359,7 +364,7 @@ B,)z7((3:2:3!f!C/D/E/ | F/G/F/G/F/G/ F/G/F/E/D/C/ B,/C/D/E/F/G/ | F/G/F/G/F/G/ F
 B,)z7(!f!F/4E/4D/4C/4 | B,/=C/B,/C/^C/^D/ E/C/=D/E/F/G/ F/G/F/G/F/G/ | F)z7(!f!B,/4C/4^D/4E/4 | F/^G/F/G/F/G/ F/G/F/E/^D/C/ B,/C/D/E/F/=G/ | % bar 36
 F)z7(!f!B,/4C/4D/4E/4 | F/G/F/G/F/G/ F/G/F/G/F/G/ F/G/F/G/F/G/ | A)z7(!f!D/4E/4F/4G/4 | A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/B/ | % bar 40
 A)z7(!f!D/4E/4F/4G/4 | A/B/A/B/A/B/ A/B/A/B/A/B/ A/B/A/B/A/F/ | C/D/C/D/C/D/ C/D/C/D/C/D/ C/D/C/D/^D/^E/) | (F/^E/F/E/F/E/ F/E/F/E/F/E/ F/E/F/E/(3:2:3F/E/F/) | % bar 44
-!p!!accent!B6- B2B/B/ | !p!!<(!!accent!B6- B2B/B/!<)! | !f!^Gz8 | z9 | % bar 48
+!p!!accent!G6- G2G/G/ | !p!!<(!!accent!G6- G2G/G/!<)! | !f!^Gz8 | z9 | % bar 48
 (!f!A3 !p!G3- G2)G/G/ | (!f!A3 !p!!<(!G3- G2)G/G/!<)! | !p!Fz8 | z9 | % bar 52
 z6 !p!{G}!accent!!wedge!B2z | z6 !crescendo(!{G}!wedge!B2z | z6 {G}!wedge!=c2z | z6 {G}=c2z!crescendo)! | % bar 56
 z9 | z8(!ff!B,/4C/4^D/4E/4 | [K:B]F/G/F/G/F/G/ F/G/F/G/F/G/ F/G/F/G/F/G/ | F)z7(!ff!D/4^E/4F/4G/4 | % bar 60
@@ -378,7 +383,7 @@ A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ | A,)z7(!f!D,/4E,/4F,/4
 A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/F,/ | C,/D,/C,/D,/C,/D,/ C,/D,/C,/D,/C,/D,/ C,/D,/C,/D,/^D,/^E,/ | F,/^E,/F,/E,/F,/E,/ F,/E,/F,/E,/F,/E,/ F,/E,/F,/E,/F,/E,/ | F,)z7(!f!C/4B,/4^A,/4^G,/4 | % bar 24
 F,/^E,/F,/E,/F,/E,/ F,/E,/F,/E,/F,/E,/ F,/E,/F,/E,/F,/E,/ | F,)z7(!f!F,/4E,/4D,/4C,/4 | B,,/=C,/B,,/C,/B,,/C,/ B,,/^C,/B,,/C,/D,/E,/ F,/G,/F,/E,/D,/C,/ | B,,)z7(!f!F,/4E,/4D,/4C,/4 | % bar 28
 B,,/=C,/B,,/C,/^C,/^D,/ E,/=C,/=D,/E,/F,/G,/ F,/G,/F,/G,/F,/G,/ | F,)z7(!f!B,,/4C,/4D,/4E,/4 | F,/G,/F,/G,/F,/G,/ F,/G,/F,/E,/D,/C,/ B,,/C,/D,/E,/F,/D,/ | B,,)z7(!f!F,/4E,/4D,/4C,/4 | % bar 32
-B,,/=C,/B,,/C,/B,,/C,/ B,,/^C,/B,,/C,/D,/E,/ F,/G,/F,/E,/D,/C,/ | B,,)z7((3:2:3!f!C,/^D,/E,/ | F,/^G,/F,/G,/F,/G,/ F,/G,/F,/E,/^D,/C,/ B,,/C,/D,/E,/F,/G,/ | F,)z7(!f!B,,/4C,/4^D,/4E,/4 | % bar 36
+B,,/=C,/B,,/C,/B,,/C,/ B,,/^C,/B,,/C,/D,/E,/ F,/G,/F,/E,/D,/C,/ | B,,)z7((3:2:3!f!C,/^D,/E,/ | F,/^G,/F,/G,/F,/G,/ F,/G,/F,/E,/^D,/C,/ B,,/C,/D,/E,/F,/G,/ | F,)z7(!f!B,,/4C,/4D,/4E,/4 | % bar 36
 F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/ F,/G,/F,/G,/F,/G,/ | F,)z7(!f!D,/4E,/4F,/4G,/4 | A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ | A,)z7(!f!D,/4E,/4F,/4G,/4 | % bar 40
 A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ A,/B,/A,/B,/A,/B,/ | A,)z7((3:2:3!f!F,/E,/D,/ | C,/D,/C,/D,/C,/D,/ C,/D,/C,/D,/C,/D,/ C,/D,/C,/D,/^D,/^E,/ | F,)z8 | % bar 44
 !p!!accent!B,,6- B,,2B,,/B,,/ | !p!!<(!!accent!B,,6- B,,2B,,/B,,/!<)! | !f!B,,z8 | !f!E,,6- E,,3 | % bar 48

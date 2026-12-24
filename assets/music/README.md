@@ -326,7 +326,9 @@ are played on the trumpet's patch. Nothing is cut or added.
 
 **Status: transcribed and proofread by one reader** against the scan, every bar of every voice. An
 aid that finds note heads in the image was run over every page and its differences were looked up.
-No second reading was typed. The places the print leaves in doubt are in the file's header.
+**A second reader typed a sample blind,** more than three quarters of the notes, but few of the winds
+in 1-20, and compared it: eight notes were wrong and are mended. The places the print leaves in
+doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 

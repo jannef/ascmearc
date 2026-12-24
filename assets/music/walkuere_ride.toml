@@ -10,9 +10,9 @@
 # four staves are two players each, on one note, so they sit higher than the other pieces' horns; the
 # winds, twelve voices of trills and runs around it, sit lower. The galloping dotted figure under the
 # theme (bassoons, HrA, HrB, cellos) is lifted, the horns' by the [[lane]] below, or the winds cover
-# it. By the parts' rendered levels, a bar at a time, the theme is level with the winds to 4 dB over
-# them in 13-24, where the bass trumpet and one or two horn staves have it, 4 to 9 dB over them in
-# 27-44 and 2 to 9 in 59-75. The galloping figure grows from far under the winds (5-10, p) to
+# it. By the parts' rendered levels, a bar at a time, the theme is 1 to 6 dB over the winds in 13-24,
+# where the bass trumpet and one or two horn staves or a trumpet have it (lifted 2 dB there by a
+# [[lane]]: without it they were level in places), 4 to 9 dB over them in 27-44 and 2 to 9 in 59-75. The galloping figure grows from far under the winds (5-10, p) to
 # within 5 dB of them in 11-44, and is 1 to 6 dB under them from 59 to 75.
 #
 # THE VALKYRIES are played on the trumpet's patch, whose range theirs is.
@@ -49,6 +49,16 @@ points = [
   { at = "59", value = 5.0 },
   { at = "75:2", value = 5.0 },
   { at = "76", value = 0.0 },
+]
+
+# The theme's first two statements, 12 to 25, played by few: from 26 more join, and it needs no help.
+[[score.lane]]
+voices = ["HrC", "HrD", "Tr", "BTr"]
+param = "gain"
+points = [
+  { at = "1", value = 2.0 },
+  { at = "25", value = 2.0 },
+  { at = "26", value = 0.0 },
 ]
 
 [[score.voice]]
