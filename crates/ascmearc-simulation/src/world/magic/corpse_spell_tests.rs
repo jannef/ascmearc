@@ -63,8 +63,13 @@ fn zombies(w: &World, creature: &str) -> Vec<ActorId> {
 
 /// The corpse on top at `at` has lain there until it rotted.
 fn rot(w: &mut World, at: Pos) {
+    let content = w.content().clone();
+    let now = w.state.time.seconds();
     let pile = w.state.current_mut().objects.get_mut(&at).expect("a pile");
-    pile[0].set_died(Some(crate::time::GameTime::default()));
+    let food = content.object(pile[0].object).food.expect("it rots");
+    // Only just: it has not rotted away by the end of a turn.
+    let age = food.keeps.expect("it rots").as_seconds();
+    pile[0].set_died(Some(crate::time::GameTime::from_seconds(now - age)));
 }
 
 /// The percent chance a rise of the shipped Rouse the dead comes up berserk.
@@ -461,11 +466,6 @@ fn a_body_no_template_fits_will_not_rise() {
         ("zombie", false, no_breath),
         ("draugr", true, no_breath),
         ("mimic", false, no_breath),
-        (
-            "large_spider",
-            true,
-            "Its flesh has rotted, and it has no bones to rise on.",
-        ),
     ] {
         let mut w = world(6);
         let at = Pos::new(6, 1);
@@ -476,6 +476,23 @@ fn a_body_no_template_fits_will_not_rise() {
         refuses(&mut w, at_cell("rouse_the_dead", at), line);
         assert_eq!(corpses_at(&w, at), 1, "{creature}");
     }
+}
+
+/// How old a corpse is cannot be told by looking: that a rotten boneless one has nothing to rise on
+/// is learnt by paying for the cast.
+#[test]
+fn a_rotten_boneless_corpse_is_learnt_of_only_by_paying() {
+    let mut w = world(6);
+    let at = Pos::new(6, 1);
+    lay(&mut w, "large_spider", at);
+    rot(&mut w, at);
+    let (turn, mana) = (w.state.turn, w.state.player().mana);
+    cast(&mut w, "rouse_the_dead", at);
+    assert!(w.state.turn > turn);
+    assert!(w.state.player().mana < mana);
+    let line = "Its flesh has rotted, and it has no bones to rise on.";
+    assert_eq!(times_said(&w, line), 1);
+    assert_eq!(corpses_at(&w, at), 1, "nothing used up");
 }
 
 #[test]
@@ -509,10 +526,16 @@ fn the_allies_cap_refuses_before_anything_is_spent() {
         run(&mut w, "ally:rat");
     }
     let spare = Pos::new(11, 1);
-    lay(&mut w, "kobold", spare);
     let line = "You cannot lead more than this.";
-    refuses(&mut w, at_cell("rouse_the_dead", spare), line);
-    assert_eq!(corpses_at(&w, spare), 1);
+    // The same for a rotten boneless one: a refusal for free says nothing of a corpse's age.
+    for (creature, rotten) in [("kobold", false), ("large_spider", true)] {
+        lay(&mut w, creature, spare);
+        if rotten {
+            rot(&mut w, spare);
+        }
+        refuses(&mut w, at_cell("rouse_the_dead", spare), line);
+    }
+    assert_eq!(corpses_at(&w, spare), 2);
 }
 
 #[test]

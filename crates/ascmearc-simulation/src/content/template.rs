@@ -191,6 +191,12 @@ pub(super) fn parse(
             }
         }
         table.templates[i].replaces = replaces;
+        let left = spec.creature.as_ref().and_then(|c| c.raised_from);
+        let first = (table.templates[..i].iter())
+            .find(|t| left.is_some() && t.creature.as_ref().and_then(|c| c.raised_from) == left);
+        if let Some(first) = first {
+            return Err(err(format!("`{}` rises from the same remains", first.id)));
+        }
     }
     Ok(table)
 }
