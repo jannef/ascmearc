@@ -6,12 +6,12 @@
 //! **Loading**: on arrival and each time the anchor moves (`world/turn/anchor.rs`), every unmade
 //! land square of the anchor's focus (its 3 × 3) is made at once ([`World::load_around`]). Those
 //! of the frozen ring around it (the 16 around focus) wait: right after each player action, the
-//! first of them still unmade, in world-coordinate order, is made ([`World::commit_queued`]),
-//! frozen from then on, as all of the ring is (`world/turn/freeze.rs`), so
-//! an action makes one square at the most but on an arrival (`docs/design/continuous-world.md`
-//! §8.3: the player is 159 actions from reading a square of the ring, and a move leaves 9 of
-//! them unmade at the most). The queue is the state as it stands, the anchor and the chunks
-//! made: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
+//! first of them not loaded, in world-coordinate order, is made, or loaded back if it is stored
+//! (`evict.rs`), whether or not the cache keeps its base ([`World::commit_queued`]). All of the
+//! ring is frozen (`world/turn/freeze.rs`). So an action makes one square at the most but on an
+//! arrival (`docs/design/continuous-world.md` §8.3: the player is 159 actions from reading a
+//! square of the ring, and a move leaves 9 of them waiting at the most). The queue is the state as it stands, the anchor and the chunks
+//! loaded: a square that leaves the 5 × 5 before its turn is no longer queued (made when it comes
 //! back), and a save goes on as the run would. Natively, a worker thread makes the queued
 //! squares' terrain ahead, and those a move of the anchor the player is heading for would queue
 //! next, so the action that commits a square only draws its contents (`worker.rs`,
@@ -35,7 +35,7 @@
 //! in them, under the town's id and name. A crossing is the river with the road across it,
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
 //! A made square the anchor leaves outside the 5 × 5 is
-//! stored, and loaded back when it comes into it again (`evict.rs`).
+//! stored, and queued to be loaded back when it comes into it again (`evict.rs`).
 //!
 //! **The depths**, `world:2` and down ([`world_level`]), load the same way
 //! ([`Content::world_square`]). A chunk no place owns is rock, its record `rock` as a mountain's is.
@@ -190,7 +190,7 @@ impl World {
     /// (`escort_waits.rs`).
     pub(in crate::world) fn load_around(&mut self, id: &str) -> BTreeMap<Chunk, Pos> {
         let mut starts = BTreeMap::new();
-        for c in self.unmade_squares(id, true) {
+        for c in self.squares_waiting(id, true) {
             if let Some(start) = self.make_square(id, c) {
                 starts.insert(c, start);
             }
@@ -200,10 +200,12 @@ impl World {
         starts
     }
 
-    /// Makes the first unmade land square of world-sized level `id`'s ring, if it has one: one
-    /// square an action (module docs).
+    /// Makes the first land square of world-sized level `id`'s ring that is not loaded, or loads it
+    /// back, if it has one: one square an action (module docs).
     pub(in crate::world) fn commit_queued(&mut self, id: &str) {
-        if let Some(&c) = self.unmade_squares(id, false).first() {
+        if let Some(&c) = self.squares_waiting(id, false).first()
+            && !self.load_stored(id, c)
+        {
             self.make_square(id, c);
         }
     }
@@ -230,20 +232,16 @@ impl World {
         if !self.worker.moved((id, a, &moves, level.chunks.len())) {
             return;
         }
-        let mut wanted = self.unmade_squares(id, false);
         let near = |a: Chunk, c: Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
         let cache = &self.chunk_cache;
+        let mut wanted = self.squares_waiting(id, false);
+        wanted.retain(|&c| !cache.keeps_evicted((id, c)));
         for &to in &moves {
             let leaving = self.squares_in(id, a, |c, made| {
                 !near(to, c) && made == Residency::Loaded && cache.of_loaded((id, c)).is_none()
             });
             let coming = self.squares_in(id, to, |c, made| {
-                !near(a, c)
-                    && match made {
-                        Residency::Unmade => true,
-                        Residency::Stored => !cache.keeps_evicted((id, c)),
-                        Residency::Loaded => false,
-                    }
+                !near(a, c) && made != Residency::Loaded && !cache.keeps_evicted((id, c))
             });
             for c in leaving.into_iter().chain(coming) {
                 if !wanted.contains(&c) {
@@ -257,7 +255,7 @@ impl World {
         let (campaign, seed) = (&self.state.campaign, self.state.seed);
         let key = |square: String| (campaign.clone(), seed, square);
         let of_chunk = |c: Chunk| Some(key(self.content.world_square(campaign, (c, z))?));
-        let focus = self.unmade_squares(id, true).into_iter();
+        let focus = self.squares_waiting(id, true).into_iter();
         let made = (focus.filter_map(of_chunk)).filter(|key| self.worker.has(key));
         let next = self.floors_next((level, z)).into_iter().map(key);
         let mut keys: Vec<Key> = Vec::new();
@@ -307,20 +305,16 @@ impl World {
         (world.and_then(|w| w.place(id))).map_or(c, Placement::chunk)
     }
 
-    /// The unmade land squares around world-sized level `id`'s anchor, in world-coordinate order:
-    /// of its focus, or of the ring around it.
-    fn unmade_squares(&self, id: &str, focus: bool) -> Vec<Chunk> {
+    /// The land squares around world-sized level `id`'s anchor that are not loaded, in
+    /// world-coordinate order: of its focus, or of the ring around it.
+    fn squares_waiting(&self, id: &str, focus: bool) -> Vec<Chunk> {
         let Some(a) = self.state.levels.get(id).and_then(|level| level.anchor) else {
             return Vec::new();
         };
         let in_focus = |c: Chunk| (c.x - a.x).abs() <= 1 && (c.y - a.y).abs() <= 1;
-        self.unmade_in(id, a, |c| in_focus(c) == focus)
-    }
-
-    /// The unmade land squares of world-sized level `id` in the 5 × 5 around chunk `a` that
-    /// `keep` keeps, in world-coordinate order.
-    fn unmade_in(&self, id: &str, a: Chunk, keep: impl Fn(Chunk) -> bool) -> Vec<Chunk> {
-        self.squares_in(id, a, |c, made| made == Residency::Unmade && keep(c))
+        self.squares_in(id, a, |c, made| {
+            made != Residency::Loaded && in_focus(c) == focus
+        })
     }
 
     /// The land squares of world-sized level `id` in the 5 × 5 around chunk `a` that `keep`

@@ -30,12 +30,13 @@ pub(crate) fn anchor(w: &World) -> Chunk {
     w.state().current().anchor.expect("an anchor")
 }
 
-/// The anchor's rule applied until its ring is made, no time passing.
+/// The anchor's rule applied until its ring is loaded, no time passing.
 pub(crate) fn settle(w: &mut World) {
     for _ in 0..100 {
-        let count = w.state().current().chunks.len();
+        let count = |w: &World| w.state().current().terrain.loaded().count();
+        let before = count(w);
         w.refocus();
-        if w.state().current().chunks.len() == count {
+        if count(w) == before {
             return;
         }
     }

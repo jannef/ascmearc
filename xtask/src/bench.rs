@@ -503,7 +503,7 @@ fn arrive(content: &Arc<Content>) -> Result<(f64, f64), String> {
 
 /// `walk-long`'s setup, untimed (design §8.6: the walk after 2,000 squares): from the walk's
 /// start, the player jumps (`goto:`) up to two squares at a time over the surface, in rows five
-/// squares apart, each jump followed by waits until the 5 × 5 around them is made, until the
+/// squares apart, each jump followed by waits until the 5 × 5 around them is loaded, until the
 /// run has made [`WALK_LONG_SQUARES`]; then back by the same jumps to the start's cell, at the
 /// time of day the walk starts, a day on. The squares left behind are stored, their creatures
 /// still in the actor map.
@@ -618,8 +618,8 @@ fn put(world: &mut World, at: Pos, reach: i32) -> bool {
     false
 }
 
-/// Waits until every land square of the 5 × 5 around the player's square is made: the anchor
-/// moves to it on the first wait, its focus made then, and its ring one square a wait.
+/// Waits until every land square of the 5 × 5 around the player's square is loaded: the anchor
+/// moves to it on the first wait, its focus loaded then, and its ring one square a wait.
 fn settle(world: &mut World) -> Result<(), String> {
     let content = world.content().clone();
     let campaign = world.campaign().to_owned();
@@ -630,16 +630,16 @@ fn settle(world: &mut World) -> Result<(), String> {
         }
         let here = Chunk::of(world.player_pos());
         let level = world.ground_truth().0;
-        let unmade = (-2..=2)
+        let waiting = (-2..=2)
             .flat_map(|dy| (-2..=2).map(move |dx| Chunk::new(here.x + dx, here.y + dy)))
-            .filter(|&c| level.residency(c) == Residency::Unmade)
+            .filter(|&c| level.residency(c) != Residency::Loaded)
             .any(|c| content.surface_square(&campaign, c).is_some());
-        if !unmade {
+        if !waiting {
             return Ok(());
         }
     }
     Err(format!(
-        "{WALK_LONG}: the squares around {here:?} are not made",
+        "{WALK_LONG}: the squares around {here:?} are not loaded",
         here = Chunk::of(world.player_pos())
     ))
 }

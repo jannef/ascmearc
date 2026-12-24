@@ -1,8 +1,9 @@
 //! Eviction (`docs/design/continuous-world.md` §3.3, §5.1, §8.4, §13 O10b): when a world-sized
 //! level's anchor moves (`world/turn/anchor.rs`), every chunk loaded outside the 5 × 5 around it
-//! is stored (`world/turn/stored.rs`), and every stored chunk inside it is loaded back, then and
-//! there, not by the queue of squares to make (`surface.rs`): its cells and layers come from its
-//! record, its terrain against its base, from the cache of recently evicted chunks
+//! is stored (`world/turn/stored.rs`), and every stored chunk of its focus is loaded back, then and
+//! there; one of the ring waits in the queue of squares to make (`surface.rs`), so no action makes
+//! the bases of a whole side again. Loaded ([`World::load_stored`]), its cells and layers come from
+//! its record, its terrain against its base, from the cache of recently evicted chunks
 //! (`chunk_cache.rs`, not state), else made ahead by the worker (`worker.rs`), else generated
 //! again; then what the run holds for it is put there ([`World::catch_up_with_the_run`]). Each in
 //! world-coordinate order; neither
@@ -15,12 +16,13 @@ use super::chunk_cache::Base;
 use crate::chunk::Chunk;
 use crate::content::{Placed, ROCK, parse_rock, world_depth};
 use crate::light::RING;
-use crate::world::World;
+use crate::world::turn::anchor::focus_of;
 use crate::world::turn::record::Residency;
+use crate::world::{LevelState, World};
 
 impl World {
     /// Stores the chunks of world-sized level `id` loaded outside the 5 × 5 around its anchor,
-    /// and loads back those stored inside it (module docs).
+    /// and loads back those stored in its focus (module docs).
     pub(in crate::world) fn evict_around(&mut self, id: &str) {
         let Some(level) = self.state.levels.get(id) else {
             return;
@@ -30,26 +32,29 @@ impl World {
         };
         let near = |c: &Chunk| (c.x - a.x).abs() <= RING && (c.y - a.y).abs() <= RING;
         let leaving: Vec<Chunk> = level.terrain.loaded().filter(|c| !near(c)).collect();
-        let rows = (a.y - RING..=a.y + RING).flat_map(|y| {
-            let (from, to) = (Chunk::new(a.x - RING, y), Chunk::new(a.x + RING, y));
-            level.chunks.range(from..=to).map(|(&c, _)| c)
-        });
-        let coming: Vec<Chunk> = rows
-            .filter(|&c| level.residency(c) == Residency::Stored)
-            .collect();
         for c in leaving {
             self.store_chunk(id, c);
         }
-        for c in coming {
-            let base = (self.chunk_cache.take_evicted((id, c))).or_else(|| self.base(id, c));
-            let level = self.state.levels.get_mut(id).expect("the level");
-            if level.unstore(c, base.as_deref()) {
-                self.chunk_cache.loaded((id, c), base);
-                self.ice_as_weather_left_it(id, c);
-                self.leaves_as_the_year_has_them(id, c);
-                self.catch_up_with_the_run(id, c);
-            }
+        for c in focus_of(a) {
+            self.load_stored(id, c);
         }
+    }
+
+    /// Loads chunk `c` of world-sized level `id` back, if it is stored (module docs). Whether it
+    /// was.
+    pub(super) fn load_stored(&mut self, id: &str, c: Chunk) -> bool {
+        let stored = |l: &LevelState| l.residency(c) == Residency::Stored;
+        if !self.state.levels.get(id).is_some_and(stored) {
+            return false;
+        }
+        let base = (self.chunk_cache.take_evicted((id, c))).or_else(|| self.base(id, c));
+        let level = self.state.levels.get_mut(id).expect("the level");
+        level.unstore(c, base.as_deref());
+        self.chunk_cache.loaded((id, c), base);
+        self.ice_as_weather_left_it(id, c);
+        self.leaves_as_the_year_has_them(id, c);
+        self.catch_up_with_the_run(id, c);
+        true
     }
 
     /// What the run holds for chunk `c` of level `id`, made or loaded: the locations revealed

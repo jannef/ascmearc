@@ -75,7 +75,7 @@ each said in a comment; none runs every turn.
 ### The surface, loaded around the anchor
 
 - As the anchor moves or the player arrives, every unmade square of focus is made at once, in
-  world-coordinate order; the ring's wait, and one is made right after each player action
+  world-coordinate order; the ring's wait, and one is made or loaded back right after each player action
   (`World::commit_queued`). The queue is the state as it stands, so it is saved and hashed with
   it.
 - What a chunk holds at any depth is `Content::world_square`, and its terrain is made by
@@ -96,7 +96,8 @@ each said in a comment; none runs every turn.
 ### Eviction and the cache
 
 - As the anchor moves, every chunk loaded outside the 5 × 5 is stored and every stored one
-  inside is loaded back, in world-coordinate order. A level left is stored whole.
+  of focus is loaded back, in world-coordinate order; the ring's wait in the queue, whether or not
+  the cache keeps their base. A level left is stored whole.
 - Storing and stamping move a chunk's layers one way (`LevelState::take_layers`, `put_layers`):
   a chunk keeps its terrain as its differences from its **base**, the terrain its generator makes
   (so the generator's version must match, `mapgen.md`), and drops its ice.
