@@ -22,9 +22,9 @@
 //!   they did not walk onto it. Straight back down onto the surface held, its anchor stays
 //!   (`World::anchor_arrival`), its focus thaws, and the player comes down on the cell they
 //!   went up from. A dungeon's location square still leads into its level, by its
-//!   stairs; a hand-made level placed on the surface (`data/world.toml`) is its square, so `>` on
-//!   its map cell comes down there, and its floors' way up comes out on its stairs there
-//!   ([`World::placed_in_world`]).
+//!   stairs; a hand-made level placed on the surface (`data/world.toml`), and a castle's gate floor,
+//!   is its square, so `>` on its map cell comes down there, and its floors' way up comes out on
+//!   its stairs there ([`World::placed_in_world`]).
 //! - **The map's marker** ([`World::mark_on_map`]): each square the player sets foot in is
 //!   marked seen on the map (§9.5), as the map marks a cell the player sees there: the square the
 //!   anchor comes to, and the one under the player when it is another (a corner cut within the
@@ -33,7 +33,7 @@
 
 use crate::action::Event;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{Content, Placement, SURFACE, StairsDir, StairsLink, world_depth};
+use crate::content::{Content, Placed, Placement, SURFACE, StairsDir, StairsLink, world_depth};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::lang::{Arg, Msg};
@@ -126,8 +126,9 @@ impl World {
         };
         // By the dev `travel:` alone: the Skeul Hir, its one way a portal, open or still hidden.
         let hidden = || world.hidden.keys().find(|p| lies.cells.contains(**p));
+        let floor = self.content.branch_level(to).is_some();
         let home = || {
-            (stairs.iter().filter(|_| lies.z != 0))
+            (stairs.iter().filter(|_| lies.z != 0 || floor))
                 .min_by_key(|s| s.dir != home)
                 .map(|s| s.pos)
                 .or_else(|| hidden().copied())
@@ -183,16 +184,24 @@ impl World {
 
     /// Where the player comes down in loaded chunk `c` of the surface: on side `side` as a local
     /// area's arrival is, else (no side, or none walkable there) the walkable cell nearest its
-    /// middle, else its middle (as one not loaded).
+    /// middle, else its middle (as one not loaded); never within the walls of a castle.
     pub(super) fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
         let o = c.origin();
         let middle = Pos::new(CHUNK / 2, CHUNK / 2);
-        let cells = (self.state.levels.get(SURFACE)).and_then(|l| l.terrain.chunk(c));
-        let Some(cells) = cells else {
-            return Pos::new(o.x + middle.x, o.y + middle.y);
+        let cell = |p: Pos| Pos::new(o.x + p.x, o.y + p.y);
+        let level = self.state.levels.get(SURFACE);
+        let Some((level, cells)) = level.and_then(|l| Some((l, l.terrain.chunk(c)?))) else {
+            return cell(middle);
         };
+        let holds = self.content.placed_at(&self.state.campaign, c);
+        let castle = matches!(holds, Some(Placed::Floor(_)));
+        // Close under its walls its household is about, and `<` refused: its west side, then.
+        let side = side.or(castle.then_some(Dir::W));
         let grid = Grid::from_vec(CHUNK, CHUNK, cells.to_vec());
-        let walkable = |p: &Pos| self.content.terrain(grid[*p]).walkable;
+        let walkable = |p: &Pos| {
+            self.content.terrain(grid[*p]).walkable
+                && !(castle && level.roofed_at(&self.content, cell(*p)))
+        };
         let nearest = || {
             (grid.iter().map(|(p, _)| p))
                 .filter(walkable)
@@ -201,7 +210,7 @@ impl World {
         let p = (side.and_then(|s| arrival(&grid, &self.content, s)))
             .or_else(nearest)
             .unwrap_or(middle);
-        Pos::new(o.x + p.x, o.y + p.y)
+        cell(p)
     }
 
     /// Holds the land around cell `at` while the player stands above it, on a storey (module docs):

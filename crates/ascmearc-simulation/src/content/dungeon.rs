@@ -39,9 +39,9 @@
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
-//! A castle branch with `climbs = true` goes up too, from its gate: the first floor's
-//! way in stays the gate's `<` out, each floor's way on is a `<` up, the next floor's way back a
-//! `>` down on the same cell, and the top floor is the roof, under the open sky
+//! A castle branch with `climbs = true` goes up too: its first floor stands on the
+//! land, entered by a gate (`mapgen/castle/gate.rs`), each floor's way on is a `<` up, the next
+//! floor's way back a `>` down on the same cell, and the top floor is the roof, under the open sky
 //! (`mapgen/castle/roof.rs`), with `roof_weather` (`"heavy_rain"`, ...) the weather always there.
 //! Every floor of it is a castle's; refused beside `kind = "tower"`, `endless`, `portal`,
 //! `below`, and `bottom`.
@@ -775,9 +775,9 @@ pub struct DungeonDef {
     pub portal: Option<Portal>,
     /// A tower: its floors go up from its clearing ([`super::tower`]).
     pub tower: Option<Tower>,
-    /// A castle that climbs (`climbs = true`): its first floor is entered at the gate (its `<` out),
-    /// each floor's way on is a `<` up and the next floor's way back a `>` down, and its top floor
-    /// is the roof, under the open sky (`mapgen/castle/roof.rs`).
+    /// A castle that climbs (`climbs = true`): its first floor stands on the land, entered by its
+    /// gate, each floor's way on is a `<` up and the next floor's way back a `>` down, and its top
+    /// floor is the roof, under the open sky (`mapgen/castle/roof.rs`).
     pub climbs: bool,
     /// The weather always on its roof (`roof_weather`), whatever the day's; `None`: the day's.
     pub roof_weather: Option<Weather>,

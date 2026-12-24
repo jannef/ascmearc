@@ -31,7 +31,7 @@ impl Made {
 }
 
 /// Floor `id`, `failed` attempts of its own generator taken as failed already.
-fn make(
+pub(super) fn make(
     content: &'static Content,
     (campaign, seed): (&str, u64),
     (id, failed): (&str, u32),
@@ -137,9 +137,16 @@ fn every_floor_is_made_by_its_own_generator() {
 }
 
 /// With every blocking thing its contents stood on it (`place.rs`), it is still as valid as its
-/// terrain was: every stair, key, and creature reached.
+/// terrain was: every stair, key, and creature reached; a castle's gate floor from where the stair
+/// its gate is cut from stood.
 fn valid(f: &Made) -> Result<(), String> {
-    connect::validate(&f.level, &CONTENT).map_err(|e| format!("{e:?}"))
+    let mut level = f.level.clone();
+    if f.def.climbs && f.depth == 1 {
+        let up = level.stairs[0].clone();
+        let pos = level.player_start.ok_or("no way in")?;
+        level.stairs.push(StairsLink { pos, ..up });
+    }
+    connect::validate(&level, &CONTENT).map_err(|e| format!("{e:?}"))
 }
 
 #[test]
@@ -216,9 +223,9 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
     let boss = def.boss_at(depth);
     let hidden = boss.is_some() && def.leads_down(depth);
     let down = (def.leads_down(depth) && !hidden) || def.tower.is_some();
-    // A portal to its `above`, hidden, is its way in.
-    let portal = depth == 1 && def.above.is_some();
-    let ways = usize::from(!portal) + usize::from(down);
+    // A portal to its `above`, hidden, is its way in, or a castle's gate.
+    let no_stair = depth == 1 && (def.above.is_some() || def.climbs);
+    let ways = usize::from(!no_stair) + usize::from(down);
     let leads = |to: Option<String>| (level.stairs.iter()).any(|s| s.to.map(String::from) == to);
     let given = stairs::of_floor(&CONTENT, f.seed, &level.id);
     let promises = [
@@ -399,14 +406,18 @@ fn no_two_things_share_a_cell() {
     holds(shares_nothing, &SWEPT);
 }
 
-/// The floor is closed: nobody walks off its edge.
+/// The floor is closed: nobody walks off its edge, but by the road out of a castle's gate.
 fn walled_in(f: &Made) -> Result<(), String> {
     let (w, h) = (f.level.terrain.width(), f.level.terrain.height());
     let edge = |p: &Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
     let cells = f.level.terrain.iter().map(|(p, _)| p);
     none(
         "open",
-        cells.filter(edge).filter(|&p| def_at(&f.level, p).walkable),
+        cells.filter(edge).filter(|&p| {
+            let def = def_at(&f.level, p);
+            let road = f.def.climbs && f.depth == 1 && def.id == "dirt_road";
+            def.walkable && !road
+        }),
     )
 }
 

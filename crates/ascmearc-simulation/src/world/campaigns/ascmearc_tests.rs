@@ -3,7 +3,7 @@
 //! road cells east, the hidden entrances (nothing of them reaches perception before a reveal), the
 //! rivers crossed only at the bridge and the ford, the castle, and the endings and epilogues.
 
-use crate::content::LevelTemplate;
+use crate::content::{LevelTemplate, SURFACE};
 use crate::dump::{self, Layer};
 use crate::test_support::{
     QUIET as CONTENT, leads_to, quiet, refused, replays_and_saves, run as act, stand_and_look,
@@ -257,7 +257,11 @@ fn the_dukes_castle_is_open_from_the_start_into_its_first_floor() {
     let mut w = quiet("ascmearc");
     stand_and_look(&mut w, CASTLE);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "heretogaburg:1");
+    assert_eq!(w.state.current_level, SURFACE);
+    assert_eq!(w.state.here().id, "heretogaburg:1");
+    // Outside its walls, though no step on the map says from which side.
+    let level = w.state.current();
+    assert!(!level.roofed_at(&w.content, w.player_pos()));
 }
 
 #[test]

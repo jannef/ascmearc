@@ -5,6 +5,8 @@
 //! - **a location's entrance**, over the `<` of the floor under it (`mapgen/plan.rs`), or in the
 //!   middle of its square with none there, laid for good after the roads, which end at it; a
 //!   hidden location's is the land's plain ground there until revealed;
+//! - **a branch's floor**, a castle's gate (`mapgen/castle/gate.rs`), laid as a hand-made level is,
+//!   the road to its gate, and the land up to its walls;
 //! - **a hand-made level**, centred: while the land is made, the level's map is a block laid for
 //!   good, its outermost ring as the map has it and the rest `void`, so the land grows round it,
 //!   joins every pocket to its ring, and is checked as any square (the level is whole and joined
@@ -34,7 +36,7 @@ use std::collections::BTreeMap;
 /// What a square of the world stamps, for the size it is made.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Stamp<'a> {
-    /// A hand-made level with its top-left cell at `at`.
+    /// A hand-made level or a branch's floor with its top-left cell at `at`.
     Level { map: &'a LevelTemplate, at: Pos },
     /// A location's entrance: its cell and terrain, or (hidden) `None`: the plain ground.
     Entrance(Pos, Option<TerrainId>),
@@ -42,20 +44,24 @@ pub(super) enum Stamp<'a> {
 
 impl<'a> Stamp<'a> {
     /// What `placed` stamps in a `size` square whose overworld cell is `cell` (a location's
-    /// terrain), its entrance at `way_in` or in the middle; `None` for a level that does not fit
-    /// with its margin.
+    /// terrain), its entrance at `way_in` or in the middle, its branch's floor `floor`; `None` for
+    /// a level that does not fit with its margin.
     pub(super) fn of(
         placed: Placed<'a>,
         cell: TerrainId,
         size: (i32, i32),
-        way_in: Option<Pos>,
+        (_, way_in, floor): super::OnWorld<'a>,
     ) -> Option<Self> {
         let at = way_in.unwrap_or(Pos::new(size.0 / 2, size.1 / 2));
-        match placed {
-            Placed::Level(_, map) => fits(map, size).then(|| Stamp::Level {
+        let level = |map: &'a LevelTemplate| {
+            fits(map, size).then(|| Stamp::Level {
                 map,
                 at: centred(size, dims(map)),
-            }),
+            })
+        };
+        match placed {
+            Placed::Level(_, map) => level(map),
+            Placed::Floor(_) => floor.and_then(level),
             Placed::Entrance(_) => Some(Stamp::Entrance(at, Some(cell))),
             Placed::Hidden(_) => Some(Stamp::Entrance(at, None)),
         }
@@ -159,9 +165,10 @@ pub(super) fn aligned(
         .find_map(|(cell, side)| end_on(cell, side))
 }
 
-/// The cells of the map at `at`, as a test.
-fn block_holds((at, (w, h)): (Pos, (i32, i32)), p: Pos) -> bool {
-    (at.x..at.x + w).contains(&p.x) && (at.y..at.y + h).contains(&p.y)
+/// Whether cell `p` is one of the map at `at`: not the open air round a castle's walls.
+fn block_holds(content: &Content, (map, at): (&LevelTemplate, Pos), p: Pos) -> bool {
+    let own = map.terrain.get(Pos::new(p.x - at.x, p.y - at.y));
+    own.is_some_and(|t| Some(*t) != content.air())
 }
 
 /// Lays the level `map` at `at` as a block (module docs): its ring as the map has it, the rest
@@ -171,6 +178,9 @@ pub(super) fn block(land: &mut Land, map: &LevelTemplate, at: Pos) {
     for (p, &t) in map.terrain.iter() {
         let ring = p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
         let q = add(at, p);
+        if !block_holds(land.content, (map, at), q) {
+            continue;
+        }
         land.set(q, if ring { t } else { land.kit.void });
         land.set_claim(q, Claim::Fixed);
     }
@@ -201,7 +211,7 @@ pub(super) fn roads(
     setting: &Setting,
     ports: &[Port],
 ) -> Option<Pos> {
-    let block = (at, dims(map));
+    let block = (map, at);
     let ends = ends(map, land.kit.road);
     let road_ends: Vec<End> = ends.iter().copied().filter(|e| e.width == 2).collect();
     let goals: Vec<Pos> = road_ends.iter().map(|e| outside(e, at)[0]).collect();
@@ -240,12 +250,12 @@ pub(super) fn roads(
 }
 
 /// A road from road port `port` straight in to the map in line with it.
-fn straight(land: &mut Land, port: &Port, block: (Pos, (i32, i32))) {
+fn straight(land: &mut Land, port: &Port, block: (&LevelTemplate, Pos)) {
     let size = (land.width(), land.height());
     let (ix, iy) = port.side.opposite().delta();
     for rim in port.cells(size) {
         let mut q = rim;
-        while land.in_bounds(q) && !block_holds(block, q) {
+        while land.in_bounds(q) && !block_holds(land.content, block, q) {
             pave(land, q, q == rim);
             q = Pos::new(q.x + ix, q.y + iy);
         }
@@ -254,11 +264,11 @@ fn straight(land: &mut Land, port: &Port, block: (Pos, (i32, i32))) {
 
 /// A road `width` cells wide (one or two) from `from` to `to` by the cheapest way round what is
 /// laid and the map (`block`), bridging water; never on the rim.
-fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), width: i32) {
+fn track(land: &mut Land, (from, to): (Pos, Pos), block: (&LevelTemplate, Pos), width: i32) {
     let (w, h) = (land.width(), land.height());
     let path = {
         let cost = |p: Pos| {
-            if land.on_edge(p) || block_holds(block, p) {
+            if land.on_edge(p) || block_holds(land.content, block, p) {
                 return None;
             }
             if land.is_water(p) {
@@ -292,7 +302,7 @@ fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), widt
             cells.push(Pos::new(p.x + across.0, p.y + across.1));
         }
         for q in cells {
-            if !block_holds(block, q) && !road(land, q) {
+            if !block_holds(land.content, block, q) && !road(land, q) {
                 pave(land, q, false);
             }
         }
@@ -324,6 +334,10 @@ pub(in crate::mapgen) fn paste(
 ) {
     let floor = template.floor;
     for (p, &t) in map.terrain.iter() {
+        // The open air round a castle's walls is the land's.
+        if Some(t) == content.air() {
+            continue;
+        }
         let q = add(at, p);
         template.terrain[q] = t;
         let named = map.ground.get(&p).copied().or(map.floor);

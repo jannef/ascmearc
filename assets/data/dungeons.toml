@@ -69,12 +69,13 @@
 #              level fields size, secret_doors, key, ores (nothing is mined: a tower has none), walls,
 #              temperature, vaults, hidden, and a generator of any other kind
 #   climbs = true  a castle that goes up (docs/dev/mapgen.md "The castle"; Heretogaburg): every
-#              level's generator is `{ kind = "castle" }`. Its first level is entered at the gate,
-#              whose `<` leads out; each level's way on is a `<` up to the next, and the next's way
-#              back a `>` down on the same cell; the deepest-numbered level is the roof, under the
-#              open sky, the castle's curtain and towers round an open roof with the level's
-#              `vaults` in the plot. Refused beside it: kind = "tower", endless, portal, below,
-#              bottom
+#              level's generator is `{ kind = "castle" }`. Its first level stands on the square of
+#              its way in on the map (its campaign needs a `data/world.toml`), its gate on the side
+#              the road comes from, under a roof of `flagged_floor`; each level's way on is a `<`
+#              up to the next, and the next's way back a `>` down on the same cell; the
+#              deepest-numbered level is the roof, under the open sky, the castle's curtain and
+#              towers round an open roof with the level's `vaults` in the plot. Refused beside it:
+#              kind = "tower", endless, portal, below, bottom
 #     roof_weather  with `climbs`: the weather on the roof at every hour, whatever the day's
 #              ("clear", "overcast", "rain", "heavy_rain"; default the day's)
 #

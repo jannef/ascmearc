@@ -67,7 +67,7 @@ fn roads_run_straight_through_their_squares() {
                 (campaign, seed),
                 &local_area_id(cell),
                 SQUARE,
-                (&fall, None),
+                (&fall, None, None),
             )
             .expect("a square");
             let t = &made.template().terrain;

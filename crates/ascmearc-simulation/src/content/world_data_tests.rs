@@ -52,6 +52,35 @@ fn a_quest_never_met_on_the_surface_is_refused() {
     }
 }
 
+/// A castle that climbs is entered over the land, by its gate: one the map leads nowhere to is
+/// refused, and one that leaves too little land round its walls for the road.
+#[test]
+fn a_climbing_castle_off_the_land_or_too_wide_for_it_is_refused() {
+    let files = ContentFiles::builtin();
+    let own = "campaigns/ascmearc/data/dungeons/heretogaburg.toml";
+    let other = "campaigns/ascmearc/data/dungeons/burg.toml";
+    let castle = files.get(own).expect("the castle");
+    for (path, from, to, refusal) in [
+        (
+            other,
+            "id = \"heretogaburg\"",
+            "id = \"burg\"",
+            "`climbs` needs a place on the land",
+        ),
+        (
+            own,
+            "size = [104,",
+            "size = [105,",
+            "a floor on the land is at most 104 × 104",
+        ),
+    ] {
+        assert!(castle.contains(from), "{from}");
+        let err = edited(str::to_owned, &[(path, &castle.replace(from, to))]);
+        let err = err.expect_err(refusal);
+        assert!(err.contains(refusal), "{err}");
+    }
+}
+
 #[test]
 fn a_world_level_121_columns_wide_is_refused() {
     let map = ".".repeat(121);

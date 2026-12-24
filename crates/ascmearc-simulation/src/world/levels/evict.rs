@@ -106,11 +106,11 @@ impl World {
     /// with it, and the cache keeps theirs.
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
-        // A hand-made level's chunk goes by the level's id, a town's outskirts by the town's
-        // (`surface.rs`).
+        // A hand-made level's or a branch's floor's chunk goes by its id, a town's outskirts by the
+        // town's (`surface.rs`).
         let z = world_depth(id)?;
         let level = match self.content.placed_at(&self.state.campaign, c) {
-            Some(Placed::Level(level, _)) => Some(level),
+            Some(Placed::Level(level, _) | Placed::Floor(level)) => Some(level),
             _ => (self.content.world_of(&self.state.campaign))
                 .and_then(|w| w.outskirts(c))
                 .map(|(town, _)| town),

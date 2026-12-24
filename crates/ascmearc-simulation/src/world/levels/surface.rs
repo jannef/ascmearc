@@ -391,7 +391,11 @@ impl World {
             _ => None,
         };
         // How the place it holds, if any, lies in it.
-        let place = level.map_or(id.as_str(), |(level, _)| level);
+        let floor = match holds {
+            Some(Placed::Floor(floor)) => Some(floor),
+            _ => None,
+        };
+        let place = level.map(|(level, _)| level).or(floor).unwrap_or(&id);
         let lies = (content.world_of(at.0))
             .and_then(|w| w.place(place))
             .map_or_else(|| Placement::alone((CHUNK, CHUNK)), Placement::in_chunk);
@@ -417,6 +421,7 @@ impl World {
             _ => None,
         };
         if level.is_none()
+            && floor.is_none()
             && (z == 0 || record.id == ROCK || record.id == AIR)
             && content.local_area(&state.campaign, &id).is_none()
             && let Some(name) = named.or_else(|| content.square_name(&state.campaign, c))

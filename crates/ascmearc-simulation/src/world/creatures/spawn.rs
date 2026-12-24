@@ -22,7 +22,8 @@
 //! type once a run), a cell out of the player's view
 //! by the perception rules and at least the `[spawn]` `away` of `data/rules/tuning.toml` from them
 //! (walkable, free, no stairs, door, shop floor, sanctuary, or sealed room; up to [`TRIES`] draws,
-//! else nothing comes), and a short route where one fits, else a post. The newcomer is an ordinary
+//! else nothing comes; on a branch's floor that lies on the land, a castle's gate, under its roof),
+//! and a short route where one fits, else a post. The newcomer is an ordinary
 //! creature from then on.
 //!
 //! Danger is hidden in the game; dev dumps and the wiki state it.
@@ -281,6 +282,7 @@ impl World {
         let (content, player) = (&self.content, self.state.player().pos);
         let free = |p: Pos| {
             level.is_walkable(content, p)
+                && level.comes_to(content, (level.id(), place), p)
                 && self.state.actor_at(level.id(), p).is_none()
                 && level.stairs_at(p).is_none()
                 && !level.is_door(content, p)

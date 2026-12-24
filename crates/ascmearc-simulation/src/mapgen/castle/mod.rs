@@ -21,7 +21,7 @@
 //!    room nothing joins then gets a door to a joined neighbour (none: the attempt fails).
 //! 5. **The stairs** it is given (`stairs.rs`), on the site's cells: the `<` in the gatehouse on
 //!    the first floor, else in the tower of the floor above's `>`; the `>` in this floor's tower
-//!    of the walk.
+//!    of the walk. A castle that climbs has a gate for the first floor's `<` (`gate.rs`).
 //! 6. **Roles by depth** (`roles.rs`): doors from the way in over the room graph (`graph.rs`),
 //!    the ranges' rooms taking the roles of `[[castle.roles]]` in their depth bands, each dressed
 //!    as its room effect where one fits, else with its furniture.
@@ -38,6 +38,7 @@
 
 mod doors;
 mod finish;
+pub(super) mod gate;
 mod roles;
 pub(super) mod roof;
 pub(super) mod site;

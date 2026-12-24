@@ -380,12 +380,17 @@ fn every_block_of_every_farmland_square_is_reached_from_the_lanes() {
     let fall = super::fall::Fall::of_world(&CONTENT, "ascmearc", 1).expect("an overworld");
     for &(cell, fields) in &cells {
         let local = local_area_id(cell);
-        let t =
-            &crate::mapgen::square_terrain(&CONTENT, ("ascmearc", 1), &local, SIZE, (&fall, None))
-                .expect("a square")
-                .template()
-                .terrain
-                .clone();
+        let t = &crate::mapgen::square_terrain(
+            &CONTENT,
+            ("ascmearc", 1),
+            &local,
+            SIZE,
+            (&fall, None, None),
+        )
+        .expect("a square")
+        .template()
+        .terrain
+        .clone();
         let (w, h) = (t.width(), t.height());
         let at = |p: Pos| (cell.x * w + p.x, cell.y * h + p.y);
         let farmland_cells = farmland(1, (cell.x, cell.y));

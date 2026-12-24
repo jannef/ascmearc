@@ -235,13 +235,13 @@ impl LevelState {
                 continue;
             };
             let (old, new) = (content.terrain(was), content.terrain(terrain));
-            if old.walkable != new.walkable {
-                self.recount(p, new.walkable);
-            }
             let (chunks, record) = (&self.chunks, &self.record.0);
             let floor = || chunks.get(&Chunk::of(p)).unwrap_or(record).floor;
             let ground = (&mut self.ground, floor);
             crate::ground::keep(content, ground, p, (was, terrain));
+            if old.walkable != new.walkable {
+                self.recount(content, p, new.walkable);
+            }
             if !new.is_closed_door() && !new.is_shut_chest() {
                 self.locks.remove(&p);
             }
@@ -274,8 +274,14 @@ impl LevelState {
         sight
     }
 
-    /// A cell at `p` became walkable or stopped being: its record's count follows.
-    fn recount(&mut self, p: Pos, walkable: bool) {
+    /// A cell at `p` became walkable or stopped being: its record's count follows, if it is one of
+    /// those counted.
+    fn recount(&mut self, content: &Content, p: Pos, walkable: bool) {
+        let record = self.record_at(p);
+        let place = (self.id().as_str(), record.id.as_str());
+        if record.spawner.is_none() || !self.comes_to(content, place, p) {
+            return;
+        }
         if let Some(spawner) = self.record_at_mut(p).spawner.as_mut() {
             spawner.walkable = match walkable {
                 true => spawner.walkable.saturating_add(1),

@@ -118,20 +118,15 @@ fn looking_at_snow() {
     check(&case);
 }
 
-/// Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
-/// and says so on the message line as they step back onto it, and look mode on it names where
-/// it leads.
+/// A dungeon's first floor's `<` is the way out, and says so on the message line as the player
+/// steps back onto it, and look mode on it names where it leads.
 #[test]
-fn the_way_out_of_heretogaburg() {
-    for (name, keys) in [
-        ("gate-way-out-step", None),
-        ("gate-way-out-look", Some("l")),
-    ] {
+fn the_way_out_of_a_dungeon() {
+    for (name, keys) in [("way-out-step", None), ("way-out-look", Some("l"))] {
         let case = Case {
             name,
-            scenario: "ascmearc",
             run: true,
-            actions: "travel:heretogaburg:1 levelup:auto move:N move:S",
+            actions: "travel:depths:1 move:E move:W",
             keys,
             ..BASE
         };
