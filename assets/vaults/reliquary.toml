@@ -1,8 +1,8 @@
-# Vault: a rare find lying on a known lightning rune before an altar. The decision: disarm, eat
-# the bolt, or leave it.
-# The bolt is aimed down the aisle at whoever comes up it, and turns with the vault. Nothing else
-# is in the room: the trap is the guard. Its bolt does not scale and the find does, so it is
-# deadly on the first floors and a sting deep down.
+# Vault: a rare find lying on a known lightning rune before an altar. The decision: disarm, eat the
+# bolt, or leave it. The bolt is aimed down the aisle at whoever comes up it, and turns with the
+# vault. Nothing else is in the room: the trap is the guard. Its bolt does not scale and the find
+# does, so it is deadly on the first floors and a sting deep down. It grows by the length of the
+# aisle, between its braziers.
 name = "The Reliquary"
 map = '''
 #########
@@ -10,9 +10,12 @@ map = '''
 #..._...#
 #...R...#
 #.......#
-#.......#
+#B.....B#
 ####+####
 '''
+
+[grow]
+rows = { from = 4, to = 5, most = 2 }
 
 [legend]
 # A saint's reliquary: the Mynster's altar.

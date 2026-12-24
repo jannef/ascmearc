@@ -1,27 +1,31 @@
 # Vault: a stair going down into a flooded hall where the drowned stand, and a dry ledge across it.
-# The decision: wade to them, slowed in their water, or hold the dry steps and make them come.
-# The steps are dry, the hall below them shallow, then deep enough to wade; the crowd stands
-# across the water from the door (rule 3). Marsh-things come no shallower than danger 4, the
-# drowned at 5, so the stair keeps to danger 4 and deeper.
+# The decision: wade to them, slowed in their water, or hold the dry steps and make them come. The
+# steps are dry, the hall below them shallow, then deep enough to wade; the crowd stands across the
+# water from the door (rule 3). Marsh-things come no shallower than danger 4, the drowned at 5, so
+# the stair keeps to danger 4 and deeper. It grows by the width of the hall.
 name = "The Drowned Stair"
 danger = { from = 4 }
 map = '''
-#############
-#..$..m..o..#
-#~~u~~~~u~~~#
-#~u~~~u~~~u~#
-#,,,,u,,,,,,#
-#,,u,,,,,u,,#
-#===========#
-#===========#
-######+######
+###########
+#.$..m.b.o#
+#~~u~~~u~~#
+#~~~u~u~~~#
+#,,,,,,,,,#
+#,u,,,,,u,#
+#=========#
+#=========#
+#####+#####
 '''
+
+[grow]
+columns = { from = 6, to = 7, most = 3 }
 
 [legend]
 "=" = "flagstones"
 "," = "shallow_water"
-# Five of the eight stand in the water.
-"u" = { terrain = "water", monsters = { pool = ["undead", "marsh-thing"], count = 5 } }
+"b" = { terrain = "floor", objects = ["bones"] }
+# Four of the six places in the narrowest hall are taken.
+"u" = { terrain = "water", monsters = { pool = ["undead", "marsh-thing"], count = 4 } }
 "$" = { terrain = "floor", loot = { pool = ["money", "jewellery"] } }
 "m" = { terrain = "floor", loot = "magic" }
 "o" = { terrain = "floor", loot = "any" }

@@ -1,19 +1,24 @@
-# Vault: a locked barrow, the key lying before its door, the dead and their grave goods behind
-# it. The decision: turn the key.
-# The dead are locked in, not the player out: nothing undead opens a door. Open it and they come
-# through one doorway; or open, step back, and hold it; or leave the key and the dead in the dark.
+# Vault: a locked barrow, the key lying before its door, the dead and their grave goods behind it.
+# The decision: turn the key. The dead are locked in, not the player out: nothing undead opens a
+# door. Open it and they come through one doorway; or open, step back, and hold it; or leave the key
+# and the dead in the dark. It grows by the width of the barrow.
 name = "The Sealed Barrow"
 map = '''
 ###########
 #u.u.u.u.u#
-#.$..r..$.#
+#.$..r.b.$#
 #u.u.u.u.u#
 #####L#####
-#...k.....#
+#...k.,...#
 #####+#####
 '''
 
+[grow]
+columns = { from = 6, to = 7, most = 3 }
+
 [legend]
+"," = "rubble"
+"b" = { terrain = "floor", objects = ["bones"] }
 "u" = { terrain = "floor", monsters = { pool = "undead", count = 6 } }
 "$" = { terrain = "floor", loot = { pool = "jewellery", grade = "magic" } }
 "r" = { terrain = "floor", loot = "rare" }
