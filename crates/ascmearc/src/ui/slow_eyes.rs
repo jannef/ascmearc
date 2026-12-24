@@ -251,6 +251,12 @@ mod tests {
         use ascmearc_simulation::World;
 
         let content = crate::test_support::CONTENT.clone();
+        let world = content.world_of("ascmearc");
+        let lies = *(world.and_then(|w| w.place("wedertorr"))).expect("its clearing");
+        let hall = |x, y| {
+            let (x, y) = (lies.cells.x + x, lies.cells.y + y);
+            format!("goto:{x},{y} wait")
+        };
         let mut world = World::new(content, "wedertorr", None).expect("a run");
         // Midsummer's day at 10:00, under a clear sky: the sun high (a low winter sun's long
         // shadows, or clouds coming and going, would change the light on the way).
@@ -267,8 +273,8 @@ mod tests {
         };
         show(&game, 0.0);
         // A jump (`goto`, no time) shows on the turn waited after it.
-        let mut path = vec!["move:N"; 6];
-        path.extend(["goto:35,16 wait", "move:W", "move:E", "goto:35,22 wait"]);
+        let mut path = vec!["move:N".to_owned(); 6];
+        path.extend([hall(35, 16), "move:W".into(), "move:E".into(), hall(35, 22)]);
         let mut factors = Vec::new();
         for (turn, actions) in path.into_iter().enumerate() {
             for action in actions.split_whitespace() {

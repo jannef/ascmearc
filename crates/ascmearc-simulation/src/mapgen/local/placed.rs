@@ -340,7 +340,7 @@ fn moved<T: Clone>(layer: &BTreeMap<Pos, T>, by: Pos) -> impl Iterator<Item = (P
 }
 
 /// The square `land`, made with the hand-made level `map` laid at `at` ([`paste`]), or the rock
-/// round a place under the map, with the
+/// or the air round a place under or above the map, with the
 /// rest of the level in it (docs/design/continuous-world.md §9.4): its people, things, lights,
 /// rooms, shops, stairs, seals, and named places moved to their cells in the square, and the
 /// level's own facts (its id, name, arrival, light, kind, item level, danger), so the square is
@@ -389,7 +389,7 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         spawning,
         // Read from the content by the level's id, in the map's cells (`graves.rs`).
         burial: _,
-        // A placed level is on the surface, never above another.
+        // The world's level above the map has both (`world/levels/surface.rs`).
         below: _,
         storey: _,
         ground_noise_pct: _,

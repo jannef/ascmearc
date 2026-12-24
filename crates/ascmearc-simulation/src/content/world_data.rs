@@ -29,6 +29,10 @@ pub fn world_depth(id: &str) -> Option<i32> {
 /// The level id of a rock chunk's record (§3.2, §10.1): underground, wherever it is.
 pub const ROCK: &str = "rock";
 
+/// The key of a chunk of open air above the map and the level id of its record (§10.1): the same
+/// everywhere.
+pub const AIR: &str = "air";
+
 /// The key of the rock chunk at chunk `c` and depth `z`, `rock:x,y,z`: what its terrain is made
 /// from (`mapgen/fill.rs`), never its record's id, which is [`ROCK`].
 pub fn rock_id(c: Chunk, z: i32) -> String {
@@ -147,6 +151,13 @@ impl WorldDef {
         self.places.get(id)
     }
 
+    /// Where place `id` lies, if a run has it there: a hand-made level of the surface, what lies
+    /// under the map, and what stands on such a level, a tower. A castle's floors, from its gate
+    /// up, are levels of their own.
+    pub fn stands(&self, id: &str) -> Option<&Placement> {
+        (self.place(id)).filter(|p| p.z > 0 || self.levels.contains_key(&p.chunk()))
+    }
+
     pub(crate) fn places(&self) -> &Places {
         &self.places
     }
@@ -229,20 +240,23 @@ impl Content {
     }
 
     /// What chunk `c` of campaign `campaign`'s world holds at depth `z`, by the key its terrain is
-    /// made from: at 0 [`Content::surface_square`]; below, the id of the place the world's plan has
-    /// there, the same for each chunk a place covers, else the rock chunk ([`rock_id`]). `None` off
-    /// the map, and for what the walk does not make yet: anything above the map.
+    /// made from: at 0 [`Content::surface_square`]; elsewhere, the id of the place the world's plan
+    /// has there, the same for each chunk a place covers, else the rock chunk ([`rock_id`]) below
+    /// the map, open air ([`AIR`]) above it. `None` off the map.
     pub fn world_square(&self, campaign: &str, (c, z): (Chunk, i32)) -> Option<String> {
         if z == 0 {
             return self.surface_square(campaign, c);
         }
         let map = self.overworld_of(campaign)?;
         let world = self.world_of(campaign)?;
-        if z < 0 || !map.terrain.in_bounds(Pos::new(c.x, c.y)) {
+        if !map.terrain.in_bounds(Pos::new(c.x, c.y)) {
             return None;
         }
-        let place = world.places().at(c, z).map(str::to_owned);
-        Some(place.unwrap_or_else(|| rock_id(c, z)))
+        Some(match world.places().at(c, z) {
+            Some(place) => place.to_owned(),
+            None if z < 0 => AIR.to_owned(),
+            None => rock_id(c, z),
+        })
     }
 
     /// What square `c` of campaign `campaign`'s surface holds besides its land ([`Placed`]): the
@@ -304,9 +318,13 @@ impl Content {
     }
 
     /// The square of campaign `campaign`'s surface that lays its map's place named `name` on the
-    /// walk (docs/design/continuous-world.md §9.6): a pass's, at its mouth (`mapgen/fill.rs`).
-    /// `None` for a place of the map no square lays, and for a name the map has no place by.
+    /// walk (docs/design/continuous-world.md §9.6): a pass's, at its mouth (`mapgen/fill.rs`); or
+    /// the one that holds the hand-made level of that id. `None` for a place of the map no square
+    /// lays, and for any other name.
     pub fn walk_place(&self, campaign: &str, name: &str) -> Option<Chunk> {
+        if let Some(c) = self.world_of(campaign).and_then(|w| w.chunk_of(name)) {
+            return Some(c);
+        }
         let map = self.overworld_of(campaign)?;
         let (at, _) = map.places.iter().find(|(_, p)| p.name == name)?;
         matches!(self.fill_at(map, *at)?, Fill::Pass(_)).then_some(Chunk::new(at.x, at.y))

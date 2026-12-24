@@ -465,17 +465,21 @@ impl World {
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
         // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`), and
-        // is stored whole (`evict.rs`, §5.2's z rule); the surface left for the map is held,
-        // loaded, until the player goes on from there (`walk_map.rs`).
+        // is stored whole (`evict.rs`, §5.2's z rule); the surface left for the map, or for a
+        // storey above it, is held, loaded, until the player goes on from there (`walk_map.rs`).
+        let above = world_depth(to).is_some_and(|z| z < 0);
         if from != to {
             self.freeze_focus(&from);
-            if from == SURFACE && self.state.current().kind() == LevelKind::Overworld {
+            let map = self.state.current().kind() == LevelKind::Overworld;
+            if from == SURFACE && (above || map) {
                 self.state.walk_left = Some(old);
             } else {
                 self.store_left(&from);
             }
         }
-        if to == SURFACE {
+        if above {
+            self.hold_land(arrival);
+        } else if to == SURFACE {
             self.state.walk_left = None;
         } else if from != SURFACE {
             self.let_walk_go();

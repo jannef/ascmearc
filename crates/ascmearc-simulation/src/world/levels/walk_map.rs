@@ -12,6 +12,8 @@
 //!   ([`World::let_walk_go`], `World::store_left`, `evict.rs`), so nothing of it is loaded while
 //!   the player travels the map; map steps pass the run's clock only. Its anchor stays where
 //!   it was, read by nothing until an arrival moves it.
+//! - **On a storey above the land** (a tower's) it is held the same way, wherever they came from
+//!   ([`World::hold_land`]): the air there shows it.
 //! - **`>` on the map** onto a square the walk makes ([`World::walks`]: land, a crossing, the
 //!   pass, a hand-made level's square) is an arrival (§8.3), never an anchor's move
 //!   ([`World::descend_onto_walk`]): the surface is anchored at the square, its focus made or
@@ -89,23 +91,20 @@ impl World {
 
     /// The world's level place `to` lies on, and how it lies there, when the run's way to it leads
     /// there: it is not a level of its own in the run (a dev scenario that starts on it keeps it
-    /// so, `surface::level_at`): a hand-made level on the surface (`data/world.toml`), or a place
-    /// under the map. The world's level is made then ([`World::make_depth`]).
+    /// so, `surface::level_at`; [`crate::content::WorldDef::stands`]). The world's level is made
+    /// then ([`World::make_depth`]).
     pub(super) fn placed_in_world(&mut self, to: &str) -> Option<(String, Placement)> {
         if self.state.levels.contains_key(to) {
             return None;
         }
-        let world = self.content.world_of(&self.state.campaign)?;
-        let (place, by_hand) = (*world.place(to)?, world.chunk_of(to).is_some());
-        // A branch's floor on the surface (a gate) or over it stays a level of its own.
-        let in_it = place.z > 0 || (place.z == 0 && by_hand);
-        (in_it && self.make_depth(place.z)).then(|| (format!("world:{}", place.z), place))
+        let place = *self.content.world_of(&self.state.campaign)?.stands(to)?;
+        (self.make_depth(place.z)).then(|| (format!("world:{}", place.z), place))
     }
 
     /// Where the way from place `from`, left at cell `old`, comes out in place `to`, stamped in
     /// the world level `on` as `lies` says: on the stairs over or under that cell, else on those
-    /// that lead to `from`, else at a hand-made level's player start, else (under the map) on
-    /// its way up; `None` (the travel's own rule) if none is there.
+    /// that lead to `from`, else at a hand-made level's player start, else (off the map) on its
+    /// way back towards it; `None` (the travel's own rule) if none is there.
     pub(super) fn placed_arrival(
         &self,
         to: &str,
@@ -121,15 +120,14 @@ impl World {
         // In the place itself: another at this depth may have a way to `from` too (the map).
         let back = same.or_else(|| stairs.iter().copied().find(to_from));
         let start = || Some(lies.cell(self.content.level(to)?.player_start?));
-        let up = || {
-            stairs
-                .iter()
-                .copied()
-                .find(|s| lies.z > 0 && s.dir == StairsDir::Up)
+        let home = match lies.z < 0 {
+            true => StairsDir::Down,
+            false => StairsDir::Up,
         };
+        let home = || (stairs.iter()).find(|s| lies.z != 0 && s.dir == home);
         (back.map(|s| s.pos))
             .or_else(start)
-            .or_else(|| Some(up()?.pos))
+            .or_else(|| Some(home()?.pos))
     }
 
     /// Whether the player's stairs to `to` come out on the surface, right above: from under the
@@ -201,8 +199,23 @@ impl World {
         Pos::new(o.x + p.x, o.y + p.y)
     }
 
-    /// Stores the surface held while the player is on the map, if it is (module docs): they go
-    /// on from where they went up.
+    /// Holds the land around cell `at` while the player stands above it, on a storey (module docs):
+    /// as they left it by the stairs there, or made or loaded back, its focus frozen.
+    pub(in crate::world) fn hold_land(&mut self, at: Pos) {
+        let held = self.state.walk_left.map(Chunk::of);
+        if held == Some(Chunk::of(at)) {
+            return;
+        }
+        self.let_walk_go();
+        if self.make_surface() {
+            self.anchor_arrival(SURFACE, at);
+            self.freeze_focus(SURFACE);
+            self.state.walk_left = Some(at);
+        }
+    }
+
+    /// Stores the surface held while the player is on the map or on a storey, if it is (module
+    /// docs): they go on from where they went up.
     pub(in crate::world) fn let_walk_go(&mut self) {
         if self.state.walk_left.take().is_some() {
             self.store_left(SURFACE);

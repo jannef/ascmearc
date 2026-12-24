@@ -1,10 +1,10 @@
 # A dev scenario of the Ascmearc: on the track up to Wedertorr, Mistress Ælfswīð's tower on the
 # downs. Mid-morning, so the tower's shadow lies across the grass and the downs are seen from the
-# windows above. The level is the run's own here, off the walk (on the walk it is its square,
-# data/world.toml): `<` off the stair goes up to the tower's cell, still hidden until it is marked.
+# windows above. It starts on the walk, in the down's square (data/world.toml).
 name = "Wedertorr"
 description = "The down on Hlāwdūn where Mistress Ælfswīð's tower stands: its trap halls, the floors above, and the wizard at the top."
-start_level = "wedertorr"
+start_level = "world:0"
+start_place = "wedertorr"
 seed = 1
 character = { race = "human", class = "warrior", name = "Ælfwynn" }
 # Ready for the climb: a sword, a shield, mail, and a lantern for the dark halls.

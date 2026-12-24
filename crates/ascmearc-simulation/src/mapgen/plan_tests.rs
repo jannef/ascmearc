@@ -112,22 +112,24 @@ fn an_entrance_stands_over_the_stair_below_it() {
 }
 
 /// Every place under the Ascmearc's map lies in the rock of its chunk as it is made alone, closed in
-/// by its own walls, its stairs on the plan's cells, and its tunnels cut on through that rock.
+/// by its own walls, its stairs on the plan's cells, and its tunnels cut on through that rock; a
+/// tower's storey in the open air.
 #[test]
-fn a_place_lies_whole_in_the_rock_of_its_chunk() {
+fn a_place_lies_whole_in_the_rock_or_the_air_of_its_chunk() {
     let (at, world) = (("ascmearc", 1), CONTENT.world_of("ascmearc"));
     let world = world.expect("a world");
     let lay = Lay::of_run(&CONTENT, at.0, at.1).expect("a lay");
     let void = CONTENT.terrain_id("void").expect("rock");
+    let air = CONTENT.air().expect("air");
     let open = |t: &TerrainId| {
         let t = CONTENT.terrain(*t);
         t.walkable || t.transparent
     };
     let floors = (CONTENT.dungeons()).flat_map(|d| (1..=d.depth).map(|n| d.level_id(n)));
     let levels = CONTENT.levels().map(|l| l.id.clone());
-    let (mut turned, mut tunnels) = (0, 0);
+    let (mut turned, mut tunnels, mut storeys) = (0, 0, 0);
     for id in floors.chain(levels) {
-        let Some(place) = world.place(&id).filter(|p| p.z > 0) else {
+        let Some(place) = world.stands(&id).filter(|p| p.z != 0) else {
             continue;
         };
         let c = place.chunk();
@@ -156,13 +158,14 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
         for (p, t) in &made {
             match map.get(p) {
                 Some(own) => assert_eq!(own, t, "{id} at {p}"),
+                None if place.z < 0 => assert_eq!(*t, air, "{id} at {p}"),
                 None => assert_eq!(open(t), cut.contains(p), "{id} at {p}"),
             }
             // Nothing open shows the rock behind the walls, and only a tunnel leaves the map.
             let mut round = Dir::ALL.iter().filter_map(|d| made.get(&p.step(*d)));
             assert!(*t != void || !round.any(open), "{id}: bare rock at {p}");
             let edge = map.contains_key(p) && !place.cells.grown(-1).contains(*p);
-            let shut = !edge || !open(t) || cut.contains(p);
+            let shut = !edge || !open(t) || cut.contains(p) || *t == air;
             assert!(shut, "{id} is open at {p}");
         }
         assert!(map.keys().all(|p| made.contains_key(p)), "{id}");
@@ -172,8 +175,9 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
             assert!(shut || t.stairs.is_some(), "{id}: {} at {stair:?}", t.id);
         }
         turned += usize::from(place.turn != crate::content::Turn::NONE);
+        storeys += usize::from(place.z < 0);
     }
-    assert!(turned > 0);
+    assert!(turned > 0 && storeys > 0);
     assert_eq!(tunnels, 2 * lay.plan.passages.len());
 }
 

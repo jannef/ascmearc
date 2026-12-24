@@ -210,17 +210,6 @@ impl Content {
                     format!("unknown start level `{}`", scenario.start_level),
                 ));
             }
-            // A start on the walk at a place: one its square lays there (§9.6).
-            if let Some(place) = &scenario.start_place
-                && (!surface || self.walk_place(campaign, place).is_none())
-            {
-                return Err(ContentError::new(
-                    file,
-                    format!(
-                        "`start_place = \"{place}\"`: no place of the walk (`world:0`) is named so"
-                    ),
-                ));
-            }
             if let Some(level) = self.levels.named(&scenario.start_level)
                 && level.player_start.is_none()
             {
@@ -233,6 +222,23 @@ impl Content {
                 character
                     .check(self)
                     .map_err(|m| ContentError::new(file, format!("character: {m}")))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A scenario's `start_place` is one a square of the walk lays (§9.6): after the worlds.
+    pub(super) fn check_start_places(&self) -> Result<(), ContentError> {
+        for (id, scenario) in self.scenarios.ids() {
+            let campaign = scenario.campaign.as_deref().unwrap_or_default();
+            let walk = scenario.start_level == super::SURFACE;
+            if let Some(place) = &scenario.start_place
+                && (!walk || self.walk_place(campaign, place).is_none())
+            {
+                let m = format!(
+                    "`start_place = \"{place}\"`: no place of the walk (`world:0`) is named so"
+                );
+                return Err(ContentError::new(self.scenarios.file(id), m));
             }
         }
         Ok(())

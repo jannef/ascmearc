@@ -13,7 +13,7 @@ impl World {
     /// Takes no time; refused for a level that cannot be entered so (unknown, or with nowhere to
     /// arrive).
     pub(in crate::world) fn travel_dev(&mut self, id: &str) -> Spent {
-        if id == self.state.current_level {
+        if id == self.state.current_level || id == self.state.here().id {
             return self.refuse(Msg::new(msg::levels::ALREADY_ON_DEV).role("id", Arg::id(id)));
         }
         match self.travel(id, None) {

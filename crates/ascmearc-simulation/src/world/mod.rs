@@ -362,9 +362,10 @@ pub struct WorldState {
     /// The step that brought the player onto their overworld cell, if they walked there: `>`
     /// then arrives on the side of the local area they came from. Cleared on any level change.
     pub(crate) overworld_step: Option<Dir>,
-    /// The surface's cell the player went up to the map from, while the surface stays loaded and
-    /// frozen for them (`world/levels/walk_map.rs`): `>` straight back down comes down there;
-    /// the first step on the map, or any other way off it, stores the surface and clears it.
+    /// The surface's cell the player went up from, to the map or a storey above the land, while the
+    /// surface stays loaded and frozen for them (`world/levels/walk_map.rs`): `>` straight back down
+    /// comes down there; the first step on the map, or any other way off, stores the surface and
+    /// clears it.
     pub(crate) walk_left: Option<Pos>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:
@@ -933,9 +934,9 @@ impl World {
         // starts as it arrives, below.
         let on_world = match def.start_level.as_str() {
             crate::content::SURFACE => Some(0),
-            id => (content.world_of(&campaign).and_then(|w| w.place(id)))
+            id => (content.world_of(&campaign).and_then(|w| w.stands(id)))
                 .map(|p| p.z)
-                .filter(|z| *z > 0),
+                .filter(|z| *z != 0),
         };
         let start = match on_world.is_some() {
             true => None,

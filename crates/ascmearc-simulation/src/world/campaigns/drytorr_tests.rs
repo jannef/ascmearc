@@ -5,8 +5,8 @@
 use crate::character::CharacterSpec;
 use crate::content::QuestKind;
 use crate::test_support::{
-    QUIET as CONTENT, ask, beside_person, carried, heard, quest_log, quiet, replays_and_saves, run,
-    stage, texts, topics,
+    QUIET as CONTENT, ask, beside_person, carried, heard, placed_cell, quest_log, quiet,
+    replays_and_saves, run, stage, texts, topics,
 };
 use crate::world::*;
 
@@ -97,6 +97,7 @@ fn from_holtwic_to_the_top_and_the_hand_in_replays_and_saves() {
     let below = cell.step(Dir::S);
     let tower = CONTENT.dungeon("drytorr_tower").expect("its floors");
     let up = tower.tower.as_ref().expect("a tower").stairs[tower.depth as usize];
+    let up = placed_cell(&there, "drytorr_top", up);
     let actions = format!(
         "goto:{},{} quest_done:{FIRST} ask:{to_her}:{HAND_IN} ascend goto:{},{} move:N descend \
          travel:{} levelup:auto goto:{},{} ascend levelup:auto goto:{},{} ask:{to_him}:{HAND_IN}",
