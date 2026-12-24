@@ -32,7 +32,9 @@ impl World {
             return;
         };
         let loaded = self.state.loaded(SURFACE);
-        let about = |p: &Party| p.entry == entry.id && p.members.iter().any(|m| loaded.contains(m));
+        let about = |p: &Party| {
+            p.entry == entry.id && p.left(&self.state.actors).any(|a| loaded.contains(&a.id))
+        };
         if self.state.parties.iter().any(about) {
             return;
         }

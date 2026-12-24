@@ -4,7 +4,7 @@
 use crate::test_support::walk::settle;
 use crate::test_support::{run, said, scene};
 use crate::world::people::slain::slain;
-use crate::world::test_actors::level_to_spent;
+use crate::world::test_actors::{level_to_spent, stand_and_look};
 use crate::world::*;
 
 /// Four kobolds, a band; three hermits, none.
@@ -163,4 +163,53 @@ fn a_band_left_far_off_or_underground_sets_out_again_on_the_walk() {
             assert!(a.level == "world:0" && a.pos.chebyshev(at) <= 50, "{level}");
         }
     }
+}
+
+#[test]
+fn a_band_is_met_once_one_of_them_and_the_player_know_of_each_other() {
+    let mut w = start("walk");
+    settle(&mut w);
+    run(&mut w, "meet:band");
+    let id = members(&w, "band")[0];
+    let (key, pos, turn) = (w.state.actors[&id].key, w.state.actors[&id].pos, w.state.turn);
+    w.player_mut().noticed.insert(key, turn);
+    stand_and_look(&mut w, pos.step(Dir::N));
+    assert!(w.perception.shows(id));
+    assert_eq!(w.state.parties[0].met, None, "only watched");
+    let them = w.state.actors.get_mut(&id).expect("it");
+    them.noticed.insert(ActorKey::PLAYER, turn);
+    stand_and_look(&mut w, pos.step(Dir::N));
+    assert_eq!(w.state.parties[0].met, Some(w.state.time));
+}
+
+#[test]
+fn one_who_follows_the_player_is_no_longer_of_the_band() {
+    let mut w = start("walk");
+    settle(&mut w);
+    run(&mut w, "meet:band");
+    let band = members(&w, "band");
+    let follows = |w: &mut World, id| {
+        let ally = Ally {
+            master: w.state.player,
+            source: AllySource::Summoned { spell: None },
+            order: Order::Follow,
+            retinue: false,
+            until: None,
+            rooted: false,
+        };
+        let content = w.content.clone();
+        w.state.actors.set_ally(&content, id, Some(ally));
+    };
+    follows(&mut w, band[0]);
+    for &id in &band[1..] {
+        w.cross_to(id, "vast", Pos::new(5, 5));
+    }
+    run(&mut w, "meet:band");
+    for id in &band[1..] {
+        assert_eq!(w.state.actors[id].level, "world:0", "it is about, the band is not");
+    }
+    band[1..].iter().for_each(|&id| follows(&mut w, id));
+    run(&mut w, "meet:band");
+    assert_eq!(w.state.parties.len(), 1, "forgotten");
+    assert!(band.iter().all(|&id| w.party_of(id).is_none()), "another came");
 }

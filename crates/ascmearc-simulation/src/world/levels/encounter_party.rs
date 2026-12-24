@@ -26,7 +26,7 @@ use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use crate::time::{DAY, Duration};
 use crate::world::levels::travel::make_creature;
-use crate::world::{ActorId, World};
+use crate::world::{Actor, ActorId, Actors, World};
 
 /// The types of the first `n` who join a band of `entry` with members of types `alive`: those its
 /// dice allow and it lacks, in its rows' order.
@@ -39,6 +39,15 @@ fn recruits(entry: &EncounterEntry, alive: &[CreatureId], n: u64) -> Vec<Creatur
         })
         .take(usize::try_from(n).unwrap_or(usize::MAX))
         .collect()
+}
+
+impl Party {
+    /// Its living members, wherever they are; one who follows a master is no longer one of them.
+    pub(super) fn left<'a>(&'a self, actors: &'a Actors) -> impl Iterator<Item = &'a Actor> {
+        (self.members.iter())
+            .filter_map(|id| actors.get(id))
+            .filter(|a| a.master().is_none())
+    }
 }
 
 impl World {
@@ -80,9 +89,8 @@ impl World {
         let area = local_area_id(cell);
         (self.state.parties.iter())
             .filter(|p| p.entry == entry.id && (entry.grows || p.area == area))
-            .flat_map(|p| &p.members)
-            .filter_map(|id| self.state.actors.get(id))
-            .filter(|a| a.master().is_none() && (entry.grows || a.level == SURFACE))
+            .flat_map(|p| p.left(&self.state.actors))
+            .filter(|a| entry.grows || a.level == SURFACE)
             .map(|a| a.id)
             .collect()
     }
@@ -98,10 +106,10 @@ impl World {
             let days = content.meetings().map_or(0, |m| m.band.rest_days);
             grows && (p.met).is_some_and(|met| now < met + Duration::seconds(days * DAY))
         };
-        (state.parties).retain(|p| p.members.iter().any(|m| actors.contains_key(m)) || rest(p));
+        (state.parties).retain(|p| p.left(actors).next().is_some() || rest(p));
     }
 
-    /// The player knows of actor `id` from now on: of its party too, if it came with one.
+    /// The player meets actor `id`, and its party with it, if it came with one.
     pub(in crate::world) fn party_met(&mut self, id: ActorId) {
         let now = self.state.time;
         if let Some(party) = (self.state.parties.iter_mut()).find(|p| p.members.contains(&id)) {
@@ -113,7 +121,7 @@ impl World {
     pub(in crate::world) fn party_dies(&mut self, id: ActorId) {
         let actors = &self.state.actors;
         let last = (self.state.parties.iter())
-            .any(|p| p.members.contains(&id) && !p.members.iter().any(|m| actors.contains_key(m)));
+            .any(|p| p.members.contains(&id) && p.left(actors).next().is_none());
         if last {
             self.party_met(id);
         }

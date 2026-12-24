@@ -269,6 +269,21 @@ fn a_warrior_begins_with_neither_beast_nor_its_story() {
 }
 
 #[test]
+fn one_raised_above_the_grade_it_gets_keeps_no_hit_points_past_its_maximum() {
+    let mut w = fixture(EMPTY);
+    run(&mut w, "ally:cp_hound");
+    let id = first_of(&w, "cp_hound");
+    let content = w.content.clone();
+    let hound = w.state.actors.get_mut(&id).expect("it");
+    hound.keep_pace(&content, 20);
+    let raised = hound.max_hp();
+    w.adopt(id).expect("a name");
+    let hound = &w.state.actors[&id];
+    assert!(hound.max_hp() < raised);
+    assert_eq!(hound.hp, hound.max_hp());
+}
+
+#[test]
 fn the_dumps_tell_the_companion() {
     let companion = crate::dump::parse_layers("companion").unwrap();
     let mut w = fixture(EMPTY);

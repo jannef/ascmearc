@@ -144,11 +144,12 @@ on the land, it is the same band, with the same people in it.
 
 - **It keeps up with you.** As it comes, its strongest member fights at your
   [level](experience.md), and the others rise by as many levels. If you have met the band before,
-  its strongest is two levels above you. Nobody in it ever gets weaker. What a level gives them is
-  what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+  its strongest is two levels above you. You have met if you fought, or if you saw them while they
+  knew of you: watching them unnoticed does not count. Nobody in it ever gets weaker. What a level
+  gives them is what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
 - **The dead stay dead.** For each week since you last met, one new member joins, until the band is
   as large as the tables say it can be. They bring gear of the band's level. The others keep what
-  they carry.
+  they carry. One that follows you, charmed or tamed, counts as lost.
 - **Wounds heal** once a day has passed.
 - **Wipe it out,** and nobody takes its place for four days. The road or wood is that much quieter.
   Then another band comes, one that has never met you.

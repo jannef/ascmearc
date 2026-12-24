@@ -544,8 +544,8 @@ impl World {
             .map(|p| p.entry.as_str())
     }
 
-    /// The type that leads a party of `entry` (rolled as `members`, or the known one in the
-    /// area of `cell`): the entry's `lead`, else the first member (a `draw`'s first drawn).
+    /// The type that leads a party of `entry`: the entry's `lead`, else the first of the known
+    /// one drawn in the area of `cell`, else of `members`, who come new (a `draw`'s first drawn).
     pub(super) fn lead_of(
         &self,
         entry: &EncounterEntry,
@@ -559,8 +559,8 @@ impl World {
         };
         entry
             .lead
-            .or_else(|| members.first().copied())
             .or_else(known)
+            .or_else(|| members.first().copied())
     }
 
     /// A `draw` entry's members (the `encounters` stream: the count's dice, then `danger::draw`
