@@ -216,6 +216,9 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
     let boss = def.boss_at(depth);
     let hidden = boss.is_some() && def.leads_down(depth);
     let down = (def.leads_down(depth) && !hidden) || def.tower.is_some();
+    // A portal to its `above`, hidden, is its way in.
+    let portal = depth == 1 && def.above.is_some();
+    let ways = usize::from(!portal) + usize::from(down);
     let leads = |to: Option<String>| (level.stairs.iter()).any(|s| s.to.map(String::from) == to);
     let given = stairs::of_floor(&CONTENT, f.seed, &level.id);
     let promises = [
@@ -225,7 +228,7 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
             (level.terrain.width(), level.terrain.height()) == (f.plan.width, f.plan.height),
         ),
         ("hidden way", !hidden || !level.hidden.is_empty()),
-        ("ways", level.stairs.len() == 1 + usize::from(down)),
+        ("ways", level.stairs.len() == ways),
         (
             "stairs",
             (level.stairs.iter()).all(|s| def_at(level, s.pos).stairs == Some(s.dir)),

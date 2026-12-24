@@ -8,7 +8,7 @@
 //! level, it then persists with the run. What the area looks like follows the [`Landscape`] of
 //! its cell and of the cells around it (a river or a lake beside it, a road through it).
 
-use super::{Content, HiddenLocation, LevelKind, LevelTemplate, TerrainId};
+use super::{Content, DungeonDef, HiddenLocation, LevelKind, LevelTemplate, TerrainId};
 use crate::geom::{Dir, Pos};
 use serde::Deserialize;
 
@@ -164,9 +164,21 @@ impl Content {
             .flat_map(|l| (l.hidden.iter()).map(move |(p, h)| (l.id.as_str(), *p, h)))
     }
 
+    /// The hidden end of the portal that the first floor of `def` keeps to its `above`: that
+    /// level's own hidden end of it, led back there.
+    pub(crate) fn portal_end(&self, def: &DungeonDef) -> Option<HiddenLocation> {
+        let above = def.above.as_deref()?;
+        let (other, depth) = self.branch_level(above)?;
+        Some(HiddenLocation {
+            to: Some(above.into()),
+            ..other.hidden_location(depth)?.clone()
+        })
+    }
+
     /// Every hidden location the generated levels of campaign `campaign` keep (a
     /// `[[dungeon.levels]]` row's `hidden`, its cell picked as the level is made:
-    /// `mapgen/hidden.rs`), with its level's id, by branch id and depth. Each is the far end of
+    /// `mapgen/hidden.rs`), with its level's id, by branch id and depth. Each is one end of a
+    /// portal, whose other end the level it leads to keeps ([`Self::portal_end`]), opened with
     /// one of [`Content::hidden_locations`] with the same id (`Content::validate`).
     pub fn generated_hidden_locations<'a>(
         &'a self,

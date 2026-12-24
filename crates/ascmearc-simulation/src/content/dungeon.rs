@@ -24,10 +24,10 @@
 //! level (checked by `Content::validate`), so it arrives on that staircase coming back up (or
 //! will, once revealed: a hidden location's stairs up count).
 //!
-//! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is a way
-//! between that level and one below: its first level's `<` leads there however the branch was
-//! entered, and that level keeps the far end of a hidden way down into it (`[[dungeon.levels]]`'s
-//! `hidden`, checked by `Content::validate`). The Skeul Hir is one, with Gimmwīc its `bottom`.
+//! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is joined to
+//! that level by a portal, one end where its first level's `<` would stand and the other on a cell
+//! that level picks, both hidden (that level's `[[dungeon.levels]]` row's `hidden`, checked by
+//! `Content::validate`). The Skeul Hir is one, with Gimmwīc its `bottom`.
 //! A branch of one floor calls it by its own name alone ("Skeul Hir", not "Skeul Hir 1").
 //!
 //! A branch with `endless` instead of `depth` has no last floor (`world/levels/endless.rs`): every
@@ -225,8 +225,7 @@ struct DungeonSpec {
     roof_weather: Option<Weather>,
     /// How many levels it has; left out of a branch with `endless`, and of a tower.
     depth: Option<u32>,
-    /// The level (another branch's) its first level's stairs up lead to, however it was entered;
-    /// default none.
+    /// The level (another branch's) a portal joins to its first level; default none.
     above: Option<String>,
     /// The level (another branch's) its deepest level's stairs down lead to; default none.
     below: Option<String>,
@@ -760,9 +759,9 @@ pub struct DungeonDef {
     /// Number of levels: `id:1` to `id:depth`. An endless branch has no last floor and 1 here:
     /// its one plan, which is every floor's.
     pub depth: u32,
-    /// The level of another branch its first level's `<` leads to, however the branch was
-    /// entered: a level that keeps the far end of a hidden way down into it (checked by
-    /// `Content::validate`); `None`: the way in, or where it was entered from.
+    /// The level of another branch a portal joins to its first level, which then has no `<`
+    /// (checked by `Content::validate`); `None`: its `<` leads to the way in, or where it was
+    /// entered from.
     pub above: Option<String>,
     /// The level of another branch its deepest level's `>` leads to, which gets a `<` back up
     /// (checked by `Content::validate`); `None`: the deepest level has no way down.

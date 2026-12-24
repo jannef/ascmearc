@@ -121,15 +121,17 @@ impl World {
         // In the place itself: another at this depth may have a way to `from` too (the map).
         let back = same.or_else(|| stairs.iter().copied().find(to_from));
         let start = || Some(lies.cell(self.content.level(to)?.player_start?));
+        // By the dev `travel:` alone: a place whose way in is still hidden.
+        let hidden = || world.hidden.keys().find(|p| lies.cells.contains(**p));
         let up = || {
             stairs
                 .iter()
                 .copied()
                 .find(|s| lies.z > 0 && s.dir == StairsDir::Up)
+                .map(|s| s.pos)
+                .or_else(|| hidden().copied())
         };
-        (back.map(|s| s.pos))
-            .or_else(start)
-            .or_else(|| Some(up()?.pos))
+        (back.map(|s| s.pos)).or_else(start).or_else(up)
     }
 
     /// Whether the player's stairs to `to` come out on the surface, right above: from under the

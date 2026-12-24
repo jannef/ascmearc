@@ -37,7 +37,7 @@ arrival = { text = "Luola haisee märältä kiveltä ja rotilta.", of = "316973"
 arrival = { text = "Ilma humisee. Jokainen seinä täällä on kristallia, ja jokainen kristalli kuuntelee.", of = "dc300a" }
 
 [skeul_hir]
-arrival = { text = "Pienille jaloille hakatut portaat kiipeävät pimeyteen, askelmat keskeltä kuopalle kuluneina.", of = "25ea3b" }
+arrival = { text = "Pienille jaloille hakatut portaat jatkuvat pimeyteen, askelmat keskeltä kuopalle kuluneina.", of = "bd1402" }
 
 [utgang]
 arrival = { text = "Kuilua pitkin nousee lämmintä ilmaa kaukaa alhaalta.", of = "d578b7" }

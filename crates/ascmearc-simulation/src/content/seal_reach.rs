@@ -2,13 +2,13 @@
 //! started on one level can always reach, whatever it draws and whatever quests it is given.
 //!
 //! A way every run has is a hand-made level's stairs (`to`), a branch's floor to the next one up
-//! or down, a branch's `above`, `below`, and `bottom`, the way up that a branch's `below` gives
+//! or down, a branch's `below` and `bottom`, the way up that a branch's `below` gives
 //! the level it leads to, and a tower's clearing and top. Not followed: a hidden location (a
 //! quest reveals it, and some runs never get that quest: Wat's Wanted reveals one lair in four),
 //! a branch's hidden way down, burial stairs (they open once a crypt is full), and a portal.
 //! An endless branch is one place, its first floor: only that floor stays. A run started on a
 //! branch's first floor climbs out only where the game makes its `<` lead whoever entered it
-//! (`above`, or an endless branch's and a way up's way in): a plain branch's leads where the run
+//! (an endless branch's and a way up's way in): a plain branch's leads where the run
 //! came from, and a run that started there came from nowhere.
 
 use super::{Content, parse_branch_level};
@@ -29,13 +29,13 @@ impl Ways {
             if def.portal.is_some() {
                 continue;
             }
-            // The first floor's `<` (`mapgen::generate_for`): to `above`, or for an endless
-            // branch and a way up, to the branch's way in, however it was entered.
+            // The first floor's `<` (`mapgen::generate_for`): an endless branch's and a way up's
+            // lead to the branch's way in, however it was entered.
             let first = def.level_id(1);
             let out = (def.endless.is_some() || def.below.is_some())
                 .then(|| content.way_into(&first))
                 .flatten();
-            if let Some(up) = def.above.as_deref().or(out) {
+            if let Some(up) = out {
                 ways.add(&first, &place(content, up));
             }
             if def.endless.is_some() {
