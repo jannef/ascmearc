@@ -744,7 +744,7 @@ impl World {
         let def = content.creature(lead);
         let rain = c.wet(here.weather);
         let stalk = player.skill_effect(content, Effect::Stalk);
-        let willpower = def.stats.modifier(Stat::Willpower);
+        let willpower = content.born_stats(def).modifier(Stat::Willpower);
         let invisible = player.is(Trait::Invisible);
         if invisible && !content.kind_has(lead, Trait::Eyeless) {
             let ears = def.ears.map_or(0, |ears| {
@@ -753,8 +753,7 @@ impl World {
             });
             return Some((willpower + ears, c.difficulty + stalk + rain));
         }
-        let darkvision =
-            (content.vision_profiles().get(def.vision)).is_some_and(|v| v.darkvision > 0);
+        let darkvision = content.born_vision(def).darkvision > 0;
         let dark = if darkvision { 0 } else { c.dark(here.phase) };
         let lit = here.phase != DayPhase::Day
             && !invisible

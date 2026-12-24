@@ -91,7 +91,6 @@ fn fill(w: &mut World) -> [ActorId; 2] {
         at: at(120),
         pos: cell(FROZEN, 90, 100),
         from: rat,
-        into: rat,
     });
     let stain = crate::blood::Stain {
         amount: 3,

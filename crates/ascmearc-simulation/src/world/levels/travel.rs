@@ -500,7 +500,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_lines(&place);
+        self.arrival_lines(&place, true);
         if world_depth(to).is_some() {
             self.mark_way_into(&place);
         }
@@ -898,6 +898,11 @@ pub(in crate::world) fn make_creature(
         derived: Default::default(),
     };
     actor.rederive(content);
+    // The templates it is made of, held as a player holds theirs.
+    for &template in def.layered.iter().flat_map(|l| &l.templates) {
+        let template = content.talents().get(template);
+        actor.hold_for_life(content, template, None, def.level);
+    }
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
         let mut rare = actor.rare_mut();

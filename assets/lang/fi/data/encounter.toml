@@ -27,7 +27,7 @@ name = { by = "slot.form", gen = "ilveksen", par = "ilvestä", else = "ilves", o
 name = { by = "slot.form", gen = "örkkirääpäleiden", par = "örkkirääpäleitä", else = "joukko örkkirääpäleitä", of = "d58ab0" }
 
 [ascmearc.deep_skeletal_wolves]
-name = { by = "slot.form", gen = "luurankosusien lauman", par = "luurankosusien laumaa", else = "luurankosusien lauma", of = "5d7b79" }
+name = { by = "slot.form", gen = "susiluurankojen lauman", par = "susiluurankojen laumaa", else = "susiluurankojen lauma", of = "74a849" }
 
 [ascmearc.deep_wargs]
 name = { by = "slot.form", gen = "hukkalauman", par = "hukkalaumaa", else = "hukkalauma", of = "fadfe5" }

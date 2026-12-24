@@ -160,6 +160,7 @@ impl Rolled {
                 let open: Vec<&String> = branches.iter().filter(|b| open(b)).collect();
                 (0..content.creature_defs().len())
                     .map(|i| CreatureId(i as u16))
+                    .chain(content.layered_creatures().map(|(c, _)| c))
                     .filter(|&c| !content.creature(c).unique && content.family(c) == c)
                     .filter(|&c| content.creature(c).animated.is_none())
                     .filter(|&c| open.iter().any(|b| content.lives_in(b, c)))
@@ -201,7 +202,10 @@ impl Rolled {
 impl Content {
     /// The dungeon branches of campaign `campaign`'s runs (its own and those outside every
     /// campaign), in table order; no portal branch, where no quest sends anyone.
-    fn branches_of<'a>(&'a self, campaign: Option<&'a str>) -> impl Iterator<Item = &'a str> + 'a {
+    pub(super) fn branches_of<'a>(
+        &'a self,
+        campaign: Option<&'a str>,
+    ) -> impl Iterator<Item = &'a str> + 'a {
         (self.dungeons())
             .filter(|d| d.portal.is_none())
             .filter(move |d| ours(d.campaign.as_deref(), campaign))

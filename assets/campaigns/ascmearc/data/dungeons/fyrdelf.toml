@@ -13,7 +13,7 @@ depth = 12
 
 [dungeon.level]
 # Its hidden caves hold the duergar's own dead (generators.toml's `hidden_caves`, restated whole).
-generator = { kind = "mines", hidden_caves = { chance = 35, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3, dead = [["duergar_skeleton", 4], ["skeleton", 3], ["skeleton_warrior", 2], ["ghost", 1]] } }
+generator = { kind = "mines", hidden_caves = { chance = 35, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3, dead = [["duergar_warrior+skeleton", 4], ["skeleton", 3], ["skeleton_warrior", 2], ["ghost", 1]] } }
 size = [100, 36]
 traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # The duergar's halls: their altars old or the deep powers', never hallowed.
@@ -38,7 +38,7 @@ temperature = 10
 # hills above to the troll's warm deep. The duergar smiths' work wakes: blades that dance alone (the
 # family `animated_blade`) and suits of armour with nobody inside (`animated_armour`, level 12 and
 # more: out of depth at first). The rest of the duergar hold their own mine: the slinger, the
-# crossbowman, and the veteran. Types of level 17 (the veteran, the orc bowman, the rotting troll,
+# crossbowman, and the veteran. Types of level 17 (the veteran, the orc bowman,
 # the cinder elemental) come only out of depth, at the bottom; those above (the duergar priest and
 # hulk, the ogre mage, the hobgoblin captain, the orc war chief) wait for deeper places, so no
 # bounty names what next to never comes here. The duergar's working mine: the common metals and
@@ -48,12 +48,12 @@ ores = ["iron", "copper", "tin", "zinc", "silver"]
 danger = 5
 population = [
     "bat", "kobold", "kobold_archer", "kobold_shaman", "kobold_alchemist", "giant_centipede",
-    "ember_beetle", "duergar_miner", "ogre_zombie", "lesser_fire_elemental", "grave_hound",
+    "ember_beetle", "duergar_miner", "ogre+zombie", "lesser_fire_elemental", "grave_hound",
     "dretch", "duergar_warrior", "duergar_smith", "ogre", "burning_skull", "quasit", "troll",
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
-    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_skeleton",
+    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_warrior+skeleton",
     "duergar_slinger", "duergar_crossbowman", "duergar_veteran",
-    "ogre_mauler", "basilisk", "cinder_elemental", "rotting_troll",
+    "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin", "hobgoblin_archer", "hobgoblin_legionnaire", "hobgoblin_warcaster",
     "hobgoblin_sergeant",
     "warg", "orc_raider", "orc_shaman", "orc_berserker", "orc_veteran", "orc_bowman",

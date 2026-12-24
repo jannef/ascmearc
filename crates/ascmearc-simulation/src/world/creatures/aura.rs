@@ -157,9 +157,9 @@ impl World {
             // Lines of data, said by their keys (`docs/dev/localization.md` "Lines of data").
             let line = if self.perception.sees_actors_at(at) {
                 let bearer = Phrase::id(format!("creature:{}", def.id));
-                Some(Arg::said(touch_key(&def.id, false)).with(TOUCH_SOURCE, bearer))
+                Some(Arg::said(touch_key(def.words(), false)).with(TOUCH_SOURCE, bearer))
             } else {
-                (aura.unseen.as_ref()).map(|_| Arg::said(touch_key(&def.id, true)))
+                (aura.unseen.as_ref()).map(|_| Arg::said(touch_key(def.words(), true)))
             };
             if let Some(line) = line {
                 self.say(crate::lang::data_line(line));

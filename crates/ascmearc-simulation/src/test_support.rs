@@ -857,6 +857,7 @@ pub(crate) fn chunked_world_made(
         name: crate::ident::Name::new(crate::lang::Phrase::literal(id).into()),
         id: crate::ident::Ident::new(id),
         kind: crate::content::LevelKind::Outdoor,
+        roofed: false,
         ambient: crate::light::Light::DARK,
         statics: Default::default(),
         floor: None,

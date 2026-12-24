@@ -140,7 +140,7 @@
 #   roles    archer (shoots: the goblin, kobold, and skeleton archers), caster (every
 #            combat = "caster" type), cultist (the minster's cult, and the necromancer and dark
 #            wizard of its kind), skeleton (walking bones), spirit (the incorporeal dead), troll
-#            (every troll: the tribe, the marsh troll, and the rotting troll), construct (things
+#            (every troll: the tribe, the marsh troll, and any of their zombies), construct (things
 #            made, not born: the mud golem and every animated object), summoner (every type with
 #            a summoning: the goblin wizard, the necromancer, the dark wizard; each of some
 #            other tribe too), dragon (every combat = "dragon" type: the fire drake)
@@ -300,21 +300,22 @@
 #             `sneak` of its attack's weapon skill at its value, weapon_skills.toml): 0 to many;
 #             default 0
 #   summon    it calls forth creatures of its side (enemy-only):
-#             [creature.summon] with its pool, either creatures (ids, each as likely; one named twice is twice as
-#             likely: ["goblin", "goblin", "warg"]) or tag and levels (every type with the trait
-#             with a level within [lowest, highest], uniques and itself left out; a shared type
-#             calls shared types only, a campaign's its own too; a list may name the type itself,
-#             a breeder), count (dice: how many at once,
-#             1 to 12: "1d3"), cooldown (seconds before the next, 6 to 600: the `summoning` status
-#             of status/, a degree per 6 s), mana (what one costs, 1 to 1000; the type then
-#             needs mana; left out, it costs none), and optionally range (it summons at a hostile it sees within this many cells,
-#             1 to 20; default 8), spread (how far from it they appear, 1 to 5; default 2), most
-#             (how many of its summoned may live at once, 1 to 20; default 6), and verb (the
-#             message's: "calls forth"; default "summons"), and faction (a faction id: what comes
-#             fights for it; default the summoner's: a gate's fiends come "loosed"). It summons
-#             before anything else it would do; what comes takes that faction and pays its
-#             experience when killed. A type
-#             with a summoning has the trait `summoner` (content::summoner_roster_tests)
+#             [creature.summon] with its pool, creatures (ids, each as likely; one named twice is
+#             twice as likely: ["goblin", "goblin", "warg"]; one with its templates,
+#             "wolf+skeleton") or tag and levels (every type of a file with the trait with a level
+#             within [lowest, highest], uniques and itself left out), or both (a shared type calls
+#             shared types only, a campaign's its own too; a list may name the type itself, a
+#             breeder), count (dice: how many at once, 1 to 12: "1d3"), cooldown (seconds before
+#             the next, 6 to 600: the `summoning` status of status/, a degree per 6 s), mana (what
+#             one costs, 1 to 1000; the type then needs mana; left out, it costs none), and
+#             optionally range (it summons at a hostile it sees within this many cells, 1 to 20;
+#             default 8), spread (how far from it they appear, 1 to 5; default 2), most (how many
+#             of its summoned may live at once, 1 to 20; default 6), and verb (the message's:
+#             "calls forth"; default "summons"), and faction (a faction id: what comes fights for
+#             it; default the summoner's: a gate's fiends come "loosed"). It summons before
+#             anything else it would do; what comes takes that faction and pays its experience
+#             when killed. A type with a summoning has the trait `summoner`
+#             (content::summoner_roster_tests)
 #   aura      a status it gives every hostile near it now and then (design monster-dread §5.4;
 #             world/creatures/aura.rs): [creature.aura] with status (status/; no hold), radius (1 to 6
 #             cells), touch (the words of its first touch on the player who sees it, the bearer
@@ -456,8 +457,10 @@
 # 10, and no footsteps. A drain in on_hit has difficulty 12 + level ÷ 5, checked by willpower
 # (toughness for Toughness drains), and its attack is one dice step lower. Bone and spirit types
 # leave no corpse and no blood; flesh types leave a rotten corpse (on_eat vomit 70 or more, harm).
+# A creature that is only another's bones or corpse walking is no entry: `ogre+zombie`
+# (../templates/README.toml).
 # Glyphs: z lesser corporeal dead, Z greater, G spirits, W wights and wraiths, M mummies, C hounds,
-# V vampires, D drakes, L liches, T the rotting troll; a colour distinct from every other type with
+# V vampires, D drakes, L liches; a colour distinct from every other type with
 # the same glyph.
 #
 # The demons (the roster; content::demon_roster_tests checks the numbers): faction "demon", traits
@@ -550,7 +553,7 @@
 # no blood, no grades; immune to fire and poison, resist cold 50. Glyph 0, a colour each.
 #
 # The troll tribe (content::troll_roster_tests checks the numbers): levels 13 to 42, faction "troll"
-# (the marsh troll stays a marsh thing, the rotting troll undead; both have the trait), traits
+# (the marsh troll stays a marsh thing and has the trait), traits
 # ["troll", ...], alignment "evil", vision "darkvision", xp = 5 × level + 10. Numbers are the undead
 # roster's formulas and roles (brute, standard, quick, caster) on the troll's own base: St 13 + 0.4
 # L, Dx 8 + 0.25 L, To 16 + 0.4 L (4 over the undead's: a troll heals by its Toughness, so it heals

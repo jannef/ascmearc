@@ -1,22 +1,21 @@
 # Cursed rooms
 
-In a cursed room the dead rise again as undead. Only the spell [Defile](#defiled-ground) makes one: you never
-find one on a new floor. Other [special rooms](special-rooms.md) have a page of their own.
+In a cursed room the dead rise again as zombies and skeletons. Only the spell
+[Defile](#defiled-ground) makes one: you never find one on a new floor. Other
+[special rooms](special-rooms.md) have a page of their own.
 
 ## Cursed rooms
 
 A creature that dies in a cursed room, or anywhere on a cursed level, whoever killed it, rises from
-its [corpse](food.md#corpses) two minutes later as one of the undead ("The giant rat's corpse rises
-as a skeleton!"). If you see it die, you see its corpse twitch. A rising you do not see you may
-hear, as a groan. The undead never rise again, and creatures that leave no
-[corpse](food.md#corpses) never rise at all.
+its [corpse](food.md#corpses) two minutes later ("The giant rat's corpse rises as a giant rat
+zombie!"). If you see it die, you see its corpse twitch. A rising you do not see you may
+hear, as a groan.
 
-What it rises as is drawn at its death, each kind as likely, among the undead of the dead
-creature's own level. When there are none of that level, it is drawn from the nearest level that
-has some, the lower one on a tie. A risen creature carries nothing (what the dead carried still
-lies there), and is worth its own [experience](experience.md) when you kill it.
-
-{{#include generated/risings.md}}
+[What a corpse rises as](creature-bodies.md#what-a-corpse-rises-as) follows from the corpse. A fresh
+kill gets up as a zombie. Kill the zombie there, and its bones get up two minutes later as a
+skeleton. Kill that, and nothing is left to rise. Creatures that leave no
+[corpse](food.md#corpses) never rise at all. A risen creature carries nothing (what the dead
+carried still lies there), and is worth the [experience](experience.md) of what it was.
 
 The [corpse](food.md#corpses) is what rises, so **take it, eat it, or destroy it** within the two
 minutes and nothing rises. A [corpse](food.md#corpses) carried out of the room and dropped

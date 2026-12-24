@@ -308,6 +308,7 @@ impl ChunkRecord {
             id: _,
             name: _,
             kind: _,
+            roofed: _,
             ambient: _,
             statics: _,
             floor: _,
@@ -382,7 +383,6 @@ impl Rising {
             at,
             pos: _,
             from: _,
-            into: _,
         } = self;
         *at += by;
     }

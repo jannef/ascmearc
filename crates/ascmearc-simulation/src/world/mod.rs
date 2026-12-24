@@ -210,7 +210,7 @@ pub(crate) use faith::piety::{pray_clause, standing_of};
 pub use faith::pray::PrayerState;
 pub(crate) use faith::pray::prayer_title;
 pub(crate) use faith::sacrifice::offerings_lie;
-pub use fixtures::curse::{Rising, rise_candidates, rises_as};
+pub use fixtures::curse::Rising;
 pub use fixtures::graveyard::{Departed, Fallen, Graveyard};
 pub use health::form::Underneath;
 pub(crate) use health::form::body_refuses;
@@ -940,7 +940,7 @@ impl World {
         let on_world = match def.start_level.as_str() {
             crate::content::SURFACE => Some(0),
             // A hand-made level of the surface is one of its own.
-            id => (content.world_of(&campaign).and_then(|w| w.stands(id)))
+            id => (content.world_of(&campaign).and_then(|w| w.place(id)))
                 .filter(|p| p.z != 0 || content.level(id).is_none())
                 .map(|p| p.z),
         };
@@ -1267,10 +1267,9 @@ impl World {
                 *level.id()
             )));
         }
-        let creatures = content.creature_defs().len();
         let skills = content.skills().len();
         if let Some(actor) = state.actors.values().find(|a| {
-            usize::from(a.creature.0) >= creatures
+            !content.has_creature(a.creature)
                 || !a.inventory.iter().all(|s| s.is_valid_for(&content))
                 || !a.equipment().is_valid_for(&a.inventory, &content)
                 || a.skills.iter().any(|(id, _)| usize::from(id.0) >= skills)

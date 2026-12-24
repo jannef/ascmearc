@@ -50,10 +50,9 @@
 #            room's edges, out of the player's view where they can be. `purse`: its coins and
 #            loose gems after its items, each on a free floor cell of the room (the one shape of
 #            ../purses.toml; default none)
-#   rise     a cursed room: `{ faction, after }`: a creature that dies inside, is not of
-#            `faction` (factions/), and leaves a corpse rises from its corpse `after` (a
-#            duration) as a creature of `faction` of its level (else the nearest level,
-#            the lower on a tie), unless the corpse is gone from where it died by then
+#   rise     a cursed room: a creature that dies inside rises from its corpse this long after (a
+#            duration, "2m"), as every corpse rises (../templates/README.toml `raised_from`), unless
+#            the corpse is gone from where it died by then
 #   unholy   Consecrate (the priest's and the paladin's) lifts it for good: the room becomes
 #            plain, or the whole level does; default false
 #   feature  a terrain (not walkable, transparent) generators place at the free floor cell nearest

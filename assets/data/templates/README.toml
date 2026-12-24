@@ -7,6 +7,8 @@
 # (../talents/trees/175-template.toml), granted (never picked), so its id is unique against every
 # talent and a save names it as any talent. Every template defines:
 #   id, name      its id and its name, as the game shows it
+#   layer         what a body has at most one of: `blood` (its forebears), then `undeath` (how it is
+#                 dead). Laid in that order whichever came first
 #   description   what it does, in the game's words (the Talents page): never a hidden number
 #   needs         the traits a body must have, every one, to take it (traits/README.toml);
 #                 `[]` fits any body. Checked as it is given, never after: a body changed later
@@ -16,15 +18,43 @@
 #                 `max_mana_per_levels`, `xp_percent`, ...) are allowed; `stat` is handed out as
 #                 it is given
 # and may define:
+#   refuses       the traits a body may have none of
 #   alignment     its one-time pull on the holder's alignment as it is given (good if positive,
 #                 as a deed's; default 0)
 #   line          said as it takes, to the player (default none: given in silence, as at birth)
 #   undone        said when another template's `replaces` takes it (required then)
-#   excludes      templates that cannot be held with it; written once, on either template (the
-#                 loader makes it symmetric)
 #   replaces      templates it takes away as it is given
+#   [template.creature]
+#                 what it makes of a creature type (below)
 # `line` and `undone` are lines of data, said by their keys (`template:<id>.line`, ...;
 # docs/dev/localization.md "Lines of data").
 #
 # A race's `lineage` (races.toml) names a template: a character made of the lineage is its race
 # given the template (the half-elf: a human given `half_elf`).
+#
+# A template with a `[template.creature]` changes what kind of creature its bearer is, so each
+# creature type it fits is, with it, a type of its own, made as the content loads (`content/layered.rs`):
+# `wolf+skeleton`, by the base's id and the templates' in the layers' order. A population, an
+# encounter, a quest, or `summon:` names it as any type; no draw brings one that nothing names. None
+# is made of a unique, a named, or a training creature.
+#
+# What a template does to its bearer's numbers are `effects`, as for the player. `[template.creature]`
+# holds only what a body's kind is, over the base's own entry (../creatures/README.toml); its level,
+# experience, natural attacks, and all else stay the base's:
+#   name             the name it makes, `{}` for the base's ("{} zombie"); each language's own
+#                    pattern is its `lexicon/template.toml`
+#   raised_from      what is left of the corpse that rises with it, whatever raises it: `flesh`, or
+#                    `bones` once it has rotted (one template for each; default none: nothing
+#                    raises one)
+#   fg, shine, facets, faction, alignment, sight, blood
+#                    replace the base's
+#   speed_most       its speed is at most this
+#   weight_percent   its weight, in percent of the base's (default 100)
+#   scores           the stats it has whatever the base's
+#   traits, sheds    the traits it gains, and those of the base it loses
+#   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`), its
+#                    damage its level's
+#   on_hit           added to its first natural attack's
+# A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
+# mind; one that is not `breathing` has no breath; a `lifeless` one heals and is worded as the dead
+# are and leaves its base's corpse, rotten.

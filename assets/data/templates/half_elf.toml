@@ -5,6 +5,7 @@
 # +1, Presence 1d2: +2).
 [[template]]
 id = "half_elf"
+layer = "blood"
 name = "Half-elf"
 description = "Elven blood: you see well by little light and spot what is hidden, you know a bow, you eat a little less and learn a little slower than a human, you are quick-handed and charming, and your mana grows a little each level."
 needs = ["sapient"]

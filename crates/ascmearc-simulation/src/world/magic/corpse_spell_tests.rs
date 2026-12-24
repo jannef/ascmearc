@@ -56,6 +56,17 @@ fn of_type(w: &World, creature: &str) -> Vec<ActorId> {
         .collect()
 }
 
+/// The zombies of `creature` on the level.
+fn zombies(w: &World, creature: &str) -> Vec<ActorId> {
+    of_type(w, &format!("{creature}+zombie"))
+}
+
+/// The corpse on top at `at` has lain there until it rotted.
+fn rot(w: &mut World, at: Pos) {
+    let pile = w.state.current_mut().objects.get_mut(&at).expect("a pile");
+    pile[0].set_died(Some(crate::time::GameTime::default()));
+}
+
 /// The percent chance a rise of the shipped Rouse the dead comes up berserk.
 fn berserk_chance(w: &World) -> u32 {
     let rise = w
@@ -77,14 +88,14 @@ fn rig_rise(w: &mut World, berserk: bool) {
     });
 }
 
-/// A corpse of `creature` at `at` roused, rigged to rise berserk (`want`) or serving: the world
-/// and the one that rose.
+/// A fresh corpse of `creature` at `at` roused, rigged to rise berserk (`want`) or serving: the
+/// world and the zombie that rose.
 fn rising(want: bool, creature: &str, at: Pos) -> (World, ActorId) {
     let mut w = world(1);
     lay(&mut w, creature, at);
     rig_rise(&mut w, want);
     cast(&mut w, "rouse_the_dead", at);
-    let id = *of_type(&w, creature).first().expect("it stood");
+    let id = zombies(&w, creature)[0];
     assert_eq!(w.state.actors[&id].rare().risen.is_some(), want);
     (w, id)
 }
@@ -195,12 +206,7 @@ fn a_burst_on_a_rotten_corpse_and_on_ones_own_cell_goes_off() {
     let here = w.player_pos();
     lay(&mut w, "kobold", here);
     // Rotten: its stage is not read.
-    w.state
-        .current_mut()
-        .objects
-        .get_mut(&here)
-        .expect("a pile")[0]
-        .set_died(Some(crate::time::GameTime::default()));
+    rot(&mut w, here);
     let hp = w.state.player().hp;
     cast(&mut w, "charnel_burst", here);
     assert_eq!(corpses_at(&w, here), 0);
@@ -245,7 +251,6 @@ fn the_top_most_corpse_of_a_pile_is_the_one_used() {
     lay(&mut w, "ogre", at);
     cast(&mut w, "rouse_the_dead", at);
     assert_eq!(corpses_at(&w, at), 1);
-    let ogre = w.content().creature_id("ogre").expect("ogres");
     let kobold = w
         .content()
         .corpse_of(w.content().creature_id("kobold").expect("kobolds"));
@@ -256,7 +261,7 @@ fn the_top_most_corpse_of_a_pile_is_the_one_used() {
             .iter()
             .any(|s| Some(s.object) == kobold)
     );
-    assert!(w.state.actors.values().any(|a| a.creature == ogre));
+    assert_eq!(zombies(&w, "ogre").len(), 1);
 }
 
 /// A kobold's corpse beside a player with `hp` hit points and `mana` mana, feasted on: the world
@@ -335,18 +340,40 @@ fn the_feast_wants_something_to_give() {
     assert_eq!(corpses_at(&w, here), 0);
 }
 
+/// What rises follows from the corpse alone: a zombie while there is flesh on it, a skeleton once it
+/// has rotted, as what a zombie leaves has.
 #[test]
-fn an_ogres_corpse_rises_an_ogre_at_half_its_hit_points_with_no_gear() {
+fn a_corpse_rises_with_the_template_its_remains_call_for() {
     let at = Pos::new(6, 1);
-    let (w, ogre) = rising(false, "ogre", at);
-    let a = &w.state.actors[&ogre];
-    assert!(
-        a.pos.chebyshev(at) <= 1,
-        "its turn has passed since it stood"
-    );
-    assert_eq!(a.hp, (a.max_hp() + 1) / 2, "half, rounded up");
-    assert!(a.inventory.is_empty(), "no gear");
-    assert_eq!(a.rare().npc, None);
+    for (dead, rotten, rises) in [
+        ("ogre", false, "ogre+zombie"),
+        ("ogre", true, "ogre+skeleton"),
+        ("ogre+zombie", false, "ogre+skeleton"),
+        ("kobold_shaman", false, "kobold_shaman+zombie"),
+        ("large_spider", false, "large_spider+zombie"),
+    ] {
+        let mut w = world(1);
+        let content = w.content().clone();
+        let kind = content.creature_id(dead).expect(dead);
+        let left = crate::rot::corpse_left(&content, kind, w.state.time).expect("a corpse");
+        w.state.current_mut().set_pile(at, vec![left]);
+        *w.perception = w.computed_perception();
+        if rotten {
+            rot(&mut w, at);
+        }
+        rig_rise(&mut w, false);
+        cast(&mut w, "rouse_the_dead", at);
+        let risen = of_type(&w, rises);
+        assert_eq!(risen.len(), 1, "{dead}, rotten {rotten}");
+        let a = &w.state.actors[&risen[0]];
+        assert!(
+            a.pos.chebyshev(at) <= 1,
+            "its turn has passed since it stood"
+        );
+        assert_eq!(a.hp, (a.max_hp() + 1) / 2, "half, rounded up");
+        assert!(a.inventory.is_empty(), "no gear");
+        assert_eq!(a.rare().npc, None);
+    }
 }
 
 #[test]
@@ -402,7 +429,7 @@ fn a_cast_stands_it_on_the_cell_found_for_it() {
     w.state.actors.get_mut(&sitter).expect("there").energy = i64::MIN / 4;
     rig_rise(&mut w, false);
     cast(&mut w, "rouse_the_dead", at);
-    let p = w.state.actors[&of_type(&w, "ogre")[0]].pos;
+    let p = w.state.actors[&zombies(&w, "ogre")[0]].pos;
     assert_eq!(p.chebyshev(at), 1);
 }
 
@@ -423,31 +450,32 @@ fn a_second_death_leaves_nothing() {
     }
 }
 
+/// A body the template does not fit is refused before anything is spent, and the player is told why.
 #[test]
-fn a_uniques_or_a_shopkeepers_corpse_will_not_rise() {
-    for creature in ["drow_matron", "shopkeeper"] {
+fn a_body_no_template_fits_will_not_rise() {
+    let will_not = "It will not rise for you.";
+    let no_breath = "It drew no breath before it fell, so it will not rise.";
+    for (creature, rotten, line) in [
+        ("drow_matron", false, will_not),
+        ("shopkeeper", false, will_not),
+        ("zombie", false, no_breath),
+        ("draugr", true, no_breath),
+        ("mimic", false, no_breath),
+        (
+            "large_spider",
+            true,
+            "Its flesh has rotted, and it has no bones to rise on.",
+        ),
+    ] {
         let mut w = world(6);
         let at = Pos::new(6, 1);
         lay(&mut w, creature, at);
-        refuses(
-            &mut w,
-            at_cell("rouse_the_dead", at),
-            "It will not rise for you.",
-        );
-        assert_eq!(corpses_at(&w, at), 1);
+        if rotten {
+            rot(&mut w, at);
+        }
+        refuses(&mut w, at_cell("rouse_the_dead", at), line);
+        assert_eq!(corpses_at(&w, at), 1, "{creature}");
     }
-}
-
-#[test]
-fn a_mimic_rises_undisguised() {
-    let at = Pos::new(6, 1);
-    let (w, mimic) = rising(false, "mimic", at);
-    let a = &w.state.actors[&mimic];
-    assert!(!a.effects.hides(w.content()));
-    assert!(
-        w.perception().actor_at(a.pos).is_some(),
-        "seen for what it is"
-    );
 }
 
 #[test]
@@ -457,10 +485,10 @@ fn a_third_serving_rise_sends_the_oldest_back() {
     for x in [5, 7, 9] {
         let at = Pos::new(x, 1);
         lay(&mut w, "kobold", at);
-        let before: Vec<ActorId> = of_type(&w, "kobold");
+        let before: Vec<ActorId> = zombies(&w, "kobold");
         rig_rise(&mut w, false);
         cast(&mut w, "rouse_the_dead", at);
-        let id = (of_type(&w, "kobold").into_iter())
+        let id = (zombies(&w, "kobold").into_iter())
             .find(|id| !before.contains(id))
             .expect("it rose");
         risen.push(id);
@@ -666,7 +694,7 @@ fn the_scrolls_are_read_at_a_corpse() {
     assert!(w.state.turn > turn);
     assert_eq!(w.state.player().inventory[0].count, 1);
     assert_eq!(w.state.player().mana, mana);
-    assert_eq!(of_type(&w, "kobold").len(), 1);
+    assert_eq!(zombies(&w, "kobold").len(), 1);
 }
 
 #[test]

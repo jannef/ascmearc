@@ -129,7 +129,7 @@ fn a_place_lies_whole_in_the_rock_or_the_air_of_its_chunk() {
     let levels = CONTENT.levels().map(|l| l.id.clone());
     let (mut turned, mut tunnels, mut storeys) = (0, 0, 0);
     for id in floors.chain(levels) {
-        let Some(place) = world.stands(&id).filter(|p| p.z != 0) else {
+        let Some(place) = world.place(&id).filter(|p| p.z != 0) else {
             continue;
         };
         let c = place.chunk();

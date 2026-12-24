@@ -140,7 +140,8 @@ const sound = () => evaluate('document.documentElement.dataset.audio');
 const playing = await sound();
 await evaluate(`GPUAdapter.prototype.requestDevice = () => Promise.reject(new Error('refused by the smoke test'));
   window.__device.destroy()`);
-for (let i = 0; i < 40 && !(await told()); i++) await sleep(250);
+// As long as a start may take: the runner draws on its CPU, and asks for the graphics anew here.
+for (const end = Date.now() + LOAD_MS; Date.now() < end && !(await told()); await sleep(250));
 await sleep(500);
 const ended = await sound();
 if (playing !== 'running' || !(await told()) || ended !== 'closed') failures.push(`the graphics lost for good: the page says "${await told()}", its sound went from ${playing} to ${ended}, not from running to closed`);

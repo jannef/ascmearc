@@ -1,8 +1,8 @@
 # Random encounters are parties in the world
 
-For #3932. Today the map asks a question when somebody
-is met, and the walk meets nobody. Now the same roll brings a party onto the land, out of sight, and
-it walks to where the player is. Sight, noise, and noticing decide the rest. Some bands grow.
+For #3932. Today the map asks a question when somebody is met, and the walk meets nobody. Now the
+same roll brings a party onto the land, out of sight, and it walks to where the player is. Sight,
+noise, and noticing decide the rest. Some bands grow.
 
 ## What there is today
 
@@ -143,7 +143,7 @@ more than 5 % slower; the one to watch is `walk`.
 | | PR | Deletes | First red test |
 |---|---|---|---|
 | P1 | One roll by time, the map's step included | `encounter_roll`, `encounter_step`, `Underway::step` | on farmland a map step and a forage of the same length have the same chance (the step's is rounded down now) |
-| P2 | The walk: placing, the post, the slow rest; wiki, spec | §9.8 of `continuous-world.md` | on the walk, a rigged roll puts a party out of sight, and its lead reaches the cell where the player stood |
+| P2 | The walk: placing, the post, the slow rest; wiki, spec | — | on the walk, a rigged roll puts a party out of sight, and its lead reaches the cell where the player stood |
 | P3 | Bands: `grows`, `met`, `[band]`; wiki | the two `_night` entries | a band of four that lost two and is drawn again 14 days later in another square has the two survivors and two recruits, its strongest two levels above the player |
 | P4 | The rivals: creatures, gear, lines in both languages; wiki | this document | a rival shouts once as they first see the player |
 

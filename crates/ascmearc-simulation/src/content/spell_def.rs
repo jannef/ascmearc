@@ -673,8 +673,8 @@ pub enum CorpseUse {
     Kept,
 }
 
-/// A summon spell's raising of a corpse (`[spell.effect] rise`; `world/magic/corpse_spell.rs`): the
-/// corpse's own creature type stands up.
+/// A summon spell's raising of a corpse (`[spell.effect] rise`; `world/magic/corpse_spell.rs`), as
+/// what every corpse rises as ([`super::Content::raised`]).
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SpellRise {

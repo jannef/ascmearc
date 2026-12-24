@@ -1,9 +1,9 @@
-# Rouse the dead: the corpse's own creature type stands up at half its hit points to serve for ten
-# minutes, and now and then rises friendly to nothing.
+# Rouse the dead: the corpse rises as every corpse does (../templates/README.toml `raised_from`),
+# at half its hit points, to serve for ten minutes, and now and then rises friendly to nothing.
 [[spell]]
 id = "rouse_the_dead"
 name = "Rouse the dead"
-description = "A corpse you see rises as what it was and fights beside you until it falls again, or ten minutes pass. Now and then it rises against everything, you too."
+description = "A corpse you see rises without a mind, a zombie, or a skeleton once it has rotted, and fights beside you until it falls again, or ten minutes pass. Now and then it rises against everything, you too."
 difficulty = 32
 school = "necromancy"
 kind = "summon"

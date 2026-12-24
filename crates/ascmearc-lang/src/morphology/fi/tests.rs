@@ -1057,3 +1057,12 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn a_first_part_of_a_compound_is_uninflected() {
+    let part = |entry| Fi::default().first_part(entry);
+    assert_eq!(part("kärmäläinen/38"), "kärmäläis");
+    assert_eq!(part("lohi|käärme/8"), "lohi|käärme");
+    assert_eq!(part("kaksi|päinen/38 peikko/1*A"), "kaksi|päinen/38 peikko");
+    assert_eq!(part("troll"), "troll");
+}

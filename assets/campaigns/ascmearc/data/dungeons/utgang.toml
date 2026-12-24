@@ -37,12 +37,12 @@ shops = { chance = 0 }
 ores = ["copper", "zinc", "silver", "gold"]
 danger = 13
 population = [
-    "ember_beetle", "duergar_miner", "ogre_zombie", "lesser_fire_elemental", "grave_hound",
+    "ember_beetle", "duergar_miner", "ogre+zombie", "lesser_fire_elemental", "grave_hound",
     "dretch", "duergar_warrior", "duergar_smith", "ogre", "burning_skull", "quasit", "troll",
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
-    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_skeleton",
+    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_warrior+skeleton",
     "duergar_slinger", "duergar_crossbowman", "duergar_veteran",
-    "ogre_mauler", "basilisk", "cinder_elemental", "rotting_troll",
+    "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin_legionnaire", "hobgoblin_warcaster", "hobgoblin_sergeant",
     "orc_berserker", "orc_veteran", "orc_bowman",
     "animated_blade", "animated_armour",

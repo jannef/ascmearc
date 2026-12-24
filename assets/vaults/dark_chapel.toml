@@ -1,7 +1,7 @@
 # Vault: an unlit chapel, spirits in the dark, jewellery by a cold altar. The decision: carry a
-# light and be seen, or go dark and see nothing.
-# It lays no light on purpose: the altar is the spent kind, which does not glow. Whoever carries
-# a light is seen by everything in the room; whoever does not sees nothing of what stands there.
+# light and be seen, or go dark and see nothing. It lays no light on purpose: the altar is the spent
+# kind, which does not glow. Whoever carries a light is seen by everything in the room; whoever does
+# not sees nothing of what stands there. It grows by its depth, with one more spirit.
 name = "The Dark Chapel"
 danger = { from = 2 }
 map = '''
@@ -13,6 +13,9 @@ map = '''
 #p.......p#
 #####+#####
 '''
+
+[grow]
+rows = { from = 4, to = 5, most = 2 }
 
 [legend]
 # The Dark's altar, gone cold (docs/dev/character.md "Faiths, altars, and the rite").

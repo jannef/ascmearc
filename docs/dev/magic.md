@@ -247,7 +247,8 @@ punishes in a god's name any other way. The tier comes from the strain after the
 - Zones never spread (the owner, Q3). A burst about its caster spares no one (Q14).
 - Healing sears the undead as fire: there is no holy type (Q2).
 - An arc is told by its blow, with no preview on aiming (Q4).
-- A corpse spell reads no stage of the corpse (Q10).
+- Charnel burst and Grave feast read no stage of the corpse (Q10). Rouse the dead does, as
+  whatever raises a corpse (`Content::raised`).
 - Sheep's balance is left for later (the owner).
 - Mana regeneration at level 60 takes a night's sleep, not the design's few hours: left for
   the owner.

@@ -720,7 +720,7 @@ impl World {
             let said = match def.depart {
                 Some(_) => Msg::new(msg::allies::DEPARTS).role(
                     "words",
-                    Arg::said(crate::content::data_line::depart(&def.id)),
+                    Arg::said(crate::content::data_line::depart(def.words())),
                 ),
                 None => Msg::new(msg::allies::FADES_AWAY),
             };

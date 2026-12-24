@@ -846,4 +846,17 @@ impl Morphology for Fi {
             ParseError::new(entry, reason)
         })
     }
+
+    /// Uninflected, its last word without its class ("lohi|käärme/8": "lohi|käärme"); a "-nen"
+    /// word (class 38) by its stem ("kärmäläinen/38": "kärmäläis").
+    fn first_part(&self, entry: &str) -> String {
+        match entry.rfind('/') {
+            Some(at) if !entry[at..].contains(' ') => {
+                let (word, class) = (&entry[..at], &entry[at + 1..]);
+                (word.strip_suffix("nen").filter(|_| class == "38"))
+                    .map_or_else(|| word.to_string(), |stem| [stem, "s"].concat())
+            }
+            _ => entry.to_string(),
+        }
+    }
 }
