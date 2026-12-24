@@ -399,7 +399,8 @@ fn casts_drop(s: vec2<i32>) -> bool {
     return ((solid_cell(s).stands >> CASTS_SHIFT) & CAST_DROP) != 0u;
 }
 
-// The glyph of the creature there, and where in the cell the creature stands, in sixteenths of a cell each way (8 its middle; both 0 for none).
+// The glyph of the creature there, and where in the cell the creature stands, in sixteenths of a
+// cell each way (8 its middle; both 0 for none).
 fn creature_glyph(s: vec2<i32>) -> u32 {
     return solid_cell(s).stands & SLOT_BITS;
 }
