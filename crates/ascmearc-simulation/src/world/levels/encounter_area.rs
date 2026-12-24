@@ -21,33 +21,29 @@ use crate::content::{BASE_TURN, Content, SURFACE, price};
 use crate::geom::{Dir, Pos};
 use crate::light::Area;
 use crate::world::World;
-use std::collections::{BTreeMap, BTreeSet};
+use ascmearc_floors::search::walks;
+use std::collections::BTreeSet;
 
-/// The cells of `within` reachable on foot from `from` on `level` (8 neighbours; walkable and not
-/// water), in focus (`world/turn/focus.rs`), each with the steps to it.
+/// The steps on foot from `from` to a cell of `within`, `None` where it is not reached (8
+/// neighbours; walkable and not water), in focus (`world/turn/focus.rs`). `from` is within.
 pub(super) fn reachable(
     level: &crate::world::LevelState,
     content: &Content,
     from: Pos,
     within: Area,
-) -> BTreeMap<Pos, i32> {
-    let mut ways = BTreeMap::from([(from, 0)]);
-    let mut queue = std::collections::VecDeque::from([(from, 0)]);
-    while let Some((p, steps)) = queue.pop_front() {
-        for d in Dir::ALL {
-            let q = p.step(d);
-            if within.contains(q)
-                && level.in_focus(q)
-                && !ways.contains_key(&q)
+) -> impl Fn(Pos) -> Option<i32> + use<> {
+    let local = move |p: Pos| Pos::new(p.x - within.min.x, p.y - within.min.y);
+    let steps = walks(within.width(), within.height(), [local(from)], |c| {
+        let q = Pos::new(c.x + within.min.x, c.y + within.min.y);
+        q == from
+            || level.in_focus(q)
                 && level.is_walkable(content, q)
                 && level.water_at(content, q).is_none()
-            {
-                ways.insert(q, steps + 1);
-                queue.push_back((q, steps + 1));
-            }
-        }
+    });
+    move |p| {
+        let steps = steps.get(local(p)).copied().filter(|&n| n != u32::MAX)?;
+        i32::try_from(steps).ok()
     }
-    ways
 }
 
 /// `a` moved `percent` of the way to `b`, rounded to the nearest cell.
@@ -144,7 +140,7 @@ impl World {
             How::Ambushed => pos.player.ambushed,
         };
         let mark = lerp(a, middle, i32::try_from(percent).unwrap_or(100));
-        let free = |q: Pos| reach.contains_key(&q) && !occupied.contains(&q);
+        let free = |q: Pos| reach(q).is_some() && !occupied.contains(&q);
         let level = &self.state.levels[&id];
         // Lying in wait, the player takes cover beside something that hides them, if any is near.
         let cover = |q: Pos| {
@@ -206,11 +202,7 @@ impl World {
                 Pos::new(center.x + across.0 * s, center.y + across.1 * s)
             }
         });
-        let spots = spots(
-            marks,
-            |q| reach.contains_key(&q) && !taken.contains(&q),
-            far,
-        );
+        let spots = spots(marks, |q| reach(q).is_some() && !taken.contains(&q), far);
         let turn = self.state.turn;
         let route = |spot: Pos| -> Vec<Dir> {
             // Lying in wait: they walk back along the way, past the player, and on.

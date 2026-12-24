@@ -89,9 +89,7 @@ impl World {
         let from = |p: Pos| {
             let far = p.chebyshev(at);
             (coming.from..=coming.to).contains(&far)
-                && ways
-                    .get(&p)
-                    .is_some_and(|&steps| steps <= far + SEARCH_MARGIN)
+                && ways(p).is_some_and(|steps| steps <= far + SEARCH_MARGIN)
                 && squares.contains(&Chunk::of(p))
                 && empty(p)
                 && !level.roofed_at(&content, p)
@@ -101,11 +99,10 @@ impl World {
         let (dx, dy) = self.state.last_step.map_or((0, 0), Dir::delta);
         let ahead = (coming.from + coming.to) / 2;
         let mark = Pos::new(at.x + dx * ahead, at.y + dy * ahead);
-        let lead =
-            (ways.keys().copied().filter(|&p| from(p))).min_by_key(|&p| (p.chebyshev(mark), p));
+        let lead = (about.cells().filter(|&p| from(p))).min_by_key(|&p| (p.chebyshev(mark), p));
         let round = |mark: Pos| std::iter::repeat_n(mark, types.len());
         let cells = lead.map_or_else(Vec::new, |lead| spots(round(lead), from, coming.to));
-        let to = |p: Pos| p == at || (ways.contains_key(&p) && empty(p));
+        let to = |p: Pos| p == at || (ways(p).is_some() && empty(p));
         (cells, spots(round(at), to, coming.to))
     }
 }
