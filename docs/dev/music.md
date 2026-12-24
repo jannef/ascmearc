@@ -137,8 +137,26 @@ that stops differing fails too. `refused/` is not compared: abcjs plays what it 
 ## The performance
 
 A Timeline and its performance file make a Score. The format of the file is the score crate's
-`perform::file` rustdoc; the game's starting numbers are `assets/music/defaults.toml`, whose
-dynamics are held to the standard's (§4.14) and the rest tuned freely.
+`perform::file` rustdoc; the game's starting numbers are `assets/music/defaults.toml`, tuned freely.
+
+### The album
+
+The pieces are mastered as one record (owner, 2026-12-25), heard under the game's effects and often
+on small speakers. `cargo xtask music --check` holds each to these, at its lowest tier, over a pass,
+the rest, and 5 s of the next; the quiet stretch is what a listener takes for silence.
+
+| Target | A piece | Why |
+|---|---|---|
+| Loudness, integrated | −22 LUFS ± 1.5; a performer's in the world −24 ± 1.5 | 4 LU under the effects' reference, between what Sony asks of a whole game at home (−24) and on a handheld (−18) |
+| Quiet | under −32 LUFS (short-term) for 8 s at a stretch at most, the rest at the turn counted | 10 LU under the piece, 14 under an effect: about the least a laptop in a lived-in room gives |
+| Range (EBU Tech 3342) | 15 LU at most | a concert recording has 20 and more; a climax still stands 14 LU over a hush |
+| Peak | −2 dBFS at most | the mixer's limiter holds −1 and never meets the music alone |
+
+**The ways to them, in this order**: the piece's trim; the marks' map (a piece may restate
+`[dynamics]`); a `[[lane]]` on `"all"` over a hushed passage, which leaves its balance alone; a lane on
+the tune where a softer map let the accompaniment up to it, measured on the parts rendered alone.
+Never a compressor: it costs on every frame and pumps. Climaxes stay, hushes come up. Tone, room and
+width are one because the patches, the seats and the hall are.
 
 ### Decisions the design leaves open
 
@@ -320,13 +338,14 @@ contract is their types and checks. Who checks what:
 
 ### The check
 
-`cargo xtask music --check` (`xtask/src/music_check.rs`; CI's second Linux job) loads the
-built-in pieces as the game does and fails on what a built-in score may not hold (design §3.4:
-annotations, chord symbols, lyrics, free text, unplayed fields, unknown decorations), a
-warning, missing provenance, `voices` under the rule, a device rate with no rate in the budget,
-or a golden hash that moved. The hashes (`tests/music/hashes.txt`) cover each piece at every tier
-and three rates, with loudness and peak beside each, so a changed hash comes with a readable
-reason. `--bless` writes them, deliberately: a PR that moves one says why and posts the WAV.
+`cargo xtask music --check` (`xtask/src/music_check.rs`; CI's second Linux job) loads the built-in
+pieces as the game does and fails on what a built-in score may not hold (design §3.4: annotations,
+chord symbols, lyrics, free text, unplayed fields, unknown decorations), a warning, missing
+provenance, `voices` under the rule, a device rate with no rate in the budget, a piece off "The
+album"'s targets, or a golden hash that moved. The hashes (`tests/music/hashes.txt`) cover each
+piece at every tier and three rates, with loudness and peak beside each, so a changed hash comes
+with a readable reason. `--bless` writes them, deliberately: a PR that moves one says why and posts
+the WAV.
 The hashes made on macOS must match Linux.
 
 ## The title's music

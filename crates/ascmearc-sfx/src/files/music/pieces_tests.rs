@@ -70,11 +70,11 @@ fn gated(written: Time) -> Time {
     written.checked_scale(23, 25).expect("fits")
 }
 
-/// The fields the ABC standard defines (§4.14's dynamics and `mf` before any mark) are the
-/// score crate's `Defaults::standard`'s in the game's `defaults.toml`, which keeps its own copy
-/// and may tune the rest: a note before any mark and one under each mark sound alike with both.
+/// The game's `defaults.toml` plays the ABC standard's dynamics (§4.14, the score crate's
+/// `Defaults::standard`) flatter: each mark is as loud as the one before it or louder, none is under
+/// the standard's, and a note before any mark is `mf`, as the standard has it.
 #[test]
-fn the_shipped_defaults_play_the_standards_dynamics() {
+fn the_shipped_defaults_flatten_the_standards_dynamics_and_keep_their_order() {
     let abc = "%abc-2.1\nX:1\nT:t\nL:1/4\nQ:1/4=60\nK:C\n\
                C !pppp!C !ppp!C !pp!C !p!C !mp!C !mf!C !f!C !ff!C !fff!C !ffff!C|]\n";
     let perf = "[[voice]]\nid = \"1\"\n";
@@ -90,7 +90,14 @@ fn the_shipped_defaults_play_the_standards_dynamics() {
     .score;
     let gains = |s: &Score| s.notes.iter().map(|n| n.gain).collect::<Vec<_>>();
     assert_eq!(shipped.notes.len(), 11);
-    assert_eq!(gains(&shipped), gains(&standard));
+    let (shipped, standard) = (gains(&shipped), gains(&standard));
+    assert_eq!(shipped[0], shipped[6], "no mark is mf");
+    assert!(shipped[1..].is_sorted(), "{shipped:?}");
+    let flatter = shipped
+        .iter()
+        .zip(&standard)
+        .all(|(ours, theirs)| ours >= theirs);
+    assert!(flatter, "{shipped:?} under {standard:?}");
 }
 
 #[test]
@@ -127,8 +134,8 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
         }
         reached += 1;
         assert_eq!((a.onset, a.pitch), (b.onset, b.pitch));
-        assert_eq!(a.gain, db(-60));
-        assert_eq!(b.gain, db(-100));
+        assert_eq!(a.gain, db(-48));
+        assert_eq!(b.gain, db(-88));
         assert!(b.length >= a.length);
         if b.length > a.length {
             assert_eq!(a.length, gated(b.length));
@@ -194,7 +201,7 @@ fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
     let mut strengths: Vec<Fixed> = hammer.iter().map(|n| n.3).collect();
     strengths.sort_unstable();
     strengths.dedup();
-    assert_eq!(strengths, [db(-130), db(-60), db(-10)]);
+    assert_eq!(strengths, [db(-80), db(-48), db(-10)]);
 
     let roll: Vec<_> = line("Pk").into_iter().filter(|n| n.0 >= bar(84)).collect();
     assert_eq!(roll.len(), 1);

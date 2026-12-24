@@ -22,7 +22,8 @@
 //!   `--bless` writes the file instead: a change to it is made deliberately, and its PR says
 //!   why and posts the WAV. `--threads N` renders every golden
 //!   with a band of `N` threads (`ascmearc_music::Band`, the desktop's render-ahead crew) in
-//!   place of one: the file must hold, to the bit.
+//!   place of one: the file must hold, to the bit;
+//! - the album's targets ([`music_album`]), held on the renderings at 48 kHz.
 //!
 //! It prints each piece's voice peak and its cost at each tier, and the tier, rate, and hold
 //! Auto times it at on each device rate. The synthesiser and the music crate are built at full speed
@@ -46,7 +47,7 @@ use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::stats::hash;
 
-use crate::workspace_root;
+use crate::{music_album, workspace_root};
 
 /// The rates the golden hashes are held at (§11.5).
 const GOLDEN_RATES: [u32; 3] = [44_100, 48_000, 96_000];
@@ -144,14 +145,31 @@ pub(crate) fn check(bless: bool, threads: Option<usize>) -> Result<(), String> {
     }
     let lines = side_by_side(&goldens, |&(piece, (rate, tier))| {
         let line = match tier {
-            0 => golden(&piece.packed, (rate, 0), threads),
-            _ => golden_middle(&piece.packed, (rate, tier), threads).map(|line| (line, None)),
+            0 => {
+                // The album's targets are held on one of the whole renderings.
+                let performed = music.performers().iter().any(|p| p.piece == piece.id);
+                golden(
+                    &piece.packed,
+                    rate,
+                    threads,
+                    (rate == 48_000).then_some(performed),
+                )
+            }
+            _ => golden_middle(&piece.packed, (rate, tier), threads).map(|line| (line, None, None)),
         };
         line.map_err(|e| format!("{} at {rate} Hz, tier {tier}: {e}", piece.id))
     });
     let mut halls = String::new();
     for (&(piece, (_, tier)), line) in goldens.iter().zip(lines) {
-        let (line, hall) = line?;
+        let (line, hall, album) = line?;
+        if let Some((numbers, misses)) = album {
+            println!("{}: {numbers}", piece.id);
+            failures.extend(
+                misses
+                    .iter()
+                    .map(|miss| format!("{}: {miss} (docs/dev/music.md \"The album\")", piece.id)),
+            );
+        }
         if tier > 0 {
             // A piece's halls stand between its lowest tier and those above it.
             hashes.push_str(&std::mem::take(&mut halls));
@@ -255,15 +273,20 @@ fn difference(kept: &str, now: &str) -> String {
     out
 }
 
-/// One golden line of a piece at `rate` and tier `tier`: its lead, a pass, and [`INTO_NEXT`]
-/// seconds; with `threads`, rendered by a band of them. The front's line, and the hall's of its
-/// rears if it has a hall.
+/// A piece's golden line; its hall's, if it has one; and how the album's targets find it
+/// ([`music_album::hold`]), if they were asked for.
+type Golden = (String, Option<String>, Option<(String, Vec<String>)>);
+
+/// The golden of a piece at `rate` and its lowest tier: its lead, a pass, and [`INTO_NEXT`]
+/// seconds; with `threads`, rendered by a band of them. With `album`, held to the album's targets,
+/// as a performer's piece or not.
 fn golden(
     packed: &[u8],
-    (rate, tier): (u32, u8),
+    rate: u32,
     threads: Option<usize>,
-) -> Result<(String, Option<String>), String> {
-    let quality = Quality::Tier(tier);
+    album: Option<bool>,
+) -> Result<Golden, String> {
+    let quality = Quality::Tier(0);
     let timed = TimedScore::build(packed, rate, quality).map_err(|e| e.to_string())?;
     let frames = (timed.loop_start() + timed.loop_length() + INTO_NEXT * u64::from(timed.rate()))
         * u64::from(timed.rate_divisor());
@@ -274,7 +297,11 @@ fn golden(
     };
     let (front, rears) = apart(&out, rears);
     let hall = rears.map(|rears| line(&rears, rate, frames));
-    Ok((line(&front, rate, frames), hall))
+    let album = album.map(|performed| {
+        let [left, right] = ears(&front);
+        music_album::hold([&left, &right], rate, performed)
+    });
+    Ok((line(&front, rate, frames), hall, album))
 }
 
 /// A stream's frames as its front and, with `rears`, its rears: each stereo, interleaved.
@@ -338,10 +365,14 @@ fn golden_middle(
     Ok(line(&apart(&out, rears).0, rate, frames))
 }
 
+/// The left and the right of a stereo rendering.
+fn ears(out: &[f32]) -> [Vec<f32>; 2] {
+    [0, 1].map(|ear| out.iter().skip(ear).step_by(2).copied().collect())
+}
+
 /// A golden line's numbers of `out`: frames, hash, loudness, peak.
 fn line(out: &[f32], rate: u32, frames: u64) -> String {
-    let left: Vec<f32> = out.iter().step_by(2).copied().collect();
-    let right: Vec<f32> = out.iter().skip(1).step_by(2).copied().collect();
+    let [left, right] = ears(out);
     let loudness = integrated(&[&left, &right], rate)
         .map_or_else(|| "silent".to_string(), |l| format!("{l:.2}LUFS"));
     // The peak as the sample it is, written exactly (the shortest decimal that reads back as

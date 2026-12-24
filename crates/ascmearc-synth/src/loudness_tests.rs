@@ -7,6 +7,7 @@ use core::f64::consts::TAU;
 
 use crate::loudness::{
     Biquad, KWeight, Loudness, SILENCE, TABLE_1, TABLE_2, integrated, level, lkfs, momentary,
+    short_term,
 };
 use crate::sound::{Layer, Move, Sound, Wave};
 use crate::test_support::{decibels, sound};
@@ -250,6 +251,22 @@ fn the_momentary_measure_reads_the_ebus_test_signals() {
         let signal = tones(&pattern, rate);
         let read = momentary(&signal, rate, 0.4).expect("it is not silence");
         assert!((read + 23.0 + 3.0103).abs() < 0.1, "{read} LUFS");
+    }
+}
+
+#[test]
+fn the_short_term_measure_reads_the_ebus_test_signal() {
+    // EBU Tech 3341 (2023), Table 1, case 9: 1.34 s at −20 and 1.66 s at −30, repeated, in both
+    // channels: every 3 s window holds one of each, and reads −23.0 (±0.1).
+    for rate in [44100, 48000] {
+        let pattern = [(-20.0, 1.34), (-30.0, 1.66)].repeat(5);
+        let signal = tones(&pattern, rate);
+        let through = short_term(&[&signal, &signal], rate);
+        assert_eq!(through.len(), 121, "15 s, a window each 0.1 s");
+        assert!(
+            through.iter().all(|s| (s + 23.0).abs() < 0.1),
+            "{through:?}"
+        );
     }
 }
 

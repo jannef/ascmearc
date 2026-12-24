@@ -32,16 +32,17 @@
 //! unit as LUFS). The constant cancels the weighting's gain at 997 Hz, so a full-scale sine
 //! there reads −3.01 (tested, at every rate).
 //!
-//! Two measures are built on it:
+//! Three measures are built on it:
 //!
 //! - [`momentary`]: the loudest window of a sliding one. This is what a sound's rendering is made
 //!   equal by.
 //! - [`integrated`]: the standard's gated loudness of a whole programme (400 ms blocks overlapping
 //!   by 75 %, an absolute gate at −70 LKFS, a relative gate 10 below what passes the first). The
 //!   tests hold it to EBU Tech 3341's test signals.
+//! - [`short_term`]: a programme's loudness through its time, 3 s at a time.
 //!
-//! **What is public**: the two measures ([`momentary`], with [`momentary_stereo`] for two
-//! ears, and [`integrated`]), and the mix's numbers a rendering is made equal by
+//! **What is public**: the three measures ([`momentary`], with [`momentary_stereo`] for two
+//! ears, [`integrated`], and [`short_term`]), and the mix's numbers a rendering is made equal by
 //! ([`Loudness`], with its [`range`]s). Making a rendering equal is [`render`](crate::render)'s
 //! (and [`render_unlevelled`](crate::render_unlevelled) renders without it); the weighting's
 //! filters, the running measure, and the scaling are this crate's own, with no contract of
@@ -474,9 +475,47 @@ pub fn momentary(samples: &[f32], rate: u32, window: f64) -> Option<f64> {
 /// The gate's block and how far it steps, in seconds: 400 ms, overlapping by 75 %.
 const BLOCK: f64 = 0.4;
 const STEP: f64 = 0.1;
+/// The short-term measure's window, in seconds.
+const SHORT_TERM: f64 = 3.0;
 /// The absolute gate, in LKFS, and how far under the first pass's loudness the relative one is.
 const ABSOLUTE: f64 = -70.0;
 const RELATIVE: f64 = 10.0;
+
+/// The power of each window of `window` seconds, a [`STEP`] apart: the channels' mean squares,
+/// added. Incomplete windows are not used.
+fn powers(channels: &[&[f32]], rate: u32, window: f64) -> Vec<f64> {
+    let width = libm::round(window * f64::from(rate)) as usize;
+    let step = libm::round(STEP * f64::from(rate)) as usize;
+    let length = channels.iter().map(|c| c.len()).min().unwrap_or(0);
+    let sums: Vec<Vec<f64>> = (channels.iter())
+        .map(|channel| weighted_sums(&channel[..length], rate))
+        .collect();
+    (width..=length)
+        .step_by(step)
+        .map(|end| {
+            (sums
+                .iter()
+                .map(|sums| (sums[end] - sums[end - width]) / width as f64))
+            .sum()
+        })
+        .collect()
+}
+
+/// The short-term loudness of a programme through its time, in LKFS (EBU Tech 3341): that of each
+/// 3 s window, 0.1 s apart, not gated. A silent window is minus infinity. `channels` as
+/// [`integrated`]'s.
+pub fn short_term(channels: &[&[f32]], rate: u32) -> Vec<f64> {
+    let loudness = |power| {
+        if power < SILENCE {
+            f64::NEG_INFINITY
+        } else {
+            lkfs(power)
+        }
+    };
+    (powers(channels, rate, SHORT_TERM).into_iter())
+        .map(loudness)
+        .collect()
+}
 
 /// The gated loudness of a whole programme, in LKFS: BS.1770-5's equations (3) to (7).
 /// `channels` are the left, right, and centre channels in any number (each weighs 1; the
@@ -484,24 +523,7 @@ const RELATIVE: f64 = 10.0;
 ///
 /// `None` when no block passes the absolute gate.
 pub fn integrated(channels: &[&[f32]], rate: u32) -> Option<f64> {
-    let block = libm::round(BLOCK * f64::from(rate)) as usize;
-    let step = libm::round(STEP * f64::from(rate)) as usize;
-    let length = channels.iter().map(|channel| channel.len()).min()?;
-    let sums: Vec<Vec<f64>> = channels
-        .iter()
-        .map(|channel| weighted_sums(&channel[..length], rate))
-        .collect();
-    // Each block's power: the channels' mean squares, added. Incomplete blocks are not used.
-    let mut blocks = Vec::new();
-    let mut start = 0;
-    while start + block <= length {
-        let power: f64 = sums
-            .iter()
-            .map(|sums| (sums[start + block] - sums[start]) / block as f64)
-            .sum();
-        blocks.push(power);
-        start += step;
-    }
+    let blocks = powers(channels, rate, BLOCK);
     // The loudness of the blocks that pass `gate`, a power.
     let gated = |gate: f64| {
         let (mut sum, mut count) = (0.0, 0_usize);

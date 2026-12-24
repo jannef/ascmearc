@@ -666,11 +666,11 @@ numbers, tuned by ear in M4b.
 
 | Table | Fields | Default | Meaning |
 |---|---|---|---|
-| `[dynamics]` | `pppp` … `ffff` | −25.1, −25.1, −18, −13, −9.1, −6, −3.3, −1, 0, 0 dB (to a tenth; −25 and −9 before #2431) | a mark's gain. The defaults are the velocity table of the standard's §4.14 (30, 45, 60, 75, 90, 105, 120, 127) read as `40 log10(v / 127)` |
+| `[dynamics]` | `pppp` … `ffff` | `assets/music/defaults.toml` | a mark's gain, flatter than the standard's velocities (§4.14) under *ff* (`docs/dev/music.md` "The album") |
 | | `start` | `"mf"` | before any mark: the standard's default |
 | | `sfz` | +6 dB on its note, then back | |
 | | `accent` | +3 dB on its note | |
-| | `hairpin` | 6 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
+| | `hairpin` | 4 dB | a hairpin with no mark at its far end moves this far. One between two marks joins them |
 | `[gate]` | `default` | 23/25 | the share of a note's written length that sounds. Exact, as every gate is (§6.1) |
 | | `slur` | 1 | a note that a slur goes on past. Slurs nest (the standard's §4.11; the *Vorspiel*'s strings have bow slurs under phrase slurs): a note takes `slur` when **any** slur that holds it goes on past it, so a bow slur's last note under a phrase slur is joined to the next, and a note that ends one slur and begins the next (`(x)`) is joined too. Only the last note under every slur that holds it takes its own gate |
 | | `tenuto` | 1 | |
