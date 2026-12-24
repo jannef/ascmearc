@@ -105,7 +105,10 @@ fn a_type_has_its_peoples_size_unless_it_names_its_own() {
     let content = crate::test_support::builtin();
     let size = |id: &str| {
         let id = content.creature_id(id).expect(id);
-        content.size(content.size_of(content.creature(id))).id.as_str()
+        content
+            .size(content.size_of(content.creature(id)))
+            .id
+            .as_str()
     };
     assert_eq!((size("goblin"), size("goblin_chief")), ("small", "medium"));
 }
