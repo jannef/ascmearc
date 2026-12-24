@@ -458,6 +458,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let line = self.says(id, line);
+        self.lingers(id);
         self.converse(id, line, asked, events);
     }
 

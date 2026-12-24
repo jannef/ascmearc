@@ -4,7 +4,9 @@
 //!
 //! As its action begins while the player rests, a creature on a local level (not the
 //! overworld) with no dialogue is **away** ([`World::away`]) unless the post it walks to lies
-//! within its sight radius of the player (`encounter_walk.rs`), or it is hostile to the player
+//! within its sight radius of the player (`encounter_walk.rs`), or it is a visitor on its way off
+//! ([`World::leaving`], who may have a dialogue) whom the player sees or who stands within that
+//! radius of them, or it is hostile to the player
 //! and the player, or a spot its mind is set on (where it last saw a hostile, a noise it goes to
 //! look into), is within its sight radius of the player (Chebyshev, which covers the circle).
 //! An away creature:
@@ -87,7 +89,11 @@ impl World {
         }
         let state = &self.state;
         let me = &state.actors[&id];
-        if state.current().kind() == LevelKind::Overworld || self.dialogue_of(me).is_some() {
+        if state.current().kind() == LevelKind::Overworld {
+            return false;
+        }
+        let leaves = self.leaving(id).is_some();
+        if !leaves && self.dialogue_of(me).is_some() {
             return false;
         }
         let radius = self.sight_of(id);
@@ -95,6 +101,10 @@ impl World {
         let near = |p: Pos| p.chebyshev(player) <= radius;
         // One on its way to the player's place comes at its own pace.
         if me.mind.post.is_some_and(near) {
+            return false;
+        }
+        // One on its way off is soon out of the player's sight and hearing.
+        if leaves && (near(me.pos) || self.perception.sees_actors_at(me.pos)) {
             return false;
         }
         // One that means the player no harm may stride beside them.

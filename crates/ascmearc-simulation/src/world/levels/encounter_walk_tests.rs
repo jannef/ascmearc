@@ -126,6 +126,95 @@ fn a_party_met_on_the_map_is_remembered_only_if_the_player_has_met_it() {
 
 #[test]
 fn meetings_on_the_walk_replay_and_save() {
-    let (w, _) = replays_and_saves(sure(), "move:E*3 rest move:W*3 wait*5");
+    let (w, _) = replays_and_saves(sure(), "move:E*3 rest*2 move:W*3 wait*5");
     assert!(!party(&w).is_empty());
+}
+
+/// How far the nearest of the party is from the player.
+fn nearest(w: &World) -> i32 {
+    let far = party(w)
+        .into_iter()
+        .map(|a| a.pos.chebyshev(w.player_pos()));
+    far.min().expect("a party")
+}
+
+/// The hermits come to the player, and their visit over.
+fn visited() -> World {
+    let mut w = walk();
+    run(&mut w, "meet:hermits wait*100");
+    assert!(nearest(&w) <= 2, "they came: {}", nearest(&w));
+    let now = w.time();
+    let leaves = &mut w.state.parties[0].leaves;
+    leaves.as_mut().expect("they mean no harm").1 = now;
+    w
+}
+
+#[test]
+fn visitors_who_mean_no_harm_are_out_of_sight_in_an_hour_and_stay_away() {
+    let mut w = walk();
+    run(&mut w, "skip:12h meet:hermits");
+    let mut stepped = w.clone();
+    run(&mut w, "rest");
+    stepped.start(&Action::Rest);
+    while stepped.run_pending() {
+        stepped.go_on();
+    }
+    assert_eq!(stepped.state_hash(), w.state_hash(), "in steps, the same");
+    for hour in 1..=9 {
+        assert!(
+            party(&w).iter().all(|a| !w.perception.shows(a.id)),
+            "{hour}"
+        );
+        assert!(nearest(&w) >= 15, "{hour}: {}", nearest(&w));
+        run(&mut w, "rest");
+    }
+    assert!(nearest(&w) >= 25, "{}", nearest(&w));
+}
+
+#[test]
+fn one_spoken_with_on_its_way_stays_another_while() {
+    let mut w = visited();
+    let lead = party(&w)[0].id;
+    run(&mut w, "wait*8");
+    let at = w.state.actors[&lead].pos;
+    assert!(w.state.actors[&lead].mind.post.is_some(), "on its way");
+    let beside = |d: &Dir| w.state.actor_at("surface", at.step(*d)).is_none();
+    let d = Dir::ALL.into_iter().find(beside).expect("room");
+    stand_at(&mut w, at.step(d));
+    let lines = said(&w).len();
+    run(&mut w, &format!("chat:{} wait*50", d.opposite()));
+    assert!(said(&w)[lines..].iter().any(|l| l.contains("says")));
+    assert_eq!(w.state.actors[&lead].pos, at, "it stands and listens");
+    run(&mut w, "wait*200");
+    assert_ne!(w.state.actors[&lead].pos, at, "then it goes");
+}
+
+#[test]
+fn only_a_visitor_who_means_no_harm_and_follows_nobody_leaves() {
+    let mut w = visited();
+    let id = party(&w)[0].id;
+    let place = w.state.parties[0].leaves.map(|(to, _)| to);
+    assert_eq!(w.leaving(id), place);
+    let hostile = w.content.creature_id("kobold").expect("kobolds");
+    let hostile = w.content.creature(hostile).faction;
+    let own = |w: &mut World, faction| {
+        let actor = w.state.actors.get_mut(&id).expect("it");
+        std::mem::replace(&mut actor.rare_mut().faction_override, faction)
+    };
+    let was = own(&mut w, hostile);
+    assert_eq!(w.leaving(id), None, "hostile");
+    own(&mut w, was);
+    let next = w.time() + Duration::seconds(1);
+    w.state.parties[0].leaves.as_mut().expect("it").1 = next;
+    assert_eq!(w.leaving(id), None, "not yet");
+}
+
+#[test]
+fn nobody_walks_up_to_a_player_who_camps_where_they_came_from() {
+    let mut w = visited();
+    let (to, _) = w.state.parties[0].leaves.expect("a place");
+    stand_at(&mut w, to);
+    let far = nearest(&w);
+    run(&mut w, "wait*100");
+    assert!(nearest(&w) >= far, "{} from {far}", nearest(&w));
 }
