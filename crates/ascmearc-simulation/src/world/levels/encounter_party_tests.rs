@@ -2,7 +2,7 @@
 //! player, wherever it is drawn; any other party stays where it was left.
 
 use crate::test_support::walk::settle;
-use crate::test_support::{run, said, scene};
+use crate::test_support::{rig, run, said, scene};
 use crate::world::people::slain::slain;
 use crate::world::test_actors::{level_to_spent, stand_and_look};
 use crate::world::*;
@@ -16,6 +16,7 @@ id = "band"
 name = "a band of kobolds"
 weight = 1
 grows = true
+talk_past = true
 group = [{ creature = "kobold", count = "4" }]
 [[table.entry]]
 id = "hermits"
@@ -218,4 +219,71 @@ fn one_who_follows_the_player_is_no_longer_of_the_band() {
         band.iter().all(|&id| w.party_of(id).is_none()),
         "another came"
     );
+}
+
+/// Meets the band on the map, face to face, and answers `answer`, its `check` rigged to roll
+/// `natural`.
+fn met_and_answered(w: &mut World, answer: &str, check: &str, natural: i32) {
+    run(w, "meet:band:met");
+    rig(w, check, |r| crate::combat::roll_natural(r) == natural);
+    run(w, &format!("encounter:{answer}"));
+}
+
+#[test]
+fn a_band_got_away_from_on_the_map_is_known_when_met_again() {
+    for (answer, check, natural) in [
+        ("evade", "encounter/evade/player", crate::combat::HIGHEST),
+        ("bluff", "talk_past/player", crate::combat::FUMBLE),
+    ] {
+        let mut w = start("world");
+        let content = w.content.clone();
+        let bluff = content.skill_id("bluff").expect("bluff");
+        let trained = crate::skills::Trained {
+            value: 50,
+            marks: 0,
+        };
+        w.player_mut().edit(&content).skills = [(bluff, trained)].into_iter().collect();
+        met_and_answered(&mut w, answer, check, natural);
+        assert!(w.state.encounter.is_none() && w.action.opening.is_none());
+        assert!(members(&w, "band").is_empty(), "{answer}: nobody is made");
+        let band = meets(&mut w, "band", 0, 1);
+        assert_eq!(
+            (band.len(), level_of(&w, &band)),
+            (4, 11),
+            "{answer}: the four of them, two levels on the player"
+        );
+        assert!(said(&w).iter().any(|l| l.contains("You remember them")));
+        assert_eq!(w.state.parties.len(), 1);
+    }
+}
+
+#[test]
+fn a_band_got_away_from_again_keeps_the_recruits_who_had_joined_it() {
+    let mut w = start("world");
+    halved(&mut w);
+    // Two weeks on, two more are with them as they are given the slip.
+    let square = crate::chunk::Chunk::of(w.player_pos());
+    let _ = w.travel("overworld", Some(Pos::new(square.x + 1, square.y)));
+    run(&mut w, "skip:336h");
+    met_and_answered(
+        &mut w,
+        "evade",
+        "encounter/evade/player",
+        crate::combat::HIGHEST,
+    );
+    assert_eq!(meets(&mut w, "band", 0, 1).len(), 4);
+}
+
+/// Unseen, the band is not got away from: it never knew of the player.
+#[test]
+fn a_band_passed_by_unseen_is_not_known() {
+    let mut w = start("world");
+    run(&mut w, "meet:band:drop");
+    rig(&mut w, "encounter/evade/player", |r| {
+        crate::combat::roll_natural(r) == crate::combat::HIGHEST
+    });
+    run(&mut w, "encounter:evade");
+    assert!(w.state.parties.is_empty());
+    run(&mut w, "meet:band:drop encounter:ambush");
+    assert_eq!(w.state.parties[0].met, None, "only lain in wait for");
 }

@@ -4,12 +4,13 @@
 # scrolls and wands lie on the altar beside it.
 name = "The Conventicle"
 danger = { from = 8 }
+doors = 1
 map = '''
-###########
+#####+#####
 #c...c...c#
 #.........#
 #..r.r.r..#
-#c.r$S$r.c#
++c.r$S$r.c+
 #..r.r.r..#
 #.........#
 #c...c...c#

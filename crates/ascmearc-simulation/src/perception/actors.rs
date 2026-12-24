@@ -75,6 +75,7 @@ pub(super) fn seen(
             id: a.id,
             kind: a.kind,
             creature: a.creature,
+            level: a.own_level,
             dialogue: content.dialogue_of(a.creature, a.rare().npc.as_deref()),
             faction: a.faction(content),
             pos: a.pos,
@@ -153,7 +154,7 @@ fn disguises(v: &Viewing, sight: &Window<Sight>) -> Vec<Disguise> {
             Some(Disguise {
                 pos: a.pos,
                 terrain: shut?,
-                level: content.creature(a.creature).level,
+                level: a.own_level,
             })
         })
         .collect()

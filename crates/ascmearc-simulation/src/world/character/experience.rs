@@ -159,8 +159,10 @@ impl World {
         let xp = def.kill_xp();
         let mut gain = rules.kill_xp(xp, level, self.player_level());
         let first = rules.first_kill_xp(xp);
-        // A family (animated blades) is learnt of once, whichever member fell.
-        let key = content.family_key(creature);
+        // A family (animated blades) is learnt of once, whichever member fell, and a templated
+        // type with its base: the kind is the same, dead or alive.
+        let kind = def.layered.as_ref().map_or(creature, |l| l.base);
+        let key = content.family_key(kind);
         let discovered = &mut self.state.progress.discovered.kills;
         if first > 0 && !discovered.contains(key) {
             discovered.insert(key.to_string());

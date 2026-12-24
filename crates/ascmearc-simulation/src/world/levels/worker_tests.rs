@@ -115,7 +115,10 @@ fn a_square_stored_or_coming_back_takes_its_base_from_the_worker() {
     assert!(leaving > 0, "nothing loaded to store");
     let took = w.worker_took();
     stand_at(&mut w, middle(back));
-    act(&mut w, "wait");
+    // The first with the move, then one an action.
+    for _ in &coming {
+        act(&mut w, "wait");
+    }
     assert_eq!(anchor(&w), back);
     assert!(stored_around(&w, back).is_empty());
     assert_eq!(w.worker_took() - took, coming.len() + leaving);

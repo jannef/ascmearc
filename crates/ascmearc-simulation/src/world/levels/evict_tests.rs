@@ -1,7 +1,7 @@
 //! Chunks evicted and loaded back (`docs/design/continuous-world.md` §3.3, §5.1, §8.4, §13
 //! O10b): on the `walk` dev scenario's run, a made chunk the anchor's move leaves outside the
-//! 5 × 5 is stored, one that comes back into it is loaded at once, and where it came back from
-//! (the cache, or its record alone) changes nothing.
+//! 5 × 5 is stored, one that comes back into it is loaded (at once in focus, one an action in the
+//! ring), and where it came back from (the cache, or its record alone) changes nothing.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::geom::Pos;
@@ -47,19 +47,30 @@ fn a_made_chunk_the_anchors_move_leaves_outside_the_5x5_is_stored() {
 }
 
 #[test]
-fn a_stored_chunk_that_comes_back_into_the_5x5_is_loaded_at_once() {
+fn a_stored_chunk_that_comes_back_is_loaded_at_once_in_focus_and_one_an_action_in_the_ring() {
     let mut w = walk(true);
     let a = anchor(&w);
-    go_and_settle(&mut w, Chunk::new(a.x + 3, a.y));
-    let stored: Vec<Chunk> = (made(&w).into_iter())
-        .filter(|(_, r)| *r == Residency::Stored)
-        .map(|(c, _)| c)
-        .collect();
-    assert!(!stored.is_empty());
-    stand_at(&mut w, middle(a));
-    w.refocus();
-    for c in stored {
-        assert_eq!(w.state.current().residency(c), Residency::Loaded, "{c:?}");
+    // One chunk back at a time, as a walk comes, then two at once, into focus.
+    for (from, to) in [(3, 2), (4, 2)] {
+        go_and_settle(&mut w, Chunk::new(a.x + from, a.y));
+        let to = Chunk::new(a.x + to, a.y);
+        let off = |c: Chunk| (c.x - to.x).abs().max((c.y - to.y).abs());
+        let stored = |w: &World, ring: bool| -> Vec<Chunk> {
+            (made(w).into_iter())
+                .filter(|&(c, r)| r == Residency::Stored && off(c) <= 2 && (off(c) == 2) == ring)
+                .map(|(c, _)| c)
+                .collect()
+        };
+        assert_eq!(stored(&w, false).is_empty(), from == 3);
+        let mut waiting = stored(&w, true);
+        assert!(waiting.len() > 1);
+        go(&mut w, to);
+        while !waiting.is_empty() {
+            waiting.remove(0);
+            assert_eq!(stored(&w, false), []);
+            assert_eq!(stored(&w, true), waiting);
+            w.refocus();
+        }
     }
 }
 
@@ -178,6 +189,8 @@ fn a_run_saved_with_chunks_stored_goes_on_as_the_run_not_saved() {
     let mut w = walk(true);
     let home = anchor(&w);
     go_and_settle(&mut w, Chunk::new(home.x + 3, home.y));
+    // On the way back, with stored squares of the ring waiting.
+    go(&mut w, Chunk::new(home.x + 1, home.y));
     // A turn, so what the player sees there is remembered, as a load remembers it.
     run(&mut w, "wait");
     assert!(made(&w).iter().any(|(_, r)| *r == Residency::Stored));

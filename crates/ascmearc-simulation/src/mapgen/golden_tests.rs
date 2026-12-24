@@ -101,11 +101,7 @@ fn a_floor_s_terrain_is_unchanged() {
 fn a_voronoi_floor_s_terrain_is_unchanged() {
     check(
         "the voronoi floor",
-        [
-            1560470407954904095,
-            6329705704367486338,
-            3523450760481419252,
-        ],
+        [1560470407954904095, 6329705704367486338, 675074325497703888],
         |seed| {
             let at = ("showcase", seed);
             terrain(&CONTENT, at, "pushed_rooms:3", None, Shape::default())
@@ -119,7 +115,7 @@ fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
         [
-            16588564434319230214,
+            10439994342948201337,
             7224086488476616544,
             14860616688074696302,
         ],

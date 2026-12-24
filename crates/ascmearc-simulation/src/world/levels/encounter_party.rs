@@ -8,6 +8,9 @@
 //!   drawn: its members are brought from where they are, underground too. An ally of the player is
 //!   no longer one of them.
 //!
+//! A band met face to face on the map and got away from ([`World::leave_band`]) is known from
+//! then on, though none of those who have not been placed yet is made: their types are kept.
+//!
 //! Nothing happens to a band while it is away: what the days brought (`[band]` in
 //! `data/encounters.toml`) is worked out as it comes.
 //!
@@ -19,7 +22,7 @@
 //! - **Its wounds** are healed after a day.
 //! - **Wiped out**, nobody comes for `rest_days` ([`World::party_dies`]); then a new band does.
 
-use super::encounter::Party;
+use super::encounter::{Outcome, Party, Pending};
 use crate::content::{CreatureId, CreatureSpawn, EncounterEntry, SURFACE, local_area_id};
 use crate::gear;
 use crate::geom::{Dir, Pos};
@@ -70,17 +73,20 @@ impl World {
         let Some(band) = self.state.parties.iter().find(|p| p.entry == entry.id) else {
             return Some((known, self.roll_members(entry)?));
         };
-        if known.is_empty() {
+        if known.is_empty() && band.unmade.is_empty() {
             return None;
         }
         let away = band
             .met
             .map_or(0, |met| self.state.time.since(met).as_seconds() / DAY);
+        let mut new = band.unmade.clone();
         let alive: Vec<CreatureId> = (known.iter())
             .map(|id| self.state.actors[id].true_type())
+            .chain(new.iter().copied())
             .collect();
         let days = self.content.meetings()?.band.recruit_days;
-        Some((known, recruits(entry, &alive, away / days)))
+        new.extend(recruits(entry, &alive, away / days));
+        Some((known, new))
     }
 
     /// The living members of earlier parties of `entry`: a band's wherever they are, another's met
@@ -95,6 +101,36 @@ impl World {
             .collect()
     }
 
+    /// The place among the parties of the one `entry` meets again with `known` of it: a band's
+    /// is its entry's, whoever of it is made.
+    pub(super) fn party_at(&self, entry: &EncounterEntry, known: &[ActorId]) -> Option<usize> {
+        (self.state.parties.iter()).position(|p| match entry.grows {
+            true => p.entry == entry.id,
+            false => known.iter().any(|id| p.members.contains(id)),
+        })
+    }
+
+    /// `pending`, of `entry`, was got away from. A band that both sides saw is known from now, and
+    /// comes as many as it was.
+    pub(super) fn leave_band(&mut self, entry: &EncounterEntry, pending: &Pending) {
+        if !entry.grows || pending.outcome != Outcome::Met {
+            return;
+        }
+        let i = self.party_at(entry, &[]).unwrap_or_else(|| {
+            self.state.parties.push(Party {
+                entry: entry.id.clone(),
+                area: local_area_id(pending.cell),
+                members: Vec::new(),
+                unmade: Vec::new(),
+                met: None,
+            });
+            self.state.parties.len() - 1
+        });
+        let party = &mut self.state.parties[i];
+        party.unmade.clone_from(&pending.members);
+        party.met = Some(self.state.time);
+    }
+
     /// Forgets the parties with nobody left, a band once its road has rested.
     fn forget_parties(&mut self) {
         let content = self.content.clone();
@@ -106,7 +142,8 @@ impl World {
             let days = content.meetings().map_or(0, |m| m.band.rest_days);
             grows && (p.met).is_some_and(|met| now < met + Duration::seconds(days * DAY))
         };
-        (state.parties).retain(|p| p.left(actors).next().is_some() || rest(p));
+        (state.parties)
+            .retain(|p| p.left(actors).next().is_some() || !p.unmade.is_empty() || rest(p));
     }
 
     /// The player meets actor `id`, and its party with it, if it came with one.
@@ -176,8 +213,7 @@ impl World {
             .chain(new.iter().copied())
             .collect();
         let lead = self.lead_of(entry, new, cell);
-        let of = |p: &Party| known.iter().any(|id| p.members.contains(id));
-        let party = self.state.parties.iter().position(of);
+        let party = self.party_at(entry, known);
         let met = party.and_then(|i| self.state.parties[i].met);
         let now = self.state.time;
         let healed = entry.grows && met.is_some_and(|met| now.since(met).as_seconds() >= DAY);
@@ -211,14 +247,17 @@ impl World {
         if let Some(party) = party.map(|i| &mut self.state.parties[i]) {
             party.area = area;
             party.members.extend(joined);
-            // The days that brought them are spent.
-            let spent = joined.len() as u64 * rules.band.recruit_days.get() * DAY;
+            // Those not made before come first; the days that brought the rest are spent.
+            let waited = joined.len().min(party.unmade.len());
+            party.unmade.drain(..waited);
+            let spent = (joined.len() - waited) as u64 * rules.band.recruit_days.get() * DAY;
             party.met = party.met.map(|met| met + Duration::seconds(spent));
         } else if !members.is_empty() {
             self.state.parties.push(Party {
                 entry: entry.id.clone(),
                 area,
                 members: members.clone(),
+                unmade: Vec::new(),
                 met: None,
             });
         }

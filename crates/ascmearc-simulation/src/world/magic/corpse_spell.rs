@@ -11,7 +11,8 @@
 //!   corpse rises as every corpse does ([`Content::raised`], which refuses what cannot) on its cell
 //!   or the nearest free one, at `hit_points` percent of its maximum rounded up, with no pack and no
 //!   `npc`. A second death leaves nothing (`fight.rs::creature_dies`). The cap of `[allies] most`
-//!   refuses too, unless one of this spell's own would give way.
+//!   refuses too, unless one of this spell's own would give way. A rotten corpse with no bones is
+//!   refused only after the cast is paid for: no free refusal tells a corpse's age.
 //! - **Serving**: as a summon's (`summon_spell.rs`), through [`World::make_ally`] with
 //!   [`AllySource::Summoned`]: `most`, the oldest giving way, and the clock of its minutes.
 //! - **Berserk**: one `below(100)` against `berserk` on the gameplay stream, after every refusal.
@@ -139,8 +140,11 @@ impl World {
             return false;
         };
         let corpse = &self.state.current().objects_at(at)[index];
-        let creature = match content.raised(corpse, self.state.time) {
-            Ok(creature) => creature,
+        // How old a corpse is cannot be told by looking: what only its rot refuses is learnt by
+        // paying, after every refusal that is free.
+        let rises = match content.raised(corpse, self.state.time) {
+            Ok(creature) => Some(creature),
+            Err(why) if why == msg::magic::IT_HAS_NO_BONES => None,
             Err(why) => {
                 self.say(why);
                 return false;
@@ -168,8 +172,12 @@ impl World {
         if !self.pay_cast(cast) {
             return true;
         }
-        self.use_corpse(cast.def, at);
         self.sound_at(cast.def.look.noise, self.player_pos());
+        let Some(creature) = rises else {
+            self.say(msg::magic::IT_HAS_NO_BONES);
+            return true;
+        };
+        self.use_corpse(cast.def, at);
         let minutes = cast.degrees.unwrap_or(rise.minutes).max(1);
         let ends = self.state.time + Duration::minutes(u64::from(minutes));
         let risen = match self.draw_berserk(rise) {

@@ -1209,7 +1209,7 @@ fn altars_the_howls_due() {
     let share = (howl.expect("a table").offerings)
         .for_living(&content, kobold)
         .expect("the Howl takes it");
-    let alive = sacrifice.living_worth(&content, kobold);
+    let alive = sacrifice.living_worth(content.creature(kobold).level);
     let worth = alive * u64::from(share);
     let piety = sacrifice.piety(worth, rules.most);
     says(

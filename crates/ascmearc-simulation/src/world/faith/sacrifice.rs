@@ -130,8 +130,8 @@ impl World {
             Some((id, creature, judge_living(&content, faith, creature)?))
         });
         match victim {
-            Some((_, creature, Verdict::Wanted(percent))) => {
-                worth += rules.living_worth(&content, creature) * u64::from(percent);
+            Some((id, _, Verdict::Wanted(percent))) => {
+                worth += rules.living_worth(self.level_of(id)) * u64::from(percent);
             }
             Some((_, _, Verdict::Offends(offence))) => gravest = gravest.max(Some(offence)),
             None => {}

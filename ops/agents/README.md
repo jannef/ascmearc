@@ -57,10 +57,10 @@ the owner.
 
 ## Where local jobs build
 
-A job sends its heavy builds, tests, smoke tests, and GPU measurements to the Linux build box
-`caccy` when it is up, and runs them on the Mac when it isn't (`rules.md` "The Linux build box").
-Balance the two rather than sending everything to one: check `uptime` on both before a brief and
-move agents when one side saturates.
+A job sends its builds, tests, smoke tests, and GPU measurements to the Linux build box `caccy`
+when it is up, and runs them on the Mac when it isn't (`rules.md` "The Linux build box"). The Mac
+gets too hot (the owner, 2026-12-24): use it beside the box only when all four slots there are held
+or its load is over about 24.
 
 ## Watching running agents (the integrator)
 

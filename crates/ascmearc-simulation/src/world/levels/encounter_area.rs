@@ -228,7 +228,8 @@ impl World {
         });
         let comers = (&known[..], &pending.members[..]);
         let members = self.bring_party(entry, pending.cell, comers, places);
-        if let Some(&first) = members.first() {
+        // Lain in wait for, they know of nobody: met once one does (`notice.rs`).
+        if let Some(&first) = members.first().filter(|_| how != How::Ambush) {
             self.party_met(first);
         }
         let debt = price(1000, BASE_TURN);

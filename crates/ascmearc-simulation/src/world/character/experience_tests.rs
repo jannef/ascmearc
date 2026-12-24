@@ -271,6 +271,20 @@ fn a_first_kill_pays_its_full_xp_whatever_the_levels() {
     assert_eq!(kills, ["xp_pup"]);
 }
 
+/// A templated type is its base's kind: its first kill teaches nothing the base's has.
+#[test]
+fn a_kinds_dead_are_learnt_of_with_the_kind() {
+    let mut w = world_on("#####\n#@..#\n#####\n");
+    let content = w.content().clone();
+    for id in ["wolf", "wolf+zombie", "wolf+skeleton"] {
+        w.earn_kill(content.creature_id(id).expect(id));
+    }
+    let kills: Vec<&str> = (w.state.progress.discovered.kills.iter())
+        .map(String::as_str)
+        .collect();
+    assert_eq!(kills, ["wolf"]);
+}
+
 #[test]
 fn several_levels_come_at_once_and_hit_points_grow_up_to_the_cap() {
     let mut w = world_on("#####\n#@..#\n#####\n");

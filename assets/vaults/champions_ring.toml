@@ -5,13 +5,14 @@
 # than the same in eight.
 name = "The Champion's Ring"
 danger = { from = 3 }
+doors = 1
 map = '''
 ###########
 #B...O...B#
 #..O...O..#
-#....$....#
++....$....+
 #O...T...O#
-#....$....#
++....$....+
 #..O...O..#
 #B..O.O..B#
 #####+#####
