@@ -30,7 +30,7 @@
 
 use crate::chunk::Chunk;
 use crate::content::danger::{self, Spawning};
-use crate::content::{Content, CreatureSpawn, SURFACE, Stance};
+use crate::content::{Content, CreatureSpawn, Stance};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -280,10 +280,9 @@ impl World {
         let seen = self.computed_perception();
         let level = self.state.current();
         let (content, player) = (&self.content, self.state.player().pos);
-        let roof = level.id() == SURFACE && content.branch_level(place).is_some();
         let free = |p: Pos| {
             level.is_walkable(content, p)
-                && (!roof || level.roofed_at(content, p))
+                && level.comes_to(content, (level.id(), place), p)
                 && self.state.actor_at(level.id(), p).is_none()
                 && level.stairs_at(p).is_none()
                 && !level.is_door(content, p)

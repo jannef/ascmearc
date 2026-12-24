@@ -95,6 +95,13 @@ fn what_comes_to_the_castle_comes_under_its_roof() {
         .count();
     let spawner = w.state.here().spawner.as_ref().expect("a danger");
     assert_eq!(usize::try_from(spawner.walkable), Ok(under));
+    // Nor does open ground laid outside the walls count, as the lake's ice in winter.
+    let level = w.state.current();
+    let shut = |p: &Pos| !CONTENT.terrain(level.terrain[*p]).walkable;
+    let outside = here.cells().find(shut).expect("a tree or water outside");
+    w.set_terrain(outside, CONTENT.terrain_id("grass").expect("grass"));
+    let spawner = w.state.here().spawner.as_ref().expect("a danger");
+    assert_eq!(usize::try_from(spawner.walkable), Ok(under));
     let came: Vec<ActorId> = (0..20).filter_map(|_| w.attempt(true)).collect();
     assert!(came.len() > 10, "{}", came.len());
     for id in came {

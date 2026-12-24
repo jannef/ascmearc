@@ -933,7 +933,8 @@ fn terrain_counting(
             );
             if gated {
                 let side = castle::site::gate_side(content, def);
-                castle::gate::open(&mut template, (content, pal), side);
+                castle::gate::open(&mut template, (content, pal), side)
+                    .map_err(GenError::Content)?;
             }
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);

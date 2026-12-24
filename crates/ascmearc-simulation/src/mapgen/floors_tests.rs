@@ -137,9 +137,16 @@ fn every_floor_is_made_by_its_own_generator() {
 }
 
 /// With every blocking thing its contents stood on it (`place.rs`), it is still as valid as its
-/// terrain was: every stair, key, and creature reached.
+/// terrain was: every stair, key, and creature reached; a castle's gate floor from where the stair
+/// its gate is cut from stood.
 fn valid(f: &Made) -> Result<(), String> {
-    connect::validate(&f.level, &CONTENT).map_err(|e| format!("{e:?}"))
+    let mut level = f.level.clone();
+    if f.def.climbs && f.depth == 1 {
+        let up = level.stairs[0].clone();
+        let pos = level.player_start.ok_or("no way in")?;
+        level.stairs.push(StairsLink { pos, ..up });
+    }
+    connect::validate(&level, &CONTENT).map_err(|e| format!("{e:?}"))
 }
 
 #[test]

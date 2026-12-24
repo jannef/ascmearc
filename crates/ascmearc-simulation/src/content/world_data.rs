@@ -385,8 +385,13 @@ impl Content {
         for def in self.dungeons.iter().filter(|d| d.climbs) {
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
             let place = world.and_then(|w| w.place(&def.level_id(1)));
-            if place.is_none_or(|p| p.z != 0) {
+            let Some(place) = place.filter(|p| p.z == 0) else {
                 let m = "`climbs` needs a place on the land of its campaign's `data/world.toml`";
+                return Err(self.dungeons.err(&def.id, m));
+            };
+            let most = CHUNK - 2 * MARGIN;
+            if place.cells.w > most || place.cells.h > most {
+                let m = format!("`climbs`: a floor on the land is at most {most} × {most}");
                 return Err(self.dungeons.err(&def.id, m));
             }
         }

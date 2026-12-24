@@ -10,7 +10,7 @@ use crate::chunk::Chunk;
 use crate::color::Rgb;
 use crate::content::{
     Altar, CharColors, Content, Flow, Here, HiddenLocation, LevelTemplate, LightId, Place,
-    RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
+    RoomEffectId, SURFACE, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
@@ -334,6 +334,13 @@ impl LevelState {
     pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
         (self.terrain.get(p))
             .is_some_and(|&t| crate::ground::roofed(content, t, || self.ground_at(content, p)))
+    }
+
+    /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to
+    /// that place comes to, and its cap is counted by (`world/creatures/spawn.rs`): on a branch's
+    /// floor that stands on the land, a castle's gate, one under its roof; any other anywhere.
+    pub(crate) fn comes_to(&self, content: &Content, (on, place): (&str, &str), p: Pos) -> bool {
+        on != SURFACE || content.branch_level(place).is_none() || self.roofed_at(content, p)
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a

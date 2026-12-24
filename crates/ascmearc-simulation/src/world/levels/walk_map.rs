@@ -188,18 +188,18 @@ impl World {
     pub(super) fn walk_landing(&self, c: Chunk, side: Option<Dir>) -> Pos {
         let o = c.origin();
         let middle = Pos::new(CHUNK / 2, CHUNK / 2);
-        // Its middle is within a castle's walls, its west side as good a land as any.
-        let castle = matches!(
-            self.content.placed_at(&self.state.campaign, c),
-            Some(Placed::Floor(_))
-        );
-        let side = side.or(castle.then_some(Dir::W));
-        let cells = (self.state.levels.get(SURFACE)).and_then(|l| l.terrain.chunk(c));
-        let Some(cells) = cells else {
-            return Pos::new(o.x + middle.x, o.y + middle.y);
+        let cell = |p: Pos| Pos::new(o.x + p.x, o.y + p.y);
+        let level = self.state.levels.get(SURFACE);
+        let Some((level, cells)) = level.and_then(|l| Some((l, l.terrain.chunk(c)?))) else {
+            return cell(middle);
         };
+        let holds = self.content.placed_at(&self.state.campaign, c);
+        let castle = matches!(holds, Some(Placed::Floor(_)));
         let grid = Grid::from_vec(CHUNK, CHUNK, cells.to_vec());
-        let walkable = |p: &Pos| self.content.terrain(grid[*p]).walkable;
+        let walkable = |p: &Pos| {
+            self.content.terrain(grid[*p]).walkable
+                && !(castle && level.roofed_at(&self.content, cell(*p)))
+        };
         let nearest = || {
             (grid.iter().map(|(p, _)| p))
                 .filter(walkable)
@@ -208,7 +208,7 @@ impl World {
         let p = (side.and_then(|s| arrival(&grid, &self.content, s)))
             .or_else(nearest)
             .unwrap_or(middle);
-        Pos::new(o.x + p.x, o.y + p.y)
+        cell(p)
     }
 
     /// Holds the land around cell `at` while the player stands above it, on a storey (module docs):

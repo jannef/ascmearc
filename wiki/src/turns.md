@@ -85,10 +85,9 @@ Press `.` and then `>` to run to the nearest stairs down you know of on the leve
 [stairs](terrain.md#stairs) you have found count, and the way is found over the cells you have seen,
 so a run never takes a path you could not know.
 
-Where you know two ways up,
-stairs up to the next floor, and the way out of the dungeon. The run up makes for the stairs to
-the next floor, even when the way out is nearer. It takes you to the way out only when you know
-no way to the other stairs.
+Where you know two ways up, one to the next floor and one out of the dungeon, the run up makes for
+the stairs to the next floor, even when the way out is nearer. It takes you to the way out only when
+you know no way to the other stairs.
 
 You stop on the stairs and do not take them: press `>` or `<` again to go. The way there is found
 as the way to [any other place](#going-to-a-place) is.

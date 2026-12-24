@@ -8,7 +8,7 @@
 use super::level::LevelState;
 use super::record::ChunkRecord;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{Content, SURFACE, StairsLink};
+use crate::content::{Content, StairsLink};
 use crate::geom::Pos;
 use crate::world::Spawner;
 use ascmearc_floors::Rect;
@@ -70,10 +70,9 @@ impl LevelState {
                     let place = record.spawner.as_deref_mut();
                     spawner.rng = place.map_or(spawner.rng.clone(), |s| s.rng.fork().items());
                 }
-                // A branch's floor on the land counts what is under its roof (`spawn.rs`).
-                let roof = self.id() == SURFACE && content.branch_level(&own.id).is_some();
+                let place = (self.id().as_str(), own.id.as_str());
                 let within = k.cells().cells().zip(&cells);
-                let within = within.filter(|(p, _)| !roof || part.roofed_at(content, *p));
+                let within = within.filter(|(p, _)| part.comes_to(content, place, *p));
                 spawner.walkable = Spawner::count(content, within.map(|(_, t)| t));
             }
             self.load_chunk(at, own, cells);

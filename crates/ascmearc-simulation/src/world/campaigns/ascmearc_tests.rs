@@ -259,6 +259,9 @@ fn the_dukes_castle_is_open_from_the_start_into_its_first_floor() {
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(w.state.here().id, "heretogaburg:1");
+    // Outside its walls, though no step on the map says from which side.
+    let level = w.state.current();
+    assert!(!level.roofed_at(&w.content, w.player_pos()));
 }
 
 #[test]

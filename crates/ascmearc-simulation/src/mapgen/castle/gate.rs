@@ -37,9 +37,10 @@ pub(in crate::mapgen) fn open(
     level: &mut LevelTemplate,
     (content, pal): (&Content, Palette),
     side: Option<Dir>,
-) -> Option<()> {
-    let road = content.terrain_id("dirt_road")?;
-    let from = level.player_start?;
+) -> Result<(), String> {
+    let road =
+        (content.terrain_id("dirt_road")).ok_or("a castle's gate needs terrain `dirt_road`")?;
+    let from = level.player_start.ok_or("a castle's gate needs a way in")?;
     level.stairs.retain(|s| s.pos != from);
     level.terrain.set(from, pal.floor);
     let last = level.terrain.width() - 1;
@@ -78,5 +79,5 @@ pub(in crate::mapgen) fn open(
     for p in faces {
         level.terrain.set(p, pal.wall);
     }
-    Some(())
+    Ok(())
 }
