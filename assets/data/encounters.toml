@@ -4,21 +4,22 @@
 # who is met is each campaign's (`campaigns/<id>/data/encounters/*.toml`), and a campaign without
 # tables meets nobody.
 #
-# After every overworld step onto a cell with a local area that is no location (a terrain with
-# `stairs`: a steading's square rolls nothing, as a town's), the chance of an encounter is the
-# destination's rate per hour x the step's time x the phase of the day's percent (x each matching
-# table's `rate_percent`). Then two lookout checks, 2d12 + modifier against a difficulty: the
-# player's (Willpower modifier + Spot's and Survival's `lookout` + Alert's notice) against
-# `difficulty` + the party's stalk (its lead's Stealth) + the land's cover + the dark + the rain;
-# the party's (its lead's Willpower modifier + its `lookout`, Spot's) against `difficulty` + the
-# player's stalk (Stealth) + the cover + the dark (only for a lead without darkvision) + the rain
-# - `light` (a light the player carries lit at night or twilight); an invisible player sheds no
-# light, and a lead with eyes then keeps watch by ear alone (Willpower + Listen against
-# `difficulty` + stalk + rain). The player made it and the
-# party failed: the drop (lie in wait, slip past, or fight); both made it: met (slip away or
-# fight); the party made it alone: ambushed; neither: they pass each other by and nothing happens.
+# As each turn on the overworld ends (a step, a rest, a forage, work), on a cell with a local area
+# that is no location (a terrain with `stairs`: a steading's square rolls nothing, as a town's),
+# the chance of an encounter is the land's rate per hour x the time the turn took x the phase of
+# the day's percent (x each matching table's `rate_percent`; x `[rest] rate_percent` for a rest).
+# Then two lookout checks, 2d12 + modifier against a difficulty: the player's (Willpower modifier +
+# Spot's and Survival's `lookout` + Alert's notice) against `difficulty` + the party's stalk (its
+# lead's Stealth) + the land's cover + the dark + the rain; the party's (its lead's Willpower
+# modifier + its `lookout`, Spot's) against `difficulty` + the player's stalk (Stealth) + the cover
+# + the dark (only for a lead without darkvision) + the rain - `light` (a light the player carries
+# lit at night or twilight); an invisible player sheds no light, and a lead with eyes then keeps
+# watch by ear alone (Willpower + Listen against `difficulty` + stalk + rain). The player made it
+# and the party failed: the drop (lie in wait, slip past, or fight); both made it: met (slip away
+# or fight); the party made it alone: ambushed; neither: they pass each other by and nothing
+# happens.
 
-# Chances in basis points (1/100 of a percent) per hour of travel on that landscape, by day.
+# Chances in basis points (1/100 of a percent) per hour on that landscape, by day.
 [rate]
 road = 100
 plains = 300
@@ -59,7 +60,7 @@ close = 3          # a failed evade: between the player and the edge
 # normal) + `aware` once they have seen the player.
 [evade]
 difficulty = 13
-detour_percent = 50   # of the step's time, again, whatever comes of it
+detour_percent = 50   # of a step's time there, whatever comes of it
 aware = 2
 pursuit_per = 100
 
@@ -69,11 +70,10 @@ wait_seconds = 600    # lying in cover until they come
 # them is a sneak attack. Enough for a member `positions.ambushed` cells off to close and strike.
 owed_turns = 2
 
-# Camping and foraging: resting on the overworld rolls this percent of the landscape's rate (by the
-# phase and the tables, as a step's) for every hour of rest, and a forage there rolls the whole rate
-# for its time. A resting player keeps no watch but their ears: their lookout is Willpower modifier
-# + Listen's hearing (and Keen ears) + Alert's notice against `difficulty` + the party's stalk + the
-# rain (neither cover nor the dark hides a sound), and the party always finds them: made, met (woken
-# in time); failed, ambushed in their sleep. A forager keeps a traveller's lookouts.
+# Camping: resting on the overworld rolls this percent of the landscape's rate. A resting player
+# keeps no watch but their ears: their lookout is Willpower modifier + Listen's hearing (and Keen
+# ears) + Alert's notice against `difficulty` + the party's stalk + the rain (neither cover nor the
+# dark hides a sound), and the party always finds them: made, met (woken in time); failed, ambushed
+# in their sleep.
 [rest]
 rate_percent = 25
