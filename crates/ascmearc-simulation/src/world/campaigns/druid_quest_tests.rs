@@ -1,4 +1,4 @@
-//! A Beast-friend's quests: Leofric sends one after the barrow's skeletal rats instead of
+//! A Beast-friend's quests: Leofric sends one after the barrow's rat skeletons instead of
 //! the living ones (the fallback variant), the talent read as the quest is given; and no rolled
 //! kill quest of any campaign draws a creature type the talent calms, or a tag one carries.
 

@@ -48,7 +48,6 @@
 #   speed_most       its speed is at most this
 #   weight_percent   its weight, in percent of the base's (default 100)
 #   scores           the stats it has whatever the base's
-#   immune           damage kinds and statuses added to the base's
 #   traits, sheds    the traits it gains, and those of the base it loses
 #   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`), its
 #                    damage its level's

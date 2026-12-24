@@ -688,8 +688,8 @@ pub(super) fn creature_defences(content: &Content) -> String {
             _ => "-".into(),
         };
         // Immunities first: no resistance, nothing of the kind hurts it.
-        let immune = (c.immune_kinds.iter())
-            .map(|&kind| format!("immune to {}", damage_link(content, kind)));
+        let immune = (content.born_immune(c).into_iter())
+            .map(|kind| format!("immune to {}", damage_link(content, kind)));
         let mut resists: Vec<String> = immune
             .chain(content.born_resist(c).into_iter().map(|(kind, percent)| {
                 let name = damage_link(content, kind);
@@ -1540,9 +1540,10 @@ pub(super) fn creature_size(content: &Content) -> String {
     );
     for (_, c) in listed(content) {
         let size = content.size(c.size);
+        let stats = content.born_stats(c);
         let limit = burden::limit(
-            c.stats.score(Stat::Strength),
-            c.stats.score(Stat::Toughness),
+            stats.score(Stat::Strength),
+            stats.score(Stat::Toughness),
             size.carry,
         );
         let tameable = match c.nose {

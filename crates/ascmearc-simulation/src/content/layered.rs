@@ -15,7 +15,7 @@
 //! brings one that no place names.
 
 use super::animated::Numbers;
-use super::creature::{CreatureSpec, NaturalAttackSpec, NaturalAttacks};
+use super::creature::{Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
@@ -29,7 +29,7 @@ use crate::damage::Kinds;
 use crate::stats::{Stat, Stats};
 use crate::talent::TalentMods;
 use serde::Deserialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The number of the first templated creature type.
 pub(super) const FIRST: u16 = 0x8000;
@@ -61,8 +61,8 @@ pub struct Layered {
 }
 
 /// What a template makes of a creature's entry (`[template.creature]`,
-/// `data/templates/README.toml`): what its kind is. What it does to its bearer (scores, eyes,
-/// resistances) are its talent effects, held by each creature of the type as by a player.
+/// `data/templates/README.toml`): what its kind is. What it does to its bearer (scores, eyes, what
+/// it resists) are its talent effects, held by each creature of the type as by a player.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Changes {
@@ -82,8 +82,6 @@ pub struct Changes {
     pub sight: Option<i32>,
     #[serde(default)]
     pub scores: BTreeMap<Stat, u8>,
-    #[serde(default)]
-    pub immune: Vec<String>,
     pub blood: Option<String>,
     pub bare_attack: Option<BareAttack>,
     #[serde(default)]
@@ -126,11 +124,6 @@ impl Changes {
         spec.alignment = self.alignment.unwrap_or(spec.alignment);
         spec.sight = self.sight.unwrap_or(spec.sight);
         spec.stats.extend(&self.scores);
-        for id in &self.immune {
-            if !spec.immune.contains(id) {
-                spec.immune.push(id.clone());
-            }
-        }
         spec.blood = self.blood.clone().or(spec.blood.take());
         if let (None, Some(bare)) = (&spec.attack, &self.bare_attack) {
             spec.attack = Some(NaturalAttacks(vec![bare.at(spec.level)?]));
@@ -188,27 +181,46 @@ impl BareAttack {
 impl CreatureSpec {
     /// Takes away all a mindless body cannot do: skills, spells, arms and how to use them, every
     /// trick and habit of a mind. What the body itself does (its natural attacks, its hide) stays.
+    /// It names every field, so that a new one does not compile until it is put with the body's or
+    /// the mind's (or taken by [`Changes::lay`] from what does not breathe or live).
     fn forget(&mut self) {
-        self.combat = match self.combat {
-            Combat::Ranged | Combat::Caster => Combat::Melee,
-            other => other,
-        };
-        if self.torch.take().is_some() {
-            self.light = None;
+        #[rustfmt::skip] // One name a line would be eighty lines.
+        let Self {
+            // The body's.
+            id: _, name: _, plural: _, glyph: _, fg: _, glow: _, shine: _, facets: _, blood: _,
+            size: _, weight: _, speed: _, footsteps: _, sight: _, vision: _, ears: _, natural: _,
+            wall_defence: _, unburdened: _, faction: _, factions: _, traits: _, lacks: _,
+            alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
+            xp_percent: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
+            attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
+            corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
+            training: _, animated: _, mimic: _,
+            // The mind's.
+            combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
+            leavings, area_cooldown, racial_weapon, race, throw, summon, steals, blinks, fades,
+            spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
+        } = self;
+        if matches!(combat, Combat::Ranged | Combat::Caster) {
+            *combat = Combat::Melee;
         }
-        (self.range, self.mana, self.loot, self.sneak) = (None, 0, 0, 0);
-        self.skills.clear();
-        self.spells.clear();
-        self.powers.clear();
-        self.weapon_skills.0.clear();
-        self.gear.clear();
-        self.leavings.clear();
-        (self.area_cooldown, self.racial_weapon, self.race) = (None, None, None);
-        (self.throw, self.summon, self.steals) = (None, None, None);
-        (self.blinks, self.fades, self.spins) = (None, None, None);
-        (self.gaze, self.aura, self.cry) = (None, None, None);
-        (self.performs, self.nose) = (None, None);
-        (self.first_sight, self.depart, self.dies) = (None, None, None);
+        if torch.take().is_some() {
+            *light = None;
+        }
+        (*range, *mana, *loot, *sneak) = (None, 0, 0, 0);
+        skills.clear();
+        spells.clear();
+        powers.clear();
+        weapon_skills.0.clear();
+        gear.clear();
+        leavings.clear();
+        (*area_cooldown, *racial_weapon, *race) = (None, None, None);
+        (*throw, *summon, *steals) = (None, None, None);
+        (*blinks, *fades, *spins) = (None, None, None);
+        (*gaze, *aura, *cry) = (None, None, None);
+        (*performs, *nose) = (None, None);
+        (*first_sight, *depart, *dies) = (None, None, None);
+        // It keeps no post.
+        *budge = Budge::default();
     }
 }
 
@@ -350,9 +362,25 @@ impl Content {
         def.resist.iter().copied().chain(given).collect()
     }
 
+    /// The damage kinds that never hurt a creature of type `def` as it is made.
+    pub fn born_immune(&self, def: &CreatureDef) -> Vec<DamageTypeId> {
+        let given = self.given(def).vigour.immune_kinds;
+        def.immune_kinds.iter().copied().chain(given).collect()
+    }
+
     /// The eyes a creature of type `def` is made with.
     pub fn born_vision(&self, def: &CreatureDef) -> &VisionProfile {
         &self.vision_profiles()[self.given(def).senses.vision.unwrap_or(def.vision)]
+    }
+
+    /// The templated types that live in a branch of campaign `campaign`'s runs, in id order.
+    pub(super) fn layered_in(&self, campaign: Option<&str>) -> BTreeSet<CreatureId> {
+        (self.branches_of(campaign))
+            .filter_map(|b| self.dungeon(b))
+            .flat_map(|d| d.plans().filter_map(|p| p.spawning.as_ref()))
+            .flat_map(|s| s.population.iter().copied())
+            .filter(|&c| self.creature(c).layered.is_some())
+            .collect()
     }
 
     /// Every creature type, the templated too, for a step of the load that resolves them.

@@ -82,9 +82,6 @@ fn makes(changes: &Changes) -> String {
     if changes.weight_percent != 100 {
         out.push(format!("{}% of the weight", changes.weight_percent));
     }
-    if !changes.immune.is_empty() {
-        out.push(format!("immune to {}", changes.immune.join(", ")));
-    }
     if let Some(bare) = &changes.bare_attack {
         out.push(format!("a {} where it has no attack of its own", bare.name));
     }
