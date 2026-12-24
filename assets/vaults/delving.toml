@@ -11,7 +11,7 @@ map = '''
 #.EEEE.EEEE.#
 #.E$.k.k.$E.#
 #.EEEEEEEEE.#
-#.....P.....#
+#...,.P.....#
 ######+######
 '''
 
@@ -20,6 +20,7 @@ columns = { from = 4, to = 5, most = 2 }
 
 [legend]
 "E" = "packed_earth"
+"," = "rubble"
 # Four diggers on six cells, so where they work moves.
 "k" = { terrain = "floor", monsters = { pool = ["kobold", "duergar"], count = 4 } }
 "$" = { terrain = "floor", loot = { pool = ["gems", "money"] } }
