@@ -263,7 +263,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
             out.glyph.w = bitcast<u32>(bitcast<f32>(glyph.glyph.w) + sway);
         }
     }
-    var light = CellLight(vec3(0.0), 1.0, 1.0, false);
+    var light = CellLight(vec3(0.0), 1.0, 1.0, false, 1.0);
     if (flags & IN_LIGHT) != 0u {
         light = glyph_light(glyph);
     }

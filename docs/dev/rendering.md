@@ -115,6 +115,11 @@ which is the path reduced effects take, to the byte.
   the whole cells, and nothing of it shows. Creatures, items, and other free glyphs take the
   lamps' light as the game has it, so no letter flickers in thin shadows. Measured on an
   integrated GPU at 1440p, it costs 0.05 to 0.2 ms a frame, most among many lamps and things.
+- **Sight ends softly**: ground in sight beside open ground remembered fades into the remembered
+  look over the last cell or so (`console.wgsl`'s `whole`), so lamplight shows no staircase of
+  cells. Only ground in sight darkens; what stands there keeps its light, as do the ground's
+  glyphs but in snow, so what is in sight is still told from what is remembered. Walls and cells
+  never seen keep the cell's edge.
 - **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
   has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls

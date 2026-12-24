@@ -6,8 +6,8 @@
 //   a pure function of its key, its stability, and the frame's visual time, with what scales
 //   all of its light alike (its fade, the spells' darkening, slow eyes);
 // - `compose`, into the map's light texture (one texel a cell: red, green, and blue light, and
-//   in alpha its colour saturation and the intensity gain the shading applies, `pack_look`), which
-//   every shader that lights by the map reads (`lighting.wgsl`).
+//   in alpha its colour saturation, how deep in sight it is, and the intensity gain the shading
+//   applies, `pack_light`), which every shader that lights by the map reads (`lighting.wgsl`).
 //
 // A cell's light is its base light (ambient, what is not a light of the table) and the
 // sky's (the sun's under the cloud shadows and the terrain's shadows), with the table's
@@ -309,7 +309,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     // shows through a door; with none it is dark, in its own saturation (the terminal's
     // `solid_light` on the CPU: change both together, `wall_light.txt` holds them to it).
     let toward = vec2<i32>(sign(compose_params.viewer - vec2<f32>(t)));
-    var brightest = vec4(0.0, 0.0, 0.0, pack_look(light_saturation(t), 1.0));
+    var brightest = vec4(0.0, 0.0, 0.0, pack_light(light_saturation(t), 1.0, 1.0));
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
         let q = t + d;
@@ -320,7 +320,21 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             }
         }
     }
-    return brightest;
+    let look = unpack_light(brightest.a);
+    return vec4(brightest.rgb, pack_light(look.x, depth_at(t), look.z));
+}
+
+// How far the middle of light grid cell `t` is from the nearest cell remembered beside it, over
+// `RIM`: 1 with none, and on a wall, which does not fade.
+fn depth_at(t: vec2<i32>) -> f32 {
+    var nearest = RIM;
+    for (var k = 0; k < 9 && (light_flags(t) & OPAQUE) == 0u; k++) {
+        let d = vec2(k % 3 - 1, k / 3 - 1);
+        if is_past(t + d) {
+            nearest = min(nearest, 0.5 * length(vec2<f32>(d)));
+        }
+    }
+    return nearest / RIM;
 }
 
 // The way the wall at solid cell `t` faces open cell `t + d`. A cell across a corner lies before the
@@ -371,7 +385,7 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
     }
     weight += vec2(steady.r + steady.g + steady.b);
     let gain = select(1.0, weight.x / weight.y, weight.y > 0.0);
-    return vec4(steady + lights, pack_look(light_saturation(t), gain));
+    return vec4(steady + lights, pack_light(light_saturation(t), depth_at(t), gain));
 }
 
 // What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take

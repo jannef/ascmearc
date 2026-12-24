@@ -82,9 +82,28 @@ fn is_open(t: vec2<i32>) -> bool {
     return (light_flags(t) & (LIT | OPAQUE)) == LIT;
 }
 
-// A lit cell's colour saturation and its light's intensity gain in the alpha of its texel of the
-// composed light (`compose_light.wgsl`), two half floats in one full one: never a NaN, whose
-// exponent the gain's half (the high one) would have to be infinite for.
+// Whether `t` is an open cell out of sight that the player remembers (`REMEMBERED` in lighting.rs).
+fn is_past(t: vec2<i32>) -> bool {
+    return (light_flags(t) & (LIT | IN_WALL)) == IN_WALL;
+}
+
+// How far from the ground remembered (`is_past`) the ground in sight is drawn whole, in cells.
+const RIM: f32 = 1.5;
+
+// A lit cell's colour saturation, how deep in sight it is (`depth_at` in `compose_light.wgsl`), and
+// its light's intensity gain in the alpha of its texel of the composed light, two bytes and a half
+// float in one full one: never a NaN, whose exponent the gain (the high half) would have to be
+// infinite for.
+fn pack_light(saturation: f32, depth: f32, gain: f32) -> f32 {
+    return bitcast<f32>(pack4x8unorm(vec4(saturation, depth, 0.0, 0.0)) | pack2x16float(vec2(0.0, gain)));
+}
+
+fn unpack_light(alpha: f32) -> vec3<f32> {
+    let word = bitcast<u32>(alpha);
+    return vec3(unpack4x8unorm(word).xy, unpack2x16float(word).y);
+}
+
+// Two shares in one float, the second at least a normal half's least (`compose_sky`).
 fn pack_look(saturation: f32, gain: f32) -> f32 {
     return bitcast<f32>(pack2x16float(vec2(saturation, gain)));
 }
@@ -103,6 +122,8 @@ fn unpack_look(alpha: f32) -> vec2<f32> {
 struct GridWeights {
     cells: array<vec2<i32>, 4>,
     weights: vec4<f32>,
+    // The weight of the cells about it that `is_past`, to the open ones'.
+    past: f32,
 }
 
 fn grid_weights(t: vec2<i32>, frac: vec2<f32>) -> GridWeights {
@@ -110,16 +131,13 @@ fn grid_weights(t: vec2<i32>, frac: vec2<f32>) -> GridWeights {
     let step = select(vec2(1), vec2(-1), f < vec2(0.0));
     let a = abs(f);
     let cells = array(t, t + vec2(step.x, 0), t + vec2(0, step.y), t + step);
-    let open_x = is_open(cells[1]);
-    let open_y = is_open(cells[2]);
-    let open_d = (open_x || open_y) && is_open(cells[3]);
-    let weights = vec4(
-        (1.0 - a.x) * (1.0 - a.y),
-        select(0.0, a.x * (1.0 - a.y), open_x),
-        select(0.0, (1.0 - a.x) * a.y, open_y),
-        select(0.0, a.x * a.y, open_d),
-    );
-    return GridWeights(cells, weights / dot(weights, vec4(1.0)));
+    let flags = vec3(light_flags(cells[1]), light_flags(cells[2]), light_flags(cells[3]));
+    let open = (flags & vec3(LIT | OPAQUE)) == vec3(LIT);
+    let near = vec4((1.0 - a.x) * (1.0 - a.y), a.x * (1.0 - a.y), (1.0 - a.x) * a.y, a.x * a.y);
+    let weights = select(vec4(0.0), near, vec4(true, open.xy, any(open.xy) && open.z));
+    let past = select(vec3(0.0), near.yzw, (flags & vec3(LIT | IN_WALL)) == vec3(IN_WALL));
+    let whole = dot(weights, vec4(1.0));
+    return GridWeights(cells, weights / whole, dot(past, vec3(1.0)) / whole);
 }
 
 // The share of light `light`'s colour it gives at `p` (cells of the light grid):
