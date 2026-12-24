@@ -553,8 +553,8 @@ fn a_troll_heals_at_its_own_pace_until_fire_or_acid_stops_it() {
         w.afflict(player, id, 1, None, &mut events);
         assert_eq!(w.healing_rate(player), 0, "{status}");
     }
-    // The rotting troll heals as anything does.
-    let rotting = beside(&mut w, "rotting_troll", Dir::E, 10, Noticed::ByPlayer);
+    // A troll zombie heals as anything does.
+    let rotting = beside(&mut w, "hill_troll+zombie", Dir::E, 10, Noticed::ByPlayer);
     assert_eq!(w.healing_rate(rotting), w.healing_rate(kobold));
 }
 

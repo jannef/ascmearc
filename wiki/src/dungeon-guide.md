@@ -244,8 +244,8 @@ Who lives there:
   and [hill trolls](creatures.md#creature-hill-troll).
 - **The dead the delf's fires left**: [ogre zombies](creatures.md#creature-ogre-zombie) and
   [grave hounds](creatures.md#creature-grave-hound), [burning skulls](creatures.md#creature-burning-skull),
-  the [charred dead](creatures.md#creature-charred-dead), [duergar](races.md#race-duergar) skeletons
-  still in their helms, [rotting trolls](creatures.md#creature-rotting-troll), and the spirits of
+  the [charred dead](creatures.md#creature-charred-dead),
+  [duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [hill troll zombies](creatures.md#creature-hill-troll-zombie), and the spirits of
   the miners that pass through the rock, [knockers](creatures.md#creature-knocker) and
   [spectres](creatures.md#creature-spectre).
 - **The deep workings' dead** are many: [draugr](creatures.md#creature-draugr),
@@ -380,10 +380,10 @@ nothing strays in from elsewhere. What lives there came in through the rock or n
 [rust monsters](creatures.md#creature-rust-monster),
 [earth elementals](creatures.md#creature-earth-elemental),
 [knockers](creatures.md#creature-knocker), [trolls](creatures.md#creature-troll) and
-[rotting trolls](creatures.md#creature-rotting-troll),
+[hill troll zombies](creatures.md#creature-hill-troll-zombie),
 [basilisks](creatures.md#creature-basilisk), [meenlocks](creatures.md#creature-meenlock),
 [black puddings](creatures.md#creature-black-pudding),
-[duergar skeletons](creatures.md#creature-duergar-skeleton), [fetches](creatures.md#creature-fetch),
+[duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [fetches](creatures.md#creature-fetch),
 and [revenants](creatures.md#creature-revenant). Its [traps](traps.md) are arrows, spears, pits,
 and alarms. It has no shops and no special rooms.
 

@@ -270,7 +270,6 @@ kobold_alchemist_corpse = { word = "kärmäläisalkemistin ruumis/41", forms = {
 kobold_archer_corpse = { word = "kärmäläisjousimiehen ruumis/41", forms = { material = "lihainen" } }
 kobold_corpse = { word = "kärmäläisen ruumis/41", forms = { material = "lihainen" } }
 kobold_shaman_corpse = { word = "kärmäläistietäjän ruumis/41", forms = { material = "lihainen" } }
-kobold_zombie_corpse = { word = "kärmäläiszombin raato/1*F", forms = { material = "lihainen" } }
 korred_corpse = { word = "korredin ruumis/41", forms = { material = "lihainen" } }
 ladle = { word = "kauha/9", forms = { material = "rautainen" } }
 lantern = { word = "lyhty/1*F", forms = { material = "rautainen" } }
@@ -378,7 +377,6 @@ nymph_corpse = { word = "nymfin ruumis/41", forms = { material = "lihainen" } }
 ogre_corpse = { word = "isohisen ruumis/41", forms = { material = "lihainen" } }
 ogre_mage_corpse = { word = "isohismaagin ruumis/41", forms = { material = "lihainen" } }
 ogre_mauler_corpse = { word = "isohismurskaajan ruumis/41", forms = { material = "lihainen" } }
-ogre_zombie_corpse = { word = "isohiszombin raato/1*F", forms = { material = "lihainen" } }
 orc_archer_corpse = { word = "örkkijousimiehen ruumis/41", forms = { material = "lihainen" } }
 orc_berserker_corpse = { word = "örkkiberserkin ruumis/41", forms = { material = "lihainen" } }
 orc_bowman_corpse = { word = "örkkijousiampujan ruumis/41", forms = { material = "lihainen" } }
@@ -461,7 +459,6 @@ rod_of_terror = { word = "kauhu|valtikka/14*A", forms = { material = "rautainen"
 rope = "köysi/27"
 rotting_dragon_corpse = { word = "mätänevän lohikäärmeen raato/1*F", forms = { material = "lihainen" } }
 rotting_drake_corpse = { word = "mätänevän draakin raato/1*F", forms = { material = "lihainen" } }
-rotting_troll_corpse = { word = "mätänevän peikon raato/1*F", forms = { material = "lihainen" } }
 rowan_sprig = { word = "pihlajan|oksa/10", forms = { material = "kasviperäinen" } }
 rug = { word = "matto/1*C", forms = { material = "villainen" } }
 rust_monster_corpse = { word = "ruostehirviön raato/1*F", forms = { material = "lihainen" } }
