@@ -1103,6 +1103,7 @@ impl World {
         let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
+        self.party_dies(id);
         // Dead in a form, what was melded into it falls too (`world/health/form.rs`).
         actor.unmeld_at_death(&self.content);
         // A named monster's death meets every quest after it, whoever caused it (design §8.4),

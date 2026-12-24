@@ -276,7 +276,13 @@ impl World {
                     self.train(Use::Sight);
                 }
             }
-            if self.player_mut().noticed.insert(key, turn).is_none() {
+            // Those who go about unaware of the player are watched, not met.
+            let aware = !foe
+                || self.state.actors[&other]
+                    .noticed
+                    .contains_key(&ActorKey::PLAYER);
+            self.player_mut().noticed.insert(key, turn);
+            if aware {
                 self.party_met(other);
             }
         }

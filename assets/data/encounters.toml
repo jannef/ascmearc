@@ -62,6 +62,16 @@ close = 3          # a failed evade: between the player and the edge
 from = 30
 to = 50
 
+# A band (an entry with `grows`) is one party met all through a run, anywhere its entry is drawn. Its
+# strongest member is brought to the player's level, `known` levels higher if they have met before,
+# the others by as many, never down (companions.toml `[growth]` says what a level adds). One new
+# member joins for each `recruit_days` since they last met. Wiped out, nobody comes in its place
+# for `rest_days`.
+[band]
+known = 2
+recruit_days = 7
+rest_days = 4
+
 # Slipping away: Dexterity modifier + Survival's `evade` (+ Stealth's stalk while they have not
 # seen the player) against `difficulty` + the lead's pursuit (+1 per `pursuit_per` of speed above
 # normal) + `aware` once they have seen the player.

@@ -10,19 +10,10 @@ when = { landscapes = ["road"] }
 id = "road_footpads"
 name = "a band of footpads"
 weight = 3
-when = { phase = ["day", "twilight"] }
-group = [{ creature = "footpad", count = "1d3+1" }]
+grows = true
+group = [{ creature = "footpad", count = "1d3+1" }, { creature = "footpad_archer", count = "1d2-1" }]
 # A purse is what they want, and a good story is worth hearing: one trained in Bluff may talk
 # their way past them when they meet face to face.
-talk_past = true
-
-# By night they bring their bowmen.
-[[table.entry]]
-id = "road_footpads_night"
-name = "a band of footpads"
-weight = 3
-when = { phase = ["night"] }
-group = [{ creature = "footpad", count = "1d3+1" }, { creature = "footpad_archer", count = "1d2-1" }]
 talk_past = true
 
 [[table.entry]]

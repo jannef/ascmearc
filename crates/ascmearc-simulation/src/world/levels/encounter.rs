@@ -39,6 +39,7 @@ use crate::rng::Rng;
 use crate::rng::draw;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
+use crate::time::GameTime;
 use crate::weather::Weather;
 use crate::world::{ActorId, Spent, World};
 use serde::{Deserialize, Serialize};
@@ -165,25 +166,25 @@ pub struct Pending {
     /// The side of the area the player arrives on (the step's opposite).
     pub side: Dir,
     pub outcome: Outcome,
-    /// The party's types, as rolled; empty for a known party.
+    /// The types of those who come new: a new party's, as rolled, or a band's recruits.
     pub members: Vec<CreatureId>,
-    /// The area holds this party already, one the player has met.
+    /// The player has met this party before.
     pub known: bool,
     /// Met while the player rested: they woke to the party.
     pub woken: bool,
 }
 
-/// A party made by an encounter, on its area's level (saved): who to place again when the same
-/// entry is met there, and the dev dumps' `of encounter ID`.
+/// A party made by an encounter (saved): who to place again when the same entry is met
+/// (`encounter_party.rs`), and the dev dumps' `of encounter ID`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Party {
     pub entry: String,
-    /// The square it was met in, by its local area's id (`local:x,y`); its members are on the
-    /// walk.
+    /// The square it was last met in, by its local area's id (`local:x,y`).
     pub area: String,
     pub members: Vec<ActorId>,
-    /// The player has met it: on the walk it may come and go unnoticed.
-    pub met: bool,
+    /// When the player last met it (on the walk it may come and go unnoticed), or its last member
+    /// died; a band's moves on by the days its recruits took (`encounter_party.rs`).
+    pub met: Option<GameTime>,
 }
 
 /// How a fight opens (`encounter_area.rs`).
@@ -543,25 +544,8 @@ impl World {
             .map(|p| p.entry.as_str())
     }
 
-    /// The living members of earlier parties of `entry` met in the square of `cell`, still on
-    /// the walk.
-    pub(super) fn known_party(&self, entry: &str, cell: Pos) -> Vec<ActorId> {
-        let area = local_area_id(cell);
-        (self.state.parties.iter())
-            .filter(|p| p.entry == entry && p.area == area)
-            .flat_map(|p| &p.members)
-            .copied()
-            .filter(|id| {
-                self.state
-                    .actors
-                    .get(id)
-                    .is_some_and(|a| a.level == SURFACE)
-            })
-            .collect()
-    }
-
-    /// The type that leads a party of `entry` (rolled as `members`, or the known one in the
-    /// area of `cell`): the entry's `lead`, else the first member (a `draw`'s first drawn).
+    /// The type that leads a party of `entry`: the entry's `lead`, else the first of the known
+    /// one drawn in the area of `cell`, else of `members`, who come new (a `draw`'s first drawn).
     pub(super) fn lead_of(
         &self,
         entry: &EncounterEntry,
@@ -569,14 +553,14 @@ impl World {
         cell: Pos,
     ) -> Option<CreatureId> {
         let known = || {
-            (self.known_party(&entry.id, cell).first())
+            (self.known_party(entry, cell).first())
                 .and_then(|id| self.state.actors.get(id))
                 .map(|a| a.creature)
         };
         entry
             .lead
-            .or_else(|| members.first().copied())
             .or_else(known)
+            .or_else(|| members.first().copied())
     }
 
     /// A `draw` entry's members (the `encounters` stream: the count's dice, then `danger::draw`
@@ -610,23 +594,6 @@ impl World {
             .collect()
     }
 
-    /// Forgets the parties with nobody left.
-    pub(super) fn forget_parties(&mut self) {
-        let state = &mut *self.state;
-        let actors = &state.actors;
-        state
-            .parties
-            .retain(|p| p.members.iter().any(|m| actors.contains_key(m)));
-    }
-
-    /// The player knows of actor `id` from now on: of its party too, if it came with one.
-    pub(in crate::world) fn party_met(&mut self, id: ActorId) {
-        let of = |p: &&mut Party| p.members.contains(&id);
-        if let Some(party) = self.state.parties.iter_mut().find(of) {
-            party.met = true;
-        }
-    }
-
     /// The types of a new party of `entry`, its dice rolled, the lead first; `None` if nobody is
     /// drawn.
     pub(super) fn roll_members(&mut self, entry: &EncounterEntry) -> Option<Vec<CreatureId>> {
@@ -647,19 +614,13 @@ impl World {
 
     /// `entry` is met on the player's cell: the party rolled (or the known one), then the
     /// lookouts (or `forced`), and what comes of them. They arrive on the side they came from in
-    /// their last step, else on the south. Parties with nobody left are forgotten first.
+    /// their last step, else on the south.
     fn meet(&mut self, entry: &EncounterEntry, forced: Option<Forced>) {
         let cell = self.player_pos();
         let side = self.state.last_step.map_or(Dir::S, Dir::opposite);
         let woken = self.resting();
-        self.forget_parties();
-        let known = !self.known_party(&entry.id, cell).is_empty();
-        let members = match known {
-            true => Vec::new(),
-            false => match self.roll_members(entry) {
-                Some(members) => members,
-                None => return,
-            },
+        let Some((known, members)) = self.comers(entry, cell) else {
+            return;
         };
         let Some(lead) = self.lead_of(entry, &members, cell) else {
             return;
@@ -686,9 +647,8 @@ impl World {
             }
         };
         let landscape = self.here(cell).map(|h| h.landscape);
-        let area = local_area_id(cell);
-        let mut parties = self.state.parties.iter();
-        let met = known && parties.any(|p| p.entry == entry.id && p.area == area && p.met);
+        let of = |p: &Party| known.iter().any(|id| p.members.contains(id));
+        let met = (self.state.parties.iter()).any(|p| p.met.is_some() && of(p));
         let pending = Pending {
             entry: entry.id.clone(),
             cell,

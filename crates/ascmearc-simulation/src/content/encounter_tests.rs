@@ -32,11 +32,16 @@ fn the_meetings_are_all_given_or_none() {
         .unwrap_err()
         .to_string();
     assert!(err.contains("all given or none"), "{err}");
-    let no_swamp = SHIPPED.replace("swamp = 800\n", "");
-    let err = EncounterRules::read(&no_swamp, &Default::default())
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("names no `swamp`"), "{err}");
+    for (from, to, says) in [
+        ("swamp = 800\n", "", "names no `swamp`"),
+        ("recruit_days = 7", "recruit_days = 0", "nonzero"),
+    ] {
+        let edited = SHIPPED.replace(from, to);
+        let err = EncounterRules::read(&edited, &Default::default())
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(says), "{err}");
+    }
 }
 
 /// A fixture table in the showcase campaign.

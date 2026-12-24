@@ -45,7 +45,7 @@ go_to_meet = { text = "Menet {party:par} vastaan.", of = "c6ad1f" }
 go_under = { text = "Vajoat pinnan alle ja tukehdut.", of = "97530f" }
 ice_creaks = { text = "Jää narisee painosi alla.", of = "b4de97" }
 keep_your_head = { text = "Pysyt rauhallisena, eikä kylmä pure yhtä syvältä.", of = "6856a8" }
-known = { text = "Muistat tämän joukon: pääsit siltä pakoon täällä ennenkin.", of = "0eaa44" }
+known = { text = "Muistat tämän joukon: tienne ovat kohdanneet ennenkin.", of = "40aabe" }
 # `boss`: the layer boss slain.
 lair_opens = { text = "Nyt kun {boss:nom} on kuollut, lattiaan aukeavat portaat.", of = "614f65" }
 # `what`: the player's light, theirs.

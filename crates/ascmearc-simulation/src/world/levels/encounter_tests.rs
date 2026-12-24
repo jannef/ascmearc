@@ -16,7 +16,7 @@ use crate::world::*;
 /// Said when an action is refused while an encounter is pending.
 const PENDING_REFUSED: &str = "You must decide what to do about them.";
 /// The line that acknowledges a party met again.
-const KNOWN_LINE: &str = "You remember them: you got away from them here before.";
+const KNOWN_LINE: &str = "You remember them: they have crossed your path before.";
 
 const TABLE: &str = r#"
 [[table]]

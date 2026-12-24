@@ -25,7 +25,7 @@
 
 use crate::character::CharacterSpec;
 use crate::combat::Profile;
-use crate::content::{BodyKind, CompanionGrowth, Content, CreatureId, LevelKind};
+use crate::content::{BodyKind, CompanionGrowth, Content, CreatureId, LevelKind, Trait};
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
@@ -360,19 +360,18 @@ impl Actor {
         self.rise_to(content, grade.saturating_add(lift))
     }
 
-    /// How its levels above its type's count, and how many they are: a kept beast's by
-    /// `data/companions.toml [growth]`, anyone else's by a shopkeeper's (`data/shops.toml
-    /// [keeper.growth]`). Never the player's, whose levels gave them hit points, rolls, and
-    /// picks as they came.
+    /// How its levels above its type's count, and how many they are: a shopkeeper's by
+    /// `data/shops.toml [keeper.growth]`, anyone else's by `data/companions.toml [growth]`.
+    /// Never the player's, whose levels gave them hit points, rolls, and picks as they came.
     fn growth(&self, content: &Content) -> Option<(CompanionGrowth, i32)> {
         let above =
             CompanionGrowth::above(self.own_level, content.creature(self.true_type()).level);
         if above == 0 || self.kind == ActorKind::Player {
             return None;
         }
-        let growth = match self.kept() {
-            Some(_) => content.companions().growth,
-            None => content.shops().keeper.growth,
+        let growth = match content.kind_has(self.true_type(), Trait::Shopkeeper) {
+            true => content.shops().keeper.growth,
+            false => content.companions().growth,
         };
         Some((growth, above))
     }
