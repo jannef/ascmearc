@@ -7,7 +7,7 @@
 //! `world/faith/sacrifice.rs`).
 
 use super::offering::{self, OffenceRow, Offences, OfferingRow, Offerings};
-use super::{Content, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
+use super::{Content, FaithDef, FaithId, ObjectId, StatusId};
 use crate::alignment::Alignment;
 use crate::content::Standing;
 use crate::piety::{Deed, LIMIT, Piety};
@@ -190,10 +190,10 @@ impl SacrificeRules {
         }
     }
 
-    /// What a living creature of type `creature` is worth, in hundredths of a gold coin:
-    /// [`SacrificeRules::living`] gold a level of its type.
-    pub fn living_worth(&self, content: &Content, creature: CreatureId) -> u64 {
-        u64::from(self.living) * u64::from(content.creature(creature).level) * 100
+    /// What a living creature of `level` is worth, in hundredths of a gold coin:
+    /// [`SacrificeRules::living`] gold a level.
+    pub fn living_worth(&self, level: u8) -> u64 {
+        u64::from(self.living) * u64::from(level) * 100
     }
 
     /// The piety an offering buys whose things' worths ([`SacrificeRules::worth`]), each times
@@ -693,7 +693,7 @@ mod tests {
         let kobold = content.creature_id("kobold").expect("a kobold");
         let level = u64::from(content.creature(kobold).level);
         assert!(level > 1);
-        assert_eq!(rules.living_worth(&content, kobold), 7 * level * 100);
+        assert_eq!(rules.living_worth(5), 7 * 5 * 100);
         let corpses = Stack::new(content.corpse_of(kobold).expect("a corpse"), 2);
         assert_eq!(rules.worth(&content, &corpses), 2 * 3 * level * 100);
         let copper = Stack::new(content.object_id("copper_coin").expect("copper"), 6);

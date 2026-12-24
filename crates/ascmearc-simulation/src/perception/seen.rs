@@ -41,6 +41,9 @@ pub struct SeenActor {
     pub id: ActorId,
     pub kind: ActorKind,
     pub creature: CreatureId,
+    /// Its level, for what Knowledge tells of it; never shown.
+    #[serde(skip)]
+    pub level: u8,
     /// What it says when talked to, if anything (`Content::dialogue_of`): a unique character's
     /// proper name and the services it sells are known by sight.
     #[serde(skip)]

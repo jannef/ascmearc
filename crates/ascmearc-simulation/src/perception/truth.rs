@@ -1712,7 +1712,7 @@ impl<'a> PerceptionView<'a> {
     ) -> Vec<(DamageTypeId, crate::damage::ResistanceWord)> {
         match actor.kind {
             ActorKind::Player => Vec::new(),
-            _ => (self.player).known_resistances(self.content, actor.creature),
+            _ => (self.player).known_resistances(self.content, (actor.creature, actor.level)),
         }
     }
 
