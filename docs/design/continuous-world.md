@@ -184,7 +184,7 @@ median and worst; the web takes about 1.7 times as long, §8.3):
 
 So the worker makes the floors that the current floor's stairs lead to ahead of time, and natively
 the stair does not wait. The web has no worker: there the stair waits for the
-floor, 1.5 s at the worst of the sizes allowed (computed).
+floor, about 2 s at the worst of the sizes allowed (computed: 1.26 s on Linux, times 1.7).
 
 ## 4. Every level in its chunk
 
