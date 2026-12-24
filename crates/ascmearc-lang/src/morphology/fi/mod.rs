@@ -854,7 +854,7 @@ impl Morphology for Fi {
             Some(at) if !entry[at..].contains(' ') => {
                 let (word, class) = (&entry[..at], &entry[at + 1..]);
                 (word.strip_suffix("nen").filter(|_| class == "38"))
-                    .map_or_else(|| word.to_string(), |stem| format!("{stem}s"))
+                    .map_or_else(|| word.to_string(), |stem| [stem, "s"].concat())
             }
             _ => entry.to_string(),
         }

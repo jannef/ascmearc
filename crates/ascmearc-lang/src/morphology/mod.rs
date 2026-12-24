@@ -124,7 +124,7 @@ pub trait Morphology: fmt::Debug + Send + Sync {
     /// Lexicon `word` entry `entry` as the first part of a compound another word heads: as it is
     /// unless a language says otherwise.
     fn first_part(&self, entry: &str) -> String {
-        entry.to_string()
+        entry.into()
     }
 }
 
