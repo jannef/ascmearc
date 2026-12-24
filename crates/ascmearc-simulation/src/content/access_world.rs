@@ -211,9 +211,10 @@ impl Content {
         def.roof_weather.filter(|_| def.is_roof(depth))
     }
 
-    /// Whether level `id` is a storey above the ground with another right over it: a tower's floor,
-    /// below its hand-made top, or a climbing castle's, below its roof. Not the castle's gate floor,
-    /// round which the land lies: that one's own floor is under a roof (`mapgen/castle/gate.rs`).
+    /// Whether level `id` is a storey above the ground with another right over it: a tower's
+    /// floor, below its hand-made top, or a climbing castle's, below its roof. Not the castle's
+    /// gate floor, round which the land lies: that one's own floor is under a roof
+    /// (`mapgen/castle/gate.rs`).
     pub(crate) fn is_under_a_storey(&self, id: &str) -> bool {
         self.branch_level(id).is_some_and(|(def, depth)| {
             def.tower.is_some() || (def.climbs && depth > 1 && !def.is_roof(depth))
