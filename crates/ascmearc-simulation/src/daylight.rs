@@ -75,11 +75,11 @@ pub fn overworld_sight(sun: &Sun, moonlight: Light, lost: u8) -> i32 {
 }
 
 /// How far one sees on the overworld under `sky` ([`crate::light::Sky`]): by its daylight, the
-/// moonlight through its clouds, and less in its weather's rain
-/// ([`crate::content::WeatherDef::sight`]); see [`overworld_sight`].
+/// light of its night sky (the moons' and what is left of the twilight's) through its clouds, and
+/// less in its weather's rain ([`crate::content::WeatherDef::sight`]); see [`overworld_sight`].
 pub fn sight_under(sky: &Sky, climate: &Climate) -> i32 {
     let lost = climate.def(sky.conditions.weather).sight;
-    overworld_sight(&sky.sun, sky.moonlight(), lost)
+    overworld_sight(&sky.sun, sky.moonlight().saturating_add(sky.sun.sky), lost)
 }
 
 /// The light the overworld gets on top of the `sky`'s so that together they are never darker
