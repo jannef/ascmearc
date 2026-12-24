@@ -4,11 +4,11 @@
 //!
 //! As its action begins while the player rests, a creature on a local level (not the
 //! overworld) with no dialogue is **away** ([`World::away`]) unless the post it walks to lies
-//! within its sight radius of the player (`encounter_walk.rs`), or it is a visitor on its way off
-//! ([`World::leaving`], who may have a dialogue) whom the player sees or who stands within that
-//! radius of them, or it is hostile to the player
+//! within its sight radius of the player (`encounter_walk.rs`), or it is hostile to the player
 //! and the player, or a spot its mind is set on (where it last saw a hostile, a noise it goes to
 //! look into), is within its sight radius of the player (Chebyshev, which covers the circle).
+//! A visitor on its way off ([`World::leaving`]) is away, dialogue or not, once it is outside that
+//! radius and the player does not see it.
 //! An away creature:
 //!
 //! - **strides** if it is also **idle**: calm ([`crate::world::Mind::is_calm`]), with nothing heard

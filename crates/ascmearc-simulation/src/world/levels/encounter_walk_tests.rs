@@ -208,6 +208,16 @@ fn only_a_visitor_who_means_no_harm_and_follows_nobody_leaves() {
     let was = own(&mut w, hostile);
     assert_eq!(w.leaving(id), None, "hostile");
     own(&mut w, was);
+    let mut led = w.clone();
+    run(&mut led, "ally:wolf");
+    let ally = led
+        .state
+        .actors
+        .values()
+        .find_map(|a| a.rare().ally.clone());
+    assert!(ally.is_some());
+    led.state.actors.set_ally(&led.content, id, ally);
+    assert_eq!(led.leaving(id), None, "led");
     let next = w.time() + Duration::seconds(1);
     w.state.parties[0].leaves.as_mut().expect("it").1 = next;
     assert_eq!(w.leaving(id), None, "not yet");
