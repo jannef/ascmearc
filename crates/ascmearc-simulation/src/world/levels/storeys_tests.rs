@@ -1,11 +1,11 @@
-//! The storeys above the land (`docs/design/continuous-world.md` §10.5), on the Ascmearc's towers:
-//! climbing one and coming down never leaves the world, and from it the air shows the land, which
-//! stands still meanwhile.
+//! The storeys above the land (`docs/design/continuous-world.md` §10.5), on the Ascmearc's towers and
+//! the duke's castle: climbing one and coming down never leaves the world, and from it the air shows
+//! the land, which stands still meanwhile.
 
 use super::depths_tests::take;
 use crate::chunk::Chunk;
 use crate::content::{SURFACE, StairsDir, StairsLink, Tower};
-use crate::geom::Pos;
+use crate::geom::{Dir, Pos};
 use crate::perception::BelowView;
 use crate::test_support::{CONTENT, all_of, placed_cell, quiet, run, stand_at};
 use crate::world::World;
@@ -183,4 +183,100 @@ fn a_scenario_starts_in_the_square_of_the_level_it_names() {
         .and_then(|l| l.player_start);
     let start = placed_cell(&w, &tower().clearing, start.expect("a start"));
     assert_eq!(w.player_pos(), start);
+}
+
+const CASTLE: &str = "heretogaburg";
+
+/// The castle's own cells of the level the player is on: all but the open air.
+fn castles_cells(w: &World) -> Vec<Pos> {
+    let level = w.state.current();
+    let own = |p: &Pos| Some(level.terrain[*p]) != CONTENT.air();
+    level
+        .place_area(w.player_pos())
+        .cells()
+        .filter(own)
+        .collect()
+}
+
+/// Up every stair of the castle to its roof and down again, each taken on one cell; saved and
+/// loaded on every floor, the run goes on the same.
+#[test]
+fn a_climb_to_the_dukes_roof_and_back_never_leaves_the_world() {
+    let mut w = quiet("ascmearc");
+    w.travel("heretogaburg:1", None).expect("the gate");
+    let floors = i32::try_from(CONTENT.dungeon(CASTLE).expect("a castle").depth).expect("few");
+    let ways = (1..floors).map(|_| StairsDir::Up);
+    let mut floor = 1;
+    for dir in ways.clone().chain(ways.map(|_| StairsDir::Down)) {
+        let saved = crate::save::encode(&w);
+        let mut loaded = crate::save::decode(&saved, w.content.clone()).expect("loads");
+        take(&mut w, dir);
+        take(&mut loaded, dir);
+        assert_eq!(loaded.state_hash(), w.state_hash());
+        floor += if dir == StairsDir::Up { 1 } else { -1 };
+        assert_eq!(w.state.here().id, format!("{CASTLE}:{floor}"));
+        assert_eq!(w.state.current_level, format!("world:{}", -2 * (floor - 1)));
+    }
+    assert!(
+        !w.state
+            .levels
+            .keys()
+            .any(|id| CONTENT.branch_level(id).is_some())
+    );
+}
+
+/// A storey of the castle is under the next one's floor, fallen stone and all, but the roof.
+#[test]
+fn every_storey_of_the_castle_but_the_roof_is_under_a_roof() {
+    let mut w = quiet("ascmearc");
+    let depth = CONTENT.dungeon(CASTLE).expect("a castle").depth;
+    for floor in 2..=depth {
+        w.travel(&format!("{CASTLE}:{floor}"), None)
+            .expect("a floor");
+        let (level, cells) = (w.state.current(), castles_cells(&w));
+        let open = (cells.iter())
+            .filter(|p| !level.roofed_at(&w.content, **p))
+            .count();
+        assert_eq!(open > 0, floor == depth, "{open} of floor {floor}");
+    }
+}
+
+/// What comes to a storey may come to any cell of it that is walked, the roof's under the open
+/// sky too, never to the air.
+#[test]
+fn what_comes_to_a_storey_comes_within_its_walls() {
+    let mut w = quiet("ascmearc");
+    for floor in ["heretogaburg:4", "heretogaburg:8"] {
+        w.travel(floor, None).expect("a floor");
+        let level = w.state.current();
+        let walked = castles_cells(&w)
+            .into_iter()
+            .filter(|p| level.is_walkable(&w.content, *p));
+        let spawner = w.state.here().spawner.as_ref().expect("a danger");
+        assert_eq!(
+            usize::try_from(spawner.walkable),
+            Ok(walked.count()),
+            "{floor}"
+        );
+    }
+}
+
+/// Over the parapet of the duke's roof the land lies far below, the castle's own gate floor hidden
+/// under its roof.
+#[test]
+fn from_the_dukes_roof_the_land_lies_below() {
+    let mut w = quiet("ascmearc");
+    w.travel("heretogaburg:8", None).expect("the roof");
+    let parapet = CONTENT.terrain_id("parapet").expect("a parapet");
+    let level = w.state.current();
+    let by_it = (castles_cells(&w).into_iter()).find(|p| {
+        level.is_walkable(&w.content, *p) && level.terrain.get(p.step(Dir::S)) == Some(&parapet)
+    });
+    stand_at(&mut w, by_it.expect("the south battlement"));
+    run(&mut w, "levelup:auto skip:4h wait");
+    assert_eq!(w.perception().below_level(), Some((SURFACE, 7)));
+    let seen = seen_below(&w);
+    let land = &w.state.levels[SURFACE];
+    assert!(seen.len() > 20, "{}", seen.len());
+    assert!(seen.iter().all(|(p, t)| land.terrain.get(*p) == Some(t)));
 }

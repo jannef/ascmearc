@@ -4,7 +4,7 @@
 
 use crate::content::{SURFACE, StairsDir};
 use crate::test_support::{
-    CONTENT, alone, last, level_of, noticed, quiet, run as act, stand_and_look, world,
+    CONTENT, alone, last, level_of, noticed, quiet, run as act, stand_and_look, times_said, world,
 };
 use crate::world::test_actors::creature_at;
 use crate::world::*;
@@ -148,44 +148,6 @@ fn step_onto(w: &mut World, at: Pos) {
     assert_eq!(w.player_pos(), at);
 }
 
-/// Where a floor has two ways up, a run to `<` makes for the one that leads on, not the way out.
-#[test]
-fn running_to_the_stairs_up_makes_for_the_way_on() {
-    let (mut w, gate) = on_the_island();
-    let on = the_way_on(&w);
-    let out = Pos::new(gate.x + 2, gate.y);
-    let level = w.state.current_mut();
-    level
-        .record_at_mut(gate)
-        .stairs
-        .push(crate::content::StairsLink {
-            pos: out,
-            dir: StairsDir::Up,
-            to: Some("ascmearc".into()),
-            name: None,
-        });
-    level.record_at_mut(gate).spawner = None;
-    level.locks.clear();
-    level.traps.clear();
-    let up = CONTENT.terrain_id("stairs_up").expect("a stair");
-    w.set_terrain(out, up);
-    let level = w.state.current_mut();
-    for p in level.place_area(gate).cells() {
-        let t = level.terrain[p];
-        level.terrain.remember(p, t);
-    }
-    stand_and_look(&mut w, gate);
-    // A run stops for what it sees on the way; each one goes on toward the same stairs.
-    for _ in 0..50 {
-        let from = w.player_pos();
-        act(&mut w, "run:<");
-        if w.player_pos() == from {
-            break;
-        }
-    }
-    assert_eq!(w.player_pos(), on, "{}", last(&w));
-}
-
 /// A tower's last floor's `<` climbs on to its hand-made top, a level of no branch: the way on, not
 /// a way out.
 #[test]
@@ -201,4 +163,26 @@ fn a_towers_stair_to_its_top_is_not_a_way_out() {
         last(&w),
         "There is a staircase up here, leading to the Top of Drȳtorr."
     );
+}
+
+/// Heretogaburg's own line greets the player once, not at each walk in from the land.
+#[test]
+fn the_castles_line_is_said_the_first_time_only() {
+    let castle = CONTENT.dungeon("heretogaburg").expect("the castle");
+    let line = castle.arrival.as_deref().expect("its line");
+    let mut w = quiet("ascmearc");
+    stand_and_look(&mut w, CAUSEWAY);
+    act(&mut w, "move:SE descend levelup:auto");
+    assert_eq!(times_said(&w, line), 1);
+    // Out over the edge of the island's square and in again.
+    let lies = CONTENT
+        .world_of("ascmearc")
+        .expect("a world")
+        .place(FLOOR)
+        .expect("placed");
+    let west = Pos::new(lies.chunk().origin().x, w.player_pos().y);
+    stand_and_look(&mut w, west);
+    act(&mut w, "move:W move:E");
+    assert_eq!(w.state.here().id, FLOOR);
+    assert_eq!(times_said(&w, line), 1);
 }

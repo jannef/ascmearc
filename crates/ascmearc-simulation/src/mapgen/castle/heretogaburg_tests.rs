@@ -52,27 +52,49 @@ fn the_castle_climbs_from_its_gate_up_the_towers() {
     }
 }
 
+/// The castle stands in the open from its gate to its roof: outside its walls every floor is open
+/// air and nothing of rock; a way on it lies within them; and the roof's bailey is open.
 #[test]
-fn the_roof_lies_under_the_open_sky() {
+fn every_floor_stands_in_the_open_air() {
     for f in swept(BRANCH) {
-        let roof = f.def.is_roof(f.depth);
-        let kind = if roof || f.depth == 1 {
-            LevelKind::Outdoor
-        } else {
-            LevelKind::Dungeon
-        };
-        assert_eq!(f.level.kind, kind, "{} seed {}", f.level.id, f.seed);
-        if roof {
-            // Most of the bailey is open.
-            let (b0, b1) = site_of(f).bailey;
-            let open = (b0.y..=b1.y)
-                .flat_map(|y| (b0.x..=b1.x).map(move |x| Pos::new(x, y)))
-                .map(|p| CONTENT.terrain(f.level.terrain[p]))
-                .filter(|t| t.walkable && !t.roofed)
-                .count();
-            let all = ((b1.x - b0.x + 1) * (b1.y - b0.y + 1)) as usize;
-            assert!(open * 2 > all, "seed {}: {open} of {all} open", f.seed);
+        let at = format!("{} seed {}", f.level.id, f.seed);
+        assert_eq!(f.level.kind, LevelKind::Outdoor, "{at}");
+        let site = site_of(f);
+        let air = CONTENT.air();
+        for (p, t) in f.level.terrain.iter().filter(|(p, _)| site.is_outside(*p)) {
+            let road = f.depth == 1 && CONTENT.terrain(*t).is_way();
+            assert!(Some(*t) == air || road, "{at}: {p}");
         }
+        let (b0, b1) = site.bailey;
+        let bailey = (b0.y..=b1.y).flat_map(|y| (b0.x..=b1.x).map(move |x| Pos::new(x, y)));
+        assert!(
+            bailey.clone().all(|p| Some(f.level.terrain[p]) != air),
+            "{at}"
+        );
+        if f.def.is_roof(f.depth) {
+            let open = |p: &Pos| {
+                let t = CONTENT.terrain(f.level.terrain[*p]);
+                t.walkable && !t.roofed
+            };
+            assert!(
+                bailey.clone().filter(open).count() * 2 > bailey.count(),
+                "{at}"
+            );
+        }
+    }
+}
+
+/// Between its towers the roof's outer wall is a parapet, to look over at the land.
+#[test]
+fn a_parapet_runs_round_the_roof() {
+    let parapet = CONTENT.terrain_id("parapet").expect("a parapet");
+    for f in swept(BRANCH).filter(|f| f.def.is_roof(f.depth)) {
+        let site = site_of(f);
+        let outer = |p: &Pos| site.ring[*p] == site::OUTER && site.tower_at[*p] == site::NONE;
+        let line = f.level.terrain.iter().filter(|(p, _)| outer(p));
+        let (laid, other): (Vec<_>, Vec<_>) = line.partition(|(_, t)| **t == parapet);
+        assert!(laid.len() > 100, "seed {}: {}", f.seed, laid.len());
+        assert_eq!(other, [], "seed {}", f.seed);
     }
 }
 

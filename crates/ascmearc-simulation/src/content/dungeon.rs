@@ -56,7 +56,7 @@
 //! [[dungeon]]
 //! id = "depths"
 //! name = "The Depths"          # level names: "The Depths 3"; default: the id
-//! arrival = "It is cold."      # said each time the player arrives on depth 1; optional
+//! arrival = "It is cold."      # said the first time the player comes to depth 1; optional
 //! depth = 8                     # or, instead: [dungeon.endless] (below)
 //!
 //! [dungeon.level]               # the template: every level unless a row says otherwise

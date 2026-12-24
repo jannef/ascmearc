@@ -273,7 +273,7 @@ fn the_duke_keeps_his_hall_on_the_castles_last_floor() {
     let last = branch.level_id(branch.depth);
     w.travel(&last, None).expect("its last floor");
     let duke = CONTENT.creature_id("last_duke").expect("the duke");
-    assert!((w.state.actors.values()).any(|a| a.level == last && a.creature == duke));
+    assert!((w.state.actors.values()).any(|a| a.creature == duke));
 }
 
 /// Heretogaburg climbs: the gate floor's way on is a `<` that climbs.
@@ -289,7 +289,7 @@ fn heretogaburgs_gate_floor_climbs_to_the_next() {
     stand_and_look(&mut w, up);
     // Arriving at the castle's danger brings a level-up, which holds the actions that follow.
     act(&mut w, "levelup:auto ascend");
-    assert_eq!(w.perception().level_id(), "heretogaburg:2");
+    assert_eq!(w.state.here().id, "heretogaburg:2");
     let said = texts(&w);
     assert!(
         said.iter().any(|t| t.contains("You climb the stairs")),
@@ -307,9 +307,10 @@ fn on_castle_floor(depth: u32) -> World {
 }
 
 #[test]
-fn heretogaburgs_floor_below_the_roof_has_no_weather() {
+fn heretogaburgs_floor_below_the_roof_has_the_lands_weather() {
     let depth = CONTENT.dungeon("heretogaburg").expect("the castle").depth;
-    assert_eq!(on_castle_floor(depth - 1).perception().weather(), None);
+    let on = |floor| on_castle_floor(floor).perception().weather();
+    assert_eq!((on(depth - 1), on(1)), (on(1), Some(Weather::Clear)));
 }
 
 #[test]

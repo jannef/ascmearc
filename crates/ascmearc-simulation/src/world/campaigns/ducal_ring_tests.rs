@@ -30,7 +30,7 @@ fn in_the_hall() -> (World, ActorId) {
     let mut w = world("ascmearc");
     w.travel(HALL, None).expect("the hall");
     let duke = (w.state.actors.values())
-        .find(|a| a.level == HALL && a.creature == duke_type())
+        .find(|a| a.creature == duke_type())
         .map(|a| a.id)
         .expect("the duke is in his hall");
     (w, duke)

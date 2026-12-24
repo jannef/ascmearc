@@ -28,8 +28,8 @@ impl World {
             return;
         }
         if id == self.state.player {
-            self.reach(&place);
-            self.arrival_lines(&place);
+            let first = self.reach(&place);
+            self.arrival_lines(&place, first);
             self.mark_way_into(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
@@ -51,11 +51,12 @@ impl World {
         Arg::from(self.state.current().record_at(self.player_pos()).name)
     }
 
-    /// Says the lines of arriving in place `place`, those it has: its own
-    /// ([`crate::content::data_line::arrival`]), that of the effect that covers it whole, and
+    /// Says the lines of arriving in place `place`, those it has: the `first` time its own
+    /// ([`crate::content::data_line::arrival`]), and each time that of the effect that covers it whole, and
     /// those of its sealed treasure rooms (`treasury.rs`).
-    pub(in crate::world) fn arrival_lines(&mut self, place: &str) {
-        if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
+    pub(in crate::world) fn arrival_lines(&mut self, place: &str, first: bool) {
+        let own = || crate::content::data_line::arrival(&self.content, place);
+        if let Some(key) = first.then(own).flatten() {
             self.say(crate::lang::data_line(Arg::said(key)));
         }
         self.pervade_line();
