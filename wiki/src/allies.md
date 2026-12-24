@@ -83,17 +83,22 @@ What a creature or a gate calls up is not your doing.
 ### The risen
 
 [Rouse the dead](magic.md#spell-rouse-the-dead) is aimed at a [corpse](food.md#corpses) you see,
-of any age. The corpse is used up, and **what it was** stands where it lay, or on the nearest free
-cell. An ogre's corpse makes an ogre.
+of any age. The corpse is used up, and what it was stands where it lay, or on the nearest free
+cell, without a mind: as a zombie, or as a skeleton if the corpse had rotted. An ogre's corpse makes
+an ogre zombie. [What a corpse rises as](creature-bodies.md#what-a-corpse-rises-as) says what each
+keeps of its kind and which corpses never rise. The spell refuses those at no cost, and says why:
 
-It keeps everything of its kind: its [stats](creature-numbers.md), its natural attacks and armour,
-what it resists, and the [traits](creature-traits.md) of its kind. But it stands at a share of its
-hit points, with no gear and no pack, and has no name and no trade. A [mimic](mimics.md)'s corpse
-rises as a mimic, disguised as nothing.
+- "It will not rise for you.": a unique, a named creature, or a shopkeeper.
+- "It drew no breath before it fell, so it will not rise.": one of the dead already, or a
+  [mimic](mimics.md).
+- "Its flesh has rotted, and it has no bones to rise on.": a rotten spider or worm. A fresh one
+  rises.
 
-It serves as a summon does. When it falls again or its time is up it leaves nothing, so nothing
-rises twice. The corpse of a unique creature or of a [shopkeeper](shops.md#fighting-a-shopkeeper)
-will not rise for you, and whatever leaves no corpse never comes to this.
+It stands at a share of its hit points, with no gear and no pack, and has no name and no trade. It
+serves as a summon does. When it falls again or its time is up it leaves nothing, so it does not
+rise again. Your own animals rise by the same rule, but as summons, no longer as your companions.
+What has risen is undead, so your healing spells
+[harm it](spell-rules.md#healing-harms-the-undead).
 
 Now and then it rises **berserk**: "The dead thing stands, and it knows no one." It joins
 [the berserk](creatures.md#factions) and is friendly to nothing. It attacks what it sees: you, your

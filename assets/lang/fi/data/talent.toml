@@ -912,7 +912,7 @@ description = { text = "Hautakummun henkäys: voit puhaltaa pitkän mätäpuuska
 description = { text = "Kieppuva potku (kyky) kahdella puhtipisteellä ja yhden potkun ajassa: jokainen vierelläsi oleva vihollinen saa potkun.", of = "263473" }
 
 [rouse_the_dead]
-description = { text = "Näkemäsi ruumis nousee sellaisena kuin se oli taistelemaan hetken rinnallasi. Silloin tällöin se nousee kaikkea vastaan, myös sinua (loitsu, maksaa manaa).", of = "300f5e" }
+description = { text = "Näkemäsi ruumis nousee zombina tai jo mädännyttyään luurankona taistelemaan hetken rinnallasi. Silloin tällöin se nousee kaikkea vastaan, myös sinua (loitsu, maksaa manaa).", of = "2536dd" }
 
 [rousing_song]
 description = { text = "Innoitus maksaa sinulle pisteen vähemmän innoitusta.", of = "33eebc" }

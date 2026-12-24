@@ -6,7 +6,7 @@ layer = "undeath"
 name = "Skeleton"
 description = "Bare bones that walk without a mind: points slip between your ribs, a mace shatters you, and you do not bleed."
 needs = ["breathing"]
-refuses = ["no-corpse", "boneless"]
+refuses = ["no-corpse", "boneless", "shopkeeper"]
 effects = [
     { kind = "vision", profile = "darkvision" },
     { kind = "stat", stat = "dexterity", value = 1 },
@@ -18,6 +18,7 @@ effects = [
 
 [template.creature]
 name = "{} skeleton"
+raised_from = "bones"
 fg = "#e0dcc8"
 shine = 0.25
 facets = 1
@@ -26,7 +27,7 @@ faction = "undead"
 traits = ["undead", "skeleton", "no-corpse"]
 sheds = [
     "breathing", "sapient", "beast", "vermin", "airborne", "tameable", "opens-doors", "archer",
-    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard", "shopkeeper",
+    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard",
 ]
 alignment = "evil"
 sight = 10

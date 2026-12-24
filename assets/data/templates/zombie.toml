@@ -6,7 +6,7 @@ layer = "undeath"
 name = "Zombie"
 description = "A corpse that walks without a mind: strong, slow and hard to put down, and your blows carry grave rot."
 needs = ["breathing"]
-refuses = ["no-corpse"]
+refuses = ["no-corpse", "shopkeeper"]
 effects = [
     { kind = "vision", profile = "darkvision" },
     { kind = "stat", stat = "strength", value = 2 },
@@ -18,13 +18,14 @@ effects = [
 
 [template.creature]
 name = "{} zombie"
+raised_from = "flesh"
 fg = "#8a9a6a"
 speed_most = 800
 faction = "undead"
 traits = ["undead"]
 sheds = [
     "breathing", "sapient", "beast", "vermin", "tameable", "opens-doors", "archer",
-    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard", "shopkeeper",
+    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard",
 ]
 alignment = "evil"
 sight = 6

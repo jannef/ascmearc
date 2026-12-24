@@ -3,6 +3,6 @@ id = "rouse_the_dead"
 name = "Rouse the dead"
 tree = "class"
 granted = true
-description = "A corpse you see rises as what it was to fight beside you for a while. Now and then it rises against everything, you too (a spell, paid in mana)."
+description = "A corpse you see rises as a zombie, or a skeleton once it has rotted, to fight beside you for a while. Now and then it rises against everything, you too (a spell, paid in mana)."
 effects = [{ kind = "spell", spell = "rouse_the_dead" }]
 systems = ["spells", "mana", "allies"]

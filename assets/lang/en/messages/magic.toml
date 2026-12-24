@@ -65,6 +65,8 @@ healing_flows_into = "Your healing flows into {who:the}."
 hex_comes_home = "The hex comes home."
 # `status`: how the status looks ("asleep"), a `word:` phrase.
 is_status = "{who:The} {who:is} {status:bare}."
+it_drew_no_breath = "It drew no breath before it fell, so it will not rise."
+it_has_no_bones = "Its flesh has rotted, and it has no bones to rise on."
 # `what`: the wand's, the rod's, or the scroll's type, now known.
 it_is = "It is {what:a}."
 it_will_not_rise = "It will not rise for you."

@@ -54,6 +54,7 @@ Only enemies have these; the player never does.
 - There is no sending an ally away. A summon departs when its time runs out or when it is slain.
 - Allies near the player follow across levels. On the overworld they wait in the retinue. The number of allies on one level is capped.
 - Experience (the owner): "pet classes get 100% of xp share, but others get 50%". "Credit is still shared fully for quests." The full share is a talent's (#2793): the ranger's and the druid's Wild kinship, and Beast-bond for anyone with the Handle animal.
+- Whatever raises a corpse gives the creature it was a template, by the corpse alone: a zombie while there is flesh on it, a skeleton once it has rotted. A body the template does not fit never rises.
 - The risen (Rouse the dead) are summons. One in ten rises berserk instead, hostile to everyone.
 - A charmed creature is an ally for a time. It never leaves its level with the player.
 - Taming: a beast is tamed by a check after several turns beside it. Failing costs only time, and the player may try again.

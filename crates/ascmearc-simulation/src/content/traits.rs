@@ -129,6 +129,8 @@ rule_traits! {
     Fiend = "fiend",
     /// A thinking, speaking body with hands.
     Sapient = "sapient",
+    /// No bones to rise on.
+    Boneless = "boneless",
     /// It draws breath.
     Breathing = "breathing",
     /// It slips into a disguise.

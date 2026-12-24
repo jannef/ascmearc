@@ -238,6 +238,24 @@ Both see in the dark, shrug off [poison](damage-types.md#damage-poison), and hav
 mind](#minds-and-eyes). They have forgotten every [spell](magic.md), [skill](skills.md), and trick
 they knew, and they carry no arms: the skeleton of a caster only claws at you.
 
+### What a corpse rises as
+
+Whatever raises a [corpse](food.md#corpses), the corpse alone decides what stands up:
+
+- A corpse that is not yet rotten rises as a **zombie** of what it was.
+- A rotten corpse is only bones, and rises as a **skeleton** of what it was.
+- What a zombie leaves is rotten, so it may rise once more, as a skeleton. A skeleton leaves
+  nothing.
+
+Some corpses never rise: those of a unique or named creature and of a
+[shopkeeper](shops.md#fighting-a-shopkeeper), and of anything that did not breathe, as the other
+undead do not. A rotten corpse with no bones in it, such as a spider's, does not rise either.
+
+The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
+[cursed room](cursed-and-hallowed.md#cursed-rooms). A
+[necromancer](creatures.md#creature-necromancer) needs no corpse: he calls up dead of his own
+([what each summoner calls](creature-powers.md)).
+
 [The dungeons' tables](dungeons.md#the-dungeons) say where each lives. The
 [templates' table](races.md#half-elves-and-templates) gives the exact numbers.
 

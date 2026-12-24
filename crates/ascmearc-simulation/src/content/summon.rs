@@ -1,14 +1,14 @@
 //! A creature type's summoning: `[creature.summon]`, the enemy-only
 //! ability to call forth creatures of its side. The rules are `world/creatures/summon.rs`.
 //!
-//! The pool is a list of creature ids (`creatures`), each as likely, or every type carrying a
-//! tag within a level window (`tag`, `levels`), uniques and the summoner itself left out, in
-//! creature order. A list may name the summoner's own type: a breeder,
-//! whose `most` is the cap. `mana` may be left out,
-//! for a summoning that costs none (its cooldown is limit enough). It resolves once every creature type is known ([`resolve`]): a shared summoner
-//! may call only shared types, a campaign's its own and shared ones. The cooldown is a status
-//! (as every ability limit is, `ability.rs`): [`STATUS`], given `ceil(cooldown / eases)`
-//! degrees.
+//! The pool is a list of creature ids (`creatures`; one with its templates too, `wolf+skeleton`),
+//! or every type as written carrying a tag within a level window (`tag`, `levels`), uniques and
+//! the summoner itself left out, in creature order, or both, each as likely. A list may name the
+//! summoner's own type: a breeder, whose `most` is the cap. `mana` may be left out, for a
+//! summoning that costs none (its cooldown is limit enough). It resolves once every creature type
+//! is known ([`resolve`]): a shared summoner may call only shared types, a campaign's its own and
+//! shared ones. The cooldown is a status (as every ability limit is, `ability.rs`): [`STATUS`],
+//! given `ceil(cooldown / eases)` degrees.
 
 use super::campaign::ours;
 use super::creature::CreatureDef;
@@ -25,8 +25,9 @@ pub const STATUS: &str = "summoning";
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SummonSpec {
+    /// Ids, for the templated types have none yet as the creature files are read.
     #[serde(default)]
-    pub creatures: Vec<Ref<CreatureDef>>,
+    pub creatures: Vec<String>,
     pub tag: Option<String>,
     pub levels: Option<[u8; 2]>,
     pub count: Dice,
@@ -68,65 +69,53 @@ pub struct Summon {
 }
 
 impl SummonSpec {
-    /// Checks the pool's form before the other creature types are known: `creatures` or `tag`,
-    /// and `levels` with `tag` only (a field the other form would leave unread).
+    /// Checks the pool's form before the other creature types are known: `creatures`, `tag`, or
+    /// both, and `levels` with `tag` only.
     pub(super) fn check(&self) -> Result<(), String> {
-        match (self.creatures.is_empty(), &self.tag) {
-            (true, None) => return Err("summon: needs `creatures` or `tag`".into()),
-            (false, Some(_)) => return Err("summon: `creatures` or `tag`, not both".into()),
-            (true, Some(_)) if self.levels.is_none() => {
-                return Err("summon: `tag` needs `levels = [lowest, highest]`".into());
+        match (&self.tag, self.levels) {
+            (None, None) if self.creatures.is_empty() => {
+                Err("summon: needs `creatures` or `tag`".into())
             }
-            (false, None) if self.levels.is_some() => {
-                return Err("summon: `levels` goes with `tag`".into());
-            }
-            _ => {}
+            (Some(_), None) => Err("summon: `tag` needs `levels = [lowest, highest]`".into()),
+            (None, Some(_)) => Err("summon: `levels` goes with `tag`".into()),
+            _ => Ok(()),
         }
-        Ok(())
     }
 }
 
-/// Resolves creature type `me`'s summoning `spec` against every creature type: its pool and its
+/// Resolves creature type `def`'s summoning `spec` against every creature type: its pool and its
 /// cooldown status's degrees.
 pub(super) fn resolve(
     content: &Content,
-    me: CreatureId,
+    def: &CreatureDef,
     spec: &SummonSpec,
 ) -> Result<Summon, String> {
-    let def = content.creature(me);
     // Whether the summoner's file may name `other`: shared types, and its own campaign's.
     let may_call = |other: &CreatureDef| ours(other.campaign.as_deref(), def.campaign.as_deref());
-    let pool: Vec<CreatureId> = match (&spec.tag, spec.levels) {
-        (Some(tag), Some([lo, hi])) => (0..content.creatures.len())
-            .map(|i| CreatureId(i as u16))
-            .filter(|&c| c != me)
-            .filter(|&c| {
-                let other = content.creature(c);
-                !other.unique
-                    && may_call(other)
-                    && (lo..=hi).contains(&other.level)
-                    && content.kind_is(c, tag)
-            })
-            .collect(),
-        _ => (spec.creatures.iter())
-            .map(|c| {
-                let c = c.id();
-                let other = content.creature(c);
-                let name = &other.id;
-                if !may_call(other) {
-                    return Err(format!(
-                        "summon: creature `{name}` is campaign `{}`'s",
-                        other.campaign.as_deref().unwrap_or_default()
-                    ));
-                }
-                // Its own type is a breeder's (G5c); never the player.
-                if content.creature(c).id == "player" {
-                    return Err(format!("summon: `{name}` cannot be summoned"));
-                }
-                Ok(c)
-            })
-            .collect::<Result<_, _>>()?,
-    };
+    let mut pool: Vec<CreatureId> = Vec::new();
+    if let (Some(tag), Some([lo, hi])) = (&spec.tag, spec.levels) {
+        pool.extend(content.kinds_tagged(tag).filter(|&c| {
+            let other = content.creature(c);
+            let fits = !other.unique && (lo..=hi).contains(&other.level);
+            fits && other.id != def.id && may_call(other)
+        }));
+    }
+    for name in &spec.creatures {
+        let c = (content.creature_id(name))
+            .ok_or_else(|| format!("summon: unknown creature `{name}`"))?;
+        let other = content.creature(c);
+        if !may_call(other) {
+            return Err(format!(
+                "summon: creature `{name}` is campaign `{}`'s",
+                other.campaign.as_deref().unwrap_or_default()
+            ));
+        }
+        // Its own type is a breeder's (G5c); never the player.
+        if name == "player" {
+            return Err(format!("summon: `{name}` cannot be summoned"));
+        }
+        pool.push(c);
+    }
     if pool.is_empty() {
         return Err("summon: no creature fits the pool".into());
     }
@@ -173,12 +162,15 @@ mod tests {
     }
 
     #[test]
-    fn a_pool_of_ids_or_a_tag_with_levels() {
+    fn a_pool_of_ids_a_tag_with_levels_or_both() {
         assert!(spec("creatures = [\"imp\"]\ncount = \"1d3\"\ncooldown = 30\nmana = 8").is_ok());
         assert!(
             spec("tag = \"devil\"\nlevels = [5, 20]\ncount = \"2\"\ncooldown = 30\nmana = 8")
                 .is_ok()
         );
+        let both =
+            "creatures = [\"imp\"]\ntag = \"devil\"\nlevels = [1, 2]\ncount = \"1\"\ncooldown = 30";
+        assert!(spec(both).is_ok());
     }
 
     #[test]
@@ -187,10 +179,6 @@ mod tests {
             (
                 "count = \"1d3\"\ncooldown = 30\nmana = 8",
                 "`creatures` or `tag`",
-            ),
-            (
-                "creatures = [\"imp\"]\ntag = \"devil\"\nlevels = [1, 2]\ncount = \"1d3\"\ncooldown = 30\nmana = 8",
-                "not both",
             ),
             (
                 "tag = \"devil\"\ncount = \"1d3\"\ncooldown = 30\nmana = 8",

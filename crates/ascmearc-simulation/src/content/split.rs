@@ -13,7 +13,7 @@
 use super::campaign::ours;
 use super::damage_type::DamageTypeDef;
 use super::table::Ref;
-use super::{Content, ContentError, CreatureId, DamageTypeId};
+use super::{Content, ContentError, CreatureDef, CreatureId, DamageTypeId};
 use crate::dice::Dice;
 use serde::Deserialize;
 /// What a half cut off a creature pays when killed, in percent of its type's experience.
@@ -42,7 +42,7 @@ pub struct Splits {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct DiesIntoSpec {
-    pub creatures: Vec<Ref<super::CreatureDef>>,
+    pub creatures: Vec<Ref<CreatureDef>>,
     pub count: Dice,
     pub spread: Option<i32>,
 }
@@ -61,20 +61,17 @@ pub struct DiesInto {
 impl Content {
     /// Resolves every creature type's `splits` and `dies_into` (module docs).
     pub(super) fn load_splits(&mut self) -> Result<(), ContentError> {
-        for i in 0..self.creatures.len() {
-            let me = CreatureId(i as u16);
-            let (splits, dies_into) = self.creatures[i].split_spec.clone();
-            let err = |m: String| self.creatures.err(&self.creatures[i].id, m);
-            let splits = (splits.as_ref())
-                .map(|s| self.resolve_splits(s))
-                .transpose()
-                .map_err(err)?;
-            let dies_into = (dies_into.as_ref())
-                .map(|d| self.resolve_dies_into(me, d))
-                .transpose()
-                .map_err(err)?;
-            self.creatures[i].splits = splits;
-            self.creatures[i].dies_into = dies_into;
+        let resolved = (self.every_creature())
+            .map(|c| {
+                let (splits, dies_into) = &c.split_spec;
+                let splits = splits.as_ref().map(|s| self.resolve_splits(s)).transpose();
+                let into = dies_into.as_ref().map(|d| self.resolve_dies_into(c, d));
+                (splits.and_then(|s| Ok((s, into.transpose()?))))
+                    .map_err(|m| self.creatures.err(&c.id, m))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        for (c, (splits, dies_into)) in self.every_creature_mut().zip(resolved) {
+            (c.splits, c.dies_into) = (splits, dies_into);
         }
         Ok(())
     }
@@ -90,12 +87,12 @@ impl Content {
         })
     }
 
-    fn resolve_dies_into(&self, me: CreatureId, spec: &DiesIntoSpec) -> Result<DiesInto, String> {
+    fn resolve_dies_into(&self, me: &CreatureDef, spec: &DiesIntoSpec) -> Result<DiesInto, String> {
         if spec.creatures.is_empty() {
             return Err("dies_into: `creatures` names none".into());
         }
         let spread = spec.spread.unwrap_or(1);
-        let campaign = self.creature(me).campaign.as_deref();
+        let campaign = me.campaign.as_deref();
         let pool = (spec.creatures.iter())
             .map(|c| {
                 let c = c.id();

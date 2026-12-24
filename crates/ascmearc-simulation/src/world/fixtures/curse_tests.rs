@@ -1,6 +1,6 @@
 //! Cursed rooms (design §5; `world/fixtures/curse.rs`) and Consecrate
-//! (`world/classes/consecrate.rs`): the dead killed inside rise two minutes later as undead of their
-//! level (the nearest level when none has theirs), unless their corpse is gone; a
+//! (`world/classes/consecrate.rs`): the dead killed inside rise two minutes later with the template
+//! their corpse calls for, unless it is gone; a
 //! whole cursed level; frozen floors catching up; Consecrate lifting a room or a level.
 
 use crate::alignment::Score;
@@ -91,24 +91,24 @@ fn corpses(w: &World, p: Pos) -> u32 {
         .sum()
 }
 
-/// The faction of the undead.
-fn undead(w: &World) -> crate::content::FactionId {
-    w.content().factions().id("undead").expect("undead")
+/// The id of the type of whoever stands at `p`.
+fn kind_at(w: &World, p: Pos) -> Option<&str> {
+    at(w, p).map(|id| {
+        w.content()
+            .creature(w.state.actors[&id].creature)
+            .id
+            .as_str()
+    })
 }
 
 #[test]
-fn a_rise_is_refused_with_a_bad_time_or_faction() {
-    let after = "rise = { faction = \"undead\", after = \"2m\" }";
-    let soon = after.replace("2m", "soon");
-    let nobody = after.replace("undead", "nobody");
-    refused(&[
-        ("room_effects", after, &soon, "bad duration `soon`"),
-        ("room_effects", after, &nobody, "unknown faction `nobody`"),
-    ]);
+fn a_rise_is_refused_with_a_bad_time() {
+    let (after, soon) = ("rise = \"2m\"", "rise = \"soon\"");
+    refused(&[("room_effects", after, soon, "bad duration `soon`")]);
 }
 
 #[test]
-fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
+fn the_dead_rise_after_two_minutes_as_what_their_corpse_makes() {
     let mut w = world(false);
     let died = w.state.time;
     kill(&mut w, INSIDE, None);
@@ -125,37 +125,22 @@ fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
         "{:?}",
         w.messages()
     );
-    let into = w.content().creature(rising.risen()).clone();
-    let rat = w.content().creature(rising.dead());
-    assert_eq!(into.faction, Some(undead(&w)));
-    assert!(!into.unique);
-    let candidates = rise_candidates(w.view(), undead(&w), rat.level);
-    assert!(candidates.contains(&rising.risen()));
-    assert!(
-        candidates
-            .iter()
-            .all(|&c| w.content().creature(c).level == rat.level)
-    );
     // Not yet after a minute...
     w.rest_until(w.time() + Duration::minutes(1), &mut Vec::new());
     assert_eq!(corpses(&w, INSIDE), 1);
     assert_eq!(w.risings().len(), 1);
-    // ...and it has risen after two: the corpse is gone, and an undead stands there.
+    // ...and it has risen after two: the corpse is gone, and a zombie stands there.
     w.rest_until(w.time() + Duration::minutes(2), &mut Vec::new());
     assert_eq!(corpses(&w, INSIDE), 0);
     assert!(w.risings().is_empty());
     let risen = at(&w, INSIDE).expect("the risen dead");
-    assert_eq!(w.state.actors[&risen].creature, rising.risen());
+    assert_eq!(kind_at(&w, INSIDE), Some("rat+zombie"));
     assert!(
         w.state.actors[&risen].inventory.is_empty(),
         "it carries nothing"
     );
-    let line = format!(
-        "The giant rat's corpse rises as {} {}!",
-        crate::text::article(&into.name),
-        into.name
-    );
-    assert!(times_said(&w, &line) > 0, "{:?}", w.messages());
+    let line = "The giant rat's corpse rises as a giant rat zombie!";
+    assert!(times_said(&w, line) > 0, "{:?}", w.messages());
 }
 
 #[test]
@@ -181,57 +166,18 @@ fn a_corpse_carried_out_and_dropped_is_not_cursed_again() {
     assert!(at(&w, INSIDE).is_none() && at(&w, Pos::new(4, 2)).is_none());
 }
 
+/// A zombie leaves rotten remains, whose bones rise in their turn; bones leave nothing.
 #[test]
-fn the_dead_outside_and_the_undead_never_rise() {
+fn a_body_rises_as_long_as_something_of_it_is_left() {
     let mut w = world(false);
     kill(&mut w, OUTSIDE, None);
-    assert!(w.risings().is_empty());
-    // A risen one killed in the room stays dead.
-    kill(&mut w, INSIDE, None);
-    w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
-    kill(&mut w, INSIDE, None);
-    assert!(w.risings().is_empty());
-}
-
-/// Undead of a faction of their own: two of level 4, one of 8, a unique of 6, and one of 6 that
-/// only the Ascmearc has.
-#[test]
-fn the_nearest_level_stands_in_when_none_has_the_dead_s_the_lower_on_a_tie() {
-    let row = |id: &str, level: u8, more: &str| {
-        format!(
-            "[[creature]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"z\"\nfg = \"#a0a0a0\"\n\
-             weight = 1000\nfaction = \"risers\"\nlevel = {level}\n{more}"
-        )
-    };
-    let shared = [
-        row("riser_a", 4, ""),
-        row("riser_b", 4, ""),
-        row("riser_c", 8, ""),
-        row("riser_unique", 6, "unique = true\n"),
-    ];
-    let factions = "[[faction]]\nid = \"risers\"\nname = \"risers\"\n";
-    let content = (scene("").file("data/factions/zz_risers.toml", factions))
-        .file("data/creatures/zz_risers.toml", &shared.concat())
-        .file(
-            "campaigns/ascmearc/data/creatures/zz_riser.toml",
-            &row("riser_own", 6, ""),
-        )
-        .content();
-    let risers = content.factions().id("risers").expect("risers");
-    let rise = |campaign: &str, level: u8| -> Vec<&str> {
-        let risen = rise_candidates(content.view(campaign), risers, level).into_iter();
-        risen.map(|c| content.creature(c).id.as_str()).collect()
-    };
-    for (level, want) in [
-        (0, &["riser_a", "riser_b"][..]),
-        (4, &["riser_a", "riser_b"]),
-        (6, &["riser_a", "riser_b"]), // As near to 8.
-        (7, &["riser_c"]),
-        (u8::MAX, &["riser_c"]),
-    ] {
-        assert_eq!(rise("showcase", level), want, "level {level}");
+    assert!(w.risings().is_empty(), "outside the room");
+    for left in [Some("rat+zombie"), Some("rat+skeleton"), None] {
+        kill(&mut w, INSIDE, None);
+        assert_eq!(w.risings().len(), usize::from(left.is_some()));
+        w.rest_until(w.time() + Duration::minutes(3), &mut Vec::new());
+        assert_eq!(kind_at(&w, INSIDE), left);
     }
-    assert_eq!(rise("ascmearc", 6), ["riser_own"], "its campaign's own");
 }
 
 #[test]
@@ -252,17 +198,13 @@ fn a_frozen_level_s_dead_rise_when_the_player_returns() {
     w.travel("test_curse_away", None).expect("away");
     w.rest_until(w.time() + Duration::minutes(10), &mut Vec::new());
     // Nothing rose while the player was away...
-    let rising = w.state.levels["scene"].risings.clone();
-    assert_eq!(rising.len(), 1);
+    assert_eq!(w.state.levels["scene"].risings.len(), 1);
     w.travel("scene", None).expect("back");
     assert!(at(&w, INSIDE).is_none());
     // ...and it rises on the first turn back.
     run(&mut w, "wait");
     assert!(w.risings().is_empty());
-    assert_eq!(
-        at(&w, INSIDE).map(|id| w.state.actors[&id].creature),
-        Some(rising[0].risen())
-    );
+    assert_eq!(kind_at(&w, INSIDE), Some("rat+zombie"));
 }
 
 #[test]
@@ -274,7 +216,7 @@ fn risings_are_saved_and_dumped() {
     assert_eq!(back.levels["scene"].risings, w.state.current().risings);
     assert!(json.contains("risings"));
     let text = dump::ascii(&w, &[Layer::Actors]);
-    assert!(text.contains("rising rat at (11, 2) as "), "{text}");
+    assert!(text.contains("rising rat at (11, 2) at "), "{text}");
 }
 
 /// A world of the fixture whose player has Consecrate, is Good, a priest of the Mynster (piety
@@ -314,7 +256,6 @@ fn consecrate_lifts_a_cursed_room_for_good() {
         at: start + crate::time::Duration::minutes(2),
         pos: INSIDE,
         from: rat,
-        into: rat,
     });
     run(&mut w, "use:consecrate");
     assert!(times_said(&w, "You kneel and pray to consecrate this place.") > 0);

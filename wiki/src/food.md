@@ -78,9 +78,10 @@ heavy to carry, but the corpse waits in the lair for as long as you stay on that
 is the biggest gamble in the game: see [Profane gifts](profane-gifts.md).
 
 A corpse is good for more than a meal. [Necromancy](spell-types.md) has three uses
-for a corpse of any age, and each one uses it up. [Charnel burst](magic.md#spell-charnel-burst)
+for a corpse, and each one uses it up. [Charnel burst](magic.md#spell-charnel-burst)
 blows it apart, [Grave feast](magic.md#spell-grave-feast) draws out what life is left, and
-[Rouse the dead](allies.md#the-risen) stands it up again.
+[Rouse the dead](allies.md#the-risen) stands it up again, as a zombie, or as a skeleton once it has
+rotted.
 
 ### Eating those who think
 

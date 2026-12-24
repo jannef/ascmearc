@@ -37,6 +37,8 @@ hands_full = { text = "Kätesi ovat täynnä: {spell:Nom} tarvitsee vapaan käde
 healing_flows_into = { text = "Parantava voimasi virtaa {who:ill}.", of = "d19377" }
 hex_comes_home = { text = "Kirous palaa sinuun itseesi.", of = "9c7142" }
 is_status = { by = "who.person", you = "Olet {status:nom}.", other = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
+it_drew_no_breath = { text = "Se ei hengittänyt ennen kaatumistaan, joten se ei nouse.", of = "5189f7" }
+it_has_no_bones = { text = "Sen liha on mädäntynyt, eikä sillä ole luita, joiden varassa nousta.", of = "7c388d" }
 it_is = { text = "Se on {what:counted_nom}.", of = "843fc2" }
 it_will_not_rise = { text = "Se ei nouse käskystäsi.", of = "d36e56" }
 know_all_of = { text = "Tiedät kaiken, mitä {spell:Ela} voi tietää.", of = "ed0ebc" }

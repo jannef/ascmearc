@@ -2,8 +2,7 @@
 
 use super::util::time_words;
 use super::util::{Term, anchored, article, capital};
-use ascmearc_simulation::content::{Content, Offer, Trait};
-use ascmearc_simulation::world::rise_candidates;
+use ascmearc_simulation::content::{Content, Offer};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -11,7 +10,6 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("special-rooms.md", special_rooms),
     ("branch-odds.md", branch_odds),
     ("teeming-dens.md", teeming_dens),
-    ("risings.md", risings),
 ];
 
 /// How many times as much `percent` is, in words: "twice", "two fifths", "30% of".
@@ -178,12 +176,11 @@ pub(super) fn special_rooms(content: &Content) -> String {
                 "On every arrival on its level until you have been inside: \"{line}\"."
             ));
         }
-        if let Some(rise) = &e.rise {
+        if let Some(after) = e.rise {
             does.push(format!(
-                "A creature that dies in it (not one of the {}) rises from its corpse {} later \
-                 as one of them, unless the corpse is gone by then (see Cursed rooms).",
-                faction_name(content, &rise.faction),
-                time_words(rise.after)
+                "A creature that dies in it rises from its corpse {} later, unless the corpse is \
+                 gone by then (see Cursed rooms).",
+                time_words(after)
             ));
         }
         if e.unholy {
@@ -351,51 +348,6 @@ pub(super) fn branch_odds(content: &Content) -> String {
                 "| {levels} | {chance} | {most} | {effects} | {shop} | {kinds} | {keeper} |"
             );
         }
-    }
-    out
-}
-
-/// A faction's name by its id, lower case ("undead").
-fn faction_name(content: &Content, id: &str) -> String {
-    let factions = content.factions();
-    (factions.id(id)).map_or_else(|| id.to_string(), |f| factions.def(f).name.to_lowercase())
-}
-
-/// What the dead rise as in a cursed room (an effect with a `rise`), by
-/// the dead's level: the shared types of the rise's faction of that level, else of the nearest
-/// level (the lower on a tie), each alike; levels that rise alike share a row.
-pub(super) fn risings(content: &Content) -> String {
-    let Some(rise) = (content.room_effects().defs().iter()).find_map(|e| e.rise.as_ref()) else {
-        return String::new();
-    };
-    let Some(faction) = content.factions().id(&rise.faction) else {
-        return String::new();
-    };
-    let top = (content.creature_defs().iter())
-        .filter(|d| !d.traits.has(Trait::NoCorpse) && !d.unique)
-        .map(|d| d.level)
-        .max()
-        .unwrap_or(1);
-    let mut rows: Vec<(u8, u8, Vec<String>)> = Vec::new();
-    for level in 1..=top {
-        let mut names: Vec<String> = (rise_candidates(content.view("ascmearc"), faction, level)
-            .into_iter())
-        .map(|c| content.creature(c).name.clone())
-        .collect();
-        names.sort();
-        match rows.last_mut() {
-            Some((_, to, last)) if *last == names => *to = level,
-            _ => rows.push((level, level, names)),
-        }
-    }
-    let mut out = String::from("| The dead's level | Rise as (each alike) |\n|:---:|---|\n");
-    for (from, to, names) in rows {
-        let levels = if from == to {
-            from.to_string()
-        } else {
-            format!("{from}–{to}")
-        };
-        let _ = writeln!(out, "| {levels} | {} |", names.join(", "));
     }
     out
 }
