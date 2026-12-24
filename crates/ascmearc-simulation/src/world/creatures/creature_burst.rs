@@ -105,7 +105,7 @@ impl World {
         };
         if self.perception.sees_actors_at(here) {
             let line = Msg::new(msg::creatures::BURSTS).role("who", fight::creature(def));
-            let verb = crate::content::data_word::creature_verb(&def.id, "burst");
+            let verb = crate::content::data_word::creature_verb(def.words(), "burst");
             self.say(line.role("verb", crate::lang::Arg::said(verb)));
         }
         let sound = TrapNoise {

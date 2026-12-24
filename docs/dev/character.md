@@ -238,7 +238,11 @@ through them), then the rules that span modules.
   hand-outs that could not be taken back cleanly; `stat` is the one hand-out allowed. No gift
   makes the player immune.
 - A template is a layer like a gift, given to any actor whose body fits (`World::bestow`). Its
-  `needs` are asked only then. It survives a change of species.
+  `needs` are asked only then. It survives a change of species. A body has one of each layer.
+- A template that changes what kind of creature its bearer is (undeath) makes a creature type of
+  its own of each base (`content/layered.rs`): a creature gains one by becoming that type
+  (`Content::with_template`), whatever gives it, and holds the template's talent as any bearer
+  does. Neither that nor a new template is a rule of its own for monsters.
 - A wrath's Forsaken never draws a profane bane.
 - A gift's `needs = "slots"` effects lie dormant in a body without slots; the gift stays held.
 - The craving: what a row does later is read off the rows' talents held (a row's talent is never

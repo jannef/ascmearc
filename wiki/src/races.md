@@ -61,7 +61,10 @@ too: the [potentials table](stats.md#potentials) shows them with it.
 A template is part of your body, like a [profane gift](profane-gifts.md). It stays with you
 whatever happens to your body or your race. It can only be given to a body of the sort it fits.
 Celestial and Infernal are not for characters: a [familiar](familiars.md#a-stronger-call) called
-at the top rung takes one. The table gives each template's numbers exactly:
+at the top rung takes one. Skeleton and Zombie are the
+[dead of other kinds](creature-bodies.md#skeletons-and-zombies-of-other-creatures): only a creature
+made so has one. You have at most one template of blood (Half-elf, Celestial, Infernal), and the
+dead at most one of undeath over it. The table gives each template's numbers exactly:
 
 {{#include generated/templates.md}}
 

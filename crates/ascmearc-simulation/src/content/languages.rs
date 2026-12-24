@@ -15,7 +15,7 @@
 
 use super::files::Kept;
 use super::{Content, ContentError, ContentFiles};
-use crate::lang::Language;
+use crate::lang::{Language, LexWord, Lexicon};
 use std::sync::{Arc, PoisonError, RwLock};
 
 /// The languages beside English: each one's name and files, and the one shown, loaded.
@@ -120,6 +120,28 @@ impl Content {
         Ok(language)
     }
 
+    /// Names the templated creature types in `language`: each its base's word in the pattern the
+    /// language has for the template (`lexicon/template.toml`: `zombie = "{}|zombi/5"`), the
+    /// layers in order. One it lacks a word for is named as English names it.
+    fn name_layered(&self, language: &mut Language) {
+        let word = |id: String| language.lexicon().word(&id);
+        let words: Vec<_> = (self.layered_creatures())
+            .filter_map(|(_, def)| {
+                let layered = def.layered.as_ref()?;
+                let mut name = word(format!("creature:{}", self.creature(layered.base).id))?.base;
+                for &template in &layered.templates {
+                    let id = &self.talents().get(template).id;
+                    let pattern = word(format!("template:{id}"))?.base;
+                    name = pattern.replace("{}", &language.morphology().first_part(&name));
+                }
+                Some((format!("creature:{}", def.id), LexWord::new(name)))
+            })
+            .collect();
+        for (id, word) in words {
+            language.add_word(id, word);
+        }
+    }
+
     /// The language `code` from its files: its `lang.toml`, messages, UI text, lexicon, lines
     /// of data, and dialogue.
     fn parse_language(&self, files: &ContentFiles, code: &str) -> Result<Language, ContentError> {
@@ -135,6 +157,7 @@ impl Content {
         for (path, kind, text) in files.in_dir(&format!("lang/{code}/lexicon")) {
             (language.add_lexicon(kind, text)).map_err(|e| ContentError::new(path, e.message()))?;
         }
+        self.name_layered(&mut language);
         for (path, kind, text) in files.in_dir(&format!("lang/{code}/data")) {
             (crate::lang::add_data_file(&mut language, path, kind, text))
                 .map_err(|e| ContentError::new(path, e.message()))?;

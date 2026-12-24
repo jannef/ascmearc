@@ -350,8 +350,6 @@
 "sea_hag.0" = { word = "kynsi/28", many = true }
 "shadow.0" = "kosketus/39"
 "sheep.0" = "pusku/1"
-"skeletal_rat.0" = "puraisu/2"
-"skeletal_wolf.0" = "puraisu/2"
 "skeleton.0" = "kynsi/28"
 "skeleton_archer.0" = "kynsi/28"
 "skeleton_warrior.0" = "kynsi/28"
@@ -365,6 +363,8 @@
 "storm_gargoyle.0" = { word = "kynsi/28", many = true }
 "storm_giant.0" = "suur|miekka/9*A"
 "succubus.0" = "suudelma/10"
+"template.skeleton.0" = "kynsi/28"
+"template.zombie.0" = "nyrkki/5*A"
 "thunderhead.0" = "kosketus/39"
 "toad.0" = "puraisu/2"
 "troll.0" = { word = "kynsi/28", many = true }

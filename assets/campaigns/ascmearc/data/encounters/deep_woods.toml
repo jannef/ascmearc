@@ -29,10 +29,10 @@ group = [{ creature = "warg", count = "1d3" }]
 
 [[table.entry]]
 id = "deep_skeletal_wolves"
-name = "a skeletal wolf pack"
+name = "a pack of wolf skeletons"
 weight = 2
 when = { phase = ["night"] }
-group = [{ creature = "skeletal_wolf", count = "1d3" }]
+group = [{ creature = "wolf+skeleton", count = "1d3" }]
 
 [[table.entry]]
 id = "deep_wulfeshol"

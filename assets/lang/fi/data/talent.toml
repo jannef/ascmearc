@@ -971,6 +971,9 @@ description = { text = "Hiljaisuus laskeutuu sinne, minne tähtäät (loitsu, ma
 [silent_tread]
 description = { text = "Askeliasi on vaikea kuulla, ja kuormattomana ne eivät päästä ääntäkään; hyökkäyksesikin ovat hiljaisempia.", of = "627b8d" }
 
+[skeleton]
+description = { text = "Paljaat luut, jotka kävelevät ilman mieltä: kärjet livahtavat kylkiluittesi välistä, nuija murskaa sinut, etkä vuoda verta.", of = "e476b6" }
+
 [skill_focus]
 description = { text = "Sinulla on erityinen lahja yhteen osaamaasi ammattiin: valitsemasi taito lasketaan korkeammaksi kuin pelkkä harjoitus antaisi, vaikka harjoitus ulottuisi kuinka pitkälle.", of = "4a72ea" }
 
@@ -1277,3 +1280,5 @@ description = { text = "Lohikäärmeen veri: tuli, kylmä, salama ja myrkky vaiv
 [wyrms_hunger]
 description = { text = "Nälkä tulee sinulle paljon aiemmin kuin pitäisi, vaikka mikään ateria ei tee sinusta hidastunutta.", of = "f12c28" }
 
+[zombie]
+description = { text = "Ruumis, joka kävelee ilman mieltä: vahva, hidas ja vaikea kaataa, ja iskusi tartuttavat hautamädän.", of = "132a59" }

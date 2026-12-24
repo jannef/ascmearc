@@ -120,6 +120,12 @@ pub trait Morphology: fmt::Debug + Send + Sync {
     /// Whether a lexicon `word` entry is one this module can inflect: the checker's and the
     /// language loader's report; a refused word renders in its base form.
     fn parse_word(&self, entry: &str) -> Result<(), ParseError>;
+
+    /// Lexicon `word` entry `entry` as the first part of a compound another word heads: as it is
+    /// unless a language says otherwise.
+    fn first_part(&self, entry: &str) -> String {
+        entry.to_string()
+    }
 }
 
 /// `text` with its first letter in upper case, on a char boundary.

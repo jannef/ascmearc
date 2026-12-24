@@ -3,6 +3,7 @@
 # that turns some acid, cold and lightning. A beast's only.
 [[template]]
 id = "celestial"
+layer = "blood"
 name = "Celestial"
 description = "Touched by heaven: it sees in the dark, and acid, cold and lightning harm it less."
 needs = ["beast"]

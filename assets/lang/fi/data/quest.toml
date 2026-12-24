@@ -58,7 +58,7 @@ done = { text = "Viisi vähemmän. Paimenet keksivät jotakin muuta, mistä huut
 [barrow_rats.variant.skeletal]
 offer = { text = "Kaltaisesi pitävät eläinten puolta, tiedän sen, joten en lähetä sinua elävien rottien perään. Mutta osa nousee Cealdhlāwista kuolleina ja silti kävellen, paljasta luuta. Ole hyvä ja mene kumpuun, tietä itään Hlāwdūnissa, ja saata viisi lepoon. Kaupunki vastaa kuluista.", of = "3596ee" }
 accept = { text = "Mainiota. Tietä itään, se suuri kumpu. Viisi kuollutta; elävät saat jättää rauhaan.", of = "4a7684" }
-reminder = { text = "Viisi luurankorottaa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "52519c" }
+reminder = { text = "Viisi rottaluurankoa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "823a3d" }
 done = { text = "Viisi saatettu lepoon. Paimenillakin menee raja rottaan, joka ei pysy kuolleena. Kaupungin rahat, kuten luvattiin.", of = "895905" }
 
 [barrow_heart]

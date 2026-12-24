@@ -36,23 +36,23 @@ fn holds(w: &World, actor: ActorId, id: &str) -> bool {
 }
 
 /// The built-in content with three more templates: `stained` (a pull toward evil), `gilded`
-/// (excluding `stained`), and `dark_eyed` (darkvision eyes).
+/// (of the same layer), and `dark_eyed` (darkvision eyes, of the other).
 static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
     scene("")
         .file(
             "data/templates/stained.toml",
             "[[template]]\nid = \"stained\"\nname = \"Stained\"\ndescription = \"Dark.\"\n\
-         needs = []\nalignment = -300\n",
+         layer = \"blood\"\nneeds = []\nalignment = -300\n",
         )
         .file(
             "data/templates/gilded.toml",
             "[[template]]\nid = \"gilded\"\nname = \"Gilded\"\ndescription = \"Bright.\"\n\
-         needs = []\nexcludes = [\"stained\"]\n",
+         layer = \"blood\"\nneeds = []\n",
         )
         .file(
             "data/templates/dark_eyed.toml",
             "[[template]]\nid = \"dark_eyed\"\nname = \"Dark-eyed\"\ndescription = \"Sees.\"\n\
-         needs = []\neffects = [{ kind = \"vision\", profile = \"darkvision\" }]\n",
+         layer = \"undeath\"\nneeds = []\neffects = [{ kind = \"vision\", profile = \"darkvision\" }]\n",
         )
         .content()
 });
@@ -139,11 +139,12 @@ fn template_pulls_alignment_once() {
 }
 
 #[test]
-fn template_refused_while_one_held_excludes_it() {
+fn one_template_of_each_layer_is_held() {
     let mut w = start_with(FIXTURE.clone(), "human,warrior");
     let player = w.state.player;
     assert!(w.bestow(player, "stained", None));
     assert!(!w.bestow(player, "gilded", None));
+    assert!(w.bestow(player, "dark_eyed", None));
 }
 
 /// A skill a held template trains is an affinity with the race's (the half-elf's Spot).
@@ -176,4 +177,32 @@ fn a_creature_sees_with_its_templates_eyes() {
         .darkvision;
     let eyes = w.state.actors[&hare].eyes(&w.content, &base).darkvision;
     assert_eq!(eyes, dark);
+}
+
+/// One made of a template holds it as any bearer does, its gifts in its scores, and no creature is
+/// given what would make another kind of it.
+#[test]
+fn a_templated_creature_holds_its_template() {
+    let mut w = start("human,warrior");
+    let zombie = summon(&mut w, "wolf+skeleton");
+    assert!(holds(&w, zombie, "skeleton"));
+    let me = &w.state.actors[&zombie];
+    let def = w.content.creature(me.creature);
+    let base = w
+        .content
+        .creature(w.content.creature_id("wolf").expect("wolf"));
+    assert_eq!(me.stats, w.content.born_stats(def));
+    let dexterity = |s: &crate::stats::Stats| s.score(Stat::Dexterity);
+    assert_eq!(dexterity(&me.stats), dexterity(&base.stats) + 1);
+    let resists = me.resistances(&w.content, None);
+    let of = |kind| resists.get(w.content.damage_type_id(kind));
+    assert_eq!((of("piercing"), of("bludgeoning")), (50, -50));
+    let player = w.state.player;
+    assert!(!w.bestow(player, "zombie", None));
+    // A saved run holds it as it is.
+    let again = World::from_state(w.content().clone(), w.state().clone()).expect("restores");
+    assert_eq!(
+        again.state.actors[&zombie].creature,
+        w.state.actors[&zombie].creature
+    );
 }

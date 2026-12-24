@@ -900,6 +900,11 @@ pub(in crate::world) fn make_creature(
         derived: Default::default(),
     };
     actor.rederive(content);
+    // The templates it is made of, held as a player holds theirs.
+    for &template in def.layered.iter().flat_map(|l| &l.templates) {
+        let template = content.talents().get(template);
+        actor.hold_for_life(content, template, None, def.level);
+    }
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
         let mut rare = actor.rare_mut();

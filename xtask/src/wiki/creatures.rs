@@ -290,14 +290,10 @@ pub(super) fn factions(content: &Content) -> String {
 
 /// The creatures of trait `t` the wiki describes, a family once, by name.
 fn bearers(content: &Content, t: TraitId) -> Vec<&str> {
-    let mut names: Vec<&str> = (content.kinds_with(t))
-        .filter(|&c| content.family(c) == c)
-        .map(|c| content.creature(c))
-        .filter(|c| order::described(content, c.campaign.as_deref()))
-        .map(|c| c.name.as_str())
-        .collect();
-    names.sort_by_cached_key(|n| n.to_lowercase());
-    names
+    (order::creatures(content).into_iter())
+        .filter(|(_, c)| c.traits.has(t))
+        .map(|(_, c)| c.name.as_str())
+        .collect()
 }
 
 /// The declared traits by id, each with its place.
@@ -543,7 +539,7 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
         "inputs": {
             "creature": id,
             "inventory": { "stacks": [], "equipment": {} },
-            "stats": def.stats,
+            "stats": content.born_stats(def),
             "hp_base": def.base_hp,
             "mana_base": 0,
             "skills": def.skills,
@@ -587,12 +583,13 @@ pub(super) fn creature_stats(content: &Content) -> String {
         ":---:|".repeat(Stat::COUNT)
     );
     for (_, c) in listed(content) {
+        let stats = content.born_stats(c);
         let scores: String = (Stat::ALL.iter())
             .map(|&s| {
-                let potential = c.stats.potential(s);
-                match potential > c.stats.score(s) {
-                    true => format!(" {}, potential {potential} |", score(c.stats.score(s))),
-                    false => format!(" {} |", score(c.stats.score(s))),
+                let potential = stats.potential(s);
+                match potential > stats.score(s) {
+                    true => format!(" {}, potential {potential} |", score(stats.score(s))),
+                    false => format!(" {} |", score(stats.score(s))),
                 }
             })
             .collect();
@@ -694,7 +691,7 @@ pub(super) fn creature_defences(content: &Content) -> String {
         let immune = (c.immune_kinds.iter())
             .map(|&kind| format!("immune to {}", damage_link(content, kind)));
         let mut resists: Vec<String> = immune
-            .chain(c.resist.iter().map(|&(kind, percent)| {
+            .chain(content.born_resist(c).into_iter().map(|(kind, percent)| {
                 let name = damage_link(content, kind);
                 match percent {
                     p if p < 0 => format!("{name} {}% (takes more)", signed(p)),
@@ -1487,7 +1484,7 @@ pub(super) fn creature_senses(content: &Content) -> String {
             c.speed,
             at_speed(price(NORMAL_COST, BASE_TURN), c.speed),
             c.sight,
-            content.vision_profiles()[c.vision].name,
+            content.born_vision(c).name,
         );
     }
     by_family(content, &out)
@@ -1577,7 +1574,8 @@ pub(super) fn creature_species(content: &Content) -> String {
         super::util::stat_key(),
         ":---:|".repeat(Stat::COUNT)
     );
-    for (id, c) in listed(content) {
+    // A templated type's are its base's.
+    for (id, c) in (listed(content).into_iter()).filter(|(_, c)| c.layered.is_none()) {
         let Some(table) = content.species(Species::Type(id)) else {
             continue;
         };

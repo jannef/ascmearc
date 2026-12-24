@@ -160,6 +160,7 @@ impl Rolled {
                 let open: Vec<&String> = branches.iter().filter(|b| open(b)).collect();
                 (0..content.creature_defs().len())
                     .map(|i| CreatureId(i as u16))
+                    .chain(content.layered_creatures().map(|(c, _)| c))
                     .filter(|&c| !content.creature(c).unique && content.family(c) == c)
                     .filter(|&c| content.creature(c).animated.is_none())
                     .filter(|&c| open.iter().any(|b| content.lives_in(b, c)))

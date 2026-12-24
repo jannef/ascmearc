@@ -641,7 +641,7 @@ impl Actor {
             None => {
                 let def = content.creature(self.creature);
                 def.natural.as_ref()?;
-                format!("hide:creature.{}", def.id)
+                format!("hide:creature.{}", def.words())
             }
         };
         Some(crate::lang::Phrase::id(id))

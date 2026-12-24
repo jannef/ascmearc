@@ -552,18 +552,18 @@ impl World {
     }
 
     /// `actor`, a creature that just died, leaves its corpse (if its type leaves one) on top of
-    /// the pile where it fell, dying now.
+    /// the pile where it fell.
     pub(in crate::world) fn leave_corpse(&mut self, actor: &Actor) {
-        let Some(corpse) = self.content.corpse_of(actor.creature) else {
+        let content = self.content.clone();
+        let Some(corpse) = crate::rot::corpse_left(&content, actor.creature, self.state.time)
+        else {
             return;
         };
-        let died = self.state.time;
-        let content = self.content.clone();
         let Some(level) = self.state.levels.get_mut(actor.level.as_str()) else {
             return;
         };
         let mut pile = level.objects_at(actor.pos).to_vec();
-        object::add_to_pile(&mut pile, &[Stack::corpse(corpse, died)], &content);
+        object::add_to_pile(&mut pile, &[corpse], &content);
         level.set_pile(actor.pos, pile);
     }
 }

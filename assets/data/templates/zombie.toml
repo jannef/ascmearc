@@ -1,0 +1,34 @@
+# The zombie: the whole corpse, walking. Stronger than it was, slow, hard to put down, and its
+# blows carry grave rot. Mindless, so it keeps nothing of what the creature knew.
+[[template]]
+id = "zombie"
+layer = "undeath"
+name = "Zombie"
+description = "A corpse that walks without a mind: strong, slow and hard to put down, and your blows carry grave rot."
+needs = ["breathing"]
+refuses = ["no-corpse"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "stat", stat = "strength", value = 2 },
+    { kind = "stat", stat = "dexterity", value = -4 },
+    { kind = "stat", stat = "toughness", value = 2 },
+    { kind = "stat", stat = "willpower", value = 8 },
+]
+
+[template.creature]
+name = "{} zombie"
+fg = "#8a9a6a"
+speed_most = 800
+faction = "undead"
+traits = ["undead"]
+sheds = [
+    "breathing", "sapient", "beast", "vermin", "tameable", "opens-doors", "archer",
+    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard", "shopkeeper",
+]
+alignment = "evil"
+sight = 6
+scores = { intelligence = 2, presence = 2 }
+immune = ["poison"]
+blood = "#4a3a20"
+bare_attack = { damage_type = "bludgeoning", name = "fist", verb = "pummels" }
+on_hit = [{ disease = "grave_rot", chance = 5 }]

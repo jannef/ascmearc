@@ -14,11 +14,11 @@
 //! | `launcher:<launches>` | the launcher of `data/fletch.toml`'s `[[makes]]` row ("bow") |
 //! | `status_seen:<id>` | a status's `seen` ("staggered", "behind its shield") |
 //! | `spell_noun:<id>` | what hits from a spell, its `[spell.cast]` `noun` ("fireball"), else its name in lower case |
-//! | `grade:<creature>.0`, `.1` | a creature type's `grade_words`, below and above its grade ("small", "big") |
+//! | `grade:<creature>.0`, `.1` | a creature type's `grade_words`, below and above its grade ("small", "big"); `grade:undead.0` a templated undead's |
 //! | `char:scorched`, `blackened`, `charred` | char by amount ([`crate::scorch::adjective`]) |
 //! | `blood:spattered`, `stained`, `soaked`, `smeared` | blood by amount, "blood-stained" ([`crate::blood::Stain::adjective`]) |
 //! | `snow:<band>` | a snow depth band's `word` (`[[snow.band]]` in `data/weather.toml`, "snow-covered") |
-//! | `attack_name:<creature>.<n>` | a type's natural attack `n` (from 0, in the order struck), its `name` ("bite") |
+//! | `attack_name:<creature>.<n>` | a type's natural attack `n` (from 0, in the order struck), its `name` ("bite"); `attack_name:template.<id>.0` the one a template gives |
 //! | `breath_noun:<creature>`, `burst_noun:<creature>` | what hits from a type's breath and burst, their `noun` ("fire") |
 //! | `throw_noun:<creature>` | what a type throws, its `[creature.throw]` attack's `name` ("rock") |
 //! | `hide:race.<id>`, `hide:creature.<id>` | a race's or a creature type's natural armour, its `name` ("shell") |
@@ -66,6 +66,9 @@ const CHAR: [&str; 3] = ["scorched", "blackened", "charred"];
 /// Blood's words by amount, after "blood-" ([`crate::blood::Stain::adjective`]).
 const BLOOD: [&str; 4] = ["spattered", "stained", "soaked", "smeared"];
 
+/// The key of the undead's grade words ([`crate::grade::UNDEAD_WORDS`]).
+const UNDEAD: &str = "undead";
+
 /// The word at lexicon id `kind:key` of the kinds above, if it is one.
 pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> {
     let text: String = match kind {
@@ -85,8 +88,13 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
         }
         "grade" => {
             let (creature, n) = key.rsplit_once('.')?;
-            let def = content.creature(content.creature_id(creature)?);
-            def.grade_words.get(n.parse::<usize>().ok()?)?.clone()
+            let n = n.parse::<usize>().ok()?;
+            if creature == UNDEAD {
+                crate::grade::UNDEAD_WORDS.get(n)?.to_string()
+            } else {
+                let def = content.creature(content.creature_id(creature)?);
+                def.grade_words.get(n)?.clone()
+            }
         }
         "char" => CHAR.contains(&key).then(|| key.to_string())?,
         "blood" => BLOOD.contains(&key).then(|| format!("blood-{key}"))?,
@@ -96,6 +104,11 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
             .clone(),
         "attack_name" => {
             let (creature, n) = key.rsplit_once('.')?;
+            if let Some(template) = creature.strip_prefix("template.") {
+                let template = content.talents().id(template)?;
+                let changes = content.templates().template(template)?.creature.as_ref()?;
+                return Some(LexWord::new(&*changes.bare_attack.as_ref()?.name));
+            }
             let def = content.creature(content.creature_id(creature)?);
             def.natural_attacks()
                 .nth(n.parse::<usize>().ok()?)?
@@ -161,7 +174,7 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
 impl Content {
     /// Creature type `def`'s natural attack `n` by its name: `attack_name:<id>.<n>` ("the bite").
     pub fn attack_name_phrase(&self, def: &CreatureDef, n: usize) -> Phrase {
-        Phrase::id(format!("attack_name:{}.{n}", def.id))
+        Phrase::id(format!("attack_name:{}.{n}", def.attack_words()))
     }
 
     /// What hits from creature type `def`'s breath: `breath_noun:<id>` ("the fire").
@@ -171,7 +184,7 @@ impl Content {
 
     /// What hits from creature type `def`'s burst: `burst_noun:<id>`.
     pub fn burst_noun_phrase(&self, def: &CreatureDef) -> Phrase {
-        Phrase::id(format!("burst_noun:{}", def.id))
+        Phrase::id(format!("burst_noun:{}", def.words()))
     }
 
     /// What kill quest `quest` calls its quarry, its `what`: `quest_what:<id>` ("bandits").
@@ -181,7 +194,7 @@ impl Content {
 
     /// What creature type `def` throws: `throw_noun:<id>` ("the rock").
     pub fn throw_noun_phrase(&self, def: &CreatureDef) -> Phrase {
-        Phrase::id(format!("throw_noun:{}", def.id))
+        Phrase::id(format!("throw_noun:{}", def.words()))
     }
 
     /// Guild `guild`'s rank `n` (from 0, the lowest) by its title: `guild_rank:<guild>.<n>`.
@@ -243,7 +256,12 @@ impl Content {
             0 => return None,
             _ => 1,
         };
-        Some(Word::id(format!("grade:{}.{n}", def.id)))
+        // A templated one's are the undead's own, whatever its base's were.
+        let whose = match &def.layered {
+            Some(_) if def.traits.has(super::Trait::Undead) => UNDEAD,
+            _ => def.words(),
+        };
+        Some(Word::id(format!("grade:{whose}.{n}")))
     }
 
     /// What a blow of damage kind `kind` does, as a line of data: its `verb`, or with `you` its
@@ -291,12 +309,12 @@ impl Content {
     /// What creature type `def`'s natural attack `n` (from 0, in the order struck) does:
     /// `creature:<id>.attack.<n>.verb`, or with `you` `.you` ("bites", "bite").
     pub fn attack_verb(&self, def: &CreatureDef, n: usize, you: bool) -> Arg {
-        Arg::said(attack_verb(&def.id, n, you))
+        Arg::said(attack_verb(def.attack_words(), n, you))
     }
 
     /// What creature type `def` does as it throws: `creature:<id>.throw.verb` ("hurls").
     pub fn throw_verb(&self, def: &CreatureDef) -> Arg {
-        Arg::said(throw_verb(&def.id))
+        Arg::said(throw_verb(def.words()))
     }
 
     /// What hits from trap `id` does: `trap:<id>.verb`, or with `you` `.you` ("hits", "hit").
@@ -465,6 +483,13 @@ pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         }
         if let Some(throw) = &def.throw {
             add(throw_verb(&def.id), &throw.attack.verb);
+        }
+    }
+    for template in content.templates().iter() {
+        if let Some(bare) = (template.creature.as_ref()).and_then(|c| c.bare_attack.as_ref()) {
+            let whose = format!("template.{}", template.id);
+            add(attack_verb(&whose, 0, false), &bare.verb);
+            add(attack_verb(&whose, 0, true), &second_person(&bare.verb));
         }
     }
 }

@@ -3,6 +3,7 @@
 # that turns some cold and fire. A beast's only.
 [[template]]
 id = "infernal"
+layer = "blood"
 name = "Infernal"
 description = "Touched by hell: it sees in the dark, and cold and fire harm it less."
 needs = ["beast"]

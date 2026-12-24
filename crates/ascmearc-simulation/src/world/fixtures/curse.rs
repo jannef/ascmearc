@@ -40,8 +40,7 @@ pub struct Rising {
 impl Rising {
     /// Whether its creature types are in `content` (a guard for loaded saves).
     pub(crate) fn is_valid_for(&self, content: &Content) -> bool {
-        let types = content.creature_defs().len();
-        usize::from(self.from.0) < types && usize::from(self.into.0) < types
+        content.has_creature(self.from) && content.has_creature(self.into)
     }
 
     /// When it rises.

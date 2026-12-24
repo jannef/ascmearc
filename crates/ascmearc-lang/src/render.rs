@@ -263,6 +263,12 @@ impl Language {
         Ok(())
     }
 
+    /// Adds a word of the language's own as `id` (`creature:rat`): one the program makes of the
+    /// words the lexicon files give.
+    pub fn add_word(&mut self, id: impl Into<String>, word: crate::LexWord) {
+        self.lexicon.insert(id, word);
+    }
+
     /// The language's own words (English's are the content's but for the few the data does not
     /// name: the built-in abilities').
     pub fn lexicon(&self) -> &MapLexicon {
