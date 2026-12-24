@@ -4,21 +4,26 @@
 # opener one doorway at a time. Deliberately cheap (rule 2 broken downward, as the Flooded cell
 # is): the crowd is the floor's weakest kind, and the bread and turnips are the find most worth
 # having on a shallow floor. Shallow only: past danger 6 vermin are no cost and the food no prize.
+# A longer barn has more vermin and no more grain.
 name = "The Tithe-barn"
+doors = 1
 danger = { to = 6 }
 map = '''
-#############
-#tbv.v.v.bt$#
-#.v.......vt#
-+...........#
-#.v.......vb#
-#tbv.v.v.bt.#
-#############
+###########
+#tbv.v.bt$#
++.v.....vt#
++.........#
++.v.....vb#
+#tbv.v.bt.#
+###########
 '''
 
+[grow]
+columns = { from = 5, to = 6, most = 3 }
+
 [legend]
-# Six of the ten cells hold vermin.
-"v" = { terrain = "floor", monsters = { pool = "vermin", count = 6 } }
+# Five of the first eight cells hold vermin.
+"v" = { terrain = "floor", monsters = { pool = "vermin", count = 5 } }
 "t" = { terrain = "floor", objects = ["turnip*2"] }
 "b" = { terrain = "floor", objects = ["bread"] }
 # The sack of coin, in the heaps away from the door.

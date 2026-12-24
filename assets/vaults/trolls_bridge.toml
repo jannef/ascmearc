@@ -3,18 +3,24 @@
 # The causeway is one cell wide: no stepping aside and no flanking, and the keeper's one way to
 # the player is the bridge. The lava lights the hall, so the keeper sees the player come. The
 # keeper deepens with the floor: an orc, then an ogre, a troll, a giant.
+# It grows by the length of the bridge, and by lava on one side of it.
 # Borrows: the troll under the bridge of the folk tale.
 name = "The Troll-bridge"
+doors = 1
 danger = { from = 3 }
 map = '''
-#############
-#..LLLLLLL..#
-#..LLLLLLL.$#
-+.........T$#
-#..LLLLLLL.$#
-#..LLLLLLL..#
-#############
+###########
++..LLLLL..#
++..LLLLL.$#
++.......T$#
++..LLLLL.$#
++..LLLLL..#
+###########
 '''
+
+[grow]
+columns = { from = 4, to = 5, most = 4 }
+rows = { from = 1, to = 1, most = 2 }
 
 [legend]
 "L" = "lava"

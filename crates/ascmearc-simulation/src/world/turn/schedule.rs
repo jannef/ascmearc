@@ -468,6 +468,7 @@ impl World {
     /// leaves the schedule; the player's death ends the turn there and then.
     pub(in crate::world) fn run_turn(&mut self, price: i64, events: &mut Vec<Event>) {
         self.state.turn += 1;
+        let began = self.state.time;
         // The player has acted: what they heard before is spent, and they hear afresh (lines
         // muttered too: said only if heard this turn).
         self.player_mut().heard.clear();
@@ -561,6 +562,8 @@ impl World {
         self.fresh.clear();
         // What comes to the level meanwhile.
         self.spawn_tick();
+        // Whom the time brought the player on the map (`encounter.rs`).
+        self.meet_tick(self.state.time.since(began).as_seconds());
         // The dead that rise meanwhile (a cursed room).
         self.rise_tick();
         // The living the player feels about them (`spell_rule.rs`).

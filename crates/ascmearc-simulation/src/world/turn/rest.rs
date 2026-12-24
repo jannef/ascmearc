@@ -10,7 +10,6 @@ use crate::msg;
 use crate::perception::VIEW_RADIUS;
 use crate::sight::{self, LineOfSight};
 use crate::time::{Duration, GameTime};
-use crate::world::levels::encounter::Watch;
 use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
@@ -148,12 +147,7 @@ impl World {
         let more = |w: &Self| w.state.time < mark;
         self.action.long = Long::Rest;
         while self.keeps_on(keep, more) {
-            self.keep_stretch(keep, events, more, |w, _| {
-                let price = wait.min(w.price_until(until));
-                // Who comes upon a camp on the overworld (`encounter.rs`).
-                w.watch_roll(Watch::Rest, price);
-                price
-            });
+            self.keep_stretch(keep, events, more, |w, _| wait.min(w.price_until(until)));
         }
         self.action.long = Long::None;
     }
@@ -274,8 +268,8 @@ impl World {
             self.take_flashes();
             let before = self.counts.said;
             let price = act(self, events);
-            // A line the action says itself (a rest's encounter on the map, `watch_roll`) is
-            // logged before the turn is counted: it is read with the end all the same.
+            // A line the action says itself (a step's of a run) is logged before the turn is
+            // counted: it is read with the end all the same.
             if self.counts.said != before {
                 keep.last_stretch = keep.last_stretch.min(self.state.turn);
             }

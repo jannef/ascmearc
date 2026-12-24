@@ -1,16 +1,23 @@
 # Vault: bones on a dusty floor, the dead standing among them, grave goods along the wall across
 # from the door. The decision: creep past the still dead, or wake them.
 # Dust deadens steps (`dusty_floor`), so the room favours whoever is quiet.
+# It grows by rows of bones and the dead in them, and a deeper room has one more plain find by the
+# wall.
 name = "The Ossuary"
+doors = 1
 map = '''
 #############
 #b.s.b.s.b.o#
-#.s.b.s.b.s.#
++.s.b.s.b.s.#
 +b.s.b.s.b.$#
-#.s.b.s.b.s.#
++.s.b.s.b.s.#
 #b.s.b.s.b.r#
 #############
 '''
+
+[grow]
+columns = { from = 3, to = 6, most = 2 }
+rows = { from = 1, to = 2, most = 2 }
 
 [legend]
 "." = "dusty_floor"

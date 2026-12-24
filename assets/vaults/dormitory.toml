@@ -2,23 +2,28 @@
 # them to the finds, or spring it and fight the whole room awake.
 # The stealth vault. The wire is known and lies in the one-wide way in, so it is disarmed,
 # sprung, or the room is left; past it every step is beside a sleeper. The bell wakes the room
-# and the floor with it. Eight of twelve cells, one tribe (goblins shallow, hobgoblins deeper).
+# and the floor with it. Two sleepers to three beds, one tribe (goblins shallow, hobgoblins deeper).
+# It grows by a rank and by a file of beds; the four finds stay four.
 # Borrows: the sleeping barracks of every heist story.
 name = "The Dormitory"
 danger = { from = 2 }
 map = '''
-#############
-#$.g.g.g.g.r#
-#...........#
-#m.g.g.g.g.$#
-#...........#
-#..g.g.g.g..#
-######^######
-######+######
+###########
+#$.g.g.g.r#
+#.........#
+#m.g.g.g.$#
+#.........#
+#..g.g.g..#
+######^####
+######+####
 '''
 
+[grow]
+columns = { from = 7, to = 8, most = 2 }
+rows = { from = 4, to = 5, most = 2 }
+
 [legend]
-"g" = { terrain = "floor", monsters = { pool = "goblin", count = 8 }, status = ["asleep"] }
+"g" = { terrain = "floor", monsters = { pool = "goblin", count = 6 }, status = ["asleep"] }
 "^" = { terrain = "floor", trap = "alarm", known = true }
 "$" = { terrain = "floor", loot = "any" }
 "m" = { terrain = "floor", loot = "magic" }

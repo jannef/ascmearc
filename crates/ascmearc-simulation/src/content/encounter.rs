@@ -38,8 +38,7 @@ const LANDSCAPES: [Landscape; 8] = [
 /// The numbers of meeting someone on the overworld.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Meetings {
-    /// Chance per hour of travel, in basis points (1/100 of a percent), by the destination's
-    /// landscape, by day.
+    /// Chance per hour, in basis points (1/100 of a percent), by landscape, by day.
     pub rate: BTreeMap<Landscape, u32>,
     /// Percent of the rate in each phase of the day.
     pub phase: PhaseRates,
@@ -159,7 +158,7 @@ pub struct PlayerPlaces {
 #[serde(deny_unknown_fields)]
 pub struct Evade {
     pub difficulty: i32,
-    /// Percent of the step's time the detour takes, whatever comes of it.
+    /// Percent of a step's time the detour takes, whatever comes of it.
     pub detour_percent: u32,
     /// Added to the difficulty when the party has seen the player.
     pub aware: i32,

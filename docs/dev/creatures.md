@@ -328,8 +328,8 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 `world/levels/encounter.rs` (the rules), `encounter_area.rs` (where everyone stands),
 `talk_past.rs`.
 
-- The roll is `encounter_tick` after a step, and `World::watch_roll` on each turn of a rest or a
-  forage, on the `encounters` stream. A campaign without tables draws nothing.
+- One roll, by time: `World::meet_tick`, as each turn ends, on the `encounters` stream. A campaign
+  without tables draws nothing.
 - While one is pending every action but the answer, a level's picks, the stance, and free dev
   switches is refused; the area opens after the answering turn.
 - **Talking past** is offered only for a flagged entry, face to face, to a player trained in Bluff.
