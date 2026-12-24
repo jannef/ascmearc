@@ -1,17 +1,21 @@
-# Vault: six niches with grave goods, three of them with a wight standing before its own. The
-# decision: take the free three and go, or fight for the rest.
+# Vault: niches with grave goods, up to half of them with a wight standing before its own. The
+# decision: take the free ones and go, or fight for the rest.
 # Everything is in plain sight from the passage before anything is decided: the Kennels turned
-# inside out. One entrance, so the passage is a dead end.
+# inside out. One entrance, so the passage is a dead end. It grows by a niche, four to six.
 name = "The Wights' Niches"
+doors = 1
 map = '''
-#############
-#$#$#m#$#$#$#
-#u#u#u#u#u#u#
-+...........#
-#############
+#########
+#$#m#$#$#
+#u#u#u#u#
++.......+
+##+#+#+##
 '''
+
+[grow]
+columns = { from = 5, to = 6, most = 3 }
 
 [legend]
 "$" = { terrain = "floor", loot = { pool = ["jewellery", "money"] } }
 "m" = { terrain = "floor", loot = { pool = "jewellery", grade = "magic" } }
-"u" = { terrain = "floor", monsters = { pool = "undead", count = 3 } }
+"u" = { terrain = "floor", monsters = { pool = "undead", count = 2 } }

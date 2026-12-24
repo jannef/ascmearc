@@ -1,20 +1,24 @@
 # Vault: dry stones across a shallow mere, marsh-things in the water. The decision: wade past
 # them, slow and loud, or shoot from the door.
-# The walk of dry stones breaks in three short wades, each beside what stands in the water.
+# The walk of dry stones breaks in short wades, two to four, each beside what stands in the water.
 # Wading is slow and heard; the finds lie on the dry ground past the last wade.
 name = "The Mere"
 danger = { from = 4 }
 map = '''
-###############
-#~~~~~~~~~~~~~#
-#~~m~~~m~~~m~$#
-+..~~..~~..~.$#
-#~~m~~~m~~~m~$#
-#~~~~~~~~~~~~~#
-###############
+###########
+#~~~~~~~~~#
+#~~m~~~m~$#
++..~~..~.$#
+#~~m~~~m~$#
+#~~~~~~~~~#
+###########
 '''
+
+[grow]
+columns = { from = 3, to = 6, most = 3 }
+rows = { from = 1, to = 1, most = 2 }
 
 [legend]
 "~" = "shallow_water"
-"m" = { terrain = "shallow_water", monsters = { pool = "marsh-thing", count = 3 } }
+"m" = { terrain = "shallow_water", monsters = { pool = "marsh-thing", count = 2 } }
 "$" = { terrain = "floor", loot = "any" }

@@ -1,23 +1,28 @@
 # Vault: a bridge over a dark river with half its planks gone, a crooked way across between the
 # holes, and the floor's own on the far bank. The decision: cross single file under their eyes,
 # fight on the planks where a shove means a pit, or swim.
-# The six pits are known: the danger is not finding them but fighting beside them. The river is
-# deep water, so a trained swimmer has a way round the bridge; nothing lies only beyond it.
+# The pits are known: the danger is not finding them but fighting beside them. The river is deep
+# water, so a trained swimmer has a way round the bridge; nothing lies only beyond it. It grows by
+# the width of the river, and half the planks are gone at any.
 name = "The Broken Bridge"
+doors = 1
 map = '''
-################
-#....DDDDDDg.m.#
-#....^=^=^=.g..#
-+....=^=^=^..g$#
-#....DDDDDD.g..#
-################
+##############
++....DDDDg.m.#
+#....^=^=.g..#
++....=^=^g.g$#
+#....DDDD.g..#
+##############
 '''
+
+[grow]
+columns = { from = 5, to = 6, most = 3 }
 
 [legend]
 "D" = "deep_water"
 "=" = "plank_floor"
 "^" = { terrain = "plank_floor", trap = "pit", known = true }
-# Three of the four places on the far bank are kept.
+# Three of the five places on the far bank are kept.
 "g" = { terrain = "floor", monsters = { pool = "level", count = 3 } }
 "m" = { terrain = "floor", loot = "magic" }
 "$" = { terrain = "floor", loot = "any" }
