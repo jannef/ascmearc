@@ -135,7 +135,9 @@ heavy_rain = 4
 # What each weather does (clear weather is the sky as it is):
 #   direct   percent of the direct light of the sun and the moons that gets through the clouds
 #            (1 to 100): shadows grow faint
-#   sky      percent of the sky's own light that gets through (1 to 100)
+#   sky      percent of the sky's own light that gets through (1 to 100): twilight is only a
+#            quarter brighter than normal eyes need, so below about 80 the land is black
+#            before the sun is down
 #   scatter  percent of the direct light the clouds spread over the whole sky (0 to 100): soft
 #            sky light, in the shade too, so the light is flat and grey
 #   sight    cells of sight lost on the overworld (0 to 8; never below the 2 of a dark night)
@@ -148,14 +150,14 @@ heavy_rain = 4
 
 [overcast]
 direct = 35
-sky = 85
+sky = 90
 scatter = 15
 swing = 40
 damp = -15
 
 [rain]
 direct = 22
-sky = 70
+sky = 88
 scatter = 12
 sight = 2
 swing = 30
@@ -164,7 +166,7 @@ damp = 100
 
 [heavy_rain]
 direct = 14
-sky = 55
+sky = 86
 scatter = 8
 sight = 4
 swing = 25
