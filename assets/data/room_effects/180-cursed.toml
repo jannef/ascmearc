@@ -1,5 +1,5 @@
-# A cursed room: the dead killed inside rise two minutes later as undead of their level, unless
-# their corpse is taken or eaten first. Consecrate lifts it. Never drawn (weight 0): Defile makes
+# A cursed room: the dead killed inside rise two minutes later, unless their corpse is taken or
+# eaten first. Consecrate lifts it. Never drawn (weight 0): Defile makes
 # one in play.
 [[effect]]
 id = "cursed"
@@ -9,5 +9,5 @@ near = "A cold draught smells of the grave."
 enter = "The air is cold and the dead are near."
 weight = 0
 pervade = "The dead do not rest in this place."
-rise = { faction = "undead", after = "2m" }
+rise = "2m"
 unholy = true

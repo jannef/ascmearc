@@ -210,7 +210,6 @@ fn rising_stored() -> (World, Chunk, Pos) {
         at: frozen,
         pos: at,
         from: rat,
-        into: rat,
     });
     go_and_settle(&mut w, Chunk::new(home.x + 1, home.y));
     assert_eq!(

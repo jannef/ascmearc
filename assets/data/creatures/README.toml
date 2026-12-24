@@ -300,21 +300,22 @@
 #             `sneak` of its attack's weapon skill at its value, weapon_skills.toml): 0 to many;
 #             default 0
 #   summon    it calls forth creatures of its side (enemy-only):
-#             [creature.summon] with its pool, either creatures (ids, each as likely; one named twice is twice as
-#             likely: ["goblin", "goblin", "warg"]) or tag and levels (every type with the trait
-#             with a level within [lowest, highest], uniques and itself left out; a shared type
-#             calls shared types only, a campaign's its own too; a list may name the type itself,
-#             a breeder), count (dice: how many at once,
-#             1 to 12: "1d3"), cooldown (seconds before the next, 6 to 600: the `summoning` status
-#             of status/, a degree per 6 s), mana (what one costs, 1 to 1000; the type then
-#             needs mana; left out, it costs none), and optionally range (it summons at a hostile it sees within this many cells,
-#             1 to 20; default 8), spread (how far from it they appear, 1 to 5; default 2), most
-#             (how many of its summoned may live at once, 1 to 20; default 6), and verb (the
-#             message's: "calls forth"; default "summons"), and faction (a faction id: what comes
-#             fights for it; default the summoner's: a gate's fiends come "loosed"). It summons
-#             before anything else it would do; what comes takes that faction and pays its
-#             experience when killed. A type
-#             with a summoning has the trait `summoner` (content::summoner_roster_tests)
+#             [creature.summon] with its pool, creatures (ids, each as likely; one named twice is
+#             twice as likely: ["goblin", "goblin", "warg"]; one with its templates,
+#             "wolf+skeleton") or tag and levels (every type of a file with the trait with a level
+#             within [lowest, highest], uniques and itself left out), or both (a shared type calls
+#             shared types only, a campaign's its own too; a list may name the type itself, a
+#             breeder), count (dice: how many at once, 1 to 12: "1d3"), cooldown (seconds before
+#             the next, 6 to 600: the `summoning` status of status/, a degree per 6 s), mana (what
+#             one costs, 1 to 1000; the type then needs mana; left out, it costs none), and
+#             optionally range (it summons at a hostile it sees within this many cells, 1 to 20;
+#             default 8), spread (how far from it they appear, 1 to 5; default 2), most (how many
+#             of its summoned may live at once, 1 to 20; default 6), and verb (the message's:
+#             "calls forth"; default "summons"), and faction (a faction id: what comes fights for
+#             it; default the summoner's: a gate's fiends come "loosed"). It summons before
+#             anything else it would do; what comes takes that faction and pays its experience
+#             when killed. A type with a summoning has the trait `summoner`
+#             (content::summoner_roster_tests)
 #   aura      a status it gives every hostile near it now and then (design monster-dread §5.4;
 #             world/creatures/aura.rs): [creature.aura] with status (status/; no hold), radius (1 to 6
 #             cells), touch (the words of its first touch on the player who sees it, the bearer

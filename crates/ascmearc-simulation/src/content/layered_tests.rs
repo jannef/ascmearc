@@ -5,7 +5,7 @@ use crate::content::{Combat, Content, CreatureDef, CreatureId, Trait};
 use crate::lang::Phrase;
 use crate::rot::Stage;
 use crate::stats::Stat;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{builtin, run, said, scene};
 use crate::time::{Duration, GameTime};
 
 fn id(content: &Content, name: &str) -> CreatureId {
@@ -133,17 +133,41 @@ fn a_template_is_refused_by_a_body_that_does_not_fit() {
     assert_eq!(zombie, content.creature_id("large_spider+zombie"));
 }
 
+/// A template of the blood that leaves the mind.
+const MARKED: &str = "[[template]]\nid = \"marked\"\nlayer = \"blood\"\nname = \"Marked\"\n\
+     description = \"Marks.\"\nneeds = []\n\
+     effects = [{ kind = \"stat\", stat = \"strength\", value = 1 }]\n\
+     [template.creature]\nname = \"marked {}\"\nfg = \"#ff0000\"\n";
+
+/// A body that keeps its mind keeps its summoning, its splitting, and its lines (#4313).
+#[test]
+fn a_template_that_leaves_the_mind_keeps_what_the_base_does_and_says() {
+    let caller = "[[creature]]\nid = \"caller\"\nname = \"caller\"\nglyph = \"N\"\n\
+        fg = \"#7ab05a\"\nweight = 70000\nfaction = \"undead\"\ntraits = [\"summoner\"]\n\
+        sight = 20\nbase_hp = 1000\nmana = 100\nfirst_sight = \"It whistles.\"\n\
+        splits = { on = [\"slashing\"], least = 8 }\n\
+        dies_into = { creatures = [\"rat\"], count = \"1\" }\n\
+        [creature.summon]\ncreatures = [\"rat+zombie\"]\ncount = \"1\"\ncooldown = 30\n\
+        mana = 8\nverb = \"whistles up\"\n";
+    let mut w = scene("##########\n#@.....N.#\n#........#\n##########\n")
+        .legend('N', "creature = \"caller+marked\"")
+        .file("data/templates/marked.toml", MARKED)
+        .file("data/creatures/zz_caller.toml", caller)
+        .world();
+    run(&mut w, "wait");
+    let said = said(&w).join("\n");
+    assert!(said.contains("It whistles."), "{said}");
+    let line = "The marked caller whistles up a giant rat zombie!";
+    assert!(said.contains(line), "{said}");
+    let made = def(w.content(), "caller+marked");
+    assert!(made.splits.is_some() && made.dies_into.is_some());
+}
+
 /// The layers are laid in one order, whichever template a creature was given first.
 #[test]
 fn templates_of_two_layers_make_one_type_in_either_order() {
     let content = scene("")
-        .file(
-            "data/templates/marked.toml",
-            "[[template]]\nid = \"marked\"\nlayer = \"blood\"\nname = \"Marked\"\n\
-             description = \"Marks.\"\nneeds = []\n\
-             effects = [{ kind = \"stat\", stat = \"strength\", value = 1 }]\n\
-             [template.creature]\nname = \"marked {}\"\nfg = \"#ff0000\"\n",
-        )
+        .file("data/templates/marked.toml", MARKED)
         .content();
     let rat = id(&content, "rat");
     let with = |c, t| content.with_template(c, t).expect(t);

@@ -256,7 +256,7 @@ impl Content {
                 })?,
             };
             // An aura's words are lines of data, said by their keys.
-            if let Some(aura) = &resolved.presence.aura {
+            if let Some(aura) = (resolved.presence.aura.as_ref()).filter(|_| i < own) {
                 let line = |text: &str| Template::Line(Line::parse(text));
                 (self.english).add_data_line(touch_key(&spec.id, false), line(&aura.touch));
                 if let Some(unseen) = &aura.unseen {
@@ -429,14 +429,15 @@ impl Content {
     /// Resolves the creature types' summonings once every type is known:
     /// their pools and their cooldown status (`content/summon.rs`).
     pub(super) fn load_summons(&mut self) -> Result<(), ContentError> {
-        for i in 0..self.creatures.len() {
-            let Some(spec) = self.creatures[i].summon_spec.clone() else {
-                continue;
-            };
-            let me = CreatureId(i as u16);
-            let summon = summon::resolve(self, me, &spec)
-                .map_err(|m| self.creatures.err(&self.creatures[i].id, m))?;
-            self.creatures[i].summon = Some(summon);
+        let summons = (self.every_creature())
+            .map(|c| {
+                let spec = c.summon_spec.as_ref();
+                (spec.map(|s| summon::resolve(self, c, s)).transpose())
+                    .map_err(|m| self.creatures.err(&c.id, m))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        for (c, summon) in self.every_creature_mut().zip(summons) {
+            c.summon = summon;
         }
         Ok(())
     }

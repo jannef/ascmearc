@@ -591,7 +591,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
             None if spell.effect.rise.is_some() => {
                 let rise = spell.effect.rise.as_ref().expect("checked");
                 format!(
-                    "the corpse's own creature stands at {} % of its hit points to serve for {} \
+                    "the corpse rises, a zombie or a skeleton, at {} % of its hit points to serve for {} \
                      minutes, {} at most at once; {} % rise berserk, against everyone",
                     rise.hit_points, rise.minutes, rise.most, rise.berserk
                 )

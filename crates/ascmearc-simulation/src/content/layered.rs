@@ -26,8 +26,12 @@ use super::{
 use crate::alignment::Alignment;
 use crate::color::Rgb;
 use crate::damage::Kinds;
+use crate::lang::MessageId;
+use crate::object::Stack;
 use crate::stats::{Stat, Stats};
 use crate::talent::TalentMods;
+use crate::time::GameTime;
+use crate::{msg, rot};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -45,6 +49,15 @@ pub enum Layer {
     Blood,
     /// How it is dead: the skeleton, the zombie.
     Undeath,
+}
+
+/// What is left of a body, which says how it rises.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Remains {
+    Flesh,
+    /// The flesh has rotted.
+    Bones,
 }
 
 /// What a templated creature type is made of.
@@ -67,6 +80,8 @@ pub struct Layered {
 #[serde(deny_unknown_fields)]
 pub struct Changes {
     pub name: String,
+    /// A corpse with this left of it rises with the template ([`Content::raised`]).
+    pub raised_from: Option<Remains>,
     pub fg: Option<Rgb>,
     pub shine: Option<f32>,
     pub facets: Option<u8>,
@@ -334,6 +349,35 @@ impl Content {
         let ids = templates.iter().map(|t| t.id.as_str());
         let name = std::iter::once(base.id.as_str()).chain(ids);
         self.creature_id(&name.collect::<Vec<_>>().join(&JOIN.to_string()))
+    }
+
+    /// What `corpse` rises as at `now`, whatever raises it: the creature it was the corpse of,
+    /// with the template for what is left of it. The corpse alone decides: what a zombie leaves
+    /// is long rotten, so its bones rise in their turn, and bones leave nothing. `Err`: what the
+    /// player is told of a body the template does not fit.
+    pub fn raised(&self, corpse: &Stack, now: GameTime) -> Result<CreatureId, MessageId> {
+        let body = self
+            .object(corpse.object)
+            .corpse
+            .ok_or(msg::magic::IT_WILL_NOT_RISE)?;
+        let left = match rot::stage(self, corpse, now) {
+            Some(stage) if stage.is_rotten() => Remains::Bones,
+            _ => Remains::Flesh,
+        };
+        (self.templates.iter())
+            .find(|t| {
+                t.creature
+                    .as_ref()
+                    .is_some_and(|c| c.raised_from == Some(left))
+            })
+            .and_then(|t| self.with_template(body, &t.id))
+            .ok_or(if !self.kind_has(body, Trait::Breathing) {
+                msg::magic::IT_DREW_NO_BREATH
+            } else if left == Remains::Bones && self.kind_has(body, Trait::Boneless) {
+                msg::magic::IT_HAS_NO_BONES
+            } else {
+                msg::magic::IT_WILL_NOT_RISE
+            })
     }
 
     /// What the templates type `def` is made of give each creature of it, summed: what a rule adds

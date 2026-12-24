@@ -73,17 +73,16 @@ pub(super) fn encounter_header(world: &World) -> Vec<String> {
 }
 
 /// Dev: the risings due on the current level (a cursed room), one a
-/// line in the order they died: `rising goblin at (12, 5) as zombie at 08:15:00`.
+/// line in the order they died: `rising goblin at (12, 5) at 08:15:00`.
 pub(super) fn rising_rows(world: &World) -> Vec<String> {
     let content = world.content();
     (world.risings().iter())
         .map(|r| {
             let at = r.at();
             format!(
-                "rising {} at {} as {} at {:02}:{:02}:{:02}",
+                "rising {} at {} at {:02}:{:02}:{:02}",
                 content.creature(r.dead()).id,
                 r.pos(),
-                content.creature(r.risen()).id,
                 at.hour(),
                 at.minute(),
                 at.second()

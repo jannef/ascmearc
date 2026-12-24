@@ -489,7 +489,7 @@ verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }
 
 [rouse_the_dead]
-description = { text = "Näkemäsi ruumis nousee siksi, mikä se oli, ja taistelee rinnallasi, kunnes kaatuu uudelleen tai kymmenen minuuttia kuluu. Silloin tällöin se nousee kaikkia vastaan, sinuakin.", of = "8aa54a" }
+description = { text = "Näkemäsi ruumis nousee vailla mieltä, zombina tai jo mädännyttyään luurankona, ja taistelee rinnallasi, kunnes kaatuu uudelleen tai kymmenen minuuttia kuluu. Silloin tällöin se nousee kaikkia vastaan, sinuakin.", of = "13c34c" }
 
 [rouse_the_dead.cast]
 message = { text = "Kuollut liikahtaa ja nousee seisomaan.", of = "a32c64" }

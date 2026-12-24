@@ -156,7 +156,10 @@ impl World {
         let def = content.creature(summoner.creature);
         let line = if self.perception.sees_actors_at(pos) {
             let verb = match def.summon {
-                Some(_) => Arg::said(crate::content::data_word::creature_verb(&def.id, "summon")),
+                Some(_) => Arg::said(crate::content::data_word::creature_verb(
+                    def.words(),
+                    "summon",
+                )),
                 None => Arg::from(msg::creatures::VERB_SUMMONS),
             };
             let what = came.unwrap_or_else(|| something().into());

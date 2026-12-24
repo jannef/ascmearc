@@ -1,19 +1,17 @@
 //! Spells aimed at a corpse (the spell types design §7 entries 2, 29, 30;
 //! `docs/dev/magic.md`): `[spell.effect] corpse` asks for a cell where the caster **sees** a
 //! corpse (their own cell too), the pile's top-most corpse stack is the one used, and with
-//! `corpse = "consumed"` one corpse of it is gone. No stage is read: a rotten corpse does as a
-//! fresh one, so nothing about its age is told. Refused, with no time and no mana, with no corpse.
+//! `corpse = "consumed"` one corpse of it is gone. Refused, with no time and no mana, with no corpse.
 //!
 //! - **Charnel burst**, a burst of harm: goes off where the corpse lies, flying nowhere, and
 //!   spatters its blood ([`World::corpse_bursts`]).
 //! - **Grave feast**, a touch that heals: [`World::cast_feast`], its roll in hit points and its
 //!   `mana` in mana back to the caster, each held to its maximum.
 //! - **Rouse the dead**, a summon with `rise` in place of `summon`: [`World::cast_rise`]. The
-//!   corpse's own creature type stands on its cell or the nearest free one, at `hit_points`
-//!   percent of its maximum rounded up, with no gear, no pack, no `npc`, and no mimic's disguise.
-//!   It keeps everything of its type. A second death leaves nothing (`fight.rs::creature_dies`).
-//!   A unique's corpse and a shopkeeper's are refused, and so is the cap of `[allies] most`,
-//!   unless one of this spell's own would give way.
+//!   corpse rises as every corpse does ([`Content::raised`], which refuses what cannot) on its cell
+//!   or the nearest free one, at `hit_points` percent of its maximum rounded up, with no pack and no
+//!   `npc`. A second death leaves nothing (`fight.rs::creature_dies`). The cap of `[allies] most`
+//!   refuses too, unless one of this spell's own would give way.
 //! - **Serving**: as a summon's (`summon_spell.rs`), through [`World::make_ally`] with
 //!   [`AllySource::Summoned`]: `most`, the oldest giving way, and the clock of its minutes.
 //! - **Berserk**: one `below(100)` against `berserk` on the gameplay stream, after every refusal.
@@ -23,13 +21,13 @@
 //!   ([`World::allies_lapse`]). Its kill pays as any of its type,
 //!   and it counts in no level's population (`spawn.rs`).
 //!
+//! [`Content::raised`]: crate::content::Content::raised
 //! [`Actor::risen`]: crate::world::turn::actor_rare::Rare::risen
 
 use super::cast::Cast;
 use crate::action::Event;
 use crate::content::{
-    CorpseUse, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellData, SpellRise, Trait,
-    data_line,
+    CorpseUse, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellData, SpellRise, data_line,
 };
 use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
@@ -140,14 +138,14 @@ impl World {
             self.say(msg::magic::NO_CORPSE_THERE);
             return false;
         };
-        let object = self.state.current().objects_at(at)[index].object;
-        let Some(creature) = content.object(object).corpse else {
-            return false;
+        let corpse = &self.state.current().objects_at(at)[index];
+        let creature = match content.raised(corpse, self.state.time) {
+            Ok(creature) => creature,
+            Err(why) => {
+                self.say(why);
+                return false;
+            }
         };
-        if content.creature(creature).unique || content.kind_has(creature, Trait::Shopkeeper) {
-            self.say(msg::magic::IT_WILL_NOT_RISE);
-            return false;
-        }
         if self.rising_cell(at).is_none() {
             self.say(msg::magic::NO_ROOM_TO_STAND);
             return false;
@@ -229,17 +227,8 @@ impl World {
     ) -> ActorId {
         let content = self.content.clone();
         let spawn = CreatureSpawn {
-            creature,
             faction: Some(faction),
-            alignment: None,
-            npc: None,
-            pos: self.rising_cell(at).unwrap_or(at),
-            route: Vec::new(),
-            carry: Vec::new(),
-            equipment: Default::default(),
-            rolls_gear: false,
-            asleep: false,
-            status: Vec::new(),
+            ..CreatureSpawn::bare(creature, self.rising_cell(at).unwrap_or(at))
         };
         let level = self.state.current_level.clone();
         let id = travel::make_creature(&mut self.state, &content, &level, &spawn);
@@ -249,16 +238,10 @@ impl World {
         id
     }
 
-    /// Risen creature `id` stands with its share of its hit points, rounded up, and no mimic's
-    /// disguise.
+    /// Risen creature `id` stands with its share of its hit points, rounded up.
     fn stand_risen(&mut self, id: ActorId, rise: &SpellRise) {
-        let content = self.content.clone();
-        let Some(actor) = self.state.actors.get_mut(&id) else {
-            return;
-        };
-        actor.hp = crate::damage::share(actor.max_hp(), rise.hit_points.into());
-        if let Some(disguise) = content.disguise_status() {
-            actor.edit(&content).effects.remove(disguise);
+        if let Some(actor) = self.state.actors.get_mut(&id) {
+            actor.hp = crate::damage::share(actor.max_hp(), rise.hit_points.into());
         }
     }
 }

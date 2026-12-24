@@ -82,7 +82,7 @@ struct RoomEffectSpec {
     #[serde(default)]
     temperature: i8,
     hoard: Option<Treasure>,
-    rise: Option<RiseSpec>,
+    rise: Option<String>,
     #[serde(default)]
     unholy: bool,
     feature: Option<Ref<TerrainDef>>,
@@ -154,26 +154,6 @@ impl Offer {
             Offer::Drink => "drink",
         }
     }
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RiseSpec {
-    #[serde(deserialize_with = "Ref::<super::FactionDef>::name")]
-    faction: String,
-    after: String,
-}
-
-/// A cursed room's risings (`rise = { faction = "undead", after = "2m" }`;
-/// `world/fixtures/curse.rs`): a creature not of `faction` that dies inside and leaves a corpse
-/// rises from it as a creature of `faction` `after` its death.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Rise {
-    /// The faction (an id in `data/factions/`) the dead rise as, and that never rises
-    /// (checked as it is read, [`Ref`]).
-    pub faction: String,
-    /// How long after the death.
-    pub after: Duration,
 }
 
 /// A tempting hoard's numbers (`hoard = { items = 3, ... }`): the
@@ -353,8 +333,8 @@ pub struct RoomEffectDef {
     /// `data/outcomes/`, checked once those are loaded; none for Temper, which has its own rules,
     /// `data/rules/temper.toml`).
     pub offers: Option<(Offer, Option<String>)>,
-    /// The dead killed inside rise (a cursed room's).
-    pub rise: Option<Rise>,
+    /// The dead killed inside rise this long after (a cursed room's; `world/fixtures/curse.rs`).
+    pub rise: Option<Duration>,
     /// Terrain generators stand along its walls (an armoury's racks).
     pub dressing: Option<Dressing>,
     /// Consecrate lifts it for good (a cursed room).
@@ -486,9 +466,9 @@ impl<'c> Here<'c> {
         Temperature::degrees(self.each().map(|e| i32::from(e.temperature)).sum())
     }
 
-    /// The risings here, if the dead rise here: the room's, else the level's.
-    pub fn rise(&self) -> Option<&'c Rise> {
-        self.each().find_map(|e| e.rise.as_ref())
+    /// How long after their death the dead rise here, if they do: by the room, else the level.
+    pub fn rise(&self) -> Option<Duration> {
+        self.each().find_map(|e| e.rise)
     }
 }
 
@@ -606,16 +586,10 @@ impl RoomEffects {
                         .into(),
                 ));
             }
-            let rise = match &spec.rise {
-                Some(r) => {
-                    let after: Duration = r.after.parse().map_err(|e: String| bad(e))?;
-                    Some(Rise {
-                        faction: r.faction.clone(),
-                        after,
-                    })
-                }
-                None => None,
-            };
+            let rise = (spec.rise.as_deref())
+                .map(str::parse::<Duration>)
+                .transpose()
+                .map_err(bad)?;
             let feature = spec.feature.map(Ref::id);
             if let Some(dressing) = &spec.dressing {
                 (dressing.check()).map_err(|m| bad(format!("dressing: {m}")))?;
