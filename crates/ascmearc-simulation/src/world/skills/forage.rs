@@ -45,7 +45,6 @@ use crate::object::Stack;
 use crate::rng::{Rng, draw};
 use crate::skills::{Effect, Use};
 use crate::time::Duration;
-use crate::world::levels::encounter::Watch;
 use crate::world::turn::rest::Ended;
 use crate::world::{LevelState, Spent, World};
 
@@ -122,12 +121,7 @@ impl World {
         let ended = self.keep_at(
             events,
             |w| w.state.time < until,
-            |w, _| {
-                let price = turn.min(w.price_until(until));
-                // Who comes upon a forager on the overworld (`encounter.rs`).
-                w.watch_roll(Watch::Forage, price);
-                price
-            },
+            |w, _| turn.min(w.price_until(until)),
         );
         match ended {
             Ended::Died => {}

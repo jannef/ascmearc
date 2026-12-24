@@ -24,7 +24,7 @@
 //!   `untakeable.rs`). None on an optional part makes the recipe's `brittle` object, of the
 //!   other parts' chosen materials.
 //! - **The work**: the recipe's `seconds` (Fletcher's share of it for the arrows), in turns of
-//!   [`ActionKind::Craft`] ([`World::work`]; on the overworld watched as a forage is); an
+//!   [`ActionKind::Craft`] ([`World::work`]); an
 //!   interruption costs only the time. Done, the picks are found again (`work_on.rs`) and the
 //!   plan made again from the pack ("You have nothing left to work with." if either fails), then
 //!   one check (two gameplay draws, the natural roll): what every crafting check adds
@@ -97,7 +97,6 @@ use crate::scroll_label::Lore;
 use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
-use crate::world::levels::encounter::Watch;
 use crate::world::{Actor, LevelState, World};
 
 /// The most picks a recipe's work holds (its steps): parts, inputs, and the ornament.
@@ -1092,11 +1091,6 @@ impl Crafting {
 }
 
 impl Job for Crafting {
-    // Who comes upon one at work on the overworld (`encounter.rs`), as a forager.
-    fn watch(&self) -> Option<Watch> {
-        Some(Watch::Forage)
-    }
-
     fn on(&mut self, _: &Content) -> Vec<Option<usize>> {
         self.picks().to_vec()
     }

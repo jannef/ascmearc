@@ -8,12 +8,12 @@ day, and what has happened in your story so far.
 
 ## The chance of meeting someone
 
-Every step onto an overworld cell of open land or road may meet someone.
+Time brings people your way. While you are out on open land or road, the chance is a rate **per
+hour**, set by the land you are on, times the time you spend there. It makes no difference what
+you spend it on: a step, a meal, [foraging](skill-uses.md#foraging), or work at your craft. Only
+[rest](#camping-and-foraging) draws fewer. A longer step leaves you exposed for longer.
 Water, bridges, fords, the pass, and every [location](overworld.md#locations) are safe: towns,
 dungeon entrances, and [steadings](overworld.md#steadings) too.
-Resting or foraging there is safe as well. The chance is a rate **per hour of travel**, set by
-the land you step onto, times the hours the step takes. A longer step leaves you exposed for
-longer.
 
 Roads are the safest ground, open land less safe, and woods, hills, deep forest, and marsh the
 least. In [twilight](time.md#days) the chance is half as much again, and at night double. Some
@@ -86,7 +86,7 @@ do nothing else, except pick what a new level brings or change your
   of your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what
   [Survival](skills.md#skill-survival) gives slipping away, plus your stalk if they have not seen
   you, against the difficulty. It is harder when they have seen you, and when their leader is
-  quicker than you. The detour takes half the step's time again, whatever comes of it. Made, you
+  quicker than you. The detour takes half the time of a step there, whatever comes of it. Made, you
   are on your way ("You slip away unseen.", "You lose them in the woods."). Failed, they are onto
   you, and the fight starts close.
 - <a id="talking-past"></a>**Talk your way past** (when you met, if you are trained in
