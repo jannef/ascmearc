@@ -324,8 +324,13 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(brightest.rgb, pack_light(look.x, depth_at(t), look.z));
 }
 
+// The steady light, near the least that normal eyes see by, over which a cell in sight does not fade.
+const SEEN_ALONE: vec2<f32> = vec2(0.157, 0.2);
+
 // How far the middle of light grid cell `t` is from the nearest cell remembered beside it, over
-// `RIM`: 1 with none, and on a wall, which does not fade.
+// `RIM`: 1 with none, and on a wall, which does not fade; `DEEPEST` where the steady light alone
+// shows the cell (by day, not by darkvision's grey glow), as what is out of sight beside it is so
+// for another reason than a light's end (a dark doorway, a corner).
 fn depth_at(t: vec2<i32>) -> f32 {
     var nearest = RIM;
     for (var k = 0; k < 9 && (light_flags(t) & OPAQUE) == 0u; k++) {
@@ -334,7 +339,11 @@ fn depth_at(t: vec2<i32>) -> f32 {
             nearest = min(nearest, 0.5 * length(vec2<f32>(d)));
         }
     }
-    return nearest / RIM;
+    if nearest == RIM || light_saturation(t) < 1.0 {
+        return nearest / RIM;
+    }
+    let alone = smoothstep(SEEN_ALONE.x, SEEN_ALONE.y, dot(steady_at(t), LUMA));
+    return mix(nearest / RIM, DEEPEST, alone);
 }
 
 // The way the wall at solid cell `t` faces open cell `t + d`. A cell across a corner lies before the

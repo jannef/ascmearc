@@ -38,7 +38,7 @@ struct CellLight {
     // False where the cell is not lit: draw it as it is.
     lit: bool,
     // How far the point is from the ground remembered, over `RIM`: 0 or less on its side (on a
-    // corner a hair more), 1 where nothing fades.
+    // corner a hair more), 1 or more where nothing fades.
     depth: f32,
 }
 

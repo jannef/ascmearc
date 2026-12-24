@@ -89,18 +89,20 @@ fn is_past(t: vec2<i32>) -> bool {
 
 // How far from the ground remembered (`is_past`) the ground in sight is drawn whole, in cells.
 const RIM: f32 = 1.5;
+// The depth in sight of a cell drawn whole up to its sides, whatever lies past them.
+const DEEPEST: f32 = 5.0;
 
 // A lit cell's colour saturation, how deep in sight it is (`depth_at` in `compose_light.wgsl`), and
 // its light's intensity gain in the alpha of its texel of the composed light, two bytes and a half
 // float in one full one: never a NaN, whose exponent the gain (the high half) would have to be
 // infinite for.
 fn pack_light(saturation: f32, depth: f32, gain: f32) -> f32 {
-    return bitcast<f32>(pack4x8unorm(vec4(saturation, depth, 0.0, 0.0)) | pack2x16float(vec2(0.0, gain)));
+    return bitcast<f32>(pack4x8unorm(vec4(saturation, depth / DEEPEST, 0.0, 0.0)) | pack2x16float(vec2(0.0, gain)));
 }
 
 fn unpack_light(alpha: f32) -> vec3<f32> {
     let word = bitcast<u32>(alpha);
-    return vec3(unpack4x8unorm(word).xy, unpack2x16float(word).y);
+    return vec3(unpack4x8unorm(word).xy * vec2(1.0, DEEPEST), unpack2x16float(word).y);
 }
 
 // Two shares in one float, the second at least a normal half's least (`compose_sky`).

@@ -946,7 +946,7 @@ fn dark_open_grid() -> LightGrid {
 
 /// Ground in sight, at the least light an eye sees by, beside ground remembered: drawn as that is
 /// at their side, whole a cell and a half in, and never brighter than whole; beside a cell never
-/// seen it stays whole. So does the blood on it.
+/// seen it stays whole. So does the blood on it. By the sky's light, from dusk on, it stays whole.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_ground_in_sight_fades_into_the_ground_remembered() {
@@ -955,9 +955,9 @@ fn the_ground_in_sight_fades_into_the_ground_remembered() {
     const PAST: u8 = 89;
     const BLOOD: [u8; 4] = [200, 0, 0, 255];
     const BLOOD_PAST: [u8; 4] = [42, 7, 7, 255];
-    let row = |last: u8, ground: Vec<u8>| {
+    let row = |light: f32, last: u8, ground: Vec<u8>| {
         let mut grid = dark_open_grid();
-        grid.light = [0.157, 0.157, 0.157, 1.0f32]
+        grid.light = [light, light, light, 1.0]
             .map(f32::to_ne_bytes)
             .concat()
             .repeat(18);
@@ -972,15 +972,23 @@ fn the_ground_in_sight_fades_into_the_ground_remembered() {
         let shown = fresh(&gpu, &frame, [16, 4]);
         shown[16..32].iter().map(|p| p[0]).collect::<Vec<_>>()
     };
-    let (unseen, faded) = (row(0, Vec::new()), row(16, Vec::new()));
+    let (unseen, faded) = (row(0.157, 0, Vec::new()), row(0.157, 16, Vec::new()));
     assert!(unseen[..12].iter().all(|&p| p == unseen[0]), "{unseen:?}");
     assert_eq!(faded[..6], unseen[..6]);
     assert!(faded[..12].is_sorted_by(|a, b| a >= b), "{faded:?}");
     assert!(faded[11].abs_diff(PAST) <= 4, "{faded:?}");
     assert_eq!(faded[12..], [PAST; 4]);
     let stains = [BLOOD, BLOOD, BLOOD, BLOOD_PAST];
-    let bloody = row(16, stains.map(|s| [[0; 4], [0; 4], s].concat()).concat());
+    let bloody = row(
+        0.157,
+        16,
+        stains.map(|s| [[0; 4], [0; 4], s].concat()).concat(),
+    );
     assert!(bloody[11].abs_diff(bloody[12]) <= 4, "{bloody:?}");
+    for light in [0.2, 1.0] {
+        let [unseen, beside] = [0, 16].map(|last| row(light, last, Vec::new()));
+        assert_eq!(beside[..12], unseen[..12], "in a light of {light}");
+    }
 }
 
 /// Dynamic light with no point source draws what basic light draws, pixel for pixel.
