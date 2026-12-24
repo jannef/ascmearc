@@ -23,6 +23,8 @@ const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_f
 const MARCH: &str = include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.abc");
 const MARCH_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
+const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
+const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -243,6 +245,38 @@ fn the_funeral_march_begins_with_the_death_rhythm_and_its_brass_agrees_on_the_th
     assert_eq!(theme.len(), 6);
     assert_eq!(line("HrA", 57, 57), theme);
     assert_eq!(up(line("BTr", 57, 57), 12), theme);
+}
+
+/// The Ride of the Valkyries: the theme is one line in the print's three transpositions, bass trumpet
+/// in D, horns in E and trombones as they sound, first in B minor and from bar 59 in B major, and the
+/// bassoons ride with the cellos.
+#[test]
+fn the_ride_of_the_valkyries_has_one_theme_in_minor_and_then_in_major() {
+    let s = game_piece(RIDE, RIDE_FILE);
+    let eighths = |n: i64| Time::new(n, 8).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<(Time, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel
+                && eighths(9 * from - 8) <= n.onset
+                && n.onset < eighths(9 * to + 1)
+        });
+        notes.map(|n| (n.onset, n.pitch.ratio().num())).collect()
+    };
+    let pitches = |line: &[(Time, i64)]| -> Vec<i64> { line.iter().map(|n| n.1).collect() };
+
+    let minor = line("BTr", 13, 14);
+    assert_eq!(pitches(&minor), [59, 54, 59, 62, 59, 62, 59, 62, 66, 62]);
+    assert_eq!(line("HrD", 13, 14), minor);
+
+    let major = line("BTr", 59, 60);
+    assert_eq!(pitches(&major), [59, 54, 59, 63, 59, 63, 59, 63, 66, 63]);
+    assert_eq!(line("PosA", 59, 60), major);
+    let octave_down: Vec<_> = major.iter().map(|n| (n.0, n.1 - 12)).collect();
+    assert_eq!(line("PosB", 59, 60), octave_down);
+
+    assert_eq!(line("Fag", 6, 44), line("Vc", 6, 44));
+    assert_eq!(line("Fag", 60, 73), line("Vc", 60, 73));
 }
 
 #[test]

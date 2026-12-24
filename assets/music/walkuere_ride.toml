@@ -1,0 +1,427 @@
+# The Ride of the Valkyries: which patch plays each voice (data/sounds/music.toml), where it sits,
+# how loud it is, and the tempo (the transcriber's: the print has no metronome mark). It loops
+# whole, after 2 s of silence.
+#
+# THE SEATS are the Vorspiel's (rheingold_vorspiel.toml, which says why); the Valkyries stand in the
+# middle. The strings' `players` are a note's share of Wagner's 16/16/12/12/8: the sections play in
+# octaves, and with whole sections on every note the stream would not fit the web's room.
+#
+# THE THEME is the horns' and the bass trumpet's, later the trumpets' and trombones' too. The horns'
+# four staves are two players each, on one note, so they sit higher than the other pieces' horns; the
+# winds, twelve voices of trills and runs around it, sit lower. The galloping dotted figure under the
+# theme (bassoons, HrA, HrB, cellos) is lifted, the horns' by the [[lane]] below, or the winds cover
+# it. By the parts' rendered levels, a bar at a time, the theme is 1 to 6 dB over the winds in 13-24,
+# where the bass trumpet and one or two horn staves or a trumpet have it (lifted 2 dB there by a
+# [[lane]]: without it they were level in places), 4 to 9 dB over them in 27-44 and 2 to 9 in 59-75. The galloping figure grows from far under the winds (5-10, p) to
+# within 5 dB of them in 11-44, and is 1 to 6 dB under them from 59 to 75.
+#
+# THE VALKYRIES are played on the trumpet's patch, whose range theirs is.
+#
+# THE TIMPANI'S TRILLS are rolls, as wagner_death.toml's: one step, the main note held.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  all           "Lebhaft": dotted quarter = 84, the score's Q:
+#    9  HrA HrB Fag   "piu cres.": nothing, the crescendo runs on
+#   53  Helm          the speaking trumpet: nothing, she is a trumpet already
+#   62  winds         "immer ff": nothing, a dynamic holds until the next one
+#   75  Bck           one stroke, as written
+
+[score.piece]
+gain = -10.0           # the whole orchestra at f and ff: brought to about -22 LUFS, as the other pieces are
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[score.loop]
+from = "0"
+rest = 2
+
+# The two horn staves of the galloping figure: 1 to 44, and 59 to 75, where each is played by four
+# ("zu 4"). Between and after them they hold chords, which need no lifting.
+[[score.lane]]
+voices = ["HrA", "HrB"]
+param = "gain"
+points = [
+  { at = "1", value = 5.0 },
+  { at = "45:2", value = 5.0 },
+  { at = "46", value = 0.0 },
+  { at = "58", value = 0.0 },
+  { at = "59", value = 5.0 },
+  { at = "75:2", value = 5.0 },
+  { at = "76", value = 0.0 },
+]
+
+# The theme's first two statements, 12 to 25, played by few: from 26 more join, and it needs no help.
+[[score.lane]]
+voices = ["HrC", "HrD", "Tr", "BTr"]
+param = "gain"
+points = [
+  { at = "1", value = 2.0 },
+  { at = "25", value = 2.0 },
+  { at = "26", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Pic1"
+pan = -0.02
+gain = -7.0
+gm = 72
+
+[[score.voice]]
+id = "Pic2"
+pan = 0.02
+gain = -7.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.1
+gain = -4.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.1
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.14
+gain = -7.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = -6.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.14
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -6.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = -5.0
+gm = 71
+
+[[score.voice]]
+id = "HrA"
+pan = -0.58
+gain = 3.0
+gm = 60
+
+[[score.voice]]
+id = "HrB"
+pan = -0.5
+gain = 3.0
+gm = 60
+
+[[score.voice]]
+id = "HrC"
+pan = -0.42
+gain = 3.0
+gm = 60
+
+[[score.voice]]
+id = "HrD"
+pan = -0.34
+gain = 3.0
+gm = 60
+
+[[score.voice]]
+id = "Fag"
+pan = 0.14
+gain = 3.0
+gm = 70
+
+[[score.voice]]
+id = "Fag2"
+pan = 0.17
+gain = -2.0
+gm = 70
+
+[[score.voice]]
+id = "Fag3"
+pan = 0.2
+gain = -1.0
+gm = 70
+
+[[score.voice]]
+id = "Tr"
+pan = 0.2
+gm = 56
+
+[[score.voice]]
+id = "Tr2"
+pan = 0.24
+gm = 56
+
+[[score.voice]]
+id = "Tr3"
+pan = 0.28
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "PosA"
+pan = 0.44
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "PosB"
+pan = 0.54
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 3.0
+gm = 47
+
+[[score.voice]]
+id = "Bck"
+pan = 0.1
+gain = 2.0
+gm = 49
+
+[[score.voice]]
+id = "Helm"
+pan = 0.0
+gain = 5.0
+gm = 56
+
+[[score.voice]]
+id = "Gerh"
+pan = -0.08
+gain = 5.0
+gm = 56
+
+[[score.voice]]
+id = "Walt"
+pan = 0.04
+gain = 4.0
+gm = 56
+
+[[score.voice]]
+id = "Schw"
+pan = 0.08
+gain = 4.0
+gm = 56
+
+[[score.voice]]
+id = "Vl1"
+players = 6
+pan = -0.65
+gain = 4.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 6
+pan = -0.35
+gain = 3.0
+gm = 40
+
+[[score.voice]]
+id = "Br"
+players = 5
+pan = 0.2
+gain = 3.0
+gm = 41
+
+[[score.voice]]
+id = "Vc"
+players = 6
+pan = 0.42
+gain = 4.0
+gm = 42
+
+[[score.voice]]
+id = "CB"
+players = 6
+pan = 0.65
+gain = 1.0
+gm = 43
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic1"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Pic2"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "HrA"
+patch = "horn"
+
+[[play.voice]]
+id = "HrB"
+patch = "horn"
+
+[[play.voice]]
+id = "HrC"
+patch = "horn"
+
+[[play.voice]]
+id = "HrD"
+patch = "horn"
+
+[[play.voice]]
+id = "Fag"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fag3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Tr"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr2"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Tr3"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "PosA"
+patch = "trombone"
+
+[[play.voice]]
+id = "PosB"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Bck"
+patch = "cymbals"
+
+[[play.voice]]
+id = "Helm"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Gerh"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Walt"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Schw"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "Vc"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"

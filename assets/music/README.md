@@ -310,3 +310,31 @@ voices independently. The places the print leaves in doubt are in the file's hea
 
 **Performance.** `goetterdaemmerung_funeral_march.toml`: struck timpani, cymbals, triangle and tenor
 drum on patches of their own; looped whole with 3 s of rest; no cue yet.
+
+## `walkuere_ride.abc`
+
+Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 1: the Ride of the Valkyries, the
+opening of the act. 78 bars and an upbeat, 36 voices, not quite three minutes: the whole orchestra,
+and the calls of four Valkyries.
+
+**Source.** The first edition (Schott, [1874], full score), plate **21170**, pages 273 to 294, from
+the act's first note to the double bar where the ride comes to rest: Bayerische Staatsbibliothek,
+2 Mus.pr. 2859-2, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11176021-9> (scans 287-308).
+
+**Ours:** the tempo value, and the calls' instrument, since we have no singers: the four Valkyries
+are played on the trumpet's patch. Nothing is cut or added.
+
+**Status: transcribed and proofread by one reader** against the scan, every bar of every voice. An
+aid that finds note heads in the image was run over every page and its differences were looked up.
+**A second reader typed a sample blind,** more than three quarters of the notes, but few of the winds
+in 1-20, and compared it: eight notes were wrong and are mended. The places the print leaves in
+doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- Flutes, oboes and clarinets are a voice a player. A horns' staff is one voice, two or four players.
+- The strings' tremolo strokes and the winds' and Helmwige's trills are written out; the timpani's
+  rolls are `!trill!`.
+
+**Performance.** `walkuere_ride.toml`: the trills and runs lie under the theme in horns, trumpets and
+trombones; looped whole with 2 s of rest; no cue yet.
