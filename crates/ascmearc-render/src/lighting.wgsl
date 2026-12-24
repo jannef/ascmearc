@@ -37,6 +37,9 @@ struct CellLight {
     gain: f32,
     // False where the cell is not lit: draw it as it is.
     lit: bool,
+    // How far the point is from the ground remembered, over `RIM`: 0 or less on its side (on a
+    // corner a hair more), 1 where nothing fades.
+    depth: f32,
 }
 
 // The solid field at `at` (console cells, fractional): how shut in by solid cells it is, the
@@ -64,10 +67,11 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + light_first();
         if (light_flags(t) & LIT) == 0u {
-            return CellLight(vec3(0.0), 1.0, 1.0, false);
+            return CellLight(vec3(0.0), 1.0, 1.0, false, 1.0);
         }
         var own = composed(t);
         own.rgb *= kept;
+        own.depth = 1.0;
         return own;
     }
     var light = grid_light_at(cell, frac);
@@ -240,7 +244,7 @@ fn wall_light(cell: vec2<i32>, frac: vec2<f32>, band: f32, fall: f32, own: CellL
     let lit = 1.0 - dark;
     let whole = max(sum.w, 1e-6);
     let colour = mix(own.saturation, saturation / whole, lit);
-    return CellLight(sum.rgb / whole * lit, colour, own.gain, true);
+    return CellLight(sum.rgb / whole * lit, colour, own.gain, true, 1.0);
 }
 
 // The brightness (luma) of light grid cell `t`'s light less the sun's a shadow would take, or
@@ -262,24 +266,25 @@ fn lights_shown(t: vec2<i32>) -> vec2<f32> {
 // Light grid cell `t`'s light, a lit one's, as the compose pass made it.
 fn composed(t: vec2<i32>) -> CellLight {
     let texel = textureLoad(light_values, t, 0);
-    let look = unpack_look(texel.a);
-    return CellLight(texel.rgb, look.x, look.y, true);
+    let look = unpack_light(texel.a);
+    return CellLight(texel.rgb, look.x, look.z, true, look.y);
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
 // take their own light flat; open cells interpolate between the centers of their cell and the
-// nearest open neighbors (`grid_weights`).
+// nearest open neighbors (`grid_weights`). The depth in sight counts a cell remembered as half a
+// cell past its side, so it comes to 0 there.
 fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     let t = cell + light_first();
     let flags = light_flags(t);
     if (flags & LIT) == 0u {
-        return CellLight(vec3(0.0), 1.0, 1.0, false);
+        return CellLight(vec3(0.0), 1.0, 1.0, false, 1.0);
     }
     if (flags & OPAQUE) != 0u {
         return composed(t);
     }
     var grid = grid_weights(t, frac);
-    var sum = CellLight(vec3(0.0), 0.0, 0.0, true);
+    var sum = CellLight(vec3(0.0), 0.0, 0.0, true, -0.5 / RIM * grid.past);
     for (var k = 0; k < 4; k++) {
         let w = grid.weights[k];
         if w > 0.0 {
@@ -287,8 +292,10 @@ fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
             sum.rgb += light.rgb * w;
             sum.saturation += light.saturation * w;
             sum.gain += light.gain * w;
+            sum.depth += light.depth * w;
         }
     }
+    sum.depth /= 1.0 + grid.past;
     return sum;
 }
 
