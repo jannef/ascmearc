@@ -22,7 +22,7 @@ mod keeper;
 mod leaves;
 mod loot;
 mod noise;
-mod rig;
+pub(crate) mod rig;
 mod school;
 mod skills;
 mod snow;

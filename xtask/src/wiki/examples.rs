@@ -157,7 +157,7 @@ fn combat_a_dwarf_warrior_against_a_kobold() {
     );
     let dexterity = kobold.stats.score(Stat::Dexterity);
     let dex_mod = stats::modifier(i32::from(dexterity));
-    let defence = kobold.defence(&content, Burden::Unburdened, None).total();
+    let defence = kobold.defence(&content, Burden::Unburdened).total();
     assert_eq!(
         defence,
         10 + dex_mod,
@@ -526,7 +526,15 @@ fn skills_a_thiefs_stealth() {
     let world = run(&content, "human,thief");
     let id = content.skill_id("stealth").expect("stealth");
     let mods = Default::default();
-    let learns = affinity(&content, world.character(), &mods, SkillRef::Skill(id));
+    let learns = affinity(
+        &content,
+        (
+            crate::balance::rig::actor(&world, world.player_id()).expect("alive"),
+            world.character(),
+        ),
+        &mods,
+        SkillRef::Skill(id),
+    );
     says(
         &block,
         &format!("+{}, and every human's +{}", learns.class, learns.race),
@@ -1625,7 +1633,15 @@ fn weapon_skills_a_warriors_long_blades() {
     // Their level's roll: the ladder's step of what the marks count as by their affinity.
     let world = run(&content, "human,warrior");
     let mods = Default::default();
-    let learns = affinity(&content, world.character(), &mods, SkillRef::Weapon(id));
+    let learns = affinity(
+        &content,
+        (
+            crate::balance::rig::actor(&world, world.player_id()).expect("alive"),
+            world.character(),
+        ),
+        &mods,
+        SkillRef::Weapon(id),
+    );
     says(
         &block,
         &format!("+{}, a human's +{}", learns.class, learns.race),

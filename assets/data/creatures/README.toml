@@ -9,9 +9,8 @@
 # its last word is listed there), glyph, fg, speed (how quickly it acts: 1000 is normal and the default, 2000
 # twice as many actions in the same game time; never 0; never shown to the player), weight
 # (the creature's own weight in grams; what it carries adds to it), size (a size in
-# sizes.toml, default "medium": how much it can carry, 1.5 kg × (2 × Strength + Toughness) scaled
-# by the size's carry, before it is burdened; the player's comes from their
-# race when the run has a character), light (a preset in
+# sizes.toml, default its race's, else "medium": how much it can carry, 1.5 kg × (2 × Strength +
+# Toughness) scaled by the size's carry, before it is burdened), light (a preset in
 # lights.toml the creature carries), torch (the burning object, objects/, its light falls as
 # where it dies: on its cell or an open one beside it, burning there as a burning arrow does,
 # world/combat/torch.rs), the presentation-only shine (how shiny its body is, 0
@@ -150,7 +149,8 @@
 # good and evil: "good", "neutral" (the default), or "evil" (a level legend entry may give one
 # spawn another). Killing it, and eating its corpse, moves the player's alignment by it
 # (alignment.toml); good folk greet an evil character coldly. race: the race it is one of (an id
-# in races.toml), if any: to a character of that race, eating its corpse is eating kin.
+# in races.toml), if any: its people, whose resistances, eyes for strong light, and other traits
+# it has beside its own; to a character of that race, eating its corpse is eating kin.
 #
 # Experience (the player sees only the XP and level they earn): level
 # (default 1) and xp (what a kill by the player is worth when the player is at that level, default 0;

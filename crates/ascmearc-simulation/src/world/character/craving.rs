@@ -85,7 +85,7 @@ impl World {
     pub(crate) fn craves(&self) -> bool {
         let surrendered = self.state.progress.laws.craving_from.is_some();
         let craving = &self.content.craving().race;
-        surrendered || self.player_race().is_some_and(|r| &r.id == craving)
+        surrendered || &self.state.player().own_people(&self.content).id == craving
     }
 
     /// The player's craving count with `eaten` sapient corpses eaten (those since the pick, for

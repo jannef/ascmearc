@@ -95,7 +95,7 @@ fn protection_adds_up_across_what_is_worn_but_a_shield() {
     assert_eq!(w.perception().own_protection(), sum);
     // What soaks the most names a blow it soaked.
     let me = w.state.player();
-    assert_eq!(me.soaked_by(w.content(), None), Some("chain mail shirt"));
+    assert_eq!(me.soaked_by(w.content()), Some("chain mail shirt"));
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn a_hide_protects_and_names_the_blow_it_soaked() {
     let (tortoise, rat) = (actor_of(&w, "tortoise"), actor_of(&w, "rat"));
     let protection = [tortoise, rat].map(|id| w.protection_of(id).base);
     assert_eq!(protection, [20, 0]);
-    let shell = w.state.actors[&tortoise].soaked_by(w.content(), None);
+    let shell = w.state.actors[&tortoise].soaked_by(w.content());
     assert_eq!(shell, Some("carapace"));
 }
 

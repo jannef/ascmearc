@@ -396,7 +396,7 @@ impl World {
         if level.kind() == LevelKind::Overworld
             || !player.talent_mods(&content).senses.scent.is_empty()
             || player.is_blind()
-            || state.light_blind(&content, player).is_some()
+            || player.light_blind(&content).is_some()
             || (level.zones.iter()).any(|z| z.kind == crate::content::ZoneKind::Smoke)
         {
             return None;

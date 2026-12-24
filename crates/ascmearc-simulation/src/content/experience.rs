@@ -5,7 +5,7 @@
 //! (the first kill of a creature type, the first arrival on a level).
 
 use super::{Content, DifficultyCurve, RaceDef};
-use crate::character::Character;
+use crate::world::Actor;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
 
@@ -180,9 +180,9 @@ impl Factor {
         }
     }
 
-    /// The factor of `character` (100 % without one).
-    pub fn of(content: &Content, character: Option<&Character>) -> Self {
-        Self::new(character.and_then(|c| c.table(content)))
+    /// The factor of `actor`'s people.
+    pub fn of(content: &Content, actor: &Actor) -> Self {
+        Self::new(Some(actor.own_people(content)))
     }
 
     /// `xp` scaled by the factor, rounded: `(xp × race + 50) ÷ 100`.

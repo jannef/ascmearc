@@ -593,7 +593,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     me.edit(&content)
         .inventory
         .put_on(&[slot("main_hand")], 2, &content);
-    let dv = me.defence(&content, Burden::Unburdened, None);
+    let dv = me.defence(&content, Burden::Unburdened);
     // The mail caps Dexterity at +1; armour 5, shield 2, parry 3.
     assert_eq!(dv.bonus(Category::Dexterity), 1);
     assert_eq!(dv.bonus(Category::Armour), 5);
@@ -609,7 +609,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     .expect("stats");
     assert_eq!(
         clumsy
-            .defence(&content, Burden::Burdened, None)
+            .defence(&content, Burden::Burdened)
             .bonus(Category::Dexterity),
         -2
     );
@@ -618,7 +618,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     let turtle = actor(&w, 1).expect("turtle");
     assert_eq!(
         turtle
-            .defence(w.content(), Burden::Unburdened, None)
+            .defence(w.content(), Burden::Unburdened)
             .bonus(Category::Natural),
         15
     );

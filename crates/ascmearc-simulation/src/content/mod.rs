@@ -509,7 +509,7 @@ pub use sky::{
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
-pub use species::{Species, SpeciesRules};
+pub use species::{People, SpeciesRules};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_component::{Component, SpellMaterial};
 pub use spell_def::{

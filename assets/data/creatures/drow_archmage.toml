@@ -26,7 +26,6 @@ weight = 55000
 stats = { strength = 24, dexterity = 22, toughness = 27, intelligence = 30, willpower = 30, presence = 30 }
 base_hp = 50
 skills = { concentration = 110, spellcraft = 115 }
-resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40, skills = { decipher_script = { gives = 12, up_to = 90 } } }
 [creature.attack]
 damage = "3d10"

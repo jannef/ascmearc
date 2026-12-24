@@ -269,7 +269,7 @@ type Row = (&'static str, Rule, fn(i64) -> i64);
 #[test]
 fn each_talent_changes_the_rule_it_names() {
     fn defence(w: &World, of: Category) -> i64 {
-        let defence = player(w).defence(w.content(), Burden::Unburdened, None);
+        let defence = player(w).defence(w.content(), Burden::Unburdened);
         i64::from(defence.bonus(of))
     }
     let healing: Rule = |w| i64::from(w.healing_rate(w.state.player));

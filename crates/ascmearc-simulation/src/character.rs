@@ -68,7 +68,6 @@ use crate::lang::Arg;
 use crate::rng::Rng;
 use crate::skills::{self, Skills};
 use crate::stats::{self, AVERAGE, PerStat, Stat, Stats, adjusted};
-use crate::talent::Talents;
 use crate::time::{DAYS_PER_MONTH, GameTime, MONTHS_PER_YEAR};
 use crate::weapon_skills::{self, WeaponSkills};
 use serde::{Deserialize, Serialize};
@@ -169,9 +168,6 @@ pub struct Character {
     /// as it comes (`World::make_familiar`) and kept after it dies, so a familiar spell of its
     /// tier brings that one back. While one lives it is this one.
     pub familiar: Option<RememberedFamiliar>,
-    /// The creature type they were changed into for good (`World::change_species`, a rat):
-    /// their species in place of their race, whose id `spec.race` still keeps.
-    pub species: Option<CreatureId>,
     /// What the bounds of a score and of a potential added to each at the last change of race
     /// ([`Stats::shift`]): the next change takes it back first, so going round gains nothing.
     pub bent: PerStat<(i32, i32)>,
@@ -188,32 +184,6 @@ pub struct RememberedFamiliar {
 }
 
 impl Character {
-    /// The racial table of their species: the creature type's they
-    /// were changed into for good ([`Character::species`]), else their race's.
-    pub fn table<'c>(&self, content: &'c Content) -> Option<&'c RaceDef> {
-        match self.species {
-            Some(t) => content.species(crate::content::Species::Type(t)),
-            None => content.race(&self.spec.race),
-        }
-    }
-
-    /// The race they are of now, by id, with `talents` held: the lineage whose template they hold
-    /// (a half-elf, a human holding it), else their [`Character::table`]'s. The one answer for
-    /// whatever names a race.
-    pub fn lineage<'a>(&'a self, content: &'a Content, talents: &Talents) -> &'a str {
-        let race = (self.table(content)).map_or(self.spec.race.as_str(), |r| &r.id);
-        content.races().lineage_of(race, |t| talents.has(t))
-    }
-
-    /// Their species by id, as a graveyard record keeps it: the creature type's they were
-    /// changed into for good, else their race's.
-    pub fn species_id(&self, content: &Content) -> String {
-        self.species.map_or_else(
-            || self.spec.race.clone(),
-            |t| content.creature(t).id.clone(),
-        )
-    }
-
     /// Age in whole years on `date`.
     pub fn age_on(&self, date: GameTime) -> u32 {
         self.born.age_on(date)
@@ -488,7 +458,6 @@ impl CharacterSpec {
             sign: Some(sign),
             story: Vec::new(),
             familiar: None,
-            species: None,
             bent: PerStat::splat((0, 0)),
         };
         let kit = kit::roll(content, &character, &trained, seed);

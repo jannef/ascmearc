@@ -110,7 +110,7 @@ impl World {
         self.say(msg::character::HOWL);
         // Who hears it: the same noise the howl makes, before it is made.
         let me = self.state.player();
-        let burden = self.state.load(&content, me).penalty();
+        let burden = crate::burden::load(me, &content).penalty();
         let howl = noise::noise(&content, self.state.current(), me, burden, Act::Howl);
         let heard = howl.map_or_else(Vec::new, |n| noise::hearers(&self.state, &content, n));
         self.make_noise(player, Act::Howl);

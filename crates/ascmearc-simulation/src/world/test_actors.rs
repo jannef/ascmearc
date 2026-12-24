@@ -214,6 +214,12 @@ impl World {
     }
 }
 
+/// The player's people become the race `id` for good.
+pub(crate) fn become_race(w: &mut World, id: &str) {
+    let people = w.content.race_people(id).expect(id);
+    w.change_species(people);
+}
+
 /// The player is of `level`, given nothing of what the levels bring.
 pub(crate) fn of_level(w: &mut World, level: u8) {
     let factor = w.experience_factor();

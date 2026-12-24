@@ -168,7 +168,7 @@ fn dexterity_in(body: &str, armour: &str, value: u16) -> i32 {
     );
     let content = w.content().clone();
     let me = w.state.player();
-    me.defence(&content, Burden::Unburdened, None)
+    me.defence(&content, Burden::Unburdened)
         .bonus(Category::Dexterity)
 }
 
@@ -206,7 +206,7 @@ fn protection_in(body: &str, armour: &str, value: u16) -> i32 {
         },
     );
     let content = w.content().clone();
-    w.state.player().protection(&content, None).against(None)
+    w.state.player().protection(&content).against(None)
 }
 
 #[test]

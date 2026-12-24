@@ -14,6 +14,7 @@ fg = "#c070e0"
 faction = "goblins"
 traits = ["goblin", "caster", "summoner", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
+race = "goblin"
 vision = "darkvision"
 combat = "caster"
 range = 6
@@ -21,7 +22,6 @@ spells = ["burning_hands", "spark"]
 footsteps = 100
 ears = 0
 weight = 30000
-size = "small"
 stats = { strength = 11, dexterity = 12, toughness = 15, intelligence = 15, willpower = 16, presence = 10 }
 base_hp = 10
 mana = 28

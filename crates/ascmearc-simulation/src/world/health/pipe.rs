@@ -36,8 +36,7 @@ impl World {
     pub(in crate::world) fn start_smoke(&mut self) -> Spent {
         let content = self.content.clone();
         let rules = content.pipe();
-        let race = self.state.species_of(&content, self.state.player());
-        if race.is_none_or(|r| r.id != rules.race) {
+        if self.state.player().own_people(&content).id != rules.race {
             let smoker = Phrase::id(format!("race:{}", rules.race));
             return self.refuse(Msg::new(msg::health::PIPE_NOT_YOURS).role("smoker", smoker));
         }

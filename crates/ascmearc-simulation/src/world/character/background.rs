@@ -92,7 +92,7 @@ impl World {
         let band = (player.rare().alignment).map(|score| content.alignment().band(score));
         Witness {
             character,
-            lineage: character.lineage(content, &player.rare().talents),
+            lineage: player.lineage(content),
             age: character.age_on(self.state.time),
             lucky: character.lucky(content).is_some(),
             band,

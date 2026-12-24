@@ -3,26 +3,30 @@
 //! once at load from the type's own fields, in the same shape ([`RaceDef`]), so a body of any kind
 //! reads one table. A type with a `race` (the drow, duergar, and human types) uses that race's.
 //!
+//! Every actor is of one ([`People`], `Inputs::people`): what its people give it is read there,
+//! whoever it is, beside what its type is by itself.
+//!
 //! The derivation (`[derive]`): each stat adjustment is the type's score less the average
 //! ([`AVERAGE`]) times `stat_percent`; hit points and mana are its `base_hp` and `base_mana` times
-//! `hp_percent` and `mana_percent`, each rounded to the nearest (a half up); size, eyes, natural
-//! armour, and resistances are the type's own; its talents are the kin talents of the tags it
-//! carries (`kin`, in tag order). The rest of a race's fields act only when a character is made,
-//! and keep their defaults.
-//! The derivation reads only the type's own fields: a new creature field a table should carry is
-//! one more line there.
+//! `hp_percent` and `mana_percent`, each rounded to the nearest (a half up); size and eyes are the
+//! type's own; its talents are the kin talents of the tags it carries (`kin`, in tag order). Its
+//! natural armour and resistances are not in it: whoever has the body has them of the type. The
+//! rest of a race's fields keep their defaults.
 
 use super::kit::Kit;
 use super::{Content, ContentError, CreatureDef, CreatureId, RaceDef};
 use crate::dice::Dice;
 use crate::stats::{AVERAGE, PerStat, Stat};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// A species: a race of `data/races.toml` by id, or a creature type.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Species<'a> {
-    Race(&'a str),
+/// The people an actor is of: a race of `data/races.toml`, played or met, or a creature type
+/// that is of none. A template is a layer on it: a templated type's people are its base's
+/// ([`Content::people_of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum People {
+    /// The race's place in the file.
+    Race(u8),
     Type(CreatureId),
 }
 
@@ -62,24 +66,36 @@ fn percent_of(value: i32, percent: u16) -> i32 {
 }
 
 impl Content {
-    /// The racial table of `species`: a race's as written, a creature type's derived (its race's,
-    /// if it has one). `None` for an unknown race, or a type without a race when there is no
-    /// `data/rules/polymorph.toml`.
-    pub fn species(&self, species: Species<'_>) -> Option<&RaceDef> {
-        match species {
-            Species::Race(id) => self.race(id),
-            Species::Type(id) => match &self.creature(id).race {
-                Some(race) => self.race(race),
-                None => {
-                    let id = (self.creature(id).layered.as_ref()).map_or(id, |l| l.base);
-                    self.species.get(usize::from(id.0))?.as_ref()
-                }
-            },
+    /// The table of `people`: a race's as written, a creature type's derived.
+    pub fn people(&self, people: People) -> &RaceDef {
+        match people {
+            People::Race(i) => &self.races.list[usize::from(i)],
+            People::Type(id) => &self.species[usize::from(id.0)],
         }
     }
 
+    /// The people of the race with id `id`.
+    pub fn race_people(&self, id: &str) -> Option<People> {
+        let i = self.races.list.iter().position(|r| r.id == id)?;
+        u8::try_from(i).ok().map(People::Race)
+    }
+
+    /// The people a creature of type `id` is of: its race if it has one, else its type's, a
+    /// templated type's its base's.
+    pub fn people_of(&self, id: CreatureId) -> People {
+        let def = self.creature(id);
+        (def.race.as_deref().and_then(|race| self.race_people(race)))
+            .unwrap_or(People::Type(def.layered.as_ref().map_or(id, |l| l.base)))
+    }
+
+    /// The size of a creature of type `def`: its own if it names one, else its race's.
+    pub fn size_of(&self, def: &CreatureDef) -> usize {
+        let race = def.race.as_deref().and_then(|race| self.race(race));
+        (def.size.or(race.map(|r| r.size))).unwrap_or(self.sizes.id(super::MEDIUM).unwrap_or(0))
+    }
+
     /// A species by id as the player reads it: a race's (`race:<id>`), else a creature type's
-    /// (`creature:<id>`: a character changed into one for good, `Character::species_id`); an id
+    /// (`creature:<id>`: a character changed into one for good); an id
     /// of neither as a race's.
     pub fn species_phrase(&self, id: &str) -> crate::lang::Phrase {
         match self.creature_id(id).filter(|_| self.race(id).is_none()) {
@@ -99,7 +115,7 @@ impl Content {
     }
 
     /// Derives every creature type's table from `data/rules/polymorph.toml`, once the creatures,
-    /// the vision profiles, and the talents are known: `None` for a type with a race.
+    /// the vision profiles, and the talents are known.
     pub(super) fn load_species(&mut self, text: &str) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(PATH, m);
         let file: PolymorphFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -119,10 +135,9 @@ impl Content {
                 )));
             }
         }
-        let tables = (self.creatures.iter())
-            .map(|c| c.race.is_none().then(|| self.derive(&rules, c)))
+        self.species = (self.creatures.iter())
+            .map(|c| self.derive(&rules, c))
             .collect();
-        self.species = tables;
         self.species_rules = rules.into();
         Ok(())
     }
@@ -151,13 +166,13 @@ impl Content {
             affinity: super::Affinities::default(),
             hp: percent_of(c.base_hp, rules.hp_percent),
             mana: percent_of(c.base_mana, rules.mana_percent),
-            natural: c.natural.clone(),
-            resist: c.resist.clone(),
+            natural: None,
+            resist: Vec::new(),
             light_blind: None,
             disease_check: 0,
             eats_rotten: false,
             alignment: 0,
-            size: c.size,
+            size: self.size_of(c),
             ignores_burdened: false,
             passive_search: None,
             search: 0,

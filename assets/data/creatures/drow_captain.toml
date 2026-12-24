@@ -23,7 +23,6 @@ stats = { strength = 28, dexterity = 21, toughness = 28, intelligence = 25, will
 base_hp = 102
 # A hit may knock the player's weapon from their hand (a duellist of the house).
 powers = [{ when = "wounds", how = "melee", chance = 15, effect = { kind = "disarm", difficulty = 19 } }]
-resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]
 damage = "3d10"

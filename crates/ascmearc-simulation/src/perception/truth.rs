@@ -1172,7 +1172,6 @@ impl<'a> PerceptionView<'a> {
             self.lore,
             ((self.campaign, self.seed), self.level),
             self.player,
-            self.own_race(),
             skill,
         )
     }
@@ -1391,7 +1390,7 @@ impl<'a> PerceptionView<'a> {
     /// What a level-up roll on `skill`, trained as `trained`, would be.
     fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> SkillRoll {
         let mods = self.player.talent_mods(self.content);
-        let affinity = world::affinity(self.content, self.character, mods, skill);
+        let affinity = world::affinity(self.content, (self.player, self.character), mods, skill);
         world::skill_roll(self.content, affinity, trained)
     }
 
@@ -1435,7 +1434,7 @@ impl<'a> PerceptionView<'a> {
         let class: Vec<crate::content::TalentId> = (self.character)
             .and_then(|c| {
                 let class = c.spec.class(self.content).ok()?;
-                let race = c.lineage(self.content, &self.player.rare().talents);
+                let race = self.player.lineage(self.content);
                 Some(class.abilities_to(book, level, race))
             })
             .unwrap_or_default();
@@ -1616,8 +1615,7 @@ impl<'a> PerceptionView<'a> {
         let (at, prayer) = self.prayer_altar_at()?;
         if prayer == AltarPrayer::Living(Relation::Convert) {
             let altar = self.altar_at(at)?;
-            let open = crate::world::takes_in(self.content, (self.character, self.player), &altar)
-                .is_some();
+            let open = crate::world::takes_in(self.content, self.player, &altar).is_some();
             return Some(crate::lang::Msg::new(match open {
                 true => crate::msg::fixtures::ALTAR_TAKE_UP,
                 false => crate::msg::fixtures::ALTAR_CLOSED,
@@ -1679,7 +1677,7 @@ impl<'a> PerceptionView<'a> {
     /// What the player carries against what they can: their burden, and the
     /// weights at which it changes, which follow from scores they know.
     pub fn own_load(&self) -> Load {
-        burden::load(self.player, self.own_race(), self.content)
+        burden::load(self.player, self.content)
     }
 
     /// The player's combat stance: only its name is ever shown.
@@ -1691,15 +1689,13 @@ impl<'a> PerceptionView<'a> {
     /// their Dexterity). Only the total: its Dexterity part would give away a modifier.
     pub fn own_defence(&self) -> i32 {
         let burden = self.own_load().penalty();
-        self.player
-            .defence(self.content, burden, self.own_race())
-            .total()
+        self.player.defence(self.content, burden).total()
     }
 
     /// The player's Protection ("Pv"): the damage what they wear soaks off every hit, the total
     /// only (never what each piece does against a kind, nor a creature's).
     pub fn own_protection(&self) -> i32 {
-        self.player.protection(self.content, self.own_race()).base
+        self.player.protection(self.content).base
     }
 
     /// What the player's Knowledge tells of a creature they see (Knowledge),

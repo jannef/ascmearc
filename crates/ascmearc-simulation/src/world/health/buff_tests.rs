@@ -119,12 +119,12 @@ fn heartened() -> (World, (Profile, Defence), (Profile, Defence)) {
     let me = |w: &World| w.state.actors[&player].clone();
     let before = (
         me(&w).melee(&content),
-        me(&w).defence(&content, Burden::Unburdened, None),
+        me(&w).defence(&content, Burden::Unburdened),
     );
     afflict(&mut w, player, "heartened", Some(player));
     let after = (
         me(&w).melee(&content),
-        me(&w).defence(&content, Burden::Unburdened, None),
+        me(&w).defence(&content, Burden::Unburdened),
     );
     (w, before, after)
 }
@@ -163,7 +163,7 @@ fn of_parry_the_highest_counts() {
     let content = w.content().clone();
     let player = w.player_id();
     let parry = |w: &World| {
-        let defence = w.state.player().defence(&content, Burden::Unburdened, None);
+        let defence = w.state.player().defence(&content, Burden::Unburdened);
         defence.bonus(Category::Parry)
     };
     let staff = object(&w, "quarterstaff");
@@ -182,7 +182,7 @@ fn a_buff_counts_on_top_of_the_stance() {
     let (mut w, _, (_, guarded)) = heartened();
     let content = w.content().clone();
     run(&mut w, "stance:aggressive");
-    let stanced = w.state.player().defence(&content, Burden::Unburdened, None);
+    let stanced = w.state.player().defence(&content, Burden::Unburdened);
     let aggressive = content.stance_def(crate::content::CombatStance::Aggressive);
     assert_eq!(
         stanced.bonus(Category::Dodge),

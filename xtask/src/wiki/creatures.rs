@@ -15,8 +15,8 @@ use ascmearc_simulation::combat::Category;
 use ascmearc_simulation::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
     CorrodesWhat, CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, PowerDoes, Species, Stance, Takes, TalentEffect, Trait, TraitDef,
-    TraitId, harms_an_area, price, spoken,
+    NaturalAttack, OnHit, PowerDoes, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId,
+    harms_an_area, price, spoken,
 };
 use ascmearc_simulation::geom::Pos;
 use ascmearc_simulation::object::format_weight;
@@ -544,6 +544,7 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
             "mana_base": 0,
             "skills": def.skills,
             "effects": [],
+            "people": content.people_of(id),
             "own_level": def.level,
             "grade": 0,
         },
@@ -670,7 +671,7 @@ pub(super) fn creature_defences(content: &Content) -> String {
     );
     for (id, c) in listed(content) {
         let actor = bare(content, id);
-        let defence = actor.defence(content, Burden::Unburdened, None);
+        let defence = actor.defence(content, Burden::Unburdened);
         let parts: Vec<String> = (Category::ALL.iter())
             .filter(|&&k| defence.bonus(k) != 0)
             .map(|&k| format!("{} {}", k.name(), signed(defence.bonus(k))))
@@ -1540,7 +1541,7 @@ pub(super) fn creature_size(content: &Content) -> String {
         "| Creature | Weight | Size | Carrying limit | Tameable |\n|---|---:|---|---:|---|\n",
     );
     for (_, c) in listed(content) {
-        let size = content.size(c.size);
+        let size = content.size(content.size_of(c));
         let stats = content.born_stats(c);
         let limit = burden::limit(
             stats.score(Stat::Strength),
@@ -1578,9 +1579,7 @@ pub(super) fn creature_species(content: &Content) -> String {
     );
     // A templated type's are its base's.
     for (id, c) in (listed(content).into_iter()).filter(|(_, c)| c.layered.is_none()) {
-        let Some(table) = content.species(Species::Type(id)) else {
-            continue;
-        };
+        let table = content.people(content.people_of(id));
         let adjustments: String = (table.stats.iter())
             .map(|(_, v)| format!(" {} |", super::character::adjustment(v)))
             .collect();

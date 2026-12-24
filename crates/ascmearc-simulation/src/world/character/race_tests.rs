@@ -5,6 +5,7 @@
 
 use crate::combat::Category;
 use crate::test_support::{CONTENT, Scene, draws, run, scene};
+use crate::world::test_actors::creature_at;
 use crate::world::*;
 
 /// Test races beside the built-in ones, each with one gift.
@@ -137,14 +138,29 @@ fn a_races_natural_armour_adds_to_defence_and_protection() {
     assert_eq!((natural(&human), natural(&scaled)), (0, 2));
     // The perception shows the player the total, and a blow it soaks glances off the scales.
     assert_eq!(scaled.perception().own_protection(), 1);
-    let race = scaled
-        .state
-        .race_of(scaled.content(), scaled.state.player());
-    let soak = scaled.state.player().soaked_by(scaled.content(), race);
+    let soak = scaled.state.player().soaked_by(scaled.content());
     assert_eq!(soak, Some("scales"));
     // Without a character, the player goes by their creature type: no hide.
     let plain = room().seed(1).world();
     assert_eq!(plain.protection_of(plain.state.player).base, 0);
+}
+
+/// Beside the brazier, eleven cells from the player in the dim end: a kobold archer's eyes reach
+/// them, a drow crossbowman's, dazzled, only ten cells, and the drow fights worse.
+#[test]
+fn a_creature_of_a_light_blind_people_is_dazzled_too() {
+    let met = |kind: &str| {
+        let mut w = world_in(glare(), "human");
+        let (me, id) = (
+            w.state.player,
+            creature_at(&mut w, kind, Pos::new(12, 1), Vec::new()),
+        );
+        let profile = w.state.actors[&id].melee(&w.content);
+        let worse = w.glared(id, profile.clone()).to_hit - profile.to_hit;
+        (w.sight_reaches(id, me), worse)
+    };
+    assert_eq!(met("kobold_archer"), (true, 0));
+    assert_eq!(met("drow_crossbowman"), (false, -1));
 }
 
 #[test]

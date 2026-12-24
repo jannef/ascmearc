@@ -159,7 +159,7 @@ impl World {
             return false;
         }
         let of = |s: Stat| actor.check_modifier(&content, s);
-        let size = rules.size_bonus(self.state.size_of(&content, actor));
+        let size = rules.size_bonus(actor.size(&content));
         let modifier = (of(Stat::Strength).max(of(Stat::Dexterity)))
             .saturating_add(actor.skill_effect(&content, SkillEffect::Escape))
             .saturating_add(size);

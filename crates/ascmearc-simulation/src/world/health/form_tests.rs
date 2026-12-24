@@ -3,7 +3,7 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Sign, Species, Stance};
+use crate::content::{CreatureId, Sign, Stance};
 use crate::lang::{Lexicon, Phrase, Word};
 use crate::stats::Stat;
 use crate::test_support::{kobold_at, scene, status, times_said};
@@ -84,17 +84,12 @@ fn shaped_player_keeps_alignment_side() {
 fn form_adds_its_table_to_base_scores() {
     let mut w = showcase();
     // An elf, whose Dexterity is a dice adjustment: it counts at its average, rounded half up.
-    w.state_mut()
-        .character
-        .as_mut()
-        .expect("a character")
-        .spec
-        .race = "elf".into();
     let content = w.content().clone();
-    let elf = content.race("elf").expect("elves").stats[Stat::Dexterity];
+    w.edit_player().people = content.race_people("elf").expect("elves");
+    let elf = w.state.player().own_people(&content).stats[Stat::Dexterity];
     let own = (elf.min() + elf.max() + 1).div_euclid(2);
-    let bear = (content.species(Species::Type(creature(&w, "bear"))))
-        .expect("a bear's table")
+    let bear = content
+        .people(content.people_of(creature(&w, "bear")))
         .stats[Stat::Dexterity]
         .min();
     let raised = i32::from(w.state.player().raised_stats().score(Stat::Dexterity));
@@ -118,14 +113,17 @@ fn every_body_names_its_hide() {
     let content = crate::test_support::builtin();
     let mut w = crate::test_support::world("showcase");
     let types = (content.creature_defs().iter())
-        .map(|def| Species::Type(content.creature_id(&def.id).expect("a type")));
-    let races = content.races().list.iter().map(|r| Species::Race(&r.id));
+        .map(|def| content.creature_id(&def.id).expect("a type"))
+        .map(|t| (t, content.people_of(t)));
+    let player = w.state.player().creature;
+    let races =
+        (content.races().list.iter()).map(|r| (player, content.race_people(&r.id).unwrap()));
     let mut named = 0;
-    for species in types.chain(races) {
-        if let Species::Type(t) = species {
-            w.player_mut().edit(&content).creature = t;
-        }
-        let hide = (w.state.player()).hide_phrase(&content, content.species(species));
+    for (body, people) in types.chain(races) {
+        let mut edit = w.edit_player();
+        (edit.creature, edit.people) = (body, people);
+        drop(edit);
+        let hide = w.state.player().hide_phrase(&content);
         let Some(Phrase {
             head: Word::Id(id), ..
         }) = hide

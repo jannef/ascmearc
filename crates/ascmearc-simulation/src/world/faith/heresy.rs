@@ -52,8 +52,9 @@ impl World {
         if self.state.death.is_some() || self.state.player().hp <= 0 {
             return spent;
         }
-        let who = (self.state.character.as_ref(), self.state.player());
-        match takes_in(&content, who, &altar).filter(|_| self.piety_score(faith) <= 0) {
+        match takes_in(&content, self.state.player(), &altar)
+            .filter(|_| self.piety_score(faith) <= 0)
+        {
             Some(church) => self.convert(church, &altar),
             None => {
                 if let Some(face) = content.altar_face(&altar) {

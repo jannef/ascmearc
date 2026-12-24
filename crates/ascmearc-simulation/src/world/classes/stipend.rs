@@ -137,14 +137,11 @@ pub(super) fn place_given(state: &mut WorldState, content: &Content, given: &[Ta
 /// Places town helper `servant` on its level (which must be made) if the character holds its
 /// class ability and no actor of the run is it yet.
 fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
-    let Some(character) = state.character.as_ref() else {
-        return;
-    };
-    let talents = &state.player().rare().talents;
-    if !talents.has(&servant.talent) {
+    let me = state.player();
+    if state.character.is_none() || !me.rare().talents.has(&servant.talent) {
         return;
     }
-    let npc = (servant.npc_for(character.lineage(content, talents))).to_string();
+    let npc = (servant.npc_for(me.lineage(content))).to_string();
     // The servant once a run, wherever it is: by its npc id.
     if state.actors.named(&npc).is_some() {
         return;

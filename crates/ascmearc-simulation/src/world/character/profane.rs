@@ -33,10 +33,10 @@ impl World {
         let me = self.state.player();
         let book = self.content.talents();
         let holds = |t: TalentId| me.rare().talents.has(&book.get(t).id);
-        let race = self.player_race().map(|r| r.id.as_str());
+        let people = &me.own_people(&self.content).id;
         !self.had_gift(gift.talent)
             && !gift.excludes.iter().any(|&t| holds(t))
-            && !race.is_some_and(|r| gift.not_for.iter().any(|n| n == r))
+            && !gift.not_for.contains(people)
     }
 
     /// The gifts of `tier` a draw may give the player now, and how many the tier holds (its
@@ -213,7 +213,7 @@ impl World {
         let slotted = me.slotted(&content);
         super::stars::grant(
             &content,
-            character.as_ref(),
+            (me.people, character.as_ref()),
             &boons,
             &stripped,
             (slotted, &mut me.edit(&content).rare().talents),

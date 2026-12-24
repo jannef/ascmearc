@@ -503,7 +503,7 @@ static NONE_STRIPPED: BTreeSet<String> = BTreeSet::new();
 
 impl<'a> Candidate<'a> {
     /// The player as prerequisites see them: `actor` with their `character` (none for a
-    /// scenario without one: no race, class, or eyes) at character `level`.
+    /// scenario without one: no class or sign) at character `level`.
     pub fn player(
         content: &'a Content,
         actor: &'a Actor,
@@ -511,7 +511,6 @@ impl<'a> Candidate<'a> {
         level: u8,
     ) -> Self {
         let spec = character.map(|c| &c.spec);
-        let race = character.and_then(|c| c.table(content));
         // Its eyes: a talent's (the half-elf template's, Deep-eyed's), else its race's.
         let talent_eyes = (!actor.rare().talents.is_empty())
             .then(|| actor.talent_mods(content).senses.vision)
@@ -524,11 +523,9 @@ impl<'a> Candidate<'a> {
             weapon_skills: &actor.weapon_skills,
             level,
             // Its lineage: a half-elf is a human holding the `half_elf` template (§3).
-            race: character.map(|c| c.lineage(content, &actor.rare().talents)),
+            race: Some(actor.lineage(content)),
             class: spec.map(|s| s.class.as_str()),
-            eyes: talent_eyes
-                .map(|v| v.id.as_str())
-                .or(race.map(|r| r.vision.as_str())),
+            eyes: Some(talent_eyes.map_or(&actor.own_people(content).vision, |v| &v.id)),
             sign: character.and_then(|c| c.sign.as_ref()),
             lucky: character.is_some_and(|c| c.lucky(content).is_some()),
             stripped: &NONE_STRIPPED,

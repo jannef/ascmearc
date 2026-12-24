@@ -134,14 +134,13 @@ pub(crate) fn recipe_rows(
     lore: Lore<'_>,
     (run, level): ((&str, u64), &LevelState),
     player: &Actor,
-    race: Option<&RaceDef>,
     skill: SkillId,
 ) -> Vec<RecipeRow> {
     if player.skills.get(skill).is_none() {
         return Vec::new();
     }
     (content.recipes().of(skill))
-        .filter(|(_, recipe)| of_race(recipe, race))
+        .filter(|(_, recipe)| of_race(recipe, player.own_people(content)))
         .map(|(id, recipe)| RecipeRow {
             id,
             name: recipe.name.clone(),
@@ -153,11 +152,8 @@ pub(crate) fn recipe_rows(
 
 /// Whether a character of `race` may make `recipe`: any, unless it is one race's own craft (the
 /// halfling's pipe, `RecipeDef::race`), which only that race sees or makes.
-pub(crate) fn of_race(recipe: &RecipeDef, race: Option<&RaceDef>) -> bool {
-    recipe
-        .race
-        .as_deref()
-        .is_none_or(|own| race.is_some_and(|r| r.id == own))
+pub(crate) fn of_race(recipe: &RecipeDef, race: &RaceDef) -> bool {
+    recipe.race.as_deref().is_none_or(|own| race.id == own)
 }
 
 /// Terrain `t` as a line names it (a station, a wall): `terrain:<id>`.
@@ -589,7 +585,7 @@ impl World {
             return Err(msg::crafting::NO_SUCH_RECIPE.into());
         };
         let def = content.recipe(id);
-        if !of_race(def, self.state.species_of(&content, self.state.player())) {
+        if !of_race(def, self.state.player().own_people(&content)) {
             return Err(msg::crafting::NO_SUCH_RECIPE.into());
         }
         self.trained_at(def.skill)?;
