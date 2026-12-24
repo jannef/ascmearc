@@ -29,7 +29,8 @@ use std::{
 pub(in crate::world) type Key = (String, u64, String);
 
 /// Where the worker was last asked from: the level, its anchor, the moves of the anchor it was
-/// asked ahead for (`surface.rs`), and the count of its chunks made.
+/// asked ahead for (`surface.rs`), and the count of its chunks made; on the map, the player's
+/// square and the next one (`walk_map.rs`).
 type From = (String, Chunk, Vec<Chunk>, usize);
 
 /// The worker (module docs).

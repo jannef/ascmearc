@@ -40,6 +40,8 @@ use crate::lang::{Arg, Msg};
 use crate::mapgen::local::arrival;
 use crate::msg;
 use crate::world::World;
+use crate::world::turn::anchor::focus_of;
+use crate::world::turn::record::Residency;
 
 /// The map of `campaign` and its square over cell `at` of `level`, where `level` is the surface.
 /// On a hand-made level placed on the surface but a level of its own in the run (a dev scenario
@@ -233,6 +235,34 @@ impl World {
         if self.state.walk_left.take().is_some() {
             self.store_left(SURFACE);
         }
+    }
+
+    /// On the map, asks the worker (`worker.rs`) for the terrain a meeting or `>` would make at
+    /// once: the focus of the player's cell's square, then what the next cell the way they are
+    /// going adds to it. It replaces what was asked before, as the walk's ask replaces this.
+    pub(in crate::world) fn ask_under_map(&mut self) {
+        let at = self.player_pos();
+        let here = Chunk::new(at.x, at.y);
+        let next = self.state.last_step.map(|d| at.step(d));
+        let next = next.map(|p| Chunk::new(p.x, p.y));
+        let from = (self.state.current_level.as_str(), here, next.as_slice(), 0);
+        if !self.worker.moved(from) {
+            return;
+        }
+        let Some(lay) = &self.lay else {
+            return;
+        };
+        let (campaign, seed) = (&self.state.campaign, self.state.seed);
+        let surface = self.state.levels.get(SURFACE);
+        let beyond = |c: &Chunk| (c.x - here.x).abs() > 1 || (c.y - here.y).abs() > 1;
+        let keys = focus_of(here)
+            .chain(next.into_iter().flat_map(focus_of).filter(beyond))
+            .filter(|&c| surface.is_none_or(|l| l.residency(c) != Residency::Loaded))
+            .filter(|&c| !self.chunk_cache.keeps_evicted((SURFACE, c)))
+            .filter_map(|c| self.content.surface_square(campaign, c))
+            .map(|square| (campaign.clone(), seed, square))
+            .collect();
+        self.worker.ask((&self.content, lay), keys);
     }
 
     /// Marks square `c` of the surface seen on the campaign's map, as the map marks a cell the

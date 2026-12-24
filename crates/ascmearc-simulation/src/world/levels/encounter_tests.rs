@@ -934,7 +934,10 @@ fn a_meeting_after_a_step_on_the_map_takes_the_squares_the_worker_made() {
         (w.worker_took(), w.state_hash())
     };
     let ((took, with), (none, without)) = (meet(true), meet(false));
-    assert!(took >= 9, "of the square's focus, {took} came from the worker");
+    assert!(
+        took >= 9,
+        "of the square's focus, {took} came from the worker"
+    );
     assert_eq!(none, 0);
     assert_eq!(with, without);
 }
