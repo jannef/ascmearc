@@ -234,12 +234,12 @@ impl World {
 
     /// Line of data `line` (a dialogue line, a quest's words) as creature `id` says it: with
     /// the player in its `player` role, in the speaker's register (its dialogue's own, else its
-    /// race's).
+    /// people's, under any form).
     pub(in crate::world) fn voiced(&self, id: ActorId, line: Arg) -> Arg {
         let actor = self.state.actors.get(&id);
         let register = (actor.and_then(|a| self.dialogue_of(a)))
             .and_then(|d| self.content.dialogue(d).register.clone());
-        let race = actor.and_then(|a| self.content.creature(a.creature).race.clone());
+        let race = actor.map(|a| a.lineage(&self.content).to_string());
         (line.with("player", self.you())).spoken_by(register, race)
     }
 

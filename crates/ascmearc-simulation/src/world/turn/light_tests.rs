@@ -151,7 +151,11 @@ fn hall(map: &str, ambient: [u16; 4], vision: &str, start: &str) -> Scene {
         .file("data/objects/zz-light.toml", OBJECTS)
         .file("data/room_effects/zz-light.toml", ROOM_EFFECTS)
         .edit("vision", "darkvision = 5", "darkvision = 2")
-        .start(&format!("vision = \"{vision}\""))
+        .edit(
+            "creatures",
+            "id = \"player\"",
+            &format!("id = \"player\"\nvision = \"{vision}\""),
+        )
         .start(start)
         .without_hunger()
 }
@@ -713,7 +717,7 @@ fn set_vision_takes_no_time_but_recomputes_perception() {
 fn unknown_vision_in_saved_state_is_rejected() {
     let w = dark_world("####\n#@.#\n####\n", "normal");
     let mut state = w.state().clone();
-    state.vision = "x-ray".into();
+    state.dev_vision = Some("x-ray".into());
     assert!(matches!(
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))

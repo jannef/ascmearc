@@ -260,7 +260,7 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
         let def = content.class_active(active).expect("a paladin's power");
         assert_eq!(def.side, Some(Alignment::Good), "{active:?}");
     }
-    for race in &content.races().list {
+    for race in content.races().offered() {
         if rules.band(Score::new(race.alignment)) < Band::Neutral {
             continue;
         }

@@ -20,9 +20,7 @@ fn world() -> World {
 #.............k#
 ################",
     );
-    let range = range
-        .level("ambient = [200, 200, 200, 0]")
-        .start("vision = \"normal\"");
+    let range = range.level("ambient = [200, 200, 200, 0]");
     range.legend('k', "creature = \"kobold\"").seed(1).world()
 }
 

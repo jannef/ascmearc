@@ -50,6 +50,18 @@ fn sheeped_kobold_keeps_its_faction() {
     assert_eq!(w.stance(kobold, w.state.player), Stance::Hostile);
 }
 
+/// Who speaks is who they are, whatever body they have: one turned sheep speaks as its
+/// people do.
+#[test]
+fn a_sheeped_speaker_keeps_the_voice_of_its_people() {
+    let mut w = world("showcase");
+    let speaker = summoned(&mut w, "kobold");
+    let line = || crate::lang::Arg::said("quest.x.joins".to_string());
+    let before = w.voiced(speaker, line());
+    sheep(&mut w, speaker);
+    assert_eq!(w.voiced(speaker, line()), before);
+}
+
 /// A Beast-friend is at peace with a sheep, whatever it was, until they strike it: then with no
 /// sheep, nor with what it was once it is that again.
 #[test]

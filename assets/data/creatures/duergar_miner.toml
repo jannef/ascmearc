@@ -15,7 +15,6 @@ faction = "duergar"
 traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
-vision = "darkvision"
 footsteps = 90
 ears = 0
 weight = 65000

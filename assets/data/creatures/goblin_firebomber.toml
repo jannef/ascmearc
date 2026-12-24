@@ -17,7 +17,6 @@ faction = "goblins"
 traits = ["goblin", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "goblin"
-vision = "darkvision"
 footsteps = 120
 ears = 0
 weight = 29000

@@ -95,7 +95,7 @@ fn worst(def: &crate::content::TrapDef, danger: u8) -> i32 {
 fn the_lowest_rung_never_kills_a_fresh_character() {
     let content = rungs(0).content();
     let mut fewest = i32::MAX;
-    for race in &content.races().list {
+    for race in content.races().offered() {
         for class in content.classes() {
             let spec = format!("{},{}", race.id, class.id);
             let spec: CharacterSpec = spec.parse().expect("a character");

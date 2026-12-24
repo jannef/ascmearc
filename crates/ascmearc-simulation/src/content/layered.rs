@@ -418,7 +418,7 @@ impl Content {
 
     /// The eyes a creature of type `def` is made with.
     pub fn born_vision(&self, def: &CreatureDef) -> &VisionProfile {
-        &self.vision_profiles()[self.given(def).senses.vision.unwrap_or(def.vision)]
+        &self.vision_profiles()[(self.given(def).senses.vision).unwrap_or(self.vision_of(def))]
     }
 
     /// The templated types that live in a branch of campaign `campaign`'s runs, in id order.

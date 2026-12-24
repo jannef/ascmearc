@@ -47,6 +47,17 @@ made. How much [food](food.md) you need follows your weight: the small races eat
 [human](races.md#race-human) does, though a [halfling](races.md#race-halfling)'s second
 breakfast gives them a human's appetite. See [Your body](hunger.md#your-body).
 
+## Peoples you can only meet
+
+No one starts as an [orc](races.md#race-orc) or a [hobgoblin](races.md#race-hobgoblin). They are
+[creatures](creatures.md) you meet, but each is a people like the races above, and a
+[change for good](polymorph.md#a-change-for-good) can make you one of them. This is what you are
+then:
+
+{{#include generated/met-peoples.md}}
+
+An orc may pick the half-orcs' [racial talents](#racial-talents).
+
 ## Half-elves and templates
 
 A [half-elf](races.md#race-half-elf) is a [human](races.md#race-human) with elven blood. You pick
@@ -145,7 +156,9 @@ enough when the [sun](sun.md#sky-light) is well up under a clear sky, or a brigh
 by; your own [lantern](lantern.md) alone is not enough. While the light on your own cell is that
 bright, you see nothing farther than ten cells and fight a little worse. The game tells you when it
 begins and ends, and the [status bar](the-screen.md#the-screen) shows `Dazzled` while it lasts.
-The drow you meet suffer it as you do: draw them out into the light.
+The drow you meet suffer it as you do: draw them out into the light. A dead drow does not: a
+[skeleton or a zombie](creature-bodies.md#skeletons-and-zombies-of-other-creatures) has the eyes of
+the undead.
 
 ## Racial magic
 

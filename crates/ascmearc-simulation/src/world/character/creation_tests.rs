@@ -151,7 +151,7 @@ fn a_wizard_starts_with_the_spell_of_its_race() {
     let content = CONTENT.clone();
     let wizard = content.class("wizard").expect("wizard");
     assert!(!wizard.raced.is_empty(), "the wizard has raced rows");
-    for race in &content.races().list {
+    for race in content.races().offered() {
         let world = start(&format!("{},wizard", race.id), &[], 5).expect("starts");
         let player = world.state().player();
         for (talent, races) in &wizard.raced {

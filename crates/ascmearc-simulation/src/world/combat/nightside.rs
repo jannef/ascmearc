@@ -26,10 +26,14 @@ use crate::world::{Actor, ActorId, World};
 
 impl Actor {
     /// What strong light does to its eyes: its people's [`LightBlind`], unless it wears a
-    /// Nightside unique or sees nothing at all.
+    /// Nightside unique, sees nothing at all, or has other eyes than its people's: a `vision`
+    /// talent's (the undead's templates', Deep-eyed's).
     pub(crate) fn light_blind(&self, content: &Content) -> Option<LightBlind> {
         let blind = self.body_people(content).light_blind?;
-        (nightside(self, content).is_none() && !self.is_blind()).then_some(blind)
+        (nightside(self, content).is_none()
+            && !self.is_blind()
+            && self.given_vision(content).is_none())
+        .then_some(blind)
     }
 }
 

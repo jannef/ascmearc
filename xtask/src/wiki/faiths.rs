@@ -10,7 +10,7 @@ pub(super) const TABLES: &[(&str, super::Table)] =
     &[("faiths.md", faiths), ("race-faiths.md", race_faiths)];
 
 /// A faith's name at the start of a cell: "The Mynster".
-fn name(content: &Content, id: FaithId) -> String {
+pub(super) fn name(content: &Content, id: FaithId) -> String {
     ascmearc_simulation::text::capitalized(&content.faith(id).name)
 }
 
@@ -35,7 +35,7 @@ fn altars(content: &Content, id: FaithId) -> &'static str {
     }
 }
 
-/// The races whose own faith `id` is, by name.
+/// The races whose own faith `id` is, the only met among them.
 fn people(content: &Content, id: FaithId) -> Vec<&RaceDef> {
     (content.races().list.iter())
         .filter(|r| r.faith == Some(id))
@@ -73,7 +73,7 @@ pub(super) fn race_faiths(content: &Content) -> String {
     let mut out = String::from(
         "| Race | Their own faith | Churches that may take them in |\n|---|---|---|\n",
     );
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let faith = |id: FaithId| name(content, id);
         let own = r.faith.map_or("—".to_string(), faith);
         let others: Vec<String> = r.faiths.iter().map(|&f| faith(f)).collect();

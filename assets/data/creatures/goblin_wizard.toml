@@ -15,7 +15,6 @@ faction = "goblins"
 traits = ["goblin", "caster", "summoner", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "goblin"
-vision = "darkvision"
 combat = "caster"
 range = 6
 spells = ["burning_hands", "spark"]

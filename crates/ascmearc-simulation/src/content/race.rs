@@ -86,12 +86,16 @@ pub struct RaceBody {
 struct RaceSpec {
     id: String,
     name: String,
+    #[serde(default)]
+    met: bool,
+    #[serde(default)]
     description: String,
     /// Required but on a lineage row, which takes its race's.
     #[serde(default, deserialize_with = "Ref::<super::VisionProfile>::name")]
     vision: Option<String>,
     lineage: Option<Lineage>,
-    age: [u16; 2],
+    /// Required but on a `met` row, as the description is: only a new character has them.
+    age: Option<[u16; 2]>,
     height: Option<Dice>,
     shape: Option<u16>,
     #[serde(default)]
@@ -244,12 +248,15 @@ impl LightBlind {
     }
 }
 
-/// A race, in the order offered.
+/// A race: a people played or met.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RaceDef {
     pub id: String,
     pub name: String,
-    /// One line, shown when choosing.
+    /// A people of creatures that no character starts as ([`Races::offered`]); one may become one
+    /// (polymorph).
+    pub met: bool,
+    /// One line, shown when choosing; empty for a `met` one.
     pub description: String,
     /// The race's eyes: a profile id in `data/vision.toml`.
     pub vision: String,
@@ -379,11 +386,17 @@ pub struct Races {
     pub bulk: Bulk,
     /// The bands of the words said of a body.
     pub looks: Looks,
-    /// In file order: the order offered.
+    /// Every people, in file order.
     pub list: Table<RaceDef>,
 }
 
 impl Races {
+    /// The races a new character may be, in the order offered: every one but those only met. The
+    /// one rule for whatever lists the races to play.
+    pub fn offered(&self) -> impl Iterator<Item = &RaceDef> {
+        self.list.iter().filter(|r| !r.met)
+    }
+
     /// The races that teach everyone `skill` ([`RaceDef::teaches`]), in file order.
     pub fn teaching(&self, skill: SkillId) -> impl Iterator<Item = &RaceDef> {
         self.list.iter().filter(move |r| r.teaches(skill))
@@ -441,7 +454,10 @@ impl Races {
                     )));
                 }
             };
-            let [young, old] = spec.age;
+            if !spec.met && (spec.description.is_empty() || spec.age.is_none()) {
+                return Err(err(format!("race `{id}`: no `description` or no `age`")));
+            }
+            let [young, old] = spec.age.unwrap_or_default();
             // An empty range has no age to draw.
             if young > old {
                 return Err(err(format!(
@@ -489,6 +505,7 @@ impl Races {
             list.fill([RaceDef {
                 id: spec.id,
                 name: spec.name,
+                met: spec.met,
                 description: spec.description,
                 vision: spec.vision.unwrap_or_default(),
                 age: u32::from(young)..=u32::from(old),
@@ -689,6 +706,15 @@ mod tests {
     }
 
     #[test]
+    fn a_race_only_met_is_of_the_races_but_never_offered() {
+        let met = "[[race]]\nid = \"orc\"\nname = \"Orc\"\nmet = true\nvision = \"normal\"\n";
+        let races = parse(&format!("{ONE}{met}")).expect("valid");
+        let ids = |races: Vec<&RaceDef>| races.iter().map(|r| r.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(races.list.iter().collect()), ["human", "orc"]);
+        assert_eq!(ids(races.offered().collect()), ["human"]);
+    }
+
+    #[test]
     fn a_race_reads_its_adjustments() {
         let of = human(
             "stats = { strength = 2, toughness = \"1d2+1\" }\nsize = \"small\"\n\
@@ -782,6 +808,10 @@ mod tests {
             (
                 format!("{ONE}weapon_skills = {{ whips = 10 }}\n"),
                 "unknown weapon skill `whips`",
+            ),
+            (
+                ONE.replace("age = [16, 35]\n", ""),
+                "race `human`: no `description` or no `age`",
             ),
             (
                 format!("{ONE}{}", &ONE[ONE.find("[[race]]").expect("a race")..]),

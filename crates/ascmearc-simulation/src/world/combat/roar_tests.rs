@@ -28,7 +28,7 @@ fn world() -> World {
     .legend('r', "creature = \"kobold\"")
     .legend('s', "creature = \"skeleton\"");
     // A threat no kobold stands: Strength 40.
-    let you = "vision = \"normal\"\nstats = { strength = 40, dexterity = 30, toughness = 12 }";
+    let you = "stats = { strength = 40, dexterity = 30, toughness = 12 }";
     let mut w = hall.start(you).seed(3).world();
     crate::test_support::noticed(&mut w);
     let stack = w.content().unique(AXE).expect(AXE).stack.clone();

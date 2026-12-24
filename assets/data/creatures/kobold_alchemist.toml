@@ -19,7 +19,6 @@ traits = ["kobold", "sapient", "breathing", "opens-doors"]
 grade_words = ["scrawny", "big"]
 alignment = "evil"
 race = "kobold"
-vision = "darkvision"
 footsteps = 70
 ears = 0
 weight = 20000

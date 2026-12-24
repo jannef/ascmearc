@@ -16,7 +16,6 @@ traits = ["kobold", "caster", "sapient", "breathing", "opens-doors"]
 grade_words = ["scrawny", "big"]
 alignment = "evil"
 race = "kobold"
-vision = "darkvision"
 combat = "caster"
 range = 5
 spells = ["mend", "spark"]

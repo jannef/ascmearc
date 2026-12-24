@@ -1,7 +1,12 @@
-# Races: the first choice of a new run, in the order offered.
+# Races: the peoples, the first choice of a new run in the order offered, and those only met
+# (`met`). A creature type names its own by `race` (creatures/README.toml).
 #
 # Fields:
 #   id, name      the race's id (for the command line and saves) and its name
+#   met           true for a people of creatures that no character starts as (default false): the
+#                 rest of the row says what its creatures share, and what one who is changed into
+#                 it is. It needs no description and no age; only a new character reads those,
+#                 `skills`, `optional_skills`, `class_skill`, `weapon_skills`, `kit`, and `bare`
 #   description   one line, shown when choosing
 #   vision        the race's eyes: a profile in vision.toml; the player starts with it (required
 #                 but on a lineage)
@@ -594,3 +599,39 @@ kit = [
     { wear = "shift|patched_smock", fill = true },
     { wear = "turnshoes|clogs|footwraps", fill = true },
 ]
+
+# The peoples only met: no one starts as one, but a change of people may make one of you, with all
+# its people is.
+[[race]]
+id = "orc"
+name = "Orc"
+met = true
+faith = "howl"
+faiths = ["mynster"]
+vision = "darkvision"
+stats = { strength = 3, toughness = 2, intelligence = -2, presence = -2 }
+potential = { strength = 5, toughness = 3, intelligence = -4, presence = -3 }
+hp = 8
+mana = 1
+alignment = -200
+affinity = { intimidate = 2, axes = 1, great_weapon = 1, short_blades = 1, spellcraft = -3, decipher_script = -3, schools = -2 }
+height = "4d12+158"
+shape = 235
+experience = 90
+
+[[race]]
+id = "hobgoblin"
+name = "Hobgoblin"
+met = true
+faith = "big_ones"
+faiths = ["howl", "dark"]
+vision = "darkvision"
+stats = { strength = 1, toughness = 2, willpower = 1 }
+potential = { strength = 2, toughness = 3, willpower = 2, presence = -1 }
+hp = 6
+mana = 2
+alignment = -200
+affinity = { long_blades = 1, spears = 1, sword_and_board = 1, heavy_armour = 1, stealth = -1, steal = -1 }
+height = "4d12+146"
+shape = 245
+experience = 95

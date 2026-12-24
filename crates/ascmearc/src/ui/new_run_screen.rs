@@ -95,7 +95,8 @@ impl NewRunScreen {
         Self {
             scenarios,
             rows,
-            creates_characters: !content.races().list.is_empty() && !content.classes().is_empty(),
+            creates_characters: content.races().offered().next().is_some()
+                && !content.classes().is_empty(),
             selected: 0,
             scroll: Scroll::default(),
             seed: match fresh {

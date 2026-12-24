@@ -15,7 +15,7 @@ const CLOAK: &str = "beornhama";
 fn hall() -> Scene {
     scene("#######\n#@k...#\n#######")
         .legend('k', "creature = \"kobold\"")
-        .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+        .start("stats = { strength = 14, dexterity = 14, toughness = 12 }")
 }
 
 fn world() -> World {

@@ -1,45 +1,51 @@
-//! Effective eyes (the design's B4): the player's vision profile as their
-//! talents change it. `WorldState::vision` stays the base profile (the race's, or the dev
-//! `vision:` override), which a `vision` talent replaces ([`WorldState::base_vision`]: Deep-eyed's
-//! darkvision eyes); [`WorldState::eyes`] betters it by a unique item's Vision power they
-//! wear (`Actor::eyes`; not the dev override), then applies the talents (Night eyes' threshold,
-//! Dark adaptation's darkvision, Rune sight's UV) and is what perception reads.
-//! Creatures see with their types' profiles, bettered the same way by a unique item they wear.
+//! Effective eyes (the design's B4): whose eyes an actor has ([`Actor::own_vision`]) and how what it
+//! wears, suffers, and has learnt betters them ([`Actor::eyes`]). The player's take their talents'
+//! changes too ([`WorldState::eyes`]: Night eyes' threshold, Dark adaptation's darkvision, Rune
+//! sight's UV), or are the dev `vision:` override; perception reads them.
 
 use crate::content::{Content, VisionProfile};
 use crate::talent::TalentMods;
-use crate::world::{World, WorldState};
+use crate::world::{Actor, World, WorldState};
 
-impl WorldState {
-    /// The player's eyes: the base profile, bettered by a unique item's Vision power they wear
-    /// (never the dev override, which shows a profile as it is), with
-    /// what their talents change.
-    pub(crate) fn eyes(&self, content: &Content) -> VisionProfile {
-        let base = &content.vision_profiles()[self.base_vision(content)];
-        let player = self.player();
-        let base = if self.vision_dev {
-            std::borrow::Cow::Borrowed(base)
-        } else {
-            player.eyes(content, base)
-        };
-        eyes_with(&base, player.talent_mods(content))
+impl Actor {
+    /// The vision profile a `vision` talent of it (a template's, Deep-eyed's) gives in place of the
+    /// eyes it was born with, an index into `Content::vision_profiles`.
+    pub(crate) fn given_vision(&self, content: &Content) -> Option<usize> {
+        (!self.rare().talents.is_empty())
+            .then(|| self.talent_mods(content).senses.vision)
+            .flatten()
+    }
+
+    /// The vision profile of its own eyes, an index into `Content::vision_profiles`: one a talent
+    /// gave it, else its body's type's, else its people's.
+    pub(crate) fn own_vision(&self, content: &Content) -> usize {
+        (self.given_vision(content))
+            .or(content.creature(self.creature).vision)
+            .or_else(|| content.vision_index(&self.body_people(content).vision))
+            .unwrap_or(0)
     }
 }
 
 impl WorldState {
-    /// The player's own vision profile, an index into `Content::vision_profiles`: a `vision`
-    /// talent's (Deep-eyed) in place of a form's eyes (`world/health/form.rs`), in place of
-    /// [`WorldState::vision`], the race's; the dev override wins over all.
-    pub(crate) fn base_vision(&self, content: &Content) -> usize {
+    /// The player's eyes: their own as [`Actor::eyes`] betters them, with what their talents
+    /// change; the dev override as it is, but for the talents.
+    pub(crate) fn eyes(&self, content: &Content) -> VisionProfile {
         let player = self.player();
-        let talent = (!self.vision_dev && !player.rare().talents.is_empty())
-            .then(|| player.talent_mods(content).senses.vision)
-            .flatten();
-        // A form's eyes in place of their own (`world/health/form.rs`).
-        let body = (player.rare().underneath.is_some())
-            .then(|| content.vision_index(&player.body_people(content).vision))
-            .flatten();
-        (talent.or(body)).unwrap_or_else(|| content.vision_index(&self.vision).unwrap_or(0))
+        let base = match self.dev_vision {
+            Some(_) => {
+                std::borrow::Cow::Borrowed(&content.vision_profiles()[self.base_vision(content)])
+            }
+            None => player.eyes(content),
+        };
+        eyes_with(&base, player.talent_mods(content))
+    }
+
+    /// The player's own vision profile, an index into `Content::vision_profiles`: the dev
+    /// override, else [`Actor::own_vision`].
+    pub(crate) fn base_vision(&self, content: &Content) -> usize {
+        (self.dev_vision.as_deref())
+            .and_then(|id| content.vision_index(id))
+            .unwrap_or_else(|| self.player().own_vision(content))
     }
 }
 

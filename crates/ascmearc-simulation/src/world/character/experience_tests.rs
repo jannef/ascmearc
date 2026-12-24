@@ -440,7 +440,7 @@ fn experience_replays_and_saves() {
 fn hit_points_and_mana_are_the_races_whatever_the_class() {
     let content = BUILTIN.clone();
     let date = content.scenario("world").expect("world").start;
-    for race in &content.races().list {
+    for race in content.races().offered() {
         let mut seen = std::collections::BTreeMap::new();
         for class in content.classes() {
             let text = format!("{},{}", race.id, class.id);

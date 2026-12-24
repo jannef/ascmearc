@@ -287,7 +287,7 @@ impl World {
     /// Tests: a familiar comes to the player, the first beast of their race's first-tier list,
     /// as a cast of Call familiar brings one (`familiar_spell.rs`).
     pub(in crate::world) fn give_familiar(&mut self) {
-        let race = self.lineage_spec().expect("a character").race;
+        let race = self.lineage().expect("a character").to_string();
         let rules = self.content.familiars();
         let list = rules
             .tier(1)

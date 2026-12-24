@@ -25,7 +25,7 @@ fn den() -> Scene {
     scene("#######\n#@..r.#\n#.....#\n#######")
         .level("ambient = [0, 0, 0, 0]")
         .legend('r', "creature = \"rat\"")
-        .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+        .start("stats = { strength = 14, dexterity = 14, toughness = 12 }")
 }
 
 fn world() -> World {
@@ -468,10 +468,9 @@ fn the_bedes_give_darkvision_while_worn_and_not_after() {
     assert_eq!(w.eyes().darkvision, 0, "the dev override wins");
     // A creature wearing it sees in the dark too.
     let content = w.content().clone();
-    let base = &content.vision_profiles()[content.creature(w.state.actors[&foe].creature).vision];
-    let before = w.state.actors[&foe].eyes(&content, base).darkvision;
+    let before = w.state.actors[&foe].eyes(&content).darkvision;
     wear(&mut w, foe, "neck", "unhalwed_bedes");
-    let after = w.state.actors[&foe].eyes(&content, base).darkvision;
+    let after = w.state.actors[&foe].eyes(&content).darkvision;
     assert_eq!(after, before.max(5));
 }
 

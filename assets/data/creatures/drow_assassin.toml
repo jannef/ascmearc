@@ -17,7 +17,6 @@ faction = "drow"
 traits = ["drow", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "drow"
-vision = "darkvision"
 footsteps = 30
 ears = -2
 weight = 55000

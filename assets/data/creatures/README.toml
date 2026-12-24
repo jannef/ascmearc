@@ -36,7 +36,7 @@
 #                (1 or more), `{ seelie = 50, unseelie = 50 }`: each draws its own when it is made
 #                (a spawn, a floor's population, a level file's entry without a faction of its
 #                own), and keeps it; the type counts as its heaviest
-#   vision       its eyes: a profile in vision.toml (default "normal"); it sees by the same rules
+#   vision       its eyes: a profile in vision.toml (default its race's, else "normal"); it sees by the same rules
 #                as the player, under the same light
 #   sight        how far it sees, in cells (default 10, at most 40)
 #   combat       "melee" (default: closes in and attacks from next to its target), "ranged"

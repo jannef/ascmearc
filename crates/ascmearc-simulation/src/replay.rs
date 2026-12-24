@@ -128,8 +128,7 @@ impl Replay {
             game_version: crate::GAME_VERSION.to_string(),
             scenario: world.scenario().to_string(),
             seed: world.seed(),
-            // As chosen: a half-elf's, not the human they are by the time the run starts.
-            character: world.lineage_spec(),
+            character: world.character().map(|c| c.spec.clone()),
             name: world.character().map(|c| c.name.clone()),
             kit: world.started_with_kit(),
             mods: world.content().content_mods().to_vec(),
@@ -424,7 +423,7 @@ mod tests {
         ));
         // An unknown race is an error, not a silent fallback.
         let mut unknown = parsed;
-        unknown.character = Some("orc,ascetic".parse().expect("a character"));
+        unknown.character = Some("troll,ascetic".parse().expect("a character"));
         assert!(matches!(
             unknown.run(content()),
             Err(ReplayError::World(WorldError::Character(_)))

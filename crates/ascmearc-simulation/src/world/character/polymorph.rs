@@ -1,6 +1,6 @@
 //! Permanent polymorph (docs/dev/character.md "A change of
-//! species"): the player's species changes for good, never undone: to a race (`spec.race`
-//! rewritten) or to a creature type (`Actor::creature` that type).
+//! species"): the player's species changes for good, never undone: to a race or to a creature
+//! type (`Actor::creature` that type). Their `spec` stays what they chose.
 //!
 //! - **The table**: the new species' racial table (`Content::people`) replaces the old one's:
 //!   each stored score moves by the difference of the two adjustments (dice at their average,
@@ -30,7 +30,7 @@ use crate::stats::{PerStat, Stat};
 use crate::world::World;
 use crate::world::health::form::{adjustment, average, kept_share};
 
-/// The races one of `own` may become. A lineage (the half-elf) is no race of its own: a race and
+/// The races one of `own` may become, the only met among them. A lineage (the half-elf) is no race of its own: a race and
 /// a template.
 pub(super) fn other_races<'c>(content: &'c Content, own: Option<&str>) -> Vec<&'c str> {
     (content.races().list.iter())
@@ -82,15 +82,10 @@ impl World {
         let hp = given(new.hp, rules.hp_level()) - given(old.hp, rules.hp_level());
         let mana = given(new.mana, rules.mana_level()) - given(old.mana, rules.mana_level());
         let own = match people {
-            People::Race(_) => {
-                let character = self.state.character.as_mut().expect("a character");
-                character.spec.race.clone_from(&new.id);
-                content.ids().player.expect("a player creature")
-            }
+            People::Race(_) => content.ids().player.expect("a player creature"),
             People::Type(t) => t,
         };
         self.edit_player().people = people;
-        self.state.vision = new.vision.clone();
         self.state.experience =
             rules.carried(self.state.experience, pace, self.experience_factor());
         let born = self.born_potentials();

@@ -54,7 +54,7 @@ fn highest_difficulty(content: &Content, scrolls: &[ascmearc_simulation::content
 /// What each race adds to its class's kit, one row each, and the slots it leaves bare.
 pub(super) fn race_kits(content: &Content) -> String {
     let mut out = String::from("| Race | Adds | Bare |\n|---|---|---|\n");
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let bare: Vec<String> = (r.bare.iter())
             .map(|&s| content.slot(s).name.to_lowercase())
             .collect();

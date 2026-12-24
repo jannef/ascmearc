@@ -16,7 +16,6 @@ faction = "peaceful"
 grades = false
 alignment = "neutral"
 race = "dwarf"
-vision = "darkvision"
 footsteps = 55
 ears = 0
 weight = 64000

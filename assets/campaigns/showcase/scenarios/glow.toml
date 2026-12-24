@@ -7,7 +7,6 @@ seed = 1
 # table, and 300 mana casts the twenty-two of them more than once over. A rest refills it (`rest`). No
 # potions of mana: a scenario's pack rides on top of every character's heaviest kit (kit.rs's
 # burden test), and five of them would strain the weakest.
-vision = "normal"
 stats = { intelligence = 24, willpower = 24, presence = 24 }
 hp = 30
 mana = 300

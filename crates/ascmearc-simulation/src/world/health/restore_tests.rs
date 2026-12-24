@@ -35,7 +35,7 @@ fn hall() -> Scene {
     .legend('k', "creature = \"kobold\", carry = [\"dagger\"]")
     .legend('s', "creature = \"skeleton\"")
     .legend('r', "creature = \"rat\"")
-    .start("vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }")
+    .start("stats = { strength = 14, dexterity = 14, toughness = 12 }")
     .file("data/uniques/sure_stone.toml", SURE)
 }
 

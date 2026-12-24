@@ -370,7 +370,7 @@ pub(super) fn lucky(content: &Content) -> String {
         content.calendar().month(start.month()),
         start.year()
     );
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     for race in races {
         let mut lucky = 0u64;

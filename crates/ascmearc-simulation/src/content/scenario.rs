@@ -1,7 +1,7 @@
 //! Scenarios (`assets/campaigns/<id>/scenarios/*.toml`): a named starting setup for a run.
 
 use super::table::Ref;
-use super::{ContentError, SpellData, VisionProfile};
+use super::{ContentError, SpellData};
 use crate::character::{CharacterSpec, check_name};
 use crate::stats::{Stat, Stats};
 use crate::time::{GameTime, HOUR, MINUTE, parse_time_of_day};
@@ -43,7 +43,7 @@ pub struct ScenarioDef {
     #[serde(default, rename = "character")]
     character_table: Option<CharacterTable>,
     /// The player's character when the run does not choose one:
-    /// their eyes and stats then come from it, so `vision`, `stats`, and `potential` may not be
+    /// their eyes and stats then come from it, so `stats` and `potential` may not be
     /// given. Filled in by the loader from `character`.
     #[serde(skip)]
     pub character: Option<CharacterSpec>,
@@ -57,10 +57,6 @@ pub struct ScenarioDef {
     /// loader; empty for none.
     #[serde(skip)]
     pub character_talents: Vec<String>,
-    /// Without a character: the player's vision profile (an id in `data/vision.toml`; default
-    /// `normal`).
-    #[serde(default, deserialize_with = "Ref::<VisionProfile>::name")]
-    vision: Option<String>,
     /// Starting date `[year, month, day]` (all from 1); default `[1444, 11, 11]`.
     #[serde(default = "default_date")]
     start_date: [u32; 3],
@@ -167,24 +163,15 @@ impl ScenarioDef {
             };
         }
         if def.character.is_some()
-            && (def.vision.is_some()
-                || !def.stats.is_empty()
-                || !def.potential.is_empty()
-                || def.hp != 0
-                || def.mana != 0)
+            && (!def.stats.is_empty() || !def.potential.is_empty() || def.hp != 0 || def.mana != 0)
         {
             return Err(err(
                 "a scenario with a `character` takes the player's eyes, stats, hit points, and \
-                 mana from it: leave out `vision`, `stats`, `potential`, `hp`, and `mana`"
+                 mana from it: leave out `stats`, `potential`, `hp`, and `mana`"
                     .into(),
             ));
         }
         Ok(def)
-    }
-
-    /// Without a character: the player's vision profile (`normal` unless the scenario says).
-    pub fn vision(&self) -> &str {
-        self.vision.as_deref().unwrap_or("normal")
     }
 }
 
@@ -262,11 +249,6 @@ mod tests {
             super::super::table::tests::in_builtin(|| ScenarioDef::parse("s", "s", &text))
         };
         assert_eq!(parse("").unwrap().character, None);
-        assert_eq!(parse("").unwrap().vision(), "normal");
-        assert_eq!(
-            parse("vision = \"low_light\"").unwrap().vision(),
-            "low_light"
-        );
         let character = "character = { race = \"dwarf\", class = \"ascetic\" }";
         let def = parse(character).unwrap();
         assert_eq!(
@@ -284,18 +266,13 @@ mod tests {
             "mana without a character"
         );
         for extra in [
-            "vision = \"normal\"",
             "stats = { strength = 12 }",
             "potential = { strength = 12 }",
             "hp = 7",
             "mana = 4",
         ] {
             let err = parse(&format!("{character}\n{extra}")).unwrap_err();
-            assert!(
-                err.message.contains("leave out `vision`"),
-                "{}",
-                err.message
-            );
+            assert!(err.message.contains("leave out `stats`"), "{}", err.message);
         }
     }
 
