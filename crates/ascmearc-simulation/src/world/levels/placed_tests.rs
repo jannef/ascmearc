@@ -85,8 +85,18 @@ fn a_hidden_locations_square_is_plain_ground_until_revealed() {
     assert_eq!(w.state.current().residency(FYRDELF), Residency::Loaded);
     assert_ne!(id_at(&w, at), "mine");
     assert!(w.state.current().stairs_at(at).is_none());
+    let called = |w: &World| w.state.current().record_at(at).name;
+    let land = called(&w);
     run(&mut w, "reveal:fyrdelf");
     assert_eq!(id_at(&w, at), "mine");
+    let place: crate::lang::Arg = crate::content::place_word::hidden("ascmearc", "fyrdelf").into();
+    let place = crate::ident::Name::new(place);
+    assert_ne!(land, place, "the land's name until found");
+    assert_eq!(called(&w), place);
+    // Found before its square was made, too.
+    let mut far = world("ascmearc");
+    run(&mut far, "reveal:fyrdelf");
+    assert_eq!(called(&ascmearc_at(far, FYRDELF)), place);
     let link = w.state.current().stairs_at(at).expect("the way down");
     assert_eq!(link.to.as_deref(), Some("fyrdelf:1"));
 }

@@ -257,7 +257,7 @@ impl World {
     /// A run in `dir` (see the module) or to a cell (`run_to.rs`) as it begins: its
     /// steps follow one by one ([`World::run_step`]) while it goes on ([`World::run_goes_on`]),
     /// then it ends ([`World::end_run`]).
-    pub(in crate::world) fn begin_run(&self, toward: Toward) -> Running {
+    pub(in crate::world) fn begin_run(&mut self, toward: Toward) -> Running {
         let view = self.perception();
         let at = view.viewer();
         let mut steps = Steps {

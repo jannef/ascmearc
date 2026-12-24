@@ -88,7 +88,7 @@ pub(in crate::world) struct Keep {
 impl World {
     /// The player's wait of an hour as it begins: its steps follow ([`World::wait_step`]) while
     /// it goes on ([`World::wait_goes_on`]), then it ends ([`World::end_wait`]).
-    pub(in crate::world) fn begin_wait(&self) -> Waiting {
+    pub(in crate::world) fn begin_wait(&mut self) -> Waiting {
         Waiting {
             keep: self.keep_begin(),
             start: self.state.time,
@@ -212,7 +212,8 @@ impl World {
     }
 
     /// A long action's watch as it begins ([`World::keep_at`]): who is in view, and what was said.
-    pub(in crate::world) fn keep_begin(&self) -> Keep {
+    pub(in crate::world) fn keep_begin(&mut self) -> Keep {
+        self.action.mutters_logged = 0;
         Keep {
             said: self.counts.said,
             // What is noted meanwhile passes the message line by, but for the last

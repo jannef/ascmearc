@@ -47,6 +47,8 @@ pub(in crate::world) struct ActionState {
     pub sleeper_struck: Option<ActorId>,
     /// Lines muttered during the turn: said when perception runs, if the player heard them.
     pub mutters: Vec<Mutter>,
+    /// The mutters the rest under way has logged (`talk.rs`).
+    pub mutters_logged: u32,
     pub long: Long,
     /// The creatures whose last turn in a rest was paid for ahead, many times over
     /// (`World::pays_ahead`), and what one action of it costs.

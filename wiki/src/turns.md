@@ -168,6 +168,10 @@ it is ("The kobold stands in your way.").
 When nothing is left to explore, you walk to the stairs you know of, down if there are any, and the
 game says "There is nothing left here that you can explore." There may still be something hidden.
 
+Underground, exploring keeps to the ground of the place you are in. If you know a way that leads out
+of it into the unknown, the game says "Nothing is left to explore here, but a way leads on into the
+unknown." instead. Walk that way yourself.
+
 In the dark you may see nothing of what lies beside you, even where you stand. Exploring tries each
 such spot once, then says "It is too dark to see what lies further on." and stops. It tries them again
 when you carry another [light](light.md), or when the sun has risen or set.

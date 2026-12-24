@@ -566,6 +566,13 @@ impl World {
             let Some(heard) = voices.iter().find(|h| h.source == m.at) else {
                 continue;
             };
+            // A rest would fill the log with them.
+            if self.resting() {
+                if self.action.mutters_logged >= self.content.tuning().long_action.mutters {
+                    continue;
+                }
+                self.action.mutters_logged += 1;
+            }
             let said = match self.state.actors.get(&m.actor) {
                 Some(actor) if self.perception.sees_actors_at(m.at) => Msg::new(msg::talk::MUTTERS)
                     .role("who", self.called_phrase(actor))

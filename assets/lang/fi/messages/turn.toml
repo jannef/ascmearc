@@ -2,6 +2,7 @@
 # messages of their own, `dies` a line of data (a finite verb phrase), `weather` a word.
 
 adjusted = { text = "Silmäsi tottuvat hämärämpään valoon.", of = "8a2a31" }
+a_way_leads_on = { text = "Täällä ei ole enää tutkittavaa, mutta yksi tie vie eteenpäin tuntemattomaan.", of = "ded263" }
 cannot_rest_in_deep_water = { text = "Et voi levätä syvässä vedessä.", of = "cf7371" }
 cannot_search_in_deep_water = { text = "Et voi etsiä syvässä vedessä.", of = "506394" }
 clouds_gather = { text = "Pilviä kerääntyy.", of = "c136ca" }
