@@ -1,7 +1,8 @@
 # Random encounters are parties in the world
 
 For #3932. Today the map asks a question when somebody is met, and the walk meets nobody. Now the
-same roll brings a party onto the land, out of sight, and it walks to where the player is. Sight, noise, and noticing decide the rest. Some bands grow.
+same roll brings a party onto the land, out of sight, and it walks to where the player is. Sight,
+noise, and noticing decide the rest. Some bands grow.
 
 ## What there is today
 

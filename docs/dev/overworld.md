@@ -23,7 +23,8 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   Bew, and a campaign with no `data/world.toml`.
 - **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
   own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may
-  follow them out (the owner).
+  follow them out (the owner). It has no cellars yet: the depths under it are kept free (the owner).
+- The way to the ducal ring uses no passage and no portal, so nothing that shuts one closes it.
 - **While the player is on a storey, the land under it is held**: loaded and frozen
   (`World::hold_land`), so its air shows the land as it stood.
 
