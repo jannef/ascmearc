@@ -132,10 +132,10 @@ fn cell(
         creature: a.creature,
         shape: super::actors::shape(a, content),
     });
-    let feature = content.terrain(terrain).ground.is_some();
+    let on_ground = content.terrain(terrain).on_ground();
     Some(BelowCell {
         terrain,
-        ground: under.ground_at(content, p).filter(|_| feature),
+        ground: under.ground_at(content, p).filter(|_| on_ground),
         pile,
         actor,
     })

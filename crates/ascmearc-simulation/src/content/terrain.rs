@@ -756,6 +756,12 @@ impl TerrainDef {
         self.ground.is_some() || self.is_door()
     }
 
+    /// Is on the ground its cell keeps under it, and so under that ground's roof: what
+    /// [`Self::stands_on_ground`], and a fire or a light burning there.
+    pub fn on_ground(&self) -> bool {
+        self.stands_on_ground() || self.form == Form::Glow
+    }
+
     /// Stands up on the ground of its cell (a tree, a table, a wall torch): the one answer the
     /// snow's cap, the drop shadows, and the light's objects in the open all ask.
     pub fn stands_up(&self) -> bool {

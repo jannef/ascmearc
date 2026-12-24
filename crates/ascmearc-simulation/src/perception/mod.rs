@@ -706,8 +706,8 @@ impl Perception {
         for &p in self.visible_cells.iter().filter(|p| seen(p)) {
             let terrain = self.disguise_at(p).map_or(level.terrain[p], |d| d.terrain);
             level.terrain.remember(p, terrain);
-            // The ground a feature is seen standing on.
-            if content.terrain(terrain).ground.is_some()
+            // The ground a feature, a door, or a fire is seen on.
+            if content.terrain(terrain).on_ground()
                 && let Some(ground) = level.ground_at(content, p)
             {
                 grounds.insert(p, ground);

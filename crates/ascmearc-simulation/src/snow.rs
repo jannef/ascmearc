@@ -18,7 +18,7 @@
 //! `snow` percent, under the open sky only (`world/levels/snow.rs`), unless a [`Mark`] makes its
 //! snow its own. Integer math only, so it is the same on every platform.
 
-use crate::content::{Content, SnowDef};
+use crate::content::{Content, Form, SnowDef};
 use crate::geom::Pos;
 use crate::temperature::Temperature;
 use crate::time::GameTime;
@@ -251,11 +251,15 @@ pub(crate) fn share(
     if crate::ground::roofed(content, t, || ground) || !level.record_at(p).kind.is_sky_exposed() {
         return 0;
     }
-    u32::from(
-        content
-            .terrain(crate::ground::over(content, t, ground))
-            .snow,
-    )
+    let def = content.terrain(t);
+    // What lies flat keeps its own share of its ground's snow (none on acid).
+    let kept = if def.form == Form::Lies {
+        def.snow
+    } else {
+        100
+    };
+    let under = content.terrain(crate::ground::over(content, t, ground));
+    u32::from(under.snow) * u32::from(kept) / 100
 }
 
 /// The snow at `p` on `level` under `cover`, in µm: the cell's [`share`] of open ground's snow
