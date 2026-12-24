@@ -718,8 +718,9 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
-    /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
-    reflection: combat::reflect::Reflections,
+    /// The actor whose ability has just chosen to turn the blocked spell back (not saved;
+    /// `reflect.rs`).
+    turning: Option<ActorId>,
     /// The turn of the player's last lurk blow (not saved; Lurk, `classes/thief.rs`): one a turn.
     lurk_turn: Option<u64>,
 }
@@ -1068,6 +1069,7 @@ impl World {
                 tallies: Default::default(),
                 planted: None,
                 gathered: None,
+                reflected: 0,
                 truce: None,
                 shield: None,
                 streak: None,
@@ -1381,7 +1383,7 @@ impl World {
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
-            reflection: Default::default(),
+            turning: None,
             lurk_turn: None,
         }
     }

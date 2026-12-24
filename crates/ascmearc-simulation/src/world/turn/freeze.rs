@@ -518,6 +518,7 @@ impl crate::world::Rare {
             tallies: _,
             planted: _,
             gathered: _,
+            reflected: _,
             truce: _,
             risen,
             rage_sleeps,

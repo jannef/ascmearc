@@ -14,16 +14,17 @@
 //!   cell back along the way it came (cells it flew through empty) at its caster, with the
 //!   caster's dice, to-hit, and riders, rolling its own attack against the caster's
 //!   Defence. No mana is spent again, and the reflector pays nothing (no time, no stamina).
-//! - **Caps**: `per_turn` reflections a turn of the reflector's, counted here and cleared as its
-//!   action is spent ([`World::reflections_spent`], from `spend_actions`); and the reflected
+//! - **Caps**: `per_turn` reflections a turn of the reflector's, counted on it
+//!   ([`Rare::reflected`]) and cleared as its action is spent (`spend_actions`); and the reflected
 //!   flight is the mark: it never raises the trigger, so it is never reflected again (two
 //!   shield-bearing casters cannot bat a bolt back and forth).
 //!
 //! Creatures' spells are still intents (`ai.rs`), so today only the player's spells are blocked
 //! and turned back, by a creature with the rank; the code takes any caster and reflector.
-//! Nothing here is saved. Determinism: deciding draws nothing; the reflected spell's attack roll
+//! Determinism: deciding draws nothing; the reflected spell's attack roll
 //! and dice are drawn as the caster's cast draws them, after the blocked roll.
 //!
+//! [`Rare::reflected`]: crate::world::turn::actor_rare::Rare::reflected
 //! [`Trigger::SpellBlocked`]: crate::content::Trigger::SpellBlocked
 //! [`PowerDoes::ReflectSpell`]: crate::content::PowerDoes::ReflectSpell
 
@@ -38,15 +39,6 @@ use crate::geom::Pos;
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::world::{ActorId, AttackSkills, World};
-
-/// The reflections' transient state (never saved).
-#[derive(Clone, Debug, Default)]
-pub(in crate::world) struct Reflections {
-    /// Reflections made in the turn of each actor's under way, by actor.
-    made: Vec<(ActorId, u8)>,
-    /// The actor whose ability has just chosen to turn the blocked spell back.
-    turning: Option<ActorId>,
-}
 
 /// A single-target spell as its caster cast it: what a reflection casts again.
 #[derive(Clone, Copy, Debug)]
@@ -82,23 +74,13 @@ impl World {
     /// [`crate::content::PowerDoes::ReflectSpell`] fired for `by`: it turns the spell back if
     /// it has made fewer than `per_turn` reflections this turn of its own.
     pub(super) fn count_reflection(&mut self, by: ActorId, per_turn: u8) {
-        let made = &mut self.reflection.made;
-        let count = match made.iter_mut().find(|(a, _)| *a == by) {
-            Some((_, count)) => count,
-            None => {
-                made.push((by, 0));
-                &mut made.last_mut().expect("just pushed").1
-            }
+        let Some(actor) = self.state.actors.get_mut(&by) else {
+            return;
         };
-        if *count < per_turn {
-            *count += 1;
-            self.reflection.turning = Some(by);
+        if actor.rare().reflected < per_turn {
+            actor.rare_mut().reflected += 1;
+            self.turning = Some(by);
         }
-    }
-
-    /// Actor `id`'s action is taken: its count of reflections starts again.
-    pub(super) fn reflections_spent(&mut self, id: ActorId) {
-        self.reflection.made.retain(|(a, _)| *a != id);
     }
 
     /// `caster`'s spell `shot`, flown along `path` from `here` (a touch: the cell touched),
@@ -112,7 +94,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Turned<'s>> {
         // A power that answers with a spell may have that one blocked in turn.
-        let outer = self.reflection.turning.take();
+        let outer = self.turning.take();
         let fired = Situation {
             owner: reflector,
             moment: Moments::on(Trigger::SpellBlocked),
@@ -122,7 +104,7 @@ impl World {
             blow: Some(Blow::missed(Some(Category::Shield))),
         };
         self.trigger(fired, events);
-        let turning = std::mem::replace(&mut self.reflection.turning, outer);
+        let turning = std::mem::replace(&mut self.turning, outer);
         turning.filter(|&r| r == reflector)?;
         let back = (path.iter().rev().skip(1).copied()).chain([here]).collect();
         Some(Turned {

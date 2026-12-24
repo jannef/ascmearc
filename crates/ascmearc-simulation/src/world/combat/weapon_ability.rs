@@ -599,13 +599,15 @@ impl World {
             .map(|&(_, s)| s)
             .collect();
         self.fresh.retain(|(a, _)| *a != id);
-        self.reflections_spent(id);
         let content = self.content.clone();
         // The player who dozes sleeps on (`den.rs`): `run_turn` wakes them.
         let player = id == self.state.player && self.action.dozing == 0;
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
+        if actor.rare().reflected > 0 {
+            actor.rare_mut().reflected = 0;
+        }
         let spent: Vec<StatusId> = (actor.effects.iter())
             .map(|e| e.status)
             .filter(|&s| {
