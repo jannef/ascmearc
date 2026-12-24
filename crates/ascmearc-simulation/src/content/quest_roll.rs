@@ -202,7 +202,10 @@ impl Rolled {
 impl Content {
     /// The dungeon branches of campaign `campaign`'s runs (its own and those outside every
     /// campaign), in table order; no portal branch, where no quest sends anyone.
-    fn branches_of<'a>(&'a self, campaign: Option<&'a str>) -> impl Iterator<Item = &'a str> + 'a {
+    pub(super) fn branches_of<'a>(
+        &'a self,
+        campaign: Option<&'a str>,
+    ) -> impl Iterator<Item = &'a str> + 'a {
         (self.dungeons())
             .filter(|d| d.portal.is_none())
             .filter(move |d| ours(d.campaign.as_deref(), campaign))

@@ -13,6 +13,7 @@ effects = [
     { kind = "stat", stat = "dexterity", value = -4 },
     { kind = "stat", stat = "toughness", value = 2 },
     { kind = "stat", stat = "willpower", value = 8 },
+    { kind = "immune", to = "poison" },
 ]
 
 [template.creature]
@@ -28,7 +29,6 @@ sheds = [
 alignment = "evil"
 sight = 6
 scores = { intelligence = 2, presence = 2 }
-immune = ["poison"]
 blood = "#4a3a20"
 bare_attack = { damage_type = "bludgeoning", name = "fist", verb = "pummels" }
 on_hit = [{ disease = "grave_rot", chance = 5 }]

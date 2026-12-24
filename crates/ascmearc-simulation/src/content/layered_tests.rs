@@ -192,4 +192,9 @@ fn a_guild_sends_after_a_templated_creature_that_lives_there() {
     let pool = quarry.candidates(&content, &|_| true);
     let has = |id: &str| pool.iter().any(|c| c.target == id);
     assert!(has("wolf+skeleton") && !has("wolf+zombie"));
+    // A quest for a trait names those that count and can be met.
+    let dead: Vec<_> = (content.kinds_in("skeleton", quarry.campaign.as_deref()))
+        .map(|c| content.creature(c).id.as_str())
+        .collect();
+    assert!(dead.contains(&"wolf+skeleton") && !dead.contains(&"ogre+skeleton"));
 }

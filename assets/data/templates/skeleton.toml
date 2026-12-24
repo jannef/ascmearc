@@ -11,6 +11,7 @@ effects = [
     { kind = "vision", profile = "darkvision" },
     { kind = "stat", stat = "dexterity", value = 1 },
     { kind = "stat", stat = "willpower", value = 8 },
+    { kind = "immune", to = "poison" },
     { kind = "resist", damage = "piercing", value = 50 },
     { kind = "resist", damage = "bludgeoning", value = -50 },
 ]
@@ -30,6 +31,5 @@ sheds = [
 alignment = "evil"
 sight = 10
 scores = { intelligence = 2, presence = 2 }
-immune = ["poison"]
 blood = "none"
 bare_attack = { damage_type = "slashing", name = "claw", verb = "claws" }
