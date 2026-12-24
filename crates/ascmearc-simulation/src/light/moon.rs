@@ -16,8 +16,8 @@
 //! (on every cell under the sky, shaded or not), both scaled by
 //! - the lit fraction of its disc, `(1 − cos phase) / 2`: none at new moon, all at full moon;
 //! - its height ([`RISE`]): fading in over its first degrees above the horizon, all from 40°;
-//! - the daylight, which drowns it: none while the sun is up, all once the sun is 6° below the
-//!   horizon ([`DUSK_DEPTH`]);
+//! - the daylight, which drowns it: it grows by as much as the sky's light at sunset has faded
+//!   ([`Sun::dusk`]), so dusk never brightens towards a moonlit night;
 //! - its apparent size: the square of its `size` over [`STANDARD_SIZE`].
 //!
 //! Its place is rounded to tenths of a degree and its lit fraction to 1/65 536, and the light is
@@ -50,10 +50,6 @@ const RISE: [(i32, u32); 6] = [
     (400, 1000),
 ];
 
-/// How deep the sun must be below the horizon (tenths of a degree) before the moons shine
-/// fully: their light fades in through the evening twilight and out through the morning's.
-pub const DUSK_DEPTH: i32 = 60;
-
 /// A moon at one moment: where it stands, how full it is, and the light it gives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Moon {
@@ -80,13 +76,12 @@ impl Moon {
         let place = astro::moon(time, sky, def);
         let elevation = libm::round(place.elevation() * 10.0) as i16;
         let up = elevation > 0;
-        let night = (-i32::from(sun.elevation)).clamp(0, DUSK_DEPTH) as u32;
         let (lit, rise) = if up {
             (lit_fraction(phase), rise(elevation))
         } else {
             (0, 0)
         };
-        let scale = |light| scale(light, def.size, lit, rise, night);
+        let scale = |light| scale(light, def.size, lit, rise, sun.dusk());
         Moon {
             index,
             phase,
@@ -100,7 +95,7 @@ impl Moon {
     /// The light of the moon `def` when full and high in the night sky, direct and sky light
     /// together: the most it ever gives.
     pub fn brightest(def: &MoonDef) -> Light {
-        let full = |light| scale(light, def.size, LIT_ONE, 1000, DUSK_DEPTH as u32);
+        let full = |light| scale(light, def.size, LIT_ONE, 1000, 1000);
         full(def.color).saturating_add(full(def.sky))
     }
 
@@ -141,13 +136,12 @@ fn dim(moon: Moon, clouds: Clouds) -> Moon {
 }
 
 /// `light` scaled by a moon's `size` (percent of [`STANDARD_SIZE`], by area), its `lit` fraction
-/// (1/[`LIT_ONE`]), its `rise` (per mille, [`RISE`]), and the `night` (the sun's depth below the
-/// horizon in tenths of a degree, up to [`DUSK_DEPTH`]).
-fn scale(light: Light, size: u16, lit: u32, rise: u32, night: u32) -> Light {
+/// (1/[`LIT_ONE`]), its `rise` (per mille, [`RISE`]), and the `dusk` ([`Sun::dusk`]).
+fn scale(light: Light, size: u16, lit: u32, rise: u32, dusk: u32) -> Light {
     let size = u128::from(size);
-    let num = u128::from(lit) * u128::from(rise) * u128::from(night) * size * size;
+    let num = u128::from(lit) * u128::from(rise) * u128::from(dusk) * size * size;
     let standard = u128::from(STANDARD_SIZE);
-    let den = u128::from(LIT_ONE) * 1000 * DUSK_DEPTH as u128 * standard * standard;
+    let den = u128::from(LIT_ONE) * 1000 * 1000 * standard * standard;
     let [r, g, b, uv]: [u16; 4] = light.into();
     let c = |c: u16| u16::try_from(u128::from(c) * num / den).unwrap_or(u16::MAX);
     Light::new(c(r), c(g), c(b), c(uv))
@@ -360,7 +354,7 @@ mod tests {
                 hash = (hash ^ u64::from(byte)).wrapping_mul(0x0000_0100_0000_01b3);
             }
         }
-        assert_eq!(hash, 0x9dfc_8fa6_9dbc_206c, "moon hash {hash:#018x}");
+        assert_eq!(hash, 0x2957_e08b_787d_dba5, "moon hash {hash:#018x}");
     }
 
     #[test]
@@ -463,9 +457,61 @@ mod tests {
     }
 
     #[test]
+    fn dusk_only_darkens_into_the_night_whatever_the_moon_and_the_weather() {
+        use crate::test_support::CONTENT;
+        use crate::time::Duration;
+        use crate::weather::{Clouds, Weather};
+        let (sky, climate) = (helsinki(Vec::new()), CONTENT.climate());
+        let set = Sun::next_set(at(11, 11, 12, 0), &sky).expect("the sun sets");
+        for (weather, quarters) in Weather::ALL
+            .into_iter()
+            .flat_map(|w| (0..=4).map(move |q| (w, q)))
+        {
+            let conditions = Conditions {
+                weather,
+                clouds: Clouds::of(climate.def(weather)),
+            };
+            // The light on open ground and the sight on the overworld, under a moon that stands
+            // still and leaves the dusk to the sun alone.
+            let dusk: Vec<(u16, i32)> = (0..150)
+                .map(|minute| {
+                    let time = set + Duration::minutes(minute);
+                    let sun = Sun::at(time, &sky);
+                    let lit = LIT_ONE / 4 * quarters;
+                    let shine = |light| scale(light, STANDARD_SIZE, lit, 1000, sun.dusk());
+                    let moon = Moon {
+                        light: shine(moon().color),
+                        sky: shine(moon().sky),
+                        ..Moon::at(time, &sun, &sky, &moon(), 0)
+                    };
+                    let clear = Sky {
+                        sun,
+                        moons: vec![moon],
+                        conditions: Conditions::CLEAR,
+                    };
+                    let sky = clear.under(conditions);
+                    let sight = crate::daylight::sight_under(&sky, climate);
+                    (sky.open_ground().luma(), sight)
+                })
+                .collect();
+            let (mut darkest, night) = (u16::MAX, dusk[dusk.len() - 1].1);
+            for (minute, (light, sight)) in dusk.into_iter().enumerate() {
+                let what = format!("{weather}, {quarters}/4 moon, {minute} min after sunset");
+                // The sun's light and the moon's are each rounded by themselves.
+                assert!(
+                    light <= darkest.saturating_add(2),
+                    "{what}: {light} after {darkest}"
+                );
+                assert!(sight >= night, "{what}: {sight} cells, {night} at night");
+                darkest = darkest.min(light);
+            }
+        }
+    }
+
+    #[test]
     fn brightest_is_a_full_moon_high_in_the_night() {
         let def = moon();
-        let full = scale(def.color, def.size, LIT_ONE, 1000, DUSK_DEPTH as u32);
+        let full = scale(def.color, def.size, LIT_ONE, 1000, 1000);
         assert_eq!(full, def.color);
         assert_eq!(
             Moon::brightest(&def),

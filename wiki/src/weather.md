@@ -36,9 +36,10 @@ days are duller, and rainy days darker still:
 
 {{#include generated/weather-effects.md}}
 
-By day you still see well enough in any weather. At night clouds hide the
-[moon](sun.md#moonlight): under an overcast sky even a full moon is too faint for [normal
-eyes](vision.md#the-four-types). So [outdoor areas](overworld.md#local-areas) are dark unless you
+By day you still see well enough in any weather. After sunset the worse the weather, the sooner it
+is too dark for [normal eyes](vision.md#the-four-types). At night clouds hide the
+[moon](sun.md#moonlight): under an overcast sky even a full moon is too faint for
+normal eyes. So [outdoor areas](overworld.md#local-areas) are dark unless you
 bring a [lantern](lantern.md). See [Sun, moon, and sky](sun.md).
 
 ## Clouds and warmth

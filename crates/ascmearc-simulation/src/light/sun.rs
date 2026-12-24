@@ -111,6 +111,13 @@ impl Sun {
         self.light.is_dark() && self.sky.is_dark()
     }
 
+    /// How much of the sky's light at sunset has faded, in per mille: none by day, all at night.
+    /// Read under a clear sky.
+    pub(super) fn dusk(&self) -> u32 {
+        let sunset = u32::from(color_at(&SKY_COLORS, 0).luma());
+        sunset.saturating_sub(self.sky.luma().into()) * 1000 / sunset
+    }
+
     /// The cells a caster `height` quarter cells tall shades, as offsets from it, nearest first:
     /// an integer line away from the sun, one step per cell along its major axis, as many steps
     /// as the shadow is long along that axis (rounded to whole cells). Empty while the sun is down.
