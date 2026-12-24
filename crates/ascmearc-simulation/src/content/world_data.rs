@@ -10,7 +10,7 @@ use super::{
     Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
     StairsLink, TerrainId, campaign,
 };
-use crate::chunk::{CHUNK, Chunk, chunks_of};
+use crate::chunk::{CHUNK, Chunk};
 use crate::geom::{Dir, Pos};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -230,8 +230,8 @@ impl Content {
 
     /// What chunk `c` of campaign `campaign`'s world holds at depth `z`, by the key its terrain is
     /// made from: at 0 [`Content::surface_square`]; below, the id of the place the world's plan has
-    /// there, else the rock chunk ([`rock_id`]). `None` off the map, and for what the walk does not
-    /// make yet: a floor of several chunks, and anything above the map.
+    /// there, the same for each chunk a place covers, else the rock chunk ([`rock_id`]). `None` off
+    /// the map, and for what the walk does not make yet: anything above the map.
     pub fn world_square(&self, campaign: &str, (c, z): (Chunk, i32)) -> Option<String> {
         if z == 0 {
             return self.surface_square(campaign, c);
@@ -241,11 +241,8 @@ impl Content {
         if z < 0 || !map.terrain.in_bounds(Pos::new(c.x, c.y)) {
             return None;
         }
-        let Some(id) = world.places().at(c, z) else {
-            return Some(rock_id(c, z));
-        };
-        let covers = chunks_of(world.place(id)?.cells).count();
-        (covers == 1).then(|| id.to_owned())
+        let place = world.places().at(c, z).map(str::to_owned);
+        Some(place.unwrap_or_else(|| rock_id(c, z)))
     }
 
     /// What square `c` of campaign `campaign`'s surface holds besides its land ([`Placed`]): the

@@ -23,9 +23,6 @@ use crate::geom::Pos;
 use ascmearc_floors::Rect;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The most chunks a floor covers (`docs/design/continuous-world.md` §3.4).
-const MOST: usize = 4;
-
 /// Where a place lies in the world.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Placement {
@@ -202,14 +199,6 @@ impl Places {
                 lies(chunk, (floor.width, floor.height)),
                 def.level_id(depth),
             );
-            let covers = chunks_of(cells).count();
-            if covers > MOST {
-                return Err(format!(
-                    "`{id}`, {} × {} cells, covers {covers} chunks of {CHUNK} × {CHUNK}: a floor \
-                     covers at most {MOST}",
-                    cells.w, cells.h
-                ));
-            }
             self.claim(map, &id, (def.z(depth), cells, Turn::NONE))?;
         }
         let Some(tower) = &def.tower else {

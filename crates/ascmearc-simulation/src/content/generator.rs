@@ -22,7 +22,9 @@
 //! from the branch's first floor of that kind to its last, so a floor's value depends on its
 //! place in the branch; a row pins one with a plain number (`lava = 40`).
 
+use super::plan::lies;
 use super::table::Ref;
+use crate::chunk::{CHUNK, Chunk, chunks_of};
 use crate::rng::weight_sum;
 use ascmearc_floors::{RoomShape, loops::Loops};
 use serde::Deserialize;
@@ -50,13 +52,23 @@ pub enum GeneratorKind {
 }
 
 impl GeneratorKind {
+    /// The most chunks of [`CHUNK`] × [`CHUNK`] a floor of the kind covers, in any rectangle: more
+    /// would take too long to make (`docs/design/continuous-world.md` §3.4).
+    fn most_chunks(self) -> i32 {
+        match self {
+            GeneratorKind::Caves => 2,
+            _ => 4,
+        }
+    }
+
     /// Smallest and largest supported `[width, height]`.
     pub fn size_limits(self) -> ([i32; 2], [i32; 2]) {
+        let row = [self.most_chunks() * CHUNK; 2];
         match self {
-            GeneratorKind::Voronoi => ([40, 15], [200, 100]),
-            GeneratorKind::Caves => ([40, 30], [400, 300]),
+            GeneratorKind::Voronoi => ([40, 15], row),
+            GeneratorKind::Caves => ([40, 30], row),
             GeneratorKind::Minster => ([90, 36], [200, 100]),
-            GeneratorKind::Mines => ([40, 20], [400, 300]),
+            GeneratorKind::Mines => ([40, 20], row),
             // A tower's floors are its clearing's size, which a hand-made level may have.
             GeneratorKind::Tower => ([1, 1], [400, 300]),
             // The curtain, its towers, two ranges, and the great spaces between them; never
@@ -68,14 +80,20 @@ impl GeneratorKind {
     /// Whether `[w, h]` is a size this kind builds.
     pub(super) fn check_size(self, [w, h]: [i32; 2]) -> Result<(), String> {
         let (min, max) = self.size_limits();
-        if (min[0]..=max[0]).contains(&w) && (min[1]..=max[1]).contains(&h) {
-            Ok(())
-        } else {
-            Err(format!(
+        if !(min[0]..=max[0]).contains(&w) || !(min[1]..=max[1]).contains(&h) {
+            return Err(format!(
                 "size {w}x{h} is outside {}x{} to {}x{} for {self:?}",
                 min[0], min[1], max[0], max[1]
-            ))
+            ));
         }
+        let covers = chunks_of(lies(Chunk::new(0, 0), (w, h))).count();
+        let most = self.most_chunks();
+        if covers > most as usize {
+            return Err(format!(
+                "size {w}x{h} covers {covers} chunks of {CHUNK}x{CHUNK}: at most {most} for {self:?}"
+            ));
+        }
+        Ok(())
     }
 
     /// The kind's name in data (`kind = "..."`).

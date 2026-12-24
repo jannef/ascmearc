@@ -18,7 +18,7 @@ what the picture may read, the order of the layers, how effects are made, and wh
   (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from
   `PerceptionView::near_solid`, read from the true level when a frame is drawn; a glyph caster
   out of sight whose sky shadow falls on open ground seen, from `PerceptionView::hidden_casters`
-  (its glyph and heights only, the glyph in `Solid::creature_glyphs` where no creature stands).
+  (its glyph and heights only, the glyph in `Solid::cast_glyphs`).
 - **Every creature but the invisible casts its shadow**: one not shown casts from
   `PerceptionView::unseen_casters` (where it stands and its glyph), never drawn itself.
 - **Looks are the client's** (`data/looks/`): core never reads them, so changing one keeps every

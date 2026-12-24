@@ -150,6 +150,17 @@ impl Worker {
         self.asked = wanted;
     }
 
+    /// Whether the terrain of `key` is made, or being made.
+    pub(in crate::world) fn has(&self, key: &Key) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(Thread(shared)) = &self.thread {
+            let jobs = lock(shared);
+            return jobs.made.contains_key(key) || jobs.making.as_ref() == Some(key);
+        }
+        let _ = key;
+        false
+    }
+
     /// The terrain of `key`, if the worker made it or is making it (then waited for); `None`
     /// when the action is to make it itself (it was never asked for, or is not yet started:
     /// then it is no longer asked for).

@@ -151,7 +151,7 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
         let made: BTreeMap<_, _> = c
             .cells()
             .cells()
-            .zip(made.cells().iter().copied())
+            .zip(made.chunks().flat_map(|(_, cells)| cells.to_vec()))
             .collect();
         for (p, t) in &made {
             match map.get(p) {
@@ -182,13 +182,15 @@ fn a_place_lies_whole_in_the_rock_of_its_chunk() {
 #[test]
 fn a_floor_of_several_chunks_leads_on_down_in_another_column() {
     let path = "campaigns/ascmearc/data/dungeons/lytelscraef.toml";
+    // Caves cover two chunks at the most.
+    const ROOMS: &str = "generator = { kind = \"voronoi\" }\n";
     for (size, chunk) in [
         ("[200, 60]", [1, 0]),
         ("[300, 60]", [2, 0]),
         ("[200, 160]", [1, 1]),
     ] {
         let content = scene("")
-            .edit(path, "from = 2", &format!("from = 2\nsize = {size}"))
+            .edit(path, "from = 2", &format!("from = 2\n{ROOMS}size = {size}"))
             .edit(path, "from = 3", &format!("from = 3\nchunk = {chunk:?}"))
             .content();
         let world = content.world_of("ascmearc").expect("a world");
