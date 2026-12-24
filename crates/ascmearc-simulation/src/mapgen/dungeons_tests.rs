@@ -33,8 +33,8 @@ fn floors_snapshot() {
     }
 }
 
-/// From the overworld, a hidden way once it is revealed, to the branch's floor; and the way back,
-/// up or from a climbing castle down, comes out where it went in. One run goes to them all: a
+/// From the overworld, a hidden way once it is revealed, to the branch's floor; and the way back
+/// comes out where it went in. One run goes to them all: a
 /// place come to before never takes another's arrival.
 #[test]
 fn every_way_in_leads_to_its_dungeon_and_back() {
@@ -51,10 +51,11 @@ fn every_way_in_leads_to_its_dungeon_and_back() {
         run(&mut w, &format!("{reveal}descend levelup:auto"));
         assert_eq!(w.state().here().id, to);
         assert_eq!(Some(level_name(&w)), CONTENT.level_display_name(to));
-        let here = w.state().current().terrain[w.player_pos()];
-        let up = CONTENT.terrain(here).stairs == Some(StairsDir::Up);
-        // Out onto the land over it, where it lies in the world, and to the map from there.
-        run(&mut w, if up { "ascend" } else { "descend" });
+        // Out onto the land over it, but for a castle's gate, which stands on it, and to the map
+        // from there.
+        if w.state().current_level != SURFACE {
+            run(&mut w, "ascend");
+        }
         if w.state().current_level == SURFACE {
             run(&mut w, "ascend");
         }

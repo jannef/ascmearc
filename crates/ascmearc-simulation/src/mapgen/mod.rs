@@ -106,7 +106,7 @@ pub(crate) use plan::Lay;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 55;
+pub const MAPGEN_VERSION: u32 = 56;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -652,18 +652,19 @@ pub fn terrain(
 /// area `local:x,y` as [`terrain`] makes it at [`local::SIZE`]; a lake's or a river's, the fill;
 /// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`). Its streams are read from `fall`, the
 /// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run; a
-/// location's entrance stands at `way_in`, else in the middle.
+/// location's entrance stands at `way_in`, else in the middle, and the floor of a branch that lies
+/// on the land is `floor`.
 pub(crate) fn square_terrain(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    (fall, way_in): (&Fall, Option<Pos>),
+    (fall, way_in, floor): (&Fall, Option<Pos>, Option<&LevelTemplate>),
 ) -> Result<Terrain, GenError> {
     if let Some(made) = fill::make(content, at, id, (size, fall)) {
         return made;
     }
-    local::make_square(content, at, id, size, (fall, way_in))
+    local::make_square(content, at, id, size, (fall, way_in, floor))
 }
 
 /// [`terrain`], counting into `effort` what it takes.
@@ -682,9 +683,12 @@ fn terrain_counting(
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content)?;
+    // The floor of a castle on the land, entered by a gate (`castle/gate.rs`).
+    let gated = def.climbs && depth == 1;
     // A tower is built of its own terrain (`tower.rs`).
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
+        None if gated => castle::gate::palette(content, pal).map_err(GenError::Content)?,
         None => pal,
     };
     // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
@@ -848,8 +852,9 @@ fn terrain_counting(
                 name: None,
             });
         }
-        // A tower's floors stand under the sky, and so does a climbing castle's roof.
-        let kind = match def.tower.is_some() || def.is_roof(depth) {
+        // A tower's floors stand under the sky, and so do a climbing castle's roof and its gate.
+        let sky = def.is_roof(depth) || gated;
+        let kind = match def.tower.is_some() || sky {
             true => LevelKind::Outdoor,
             false => LevelKind::Dungeon,
         };
@@ -879,7 +884,7 @@ fn terrain_counting(
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
-            temperature: plan.temperature.filter(|_| !def.is_roof(depth)),
+            temperature: plan.temperature.filter(|_| !sky),
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
             // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
@@ -908,6 +913,9 @@ fn terrain_counting(
                 template.terrain.set(up, canvas.pal.floor);
                 template.hidden.insert(up, end);
             }
+            if let (true, Some(site)) = (gated && !last, &castle_site) {
+                castle::gate::clear_outside(&mut template, content, site);
+            }
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =
                 hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
@@ -923,6 +931,10 @@ fn terrain_counting(
                 (plan, danger),
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
+            if gated {
+                let side = castle::site::gate_side(content, def);
+                castle::gate::open(&mut template, (content, pal), side);
+            }
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
             let floor = (canvas.stamped, hollows, last);

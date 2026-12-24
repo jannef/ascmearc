@@ -35,8 +35,13 @@ fn made(campaign: &str, seed: u64, cell: Pos) -> Arc<Grid<TerrainId>> {
     MADE.get((campaign.to_owned(), seed, cell), || {
         let id = local_area_id(cell);
         let fall = fall_of(campaign, seed);
-        let made =
-            crate::mapgen::square_terrain(&CONTENT, (campaign, seed), &id, SQUARE, (&fall, None));
+        let made = crate::mapgen::square_terrain(
+            &CONTENT,
+            (campaign, seed),
+            &id,
+            SQUARE,
+            (&fall, None, None),
+        );
         let made = made.unwrap_or_else(|e| panic!("{campaign} {id} seed {seed}: {e}"));
         made.template().terrain.clone()
     })
@@ -540,7 +545,7 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
                 (campaign, seed),
                 &id,
                 SQUARE,
-                (&fall, None),
+                (&fall, None, None),
             );
             let made = made.unwrap_or_else(|e| panic!("{id} seed {seed}: {e}"));
             let ports = routed(campaign, seed, cell);

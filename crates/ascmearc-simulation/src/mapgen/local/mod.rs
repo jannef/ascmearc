@@ -325,15 +325,19 @@ pub(super) fn make(
     make_in(content, at, id, effort, made, None)
 }
 
+/// What a square of the world is made by besides the map: the run's fall, the cell of the entrance
+/// it holds, and the branch's floor it holds ([`Placed::Floor`]).
+type OnWorld<'a> = (&'a Fall, Option<Pos>, Option<&'a LevelTemplate>);
+
 /// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`), its streams
 /// read from the run's `fall`: as [`make`] makes its local area, and a location's square too,
-/// with what it holds stamped in it (`placed.rs`), an entrance at the cell given.
+/// with what it holds stamped in it (`placed.rs`).
 pub(super) fn make_square(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    world: (&Fall, Option<Pos>),
+    world: OnWorld<'_>,
 ) -> Result<super::Terrain, GenError> {
     let effort = &mut super::Effort::default();
     make_in(content, at, id, effort, (&[], size), Some(world))
@@ -370,14 +374,14 @@ pub(super) fn world_area<'c>(
     })
 }
 
-/// [`make`], or on the world [`make_square`], with the run's fall and the entrance's cell.
+/// [`make`], or on the world [`make_square`].
 fn make_in(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
-    world: Option<(&Fall, Option<Pos>)>,
+    world: Option<OnWorld<'_>>,
 ) -> Result<super::Terrain, GenError> {
     effort.size = size;
     let area = match world {
@@ -398,14 +402,14 @@ fn make_in(
         None => kit,
     };
     let streams = match world {
-        Some((fall, _)) => fall.at(area.pos),
+        Some((fall, ..)) => fall.at(area.pos),
         None => Fall::of(content, area.overworld, seed).at(area.pos),
     };
     let on_world = world.map(|_| campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
     // What the square holds besides its land, on the world only (`placed.rs`).
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
-    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size, world?.1));
+    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size, world?));
     // A town's outskirts: the vaults sited in the square, and the way to the town (`outskirts.rs`).
     let outskirts =
         (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));

@@ -52,6 +52,18 @@ fn a_quest_never_met_on_the_surface_is_refused() {
     }
 }
 
+/// A castle that climbs is entered over the land, by its gate: one the map leads nowhere to is
+/// refused.
+#[test]
+fn a_climbing_castle_off_the_land_is_refused() {
+    let files = ContentFiles::builtin();
+    let castle = files.get("campaigns/ascmearc/data/dungeons/heretogaburg.toml");
+    let other = (castle.expect("the castle")).replace("id = \"heretogaburg\"", "id = \"burg\"");
+    let path = "campaigns/ascmearc/data/dungeons/burg.toml";
+    let err = edited(str::to_owned, &[(path, &other)]).expect_err("a castle nowhere");
+    assert!(err.contains("`climbs` needs a place on the land"), "{err}");
+}
+
 #[test]
 fn a_world_level_121_columns_wide_is_refused() {
     let map = ".".repeat(121);

@@ -75,6 +75,9 @@ pub struct Watercourse {
 pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
+    /// A branch's first floor, the location's way in a gate in its wall (a castle that climbs),
+    /// stamped centred: its id.
+    Floor(&'a str),
     /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
     /// A hidden location's entrance, plain ground until revealed.
@@ -151,11 +154,11 @@ impl WorldDef {
         self.places.get(id)
     }
 
-    /// Where place `id` lies, if a run has it there: a hand-made level of the surface, what lies
-    /// under the map, and what stands on such a level, a tower. A castle's floors, from its gate
-    /// up, are levels of their own.
+    /// Where place `id` lies, if a run has it there: what lies on the land or under it, and what
+    /// stands on a hand-made level of the surface, a tower. A castle's floors above its gate's are
+    /// levels of their own.
     pub fn stands(&self, id: &str) -> Option<&Placement> {
-        (self.place(id)).filter(|p| p.z > 0 || self.levels.contains_key(&p.chunk()))
+        (self.place(id)).filter(|p| p.z >= 0 || self.levels.contains_key(&p.chunk()))
     }
 
     pub(crate) fn places(&self) -> &Places {
@@ -274,7 +277,11 @@ impl Content {
         let stairs = (map.stairs.iter())
             .find(|s| s.pos == at && s.dir == StairsDir::Down && s.to.as_deref() != Some(&own));
         if let Some(link) = stairs {
-            return Some(Placed::Entrance(link));
+            let floor = link.to.as_deref().filter(|to| {
+                let place = self.world_of(campaign).and_then(|w| w.place(to));
+                place.is_some_and(|p| p.z == 0)
+            });
+            return Some(floor.map_or(Placed::Entrance(link), Placed::Floor));
         }
         map.hidden.get(&at).map(Placed::Hidden)
     }
@@ -371,6 +378,15 @@ impl Content {
             let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
             if world.and_then(|w| w.place(&def.level_id(1))).is_none() {
                 let m = "`below` needs a place in its campaign's `data/world.toml`";
+                return Err(self.dungeons.err(&def.id, m));
+            }
+        }
+        // Nor is there a way into a castle that climbs but over the land, by its gate.
+        for def in self.dungeons.iter().filter(|d| d.climbs) {
+            let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
+            let place = world.and_then(|w| w.place(&def.level_id(1)));
+            if place.is_none_or(|p| p.z != 0) {
+                let m = "`climbs` needs a place on the land of its campaign's `data/world.toml`";
                 return Err(self.dungeons.err(&def.id, m));
             }
         }

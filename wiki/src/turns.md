@@ -85,7 +85,7 @@ Press `.` and then `>` to run to the nearest stairs down you know of on the leve
 [stairs](terrain.md#stairs) you have found count, and the way is found over the cells you have seen,
 so a run never takes a path you could not know.
 
-Some floors have two ways up, like the first floor of [Heretogaburg](dungeon-guide.md#heretogaburg):
+Where you know two ways up,
 stairs up to the next floor, and the way out of the dungeon. The run up makes for the stairs to
 the next floor, even when the way out is nearer. It takes you to the way out only when you know
 no way to the other stairs.

@@ -120,7 +120,8 @@ pub(super) fn found_with_its_room(
 }
 
 /// Checks a generated level: it has a staircase at its player start (the arrival point: an up
-/// staircase, or a climbing castle's way back down, `>`), and
+/// staircase, or a climbing castle's way back down, `>`), or a way from there off its edge (such a
+/// castle's gate), and
 /// every stair and every cell of its [`Ways`] is reachable from it; locks lie only on
 /// closed doors and shut chests, and the stairs and a key to every door's lock (lying, or carried by a creature) are
 /// reachable without unlocking any door or finding any secret door, so no level needs a key it does
@@ -133,12 +134,16 @@ pub(super) fn found_with_its_room(
 /// a way out.
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
     let terrain = &level.terrain;
-    let up = level
-        .player_start
-        .filter(|p| level.stairs.iter().any(|s| s.pos == *p) || level.hidden.contains_key(p))
-        .ok_or(Invalid::NoUpStairs)?;
+    let up = level.player_start.ok_or(Invalid::NoUpStairs)?;
     let ways = level.ways(content);
     let reached = ways.reached(up);
+    let (east, south) = (terrain.width() - 1, terrain.height() - 1);
+    let edge = |p: Pos| p.x == 0 || p.y == 0 || p.x == east || p.y == south;
+    let gate = || reached.iter().any(|(p, r)| *r && edge(p));
+    let stairs = level.stairs.iter().any(|s| s.pos == up) || level.hidden.contains_key(&up);
+    if !stairs && !gate() {
+        return Err(Invalid::NoUpStairs);
+    }
     let mut sealed = Vec::new();
     for room in &level.rooms {
         if content.room_effect(room.effect).sealed.is_none() {

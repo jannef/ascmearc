@@ -31,7 +31,7 @@ impl Made {
 }
 
 /// Floor `id`, `failed` attempts of its own generator taken as failed already.
-fn make(
+pub(super) fn make(
     content: &'static Content,
     (campaign, seed): (&str, u64),
     (id, failed): (&str, u32),
@@ -216,9 +216,9 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
     let boss = def.boss_at(depth);
     let hidden = boss.is_some() && def.leads_down(depth);
     let down = (def.leads_down(depth) && !hidden) || def.tower.is_some();
-    // A portal to its `above`, hidden, is its way in.
-    let portal = depth == 1 && def.above.is_some();
-    let ways = usize::from(!portal) + usize::from(down);
+    // A portal to its `above`, hidden, is its way in, or a castle's gate.
+    let no_stair = depth == 1 && (def.above.is_some() || def.climbs);
+    let ways = usize::from(!no_stair) + usize::from(down);
     let leads = |to: Option<String>| (level.stairs.iter()).any(|s| s.to.map(String::from) == to);
     let given = stairs::of_floor(&CONTENT, f.seed, &level.id);
     let promises = [
@@ -399,14 +399,18 @@ fn no_two_things_share_a_cell() {
     holds(shares_nothing, &SWEPT);
 }
 
-/// The floor is closed: nobody walks off its edge.
+/// The floor is closed: nobody walks off its edge, but by the road out of a castle's gate.
 fn walled_in(f: &Made) -> Result<(), String> {
     let (w, h) = (f.level.terrain.width(), f.level.terrain.height());
     let edge = |p: &Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
     let cells = f.level.terrain.iter().map(|(p, _)| p);
     none(
         "open",
-        cells.filter(edge).filter(|&p| def_at(&f.level, p).walkable),
+        cells.filter(edge).filter(|&p| {
+            let def = def_at(&f.level, p);
+            let road = f.def.climbs && f.depth == 1 && def.id == "dirt_road";
+            def.walkable && !road
+        }),
     )
 }
 

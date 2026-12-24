@@ -208,5 +208,5 @@ fn the_pass_s_terrain_is_unchanged() {
 /// Square `id` of `campaign`'s surface made for `seed` ([`square_terrain`], with the run's fall).
 fn square(campaign: &str, seed: u64, id: &str) -> Result<Terrain, GenError> {
     let fall = Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
-    square_terrain(&CONTENT, (campaign, seed), id, SQUARE, (&fall, None))
+    square_terrain(&CONTENT, (campaign, seed), id, SQUARE, (&fall, None, None))
 }

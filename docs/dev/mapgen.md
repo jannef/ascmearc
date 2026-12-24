@@ -229,7 +229,7 @@ joined without a swim**: deep water is a choice, never a toll (#1752).
 
 A built place laid from the outside in, rooms opening into rooms, no corridors. Its site is the
 same on every floor and attempt; every castle floor of a branch has one size (checked at load). A
-castle that `climbs` turns the stairs and ends in a roof whose weather `roof_weather` holds.
+castle that `climbs` stands on the land with a gate for its stair out (`castle/gate.rs`), turns the stairs, and ends in a roof whose weather `roof_weather` holds.
 
 ### Towers
 

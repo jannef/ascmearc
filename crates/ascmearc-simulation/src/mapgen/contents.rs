@@ -56,9 +56,9 @@ pub struct Terrain {
     loot: Vec<(Pos, LootCell)>,
     /// A branch floor's: what its contents are laid by.
     floor: Option<Kept>,
-    /// A place's under or above the map: the rock or the air of its chunks with the place in it, and
-    /// its corner there.
-    rock: Option<Box<(LevelTemplate, Pos)>>,
+    /// A place's that lies in the world: the land, the rock, or the air of its chunks with the
+    /// place in it, and its corner there.
+    round: Option<Box<(Terrain, Pos)>>,
 }
 
 /// What a branch floor's contents need of its making.
@@ -86,7 +86,7 @@ impl Terrain {
             template,
             loot,
             floor: None,
-            rock: None,
+            round: None,
         }
     }
 
@@ -106,25 +106,29 @@ impl Terrain {
                 hollows,
                 fell_back,
             }),
-            rock: None,
+            round: None,
         }
     }
 
-    /// The place this is, laid at `at` in its chunks of `rock`.
-    pub(super) fn laid_in(mut self, content: &Content, rock: Self, at: Pos) -> Self {
-        let mut rock = rock.template;
+    /// The place this is, laid at `at` in the rock or the air of its chunks, `round` it.
+    pub(super) fn laid_in(self, content: &Content, mut round: Self, at: Pos) -> Self {
         // The place's own, for every cell of the chunks.
-        rock.floor = self.template.floor;
-        rock.ground_noise_pct = self.template.ground_noise_pct;
-        paste(content, &mut rock, &self.template, at);
-        self.rock = Some(Box::new((rock, at)));
+        round.template.floor = self.template.floor;
+        round.template.ground_noise_pct = self.template.ground_noise_pct;
+        paste(content, &mut round.template, &self.template, at);
+        self.standing_in(round, at)
+    }
+
+    /// The place this is, `land` made with it at `at` (`local/placed.rs`).
+    pub(super) fn standing_in(mut self, land: Self, at: Pos) -> Self {
+        self.round = Some(Box::new((land, at)));
         self
     }
 
     /// The chunks it makes, counted from the top-left one, each with its cells row by row.
     pub(crate) fn chunks(&self) -> impl Iterator<Item = (Chunk, Arc<[TerrainId]>)> {
-        let made = &(self.rock.as_ref())
-            .map_or(&self.template, |laid| &laid.0)
+        let made = &(self.round.as_ref())
+            .map_or(&self.template, |laid| &laid.0.template)
             .terrain;
         chunks_of(Rect::new(0, 0, made.width(), made.height()))
             .map(|c| (c, c.cells().cells().map(|p| made[p]).collect()))
@@ -168,22 +172,32 @@ pub fn contents(content: &Content, terrain: Terrain, visit: &Visit) -> LevelTemp
         mut template,
         loot: cells,
         floor,
-        rock,
+        round,
     } = terrain;
+    let mut loot = Loot::new(seed, &template.id, visit);
     match floor {
-        Some(kept) => fill_floor(content, (seed, &mut template), &cells, kept, visit),
-        None => {
-            let mut loot = Loot::new(seed, &template.id, visit);
-            place_loot(&mut template, content, &mut loot, &cells, (None, visit));
-        }
+        Some(kept) => fill_floor(
+            content,
+            (seed, &mut template),
+            &cells,
+            (kept, &mut loot),
+            visit,
+        ),
+        None => place_loot(&mut template, content, &mut loot, &cells, (None, visit)),
     }
     crate::gear::arm(&mut template, content, (visit.campaign, seed));
     crate::animated::arm(&mut template, content, seed);
-    match rock.map(|laid| *laid) {
-        Some((mut rock, at)) => {
+    match round.map(|laid| *laid) {
+        Some((round, at)) => {
+            // What lies round it finds the uniques the place has laid taken.
+            let after = Visit {
+                dropped: Some(&loot.taken),
+                ..*visit
+            };
+            let mut round = contents(content, round, &after);
             // Again: the contents set a chest or a hoard on cells of it.
-            paste(content, &mut rock, &template, at);
-            embed(rock, &template, at)
+            paste(content, &mut round, &template, at);
+            embed(round, &template, at)
         }
         None => template,
     }
@@ -194,7 +208,7 @@ fn fill_floor(
     content: &Content,
     (seed, template): (u64, &mut LevelTemplate),
     cells: &[(Pos, LootCell)],
-    kept: Kept,
+    (kept, loot): (Kept, &mut Loot),
     visit: &Visit,
 ) {
     let id = template.id.clone();
@@ -215,8 +229,7 @@ fn fill_floor(
         count: plan.loot,
         purse: plan.purse,
     };
-    let mut loot = Loot::new(seed, &id, visit);
-    place_loot(template, content, &mut loot, cells, (Some(floor), visit));
+    place_loot(template, content, loot, cells, (Some(floor), visit));
     let monsters = std::mem::take(&mut template.monsters);
     if let Some((rule, depth, spawning)) = content.spawning(&id) {
         let danger = rule.at(depth, visit.player_level);
@@ -229,13 +242,13 @@ fn fill_floor(
         let fill = (danger, spawning);
         let made_for = (visit, &monsters[..], &stamped);
         population::populate(template, content, seed, fill, made_for);
-        den::fill(template, content, seed, fill, (visit, &mut loot));
-        hoard::fill(template, content, danger, (visit, &mut loot));
+        den::fill(template, content, seed, fill, (visit, loot));
+        hoard::fill(template, content, danger, (visit, loot));
     }
     population::leave_unborne(template, content, &monsters);
-    room_loot::fill(template, content.view(visit.campaign), &mut loot);
+    room_loot::fill(template, content.view(visit.campaign), loot);
     if let Some(hollows) = &mut hollows {
-        hidden_cave::fill_loot(template, content, hollows, (&mut loot, visit));
+        hidden_cave::fill_loot(template, content, hollows, (loot, visit));
         let danger = content.floor_danger(&id, visit.player_level);
         hidden_cave::fill_dead(template, content, hollows, danger);
     }

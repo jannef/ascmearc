@@ -101,8 +101,8 @@ impl World {
     }
 
     /// What stairs up in place `level` say as the player steps onto them: where they lead, by the
-    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (a
-    /// climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
+    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one;
+    /// plain where they lead nowhere yet.
     fn up_here(&self, level: &str, stairs: &StairsLink) -> Msg {
         let Some(to) = stairs.to.as_deref() else {
             return msg::levels::STAIRCASE_UP_HERE.into();

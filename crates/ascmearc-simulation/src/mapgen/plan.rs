@@ -6,7 +6,8 @@ use super::local::Fall;
 use super::{GenError, Shape, Terrain, fill, passage, square_terrain, stairs};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{
-    AIR, Content, Placement, Stair, crossings, parse_local_area, parse_rock, turned_template,
+    AIR, Content, Placed, Placement, Stair, centred, crossings, parse_local_area, parse_rock,
+    turned_template,
 };
 use crate::geom::Pos;
 use crate::rng::Rng;
@@ -42,8 +43,25 @@ impl Lay {
             (_, Some(place)) if place.z != 0 => self.place(content, at, (id, place)),
             _ if id == AIR => fill::open_air(content, at.1),
             _ => {
-                let way_in = parse_local_area(id).and_then(|p| self.plan.way_in(p));
-                square_terrain(content, at, id, (CHUNK, CHUNK), (&self.fall, way_in))
+                let pos = parse_local_area(id);
+                let way_in = pos.and_then(|p| self.plan.way_in(p));
+                // A branch's floor on the land, which grows round it.
+                let floor = pos.and_then(|p| content.placed_at(at.0, Chunk::new(p.x, p.y)));
+                let floor = match floor {
+                    Some(Placed::Floor(id)) => {
+                        Some(super::terrain(content, at, id, None, Shape::default())?)
+                    }
+                    _ => None,
+                };
+                let map = floor.as_ref().map(Terrain::template);
+                let land = (&self.fall, way_in, map);
+                let land = square_terrain(content, at, id, (CHUNK, CHUNK), land)?;
+                let Some(floor) = floor else {
+                    return Ok(land);
+                };
+                let map = &floor.template().terrain;
+                let corner = centred((CHUNK, CHUNK), (map.width(), map.height()));
+                Ok(floor.standing_in(land, corner))
             }
         }
     }
