@@ -140,7 +140,7 @@
 #   roles    archer (shoots: the goblin, kobold, and skeleton archers), caster (every
 #            combat = "caster" type), cultist (the minster's cult, and the necromancer and dark
 #            wizard of its kind), skeleton (walking bones), spirit (the incorporeal dead), troll
-#            (every troll: the tribe, the marsh troll, and the rotting troll), construct (things
+#            (every troll: the tribe, the marsh troll, and any of their zombies), construct (things
 #            made, not born: the mud golem and every animated object), summoner (every type with
 #            a summoning: the goblin wizard, the necromancer, the dark wizard; each of some
 #            other tribe too), dragon (every combat = "dragon" type: the fire drake)
@@ -456,8 +456,10 @@
 # 10, and no footsteps. A drain in on_hit has difficulty 12 + level ÷ 5, checked by willpower
 # (toughness for Toughness drains), and its attack is one dice step lower. Bone and spirit types
 # leave no corpse and no blood; flesh types leave a rotten corpse (on_eat vomit 70 or more, harm).
+# A creature that is only another's bones or corpse walking is no entry: `ogre+zombie`
+# (../templates/README.toml).
 # Glyphs: z lesser corporeal dead, Z greater, G spirits, W wights and wraiths, M mummies, C hounds,
-# V vampires, D drakes, L liches, T the rotting troll; a colour distinct from every other type with
+# V vampires, D drakes, L liches; a colour distinct from every other type with
 # the same glyph.
 #
 # The demons (the roster; content::demon_roster_tests checks the numbers): faction "demon", traits
@@ -550,7 +552,7 @@
 # no blood, no grades; immune to fire and poison, resist cold 50. Glyph 0, a colour each.
 #
 # The troll tribe (content::troll_roster_tests checks the numbers): levels 13 to 42, faction "troll"
-# (the marsh troll stays a marsh thing, the rotting troll undead; both have the trait), traits
+# (the marsh troll stays a marsh thing and has the trait), traits
 # ["troll", ...], alignment "evil", vision "darkvision", xp = 5 × level + 10. Numbers are the undead
 # roster's formulas and roles (brute, standard, quick, caster) on the troll's own base: St 13 + 0.4
 # L, Dx 8 + 0.25 L, To 16 + 0.4 L (4 over the undead's: a troll heals by its Toughness, so it heals

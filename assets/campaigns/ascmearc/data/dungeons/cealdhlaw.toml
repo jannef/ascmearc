@@ -35,7 +35,7 @@ ores = ["iron", "copper", "tin"]
 danger = 1
 population = [
     "rat", "bat", "beetle", "kobold", "kobold_archer", "kobold_shaman", "kobold_alchemist",
-    "grave_worm", "crawling_hand", "rat+skeleton", "barrow_spider", "kobold_zombie", "goblin",
+    "grave_worm", "crawling_hand", "rat+skeleton", "barrow_spider", "kobold+zombie", "goblin",
     "goblin_archer", "skeleton", "zombie", "giant_centipede", "barrow_ghoul", "skeleton_archer",
     "goblin_chief", "goblin_firebomber", "wolf+skeleton", "barrow_wight", "skeleton_warrior",
     "orc_runt", "orc_warrior", "orc_archer", "warg",

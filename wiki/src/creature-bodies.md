@@ -92,7 +92,7 @@ or a quarter more for the stone troll. The exception is the
 [cold](damage-types.md#damage-cold) instead.
 
 The [marsh troll](creatures.md#creature-marsh-troll) of the fen is a marsh thing, and the
-[rotting troll](creatures.md#creature-rotting-troll) is undead, but a [quest](quests.md) to kill
+[hill troll zombie](creatures.md#creature-hill-troll-zombie) is undead, but a [quest](quests.md) to kill
 trolls counts them too.
 
 ## Hides and bodies
