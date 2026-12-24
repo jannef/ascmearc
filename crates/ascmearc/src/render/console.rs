@@ -631,6 +631,8 @@ mod tests {
         assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
         let pull = crate::render::shader_const(src, "BLUR_PULL");
         assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
+        let share = crate::render::shader_const(src, "REMEMBERED_SHARE");
+        assert_eq!(share, crate::ui::REMEMBERED_PERCENT as f32 / 100.0);
     }
 
     #[test]

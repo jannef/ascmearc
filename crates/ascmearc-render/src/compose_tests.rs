@@ -117,7 +117,7 @@ fn again(gpu: &Gpu, renderer: &mut Renderer, mut frame: Frame, params: &LightPar
 
 /// The light the renderer made: red, green, blue, and the gain of each cell.
 fn light(gpu: &Gpu, renderer: &Renderer) -> Vec<[f32; 4]> {
-    // The gain is the alpha's high half float (`pack_look`), a positive one.
+    // The gain is the alpha's high half float (`pack_light`), a positive one.
     let half = |h: u16| f32::from_bits((u32::from(h) + (112 << 10)) << 13);
     let bytes = renderer.compose.light.read(gpu);
     (bytes.as_chunks::<16>().0.iter())

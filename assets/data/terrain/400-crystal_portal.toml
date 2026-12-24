@@ -1,6 +1,6 @@
-# Gimmwīc's crystal portal: a ring of violet crystal light in the rock that leads into Meyn Bew, the
-# earth-plane pocket Ysella the Binder opens. A way down: hidden on its cell (levels/gimmwic.toml's
-# `hidden`) until her quest is given.
+# A ring of violet crystal light in the rock, a way that ignores distance: from Gimmwīc into Meyn Bew
+# (levels/gimmwic.toml's `hidden`), and between the Skeul Hir and Lytelscræf 2, both ends of it.
+# Entered with `>`, and hidden until its quest is given.
 [[terrain]]
 id = "crystal_portal"
 form = "glow"
@@ -13,5 +13,6 @@ facets = 6
 fg = "#d8c0ff"
 bg = "#1a1030"
 stairs = "down"
+portal = true
 light = "crystal_portal"
 glow = 0.4

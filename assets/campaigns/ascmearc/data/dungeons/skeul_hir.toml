@@ -1,11 +1,11 @@
 # The Skeul Hir, "the long stair" in the deep gnomes' Cornish (the fields: data/dungeons.toml): the
-# gnomes' old way from Gimmwīc up through the rock to the mountain's foot, cut long ago and long
-# forgotten. One floor of one hewn way (`one_way`): a single climb from stair to stair
-# through a row of rooms, turning at right angles, with rooms beside it that lead nowhere and no
-# second route. Both ends are hidden until Headman Peran gives the moot's answer
-# (data/quests/wulfrun.toml `gnome_reply`): Gimmwīc's arrival cave keeps the bottom
-# (levels/gimmwic.toml's `H`, this floor's `bottom`), Lytelscræf 2 the top
-# (data/dungeons/lytelscraef.toml's `hidden`, this floor's `above`), and the one reveal opens both.
+# gnomes' old way from Gimmwīc to the mountain's foot, cut long ago and long forgotten. One floor of
+# one hewn way (`one_way`): a single climb from end to end through a row of rooms, turning at right
+# angles, with rooms beside it that lead nowhere and no second route. One end is the tunnel from
+# Gimmwīc's arrival cave (levels/gimmwic.toml's `H`, this floor's `bottom`), the other a portal to
+# Lytelscræf 2 (data/dungeons/lytelscraef.toml's `hidden`, this floor's `above`). The slab at the
+# tunnel's mouth and the portal's two ends are hidden until Headman Peran gives the moot's answer
+# (data/quests/wulfrun.toml `gnome_reply`), whose one reveal opens them all.
 #
 # The stair-cutters left more than the stair: their waystation halfway up, Powesva an Skeul
 # (vaults/powesva_an_skeul.toml), stamped here for certain, and the caches and rooms a forgotten
@@ -15,7 +15,7 @@
 [[dungeon]]
 id = "skeul_hir"
 name = "Skeul Hir"
-arrival = "Steps cut for small feet climb away into the dark, worn hollow in the middle."
+arrival = "Steps cut for small feet run on into the dark, worn hollow in the middle."
 depth = 1
 above = "lytelscraef:2"
 bottom = "gimmwic"

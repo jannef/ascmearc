@@ -243,13 +243,13 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
 Its stairs up lead back to Dēopgang's eleventh floor.
 
 There is a quicker way home. The **[Skeul Hir](dungeon-guide.md#skeul-hir)**, the gnomes' old
-long stair, climbs from the west wall of the arrival cave all the way up to the second floor of
-[Lytelscræf](dungeons.md#the-dungeons), by the pass. It is one long floor of its own, a single
-winding way with the stair-cutters' old waystation and their hidden cache on it. Its lower end looks
-like plain wall and its upper end like plain floor until Headman Peran gives you the moot's answer to carry up
-([quests](quests.md#who-gives-quests)). Then he has it opened, and it stays open both ways for
-good: a tunnel from Gimmwīc and stairs down on Lytelscræf's second floor, both into the stair.
-Searching will not find it while it is shut, but you can [dig](digging.md#digging) through to it.
+long stair, leads from the west wall of the arrival cave to a crystal portal, and the portal to the
+second floor of [Lytelscræf](dungeons.md#the-dungeons), by the pass. It is one long floor of its own,
+a single winding way with the stair-cutters' old waystation and their hidden cache on it. Its way in
+looks like plain wall, and both ends of the portal like plain floor, until Headman Peran gives you
+the moot's answer to carry up ([quests](quests.md#who-gives-quests)). Then he has them opened, and
+they stay open both ways for good. Searching will not find them while they are shut. You can
+[dig](digging.md#digging) through to the Skeul Hir early, but not open its portal.
 
 ### The steadings
 

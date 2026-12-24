@@ -105,7 +105,7 @@ impl World {
     /// Where the way from place `from`, left at cell `old`, comes out in place `to`, stamped in
     /// the world level `on` as `lies` says: on the stairs over or under that cell, else on those
     /// that lead to `from`, else at a hand-made level's player start, else (under the map) on
-    /// its way up; `None` (the travel's own rule) if none is there.
+    /// its way up or any other; `None` (the travel's own rule) if none is there.
     pub(super) fn placed_arrival(
         &self,
         to: &str,
@@ -121,15 +121,15 @@ impl World {
         // In the place itself: another at this depth may have a way to `from` too (the map).
         let back = same.or_else(|| stairs.iter().copied().find(to_from));
         let start = || Some(lies.cell(self.content.level(to)?.player_start?));
+        // By the dev `travel:` alone: the Skeul Hir, its one way a portal, open or still hidden.
+        let hidden = || world.hidden.keys().find(|p| lies.cells.contains(**p));
         let up = || {
-            stairs
-                .iter()
-                .copied()
-                .find(|s| lies.z > 0 && s.dir == StairsDir::Up)
+            (stairs.iter().filter(|_| lies.z > 0))
+                .min_by_key(|s| s.dir != StairsDir::Up)
+                .map(|s| s.pos)
+                .or_else(|| hidden().copied())
         };
-        (back.map(|s| s.pos))
-            .or_else(start)
-            .or_else(|| Some(up()?.pos))
+        (back.map(|s| s.pos)).or_else(start).or_else(up)
     }
 
     /// Whether the player's stairs to `to` come out on the surface, right above: from under the
