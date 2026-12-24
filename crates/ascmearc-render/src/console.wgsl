@@ -716,8 +716,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // gain (light stability); none in the dark.
         fg += glint_strength * GLINT_GAIN * min(light.rgb, vec3(1.0)) * light.gain;
         // The air over the cell: smoke, gas, falling snow.
-        let air = field.g;
-        if airy && air > 0.0 {
+        if airy && field.g > 0.0 {
+            let air = air_shown(cell, field.g, whole);
             let at = local / params.cell_size;
             let points = sources_at(cell + light_first(), at, params.air_dim * air);
             fg = through_air(fg, air, points);

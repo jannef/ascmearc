@@ -360,7 +360,7 @@ fn lit_colours(
         if light.lit && (params.air_dim > 0.0 || params.air_glow > 0.0) {
             let at = glyph.light.xy;
             let cell = vec2<i32>(floor(at));
-            let air = field_at(at).g;
+            let air = air_shown(cell, field_at(at).g, smoothstep(0.0, 1.0, light.depth));
             if air > 0.0 && !is_solid(cell + solid_first()) {
                 let points = sources_at(cell + light_first(), fract(at), params.air_dim * air);
                 for (var i = 0; i < 4; i++) {

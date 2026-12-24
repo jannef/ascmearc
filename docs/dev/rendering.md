@@ -118,8 +118,10 @@ which is the path reduced effects take, to the byte.
 - **Sight ends softly**: ground in sight beside open ground remembered fades into the remembered
   look over the last cell or so (`console.wgsl`'s `whole`), so lamplight shows no staircase of
   cells. Only ground in sight darkens; what stands there keeps its light, as do the ground's
-  glyphs but in snow, so what is in sight is still told from what is remembered. Walls and cells
-  never seen keep the cell's edge.
+  glyphs but in snow, so what is in sight is still told from what is remembered. Falling snow's
+  air fades with it; smoke and gas are things in sight and do not. Walls and cells never seen keep
+  the cell's edge, and so does ground the sky or the ambient light alone shows, by day or at dusk:
+  what is out of sight beside it is hidden, not too dark.
 - **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
   has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls
