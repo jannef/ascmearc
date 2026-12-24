@@ -255,10 +255,17 @@ impl World {
         me.mana = me.mana.min(max_mana).max(0);
     }
 
-    /// The dev action `gift:ID`: the player is given gift `id` as a draw would give it, refused
-    /// (no time) for no gift, one ever had, or one a draw would not offer them. Takes no time.
+    /// The dev action `gift:ID`: the player is given gift `id` as a draw would give it, or strikes
+    /// the old altars' bargain `id`; refused (no time) for neither, one ever had, or one a
+    /// draw would not offer them. Takes no time.
     pub(in crate::world) fn gift_dev(&mut self, id: &str) -> Spent {
         let content = self.content.clone();
+        let book = content.talents();
+        let bargain = (book.id(id)).filter(|&t| book.tree(book.get(t).tree).id == "bargain");
+        if let Some(bargain) = bargain.filter(|_| !self.state.player().rare().talents.has(id)) {
+            self.strike_bargain(bargain, &mut Vec::new());
+            return Spent::NoTime;
+        }
         let gift = (content.talents().id(id)).and_then(|t| content.profane().gift(t));
         let Some(gift) = gift else {
             return self.refuse(Msg::new(msg::character::NO_PROFANE_GIFT).role("id", Arg::id(id)));

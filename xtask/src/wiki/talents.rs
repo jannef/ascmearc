@@ -2,6 +2,7 @@
 //! in full (the game says them in words), and the talents by system.
 
 use super::util::{Term, anchored, link, signed};
+use super::weapon_abilities::written_power;
 use ascmearc_simulation::content::{
     ClassDef, Content, Keep, KitLineSpec, Need, Ref, ResourceDef, SignActive, SpellData,
     SpellModSpec, StatusDef, StatusId, TalentDef, TalentEffect, TreeId,
@@ -81,6 +82,9 @@ fn talent_page(content: &Content, def: &TalentDef) -> String {
     } else if book.tree(def.tree).id == "oath" {
         // The dwarves' oath table's bands, in its table on the races page.
         "races.md".into()
+    } else if book.tree(def.tree).id == "bargain" {
+        // The old altars' bargains, in their table on the altars' page.
+        "altars-forges-springs.md".into()
     } else if book.tree(def.tree).id == "template" {
         // The templates, in their table on the races page beside the half-elf.
         "races.md".into()
@@ -533,6 +537,7 @@ pub(super) fn effects_text(content: &Content, def: &TalentDef) -> String {
     };
     let plain = (def.effects.iter()).map(text_of);
     let mut parts: Vec<String> = plain.chain(def.effects_while.iter().map(under)).collect();
+    parts.extend(def.powers.iter().map(|p| written_power(content, p)));
     if let Some(cost) = def.resource {
         let name = content.resource(cost.resource).name.to_lowercase();
         parts.push(format!("costs {} {name}", cost.amount));
@@ -759,6 +764,7 @@ mod tests {
                 || tree.id == "craving"
                 || tree.id == "oath"
                 || tree.id == "template"
+                || tree.id == "bargain"
             {
                 continue;
             }

@@ -3,6 +3,7 @@
 
 use super::order;
 use super::util::capital;
+use super::weapon_abilities::written_power;
 use ascmearc_simulation::content::{
     Affliction, Content, DialogueId, ItemKind, Power, Trait, UniqueDef, ZoneKind,
 };
@@ -161,13 +162,7 @@ fn power_text(content: &Content, u: &UniqueDef) -> String {
     if u.grants.has(Trait::Invisible) {
         all.push("its wearer is invisible, as the Invisible status makes one".into());
     }
-    if let Some((resource, on, amount)) = u.resource_build {
-        all.push(format!(
-            "while it is wielded, {} builds {amount} more {}",
-            on.words(),
-            content.resource(resource).name.to_lowercase()
-        ));
-    }
+    all.extend(u.powers.iter().map(|p| written_power(content, p)));
     if u.douse > 0 {
         all.push(format!(
             "every light source within {} cells of its wearer gives no light (lamps, torches, \
@@ -350,31 +345,6 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                  hit points once the ability is done. Nothing protects you: it may kill you"
             )
         }
-        Some(Power::Cast(cast)) => {
-            let def = content.spell(cast.spell);
-            let kind = (def.damage_type).map_or(String::new(), |k| {
-                format!(" {}", content.damage_type(k).name)
-            });
-            let what = format!(
-                "a free {} ({} cells long, {}{kind} damage, whatever the bearer's own magic)",
-                def.name, cast.length, cast.damage
-            );
-            let mut when = Vec::new();
-            if cast.on_block > 0 {
-                when.push(format!(
-                    "{}% of the melee blows it blocks from beside its bearer cast {what} at the \
-                     attacker (a missile, or a blow from farther off, never)",
-                    cast.on_block
-                ));
-            }
-            if cast.on_bash > 0 {
-                when.push(format!(
-                    "{}% of its bashes, hit or miss, cast it at the one bashed",
-                    cast.on_bash
-                ));
-            }
-            when.join("; ")
-        }
         Some(Power::Wakes {
             below,
             every,
@@ -534,24 +504,6 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                 "every shot it looses, hit or miss, leaves {} {reach} of where the missile \
                  stops, for {turns} turns",
                 zone_words(*kind)
-            )
-        }
-        Some(Power::Pain {
-            resource,
-            gain,
-            critical,
-        }) => {
-            let def = content.resource(*resource);
-            let pool = &def.name;
-            // Everyone holds an `everyone` pool (stamina), so nobody is without it.
-            let without = if def.everyone {
-                String::new()
-            } else {
-                format!("; one without {pool} gains nothing")
-            };
-            format!(
-                "every hit on its wearer that does damage (a blow, a shot, a throw) gives them \
-                 {gain} {pool}, a critical hit {critical}, up to their most{without}"
             )
         }
         Some(Power::Ring {

@@ -17,6 +17,14 @@ pub(crate) fn middle(c: Chunk) -> Pos {
     cell(c, CHUNK / 2, CHUNK / 2)
 }
 
+/// Where the way in of hidden location `id`, not yet revealed, lies on the player's level.
+pub(crate) fn hidden_at(w: &World, id: &str) -> Pos {
+    let hidden = &w.state().current().hidden;
+    *(hidden.iter().find(|(_, h)| h.id == id))
+        .expect("hidden here")
+        .0
+}
+
 /// The anchor of the player's level.
 pub(crate) fn anchor(w: &World) -> Chunk {
     w.state().current().anchor.expect("an anchor")

@@ -79,14 +79,15 @@ impl World {
         };
         let price = self.price_of(self.state.player, ActionKind::Drink);
         let title = self.lore().title_phrase(stack);
-        let (one, kept) = self.take_draught(meal);
+        let kept = self.take_draught(meal);
         self.say(Msg::new(msg::health::DRINK).role("what", title));
+        if (self.state.player().talent_mods(&content).magic).potions_inert {
+            self.say(msg::health::POTION_INERT);
+            return Spent::Turn(price);
+        }
         if self.learn_scroll(stack.object) {
             let what = object_phrase(&content, stack.object).count(1);
             self.say(Msg::new(msg::health::IT_IS).role("what", what));
-        }
-        if !kept {
-            self.drank_goods(meal, &one);
         }
         match &drink.does {
             Draught::Heal { dice, cures } => {
@@ -94,11 +95,13 @@ impl World {
                 let player = self.state.player;
                 // A heal by magic (`magic_heal.rs`): bleeding stops too.
                 let healed = self.heal_by_magic(player, points, events) > 0;
-                self.say(if healed {
-                    msg::health::WOUNDS_CLOSE_YOU
-                } else {
-                    msg::health::FEEL_HEALTHY
-                });
+                if !self.healing_wounds(player) {
+                    self.say(if healed {
+                        msg::health::WOUNDS_CLOSE_YOU
+                    } else {
+                        msg::health::FEEL_HEALTHY
+                    });
+                }
                 for cure in cures {
                     self.cure(player, cure, events);
                 }
@@ -240,33 +243,30 @@ impl World {
         let Some(table) = content.outcomes().get(outcomes) else {
             return;
         };
-        if let Some(outcome) = self.draw_outcome(table, table.kinds) {
+        if let Some(outcome) = self.draw_outcome(table) {
             let here = self.player_pos();
             self.befall(outcome, here, events);
         }
     }
 
     /// Takes one potion from where `meal` says: from the pack (the last empties its stack, and
-    /// what was worn follows its letters) or the pile underfoot. Returns it, and whether it was
+    /// what was worn follows its letters) or the pile underfoot. Returns whether it was
     /// kept instead ([`Actor::potion_kept`]; a draw, `potion/kept/player`, only above 0).
-    fn take_draught(&mut self, meal: Meal) -> (Stack, bool) {
+    fn take_draught(&mut self, meal: Meal) -> bool {
         let keep = self.state.player().potion_kept(&self.content);
         let kept = keep > 0 && draw!(self, "potion/kept/player").chance(u32::from(keep));
         match meal {
             Meal::Pack(i) => {
                 let content = self.content.clone();
                 let player = self.player_mut();
-                let one = player.inventory[i].single();
                 if !kept {
                     player.edit(&content).inventory.spend(i, 1, &content);
                 }
-                (one, kept)
             }
             Meal::Floor(i) => {
                 let here = self.player_pos();
                 let level = self.state.current_mut();
                 let mut pile = level.objects_at(here).to_vec();
-                let one = pile[i].single();
                 if !kept {
                     pile[i].count -= 1;
                     if pile[i].count == 0 {
@@ -274,8 +274,8 @@ impl World {
                     }
                     level.set_pile(here, pile);
                 }
-                (one, kept)
             }
         }
+        kept
     }
 }

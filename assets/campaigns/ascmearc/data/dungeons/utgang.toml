@@ -1,10 +1,10 @@
 # Ūtgang, "the way out" (the fields: data/dungeons.toml): the duergar's old air-shaft workings, cut
 # from the drake's deep up through the volcano's flank to let the heat out. Three floors of one
 # hewn way each (`one_way`): from stair to stair through a row of rooms, turning at right angles,
-# with rooms beside it that lead nowhere and no second route; no caverns. Its
-# stairs up from the bottom of Fyrdelf (`below`) stand near the drake's hoard; its top floor climbs
-# out on the slopes of Fyrbeorg, at a place hidden on the overworld until the player first comes out
-# there, and from then on it is a quick way back down to the drake.
+# with rooms beside it that lead nowhere and no second route; no caverns. A tunnel joins its lowest
+# floor to the bottom of Fyrdelf (`below`), beside it; its top floor climbs out in the hills beside
+# Fyrdelf's own mouth, at a place hidden on the overworld until the player first comes there by any
+# way, and from then on it is a quick way back down to the drake.
 
 [[dungeon]]
 id = "utgang"
@@ -57,12 +57,15 @@ dread_one_in = 50
 # Warmer with every floor down, toward the drake's 24 °C.
 [[dungeon.levels]]
 from = 1
+z = 8
 temperature = 14
 
 [[dungeon.levels]]
 from = 2
+z = 16
 temperature = 18
 
 [[dungeon.levels]]
 from = 3
+z = 24
 temperature = 22

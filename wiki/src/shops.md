@@ -38,60 +38,87 @@ Step into a shop and its keeper greets you:
 Welcome to Ælfric's General Store!
 ```
 
-Everything lying on a shop's floor is for sale while its keeper trades with you. [Look
+Everything in a shop is for sale while its keeper trades with you. [Look
 mode](controls-prompts.md#look-mode), and the message when you step onto something, give the price: "a
-dagger (for sale, 45 gold)".
+dagger (for sale, 45 gold)". The better goods are not on the floor: see [Where the goods
+are](#where-the-goods-are).
 
-[Picking something up](objects.md#picking-up) does not buy it. It adds the price to what you
-owe ("You pick up a dagger (unpaid, 45 gold)."), and your [pack](objects.md#your-pack) marks it
-"(unpaid, 45 gold)".
+Nothing changes hands until you and the keeper make a deal. To open the trade window, do any of
+these:
 
-Pay with `p`. Paying takes no time. It pays for everything you owe from the gold you carry, and
-then the goods are yours. If you do not have enough gold, put something back by dropping it in
-the shop.
+- walk into the shopkeeper;
+- [chat](npcs.md#chatting) with them, and pick **Trade** if they have other things to talk about;
+- [pick up](objects.md#picking-up) something for sale. It stays where it lies, and the window opens
+  with it marked;
+- walk into a glass case. The window opens with what it holds marked.
 
-What you use up, you have bought. If you [eat](food.md#eating) food you have not paid for, you
-still owe for it. If you eat food lying on a shop's floor, its price goes on what you owe:
+Opening the window takes no time, and you can close it with `Esc` as often as you like.
 
-```
-Ælfric says: "You eat it, you buy it: 47 gold for the angelica root."
-```
+## The trade window
 
-You cannot put back what you have eaten. Pay for it, or sell the shopkeeper something first.
+Your things are on the left, the shop's goods on the right, each with its price. Above them is the
+gold each of you has. Mark what you want to give and what you want to take:
 
-## Leaving
+- `←` and `→` go from one side to the other.
+- A letter marks a whole stack, or takes the mark off. `Space` does the same for the one with the `>`.
+- `+` and `-` mark one more or one less of a stack.
+- `Enter` makes the trade.
 
-A shopkeeper does not let you out of the door while you owe money. Step toward the door while
-you owe anything and a small window asks first:
+Gold makes up the difference by itself. The bottom line tells what the marks come to: "You pay 32
+gold. Ælfric agrees." If you are short of gold, it says by how much, and there is no deal.
 
-- If you have the gold: `You owe Ælfric 47 gold.` Choose **Pay 47 gold and leave** (`y`) to pay
-  and step out in one move. Choose **Don't pay** (`n`, or `Esc`) and Ælfric steps into your
-  way: "Ælfric steps into your way: you haven't paid." You are pushed back one step into the
-  shop.
-- If you do not have the gold, the window says what you owe and how much you have. **Go back**
-  is the only answer, and you are pushed back the same way. Put something back, or sell the
-  shopkeeper something.
-- The first time you try the door without the gold, the shopkeeper also warns you: "Ælfric
-  steps into your way: \"Pay or put it back. Walk out again and you're a thief!\"" After that
-  warning, the door no longer holds you. Step toward it again and the window asks as it does
-  for any other way out (see [Theft](#theft)): leave without paying, or stay. So a debt for
-  something you have already eaten never shuts you in a shop.
+You can trade goods for goods. That is the way to get the worth of something dearer than the
+keeper's purse: take goods for it. The keeper also agrees to a deal that is bad for you, and the
+bottom line says how much you give away. It does not ask again.
 
-Dropping what you have not paid for puts it back and takes it off what you owe. Once you owe
-nothing, the warning is forgotten.
+A deal is one step: everything changes hands at once. It takes the time of
+[dropping](objects.md#dropping) if you give anything, and of picking up if you take anything. What
+you give is for sale from then on. It lies at the keeper's feet, unless it is dear enough for a case
+or the keeper's pack.
 
-Being turned back takes as long as a step. If you are holding a movement key, you stop at the
-shop's edge instead of being asked.
+You cannot [eat](food.md#eating) or drink the shop's goods off its floor: buy them first. What you
+drop in a shop is still yours, and you can pick it up again.
+
+## Where the goods are
+
+The dearer a thing is beside the shop's other goods, the safer it is kept:
+
+- The dearest **10 %** are in the keeper's pack. You see them only in the trade window. A shop with
+  five goods or fewer keeps none there.
+- The next **25 %** lie in locked glass cases (`⊓`), one thing or stack in each. Look mode tells
+  what is in a case and for how much. When no case is empty, the thing
+  lies on the floor.
+- The rest lie on the floor.
+
+The trade window lists them all together. Whatever you buy is handed to you.
+
+In dungeons a shop has one case for every 12 cells of its floor, at most four, so the smallest have
+none.
+
+A [kick](doors.md#kicking-a-door-open) always breaks a case. So does digging through it, or an
+explosion. If you did it, you have robbed the shop: the keeper shouts "You will pay for that!" and
+turns on you, and the town with them (see [Theft](#theft)). What was in the case is then free to take.
 
 ## Selling
 
-Drop something in a shop, and if the shop buys that kind of thing, its keeper makes an offer:
-`Ælfric offers 15 gold for a scroll of light.` Choose **Sell for 15 gold** (`y`) to be paid
-from the keeper's purse. The thing stays on the shop floor, for sale. Choose **Keep it** (`n`
-or `Esc`) to keep it. A shop has no use for what it does not buy, and you cannot leave such
-things lying there. A shop never buys what a [quest](quests.md#nothing-takes-a-quests-item) asks
-for: you keep it. A shop pays only part of what a thing is worth, and always less than it
-asks for it.
+A shop pays only part of what a thing is worth, and always less than it asks for it. It pays from
+the keeper's purse. Some things never show in the window: what a
+[quest](quests.md#nothing-takes-a-quests-item) asks for, a [cursed](magic-items.md) thing you
+wear, and what is worth nothing.
+
+Each shop [buys certain kinds of things](#prices). Its keeper takes other things too, for less.
+Those have a `*` after the price, and a line under the lists says so. How much less depends on the
+keeper's mood:
+
+- Usually they pay **50 % less** than a shop of theirs would for its own kind of goods.
+- If you talk them round, they pay only **33 % less**.
+
+You try to talk them round once, by yourself, when you first open the window. It is a
+[check](diseases.md#checks): 2d12 + your [Presence](stats.md#stat-presence) modifier + 1 for
+every 5 points of your [Negotiation](skills.md#skill-negotiation) skill up to 100 (and 1 for every 10
+beyond), against 24. You are told how it went:
+"Ælfric is in a mood to deal." or "Ælfric drives a hard bargain today." That holds until the shop
+gets [new goods](#new-goods), when you gain a level. Opening the window again does not roll again.
 
 An item worked at an [anvil](altars-forges-springs.md#forges) is worth more for each
 improvement, and half as much while it is damaged. So is
@@ -112,6 +139,20 @@ The table gives the gold in a full purse at some of your levels. It grows by the
 every level.
 
 {{#include generated/shop-purses.md}}
+
+### What a deal counts for
+
+Buying for gold is a deed that moves your [alignment](alignment.md#what-moves-you) and that some
+[gods](piety.md#what-pleases-your-god) notice, and dealing trains [Negotiation](skills.md#skill-negotiation).
+Both go by the worth of what you get in the deal, goods at the keeper's price and gold together:
+
+- **100 gold or more** counts whole: a purchase is worth what the tables of deeds say, and the deal
+  trains you once.
+- **Less** counts for its share. A purchase of 50 gold is worth half.
+
+What falls short of a whole point is kept for your next purchase in the same shop, and what falls
+short of 100 gold for the training for your next deal there. Buying arrows one at a time comes to
+the same as buying them for the same gold at once.
 
 ## Prices
 
@@ -215,31 +256,67 @@ If Wulfrun dies, your stake dies with her.
 
 ## Theft
 
-Leaving a shop owing anything by any way but the door is theft, for example through a wall you
-have [dug](digging.md#digging) open. It does not matter what takes you out: a teleport, a
-[trap](traps.md), or a blow that drives you through the door makes you a thief too. Walking out of
-the door becomes theft only after the shopkeeper has warned you that you cannot pay (see
-[Leaving](#leaving)). Before you step out you are asked: pay and leave, leave without paying, or
-stay. The same question comes before you take the [stairs](terrain.md#stairs) or `<` up to the map, blink, or do anything
-else of your own that could take you out. There, paying only pays: give the command again to go. A
-scroll or potion you have not [identified](magic-items.md#unidentified-items) gives no such warning. If you leave without paying, the shopkeeper
-shouts "Stop, thief!", turns [hostile](creatures.md#factions), and comes after you. The goods you took are
-yours, stolen.
+If you are trained in [Steal](skills.md#skill-steal), choose **[Steal](abilities.md#ability-steal)** in
+your [abilities menu](abilities.md) and a direction. In a shop you can take, from the easiest to the
+hardest:
 
-A shopkeeper you attack turns on you the same way. So does one who catches you picking their
-pocket with the [Steal](skills.md#skill-steal) skill ("Ælfric catches you stealing. \"Stop,
-thief!\""; see [Stealing](skill-uses.md#stealing)). A purse lifted unnoticed leaves the shop
-open, but the shopkeeper cannot pay for what you sell until they have gold again.
+- **a thing on the floor** beside you. You take the top thing there, the whole stack.
+- **a thing in a [glass case](#where-the-goods-are)** beside you. You must also pick its lock, so you
+  need [Open lock](skills.md#skill-open-lock) too. Picking the lock with
+  [Pick lock](abilities.md#ability-pick-lock) does the same. The case stays whole.
+- **what the shopkeeper carries.** Their purse goes first. After that you get a thing at random,
+  perhaps one of the shop's dearest goods. Without a purse they cannot pay for what you sell.
 
-Shopkeepers are tough, quick, and well armed. The town stays safe unless you make it
-otherwise. An angry shopkeeper trades no more.
+A shopkeeper who does not see you notices nothing. One who sees you may notice, just as anyone may
+[notice someone hiding](skill-uses.md#being-noticed). They roll 2d12 plus their
+[Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) and their Notice. Your
+[Dexterity](stats.md#stat-dexterity), your [Stealth](skills.md#skill-stealth), the distance, and the
+light all make you harder or easier to notice, and so does what you steal.
 
-While you owe for something, you cannot [shoot or throw](ranged.md#shooting-and-throwing) it.
+{{#include generated/shop-theft.md}}
+
+**You still have to get out.** Stolen goods are marked in your pack: "a dagger (stolen from
+Orvald)". While you carry them in that shop, every step is another chance to be caught. The nearer
+the shopkeeper, the greater the chance. If you leave unseen the goods are yours, but the shopkeeper
+remembers them: come back with them and every step is a risk again. Offer them to that shopkeeper
+in a [trade](#the-trade-window) and you are caught at once. Other shopkeepers buy them like anything
+else.
+
+**If you are caught**, the shopkeeper shouts "Stop, thief!", turns
+[hostile](creatures.md#factions), and comes after you, and the whole town turns on you for good. In a
+dungeon, other shopkeepers who see you turn too. The same happens if you break a glass case ("You
+will pay for that!"). Attacking a shopkeeper turns them, and their town, too. An angry shopkeeper trades no
+more, and is far too strong for you (see [Fighting a shopkeeper](#fighting-a-shopkeeper)).
+
+## Fighting a shopkeeper
+
+Do not. A [shopkeeper](creatures.md#creature-shopkeeper) is stronger than anything else you should
+meet at your level. Only a very strong character who comes well prepared has a chance.
+
+- **They keep up with you.** Their strength follows the highest level you have reached, at once and
+  wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a level
+  does not weaken them. The table below has the numbers.
+- **They are quick.** They act [faster](turns.md#speed) than you and [heal](healing.md) fast.
+  Running in the open does not save you.
+- **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across
+  water.
+- **Nothing holds or turns them.** They never sleep, panic, or turn to stone, are never slowed,
+  stunned, webbed, or held, and never take another shape. You cannot charm them, push them, or [teleport](magic.md#teleports) them away.
+- **They always know where you are** on their level, unseen or not, and open the doors in their way.
+
+They stay in their own town or on their own level: they never follow you on stairs, nor past the
+town's edge. That is how you get away. They do not forget.
+
+This is the human shopkeeper's strength with the spear and mail of the trade. The other
+shopkeepers come close to it.
+
+{{#include generated/keeper-growth.md}}
 
 ## A dead shopkeeper
 
-When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking,
-and so is the keeper's purse.
+When a shopkeeper dies, the shop is abandoned. What lies on its floor is free for the taking. The
+keeper drops their purse and the goods they kept in their pack. The glass cases stay locked: pick
+their locks or break them for what they hold.
 
 ## Magic items
 
@@ -253,8 +330,7 @@ only what you know:
   [unique item](magic-items.md#unique-items)'s affixes are priced by the unique's own item level
   instead, whatever their tiers.
 
-Identifying an item before you sell it gets you a better offer. What you pick up in a shop stays
-on your bill at the price it had when you took it, even if you identify it before paying.
+Identifying an item before you sell it gets you a better offer.
 
 The share is added first, then the affixes' gold, then a [maker's mark](class-craftsperson.md#makers-mark)'s half again on top. A dagger is worth 30 gold. As a magic item it is
 worth 45 unidentified, and 45 + 60 = 105 once you know it is Sharp with its first tier.

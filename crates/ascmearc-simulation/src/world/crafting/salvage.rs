@@ -8,7 +8,7 @@
 //!   unique (refused first, "It is unique: no craft of yours will change it.", and never listed).
 //!   Refused, taking no time: one worn or wielded ("Take it off first."), one protected from
 //!   harm ([`World::item_protected`]: a quest's, of Proof; "It will not come apart."),
-//!   unpaid shop goods (`may_loose`), and one with nothing a profession works. Stock (a piece:
+//!   and one with nothing a profession works. Stock (a piece:
 //!   an ingot, a billet, a hide; a loose gem) is never salvageable, so never listed;
 //!   scrap is, as that is how it becomes stock.
 //! - **Time**: `seconds` (ten minutes), in turns of the `salvage` action ([`World::work`], as
@@ -66,7 +66,7 @@ use crate::world::items::stacks_arg;
 /// ingots come from salvaged gold, never from gold coins, copper coins
 /// are not money), and not stock already: a piece (an ingot, a billet, a hide) or a
 /// loose gem would only come back as itself, less the yield. Scrap is the one stock salvage
-/// takes, as that is how it becomes ingots and billets. Worn, protected, and unpaid stacks are
+/// takes, as that is how it becomes ingots and billets. Worn and protected stacks are
 /// the rules' to refuse.
 pub fn salvageable(content: &Content, stack: &Stack) -> bool {
     let money = content.shops().currency == stack.object;
@@ -156,7 +156,7 @@ impl World {
         if self.item_protected(stack) {
             return Err(msg::crafting::WILL_NOT_COME_APART.into());
         }
-        self.may_loose(item)?;
+        self.may_use_up(item)?;
         let stack = &self.state.player().inventory[item];
         let taken = self.salvage_take(stack)?;
         let name = self.salvage_name(stack, taken);

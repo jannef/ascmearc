@@ -24,6 +24,7 @@ fades_from_sight = { text = "{who:Nom} häipyy näkyvistä.", of = "3dfc78" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "24d54c" }
 keep_eyes_from = { text = "Pidät katseesi poissa {who:gen} silmistä.", of = "fddbe5" }
 looks_better = { text = "{who:Nom} näyttää voivan paremmin.", of = "650cce" }
+looks_better_felt = { text = "Aistit {who:gen} vahvistuvan.", of = "295880" }
 no_cell_out_of_sight_dev = { text = "Mitään ei voinut tulla: ei ruutua näkyvistä poissa (dev).", of = "f798ca" }
 no_danger_dev = { text = "Tänne ei tule mitään: kerroksella ei ole vaaraa (dev).", of = "20e245" }
 # Dev actions' (`summon:`).
@@ -47,7 +48,12 @@ tear_eyes_from = { text = "Repäiset katseesi irti {who:gen} silmistä.", of = "
 verb_summons = { text = "kutsuu esiin", of = "56fded" }
 wakes_up = { text = "{who:Nom} herää.", of = "fe57c7" }
 
+pursuer_nears = { text = "Takaasi lähestyy hitaita, tasaisia askeleita. Pysähdyt ja katsot taaksesi.", of = "b1d545" }
+pursuer_nears_felt = { text = "Takaasi lähestyy hitaita, tasaisia askeleita. Pysähdyt ja käännyt ympäri.", of = "96656d" }
+
 # Finnish says an appearing subject after the verb, in the singular, one or several.
+appear_felt = { text = "Aistit {what:counted_gen} saapuvan!", of = "b181b6" }
+
 [appear]
 of = "9aa896"
 by = "what.number"

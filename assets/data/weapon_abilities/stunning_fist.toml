@@ -5,8 +5,7 @@ description = "Your best blows with bare hands leave the foe staggered, slow to 
 skills = ["serpent_style"]
 value = 40
 kind = "triggered"
-trigger = "critical"
 systems = ["weapon_abilities", "styles", "status"]
-[weapon_ability.effect]
-kind = "status"
-status = "staggered"
+[weapon_ability.power]
+when = "critical"
+effect = { kind = "status", status = "staggered" }

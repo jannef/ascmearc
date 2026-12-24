@@ -5,7 +5,7 @@ pub(in crate::world) mod chunk_cache;
 mod commit;
 pub(in crate::world) mod depart;
 pub(in crate::world) mod encounter;
-mod encounter_area;
+pub(in crate::world) mod encounter_area;
 pub(in crate::world) mod endless;
 pub(in crate::world) mod enter;
 mod evict;
@@ -41,6 +41,7 @@ cfg_if! {
         mod commit_tests;
         mod crossing_tests;
         mod depart_tests;
+        mod depths_tests;
         mod encounter_tests;
         mod endless_tests;
         mod escape_tests;
@@ -58,6 +59,7 @@ cfg_if! {
         mod ice_deep_tests;
         mod ice_load_tests;
         mod ice_tests;
+        mod large_floor_tests;
         mod layer_boss_tests;
         mod leaves_tests;
         mod overworld_tests;
@@ -69,6 +71,7 @@ cfg_if! {
         mod room_temperature_tests;
         mod snow_tests;
         mod stair_followers_tests;
+        mod storeys_tests;
         mod surface_place_tests;
         mod surface_tests;
         mod swim_deep_tests;

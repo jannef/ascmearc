@@ -144,7 +144,7 @@ fn the_mound_is_hidden_in_the_wood_until_revealed() {
     assert_eq!(leads_to(&w, MOUND).as_deref(), Some("Ælfhām"));
     stand_and_look(&mut w, MOUND);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "aelfham:1");
+    assert_eq!(w.state.here().id, "aelfham:1");
     assert!(texts(&w).iter().any(|l| l.contains("pipes are playing")));
 }
 

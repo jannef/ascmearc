@@ -169,6 +169,17 @@ fn clouds_dim_the_sun_and_the_sky_and_soften_the_shadows() {
 }
 
 #[test]
+fn until_the_sun_is_down_normal_eyes_see_the_shade_in_any_weather() {
+    let (sky, eye) = (CONTENT.sky(), CONTENT.vision("normal").expect("the eye"));
+    let noon = GameTime::from_calendar(1444, 11, 11, 12, 0).expect("valid");
+    let set = Sun::at(Sun::next_set(noon, sky).expect("it sets"), sky);
+    for weather in Weather::ALL {
+        let shade = Clouds::of(climate().def(weather)).sky(set.sky, set.light);
+        assert!(eye.lit_enough(shade), "{weather}: {shade:?}");
+    }
+}
+
+#[test]
 fn clouds_dim_the_moonlight() {
     // The full moon at midnight.
     let mut w = world("courtyard");
@@ -230,7 +241,7 @@ fn rested_across(change: GameTime) -> (World, Vec<String>) {
     let mut w = rainy("courtyard");
     let before = GameTime::from_seconds(change.seconds() - 30 * 60);
     w.apply(&Action::SkipTime(before.since(w.time())));
-    w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    w.apply(&Action::Rest);
     let said = texts(&w);
     (w, said)
 }
@@ -294,7 +305,7 @@ fn the_override_lasts_three_hours() {
 fn the_override_replays_and_saves() {
     replays_and_saves(
         world("courtyard"),
-        "skip:330m weather:heavy wait move:E rest:1h weather:overcast wait skip:2h wait \
+        "skip:330m weather:heavy wait move:E rest weather:overcast wait skip:2h wait \
          skip:1h wait move:W",
     );
     // Still running, a save keeps it, and so the weather.
@@ -330,7 +341,7 @@ fn rain_that_ran_out_leaves_damp_ground_and_nothing_else() {
     let mut twin = loaded;
     twin.state.past_weather = None;
     for w in [&mut w, &mut twin] {
-        run(w, "wait move:E move:W rest:1h wait");
+        run(w, "wait move:E move:W rest wait");
     }
     assert!(w.perception().damp(here) > 0);
     assert_eq!(twin.perception().damp(here), 0);

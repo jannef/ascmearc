@@ -119,9 +119,9 @@ fn a_floor_of_worn_caves_is_unchanged() {
     check(
         "the worn caves",
         [
-            17201183407582061005,
-            2080569253734370681,
-            9257930305313412478,
+            11481771751917621825,
+            7224086488476616544,
+            14860616688074696302,
         ],
         |seed| {
             let at = ("ascmearc", seed);
@@ -142,6 +142,23 @@ fn a_rock_chunk_s_terrain_is_unchanged() {
             8530572715220496549,
         ],
         |seed| square("ascmearc", seed, "rock:4,12,0"),
+    );
+}
+
+/// The rock a long stair passes: under Ūtgang's square of the Ascmearc.
+#[test]
+fn a_deep_rock_chunk_s_terrain_is_unchanged() {
+    check(
+        "the deep rock",
+        [
+            14298346189068324947,
+            3622260883306815056,
+            7932358602696177956,
+        ],
+        |seed| {
+            let lay = super::Lay::of_run(&CONTENT, "ascmearc", seed).expect("an overworld");
+            lay.terrain(&CONTENT, ("ascmearc", seed), "rock:98,21,10")
+        },
     );
 }
 
@@ -191,5 +208,5 @@ fn the_pass_s_terrain_is_unchanged() {
 /// Square `id` of `campaign`'s surface made for `seed` ([`square_terrain`], with the run's fall).
 fn square(campaign: &str, seed: u64, id: &str) -> Result<Terrain, GenError> {
     let fall = Fall::of_world(&CONTENT, campaign, seed).expect("an overworld");
-    square_terrain(&CONTENT, (campaign, seed), id, SQUARE, &fall)
+    square_terrain(&CONTENT, (campaign, seed), id, SQUARE, (&fall, None, None))
 }

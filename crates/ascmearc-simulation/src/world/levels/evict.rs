@@ -8,12 +8,12 @@
 //! world-coordinate order; neither
 //! draws from a random stream nor numbers anything, so a run with the cache and one without
 //! hash the same (`evict_tests.rs`). As the player leaves the level, every chunk still loaded
-//! is stored ([`World::store_left`]; the surface left for the map once they go on from there,
+//! is stored ([`World::store_left`]; the surface held once they go on from over it,
 //! `walk_map.rs`), and an arrival loads back those around it.
 
 use super::chunk_cache::Base;
-use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Placed, ROCK, SURFACE, parse_rock};
+use crate::chunk::Chunk;
+use crate::content::{Placed, ROCK, parse_rock, world_depth};
 use crate::light::RING;
 use crate::world::World;
 use crate::world::turn::record::Residency;
@@ -81,7 +81,7 @@ impl World {
 
     /// Stores loaded chunk `c` of world-sized level `id`, its base kept in the cache as the most
     /// recently evicted.
-    fn store_chunk(&mut self, id: &str, c: Chunk) {
+    pub(super) fn store_chunk(&mut self, id: &str, c: Chunk) {
         // A stored chunk keeps no ice: it gets the weather's as it is loaded (`ice_curve.rs`).
         self.let_ice_go(id, c);
         // Nor any change of its plants' through the year (`leaves.rs`).
@@ -100,15 +100,17 @@ impl World {
     }
 
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
-    /// surface's square it holds (`surface.rs`: land, a fill, or rock), row-major, taken from the
+    /// square it holds (`surface.rs`: land, a fill, rock, or a place in it), row-major, taken from the
     /// worker if it made it ahead (`worker.rs`), else made now; `None` for a chunk that holds no
-    /// square of the surface (all its terrain is stored).
+    /// such square (all its terrain is stored). The other chunks of a place over several are made
+    /// with it, and the cache keeps theirs.
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
-        // A hand-made level's chunk goes by the level's id, a town's outskirts by the town's
-        // (`surface.rs`).
+        // A hand-made level's or a branch's floor's chunk goes by its id, a town's outskirts by the
+        // town's (`surface.rs`).
+        let z = world_depth(id)?;
         let level = match self.content.placed_at(&self.state.campaign, c) {
-            Some(Placed::Level(level, _)) => Some(level),
+            Some(Placed::Level(level, _) | Placed::Floor(level)) => Some(level),
             _ => (self.content.world_of(&self.state.campaign))
                 .and_then(|w| w.outskirts(c))
                 .map(|(town, _)| town),
@@ -118,18 +120,27 @@ impl World {
             Some(_) => record.id == ROCK,
             None => record.id == square || level == Some(record.id.as_str()),
         };
-        let square = (self.content.surface_square(&self.state.campaign, c))
-            .filter(|square| id == SURFACE && holds(square))?;
+        let square = (self.content.world_square(&self.state.campaign, (c, z)))
+            .filter(|square| holds(square))?;
         let key = (self.state.campaign.clone(), self.state.seed, square);
         let made = match self.worker.take(&key) {
             Some(made) => made,
             None => {
                 let at = (key.0.as_str(), key.1);
-                let fall = self.fall.as_deref()?;
-                crate::mapgen::square_terrain(&self.content, at, &key.2, (CHUNK, CHUNK), fall)
-                    .ok()?
+                (self.lay.as_deref()?.terrain(&self.content, at, &key.2)).ok()?
             }
         };
-        Some(made.template().terrain.cells().into())
+        let corner = self.corner(&key.2, c);
+        let mut base = None;
+        for (k, cells) in made.chunks() {
+            let at = Chunk::new(corner.x + k.x, corner.y + k.y);
+            if at == c {
+                base = Some(cells);
+            } else if let Some(level) = self.state.levels.get(id) {
+                let is_loaded = level.residency(at) == Residency::Loaded;
+                self.chunk_cache.beside((id, at), cells, is_loaded);
+            }
+        }
+        base
     }
 }

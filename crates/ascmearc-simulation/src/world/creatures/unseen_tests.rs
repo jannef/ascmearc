@@ -357,7 +357,10 @@ fn you_can_see_it_again_as_it_ends() {
         .add(spent, content.status(spent), 100, None);
     run(&mut w, "wait");
     hold(&mut w, duergar);
-    run(&mut w, "rest:3m");
+    w.rest_until(
+        w.time() + crate::time::Duration::minutes(3),
+        &mut Vec::new(),
+    );
     assert!(
         said(&w)
             .iter()

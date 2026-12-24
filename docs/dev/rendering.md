@@ -18,7 +18,7 @@ what the picture may read, the order of the layers, how effects are made, and wh
   (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from
   `PerceptionView::near_solid`, read from the true level when a frame is drawn; a glyph caster
   out of sight whose sky shadow falls on open ground seen, from `PerceptionView::hidden_casters`
-  (its glyph and heights only, the glyph in `Solid::creature_glyphs` where no creature stands).
+  (its glyph and heights only, the glyph in `Solid::cast_glyphs`).
 - **Every creature but the invisible casts its shadow**: one not shown casts from
   `PerceptionView::unseen_casters` (where it stands and its glyph), never drawn itself.
 - **Looks are the client's** (`data/looks/`): core never reads them, so changing one keeps every
@@ -115,6 +115,13 @@ which is the path reduced effects take, to the byte.
   the whole cells, and nothing of it shows. Creatures, items, and other free glyphs take the
   lamps' light as the game has it, so no letter flickers in thin shadows. Measured on an
   integrated GPU at 1440p, it costs 0.05 to 0.2 ms a frame, most among many lamps and things.
+- **Sight ends softly**: ground in sight beside open ground remembered fades into the remembered
+  look over the last cell or so (`console.wgsl`'s `whole`), so lamplight shows no staircase of
+  cells. Only ground in sight darkens; what stands there keeps its light, as do the ground's
+  glyphs but in snow, so what is in sight is still told from what is remembered. Falling snow's
+  air fades with it; smoke and gas are things in sight and do not. Walls and cells never seen keep
+  the cell's edge, and so does ground the sky or the ambient light alone shows, by day or at dusk:
+  what is out of sight beside it is hidden, not too dark.
 - **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
   has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls

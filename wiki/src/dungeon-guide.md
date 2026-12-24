@@ -283,8 +283,8 @@ galleries: every gallery floor has one, in one of its chambers, and the deep wor
 
 At the very bottom lies the **drake's hoard**: a hall ringed with lava where the
 [fire drake](creatures.md#creature-fire-drake) sleeps on its gold, with a rare treasure and a magic
-one. The drake lives nowhere else. Near the hoard, a second stair climbs from the drake's floor
-into **Ūtgang**, the way out.
+one. The drake lives nowhere else. A tunnel leads east from the drake's floor into **Ūtgang**, the
+way out.
 
 ## Ūtgang
 
@@ -293,11 +293,12 @@ deep up through the volcano's flank, with no caves. Each floor is one long hewn 
 stairs at one side to the stairs at the other: rooms in a row, joined by narrow straight cuts with
 sharp corners, and now and then a room or two beside the way that leads nowhere. There is never a
 second way through: to cross a floor you go down its one way, past whatever stands in it. Its bottom
-floor's stairs down lead to the bottom of [Fyrdelf](#fyrdelf), beside the drake's hoard. Its top
-floor's stairs up lead out onto the overworld.
+floor lies beside the bottom of [Fyrdelf](#fyrdelf), and a tunnel joins the two. Its top floor's
+stairs up lead out onto the overworld.
 
-That way in is [hidden](overworld.md#hidden-locations), and no quest tells of it. You find it by
-climbing out, and from then on it is on your map: a quick way back down to the drake. Its floors
+That way in is [hidden](overworld.md#hidden-locations), and no quest tells of it. It is marked on
+your map as soon as you come into Ūtgang, by the tunnel or by [digging](digging.md#digging): a quick
+way back down to the drake. Its floors
 are as dangerous as the deep workings just above Fyrdelf's bottom (see the tables on
 [Dungeons and danger](dungeons.md)). They are warmer the deeper they go, 14 °C, then 18 °C, and
 22 °C at the bottom, with Fyrdelf's traps and locks, the deep workings' folk, and no shops.
@@ -328,10 +329,14 @@ walk the halls on every floor. Something from below has come up into the castle 
 fiends on every floor, and from the fourth floor up, [elementals](creature-bodies.md#elementals) of air, ice, fire, and earth. No
 one keeps a shop.
 
-Heretogaburg climbs. You come in at the gatehouse on the first floor, and every floor above it
-is reached by stairs up. The first floor has two `<`: the one you came in by is the way out, back
-to the Ascmearc, and stepping onto either tells you which it is. Every floor is the same castle, 120 by 48, inside one thick curtain wall.
-A narrow passage runs inside that wall all the way round, through a tower at each corner and more
+The first floor stands on the island itself. Follow the road from the causeway to the gate in the
+west wall, open it, and walk in: there are no stairs out, and what [hunts](creature-behaviour.md) you can
+follow you through the gate. `>` on the castle's cell of the [overworld](overworld.md) brings you
+down on the island, outside the walls.
+
+Heretogaburg climbs. Every floor above the first is reached by stairs up, and the only stairs on
+the first are those to the second. Every floor is the same castle, 104 by 48, inside one thick
+curtain wall. A narrow passage runs inside that wall all the way round, through a tower at each corner and more
 along the long sides. Each floor's stairs up stand in a tower, a long walk round the walls from
 where you came in, and arrive in the same tower on the floor above. Inside the walls are the great
 hall, the largest room, and a wide flagged ward, pillared above the first floor, with ranges of
@@ -352,17 +357,23 @@ immune to poison and can never be turned to stone. His numbers are in the creatu
 
 ## Skeul Hir
 
-The **Skeul Hir** is their old way from
-[Gimmwīc](ascmearc.md#gimmwīc) up to the second floor of
-[Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. Both ends are hidden
-until Headman Peran opens them with the moot's answer ([quests](quests.md#who-gives-quests)). Then
-its stairs up in Gimmwīc's arrival cave and its stairs down on Lytelscræf's second floor both lead
-into it, and stay open.
+The **Skeul Hir** is their old long stair, the short way from
+[Gimmwīc](ascmearc.md#gimmwīc) to the second floor of
+[Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. It is shut
+until Headman Peran gives you the moot's answer ([quests](quests.md#who-gives-quests)). Then
+a slab in the west wall of Gimmwīc's arrival cave opens on a tunnel that leads north to it, and a
+crystal portal at its far end opens to Lytelscræf's second floor. Both stay open.
+
+Step onto the portal and press `>` to go through, from either side. As on
+[stairs](terrain.md#stairs), allies near you come along, and so does an enemy right beside you that
+knows you are there. Before Peran opens it there is only plain floor at both ends, and nothing you
+do will find it. If you [dig](digging.md#digging) into the Skeul Hir early, its far end is a dead
+end until then.
 
 It is one floor, 9 °C, a single hewn way from one end to the other: rooms in a row, joined by narrow
 straight cuts with sharp corners, and now and then a room or two beside the way that leads nowhere.
-There is never a second way through. Its stairs down lead to Gimmwīc, its stairs up to Lytelscræf, whichever end
-you came in by.
+There is never a second way through. One end is the tunnel to Gimmwīc, the other the portal to
+Lytelscræf.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) is 14, as on Dēopgang's first floor, and
 nothing strays in from elsewhere. What lives there came in through the rock or never left:

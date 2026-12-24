@@ -90,6 +90,7 @@ means_no_harm = { text = "{who:Nom} ei tarkoita sinulle pahaa.", of = "718797" }
 no_faith_dev = { text = "Et seuraa yhtään jumalaa (dev).", of = "6c4cca" }
 no_faith_id = { text = "Uskoa `{id:bare}` ei ole.", of = "aace0a" }
 no_one_to_stare_at = { text = "Et näe siellä ketään, jota tuijottaa.", of = "3f9b91" }
+no_one_to_stare_at_felt = { text = "Et aisti siellä ketään, jota tuijottaa.", of = "8d8e3b" }
 # A dev action's.
 no_profane_gift = { text = "Epäpyhää lahjaa `{id:bare}` ei ole.", of = "68f33a" }
 # A dev action's.

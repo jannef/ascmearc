@@ -62,6 +62,10 @@ percent = 125
 # within `stop_within` steps. 0 to 40.
 [long_action]
 stop_within = 5
+# The most muttered lines a rest logs, whoever mutters. 0 to 20.
+mutters = 2
+# Exploring stops when the player's hit points fall under this percent of all of them. 0 to 100.
+hurt = 50
 
 # A creature that comes to a level appears at least `away` steps from
 # the player. 0 to 40.

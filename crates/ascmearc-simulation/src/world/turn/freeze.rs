@@ -120,7 +120,7 @@ impl World {
     /// move by rule within a level goes (a step, a stride, a drive, a teleport, a swap), arrivals
     /// and the player's being put somewhere aside. One that crosses into a frozen chunk freezes
     /// there and then, at its own moment (§7.3, `frozen_at`); it keeps its energy, mind, and
-    /// route, and the chunk's thaw moves it on by its own gap. The player's enters and leaves shops
+    /// route, and the chunk's thaw moves it on by its own gap. The player's may enter a shop
     /// ([`World::shop_step`]).
     pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) {
         // Only a step over a chunk's line on a chunked level asks more (one step in 120 there,
@@ -130,7 +130,7 @@ impl World {
         };
         if id == self.state.player && from != to {
             self.counts.perceivable += 1;
-            self.shop_step(Some(from), Some(to));
+            self.shop_step(Some(from), to);
         }
         if crossed {
             self.stepped_in(id, to);
@@ -231,8 +231,7 @@ impl LevelState {
             snow_marks: _,
             // Rebuilt from `burning` and `catching` as the fires resume (`fire.rs`).
             burn_due: _,
-            // No shop is made in a world's chunk (location squares stay unmade until O16); its
-            // unpaid goods' moments are the level's.
+            // No shop is made in a world's chunk (location squares stay unmade until O16).
             shops: _,
             chunks,
             objects,
@@ -519,6 +518,7 @@ impl crate::world::Rare {
             tallies: _,
             planted: _,
             gathered: _,
+            reflected: _,
             truce: _,
             risen,
             rage_sleeps,
@@ -529,7 +529,9 @@ impl crate::world::Rare {
         let crate::world::RareInputs {
             damage: _,
             satiation: _,
+            deaths_owed: _,
             talents: _,
+            pace: _,
             underneath,
             ally,
         } = inputs.unlock();

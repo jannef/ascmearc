@@ -30,7 +30,8 @@ fn kept_area(seed: u64, cell: Pos) -> Arc<LevelTemplate> {
 fn world_square(seed: u64, x: i32, y: i32) -> LevelTemplate {
     let id = local_area_id(Pos::new(x, y));
     let fall = fall::Fall::of_world(&CONTENT, "showcase", seed).expect("an overworld");
-    let made = crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE, &fall);
+    let made =
+        crate::mapgen::square_terrain(&CONTENT, ("showcase", seed), &id, SIZE, (&fall, None, None));
     made.expect("generates").template().clone()
 }
 

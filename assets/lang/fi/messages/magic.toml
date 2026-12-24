@@ -20,6 +20,7 @@ carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b7916
 cast_it_on_what = { text = "Mihin loitsit sen? Nimeä mukanasi oleva tavara: `{usage:bare}:c`.", of = "236d2c" }
 cast_it_where = { text = "Minne loitsit sen? Nimeä ruutu: `{usage:bare}:12,5`.", of = "064209" }
 cleansing_warmth = { text = "Puhdistava lämpö virtaa lävitsesi.", of = "c96e13" }
+dead_in_hand = { text = "{what:Nom} on käsissäsi kuollut esine.", of = "11c16c" }
 do_not_know_spell = { text = "Et osaa sitä loitsua.", of = "24483d" }
 draw_life_out_of = { text = "Imet {what:ela} sen viimeisetkin elämän rippeet.", of = "a85ea0" }
 driven_back = { by = "who.person", you = "Joudut perääntymään.", other = "{who:Nom} joutuu perääntymään.", of = "cd9ead" }
@@ -52,9 +53,11 @@ no_blood_magic = { text = "Et osaa veritaikuutta.", of = "c3fdbc" }
 no_corpse_there = { text = "Siellä ei ole ruumista.", of = "772e2b" }
 no_effect = { text = "Efektiä `{id:bare}` ei ole.", of = "64306f" }
 no_gift_for_magic = { text = "Sinulla ei ole taikuuden lahjaa.", of = "e0a4b9" }
+no_magic_in_you = { text = "Sinussa ei ole taikaa.", of = "3d6837" }
 no_mana_for_rod = { text = "Manasi ei riitä sen käyttämiseen.", of = "fd867f" }
 no_one_here_hurt = { text = "Kukaan täällä ei ole haavoittunut.", of = "0015a8" }
 no_one_to_hex = { text = "Et näe siellä ketään kirottavaa.", of = "a1c0ae" }
+no_one_to_hex_felt = { text = "Et aisti siellä ketään kirottavaa.", of = "e1c184" }
 no_one_to_touch = { text = "Siellä ei ole ketään, johon koskea.", of = "d5e012" }
 no_room_beside_you = { text = "Vierelläsi ei ole niille tilaa.", of = "4985c5" }
 no_room_to_stand = { text = "Sille ei ole tilaa seistä.", of = "bf4055" }
@@ -109,6 +112,8 @@ scroll_spoiled = { text = "Muste leviää ja tahraa: tyhjä käärö on pilalla.
 shrugs_it_off = { by = "who.person", you = "Karistat sen yltäsi.", other = "{who:Nom} karistaa sen yltään.", of = "0dd687" }
 slip = { text = "Liukastut liukkaassa maassa!", of = "73a616" }
 slips = { text = "{who:Nom} liukastuu.", of = "ced626" }
+spell_echoes = { text = "Loitsusi kaikuu.", of = "e64e36" }
+spell_echoes_at = { by = "who.person", you = "Loitsusi kaikuu ja kääntyy sinua vastaan.", other = "Loitsusi kaikuu ja kohdistuu {who:ill}.", of = "7783b1" }
 spell_improves = { text = "{spell:Nom_si} kehittyy.", of = "798cb1" }
 spell_listed = { text = "{spell:Nom}", of = "ba06db" }
 spell_takes_hold_of = { text = "Loitsusi tarttuukin {who:ill}.", of = "af0c48" }
@@ -137,6 +142,18 @@ zone_dev = { text = "{kind:bare}-alue ympäröi ruutua {x:bare},{y:bare} (dev)."
 
 # A summon spell's allies: `who` the creatures, all of one type, with their count. A numeral
 # subject takes the singular verb ("Kaksi sutta vastaa").
+[vanishes_felt]
+of = "2d95f4"
+by = "who.person"
+you = "Katoat!"
+other = "Et enää aisti {who:par}!"
+
+[looks_better_felt]
+of = "dbcb6c"
+by = "who.person"
+you = "Olosi kohenee."
+other = "Aistit {who:gen} vahvistuvan."
+
 [comes_to_call]
 of = "7f05b8"
 by = "who.number"

@@ -30,36 +30,25 @@ use crate::noise::{MAX_LOUDNESS, Noise, SoundKind};
 use crate::world::health::fear::{Degrees, Fear, Fright};
 use crate::world::{ActorId, World};
 
-/// A Roar power, of the weapon at pack position `item`.
+/// The Roar power of the weapon that struck.
 #[derive(Debug)]
-pub(super) struct Roar {
-    power: RoarPower,
-    item: usize,
-}
+pub(super) struct Roar(RoarPower);
 
 impl Roar {
-    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
+    pub(super) fn of(power: &Power) -> Option<Self> {
         match *power {
-            Power::Roar(power) => Some(Self { power, item }),
+            Power::Roar(power) => Some(Self(power)),
             _ => None,
         }
     }
 }
 
 impl CombatPower for Roar {
-    fn when(&self) -> Moments {
-        Moments::on(Trigger::Kill)
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::on(Trigger::Kill);
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
-        let me = world.state.actors.get(&on.owner);
-        if me.is_some_and(|me| me.struck_with(on.made.hand) == Some(self.item)) {
-            world.roar(on.owner, self.power, events);
-        }
+        world.roar(on.owner, self.0, events);
     }
 }
 

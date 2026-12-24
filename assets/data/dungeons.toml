@@ -36,9 +36,9 @@
 #              `endless`, or `portal`). A hidden location's stairs up count: the Skeul Hir's
 #              bottom, Gimmwīc, has its `<` back hidden until a quest opens it
 #   above      a level of another bounded branch of the same campaign (`above = "lytelscraef:2"`)
-#              its first level's `<` leads to, however the branch was entered; that level's
-#              `[[dungeon.levels]]` row keeps a hidden way down into the first level (`hidden`,
-#              below), so the player arrives on it (default none; not with `endless` or `portal`)
+#              a portal joins to the first level, which has no `<`; that level's
+#              `[[dungeon.levels]]` row keeps the one hidden end (`hidden`, below), the first level
+#              the other, opened together (default none; not with `endless` or `portal`)
 #   [dungeon.endless]  instead of `depth`: floors without end, each made as it is reached and
 #              forgotten when left: `caves` (percent of floors made by `caves_level`), `caves_level`
 #              (the level fields a caves floor changes, over the template: e.g. `{ generator = {
@@ -69,12 +69,13 @@
 #              level fields size, secret_doors, key, ores (nothing is mined: a tower has none), walls,
 #              temperature, vaults, hidden, and a generator of any other kind
 #   climbs = true  a castle that goes up (docs/dev/mapgen.md "The castle"; Heretogaburg): every
-#              level's generator is `{ kind = "castle" }`. Its first level is entered at the gate,
-#              whose `<` leads out; each level's way on is a `<` up to the next, and the next's way
-#              back a `>` down on the same cell; the deepest-numbered level is the roof, under the
-#              open sky, the castle's curtain and towers round an open roof with the level's
-#              `vaults` in the plot. Refused beside it: kind = "tower", endless, portal, below,
-#              bottom
+#              level's generator is `{ kind = "castle" }`. Its first level stands on the square of
+#              its way in on the map (its campaign needs a `data/world.toml`), its gate on the side
+#              the road comes from, under a roof of `flagged_floor`; each level's way on is a `<`
+#              up to the next, and the next's way back a `>` down on the same cell; the
+#              deepest-numbered level is the roof, under the open sky, the castle's curtain and
+#              towers round an open roof with the level's `vaults` in the plot. Refused beside it:
+#              kind = "tower", endless, portal, below, bottom
 #     roof_weather  with `climbs`: the weather on the roof at every hour, whatever the day's
 #              ("clear", "overcast", "rain", "heavy_rain"; default the day's)
 #
@@ -184,7 +185,8 @@
 #              the field for certain, and never drawn at random anywhere, e.g. `vaults =
 #              ["drakes_hoard"]` (usually a row's)
 #   hidden     `{ id, terrain, to, name }`: a hidden location on a cell of floor the generator
-#              picks, the far end of a hand-made level's hidden way of the same id
+#              picks: an end of the portal to a branch whose `above` this level is, opened with
+#              the hidden way of the same id on that branch's `bottom`
 #              (docs/dev/overworld.md); on one level only, so a row of one level's
 #   [[dungeon.levels]]  per-depth rows, first match wins: `from`, `to` (inclusive; default
 #              `from`), and any of the level fields above, over the template's

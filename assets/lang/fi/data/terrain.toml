@@ -114,6 +114,9 @@ description = { text = "Vyötärön korkuinen sileä kivilohkare, jonka kylkeen 
 [shelves]
 description = { text = "Hyllyjä täynnä lahoavia kääröjä, notkollaan vanhan kirjoituksen painosta. Suurin osa on murentunut tomuksi; jotain voi vielä lukea.", of = "3f0fc3" }
 
+[glass_case]
+description = { text = "Lukossa. Lasi ei kestäisi potkua.", of = "efff16" }
+
 [spent_altar]
 description = { text = "Kulunut kivialttari, kylmä ja pimeä. Mikä täällä kuunteli, on lakannut.", of = "8e003e" }
 
@@ -122,6 +125,9 @@ description = { text = "Vanha, sileäksi kulunut kiviallas, jonka pohjalla vain 
 
 [spring]
 description = { text = "Vanha, sileäksi kulunut kiviallas, jossa kirkas vesi kumpuaa alhaalta ja valuu pois sen reunan halkeamasta.", of = "a741e3" }
+
+[stairwell]
+description = { text = "Tiiviisti sovitettuja kiviharkkoja lattiasta kattoon. Niiden takana kulkevat portaat, joille täältä ei ole ovea.", of = "cca6aa" }
 
 [statue]
 description = { text = "Kiveä, vanhaa ja sileäksi kulunutta sieltä, mihin kädet ovat koskeneet.", of = "b82198" }

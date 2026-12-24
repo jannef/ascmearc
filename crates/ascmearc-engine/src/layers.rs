@@ -210,9 +210,11 @@ pub struct Solid {
     /// with the glyph; it casts none from the sky.
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
-    /// its drop shadow; on a cell with no creature, of the glyph of a caster the map console does
-    /// not draw (out of sight, or off the grid), which shapes its shadow; empty for none.
+    /// its drop shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
+    /// The atlas slot of the glyph that casts on a cell the map console does not draw (out of
+    /// sight, or off the grid); 0 where the console's own does; empty for none.
+    pub cast_glyphs: Vec<u16>,
     /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
     /// GPU raises into the heat haze over it; empty for none.
     pub heat: Vec<u8>,
@@ -228,13 +230,17 @@ pub const CAST_JOIN: u8 = 32;
 /// [`Solid::air_spread`]'s word for a cell whose terrain gives air of `density` (0 to 1) that
 /// reaches `reach` cells past it (at most 3), thinning evenly to none one cell beyond; `open`
 /// where air passes the cell, `seen` where it is in sight and so holds what reaches it
-/// (`solid.wgsl`'s `spread` reads it).
+/// (`solid.wgsl`'s `spread` reads it). [`AIR_WEATHER`] may be added.
 pub fn air_word(density: f32, reach: u8, open: bool, seen: bool) -> u16 {
-    (density.clamp(0.0, 1.0) * 4095.0).round() as u16
+    (density.clamp(0.0, 1.0) * 2047.0).round() as u16
         | u16::from(reach.min(3)) << 12
         | u16::from(open) << 14
         | u16::from(seen) << 15
 }
+
+/// [`Solid::air_spread`]: the cell's own air ([`Solid::air`]) is the weather's alone, which fades
+/// with the ground where sight ends; smoke and gas do not.
+pub const AIR_WEATHER: u16 = 1 << 11;
 
 /// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each
 /// way within half a cell; held to seven sixteenths).

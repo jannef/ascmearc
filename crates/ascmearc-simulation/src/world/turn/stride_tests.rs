@@ -47,7 +47,10 @@ fn rat(world: &World) -> &Actor {
 fn an_idle_creature_away_from_a_resting_player_strides_at_its_own_pace() {
     // A minute's rest: its first action is a whole stride, 20 steps, and it waits them out.
     let mut rested = hall("far");
-    run(&mut rested, "rest:1m");
+    rested.rest_until(
+        rested.time() + crate::time::Duration::minutes(1),
+        &mut Vec::new(),
+    );
     let mut waited = hall("far");
     run(&mut waited, "wait*10");
     assert_eq!((rested.turn(), waited.turn()), (10, 10));
@@ -59,7 +62,10 @@ fn an_idle_creature_away_from_a_resting_player_strides_at_its_own_pace() {
     );
     // Ten minutes: five strides are a hundred steps, as a hundred turns are.
     let mut rested = hall("far");
-    run(&mut rested, "rest:10m");
+    rested.rest_until(
+        rested.time() + crate::time::Duration::minutes(10),
+        &mut Vec::new(),
+    );
     let mut waited = hall("far");
     run(&mut waited, "wait*100");
     assert_eq!(rested.state().actors[&RAT], waited.state().actors[&RAT]);
@@ -76,7 +82,10 @@ fn a_busy_creature_away_from_a_resting_player_goes_slower() {
     };
     let mut rested = hall("far");
     busy(&mut rested);
-    run(&mut rested, "rest:1m");
+    rested.rest_until(
+        rested.time() + crate::time::Duration::minutes(1),
+        &mut Vec::new(),
+    );
     let mut waited = hall("far");
     busy(&mut waited);
     run(&mut waited, "wait*10");
@@ -89,7 +98,7 @@ fn near_the_player_a_rest_goes_turn_by_turn() {
     // Within its sight of the player (who is walled off), the rat takes every turn as if the
     // player waited.
     let mut rested = hall("near");
-    run(&mut rested, "rest:10m");
+    rested.apply_halted(&Action::Rest, 2);
     let turns = rested.turn();
     let mut waited = hall("near");
     run(&mut waited, &format!("wait*{turns}"));
@@ -105,7 +114,8 @@ fn whoever_took_coarse_turns_is_ready_to_act_once_the_rest_stops() {
         .world();
     let asleep = w.content.status_id("asleep").expect("asleep");
     w.afflict(RAT, asleep, 1, None, &mut Vec::new());
-    run(&mut w, "ally:wolf rest:6s");
+    run(&mut w, "ally:wolf");
+    w.rest_until(w.time() + Duration::seconds(6), &mut Vec::new());
     let owed: Vec<i64> = (w.state.actors.values())
         .filter(|a| a.id != w.state.player)
         .map(|a| -a.energy - w.price_of(a.id, crate::content::ActionKind::Wait))
@@ -116,7 +126,7 @@ fn whoever_took_coarse_turns_is_ready_to_act_once_the_rest_stops() {
 
 #[test]
 fn coarse_turns_replay() {
-    replays_and_saves(hall("far"), "rest:10m wait rest:1h");
+    replays_and_saves(hall("far"), "rest wait rest");
 }
 
 /// The rest's look at who is in view ([`World::watched_in_sight`]) finds whom a perception

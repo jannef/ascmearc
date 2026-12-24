@@ -5,6 +5,8 @@
 //! in [`FortuneMods::add`] here, its wiki text in `xtask/src/wiki/talents/fortune.rs`, and its one
 //! read.
 
+use crate::content::{CreatureDef, Ref};
+use crate::dice::Dice;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -40,6 +42,15 @@ pub enum FortuneEffect {
     /// more often, and where they come anyway, that many more (`magic::finder::Finder::gems`,
     /// `wealth::scale`).
     GemFindPercent { value: i32 },
+    /// What it kills turns to coins, `dice` of them for each of its level (at least one's), in
+    /// place of its corpse and all it carried but a quest's (Gold-touched).
+    GoldTouch { dice: Dice },
+    /// Begun once, as the bargain is struck (The Follower): `creature`, a pursuer, sets out after
+    /// it from where it stands `minutes` later (`world/creatures/pursuer.rs`).
+    Pursued {
+        creature: Ref<CreatureDef>,
+        minutes: u64,
+    },
     /// Handed out once, as it is taken (a talent only for character creation: Family wealth):
     /// gold coins, `percent` of those the character carries more, at least `at_least` and at
     /// most `at_most` (`world/character/heirloom.rs`).
@@ -100,6 +111,8 @@ pub struct FortuneMods {
     pub identify_carried: Option<u32>,
     /// Percent more loose gems it finds (`magic::finder::Finder::gems`).
     pub gem_find_percent: i32,
+    /// The coins a level of what it kills turns to, if it turns to any.
+    pub gold_touch: Option<Dice>,
     /// No one makes way for it.
     pub distrusted: bool,
 }
@@ -120,8 +133,10 @@ impl FortuneMods {
             }
             FortuneEffect::Invest => self.invest = true,
             FortuneEffect::Patron => self.patron = true,
-            // Handed out as the talent is taken (`World::take_talent`), never read after.
-            FortuneEffect::StartingGold { .. }
+            // Handed out as the talent is taken (`World::take_talent`) or begun as the bargain is
+            // struck (`World::strike_bargain`), never read after.
+            FortuneEffect::Pursued { .. }
+            | FortuneEffect::StartingGold { .. }
             | FortuneEffect::StartingGems { .. }
             | FortuneEffect::Heirloom { .. } => {}
             FortuneEffect::LootMagicPercent { value } => self.loot_magic_percent += value,
@@ -132,6 +147,7 @@ impl FortuneMods {
                 self.identify_carried = Some(self.identify_carried.map_or(hours, |h| h.min(hours)));
             }
             FortuneEffect::GemFindPercent { value } => self.gem_find_percent += value,
+            FortuneEffect::GoldTouch { dice } => self.gold_touch = Some(dice),
             FortuneEffect::Distrusted => self.distrusted = true,
         }
     }

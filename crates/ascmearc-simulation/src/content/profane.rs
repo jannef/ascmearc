@@ -299,6 +299,7 @@ pub(super) fn parse(
             needs: Needs::default(),
             effects,
             effects_while,
+            powers: Vec::new(),
             needs_slots,
             systems: Vec::new(),
             granted: true,

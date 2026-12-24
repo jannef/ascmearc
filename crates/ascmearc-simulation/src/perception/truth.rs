@@ -16,11 +16,10 @@
 
 use super::{
     BelowView, CellView, Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy,
-    OwnTalent, OwnWeaponSkill, PerceivedLight, PerceptionView, Sale, SeenActor, SeenBlaze,
-    ShopView, TalentView,
+    OwnTalent, OwnWeaponSkill, PerceivedLight, PerceptionView, SeenActor, SeenBlaze, ShopView,
+    TalentView,
 };
 use crate::ability::{Ability, OwnAbility};
-use crate::action::Positions;
 use crate::blood::Stain;
 use crate::burden::{self, Load};
 use crate::chest::{ChestLook, ChestState};
@@ -37,9 +36,7 @@ use crate::skills::{self, SkillId, Trained};
 use crate::stats::PerStat;
 use crate::talent::{self, Candidate};
 use crate::weapon_skills::WeaponSkills;
-use crate::world::{
-    self, ActorKind, RollCount, SkillRoll, count_of, favour, part_of, unpaid_parts,
-};
+use crate::world::{self, ActorKind, RollCount, SkillRoll, count_of};
 
 /// What Pray is at the altar the player is on or beside, as they see it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -169,7 +166,7 @@ impl<'a> PerceptionView<'a> {
         (self.level.stairs_at(p)).is_some_and(|link| {
             link.dir == StairsDir::Up
                 && (link.to.as_deref())
-                    .is_some_and(|to| self.content.is_way_out(self.level.id(), to))
+                    .is_some_and(|to| self.content.is_way_out(&self.level.record_at(p).id, to))
         })
     }
 
@@ -350,7 +347,7 @@ impl<'a> PerceptionView<'a> {
     /// (where creatures would be seen), as last seen on any other cell; empty where nothing is
     /// known to lie.
     pub fn objects(&self, p: Pos) -> &'a [Stack] {
-        let pile = if self.snapshot.sees_actors_at(p) {
+        let pile = if self.snapshot.sees_things_at(p) {
             self.level.objects.get(&p)
         } else {
             self.level.object_memory.get(&p)
@@ -573,7 +570,7 @@ impl<'a> PerceptionView<'a> {
     /// The trap the player knows at `p`: on a cell in sight, a known trap lying
     /// there now; anywhere else, the trap remembered there. Hidden traps are never here.
     pub fn trap(&self, p: Pos) -> Option<TrapId> {
-        if self.snapshot.sees_actors_at(p) {
+        if self.snapshot.sees_things_at(p) {
             (self.level.traps.get(&p))
                 .filter(|t| t.known)
                 .map(|t| t.kind)
@@ -679,6 +676,13 @@ impl<'a> PerceptionView<'a> {
             };
             lines.insert(at, line);
         }
+        // Last, to a hole in the world, that it is dead (`world/magic/hole.rs`).
+        lines.extend(
+            (self.player.dead_to(self.lore, stack)).map(|msg| describe::Line {
+                kind: LineKind::Note,
+                msg,
+            }),
+        );
         lines
     }
 
@@ -1797,31 +1801,8 @@ impl<'a> PerceptionView<'a> {
         if matches!(self.cell(p), CellView::Unknown) {
             return None;
         }
-        let shops = self.content.shops();
         let shop = (self.level.shops.iter()).find(|s| s.is_open() && s.contains(p))?;
-        Some(ShopView {
-            shop,
-            shops,
-            content: self.content,
-            favour: favour(self.content, shops, self.player),
-            now: self.time,
-        })
-    }
-
-    /// What the player has not paid for of each inventory stack, priced, in the shop they stand
-    /// in (`None` for what is theirs).
-    pub fn unpaid(&self) -> Vec<Option<u32>> {
-        let inventory = &self.player.inventory;
-        let Some(view) = self.shop_here() else {
-            return vec![None; inventory.len()];
-        };
-        let unpaid = &view.shop.unpaid;
-        let parts = unpaid_parts(inventory, unpaid);
-        // Priced as the bill keeps it: as it was known when taken.
-        let line = |s: &'a Stack| unpaid.iter().find(|l| s.same_item(l)).unwrap_or(s);
-        (inventory.iter().zip(parts))
-            .map(|(s, n)| (n > 0).then(|| view.bill(&part_of(line(s), n))))
-            .collect()
+        Some(ShopView::of(shop, self.content, self.player, self.time))
     }
 
     /// Whether a step onto `to` would dive into deep water (Swim): from anything
@@ -1837,35 +1818,6 @@ impl<'a> PerceptionView<'a> {
             && !swim(self.viewer())
             && self.actor_at(to).is_none()
             && crate::world::shore_refusal(self.own_load().penalty()).is_none()
-    }
-
-    /// What the shop the player stands in offers for their own things among the inventory stacks
-    /// `positions` names (all of them for none), if it buys any: what dropping them there would
-    /// sell ([`crate::Action::Sell`]).
-    pub fn sale(&self, positions: &Positions) -> Option<Sale> {
-        let view = self.shop_here()?;
-        let inventory = &self.player.inventory;
-        let parts = unpaid_parts(inventory, &view.shop.unpaid);
-        let all = positions.is_empty();
-        let mut sale = Sale {
-            offer: 0,
-            stacks: Vec::new(),
-        };
-        for (i, stack) in inventory.iter().enumerate() {
-            let own = part_of(stack, stack.count - parts[i]);
-            if !(all || positions.contains(i)) || own.count == 0 {
-                continue;
-            }
-            // A quest's object is kept, never sold (`untakeable.rs`).
-            if crate::world::untakeable_in(self.quests, &own) {
-                continue;
-            }
-            if let Some(offer) = view.offer(&own) {
-                sale.offer += offer;
-                sale.stacks.push(own);
-            }
-        }
-        (!sale.stacks.is_empty()).then_some(sale)
     }
 
     /// How much gold the player carries (the shops' currency).

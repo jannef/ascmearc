@@ -137,6 +137,9 @@ the blow-side ones) whose docs are its rules:
 
 - **Rooted**: never moves or is moved, but a teleport moves it; still strikes, shoots, breathes, gazes, casts, and
   summons. One with no natural attack and no weapon strikes no blow.
+- **The Follower** (`pursuer.rs`, #3934): `unyielding`, `deathless`, and `pursuer` are three
+  traits, so a type may have one alone. Whatever takes the player off a level goes through
+  `World::travel`, which is what brings it along; nothing is simulated while it is away.
 - **Flying**: the `airborne` skip ice, floor traps, and anything that needs contact with floor
   or water (the owner, #3450); the brink stays closed. The incorporeal are `weightless` only:
   on foot, so water and ground fire reach them (the owner, #3651).
@@ -251,7 +254,8 @@ a service, an offer, a helper's words) is listed in `topics` and answered in `as
 - **A named character is one actor a run** (#3254): an npc id names one person, found through
   `Actors::named`, never by a search of the map; a second is refused at load and at placement.
   An encounter party's voice, spoken by every member of the lead's type, is the one exception.
-- Making way swaps places unless `World::refusal` says why not; Escape artist turns a `budge`
+- Making way swaps places unless `World::refusal` says why not, for the player's allies too
+  (`World::makes_way_for` adds who keeps their place for them); Escape artist turns a `budge`
   refusal into a check, never against a shop's keeper. Names come from `World::called`.
 - **Services** (`world/people/service.rs`): cure, mend, identify, decurse, and training (the
   reusable kind for every teacher); favour moves the price unless `temple`, Pious only for cure
@@ -305,7 +309,7 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
   said through one place, `World::apply`'s before-and-after of the active quests.
 - Every change to the records goes through `Quests::edit`, which keeps the protected quest
   objects. **Nothing takes a quest's object** from the player, and they cannot part with it:
-  `World::untakeable` and `World::may_loose` are the checks every taking and parting makes.
+  `World::untakeable` and `World::may_use_up` are the checks every taking and parting makes.
 - **Rolled quests** draw once at the giving, saved in the record; Beast-friend's calmed kinds
   leave the pool then only.
 - **Kill quests by trait**: `target = "trait:goblin"` counts every type with it, by type only,

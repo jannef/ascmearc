@@ -1,16 +1,17 @@
-//! Keyboard input: bindings, input modes, and the one router of key presses.
+//! Input: bindings, input modes, and the one router of key presses. The mouse presses keys
+//! ([`mod@pointer`]).
 //!
 //! [`route_keys`] reads every key press exactly once. While a screen is open (the screen stack is
 //! not empty) the press goes to the top screen, as a [`Press`] whose menu meaning comes from the
 //! fixed menu keys (`settings::fixed`; Esc always backs out); otherwise it is a gameplay command,
 //! read through the bindings of the current [`InputMode`]'s contexts. Prompts in the message line (the
-//! direction for open/close/kick, for digging, for a chat, or for an ability, how long to rest,
-//! look mode, aiming a shot or a throw, `--more--` when a turn says more than the message line
-//! holds) are input modes, not screens.
+//! direction for open/close/kick, for digging, for a chat, or for an ability, the go menu, look
+//! mode, aiming a shot or a throw, `--more--` when a turn says more than the message line holds)
+//! are input modes, not screens.
 //!
 //! **Every key read in play is a [`KeyCommand`] in its [`Context`]**, rebindable in
 //! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The
-//! keys of menus, text fields, the dialog, the info pages, the rest prompt, and aiming are fixed
+//! keys of menus, text fields, the dialog, the info pages, the go menu, and aiming are fixed
 //! (`settings::fixed`), but for the back-style commands, as are Esc (it always backs out and
 //! cancels, so no binding can lock the player out) and the letters and digits that name the rows of
 //! a list.
@@ -24,27 +25,26 @@
 
 mod dev;
 mod play;
+pub mod pointer;
 mod prompts;
 
 pub use self::prompts::Ask;
-use self::prompts::next_place;
+pub(crate) use self::prompts::next_of;
 use crate::audio::Ui;
 use crate::cli::Args;
 use crate::client::queue::Queue;
 use crate::client::watch::Tracked;
-use crate::frontend::{ButtonState, InputEvent, Key, KeyCode, KeyInput};
+use crate::frontend::{ButtonState, InputEvent, KeyCode, KeyInput};
 use crate::game::{Game, PlayerAction};
 use crate::save::SaveCommand;
 use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey, GoKey};
 use crate::settings::mods::{self, Mods};
-use crate::ui::step_dialogs::{
-    burst_dialog, carried_out_dialog, rite_dialog, sale_dialog, step_asks, treat_dialog,
-};
+use crate::ui::step_dialogs::{burst_dialog, rite_dialog, step_asks, treat_dialog};
 use crate::ui::{
-    Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
-    ScreenAction, ScreenName, Screens,
+    Aim, AimKind, DevOverlays, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
+    ScreenAction, ScreenName, Screens, foe_at, interests,
 };
 use ascmearc_sfx::files::UiAct;
 use ascmearc_simulation::ability::{self, Ability};
@@ -68,11 +68,12 @@ pub enum InputMode {
     Normal,
     /// Waiting for a direction.
     Way(Ask),
-    /// Asking how long to rest ([`REST`](crate::settings::fixed::REST)).
-    Rest,
     /// The go menu (`.`): waiting for a direction, a stairs key, or one of its own
     /// ([`GoKey`]); the place picked, if one is.
     Go(Option<Destination>),
+    /// Plain play with the mouse on this level position: what is there shows, as in look mode,
+    /// until a key is pressed. Every key means what it does in [`InputMode::Normal`].
+    Point(Pos),
     /// Look mode: a cursor at this level position.
     Look(Pos),
     /// Aiming a shot or a throw (`ui::target`).
@@ -84,11 +85,12 @@ pub enum InputMode {
 }
 
 /// The key events of the frame that no one has read yet, in order: [`Client::frame`] puts
-/// them here and [`route_keys`], their one reader, takes them.
+/// them here and [`route_keys`], their one reader, takes them; and before them the level
+/// position the mouse clicked at, if it did.
 ///
 /// [`Client::frame`]: crate::client::Client::frame
 #[derive(Debug, Default)]
-pub struct FrameInput(pub Vec<KeyInput>);
+pub struct FrameInput(pub Vec<KeyInput>, pub Option<Pos>);
 
 /// The physical keys held down, as of the end of the frame's input: what [`Mods::held`] reads.
 #[derive(Debug, Default)]
@@ -107,6 +109,10 @@ impl Held {
                 InputEvent::Key(key) => self.0.retain(|held| *held != key.key_code),
                 InputEvent::FocusLost => lost = true,
                 InputEvent::Resized { .. }
+                | InputEvent::PointerMoved(_)
+                | InputEvent::PointerLeft
+                | InputEvent::PointerPressed(_)
+                | InputEvent::Wheel(_)
                 | InputEvent::SurfaceLost
                 | InputEvent::CloseRequested
                 | InputEvent::AudioOpened { .. }
@@ -140,14 +146,10 @@ impl Held {
 type Pressed = (InputMode, Option<ScreenAction>);
 
 /// Whether `action` would ask first from where the player stands in `view`: a step or a run's
-/// first step what [`step_asks`] says, anything else a debtor's question
-/// ([`carried_out_dialog`]). An action queued behind another in one frame was asked
+/// first step what [`step_asks`] says. An action queued behind another in one frame was asked
 /// about from the state before (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
-    match action {
-        Action::Move(dir) | Action::Run(dir) => step_asks(view, *dir).is_some(),
-        _ => view.owed_if_done(action).is_some(),
-    }
+    matches!(action, Action::Move(dir) | Action::Run(dir) if step_asks(view, *dir).is_some())
 }
 
 /// The one reader of key presses, so each press has exactly one consumer. While a screen is
@@ -176,18 +178,27 @@ pub fn route_keys(
         screens.stack.set_console(size);
     }
     let mut chosen = false;
-    for key in &std::mem::take(&mut keys.0) {
+    // The click (`Err`), then the keys (`Ok`).
+    let click = keys.1.take().map(Err);
+    for press in click
+        .into_iter()
+        .chain(std::mem::take(&mut keys.0).into_iter().map(Ok))
+    {
         // A modifier alone means nothing anywhere (and never binds: Controls waits on for the
         // key it is held with).
-        if chosen || key.state != ButtonState::Pressed || mods::is_modifier(key.key_code) {
+        let idle =
+            |key: &KeyInput| key.state != ButtonState::Pressed || mods::is_modifier(key.key_code);
+        if chosen || press.as_ref().is_ok_and(idle) {
             continue;
         }
-        let queued = play.actions.read().len();
         let action = if screens.stack.is_empty() {
             let last = screens.stack.last_ability();
-            play.press(key, bindings, last)
-                .unwrap_or(ScreenAction::Stay)
-        } else {
+            let asked = match &press {
+                Ok(key) => play.press(key, bindings, last),
+                Err(at) => play.click(*at),
+            };
+            asked.unwrap_or(ScreenAction::Stay)
+        } else if let Ok(key) = &press {
             // Screens edit copies, so the settings and the keys only change (and are saved) when
             // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
@@ -214,19 +225,18 @@ pub fn route_keys(
                 **bindings = new_bindings;
             }
             action
+        } else {
+            continue;
         };
         if let Some(act) = act_of(&action) {
             play.ui.write(Ui::act(act));
         }
-        let asked = matches!(action, ScreenAction::LeaveUnpaid(_));
         match action {
             ScreenAction::Stay => {}
             ScreenAction::Close => screens.stack.close(),
-            ScreenAction::Act(action) | ScreenAction::LeaveUnpaid(action) => {
+            ScreenAction::Act(action) => {
                 screens.stack.close_acted();
-                if let Some(dialog) = play.act(action) {
-                    screens.ask(dialog);
-                }
+                play.act(action);
                 // A screen's action is applied after this step, and the screens left open
                 // read the run again after that (`screens::refresh`): until then an object list
                 // left open names stacks by positions the action may have changed, so
@@ -264,10 +274,6 @@ pub fn route_keys(
                 chosen = true;
             }
         }
-        // Whatever the press asked of the run, however it was chosen, comes by here.
-        if !asked && let Some(dialog) = play.take_back_leaving(queued) {
-            screens.ask(dialog);
-        }
     }
 }
 
@@ -281,7 +287,6 @@ fn act_of(action: &ScreenAction) -> Option<UiAct> {
             Some(UiAct::Open)
         }
         ScreenAction::Act(_)
-        | ScreenAction::LeaveUnpaid(_)
         | ScreenAction::Aim(_)
         | ScreenAction::AimAgain(_)
         | ScreenAction::UseAbility(_)
@@ -346,7 +351,7 @@ impl Gameplay<'_> {
             return None;
         }
         let (next, open) = match **self.mode {
-            InputMode::Normal => self.play(command, key.repeat, last)?,
+            InputMode::Normal | InputMode::Point(_) => self.play(command, key.repeat, last)?,
             InputMode::More(page) => {
                 let next = self.more(page, command, bindings)?;
                 if next != InputMode::More(page) {
@@ -358,8 +363,6 @@ impl Gameplay<'_> {
             InputMode::Look(at) => (self.looking(at, command)?, None),
             InputMode::Way(ask) => self.way(ask, command)?,
             InputMode::Go(_) => self.going(command)?,
-            // Any other command (Esc, or `R` again) cancels the rest prompt.
-            InputMode::Rest => (InputMode::Normal, None),
         };
         if **self.mode != next {
             **self.mode = next;
@@ -367,41 +370,46 @@ impl Gameplay<'_> {
         open
     }
 
-    /// The question before the action asked for behind the first `queued`, if there is one and it
-    /// could carry the player out of a shop they owe ([`carried_out_dialog`]): the action is
-    /// taken back until it is answered.
-    fn take_back_leaving(&mut self, queued: usize) -> Option<Dialog> {
-        let PlayerAction(action) = self.actions.read().nth(queued)?;
-        let game = self.game.as_ref()?;
-        let dialog = carried_out_dialog(&game.world.perception(), action)?;
-        self.actions.truncate(queued);
-        Some(dialog)
+    /// A click on the map at `at`: an aim looses there, a prompt for a way takes the way of a
+    /// cell beside the player, and otherwise a cell beside them is a step and one further off is
+    /// walked to, but for a foe's.
+    fn click(&mut self, at: Pos) -> Option<ScreenAction> {
+        let view = self.game?.world.perception();
+        let me = view.viewer();
+        let step = (Dir::ALL.into_iter().find(|&dir| me.step(dir) == at)).map(KeyCommand::Move);
+        let (next, open) = match (**self.mode, step) {
+            (InputMode::Aim(aim), _) => return self.release(Aim { at, ..aim }),
+            (InputMode::Way(ask), Some(step)) => self.way(ask, step)?,
+            (InputMode::Way(_) | InputMode::More(_), _) => return None,
+            (_, Some(step)) => self.play(step, false, None)?,
+            (_, None) => {
+                if at != me && !foe_at(&view, at) {
+                    self.walk_to(at);
+                }
+                return None;
+            }
+        };
+        **self.mode = next;
+        open
     }
 
-    /// Asks the simulation to apply `action`, chosen on a screen. Dropping in a shop what it
-    /// would buy asks first whether to sell: the dialog is returned instead.
-    fn act(&mut self, action: Action) -> Option<Dialog> {
-        if let (Action::Drop(letters), Some(game)) = (&action, &self.game)
-            && let Some(dialog) = sale_dialog(&game.world.perception(), letters)
-        {
-            return Some(dialog);
-        }
+    /// Asks the simulation to apply `action`, chosen on a screen.
+    fn act(&mut self, action: Action) {
         // The stack is chosen; two kept beasts beside the player: on which is asked next.
         if let (Action::Give { item, ally: None }, Some(game)) = (&action, &self.game)
             && game.world.perception().kept_beside().len() > 1
         {
             **self.mode = InputMode::Way(Ask::Give(*item));
-            return None;
+            return;
         }
         // The rig is chosen (Rig a trap's list): the way is asked next.
         if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
             && let Some(rig) = game.world.content().rigs().id(rig)
         {
             **self.mode = InputMode::Way(Ask::Rig(rig));
-            return None;
+            return;
         }
         self.actions.write(PlayerAction(action));
-        None
     }
 
     /// What `ability` identifies with on a stack the player carries, when they can use it now
@@ -557,19 +565,13 @@ impl Gameplay<'_> {
         Some(dialog.into())
     }
 
-    /// The fixed keys of the rest prompt, the go menu, look mode, and aiming
+    /// The fixed keys of the go menu, look mode, and aiming
     /// (`settings::fixed`), read before the bindings: what the press did, if it was one of them
     /// (a key aiming's own rebindable command has goes on to the bindings, and so does a movement
     /// key in the go menu, `l` for one who moves by letters).
     fn fixed_key(&mut self, key: &KeyInput, bindings: &Bindings) -> Option<Option<ScreenAction>> {
         let mods = self.mods();
         match **self.mode {
-            InputMode::Rest => {
-                let rest = fixed::read(key, mods, |_| None, fixed::rest)?;
-                self.actions.write(PlayerAction(Action::Rest(rest)));
-                **self.mode = InputMode::Normal;
-                Some(None)
-            }
             InputMode::Aim(aim) => {
                 let own = |k: &KeyBinding| bindings.owner_in(Context::Aim, k).map(|_| None);
                 match fixed::read(key, mods, own, |k| fixed::aim(k).map(Some))?? {
@@ -592,7 +594,15 @@ impl Gameplay<'_> {
                     GoKey::Walk => self.walk_to(place?.at),
                     GoKey::NextPlace => {
                         let places = self.game.as_ref()?.world.perception().places();
-                        **self.mode = InputMode::Go(next_place(&places, place, !self.shift()));
+                        **self.mode = InputMode::Go(next_of(&places, place, !self.shift()));
+                    }
+                    GoKey::Explore => {
+                        self.actions.write(PlayerAction(Action::Explore));
+                        **self.mode = InputMode::Normal;
+                    }
+                    GoKey::Wait => {
+                        self.actions.write(PlayerAction(Action::Rest));
+                        **self.mode = InputMode::Normal;
                     }
                     GoKey::Look => {
                         let here = self.game.as_ref()?.world.player_pos();
@@ -602,9 +612,17 @@ impl Gameplay<'_> {
                 Some(None)
             }
             InputMode::Look(at) => {
-                let walks = |k: &KeyBinding| fixed::go(k).filter(|k| *k == GoKey::Walk);
-                fixed::read(key, mods, |_| None, walks)?;
-                self.walk_to(at);
+                match fixed::read(key, mods, |_| None, fixed::go)? {
+                    GoKey::Walk => self.walk_to(at),
+                    GoKey::NextPlace => {
+                        let all = interests(&self.game.as_ref()?.world.perception());
+                        let next = next_of(&all, Some(at), !self.shift()).unwrap_or(at);
+                        **self.mode = InputMode::Look(next);
+                    }
+                    // Its own key, as bound, leaves (`Gameplay::looking`); it neither explores
+                    // nor waits.
+                    GoKey::Look | GoKey::Explore | GoKey::Wait => return None,
+                }
                 Some(None)
             }
             _ => None,
@@ -628,9 +646,9 @@ impl Gameplay<'_> {
     }
 }
 
-/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming the
-/// readied missile weapon, as `f` would, so captures show the targeting line; (`--look X,Y`) in
-/// look mode with the cursor there.
+/// Dev (`--fire`): the mode a run starts in when the command line asks for one, aiming what is
+/// ready, as `t` would (a shot of nothing, with nothing ready), so captures show the targeting
+/// line; (`--look X,Y`) in look mode with the cursor there.
 pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputMode> {
     let game = game?;
     if let Some(at) = args.look {
@@ -638,7 +656,8 @@ pub(crate) fn mode_at_startup(args: &Args, game: Option<&Game>) -> Option<InputM
     }
     args.fire.then(|| {
         let view = game.world.perception();
-        InputMode::Aim(Aim::start(AimKind::Fire, &view, &LastTarget::default()))
+        let kind = AimKind::readied(&view).unwrap_or(AimKind::Fire);
+        InputMode::Aim(Aim::start(kind, &view, &LastTarget::default()))
     })
 }
 
@@ -648,34 +667,13 @@ pub(crate) fn press_keys_at_startup(args: &Args, presses: &mut FrameInput) {
     let Some(keys) = &args.keys else {
         return;
     };
-    for key in &keys.0 {
-        let (key_code, logical_key) = match key.as_str() {
-            "Enter" => (KeyCode::Enter, Key::Enter),
-            "Esc" => (KeyCode::Escape, Key::Escape),
-            "Tab" => (KeyCode::Tab, Key::Tab),
-            "Up" => (KeyCode::ArrowUp, Key::ArrowUp),
-            "Down" => (KeyCode::ArrowDown, Key::ArrowDown),
-            "Left" => (KeyCode::ArrowLeft, Key::ArrowLeft),
-            "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
-            ch => (KeyCode::Unidentified, Key::Character(ch.into())),
-        };
-        // A character key types itself, as a keyboard's would (text fields read the text).
-        let text = match &logical_key {
-            Key::Character(ch) => Some(ch.clone()),
-            _ => None,
-        };
-        presses.0.push(KeyInput {
-            key_code,
-            logical_key,
-            state: ButtonState::Pressed,
-            text,
-            repeat: false,
-        });
-    }
+    presses
+        .0
+        .extend(keys.0.iter().filter_map(|key| pointer::key_named(key)));
 }
 
 /// The command a key press stands for in input mode `mode`: `--more--`'s keys and aiming's
-/// before play's, which the other modes read alone. The fixed keys of the rest prompt and of
+/// before play's, which the other modes read alone. The fixed keys of the go menu and of
 /// aiming are read before this, the developer keys after it ([`Gameplay::press`]).
 fn command_in(
     mode: InputMode,
@@ -686,8 +684,8 @@ fn command_in(
     let own = match mode {
         InputMode::Aim(_) => Some(Context::Aim),
         InputMode::More(_) => Some(Context::More),
-        InputMode::Rest
-        | InputMode::Normal
+        InputMode::Normal
+        | InputMode::Point(_)
         | InputMode::Way(_)
         | InputMode::Go(_)
         | InputMode::Look(_) => None,
@@ -708,7 +706,7 @@ pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_simulation::heal::OwnA
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ascmearc_simulation::Rest;
+    use crate::frontend::Key;
 
     fn ailment(ally: Option<Dir>) -> ascmearc_simulation::heal::OwnAilment {
         ascmearc_simulation::heal::OwnAilment {
@@ -771,9 +769,7 @@ mod tests {
         ));
         let read = |mode, key: &KeyInput| command_in(mode, key, Mods::NONE, &b);
         assert_eq!(read(InputMode::Normal, &d), Some(KeyCommand::Drop));
-        // The rest prompt's and aiming's fixed keys are read before this (`fixed_key`).
-        let rest = fixed::read(&d, Mods::NONE, |_| None, fixed::rest);
-        assert_eq!(rest, Some(Rest::Dawn));
+        // Aiming's fixed keys are read before this (`fixed_key`).
         let next = fixed::read(&tab, Mods::NONE, |_| None, fixed::aim);
         assert_eq!(next, Some(AimKey::NextTarget));
         let loose = fixed::read(&enter, Mods::NONE, |_| None, fixed::aim);

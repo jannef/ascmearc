@@ -6,7 +6,7 @@ expression: shown
                            │                                                               │
                            │ Esc always backs out and cancels; it cannot be rebound.       │
                            │ Menus, dialogs, text fields, and info pages have fixed keys,  │
-                           │ as do the rest prompt and aiming: hint lines name them.       │
+                           │ as do the go menu and aiming: hint lines name them.           │
                            │ On screens the numpad moves as the arrows do (fixed).         │
                            │                                                               │
                            │ In play                                                       │
@@ -27,6 +27,7 @@ expression: shown
                            │   Run west                             Alt+Num4 Alt+←         │
                            │   Run northwest                        Alt+Num7 Alt+Home      │
                            │   Go (then a direction or a place)     . Num.                 │
+                           │   Explore                              x                      │
                            │   Wait/search                          Num5 s                 │
                            │   Search for a while                   Alt+Num5 S             │
                            │   Open a door                          o                      │
@@ -37,7 +38,6 @@ expression: shown
                            │   Pick up                              , ;                    │
                            │   Drop                                 d                      │
                            │   Inventory                            I                      │
-                           │   Equipment                            i                      │
                            │                                                               │
                            │                                                               │
                            │                                                               │

@@ -60,7 +60,7 @@ fn along(p: Pos, (dx, dy): (i32, i32), cells: i32) -> Pos {
 }
 
 /// The nearest cell to `target` for which `ok` holds, in ring order (as `free_cell_near`).
-fn nearest(target: Pos, ok: impl Fn(Pos) -> bool, reach: i32) -> Option<Pos> {
+pub(in crate::world) fn nearest(target: Pos, ok: impl Fn(Pos) -> bool, reach: i32) -> Option<Pos> {
     if ok(target) {
         return Some(target);
     }

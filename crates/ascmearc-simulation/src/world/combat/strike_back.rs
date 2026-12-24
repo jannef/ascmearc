@@ -28,13 +28,8 @@ impl Retaliation {
 }
 
 impl CombatPower for Retaliation {
-    fn when(&self) -> Moments {
-        Moments::WOUND_TAKEN
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::WOUND_TAKEN;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         let &Self(rider, status) = self;
@@ -81,13 +76,8 @@ impl Barbs {
 }
 
 impl CombatPower for Barbs {
-    fn when(&self) -> Moments {
-        Moments::WOUND_TAKEN
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::WOUND_TAKEN;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
         let Some(attacker) = world.state.actors.get(&on.other) else {
@@ -100,6 +90,6 @@ impl CombatPower for Barbs {
             let who = world.called_phrase(attacker);
             world.say(Msg::new(msg::character::CUT_BY_BARBS).role("who", who));
         }
-        world.hurt(on.other, self.0, Harm::Barbs, events);
+        world.hurt(on.other, self.0, Harm::Barbs(on.owner), events);
     }
 }

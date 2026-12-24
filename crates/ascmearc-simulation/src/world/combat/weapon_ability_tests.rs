@@ -582,6 +582,7 @@ fn a_critical_fires_the_abilities_of_its_skill_and_style() {
             moment: Moments::on(Trigger::Critical),
             other: post,
             made: Made::handless(AttackKind::Melee, skills),
+            power: None,
             blow: None,
         };
         // The turns, where it rolls any (a 1d3).
@@ -983,8 +984,9 @@ fn a_caster_their_own_spell_turned_back_kills_died_by_the_reflectors_hand() {
 
 #[test]
 fn a_second_blocked_spell_in_the_reflectors_turn_is_not_turned_back() {
-    // The kobold never acts: one reflection, then none until its turn.
-    let (mut w, kobold, _) = blocked_bolt();
+    // The kobold never acts: one reflection, then none until its turn, a save between or not.
+    let (w, kobold, _) = blocked_bolt();
+    let mut w = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
     rig_cast(&mut w, kobold, "use:arcane_bolt", blocked_first);
     let blows = cast_at_kobold(&mut w, kobold, "use:arcane_bolt");
     assert_eq!(turned_back(&blows, kobold), 0, "once a turn: {blows:?}");

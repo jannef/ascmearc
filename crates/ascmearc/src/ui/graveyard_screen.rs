@@ -190,6 +190,7 @@ fn cause_words(fallen: &Fallen, content: &Content) -> String {
         "own_spell" => return ui(T::CAUSE_OWN_SPELL),
         "miscast" => return ui(T::CAUSE_MISCAST),
         "teleport" => return ui(T::CAUSE_TELEPORT),
+        "healing" => return ui(T::CAUSE_HEALING),
         "unseen" => return ui(T::CAUSE_UNSEEN),
         _ => {}
     }
@@ -307,6 +308,7 @@ impl GraveyardScreen {
         panel.glaze(console);
         let x = panel.inner_x();
         let right = x + panel.inner_w();
+        console.hot.pages = pages.len() > 1;
         if pages.len() > 1 {
             let args = [
                 ("page", Arg::Number(page as i64 + 1)),

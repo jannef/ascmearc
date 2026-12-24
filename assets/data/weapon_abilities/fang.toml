@@ -5,8 +5,7 @@ description = "Your best blows with bare hands bite deep, leaving the foe weaken
 skills = ["serpent_style"]
 value = 100
 kind = "triggered"
-trigger = "critical"
 systems = ["weapon_abilities", "styles", "status"]
-[weapon_ability.effect]
-kind = "status"
-status = "weakened"
+[weapon_ability.power]
+when = "critical"
+effect = { kind = "status", status = "weakened" }

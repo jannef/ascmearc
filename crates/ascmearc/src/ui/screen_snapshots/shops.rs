@@ -12,44 +12,54 @@ macro_rules! shop {
 
 cases! {
     // Shops, traps, death.
-    shop_unpaid: Case {
-        name: "shop-unpaid",
+    // The barter (and look mode at a glass case): walking into a glass case opens it with what is
+    // there marked, too dear; nothing marked; the scroll, outside no trade, for a dagger; more given away than Grimbold's purse holds; in Finnish,
+    // part of a stack, the keeper in a mood to deal; nobody to trade with.
+    barter_short: Case {
+        name: "barter-short",
         scenario: "courtyard",
-        actions: concat!(shop!(), " goto:56,13 pickup goto:58,13 pickup"),
-        screen: Some("inventory"),
+        actions: concat!(shop!(), " goto:61,13"),
+        keys: Some("Right"),
         ..BASE
     },
-    // Selling is a drop in a shop: marked in the drop mode, Enter asks.
-    shop_sell: Case {
-        name: "shop-sell",
+    look_case: Case {
+        name: "look-glass-case",
         scenario: "courtyard",
-        actions: concat!(shop!(), " goto:56,13 pickup goto:54,14"),
-        screen: Some("inventory"),
-        keys: Some("D b Enter"),
+        actions: concat!(shop!(), " goto:61,13"),
+        keys: Some("l Right"),
         ..BASE
     },
-    shop_leaving: Case {
-        name: "shop-leaving",
+    barter_even: Case {
+        name: "barter-even",
         scenario: "courtyard",
-        actions: concat!(shop!(), " goto:56,13 pickup goto:54,14 open:W"),
-        keys: Some("Left"),
+        actions: concat!(shop!(), " wish:gold_ring wish:arrow:12 goto:56,13"),
+        screen: Some("barter"),
+        keys: Some("b Right d - - - - - - -"),
         ..BASE
     },
-    // Owing for a root eaten, with 1 gold: warned once at the door, the next step asks the
-    // theft question.
-    shop_leaving_warned: Case {
-        name: "shop-leaving-warned",
+    barter_generous: Case {
+        name: "barter-generous",
         scenario: "courtyard",
-        actions: "goto:62,15 eat:floor:a goto:54,14 sell:a pay open:W move:W*2",
-        keys: Some("Left"),
+        actions: concat!(shop!(), " wish:plate_armour wish:chain_mail goto:56,13"),
+        screen: Some("barter"),
+        keys: Some("a b"),
+        size: (80, 25),
         ..BASE
     },
-    // Owing for a dagger, a known scroll of blink read: asked before it is.
-    shop_leaving_by_a_blink: Case {
-        name: "shop-leaving-by-a-blink",
+    barter_finnish: Case {
+        name: "barter-finnish",
         scenario: "courtyard",
-        actions: concat!(shop!(), " goto:56,13 pickup wish:scroll_of_blink identify goto:54,14"),
-        keys: Some("r Down Enter"),
+        actions: concat!(shop!(), " wish:gold_ring wish:arrow:12 goto:56,13"),
+        screen: Some("barter"),
+        keys: Some("a - - - Right"),
+        size: (80, 25),
+        lang: Some("fi"),
+        ..BASE
+    },
+    barter_nobody: Case {
+        name: "barter-nobody",
+        run: true,
+        screen: Some("barter"),
         ..BASE
     },
     // The one trap known beside the player, the trap hall's arrow trap (put beside it):

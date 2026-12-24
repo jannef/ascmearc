@@ -15,6 +15,9 @@
 avert_eyes = "You avert your eyes."
 # `beside`: the one it came to stand beside, the player as "you".
 blinks_beside = "{who:The} is suddenly beside {beside:the}."
+# On the map, as something that walks after the player catches up and brings them down to the land.
+pursuer_nears = "Slow, even footsteps come up behind you. You stop and look back."
+pursuer_nears_felt = "Slow, even footsteps come up behind you. You stop and turn round."
 # `verb`: the breath as the data writes it ("breathes fire").
 breathes = "{who:The} {verb:bare}!"
 # `who`: a creature that stepped into one it did not see (the stealth design's bump), seen by
@@ -48,6 +51,7 @@ is_status = "{who:The} is {status:bare}."
 # `who`: the gazer whose eyes the player averted from.
 keep_eyes_from = "You keep your eyes from {who:poss}."
 looks_better = "{who:The} looks better."
+looks_better_felt = "You sense {who:the} grow stronger."
 no_cell_out_of_sight_dev = "Nothing could come: no cell out of sight (dev)."
 no_danger_dev = "Nothing comes here: the level has no danger (dev)."
 # Dev actions' (`summon:`).
@@ -79,6 +83,8 @@ verb_summons = "summons"
 wakes_up = "{who:The} wakes up."
 
 # `what`: the creatures that appeared, counted: one creature, one type of several, or a list.
+appear_felt = "You sense {what:counted} arrive!"
+
 [appear]
 by = "what.number"
 one = "{what:Counted} appears!"

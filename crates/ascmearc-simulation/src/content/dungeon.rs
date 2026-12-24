@@ -15,19 +15,19 @@
 //! field too; `danger` is one value. The resolved result is one [`LevelPlan`] per depth.
 //!
 //! A branch with `below` (a level of another branch, `below = "fyrdelf:12"`) is a way between
-//! that level and the overworld: its deepest level's `>` leads there, that
-//! level gets a `<` back up (`mapgen/way_up.rs`), and its first level's `<` climbs out to its way
-//! in, however the branch was entered.
+//! that level and the overworld: its deepest level lies beside it, a passage between them
+//! (`mapgen/passage.rs`), and its first level's `<` climbs out to its way in, however the branch
+//! was entered.
 //!
 //! A branch with `bottom` (a hand-made level of its campaign, `bottom = "gimmwic"`) ends in that
 //! level: its deepest level's `>` leads there, and the hand-made level's own `<` names the deepest
 //! level (checked by `Content::validate`), so it arrives on that staircase coming back up (or
 //! will, once revealed: a hidden location's stairs up count).
 //!
-//! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is a way
-//! between that level and one below: its first level's `<` leads there however the branch was
-//! entered, and that level keeps the far end of a hidden way down into it (`[[dungeon.levels]]`'s
-//! `hidden`, checked by `Content::validate`). The Skeul Hir is one, with Gimmwīc its `bottom`.
+//! A branch with `above` (a level of another bounded branch, `above = "lytelscraef:2"`) is joined to
+//! that level by a portal, one end where its first level's `<` would stand and the other on a cell
+//! that level picks, both hidden (that level's `[[dungeon.levels]]` row's `hidden`, checked by
+//! `Content::validate`). The Skeul Hir is one, with Gimmwīc its `bottom`.
 //! A branch of one floor calls it by its own name alone ("Skeul Hir", not "Skeul Hir 1").
 //!
 //! A branch with `endless` instead of `depth` has no last floor (`world/levels/endless.rs`): every
@@ -39,9 +39,9 @@
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
-//! A castle branch with `climbs = true` goes up too, from its gate: the first floor's
-//! way in stays the gate's `<` out, each floor's way on is a `<` up, the next floor's way back a
-//! `>` down on the same cell, and the top floor is the roof, under the open sky
+//! A castle branch with `climbs = true` goes up too: its first floor stands on the
+//! land, entered by a gate (`mapgen/castle/gate.rs`), each floor's way on is a `<` up, the next
+//! floor's way back a `>` down on the same cell, and the top floor is the roof, under the open sky
 //! (`mapgen/castle/roof.rs`), with `roof_weather` (`"heavy_rain"`, ...) the weather always there.
 //! Every floor of it is a castle's; refused beside `kind = "tower"`, `endless`, `portal`,
 //! `below`, and `bottom`.
@@ -64,6 +64,8 @@
 //!                               # or a tower's "tower", with any of the kind's parameters
 //!                               # (`super::generator`, data/generators.toml)
 //! size = [80, 21]
+//! chunk = [0, 0]                # its place in the world (`super::plan`): its top-left chunk, counted
+//! z = 2                         # from the entrance's; and its depth, by default 2 a floor
 //! creatures = ["rat", "kobold"] # patrolling creatures generators may place; default none
 //! traps = ["arrow", "pit"]      # traps generators may hide; default none
 //! traps_per_level = [2, 4]      # how many a level gets, at least and at most; default [2, 4]
@@ -177,10 +179,12 @@ use super::terrain::{TerrainDef, TerrainId};
 use super::tower::{self, BranchKind, Tower};
 use super::trap::TrapDef;
 use super::trap::TrapId;
+use crate::chunk::Chunk;
 use crate::light::Light;
 use crate::temperature::Temperature;
 use crate::wealth::Purse;
 use crate::weather::Weather;
+use ascmearc_floors::Rect;
 use serde::Deserialize;
 use serde::de::Error as _;
 use std::collections::BTreeMap;
@@ -221,8 +225,7 @@ struct DungeonSpec {
     roof_weather: Option<Weather>,
     /// How many levels it has; left out of a branch with `endless`, and of a tower.
     depth: Option<u32>,
-    /// The level (another branch's) its first level's stairs up lead to, however it was entered;
-    /// default none.
+    /// The level (another branch's) a portal joins to its first level; default none.
     above: Option<String>,
     /// The level (another branch's) its deepest level's stairs down lead to; default none.
     below: Option<String>,
@@ -246,6 +249,8 @@ struct LevelSpec {
     generator: Option<GeneratorSpec>,
     /// Left out of a tower: its clearing's.
     size: Option<[i32; 2]>,
+    chunk: Option<[i32; 2]>,
+    z: Option<i32>,
     ambient: Option<Light>,
     creatures: Option<Vec<Ref<CreatureDef>>>,
     /// How many items of loot lie on the floor of each level, `[fewest, most]`.
@@ -321,6 +326,8 @@ impl LevelSpec {
                 (a, b) => a.clone().or_else(|| b.clone()),
             },
             size: self.size.or(under.size),
+            chunk: self.chunk.or(under.chunk),
+            z: self.z.or(under.z),
             ambient: self.ambient.or(under.ambient),
             creatures: self.creatures.clone().or_else(|| under.creatures.clone()),
             loot: self.loot.or(under.loot),
@@ -672,6 +679,10 @@ pub struct LevelPlan {
     pub generator: Generator,
     pub width: i32,
     pub height: i32,
+    /// Its top-left chunk, counted from the entrance's (`super::plan`).
+    pub chunk: Chunk,
+    /// Its depth in the world where it says one ([`DungeonDef::z`]).
+    pub z: Option<i32>,
     /// Its temperature; `None`: the dungeon default.
     pub temperature: Option<Temperature>,
     pub ambient: Light,
@@ -748,9 +759,9 @@ pub struct DungeonDef {
     /// Number of levels: `id:1` to `id:depth`. An endless branch has no last floor and 1 here:
     /// its one plan, which is every floor's.
     pub depth: u32,
-    /// The level of another branch its first level's `<` leads to, however the branch was
-    /// entered: a level that keeps the far end of a hidden way down into it (checked by
-    /// `Content::validate`); `None`: the way in, or where it was entered from.
+    /// The level of another branch a portal joins to its first level, which then has no `<`
+    /// (checked by `Content::validate`); `None`: its `<` leads to the way in, or where it was
+    /// entered from.
     pub above: Option<String>,
     /// The level of another branch its deepest level's `>` leads to, which gets a `<` back up
     /// (checked by `Content::validate`); `None`: the deepest level has no way down.
@@ -764,9 +775,9 @@ pub struct DungeonDef {
     pub portal: Option<Portal>,
     /// A tower: its floors go up from its clearing ([`super::tower`]).
     pub tower: Option<Tower>,
-    /// A castle that climbs (`climbs = true`): its first floor is entered at the gate (its `<` out),
-    /// each floor's way on is a `<` up and the next floor's way back a `>` down, and its top floor
-    /// is the roof, under the open sky (`mapgen/castle/roof.rs`).
+    /// A castle that climbs (`climbs = true`): its first floor stands on the land, entered by its
+    /// gate, each floor's way on is a `<` up and the next floor's way back a `>` down, and its top
+    /// floor is the roof, under the open sky (`mapgen/castle/roof.rs`).
     pub climbs: bool,
     /// The weather always on its roof (`roof_weather`), whatever the day's; `None`: the day's.
     pub roof_weather: Option<Weather>,
@@ -835,7 +846,26 @@ fn ban(
     Ok(())
 }
 
+impl LevelPlan {
+    /// Where it lies on the world's grid, counted from the entrance's chunk.
+    pub(crate) fn lies(&self) -> Rect {
+        super::plan::lies(self.chunk, (self.width, self.height))
+    }
+}
+
 impl DungeonDef {
+    /// The depth of floor `depth` in the world (`super::plan`): its own `z`, else two for each
+    /// floor down; up for a tower, and for a castle that climbs from its gate at 0.
+    pub fn z(&self, depth: u32) -> i32 {
+        let n = depth as i32;
+        match self.plan(depth).and_then(|p| p.z) {
+            Some(z) => z,
+            None if self.tower.is_some() => -2 * n,
+            None if self.climbs => -2 * (n - 1),
+            None => 2 * n,
+        }
+    }
+
     /// Whether floor `depth` is a climbing castle's roof: its top floor, under the open sky.
     pub fn is_roof(&self, depth: u32) -> bool {
         self.climbs && depth == self.depth
@@ -1151,6 +1181,8 @@ impl LevelSpec {
     fn tower_refuses(&self) -> Option<&'static str> {
         [
             ("size", self.size.is_some()),
+            ("chunk", self.chunk.is_some()),
+            ("z", self.z.is_some()),
             ("secret_doors", self.secret_doors.is_some()),
             ("key", self.key.is_some()),
             ("ores", self.ores.is_some()),
@@ -1191,6 +1223,12 @@ impl LevelSpec {
             (None, false) => return Err("needs a `size`".into()),
         };
         generator.kind().check_size(size)?;
+        if let Some(z) = self.z.filter(|z| *z == 0 || z % 2 != 0) {
+            return Err(format!(
+                "`z = {z}`: floors lie at even depths, 0 the surface"
+            ));
+        }
+        let [x, y] = self.chunk.unwrap_or_default();
         let creatures: Vec<_> = self.creatures.iter().flatten().map(|c| c.id()).collect();
         let spawning = SpawningSpec {
             danger: self.danger,
@@ -1284,6 +1322,8 @@ impl LevelSpec {
             generator,
             width: size[0],
             height: size[1],
+            chunk: Chunk::new(x, y),
+            z: self.z,
             temperature: self.temperature.map(|c| Temperature::degrees(c.into())),
             ambient: self.ambient.unwrap_or_default(),
             creatures,
@@ -1524,6 +1564,15 @@ impl DungeonFile {
             {
                 return Err(at(
                     "`hidden` belongs on a row of one level, not of a portal or an endless branch"
+                        .into(),
+                ));
+            }
+            if (spec.endless.is_some() || spec.portal.is_some())
+                && (plans.iter().chain(&caves_plan))
+                    .any(|p| p.z.is_some() || p.chunk != Chunk::new(0, 0))
+            {
+                return Err(at(
+                    "an endless or a portal branch lies outside the world: no `chunk` or `z`"
                         .into(),
                 ));
             }

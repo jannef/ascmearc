@@ -88,12 +88,12 @@ cell. An ogre's corpse makes an ogre.
 
 It keeps everything of its kind: its [stats](creature-numbers.md), its natural attacks and armour,
 what it resists, and the [traits](creature-traits.md) of its kind. But it stands at a share of its
-hit points, with no gear and no pack, and has no name and no trade. A shopkeeper's corpse rises as
-a mute, empty-handed body. A [mimic](mimics.md)'s corpse rises as a mimic, disguised as nothing.
+hit points, with no gear and no pack, and has no name and no trade. A [mimic](mimics.md)'s corpse
+rises as a mimic, disguised as nothing.
 
 It serves as a summon does. When it falls again or its time is up it leaves nothing, so nothing
-rises twice. The corpse of a unique creature will not rise for you, and whatever leaves no corpse
-never comes to this.
+rises twice. The corpse of a unique creature or of a [shopkeeper](shops.md#fighting-a-shopkeeper)
+will not rise for you, and whatever leaves no corpse never comes to this.
 
 Now and then it rises **berserk**: "The dead thing stands, and it knows no one." It joins
 [the berserk](creatures.md#factions) and is friendly to nothing. It attacks what it sees: you, your

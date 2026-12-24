@@ -135,7 +135,7 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
     let terrain = &level.terrain;
     let up = level
         .player_start
-        .filter(|p| level.stairs.iter().any(|s| s.pos == *p))
+        .filter(|p| level.stairs.iter().any(|s| s.pos == *p) || level.hidden.contains_key(p))
         .ok_or(Invalid::NoUpStairs)?;
     let ways = level.ways(content);
     let reached = ways.reached(up);

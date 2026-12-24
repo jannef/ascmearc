@@ -2,7 +2,8 @@
 //! generated level of the depths, the sunlit courtyard at dawn, the overworld, a generated
 //! forest area of the overworld at dawn, the courtyard and the forest area at midnight under the
 //! full moon, the arena, where a dozen creatures fight, a generated 120×60 cave floor at
-//! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
+//! full population, 80 creatures of danger 8, the drake's floor of Fyrdelf where it lies in the
+//! world (`delve`), the cave floor of animated panoplies at danger 40, the deepest floor of a
 //! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors), the
 //! surface (`walk`: its squares made around the player as they go; `walk-long`, the same after
 //! 2,000 squares made elsewhere; `arrive`, `>` from the map onto it, its 9 squares made at once), a
@@ -20,7 +21,7 @@ use ascmearc_simulation::hunger::Hunger;
 use ascmearc_simulation::light::Sun;
 use ascmearc_simulation::time::Duration;
 use ascmearc_simulation::world::Residency;
-use ascmearc_simulation::{Action, Dir, Rest, World};
+use ascmearc_simulation::{Action, Dir, World};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -50,6 +51,10 @@ room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 "#;
 const DELF_SCENARIO: &str = "name = \"Bench delf\"\nstart_level = \"bench_delf:1\"\nseed = 1\n\
                              wield = [\"lantern\"]\nhp = 900\n";
+
+/// The drake's floor of Fyrdelf, a full floor where it lies in the world, in the rock of its depth.
+const DELVE_SCENARIO: &str = "name = \"Bench delve\"\nstart_level = \"fyrdelf:12\"\nseed = 1\n\
+                              wield = [\"lantern\"]\nhp = 60000\n";
 
 /// The same cave floor with a high-level ranger and their companion: the beast an
 /// ally in every turn of the floor, the coarse turns of a rest included (it follows the
@@ -139,7 +144,7 @@ fn fire_level() -> String {
 }
 
 /// (scenario, level label, budget in ms, minutes skipped before the walk)
-const CASES: [(&str, &str, f64, u64); 17] = [
+const CASES: [(&str, &str, f64, u64); 18] = [
     ("showcase", "hub", 5.0, 0),
     ("vast", "vast", 16.0, 0),
     ("depths", "depths", 5.0, 0),
@@ -156,7 +161,9 @@ const CASES: [(&str, &str, f64, u64); 17] = [
     ("arena", "arena", 5.0, 0),
     // A generated 120×60 cave floor at full population (`DELF_BRANCH`).
     ("bench_delf", "delf", 16.0, 0),
-    // The same with a ranger and their companion beside the player (`PET_SCENARIO`).
+    // The drake's floor of Fyrdelf where it lies in the world, a full floor in rock.
+    ("bench_delve", "delve", 16.0, 0),
+    // `delf`'s with a ranger and their companion beside the player (`PET_SCENARIO`).
     ("bench_pet", "d-pet", 16.0, 0),
     // The same at danger 40, of panoplies (`PANOPLY_BRANCH`).
     ("bench_panoply", "panop", 16.0, 0),
@@ -182,6 +189,10 @@ fn content() -> Result<Content, String> {
     );
     files.insert("data/dungeons.toml", &dungeons);
     files.insert("scenarios/bench_delf.toml", DELF_SCENARIO);
+    files.insert(
+        "campaigns/ascmearc/scenarios/bench_delve.toml",
+        DELVE_SCENARIO,
+    );
     files.insert("scenarios/bench_panoply.toml", PANOPLY_SCENARIO);
     files.insert("scenarios/bench_long.toml", LONG_SCENARIO);
     files.insert("scenarios/bench_pet.toml", PET_SCENARIO);
@@ -322,8 +333,9 @@ fn measure(
     world.apply(&Action::SkipTime(to_dusk));
     let dawn = Sun::next_rise(world.time(), content.sky()).ok_or("the sun never rises")?;
     let (start, turn) = (Instant::now(), world.turn());
-    for _ in 0..8 {
-        world.apply(&Action::Rest(Rest::Dawn));
+    // An hour at a time; what cuts one short cuts the next too, so as many hours as a night has.
+    for _ in 0..16 {
+        world.apply(&Action::Rest);
         if world.time() >= dawn {
             break;
         }
@@ -652,7 +664,10 @@ fn night_rest(content: &Arc<Content>, scenario: &str, walk: &str) -> Result<(u64
         .since(world.time());
     world.apply(&Action::SkipTime(to_dusk));
     let (start, turn) = (Instant::now(), world.turn());
-    world.apply(&Action::Rest(Rest::Dawn));
+    // As many hours as a November night has.
+    for _ in 0..16 {
+        world.apply(&Action::Rest);
+    }
     Ok((world.turn() - turn, start.elapsed().as_secs_f64() * 1000.0))
 }
 

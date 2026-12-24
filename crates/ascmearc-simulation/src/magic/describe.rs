@@ -491,6 +491,10 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     // damage with its material and known affixes, Dv and Pv.
     let numbers = super::Numbers::of(stack, content).lines(content);
     out.extend(numbers.into_iter().map(|t| line(LineKind::Stat, t)));
+    if def.phrase.is_some() {
+        let said = data_line::said(data_line::object_phrase(&def.id));
+        out.push(line(LineKind::Power, said));
+    }
     out.extend(mark_line(stack, maker));
     if stack.rarity() == Rarity::Normal {
         return out;

@@ -64,7 +64,8 @@ struct SolidFacts {
     cell: u32,
     // The creature's glyph, what the grid's glyph casts, and where in the cell the creature is.
     stands: u32,
-    // How hot the cell is in sight, a byte (`Solid::heat`).
+    // How hot the cell is in sight, a byte (`Solid::heat`), and the glyph that casts there where
+    // the console draws none (`Solid::cast_glyphs`).
     heat: u32,
 }
 
@@ -116,7 +117,7 @@ const NOISE_BITS: u32 = 0x7fu;
 // solid feature set in a wall (a wall torch), whose background is lit as the wall is; it is out of
 // sight, seen in the dark by a spell effect or a burning missile over it this frame; a creature
 // stands there, shown or not, and shades the light behind it; a thing the player knows stands
-// there whose glyph's ink casts its shadow.
+// there whose glyph's ink casts its shadow. `IN_WALL` on a cell not lit: open, and remembered.
 const LIT: u32 = 1u;
 const OPAQUE: u32 = 2u;
 const OCCUPIED: u32 = 4u;
@@ -134,6 +135,7 @@ const OWN_AIR_SHIFT: u32 = 8u;
 const AIR_WORD_SHIFT: u32 = 16u;
 const CASTS_SHIFT: u32 = 16u;
 const PLACE_SHIFT: u32 = 24u;
+const CAST_GLYPH_SHIFT: u32 = 16u;
 const NIBBLE: u32 = 15u;
 // The casts byte (`Solid::casts`): how tall it stands in quarter cells, its join group
 // (`CAST_JOIN` times it), and a drop shadow.
@@ -369,7 +371,7 @@ fn own_air(s: vec2<i32>) -> f32 {
 
 // How hot the cell in sight is, 0 to 1.
 fn cell_heat(s: vec2<i32>) -> f32 {
-    return f32(solid_cell(s).heat) / 255.0;
+    return f32(solid_cell(s).heat & BYTE) / 255.0;
 }
 
 // The air a terrain gives there (`air_word`); 0 off the plane: a shut cell out of sight.
@@ -397,8 +399,8 @@ fn casts_drop(s: vec2<i32>) -> bool {
     return ((solid_cell(s).stands >> CASTS_SHIFT) & CAST_DROP) != 0u;
 }
 
-// The glyph of the creature there (or of a caster out of sight), and where in the cell the
-// creature stands, in sixteenths of a cell each way (8 its middle; both 0 for none).
+// The glyph of the creature there, and where in the cell the creature stands, in sixteenths of a
+// cell each way (8 its middle; both 0 for none).
 fn creature_glyph(s: vec2<i32>) -> u32 {
     return solid_cell(s).stands & SLOT_BITS;
 }
@@ -409,11 +411,10 @@ fn creature_place(s: vec2<i32>) -> vec2<u32> {
 }
 
 // The slot of the glyph whose ink the cell casts by: the console's there, or that of a caster the
-// console does not draw, given where no creature is.
+// console does not draw.
 fn cast_slot(s: vec2<i32>) -> u32 {
-    let given = creature_glyph(s);
-    let drawn = given == 0u || any(creature_place(s) != vec2(0u));
-    return select(given, standing_slot(draw_cell(s - solid_first())), drawn);
+    let given = solid_cell(s).heat >> CAST_GLYPH_SHIFT;
+    return select(given, standing_slot(draw_cell(s - solid_first())), given == 0u);
 }
 
 // --- The particles' mask (mask cell `m`) ---

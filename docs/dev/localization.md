@@ -103,6 +103,8 @@ generates a `msg::<file>::<ID>` constant per entry of `assets/lang/en/messages/`
 `Deref<Target = str>`, so a function moved from English to an id stops compiling where it was
 formatted, instead of showing the id to the player. Keep it so.
 
+**A message that tells of sight** gets a felt twin for the blind, a row of `world/felt.rs`.
+
 ## Phrases
 
 A role that names a thing or a creature holds a `Phrase`, built **by value at the `say` site

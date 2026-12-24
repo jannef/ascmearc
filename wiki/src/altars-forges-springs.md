@@ -226,42 +226,75 @@ would stop a [rest](resting.md#how-resting-works), such as a creature coming int
 noise, breaks it. A broken prayer gives nothing, and the minute is still gone.
 
 At the end of a prayer one outcome is drawn. Most prayers do little: a few
-[coins](shops.md#money), a little [healing](healing.md#how-fast-you-heal), a pang of
-[hunger](hunger.md#how-hungry-you-are), a brief hex, a wandering creature, or nothing at all but a
-line of flavour. A few do more, for good or ill. Now and then the altar bursts apart in
+[coins](shops.md#money), a little [healing](healing.md#how-fast-you-heal), a burn, a wandering
+creature, or silence. Now and then the altar bursts apart in
 [fire](damage-types.md#damage-fire) and leaves rubble. The blast hurts everyone near it, you
 included, and it can kill.
+
+One prayer in six strikes a [bargain](#bargains), and that changes the rules for the rest of
+your life.
 
 The odds are the same for everyone: your alignment, your faith, and your talents change
 nothing. Praying at an old altar moves neither your alignment nor any god.
 
 After each completed prayer there is an even chance the altar is
-**[spent](terrain.md#terrain-spent-altar)**. Its glow gutters and dies, it stands cold and dark,
-and nothing answers there again. So an altar usually gives one or two prayers. Then seek out the
-next one: about one generated floor in twenty has an altar room.
+**[spent](terrain.md#terrain-spent-altar)**; a bargain always spends it. Its glow gutters and
+dies, it stands cold and dark, and nothing answers there again. So an altar usually gives one or
+two prayers. Then seek out the next one: about one generated floor in twenty has an altar room.
 
 {{#include generated/altar-shares.md}}
-
-Rarely, an altar marks you for good. The great boons:
-
-- raise a [stat](stats.md) for good;
-- give a whole [level](experience.md#levels) at once;
-- grant a [talent](talents.md) for life (never one of your level's picks);
-- leave a relic or an elixir (see [Potions](potions.md#elixirs)) at the altar's foot.
-
-The great banes:
-
-- lower a [stat](stats.md) for good;
-- take a [level](experience.md#levels) away. You keep what you chose at that level, but gaining it
-  again gives no new choices;
-- mark you with a flaw for life;
-- call a horde around the altar.
-
-Talents an altar gave you are marked "altar" on the Talents page. No prayer grants a wish.
 
 The outcomes, by kind and tier ("Of its kind" is its share of its kind's draws):
 
 {{#include generated/altar-outcomes.md}}
+
+### Bargains
+
+A bargain is struck at an [old altar](#old-altars) and lasts for life. None is purely good or
+purely bad, and nothing takes one away. Each is as likely as any other.
+
+You can have several, but never the same one twice: one you hold is not drawn again. If you hold
+them all, a prayer brings one of the other outcomes. Your bargains are on the Talents page,
+marked "altar", and cost none of your picks.
+
+{{#include generated/altar-bargains.md}}
+
+- A Glass saint caught in their own fireball takes four times the damage: they deal it doubled,
+  and they take it doubled.
+- Death's debtor does not save you from the doom that comes with too many
+  [profane gifts](profane-gifts.md).
+- A Blind prophet feels the eight cells beside them and remembers what they felt, lit or dark. The
+  undead, constructs, and everything else with no heartbeat ([the
+  Follower](creature-behaviour.md#the-follower) too) are hidden from them even there: one shows on
+  the turn it strikes them or they strike it. Of a creature farther off they know what it is and how
+  hurt, not what it wears or what lies under it. They search only the cells beside them. On the
+  overworld they sense nothing beyond the cells beside them.
+- No gaze meets a Blind prophet's eyes and no flash dazzles them. If they share the senses of an
+  animal companion or a familiar, they see what it sees.
+- To a Hole in the world, scrolls, grimoires, wands, and rods are dead. A weapon, a piece of armour,
+  or a [unique item](magic-items.md#unique-items) keeps its material and what an anvil has done to
+  it, and loses its [affixes](affixes.md) and power. The few
+  [objects with powers of their own](objects.md#objects-with-powers-of-their-own) lose them too. An
+  affix that changes only the thing itself (its weight, how easily it breaks) still works, and a
+  curse still holds it on you.
+- The spells, hexes, and potions already on you end as you become a Hole in the world. The creatures
+  you called stay for their time.
+- No spell, breath, thrown flask, or trap's blast harms a Hole in the world, no fire or ice laid by
+  a spell does either, and nothing teleports or polymorphs them. The healing of an altar or a spring
+  does not reach them. The answer of a god does, and so do webs, songs, a creature's touch and gaze,
+  and a blow with a magic weapon.
+- Under Gold-touched a creature turns to gold by your own hand only: your blows, shots, and
+  spells, and the bleeding and poison you cause. What it stole from you is gold too.
+- Inside out makes a [healing potion](potions.md) a wound. A
+  [prayer for wounds](prayer.md#prayer-wounds) then only stops the bleeding.
+- Wed to the blade is only offered with a weapon in your main hand, and never with one a quest
+  wants. Your other hand stays free for a shield or a second weapon.
+- Echo is only offered to someone who knows a [spell](magic.md) and can cast it. An echo asks for no
+  [Spellcraft](miscasts.md) check and teaches nothing. It can kill you.
+- [The Follower](creature-behaviour.md#the-follower) gives you an hour. It comes up where you stood
+  when you prayed, so be far away by then. Only a Blind prophet has it beside them unseen, until it
+  strikes: listen for its steps. A Glass saint takes its blows doubled, and the second one kills.
+- The game can be won with any of them.
 
 ### The rite at an altar
 
@@ -319,8 +352,7 @@ Then pick something of metal you carry: a weapon, a missile weapon, armour, or a
 [description](objects.md#what-an-object-is) says. Leather, wood, and bone will not do, and neither
 will rings, amulets, or [ammunition](ammunition.md#fine-marvellous-and-masterwork-ammunition),
 whose make is set when it is found or fletched. A [unique item](magic-items.md#unique-items) is
-never worked, at an anvil or with a knife, and neither is anything a quest asks for or goods you
-have not [paid for](shops.md#buying).
+never worked, at an anvil or with a knife, and neither is anything a quest asks for.
 
 An attempt is ten minutes of work. Anything that would stop a
 [rest](resting.md#how-resting-works) stops it. The item is then untouched and the attempt does not

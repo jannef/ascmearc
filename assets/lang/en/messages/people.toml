@@ -6,7 +6,7 @@
 #
 # Roles: `who` is the one a line is about (a person by what the player calls them, "the old
 # hermit", "Sister Hild"; a shopkeeper by name); `what` a thing (a phrase built where it is said);
-# `place` a place, said `the` ("the Arena", "Cealdhlāw"); `gold`, `owed`, `price`, `have`, `need`,
+# `place` a place, said `the` ("the Arena", "Cealdhlāw"); `gold`, `price`, `have`, `need`,
 # `xp`, and `times` numbers, said in digits. `skill` is a skill by its name (`skill:<id>`);
 # `quest` a quest's name, text until core's words are converted; `id` and `target` in a dev action's
 # line are as typed.
@@ -15,7 +15,9 @@
 asks = "{task:Bare}."
 # Why a healer will not mend a wound yet: the player shows a disease.
 be_cured_first = "Be cured first."
-cannot_afford = "{who:The} cannot afford {what:a}."
+# A deal with a keeper, `who`: what the player gives (`give`) and gets (`take`), and `gold`
+# either way (`sell`, `swap`, `swap_and_pay`, `swap_and_get`, `give_away`).
+buy = "You buy {take:a} from {who:the} for {gold:bare} gold."
 # A dev action's: `quest` the quest's name, `target` as typed.
 cannot_draw_dev = "{quest:bare} cannot draw `{target:bare}`."
 cannot_pay = "You cannot pay."
@@ -25,11 +27,6 @@ done = "Done."
 done_times = "Done ({times:bare} times)."
 # A dev action's.
 drawn_by_giver_dev = "{quest:bare} is drawn by its giver: ask them."
-# A potion bought by drinking it in a shop: `what`, the potion as the player knows it.
-drink_and_buy = "You drink it, you buy it: {price:bare} gold for {what:the}."
-drunk_or_not = "Drunk or not, {what:the} is still {price:bare} gold."
-eat_and_buy = "You eat it, you buy it: {price:bare} gold for {what:the}."
-eaten_or_not = "Eaten or not, {what:the} is still {price:bare} gold."
 # The errand's name in the quest log (`world/people/errand.rs`): why the player came, no quest.
 errand_name = "Why you came"
 # An escort given something: `who` the escort, `what` what it took off for it.
@@ -45,6 +42,7 @@ failed = "Failed."
 # A failed escort quest: `who`, the escort.
 failed_dead = "Failed: {who:the} is dead."
 gain_experience = "You gain {xp:bare} experience."
+give_away = "You give {who:the} {give:a}."
 # The player gives an escort something: `what`, one of the stack.
 give_escort = "You give {what:the} to {who:the}."
 # The player hands a quest's things in: `what`, what was handed in.
@@ -55,11 +53,10 @@ given_dev = "{quest:bare} is given."
 gives_you = "{who:The} gives you {what:a}."
 # A dev action's.
 got_somewhere_dev = "{quest:bare} has got somewhere already."
-have_not_paid = "You have not paid for {what:a}."
+have_not_bought = "You have not bought {what:the}."
 killed = "{have:bare} / {need:bare} killed."
 # A quest's reward teaches more of a skill the player knows.
 learn_more_of = "You learn more of {skill:bare}."
-leave_without_paying = "You leave without paying. \"Stop, thief!\" shouts {who:the}."
 # A dev action's: `who` the lure quest's creature.
 lure_dev = "You lure {who:the} to your side (dev)."
 mark_the_way = "You mark the way on your map."
@@ -68,6 +65,8 @@ marked_done_dev = "{quest:bare} is marked done."
 # A quest's giver marks a hidden location: `place`, its name as the data writes it, with its own
 # article if it has one, lower case ("the Skeul Hir", "Fyrdelf").
 marks_on_map = "{who:The} marks {place:the} on your map."
+# How a keeper takes to the player's haggling, said once a visit or less: `who`.
+mood_to_deal = "{who:The} {who:is} in a mood to deal."
 # A guild's master names the player to a rank: `title`, the rank ("Pewter"); `guild`, the guild by
 # its name (`guild:<id>`, said `the`: "the Weyfarers' Gilde").
 names_you = "{master:The} names you {title:a} of {guild:the}."
@@ -76,12 +75,12 @@ next_step = "{step:Bare}."
 no_longer_carry = "You no longer carry {what:the}."
 # A dev action's: `id` as typed.
 no_lure_quest_dev = "There is no lure quest `{id:bare}`."
+no_mood_to_deal = "{who:The} drives a hard bargain today."
 # A dev action's: `id` as typed.
 no_quest_dev = "There is no quest `{id:bare}`."
 no_room_beside_you = "There is no room beside you."
-no_use_for = "{who:The} {who:has} no use for {what:a}."
-nobody_to_pay = "There is nobody here to pay."
-not_carrying_anything = "You are not carrying anything."
+no_such_deal = "You cannot trade that."
+nobody_to_trade_with = "There is nobody here to trade with."
 not_reached_yet = "Not reached yet."
 # A dev action's.
 not_rolled_dev = "{quest:bare} is no rolled quest you were given."
@@ -92,25 +91,24 @@ not_yet_bound = "{who:The} is not yet bound in {place:the}."
 nothing_to_decide = "There is nothing to decide."
 # A dev action's: `target` as typed.
 now_asks_dev = "{quest:bare} now asks for {target:bare} (dev)."
-offers_gold = "{who:The} offer{who:s} {gold:bare} gold for {what:a}."
-owe_but_none = "You owe {who:the} {owed:bare} gold, but you have none."
-owe_but_only = "You owe {who:the} {owed:bare} gold, but you have only {gold:bare}."
-owe_nothing = "You owe {who:the} nothing."
 pay_for_that = "\"You will pay for that!\" shouts {who:the}."
 pay_gold = "You pay {who:the} {gold:bare} gold."
 pay_gold_for = "You pay {who:the} {gold:bare} gold for {what:a}."
-put_back = "You put back {what:a}."
 quest_complete = "Quest complete: {quest:bare}."
 quest_failed = "Quest failed: {quest:bare}."
-sell = "You sell {what:a} to {who:the} for {gold:bare} gold."
-sniffs = "{who:The} sniff{who:s} at {what:a} and say{who:s}: \"Not at any price.\""
+# `who`: a keeper, of goods stolen from them that the player carries or offers.
+sees_stolen = "{who:The} see{who:s} what you stole. \"Stop, thief!\""
+sell = "You sell {give:a} to {who:the} for {gold:bare} gold."
+short_of_gold = "You are {gold:bare} gold short."
 # The next step of a quest whose goal is met (in `next_step`, `updated_step`): `who`, whoever
 # takes it in now.
 step_return = "return to {who:the}"
 # A delivery: `what`, the thing to deliver.
 step_take = "take {what:the} to {who:the}"
 step_take_them = "take them to {who:the}"
-steps_into_your_way = "{who:The} step{who:s} into your way: you haven't paid."
+swap = "You give {who:the} {give:a} for {take:a}."
+swap_and_get = "You give {who:the} {give:a} for {take:a} and {gold:bare} gold."
+swap_and_pay = "You give {who:the} {give:a} and {gold:bare} gold for {take:a}."
 take_leave = "You take your leave of {who:the}."
 # A kill quest's target counted: "a giant rat", "3 giant rats".
 target_counted = "{who:counted}"
@@ -150,9 +148,6 @@ ware = "{item:Bare}"
 # What its magic does after it: `ware`, the item (`ware`, or this entry again); `line`, a line of
 # its description.
 ware_listed = "{ware:bare}. {line:bare}"
-# The keeper turns back a player who owes more gold than they carry, once: their next step out
-# of the door is theft (`turned_back`). `who`, the keeper.
-warns_thief = "{who:The} step{who:s} into your way: \"Pay or put it back. Walk out again and you're a thief!\""
 # A shop's sign: `shop`, as its data writes it with the keeper's name ("Grimbold's General Store").
 welcome_shop = "Welcome to {shop:bare}!"
 # A wizard of a quarrel the player takes the side of: `who`.
@@ -160,7 +155,6 @@ with_you = "{who:The} is with you now."
 # The same, and `heard` the wizards it turns against the player, a list.
 with_you_heard = "{who:The} is with you now. {heard:And} will have heard."
 you_carry = "You carry {have:bare} / {need:bare}."
-you_owe = "You owe {who:the} {owed:bare} gold."
 
 # A kill quest's target the quest calls by its own word (`what`, "wizards"), `count` of them.
 [target_called]

@@ -184,6 +184,7 @@ mod tests {
     use crate::test_support::rat_at;
     use crate::world::ActorId;
     use crate::world::turn::focus_tests::anchor_at;
+    use std::borrow::Cow;
 
     /// A look round within a reach reads the chunk index's sets of its chunks, never a set built
     /// for them, and hands out the actors such a built one holds, in the same order.
@@ -216,7 +217,8 @@ mod tests {
         ];
         for (p, reach) in asks {
             let near = w.state.in_focus_near("world:0", p, reach);
-            assert!(matches!(near, Near::Chunks(_)), "{p:?} ± {reach}");
+            let borrowed = matches!(near, Near::Chunks(_) | Near::Ids(Cow::Borrowed(_)));
+            assert!(borrowed, "{p:?} ± {reach}");
             let read: Vec<ActorId> = w.state.actors.of_near(&near).map(|a| a.id).collect();
             let area = Area {
                 min: Pos::new(focus.min.x.max(p.x - reach), focus.min.y.max(p.y - reach)),

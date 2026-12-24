@@ -3,6 +3,7 @@
 //! themselves is here, beside the loader's tests (`tests.rs`, which loads every piece the way
 //! the game does: parse, expand, compile, pack, the voices' join, the budget).
 
+use crate::files::tests::shipped_files;
 use ascmearc_music::voices::{cost, count};
 use ascmearc_score::abc::parse;
 use ascmearc_score::expand::{Limits, expand};
@@ -15,9 +16,13 @@ use ascmearc_score::time::Time;
 
 const DEFAULTS: &str = include_str!("../../../../../assets/music/defaults.toml");
 const VORSPIEL: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.abc");
-const VORSPIEL_FILE: &str = include_str!("../../../../../assets/music/rheingold_vorspiel.toml");
-const DEATH: &str = include_str!("../../../../../assets/music/wagner_death.abc");
-const DEATH_FILE: &str = include_str!("../../../../../assets/music/wagner_death.toml");
+const HORN: &str = include_str!("../../../../../assets/music/siegfried_horn_call.abc");
+const HORN_FILE: &str = include_str!("../../../../../assets/music/siegfried_horn_call.toml");
+const FORGING: &str = include_str!("../../../../../assets/music/siegfried_forging.abc");
+const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_forging.toml");
+const MARCH: &str = include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.abc");
+const MARCH_FILE: &str =
+    include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
 
 /// `abc` compiled with the performance `perf` and the shipped defaults.
 fn compiled(abc: &str, perf: &str) -> Compiled {
@@ -132,10 +137,122 @@ fn the_vorspiels_sehr_zart_softens_and_joins_the_trumpets_from_bar_113() {
     assert!(reached > 0 && joined > 0);
 }
 
+/// The print's own shape: the horn alone, on the notes of F major, until the tubas enter in bar
+/// 44; they play one line an octave apart, as the cellos and basses do from one staff.
 #[test]
-fn the_cost_with_every_weight_one_is_the_peak_of_both_pieces() {
-    for (abc, file) in [(VORSPIEL, VORSPIEL_FILE), (DEATH, DEATH_FILE)] {
-        let s = game_piece(abc, file);
+fn siegfrieds_horn_calls_alone_until_the_tubas_wake_an_octave_apart() {
+    let s = game_piece(HORN, HORN_FILE);
+    let line = |id: &str| -> Vec<(Time, Time, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        s.notes
+            .iter()
+            .filter(|n| usize::from(n.channel) == channel)
+            .map(|n| (n.onset, n.length, n.pitch.ratio().num()))
+            .collect()
+    };
+    // Bar 44 of 6/8 starts after 43 bars of 3/4.
+    let wakes = Time::new(43 * 3, 4).expect("a time");
+    let horn = line("Hr");
+    assert!(horn.iter().any(|n| n.0 < wakes));
+    for (at, _, pitch) in horn {
+        assert!(
+            [0, 2, 4, 5, 7, 9, 10].contains(&(pitch % 12)),
+            "{at:?}: {pitch}"
+        );
+    }
+    for (upper, lower) in [("BT", "CBT"), ("Vc", "CB")] {
+        let upper = line(upper);
+        assert!(upper[0].0 >= wakes);
+        let octave_down: Vec<_> = upper.iter().map(|n| (n.0, n.1, n.2 - 12)).collect();
+        assert_eq!(line(lower), octave_down);
+    }
+    assert_eq!(line("BT")[0].0, wakes);
+}
+
+/// The print's hammer: one note in three strengths, from the first beat until the last stroke in bar
+/// 80. From bar 84 the sword hisses in the water: the kettledrum rolls one held note, and the
+/// cellos and basses run an octave apart.
+#[test]
+fn siegfrieds_hammer_strikes_three_strengths_until_the_sword_is_in_the_water() {
+    let s = game_piece(FORGING, FORGING_FILE);
+    let bar = |n: i64| Time::whole(n - 1);
+    let line = |id: &str| -> Vec<(Time, Time, i64, Fixed)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        s.notes
+            .iter()
+            .filter(|n| usize::from(n.channel) == channel)
+            .map(|n| (n.onset, n.length, n.pitch.ratio().num(), n.gain))
+            .collect()
+    };
+    let hammer = line("Ham");
+    assert!(hammer.iter().all(|n| n.2 == 77));
+    assert_eq!(hammer[0].0, bar(1));
+    let last = hammer.last().expect("strokes").0;
+    assert!(bar(80) < last && last < bar(81));
+    let mut strengths: Vec<Fixed> = hammer.iter().map(|n| n.3).collect();
+    strengths.sort_unstable();
+    strengths.dedup();
+    assert_eq!(strengths, [db(-130), db(-60), db(-10)]);
+
+    let roll: Vec<_> = line("Pk").into_iter().filter(|n| n.0 >= bar(84)).collect();
+    assert_eq!(roll.len(), 1);
+    let from_84 = |id: &str| -> Vec<(Time, i64)> {
+        let notes = line(id).into_iter().filter(|n| n.0 >= bar(84));
+        notes.map(|n| (n.0, n.2)).collect()
+    };
+    let octave_down: Vec<_> = from_84("Vc").iter().map(|n| (n.0, n.1 - 12)).collect();
+    assert_eq!(octave_down.len(), 7 * 16);
+    assert_eq!(from_84("CB"), octave_down);
+}
+
+/// The funeral march: the timpani alone strike the death rhythm of bar 1, the tubas in E-flat and
+/// B-flat double the horns in C an octave apart, the sword is the first trumpet's C major chord, and
+/// horns in F, trumpets in B-flat and the bass trumpet in C sound Siegfried's theme on the same notes.
+#[test]
+fn the_funeral_march_begins_with_the_death_rhythm_and_its_brass_agrees_on_the_themes() {
+    let s = game_piece(MARCH, MARCH_FILE);
+    let line = |id: &str, from: i64, to: i64| -> Vec<(Time, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel
+                && Time::whole(from - 1) <= n.onset
+                && n.onset < Time::whole(to)
+        });
+        notes.map(|n| (n.onset, n.pitch.ratio().num())).collect()
+    };
+    let sixteenth = |n: i64| Time::new(n, 16).expect("a time");
+    let rhythm = [0, 1, 7, 8].map(|n| (sixteenth(n), 49));
+    assert_eq!(line("PkB", 1, 1), rhythm);
+    let first_bar = s.notes.iter().filter(|n| n.onset < Time::whole(1));
+    assert_eq!(first_bar.count(), 4);
+
+    let up = |line: Vec<(Time, i64)>, by: i64| -> Vec<(Time, i64)> {
+        line.into_iter().map(|n| (n.0, n.1 + by)).collect()
+    };
+    assert_eq!(up(line("BT", 4, 8), 12), line("TT", 4, 8));
+    let mut octaves = [line("TT", 4, 8), line("BT", 4, 8)].concat();
+    octaves.sort_unstable();
+    let mut horns = line("HrA", 4, 8);
+    horns.sort_unstable();
+    assert_eq!(horns, octaves);
+
+    let sword: Vec<i64> = line("TrA", 41, 43).iter().map(|n| n.1).collect();
+    assert_eq!(sword, [67, 72, 60, 64, 67, 72, 76, 72, 72]);
+
+    let theme = line("TrA", 57, 57);
+    assert_eq!(theme.len(), 6);
+    assert_eq!(line("HrA", 57, 57), theme);
+    assert_eq!(up(line("BTr", 57, 57), 12), theme);
+}
+
+#[test]
+fn the_cost_with_every_weight_one_is_the_peak_of_every_piece() {
+    let files = shipped_files("music");
+    let scores = files.keys().filter(|(_, path)| path.ends_with(".abc"));
+    assert!(scores.clone().count() > 0);
+    for key in scores {
+        let performance = (key.0, key.1.replace(".abc", ".toml"));
+        let s = game_piece(&files[key], &files[&performance]);
         for tail in [7_000, 105_000, 405_000] {
             let tails = vec![tail; s.channels.len()];
             let ones = vec![1; s.channels.len()];

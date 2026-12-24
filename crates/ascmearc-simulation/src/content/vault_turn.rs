@@ -104,6 +104,8 @@ impl Vault {
         Vault {
             template: turned_template(&self.template, turn),
             entrances,
+            doors: self.doors,
+            grown: Vec::new(),
             campaign: self.campaign.clone(),
             dungeons: self.dungeons.clone(),
             pinned: self.pinned,
@@ -117,9 +119,9 @@ impl Vault {
     }
 }
 
-/// The template turned. It takes every field by name, so a new one that holds a position or a
-/// direction cannot be forgotten here.
-fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
+/// The template turned, a vault's or a hand-made level's under the map (`plan.rs`). It takes every
+/// field by name, so a new one that holds a position or a direction cannot be forgotten here.
+pub(crate) fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
     let LevelTemplate {
         id,
         name,
@@ -221,7 +223,8 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         hidden: moved(hidden, at),
         places: moved(places, at),
         regions: (regions.iter()).map(|r| turned_region(r, at)).collect(),
-        // A vault marks no special rooms and has no shops (`Vault::new`).
+        // A vault marks no special rooms and has no shops (`Vault::new`); the plan turns no level
+        // that has either.
         rooms: rooms.clone(),
         folk: Default::default(),
         pervading: *pervading,
@@ -233,7 +236,8 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         temperature: *temperature,
         ice: moved(ice, at),
         spawning: spawning.clone(),
-        // A vault is no burial ground (refused at load), and no floor above the ground.
+        // A vault is no burial ground (refused at load), a level's is read from the content by its
+        // id, and neither is a floor above the ground.
         burial: None,
         below: None,
         storey: 0,

@@ -84,160 +84,53 @@ message = { text = "Tahtosi tuntuu lujalta.", of = "f72233" }
 [draught_of_chance.outcome.weakened]
 message = { text = "Tunnet itsesi heikoksi.", of = "8847d1" }
 
-[dead_altar.outcome.answered]
-message = { text = "Jokin vastaa rukoukseesi.", of = "90c253" }
-
-[dead_altar.outcome.blessed]
-message = { text = "Tunnet, että sinua varjellaan.", of = "1bd23e" }
-
-[dead_altar.outcome.breath]
-message = { text = "Kylmä henkäys hipaisee niskaasi ja katoaa.", of = "fcc694" }
+[dead_altar.outcome.blind_prophet]
+message = { text = "Kaksi kylmää peukaloa painaa silmäsi kiinni, eivätkä ne enää aukea. Pimeässä alat yksi toisensa jälkeen kuulla sydämiä.", of = "c7a98f" }
 
 [dead_altar.outcome.burst]
 message = { text = "Alttari repeää kappaleiksi tulessa!", of = "01b750" }
 
-[dead_altar.outcome.chosen]
-message = { text = "Sinut on valittu.", of = "337a4c" }
-otherwise = { text = "Jokin katsoo sinua eikä löydä enää mitään annettavaa.", of = "161477" }
-
-[dead_altar.outcome.cleansed]
-message = { text = "Tauti jättää sinut.", of = "a5625a" }
-otherwise = { text = "Tunnet olevasi puhdas.", of = "911ead" }
-
 [dead_altar.outcome.coins]
 message = { text = "Alttarin juurella on kolikoita.", of = "50bc74" }
 
-[dead_altar.outcome.damned]
-message = { text = "Pimeys täyttyy äänistä, jotka vastaavat.", of = "ad5162" }
-
-[dead_altar.outcome.displaced]
-message = { text = "Maailma heilahtaa ympärilläsi.", of = "f1c7b5" }
+[dead_altar.outcome.deaths_debtor]
+message = { text = "Jokin kiven alla ottaa kuolemasi pantiksi. Se antaa sinun nousta ja pitää joka kerralla puolet sinusta.", of = "08d99c" }
 
 [dead_altar.outcome.drawn]
 message = { text = "Kuulet jonkin liikahtavan.", of = "789de9" }
 
-[dead_altar.outcome.dust]
-message = { text = "Katosta sataa pölyä.", of = "ec97cd" }
-
 [dead_altar.outcome.echo]
-message = { text = "Sanasi kaikuvat ja hiipuvat.", of = "faadd5" }
+message = { text = "Jokin toistaa rukouksesi sanasta sanaan omalla äänelläsi. Se toistaa vastedes loitsusikin eikä välitä, mihin ne osuvat.", of = "d13a44" }
 
-[dead_altar.outcome.elixir]
-message = { text = "Alttarin juurella seisoo pullo.", of = "81a876" }
+[dead_altar.outcome.glass_saint]
+message = { text = "Valo virtaa sinuun, kunnes soit kuin lasi. Mihin isketkin, se särkyy herkemmin, ja niin säryt sinäkin.", of = "42d1ce" }
 
-[dead_altar.outcome.exalted]
-message = { text = "Voima tulvii sinuun.", of = "888555" }
-otherwise = { text = "Voima huuhtoo ylitsesi eikä löydä enää minne mennä.", of = "e6d5e9" }
+[dead_altar.outcome.gold_touched]
+message = { text = "Jokin painaa kolikon kumpaankin kämmeneesi ja sulkee sormesi niiden ympärille. Kaikki, minkä tapat, maksaa sinulle eikä jätä muuta jälkeensä.", of = "4b8800" }
 
-[dead_altar.outcome.favour]
-message = { text = "Tunnet olevasi viisaampi.", of = "749192" }
+[dead_altar.outcome.hole_in_the_world]
+message = { text = "Kiven alla oleva pimeys juo sinusta taian viimeistä pisaraa myöten, ja tyhjäksi jäänyt paikka pysyy tyhjänä. Yksikään loitsu ei enää vastaa sinulle, eikä yksikään enää löydä sinua.", of = "8d047a" }
 
-[dead_altar.outcome.flicker]
-message = { text = "Alttarin hehku lepattaa ja tasaantuu.", of = "4a0fe8" }
+[dead_altar.outcome.inside_out]
+message = { text = "Ihosi kihelmöi ja kääntyy. Se, mikä parantaa muita, repii sinua, ja se, mikä heitä myrkyttää, tekee sinut eheäksi.", of = "7f4340" }
 
-[dead_altar.outcome.forsaken]
-message = { text = "Sinut on merkitty.", of = "4558c1" }
-otherwise = { text = "Jokin merkitsee sinut ja huomaa merkin jo tehdyksi.", of = "6a7604" }
-
-[dead_altar.outcome.gift]
-message = { text = "Tunnet muuttuneesi.", of = "967db0" }
-
-[dead_altar.outcome.glimpse]
-message = { text = "Jokin kantamasi esine selkenee sinulle.", of = "7fe9a4" }
-otherwise = { text = "Tunnet ymmärtäväsi hiukan.", of = "d433dd" }
-
-[dead_altar.outcome.hexed]
-message = { text = "Tunnet pahansuovan katseen päälläsi.", of = "054dd7" }
-
-[dead_altar.outcome.hungry]
-message = { text = "Vatsasi kurnii.", of = "60c69e" }
-
-[dead_altar.outcome.ill_wished]
-message = { text = "Tunnet vieraan pahan tahdon.", of = "cdc264" }
-
-[dead_altar.outcome.lightened]
-message = { text = "Kukkarosi tuntuu kevyemmältä.", of = "920557" }
-
-[dead_altar.outcome.mended]
-message = { text = "Lämpö kulkee lävitsesi, ja haavasi sulkeutuvat.", of = "e2d182" }
-
-[dead_altar.outcome.muddled]
-message = { text = "Jokin kantamasi esine tuntuu sinusta oudolta.", of = "d721c6" }
-otherwise = { text = "Olet hetken hämmentynyt.", of = "b3e345" }
-
-[dead_altar.outcome.offering]
-message = { text = "Alttarin juurella on jotakin, mitä siinä ei ollut ennen.", of = "ff92c2" }
-
-[dead_altar.outcome.omen]
-messages = [
-    { text = "Hengityksesi huuru kaartuu kohti portaita.", of = "7e4327" },
-    { text = "Hetken ajan haistat sateen.", of = "095652" },
-    { text = "Jossain kaukana alhaalla kello lyö kerran.", of = "d56212" },
-    { text = "Kaiverrukset tuntuvat liikkuvan silmiesi edessä, ja sitten ne ovat taas paikoillaan.", of = "6419a4" },
-]
-
-[dead_altar.outcome.relic]
-message = { text = "Jokin kimaltaa alttarin juurella.", of = "719b8b" }
-
-[dead_altar.outcome.replenished]
-message = { text = "Mielesi tuntuu kirkkaalta ja täydeltä.", of = "bd46d2" }
-
-[dead_altar.outcome.restored]
-message = { text = "Tunnet olevasi taas ehjä.", of = "8e9bce" }
-
-[dead_altar.outcome.sapped]
-message = { text = "Mielesi himmenee hiukan.", of = "30975c" }
-
-[dead_altar.outcome.sated]
-message = { text = "Olet kylläinen.", of = "e09e62" }
+[dead_altar.outcome.never_hungry]
+message = { text = "Kylmä käsi työntyy kurkustasi alas ja sulkeutuu nälkäsi ympärille. Et enää koskaan tarvitse ruokaa, eikä yksikään taikajuoma löydä sinusta mitään, mihin tarttua.", of = "5ecd89" }
 
 [dead_altar.outcome.scorched]
 message = { text = "Alttarin hehku leimahtaa ja polttaa sinua.", of = "daf92b" }
 
-[dead_altar.outcome.sickened]
-message = { text = "Kylmyys asettuu luihisi.", of = "e665bd" }
-
 [dead_altar.outcome.silence]
 message = { text = "Hiljaisuus vastaa sinulle.", of = "f12351" }
-
-[dead_altar.outcome.sluggish]
-message = { text = "Olosi on raskas ja hidas.", of = "09180c" }
-
-[dead_altar.outcome.smitten]
-message = { text = "Alttari vastaa tulella ylhäältä!", of = "257614" }
-
-[dead_altar.outcome.snuffed]
-message = { text = "Kylmä tuulenpuuska käy ohitsesi.", of = "625ab5" }
 
 [dead_altar.outcome.soothed]
 message = { text = "Hiukan lämpöä kulkee lävitsesi.", of = "820ae6" }
 
-[dead_altar.outcome.tithe]
-message = { text = "Jotakin arvokasta on poissa.", of = "bbe433" }
-otherwise = { text = "Tuntuu kuin käsi kulkisi reppusi yli löytämättä mitään.", of = "7a2642" }
+[dead_altar.outcome.the_follower]
+message = { text = "Kiven alla joku herää ja kysyy, minne päin lähdit. Kuulet ne askeleet niin kauan kuin elät.", of = "63299d" }
 
-[dead_altar.outcome.trickle]
-message = { text = "Mielesi virkoaa.", of = "bb1c25" }
-
-[dead_altar.outcome.trinket]
-message = { text = "Alttarin juurella on jotakin.", of = "64d109" }
-
-[dead_altar.outcome.unmade]
-message = { text = "Menneisyytesi liukuu sinulta pois.", of = "4c5489" }
-otherwise = { text = "Jokin hapuilee menneisyyttäsi eikä löydä sitä.", of = "0480c2" }
-
-[dead_altar.outcome.uplifted]
-message = { text = "Sydämesi keventyy.", of = "c6925c" }
-
-[dead_altar.outcome.wary]
-message = { text = "Aistit, miten lattia kulkee ympärilläsi.", of = "46a4ea" }
-
-[dead_altar.outcome.withered]
-message = { text = "Sinulta viedään jotakin.", of = "77c68b" }
-
-[dead_altar.outcome.wrath]
-message = { text = "Tunnet itsesi vähäisemmäksi, iäksi.", of = "ec9cea" }
-otherwise = { text = "Jokin kurottaa sinua kohti eikä löydä tarpeeksi otettavaa.", of = "14c81f" }
+[dead_altar.outcome.wed_to_the_blade]
+message = { text = "Sormesi sulkeutuvat kahvan ympärille eivätkä enää avaudu. Se, mitä ne pitelevät, juo kaiken vuodattamasi ja haluaa lisää.", of = "010d70" }
 
 [divine_wrath.outcome.damned]
 message = { text = "Ilma täyttyy vastaavista äänistä.", of = "5533dd" }

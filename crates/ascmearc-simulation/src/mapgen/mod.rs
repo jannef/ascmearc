@@ -58,7 +58,9 @@ mod loops;
 pub(crate) mod loot_cell;
 mod mines;
 mod minster;
+pub mod passage;
 mod place;
+pub mod plan;
 mod population;
 mod room_loot;
 mod rooms;
@@ -74,7 +76,6 @@ mod treasury;
 mod vault;
 mod vein;
 mod voronoi;
-mod way_up;
 
 use crate::chest::Chest;
 use crate::content::{
@@ -98,13 +99,14 @@ use std::collections::{BTreeMap, BTreeSet};
 
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
+pub(crate) use plan::Lay;
 
 /// The generators' version: bumped by any change to what a generator makes from a seed and a
 /// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 49;
+pub const MAPGEN_VERSION: u32 = 56;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -284,9 +286,6 @@ pub(crate) struct Canvas<'a> {
     pub shops: Vec<ShopPlan>,
     /// Cells stamped from vaults; later passes leave them alone.
     pub stamped: Grid<bool>,
-    /// The entrances of the vaults the level names (`Needs::vaults`), as stamped: what a way up
-    /// from below is placed near (`way_up.rs`).
-    pub named_doors: Vec<Pos>,
     pub up: Option<Pos>,
     pub down: Option<Pos>,
     /// A layer boss's lair's hidden way down, stamped as floor: its cell and the stairs' terrain
@@ -336,7 +335,6 @@ impl<'a> Canvas<'a> {
             least: 0,
             shops: Vec::new(),
             stamped: Grid::new(width, height, false),
-            named_doors: Vec::new(),
             up: None,
             down: None,
             lair: None,
@@ -405,11 +403,6 @@ impl<'a> Canvas<'a> {
             && !self.creatures.iter().any(|c| c.pos == p)
             && !self.objects.contains_key(&p)
             && !self.traps.contains_key(&p)
-    }
-
-    /// The 3×3 block around `p` is free floor (a roomy spot for stairs).
-    pub fn is_open_area(&self, p: Pos) -> bool {
-        (-1..=1).all(|dy| (-1..=1).all(|dx| self.is_free_floor(Pos::new(p.x + dx, p.y + dy))))
     }
 
     /// Sets the terrain of `p`; a feature or a door laid on plain ground keeps it under it
@@ -658,18 +651,20 @@ pub fn terrain(
 /// §3.1, §9.2; `world/levels/surface.rs`, [`Content::surface_square`]): a land square, the local
 /// area `local:x,y` as [`terrain`] makes it at [`local::SIZE`]; a lake's or a river's, the fill;
 /// a mountain's, the rock chunk `rock:x,y,z` (`fill.rs`). Its streams are read from `fall`, the
-/// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run.
+/// run's drainage of the campaign's overworld ([`Fall::of_world`]), made once for the run; a
+/// location's entrance stands at `way_in`, else in the middle, and the floor of a branch that lies
+/// on the land is `floor`.
 pub(crate) fn square_terrain(
     content: &Content,
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    fall: &Fall,
+    (fall, way_in, floor): (&Fall, Option<Pos>, Option<&LevelTemplate>),
 ) -> Result<Terrain, GenError> {
     if let Some(made) = fill::make(content, at, id, (size, fall)) {
         return made;
     }
-    local::make_square(content, at, id, size, fall)
+    local::make_square(content, at, id, size, (fall, way_in, floor))
 }
 
 /// [`terrain`], counting into `effort` what it takes.
@@ -688,9 +683,12 @@ fn terrain_counting(
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content)?;
+    // The floor of a castle on the land, entered by a gate (`castle/gate.rs`).
+    let gated = def.climbs && depth == 1;
     // A tower is built of its own terrain (`tower.rs`).
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
+        None if gated => castle::gate::palette(content, pal).map_err(GenError::Content)?,
         None => pal,
     };
     // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
@@ -723,9 +721,6 @@ fn terrain_counting(
     // siblings, and its first floor's `<` is where it was entered from.
     let up_to = match (depth > 1, def.endless.is_some() || def.below.is_some()) {
         (true, _) => Some(sibling(id, depth - 1)),
-        // A branch between two levels climbs to its `above` however it was entered (the
-        // Skeul Hir, entered from Gimmwīc, climbs to Lytelscræf 2).
-        (false, _) if def.above.is_some() => def.above.clone(),
         // However the first floor was reached (from the second, it may be), it climbs out: an
         // endless branch's, and a way up's.
         (false, true) => content.way_into(id).map(str::to_string),
@@ -741,7 +736,6 @@ fn terrain_counting(
         Some((up, down)) => (Some(up), Some(down)),
         None => (up_to, down_to),
     };
-    let ways_up = content.ways_up_from(id);
 
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, shape.player_level));
@@ -769,7 +763,8 @@ fn terrain_counting(
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
-            _ if last => caves::open(&mut canvas, &mut rng, (needs, given.as_ref())),
+            _ if last => (given.as_ref())
+                .and_then(|given| caves::open(&mut canvas, &mut rng, (needs, given))),
             Generator::Voronoi(p) => (given.as_ref())
                 .and_then(|given| voronoi::build(&mut canvas, &mut rng, (needs, given), p)),
             Generator::Caves(p) => (given.as_ref())
@@ -797,9 +792,6 @@ fn terrain_counting(
         if built.is_none() {
             continue;
         }
-        let Some(extra) = way_up::place(&mut canvas, &ways_up) else {
-            continue;
-        };
         if plan.generator.kind() == GeneratorKind::Caves && !plan.generator.is_one_way() {
             deep::lay(&mut canvas, seed, id);
         }
@@ -860,9 +852,9 @@ fn terrain_counting(
                 name: None,
             });
         }
-        stairs.extend(extra);
-        // A tower's floors stand under the sky, and so does a climbing castle's roof.
-        let kind = match def.tower.is_some() || def.is_roof(depth) {
+        // A tower's floors stand under the sky, and so do a climbing castle's roof and its gate.
+        let sky = def.is_roof(depth) || gated;
+        let kind = match def.tower.is_some() || sky {
             true => LevelKind::Outdoor,
             false => LevelKind::Dungeon,
         };
@@ -892,7 +884,7 @@ fn terrain_counting(
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
-            temperature: plan.temperature.filter(|_| !def.is_roof(depth)),
+            temperature: plan.temperature.filter(|_| !sky),
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
             // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
@@ -912,6 +904,18 @@ fn terrain_counting(
                 .is_none_or(|h| hidden::place(t, content, seed, h, &canvas.stamped))
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
+            // The first floor of a branch with `above` hides its end of the portal there where
+            // its `<` would stand.
+            if depth == 1
+                && let Some(end) = content.portal_end(def)
+            {
+                template.stairs.retain(|s| s.pos != up);
+                template.terrain.set(up, canvas.pal.floor);
+                template.hidden.insert(up, end);
+            }
+            if let (true, Some(site)) = (gated && !last, &castle_site) {
+                castle::gate::clear_outside(&mut template, content, site);
+            }
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =
                 hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
@@ -927,6 +931,11 @@ fn terrain_counting(
                 (plan, danger),
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
+            if gated {
+                let side = castle::site::gate_side(content, def);
+                castle::gate::open(&mut template, (content, pal), side)
+                    .map_err(GenError::Content)?;
+            }
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
             let floor = (canvas.stamped, hollows, last);
@@ -1007,7 +1016,7 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
     let [least, most] = plan.traps_per_level;
     let count = least + rng.below(most - least + 1);
     let patrolled = patrolled(template);
-    // A lair's hidden way down counts: it will be stairs.
+    // A hidden way counts: it will be stairs.
     let near_stairs = |p: Pos| {
         (template.stairs.iter().map(|s| s.pos))
             .chain(template.hidden.keys().copied())

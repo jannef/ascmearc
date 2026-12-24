@@ -80,6 +80,13 @@ fn two_floors_share_the_stair_between_them() {
         if let Some(below) = floors.iter().find(next) {
             let (id, seed) = (&above.level.id, above.seed);
             let (down, up) = (above.stair(StairsDir::Down), below.stair(StairsDir::Up));
+            let on_grid = |f: &Made, p: Option<Pos>| {
+                let p = p.expect("its stair");
+                let def = CONTENT.dungeon("fyrdelf").expect("the mine");
+                let lies = def.plan(f.depth).expect("a floor").lies();
+                Pos::new(lies.x + p.x, lies.y + p.y)
+            };
+            let (down, up) = (on_grid(above, down), on_grid(below, up));
             assert_eq!(down, up, "{id} seed {seed}");
             shared += 1;
         }

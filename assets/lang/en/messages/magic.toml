@@ -40,6 +40,8 @@ carry_no_such_thing = "You carry no such thing."
 cast_it_on_what = "Cast it on what? Name a stack you carry: `{usage:bare}:c`."
 cast_it_where = "Cast it where? Name a cell: `{usage:bare}:12,5`."
 cleansing_warmth = "A cleansing warmth runs through you."
+# `what`: a scroll, a grimoire, a wand, or a rod.
+dead_in_hand = "{what:The} is dead in your hands."
 do_not_know_spell = "You do not know that spell."
 # `what`: the corpse (its object).
 draw_life_out_of = "You draw what life is left out of {what:the}."
@@ -84,9 +86,11 @@ no_blood_magic = "You know no blood magic."
 no_corpse_there = "There is no corpse there."
 no_effect = "There is no effect `{id:bare}`."
 no_gift_for_magic = "You have no gift for magic."
+no_magic_in_you = "No magic stirs in you."
 no_mana_for_rod = "You have not the mana to use it."
 no_one_here_hurt = "No one here is hurt."
 no_one_to_hex = "You see no one there to hex."
+no_one_to_hex_felt = "You sense no one there to hex."
 no_one_to_touch = "There is no one there to touch."
 no_room_beside_you = "There is no room for them beside you."
 no_room_to_stand = "There is no room for it to stand."
@@ -159,6 +163,8 @@ shrugs_it_off = "{who:The} shrug{who:s} it off."
 slip = "You slip on the slick ground!"
 slips = "{who:The} slip{who:s}."
 # `spell`: a spell a roll raised (a level-up's, or a deepening's free roll); never the number.
+spell_echoes = "Your spell echoes."
+spell_echoes_at = "Your spell echoes, and turns on {who:the}."
 spell_improves = "Your {spell:Bare} improves."
 # A spell in a list (`forgotten`), with its capital.
 spell_listed = "{spell:Bare}"
@@ -199,6 +205,16 @@ zone_dev = "A {kind:bare} zone lies around {x:bare},{y:bare} (dev)."
 
 # A summon spell's allies: `who` the creatures that came, all of one type, with their count ("a
 # wolf", "two wolves").
+[vanishes_felt]
+by = "who.person"
+you = "You vanish!"
+other = "You sense {who:the} no longer!"
+
+[looks_better_felt]
+by = "who.person"
+you = "You feel better."
+other = "You sense {who:the} grow stronger."
+
 [comes_to_call]
 by = "who.number"
 one = "{who:A} comes to your call."

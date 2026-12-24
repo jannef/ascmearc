@@ -22,7 +22,13 @@ fn surface() -> &'static (LevelState, Chunk, Vec<TerrainId>) {
         let c = level.anchor.expect("an anchor");
         let id = format!("local:{},{}", c.x, c.y);
         let at = (w.state.campaign.as_str(), w.state.seed);
-        let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(&w));
+        let made = crate::mapgen::square_terrain(
+            &w.content,
+            at,
+            &id,
+            (CHUNK, CHUNK),
+            (fall(&w), None, None),
+        );
         let base = made.expect("a square").template().terrain.cells().to_vec();
         (level, c, base)
     })
@@ -241,5 +247,5 @@ fn a_save_of_a_world_at_no_depth_is_refused() {
 
 /// The run's fall, what its squares are made with.
 fn fall(w: &crate::world::World) -> &crate::mapgen::Fall {
-    w.fall.as_deref().expect("the run's fall")
+    &w.lay.as_deref().expect("the run's lay").fall
 }

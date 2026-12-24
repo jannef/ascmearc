@@ -235,6 +235,7 @@ impl Generic {
                     after.push(format!("({})", tags.join(", ")));
                 }
                 Note::Charges(n) => after.push(format!("({n})")),
+                Note::Stolen(from) => after.push(format!("({})", self.word(from, lex).base)),
                 Note::Base(base) => after.push(self.word(&base.head, lex).base),
             }
         }

@@ -58,6 +58,9 @@ pub struct PerceptionView<'a> {
     pub(crate) snapshot: &'a Perception,
     /// The overworld encounter the player must answer, which they know.
     pub(crate) encounter: Option<&'a crate::world::Pending>,
+    /// The pack of the keeper who trades with the player where they stand: the trade window tells
+    /// of its goods and gold.
+    pub(crate) trader: &'a [crate::object::Stack],
     /// The parting the player must answer, which they know (`world/people/quarrel.rs`).
     pub(crate) parting: Option<&'a crate::world::Parting>,
     /// The run's seed, for the freshness check (`world/health/freshness.rs`), which only draws a
@@ -129,7 +132,7 @@ impl<'a> PerceptionView<'a> {
     /// Whether a corpse lies at `p` where the player sees it now (what a spell aimed at a corpse
     /// asks, `world/magic/corpse_spell.rs`).
     pub fn corpse_at(&self, p: Pos) -> bool {
-        self.snapshot.sees_actors_at(p)
+        self.snapshot.sees_things_at(p)
             && (self.objects(p).iter()).any(|s| self.content.object(s.object).corpse.is_some())
     }
 
@@ -159,7 +162,7 @@ impl<'a> PerceptionView<'a> {
 
     /// Whether the pile at `p` is in sight now (rather than remembered or unknown).
     pub fn sees_objects_at(&self, p: Pos) -> bool {
-        self.snapshot.sees_actors_at(p)
+        self.snapshot.sees_things_at(p)
     }
 
     /// The item class `stack` shows as: its base item's, which
@@ -391,6 +394,11 @@ impl<'a> PerceptionView<'a> {
     /// name the base profile's).
     pub fn vision(&self) -> &'a VisionProfile {
         &self.snapshot.eye
+    }
+
+    /// Whether the player sees nothing, for good (Blind prophet).
+    pub fn blind(&self) -> bool {
+        self.player.is_blind()
     }
 
     /// Whether strong light dazzles the player (light-blind eyes in glare): they see less far,

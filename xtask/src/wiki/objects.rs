@@ -1,7 +1,12 @@
 //! Objects: the objects, their item classes, shops, equipment slots, materials, and the pack.
 
+use super::creatures::bare;
 use super::order;
-use super::util::{Term, anchored, article, at_normal_pace, capital, glyph, yes};
+use super::util::{
+    Term, anchored, article, at_normal_pace, capital, damage_text, glyph, signed, table_text, yes,
+};
+use super::weapon_abilities::written_power;
+use ascmearc_simulation::burden::Burden;
 use ascmearc_simulation::content::{BASE_TURN, Content, ItemClassId, ObjectDef, ObjectId, price};
 use ascmearc_simulation::object::format_weight;
 use ascmearc_simulation::text::and_list;
@@ -10,11 +15,13 @@ use std::fmt::Write as _;
 /// This topic's generated files: name and table (`super::generate`).
 pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("objects.md", objects),
+    ("object-powers.md", object_powers),
     ("item-classes.md", item_classes),
     ("shops.md", shops),
     ("shop-purses.md", shop_purses),
     ("restock.md", restock),
     ("shop-levels.md", shop_levels),
+    ("keeper-growth.md", keeper_growth),
     ("magic-worth.md", magic_worth),
     ("equipment.md", equipment),
     ("pack.md", pack),
@@ -156,6 +163,22 @@ pub(super) fn item_classes(content: &Content) -> String {
     out
 }
 
+/// The objects that do something in a fight by themselves, magic or not.
+pub(super) fn object_powers(content: &Content) -> String {
+    let mut out = String::from("| Object | Worn or wielded on | What it does |\n|---|---|---|\n");
+    for (id, o) in order::objects(content) {
+        if o.powers.is_empty() {
+            continue;
+        }
+        let does: Vec<String> = (o.powers.iter())
+            .map(|p| table_text(&written_power(content, p)))
+            .collect();
+        let (name, slot) = (capital(&o.name), goes_on(content, id));
+        let _ = writeln!(out, "| {name} | {slot} | {} |", does.join("; "));
+    }
+    out
+}
+
 /// Every object but corpses (Food and corpses has those), by class, then name.
 pub(super) fn objects(content: &Content) -> String {
     let mut out = String::from(
@@ -196,6 +219,32 @@ pub(super) fn objects(content: &Content) -> String {
             content.item_class(o.class).name.to_lowercase(),
             yes(o.stackable),
             goes_on(content, id)
+        );
+    }
+    out
+}
+
+/// The shared shopkeeper, armed as the game arms it, at the player's highest level.
+pub(super) fn keeper_growth(content: &Content) -> String {
+    let mut out = String::from(
+        "| Your highest level | Hit points | To hit | Damage | Defence |\n|---:|---:|---:|---:|---:|\n",
+    );
+    let keeper = &content.shops().keeper;
+    for level in [1, 10, 20, 30, 40, 50] {
+        let mut actor = bare(content, keeper.creature);
+        let (carry, worn) = (keeper.carry.clone(), keeper.equipment.clone());
+        let mut edit = actor.edit(content);
+        edit.inventory.replace(carry, worn, content);
+        edit.rare().pace = level;
+        drop(edit);
+        let blow = actor.melee(content);
+        let _ = writeln!(
+            out,
+            "| {level} | {} | {} | {} | {} |",
+            actor.max_hp(),
+            signed(blow.to_hit),
+            damage_text(blow.damage, blow.bonus),
+            actor.defence(content, Burden::Unburdened, None).total(),
         );
     }
     out

@@ -7,7 +7,8 @@
 
 use crate::content::StairsDir;
 use crate::test_support::{
-    QUIET as CONTENT, ask, quiet, run as act, scene, spoken, stage, stand_and_look, texts,
+    QUIET as CONTENT, ask, level_of, place_of, placed_cell, quiet, run as act, scene, spoken,
+    stage, stairs_of, stand_and_look, texts,
 };
 use crate::world::*;
 
@@ -17,6 +18,14 @@ const PORTAL: Pos = Pos::new(68, 18);
 /// The corner of Kerensa's Stones the guardian keeps once bound.
 const POST: Pos = Pos::new(67, 4);
 const BOTTOM: &str = "meynbew:4";
+
+fn portal_cell(w: &World) -> Pos {
+    placed_cell(w, "gimmwic", PORTAL)
+}
+
+fn post(w: &World) -> Pos {
+    placed_cell(w, "gimmwic", POST)
+}
 
 /// What the player has been told, and what is still to be told this turn.
 fn said(world: &World) -> Vec<String> {
@@ -51,7 +60,7 @@ fn given() -> World {
 
 /// The cell of level `level`'s staircase going `dir`.
 fn stairs(world: &World, level: &str, dir: StairsDir) -> Pos {
-    (world.state.levels[level].stairs())
+    (stairs_of(world, level).into_iter())
         .find(|s| s.dir == dir)
         .map(|s| s.pos)
         .expect("stairs")
@@ -75,9 +84,9 @@ fn beside_player(world: &mut World, id: ActorId) {
 #[test]
 fn the_portal_is_plain_floor_until_ysella_is_asked() {
     let portal = |w: &World| {
-        let level = &w.state.levels["gimmwic"];
-        let to = level.stairs_at(PORTAL).and_then(|s| s.to);
-        (CONTENT.terrain(level.terrain[PORTAL]).id.as_str(), to)
+        let (level, at) = (level_of(w, "gimmwic"), portal_cell(w));
+        let to = level.stairs_at(at).and_then(|s| s.to);
+        (CONTENT.terrain(level.terrain[at]).id.as_str(), to)
     };
     assert_eq!(portal(&quiet("gimmwic")), ("floor", None));
     let w = given();
@@ -90,19 +99,21 @@ fn the_portal_is_plain_floor_until_ysella_is_asked() {
 #[test]
 fn the_portal_leads_onto_the_first_floors_stairs_and_back() {
     let mut w = given();
-    stand_and_look(&mut w, PORTAL);
+    let portal = portal_cell(&w);
+    stand_and_look(&mut w, portal);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
     assert_eq!(w.player_pos(), stairs(&w, "meynbew:1", StairsDir::Up));
     act(&mut w, "ascend");
-    assert_eq!(w.state.current_level, "gimmwic");
-    assert_eq!(w.player_pos(), PORTAL);
+    assert_eq!(w.state.here().id, "gimmwic");
+    assert_eq!(w.player_pos(), portal);
 }
 
 /// The quest given, and the player through the portal and on the bottom floor.
 fn at_the_bottom() -> World {
     let mut w = given();
-    stand_and_look(&mut w, PORTAL);
+    let portal = portal_cell(&w);
+    stand_and_look(&mut w, portal);
     act(&mut w, "descend");
     w.travel(BOTTOM, None).expect("the bottom");
     w
@@ -149,8 +160,8 @@ fn beside_the_player_up_a_stair_it_comes_up_with_them() {
 #[test]
 fn beside_the_player_through_the_portal_it_comes_out_with_them() {
     let (w, g) = climbed_with_it(1);
-    assert_eq!(w.state.current_level, "gimmwic");
-    assert_eq!(w.state.actors[&g].level, "gimmwic");
+    assert_eq!(w.state.here().id, "gimmwic");
+    assert_eq!(place_of(&w, &w.state.actors[&g]), "gimmwic");
 }
 
 #[test]
@@ -205,7 +216,7 @@ fn the_binding_is_told() {
 #[test]
 fn bound_its_post_is_kerensas_stones() {
     let (w, g) = climbed_with_it(1);
-    assert_eq!(w.state.actors[&g].mind.post, Some(POST));
+    assert_eq!(w.state.actors[&g].mind.post, Some(post(&w)));
 }
 
 /// It walks to its post and stays there (the passing of time is the subject; the reward's
@@ -214,11 +225,11 @@ fn bound_its_post_is_kerensas_stones() {
 fn bound_it_walks_to_its_post_and_stays() {
     let (mut w, g) = climbed_with_it(1);
     act(&mut w, "levelup:auto wait*150");
-    assert_eq!(w.state.actors[&g].pos, POST);
+    assert_eq!(w.state.actors[&g].pos, post(&w));
     act(&mut w, "wait*50");
     assert_eq!(
-        (w.state.actors[&g].level.as_str(), w.state.actors[&g].pos),
-        ("gimmwic", POST)
+        (place_of(&w, &w.state.actors[&g]), w.state.actors[&g].pos),
+        ("gimmwic", post(&w))
     );
 }
 
@@ -236,7 +247,7 @@ fn left_behind_it_stays_and_nothing_is_bound() {
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
     stand_and_look(&mut w, up);
     act(&mut w, &format!("levelup:auto lure:{QUEST} ascend"));
-    assert_eq!(w.state.current_level, "gimmwic");
+    assert_eq!(w.state.here().id, "gimmwic");
     assert_eq!(stage(&w, QUEST), Some(Stage::Done));
     assert_eq!(guardians(&w).len(), 1, "the same one, never a second");
 }
@@ -253,6 +264,13 @@ fn killed_unbound_it_forms_again_in_the_hollow() {
         heard(&w, "The crystal guardian bursts into shards."),
         "{:?}",
         said(&w)
+    );
+    let shards = said(&w)
+        .into_iter()
+        .find(|l| l.contains("bursts into shards"));
+    assert!(
+        shards.is_some_and(|l| !l.contains("Far below")),
+        "said in the hollow too"
     );
     assert_eq!(stage(&w, QUEST), Some(Stage::Active), "nothing fails");
     w.travel("meynbew:3", None).expect("up");
@@ -282,7 +300,8 @@ fn ring(w: &World) -> &crate::content::RecipeDef {
 /// player, unbound.
 fn lured() -> World {
     let mut w = given();
-    stand_and_look(&mut w, PORTAL);
+    let portal = portal_cell(&w);
+    stand_and_look(&mut w, portal);
     act(&mut w, "descend");
     let up = stairs(&w, "meynbew:1", StairsDir::Up);
     stand_and_look(&mut w, up);
@@ -359,9 +378,13 @@ fn bound_enchantings_check_takes_no_boon() {
 #[test]
 fn bound_but_away_from_the_town_jewelcraft_has_no_boon() {
     let mut w = bound();
-    stand_and_look(&mut w, PORTAL);
+    let portal = portal_cell(&w);
+    stand_and_look(&mut w, portal);
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+    // Nor in the place beside the town, the guardian still in focus.
+    w.travel("skeul_hir:1", None).expect("the long stair");
     assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
 }
 

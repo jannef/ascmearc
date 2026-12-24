@@ -298,6 +298,11 @@ impl Game {
         std::borrow::Cow::Owned(world)
     }
 
+    /// Whether the run under way is an hour's wait.
+    pub fn waits(&self) -> bool {
+        matches!(self.running, Some((Action::Rest, ..)))
+    }
+
     /// The next step of the run under way ([`Game::begin`]); nothing without one.
     pub fn go_on(&mut self) {
         if self.world.run_pending() {

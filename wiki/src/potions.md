@@ -7,7 +7,7 @@ command that eats (see [Food](food.md)). The list titled "Consume what?" shows y
 
 Drinking takes one [turn](time.md#what-takes-time), uses the potion up, and works at once: "You
 drink the potion of healing. You feel your wounds close." You can drink a potion lying on the
-floor without picking it up (in a [shop](shops.md#buying), that means you have bought it). You
+floor without picking it up, unless it is for [sale](shops.md#buying). You
 can drink whether or not you are [hungry](hunger.md#how-hungry-you-are), and even while
 [raging](status-list.md#status-raging).
 
@@ -165,7 +165,6 @@ There are six elixirs, one for each stat, and all are gold:
 | presence | [Presence](stats.md#stat-presence) |
 
 They are found only deep ([item level](affixes.md#base-items) 8 and below), and seldom. An
-[altar](altars-forges-springs.md#praying-at-an-altar)'s great boon may leave one, and an
 alchemist very rarely has one for 2000 [gold](shops.md#money). A [general store](shops.md) or a
 provisioner never does.
 

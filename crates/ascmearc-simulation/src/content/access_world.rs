@@ -44,6 +44,13 @@ impl Content {
             .map(|i| TerrainId(i as u16))
     }
 
+    /// A shop's glass case, if the terrain has one.
+    pub fn case_terrain(&self) -> Option<TerrainId> {
+        (self.terrain.iter())
+            .position(|d| d.case)
+            .map(|i| TerrainId(i as u16))
+    }
+
     /// The open air outside a tower's footprint on a floor above the ground (`air`,
     /// docs/dev/world.md), whose seen cells show the level below; `None` if the content has no
     /// such terrain.
@@ -237,16 +244,6 @@ impl Content {
         (self.branch_level(from))
             .is_some_and(|(def, _)| def.tower.as_ref().is_none_or(|tower| tower.top != to))
             && self.branch_level(to).is_none()
-    }
-
-    /// The levels whose stairs down lead to level `id` from below its own branch: the deepest level
-    /// of each branch whose `below` is `id`, in id order. Level `id` gets a staircase up to each
-    /// (`mapgen/way_up.rs`).
-    pub fn ways_up_from(&self, id: &str) -> Vec<String> {
-        (self.dungeons.iter())
-            .filter(|d| d.below.as_deref() == Some(id))
-            .map(|d| d.level_id(d.depth))
-            .collect()
     }
 
     pub fn dungeon(&self, id: &str) -> Option<&DungeonDef> {

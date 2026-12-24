@@ -30,7 +30,7 @@ use super::look;
 use super::text::{target as T, ui, ui_with};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
-use crate::input::{InputMode, KeyCommand};
+use crate::input::{InputMode, KeyCommand, next_of};
 use crate::looks::FILL_GLYPH;
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
@@ -45,7 +45,7 @@ use ascmearc_simulation::content::{
 };
 use ascmearc_simulation::fov::radius2;
 use ascmearc_simulation::lang::{Arg, Phrase};
-use ascmearc_simulation::perception::{CellView, PerceptionView};
+use ascmearc_simulation::perception::{CellView, PerceptionView, SeenActor};
 use ascmearc_simulation::world::{ActorId, cone_cells};
 use ascmearc_simulation::{Action, Dir, Pos, ReadTarget};
 
@@ -116,16 +116,38 @@ impl LastTarget {
 /// Tab cycles, each with whether the player may strike it (`PerceptionView::may_strike`: a
 /// hostile, or anyone in blind fury).
 fn targets(view: &PerceptionView<'_>) -> Vec<(Pos, bool)> {
+    (in_view(view).into_iter())
+        .map(|a| (a, view.may_strike(a)))
+        .filter(|&(a, strike)| strike || !a.ally)
+        .map(|(a, strike)| (a.pos, strike))
+        .collect()
+}
+
+/// Whether a creature the player may strike is seen at `p`.
+pub fn foe_at(view: &PerceptionView<'_>, p: Pos) -> bool {
+    view.actor_at(p).is_some_and(|a| view.may_strike(a))
+}
+
+/// The creatures the player sees but themselves, nearest first (ties: the lower id).
+pub(super) fn in_view<'a>(view: &'a PerceptionView<'_>) -> Vec<&'a SeenActor> {
     let me = view.viewer();
-    let mut seen: Vec<_> = (view.actors().iter())
-        .filter(|a| a.pos != me && (!a.ally || view.may_strike(a)))
-        .map(|a| (a.pos.dist2(me), a.id, a.pos, view.may_strike(a)))
-        .collect();
-    seen.sort_by_key(|&(d2, id, ..)| (d2, id));
-    seen.into_iter().map(|(_, _, p, s)| (p, s)).collect()
+    let mut seen: Vec<_> = view.actors().iter().filter(|a| a.pos != me).collect();
+    seen.sort_by_key(|a| (a.pos.dist2(me), a.id));
+    seen
 }
 
 impl AimKind {
+    /// What `t` aims: the wand, rod, missile weapon or throw the player has ready, if any.
+    pub fn readied(view: &PerceptionView<'_>) -> Option<Self> {
+        if let Some(item) = view.ready_wand().or(view.ready_rod()) {
+            Some(AimKind::Zap(item))
+        } else if view.ready_to_fire().is_some() {
+            Some(AimKind::Fire)
+        } else {
+            view.ready_to_throw().map(AimKind::Throw)
+        }
+    }
+
     /// The play command a prompt names beside Enter as looser: the key that starts the aim (`t`
     /// for a shot, a throw, a zap, `r` for a scroll, `a` for an ability).
     pub fn confirm(self) -> KeyCommand {
@@ -197,20 +219,8 @@ impl Aim {
         } else {
             targets(view).into_iter().map(|(p, _)| p).collect()
         };
-        if targets.is_empty() {
-            return self;
-        }
-        let n = targets.len();
-        let i = match targets.iter().position(|p| *p == self.at) {
-            Some(i) if forward => (i + 1) % n,
-            Some(i) => (i + n - 1) % n,
-            None if forward => 0,
-            None => n - 1,
-        };
-        Self {
-            at: targets[i],
-            ..self
-        }
+        let at = next_of(&targets, Some(self.at), forward).unwrap_or(self.at);
+        Self { at, ..self }
     }
 
     /// How far what is aimed flies, if the player has it ready.
@@ -546,11 +556,14 @@ fn sight_line(view: &PerceptionView<'_>, at: Pos, range: Option<i32>) -> Line {
 }
 
 /// The cells the way ahead is drawn over in input mode `mode`: the line of fire while aiming,
-/// the way there in look mode and with a place picked in the go menu, none otherwise.
-fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
+/// the way there in look mode, where the mouse points, and with a place picked in the go menu,
+/// none otherwise.
+pub(super) fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
     let to = match mode {
         InputMode::Aim(aim) => return aim.line(view).cells,
         InputMode::Look(to) => to,
+        // A click walks to no foe.
+        InputMode::Point(to) if !foe_at(view, to) => to,
         InputMode::Go(Some(place)) => place.at,
         _ => return Vec::new(),
     };
@@ -560,19 +573,33 @@ fn path_cells(view: &PerceptionView<'_>, mode: InputMode) -> Vec<Pos> {
         .collect()
 }
 
+/// Seconds the mouse rests on a cell before the way there is looked for: a search of all the
+/// land known takes longer than a frame has.
+pub(super) const REST: f32 = 0.1;
+
 /// The way ahead as drawn: its cells ([`path_cells`]) but those where a creature stands, found
 /// again when the run or the input mode changes, and their dots.
 #[derive(Debug, Default)]
 pub(super) struct Path {
     pub cells: Vec<Pos>,
+    /// They are to be found anew.
+    due: bool,
+    /// When the mouse will have rested ([`REST`]): nothing is looked for before, in seconds.
+    pub rests: f32,
     seen: [Seen; 2],
     own: Own,
 }
 
 impl Path {
-    pub fn look(&mut self, game: &Tracked<Game>, mode: &Tracked<InputMode>) {
+    /// Takes in the run and the input mode as they are at `now`, in seconds.
+    pub fn look(&mut self, game: &Tracked<Game>, mode: &Tracked<InputMode>, now: f32) {
         let run = self.seen[0].changed(game.revision());
         if self.seen[1].changed(mode.revision()) || run {
+            self.due = true;
+            self.cells.clear();
+        }
+        if self.due && now >= self.rests {
+            self.due = false;
             let view = game.world.perception();
             self.cells = path_cells(&view, **mode);
             self.cells.retain(|&p| view.actor_at(p).is_none());
@@ -619,6 +646,27 @@ mod tests {
 
     fn line(view: &PerceptionView<'_>, from: Pos, to: Pos, range: Option<i32>) -> Line {
         line_of(view, from, to, range, true)
+    }
+
+    #[test]
+    fn the_way_to_where_the_mouse_points_waits_for_it_to_rest() {
+        let world = World::new(crate::test_support::CONTENT.clone(), "showcase", None);
+        let game = Tracked::new(Game::from_world(world.expect("a run"), "tamsin-1".into()));
+        let view = game.world.perception();
+        let far = (0..view.height())
+            .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
+            .find(|&p| !path_cells(&view, InputMode::Point(p)).is_empty())
+            .expect("a cell to walk to");
+        let mut path = Path::default();
+        let mut found = |mode: &Tracked<InputMode>, rests, now| {
+            path.rests = rests;
+            path.look(&game, mode, now);
+            !path.cells.is_empty()
+        };
+        assert!(found(&Tracked::new(InputMode::Look(far)), 0.0, 0.0));
+        let pointed = Tracked::new(InputMode::Point(far));
+        assert!(!found(&pointed, REST, 0.0) && !found(&pointed, REST, REST / 2.0));
+        assert!(found(&pointed, REST, REST));
     }
 
     fn arena() -> World {

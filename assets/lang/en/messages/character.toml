@@ -96,6 +96,7 @@ no_faith_dev = "You follow no god (dev)."
 # A dev action's.
 no_faith_id = "There is no faith `{id:bare}`."
 no_one_to_stare_at = "You see no one there to stare at."
+no_one_to_stare_at_felt = "You sense no one there to stare at."
 # A dev action's.
 no_profane_gift = "There is no profane gift `{id:bare}`."
 # A dev action's.

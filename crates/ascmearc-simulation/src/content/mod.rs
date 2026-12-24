@@ -161,10 +161,14 @@ mod patron;
 mod piety;
 mod pipe;
 pub mod place_word;
+mod plan;
+#[cfg(test)]
+mod plan_tests;
 mod plural;
 #[cfg(test)]
 mod population_tests;
 mod potion;
+mod power;
 mod prayer;
 mod profane;
 mod purse;
@@ -334,8 +338,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift,
-    is_proper, possessive, the, the_start,
+    DEFAULT_SIGHT, Hide, NORMAL_SPEED, NaturalAttack, OnEat, Performs, SkillGift, is_proper,
+    possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -447,8 +451,11 @@ pub use piety::{
     SacrificeRules, WorshipRules,
 };
 pub use pipe::PipeRules;
+pub use plan::{Placement, Stair};
+pub(crate) use plan::{crossings, lies};
 pub use plural::Plurals;
 pub use potion::{Draught, Drink, Flask, Splash};
+pub use power::{ExtraDice, On, PowerDef, PowerDoes, Trigger, Triggers, Ways};
 pub use prayer::{
     DIVINE_WRATH, Face, FaceWords, Faced, Favour, Prayer, PrayerPlace, PrayerRules, PrayerUse,
     Price, RiteRules, Standing, UseDef, WrathTiers,
@@ -491,7 +498,7 @@ pub use scroll::{Cleansing, Reading, SpellScroll};
 pub use scroll_label::ScrollLabelDef;
 pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
-pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
+pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, Places, Shelf, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef, SkillGroup};
 pub use sky::{
@@ -522,7 +529,7 @@ pub use status::{
     Affliction, CombatBonus, Drain, Healing, MAX_SEVERITY, OnHit, Penalty, Stacking, StatusDef,
     StatusId, Wound,
 };
-pub use steal::StealRules;
+pub use steal::{ShopTheft, StealRules, Theft};
 pub use stipend::StipendRules;
 pub use stock::{Profession, Stock, StockGroup, StockMaterial};
 pub use summon::Summon;
@@ -546,19 +553,19 @@ pub use traits::{TRAIT_TARGET, Trait, TraitDef, TraitId, TraitSet, Traits, spoke
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
 pub use tuning::{BodyRule, BodyRules, SkillBar, Tuning};
 pub use unique::{
-    Barefoot, CastPower, Firewalk, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef, Uniques,
-    WeaponGrowth,
+    Barefoot, Firewalk, Pilfer, Power, RoarPower, Shrive, UNIQUE, UniqueDef, Uniques, WeaponGrowth,
 };
 pub use unique_parley::Parley;
 pub use unseen::Fading;
 pub(crate) use unseen::fading;
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
+pub(crate) use vault_turn::turned_template;
 pub use vision::VisionProfile;
 pub use wand::Wand;
 pub use weapon_ability::{
-    Active, ActiveAim, Categories, ExtraDice, FreeBlowKind, On, STAMINA, Trigger, WeaponAbility,
-    WeaponAbilityId, WeaponDoes,
+    Active, ActiveAim, Categories, FreeBlowKind, STAMINA, WeaponAbility, WeaponAbilityId,
+    WeaponDoes,
 };
 pub use weapon_skill::{
     Benefit, Grip, MOST_PERCENT, MarkRules, Role, STEP, STEPS, Section, SpellAttacks, Style,
@@ -569,8 +576,8 @@ pub use weather::{
 };
 pub use webs::WebRules;
 pub use world_data::{
-    Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, Watercourse, WorldDef, centred, parse_rock,
-    rock_id, world_depth,
+    AIR, Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, Watercourse, WorldDef, centred,
+    parse_rock, rock_id, world_depth,
 };
 
 pub use parsed::Parsed;

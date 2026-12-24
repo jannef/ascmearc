@@ -58,7 +58,7 @@ when the floor gives way under you. A creature that followed you counts for a
 Walls block movement, [sight](sight.md#line-of-sight), [light](light.md#what-light-is), and
 [sound](hearing.md). Most can be dug through, slowly, with a [pick-axe](digging.md#digging), and a
 big [explosion](digging.md#explosions) blows the softer ones apart. A broken wall becomes
-[rubble](#terrain-rubble). The edge of a level never breaks. See [Digging and walls](digging.md).
+[rubble](#terrain-rubble). The edge of a place outside the world never breaks. See [Digging and walls](digging.md).
 
 A [worn statue](#terrain-statue) stands in the way as a wall does, but you can see past it. Step up
 beside one and you are told what it is, and what is cut into it, if anything.

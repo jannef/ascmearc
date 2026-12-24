@@ -118,7 +118,7 @@ fn checks_draw_only_when_something_hidden_is_in_reach() {
         WARRIOR,
     );
     let before = draws(&w);
-    run(&mut w, "rest:18s");
+    w.rest_until(w.time() + Duration::seconds(18), &mut Vec::new());
     assert_eq!(draws(&w), before, "no passive check for the warrior");
     // A search checks it once a turn: two draws (the natural roll).
     let expected = after_checks(&w, 1);
@@ -168,7 +168,7 @@ fn who_notices_in_passing() {
         });
         let before = draws(&w);
         // A turn of rest, in passing: a wait would search.
-        run(&mut w, "rest:6s");
+        w.rest_until(w.time() + Duration::seconds(6), &mut Vec::new());
         let found = w.state.current().secrets.is_empty();
         assert_eq!(found, notices, "{character} in {map}");
         assert_eq!(draws(&w) != before, notices, "{character}: drew a check");
@@ -195,7 +195,7 @@ fn traps_are_detect_traps_to_find_and_the_rest_spot_and_search() {
             w.edit_player().skills.add(id, 1);
         }
         let before = draws(&w);
-        run(&mut w, "rest:6s");
+        w.rest_until(w.time() + Duration::seconds(6), &mut Vec::new());
         assert_eq!(draws(&w) != before, notices, "{character} with {skill:?}");
     }
     // The skill each check reads: Detect traps for a trap, both ways; Search and Spot for the
@@ -274,7 +274,7 @@ fn searching_for_a_while_stops_at_once_when_something_is_found() {
 fn noticing_in_passing_stops_a_rest() {
     let mut w = world(HALL, ELF);
     // Found on the very first turn of the rest (a natural 2 aside).
-    let out = run(&mut w, "rest:1h");
+    let out = run(&mut w, "rest");
     assert!(w.state.current().secrets.is_empty());
     assert!(
         out[0].elapsed < crate::time::Duration::minutes(1),

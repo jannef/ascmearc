@@ -42,8 +42,10 @@ pub struct MapGrid {
     /// shapes (`ui::place_creature_shadows`).
     pub hidden_casters: Vec<ascmearc_simulation::perception::HiddenCaster>,
     /// The things the player knows past the console's edge whose glyph's ink may cast onto it,
-    /// with that glyph, from the last draw.
+    /// with that glyph, from the last draw; those out of sight are in `hidden_casters`.
     pub off_grid: Vec<(Pos, char)>,
+    /// Cells of light round the grid, from the last draw (`lighting::margin`).
+    pub margin: i32,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; all 0 with it off.
     pub air: ([f32; 2], [f32; 3]),
@@ -65,6 +67,15 @@ impl MapGrid {
     /// Framebuffer position of the top-left corner of level position `p` (may be fractional).
     pub fn to_screen(&self, p: Vec2) -> Vec2 {
         self.origin + (p - self.level_origin.as_vec2()) * self.cell
+    }
+
+    /// The level position drawn at `at` (framebuffer pixels), which may lie off the level; none
+    /// outside the viewport. The other way round from [`MapGrid::to_screen`].
+    pub fn pos_at(&self, at: Vec2) -> Option<Pos> {
+        let (clip, cell) = (self.clip, (at - self.origin) / self.cell);
+        let inside = at.cmpge(clip.min).all() && at.cmplt(clip.max).all();
+        let p = self.level_origin + cell.floor().as_ivec2();
+        inside.then_some(Pos::new(p.x, p.y))
     }
 
     /// Console coordinates of level position `p`.

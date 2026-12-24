@@ -35,9 +35,9 @@
 //! drawing nothing), and the ways, the streams', the road's, and the ways' rim cells at their
 //! ports. Then the rim is
 //! sealed (`land.rs`, the rim rule: the outermost row and column come only from fields and
-//! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle (the
-//! arrival when the player did not come from a side), adds a pond and sometimes ruins (outdoor
-//! vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
+//! courses, so a retry never changes an edge). Then it keeps a glade clear around the middle, or a
+//! location's entrance (the arrival when the player did not come from a side), adds a pond and
+//! sometimes ruins (outdoor vaults), grows the land (a road that ends here runs on as a trail), then joins every walkable
 //! pocket to the middle (`reach.rs`); deer may graze, and a wild beast of the land roam (a
 //! forest's boar, a dense forest's lynx, the hills' badger). An attempt that fails validation is
 //! discarded and the last attempt made, on its own stream: it joins every pocket whatever lies
@@ -75,6 +75,7 @@ pub(crate) use fall::Fall;
 pub(crate) use kit::Kit;
 pub(super) use pass::way as pass_way;
 pub use placed::embed;
+pub(super) use placed::paste;
 pub use ports::{Port, PortKind};
 pub use reach::arrival;
 pub(crate) use steading::MARGIN as OUTSKIRTS_MARGIN;
@@ -324,6 +325,10 @@ pub(super) fn make(
     make_in(content, at, id, effort, made, None)
 }
 
+/// What a square of the world is made by besides the map: the run's fall, the cell of the entrance
+/// it holds, and the branch's floor it holds ([`Placed::Floor`]).
+type OnWorld<'a> = (&'a Fall, Option<Pos>, Option<&'a LevelTemplate>);
+
 /// The world's square `local:x,y` made `size` cells (`mapgen::square_terrain`), its streams
 /// read from the run's `fall`: as [`make`] makes its local area, and a location's square too,
 /// with what it holds stamped in it (`placed.rs`).
@@ -332,10 +337,10 @@ pub(super) fn make_square(
     at: (&str, u64),
     id: &str,
     size: (i32, i32),
-    fall: &Fall,
+    world: OnWorld<'_>,
 ) -> Result<super::Terrain, GenError> {
     let effort = &mut super::Effort::default();
-    make_in(content, at, id, effort, (&[], size), Some(fall))
+    make_in(content, at, id, effort, (&[], size), Some(world))
 }
 
 /// The area square `pos` of campaign `campaign`'s map is made as on the world: its local area,
@@ -369,14 +374,14 @@ pub(super) fn world_area<'c>(
     })
 }
 
-/// [`make`], or on the world [`make_square`], with the run's `world` fall.
+/// [`make`], or on the world [`make_square`].
 fn make_in(
     content: &Content,
     (campaign, seed): (&str, u64),
     id: &str,
     effort: &mut super::Effort,
     (requested, size): (&[Port], (i32, i32)),
-    world: Option<&Fall>,
+    world: Option<OnWorld<'_>>,
 ) -> Result<super::Terrain, GenError> {
     effort.size = size;
     let area = match world {
@@ -397,14 +402,14 @@ fn make_in(
         None => kit,
     };
     let streams = match world {
-        Some(fall) => fall.at(area.pos),
+        Some((fall, ..)) => fall.at(area.pos),
         None => Fall::of(content, area.overworld, seed).at(area.pos),
     };
     let on_world = world.map(|_| campaign);
     let routed = ports::route_in(content, &area, &setting, &streams, on_world);
     // What the square holds besides its land, on the world only (`placed.rs`).
     let holds = (on_world).and_then(|c| content.placed_at(c, Chunk::new(area.pos.x, area.pos.y)));
-    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size));
+    let stamp = holds.and_then(|p| Stamp::of(p, area.terrain, size, world?));
     // A town's outskirts: the vaults sited in the square, and the way to the town (`outskirts.rs`).
     let outskirts =
         (on_world).and_then(|c| content.outskirts_at(c, Chunk::new(area.pos.x, area.pos.y)));
@@ -474,22 +479,21 @@ fn make_in(
         };
         if valid.is_ok() {
             super::shallows::grade(&mut template.terrain, content);
-            // What the square holds (`placed.rs`): the level laid whole, or the entrance in the
-            // middle leading on, a hidden one's until revealed.
-            let middle = Pos::new(size.0 / 2, size.1 / 2);
+            // What the square holds (`placed.rs`): the level laid whole, or the entrance leading
+            // on, a hidden one's until revealed.
             match (stamp, holds) {
                 (Some(Stamp::Level { map, at }), _) => {
                     placed::paste(content, &mut template, map, at)
                 }
-                (_, Some(Placed::Entrance(link))) => template.stairs.push(StairsLink {
-                    pos: middle,
-                    dir: StairsDir::Down,
-                    ..link.clone()
-                }),
-                (_, Some(Placed::Hidden(hidden))) => {
-                    template
-                        .hidden
-                        .insert(middle, HiddenLocation::clone(hidden));
+                (Some(Stamp::Entrance(pos, _)), Some(Placed::Entrance(link))) => {
+                    template.stairs.push(StairsLink {
+                        pos,
+                        dir: StairsDir::Down,
+                        ..link.clone()
+                    });
+                }
+                (Some(Stamp::Entrance(at, _)), Some(Placed::Hidden(hidden))) => {
+                    template.hidden.insert(at, HiddenLocation::clone(hidden));
                 }
                 _ => {}
             }
@@ -547,6 +551,9 @@ fn build<'c>(
 ) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
     let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
     let of = (setting, features.kind);
+    if let Some(Stamp::Entrance(at, _)) = stamp {
+        land.center = at;
+    }
     let laid = (farm_plan, stamp, outskirts);
     let (divide, farm, junction) = lay_courses(&mut land, of, (ports, streams), courses, laid);
     glade(&mut land, rng, features.kind, features.glade);
@@ -581,7 +588,7 @@ fn build<'c>(
         Some(start) => start,
         // The last attempt: nothing open off the rim, so the middle is cleared for the start.
         None if last => {
-            let middle = land.center();
+            let middle = land.center;
             land.set(middle, land.ground);
             middle
         }
@@ -623,15 +630,19 @@ fn lay_courses(
         _ => None,
     };
     let keep_out = level.map(|(map, at)| (at, (map.terrain.width(), map.terrain.height())));
-    water::streams(land, courses, ports, streams, (keep_out, setting.river));
+    let way_in = match stamp {
+        Some(Stamp::Entrance(at, _)) => Some((Pos::new(at.x - 2, at.y - 2), (5, 5))),
+        _ => None,
+    };
+    let round = (keep_out, way_in, setting.river);
+    water::streams(land, courses, ports, streams, round);
     let farm = farm_plan.map(|plan| steading::lay(land, setting, ports, plan));
     let junction = match (&farm, stamp) {
         (Some(farm), _) => Some(farm.yard),
         (None, Some(Stamp::Level { map, at })) => placed::roads(land, (map, at), setting, ports),
-        // A location's roads end at its entrance, in the middle.
-        (None, Some(Stamp::Entrance(_))) => {
-            let middle = land.center();
-            road::lay_to(land, &setting.roads, ports, Some(middle)).or(Some(middle))
+        // A location's roads end at its entrance.
+        (None, Some(Stamp::Entrance(at, _))) => {
+            road::lay_to(land, &setting.roads, ports, Some(at)).or(Some(at))
         }
         (None, None) => road::lay(land, &setting.roads, ports),
     };
@@ -639,12 +650,12 @@ fn lay_courses(
         LandKind::Fields(f) => Some(farm::Blocks::new(setting.world.seed, f.block)),
         _ => None,
     };
-    let middle = land.center();
+    let middle = land.center;
     lanes::lay(land, ports, blocks, junction.unwrap_or(middle));
     road::open_corners(land, &setting.crossings);
     ports::lay(land, ports);
-    if let Some(Stamp::Entrance(terrain)) = stamp {
-        placed::entrance(land, terrain);
+    if let Some(Stamp::Entrance(at, terrain)) = stamp {
+        placed::entrance(land, at, terrain);
     }
     if let Some((toward, vaults)) = outskirts {
         outskirts::lay(land, setting, ports, (vaults, *toward));
@@ -657,7 +668,7 @@ fn lay_courses(
 fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
     let rx = rng.range(size.0, size.1);
     let grassy = matches!(kind, LandKind::Woods(_) | LandKind::Fen(_));
-    for p in land.blob(rng, land.center(), rx, rx / 2, 350) {
+    for p in land.blob(rng, land.center, rx, rx / 2, 350) {
         land.keep_clear(p);
         if grassy && land.may_cover(p) && land.get(p) == Some(land.ground) {
             land.set(p, land.kit.grass);
@@ -685,7 +696,7 @@ fn ruins(land: &mut Land, rng: &mut Rng, landscape: Landscape) {
     let mut vaults = ruins_of(content.view(land.campaign), landscape);
     rng.shuffle(&mut vaults);
     let (w, h) = (land.width(), land.height());
-    let c = land.center();
+    let c = land.center;
     for vault in vaults {
         let vault = super::vault::turned(vault, rng);
         let (vw, vh) = (vault.width(), vault.height());

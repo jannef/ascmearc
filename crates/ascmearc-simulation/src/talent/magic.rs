@@ -48,8 +48,15 @@ pub enum MagicEffect {
     /// A potion it drinks is not used up, by this chance in percent (one gameplay draw a drink;
     /// Thrifty drinker).
     PotionKept { chance: u8 },
+    /// A potion it drinks does nothing (Never hungry).
+    PotionsInert,
+    /// Each spell it casts goes off twice, the second time at a target of its own choosing, the
+    /// caster among them (Echo; `world/magic/echo.rs`).
+    Echoes,
     /// Its own bursts never catch it (Scroll savant).
     SparesSelf,
+    /// No magic works for it or on it (Hole in the world; `world/magic/hole.rs`).
+    Hole,
     /// The class active Cackle: a voice `noise` loud; every hex of the player's on a creature
     /// they see grows `degrees` and starts its degree afresh, to its status's `max`
     /// (`world/classes/witch.rs`).
@@ -121,8 +128,14 @@ pub struct MagicMods {
     pub scroll_kept: u8,
     /// The chance in percent a potion it drinks is not used up (the most counts).
     pub potion_kept: u8,
+    /// A potion it drinks does nothing.
+    pub potions_inert: bool,
+    /// Its spells go off twice.
+    pub echoes: bool,
     /// Its own bursts never catch it.
     pub spares_self: bool,
+    /// No magic works for it or on it.
+    pub hole: bool,
     /// Points on the check of its studies, and percent more time they take (negative: less;
     /// Quick study).
     pub study_bonus: i32,
@@ -163,7 +176,10 @@ impl MagicMods {
             }
             MagicEffect::ScrollKept { chance } => self.scroll_kept = self.scroll_kept.max(chance),
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),
+            MagicEffect::PotionsInert => self.potions_inert = true,
+            MagicEffect::Echoes => self.echoes = true,
             MagicEffect::SparesSelf => self.spares_self = true,
+            MagicEffect::Hole => self.hole = true,
             MagicEffect::Spell { spell } => {
                 if !self.spells.contains(&spell.id()) {
                     self.spells.push(spell.id());

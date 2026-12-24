@@ -16,7 +16,7 @@ use std::collections::BTreeMap;
 pub(in crate::world) enum Long {
     #[default]
     None,
-    /// A rest or a smoke (`World::rest`, `World::smoke`): the player heals faster.
+    /// A wait of an hour or a smoke (`World::rest_on`): the player heals faster.
     Rest,
     /// A search, which is waiting: sounds heard then train Listen.
     Search,
@@ -47,6 +47,8 @@ pub(in crate::world) struct ActionState {
     pub sleeper_struck: Option<ActorId>,
     /// Lines muttered during the turn: said when perception runs, if the player heard them.
     pub mutters: Vec<Mutter>,
+    /// The mutters the rest under way has logged (`talk.rs`).
+    pub mutters_logged: u32,
     pub long: Long,
     /// The creatures whose last turn in a rest was paid for ahead, many times over
     /// (`World::pays_ahead`), and what one action of it costs.
@@ -67,7 +69,7 @@ pub(in crate::world) struct ActionState {
     /// The price of the turns the player sleeps on through this turn (`den.rs` `World::doze`):
     /// 0 when they do not; a blow before they are ready gives back what is left.
     pub dozing: i64,
-    /// The run under way between its steps (`world/turn/stepwise.rs`).
+    /// The run or the wait under way between its steps (`world/turn/stepwise.rs`).
     pub pending: Option<Box<Pending>>,
     /// The player's weapon active: what its attack does beyond a plain one, read where that is
     /// resolved (`weapon_active.rs`).
@@ -101,6 +103,8 @@ pub(in crate::world) struct BlowState {
     /// Who rigged the trap going off, if the player did (`trap.rs`, `rig.rs`): its blows are
     /// theirs.
     pub rigger: Option<ActorId>,
+    /// How many powers deep the world is, one set off by another (`powers.rs`).
+    pub chain: u8,
 }
 
 impl BlowState {
@@ -113,12 +117,14 @@ impl BlowState {
             thrusting,
             sequence,
             rigger,
+            chain,
         } = self;
         !caught
             && glassing.is_none()
             && thrusting.is_none()
             && sequence.is_none()
             && rigger.is_none()
+            && *chain == 0
     }
 }
 
@@ -131,6 +137,8 @@ pub(in crate::world) struct Counts {
     /// Times an actor froze (`World::freeze_chunk`, `World::stepped_in`): a turn asks whether a
     /// scheduled creature froze only once this has moved since the turn began (`schedule.rs`).
     pub freezes: u64,
+    /// [`Counts::freezes`] when pursuers left behind were last looked for (`pursuer.rs`).
+    pub left_behind: Option<u64>,
     /// Changes the player could perceive: a trap going off, a sound they hear, their own move, a
     /// flash, a disease's news, a turn's event a long action may stop for (`World::stamp_kept`);
     /// a creature made counts by its id (`World::stamp`).

@@ -27,7 +27,8 @@ pub struct ScenarioDef {
     pub start_level: String,
     /// With `start_level = "world:0"`, the place on the walk the run starts at
     /// (docs/design/continuous-world.md §9.6): a named place of the campaign's map that its
-    /// square lays on the walk (the pass's west end, Beorggeat; `mapgen/fill.rs`). Without it,
+    /// square lays on the walk (the pass's west end, Beorggeat; `mapgen/fill.rs`), or the id of a
+    /// hand-made level placed on it, begun at its start. Without it,
     /// the walk starts in the square of the map's player start.
     #[serde(default)]
     pub start_place: Option<String>,

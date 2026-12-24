@@ -343,10 +343,10 @@ impl World {
         }
     }
 
-    /// Where actor `id` stands, if a zone lies anywhere on the current level (`None`: nothing
-    /// for it here, at the cost of a look at an empty list).
+    /// Where actor `id` stands, if a zone lies anywhere on the current level and may touch it
+    /// (`None`: nothing for it here, at the cost of a look at an empty list).
     fn zoned(&self, id: ActorId) -> Option<Pos> {
-        if self.state.current().zones.is_empty() {
+        if self.state.current().zones.is_empty() || self.untouched(id) {
             return None;
         }
         self.state.actors.get(&id).map(|a| a.pos)

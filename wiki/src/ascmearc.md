@@ -120,11 +120,12 @@ to the ground far below and is lost. Every floor's danger, traps, and folk are l
   ([hearth-warmed room](special-rooms.md#room-hearth)). Two doors lead out onto a balcony open to
   the sky, with a low wall round it. Rain falls on it, and it is as cold as the day.
 
-From the floors above, the windows look out over the wood far below. You see the clearing and
-whatever stands in it as it stood when you climbed: the land below does not move while you are
-up there. You see it by day, dimly by moonlight, and not at all on a dark night. What you see
-from up there is marked on your map of the clearing. A creature seen far below cannot be
-attacked or targeted: look at it, and you are told only what it is.
+From the floors above, the windows look out over the wood far below. You see the clearing, the
+land round it as far as your eyes reach, and whatever stands there as it stood when you climbed:
+the land below does not move while you are up there. You see it by day, dimly by moonlight, and
+not at all on a dark night. Of a house you see the walls, not what its roof covers. What you see
+from up there is remembered when you come down. A creature seen far below cannot be attacked or
+targeted: look at it, and you are told only what it is.
 
 You leave the clearing by walking out into the land around, or by going up with `<` anywhere but
 on the stair when nothing hostile is near.
@@ -243,13 +244,13 @@ Their talk turns to their work, and their speech is their own: "my 'ansum", "dre
 Its stairs up lead back to Dēopgang's eleventh floor.
 
 There is a quicker way home. The **[Skeul Hir](dungeon-guide.md#skeul-hir)**, the gnomes' old
-long stair, climbs from a corner of the arrival cave all the way up to the second floor of
-[Lytelscræf](dungeons.md#the-dungeons), by the pass. It is one long floor of its own, a single
-winding way with the stair-cutters' old waystation and their hidden cache on it. Both ends look
-like plain floor until Headman Peran gives you the moot's answer to carry up
-([quests](quests.md#who-gives-quests)). Then he has it opened, and it stays open both ways for
-good: stairs up in Gimmwīc, stairs down on Lytelscræf's second floor, both into the stair.
-Nothing else ever uses it while it is shut, and searching will not find it.
+long stair, leads from the west wall of the arrival cave to a crystal portal, and the portal to the
+second floor of [Lytelscræf](dungeons.md#the-dungeons), by the pass. It is one long floor of its own,
+a single winding way with the stair-cutters' old waystation and their hidden cache on it. Its way in
+looks like plain wall, and both ends of the portal like plain floor, until Headman Peran gives you
+the moot's answer to carry up ([quests](quests.md#who-gives-quests)). Then he has them opened, and
+they stay open both ways for good. Searching will not find them while they are shut. You can
+[dig](digging.md#digging) through to the Skeul Hir early, but not open its portal.
 
 ### The steadings
 
@@ -293,9 +294,9 @@ where one lies, its cell is just the swamp or the hills it looks like (see
 Bānfeld on the downs, and Brocenburg in the holly wood. You are shown only one of them.
 
 Under the volcano, **[Ūtgang](dungeon-guide.md#ūtgang)**, a way up from the bottom of Fyrdelf, is
-hidden too, and no one tells of it: you find its mouth by climbing out of it. Somewhere in the
-holly wood near Holtwīc, a fairy mound hides **[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of
-the dark court of the fey.
+hidden too, and no one tells of it: you find its mouth, one square east of Fyrdelf's, by climbing
+out of it. Somewhere in the holly wood near Holtwīc, a fairy mound hides
+**[Ælfhām](dungeon-guide.md#ælfhām)**, the hall of the dark court of the fey.
 
 In the south-east corner, on an island in the grey lake of Grægsæ, stands
 **[Heretogaburg](#leaving-the-march)**, the castle of the dukes of Ascmearc. A causeway of road

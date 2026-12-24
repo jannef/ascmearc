@@ -28,6 +28,8 @@
 # most one terrain, with a `sturdiness` a kick breaks it against, as a door's, and no
 # `pieces`, `opens_to`, or `chest`; the data's is not walkable but transparent, and breaks with
 # `hardness`),
+# case (true: a shop's glass case: not walkable, with a `hardness`, though any kick breaks it;
+# world/people/goods.rs),
 # grave (true: a grave whose inscription look mode reads), burial (a place for
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/world.md), stairs ("up"/"down"),
@@ -41,9 +43,9 @@
 # over the land by the ground's fine noise, so a stand of trees casts no two alike; 0 to 100,
 # default 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky but for the light that comes in
-# from outside, sky.toml's [indoors]; default false; a feature or a door is under its ground's roof too),
+# from outside, sky.toml's [indoors]; default false; a feature, a door, or a fire is under its ground's roof too),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;
-# default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some; a feature holds its ground's instead),
+# default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some; a feature holds its ground's instead, one that lies flat its own percent of it),
 # snow_hides (presentation-only: the snow, in cm, that buries its glyph to a faint trace; the
 # ground's, grass first, furrows and low plants deeper, roads last; default none: it stands out
 # of the snow with a little on top, as fences, hedges, and trees do; features, doors, and stairs

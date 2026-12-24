@@ -38,9 +38,10 @@ impl Content {
         Ok(())
     }
 
-    /// Cross-file checks: at most one overworld, stair and hidden location targets, and each scenario's start level,
-    /// vision profile, and character's race and class exist. Levels of dungeon branches (`depths:3`) and local areas
-    /// of the overworld (`local:12,30`) count as existing.
+    /// Cross-file checks: at most one overworld, stair and hidden location targets, and each
+    /// scenario's start level, vision profile, and character's race and class exist. Levels of
+    /// dungeon branches (`depths:3`) and local areas of the overworld (`local:12,30`) count as
+    /// existing.
     pub(super) fn validate(&self) -> Result<(), ContentError> {
         self.check_altars()?;
         // At most one overworld a campaign (and one outside every campaign).
@@ -127,14 +128,14 @@ impl Content {
             }
         }
         // A bottom: `bottom` names a hand-made level of the same
-        // campaign whose `<` leads back to the deepest level (or a hidden one will, once revealed:
-        // the Skeul Hir's in Gimmwīc).
+        // campaign whose `<` leads back to the deepest level (or a hidden way will, once revealed,
+        // by stairs or a passage: the Skeul Hir's in Gimmwīc).
         for def in self.dungeons.iter() {
             let Some(bottom) = &def.bottom else { continue };
             let deepest = def.level_id(def.depth);
             let back = |l: &LevelTemplate| {
                 let to = Some(deepest.as_str());
-                let up = |t| self.terrain(t).stairs == Some(StairsDir::Up);
+                let up = |t| self.terrain(t).stairs != Some(StairsDir::Down);
                 (l.stairs.iter()).any(|s| s.dir == StairsDir::Up && s.to.as_deref() == to)
                     || (l.hidden.values()).any(|h| up(h.terrain) && h.to.as_deref() == to)
             };
@@ -148,26 +149,26 @@ impl Content {
                 return Err(self.dungeons.err(&def.id, m));
             }
         }
-        // A way above: `above` names a level of another, bounded branch of its campaign that keeps
-        // a hidden way down into the branch's first level (`[[dungeon.levels]]`'s `hidden`).
+        // A portal above: `above` names a level of another, bounded branch of its campaign that
+        // keeps the portal's hidden end, into the branch's first level (`[[dungeon.levels]]`'s
+        // `hidden`).
         for def in self.dungeons.iter() {
             let Some(above) = &def.above else { continue };
             let first = def.level_id(1);
-            let down = |h: &super::HiddenLocation| {
-                h.to.as_deref() == Some(first.as_str())
-                    && self.terrain(h.terrain).stairs == Some(StairsDir::Down)
+            let portal = |h: &super::HiddenLocation| {
+                h.to.as_deref() == Some(first.as_str()) && self.terrain(h.terrain).portal
             };
             let fits = self.branch_level(above).is_some_and(|(other, depth)| {
                 other.id != def.id
                     && other.endless.is_none()
                     && other.portal.is_none()
                     && other.campaign == def.campaign
-                    && other.hidden_location(depth).is_some_and(down)
+                    && other.hidden_location(depth).is_some_and(portal)
             });
             if !fits {
                 let m = format!(
                     "`above = \"{above}\"` is no level of another bounded \
-                     branch of its campaign keeping a hidden way down to `{first}`"
+                     branch of its campaign keeping a hidden portal to `{first}`"
                 );
                 return Err(self.dungeons.err(&def.id, m));
             }
@@ -209,17 +210,6 @@ impl Content {
                     format!("unknown start level `{}`", scenario.start_level),
                 ));
             }
-            // A start on the walk at a place: one its square lays there (§9.6).
-            if let Some(place) = &scenario.start_place
-                && (!surface || self.walk_place(campaign, place).is_none())
-            {
-                return Err(ContentError::new(
-                    file,
-                    format!(
-                        "`start_place = \"{place}\"`: no place of the walk (`world:0`) is named so"
-                    ),
-                ));
-            }
             if let Some(level) = self.levels.named(&scenario.start_level)
                 && level.player_start.is_none()
             {
@@ -232,6 +222,23 @@ impl Content {
                 character
                     .check(self)
                     .map_err(|m| ContentError::new(file, format!("character: {m}")))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A scenario's `start_place` is one a square of the walk lays (§9.6): after the worlds.
+    pub(super) fn check_start_places(&self) -> Result<(), ContentError> {
+        for (id, scenario) in self.scenarios.ids() {
+            let campaign = scenario.campaign.as_deref().unwrap_or_default();
+            let walk = scenario.start_level == super::SURFACE;
+            if let Some(place) = &scenario.start_place
+                && (!walk || self.walk_place(campaign, place).is_none())
+            {
+                let m = format!(
+                    "`start_place = \"{place}\"`: no place of the walk (`world:0`) is named so"
+                );
+                return Err(ContentError::new(self.scenarios.file(id), m));
             }
         }
         Ok(())
@@ -274,12 +281,11 @@ impl Content {
         }
     }
 
-    /// A generated level's hidden location (`[[dungeon.levels]]`'s `hidden`) is the far end of a
-    /// hidden way: a hand-made level of its campaign hides one of the same id (`placed`, by
-    /// campaign and id), the two lead to each other's levels or both to the one floor of a
-    /// branch between them (its `above` the generated end's level, its `bottom` the hand-made
-    /// one's: the Skeul Hir), and no other generated level hides that id. One reveal opens both
-    /// ends (`world/levels/reveal.rs`).
+    /// A generated level's hidden location (`[[dungeon.levels]]`'s `hidden`) is its end of a portal
+    /// to the one floor of a branch it is `above`: a hand-made level of its campaign, that
+    /// branch's `bottom`, hides a way of the same id there (`placed`, by campaign and id: the
+    /// Skeul Hir's in Gimmwīc), and no other generated level hides that id. One reveal opens all
+    /// (`world/levels/reveal.rs`).
     fn check_generated_hidden(
         &self,
         placed: &BTreeMap<(&str, &str), &str>,
@@ -295,28 +301,19 @@ impl Content {
                     return Err(err(format!("is kept on level `{first}` already")));
                 }
                 let twin = placed.get(&(campaign, hidden.id.as_str())).copied();
-                let back = twin.and_then(|l| self.levels.named(l)).and_then(|l| {
-                    (l.hidden.values())
-                        .find(|h| h.id == hidden.id && h.to.as_deref() == Some(level.as_str()))
+                let way = twin.and_then(|l| self.levels.named(l)).and_then(|l| {
+                    (l.hidden.values()).find(|h| h.id == hidden.id && h.to == hidden.to)
                 });
-                let between = hidden.to.as_deref().and_then(|to| {
-                    let (branch, _) = self.branch_level(to)?;
-                    let both = twin.and_then(|l| self.levels.named(l)).and_then(|l| {
-                        (l.hidden.values())
-                            .find(|h| h.id == hidden.id && h.to.as_deref() == Some(to))
-                    });
-                    (branch.depth == 1
+                let to = hidden.to.as_deref().and_then(|to| self.branch_level(to));
+                let joins = to.is_some_and(|(branch, _)| {
+                    branch.depth == 1
                         && branch.above.as_deref() == Some(level.as_str())
-                        && branch.bottom.as_deref() == twin)
-                        .then_some(both)
-                        .flatten()
+                        && branch.bottom.as_deref() == twin
                 });
-                let each_other = back.is_some() && twin == hidden.to.as_deref();
-                if !each_other && between.is_none() {
+                if way.is_none() || !joins {
                     return Err(err(format!(
-                        "is no far end: a hand-made level of its campaign hides the same id, \
-                         leading to `{level}` (or both to the one floor of a branch between \
-                         them), and it leads there"
+                        "is no end of a portal: it leads to the one floor of a branch whose \
+                         `above` is `{level}` and whose `bottom` hides the same id, leading there"
                     )));
                 }
             }

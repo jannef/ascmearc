@@ -41,7 +41,8 @@ fn under(w: &World, p: Pos) -> Option<crate::content::TerrainId> {
 fn generated(w: &World, c: Chunk) -> crate::grid::Grid<crate::content::TerrainId> {
     let id = crate::content::local_area_id(Pos::new(c.x, c.y));
     let at = (w.state.campaign.as_str(), w.state.seed);
-    let made = crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), fall(w));
+    let made =
+        crate::mapgen::square_terrain(&w.content, at, &id, (CHUNK, CHUNK), (fall(w), None, None));
     made.expect("a land square").template().terrain.clone()
 }
 
@@ -168,5 +169,5 @@ fn no_still_strip_runs_along_a_chunk_line_inside_one_lake() {
 
 /// The run's fall, what its squares are made with.
 fn fall(w: &World) -> &crate::mapgen::Fall {
-    w.fall.as_deref().expect("the run's fall")
+    &w.lay.as_deref().expect("the run's lay").fall
 }

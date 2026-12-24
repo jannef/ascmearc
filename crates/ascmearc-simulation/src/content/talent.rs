@@ -1007,6 +1007,8 @@ pub struct TalentDef {
     /// What it adds only while the holder suffers a status (`while = "raging"`:
     /// Wild guard's Protection), apart from the plain effects: only the one sum reads them.
     pub effects_while: Vec<(StatusId, TalentEffect)>,
+    /// Its powers in its holder's fights (`content/power.rs`).
+    pub powers: Vec<super::PowerDef>,
     /// The places in `effects` of those that need a body with equipment slots (a gift's `needs =
     /// "slots"`, the default for the slot effects): dormant in a body without (a beast's,
     /// `world/health/form.rs`), never let go of.
@@ -1213,6 +1215,8 @@ struct TalentSpec {
     needs: NeedsSpec,
     #[serde(default)]
     effects: Vec<EffectSpec>,
+    #[serde(default)]
+    powers: Vec<super::power::PowerSpec>,
     #[serde(default)]
     systems: Vec<Ref<SystemDef>>,
     #[serde(default)]
@@ -1527,6 +1531,12 @@ pub(super) fn parse<'a>(
         let needs = resolve_needs(spec.needs, content).map_err(err)?;
         let (effects, effects_while) =
             split_effects(spec.effects, content, spec.choice).map_err(err)?;
+        let powers = super::power::PowerSpec::all(spec.powers, &spec.id).map_err(err)?;
+        if !powers.is_empty() && spec.choice.is_some() {
+            return Err(err(
+                "`powers` heed no `choice`: each taking would add them again".into(),
+            ));
+        }
         book.list.fill([TalentDef {
             id: spec.id,
             name: spec.name,
@@ -1540,6 +1550,7 @@ pub(super) fn parse<'a>(
                 .collect(),
             effects,
             effects_while,
+            powers,
             systems,
             granted: spec.granted,
             flaw: spec.flaw,

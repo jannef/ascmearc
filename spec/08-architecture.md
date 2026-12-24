@@ -27,11 +27,17 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Rest
 
-- Rest (an hour, until dawn, until dusk) passes turns through the normal pipeline and ends exactly at its goal.
+- The player rests by waiting an hour (the owner: no other length, and no rest until dawn or dusk). It passes turns through the normal pipeline and ends exactly an hour on. It is shown every five minutes, and any key stops it there.
 - A rest stops for: a hostile coming close in view (the owner: 5 steps; neutrals and allies never stop it), an attack, a missile or spell nearby, a message that is news, or death.
 - Resting heals twice as fast.
 - Skipping perception or coarsening far creatures' turns during a rest is an optimization. It never changes when the rest stops or what happens.
 - The developer time skip passes no turn, but it is recorded.
+
+## Exploring
+
+- One key walks the player to the nearest ground with something unseen beside it, and on to the next, by what they see and remember alone (the owner, as DCSS's `o`). On the surface it keeps to the square they stand in.
+- It only walks and opens unlocked doors: no fighting, no picking up, no step into a known hazard.
+- It stops for all a rest stops for, and for a hostile creature coming into view at any distance, a thing seen for the first time, hit points under a share, and a locked door or a hazard on the only way. With nothing left it says so at the stairs, and where only the dark hides the rest it says that instead, and goes round such ground no second time by the same light.
 
 ## Dice and events
 

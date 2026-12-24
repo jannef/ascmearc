@@ -3,7 +3,7 @@
 //! road cells east, the hidden entrances (nothing of them reaches perception before a reveal), the
 //! rivers crossed only at the bridge and the ford, the castle, and the endings and epilogues.
 
-use crate::content::LevelTemplate;
+use crate::content::{LevelTemplate, SURFACE};
 use crate::dump::{self, Layer};
 use crate::test_support::{
     QUIET as CONTENT, leads_to, quiet, refused, replays_and_saves, run as act, stand_and_look,
@@ -234,7 +234,7 @@ fn revealed_descending_on_it_enters_its_branchs_first_floor() {
     act(&mut w, "reveal:fennmynster");
     stand_and_look(&mut w, FENNMYNSTER);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "fennmynster:1");
+    assert_eq!(w.state.here().id, "fennmynster:1");
 }
 
 #[test]
@@ -257,7 +257,11 @@ fn the_dukes_castle_is_open_from_the_start_into_its_first_floor() {
     let mut w = quiet("ascmearc");
     stand_and_look(&mut w, CASTLE);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "heretogaburg:1");
+    assert_eq!(w.state.current_level, SURFACE);
+    assert_eq!(w.state.here().id, "heretogaburg:1");
+    // Outside its walls, though no step on the map says from which side.
+    let level = w.state.current();
+    assert!(!level.roofed_at(&w.content, w.player_pos()));
 }
 
 #[test]
@@ -376,6 +380,23 @@ fn departing_ends_the_run_with_the_best_row_met() {
     let mut w = quiet("ascmearc");
     act(&mut w, "wish:unique:ducal_ring depart");
     assert_eq!(w.ending().map(|e| e.id.as_str()), Some("the_ring_in_exile"));
+}
+
+/// No bargain of the old altars bars the way to the victory.
+#[test]
+fn the_run_is_won_under_every_bargain() {
+    let book = CONTENT.talents();
+    let bargains = (book.iter()).filter(|(_, t)| book.tree(t.tree).id == "bargain");
+    let mut won = 0;
+    for (_, bargain) in bargains {
+        let mut w = quiet("ascmearc");
+        act(&mut w, &format!("gift:{}", bargain.id));
+        act(&mut w, "wish:unique:ducal_ring depart");
+        let ending = w.ending().map(|e| e.id.as_str());
+        assert_eq!(ending, Some("the_ring_in_exile"), "{}", bargain.id);
+        won += 1;
+    }
+    assert!(won > 0);
 }
 
 #[test]

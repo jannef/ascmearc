@@ -1,0 +1,11 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Katselu: Tab tai suuntanäppäin liikuttaa, Enter kävelee, Esc tai l lopettaa.
+
+     ┌───────────────────────────────┐
+     │ Tässä oli muistaaksesi tikari │
+   ) │ (osuma +0, 1d4, kantama 5)    │
+     │ kivilattialla.                │
+     └───────────────────────────────┘

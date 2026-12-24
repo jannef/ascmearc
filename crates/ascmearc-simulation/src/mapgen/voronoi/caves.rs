@@ -13,7 +13,7 @@
 //! 5. Each region is worn into its style, one of those the floor names ([`Rock::wear`]).
 
 use super::{Rect, Stands, given_stairs, hand_made, place_stairs};
-use crate::content::{CavesParams, StairsDir};
+use crate::content::CavesParams;
 use crate::geom::{Dir, Pos};
 use crate::mapgen::stairs::Given;
 use crate::mapgen::{Canvas, Needs, caves, vault};
@@ -21,7 +21,6 @@ use crate::rng::Rng;
 use ascmearc_floors::noise;
 use ascmearc_floors::regions::{self, NOBODY};
 use ascmearc_floors::rock::{LEAST, Rock};
-use ascmearc_floors::search::walks;
 
 pub(in crate::mapgen) fn build(
     canvas: &mut Canvas,
@@ -46,17 +45,12 @@ pub(in crate::mapgen) fn build(
 }
 
 /// The floor that always stands, whatever a branch's own generator needs: one hall over the whole
-/// floor, the vaults it names free in it with floor all round them, so nothing is ever cut off. Its
-/// stairs are the ones it is given, else one anywhere and the `>` where the walk is longest.
-pub(in crate::mapgen) fn open(
-    canvas: &mut Canvas,
-    rng: &mut Rng,
-    (needs, given): (Needs, Option<&Given>),
-) -> Option<()> {
+/// floor, the vaults it names free in it with floor all round them, so nothing is ever cut off.
+pub(in crate::mapgen) fn open(canvas: &mut Canvas, (needs, given): (Needs, &Given)) -> Option<()> {
     let size = (canvas.width(), canvas.height());
     let vaults = vault::named(canvas, needs.vaults);
     let sizes: Vec<_> = vaults.iter().map(|v| (v.width(), v.height())).collect();
-    let stairs = given.map_or(Vec::new(), |g| [g.up.as_slice(), &g.down].concat());
+    let stairs = [given.up.as_slice(), &given.down].concat();
     let stands = Stands::new(size, &sizes);
     let boxes = stands.beside(&stairs)?;
     for q in canvas.cells() {
@@ -67,21 +61,7 @@ pub(in crate::mapgen) fn open(
     for (v, b) in vaults.iter().zip(boxes) {
         vault::stamp(canvas, v, Pos::new(b.x, b.y));
     }
-    if let Some(given) = given {
-        place_stairs(canvas, needs, given);
-        return Some(());
-    }
-    let roomy = |canvas: &Canvas| -> Vec<Pos> {
-        let cells = canvas.cells();
-        cells.filter(|q| canvas.is_open_area(*q)).collect()
-    };
-    let up = *rng.pick(&roomy(canvas))?;
-    canvas.place_stairs(up, StairsDir::Up);
-    if needs.down {
-        let walk = walks(size.0, size.1, [up], |q| canvas.is_passable(q));
-        let far = roomy(canvas).into_iter().max_by_key(|q| walk[*q])?;
-        canvas.place_stairs(far, StairsDir::Down);
-    }
+    place_stairs(canvas, needs, given);
     Some(())
 }
 
@@ -96,7 +76,7 @@ fn lay_out<'a>(
 ) -> Option<(Rock<'a>, Vec<(Pos, Dir)>)> {
     if p.one_way {
         // One with two would open a second route.
-        canvas.vaults.retain(|v| v.entrances.len() == 1);
+        canvas.vaults.retain(|v| v.doors == 1);
     }
     let size = (canvas.width(), canvas.height());
     let stairs = given_stairs(size, needs, given)?;

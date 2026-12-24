@@ -30,7 +30,7 @@ what its [Spot](skills.md#skill-spot) gives, and notices you if the total reache
 - **a busy watcher**: one that has seen another foe it noticed in the last few turns is easier to
   creep past;
 - **stillness**: if your last action was a wait (`s`, and every turn of searching `S` or
-  [resting](resting.md) `b`), you are harder to notice; the thief's
+  [resting](resting.md)), you are harder to notice; the thief's
   [Lurk](class-thief.md#talent-lurk) adds more.
 
 {{#include generated/noticing.md}}
@@ -105,12 +105,11 @@ Only the difference between the two sides matters, your **edge**:
   come away empty-handed ("You find nothing to take from the gardener."), and they notice nothing
   all the same.
 - **Caught**: they turn on you and come after you, for good ("The kobold catches you stealing and
-  turns on you!"). A shopkeeper who catches you is as outraged as a robbed one. The [shop](shops.md) trades no
-  more, and whatever you had not paid for counts as stolen (see [Shops](shops.md)).
+  turns on you!").
 
-Stealing from a shopkeeper takes from their purse, never from the [shop](shops.md) floor. What lies in a [shop](shops.md) is for
-sale, and taking it out without paying is theft by the shop's own rules. A shopkeeper whose purse
-you lifted unnoticed still trades with you, but cannot pay for what you sell.
+In a [shop](shops.md) you can also steal what lies on the floor or in a glass case, and the
+shopkeeper is not robbed like other folk: they watch you. See
+[Theft](shops.md#theft).
 
 You may try as often as you like. Someone who caught you stays angry, and that is the price.
 

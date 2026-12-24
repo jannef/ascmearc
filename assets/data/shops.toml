@@ -1,10 +1,9 @@
-# Shops, ADOM-like: a room with goods on its floor and a named shopkeeper by its door. Everything
-# lying in a shop is for sale while its keeper lives and is not angry: look mode and stepping onto
-# it show the price, picking it up adds the price to what you owe, and you pay with `p` (or at the
-# door: "Pay 40 gold and leave"). Dropping something the shop buys gets an offer; dropping something
-# you have not paid for puts it back. The keeper turns you back at the door while you owe anything;
-# leaving with unpaid goods any other way (through a wall dug open) is theft: the keeper turns
-# hostile and comes after you, and so does one you attack. A dead keeper's goods are free to take.
+# Shops: a room with goods on its floor and a named shopkeeper by its door. What lies in a shop as
+# its level is made, and what each restock brings, is for sale while its keeper lives and is not
+# angry: look mode and stepping onto it show the price. It changes hands only by bartering with the
+# keeper (walk into them, chat, or pick up goods): things and gold on both sides, one deal. What you
+# drop in a shop stays yours. A keeper you attack or steal from turns hostile. A dead keeper's goods
+# are free to take.
 #
 # Prices: an object's `value` (objects.toml) times the shop's `markup`, and for what it buys its
 # `pays`, both in percent; your Presence moves both in your favour or against you (`presence`
@@ -37,9 +36,23 @@
 #             whose ladder is short (food, potions) keeps more of it than a long one (scrolls)
 #   staples   goods every shop that stocks them draws whatever the floor: healing, the cures,
 #             and identify stay for sale at every item level
+#   [outside] what a keeper takes off for what the shop does not deal in (not in its `buys`):
+#             `less`, percent; `dealing`, percent, once you have talked them round: a Negotiation
+#             check (2d12 + the Presence modifier + the skill's `bargain`) against `difficulty`,
+#             rolled once, as you first barter there, and again only after a restock
+#   full_deal the gold's worth the player gets in a deal, goods and gold, at which it counts whole:
+#             as the deed `buy` (piety.toml, alignment.toml) and to train Negotiation. A smaller
+#             one counts for its share, a larger one no more
+#   [places]  where the goods lie, by how each one's worth stands among the shop's goods: the
+#             dearest `keeper` percent in the keeper's pack, the next `cases` percent in glass
+#             cases (one stack each; on the floor where none is free), the others on the floor.
+#             A generated shop has a case for each `room` cells of its floor, in its corners
 #   [keeper]  every shopkeeper: `creature` (creatures.toml), what it carries besides its shop's
 #             purse (`carry`, as in level legends), and what of that it wields and wears
 #             (`wield`, `wear`)
+#   [keeper.growth]  how every creature with the trait `shopkeeper` keeps pace with the highest
+#             level the player has reached, by companions.toml's `[growth]`: its grade is
+#             `grade_percent` of it, never below its type's level
 #
 # Each [[shop]]:
 #   id        the kind's id (level files name it: `[[shop]] kind = "general_store"`)
@@ -80,16 +93,36 @@ names = [
 bundle = [6, 15]
 reach = 2
 floor = 50
+full_deal = 100
 staples = [
     "potion_of_antidote", "potion_of_cure_disease", "potion_of_greater_healing",
     "potion_of_healing", "scroll_of_identify",
 ]
+
+[outside]
+less = 50
+dealing = 33
+difficulty = 24
+
+[places]
+keeper = 10
+cases = 25
+room = 12
 
 [keeper]
 creature = "shopkeeper"
 carry = ["spear", "small_shield", "chain_mail", "iron_helm"]
 wield = ["spear", "small_shield"]
 wear = ["chain_mail", "iron_helm"]
+
+[keeper.growth]
+grade_percent = 200
+hp_per_level = 7
+to_hit_every = 10
+damage_bonus_every = 6
+damage_dice_every = 16
+defence_every = 12
+stat_every = 16
 
 [[shop]]
 id = "general_store"

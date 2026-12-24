@@ -1,5 +1,5 @@
 //! Location squares and hand-made levels stamped in their chunks (`docs/design/continuous-world.md`
-//! §9.3, §9.4, §13 O16): a location's entrance in the middle of its square, leading on; a hidden
+//! §9.3, §9.4, §13 O16): a location's entrance in its square, leading on; a hidden
 //! one plain ground until revealed; Cēaptūn in its chunk, joined to the land on every side by its
 //! roads, its cellars' way down, its servant, and its shops' restocking while the chunk is stored;
 //! its outskirts, the town's own place, their houses reached from the square.
@@ -7,7 +7,7 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
 use crate::geom::{Dir, Pos};
-use crate::test_support::walk::{cell, go, middle};
+use crate::test_support::walk::{cell, go, hidden_at, middle};
 use crate::test_support::{replays_and_saves, run, scene, stand_at, world};
 use crate::world::Departed;
 use crate::world::World;
@@ -35,7 +35,7 @@ fn walk_at(c: Chunk) -> World {
 /// the middle of chunk `c`: its focus made there as an arrival makes it.
 fn ascmearc_at(mut w: World, c: Chunk) -> World {
     let (campaign, now) = (w.state.campaign.clone(), w.state.time);
-    let surface = super::surface::surface(&w.content, (&campaign, now)).expect("a surface");
+    let surface = super::surface::world_level(&w.content, (&campaign, 0, now)).expect("a surface");
     w.state.insert_level(surface);
     w.travel(SURFACE, Some(middle(c))).expect("on the surface");
     w
@@ -61,7 +61,7 @@ fn in_town(w: &World, p: Pos) -> Pos {
 }
 
 #[test]
-fn a_location_squares_entrance_stands_in_its_middle_and_leads_to_its_level() {
+fn an_entrance_with_no_floor_under_it_stands_in_the_middle_and_leads_on() {
     let mut w = walk_at(HALL);
     assert_eq!(w.state.current().residency(HALL), Residency::Loaded);
     let at = middle(HALL);
@@ -81,12 +81,22 @@ fn a_location_squares_entrance_stands_in_its_middle_and_leads_to_its_level() {
 #[test]
 fn a_hidden_locations_square_is_plain_ground_until_revealed() {
     let mut w = ascmearc_at(world("ascmearc"), FYRDELF);
-    let at = middle(FYRDELF);
+    let at = hidden_at(&w, "fyrdelf");
     assert_eq!(w.state.current().residency(FYRDELF), Residency::Loaded);
     assert_ne!(id_at(&w, at), "mine");
     assert!(w.state.current().stairs_at(at).is_none());
+    let called = |w: &World| w.state.current().record_at(at).name;
+    let land = called(&w);
     run(&mut w, "reveal:fyrdelf");
     assert_eq!(id_at(&w, at), "mine");
+    let place: crate::lang::Arg = crate::content::place_word::hidden("ascmearc", "fyrdelf").into();
+    let place = crate::ident::Name::new(place);
+    assert_ne!(land, place, "the land's name until found");
+    assert_eq!(called(&w), place);
+    // Found before its square was made, too.
+    let mut far = world("ascmearc");
+    run(&mut far, "reveal:fyrdelf");
+    assert_eq!(called(&ascmearc_at(far, FYRDELF)), place);
     let link = w.state.current().stairs_at(at).expect("the way down");
     assert_eq!(link.to.as_deref(), Some("fyrdelf:1"));
 }
@@ -184,7 +194,7 @@ fn ceaptuns_stamped_cellar_stairs_lead_to_the_cellars() {
     assert_eq!(link.to.as_deref(), Some("ceaptun_cellar_01"));
     stand_at(&mut w, trapdoor);
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "ceaptun_cellar_01");
+    assert_eq!(w.state.here().id, "ceaptun_cellar_01");
 }
 
 #[test]

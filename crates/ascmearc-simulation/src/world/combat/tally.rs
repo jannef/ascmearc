@@ -16,6 +16,10 @@
 //!   ([`crate::combat::Profile::bonus`]). A creature's grudges end with it ([`World::grudges_end`],
 //!   from `World::dies`); they last across levels while both live.
 //!
+//! - **Wed** (the bargain Wed to the blade; any weapon): every kill by the player's own hand is
+//!   counted ([`Tallies::kills`], [`World::wed_kill`]), and the weapon in the main hand has grown by
+//!   them ([`Actor::wed_growth`], read where its blow is made, `Actor::melee`).
+//!
 //! A kick or a bash beside the weapon is not made with it: the attack's profile carries the power
 //! of what it is made with ([`crate::combat::Profile::power`]).
 
@@ -36,6 +40,8 @@ pub struct Tallies {
     pub owed: u32,
     /// The grudges a Grudge holds (the Wrecend's), by the creature that earned them.
     pub grudges: BTreeMap<ActorId, Grudge>,
+    /// The kills a wed weapon has grown by (Wed to the blade).
+    pub kills: u32,
 }
 
 /// The grudges held against one creature: its type (for the words) and the hits it landed.
@@ -47,19 +53,45 @@ pub struct Grudge {
 
 impl Tallies {
     pub fn is_empty(&self) -> bool {
-        self.owed == 0 && self.grudges.is_empty()
+        self.owed == 0 && self.grudges.is_empty() && self.kills == 0
     }
 }
 
 impl Actor {
     /// The power of the unique weapon it wields, if any.
     pub(in crate::world) fn wielded_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
-        (self.inventory.get(self.weapon_item(content)?)?).power(content)
+        self.power_at(self.weapon_item(content)?, content)
     }
 
     /// The power of the unique missile weapon it has ready, if any.
     pub(in crate::world) fn launcher_power<'c>(&self, content: &'c Content) -> Option<&'c Power> {
-        (self.inventory.get(self.launcher_item(content)?)?).power(content)
+        self.power_at(self.launcher_item(content)?, content)
+    }
+
+    /// Where in its inventory the weapon in its main hand is, if any.
+    pub(in crate::world) fn main_weapon(&self, content: &Content) -> Option<usize> {
+        let item = self.equipment().get(content.hand_slots().next()?)?;
+        let stack = self.inventory.get(item)?;
+        content
+            .object(stack.object)
+            .attack
+            .is_some()
+            .then_some(item)
+    }
+
+    /// What the weapon in its main hand adds to hit and to damage, wed to it: 1 for its first
+    /// `wed_kills` kills, 1 more for twice as many after them, and so on.
+    pub(in crate::world) fn wed_growth(&self, content: &Content) -> i32 {
+        let Some(step) = self.talent_mods(content).offence.wed_kills else {
+            return 0;
+        };
+        let mut left = self.rare().tallies.kills;
+        let grown = (1..).take_while(|n| {
+            let paid = left.checked_sub(step.max(1).saturating_mul(*n));
+            left = paid.unwrap_or(0);
+            paid.is_some()
+        });
+        i32::try_from(grown.count()).unwrap_or(i32::MAX)
     }
 
     /// How many times its level the debt may reach, while it wields a Tally and rages with its
@@ -75,7 +107,8 @@ impl Actor {
 
     /// Whether it carries a Grudge, wielded or not.
     fn bears_grudges(&self, content: &Content) -> bool {
-        (self.inventory.iter()).any(|s| matches!(s.power(content), Some(Power::Grudge { .. })))
+        (0..self.inventory.len())
+            .any(|i| matches!(self.power_at(i, content), Some(Power::Grudge { .. })))
     }
 
     /// What its unique weapon `stack` (identified) says of what it keeps, after its power: a
@@ -192,6 +225,26 @@ impl World {
             _ => {}
         }
         profile
+    }
+
+    /// The player has killed by their own hand: the weapon they are wed to counts it, and what it
+    /// grows is told.
+    pub(in crate::world) fn wed_kill(&mut self) {
+        let content = self.content.clone();
+        let me = self.state.player();
+        let wed = me.talent_mods(&content).offence.wed_kills.is_some();
+        let Some(item) = me.main_weapon(&content).filter(|_| wed) else {
+            return;
+        };
+        let before = me.wed_growth(&content);
+        self.player_mut().rare_mut().tallies.kills += 1;
+        let me = self.state.player();
+        if me.wed_growth(&content) > before {
+            let what = (self.lore().title_phrase(&me.inventory[item])).owned_by(self.you());
+            self.action
+                .news
+                .push(Msg::new(msg::combat::WED_GROWS).role("what", what));
+        }
     }
 
     /// `attacker`'s blow made with a weapon of `power` has come to `blow`: a Tally's that landed

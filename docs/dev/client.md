@@ -62,6 +62,10 @@ the frame rate. The seam carries keys, not commands, so menus keep their fixed k
 - **`KeyCode`'s names are in the players' settings files**, so a variant is never renamed. The
   list is the W3C `code` list, kept once in `key_codes!`; the host's winit table is made from
   it, and a test holds every name to winit's key of that name.
+- **The mouse is told in framebuffer pixels**. `ConsoleLayout::cell_at` alone turns them into a
+  cell of the console, and `MapGrid::pos_at` into one of the level: each on the numbers the last
+  frame drew by. In plain play what it points at is a mode, `InputMode::Point`, which any key
+  ends; a click on the map goes to `Gameplay::click`, through `route_keys`.
 - **The client reads no window's input**: the frame's key events go into its
   `input::FrameInput`, whose one reader is `input::route_keys`. The modifiers a press is read
   with are those held at the end of its frame.
@@ -120,11 +124,11 @@ its own: the budgets are the client's (`assets/data/looks/particles/limits.toml`
 ## The client's life
 
 `Client::frame` runs, in this order: the input taken; the frame begun (visual time, the effect
-switches, the per-frame layers emptied); the layout; a run under way takes one step a frame
-(`Client::run_on`; a key pressed stops it after that step, and does nothing else: the owner's
-call); the input routed and the menu's choice applied; the actions applied to the run, the
-saves, the autosave; the screens follow the run; the presentation and the UI drawn and packed;
-the frame ended (saved and persisted on the last); the `Frame` given.
+switches, the per-frame layers emptied); the layout; a run under way takes one step a frame, an
+hour's wait one every `WAIT_STEP` by the clock (`Client::run_on`; a key pressed stops it after that
+step, and does nothing else: the owner's call); the input routed and the menu's choice applied; the
+actions applied to the run, the saves, the autosave; the screens follow the run; the presentation
+and the UI drawn and packed; the frame ended (saved and persisted on the last); the `Frame` given.
 
 - **What saves outside a frame**: a page saves when it is hidden or closed, and a hidden page
   runs no frames, so a page listener calls `Client::on_page_hidden` between frames.

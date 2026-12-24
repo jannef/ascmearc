@@ -12,6 +12,7 @@ no_companion = { text = "seuralaisesi ei ole täällä", of = "280600" }
 no_free_hand = { text = "kätesi ovat täynnä", of = "576c55" }
 no_gem = { text = "ei tarpeeksi hienoa jalokiveä", of = "328e09" }
 no_knife = { text = "sinulla ei ole veistä", of = "3cd283" }
+no_magic = { text = "sinussa ei ole taikaa", of = "dfec69" }
 no_mana = { text = "manasi ei riitä", of = "d2dc45" }
 no_target_beast = { text = "vierelläsi ei ole kesytettävää eläintä", of = "348133" }
 no_target_closed_door = { text = "vierelläsi ei ole suljettua ovea", of = "01d8b4" }
@@ -19,7 +20,7 @@ no_target_foe = { text = "ulottuvillasi ei ole vihollista", of = "4afa66" }
 no_target_fungus = { text = "vierelläsi ei ole sientä", of = "26377b" }
 no_target_ground = { text = "vierelläsi ei ole vapaata maata", of = "b72a3a" }
 no_target_lock = { text = "vierelläsi ei ole lukkoa", of = "84a3d2" }
-no_target_mark = { text = "vierelläsi ei ole ketään ryöstettävää", of = "fafe28" }
+no_target_mark = { text = "vierelläsi ei ole mitään varastettavaa", of = "fb0aa6" }
 no_target_open_door = { text = "vierelläsi ei ole avointa ovea", of = "bc1325" }
 no_target_openable = { text = "vierelläsi ei ole mitään avattavaa", of = "c3c195" }
 no_target_someone = { text = "vierelläsi ei ole ketään", of = "4909c1" }

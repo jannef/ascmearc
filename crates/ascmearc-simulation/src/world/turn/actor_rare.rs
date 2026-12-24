@@ -74,8 +74,8 @@ pub struct Rare {
     /// The free blows it is given: none until talents and class
     /// abilities give them. Read through `World::free_blows_of`.
     pub free_blows: FreeBlows,
-    /// The talents an old altar gave it for life (Chosen, a
-    /// talent; Forsaken, a flaw), each also held in `talents`: never a
+    /// The talents given it for life (an old altar's bargains, a flaw of a god's wrath, ...),
+    /// each also held in `talents`: never a
     /// level's pick, put back with a race's and a birth sign's gifts whenever those are
     /// (`world/character/stars.rs`), and marked as the altar's where talents are shown.
     pub boons: Vec<Taken>,
@@ -106,6 +106,8 @@ pub struct Rare {
     /// What its unique boots have gathered (Lēohtfōt's momentum, Fǣgerfōt's Dodge,
     /// `world/combat/gather.rs`); `None` for everyone else.
     pub gathered: Option<Gathered>,
+    /// The spells its shield has turned back since its last action (`world/combat/reflect.rs`).
+    pub reflected: u8,
     /// Whether it has checked against a unique's Parley, and whether it holds its hand
     /// (the Friþwebbe's, `world/creatures/parley.rs`); `None` for one that never checked.
     pub truce: Option<Truce>,
@@ -155,9 +157,11 @@ static EMPTY: Rare = Rare {
     tallies: Tallies {
         owed: 0,
         grudges: std::collections::BTreeMap::new(),
+        kills: 0,
     },
     planted: None,
     gathered: None,
+    reflected: 0,
     truce: None,
     shield: None,
     inputs: Locked::new(RareInputs::NONE),

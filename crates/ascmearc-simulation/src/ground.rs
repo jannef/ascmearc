@@ -7,13 +7,13 @@
 //! (`TerrainDef::ground`). The one rule of every terrain change, in play and in the generators,
 //! is [`keep`].
 
-use crate::content::{Content, Form, TerrainId};
+use crate::content::{Content, Form, Leaving, TerrainId};
 use crate::geom::Pos;
 use crate::world::LevelState;
 use std::collections::BTreeMap;
 
-/// Notes the ground at `p` as its terrain changes from `old` to `new`: a feature or a door laid
-/// on plain ground stands on that ground (the level's `floor` needs no entry). Every other
+/// Notes the ground at `p` as its terrain changes from `old` to `new`: a feature, a door, or a
+/// fire laid on plain ground is on that ground (the level's `floor` needs no entry). Every other
 /// change keeps what the cell knew, so a door opened, shut, broken, or burnt, an altar spent,
 /// and a wall dug through all leave the ground as it was; an entry is only read under a
 /// feature, and a feature laid later on plain ground writes it anew. The floor is looked up only
@@ -27,7 +27,7 @@ pub(crate) fn keep(
     p: Pos,
     (old, new): (TerrainId, TerrainId),
 ) {
-    if !content.terrain(old).is_ground() || !content.terrain(new).stands_on_ground() {
+    if !content.terrain(old).is_ground() || !content.terrain(new).on_ground() {
         return;
     }
     if Some(old) == floor() {
@@ -62,8 +62,8 @@ pub fn over(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) ->
 }
 
 /// The one answer to "under a roof?" for a cell showing `terrain` over `ground`: the terrain's
-/// own `roofed`, or, for what stands on ground (a feature or a door,
-/// `TerrainDef::stands_on_ground`), its ground's (else its default's), so a table on a roofed
+/// own `roofed`, or, for what is on ground (a feature, a door, or a fire,
+/// `TerrainDef::on_ground`), its ground's (else its default's), so a table on a roofed
 /// floor is indoors, and a door in a house's wall under its roof, shut as open.
 pub(crate) fn roofed(
     content: &Content,
@@ -72,7 +72,7 @@ pub(crate) fn roofed(
 ) -> bool {
     let def = content.terrain(terrain);
     let under = || ground().or(content.default_ground(terrain));
-    def.roofed || (def.stands_on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
+    def.roofed || (def.on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
 }
 
 /// Bare ground something may be put on (an anvil, a rigged trap, a web, a statue, a pit's mouth):
@@ -80,7 +80,8 @@ pub(crate) fn roofed(
 /// the level holds no stairs, statue, or fire there. Each placer asks its own extras.
 pub(crate) fn bare(content: &Content, level: &LevelState, terrain: TerrainId, p: Pos) -> bool {
     let def = content.terrain(terrain);
-    def.is_ground()
+    // Acid's pits are the floor still, only eaten.
+    (def.is_ground() || content.leaving_terrain(terrain) == Some(Leaving::AcidPit))
         && !def.swim
         && def.freeze.is_none()
         && def.ice.is_none()

@@ -59,6 +59,9 @@
 #                 handed down when it is taken) may also say
 #                   while = "raging"   it counts only while its holder suffers that status
 #                                      (../status/); left out, always
+#   powers        its powers in its holder's fights: a list in the form of
+#                 weapon_abilities/README.toml's `power`, each with an `id` where there are two
+#                 or more (`content/power.rs`)
 #   granted       true: given (by a race, a birth sign, a class), never on a pick list; a birth sign's
 #                 gifts are in the `stars` tree and named by horoscope.toml's `grants`, a race's
 #                 in the `racial` tree and named by races.toml's `talents`
@@ -98,6 +101,11 @@
 #                                 (melee, unarmed, launcher, thrown; ties all count) threaten a
 #                                 critical that many points lower
 #   max_hp_percent { value }      maximum hit points, that percent more (at least 1)
+#   death_debt { percent }        whenever it would die it rises whole, its maximum hit points
+#                                 that percent of what they were for good, until they
+#                                 are 1 (Death's debtor)
+#   inside_out { status, hp }     healing by magic wounds it, and a tick of `status` gives it `hp`
+#                                 hit points in place of the harm (Inside out)
 #   max_hp_per_levels { per_levels, at_least }   hit points: one per that many character
 #                                 levels, at least at_least, handed out at the pick and as each
 #                                 later level comes (as levels' own hit points are)
@@ -130,6 +138,8 @@
 #                                 that far)
 #   vision { profile }            its eyes are that vision profile (an id in ../vision.toml),
 #                                 not its race's; the first such talent's
+#   blind { senses }              it sees nothing and feels the cells beside it; it senses the
+#                                 living within that many cells, through any wall (Blind prophet)
 #   scent { status, radius }      it sees creatures suffering that status (an id in
 #                                 ../status/) in its line of sight within radius cells
 #                                 (1 to 20), however dark
@@ -188,6 +198,8 @@
 #   smell_rot                     the eat list says how fresh food smells: fresh, turning, or
 #                                 rotten
 #   no_exertion                   no activity burns more than walking (hunger.toml `[activity]`)
+#   never_hungers                 handed out once, as it is given: it hungers no more, and may
+#                                 still eat for what a corpse does besides (Never hungry)
 #   no_bloating                   a meal never leaves it Bloated: what does not fit is lost
 #   bloated_unslowed              being Bloated never slows it
 #   capacity_percent { value }    the most nutrition it can hold (../hunger.toml `max`) that
@@ -261,8 +273,14 @@
 #                                 ../loot_sources.toml says `finder = true`)
 #   read_percent { value }        reading a scroll takes that percent more time (negative: less)
 #   scroll_kept { chance }        a scroll it reads is not used up, by that chance in percent
+#   echoes                        each spell it casts goes off twice, the second time at a target
+#                                 of its own choosing, the caster among them (Echo)
+#   potions_inert                 a potion it drinks does nothing and tells nothing (Never
+#                                 hungry)
 #   potion_kept { chance }        a potion it drinks is not used up, by that chance in percent
 #   spares_self                   its own bursts never catch it
+#   hole                          no magic works for it or on it, potions aside (Hole in the
+#                                 world)
 #   searching { value }           added to its searching, not to noticing in passing (Keen
 #                                 searcher)
 #   trap_damage_percent { value } the damage traps do it, that percent more (negative: less; at
@@ -284,6 +302,11 @@
 #   gem_find_percent { value }    loose gems it finds that percent more (the finder's `gems`;
 #                                 the one rule, wealth/mod.rs `scale`: a purse's gems that
 #                                 percent more often, and what is past certain more gems)
+#   gold_touch { dice }           what it kills turns to `dice` coins for each of its level, in
+#                                 place of its corpse and all but a quest's things (Gold-touched)
+#   pursued { creature, minutes } as the bargain is struck, `creature` (a `pursuer`) sets out after
+#                                 the player from where they stand, that many minutes later (The
+#                                 Follower; an old altar's bargain only)
 #   notice_hidden { value }       notices hidden things in passing as if trained in Spot and
 #                                 Detect traps, with that much added
 #   spawn_every_percent { value } the time between attempts to bring creatures to its level
@@ -333,12 +356,19 @@
 #   protection { value, shield, per_piece }   Protection, only while holding a shield (if
 #                                 shield = true), and for every piece of armour worn (if
 #                                 per_piece = true, alone)
+#   harm_dealt_percent { value }  all it takes from others does that percent more: blows, shots,
+#                                 spells, and the statuses it causes (Glass saint)
+#   wed_weapon { kills }          the weapon in its main hand never leaves it, and has +1 to hit and
+#                                 to damage for its first `kills` kills, +1 for twice as many after
+#                                 them, and so on (Wed to the blade)
 #   stance_to_hit { stance, percent }   that combat stance's to-hit penalty, that percent
 #                                 smaller (100: none)
 #   slip_percent { value }        a step out of reach of every hostile beside it costs that
 #                                 percent more (negative: cheaper), whatever its stance
 #   pain { value }                every hit (a blow, a shot, a throw, a trap) does that much
 #                                 less after the soak, never below 1
+#   harm_taken_percent { value }  all it loses hit points to does that percent more, but blood
+#                                 magic's price (Glass saint)
 #   barbs { damage }              a creature whose melee blow hurts it takes that much damage:
 #                                 no roll, and no experience if it dies of it
 #   resist { value, damage }      resistance in percent to damage type `damage`

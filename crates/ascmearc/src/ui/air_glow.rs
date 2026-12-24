@@ -7,7 +7,7 @@
 //! with the point lights' light that reaches it.
 
 use super::particle_mask;
-use crate::frontend::air_word;
+use crate::frontend::{AIR_WEATHER, air_word};
 use crate::looks::{Looks, MaskSet};
 use ascmearc_simulation::Pos;
 use ascmearc_simulation::content::{TerrainId, ZoneKind};
@@ -19,7 +19,7 @@ use glam::{IVec2, UVec2};
 /// smoke too) and the falling snow's on a cell under the open sky; and each cell's word
 /// ([`air_word`]): the air its terrain gives (a burning cell's by the fire's clock, `fire`, as the
 /// map draws it), whether air passes it (walkable or see-through, so a wall or a shut door stops
-/// it), and whether it is in sight.
+/// it), whether it is in sight, and whether its own air is the falling snow's alone.
 /// Of the cells out of sight, only those the smoke of a fire out of sight comes through are
 /// known; the rest are shut. Both empty when no cell holds or gives air.
 pub(super) fn of_view(
@@ -64,6 +64,9 @@ pub(super) fn of_view(
         *at = word(terrain, t.walkable || t.transparent, true);
         let sky = snow > 0.0 && particle_mask::masks(view, looks, &cell, p).contains(MaskSet::SKY);
         let zone = view.zone_at(p).map_or(0.0, |k| def.zone(k));
+        if sky && zone == 0.0 {
+            *at |= AIR_WEATHER;
+        }
         *own = (zone.max(if sky { snow } else { 0.0 }) * 255.0).round() as u8;
     }
     for a in view.hidden_air(def.reach(), |t| def.terrain(t).is_some()) {
@@ -141,5 +144,24 @@ mod tests {
                 assert_eq!(a, if i == at(spot) { byte } else { 0 }, "{kind:?} {i}");
             }
         }
+    }
+
+    #[test]
+    fn falling_snow_is_told_from_the_gas_in_it() {
+        let content = crate::test_support::CONTENT.clone();
+        let mut world = ascmearc_simulation::World::new(content, "winter", None).expect("world");
+        let gas = world
+            .perception()
+            .viewer()
+            .step(ascmearc_simulation::Dir::E);
+        let lay = format!("skip:5h weather:heavy zone:fouled@{},{},0", gas.x, gas.y);
+        for action in ascmearc_simulation::action::parse_actions(&lay).expect("parses") {
+            world.apply(&action);
+        }
+        let (origin, size) = (IVec2::new(gas.x - 1, gas.y), UVec2::new(2, 1));
+        let (own, words) = of_view((&world.perception(), &LOOKS), &[], origin, size);
+        assert!(own.iter().all(|&a| a > 0), "{own:?}");
+        let weather = words.iter().map(|w| w & AIR_WEATHER != 0);
+        assert_eq!(weather.collect::<Vec<_>>(), [true, false]);
     }
 }

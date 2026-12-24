@@ -2,8 +2,11 @@
 //! §9.4; [`crate::content::Placed`]), stamped as the
 //! square is made on the surface (`world/levels/surface.rs`), never in a local area of the map:
 //!
-//! - **a location's entrance** in the middle of its square, laid for good after the roads, which
-//!   end at it; a hidden location's is the land's plain ground there until revealed;
+//! - **a location's entrance**, over the `<` of the floor under it (`mapgen/plan.rs`), or in the
+//!   middle of its square with none there, laid for good after the roads, which end at it; a
+//!   hidden location's is the land's plain ground there until revealed;
+//! - **a branch's floor**, a castle's gate (`mapgen/castle/gate.rs`), laid as a hand-made level is,
+//!   the road to its gate, and the land up to its walls;
 //! - **a hand-made level**, centred: while the land is made, the level's map is a block laid for
 //!   good, its outermost ring as the map has it and the rest `void`, so the land grows round it,
 //!   joins every pocket to its ring, and is checked as any square (the level is whole and joined
@@ -33,23 +36,34 @@ use std::collections::BTreeMap;
 /// What a square of the world stamps, for the size it is made.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Stamp<'a> {
-    /// A hand-made level with its top-left cell at `at`.
+    /// A hand-made level or a branch's floor with its top-left cell at `at`.
     Level { map: &'a LevelTemplate, at: Pos },
-    /// A location's entrance in the middle: its terrain, or (hidden) `None`: the plain ground.
-    Entrance(Option<TerrainId>),
+    /// A location's entrance: its cell and terrain, or (hidden) `None`: the plain ground.
+    Entrance(Pos, Option<TerrainId>),
 }
 
 impl<'a> Stamp<'a> {
     /// What `placed` stamps in a `size` square whose overworld cell is `cell` (a location's
-    /// terrain); `None` for a level that does not fit with its margin.
-    pub(super) fn of(placed: Placed<'a>, cell: TerrainId, size: (i32, i32)) -> Option<Self> {
-        match placed {
-            Placed::Level(_, map) => fits(map, size).then(|| Stamp::Level {
+    /// terrain), its entrance at `way_in` or in the middle, its branch's floor `floor`; `None` for
+    /// a level that does not fit with its margin.
+    pub(super) fn of(
+        placed: Placed<'a>,
+        cell: TerrainId,
+        size: (i32, i32),
+        (_, way_in, floor): super::OnWorld<'a>,
+    ) -> Option<Self> {
+        let at = way_in.unwrap_or(Pos::new(size.0 / 2, size.1 / 2));
+        let level = |map: &'a LevelTemplate| {
+            fits(map, size).then(|| Stamp::Level {
                 map,
                 at: centred(size, dims(map)),
-            }),
-            Placed::Entrance(_) => Some(Stamp::Entrance(Some(cell))),
-            Placed::Hidden(_) => Some(Stamp::Entrance(None)),
+            })
+        };
+        match placed {
+            Placed::Level(_, map) => level(map),
+            Placed::Floor(_) => floor.and_then(level),
+            Placed::Entrance(_) => Some(Stamp::Entrance(at, Some(cell))),
+            Placed::Hidden(_) => Some(Stamp::Entrance(at, None)),
         }
     }
 }
@@ -151,9 +165,10 @@ pub(super) fn aligned(
         .find_map(|(cell, side)| end_on(cell, side))
 }
 
-/// The cells of the map at `at`, as a test.
-fn block_holds((at, (w, h)): (Pos, (i32, i32)), p: Pos) -> bool {
-    (at.x..at.x + w).contains(&p.x) && (at.y..at.y + h).contains(&p.y)
+/// Whether cell `p` is one of the map at `at`: not the open air round a castle's walls.
+fn block_holds(content: &Content, (map, at): (&LevelTemplate, Pos), p: Pos) -> bool {
+    let own = map.terrain.get(Pos::new(p.x - at.x, p.y - at.y));
+    own.is_some_and(|t| Some(*t) != content.air())
 }
 
 /// Lays the level `map` at `at` as a block (module docs): its ring as the map has it, the rest
@@ -163,6 +178,9 @@ pub(super) fn block(land: &mut Land, map: &LevelTemplate, at: Pos) {
     for (p, &t) in map.terrain.iter() {
         let ring = p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
         let q = add(at, p);
+        if !block_holds(land.content, (map, at), q) {
+            continue;
+        }
         land.set(q, if ring { t } else { land.kit.void });
         land.set_claim(q, Claim::Fixed);
     }
@@ -193,7 +211,7 @@ pub(super) fn roads(
     setting: &Setting,
     ports: &[Port],
 ) -> Option<Pos> {
-    let block = (at, dims(map));
+    let block = (map, at);
     let ends = ends(map, land.kit.road);
     let road_ends: Vec<End> = ends.iter().copied().filter(|e| e.width == 2).collect();
     let goals: Vec<Pos> = road_ends.iter().map(|e| outside(e, at)[0]).collect();
@@ -232,12 +250,12 @@ pub(super) fn roads(
 }
 
 /// A road from road port `port` straight in to the map in line with it.
-fn straight(land: &mut Land, port: &Port, block: (Pos, (i32, i32))) {
+fn straight(land: &mut Land, port: &Port, block: (&LevelTemplate, Pos)) {
     let size = (land.width(), land.height());
     let (ix, iy) = port.side.opposite().delta();
     for rim in port.cells(size) {
         let mut q = rim;
-        while land.in_bounds(q) && !block_holds(block, q) {
+        while land.in_bounds(q) && !block_holds(land.content, block, q) {
             pave(land, q, q == rim);
             q = Pos::new(q.x + ix, q.y + iy);
         }
@@ -246,11 +264,11 @@ fn straight(land: &mut Land, port: &Port, block: (Pos, (i32, i32))) {
 
 /// A road `width` cells wide (one or two) from `from` to `to` by the cheapest way round what is
 /// laid and the map (`block`), bridging water; never on the rim.
-fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), width: i32) {
+fn track(land: &mut Land, (from, to): (Pos, Pos), block: (&LevelTemplate, Pos), width: i32) {
     let (w, h) = (land.width(), land.height());
     let path = {
         let cost = |p: Pos| {
-            if land.on_edge(p) || block_holds(block, p) {
+            if land.on_edge(p) || block_holds(land.content, block, p) {
                 return None;
             }
             if land.is_water(p) {
@@ -284,30 +302,42 @@ fn track(land: &mut Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32)), widt
             cells.push(Pos::new(p.x + across.0, p.y + across.1));
         }
         for q in cells {
-            if !block_holds(block, q) && !road(land, q) {
+            if !block_holds(land.content, block, q) && !road(land, q) {
                 pave(land, q, false);
             }
         }
     }
 }
 
-/// Lays a location's entrance in the middle of the square (module docs): `terrain`, or (hidden)
-/// the plain ground, laid for good with open ground round it. Returns its cell.
-pub(super) fn entrance(land: &mut Land, terrain: Option<TerrainId>) -> Pos {
-    let c = land.center();
+/// Lays a location's entrance at `c` (module docs): `terrain`, or (hidden) the plain ground, laid
+/// for good with open dry ground round it.
+pub(super) fn entrance(land: &mut Land, c: Pos, terrain: Option<TerrainId>) {
     land.set(c, terrain.unwrap_or(land.ground));
     land.set_claim(c, Claim::Fixed);
     for d in Dir::ALL {
-        land.keep_clear(c.step(d));
+        let q = c.step(d);
+        // The pond of a stream, laid before it, may reach here.
+        if land.is_water(q) {
+            land.set(q, land.ground);
+        }
+        land.keep_clear(q);
     }
-    c
 }
 
 /// Lays the whole of the level `map` at `at` into `template`, the land made round it: every
 /// cell, the ground under its features (its legend's, else its floor), and its arrival.
-pub(super) fn paste(content: &Content, template: &mut LevelTemplate, map: &LevelTemplate, at: Pos) {
+pub(in crate::mapgen) fn paste(
+    content: &Content,
+    template: &mut LevelTemplate,
+    map: &LevelTemplate,
+    at: Pos,
+) {
     let floor = template.floor;
     for (p, &t) in map.terrain.iter() {
+        // The open air round a castle's walls is the land's.
+        if Some(t) == content.air() {
+            continue;
+        }
         let q = add(at, p);
         template.terrain[q] = t;
         let named = map.ground.get(&p).copied().or(map.floor);
@@ -323,7 +353,8 @@ fn moved<T: Clone>(layer: &BTreeMap<Pos, T>, by: Pos) -> impl Iterator<Item = (P
     layer.iter().map(move |(&p, v)| (add(by, p), v.clone()))
 }
 
-/// The square `land`, made with the hand-made level `map` laid at `at` ([`paste`]), with the
+/// The square `land`, made with the hand-made level `map` laid at `at` ([`paste`]), or the rock
+/// or the air round a place under or above the map, with the
 /// rest of the level in it (docs/design/continuous-world.md §9.4): its people, things, lights,
 /// rooms, shops, stairs, seals, and named places moved to their cells in the square, and the
 /// level's own facts (its id, name, arrival, light, kind, item level, danger), so the square is
@@ -372,7 +403,7 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         spawning,
         // Read from the content by the level's id, in the map's cells (`graves.rs`).
         burial: _,
-        // A placed level is on the surface, never above another.
+        // The world's level above the map has both (`world/levels/surface.rs`).
         below: _,
         storey: _,
         ground_noise_pct: _,

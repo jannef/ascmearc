@@ -8,7 +8,7 @@ use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::test_support::{
     Scene, actor_at, builtin, carried, draws, gives, gold, last_text as last, refuses,
-    replays_and_saves, rig_contest, run, scene, shop, skill_marks, times_said_part,
+    replays_and_saves, rig_check, rig_contest, scene, shop, skill_marks, times_said_part,
 };
 use crate::world::*;
 
@@ -209,6 +209,14 @@ fn the_abilities_menu_offers_steal_in_a_direction() {
     );
 }
 
+/// [`rig`] for a theft from Orvald, whose notice stands in for the contest.
+fn rig_keeper(w: &mut World, keeper: ActorId, unnoticed: bool) {
+    let check = w.theft_check(0, crate::content::Theft::Keeper);
+    let (modifier, needed) = check.expect("Orvald sees the thief");
+    let label = format!("shoplift/{}", w.state.actors.key(keeper));
+    rig_check(w, &label, modifier, needed, !unnoticed);
+}
+
 /// A thief in Orvald's store, the keeper north of them, carrying 60 gold.
 fn in_shop() -> (World, ActorId) {
     let mut w = thief_in(shop());
@@ -220,7 +228,7 @@ fn in_shop() -> (World, ActorId) {
 #[test]
 fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
     let (mut w, keeper) = in_shop();
-    rig(&mut w, keeper, true);
+    rig_keeper(&mut w, keeper, true);
     let purse = gold(&w, keeper);
     assert!(purse > 0);
     let worn = w.state.actors[&keeper].equipment().items().count();
@@ -241,10 +249,7 @@ fn a_shopkeepers_purse_can_be_lifted_and_the_shop_stays_open() {
 #[test]
 fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     let (mut w, keeper) = in_shop();
-    // Owing for a dagger first: the bill becomes theft.
-    run(&mut w, "move:E pickup move:W");
-    assert!(!w.state.current().shops[0].unpaid.is_empty());
-    rig(&mut w, keeper, false);
+    rig_keeper(&mut w, keeper, false);
     w.apply(&Action::Steal(Dir::N));
     assert!(said(&w, "Orvald catches you stealing. \"Stop, thief!\""));
     assert!(
@@ -253,7 +258,6 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
     );
     let shop = &w.state.current().shops[0];
     assert_eq!(shop.status, ShopStatus::Outraged);
-    assert!(shop.unpaid.is_empty());
     assert_eq!(w.stance(w.player_id(), keeper), Stance::Hostile);
     assert_eq!(gold(&w, w.player_id()), 60);
 }

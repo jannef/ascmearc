@@ -5,7 +5,7 @@
 //! a turn (the scheduler, every check, every second of a rest), and each is worked out from many
 //! inputs: its body (its creature type), stats, skills, status effects, what it wears, grade, and
 //! base hit points and mana ([`Inputs`]), and of its rare fields its form, stat damage, ally (a
-//! kept beast's grade), hunger, and talents ([`RareInputs`]). Those inputs are locked
+//! kept beast's grade), hunger, talents, and pace ([`RareInputs`]). Those inputs are locked
 //! ([`Locked`]): an actor reads them as its own fields (it derefs to [`Inputs`], its rare block
 //! to [`RareInputs`]), and changes them only through [`Actor::edit`], whose guard makes the
 //! numbers again ([`Actor::rederive`]) as it goes (hunger's hot path through
@@ -106,10 +106,15 @@ pub struct RareInputs {
     /// How fed it is: the player's, when the content has hunger; creatures
     /// do not hunger (`None`).
     pub satiation: Option<Satiation>,
+    /// How many times it has risen from death on credit (Death's debtor, `World::rise_indebted`).
+    pub deaths_owed: u8,
     /// The talents it holds ([`crate::talent`]), by id: the player's picks;
     /// a creature's empty until data gives it some. What they do is read through
     /// [`Actor::talent_mods`].
     pub talents: Talents,
+    /// The player's highest level as a shopkeeper keeps pace with it
+    /// (`world/people/keeper.rs`); 0 for everyone else.
+    pub pace: u8,
 }
 
 impl RareInputs {
@@ -119,7 +124,9 @@ impl RareInputs {
         damage: StatDamage::none(),
         ally: None,
         satiation: None,
+        deaths_owed: 0,
         talents: Talents::none(),
+        pace: 0,
     };
 }
 
@@ -334,7 +341,7 @@ impl Actor {
         for effect in self.effects.iter() {
             traits.add(content.status(effect.status).grants);
         }
-        traits.add(self.inventory.worn().grants);
+        traits.add(self.mods().grants);
         if !self.rare().talents.is_empty() {
             traits.add(self.talent_mods(content).movement.traits);
         }

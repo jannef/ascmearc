@@ -89,7 +89,7 @@ impl World {
         let Some((_, table)) = terrain.and_then(|t| content.offer_at(t)) else {
             return;
         };
-        if let Some(outcome) = self.draw_outcome(table, table.kinds) {
+        if let Some(outcome) = self.draw_outcome(table) {
             self.befall(outcome, spring, events);
         }
         if self.wear_out(("drink", spring), table, terrain) {

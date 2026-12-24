@@ -346,7 +346,7 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
 /// A pond of still water away from the middle of the area, if one fits on open land.
 pub(super) fn pond(land: &mut Land, rng: &mut Rng, size: (i32, i32)) {
     let (w, h) = (land.width(), land.height());
-    let center = land.center();
+    let center = land.center;
     for _ in 0..30 {
         let rx = rng.range(size.0, size.1);
         let ry = (rx / 2).max(2);
@@ -445,7 +445,7 @@ pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir) -> Pos {
 /// How far a stream runs straight in from its port, square to the side.
 const STUB: i32 = 3;
 
-/// A placed level the streams keep round: its top-left cell and size (`placed.rs`).
+/// A block the streams keep round: its top-left cell and size (`placed.rs`).
 type KeepOut = Option<(Pos, (i32, i32))>;
 
 /// Lays the streams of the square: each stream port's stream (`ports`, its cells on the rim and
@@ -454,7 +454,9 @@ type KeepOut = Option<(Pos, (i32, i32))>;
 /// it is shallow water, laid for good (a band's water, laid before, stays as it is), so a way is
 /// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
 /// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
-/// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
+/// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it;
+/// round a location's entrance (`way_in`), too, but there each winds as it would and bends only
+/// where it comes near ([`past`]).
 /// In a river's square (`river`) each stream runs instead to the river's water nearest
 /// its stub, and joins it there.
 pub(super) fn streams(
@@ -462,7 +464,7 @@ pub(super) fn streams(
     rng: &mut Rng,
     ports: &[Port],
     (spring, pond): (bool, bool),
-    (keep_out, river): (KeepOut, bool),
+    (keep_out, way_in, river): (KeepOut, KeepOut, bool),
 ) {
     let ports: Vec<Port> = (ports.iter().copied())
         .filter(|p| p.kind == PortKind::Stream)
@@ -472,7 +474,7 @@ pub(super) fn streams(
     }
     let (w, h) = (land.width(), land.height());
     let meet = Pos::new(rng.range(w / 4, 3 * w / 4), rng.range(h / 3, 2 * h / 3));
-    let meet = keep_out.map_or(meet, |block| beside(meet, block));
+    let meet = (keep_out.or(way_in)).map_or(meet, |block| beside(meet, block));
     let shallow = land.kit.shallow_water;
     let joins = river && (land.cells()).any(|p| land.is_water(p) && !land.on_edge(p));
     // The pond first: the streams run into it.
@@ -519,6 +521,10 @@ pub(super) fn streams(
                     .collect()
             }
             (Some(block), None) => round(land, (from, meet), block),
+        };
+        let run = match way_in {
+            Some(block) => past(land, &run, block),
+            None => run,
         };
         for p in run {
             for k in 0..port.width {
@@ -570,6 +576,18 @@ fn round(land: &Land, (from, to): (Pos, Pos), block: (Pos, (i32, i32))) -> Vec<P
         Some(if land.claim(p) == Claim::Fixed { 4 } else { 1 })
     };
     cheapest_path(w, h, &[(from, 0)], cost, |p| p == to, 2).unwrap_or_default()
+}
+
+/// The stream's way `run`, its stretch that comes within two cells of `block` led [`round`] it.
+pub(super) fn past(land: &Land, run: &[Pos], block: (Pos, (i32, i32))) -> Vec<Pos> {
+    let by = |p: &Pos| near(block, *p, 2);
+    let first = run.iter().position(by).and_then(|i| i.checked_sub(1));
+    let last = (run.iter().rposition(by)).filter(|&i| i + 1 < run.len());
+    let (Some(first), Some(last)) = (first, last) else {
+        return run.to_vec();
+    };
+    let bend = round(land, (run[first], run[last + 1]), block);
+    [&run[..first], &bend, &run[last + 2..]].concat()
 }
 
 /// Lays `t` on `p` for good, unless it is off the map, already laid for good (a band, a pond),

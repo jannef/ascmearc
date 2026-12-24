@@ -118,20 +118,15 @@ fn looking_at_snow() {
     check(&case);
 }
 
-/// Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
-/// and says so on the message line as they step back onto it, and look mode on it names where
-/// it leads.
+/// A dungeon's first floor's `<` is the way out, and says so on the message line as the player
+/// steps back onto it, and look mode on it names where it leads.
 #[test]
-fn the_way_out_of_heretogaburg() {
-    for (name, keys) in [
-        ("gate-way-out-step", None),
-        ("gate-way-out-look", Some("l")),
-    ] {
+fn the_way_out_of_a_dungeon() {
+    for (name, keys) in [("way-out-step", None), ("way-out-look", Some("l"))] {
         let case = Case {
             name,
-            scenario: "ascmearc",
             run: true,
-            actions: "travel:heretogaburg:1 levelup:auto move:N move:S",
+            actions: "travel:depths:1 move:E move:W",
             keys,
             ..BASE
         };
@@ -241,6 +236,116 @@ fn go_content() -> Arc<Content> {
          \">\" = { terrain = \"stairs_down\", to = \"go\" }\n",
     );
     files.insert("scenarios/go.toml", "name = \"G\"\nstart_level = \"go\"\n");
+    Arc::new(Content::load(&files).expect("content"))
+}
+
+/// Look mode's Tab goes to the creatures in sight, the nearest first, then to the places the go
+/// menu picks from, and round again; Shift+Tab goes back.
+#[test]
+fn look_modes_tab_goes_to_creatures_then_places() {
+    let case = Case {
+        scenario: "hall",
+        run: true,
+        ..BASE
+    };
+    let content = hall_content();
+    let at = |keys: &str| {
+        let mut app = start(&case, content.clone());
+        press_keys(&mut app, keys);
+        match *app.client.mode() {
+            InputMode::Look(at) => at,
+            other => panic!("{keys}: {other:?}"),
+        }
+    };
+    let [near, next, dagger] = [Pos::new(52, 1), Pos::new(77, 19), Pos::new(38, 10)];
+    assert_eq!(at("l Tab"), near);
+    assert_eq!(at("l Tab Tab"), next);
+    assert_eq!(at("l Tab Tab Tab Tab Tab"), dagger);
+    assert_eq!(at("l Tab Tab Shift+Tab"), near);
+    let places = start(&case, content.clone());
+    let places = places.game().world.perception().places();
+    let last = places.last().expect("a place").at;
+    assert_eq!(at("l Shift+Tab"), last);
+    assert_eq!(at("l Shift+Tab Tab"), near, "round again");
+}
+
+/// The panel beside the cursor, in the smallest window: a creature, a thing, a cell remembered
+/// and one unknown, and at each edge of the screen, where it stays whole, off the cursor, and off the line
+/// from the player.
+#[test]
+fn the_look_panel_as_text() {
+    let small = Case {
+        run: true,
+        size: (80, 24),
+        ..BASE
+    };
+    let hall = hall_content();
+    for (name, keys, lang) in [
+        ("look-top-edge", "l Tab", None),
+        ("look-top-edge-finnish", "l Tab", Some("fi")),
+        ("look-bottom-edge", "l Tab Tab", None),
+        ("look-right-edge", "l Tab Tab Tab", None),
+        ("look-left-edge", "l Tab Tab Tab Tab", None),
+        ("look-thing", "l Tab Tab Tab Tab Tab", None),
+    ] {
+        let case = Case {
+            name,
+            scenario: "hall",
+            keys: Some(keys),
+            lang,
+            ..small
+        };
+        check_with(&case, hall.clone());
+    }
+    // From the passage the dagger in the room is out of sight; from the room, the passage unknown.
+    let (away, back) = ("goto:8,5 wait", "l Left Left Left Left Left Up Up Up");
+    let go = go_content();
+    for (name, actions, keys, lang) in [
+        ("look-remembered", away, back, None),
+        ("look-remembered-finnish", away, back, Some("fi")),
+        ("look-unknown", "", "l Down Down Down", None),
+    ] {
+        let case = Case {
+            name,
+            scenario: "go",
+            actions,
+            keys: Some(keys),
+            lang,
+            ..small
+        };
+        check_with(&case, go.clone());
+    }
+}
+
+/// Scenario `hall`: a lit hall as large as the map of an 80 by 24 window, a goblin at each edge
+/// of it, and a dagger beside the player in the middle.
+pub(super) fn hall_content() -> Arc<Content> {
+    let mut map = vec![vec!['.'; 80]; 21];
+    map[0].fill('#');
+    map[20].fill('#');
+    for row in &mut map {
+        (row[0], row[79]) = ('#', '#');
+    }
+    map[10][40] = '@';
+    map[10][38] = 'd';
+    for (x, y) in [(52, 1), (1, 10), (78, 5), (77, 19)] {
+        map[y][x] = 'g';
+    }
+    let map: Vec<String> = map.into_iter().map(String::from_iter).collect();
+    let level = format!(
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{}\n'''\n[legend]\n\
+         \".\" = \"floor\"\n\"#\" = \"wall\"\n\
+         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+         \"g\" = {{ terrain = \"floor\", creature = \"goblin\" }}\n\
+         \"d\" = {{ terrain = \"floor\", objects = [\"dagger\"] }}\n",
+        map.join("\n")
+    );
+    let mut files = ascmearc_assets::files();
+    files.insert("levels/hall.toml", &level);
+    files.insert(
+        "scenarios/hall.toml",
+        "name = \"H\"\nstart_level = \"hall\"\n",
+    );
     Arc::new(Content::load(&files).expect("content"))
 }
 
@@ -401,14 +506,14 @@ fn on_the_road(nutrition: i32) -> (Case, Arc<Content>) {
     let case = Case {
         scenario: "world",
         run: true,
-        actions: if nutrition < 0 { "rest:2m wait" } else { "" },
+        actions: if nutrition < 0 { "wait*21" } else { "" },
         ..BASE
     };
     (case, content)
 }
 
 /// The app of [`on_the_road`].
-fn road_app(nutrition: i32) -> App {
+pub(super) fn road_app(nutrition: i32) -> App {
     let (case, content) = on_the_road(nutrition);
     start(&case, content)
 }
@@ -796,4 +901,20 @@ fn a_long_craft_amid_chatter_asks_for_no_more() {
     let chatter = game.unread().iter().filter(|m| m.passing).count();
     assert!(chatter >= 3, "chatter during the work: {texts:?}");
     check_with(&case, content);
+}
+
+#[test]
+fn the_status_bar_of_a_blind_prophet() {
+    for (name, lang) in [
+        ("status-bar-blind", None),
+        ("status-bar-blind-finnish", Some("fi")),
+    ] {
+        check(&Case {
+            name,
+            lang,
+            actions: "gift:blind_prophet",
+            status_bar: true,
+            ..BASE
+        });
+    }
 }

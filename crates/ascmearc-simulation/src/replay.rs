@@ -74,8 +74,8 @@ impl fmt::Display for Divergence {
 pub struct Step {
     #[serde(with = "action_text")]
     pub action: Action,
-    /// A run a key stopped: the steps it took, the first included
-    /// ([`World::apply_halted`]). Left out for every other action, and a run taken to its end.
+    /// A run or a wait a key stopped: the steps it took, the first included
+    /// ([`World::apply_halted`]). Left out for every other action, and one taken to its end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
     #[serde(with = "hash_hex")]
@@ -557,13 +557,13 @@ mod tests {
             (
                 "showcase",
                 None,
-                "move:NE move:E*2 pickup move:W*3 move:N*2 open:N move:N*2 run:E run:W rest:8h",
+                "move:NE move:E*2 pickup move:W*3 move:N*2 open:N move:N*2 run:E run:W rest*8",
             ),
             ("arena", None, "move:NE*6 wait*40"),
             (
                 "arena",
                 Some("human,wizard"),
-                "levelup:auto move:NE*4 use:magic_missile:27,8 use:magic_missile:27,8 wait*5 rest:1h",
+                "levelup:auto move:NE*4 use:magic_missile:27,8 use:magic_missile:27,8 wait*5 rest",
             ),
         ] {
             let spec: Option<CharacterSpec> = character.map(|c| c.parse().expect("a character"));

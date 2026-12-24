@@ -23,8 +23,7 @@ pub(crate) fn here_mut(w: &mut World) -> &mut super::ChunkRecord {
 /// The player stands at `at` and has looked around from there (`test_support::stand_at` only
 /// puts them there: what they see is still the old place's).
 pub(crate) fn stand_and_look(world: &mut World, at: Pos) {
-    let id = world.state.player;
-    world.state.actors.get_mut(&id).expect("player").pos = at;
+    crate::test_support::stand_at(world, at);
     world.perceive(&mut Vec::new());
 }
 
@@ -499,6 +498,7 @@ impl World {
                 moment,
                 other,
                 made,
+                power: None,
                 blow: None,
             };
             self.trigger(on, events);

@@ -9,7 +9,8 @@
 //!   gate (a fall, a way up from below) can always walk out to the `<`.
 //! - **A stone** (`seal_stone`) is struck by walking into it, for good: every shut gate of its
 //!   mark on the level opens there and then, and the strike is kept on the stone
-//!   ([`crate::content::SealStone::struck`]), so a second blow does nothing.
+//!   ([`crate::content::SealStone::struck`]), so a second blow does nothing. On a floor over
+//!   several chunks of a world, a gate out of focus opens as it comes into it.
 //! - **A mark of the run** (`content/seal_run.rs`): its stone's strike is kept for the run too
 //!   ([`WorldState::seals_struck`](crate::world::WorldState::seals_struck)), and its gates
 //!   elsewhere open as the player arrives on their level ([`World::open_struck_gates`],
@@ -76,8 +77,11 @@ impl World {
         let run = rules.mark(&id).is_some_and(|m| m.scope == SealScope::Run);
         let player = self.state.player;
         let price = self.price_of(player, ActionKind::OpenDoor);
-        let opens: Vec<Pos> = (level.record_at(to).seals().gates.iter())
+        let place = level.record_at(to).id;
+        let opens: Vec<Pos> = (level.records().filter(|r| r.id == place))
+            .flat_map(|r| &r.seals().gates)
             .filter(|(p, g)| g.mark == id && level.terrain.get(**p) == Some(&gate))
+            .filter(|(p, _)| level.in_focus(**p))
             .map(|(p, _)| *p)
             .collect();
         let seals = self.state.current_mut().record_at_mut(to).seals_mut();
@@ -102,7 +106,8 @@ impl World {
         Some(Spent::Turn(price))
     }
 
-    /// On arrival on a level (`travel.rs`): each shut gate there whose mark of the run has been
+    /// On arrival on a level (`travel.rs`), and as chunks of a world come into focus (`anchor.rs`):
+    /// each shut gate there whose mark of the run, or whose stone in the same place, has been
     /// struck opens, for good, with no word. A level is made from the seed alone, so one made
     /// before the strike and one made after are the same once entered.
     pub(in crate::world) fn open_struck_gates(&mut self) {
@@ -110,11 +115,16 @@ impl World {
         let (gate, gate_open) = (rules.gate, rules.gate_open);
         let level = self.state.current();
         // A world's are on the records of the chunks stamped with them.
-        let opens: Vec<Pos> = (level.records().flat_map(|r| r.seals().gates.iter()))
-            .filter(|(p, g)| {
-                level.terrain.get(**p) == Some(&gate) && self.state.seals_struck.contains(&g.mark)
-            })
-            .map(|(p, _)| *p)
+        let struck = |place: &str, mark: &str| {
+            let there = level.records().filter(|r| r.id == place);
+            self.state.seals_struck.contains(mark)
+                || (there.flat_map(|r| r.seals().stones.values()))
+                    .any(|s| s.struck && s.mark == mark)
+        };
+        let opens: Vec<Pos> = (level.records())
+            .flat_map(|r| r.seals().gates.iter().map(move |gate| (r, gate)))
+            .filter(|(r, (p, g))| level.terrain.get(**p) == Some(&gate) && struck(&r.id, &g.mark))
+            .map(|(_, (p, _))| *p)
             .collect();
         for p in opens {
             self.set_terrain(p, gate_open);

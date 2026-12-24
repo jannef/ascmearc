@@ -206,6 +206,7 @@ impl World {
                 // The spell's own marks, after its school's and its style's.
                 let marks = content.spell_rules().cast_marks;
                 self.mark_spell(spell, u32::from(marks));
+                self.echo_cast(&cast, events);
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
             self.after_cast(player, &cast, super::miscast::Aim::Player(target), events);
@@ -500,7 +501,9 @@ impl World {
             return;
         }
         if target == self.state.player {
-            self.say(msg::magic::WOUNDS_CLOSE);
+            if !self.healing_wounds(target) {
+                self.say(msg::magic::WOUNDS_CLOSE);
+            }
         } else {
             let them = &self.state.actors[&target];
             let line = match cast.as_creatures_do() {
@@ -705,7 +708,7 @@ impl World {
             })
             .collect();
         let reached: Vec<ActorId> = (struck.iter())
-            .filter(|&&(_, hit)| hit)
+            .filter(|&&(id, hit)| hit && !self.untouched(id))
             .map(|&(id, _)| id)
             .collect();
         // A spell type's rule falls on those it harmed: not one that resisted it all.
@@ -745,7 +748,8 @@ impl World {
     /// Dexterity. One that finds no one strikes
     /// nothing. An attack roll missed by the target's Shield may be turned back (Spell
     /// reflection, `reflect.rs`): what to cast back, if so, and the harm it rolled (0: it rolled
-    /// none).
+    /// none). What the spell did goes to `made`; what the fighters' powers did at it, which is told
+    /// in its own words, to `answers`.
     pub(in crate::world) fn cast_single<'s>(
         &mut self,
         caster: ActorId,
@@ -753,6 +757,7 @@ impl World {
         (effect, roll, reroll): (&'s str, Roll, u32),
         (def, own): (&'s SpellData, Option<AttackSkills>),
         made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
     ) -> (Option<Turned<'s>>, i32) {
         let level = self.state.current_level.clone();
         // Its flight, and the cell of the one it strikes (if anyone).
@@ -811,11 +816,11 @@ impl World {
         };
         let source = (here, def.shape != Shape::Touch);
         let first = self.state.actors[&target].pos;
-        let (strike, rolled) = self.spell_attack(caster, target, source, shot, made);
+        let (strike, rolled) = self.spell_attack(caster, target, source, shot, made, answers);
         self.spell_type_cell(def.damage_type, last, made);
         // A unique staff's Fork (`fork.rs`): a harmful one leaps on to a second foe.
         if def.kind == SpellPurpose::Damage {
-            self.fork(caster, (target, first), shot, made);
+            self.fork(caster, (target, first), shot, made, answers);
         }
         if strike
             != (Strike::Missed {
@@ -824,13 +829,14 @@ impl World {
         {
             return (None, rolled);
         }
-        let turned = self.spell_blocked((target, caster), (&path, here), shot, made);
+        let turned = self.spell_blocked((target, caster), (&path, here), shot, answers);
         (turned, rolled)
     }
 
     /// `by`'s single-target spell `shot` strikes `target` from `source` as its resolution says:
     /// `auto` always, `attack` and `touch` by the attack roll (`shot`'s to-hit) against its
     /// Defence. How it struck, and the harm it rolled, before what the target resists.
+    /// `made` and `answers` are [`World::cast_single`]'s.
     pub(in crate::world) fn spell_attack(
         &mut self,
         by: ActorId,
@@ -838,6 +844,7 @@ impl World {
         source: (Pos, bool),
         shot: Shot<'_>,
         made: &mut Vec<Event>,
+        answers: &mut Vec<Event>,
     ) -> (Strike, i32) {
         let def = shot.def;
         let (amount, strike, caught) = match def.resolution {
@@ -906,9 +913,9 @@ impl World {
                 let blow = combat::strike(&profile, &against, &mut rng);
                 self.ambushed((by, target), unseen, blow);
                 self.armour_struck((by, target), blow.strike);
-                self.spell_practised(target, skills, blow, made);
                 let spell = Made::handless(AttackKind::Spell, skills);
-                self.sneak_trigger((by, target), spell, (unseen, blow), made);
+                self.resolve_triggers((by, target), (spell, None), blow, answers);
+                self.sneak_trigger((by, target), (spell, None), (unseen, blow), answers);
                 (blow.damage, blow.strike, caught)
             }
             Resolution::Auto | Resolution::Area => (
@@ -941,26 +948,6 @@ impl World {
     }
 }
 
-impl World {
-    /// The player's spell that rolls to hit came to `blow` against `target`, made with
-    /// `skills`: the weapon abilities of `skills` fire on a hit and a critical (Spell guard). Its
-    /// marks are the whole cast's ([`World::practise_cast`]).
-    fn spell_practised(
-        &mut self,
-        target: ActorId,
-        skills: AttackSkills,
-        blow: combat::Blow,
-        made: &mut Vec<Event>,
-    ) {
-        if skills.skill.is_none() && skills.style.is_none() {
-            return;
-        }
-        let player = self.state.player;
-        let spell = Made::handless(AttackKind::Spell, skills);
-        self.resolve_triggers((player, target), spell, blow, made);
-    }
-}
-
 /// Who pays for a cast.
 #[derive(Clone, Copy, Debug)]
 enum Pay {
@@ -974,9 +961,10 @@ enum Pay {
     Creature,
     /// A flask, thrown and shattered (`flask.rs`): gone before the cast.
     Flask,
-    /// A unique's power, free (`unique_spell.rs`).
+    /// A power of the data, free (`free_spell.rs`).
     Power,
-    /// The player's own spell again, by a miscast (`miscast.rs`): paid for already.
+    /// The player's own spell again, by a miscast (`miscast.rs`) or the bargain Echo (`echo.rs`):
+    /// paid for already.
     Echo,
 }
 
@@ -1089,7 +1077,8 @@ impl<'c> Cast<'c> {
         Self::settle(caster, content, spell, Pay::Creature)
     }
 
-    /// `caster`'s, the player's, own spell once more, by its miscast (`miscast.rs`).
+    /// `caster`'s, the player's, own spell once more, by its miscast (`miscast.rs`) or its
+    /// bargain (`echo.rs`).
     pub(super) fn echo(caster: &Actor, content: &Content, spell: (SpellId, &'c SpellData)) -> Self {
         Self::settle(caster, content, spell, Pay::Echo)
     }
@@ -1121,27 +1110,27 @@ impl<'c> Cast<'c> {
         }
     }
 
-    /// The free cast of a unique's Cast power by `by` (`unique_spell.rs`): the spell
-    /// it names at the power's own reach and roll, with no caster's stats, hooks, school, or
-    /// style (the item's fire, not the bearer's skill), as a flask's splash is.
+    /// The free cast of a power of the data by `by` (`free_spell.rs`): `spell` at the power's
+    /// own reach and roll, a burst of the spell's own radius, with no caster's stats, hooks, school,
+    /// or style (the item's fire, not the bearer's skill), as a flask's splash is.
     pub(in crate::world) fn by_power(
         by: ActorId,
         content: &'c Content,
-        power: &crate::content::CastPower,
+        (spell, length, damage): (SpellId, u8, Roll),
     ) -> Self {
-        let def = content.spell(power.spell);
+        let def = content.spell(spell);
         Cast {
-            spell: power.spell,
+            spell,
             def,
             by,
             pay: Pay::Power,
             skills: AttackSkills::default(),
             reach: Reach {
-                range: Some(i32::from(power.length)),
-                radius: None,
+                range: Some(i32::from(length)),
+                radius: def.radius.map(i32::from),
                 jumps: def.effect.arcs.map(i32::from),
             },
-            roll: Some(power.damage),
+            roll: Some(damage),
             reroll: 0,
             degrees: None,
             riders: Vec::new(),

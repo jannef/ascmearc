@@ -66,6 +66,7 @@ impl Search {
         let mut spent = vec![u32::MAX; n];
         // The step each cell was reached by.
         let mut by: Vec<Option<Dir>> = vec![None; n];
+        // Settled: its cheapest way is known, or nothing enters it.
         let mut done = vec![false; n];
         let mut open = BinaryHeap::new();
         let start = index(self.from)?;
@@ -92,10 +93,14 @@ impl Search {
             for dir in Dir::ALL {
                 let q = p.step(dir);
                 let Some(j) = index(q) else { continue };
-                if done[j] {
+                // Every step costs at least 1: a cell already reached as cheaply needs no look.
+                if done[j] || spent[i].saturating_add(1) >= spent[j] {
                     continue;
                 }
-                let Cost::Steps(c) = cost(q) else { continue };
+                let Cost::Steps(c) = cost(q) else {
+                    done[j] = true;
+                    continue;
+                };
                 let total = spent[i].saturating_add(c.max(1));
                 if total < spent[j] {
                     spent[j] = total;

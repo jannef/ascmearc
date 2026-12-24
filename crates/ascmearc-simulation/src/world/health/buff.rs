@@ -35,13 +35,18 @@ use crate::world::World;
 
 impl World {
     /// Why the player's `action` is refused: their body or one of their statuses blocks actions
-    /// of its kind ("You cannot read while raging."); `None` lets it go ahead.
+    /// of its kind ("You cannot read while raging."), or it is magic and they are a hole in the
+    /// world (`world/magic/hole.rs`); `None` lets it go ahead.
     pub(in crate::world) fn why_blocked(&self, action: &Action) -> Option<Msg> {
         let kind = self.kind_of(action)?;
         if let Some(why) = self.why_not_in_body(kind) {
             return Some(why);
         }
-        let status = (self.state.player().effects).blocking(&self.content, kind)?;
+        let me = self.state.player();
+        if me.hole_refuses(&self.content, kind) {
+            return Some(msg::magic::NO_MAGIC_IN_YOU.into());
+        }
+        let status = me.effects.blocking(&self.content, kind)?;
         Some(
             Msg::new(msg::health::CANNOT_WHILE)
                 .role("doing", kind.doing())
@@ -53,12 +58,12 @@ impl World {
     /// what is no action in the world (settings, trading, the dev actions).
     pub(super) fn kind_of(&self, action: &Action) -> Option<ActionKind> {
         Some(match action {
-            Action::Move(dir) | Action::Run(dir) | Action::Pay(Some(dir)) => self.move_kind(*dir),
-            Action::RunToStairs(_) | Action::RunTo(_) => ActionKind::Step,
+            Action::Move(dir) | Action::Run(dir) => self.move_kind(*dir),
+            Action::RunToStairs(_) | Action::RunTo(_) | Action::Explore => ActionKind::Step,
             // Fading from sight is a casting, as the duergar monsters' is (Silenced stops it).
             Action::UseTalent(TalentActive::Fade) => ActionKind::Cast,
             Action::UseTalent(TalentActive::Vigour) => ActionKind::HoldBack,
-            Action::Rest(_) | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
+            Action::Rest | Action::UseTalent(_) | Action::Resume => ActionKind::Wait,
             Action::Open(_) => ActionKind::OpenDoor,
             Action::Close(_) => ActionKind::CloseDoor,
             Action::Kick(_) => ActionKind::Kick,
@@ -66,7 +71,7 @@ impl World {
             Action::Ascend | Action::Descend | Action::Depart => ActionKind::Stairs,
             Action::UseTool => ActionKind::Light,
             Action::PickUp(_) => ActionKind::PickUp,
-            Action::Drop(_) => ActionKind::Drop,
+            Action::Drop(_) | Action::Deal(_) => ActionKind::Drop,
             Action::Equip { slot, .. } | Action::Remove(slot) => {
                 self.content.slot(self.content.slot_id(slot)?).action
             }
@@ -114,9 +119,7 @@ impl World {
             Action::Act(..) => return None,
             Action::Craft { .. } => ActionKind::Craft,
             Action::Cast(..) | Action::CastOn(..) => ActionKind::Cast,
-            Action::Sell(_)
-            | Action::Pay(None)
-            | Action::Order(_)
+            Action::Order(_)
             | Action::Ally { .. }
             | Action::Summon { .. }
             | Action::SetStance(_)

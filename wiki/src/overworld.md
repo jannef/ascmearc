@@ -11,8 +11,7 @@ longer: the map is never quicker than the walk. Open land and roads take 15 minu
 normal pace. Land that is hard going on foot, such as marsh, takes longer (the table below). Every other action takes its usual time, as anywhere else.
 [Waiting](turns.md#what-actions-cost) takes 6 seconds, and so does entering a [location](overworld.md#locations) or a
 [local area](#local-areas) with `>` (see [Turns and movement](turns.md)).
-[Resting](resting.md#how-resting-works) passes the hours quickly all the same (see
-[Resting](resting.md)). Mountains, volcanoes, and open water cannot be crossed. A river can only be
+[Resting](resting.md#how-resting-works) passes an hour quickly all the same. Mountains, volcanoes, and open water cannot be crossed. A river can only be
 crossed by a bridge or at a ford.
 
 {{#include generated/terrain-overworld.md}}
@@ -35,10 +34,11 @@ the wild, the more you meet.
 ## Sight by daylight and moonlight
 
 Sight on the overworld is plain [line of sight](sight.md#line-of-sight) within a radius. The radius
-depends on the time of day, at night on the moon, and on the [weather](weather.md): rain shortens
-it, and clouds dim the moon. [Light](light.md#what-light-is), your eyes' threshold, and
+depends on how high the sun is, at night on the moon and the last of the twilight, and on the
+[weather](weather.md): rain shortens it, and clouds dim the moon. [Light](light.md#what-light-is), your eyes' threshold, and
 [darkvision](vision.md#the-four-types) play no part. Mountain ranges and dense forest block sight;
-ordinary forest does not.
+ordinary forest does not. A gift that changes your sight by day or by night passes from the one to
+the other bit by bit through dusk and dawn.
 
 {{#include generated/overworld-sight.md}}
 
@@ -56,7 +56,8 @@ whole map are on [The Ascmearc](ascmearc.md).
 Some cells are **locations**: ways into other levels, such as a hall, a cave, or a
 [dungeon](dungeons.md). Walking onto one tells you where it leads, and `>` enters it. You arrive on
 the [stairs](terrain.md#stairs) that lead back, and `<` there takes you out to the overworld at the
-location. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
+location. On the land, a dungeon's way in stands right above the stairs it leads down to, anywhere
+in its square, with the square's clearing round it. A town, a village, a churchyard, or a wizard's clearing is a square of the land itself
 ([Local areas](#local-areas)): `>` on its cell takes you down onto the land there, and you walk
 out of it into the land around, or go back up as from anywhere on the land
 ([Leaving an area](#leaving-an-area)).
@@ -68,9 +69,10 @@ the land it looks like, a stretch of swamp or forest. Walking onto it is a journ
 land, and `>` explores it like any other cell. [Searching](searching.md#how-to-search) does not find
 one.
 
-**Only a [quest](quests.md) reveals a hidden location**, or coming out of it from below. A few
-dungeons have a second way in, deep down. Climbing out through it marks its hidden mouth on your
-map as you step out onto it ("You mark … on your map.").
+**Only a [quest](quests.md) reveals a hidden location**, or getting there another way. If you come
+into the square of a hidden tower, over the land or with `>` on its cell, you mark the tower on your
+map. Coming into a hidden dungeon marks its mouth on your map too, however you got in: through a
+tunnel from the dungeon beside it, or by [digging](digging.md#digging) ("You mark … on your map.").
 
 A [quest](quests.md) that reveals one has its giver mark the place on your map, either as the quest
 is given to you or as you hand it in ("… marks the old barrow on your map."). From then on the

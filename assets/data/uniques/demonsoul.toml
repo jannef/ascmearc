@@ -15,5 +15,17 @@ level = 40
 bash = 6
 immune = ["fire"]
 resist = { cold = -50 }
-power = { cast = "burning_hands", length = 4, damage = "6d6", on_block = 25, on_bash = 33, phrase = "It answers blows with fire. Its bearer fears no flame, but the cold bites deeper." }
+phrase = "It answers blows with fire. Its bearer fears no flame, but the cold bites deeper."
 lore = "Something was shut inside it, long ago, and has been warm ever since."
+
+[[unique.powers]]
+id = "block"
+when = "blocked"
+chance = 25
+effect = { kind = "spell", spell = "burning_hands", length = 4, damage = "6d6" }
+
+[[unique.powers]]
+id = "bash"
+when = "bash"
+chance = 33
+effect = { kind = "spell", spell = "burning_hands", length = 4, damage = "6d6" }

@@ -9,8 +9,11 @@
 //!   is solid rock (`void`) behind a rim of its face (`wall`), so the side the land sees is a
 //!   cliff to dig into, with ore veins in the rock (`vein.rs`'s growth) at the danger of its
 //!   square, drawn from its own stream (`veins/rock:x,y,z`, never from visit order). Its record
-//!   is underground: a dungeon's kind, no sky, the fixed temperature below. The same chunk
-//!   fills the depths (U1);
+//!   is underground: a dungeon's kind, no sky, the fixed temperature below;
+//! - **the rock of the depths** (`rock:x,y,z`, z from 2; [`deep_rock`]): the same, but with no rim,
+//!   as only more rock or a floor lies beside it. A long stair passes it in a shaft nothing breaks,
+//!   and nothing breaks a closed column's rock at all;
+//! - **the open air** above the map (`air`; [`open_air`]): `air` in every cell, under the sky;
 //! - **the pass** (`local:x,y`, O15): the rock chunk's rock with a way cut through it ([`pass`]),
 //!   under the open sky; the map's named place on its square (Beorggeat) lies on the cells of
 //!   its mouth (O17b, §9.6).
@@ -20,13 +23,22 @@
 //! (`local/course.rs`, `local/crossing.rs`).
 
 use super::local::Fall;
+use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
-use crate::chunk::Chunk;
-use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_rock};
-use crate::geom::Pos;
+use crate::chunk::{CHUNK, Chunk, chunks_of};
+use crate::content::{
+    AIR, Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock, rock_id,
+};
+use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
+
+/// The rock of a closed column.
+const CLOSED: &str = "adamant";
+
+/// The masonry a stair passes a depth in.
+const SHAFT: &str = "stairwell";
 
 /// The terrain of the pass's way out at its mouth ([`pass`]).
 const WAY_OUT: &str = "way_out";
@@ -40,7 +52,7 @@ pub(super) fn make(
     id: &str,
     (size, fall): ((i32, i32), &Fall),
 ) -> Option<Result<Terrain, GenError>> {
-    if let Some((c, _)) = parse_rock(id) {
+    if let Some((c, 0)) = parse_rock(id) {
         return Some(rock(content, seed, (id, c), size));
     }
     let pos = crate::content::parse_local_area(id)?;
@@ -76,7 +88,7 @@ fn water(
     ))
 }
 
-/// The rock chunk under or at square `c` (its key `id`): solid rock behind a rim of its face,
+/// The rock chunk at square `c` (its key `id`): solid rock behind a rim of its face,
 /// with veins in it (module docs).
 fn rock(
     content: &Content,
@@ -89,6 +101,92 @@ fn rock(
     veins(content, seed, (id, c), &pal, &mut terrain);
     let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
     Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// The rock of chunk `c` at depth `z` (its key `id`), with the shafts of the run's `plan` in it
+/// (module docs).
+pub(super) fn deep_rock(
+    content: &Content,
+    (campaign, seed): (&str, u64),
+    (id, c, z): (&str, Chunk, i32),
+    plan: &Plan,
+) -> Result<Terrain, GenError> {
+    let pal = Palette::resolve(content)?;
+    let named = |t: &str| {
+        (content.terrain_id(t))
+            .ok_or_else(|| GenError::Content(format!("the rock needs terrain `{t}`")))
+    };
+    let closed = (content.world_of(campaign)).is_some_and(|w| w.places().closed.contains(&c));
+    let mut terrain = Grid::new(CHUNK, CHUNK, if closed { named(CLOSED)? } else { pal.void });
+    if !closed {
+        veins(content, seed, (id, c), &pal, &mut terrain);
+    }
+    let (o, shaft) = (c.origin(), named(SHAFT)?);
+    for stair in plan.stairs_at(c, z) {
+        terrain.set(Pos::new(stair.cell.x - o.x, stair.cell.y - o.y), shaft);
+    }
+    let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// A chunk of the open air (module docs).
+pub(super) fn open_air(content: &Content, seed: u64) -> Result<Terrain, GenError> {
+    let air = (content.air())
+        .ok_or_else(|| GenError::Content(format!("the open air needs terrain `{AIR}`")))?;
+    let terrain = Grid::new(CHUNK, CHUNK, air);
+    let template = LevelTemplate::bare(content, AIR, LevelKind::Outdoor, terrain);
+    Ok(Terrain::local(seed, template, Vec::new()))
+}
+
+/// The rock, or above the map the air, of every chunk `place` covers, in one piece, each chunk's
+/// as it is alone ([`deep_rock`], [`open_air`]).
+pub(super) fn round(
+    content: &Content,
+    at: (&str, u64),
+    place: &Placement,
+    plan: &Plan,
+) -> Result<Terrain, GenError> {
+    let (o, z) = (place.chunk().origin(), place.z);
+    let last = Chunk::of(Pos::new(
+        place.cells.x + place.cells.w - 1,
+        place.cells.y + place.cells.h - 1,
+    ))
+    .origin();
+    let (w, h) = (last.x + CHUNK - o.x, last.y + CHUNK - o.y);
+    let mut terrain = Grid::new(w, h, Palette::resolve(content)?.void);
+    for c in chunks_of(place.cells) {
+        let alone = match z < 0 {
+            true => open_air(content, at.1)?,
+            false => deep_rock(content, at, (&rock_id(c, z), c, z), plan)?,
+        };
+        let by = c.origin();
+        for (p, t) in alone.template().terrain.iter() {
+            terrain.set(Pos::new(by.x - o.x + p.x, by.y - o.y + p.y), *t);
+        }
+    }
+    let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    Ok(Terrain::local(at.1, template, Vec::new()))
+}
+
+/// Cuts a place's tunnels, `cells` of the world's grid, through the `rock` of its chunks, the
+/// top-left one `c`, before its map is laid there; the rock they bare is its face.
+pub(super) fn cut(
+    content: &Content,
+    rock: &mut Terrain,
+    (c, cells): (Chunk, &[Pos]),
+) -> Result<(), GenError> {
+    let pal = Palette::resolve(content)?;
+    let (o, terrain) = (c.origin(), &mut rock.parts().0.terrain);
+    for cell in cells {
+        let p = Pos::new(cell.x - o.x, cell.y - o.y);
+        terrain.set(p, pal.floor);
+        for q in Dir::ALL.map(|d| p.step(d)) {
+            if terrain.get(q) == Some(&pal.void) {
+                terrain.set(q, pal.wall);
+            }
+        }
+    }
+    Ok(())
 }
 
 /// **The pass** (§9.2, the design's O15), square `id` at `pos`: the rock chunk's rock with a

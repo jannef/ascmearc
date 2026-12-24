@@ -11,7 +11,8 @@
 //!    corner, on the passage at the cut's middle) and one more per `tower_every` cells of a long
 //!    side (on a bowed side, one on its crown and none on its flanks); each 7×7, its inner face
 //!    flush with the inner wall where it can be, the passage running through it. **The
-//!    gatehouse** (9 rows tall) in the middle of the west or east side. Each has a stair cell
+//!    gatehouse** (9 rows tall) in the middle of the west or east side, the one the road comes to
+//!    for a castle on the land ([`gate_side`]). Each has a stair cell
 //!    off the passage.
 //! 3. **The plot** for the branch's named vaults: side by side, under the inner wall of one long
 //!    side (not a bowed one), a room's length clear of the bailey's ends.
@@ -25,7 +26,9 @@
 //! stair walk for every floor; the plot (when a floor names a vault) inside the bailey, clear of
 //! the towers, with rows enough for the great spaces beside it.
 
-use crate::content::{CASTLE_INSET, CastleParams, CastleSpec, Content, DungeonDef, Generator};
+use crate::content::{
+    CASTLE_INSET, CastleParams, CastleSpec, Content, DungeonDef, Generator, Landscape,
+};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::CARDINALS;
@@ -118,16 +121,33 @@ pub(in crate::mapgen) fn castle_site(
     }
     let (p, size) = (params?, size?);
     let count = def.depth as usize;
+    let gate = gate_side(content, def);
     draw(
         seed,
         &def.id,
-        |rng| CastleSite::new(rng, &p.spec, &floors, (size, count)),
+        |rng| CastleSite::new(rng, &p.spec, &floors, (size, count), gate),
         |site| site.check(&p.spec, &floors),
     )
 }
 
-/// The plot that holds every floor's named vaults (their sizes, floor by floor) side by side, a cell
-/// of rock between them.
+/// The side, west or east, the gate of a castle on the land stands on: where the map's road comes
+/// to its square. `None` where no road does, or for a castle under the map.
+pub(in crate::mapgen) fn gate_side(content: &Content, def: &DungeonDef) -> Option<Dir> {
+    let campaign = def.campaign.as_deref()?;
+    let place = content.world_of(campaign)?.place(&def.level_id(1))?;
+    let at = (place.z == 0).then_some(place.chunk())?;
+    let map = content.overworld_of(campaign)?;
+    let road = |d: &Dir| {
+        let t = map.terrain.get(Pos::new(at.x, at.y).step(*d));
+        d.delta().0 != 0
+            && t.is_some_and(|t| content.terrain(*t).landscape == Some(Landscape::Road))
+    };
+    let side = Dir::ALL.into_iter().find(road)?;
+    Some(if side.delta().0 < 0 { Dir::W } else { Dir::E })
+}
+
+/// The plot that holds every floor's named vaults (their sizes, floor by floor) side by side, a
+/// cell of rock between them.
 fn plot_size(floors: &[Vec<(i32, i32)>]) -> Option<(i32, i32)> {
     (floors.iter())
         .filter(|vaults| !vaults.is_empty())
@@ -218,13 +238,15 @@ impl CastleSite {
         s: &CastleSpec,
         floors: &[Vec<(i32, i32)>],
         (size, count): ((i32, i32), usize),
+        gate: Option<Dir>,
     ) -> Self {
         let shape = Shape::draw(rng, s, size);
         let ring = shape.rings(size);
         let round = rng.chance(s.round_chance);
         let (min, max) = (shape.min, shape.max);
         let mut centres: Vec<(Pos, (i32, i32), bool)> = Vec::new();
-        let west = rng.chance(50);
+        let drawn = rng.chance(50);
+        let west = gate.map_or(drawn, |side| side == Dir::W);
         let mid = (min.y + max.y) / 2;
         let gate = Pos::new(if west { min.x - 1 } else { max.x + 1 }, mid);
         centres.push((gate, (3, 4), false));
@@ -309,6 +331,12 @@ impl CastleSite {
         }
         site.walk = site.draw_walk(rng);
         site
+    }
+
+    /// Whether `p` lies outside the curtain and its towers.
+    pub(in crate::mapgen) fn is_outside(&self, p: Pos) -> bool {
+        self.ring.get(p).is_none_or(|r| *r == OUTSIDE)
+            && self.tower_at.get(p).is_none_or(|t| *t == NONE)
     }
 
     /// Walking distances along the passage (through the towers) from tower `t`'s stair.

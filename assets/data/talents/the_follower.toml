@@ -1,0 +1,8 @@
+[[talent]]
+id = "the_follower"
+name = "The Follower"
+tree = "bargain"
+granted = true
+description = "Something that cannot be killed walks after you for as long as you live, a little slower than you. It kills whoever stands in its way, friend or foe, and you learn from each death as from your own kill. If it catches up with you, it kills you too."
+effects = [{ kind = "pursued", creature = "follower", minutes = 60 }]
+systems = ["combat"]

@@ -492,6 +492,7 @@ content! {
             content.recipes = recipe::parse(settings, files.table("recipes"), &content)?;
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
             content.uniques = unique::parse(files.table("uniques"), &content)?;
+            power::check(&content)?;
             content.load_gear()?;
             content.load_summons()?;
             content.load_splits()?;
@@ -625,7 +626,7 @@ content! {
         do {
             for (path, id, text) in files.in_dir_by_id("levels") {
                 let (level, vault) =
-                    level::parse_level(path, "level", id, text, &content, &default_legend)?;
+                    level::parse_level(path, "level", id, text, &content, &default_legend, [1, 1])?;
                 if !vault.dungeons.is_empty() {
                     return Err(ContentError::new(
                         path,
@@ -640,6 +641,10 @@ content! {
                 }
                 if vault.turns.is_some() {
                     return Err(ContentError::new(path, "`turns`: only a vault turns"));
+                }
+                if vault.doors.is_some() || vault.grow != vault::Grow::default() {
+                    let why = "`doors` and `grow`: only a vault is told its doors and its size";
+                    return Err(ContentError::new(path, why));
                 }
                 if (vault.steading, vault.ruin) != (None, None) {
                     return Err(ContentError::new(
@@ -698,22 +703,32 @@ content! {
                 if path == "vaults/README.toml" {
                     continue; // the authors' rules, comments only
                 }
-                let (template, fields) =
-                    level::parse_level(path, "vault", id, text, &content, &default_legend)?;
-                if template.burial.is_some() {
-                    return Err(ContentError::new(
-                        path,
-                        "`[burial]`: only a level is a burial ground",
-                    ));
+                let err = |m: String| ContentError::new(path, m);
+                let drawn = |times| {
+                    let (template, fields) = level::parse_level(
+                        path, "vault", id, text, &content, &default_legend, times,
+                    )?;
+                    if template.burial.is_some() {
+                        return Err(err("`[burial]`: only a level is a burial ground".into()));
+                    }
+                    let mut vault = Vault::new(template, &content).map_err(err)?;
+                    vault.campaign = campaign::of_path(path).map(str::to_string);
+                    vault.dungeons = fields.dungeons;
+                    vault.turns = fields.turns.unwrap_or(true);
+                    vault.lands = fields.lands;
+                    (vault.steading, vault.ruin) = (fields.steading, fields.ruin.unwrap_or(true));
+                    vault.danger = fields.danger.unwrap_or_default();
+                    vault.doors = fields.doors.unwrap_or(vault.entrances.len());
+                    Ok((vault, fields.grow))
+                };
+                let (mut vault, grow) = drawn([1, 1])?;
+                for times in grow.sizes().skip(1) {
+                    let at_size = |m: String| {
+                        err(format!("its strips {} times across, {} down: {m}", times[0], times[1]))
+                    };
+                    let larger = drawn(times).map_err(|e| at_size(e.message))?.0;
+                    vault.grown.push(vault.shared_out(larger).map_err(at_size)?);
                 }
-                let mut vault =
-                    Vault::new(template, &content).map_err(|m| ContentError::new(path, m))?;
-                vault.campaign = campaign::of_path(path).map(str::to_string);
-                vault.dungeons = fields.dungeons;
-                vault.turns = fields.turns.unwrap_or(true);
-                vault.lands = fields.lands;
-                (vault.steading, vault.ruin) = (fields.steading, fields.ruin.unwrap_or(true));
-                vault.danger = fields.danger.unwrap_or_default();
                 content.vaults.push(path, vault)?;
             }
             content.load_dungeons(dungeons)?;
@@ -722,7 +737,7 @@ content! {
                 files.one("data/mining.toml", |path, text| MiningRules::parse(path, text, &mut content))?.into();
             content.fill_generic();
             for v in &content.vaults {
-                (v.check_dungeons(&content)).map_err(|m| ContentError::new(&v.file(), m))?;
+                (v.check_dungeons(&content).and_then(|()| v.check_doors(&content))).map_err(|m| ContentError::new(&v.file(), m))?;
             }
             // The marks of the run: each with a stone every run keeps, in order (`seal_run.rs`).
             seal_run::check(&content)?;
@@ -753,6 +768,7 @@ content! {
             content.load_run_climates()?;
             // After the levels' own checks: it places checked levels.
             content.load_worlds(files)?;
+            content.check_start_places()?;
             // Last: it reads the quests, the dungeons' populations, and the uniques.
             content.quest_objects = content.gather_quest_objects();
             files.check_all_read()?;

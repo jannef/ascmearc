@@ -3,6 +3,7 @@
 use super::aura::touch_key;
 use super::burst::BurstSpec;
 use super::parsed::{Parsed, read_rows};
+use super::power::PowerSpec;
 use super::table::Ref;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
@@ -132,6 +133,8 @@ impl Content {
                     .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
                 attacks.push(attack);
             }
+            let powers = PowerSpec::all(std::mem::take(&mut spec.powers), &spec.id)
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let mut attacks = attacks.into_iter();
             let mut attack = attacks.next();
             let mut more_attacks: Vec<_> = attacks.collect();
@@ -178,8 +181,12 @@ impl Content {
                 .unwrap_or_default();
             let blood = creature::blood(spec.blood.as_deref())
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let (immune, immune_kinds) = creature::immunities(self, &spec.immune)
+            let (mut immune, immune_kinds) = creature::immunities(self, &spec.immune)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            if traits.has(Trait::Unyielding) {
+                let hinder = self.status_defs().iter().filter(|s| s.hinders());
+                immune.extend(hinder.filter_map(|s| self.status_id(&s.id)));
+            }
             if let Some(animated) = &mut spec.animated {
                 animated.family = CreatureId(id.0 - u16::from(animated.member));
             }
@@ -207,6 +214,7 @@ impl Content {
                 stats,
                 attack,
                 more_attacks,
+                powers,
                 breath,
                 gaze,
                 burst,

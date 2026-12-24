@@ -34,7 +34,7 @@ pub(super) fn lay_to(
         (_, []) => return None,
         (Some(at), _) => at,
         (None, [a, b]) => Pos::new((a.x + b.x) / 2, (a.y + b.y) / 2),
-        (None, _) => land.center(),
+        (None, _) => land.center,
     };
     for end in ends {
         segment(land, end, junction, false);

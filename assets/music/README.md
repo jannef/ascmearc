@@ -22,6 +22,27 @@ Owner, 2026-12-01:
 A score here is the score as printed, at sounding pitch, one voice per printed part. The reduction
 onto synth channels (patches, swells, loop points) is a separate performance file.
 
+## Making the next one
+
+**The *Ring*'s first editions** are all on the Bayerische Staatsbibliothek's servers, open to any client.
+A page is `https://api.digitale-sammlungen.de/iiif/image/v2/<id>_<scan, 5 digits>/full/full/0/default.jpg`;
+`full/500,/0` gives it 500 pixels wide. The ids: *Rheingold* `bsb11134046` (from the catalogue, not
+opened yet), *Walküre* `bsb11176021`, *Siegfried* `bsb11307367` (scan = page + 14),
+*Götterdämmerung* `bsb11326151`.
+
+**Finding a passage:** contact sheets of 12 pages at 500 pixels show the tempo words, the thick and
+the thin pages and the stage directions. Read the notes from crops enlarged two or three times.
+
+**Proofreading:** type a second reading from the scan, as printed, and let `cargo xtask music
+PIECE.abc --against READING` compare it (`xtask/src/music_compare.rs` has its form). The reading
+stays out of the repository.
+
+**Traps:**
+- A fermata on a tied note's first part holds the whole tied note, and a second one inside it is
+  refused. To hold only the end, mark only the last part.
+- abcjs scales its times after a `Q:` inside a tune, so a piece with one differs from it and is
+  listed in `tests/music/abcjs/differences.toml`.
+
 ## `rheingold_vorspiel.abc`
 
 Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the prelude: 136 bars in 6/8 on one E-flat
@@ -209,3 +230,83 @@ the file's header.
 **Performance.** `tavern_set.toml`: every voice on the `portative` (`data/sounds/organ.toml`:
 four harmonic partials, a gentle chiff of the octave and the twelfth at the attack, a little
 wind), the hands placed close together, the low voices 4 dB under the tune; no cue yet.
+
+## `siegfried_horn_call.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 2, scene 2: Siegfried's long horn call,
+which wakes Fafner. 57 bars, 5 voices, about 100 seconds. The horn is alone for 43 bars; the two
+tubas wake under its last eleven, the cellos and basses stir once, and the piece turns back to
+the horn.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, page 221, from
+"Mässig bewegt" to the second bar of the last system. Bayerische Staatsbibliothek, 2 Mus.pr.
+2859-3, <https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11307367-7> (scan 235), marked as the
+BSB's others are: no image of it is in the repository. No scan of Schott's study score was found.
+
+**Ours:** the tempo values and the stop after bar 57. The call's last note falls on the first beat of
+a phrase of the tubas, so the piece runs to that phrase's end.
+
+**Status: transcribed and proofread by two readers** against the scan at several times its size,
+the exported MIDI compared note by note with the first's second reading. The places the print
+leaves in doubt are in the file's header; none is a pitch.
+
+**Conventions,** besides the *Vorspiel*'s: `K:F`, the horn's sounding key. The tubas' 4/4 against the
+horn's 6/8 ("half = dotted half") is written in 6/8, as `wagner_death.abc` does with 12/8.
+
+**Performance.** `siegfried_horn_call.toml`: the horn in the middle, since the print has it on the
+stage; fermatas three times their length ("sehr lang"); looped whole with 3 s of rest; no cue yet.
+
+## `siegfried_forging.abc`
+
+Richard Wagner (1813-1883), *Siegfried* (WWV 86C), act 1, scene 3: the hammer's half of the forging
+song, "Schmiede, mein Hammer, ein hartes Schwert!". 90 bars, 29 voices, about three and a half
+minutes: the whole orchestra, Siegfried's hammer on the anvil, and his melody.
+
+**Source.** The first edition (Schott, [1875], full score), plate **21544**, pages 142 (third system)
+to 151 (second bar), from "Schwer und kräftig, nicht zu schnell" to the bar before "Belebt": the
+volume of `siegfried_horn_call.abc` (scans 156-165), with the same terms.
+
+**Ours:** the tempo values, the stop after bar 90, the hammer's octave, and the melody's instrument,
+since we have no singer: Siegfried is played on the bass trumpet's patch. Mime, who speaks aside
+from bar 37 on, is left out.
+
+**Status: transcribed and proofread by one reader** against the scan at two to three times its
+size, every bar of every voice; a second read the melody, the hammer, the cellos and the basses whole
+and 575 bars of the other voices. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice per printed staff, its players a chord; a unison of two players is one note.
+- The hammer's three printed signs (very strong, weaker, light) are `!ff!`, `!mf!` and `!p!`.
+- The strings' tremolo strokes are written out as the sixteenths they stand for.
+
+**Performance.** `siegfried_forging.toml`: the hammer on the `anvil`, beside Siegfried in the
+middle; plucked passages played short, as a voice has one patch; looped whole with 2 s of rest; no
+cue yet.
+
+## `goetterdaemmerung_funeral_march.abc`
+
+Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 3: the funeral march for Siegfried,
+between the second scene and the third. 76 bars, 44 voices, about seven minutes: the whole
+orchestra, with the tubas and six harps.
+
+**Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 520 (third bar) to
+534 (end of the first system), from the timpani after "Gruß!" to the bar before "Allmählich etwas
+bewegter": Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5> (scans 534-548).
+
+**Ours:** the tempo values, and the stop after bar 76, where two horns lead on. Nobody sings in the
+passage, and nothing is cut.
+
+**Status: transcribed and read a second time by the same reader**, every bar of every voice, the
+second time without the first at hand; the two agree. A second reader read 782 of the 3344 bars of
+voices independently. The places the print leaves in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- Oboes, clarinets and bassoons in threes are three voices, one a player.
+- Each timpanist is two voices, strokes and rolls. Rolls are `!trill!`, triangle's and drum's too.
+- Tremolos and the trills of winds and strings are written out.
+
+**Performance.** `goetterdaemmerung_funeral_march.toml`: struck timpani, cymbals, triangle and tenor
+drum on patches of their own; looped whole with 3 s of rest; no cue yet.

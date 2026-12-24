@@ -58,6 +58,7 @@ const OWN_AIR_SHIFT: u32 = 8;
 const AIR_WORD_SHIFT: u32 = 16;
 const CASTS_SHIFT: u32 = 16;
 const PLACE_SHIFT: u32 = 24;
+const CAST_GLYPH_SHIFT: u32 = 16;
 
 /// The first `n` items of `v`, zeros past its end (an empty grid, such as no ground, has none):
 /// whole slices walked together, which the compiler packs without a bound check a cell, and
@@ -137,21 +138,28 @@ pub(super) fn solid(solid: &Solid) -> Vec<SolidFacts> {
         &solid.heat,
     ]
     .map(|v| exactly(v, n));
-    let [spread, glyphs] = [&solid.air_spread, &solid.creature_glyphs].map(|v| exactly(v, n));
+    let [spread, glyphs, casters] = [
+        &solid.air_spread,
+        &solid.creature_glyphs,
+        &solid.cast_glyphs,
+    ]
+    .map(|v| exactly(v, n));
     let bytes = solid.cells.iter().zip(&*air).zip(&*casts).zip(&*creatures);
     (bytes
         .zip(spread.iter().zip(&*glyphs))
-        .zip(noise.iter().zip(&*heat)))
+        .zip(noise.iter().zip(&*heat).zip(&*casters)))
     .map(
-        |(((((&cell, &air), &casts), &place), (&spread, &glyph)), (&noise, &heat))| SolidFacts {
-            cell: u32::from(cell != 0)
-                | u32::from(noise & HEIGHT_NOISE_BITS) << HEIGHT_NOISE_SHIFT
-                | u32::from(air) << OWN_AIR_SHIFT
-                | u32::from(spread) << AIR_WORD_SHIFT,
-            stands: u32::from(glyph)
-                | u32::from(casts) << CASTS_SHIFT
-                | u32::from(place) << PLACE_SHIFT,
-            heat: heat.into(),
+        |(((((&cell, &air), &casts), &place), (&spread, &glyph)), ((&noise, &heat), &caster))| {
+            SolidFacts {
+                cell: u32::from(cell != 0)
+                    | u32::from(noise & HEIGHT_NOISE_BITS) << HEIGHT_NOISE_SHIFT
+                    | u32::from(air) << OWN_AIR_SHIFT
+                    | u32::from(spread) << AIR_WORD_SHIFT,
+                stands: u32::from(glyph)
+                    | u32::from(casts) << CASTS_SHIFT
+                    | u32::from(place) << PLACE_SHIFT,
+                heat: u32::from(heat) | u32::from(caster) << CAST_GLYPH_SHIFT,
+            }
         },
     )
     .collect()

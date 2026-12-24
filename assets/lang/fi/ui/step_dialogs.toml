@@ -49,10 +49,6 @@ text = "Sukella"
 of = "cc0699"
 text = "Älä loitsi"
 
-[dont_pay]
-of = "98d86b"
-text = "Älä maksa"
-
 [dont_read]
 of = "f71739"
 text = "Älä lue"
@@ -69,10 +65,6 @@ text = "Älä laukaise"
 of = "0eda52"
 text = "Olet nälästä heikko, ja tämä matka voi tappaa sinut. Jatkatko syömättä?"
 
-[go_back]
-of = "895553"
-text = "Palaa"
-
 [go_on]
 of = "b63c94"
 text = "Jatka"
@@ -85,17 +77,9 @@ text = "Mitä hoidat?"
 of = "f7e033"
 text = "Paranna"
 
-[keep_it]
-of = "e1741c"
-text = "Pidä"
-
 [leave_it]
 of = "e78262"
 text = "Jätä"
-
-[leave_unpaid]
-of = "bbc847"
-text = "Lähde maksamatta"
 
 [never_mind]
 of = "455a7c"
@@ -117,26 +101,6 @@ text = "Haluatko karkaista jotakin {feature:loc}?"
 of = "acb4d2"
 text = "{feature:Nom}"
 
-[owe]
-of = "6e293b"
-text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa."
-
-[owe_none]
-of = "525e3d"
-text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, eikä sinulla ole kultaa. Palauta jotakin tai tuo lisää kultaa."
-
-[owe_only]
-of = "a6a7aa"
-text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa, ja sinulla on vain {gold:bare}. Palauta jotakin tai tuo lisää kultaa."
-
-[pay]
-of = "747d86"
-text = "Maksa {owed:bare} kultaa"
-
-[pay_leave]
-of = "a8f08a"
-text = "Maksa {owed:bare} kultaa ja lähde"
-
 [read_it]
 of = "fafd6d"
 text = "Lue"
@@ -144,14 +108,6 @@ text = "Lue"
 [rite_town]
 of = "5b2c42"
 text = "Kaupunki ei anna sitä anteeksi."
-
-[sale]
-of = "022e4a"
-text = "{keeper:bare} tarjoaa {offer:bare} kultaa: {what:bare}."
-
-[sell]
-of = "f75602"
-text = "Myy {offer:bare} kullalla"
 
 [starving]
 of = "83390c"
@@ -168,10 +124,6 @@ text = "Pysy kauempana"
 [step_onto]
 of = "e7f5b3"
 text = "Astu"
-
-[theft]
-of = "0138f2"
-text = "{keeper:bare} odottaa saavansa {owed:bare} kultaa. Jos lähdet tätä tietä maksamatta, {keeper:bare} pitää sitä varkautena."
 
 [throw_it]
 of = "c4a7e0"

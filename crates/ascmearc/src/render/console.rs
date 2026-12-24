@@ -5,6 +5,7 @@
 //! through. Each cell can also carry in-cell animation data and effects (glow, the depth blur)
 //! for the grid shader.
 
+use crate::input::pointer::Hot;
 use ascmearc_simulation::color::Rgb;
 use glam::IVec2;
 
@@ -107,6 +108,8 @@ pub struct Console {
     hidden: Vec<usize>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
+    /// What answers to the mouse, noted since the last clear.
+    pub hot: Hot,
     /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
     pub dirty: bool,
 }
@@ -168,6 +171,7 @@ impl Console {
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
             self.ground = vec![[0; 12]; (cols * rows) as usize];
+            self.hot.clear();
             self.dirty = true;
         }
     }
@@ -184,6 +188,7 @@ impl Console {
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
+        self.hot.clear();
         self.dirty = true;
     }
 
@@ -427,15 +432,6 @@ impl Console {
         written
     }
 
-    /// Writes `text` as [`Console::print`] does, cut at the console's right edge by design and so
-    /// not noted: a row of the message line that keeps one message a row (the full text is in
-    /// the message log), or what look mode describes.
-    pub fn print_clipped(&mut self, x: i32, y: i32, text: &str, fg: Rgb) -> i32 {
-        let room = (self.cols as i32 - x).max(0) as usize;
-        let shown: String = text.chars().take(room).collect();
-        self.print(x, y, &shown, fg)
-    }
-
     /// Writes `text` at `(x, y)` in a container with `room` columns: cut to `room - 1` and `…`
     /// when it is wider, a last resort the overflow check reports ([`OverflowKind::Cut`]).
     /// Returns the number of cells written.
@@ -504,7 +500,6 @@ mod tests {
         let mut c = Console::default();
         c.resize(20, 6);
         c.print(15, 0, "fits ", Rgb::WHITE);
-        c.print_clipped(15, 1, "clipped by design", Rgb::WHITE);
         assert_eq!(c.overflows(), []);
         c.print(15, 2, "past the edge", Rgb::WHITE);
         // In a frame, a line must stop before its right edge.
@@ -636,6 +631,8 @@ mod tests {
         assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
         let pull = crate::render::shader_const(src, "BLUR_PULL");
         assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
+        let share = crate::render::shader_const(src, "REMEMBERED_SHARE");
+        assert_eq!(share, crate::ui::REMEMBERED_PERCENT as f32 / 100.0);
     }
 
     #[test]

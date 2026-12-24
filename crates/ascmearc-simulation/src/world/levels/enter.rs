@@ -84,7 +84,7 @@ impl World {
         self.train_wade(onto, footing);
         self.train_rough_step(onto, to);
         if let Some((other, seen)) = swap {
-            self.swap_places(other, to, from, seen, events);
+            self.swap_places(other, to, from, Some(seen), events);
         }
         // A journey on the overworld trains survival.
         if self.state.current().kind() == LevelKind::Overworld && self.trains(Use::Travel) {
@@ -100,9 +100,9 @@ impl World {
         }
     }
 
-    /// What stairs up on level `level` say as the player steps onto them: where they lead, by the
-    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (a
-    /// climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
+    /// What stairs up in place `level` say as the player steps onto them: where they lead, by the
+    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one;
+    /// plain where they lead nowhere yet.
     fn up_here(&self, level: &str, stairs: &StairsLink) -> Msg {
         let Some(to) = stairs.to.as_deref() else {
             return msg::levels::STAIRCASE_UP_HERE.into();
@@ -129,8 +129,11 @@ impl World {
                 (LevelKind::Overworld, StairsDir::Down, Some(name)) => {
                     Msg::new(msg::levels::WAY_INTO_HERE).role("place", name)
                 }
+                (_, _, Some(name)) if self.on_portal() => {
+                    Msg::new(msg::levels::PORTAL_HERE_TO).role("to", name)
+                }
                 (_, StairsDir::Down, _) => msg::levels::STAIRCASE_DOWN_HERE.into(),
-                (_, StairsDir::Up, _) => self.up_here(level.id(), stairs),
+                (_, StairsDir::Up, _) => self.up_here(self.place_at(to), stairs),
             });
         }
         parts.extend(self.tell_features());

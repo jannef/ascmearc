@@ -39,6 +39,7 @@ fn cut(w: &mut World, heap: ActorId, kind: &str) {
         moment: Moments::WOUND_TAKEN,
         other: w.state.player,
         made: made(w, heap, AttackKind::Melee),
+        power: None,
         blow: Some(Blow {
             kind: w.content().damage_type_id(kind),
             ..Blow::missed(None)

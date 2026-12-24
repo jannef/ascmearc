@@ -1,8 +1,10 @@
-//! Climbing out through a hidden way reveals it: Ūtgang's top floor
-//! climbs out onto the slopes of Fyrbeorg, where its way in lies hidden until the player first
-//! comes out there; then it is marked on their map, named, and a way back in. Arriving on the
-//! overworld any other way reveals nothing.
+//! Climbing out through a hidden way reveals it: Ūtgang's top floor climbs out into the hills
+//! beside Fyrdelf's mouth, right above, where its way in lies hidden until the player first comes
+//! there; then it is marked on their map, named, and a way back in. Coming out any other way
+//! reveals nothing.
 
+use crate::chunk::Chunk;
+use crate::content::SURFACE;
 use crate::dump::{self, Layer};
 use crate::test_support::{CONTENT, act, builtin, replays_and_saves, times_said};
 use crate::world::*;
@@ -27,26 +29,34 @@ fn marked(w: &World) -> usize {
 fn climbing_out_of_a_hidden_way_in_marks_it_on_the_map() {
     let at = way_in();
     let mut w = World::new(builtin(), "utgang", None).expect("a run");
-    assert_eq!(w.perception().level_id(), "utgang:1");
+    assert_eq!(w.state.here().id, "utgang:1");
     assert!(!w.state.revealed.contains("utgang"));
+    let stair = w.player_pos();
     act(&mut w, "ascend");
-    assert_eq!(w.perception().level_id(), "ascmearc");
-    assert_eq!(w.player_pos(), at, "out on the way in");
+    assert_eq!(w.state.current_level, SURFACE);
+    assert_eq!(w.player_pos(), stair, "out right above");
+    assert_eq!(
+        Chunk::of(stair),
+        Chunk::new(at.x, at.y),
+        "on the way in's square"
+    );
     assert!(w.state.revealed.contains("utgang"));
     assert_eq!(marked(&w), 1);
+    let leads = crate::test_support::leads_to(&w, stair);
+    assert_eq!(leads.as_deref(), Some("Ūtgang"));
+    act(&mut w, "move:N ascend");
+    assert_eq!(w.state.current_level, "ascmearc");
     let line = format!("({}, {}) Ūtgang", at.x, at.y);
     assert!(locations(&w).contains(&line), "{}", locations(&w));
-    let leads = crate::test_support::leads_to(&w, at);
-    assert_eq!(leads.as_deref(), Some("Ūtgang"));
 }
 
 #[test]
 fn a_way_in_revealed_leads_back_in_and_is_marked_once() {
     let w = World::new(builtin(), "utgang", None).expect("a run");
     let (mut w, _) = replays_and_saves(w, "ascend descend");
-    assert_eq!(w.perception().level_id(), "utgang:1");
+    assert_eq!(w.state.here().id, "utgang:1");
     act(&mut w, "ascend");
-    assert_eq!(w.player_pos(), way_in());
+    assert_eq!(w.state.current_level, SURFACE);
     assert_eq!(marked(&w), 1, "said only the once");
 }
 
@@ -58,7 +68,7 @@ fn arriving_on_the_overworld_any_other_way_reveals_nothing() {
     act(&mut w, "reveal:fyrdelf");
     w.travel("fyrdelf:1", None).expect("down into Fyrdelf");
     act(&mut w, "ascend");
-    assert_eq!(w.perception().level_id(), "ascmearc");
+    assert_eq!(w.state.current_level, SURFACE);
     assert!(!w.state.revealed.contains("utgang"));
     assert!(!locations(&w).contains("Ūtgang"));
     // Out of Grundlēas, open to all.

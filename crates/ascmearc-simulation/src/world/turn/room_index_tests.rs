@@ -105,7 +105,7 @@ fn a_stamped_chunks_rooms_are_indexed() {
         record.clone(),
         super::terrain::Terrain::world(3 * CHUNK, 3 * CHUNK),
     );
-    world.stamp(Chunk::new(1, 2), part, record);
+    world.stamp(&CONTENT, Chunk::new(1, 2), part, record);
     assert_eq!(world.rooms().len(), 1, "the room is stamped");
     let room = world.rooms()[0].clone();
     let around = (room.min.y - 2..=room.max.y + 2)

@@ -32,6 +32,7 @@ epitaph_altar = { text = "Alttarilla kaatunut", of = "6c7faa" }
 epitaph_choked = { text = "{what:Counted_ill} tukehtunut", of = "ffca36" }
 epitaph_drowned = { text = "Syvään veteen hukkunut", of = "3e7667" }
 epitaph_fire = { text = "Kuoliaaksi palanut", of = "b820aa" }
+epitaph_healing = { text = "Parantavaan taikaan kuollut", of = "13c759" }
 epitaph_miscast = { text = "Oman väärin lausutun {spell:gen_nsa} surmaama", of = "2ce77c" }
 # "oma" agrees with the item in number ("Omien loitsukirjojensa surmaama").
 epitaph_oath = { text = "Valansa verellä maksanut", of = "1efb2d" }
@@ -61,6 +62,7 @@ getting_hungry = { text = "Sinulle tulee nälkä.", of = "779ca2" }
 # `what`: the stat's word ("voima").
 gift_passes = { text = "Sinuun siirtyy hiukan sen {what:bare}.", of = "a4e4da" }
 hard_time_getting_down = { text = "Saat vaivoin kaiken alas.", of = "97a5e3" }
+healing_wounds_you = { text = "Parannus repii sinua sisältä.", of = "4ee310" }
 is_status = { text = "{who:Nom} on {status:nom}.", of = "3d7f6e" }
 it_is = { text = "Se on {what:counted_nom}.", of = "843fc2" }
 it_was = { text = "Se oli {what:counted_nom}.", of = "2023bb" }
@@ -91,6 +93,7 @@ nothing_to_treat = { text = "Ei ole mitään hoidettavaa.", of = "2bd960" }
 # `smoker`: the race that smokes.
 pipe_not_yours = { text = "Yskit ja köhit: piippu on {smoker:counted_gen} nautinto.", of = "49e410" }
 pipe_wants_full_belly = { text = "Piippu vaatii ensin täyden vatsan.", of = "c9d29f" }
+potion_inert = { text = "Se valuu lävitsesi kuin vesi eikä tee mitään.", of = "bba2ef" }
 potion_shatters = { text = "Pullo särkyy; juoma imeytyy maahan.", of = "1a7f22" }
 profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään jäljelle...", of = "b3cf7d" }
 put_out_pipe = { text = "Sammutat piippusi; poltit {time:gen}.", of = "3e6807" }

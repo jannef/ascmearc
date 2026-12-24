@@ -12,8 +12,15 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   to the map, refused with enemies about.
 - A campaign's overworld map is hand-authored (no generator): edit the file, and keep every
   walkable cell inside a region (a test checks).
-- A dungeon's location still leads into its level by its stairs; its floors are outside the world
-  until the underground goes live.
+- **A place under the map, or a tower's storey above it, is entered on the world's level at its
+  depth**, `world:z`, by any way (`World::placed_in_world`): no floor there is a level of its own.
+  Heretogaburg's floors above its gate's, the endless levels, and what no `data/world.toml` places
+  still are.
+- **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
+  own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may
+  follow them out (the owner).
+- **While the player is on a storey, the land under it is held**: loaded and frozen
+  (`World::hold_land`), so its air shows the land as it stood.
 
 ## Chunks
 
@@ -65,9 +72,15 @@ each said in a comment; none runs every turn.
   world-coordinate order; the ring's wait, and one is made right after each player action
   (`World::commit_queued`). The queue is the state as it stands, so it is saved and hashed with
   it.
-- A square is made by `mapgen::square_terrain`, its contents drawn as it is committed, then
+- What a chunk holds at any depth is `Content::world_square`, and its terrain is made by
+  `mapgen::Lay::terrain`; its contents are drawn as it is committed, then it is
   stamped at its chunk (`LevelState::stamp`): **one destructure names every layer**, so a new
   layer fails to compile until it is moved.
+- Under the map a chunk no place owns is rock, and a place that owns one lies in rock there: made
+  as it would be alone, then laid in (`Terrain::laid_in`), its edge as breakable as any wall. A cell
+  of a place's own map is found in the run by `surface::level_at` and `Placement::cell` alone (a
+  crypt lies turned). Nothing breaks the shaft of a stair that passes it,
+  nor the column under an endless branch's entrance (Grundlēas).
 - A rock chunk's record is a dungeon's (no sky, the underground's temperature) while the land
   beside it keeps the surface's, cell by cell. The pass's record is the surface's.
 - A hand-made level placed on the surface is its square: stamped centred, its layers moved in
@@ -161,8 +174,9 @@ sets its ports by hand (`cli.md`); the `forest` scenario captures one.
   level of the campaign that holds it; no stream is drawn.
 - **A hidden way with two ends**: a generated level's far end shares the id of a hand-made
   level's hidden location, so one reveal opens both, on levels made before or after it.
-- Climbing out reveals: leaving a way up's first floor to the map reveals the hidden location
-  that leads into it (`World::reveal_way_out`).
+- Coming there another way reveals: leaving a way up's first floor to the map
+  (`World::reveal_way_out`), or coming to a place in the world, from the next
+  chunk or from the map (`World::mark_way_into`), reveals the hidden location that leads to it or to its dungeon.
 - A named place (a legend's `name` and `note`) is kept by its legend key; the author keeps it off
   a hidden cell, which it would give away.
 - A rumoured route marks the map's memory from the terrain grid alone, so hidden locations stay

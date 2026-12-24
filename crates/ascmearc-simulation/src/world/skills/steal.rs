@@ -15,19 +15,18 @@
 //!   sees a creature's pack ([`crate::perception::PerceptionView::gear`] is what it wears and
 //!   wields), so there is nothing to choose from: the rules pick. [`World::got_away_with`] is
 //!   the one place a theft that took something has its consequences beyond the goods.
-//! - **Caught**: the victim turns on the player. A keeper of an open shop is outraged as a robbed
-//!   one is ([`World::caught_stealing`] in `shop.rs`); anyone else joins the faction
-//!   `data/rules/steal.toml` names (its `faction_override`, as a robbed keeper's), hostile to the
-//!   player, so the AI and every stance follow with nothing new.
+//! - **Caught**: the victim turns on the player: it joins the faction `data/rules/steal.toml`
+//!   names (its `faction_override`, as a robbed keeper's), hostile to the player, so the AI and
+//!   every stance follow with nothing new.
+//! - **In a shop that trades** the keeper's notice stands in place of the contest, for their own
+//!   pack and for the goods Steal may be aimed at with no one standing there (`shoplift.rs`).
 //!
 //! Refused, taking no time: untrained ("You do not know how to steal."), with no one seen there,
 //! or at someone hostile. Nothing limits trying again: a victim that caught
-//! the player stays angry. Shop goods are not stolen this way: what lies
-//! in a shop is the shop's (`shop.rs`: picking it up is owing for it, and leaving owing any way
-//! but the door is theft).
+//! the player stays angry.
 
 use crate::check;
-use crate::content::{ActionKind, Stance};
+use crate::content::{ActionKind, Stance, Theft};
 use crate::geom::Dir;
 use crate::lang::Msg;
 use crate::msg;
@@ -51,6 +50,9 @@ impl World {
         let rules = *content.steal();
         let at = self.player_pos().step(dir);
         let Some(victim) = self.seen_creature_at(at) else {
+            if self.shop_selling_at(at).is_some() || self.filled_case(at) {
+                return self.steal_good(at);
+            }
             return self.refuse(msg::skills::NO_ONE_TO_STEAL_FROM);
         };
         let who = self.called_phrase(&self.state.actors[&victim]);
@@ -73,23 +75,32 @@ impl World {
         let price = self.price_of(player, ActionKind::Steal);
         // A Parley's truce is broken by the try (`parley.rs`).
         self.break_truce(player, victim);
-        let mut rng = draw!(self, "steal/{}", self.state.actors.key(victim));
-        if self.steal_contest(victim, &mut rng) {
+        // A keeper watches for thieves (`shoplift.rs`).
+        if let Some(shop) = self.shop_of(victim) {
+            match self.notices_theft(shop, Theft::Keeper) {
+                true => self.caught_in_shop(shop, msg::people::CATCHES_STEALING),
+                false => self.lift(victim),
+            }
+        } else if self.goes_unnoticed(victim) {
             self.lift(victim);
         } else {
-            if !self.caught_stealing(victim) {
-                if let Some(actor) = self.state.actors.get_mut(&victim) {
-                    actor.turn_on_player(&self.content, rules.caught.id());
-                }
-                self.say(Msg::new(msg::skills::CAUGHT_STEALING).role("who", who));
+            if let Some(actor) = self.state.actors.get_mut(&victim) {
+                actor.turn_on_player(&self.content, rules.caught.id());
             }
-            // Caught, by a keeper or anyone: it costs Presence marks.
+            self.say(Msg::new(msg::skills::CAUGHT_STEALING).role("who", who));
+            // Caught: it costs Presence marks.
             self.stat_deed(crate::content::StatDeed::Caught);
         }
         if self.trains(Use::Steal) {
             self.train(Use::Steal);
         }
         Spent::Turn(price)
+    }
+
+    /// Whether the player's hand wins the contest with `victim`.
+    fn goes_unnoticed(&mut self, victim: ActorId) -> bool {
+        let mut rng = draw!(self, "steal/{}", self.state.actors.key(victim));
+        self.steal_contest(victim, &mut rng)
     }
 
     /// The player's hand goes unnoticed into `victim`'s pack: one stack of what it neither wears
@@ -139,7 +150,11 @@ impl World {
         if pick >= actor.inventory.len() {
             return None;
         }
-        let stack = actor.edit(&content).inventory.remove_one(pick, &content);
+        let mut stack = actor.edit(&content).inventory.remove_one(pick, &content);
+        if stack.is_for_sale() {
+            stack.set_for_sale(false);
+            self.mark_stolen(&mut stack, victim);
+        }
         self.edit_player().inventory.add(stack.clone(), &content);
         Some(stack)
     }
@@ -180,7 +195,7 @@ impl World {
     /// (alignment: stealing is evil). **The one place a theft that took something has its
     /// consequences beyond the goods**: anything else a successful theft should touch hooks in
     /// beside them.
-    fn got_away_with(&mut self, victim: ActorId, stack: &Stack) {
+    pub(in crate::world) fn got_away_with(&mut self, victim: ActorId, stack: &Stack) {
         let what = self.lore().phrase(stack);
         let who = self.called_phrase(&self.state.actors[&victim]);
         self.say(

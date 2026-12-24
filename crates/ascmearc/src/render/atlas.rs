@@ -13,6 +13,7 @@
 //! ([`GlyphAtlas::take_bitmaps`], `Frame::atlas`). The host's half is the textures.
 
 use crate::frontend;
+use crate::looks::FILL_GLYPH;
 use crate::render::{Rect, font_file, sdf};
 use glam::{UVec2, Vec2};
 use std::collections::HashMap;
@@ -316,9 +317,18 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
         if c == ' ' {
             continue;
         }
-        let (m, bitmap) = font.rasterize(c, px);
         let origin_x = (slot % columns * cell_w) as i32;
         let origin_y = (slot / columns * cell_h) as i32;
+        // The full block is its whole slot: the font's stops short of a cell rounded up to
+        // whole pixels, a seam in a see-through wash.
+        if c == FILL_GLYPH {
+            for y in origin_y as u32..origin_y as u32 + cell_h {
+                let start = (y * size.x) as usize + origin_x as usize;
+                pixels[start..start + cell_w as usize].fill(u8::MAX);
+            }
+            continue;
+        }
+        let (m, bitmap) = font.rasterize(c, px);
         let top = baseline - (m.height as i32 + m.ymin);
         for gy in 0..m.height as i32 {
             for gx in 0..m.width as i32 {
@@ -382,6 +392,24 @@ mod tests {
         assert!(slot_ink('#') > 0);
         assert!(slot_ink('≈') > 0);
         assert_eq!(slot_ink(' '), 0);
+    }
+
+    // A see-through wash of full blocks (the way to the cursor) shows any texel short of full as a
+    // seam between cells.
+    #[test]
+    fn the_full_block_fills_its_slot() {
+        let font = Font::load().unwrap();
+        for px in [18.0, 27.0, 36.0] {
+            for supersample in [1, SUPERSAMPLE] {
+                let atlas = rasterize(&font.0, px, &glyph_set([]), supersample);
+                for y in 0..atlas.cell.y {
+                    for x in 0..atlas.cell.x {
+                        let a = texel(&atlas, FILL_GLYPH, x, y);
+                        assert_eq!(a, u8::MAX, "({x}, {y}) at {px} px, {supersample}x");
+                    }
+                }
+            }
+        }
     }
 
     // The glow layer centres on its actor's ink: the box `ink_box` gives is where the
@@ -796,10 +824,10 @@ mod tests {
         assert!(draw(&ours.0) == draw(&whole.0), "the icons differ");
     }
 
-    /// The chests' glyphs (shut, open, smashed) are in the font.
+    /// The chests' glyphs (shut, open, smashed) and the glass cases' are in the font.
     #[test]
     fn the_font_draws_the_chests() {
-        for c in ['⊟', '⊔', '⊠'] {
+        for c in ['⊟', '⊔', '⊠', '⊓', '⊏'] {
             assert!(draws(c), "{c:?}");
         }
     }

@@ -697,6 +697,19 @@ pub struct StatusDef {
 super::table::record!(StatusDef: StatusId = "status");
 
 impl StatusDef {
+    /// Whether it slows, stops, holds, frightens, or changes its sufferer, or lets their guard
+    /// down: what an unyielding type is immune to ([`super::Trait::Unyielding`]).
+    pub fn hinders(&self) -> bool {
+        self.cost > 100
+            || self.attack_cost > 100
+            || !self.blocks.is_empty()
+            || self.hold.is_some()
+            || self.form.is_some()
+            || self.sleeps
+            || self.flees
+            || self.flat_footed
+    }
+
     /// What it does to each score at `severity` (nothing below its penalty's `from`).
     pub fn penalty_at(&self, severity: u16) -> Option<&PerStat<i8>> {
         self.penalty

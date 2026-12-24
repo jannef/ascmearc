@@ -13,6 +13,8 @@
 # data names it.
 
 adjusted = "Your eyes adjust to the dimmer light."
+# Exploring, the place all seen, a known way out of it unwalked.
+a_way_leads_on = "Nothing is left to explore here, but a way leads on into the unknown."
 cannot_rest_in_deep_water = "You cannot rest in deep water."
 cannot_search_in_deep_water = "You cannot search in deep water."
 clouds_gather = "Clouds gather."
@@ -20,20 +22,23 @@ clouds_gather = "Clouds gather."
 comes_close = "{who:The} come{who:s} close"
 # `who`: a creature not seen before (said as `came`).
 comes_into_view = "{who:A} come{who:s} into view"
+comes_into_view_felt = "You feel {who:a} near"
 danger_in_the_way = "Danger lies in the way."
 dazzled = "The bright light dazzles you."
 # `who`: the creature; `dies`: how the status that killed it says it ("bleeds to death").
 dies_of_status = "{who:The} {dies:bare}."
-do_not_rest = "You do not rest."
 # `who`: who fell, the player or a creature.
 fall_into_pit = "{who:The} fall{who:s} into a pit."
 # `what`: the item, as the player knows its kind.
 falls_below = "{what:The} fall{what:s} away to the ground far below."
 # `who`: the creature.
 falls_through_ice = "{who:The} fall{who:s} through the ice!"
+# Exploring, asked for on the map of the land.
+explore_from_below = "You can explore only a square you have gone down into."
 # A missile seen close by that stops a long action when nothing else said what stopped it.
 flies_past = "Something flies past you."
 hear_nothing_beyond_door = "You hear nothing beyond the door."
+locked_door_in_the_way = "A locked door bars the way."
 # A spell's light or flash seen close by that stops a long action when nothing else said what
 # stopped it.
 magic_flares = "Magic flares close by."
@@ -44,6 +49,7 @@ no_vision_profile_dev = "There is no vision profile `{id:bare}`."
 no_way_down = "You know of no way down here."
 no_way_there = "You know of no way there."
 no_way_up = "You know of no way up here."
+nothing_left_to_explore = "There is nothing left here that you can explore."
 # `what`: the stairs' terrain.
 on_stairs_already = "You are on {what:the} already."
 rain_eases = "The rain eases."
@@ -51,8 +57,6 @@ rain_grows_heavy = "The rain grows heavy."
 rain_stops = "The rain stops."
 rain_stops_sky_clears = "The rain stops and the sky clears."
 rain_turns_to_snow = "The rain turns to snow."
-rest_until_dawn = "You rest until dawn."
-rest_until_dusk = "You rest until dusk."
 # `time`: how long.
 rested_for = "You rest for {time:bare}."
 sky_clears = "The sky clears."
@@ -61,9 +65,16 @@ snow_grows_heavy = "The snow grows heavy."
 snow_stops = "The snow stops."
 snow_stops_sky_clears = "The snow stops and the sky clears."
 snow_turns_to_rain = "The snow turns to rain."
+stands_in_your_way = "{who:The} stand{who:s} in your way."
 starts_to_pour = "It starts to pour."
 starts_to_rain = "It starts to rain."
 starts_to_snow = "It starts to snow."
+# `came`: who came, and how.
+stop_exploring_came = "{came:bare}; you stop exploring."
+stop_exploring_hurt = "You are badly hurt; you stop exploring."
+# `what`: a thing seen for the first time.
+stop_exploring_thing = "You see {what:a} and stop exploring."
+stop_exploring_thing_felt = "You feel {what:a} and stop exploring."
 # `time`: how long.
 stop_resting = "You stop resting after {time:bare}."
 # `came`: who came, and how; `time`: how long.
@@ -73,9 +84,12 @@ stop_running_came = "{came:bare}; you stop running."
 there_already = "You need go no farther."
 throw_voice = "You throw your voice."
 throw_voice_only_seen = "You can throw your voice only to a place you see."
+throw_voice_only_seen_felt = "You can throw your voice only to a place you sense."
 throw_voice_unknown = "You do not know how to throw your voice."
 # A dev action's: `time` how far.
 time_skips_dev = "Time skips ahead {time:bare} (dev)."
+too_dark_to_explore = "It is too dark to see what lies further on."
+too_dark_to_explore_felt = "You cannot feel what lies further on."
 trap_in_the_way = "A trap lies in the way."
 # A dev action's: `name` the vision profile's.
 vision_dev = "Vision: {name:label}."

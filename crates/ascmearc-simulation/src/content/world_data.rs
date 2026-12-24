@@ -5,6 +5,7 @@
 //! the level its location leads to. Every run of the campaign walks the surface
 //! (`world/levels/surface.rs`, `world/levels/walk_map.rs`; the design's O17b).
 
+use super::plan::{Placement, Places};
 use super::{
     Content, ContentError, ContentFiles, HiddenLocation, Landscape, LevelTemplate, StairsDir,
     StairsLink, TerrainId, campaign,
@@ -27,6 +28,10 @@ pub fn world_depth(id: &str) -> Option<i32> {
 
 /// The level id of a rock chunk's record (§3.2, §10.1): underground, wherever it is.
 pub const ROCK: &str = "rock";
+
+/// The key of a chunk of open air above the map and the level id of its record (§10.1): the same
+/// everywhere.
+pub const AIR: &str = "air";
 
 /// The key of the rock chunk at chunk `c` and depth `z`, `rock:x,y,z`: what its terrain is made
 /// from (`mapgen/fill.rs`), never its record's id, which is [`ROCK`].
@@ -70,9 +75,12 @@ pub struct Watercourse {
 pub enum Placed<'a> {
     /// A hand-made level, stamped centred: its id and its map.
     Level(&'a str, &'a LevelTemplate),
-    /// A location's entrance, stamped in the middle: the map's stairs there.
+    /// A branch's first floor, the location's way in a gate in its wall (a castle that climbs),
+    /// stamped centred: its id.
+    Floor(&'a str),
+    /// A location's entrance: the map's stairs there.
     Entrance(&'a StairsLink),
-    /// A hidden location's entrance, plain ground in the middle until revealed.
+    /// A hidden location's entrance, plain ground until revealed.
     Hidden(&'a HiddenLocation),
 }
 
@@ -114,6 +122,8 @@ pub struct WorldDef {
     /// The towns' outskirts, by chunk: the placed level
     /// whose place the square is, and the outdoor vaults sited in it.
     outskirts: BTreeMap<Chunk, (String, Vec<String>)>,
+    /// Where each place lies, at every depth.
+    places: Places,
 }
 
 /// What a chunk of the surface holds.
@@ -136,6 +146,23 @@ impl WorldDef {
     /// The hand-made levels placed, each with its chunk, in chunk order.
     pub fn levels(&self) -> impl Iterator<Item = (Chunk, &str)> {
         self.levels.iter().map(|(c, l)| (*c, l.as_str()))
+    }
+
+    /// Where place `id`, a hand-made level or a branch's floor, lies in the world; `None` for one
+    /// outside it.
+    pub fn place(&self, id: &str) -> Option<&Placement> {
+        self.places.get(id)
+    }
+
+    /// Where place `id` lies, if a run has it there: what lies on the land or under it, and what
+    /// stands on a hand-made level of the surface, a tower. A castle's floors above its gate's are
+    /// levels of their own.
+    pub fn stands(&self, id: &str) -> Option<&Placement> {
+        (self.place(id)).filter(|p| p.z >= 0 || self.levels.contains_key(&p.chunk()))
+    }
+
+    pub(crate) fn places(&self) -> &Places {
+        &self.places
     }
 
     /// The town whose outskirts chunk `chunk` is, and the vaults sited in it, if it is one.
@@ -215,6 +242,26 @@ impl Content {
         }
     }
 
+    /// What chunk `c` of campaign `campaign`'s world holds at depth `z`, by the key its terrain is
+    /// made from: at 0 [`Content::surface_square`]; elsewhere, the id of the place the world's plan
+    /// has there, the same for each chunk a place covers, else the rock chunk ([`rock_id`]) below
+    /// the map, open air ([`AIR`]) above it. `None` off the map.
+    pub fn world_square(&self, campaign: &str, (c, z): (Chunk, i32)) -> Option<String> {
+        if z == 0 {
+            return self.surface_square(campaign, c);
+        }
+        let map = self.overworld_of(campaign)?;
+        let world = self.world_of(campaign)?;
+        if !map.terrain.in_bounds(Pos::new(c.x, c.y)) {
+            return None;
+        }
+        Some(match world.places().at(c, z) {
+            Some(place) => place.to_owned(),
+            None if z < 0 => AIR.to_owned(),
+            None => rock_id(c, z),
+        })
+    }
+
     /// What square `c` of campaign `campaign`'s surface holds besides its land ([`Placed`]): the
     /// hand-made level `data/world.toml` places there; else the map's location there, its stairs
     /// down or its hidden location (a steading, whose stairs lead into its own square, is its
@@ -230,7 +277,11 @@ impl Content {
         let stairs = (map.stairs.iter())
             .find(|s| s.pos == at && s.dir == StairsDir::Down && s.to.as_deref() != Some(&own));
         if let Some(link) = stairs {
-            return Some(Placed::Entrance(link));
+            let floor = link.to.as_deref().filter(|to| {
+                let place = self.world_of(campaign).and_then(|w| w.place(to));
+                place.is_some_and(|p| p.z == 0)
+            });
+            return Some(floor.map_or(Placed::Entrance(link), Placed::Floor));
         }
         map.hidden.get(&at).map(Placed::Hidden)
     }
@@ -274,9 +325,13 @@ impl Content {
     }
 
     /// The square of campaign `campaign`'s surface that lays its map's place named `name` on the
-    /// walk (docs/design/continuous-world.md §9.6): a pass's, at its mouth (`mapgen/fill.rs`).
-    /// `None` for a place of the map no square lays, and for a name the map has no place by.
+    /// walk (docs/design/continuous-world.md §9.6): a pass's, at its mouth (`mapgen/fill.rs`); or
+    /// the one that holds the hand-made level of that id. `None` for a place of the map no square
+    /// lays, and for any other name.
     pub fn walk_place(&self, campaign: &str, name: &str) -> Option<Chunk> {
+        if let Some(c) = self.world_of(campaign).and_then(|w| w.chunk_of(name)) {
+            return Some(c);
+        }
         let map = self.overworld_of(campaign)?;
         let (at, _) = map.places.iter().find(|(_, p)| p.name == name)?;
         matches!(self.fill_at(map, *at)?, Fill::Pass(_)).then_some(Chunk::new(at.x, at.y))
@@ -317,6 +372,28 @@ impl Content {
                 }
             }
             self.worlds.push(world);
+        }
+        // A branch's passage to the floor `below` it is the world's to lay (`plan.rs`).
+        for def in self.dungeons.iter().filter(|d| d.below.is_some()) {
+            let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
+            if world.and_then(|w| w.place(&def.level_id(1))).is_none() {
+                let m = "`below` needs a place in its campaign's `data/world.toml`";
+                return Err(self.dungeons.err(&def.id, m));
+            }
+        }
+        // Nor is there a way into a castle that climbs but over the land, by its gate.
+        for def in self.dungeons.iter().filter(|d| d.climbs) {
+            let world = self.world_of(def.campaign.as_deref().unwrap_or_default());
+            let place = world.and_then(|w| w.place(&def.level_id(1)));
+            let Some(place) = place.filter(|p| p.z == 0) else {
+                let m = "`climbs` needs a place on the land of its campaign's `data/world.toml`";
+                return Err(self.dungeons.err(&def.id, m));
+            };
+            let most = CHUNK - 2 * MARGIN;
+            if place.cells.w > most || place.cells.h > most {
+                let m = format!("`climbs`: a floor on the land is at most {most} × {most}");
+                return Err(self.dungeons.err(&def.id, m));
+            }
         }
         Ok(())
     }
@@ -427,8 +504,10 @@ impl Content {
             }
             outskirts.insert(chunk, (spec.town.clone(), spec.vaults.clone()));
         }
+        let places = Places::lay(self, campaign, (width, height), (&levels, &locations));
         Ok(WorldDef {
             campaign: campaign.to_string(),
+            places: places.map_err(err)?,
             width,
             height,
             levels,

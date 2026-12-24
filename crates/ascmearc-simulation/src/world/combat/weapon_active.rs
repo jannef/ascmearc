@@ -330,8 +330,9 @@ impl World {
             return Err(Stopped::Held);
         }
         let from = (self.state.actors.get(&target)).ok_or(Stopped::Held)?.pos;
-        // A rooted one is never driven (`rooted.rs`), nor one planted (`plant.rs`).
-        if self.has_trait(target, Trait::Rooted) {
+        // A rooted one is never driven (`rooted.rs`), nor an unyielding one, nor one planted
+        // (`plant.rs`).
+        if self.has_trait(target, Trait::Rooted) || self.has_trait(target, Trait::Unyielding) {
             return Err(Stopped::Held);
         }
         if self.stands_fast(target) {
@@ -486,7 +487,7 @@ impl World {
             return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {

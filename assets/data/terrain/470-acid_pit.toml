@@ -1,6 +1,6 @@
 [[terrain]]
 id = "acid_pit"
-form = "ground"
+form = { lies = "floor" }
 name = "acid-pitted floor"
 # Snow melts into the acid.
 snow = 0
@@ -11,4 +11,3 @@ stone = true
 glyph = "⋅"
 shine = 0.5
 fg = "#8fb43a"
-bg = "#0d100a"

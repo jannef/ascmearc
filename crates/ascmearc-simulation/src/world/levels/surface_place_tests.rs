@@ -7,7 +7,10 @@ use crate::content::{Content, SURFACE};
 use crate::dump::{self, Layer};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{placed_cell, run, scene, stand_and_look, stand_at, texts};
+use crate::test_support::walk::hidden_at;
+use crate::test_support::{
+    chunked_world_of, placed_cell, run, scene, stand_and_look, stand_at, texts, times_said_part,
+};
 use crate::world::turn::record::Residency;
 use crate::world::{Stage, World, WorldError};
 use std::sync::{Arc, LazyLock};
@@ -28,6 +31,41 @@ fn square_of(level: &str) -> Chunk {
     (CONTENT.world_of("ascmearc"))
         .and_then(|w| w.chunk_of(level))
         .expect("placed on the surface")
+}
+
+/// Coming into a hidden tower's clearing, over the land or down from the map, marks the tower on the
+/// map, once.
+#[test]
+fn a_hidden_place_come_to_is_marked() {
+    let (_, _, hidden) = (CONTENT.hidden_locations("ascmearc"))
+        .find(|(_, _, h)| {
+            h.to.as_deref()
+                .is_some_and(|to| CONTENT.level(to).is_some())
+        })
+        .expect("a hidden clearing");
+    let place = hidden.to.as_deref().expect("a way in");
+    let c = square_of(place);
+    let marked = |w: &World| {
+        let known = w.state.revealed.contains(&hidden.id);
+        (known, times_said_part(w, "You mark"))
+    };
+    let mut w = campaign();
+    come_down(&mut w, c);
+    assert_eq!(w.state.here().id.as_str(), place);
+    assert_eq!(marked(&w), (true, 1), "from the map");
+    let mut w = campaign();
+    come_down(&mut w, Chunk::new(c.x - 1, c.y));
+    let line = Pos::new(c.origin().x, c.origin().y + CHUNK / 2);
+    for p in [line, line.step(Dir::W)] {
+        let ground = CONTENT.terrain_id("grass").expect("grass");
+        w.set_terrain(p, ground);
+    }
+    stand_at(&mut w, line.step(Dir::W));
+    assert_eq!(marked(&w), (false, 0));
+    run(&mut w, "move:E");
+    assert_eq!(w.state.here().id.as_str(), place);
+    run(&mut w, "move:W move:E");
+    assert_eq!(marked(&w), (true, 1), "over the land");
 }
 
 /// The player come down from the map onto its cell of chunk `c`.
@@ -146,6 +184,7 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
+    let way_in = hidden_at(&w, "fyrdelf");
     // Every square around it made, so that none is made as the player comes back.
     for _ in 0..25 {
         w.commit_queued(SURFACE);
@@ -154,16 +193,9 @@ fn a_location_revealed_while_its_square_is_stored_is_there_on_coming_back() {
     assert_eq!(w.state.current().residency(square), Residency::Stored);
     run(&mut w, "reveal:fyrdelf");
     go(&mut w, square);
-    let link = w
-        .state
-        .current()
-        .stairs_at(middle(square))
-        .expect("the way in");
+    let link = w.state.current().stairs_at(way_in).expect("the way in");
     assert_eq!(link.to, hidden.to);
-    assert_eq!(
-        w.state.current().terrain.get(middle(square)),
-        Some(&hidden.terrain)
-    );
+    assert_eq!(w.state.current().terrain.get(way_in), Some(&hidden.terrain));
 }
 
 /// The player come down beside Fyrdelf's way in, revealed, and the cell it is on.
@@ -175,8 +207,9 @@ fn at_fyrdelf() -> (World, Pos) {
         .expect("a hidden location of the map");
     let square = Chunk::new(at.x, at.y);
     come_down(&mut w, square);
+    let way_in = hidden_at(&w, "fyrdelf");
     run(&mut w, "reveal:fyrdelf");
-    (w, middle(square))
+    (w, way_in)
 }
 
 #[test]
@@ -413,4 +446,18 @@ fn an_escort_waiting_in_a_square_out_of_focus_stands_on_its_place_as_it_comes_ne
     let (&at, _) = (level.places.iter().find(|(_, p)| p.name == place)).expect("the place");
     let her = w.state.actors.named("aelfrun").expect("she waits");
     assert_eq!(her.pos, placed_cell(&w, "ceaptun", at));
+}
+
+/// A floor stamped in its chunk of `world:4` is found there, and one not made yet is not.
+#[test]
+fn a_floor_stamped_under_the_map_is_found_at_its_depth() {
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    let floor = *world.place("fyrdelf:2").expect("placed");
+    let mut below = chunked_world_of(&[(floor.chunk(), "fyrdelf:2")]);
+    below.record_at_mut(Pos::new(0, 0)).id = "world:4".into();
+    let mut w = campaign();
+    w.state.insert_level(below);
+    let at = |id| super::surface::level_at(&w.state, &w.content, id);
+    assert_eq!(at("fyrdelf:2"), Some(("world:4".to_owned(), floor)));
+    assert_eq!(at("fyrdelf:3"), None);
 }

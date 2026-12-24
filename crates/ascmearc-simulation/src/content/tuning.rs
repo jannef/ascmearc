@@ -145,6 +145,10 @@ pub struct MapRules {
 pub struct LongAction {
     /// How near (Chebyshev) a hostile creature in view must come.
     pub stop_within: i32,
+    /// The share of the player's hit points, in percent, under which exploring stops.
+    pub hurt: i32,
+    /// The most mutters one rest logs.
+    pub mutters: u32,
 }
 
 /// Where a creature that comes may appear.
@@ -306,6 +310,8 @@ impl super::table::Rules for Tuning {
             0,
             MOST_CELLS,
         )?;
+        within("long_action.hurt", t.long_action.hurt, 0, 100)?;
+        within("long_action.mutters", t.long_action.mutters as i32, 0, 20)?;
         within("spawn.away", t.spawn.away, 0, MOST_CELLS)?;
         within("unseen.draught", t.unseen.draught, 0, MOST_CELLS)?;
         for (name, b) in [

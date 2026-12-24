@@ -15,15 +15,12 @@ Some commands ask a question on the [message line](the-screen.md#messages) befor
 - [Disarming a trap](traps.md#disarming-traps), with more than one known trap beside you, asks
   `Disarm in which direction? (Esc to cancel)`
   (see [Traps](traps.md#disarming-traps)).
-- [Resting](resting.md#how-resting-works) asks how long (see [Resting](resting.md)).
 
 Answer with a direction or the key shown, or press `Esc` to cancel. Pressing any other command also
-cancels the prompt. The [rest prompt's](resting.md#how-resting-works) keys (`h`, `d`, `n`) are its
-own and fixed: in play `d` still drops.
+cancels the prompt.
 
-A few things ask first, in a small window over the map: quitting, stepping onto a trap you know
-(see [Traps](traps.md)), leaving a [shop](shops.md) owing money, and dropping something a shop
-would buy (see [Shops](shops.md)). The window lists its answers, each with the keys that choose it.
+A few things ask first, in a small window over the map: quitting, and stepping onto a trap you know
+(see [Traps](traps.md)). The window lists its answers, each with the keys that choose it.
 `y` picks the yes answer, `n` the no answer, and `Esc` the one that backs out. You can also move
 with the arrow keys and press `Enter`. The safe answer is selected at first, so pressing `Enter`
 alone never does something you might regret. The yes and no keys are their own: you can rebind
@@ -32,17 +29,19 @@ them without touching any key of play.
 ## The go menu
 
 `.` (or the numpad's decimal key) opens the go menu on the message line: `Go: a direction, < >,
-[Tab] places, [l]ook`. It takes no time until you set off.
+[Tab] places, [e]xplore, [w]ait an hour, [l]ook`. It takes no time until you set off.
 
 - A movement key [runs](turns.md#running) that way.
 - `>` or `<` [runs to the nearest stairs](turns.md#running-to-the-stairs) down or up.
 - `Tab` picks the nearest [place you know](turns.md#going-to-a-place), and again the next one;
-  `Shift`+`Tab` picks the one before. The message line says what is there, and dots on the map show
-  the way. `Enter` walks there.
+  `Shift`+`Tab` picks the one before. A [panel](#look-mode) beside it says what is there, and dots on
+  the map show the way. `Enter` walks there.
+- `e` [explores](turns.md#exploring).
+- `w` [waits an hour](resting.md#how-resting-works).
 - `l` goes on to [look mode](#look-mode), with the cursor on the place you picked, or on you.
 - `Esc` cancels.
 
-These keys are fixed. If you have given `l` to a movement key, it runs that way here too.
+These keys are fixed. If you have given `e`, `w` or `l` to a movement key, it runs that way here too.
 
 ## Something beside you
 
@@ -75,10 +74,14 @@ can see. What each one looks for:
 
 ## Look mode
 
-`l` puts a cursor on the map, on you. Move it with the movement keys, and the message line
-describes what you know about the cell under it:
+`l` puts a cursor on the map, on you, and a small panel beside it tells what you know about the cell
+under it. The movement keys move it a cell at a time. `Tab` jumps to the next thing worth a look, and
+`Shift`+`Tab` to the one before: first the [creatures](creatures.md) you see, the nearest first, then
+the [places you know](turns.md#going-to-a-place).
 
-- What you see there. For a [creature](creatures.md): "hostile" if it is
+The panel tells:
+
+- What you see there. For a creature: "hostile" if it is
   [hostile](creatures.md#factions) to you, how hurt it looks (unhurt, lightly wounded, wounded,
   badly wounded, or nearly dead; see [Combat](combat.md)), whether it
   [bleeds](status-effects.md#bleeding) (see [Status effects](status-effects.md)), and what it
@@ -97,7 +100,7 @@ describes what you know about the cell under it:
   hiding whatever lies behind it."
 - Otherwise, "You don't know what is there."
 
-If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, a second line says
+If your [Knowledge](skills.md#skill-knowledge) is above a creature's level, the panel also says
 what you know of its kind: "You know the skeleton is immune to poison, resistant to piercing, and
 vulnerable to bludgeoning." (see [Skills](skills.md#skill-knowledge)).
 
@@ -108,6 +111,20 @@ The map scrolls when the cursor goes off the screen, here and in the go menu and
 back to you when you leave.
 
 Looking takes no time. Press `l` or `Esc` to leave.
+
+## The mouse on the map
+
+Point at a cell, and the panel of [look mode](#look-mode) tells what is there. Once the mouse
+rests, dots mark the way you know. It takes no time, and it is gone when you press a key or point off the map.
+
+Click a cell, and you [walk there](turns.md#going-to-a-place). Another click, or any key, stops you
+on the way. For 0.3 seconds after you stop, clicks do nothing, so a late one never sends you off
+again. Click a cell beside you, and you step there, as with a movement key: you attack a
+[hostile](creatures.md#factions) creature, open a [door](doors.md), or swap places with a friend. A
+click on a hostile creature further off does nothing.
+
+When a [prompt](#prompts) asks for a direction, click a cell beside you to answer. In look mode the
+cursor follows the mouse too.
 
 ## Aiming
 
@@ -128,11 +145,13 @@ Either key puts a cursor on the map:
   before anything solid you know of, and at the edge of the range. A target past the line's end is
   marked on the cursor, and the message line says "Out of range." or "The way is blocked." (a
   wall, or a creature in the way that the missile would reach first).
-- The [message line](the-screen.md#messages) describes the target as [look mode](#look-mode) does.
-  It never shows a chance to hit.
+- The same panel as in [look mode](#look-mode) describes the target. It never shows a chance to
+  hit.
 - `Enter`, or the key that started the aim (`t` again, or `T` for a throw), shoots or throws, and
   `Esc` cancels. The next time, the cursor starts on the same target, so `t` `Enter` shoots it
   again.
+- With the [mouse](controls-menus.md#the-mouse), the cursor goes to the cell you point at. A click
+  shoots or throws there, and the right button cancels.
 
 `Tab` and `Enter` are fixed. Only the previous target is in Controls, with no key until you bind
 one. An [ability](abilities.md) that asks for a place is aimed the same way: `Enter`, the

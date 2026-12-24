@@ -10,7 +10,7 @@ use crate::chunk::Chunk;
 use crate::color::Rgb;
 use crate::content::{
     Altar, CharColors, Content, Flow, Here, HiddenLocation, LevelTemplate, LightId, Place,
-    RoomEffectId, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
+    RoomEffectId, SURFACE, Secret, SpecialRoom, StairsLink, TerrainDef, TerrainId, Trap, TrapId,
 };
 use crate::door::Lock;
 use crate::geom::Pos;
@@ -209,8 +209,7 @@ pub struct LevelState {
     /// (`world/levels/snow.rs`). Kept for loaded chunks only.
     #[serde(with = "by_pos")]
     pub(crate) snow_marks: BTreeMap<Pos, crate::snow::Mark>,
-    /// Shops, none overlapping another: who keeps each, what the player owes
-    /// there, and how its keeper stands toward them.
+    /// Shops, none overlapping another: who keeps each and how its keeper stands toward them.
     pub(crate) shops: Vec<Shop>,
     /// A floor above the ground (docs/dev/world.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
@@ -335,6 +334,13 @@ impl LevelState {
     pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
         (self.terrain.get(p))
             .is_some_and(|&t| crate::ground::roofed(content, t, || self.ground_at(content, p)))
+    }
+
+    /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to
+    /// that place comes to, and its cap is counted by (`world/creatures/spawn.rs`): on a branch's
+    /// floor that stands on the land, a castle's gate, one under its roof; any other anywhere.
+    pub(crate) fn comes_to(&self, content: &Content, (on, place): (&str, &str), p: Pos) -> bool {
+        on != SURFACE || content.branch_level(place).is_none() || self.roofed_at(content, p)
     }
 
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a
@@ -489,9 +495,8 @@ impl LevelState {
         &self.rooms
     }
 
-    /// The shops of the level as they are now (ground truth: what the player owes, how each
-    /// keeper stands). Only reachable through [`crate::World::ground_truth`], **for developer
-    /// tools only**; the player knows a shop by what they see of it
+    /// The shops of the level as they are now (ground truth: how each keeper stands). Only
+    /// reachable through [`crate::World::ground_truth`], **for developer tools only**; the player knows a shop by what they see of it
     /// ([`crate::perception::PerceptionView::shop_at`]).
     pub fn shops(&self) -> &[Shop] {
         &self.shops

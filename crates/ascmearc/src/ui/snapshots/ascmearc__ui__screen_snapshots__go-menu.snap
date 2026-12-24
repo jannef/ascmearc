@@ -2,4 +2,4 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Go: a direction, < >, [Tab] places, [l]ook
+ Go: a direction, < >, [Tab] places, [e]xplore, [w]ait an hour, [l]ook

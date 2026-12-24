@@ -11,8 +11,8 @@
 //! energy price is the cost times the base in seconds ([`crate::content::price`]; for a step,
 //! [`LevelState::step_price`]), and the actor's speed decides how long that takes:
 //! `cost / 1000 × 1000 / speed × base`, so a normal action takes the player (normal speed) 6 s,
-//! and twice the speed takes half of it. Resting ([`Action::Rest`]) passes many turns in one
-//! action.
+//! and twice the speed takes half of it. Waiting an hour ([`Action::Rest`]) passes many turns
+//! in one action.
 //!
 //! Hearing ([`crate::noise`]): steps and doors make noise as they happen, and
 //! every other actor in earshot on the level hears it at once ([`Actor::heard`], until it next
@@ -105,6 +105,9 @@ pub(crate) mod test_walk;
 
 // The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
+
+// What tells of sight, for one who cannot see.
+mod felt;
 
 // Travel, levels, and the overworld (docs/dev/overworld.md, creatures.md, mapgen.md, world.md).
 mod levels;
@@ -228,7 +231,6 @@ pub use levels::pit::Pit;
 pub(crate) use levels::swim::shore_refusal;
 pub(crate) use levels::talk_past::offered as encounter_choices;
 use levels::travel::{enter_room, instantiate_level, level_template};
-pub(crate) use levels::walk_map::map_above;
 pub use levels::web::Web;
 pub use magic::cast::Reach;
 pub use magic::decipher::undeciphered;
@@ -239,11 +241,13 @@ pub use magic::spell::cone_cells;
 pub use magic::spell_rung::CastBy;
 pub use magic::spell_words::{SpellRoll, reach_words, reroll_words, roll_words};
 pub use magic::zone::Zone;
+pub use people::barter::{Terms, settle};
 pub use people::escort::{escort_slot, fits_escort};
+pub use people::goods::Place;
 pub use people::guild::GuildRank;
 pub use people::quarrel::{Parting, PartingChoice, PartingView, Side};
 pub use people::quest::{QuestRecord, QuestView, Quests, Stage, asks as quest_asks};
-pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of, unpaid_parts};
+pub use people::shop::{Shop, ShopStatus, count_of, favour, part_of};
 pub use people::talk::{Conversation, Speech, Talk, TopicName, TopicView};
 pub(crate) use skills::forage::forage_ground;
 pub(crate) use skills::gather::{fungus_ways, unskilled};
@@ -259,12 +263,12 @@ pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
 pub(crate) use turn::run::terrain_at;
-pub(crate) use turn::run_to::{Ground, stairs_toward, way_to};
+pub(crate) use turn::run_to::{Ground, way_to};
 use turn::scratch::{ActionState, BlowState, Counts, Long};
-use turn::stepwise::{After, Pending as RunPending};
+use turn::stepwise::{After, Pending as RunPending, Shown};
 pub(crate) use turn::terrain::Terrain;
 
-use crate::action::{Action, Event, Outcome, Rest};
+use crate::action::{Action, Event, Outcome};
 use crate::alignment::Score;
 use crate::burden::{self, Burden, Load};
 use crate::character::{Character, CharacterSpec};
@@ -361,9 +365,10 @@ pub struct WorldState {
     /// The step that brought the player onto their overworld cell, if they walked there: `>`
     /// then arrives on the side of the local area they came from. Cleared on any level change.
     pub(crate) overworld_step: Option<Dir>,
-    /// The surface's cell the player went up to the map from, while the surface stays loaded and
-    /// frozen for them (`world/levels/walk_map.rs`): `>` straight back down comes down there;
-    /// the first step on the map, or any other way off it, stores the surface and clears it.
+    /// The surface's cell the player went up from, to the map or a storey above the land, while the
+    /// surface stays loaded and frozen for them (`world/levels/walk_map.rs`): `>` straight back down
+    /// comes down there; the first step on the map, or any other way off, stores the surface and
+    /// clears it.
     pub(crate) walk_left: Option<Pos>,
     /// The closed door the player listens at during the turn being taken, and how much fainter
     /// a sound they hear through it (`world/skills/listen.rs`). Set by the action, cleared as it ends:
@@ -400,6 +405,8 @@ pub struct WorldState {
     /// The player's steps in a row unseen by any hostile, while they wear an Approach power
     /// (`world/combat/approach.rs`).
     pub(crate) unseen_steps: u8,
+    /// The dark ground the player's exploring found last (`world/turn/explore.rs`).
+    pub(crate) gloom: turn::explore::Gloom,
     /// Every profane gift the player has ever taken, by talent id, held or lost since: none is
     /// given twice (`world/character/profane.rs`).
     pub(crate) gifts_received: BTreeSet<String>,
@@ -466,6 +473,8 @@ pub struct WorldState {
     /// The creatures the player has marked (Survival's Mark, `world/skills/mark.rs`), the oldest
     /// first; each carries the mark's status while it lasts.
     pub(crate) marks: Vec<ActorId>,
+    /// Those that walk after the player where nothing is simulated (`world/creatures/pursuer.rs`).
+    pub(crate) away: Vec<creatures::pursuer::Away>,
 }
 
 impl WorldState {
@@ -632,6 +641,22 @@ impl WorldState {
     }
 }
 
+/// Says what the place a run starts in says of itself as it is entered.
+fn say_of_the_start(state: &mut WorldState, content: &Content) {
+    if let Some(text) = fixtures::rooms::pervade_line(state, content) {
+        state.messages.push(0, text);
+    }
+    for text in fixtures::treasury::arrive_lines(state, content) {
+        state.messages.push(0, text);
+    }
+    if let Some(text) = enter_room(state, content) {
+        state.messages.push(0, text);
+    }
+    for text in fixtures::feature::feature_lines(state, content, None) {
+        state.messages.push(0, text);
+    }
+}
+
 /// A running game: state plus the content it refers to and the current perception.
 #[derive(Clone, Debug)]
 pub struct World {
@@ -648,10 +673,10 @@ pub struct World {
     /// The thread that makes a world's squares' terrain ahead (`world/levels/worker.rs`); not
     /// state, never saved.
     worker: levels::worker::Worker,
-    /// The run's drainage of its campaign's overworld, what its surface's squares' streams are
-    /// read from (`mapgen/local/fall.rs`): made once as the world is made or loaded (none for a
-    /// campaign with no overworld), and shared with the worker; derived, never saved.
-    fall: Option<Arc<crate::mapgen::Fall>>,
+    /// The lay of the run's world, what its chunks are made from (`mapgen/plan.rs`): made once as
+    /// the world is made or loaded (none for a campaign with no overworld), and shared with the
+    /// worker; derived, never saved.
+    lay: Option<Arc<crate::mapgen::Lay>>,
     /// The level whose plants were last shown in their phases, and the phases then
     /// (`world/levels/leaves.rs`, [`World::update_leaves`]); not state, never saved.
     leaves_shown: Option<(String, [crate::leaves::Phase; crate::leaves::PROTOTYPES])>,
@@ -697,8 +722,9 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
-    /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
-    reflection: combat::reflect::Reflections,
+    /// The actor whose ability has just chosen to turn the blocked spell back (not saved;
+    /// `reflect.rs`).
+    turning: Option<ActorId>,
     /// The turn of the player's last lurk blow (not saved; Lurk, `classes/thief.rs`): one a turn.
     lurk_turn: Option<u64>,
 }
@@ -714,12 +740,14 @@ enum Spent {
     /// A turn: the player's action costs this energy price; the others act until the player may
     /// act again (the clock advances), then perception is recomputed.
     Turn(i64),
-    /// A rest until this moment (see [`World::rest`]).
-    Rest(GameTime, Rest),
+    /// The wait of an hour (see [`World::begin_wait`], `world/turn/rest.rs`).
+    Rest,
     /// Running in this direction (see [`World::begin_run`], `world/turn/run.rs`).
     Run(Dir),
     /// Running to this cell (`world/turn/run_to.rs`).
     RunTo(Pos),
+    /// Exploring (`world/turn/explore.rs`).
+    Explore,
     /// A meal (see [`World::dine`]).
     Meal(health::eat::Dish),
     /// Smoking a pipe until this moment (see [`World::smoke`]).
@@ -906,9 +934,16 @@ impl World {
         let campaign = def.campaign.clone().unwrap_or_default();
         // A run that starts on a Pit's floor (a dev scenario) climbs out to its campaign's start.
         let pit_from = levels::pit::start_from(&content, &campaign, &def.start_level);
-        // A run on the surface (the `walk` dev scenario) makes it as it arrives, below.
-        let on_surface = def.start_level == crate::content::SURFACE;
-        let start = match on_surface {
+        // A run in the world (the `walk` dev scenario, those on a dungeon's floor) makes where it
+        // starts as it arrives, below.
+        let on_world = match def.start_level.as_str() {
+            crate::content::SURFACE => Some(0),
+            // A hand-made level of the surface is one of its own.
+            id => (content.world_of(&campaign).and_then(|w| w.stands(id)))
+                .filter(|p| p.z != 0 || content.level(id).is_none())
+                .map(|p| p.z),
+        };
+        let start = match on_world.is_some() {
             true => None,
             false => Some(level_template(
                 &content,
@@ -920,7 +955,7 @@ impl World {
                 (pit_from.as_deref(), &Default::default()),
             )?),
         };
-        let start_id = def.start_level.clone();
+        let start_id = on_world.map_or(def.start_level.clone(), |z| format!("world:{z}"));
         let player_pos = match &start {
             Some(start) => {
                 (start.player_start).ok_or_else(|| WorldError::NoPlayerStart(start.id.clone()))?
@@ -967,6 +1002,7 @@ impl World {
             uniques_offered: BTreeSet::new(),
             uniques_dropped: BTreeSet::new(),
             unseen_steps: 0,
+            gloom: Default::default(),
             gifts_received: BTreeSet::new(),
             stipend: classes::stipend::Stipend::default(),
             fund: classes::invest::Fund::default(),
@@ -987,6 +1023,7 @@ impl World {
             graveyard: Graveyard::default(),
             lost: Vec::new(),
             marks: Vec::new(),
+            away: Vec::new(),
         };
         let mut player = Actor {
             id: ActorId(0),
@@ -1037,6 +1074,7 @@ impl World {
                 tallies: Default::default(),
                 planted: None,
                 gathered: None,
+                reflected: 0,
                 truce: None,
                 shield: None,
                 streak: None,
@@ -1093,9 +1131,10 @@ impl World {
                 instantiate_level(&mut state, &content, &mut LightCache::default(), start)
             }
             None => {
-                let surface = levels::surface::surface(&content, (&state.campaign, def.start))
+                let z = on_world.unwrap_or(0);
+                let level = levels::surface::world_level(&content, (&state.campaign, z, def.start))
                     .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
-                state.insert_level(surface);
+                state.insert_level(level);
             }
         }
         drop(start); // It may borrow `content`, which `assemble` takes.
@@ -1108,24 +1147,17 @@ impl World {
                 .messages
                 .push(0, crate::content::data_line::said(line));
         }
-        if let Some(text) = fixtures::rooms::pervade_line(&state, &content) {
-            state.messages.push(0, text);
-        }
-        for text in fixtures::treasury::arrive_lines(&state, &content) {
-            state.messages.push(0, text);
-        }
-        if let Some(text) = enter_room(&mut state, &content) {
-            state.messages.push(0, text);
-        }
-        for text in fixtures::feature::feature_lines(&state, &content, None) {
-            state.messages.push(0, text);
+        if on_world.is_none() {
+            say_of_the_start(&mut state, &content);
         }
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
-        let place = def.start_place.clone();
+        let (at, place) = (def.start_level.clone(), def.start_place.clone());
         let mut world = Self::assemble(content, state);
-        if on_surface {
-            world.arrive_on_surface(place.as_deref())?;
+        if on_world.is_some() {
+            world.arrive_in_world(&at, place.as_deref())?;
+            let content = world.content.clone();
+            say_of_the_start(&mut world.state, &content);
         }
         // Where a run starts is no arrival: known, and never paid.
         let start = world.place_at(world.player_pos()).to_owned();
@@ -1157,6 +1189,7 @@ impl World {
         world.hold_song_pools();
         // Every character holds stamina (the `everyone` pool) from creation; creatures never do.
         world.hold_everyones_pool();
+        world.restock_shops();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
         // snapshot shows remembered, as a load of this state remembers it.
         world.look_round();
@@ -1330,8 +1363,7 @@ impl World {
         let player = state.player;
         let stood_on = fixtures::feature::standing(&state);
         let labels = Labels::draw(&content, state.seed);
-        let fall =
-            crate::mapgen::Fall::of_world(&content, &state.campaign, state.seed).map(Arc::new);
+        let lay = crate::mapgen::Lay::of_run(&content, &state.campaign, state.seed).map(Arc::new);
         Self {
             content,
             state: Box::new(state),
@@ -1339,7 +1371,7 @@ impl World {
             lights,
             chunk_cache: Default::default(),
             worker: Default::default(),
-            fall,
+            lay,
             leaves_shown,
             leaf_hour,
             ice_curves,
@@ -1356,7 +1388,7 @@ impl World {
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
-            reflection: Default::default(),
+            turning: None,
             lurk_turn: None,
         }
     }
@@ -1387,14 +1419,14 @@ impl World {
         &mut self.state
     }
 
-    /// Sets the run's seed, and remakes the drainage made from it ([`World::fall`]'s field): how
+    /// Sets the run's seed, and remakes the lay of its world ([`World::lay`]'s field): how
     /// a test rigs a run (`test_support::rig`), never by the seed alone, which would leave the
     /// surface's squares read from the old seed's streams.
     #[cfg(test)]
     pub(crate) fn reseed(&mut self, seed: u64) {
         self.state.seed = seed;
-        self.fall =
-            crate::mapgen::Fall::of_world(&self.content, &self.state.campaign, seed).map(Arc::new);
+        self.lay =
+            crate::mapgen::Lay::of_run(&self.content, &self.state.campaign, seed).map(Arc::new);
     }
 
     pub fn state(&self) -> &WorldState {
@@ -1484,6 +1516,7 @@ impl World {
             progress: &self.state.progress,
             quests: &self.state.quests,
             patron: &self.state.patron,
+            trader: self.trader_pack(),
             messages: &self.state.messages,
             lore: self.lore(),
             snapshot: &self.perception,
@@ -1566,7 +1599,7 @@ impl World {
 
     /// Applies one player action and runs the rest of the turn if it took time. Once the run is
     /// over ([`World::run_over`]: the player died or left), nothing more happens: every action is
-    /// refused. A run is taken to its end: [`World::start`] presents it step by step.
+    /// refused. A run and a wait are taken to their end: [`World::start`] presents them step by step.
     pub fn apply(&mut self, action: &Action) -> Outcome {
         let mut outcome = self.start(action);
         while self.run_pending() {
@@ -1575,10 +1608,10 @@ impl World {
         outcome
     }
 
-    /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) takes
-    /// only its first step: the others are [`World::go_on`]'s, one a call, until it ends or
-    /// [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with a run under way, it
-    /// takes that run to its end first.
+    /// Applies one player action as [`World::apply`] does, but a run (to the stairs too) or a
+    /// wait of an hour takes only its first step: the others are [`World::go_on`]'s, one a call,
+    /// until it ends or [`World::halt`] stops it (`world/turn/stepwise.rs`). Called with one
+    /// under way, it takes that to its end first.
     pub fn start(&mut self, action: &Action) -> Outcome {
         while self.run_pending() {
             self.go_on();
@@ -1602,7 +1635,7 @@ impl World {
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {
-            let still = matches!(spent, Spent::Search(_) | Spent::Rest(..));
+            let still = matches!(spent, Spent::Search(_) | Spent::Rest);
             self.set_waited(self.state.player, still);
         }
         let mut flashes = Some(flashes);
@@ -1644,11 +1677,17 @@ impl World {
                 self.run_turn(price, &mut events);
                 self.perceive(&mut events);
             }
-            Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
+            Spent::Rest => run = Some(Shown::Wait(self.begin_wait())),
+            Spent::Run(dir) => {
+                run = Some(Shown::Run(self.begin_run(Toward::Way(dir, None))));
+            }
             Spent::RunTo(to) => {
                 let toward = Toward::Cell(to, None, self.counts.said);
-                run = Some(self.begin_run(toward));
+                run = Some(Shown::Run(self.begin_run(toward)));
+            }
+            Spent::Explore => {
+                let toward = Toward::Explore(self.begin_exploring());
+                run = Some(Shown::Run(self.begin_run(toward)));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
             Spent::Smoke(until) => self.smoke(until, &mut events),
@@ -1822,6 +1861,10 @@ impl World {
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
         let turn = self.state.turn;
+        let msg = match self.state.player().is_blind() {
+            true => felt::felt(msg.into()),
+            false => msg.into(),
+        };
         self.state.messages.push_as(turn, msg, self.action.working);
     }
 
@@ -1867,6 +1910,12 @@ impl World {
                     .start_running_to(*to)
                     .unwrap_or_else(|why| self.refuse(why));
             }
+            Action::Explore => {
+                return match self.explore_step() {
+                    Ok(_) => Spent::Explore,
+                    Err(why) => self.refuse(self.explore_over(why)),
+                };
+            }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),
             Action::PickLock(dir) => return self.pick_lock(*dir, events),
@@ -1881,22 +1930,15 @@ impl World {
             Action::Ascend => (self.take_stairs(StairsDir::Up, events), ActionKind::Stairs),
             Action::Depart => return self.depart(),
             Action::UseTool => return self.use_tool(),
-            Action::PickUp(positions) => return self.pick_up_objects(positions),
+            Action::PickUp(positions) => return self.pick_up_objects(positions, events),
             Action::Drop(positions) => return self.drop_objects(positions),
-            Action::Sell(positions) => {
-                return self
-                    .trade(positions, true)
-                    .unwrap_or_else(|| self.refuse(crate::msg::world::NOBODY_TO_SELL_TO));
-            }
-            Action::Pay(then) => return self.pay_then(*then, events),
+            Action::Deal(deal) => return self.deal(deal),
             Action::Equip { slot, item } => return self.equip(slot, *item),
             Action::Remove(slot) => return self.remove(slot),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
-            Action::Rest(goal) => {
-                return self
-                    .start_rest(*goal)
-                    .unwrap_or_else(|why| self.refuse(why));
+            Action::Rest => {
+                return self.start_waiting().unwrap_or_else(|why| self.refuse(why));
             }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),

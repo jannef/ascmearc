@@ -131,6 +131,9 @@ read the floor's rising danger.
 - `mapgen::spaced_vaults` deals a branch's random vaults round phases, so no vault comes within
   four floors of itself in a branch, with no saved state. A vault's `danger` keeps it off floors
   whose pools could draw outside it.
+- A vault is told its size and its doors (`content/vault.rs`): the drawing is the smallest room,
+  and a repeated strip makes the larger ones, read from the file at load. Every way to stamp a
+  random vault goes through `mapgen/vault.rs` `turned`, or `sized` and `doored`.
 - Vaults hold their own keys, and every stamp is tested: every shared dungeon vault onto every
   kind of floor that stamps random vaults. **A new shared vault joins the test by being in
   `assets/vaults/`**. The old "every vault stamps in 600 seeds" statistical bound was dropped
@@ -161,7 +164,8 @@ attempts):
 |---|---|
 | a surface square, 120×120, drainage included | 25 ms |
 | a dungeon floor up to 120×60 | 30 ms |
-| the largest a kind allows (400×300) | 250 ms |
+| a floor over two chunks (240×120); caves | 450 ms; 1 s |
+| a floor over four (240×240) | 1.5 s |
 
 25 ms keeps a chunk made on the web within one action near 60 ms (the web takes about 1.7 times
 native).
@@ -176,7 +180,7 @@ One line each of what a new one must keep; the module docs list the steps.
   reads `Canvas`, `Content`, or `Rng` stays here.
 - **Voronoi** (`mapgen/voronoi/`, its corridors, loops, and locks in `mapgen/rooms.rs`): every floor
   of rooms and corridors. **Placing stairs is never a generator's job** (the owner): the branch
-  gives each floor its stairs (`mapgen/stairs.rs`), the same cell on both floors a stair joins.
+  gives each floor its stairs (`mapgen/stairs.rs`), one cell of the world's grid on both floors a stair joins.
   A place a kind cannot give a stair is a rule there, which the floor above and below keep too,
   never another attempt. A locked room's key lies at least a third of the floor's longest walk from
   each locked door. The priority is
@@ -225,7 +229,7 @@ joined without a swim**: deep water is a choice, never a toll (#1752).
 
 A built place laid from the outside in, rooms opening into rooms, no corridors. Its site is the
 same on every floor and attempt; every castle floor of a branch has one size (checked at load). A
-castle that `climbs` turns the stairs and ends in a roof whose weather `roof_weather` holds.
+castle that `climbs` stands on the land with a gate for its stair out (`castle/gate.rs`), turns the stairs, and ends in a roof whose weather `roof_weather` holds.
 
 ### Towers
 

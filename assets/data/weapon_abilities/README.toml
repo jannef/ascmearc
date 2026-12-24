@@ -11,9 +11,10 @@
 #                 weapon talent's `value`
 #                 (Stylist) and Early mastery bring it sooner. A style's ability works
 #                 only while its holder fights in that style's grip
-#   kind          "triggered": it fires by itself, instantly and for free, on its `trigger`; it
-#                 has no `aim`, `stamina`, `energy`, or `cooldown`. "active": used from the
-#                 abilities menu (`use:ID`), never a key of its own, paid with:
+#   kind          "triggered": it fires by itself, instantly and for free (its `power`), or is a
+#                 switch (its `effect`: free_blow, parry_missiles); it has no `aim`,
+#                 `stamina`, `energy`, or `cooldown`. "active": used from the abilities menu
+#                 (`use:ID`), never a key of its own, paid with:
 #   aim           (active) what it asks: "nothing", "direction" (a blow), or "cell" (a shot)
 #   stamina       (active) the points of the stamina pool it costs, spent after its
 #                 own refusals (a refused use costs nothing)
@@ -22,23 +23,24 @@
 #                 style, and stance counted; shoot: the shot's; wait), so none is instant
 #   cooldown      (active, optional) a status given as it is used, while which
 #                 it is unavailable; none in the catalogue: the stamina pool is the limiter
-#   trigger       what it fires on, one or a list: hit, critical, big_hit, kill, sneak_attack
+#   systems       the talent table's systems it touches (the ids of talents/systems/)
+#   [weapon_ability.power]    (triggered) when it fires, and what it does then:
+#     when        a moment, or a list: hit, critical, big_hit, kill, sneak_attack
 #                 (the actor's blow, shot, or throw; sneak_attack: a sneak attack that hits,
-#                 anyone's (surprise.toml's [sneak]); the attack's skill and style count), struck, parried,
-#                 blocked, dodged (an attack on the actor: what it holds counts; parried,
+#                 anyone's (surprise.toml's [sneak]); the attack's skill and style count),
+#                 struck, parried, blocked, dodged (an attack on the actor: what it holds counts; parried,
 #                 blocked, and dodged are melee attacks), spell_blocked (a hostile's spell
 #                 that rolls an attack on the actor, a bolt, a ray, or a touch, misses by its
 #                 Shield: what it holds counts), both_hands_hit (both blows of a
 #                 two-weapon attack hit one foe, which lives), approaches (a hostile steps up
-#                 beside the actor: its missile weapon or what it has ready to throw counts).
-#                 A switch effect (free_blow, parry_missiles) has none
-#   systems       the talent table's systems it touches (the ids of talents/systems/)
-#   [weapon_ability.effect]   what it does, by `kind`, with only its own fields:
-#                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
-#                                 gatekeeper, or flurry (a second blow of bare hands, as the
-#                                 Flurry talent's, costing nothing): switches that free blow on
-#                                 while the holder wields a weapon of the skill (or fights in
-#                                 the style)
+#                 beside the actor: its missile weapon or what it has ready to throw counts),
+#                 wounds, wounded (a blow, shot, or throw of the actor's, or on it, does harm
+#                 and leaves the one hit alive), miss (an attack of the actor's misses),
+#                 ambushed (a sneak attack hits the actor), bash (the actor bashes with a
+#                 shield, hit or miss; a held shield's own power: with that shield)
+#     how         the kinds of attack it works in: melee, ranged, thrown, spell, or a list (any)
+#     chance      in a hundred (100)
+#     effect      by `kind`, with only its own fields:
 #                 status          `status` (status/) on the other end (`on = "target"`, the
 #                                 default: the one struck, or the attacker of a parried,
 #                                 blocked, or dodged attack) or on the actor (`on = "self"`):
@@ -51,11 +53,25 @@
 #                 free_shot       (on approaches) a shot with what the actor has ready, else a
 #                                 throw of what it has ready to throw, at the one who stepped
 #                                 up; nothing without
-#                 parry_missiles  Parry counts against shots and throws too
 #                 reflect_spell   (on spell_blocked) `per_turn`: the spell is cast back at its
 #                                 caster from the actor's cell, as the caster cast it (its own
 #                                 attack roll, no mana spent again), at most `per_turn` times a
 #                                 turn of the actor's; a reflected spell is never reflected again
+#                 resource        `amount` (`critical` for a critical) of `resource`
+#                                 (resources.toml), if the actor holds it, up to its most
+#                 disarm          `difficulty`: knocks the weapon from the player's main hand
+#                                 unless a Dexterity check holds it; a creature's, on the player
+#                 spell           `spell` (spells/, one that does damage) cast free at the other
+#                                 end, `length` cells far, for `damage` (dice), with none of the
+#                                 actor's own magic; a touch, or a spell on a moment of an
+#                                 attack on the actor, only at one beside it
+#   [weapon_ability.effect]   what a switch or an active does, by `kind`, with only its own fields:
+#                 free_blow       `trigger`: riposte, cleave, great_cleave, opportunist,
+#                                 gatekeeper, or flurry (a second blow of bare hands, as the
+#                                 Flurry talent's, costing nothing): switches that free blow on
+#                                 while the holder wields a weapon of the skill (or fights in
+#                                 the style)
+#                 parry_missiles  Parry counts against shots and throws too
 #                 An active's (each its blow's own message; the aim and action in brackets):
 #                 reach_blow      (direction, melee) `reach`: a blow at the first foe
 #                                 that far along the direction, the cells between empty and

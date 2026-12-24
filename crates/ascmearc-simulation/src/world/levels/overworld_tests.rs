@@ -3,7 +3,7 @@
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelKind, SURFACE};
-use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
+use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT};
 use crate::fov::radius2;
 use crate::light::Light;
 use crate::perception::Emitter;
@@ -166,7 +166,7 @@ fn a_step_takes_the_travel_time_of_the_terrain_stepped_onto() {
     // Every other action takes the 6-second base, here too: waiting, and so a rest's turns.
     let turn = world.turn();
     assert_eq!(world.apply(&Action::Wait).elapsed, Duration::seconds(6));
-    let outcome = world.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    let outcome = world.apply(&Action::Rest);
     assert_eq!(outcome.elapsed, Duration::hours(1));
     assert_eq!(world.turn(), turn + 1 + 600);
 }
@@ -236,7 +236,7 @@ fn walking_onto_a_cell_and_descending_arrives_on_the_side_walked_in_from() {
     // Resting on the cell keeps the way the player came; straight back down after going up
     // comes down where they went up from (`walk_held_tests.rs`).
     assert!(world.apply(&Action::Move(Dir::E)).took_turn);
-    world.apply(&Action::Rest(Rest::For(Duration::hours(1))));
+    world.apply(&Action::Rest);
     assert!(world.apply(&Action::Descend).took_turn);
     assert_eq!(in_square(&world).x, 0, "came from the west");
     let below = world.player_pos();
@@ -306,7 +306,7 @@ fn overworld_sight_reaches_as_far_as_daylight_and_mountains_block_it() {
     // 18:04 and is 6° down about 18:28. 08:00 is day; skip to noon, the dusk at 18:15, and night.
     for (skip, radius) in [
         (Duration::hours(4), SIGHT_DAY),
-        (Duration::minutes(6 * 60 + 15), SIGHT_TWILIGHT),
+        (Duration::minutes(6 * 60 + 15), 5),
         (Duration::hours(4), SIGHT_NIGHT),
     ] {
         world.apply(&Action::SkipTime(skip));
@@ -461,8 +461,8 @@ fn a_full_moon_shows_the_open_ground_of_a_square() {
 fn overworld_replays_verify_and_saves_continue_identically() {
     // Down onto a grassland cell's square from the north-west and back up, then west and
     // north-west to the Hall.
-    let tour = "move:E move:SE descend use_tool rest:1h ascend move:W move:W move:W move:NW \
-                descend ascend move:E rest:dusk";
+    let tour = "move:E move:SE descend use_tool rest ascend move:W move:W move:W move:NW \
+                descend ascend move:E rest*3";
     let (recorded, _) = crate::test_support::replays_and_saves(world(), tour);
     assert_eq!(recorded.perception().level_id(), "overworld");
     assert!(recorded.state.levels.contains_key(SURFACE));

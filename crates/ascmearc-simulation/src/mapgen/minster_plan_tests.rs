@@ -68,7 +68,10 @@ fn a_room_lies_on_every_stair_the_floor_takes() {
         panic!("a minster floor");
     };
     let size = (floor.width, floor.height);
-    let cells = voronoi::stair_cells(size).filter(|s| takes(size, &[*s], p));
+    let floor = ascmearc_floors::Rect::new(0, 0, size.0, size.1);
+    let cells = voronoi::stair_cells(floor)
+        .cells()
+        .filter(|s| takes(size, &[*s], p));
     let mut seed = 0;
     for stair in cells {
         seed += 1;

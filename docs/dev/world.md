@@ -23,7 +23,8 @@ Chokepoints:
 - `World::run_turn` (`world/turn/schedule.rs`) is the energy scheduler: the player's price, then
   every other actor in time order. The clock moves in whole seconds and leftover energy carries,
   so a run of actions takes its exact total time with no drift. Creatures on other levels gain
-  no energy: other levels do not tick, and what came due happens on the return.
+  no energy: other levels do not tick, and what came due happens on the return (on the world's
+  levels nothing did: a place left stands still, `world/turn/freeze.rs`).
 - `World::keep_at`: every long action (rest, dig, meals, search, study, prayer, tempering,
   rigging, a run). It stops on a hostile coming within `World::stop_within` in view (neutral,
   peaceful, and allied creatures never stop it), on a perceived attack, shot, or spell near the
@@ -52,8 +53,7 @@ Chokepoints:
 Adding one: a new action that takes time is an `ActionKind` with a line in
 `data/actions.toml`, priced through `price_of`, `step_price`, or `price_for`.
 
-Decisions: a long action stops for a hostile come close in view (the owner, #1216). Rest is
-a message-line input mode, not a menu screen.
+Decisions: a long action stops for a hostile come close in view (the owner, #1216).
 
 ## Hearing
 
@@ -339,8 +339,9 @@ Decision: no outcome grants a wish.
   is lost far below.
 - The player text never says "storey" or "below level": the words are "far below".
 - Terrain file numbers stay below 1000 (the table's order is path order).
-- A floor's `below` names a hand-made outdoor level of the same campaign and size (checked at
-  load); every tower level is outdoor, so its air has a sky.
+- In a campaign's world a storey lies on `world:-2` and up, over `world:0`; in one with no
+  `data/world.toml` a floor's `below` names a hand-made outdoor level of the same campaign and size
+  (checked at load). Every tower level is outdoor, so its air has a sky.
 - The wizards' tops are warmed by the `hearth` room effect, weight 0: placed only by a level
   file's `[[room]]`, never drawn.
 

@@ -6,11 +6,11 @@ use crate::content::{
     StairsDir, StatusId, TalentActive, TrapId, ZoneKind,
 };
 use crate::geom::{Dir, Pos};
-use crate::time::{DAY, Duration};
+use crate::time::Duration;
 use crate::weather::Weather;
 use crate::world::{ActorId, Conversation};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::str::FromStr;
 
@@ -43,6 +43,10 @@ pub enum Action {
     /// where something stands on it (a closed door, a chest, a creature): a run's long action,
     /// stopped as a run is. With no known way there, refused with a message, taking no time.
     RunTo(Pos),
+    /// Run to the nearest ground the player knows a way to with something unseen beside it, and
+    /// on to the next, until something is worth stopping for (`world/turn/explore.rs`); with
+    /// nothing left, to the stairs. With no step to take, refused with a message, taking no time.
+    Explore,
     /// Let a turn pass, looking around: the same as `Search(1)`, one code path. Kept as its
     /// own spelling, `wait`, for replays, tests, and the manifests.
     Wait,
@@ -73,22 +77,19 @@ pub enum Action {
     /// without a light ready. A digging tool is used toward a direction: [`Action::Dig`].
     UseTool,
     /// Pick up the stacks at these positions in the pile on the player's cell (0 is the top of
-    /// the pile), or everything there with none. Takes a turn (its cost: `pick_up`).
+    /// the pile), or everything there with none. Takes a turn (its cost: `pick_up`). Where only a
+    /// shop's goods are named, it opens the barter for them instead (`world/people/barter.rs`),
+    /// which takes no time.
     PickUp(Positions),
     /// Drop the inventory stacks at these positions onto the player's cell, or everything
     /// carried with none. Takes a turn (its cost: `drop`, plus taking off what of it is worn or
-    /// wielded). In a shop what of them is unpaid goes back; the player's own
-    /// things stay, and the shop says what it would pay for those it buys.
+    /// wielded). In a shop too they stay the player's.
     Drop(Positions),
-    /// Sell the inventory stacks at these positions (everything with none) to the shop the
-    /// player stands in, for what it offers: like [`Action::Drop`] there, but
-    /// what the shop buys is sold, paid from the keeper's purse. Takes the time of `drop`.
-    Sell(Positions),
-    /// Pay for everything unpaid in the shop the player stands in, from the
-    /// gold they carry, which takes no game time; then, with a direction, step that way (out of
-    /// the shop, as [`Action::Move`] would, taking its time): paying and leaving in one action.
-    /// Refused, with no step, if the player cannot pay.
-    Pay(Option<Dir>),
+    /// Make this deal with the keeper who trades where the player stands: things, goods, and the
+    /// gold that makes them even, all at once (`world/people/barter.rs`). Takes the time of `drop`
+    /// for giving anything and of `pick_up` for taking anything. Refused, and nothing changes, if
+    /// anything in it is not there to trade or the player cannot pay.
+    Deal(Deal),
     /// Wear or wield inventory stack `item` (a position, `a` = 0) in `slot` (an id in
     /// `data/slots.toml`), taking off what is there first (a swap). Takes the time of the slot's
     /// action (`wield`, `wear`, `body_armor`, `ready`) for each thing put on or taken off.
@@ -108,9 +109,9 @@ pub enum Action {
         item: usize,
         at: Pos,
     },
-    /// Wait turn after turn (creatures act) until the goal, stopping early when a creature comes
-    /// into view or a message is logged.
-    Rest(Rest),
+    /// Wait an hour, turn after turn (creatures act), stopping early when a creature comes into
+    /// view or a message is logged.
+    Rest,
     /// Answer the overworld encounter that is pending (`encounter:ambush`, `evade`, `fight`,
     /// `hail`, `hunt`, `pass`): lie in wait (ten minutes), slip away (a check; half the step's time
     /// again), or fight, hail, or hunt (the area opens as `>` opens it), or pass by (no time).
@@ -291,7 +292,7 @@ pub enum Action {
     /// the Skills group; `world/crafting/salvage.rs`): ten minutes of turns of the `salvage` action, then
     /// a check per material a profession works, each made one giving its stock; the item is
     /// destroyed either way. Interrupted, nothing happens. Refused (no time) with a stack worn or
-    /// wielded, protected, unpaid, a spirit weapon, or with nothing a profession works.
+    /// wielded, protected, a spirit weapon, or with nothing a profession works.
     Salvage {
         item: usize,
     },
@@ -589,21 +590,6 @@ pub enum Command {
     SetOn(Pos),
 }
 
-/// How long to rest.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Rest {
-    /// For this long (at most a day).
-    For(Duration),
-    /// Until the next sunrise (the sun's path: [`crate::light::Sun::next_rise`]).
-    Dawn,
-    /// Until the next sunset ([`crate::light::Sun::next_set`]).
-    Dusk,
-}
-
-/// The longest rest for a while, and a rest until a dawn or dusk that never comes.
-pub const MAX_REST: Duration = Duration::seconds(DAY);
-
 /// Where the food of a meal is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -631,6 +617,14 @@ pub enum ReadTarget {
 /// (`a` = 0: `ac`), else as numbers (`0,2,30`); both forms parse, mixed too (`ac,30`).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Positions(BTreeSet<usize>);
+
+/// What changes hands with a keeper ([`Action::Deal`]): how many of each stack, by its place in the
+/// lists of [`crate::perception::Barter`] (inventory positions, and the goods for sale).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Deal {
+    pub give: BTreeMap<usize, u32>,
+    pub take: BTreeMap<usize, u32>,
+}
 
 /// The letters naming list rows, `a` to `z`: action text writes the positions below this as
 /// letters, and a page of a list holds at most this many stacks.
@@ -884,6 +878,11 @@ pub enum Event {
     /// The player chatted with a creature, or asked it about a topic, and it answered: what it said
     /// and what the player may ask it about. One with topics opens the dialogue screen.
     Talked(Conversation),
+    /// The player opened the barter with the keeper who trades where they stand, for the goods lying
+    /// on `marked` if any: the window opens.
+    Barter {
+        marked: Option<Pos>,
+    },
     /// The player threw their voice to this cell (a cell they see): where it
     /// sounded.
     VoiceThrown {
@@ -973,7 +972,7 @@ pub enum Breach {
     Dug,
     /// Blasted open by an explosion.
     Blast,
-    /// Kicked apart (a statue).
+    /// Kicked apart (a statue, a glass case).
     Kicked,
 }
 

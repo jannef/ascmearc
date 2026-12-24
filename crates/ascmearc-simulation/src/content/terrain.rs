@@ -184,6 +184,9 @@ pub(super) struct TerrainSpec {
     /// terrain, solid but seen past, breaking (`hardness`), with a `sturdiness`.
     #[serde(default)]
     pub statue: bool,
+    /// A shop's glass case (`world/people/goods.rs`): not walkable, breaking (`hardness`).
+    #[serde(default)]
+    pub case: bool,
     /// A grave (`world/fixtures/graves.rs`): a gravestone, a sealed niche, a lidded
     /// tomb, whose inscription look mode reads.
     #[serde(default)]
@@ -195,6 +198,9 @@ pub(super) struct TerrainSpec {
     /// who left by an ending that was a loss, `world/fixtures/graves.rs`).
     pub holds: Option<super::burial::Holds>,
     pub stairs: Option<StairsDir>,
+    /// Its `stairs` are a portal, stepped through: said as one, whichever way they go.
+    #[serde(default)]
+    pub portal: bool,
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
     pub light: Option<Ref<super::LightPreset>>,
@@ -604,6 +610,8 @@ pub struct TerrainDef {
     /// kick breaks it against as digging would ([`crate::door::kick_breaks`]); what it held is
     /// per-cell state (`LevelState::statues`). `None`: no statue.
     pub statue: Option<u8>,
+    /// Gameplay: a shop's glass case, which shows what it holds and any kick breaks.
+    pub case: bool,
     /// Presentation-only: a grave, whose inscription (its legend's
     /// `epitaph`, or one of the run's dead laid there) look mode reads (`world/fixtures/graves.rs`).
     pub grave: bool,
@@ -613,6 +621,8 @@ pub struct TerrainDef {
     /// Presentation-only: who a place (`burial`) is for, the fallen or the departed.
     pub holds: super::burial::Holds,
     pub stairs: Option<StairsDir>,
+    /// Whether its `stairs` are a portal: said as one, not as a staircase.
+    pub portal: bool,
     /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
     /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
     pub light: Option<LightId>,
@@ -744,6 +754,12 @@ impl TerrainDef {
     /// background of its own, an open one is a feature).
     pub fn stands_on_ground(&self) -> bool {
         self.ground.is_some() || self.is_door()
+    }
+
+    /// Is on the ground its cell keeps under it, and so under that ground's roof: what
+    /// [`Self::stands_on_ground`], and a fire or a light burning there.
+    pub fn on_ground(&self) -> bool {
+        self.stands_on_ground() || self.form == Form::Glow
     }
 
     /// Stands up on the ground of its cell (a tree, a table, a wall torch): the one answer the

@@ -39,7 +39,8 @@
 //! opens the door, then steps in); a locked door only for one carrying a key that fits it (it
 //! unlocks the door as it opens it), else it is a wall to it. Other actors it sees
 //! block: a path may lead through one only when the way around is much longer, and then the
-//! creature waits behind it. One it does not see is no obstacle; stepping into it is a bump
+//! creature waits behind it; an ally of the player's swaps places with one that makes way
+//! (`talk.rs`). One it does not see is no obstacle; stepping into it is a bump
 //! (`swing.rs`). A creature hostile to the player never steps into a sanctuary (a
 //! special room its effect makes creatures shun): its paths go around
 //! it, and it waits when the only way leads in. Melee attacks and shots are real (`fight.rs`,
@@ -68,11 +69,11 @@ use crate::world::{Actor, ActorId, Mind, Patrol, World, WorldState};
 /// detour of up to this many more steps around someone in its way, else waits behind them.
 const CROWD: u32 = 4;
 /// Extra cost of a closed door on a path: opening it takes an action.
-const DOOR: u32 = 1;
+pub(super) const DOOR: u32 = 1;
 /// Extra cost of a locked door on top of [`DOOR`], for a creature with the key: unlocking it.
 const UNLOCK: u32 = 1;
 /// Extra cost of a wedged door on top of [`DOOR`]: kicking it in takes several actions.
-const WEDGE: u32 = 6;
+pub(super) const WEDGE: u32 = 6;
 /// Path searches look this many cells beyond the distance to their target...
 const SEARCH_MARGIN: i32 = 12;
 /// ...and at most this far from the creature.
@@ -169,6 +170,10 @@ impl World {
         if !self.state.actors.contains_key(&id) {
             return 0;
         }
+        // One that walks after the player does nothing else (`pursuer.rs`).
+        if self.has_trait(id, Trait::Pursuer) {
+            return self.pursuer_turn(id, events);
+        }
         // Asleep (a teeming den's sleeper, `den.rs`), it takes no turn.
         if let Some(price) = self.sleep_on(id) {
             return price;
@@ -213,14 +218,7 @@ impl World {
                 kind: AttackKind::Melee,
                 ..
             } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
-            Plan::Attack { target, .. } => {
-                let kind = AttackKind::Melee;
-                let skills = self.skills_of(id, kind, None);
-                let with = self.state.actors[&id].blow_item(&self.content);
-                let price = self.attack_price(id, kind.action(), with, skills);
-                self.attack(id, target, events);
-                price
-            }
+            Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),
             Plan::Gaze(target) => self.creature_gazes(id, target, events),
@@ -242,6 +240,21 @@ impl World {
         } else {
             price
         }
+    }
+
+    /// Creature `id`'s melee attack on `target`; returns its price.
+    pub(super) fn creature_strikes(
+        &mut self,
+        id: ActorId,
+        target: ActorId,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        let kind = AttackKind::Melee;
+        let skills = self.skills_of(id, kind, None);
+        let with = self.state.actors[&id].blow_item(&self.content);
+        let price = self.attack_price(id, kind.action(), with, skills);
+        self.attack(id, target, events);
+        price
     }
 
     /// Creature `id` steps in `dir` ([`World::creature_steps`]); returns what it did and its
@@ -531,12 +544,13 @@ impl World {
         target: ActorId,
     ) -> bool {
         let level = self.state.current();
-        let near = (self.state.actors).in_focus(level.id(), level.focus_bound());
-        let occupied = |p: Pos| {
-            (self.state.actors.of(&near)).any(|a| a.pos == p && a.id != shooter && a.id != target)
-        };
-        from.line_between(to)
-            .all(|p| !level.is_opaque(&self.content, p) && !occupied(p))
+        let line: Vec<Pos> = from.line_between(to).collect();
+        if line.iter().any(|&p| level.is_opaque(&self.content, p)) {
+            return false;
+        }
+        let near = (self.state).in_focus_near(level.id(), from, from.chebyshev(to));
+        !(self.state.actors.of_near(&near))
+            .any(|a| a.id != shooter && a.id != target && line.contains(&a.pos))
     }
 
     /// How creature `id` gets to a cell `goal` accepts, all of which lie within `reach` of
@@ -614,28 +628,39 @@ impl World {
             goal(p) && !occupied(p) && (def.is_some_and(&open) || phaseable(p))
         };
         match search.first_step(cost, free_goal) {
-            Some(dir) if occupied(me.pos.step(dir)) => Route::Wait,
-            Some(dir) => Route::Step(dir),
+            Some(dir) => {
+                let next = me.pos.step(dir);
+                match occupied(next) && self.makes_way_for(id, next).is_none() {
+                    true => Route::Wait,
+                    false => Route::Step(dir),
+                }
+            }
             None => Route::Unreachable,
         }
     }
 
     /// Which cells creature `id` keeps out of on the current level: a creature hostile to the
     /// player does not step into a special room whose effect it shuns (a sanctuary) from outside
-    /// it; one already inside may move about in it, and leave.
+    /// it; one already inside may move about in it, and leave. A pursuer shuns nothing; a
+    /// shopkeeper keeps out of every place but its own (its town's chunk on the walk).
     pub(in crate::world) fn shuns(&self, id: ActorId) -> impl Fn(Pos) -> bool + '_ {
         let level = self.state.current();
-        let hostile = self.stance(id, self.state.player) == Stance::Hostile;
-        let inside = (self.state.actors.get(&id)).and_then(|me| level.room_at(me.pos));
+        let hostile = self.stance(id, self.state.player) == Stance::Hostile
+            && !self.has_trait(id, Trait::Pursuer);
+        let me = self.state.actors.get(&id);
+        let inside = me.and_then(|me| level.room_at(me.pos));
+        let home = (me.filter(|me| me.is(Trait::Shopkeeper))).map(|me| level.record_at(me.pos).id);
         move |p: Pos| {
-            hostile
-                && level.room_at(p).is_some_and(|room| {
-                    inside != Some(room) && self.content.room_effect(room.effect).shunned
-                })
+            home.is_some_and(|home| level.record_at(p).id != home)
+                || hostile
+                    && level.room_at(p).is_some_and(|room| {
+                        inside != Some(room) && self.content.room_effect(room.effect).shunned
+                    })
         }
     }
 
-    /// Creature `id` steps in `dir`: onto a walkable cell no one stands on, or, for a creature
+    /// Creature `id` steps in `dir`: onto a walkable cell no one stands on (or swapping places
+    /// with one who makes way for it, [`World::makes_way_for`]), or, for a creature
     /// that opens doors, opening a closed door there (unlocking it first if it is locked and the
     /// creature carries a key that fits; else it is blocked), which sets off a trap on the door
     /// ([`World::swing_open`]). Either makes noise. An overloaded
@@ -662,12 +687,17 @@ impl World {
         let through = actor.is(Trait::Incorporeal) && level.phaseable(&self.content, to);
         if !through && def.is_closed_door() && actor.is(Trait::OpensDoors) {
             let open = self.price_of(id, ActionKind::OpenDoor);
-            // A wedged door it cannot open: it kicks at it (`wedge.rs`).
+            // A wedged door it cannot open: it kicks at it (`wedge.rs`), and so does a pursuer
+            // at a locked one.
             let openable = level
                 .locks
                 .get(&to)
                 .is_none_or(|lock| actor.key_for(&self.content, lock).is_some());
-            if level.wedged.contains_key(&to) && openable {
+            let kicks = match openable {
+                true => level.wedged.contains_key(&to),
+                false => actor.is(Trait::Pursuer),
+            };
+            if kicks {
                 let price = self.creature_kicks_wedge(id, to, events);
                 return Stepped::Opened(price);
             }
@@ -687,11 +717,16 @@ impl World {
         if !(self.open_to(id, def) || through) || overloaded {
             return Stepped::Blocked;
         }
+        let mut swap = None;
         if self.state.actor_at(level.id(), to).is_some() {
             // One it does not see there, it bumps into (`swing.rs`).
-            return self
-                .bump_into(id, to)
-                .map_or(Stepped::Blocked, Stepped::Bumped);
+            if let Some(price) = self.bump_into(id, to) {
+                return Stepped::Bumped(price);
+            }
+            swap = self.makes_way_for(id, to);
+            if swap.is_none() {
+                return Stepped::Blocked;
+            }
         }
         let fleeing = self.flees(id, to);
         // Stepping away from beside a hostile opportunist, it is struck as it turns to go
@@ -710,6 +745,9 @@ impl World {
         });
         self.after_tread(id, (from, to), footing, events);
         self.make_step_noise(id, to, fleeing);
+        if let Some(other) = swap {
+            self.swap_places(other, to, from, None, events);
+        }
         // It knows nothing of traps: one there goes off; a pit costs it its next action.
         let climb = self.step_onto_trap(to, id, events);
         // Stepping up beside a hostile gatekeeper, it is struck as it comes (`free_blow.rs`).

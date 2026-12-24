@@ -9,7 +9,7 @@ use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
 use crate::snow::{Cover, Mark, Pack, falls};
 use crate::test_support::{
-    Noticed, Scene, chunked_world, lay_terrain, run, scene, spawn_at, trained,
+    Noticed, Scene, chunked_world, lay_terrain, replays_and_saves, run, scene, spawn_at, trained,
 };
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::weather::{Weather, snowfall};
@@ -211,7 +211,8 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     let deep = pack(20).depth();
     assert_eq!(w.snow_at(GRASS), deep);
     assert_eq!(w.snow_at(FOREST), deep * 60 / 100);
-    for p in [MARSH, ROOFED] {
+    crate::test_support::lay_terrain(&mut w, GRASS, "acid_pit");
+    for p in [MARSH, ROOFED, GRASS] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
     let mut cellar = snowed(cellar()).world();
@@ -651,4 +652,22 @@ fn a_spans_snow_lies_through_it_and_melts_after() {
     let heavy = falls(crate::weather::Weather::HeavyRain, def);
     assert_eq!(water(11), heavy * (2 * DAY / TICK) as u32);
     assert_eq!(water(13), 0, "melted after it");
+}
+
+#[test]
+fn a_floor_below_the_snow_replays_and_saves() {
+    // The kobold waits on the field, ready to step as the player comes up again.
+    let field = (scene("#########\n#@ggggkg#\n#########").level("kind = \"outdoor\""))
+        .legend('@', "terrain = \"stairs_down\", to = \"test_below\"")
+        .legend('g', "terrain = \"grass\"")
+        .legend('k', "creature = \"kobold\", terrain = \"grass\"");
+    let below = cellar().legend('@', "terrain = \"stairs_up\", to = \"scene\"");
+    let w = snowed(field.also("test_below", below)).world();
+    for below in ["", "skip:2d"] {
+        let (w, _) = replays_and_saves(w.clone(), &format!("descend {below} ascend"));
+        assert!(
+            !w.state.current().snow_marks.is_empty(),
+            "it walked in snow"
+        );
+    }
 }

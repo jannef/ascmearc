@@ -65,11 +65,15 @@ use crate::content::{
     StatusId, Trait, TrapId, WeaponSkillId,
 };
 use crate::damage::{self, Damage, Protection, Resistances};
+use crate::dice::Dice;
 use crate::lang::{Arg, Modifier, Msg, Phrase, Word};
 use crate::msg;
-use crate::object;
+use crate::object::{self, Stack};
+use crate::rng::draw;
 use crate::skills::Use;
+use crate::talent::TalentMods;
 use crate::time::GameTime;
+use crate::world::creatures::split::Split;
 use crate::world::turn::phrase::something;
 use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
 use serde::{Deserialize, Serialize};
@@ -120,6 +124,8 @@ pub enum Cause {
     Teleport,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
+    /// Healing magic wounded them (Inside out, `world/health/magic_heal.rs`).
+    Healing,
     /// They paid an oath in blood, and it took the last of it (the Oath's power,
     /// `world/classes/oath_paid.rs`).
     Oath,
@@ -155,6 +161,7 @@ impl Cause {
                 Msg::new(msg::health::EPITAPH_MISCAST).role("spell", name)
             }
             Cause::Altar => msg::health::EPITAPH_ALTAR.into(),
+            Cause::Healing => msg::health::EPITAPH_HEALING.into(),
             Cause::Teleport => msg::health::EPITAPH_TELEPORT.into(),
             Cause::Profane => msg::health::EPITAPH_PROFANE.into(),
             Cause::Oath => msg::health::EPITAPH_OATH.into(),
@@ -178,6 +185,7 @@ impl Cause {
             | Cause::Spell(_)
             | Cause::Miscast(_)
             | Cause::Altar
+            | Cause::Healing
             | Cause::Teleport
             | Cause::Oath
             | Cause::Fire => msg::health::DIE.into(),
@@ -195,9 +203,9 @@ pub(in crate::world) enum Harm {
     Actor(ActorId),
     /// A trap: no one killed, and no one earns anything.
     Trap(TrapId),
-    /// Barbed hide's barbs: not a blow, and a death of them earns no one
+    /// The barbs of this actor's Barbed hide: not a blow, and a death of them earns no one
     /// anything.
-    Barbs,
+    Barbs(ActorId),
     /// A status effect's ticks or a disease: a death is
     /// of status `of`, caused by `by` if anyone (a wound they dealt bled it to death), at the
     /// moment `when` of the time passing.
@@ -215,8 +223,11 @@ pub(in crate::world) enum Harm {
     Drowning,
     /// Fire on the ground (`world/levels/fire.rs`): no one killed, and no one earns anything.
     Fire,
+    /// Healing magic turned on the one it heals (Inside out): no one killed, and no one earns
+    /// anything.
+    Healing,
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
-    /// that does not kill).
+    /// that does not kill; a protected miscast).
     Spared,
     /// Blood magic's price, paid by the actor itself: not a wound, so no pain or shield soaks it
     /// (a shield would turn Lay on hands' overheal into mana without end). Refused before it
@@ -556,8 +567,8 @@ pub(in crate::world) fn attack_message(
             .role("weapon", weapon.clone())
             .role("target", t.clone())
     };
-    let off = |armour: Option<&Phrase>, or: &'static str| {
-        let armour = armour.cloned().unwrap_or_else(|| word(or));
+    let off = |armour: Option<&Phrase>, or: Phrase| {
+        let armour = armour.cloned().unwrap_or(or);
         struck(msg::combat::GLANCES_OFF).role("armour", armour)
     };
     let both_seen = !attacker.is_unseen() && !target.is_unseen();
@@ -575,16 +586,16 @@ pub(in crate::world) fn attack_message(
             msg::combat::HIT
         })
         .role("verb", hit.clone()),
-        Strike::Soaked if both_seen => off(guard.soak.as_ref(), "armour"),
+        Strike::Soaked if both_seen => off(guard.soak.as_ref(), word("armour")),
         Strike::Resisted if both_seen => struck(msg::combat::DOES_NO_HARM),
         Strike::Soaked | Strike::Resisted => ends(msg::combat::HIT_NO_HARM).role("verb", hit),
         Strike::Missed { by } => match by.filter(|_| both_seen) {
             None => ends(msg::combat::MISSES),
             Some(Category::Dexterity | Category::Dodge) => struck(msg::combat::DODGES),
-            Some(Category::Armour) => off(None, "armour"),
+            Some(Category::Armour) => off(None, word("armour")),
             Some(Category::Shield) => struck(msg::combat::BLOCKS),
             Some(Category::Parry) => struck(msg::combat::PARRIES),
-            Some(Category::Natural) => off(guard.hide.as_ref(), "hide"),
+            Some(Category::Natural) => off(guard.hide.as_ref(), word("hide")),
             Some(Category::Deflection) => struck(msg::combat::TURNED_ASIDE),
             Some(Category::Wall) => struck(msg::combat::STRIKES_WALL),
         },
@@ -836,8 +847,8 @@ impl World {
         harm: Harm,
         events: &mut Vec<Event>,
     ) -> bool {
-        // A target dummy takes every blow and loses nothing (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        // A target dummy, or a deathless creature, takes every blow and loses nothing.
+        if self.deathless(id) {
             return false;
         }
         // Any harm finds a disguised mimic out (`mimic.rs`).
@@ -854,6 +865,7 @@ impl World {
             }
             _ => damage,
         };
+        let damage = self.harm_scaled(id, damage, harm);
         // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
         // hit points, but wakes a sleeper.
         let left = match harm {
@@ -903,18 +915,19 @@ impl World {
                 self.die_of(Cause::Starvation, when);
             }
             Harm::Starving(when) => self.dies(id, None, None, when, events),
-            Harm::Barbs | Harm::Price => self.dies(id, None, None, self.state.time, events),
+            Harm::Barbs(_) | Harm::Price => self.dies(id, None, None, self.state.time, events),
             Harm::Drowning if id == self.state.player => {
                 self.die_of(Cause::Drowned, self.state.time);
             }
             Harm::Drowning => self.dies(id, None, None, self.state.time, events),
             // No creature and no status: the place is what killed them, and earns no one anything.
-            Harm::Place | Harm::Fire | Harm::Trap(_) => {
+            Harm::Place | Harm::Fire | Harm::Healing | Harm::Trap(_) => {
                 self.dies(id, None, None, self.state.time, events);
                 if id == self.state.player {
                     self.died_undealt(match harm {
                         Harm::Trap(trap) => Cause::Trap(trap),
                         Harm::Fire => Cause::Fire,
+                        Harm::Healing => Cause::Healing,
                         _ => Cause::Altar,
                     });
                 }
@@ -923,9 +936,30 @@ impl World {
         true
     }
 
+    /// `damage` of `harm` to actor `id` as its own talents and its dealer's scale it (Glass saint),
+    /// but blood magic's price.
+    fn harm_scaled(&self, id: ActorId, damage: i32, harm: Harm) -> i32 {
+        let dealer = match harm {
+            Harm::Price => return damage,
+            Harm::Actor(by) | Harm::Barbs(by) => Some(by),
+            Harm::Status { by, .. } => by,
+            _ => None,
+        };
+        let mods = |id| Some(self.state.actors.get(&id)?.talent_mods(&self.content));
+        let dealt = (dealer.and_then(mods)).map_or(0, |m| m.offence.harm_dealt_percent);
+        let taken = mods(id).map_or(0, |m| m.defence.harm_taken_percent);
+        [dealt, taken]
+            .into_iter()
+            .filter(|&p| p != 0)
+            .fold(damage, |damage, percent| {
+                let scaled = TalentMods::scaled(u64::try_from(damage).unwrap_or(0), percent);
+                i32::try_from(scaled).unwrap_or(i32::MAX)
+            })
+    }
+
     /// Undoes the death `harm` brings actor `id`, before any of it, by the first that can, spending
     /// it: a Restore power near it (`restore.rs`), else the player's once in a life, Rise from the
-    /// ashes and the reprieves, but never from starving. Whether it lives.
+    /// ashes and the reprieves, but never from starving, else Death's debtor. Whether it lives.
     pub(in crate::world) fn undo_death(
         &mut self,
         id: ActorId,
@@ -934,8 +968,9 @@ impl World {
     ) -> bool {
         self.try_restore(id, events)
             || (id == self.state.player
-                && !matches!(harm, Harm::Starving(_))
-                && (self.rise_from_ashes(events) || self.reprieve(events)))
+                && ((!matches!(harm, Harm::Starving(_))
+                    && (self.rise_from_ashes(events) || self.reprieve(events)))
+                    || self.rise_indebted(events)))
     }
 
     /// The player, if dead by no one else's hand (a trap, a fire, what they themselves cast, read,
@@ -961,8 +996,7 @@ impl World {
         when: GameTime,
         events: &mut Vec<Event>,
     ) {
-        // A target dummy never dies (`dummy.rs`).
-        if self.dummy(id).is_some() {
+        if self.deathless(id) {
             return;
         }
         // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
@@ -996,10 +1030,14 @@ impl World {
             // An ally's kill is its master's (`ally.rs`).
             let player = self.state.player;
             let master = by.and_then(|b| self.master_of(b)).filter(|&m| m == player);
-            // A death the player sees, by any hand, is theirs in full by a Credit power
+            // What a pursuer kills the player answers for in nothing, and earns, but for an ally
+            // of theirs: they could call another into its way for ever (`pursuer.rs`).
+            let pursued = by.is_some_and(|b| self.has_trait(b, Trait::Pursuer));
+            let prey = pursued && self.master_of(id) != Some(player);
+            // A death the player sees, by any other hand, is theirs in full by a Credit power
             // (`credit.rs`).
-            let glory = by != Some(player) && self.glory(at, &level);
-            let credited = by == Some(player) || master.is_some() || glory;
+            let glory = by != Some(player) && !pursued && self.glory(at, &level);
+            let credited = by == Some(player) || master.is_some() || glory || prey;
             // A kill builds the killer's resources.
             if let Some(by) = master.or(by) {
                 self.gain_resource(by, Build::Kill);
@@ -1018,12 +1056,17 @@ impl World {
                 let level = home.map_or_else(|| self.place_at(at).to_owned(), String::from);
                 if counts {
                     self.tally_kill(creature, &level);
+                    if by == Some(player) {
+                        self.wed_kill();
+                    }
                     // An oath is kept by the player's own hand (`oath.rs`).
-                    if master.is_none() || glory {
+                    if !pursued && (master.is_none() || glory) {
                         self.oath_kill(creature);
                     }
                 }
-                self.judge_kill(id);
+                if !pursued {
+                    self.judge_kill(id);
+                }
                 if master.is_some() && self.trains(Use::Handle) {
                     self.train(Use::Handle);
                 }
@@ -1040,7 +1083,11 @@ impl World {
             self.partner_dies(id);
             // A patron's open commission is off (`patron.rs`).
             self.patron_dies(id);
-            let lines = self.creature_dies(id, stoned);
+            // Under the player's gold touch it is coins, whatever else it would have been.
+            let gold = (by.filter(|&b| b == player))
+                .and_then(|b| self.state.actors.get(&b))
+                .and_then(|b| b.talent_mods(&self.content).fortune.gold_touch);
+            let lines = self.creature_dies(id, stoned && gold.is_none(), gold);
             self.action
                 .news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
@@ -1052,10 +1099,11 @@ impl World {
     /// Creature `id` dies: it leaves the world, and what it carried (worn and wielded things
     /// too) falls on its cell, on top of what lies there, in the order it carried them, and its
     /// corpse on top of that; `stoned`, it is a statue instead (`statue.rs`);
-    /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`).
+    /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`);
+    /// with `gold`, coins take the place of it all ([`World::turns_to_gold`]).
     /// Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
-    fn creature_dies(&mut self, id: ActorId, stoned: bool) -> Vec<Msg> {
+    fn creature_dies(&mut self, id: ActorId, stoned: bool, gold: Option<Dice>) -> Vec<Msg> {
         let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
@@ -1079,12 +1127,18 @@ impl World {
         // An animated thing's body falls whole or not at all.
         let (mut dropped, broken) = self.remains(&actor);
         let mut lines: Vec<Msg> = self.break_lines(&actor.level, actor.pos, &broken);
-        let loot = self.loot_of(&actor);
-        let content = self.content.clone();
-        self.state.note_dropped(&content, &loot);
-        dropped.extend(loot);
+        if gold.is_none() {
+            let loot = self.loot_of(&actor);
+            let content = self.content.clone();
+            self.state.note_dropped(&content, &loot);
+            dropped.extend(loot);
+        }
+        // A keeper's goods are no shop's now, wherever they fall (`goods.rs`).
+        dropped.iter_mut().for_each(|s| s.set_for_sale(false));
         // Struck dead by Soulglass, its body is crystals (`crystal.rs`).
-        let glass = (!stoned).then(|| self.crystals_left(&actor)).flatten();
+        let glass = (!stoned && gold.is_none())
+            .then(|| self.crystals_left(&actor))
+            .flatten();
         // Its body's crafting stock, unless it is stone or glass now (`material_drops.rs`).
         let glassed = glass.is_some();
         if let Some((crystals, line)) = glass {
@@ -1092,6 +1146,9 @@ impl World {
             lines.extend(line);
         } else if !stoned {
             dropped.extend(self.drops_of(&actor));
+        }
+        if let Some(dice) = gold {
+            lines = self.turns_to_gold(&actor, dice, &mut dropped);
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
         actor.pos = self.drop_cell(&actor.level, actor.pos);
@@ -1106,13 +1163,15 @@ impl World {
             object::add_to_pile(&mut pile, &dropped, &self.content);
             level.set_pile(actor.pos, pile);
         }
-        if !stoned && !glassed {
+        if !stoned && !glassed && gold.is_none() {
             self.leave_corpse(&actor);
             // In a cursed room the dead rise (`curse.rs`).
             lines.extend(self.curse_corpse(&actor));
         }
-        // Its torch falls burning (`torch.rs`).
-        self.drop_torch(&actor);
+        // Its torch falls burning (`torch.rs`), unless that is gold too.
+        if gold.is_none() {
+            self.drop_torch(&actor);
+        }
         // A dead shopkeeper's goods are free to take.
         self.keeper_died(id, &actor.level);
         // A dead escort fails its quest (`escort.rs`).
@@ -1121,6 +1180,27 @@ impl World {
         lines.extend(self.lured_dies(&actor));
         self.action.fallen.push(actor);
         lines
+    }
+
+    /// What `actor`, just killed by the player's gold touch, leaves in place of `dropped`: of it
+    /// only what a quest wants ([`World::untakeable`]), and `dice` coins for each of its level, cut
+    /// as a kill's experience is for a half or what crawled out of a corpse ([`Split::share`]).
+    /// The line that says so, if the player saw it.
+    fn turns_to_gold(&mut self, actor: &Actor, dice: Dice, dropped: &mut Vec<Stack>) -> Vec<Msg> {
+        dropped.retain(|s| self.untakeable(s));
+        let level = i32::from(self.content.creature(actor.true_type()).level).max(1);
+        let mut rng = draw!(self, "gold_touch/{}", actor.id.0);
+        let coins: i32 = (0..level).map(|_| dice.roll(&mut rng)).sum();
+        let (share, _) = Split::share(actor.rare().split_from, 100);
+        let coins = u32::try_from(coins * i32::from(share) / 100)
+            .unwrap_or(0)
+            .max(1);
+        dropped.push(Stack::new(crate::wealth::currency(&self.content), coins));
+        let seen =
+            actor.level == self.state.current_level && self.perception.sees_actors_at(actor.pos);
+        (seen.then(|| Msg::new(msg::combat::TURNS_TO_GOLD).role("who", self.called_phrase(actor))))
+            .into_iter()
+            .collect()
     }
 
     /// The player strikes `target`, which they `seen` or not, one `blow`, with its noise if

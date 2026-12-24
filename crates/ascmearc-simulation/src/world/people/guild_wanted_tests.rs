@@ -134,7 +134,7 @@ fn wystan_killed() -> World {
     let mut w = town(None);
     beside_wat(&mut w);
     act(&mut w, AT_WYSTANS_LAIR);
-    assert_eq!(w.state.current_level, "wulfeshol:4");
+    assert_eq!(w.state.here().id, "wulfeshol:4");
     let id = wystan(&w).expect("Black Wystan keeps his lair");
     super::slain::slain(&mut w, id);
     w
@@ -194,5 +194,5 @@ fn the_wanted_given_and_its_lair_reached_replay_and_save() {
     let start = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
     let actions = format!("{done} goto:{},{} {AT_WYSTANS_LAIR}", at.x, at.y);
     let (w, _) = replays_and_saves(start, &actions);
-    assert_eq!(w.state.current_level, "wulfeshol:4");
+    assert_eq!(w.state.here().id, "wulfeshol:4");
 }

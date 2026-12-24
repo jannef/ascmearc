@@ -199,10 +199,10 @@ nothing = { text = "Tiedätte jo kaiken, mitä kannatte mukananne. En laskuta te
 
 # Eadric the smith.
 [ascmearc.eadric]
-greet = { text = "Varo kipinöitä, pomo. Tsiigaa vapaasti. Mitä nostat, siitä maksat ovella, kato.", of = "40ada3" }
+greet = { text = "Varo kipinöitä, pomo. Tsiigaa vapaasti. Jos joku nappaa, ni tehään diili, kato.", of = "3f83d2" }
 greet_evil = [
     { text = "Mä myyn terästä kaikenlaisille. Älä pistä mua katumaan et myin sitä sulle.", of = "3cde82" },
-    { text = "Maksa ovella ja pidä tassus siellä, missä mä nään ne.", of = "1e43f8" },
+    { text = "Ei mitään temppuja, ja pidä tassus siellä, missä mä nään ne.", of = "3b9de5" },
 ]
 lines = [
     { text = "Rauta on tyyristä siitä asti, ku kaivokset suljettiin. Joka naulan mä teen jostain muusta.", of = "a432ea" },

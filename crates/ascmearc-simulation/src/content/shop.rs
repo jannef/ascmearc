@@ -1,4 +1,4 @@
-//! Shops (`assets/data/shops.toml`), ADOM-like: kinds of shop (a general store
+//! Shops (`assets/data/shops.toml`): kinds of shop (a general store
 //! and specialty shops), what each sells and buys by item class ([`ItemClassId`]), its prices,
 //! the shopkeeper every shop has, and how often generated levels get one.
 //!
@@ -26,7 +26,7 @@ use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
 use serde::{Deserialize, Serialize};
-use std::num::NonZeroU16;
+use std::num::{NonZeroU8, NonZeroU16, NonZeroU32};
 
 /// Index of a kind of shop in [`Shops::defs`]; assigned in file order (in the save fingerprint).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -56,9 +56,59 @@ pub(super) struct ShopFile {
     floor: u8,
     #[serde(default)]
     staples: Vec<Ref<ObjectDef>>,
+    outside: Outside,
+    full_deal: NonZeroU32,
+    places: Places,
     keeper: KeeperSpec,
     #[serde(default)]
     shop: Vec<ShopSpec>,
+}
+
+/// What a keeper takes off for goods outside the shop's trade (`world/people/barter.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Outside {
+    /// Percent off.
+    pub less: u8,
+    /// Percent off for a player who talked the keeper round.
+    pub dealing: u8,
+    /// What the Negotiation check that does it must reach.
+    pub difficulty: i32,
+}
+
+/// Where a shop's goods lie by their worth (`world/people/goods.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Places {
+    /// Percent of the goods, the dearest, in the keeper's pack.
+    pub keeper: u8,
+    /// Percent of the goods, the next dearest, in glass cases.
+    pub cases: u8,
+    /// A generated shop has a case for each this many cells of floor, at most one a corner.
+    pub room: NonZeroU8,
+}
+
+/// Where a good lies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shelf {
+    Keeper,
+    Case,
+    Floor,
+}
+
+impl Places {
+    /// Where one of a shop's `goods` belongs that `dearer` of the others come before: the shares to the
+    /// nearest whole good, so the smallest shops have none with the keeper.
+    pub fn of(self, dearer: usize, goods: usize) -> Shelf {
+        let within = |percent: u8| dearer * 100 + 50 < usize::from(percent) * goods;
+        if within(self.keeper) {
+            Shelf::Keeper
+        } else if within(self.keeper.saturating_add(self.cases)) {
+            Shelf::Case
+        } else {
+            Shelf::Floor
+        }
+    }
 }
 
 #[derive(Deserialize)]
@@ -71,6 +121,7 @@ struct KeeperSpec {
     wield: Vec<String>,
     #[serde(default)]
     wear: Vec<String>,
+    growth: super::CompanionGrowth,
 }
 
 #[derive(Deserialize)]
@@ -153,13 +204,14 @@ impl ShopDef {
     }
 }
 
-/// What every shopkeeper is: its creature type, and what it carries (besides its shop's purse),
-/// wears, and wields.
+/// What every shopkeeper is: its creature type, what it carries (besides its shop's purse), wears,
+/// and wields, and how it grows with the player's level (`world/people/keeper.rs`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keeper {
     pub creature: CreatureId,
     pub carry: Vec<Stack>,
     pub equipment: crate::equipment::Equipment,
+    pub growth: super::CompanionGrowth,
 }
 
 /// Where a shop lies on a level and who keeps it: a level file's `[[shop]]`, or a generated one.
@@ -169,7 +221,7 @@ pub struct ShopPlan {
     pub kind: ShopId,
     /// The keeper's name.
     pub keeper: String,
-    /// The shop floor's corners, inclusive: everything lying there is for sale.
+    /// The shop floor's corners, inclusive: what lies there as the level is made is for sale.
     pub min: Pos,
     pub max: Pos,
     /// Where the keeper stands, beside the way in.
@@ -214,6 +266,10 @@ pub struct Shops {
     pub floor: u8,
     /// Goods every shop that stocks them draws whatever its `floor`: healing, cures, identify.
     pub staples: Vec<ObjectId>,
+    pub outside: Outside,
+    /// The gold's worth at which a deal counts whole (`world/people/barter.rs`).
+    pub full_deal: NonZeroU32,
+    pub places: Places,
     pub keeper: Keeper,
     defs: Table<ShopDef>,
 }
@@ -350,7 +406,7 @@ impl Shops {
         )
     }
 
-    /// Whether a shop of kind `kind` buys `stack`.
+    /// Whether a shop of kind `kind` deals in things like `stack`, and so buys it at its full pay.
     pub fn buys(&self, content: &Content, kind: ShopId, stack: &Stack) -> bool {
         let def = content.object(stack.object);
         self.trades(content, stack)
@@ -375,15 +431,29 @@ impl Shops {
     }
 
     /// What a shop of kind `kind` offers for `stack`, in gold, to a seller with `favour`: its
-    /// value times what the shop pays, plus the favour, rounded down; never more than it would
-    /// ask for it, and 0 for anything it does not buy.
-    pub fn offer(&self, content: &Content, kind: ShopId, stack: &Stack, favour: i32) -> u32 {
-        if !self.buys(content, kind, stack) {
+    /// value times what the shop pays, plus the favour, rounded down; less for goods outside its
+    /// trade ([`Outside`], by whether its keeper is `dealing`); never more than it would ask for
+    /// it, and 0 for what is not traded at all, or burns.
+    pub fn offer(
+        &self,
+        content: &Content,
+        kind: ShopId,
+        stack: &Stack,
+        favour: i32,
+        dealing: bool,
+    ) -> u32 {
+        if !self.trades(content, stack) || content.object(stack.object).burning.is_some() {
             return 0;
         }
+        let less = match (self.buys(content, kind, stack), dealing) {
+            (true, _) => 0,
+            (false, true) => self.outside.dealing,
+            (false, false) => self.outside.less,
+        };
         let base = self.base(content, stack) * u64::from(self.get(kind).pays);
         let percent = u64::from((100 + favour.clamp(-MOST_FAVOUR, MOST_FAVOUR)).unsigned_abs());
-        let offer = u32::try_from(base * percent / 10_000).unwrap_or(u32::MAX);
+        let offer =
+            u32::try_from(base * percent * u64::from(100 - less) / 1_000_000).unwrap_or(u32::MAX);
         offer.min(self.price(content, kind, stack, favour))
     }
 
@@ -449,6 +519,9 @@ impl super::table::Rules for Shops {
             return Err("`bundle` must be [least, most] from 1".into());
         }
         let keeper = keeper(&parsed.keeper, content).map_err(|m| format!("keeper: {m}"))?;
+        if parsed.outside.less.max(parsed.outside.dealing) > 99 {
+            return Err("`outside` takes off a percent, at most 99".into());
+        }
         if parsed.floor > 100 {
             return Err("`floor` is a percent, at most 100".into());
         }
@@ -489,6 +562,9 @@ impl super::table::Rules for Shops {
             reach: parsed.reach,
             floor: parsed.floor,
             staples,
+            outside: parsed.outside,
+            full_deal: parsed.full_deal,
+            places: parsed.places,
             keeper,
             defs,
         };
@@ -524,6 +600,7 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
         creature,
         carry,
         equipment,
+        growth: spec.growth.checked()?,
     })
 }
 
@@ -678,7 +755,7 @@ mod tests {
         assert!(worth >= 100 && worth.is_multiple_of(100));
         let percent = |of: u32| worth / 100 * of;
         let price = |favour| shops.price(&c, store, &daggers, favour);
-        let offer = |favour| shops.offer(&c, store, &daggers, favour);
+        let offer = |favour| shops.offer(&c, store, &daggers, favour, false);
         // In the buyer's favour: less to pay, more offered; against them, the other way.
         assert_eq!([0, 10, -10].map(price), [150, 135, 165].map(percent));
         assert_eq!([0, 10, -10].map(offer), [30, 33, 27].map(percent));
@@ -689,7 +766,7 @@ mod tests {
         assert_eq!(arrows(1).worth(&c), 1);
         let asked = [1, 3, 12].map(|n| shops.price(&c, store, &arrows(n), 0));
         assert_eq!(asked, [2, 5, 18]);
-        let offered = [1, 3, 12].map(|n| shops.offer(&c, store, &arrows(n), 0));
+        let offered = [1, 3, 12].map(|n| shops.offer(&c, store, &arrows(n), 0, false));
         assert_eq!(offered, [0, 0, 3]);
         // Each one traded costs at least 1, alone or in a stack, and one worth 0 as it is made
         // sells for nothing; junk is not for sale.
@@ -709,7 +786,7 @@ mod tests {
         ] {
             let prices = (
                 shops.price(&c, store, &goods, favour),
-                shops.offer(&c, store, &goods, favour),
+                shops.offer(&c, store, &goods, favour, false),
             );
             assert_eq!(prices, (asked, offered), "{goods:?} at {favour}");
         }
@@ -726,7 +803,7 @@ mod tests {
                 for favour in [-MAX_FAVOUR, -10, 0, 25, MAX_FAVOUR] {
                     let (ask, offer) = (
                         shops.price(&c, kind, &stack, favour),
-                        shops.offer(&c, kind, &stack, favour),
+                        shops.offer(&c, kind, &stack, favour, false),
                     );
                     assert!(offer <= ask, "{kind:?} {o} {favour}: {offer} > {ask}");
                 }

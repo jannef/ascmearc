@@ -120,7 +120,7 @@ impl World {
             });
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
@@ -187,7 +187,7 @@ impl World {
             return self.refuse(Msg::new(msg::combat::CANNOT_THROW).role("what", what));
         };
         let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
-        if let Err(why) = self.may_loose(item) {
+        if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {

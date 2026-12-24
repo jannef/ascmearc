@@ -26,8 +26,8 @@ fn one_way_snapshots() {
     }
 }
 
-/// The Skeul Hir: one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
-/// entered, with the stair-cutters' waystation on it every time (its statue's named place), and
+/// The Skeul Hir: one floor between Lytelscræf 2, by a portal hidden where a `<` would stand, and
+/// Gimmwīc, with the stair-cutters' waystation on it every time (its statue's named place), and
 /// rich: two chests at least (the waystation's and the floor's, or a mimic in its place).
 #[test]
 fn the_skeul_hir_always_keeps_its_waystation() {
@@ -36,14 +36,9 @@ fn the_skeul_hir_always_keeps_its_waystation() {
         let ways: Vec<_> = (level.stairs.iter())
             .map(|s| (s.dir, s.to.as_deref()))
             .collect();
-        assert_eq!(
-            ways,
-            [
-                (StairsDir::Up, Some("lytelscraef:2")),
-                (StairsDir::Down, Some("gimmwic"))
-            ],
-            "seed {seed}"
-        );
+        assert_eq!(ways, [(StairsDir::Down, Some("gimmwic"))], "seed {seed}");
+        let up = level.player_start.expect("an arrival");
+        assert_eq!(level.hidden[&up].to.as_deref(), Some("lytelscraef:2"));
         let jacca = (level.places.values()).filter(|p| p.name == "Jacca's stone");
         assert_eq!(jacca.count(), 1, "seed {seed}: the waystation, once");
         // A floor's chest may be a mimic standing in for it, carrying what it would have held.
@@ -84,7 +79,7 @@ pub(super) fn holes_of((w, h): (i32, i32), rock: impl Fn(Pos) -> bool) -> Vec<us
 /// The [`holes_of`] the way from `up` to `down` alone: every side piece that hangs off one cell (a
 /// vault behind its door, a pocket behind a squeeze), whose loss leaves the stairs joined but cuts
 /// the piece off, counts as rock. A vault may ring round its own pillars; the way may not.
-fn way_holes(level: &LevelTemplate, (up, down): (Pos, Pos)) -> Vec<usize> {
+pub(super) fn way_holes(level: &LevelTemplate, (up, down): (Pos, Pos)) -> Vec<usize> {
     let reach = steps(level, up, None);
     let mut side = BTreeSet::new();
     let cells = (reach.iter()).filter(|(c, d)| **d != u32::MAX && *c != up && *c != down);
@@ -105,7 +100,7 @@ fn way_holes(level: &LevelTemplate, (up, down): (Pos, Pos)) -> Vec<usize> {
 fn a_one_way_floor_is_one_route_between_far_stairs() {
     for f in swept("utgang").chain(swept("skeul_hir")) {
         let at = format!("{} seed {}", f.level.id, f.seed);
-        let (up, down) = (f.stair(StairsDir::Up), f.stair(StairsDir::Down));
+        let (up, down) = (f.level.player_start, f.stair(StairsDir::Down));
         let (Some(up), Some(down)) = (up, down) else {
             continue;
         };

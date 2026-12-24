@@ -29,6 +29,7 @@
 
 use super::abilities_screen::AbilitiesScreen;
 use super::almanac::Almanac;
+use super::barter_screen::BarterScreen;
 use super::character_screen::CharacterScreen;
 use super::characters_screen::CharactersScreen;
 use super::chargen_screen::{ChoiceScreen, Draft, Step, SummaryScreen};
@@ -222,6 +223,9 @@ pub enum ScreenName {
     /// Talking with someone who has topics (`C` next to them): opens by itself when they answer;
     /// as `--screen`, over a run whose last action was such a chat (a replay's last step).
     Dialogue,
+    /// Trading with a shop's keeper: opens by itself when they are walked into or asked, or goods
+    /// of theirs picked up; as `--screen`, over a run that stands where one trades.
+    Barter,
     /// The run is over: who died, where, when, and of what. It opens by itself when the player
     /// dies, so it is no `--screen`.
     #[value(skip)]
@@ -314,8 +318,6 @@ pub enum ScreenAction {
     Dialog(Box<Dialog>),
     /// Close this screen and apply a gameplay action (what to pick up, drop, wear, or wield).
     Act(Action),
-    /// The same, of an action already asked about: it takes a debtor out of a shop unpaid.
-    LeaveUnpaid(Action),
     /// Close this screen and aim: a throw of the stack chosen, a scroll read at a cell.
     Aim(AimKind),
     /// Close this dialog and aim again, the cursor where it was.
@@ -413,6 +415,7 @@ enum Screen {
     /// The forging wizard: a generic recipe's choices.
     CraftPick(CraftPickScreen),
     Dialogue(DialogueScreen),
+    Barter(BarterScreen),
     End(EndScreen),
     LevelUp(LevelUpScreen),
     /// The dialog.
@@ -543,6 +546,7 @@ impl Screen {
                 Screen::Dialog(DialogScreen::new(craft_dialog(view, beneath.craft)))
             }
             ScreenName::Dialogue => Screen::Dialogue(DialogueScreen::new(talk, view)),
+            ScreenName::Barter => Screen::Barter(BarterScreen::new(view, None)),
             ScreenName::Death => Screen::End(EndScreen::death(view)),
             ScreenName::Ending => Screen::End(EndScreen::ending(view)),
             ScreenName::LevelUp => Screen::LevelUp(LevelUpScreen::new(view)),
@@ -612,6 +616,7 @@ dispatch!(
     Profession,
     CraftPick,
     Dialogue,
+    Barter,
     End,
     LevelUp,
     Dialog,
@@ -893,6 +898,8 @@ impl ScreenStack {
         limits: &ParticleLimits,
     ) {
         if let Some(screen) = self.screens.last() {
+            // What waits under a screen (`--more--`) is not the mouse's.
+            console.hot.clear();
             let show = Show {
                 settings,
                 bindings,
@@ -1085,12 +1092,21 @@ pub(crate) fn refresh(
     }
 }
 
-/// Opens the dialogue screen when the player's action this frame was talk that answered with
-/// topics: a chat with someone who has them, or a topic asked on the dialogue screen (which
-/// closed to ask). Only then, so a run changed for other reasons never reopens it.
+/// Opens the barter when the player's action this frame did (`Event::Barter`), or the dialogue
+/// screen when it was talk that answered with topics: a chat with someone who has them, or a topic
+/// asked on the dialogue screen (which closed to ask). Only then, so a run changed for other reasons never reopens it.
 pub(crate) fn converse(actions: &Queue<PlayerAction>, screens: &mut Screens) {
     let Some(game) = screens.game() else { return };
     if actions.is_empty() || !screens.stack.is_empty() {
+        return;
+    }
+    let barter = (game.last_outcome.events.iter()).find_map(|e| match e {
+        ascmearc_simulation::action::Event::Barter { marked } => Some(*marked),
+        _ => None,
+    });
+    if let Some(here) = barter {
+        let screen = BarterScreen::new(&game.world.perception(), here);
+        screens.stack.screens.push(Screen::Barter(screen));
         return;
     }
     // An answer to a topic shows there even when nothing is left to ask (a quest handed in to
@@ -1902,19 +1918,19 @@ mod tests {
         frame(&mut app, &[ESC]);
         assert_eq!(app.mode(), &InputMode::Normal);
         assert!(names(&app).is_empty());
-        // The rest prompt: Esc cancels it; a letter answers it.
-        let rest = (KeyCode::KeyB, "b");
-        frame(&mut app, &[rest]);
-        assert_eq!(app.mode(), &InputMode::Rest);
-        frame(&mut app, &[ESC]);
+        // The go menu's `e` explores, as `x` does in play, and its `w` waits an hour.
+        for keys in [
+            &[(KeyCode::Period, "."), (KeyCode::KeyE, "e")][..],
+            &[(KeyCode::KeyX, "x")],
+        ] {
+            let before = actions(&app).len();
+            frame(&mut app, keys);
+            assert_eq!(app.mode(), &InputMode::Normal);
+            assert_eq!(actions(&app)[before..], [Action::Explore]);
+        }
+        frame(&mut app, &[(KeyCode::Period, "."), (KeyCode::KeyW, "w")]);
         assert_eq!(app.mode(), &InputMode::Normal);
-        assert!(names(&app).is_empty());
-        frame(&mut app, &[rest, (KeyCode::KeyH, "h")]);
-        assert_eq!(app.mode(), &InputMode::Normal);
-        assert!(matches!(
-            actions(&app).last(),
-            Some(Action::Rest(ascmearc_simulation::Rest::For(_)))
-        ));
+        assert_eq!(actions(&app).last(), Some(&Action::Rest));
     }
 
     #[test]
@@ -2286,104 +2302,6 @@ mod tests {
         }
     }
 
-    /// In Grimbold's store in the courtyard with 60 gold (a), a scroll of light
-    /// (b), and an unpaid dagger (c), on the cell inside the open door (to the west): each
-    /// picked up where it lies (put there, no walk).
-    fn in_the_shop(content: Arc<Content>) -> ascmearc_simulation::World {
-        let mut world = ascmearc_simulation::World::new(content, "courtyard", None).expect("run");
-        let walk = "drop:a goto:42,10 pickup goto:44,8 pickup:b goto:56,13 pickup goto:54,14 \
-                    open:W";
-        for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
-            world.apply(&action);
-        }
-        assert_eq!(world.player_pos(), ascmearc_simulation::Pos::new(54, 14));
-        world
-    }
-
-    #[test]
-    fn leaving_a_shop_owing_asks_to_pay_and_leave_or_be_turned_back() {
-        let content = CONTENT.clone();
-        let world = in_the_shop(content.clone());
-        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        let (west, yes, no) = (WEST, (KeyCode::KeyY, "y"), (KeyCode::KeyN, "n"));
-        frame(&mut app, &[west]);
-        assert_eq!(names(&app), [ScreenName::Dialog], "pay and leave?");
-        assert!(
-            actions(&app).is_empty(),
-            "nothing happens before the answer"
-        );
-        // Esc, `n`, and Enter on the first selection (Don't pay) all send the step, which the
-        // rules turn back.
-        frame(&mut app, &[ESC]);
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app), [Action::Move(Dir::W)]);
-        for answer in [no, ENTER] {
-            let before = actions(&app).len();
-            frame(&mut app, &[west, answer]);
-            assert!(names(&app).is_empty());
-            assert_eq!(actions(&app)[before..], [Action::Move(Dir::W)]);
-        }
-        // Yes pays and leaves in one action.
-        frame(&mut app, &[west, yes]);
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app).last(), Some(&Action::Pay(Some(Dir::W))));
-        // `p` pays without asking or leaving.
-        let paid = actions(&app).len();
-        frame(&mut app, &[(KeyCode::KeyP, "p")]);
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app).len(), paid + 1);
-        assert_eq!(actions(&app).last(), Some(&Action::Pay(None)));
-        // A held key stops at the shop's edge: repeats never open the dialog.
-        let mut held = key(west.0, west.1);
-        held.repeat = true;
-        app.client.key(held);
-        app.update();
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app).len(), paid + 1);
-    }
-
-    /// Blink read off a scroll chosen on its list, and the stairs' key: the one question, whose
-    /// answer "stay" sends nothing, and "leave without paying" the action, not asked again.
-    #[test]
-    fn a_debtors_own_way_out_asks_before_it_is_sent() {
-        let content = CONTENT.clone();
-        let mut shop = in_the_shop(content.clone());
-        let mut town =
-            ascmearc_simulation::World::new(content.clone(), "ceaptun", None).expect("run");
-        let walk = |world: &mut ascmearc_simulation::World, walk: &str| {
-            for action in ascmearc_simulation::action::parse_actions(walk).expect("actions") {
-                world.apply(&action);
-            }
-        };
-        walk(&mut shop, "wish:scroll_of_blink identify");
-        walk(&mut town, "goto:29,5 pickup");
-        let blink = shop.perception().inventory().len() - 1;
-        let (r, up) = ((KeyCode::KeyR, "r"), (KeyCode::Comma, "<"));
-        let read = Action::Read {
-            item: blink,
-            target: None,
-        };
-        let down = (KeyCode::ArrowDown, "");
-        for (world, keys, wanted) in [
-            (shop, vec![r, down, ENTER], read),
-            (town, vec![up], Action::Ascend),
-        ] {
-            let mut app = app_with(
-                content.clone(),
-                Some(Game::from_world(world, "tamsin-1".into())),
-            );
-            frame(&mut app, &keys);
-            assert_eq!(names(&app), [ScreenName::Dialog], "{wanted:?}");
-            frame(&mut app, &[ESC]);
-            assert!(names(&app).is_empty(), "{wanted:?}");
-            assert!(actions(&app).is_empty(), "{wanted:?}: nothing was sent");
-            frame(&mut app, &keys);
-            frame(&mut app, &[(KeyCode::ArrowUp, ""), ENTER]);
-            assert!(names(&app).is_empty(), "{wanted:?}");
-            assert_eq!(actions(&app), [wanted]);
-        }
-    }
-
     /// Walking into what offers an action asks; the question costs nothing, a held key
     /// neither opens nor answers it, and yes uses the ability as the menu does.
     #[test]
@@ -2470,36 +2388,6 @@ mod tests {
         frame(&mut app, &[NORTH]);
         assert_eq!(names(&app), [ScreenName::Temper]);
         assert!(actions(&app).is_empty(), "no action, no time");
-    }
-
-    #[test]
-    fn dropping_what_a_shop_buys_asks_whether_to_sell() {
-        use ascmearc_simulation::Positions;
-        let content = CONTENT.clone();
-        let world = in_the_shop(content.clone());
-        let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
-        let (d, b, yes, no) = (
-            (KeyCode::KeyD, "d"),
-            (KeyCode::KeyB, "b"),
-            (KeyCode::KeyY, "y"),
-            (KeyCode::KeyN, "n"),
-        );
-        frame(&mut app, &[d, b, ENTER]);
-        assert_eq!(names(&app), [ScreenName::Dialog], "sell?");
-        assert!(actions(&app).is_empty());
-        // No keeps it (nothing is dropped); yes sells.
-        frame(&mut app, &[no]);
-        assert_eq!((names(&app), actions(&app)), (vec![], vec![]));
-        frame(&mut app, &[d, b, ENTER, yes]);
-        assert!(names(&app).is_empty());
-        assert_eq!(actions(&app), [Action::Sell(Positions::of([1]))]);
-        // Putting back the unpaid dagger (`a`, its class first) is a plain drop: nothing to sell.
-        frame(&mut app, &[d, (KeyCode::KeyA, "a"), ENTER]);
-        assert!(names(&app).is_empty());
-        assert_eq!(
-            actions(&app).last(),
-            Some(&Action::Drop(Positions::of([2])))
-        );
     }
 
     #[test]

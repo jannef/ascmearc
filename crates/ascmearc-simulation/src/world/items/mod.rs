@@ -12,37 +12,20 @@ mod siphon;
 mod stock;
 pub(in crate::world) mod untakeable;
 pub(in crate::world) mod wish_dev;
+mod worn;
 
-use crate::lang::{Arg, Msg, Phrase};
+use crate::lang::Arg;
 use crate::object::Stack;
 use crate::scroll_label::Lore;
 
 /// Stacks as a line names them (`{what:counted}`): one stack its phrase, two or three a list of
 /// them, more a count of objects ("17 objects"), as [`crate::object::phrase`] says them.
 pub(crate) fn stacks_arg(stacks: &[Stack], lore: Lore<'_>) -> Arg {
-    stacks_arg_with(stacks, lore, |_, _| None)
-}
-
-/// [`stacks_arg`] with what `tag` makes of the stack at each position from its phrase: a
-/// message said in its place ("a dagger (unpaid, 45 gold)", `items.unpaid`), as
-/// [`crate::object::phrase_with`] says them. More than three stacks are counted, untagged.
-pub(in crate::world) fn stacks_arg_with(
-    stacks: &[Stack],
-    lore: Lore<'_>,
-    tag: impl Fn(usize, &Phrase) -> Option<Msg>,
-) -> Arg {
-    let item = |i: usize, stack: &Stack| {
-        let phrase = lore.phrase(stack);
-        match tag(i, &phrase) {
-            Some(tagged) => Arg::from(tagged),
-            None => Arg::Phrase(phrase),
-        }
-    };
     match stacks {
-        [one] => item(0, one),
+        [one] => Arg::Phrase(lore.phrase(one)),
         [_, _] | [_, _, _] => Arg::List(
-            (stacks.iter().enumerate())
-                .map(|(i, s)| item(i, s))
+            (stacks.iter())
+                .map(|s| Arg::Phrase(lore.phrase(s)))
                 .collect(),
         ),
         _ => {

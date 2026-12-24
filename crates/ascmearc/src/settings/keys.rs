@@ -62,7 +62,7 @@ const fn ability(command: KeyCommand, text: UiText) -> KeyRow {
 /// Every command the player may rebind, in the order the controls screen lists them within each
 /// context (it groups them by context). `Cancel` (Esc) is fixed so a rebinding can always be
 /// cancelled and every screen backed out of; so are the keys of menus, text fields, the dialog,
-/// the info pages, the rest prompt, and aiming, but for their back-style commands
+/// the info pages, the go menu, and aiming, but for their back-style commands
 /// (`settings::fixed`).
 ///
 /// The default keys are ADOM's where ADOM has the command (ADOM's manual, "Miscellaneous
@@ -94,6 +94,7 @@ static ROWS: &[KeyRow] = &{
         play(Run(NW), T::COMMAND_RUN_NW, &["Alt+Numpad7", "Alt+Home"]),
         // ADOM's run prefix; the numpad's decimal key whatever it types.
         play(RunPrefix, T::COMMAND_RUN_PREFIX, &[".", "NumpadDecimal"]),
+        play(Explore, T::COMMAND_EXPLORE, &["x"]),
         play(Wait, T::COMMAND_WAIT, &["Numpad5", "s"]),
         play(SearchLong, T::COMMAND_SEARCH_LONG, &["Alt+Numpad5", "S"]),
         play(Open, T::COMMAND_OPEN, &["o"]),
@@ -111,7 +112,6 @@ static ROWS: &[KeyRow] = &{
         play(Quests, T::COMMAND_QUESTS, &["q"]),
         play(Talents, T::COMMAND_TALENTS, &["G"]),
         play(Messages, T::COMMAND_MESSAGES, &["v"]),
-        play(Rest, T::COMMAND_REST, &["b"]),
         at(
             Context::More,
             MoreNext,
@@ -134,7 +134,6 @@ static ROWS: &[KeyRow] = &{
         ability(PickLock, T::COMMAND_PICK_LOCK),
         ability(Steal, T::COMMAND_STEAL),
         ability(Roundhouse, T::COMMAND_ROUNDHOUSE),
-        play(Pay, T::COMMAND_PAY, &["p"]),
         at(Context::Aim, PrevTarget, T::COMMAND_PREV_TARGET, &[]),
         play(UseTool, T::COMMAND_USE_TOOL, &["u"]),
         play(Chat, T::COMMAND_CHAT, &["C"]),

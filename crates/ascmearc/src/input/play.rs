@@ -62,21 +62,13 @@ impl Gameplay<'_> {
         let view = game.world.perception();
         let action = match command {
             KeyCommand::Missile => {
-                let kind = if let Some(item) = view.ready_wand().or(view.ready_rod()) {
-                    Some(AimKind::Zap(item))
-                } else if view.ready_to_fire().is_some() {
-                    Some(AimKind::Fire)
-                } else {
-                    view.ready_to_throw().map(AimKind::Throw)
-                };
-                if let Some(kind) = kind {
+                if let Some(kind) = AimKind::readied(&view) {
                     return Some((InputMode::Aim(Aim::start(kind, &view, self.last)), None));
                 }
                 // Nothing ready (or no ammunition): the rules say so, and take no time.
                 Action::Fire(view.viewer())
             }
             KeyCommand::Look => return Some((InputMode::Look(game.world.player_pos()), None)),
-            KeyCommand::Rest => return Some((InputMode::Rest, None)),
             // What a step asks first, a run's first step asks too: the dialog's answer is a plain
             // step; with nothing to ask, the step or the run. A held key stops there (repeats
             // never open the dialog).
@@ -86,7 +78,7 @@ impl Gameplay<'_> {
                 None if command == KeyCommand::Run(dir) => Action::Run(dir),
                 None => Action::Move(dir),
             },
-            KeyCommand::Pay => Action::Pay(None),
+            KeyCommand::Explore => Action::Explore,
             KeyCommand::Wait => Action::Wait,
             KeyCommand::SearchLong => Action::Search(view.content().search().turns),
             KeyCommand::Descend => Action::Descend,
@@ -96,11 +88,12 @@ impl Gameplay<'_> {
                 Some(dialog) => return open(dialog.into()),
                 None => Action::Ascend,
             },
-            // One stack is picked up at once; several are chosen from on a screen. With
-            // nothing here, the core says so.
-            KeyCommand::PickUp => match view.objects(view.viewer()).len() {
-                0 => Action::PickUp(Positions::default()),
-                1 => Action::PickUp(Positions::of([0])),
+            // One stack is picked up at once; several are chosen from on a screen, a shop's
+            // goods left out: with nothing else here, the core opens the barter. With nothing at
+            // all, it says so.
+            KeyCommand::PickUp => match view.own_pile().as_slice() {
+                [] => Action::PickUp(Positions::default()),
+                [one] => Action::PickUp(Positions::of([*one])),
                 _ => return open(ScreenAction::Open(ScreenName::PickUp)),
             },
             KeyCommand::Drop if view.inventory().is_empty() => Action::Drop(Positions::default()),

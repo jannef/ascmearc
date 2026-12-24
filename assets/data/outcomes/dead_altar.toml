@@ -1,403 +1,140 @@
 # The prayer at an old altar, the dead gods' gamble (content/outcome.rs has the fields; the altar
-# room's `offers`): ADOM's pool with another flavour, open to anyone,
-# with a faith or without. A prayer takes a minute; at its end one draw of the kinds, then one by
-# weight among that kind's outcomes. After a completed prayer the altar is spent with `exhaust`
-# percent, unless it blew apart. Weights are within each kind (each kind's sum to 100). The great
-# tier is rare: 6 in each of the boon and the bane. An altar named for one of the deep powers draws
-# its stranger's bane here too: one of the minor and moderate banes, never `burst`
-# (world/faith/altar.rs). Messages stay vague: never a number, never the side.
+# room's `offers`), open to anyone, with a faith or without. A prayer takes a minute; at its end one
+# draw of the kinds, then one by weight among that kind's outcomes. After a completed prayer the
+# altar is spent with `exhaust` percent; a bargain always spends it.
+#
+# One prayer in six strikes a bargain, any of them alike: a talent of the `bargain` tree
+# (../talents/trees/195-bargain.toml), for life, never purely good or bad. One already struck is
+# never drawn, nor Wed to the blade without a weapon in the main hand, nor Echo for one who knows no
+# spell. Messages stay vague: never a number.
 seconds = 60
-kinds = { boon = 35, nothing = 30, bane = 35 }
+kinds = { boon = 3, nothing = 4, bane = 3, bargain = 2 }
 exhaust = 50
 spent = "spent_altar"
-
-# Nothing happens: flavour only, never a hint of anything true.
 
 [[outcome]]
 kind = "nothing"
 tier = "minor"
 id = "silence"
-weight = 25
+weight = 1
 message = "Silence answers you."
-
-[[outcome]]
-kind = "nothing"
-tier = "minor"
-id = "echo"
-weight = 15
-message = "Your words echo, and fade."
-
-[[outcome]]
-kind = "nothing"
-tier = "minor"
-id = "dust"
-weight = 15
-message = "Dust sifts down from the ceiling."
-
-[[outcome]]
-kind = "nothing"
-tier = "minor"
-id = "flicker"
-weight = 15
-message = "The altar's glow flickers, then steadies."
-
-[[outcome]]
-kind = "nothing"
-tier = "minor"
-id = "breath"
-weight = 10
-message = "A cold breath brushes your neck, and is gone."
-
-[[outcome]]
-kind = "nothing"
-tier = "minor"
-id = "omen"
-weight = 20
-messages = [
-    "The smoke of your breath bends toward the stairs.",
-    "For a moment you smell rain.",
-    "Somewhere far below, a bell rings once.",
-    "The carvings seem to shift under your eyes, and are still.",
-]
-
-# Boons: minor 65, moderate 29, great 6.
 
 [[outcome]]
 kind = "boon"
 tier = "minor"
 id = "soothed"
-weight = 13
-effect = { heal = "2d6", cure = ["bleeding"] }
+weight = 1
+effect = { heal = "2d6" }
 message = "A little warmth runs through you."
 
 [[outcome]]
 kind = "boon"
 tier = "minor"
 id = "coins"
-weight = 10
+weight = 1
 effect = { objects = [{ object = "copper_coin", count = "2d10", weight = 3 }, { object = "gold_coin", count = "1d6", weight = 1 }] }
 message = "Coins lie at the foot of the altar."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "sated"
-weight = 8
-effect = { hunger = 1 }
-message = "You feel fed."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "trinket"
-weight = 7
-effect = { loot = 0, purse = { gems = { chance = 5 } } }
-message = "Something lies at the foot of the altar."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "trickle"
-weight = 9
-effect = { mana = "2d4" }
-message = "Your mind stirs."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "uplifted"
-weight = 7
-effect = { status = { id = "inspired" } }
-message = "Your heart lifts."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "wary"
-weight = 5
-effect = { know_traps = 10 }
-message = "You sense where the floor lies."
-
-[[outcome]]
-kind = "boon"
-tier = "minor"
-id = "glimpse"
-weight = 6
-effect = { identify = true }
-message = "Something you carry becomes clear to you."
-otherwise = "You feel you understand a little."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "mended"
-weight = 6
-effect = { heal = "full", cure = ["bleeding", "poisoned"] }
-message = "Warmth runs through you, and your wounds close."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "replenished"
-weight = 5
-effect = { mana = "full" }
-message = "Your mind feels clear and full."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "cleansed"
-weight = 4
-effect = { cure_by = "prayer" }
-message = "A sickness leaves you."
-otherwise = "You feel clean."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "restored"
-weight = 4
-effect = { mend = true }
-message = "You feel whole again."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "blessed"
-weight = 5
-effect = { status = { id = "blessed", degrees = 3 } }
-message = "You feel watched over."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "offering"
-weight = 3
-effect = { loot = 3, purse = { gems = { chance = 5 } } }
-message = "Something lies at the foot of the altar that was not there before."
-
-[[outcome]]
-kind = "boon"
-tier = "moderate"
-id = "favour"
-weight = 2
-effect = { xp = 20 }
-message = "You feel wiser."
-
-[[outcome]]
-kind = "boon"
-tier = "great"
-id = "gift"
-weight = 2
-effect = { gift = "1d3" }
-message = "You feel changed."
-
-[[outcome]]
-kind = "boon"
-tier = "great"
-id = "exalted"
-weight = 1
-effect = { levels = 1 }
-message = "Power floods into you."
-otherwise = "Power washes over you, and finds nowhere left to go."
-
-[[outcome]]
-kind = "boon"
-tier = "great"
-id = "chosen"
-weight = 1
-effect = { talent = true }
-message = "You have been chosen."
-otherwise = "Something looks you over, and finds nothing more to give."
-
-[[outcome]]
-kind = "boon"
-tier = "great"
-id = "relic"
-weight = 1
-effect = { loot = 10, rarity = "rare" }
-message = "Something gleams at the foot of the altar."
-
-# An elixir: one of the six, a stat for good.
-[[outcome]]
-kind = "boon"
-tier = "great"
-id = "elixir"
-weight = 1
-effect = { objects = [{ object = "elixir_of_might", count = "1", weight = 1 }, { object = "elixir_of_grace", count = "1", weight = 1 }, { object = "elixir_of_vigour", count = "1", weight = 1 }, { object = "elixir_of_wit", count = "1", weight = 1 }, { object = "elixir_of_will", count = "1", weight = 1 }, { object = "elixir_of_presence", count = "1", weight = 1 }] }
-message = "A flask stands at the foot of the altar."
-
-# Banes: minor 60, moderate 34 with the explosion, great 6.
 
 [[outcome]]
 kind = "bane"
 tier = "minor"
 id = "scorched"
-weight = 11
+weight = 2
 effect = { burn = { damage = "2d6", damage_type = "fire" } }
 message = "The altar's glow flares and burns you."
 
 [[outcome]]
 kind = "bane"
 tier = "minor"
-id = "sapped"
-weight = 7
-effect = { drain = "2d4" }
-message = "Your mind dims a little."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
-id = "lightened"
-weight = 7
-effect = { lose_coins = 33 }
-message = "Your purse feels lighter."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
-id = "hungry"
-weight = 8
-effect = { hunger = -1 }
-message = "Your stomach growls."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
-id = "sluggish"
-weight = 8
-effect = { status = { id = "sluggish" } }
-message = "You feel sluggish."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
-id = "ill_wished"
-weight = 6
-effect = { status = { id = "ill_wished" } }
-message = "You feel a stranger's ill will."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
-id = "snuffed"
-weight = 5
-effect = { snuff = true }
-message = "A cold wind blows past you."
-
-[[outcome]]
-kind = "bane"
-tier = "minor"
 id = "drawn"
-weight = 4
+weight = 2
 effect = { summon = { near = "edge" } }
 message = "You hear something stir."
 
 [[outcome]]
 kind = "bane"
-tier = "minor"
-id = "muddled"
-weight = 4
-effect = { forget = true }
-message = "Something you carry seems strange to you."
-otherwise = "You feel a moment's confusion."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "sickened"
-weight = 5
-effect = { disease = true }
-message = "A chill settles in your bones."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "withered"
-weight = 5
-effect = { wither = "1d3" }
-message = "Something is taken from you."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "smitten"
-weight = 3
-effect = { smite = { damage = "4d10", damage_type = "electricity" } }
-message = "The altar answers with fire from above!"
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "answered"
-weight = 4
-effect = { summon = { near = "feature", danger = 4 } }
-message = "Something answers your prayer."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "hexed"
-weight = 4
-effect = { status = { id = "ill_wished", degrees = 3 } }
-message = "You feel watched with malice."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "tithe"
-weight = 3
-effect = { tithe = true }
-message = "Something precious is gone."
-otherwise = "A hand seems to pass over your pack, and find nothing."
-
-[[outcome]]
-kind = "bane"
-tier = "moderate"
-id = "displaced"
-weight = 5
-effect = { teleport = true }
-message = "The world lurches around you."
-
-[[outcome]]
-kind = "bane"
 tier = "moderate"
 id = "burst"
-weight = 5
+weight = 1
 effect = { explode = { spell = "fireball", radius = 2, damage = "3d6", damage_type = "fire", heat = true, noise = { sound = "explosion", loudness = 150 } }, becomes = "rubble" }
 message = "The altar bursts apart in fire!"
 
 [[outcome]]
-kind = "bane"
+kind = "bargain"
 tier = "great"
-id = "wrath"
+id = "deaths_debtor"
 weight = 1
-effect = { wrath = "1d3" }
-message = "You feel lessened, forever."
-otherwise = "Something reaches for you, and finds too little to take."
+effect = { bargain = "deaths_debtor", becomes = "spent_altar" }
+message = "Something under the stone takes your death in pledge. It will let you rise, and keep half of you each time."
 
 [[outcome]]
-kind = "bane"
+kind = "bargain"
 tier = "great"
-id = "unmade"
+id = "glass_saint"
 weight = 1
-effect = { levels = -1 }
-message = "Your past slips away from you."
-otherwise = "Something gropes at your past, and finds none."
+effect = { bargain = "glass_saint", becomes = "spent_altar" }
+message = "Light pours into you until you ring like glass. Whatever you strike will shatter sooner, and so will you."
 
 [[outcome]]
-kind = "bane"
+kind = "bargain"
 tier = "great"
-id = "forsaken"
-weight = 2
-effect = { flaw = true }
-message = "You have been marked."
-otherwise = "Something marks you, and finds the mark already made."
+id = "never_hungry"
+weight = 1
+effect = { bargain = "never_hungry", becomes = "spent_altar" }
+message = "A cold hand reaches down your throat and closes on your hunger. You will never need food again, and no potion will find anything in you to work on."
 
 [[outcome]]
-kind = "bane"
+kind = "bargain"
 tier = "great"
-id = "damned"
-weight = 2
-effect = { summon = { near = "feature", danger = 3, count = "2d4" } }
-message = "The dark fills with answering voices."
+id = "hole_in_the_world"
+weight = 1
+effect = { bargain = "hole_in_the_world", becomes = "spent_altar" }
+message = "The dark under the stone drinks the magic out of you to the last drop, and what it leaves empty stays empty. No spell will answer you again, and none will find you."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "gold_touched"
+weight = 1
+effect = { bargain = "gold_touched", becomes = "spent_altar" }
+message = "Something presses a coin into each of your palms, and closes your fingers over them. Everything you kill will pay you, and leave nothing else."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "inside_out"
+weight = 1
+effect = { bargain = "inside_out", becomes = "spent_altar" }
+message = "Your skin crawls, and turns. What heals others will tear you, and what poisons them will make you whole."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "wed_to_the_blade"
+weight = 1
+effect = { bargain = "wed_to_the_blade", becomes = "spent_altar" }
+message = "Your fingers close on the grip, and will not open. What they hold drinks all you spill, and wants more."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "echo"
+weight = 1
+effect = { bargain = "echo", becomes = "spent_altar" }
+message = "Something repeats your prayer after you, word for word, in your own voice. It will repeat your spells too, and it does not care where they fall."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "blind_prophet"
+weight = 1
+effect = { bargain = "blind_prophet", becomes = "spent_altar" }
+message = "Two cold thumbs press your eyes shut, and they will not open again. In the dark, one after another, you begin to hear hearts."
+
+[[outcome]]
+kind = "bargain"
+tier = "great"
+id = "the_follower"
+weight = 1
+effect = { bargain = "the_follower", becomes = "spent_altar" }
+message = "Under the stone someone wakes, and asks which way you went. You will hear those footsteps for as long as you live."

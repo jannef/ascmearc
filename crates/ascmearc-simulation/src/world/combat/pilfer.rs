@@ -28,44 +28,37 @@ use crate::rng::draw;
 use crate::world::turn::phrase::something;
 use crate::world::{ActorId, World};
 
-/// A Pilfer power, of the unique at pack position `item`.
+/// A Pilfer power.
 #[derive(Debug)]
-pub(super) struct Pickpocket {
-    power: Pilfer,
-    item: usize,
-}
+pub(super) struct Pickpocket(Pilfer);
 
 impl Pickpocket {
-    pub(super) fn of(item: usize, power: &Power) -> Option<Self> {
-        match *power {
-            Power::Pilfer(power) => Some(Self { power, item }),
+    /// The weapon's own, if the blow is made with it, then those `worn` for the blow's skill.
+    pub(super) fn all_of<'a>(
+        worn: impl Iterator<Item = &'a Power>,
+        on: &Situation<'a>,
+    ) -> impl Iterator<Item = Self> {
+        let skill = on.made.skills.skill;
+        let own = on.power.map(|p| (p, None));
+        let worn = worn.map(move |p| (p, skill)).filter(|(_, s)| s.is_some());
+        (own.into_iter().chain(worn)).filter_map(|(power, skill)| match *power {
+            Power::Pilfer(p) if p.skill == skill => Some(Self(p)),
             _ => None,
-        }
+        })
     }
 }
 
 impl CombatPower for Pickpocket {
-    fn when(&self) -> Moments {
-        Moments::BEFORE_HARM
-    }
-
-    fn how(&self) -> Ways {
-        Ways::MELEE
-    }
+    const WHEN: Moments = Moments::BEFORE_HARM;
+    const HOW: Ways = Ways::MELEE;
 
     fn act(&self, world: &mut World, on: &mut Situation, _: &mut Vec<Event>) {
-        // The weapon's own works with its blows, a worn one's with its skill's.
-        let works = match self.power.skill {
-            Some(skill) => on.made.skills.skill == Some(skill),
-            None => world.state.player().struck_with(on.made.hand) == Some(self.item),
-        };
         let another = on.owner == world.state.player && on.other != on.owner;
         if let Some(blow) = on.blow
             && another
-            && works
             && world.state.actors.contains_key(&on.other)
         {
-            world.pilfers(on.other, self.power, blow);
+            world.pilfers(on.other, self.0, blow);
         }
     }
 }

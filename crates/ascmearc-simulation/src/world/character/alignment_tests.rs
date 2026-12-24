@@ -577,57 +577,42 @@ fn in_shop() -> World {
     w
 }
 
-/// In the shop, the dagger picked up (`b`) and owed for.
-fn holding_the_dagger() -> World {
+/// In the shop, the dagger bought (`b`).
+fn dagger_bought() -> World {
     let mut w = in_shop();
-    run(&mut w, "move:E pickup");
-    assert!(!w.state.current().shops[0].unpaid.is_empty());
+    run(&mut w, "deal::a");
+    assert!(said(&w, "You buy a dagger from Orvald"));
     w
 }
 
-#[test]
-fn paying_is_a_little_good() {
-    let mut w = holding_the_dagger();
-    run(&mut w, "pay");
-    assert!(said(&w, "You pay Orvald"));
-    assert_eq!(score(&w), shift().pay_debt);
+/// What the dagger's price, of the 60 gold the player had, counts for of a full deal.
+fn bought(w: &World) -> i32 {
+    let paid = 60 - crate::world::test_actors::gold(w, w.player_id());
+    shift().buy * paid as i32 / 100
 }
 
 #[test]
-fn paying_nothing_is_no_deed() {
-    let mut w = holding_the_dagger();
-    run(&mut w, "pay pay");
-    assert_eq!(score(&w), shift().pay_debt);
-}
-
-#[test]
-fn walking_off_with_a_dagger_is_theft() {
-    // Through a hole in the wall beside the player.
-    let mut w = holding_the_dagger();
-    run(&mut w, "move:E");
-    let hole = Pos::new(6, 2);
-    let floor = w.content().terrain_id("plank_floor").expect("plank floor");
-    w.set_terrain(hole, floor);
-    run(&mut w, "move:E");
-    assert!(said(&w, "\"Stop, thief!\""));
-    assert_eq!(score(&w), shift().theft);
+fn buying_is_a_little_good() {
+    let w = dagger_bought();
+    assert!(score(&w) > 0);
+    assert_eq!(score(&w), bought(&w));
 }
 
 #[test]
 fn attacking_a_keeper_who_trades_with_you_is_evil() {
-    let mut w = holding_the_dagger();
-    run(&mut w, "pay throw:b:3,1");
+    let mut w = dagger_bought();
+    run(&mut w, "move:E throw:b:3,1");
     assert!(said(&w, "\"You will pay for that!\""));
-    assert_eq!(score(&w), shift().pay_debt + shift().attack_shopkeeper);
+    assert_eq!(score(&w), bought(&w) + shift().attack_shopkeeper);
 }
 
 #[test]
 fn attacking_an_outraged_keeper_again_is_no_further_deed() {
-    let mut w = holding_the_dagger();
-    run(&mut w, "pay throw:b:3,1");
+    let mut w = dagger_bought();
+    run(&mut w, "move:E throw:b:3,1");
     let keeper = w.state.current().shops[0].keeper;
     w.provoke(keeper);
-    assert_eq!(score(&w), shift().pay_debt + shift().attack_shopkeeper);
+    assert_eq!(score(&w), bought(&w) + shift().attack_shopkeeper);
 }
 
 /// What the good keeper asks for the dagger as look mode shows it, of a player at
@@ -635,8 +620,8 @@ fn attacking_an_outraged_keeper_again_is_no_further_deed() {
 fn dagger_price(score: i32) -> u32 {
     let mut w = in_shop();
     set_score(&mut w, score);
-    let dagger = Stack::one(object(&w, "dagger"));
-    w.perception().price_tag(DAGGER, &dagger).expect("for sale")
+    let dagger = &w.state.current().objects_at(DAGGER)[0];
+    w.perception().price_tag(DAGGER, dagger).expect("for sale")
 }
 
 #[test]

@@ -43,13 +43,16 @@ pub enum Target {
     ClosedDoor,
     /// A closed door not wedged already (Wedge).
     Unwedged,
-    /// A closed door or a shut chest not known to be unlocked (Pick lock, the Knock spell).
+    /// A closed door or a shut chest not known to be unlocked (the Knock spell).
     Lock,
+    /// A [`Target::Lock`], or a glass case with something in it (Pick lock).
+    Pickable,
     /// A trap the player knows of (Disarm).
     Trap,
     /// A creature in view (Chat).
     Someone,
-    /// A creature in view not hostile, that has pockets (Steal).
+    /// A creature in view not hostile, that has pockets, a shop's good, or a full glass case
+    /// (Steal).
     Mark,
     /// A creature in view within reach that the player may strike (a hostile, or anyone in
     /// blind fury: [`PerceptionView::may_strike`]): the aimed class blows, the weapon
@@ -73,7 +76,7 @@ impl Target {
             Target::Openable => msg::ability::NO_TARGET_OPENABLE,
             Target::OpenDoor => msg::ability::NO_TARGET_OPEN_DOOR,
             Target::ClosedDoor | Target::Unwedged => msg::ability::NO_TARGET_CLOSED_DOOR,
-            Target::Lock => msg::ability::NO_TARGET_LOCK,
+            Target::Lock | Target::Pickable => msg::ability::NO_TARGET_LOCK,
             Target::Trap => msg::ability::NO_TARGET_TRAP,
             Target::Someone => msg::ability::NO_TARGET_SOMEONE,
             Target::Mark => msg::ability::NO_TARGET_MARK,
@@ -92,7 +95,7 @@ impl Target {
             Target::OpenDoor => "open_door",
             Target::ClosedDoor => "closed_door",
             Target::Unwedged => "unwedged",
-            Target::Lock => "lock",
+            Target::Lock | Target::Pickable => "lock",
             Target::Trap => "trap",
             Target::Someone => "someone",
             Target::Mark => "mark",
@@ -129,7 +132,7 @@ impl Beside {
                 Ability::Disarm => Target::Trap,
                 Ability::Listen => Target::ClosedDoor,
                 Ability::Wedge => Target::Unwedged,
-                Ability::PickLock => Target::Lock,
+                Ability::PickLock => Target::Pickable,
                 // A spell aimed at the lock beside the caster (Knock), at a cell in the aiming mode.
                 Ability::Spell(spell) if content.spell_of(spell).is_some_and(|s| s.aims_lock()) => {
                     Target::Lock
@@ -240,6 +243,11 @@ impl PerceptionView<'_> {
         }
     }
 
+    /// Whether `p` is a glass case with something in it, as the player knows it.
+    fn filled_case(&self, p: Pos) -> bool {
+        self.known(p).is_some_and(|t| self.content.terrain(t).case) && !self.objects(p).is_empty()
+    }
+
     /// The creature the player sees at `p`, the player never.
     fn seen_creature(&self, p: Pos) -> Option<&SeenActor> {
         self.actor_at(p).filter(|a| a.kind == ActorKind::Creature)
@@ -270,6 +278,9 @@ impl PerceptionView<'_> {
         let def = self.known(p).map(|t| self.content.terrain(t));
         let closed = def.is_some_and(|d| d.is_closed_door());
         let chest = def.is_some_and(|d| d.is_shut_chest());
+        // A chest Chest-wise shows unlocked is no lock to pick; a door's lock is unknown until
+        // tried.
+        let lock = closed || (chest && self.chest_at(p).is_none_or(|c| c.locked != Some(false)));
         match target {
             Target::Openable => closed || chest,
             Target::OpenDoor => {
@@ -279,19 +290,22 @@ impl PerceptionView<'_> {
             }
             Target::ClosedDoor => closed,
             Target::Unwedged => closed && !self.level.wedged.contains_key(&p),
-            // A chest Chest-wise shows unlocked is no lock to pick; a door's lock is unknown
-            // until tried.
-            Target::Lock => {
-                closed || (chest && self.chest_at(p).is_none_or(|c| c.locked != Some(false)))
-            }
+            Target::Lock => lock,
+            Target::Pickable => lock || self.filled_case(p),
             Target::Trap => self.trap(p).is_some(),
             Target::Someone => self.seen_creature(p).is_some(),
-            Target::Mark => self.seen_creature(p).is_some_and(|a| {
-                let def = self.content.creature(a.creature);
-                self.stance(a) != Stance::Hostile
-                    && def.animated.is_none()
-                    && !self.content.is_mimic(a.creature)
-            }),
+            Target::Mark => match self.seen_creature(p) {
+                Some(a) => {
+                    let def = self.content.creature(a.creature);
+                    self.stance(a) != Stance::Hostile
+                        && def.animated.is_none()
+                        && !self.content.is_mimic(a.creature)
+                }
+                None => {
+                    self.filled_case(p)
+                        || (self.objects(p).iter()).any(|s| self.price_tag(p, s).is_some())
+                }
+            },
             Target::Beast => self.seen_creature(p).is_some_and(|a| {
                 !a.ally && !a.companion && self.content.kind_has(a.creature, Trait::Tameable)
             }),

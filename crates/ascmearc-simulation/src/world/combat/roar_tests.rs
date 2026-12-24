@@ -3,7 +3,7 @@
 //! and those beyond the radius pay no heed; a kick never roars; the roar is a noise.
 
 use crate::action::AttackKind;
-use crate::content::Trigger;
+use crate::content::{Power, Trigger};
 use crate::noise::SoundKind;
 use crate::test_support::{Rolled, actor_at, draws, rig_blow, scene, texts};
 use crate::world::combat::blow::Made;
@@ -42,14 +42,15 @@ fn frightened(w: &World, id: ActorId) -> bool {
     w.state.actors[&id].effects.has(status)
 }
 
-/// The player's blow `made` so kills, as far as its powers go.
-fn kill(w: &mut World, made: Made) {
+/// The player's blow `made` so, with a weapon of `power`, kills, as far as its powers go.
+fn kill(w: &mut World, made: Made, power: Option<Power>) {
     let player = w.state.player;
     let on = Situation {
         owner: player,
         moment: Moments::on(Trigger::Kill),
         other: player,
         made,
+        power: power.as_ref(),
         blow: None,
     };
     w.trigger(on, &mut Vec::new());
@@ -98,18 +99,21 @@ fn a_foe_that_quailed_is_not_checked_again_this_fight() {
     // Beside the player, where a kobold's duller ears hear the roar.
     w.state.actors.get_mut(&rat).expect("rat").pos = Pos::new(2, 1);
     let axe = made(&w, player, AttackKind::Melee);
-    kill(&mut w, axe);
+    let power = w.state.player().melee(w.content()).power;
+    kill(&mut w, axe, power);
     assert!(frightened(&w, rat));
     assert!(
         (w.state.actors[&rat].heard.iter()).any(|h| h.kind == SoundKind::Roar),
         "the roar is a noise"
     );
     let before = draws(&w);
-    kill(&mut w, axe);
+    let power = w.state.player().melee(w.content()).power;
+    kill(&mut w, axe, power);
     assert_eq!(draws(&w), before, "no second check");
     // Back to its routine, it may be checked again.
     w.state.actors.get_mut(&rat).expect("rat").mind.heard_roar = false;
-    kill(&mut w, axe);
+    let power = w.state.player().melee(w.content()).power;
+    kill(&mut w, axe, power);
     assert!(draws(&w) > before);
 }
 
@@ -124,7 +128,8 @@ fn a_kick_or_another_weapon_never_roars() {
         hand: None,
         ..made(&w, player, AttackKind::Melee)
     };
-    kill(&mut w, kick);
+    let power = w.state.player().kick(&content).power;
+    kill(&mut w, kick, power);
     assert_eq!(draws(&w), before);
     assert!(!frightened(&w, rat));
     // A great axe of no power: nothing.
@@ -135,7 +140,8 @@ fn a_kick_or_another_weapon_never_roars() {
         .inventory
         .change(item, &content, |s| *s = crate::object::Stack::new(axe, 1));
     let struck = made(&w, player, AttackKind::Melee);
-    kill(&mut w, struck);
+    let power = w.state.player().melee(&content).power;
+    kill(&mut w, struck, power);
     assert!(!frightened(&w, actor_at(&w, 4, 1)));
     assert!(!texts(&w).iter().any(|t| t.contains("shout")));
 }

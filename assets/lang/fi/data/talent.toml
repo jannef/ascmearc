@@ -95,6 +95,9 @@ description = { text = "Pyydä jumalasi suosiota (loitsu, maksaa manaa): hetken 
 [blight]
 description = { text = "Turmeluksen purkaus sinne, minne tähtäät (loitsu, maksaa manaa): se kuihduttaa lihaa ja myrkyttää jokaisen, johon se ulottuu.", of = "7e0375" }
 
+[blind_prophet]
+description = { text = "Et näe mitään ja tunnet vain sen, mikä on vieressäsi. Aistit seinienkin läpi kaiken elävän lähelläsi. Epäkuollutta tai elotonta olentoa et aisti, ennen kuin se koskettaa sinua.", of = "597ce8" }
+
 [blood_frenzy]
 description = { text = "Raivotessasi taistelet verihurmassa: iskusi tulevat viidenneksen nopeammin, ja jokainen tappo ruokkii tulta.", of = "1bbcf6" }
 
@@ -263,6 +266,9 @@ description = { text = "Silmäsi oppivat pimeän: näet kaksi ruutua kauemmas, o
 [deadly_aim]
 description = { text = "Laukauksesi osuvat sinne, missä sattuu eniten: vahinkoa 2 enemmän jokaisella laukauksella.", of = "a2af7f" }
 
+[deaths_debtor]
+description = { text = "Aina kun kuolisit, nouset heti, ja suurin terveytesi puolittuu lopullisesti. Kun puolitettavaa ei enää ole, kuolet.", of = "abedf3" }
+
 [deep_eyed]
 description = { text = "Näet niin kuin kääpiö, olipa kansasi mikä tahansa, ja kauemmas pimeään; ja näet ne, jotka eivät ole nähneet sinua.", of = "648f34" }
 
@@ -319,6 +325,9 @@ description = { text = "Vaikea sairastua: myrkky jättää sinut pikemmin, ja ka
 
 [early_mastery]
 description = { text = "Mitä asetaitosi ja taistelutyylisi opettavat, tulee sinulle kymmenen pistettä aiemmin.", of = "51d5af" }
+
+[echo]
+description = { text = "Jokainen loitsusi laukeaa kahdesti. Toinen valitsee kohteensa itse, ja se voi valita sinut.", of = "cfda11" }
 
 [elemental_ward]
 description = { text = "Karistat osan yhden alkuaineen vahingosta.", of = "2f465d" }
@@ -416,11 +425,17 @@ description = { text = "Olit jalokivenhiojan oppipoikana: aloitat jalokivityöh�
 [glass_boned]
 description = { text = "Kevyet, hauraat luut: iskut osuvat kovemmin, raskaat iskut haavoittavat syvemmin, ja ansat satuttavat sinua enemmän.", of = "227dfe" }
 
+[glass_saint]
+description = { text = "Kaikki tekemäsi vahinko kaksinkertaistuu, ja samoin kaikki, mitä itse kärsit.", of = "aba10c" }
+
 [gnomish_glamour]
 description = { text = "Jokainen maahinen oppii lapsena vanhan harhan: osaat harhakuvan loitsun (maksaa manaa).", of = "6b3e3b" }
 
 [gnomish_illusionist]
 description = { text = "Harhat tulevat maahisille luonnostaan: harhaloitsusi maksavat sinulle paljon vähemmän manaa.", of = "8778ce" }
+
+[gold_touched]
+description = { text = "Tappamasi muuttuu kullaksi ruumiineen ja kantamuksineen.", of = "fcbb71" }
 
 [gourmand]
 description = { text = "Tuoreet raadot tekevät ruumiillesi kaksin verroin hyvää, etkä koskaan syö itseäsi pöhöön: lopetat, kun olet kylläinen.", of = "9c42ec" }
@@ -472,6 +487,9 @@ description = { text = "Leveät hartiat: olet vahvempi kuin ennen.", of = "e5511
 
 [hoard_sense]
 description = { text = "Löytämäsi ja surmaamasi on useammin rikkaampaa, ja jalokiviä tulee vastaasi useammin.", of = "26e663" }
+
+[hole_in_the_world]
+description = { text = "Mikään taika ei koske sinuun, ei hyvässä eikä pahassa. Et voi loitsia, taikaesineet ovat käsissäsi kuolleita, eikä yksikään taikajuoma vaikuta sinuun.", of = "fb0872" }
 
 [hollow_of_the_night]
 description = { text = "Jotakin sinusta ei ole enää aivan tässä: näet pimeässä, et pelkää mitään, ja terät ja iskut kulkevat osin lävitsesi, mutta olet hauraampi, ja muut tuntevat puutteen.", of = "c2697b" }
@@ -541,6 +559,9 @@ description = { text = "Puhtiasi voi olla enintään 2 enemmän, ja se palaa nop
 
 [inner_light]
 description = { text = "Himmeä valo loistaa ympärilläsi, missä oletkin: näet pimeässä sen, mikä on vierelläsi, ja niin näkee kaikki muukin.", of = "4bc7d4" }
+
+[inside_out]
+description = { text = "Parantava taika repii sinua, ja veressäsi kiertävä myrkky eheyttää sinut. Haavasi sulkeutuvat yhä itsestään.", of = "ed1520" }
 
 [invest]
 description = { text = "Faktori Wulfrun panee Cēaptūnissa kultasi töihin, eikä kenenkään muun. Viikko viikolta se kasvaa tai silloin tällöin kutistuu; mitä enemmän kaupunki on sinulle velkaa, sitä paremmin sille käy.", of = "9ea808" }
@@ -676,6 +697,9 @@ description = { text = "Potkusi osuvat kuin vasarat: ne satuttavat olentoja enem
 
 [natures_ward]
 description = { text = "Luonto varjelee sinua: kahlaaminen ei koskaan tuo sinulle tautia, ja myrkky jättää sinut kaksi kertaa nopeammin.", of = "aff349" }
+
+[never_hungry]
+description = { text = "Sinulla ei ole koskaan nälkä etkä tarvitse ruokaa, vaikka voit yhä syödä. Mikään taikajuoma ei vaikuta sinuun.", of = "fd1724" }
 
 [night_eyes]
 description = { text = "Silmäsi tottuvat pimeään: näet puolella siitä valosta, jota ennen tarvitsit.", of = "52a56a" }
@@ -1082,6 +1106,9 @@ description = { text = "Karaistu kuin hyvä teräs: parhaiten osaamallasi asetai
 [tentacles]
 description = { text = "Ase kummassakin kädessä: heikomman kätesi iskut osuvat kovemmin.", of = "6a1c1a" }
 
+[the_follower]
+description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin kauan kuin elät, hiukan sinua hitaammin. Se tappaa jokaisen, joka osuu sen tielle, ystävän ja vihollisen, ja opit jokaisesta kuolemasta kuin omasta taposta. Jos se saa sinut kiinni, se tappaa sinutkin.", of = "47f7e0" }
+
 [thick_blooded]
 description = { text = "Veresi virtaa hitaana ja tummana: haavat vuotavat vähemmän, ja sairaus tarttuu sinuun harvemmin.", of = "6de4c1" }
 
@@ -1207,6 +1234,9 @@ description = { text = "Hallitsemallasi lähitaisteluaseella iskusi löytävät 
 
 [weapon_specialization]
 description = { text = "Taistelet valitsemallasi aseella kuin olisit kymmenen pistettä harjaantuneempi kuin olet.", of = "4eecae" }
+
+[wed_to_the_blade]
+description = { text = "Kädessäsi oleva ase ei enää koskaan irtoa siitä, eikä mikään toinen voi tulla sen tilalle. Se vahvistuu jokaisesta taposta, jonka teet.", of = "385b60" }
 
 [whirling_charge]
 description = { text = "Rynnäkkösi raivaa kujan: jokainen vihollinen reittisi vieressä saa iskun ohittaessasi, kukin kerran, ennen kuin se, jota kohti ryntäät, saa omansa.", of = "b58c52" }

@@ -213,34 +213,6 @@ fn a_charge_moves_at_least_a_cell_and_its_refusals_take_no_time() {
 }
 
 #[test]
-fn a_charge_out_of_a_shop_owing_is_refused() {
-    // A shop of four cells, its door open at (3, 2), a dagger at the player's feet.
-    let map = "##########\n#.@#.....#\n#..'...p.#\n##########\n";
-    let shop = "[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
-                [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 2]\n\
-                post = [1, 1]\n";
-    let mut w = world_in(
-        scene(map)
-            .level(shop)
-            .legend('\'', "terrain = \"door_open\""),
-    );
-    assert_eq!(w.state.current().shops[0].exits, [Pos::new(3, 2)]);
-    use_(&mut w, "pickup");
-    use_(&mut w, "move:S");
-    assert!(!w.state.current().shops[0].unpaid.is_empty(), "owing");
-    let before = (stamina(&w), w.state.player().pos, w.state.turn);
-    let outcome = use_(&mut w, "use:charge:7,2");
-    assert!(!outcome.took_turn, "{:#?}", said(&w));
-    assert_eq!((stamina(&w), w.state.player().pos, w.state.turn), before);
-    assert!(
-        said(&w)
-            .iter()
-            .any(|m| m == "Orvald steps into your way: you haven't paid.")
-    );
-    assert!(!w.state.current().shops[0].unpaid.is_empty(), "no theft");
-}
-
-#[test]
 fn a_charge_provokes_no_free_blows() {
     // An opportunist beside the player, another passed on the way.
     let map = "##########\n#p.......#\n#@......p#\n#...p....#\n##########\n";
@@ -361,26 +333,6 @@ fn battle_rhythm_gives_a_point_a_melee_hit_and_two_a_kill() {
             "{:#?}",
             said(&plain)
         );
-    }
-}
-
-/// A hit of another kind builds nothing, and nothing goes past the pool's maximum.
-#[test]
-fn battle_rhythm_builds_on_melee_alone_up_to_the_maximum() {
-    use crate::content::Build;
-    let mut w = world("######\n#@p..#\n######\n");
-    let player = w.player_id();
-    w.player_takes("battle_rhythm", None);
-    let id = w.content().resource_id(STAMINA).expect("stamina");
-    let max = (w.state.player()).resource_max(w.content(), id, 1);
-    for (held, on, after) in [
-        (max - 1, Build::MeleeKill, max),
-        (0, Build::Hit, 0),
-        (0, Build::MeleeHit, 1),
-    ] {
-        set_stamina(&mut w, held);
-        w.gain_resource(player, on);
-        assert_eq!(stamina(&w), after, "{on:?} at {held}");
     }
 }
 

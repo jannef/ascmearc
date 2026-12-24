@@ -104,7 +104,9 @@
 #            within 2), invisible (the player never sees it, however lit and near: the invisible
 #            stalker), eyeless, mindless, no-vitals (its critical and sneak multipliers against
 #            it are each surprise.toml's `[sneak] no_vitals_less` less, never below x1),
-#            tameable, no-corpse, everlasting, web-proof
+#            tameable, no-corpse, everlasting, web-proof, unyielding, deathless, pursuer,
+#            shopkeeper (whoever keeps a shop: it keeps pace with the player, shops.toml's
+#            `[keeper.growth]`)
 #   sapient  thinking, speaking kinds: the people and their kin, the goblins,
 #            kobolds, orcs, drow, duergar, and deep gnomes, every named person, the giants,
 #            ogres, trolls, and hags, the talking fey, and the fiends who speak; never a beast,
@@ -219,7 +221,8 @@
 #   attack    its natural attack, used when it wields no weapon (without one: bare hands, 1d3):
 #             { damage = "1d4", damage_type = "piercing", name = "bite", verb = "bites" } and
 #             optionally threat, crit, and to_hit as for weapons (objects.toml); Strength adds
-#             to hit and to damage. damage_type is the kind of damage it does (damage_types.toml: a
+#             to hit and to damage. share (default 0) is the percent of the target's maximum
+#             hit points a hit takes instead, whatever armour it wears. damage_type is the kind of damage it does (damage_types.toml: a
 #             bite piercing, a claw slashing, a slam bludgeoning). on_hit lists the status effects
 #             (status/) and diseases (diseases.toml) a hit with it may cause, if the target lives:
 #             [{ status = "poisoned", chance = 10, severity = 2 }] (chance in percent, 1 to 100; severity in degrees, up to the
@@ -361,12 +364,10 @@
 #             beside it with no one on it (the one nearest the foe it last saw, else a random
 #             one), and takes the status for cooldown seconds (6 to 600). The web is
 #             rules/webs.toml's: it catches and burns as any
-#   disarms   a duellist's disarming blow (enemy-only; world/combat/knock_away.rs):
-#             { chance = 15, difficulty = 18 }. A melee hit on the player that leaves them alive,
-#             with a weapon in their main hand and an open cell beside them, tries by its chance
-#             (1 to 100) to knock it away: the player's Dexterity check against the difficulty
-#             (2 to 40), plus a tenth of the weapon's skill value and their grip, keeps it; failed, it lies on
-#             a random open cell beside them
+#   powers    its powers in a fight: a list in the form of weapon_abilities/README.toml's `power`,
+#             each with an `id` where there are two or more (`content/power.rs`). A duellist's
+#             disarming blow (enemy-only; world/combat/knock_away.rs): { when = "wounds",
+#             how = "melee", chance = 15, effect = { kind = "disarm", difficulty = 18 } }
 #   resist    what it resists, in percent per damage type:
 #             { acid = 50 }; negative is a vulnerability. Any amount: it adds up with what it
 #             wears, its statuses, and the rest uncapped, and at most 75 of the total counts, at

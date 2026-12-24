@@ -6,13 +6,12 @@
 
 use super::commit::Unmade;
 use super::enter::Entry;
-use super::surface::level_at;
 use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
-    SURFACE, StairsDir, TerrainId, Trait, place_word,
+    Placement, SURFACE, StairsDir, TerrainId, Trait, place_word, world_depth,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -105,7 +104,7 @@ impl World {
 
     pub(in crate::world) fn player_moves(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let from = self.player_pos();
-        let mut to = from.step(dir);
+        let to = from.step(dir);
         // A seal gate or seal-stone (`seal.rs`).
         if let Some(spent) = self.bump_seal((from, to), events) {
             return spent;
@@ -126,6 +125,12 @@ impl World {
         }
         if def.is_closed_door() || def.is_shut_chest() {
             return self.open_door(to, events);
+        }
+        // What a shop's glass case holds is asked about (`goods.rs`).
+        if def.case
+            && (level.objects_at(to).first()).is_some_and(|s| self.asking_price(to, s).is_some())
+        {
+            return self.barter(Some(to), events);
         }
         if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
             let what = Phrase::id(format!("terrain:{}", def.id));
@@ -156,6 +161,10 @@ impl World {
             }
             // One that swims may take the swimmer's place in the water (`swim.rs`).
             let water = self.swimming() && !self.has_trait(target, Trait::Aquatic);
+            // Walking into a keeper who trades with them opens the barter (`barter.rs`).
+            if seen && self.trades_with(target) {
+                return self.barter(None, events);
+            }
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {
@@ -183,16 +192,6 @@ impl World {
         if let Some(price) = self.swim_stroke(events) {
             return Spent::Turn(price);
         }
-        // Out of a shop's door owing anything: the keeper turns the player back, a step the other
-        // way, or none at all if the shop floor is full; whoever stood in the door stays there.
-        // Turned back, the player did not choose the cell they step onto: no sidestepping a
-        // trap there (`sidestep.rs`).
-        let mut willing = true;
-        if let Some(back) = self.turned_back(from, to) {
-            to = back;
-            swap = None;
-            willing = false;
-        }
         let player = self.state.player;
         let fleeing = self.flees(player, to);
         // Stepping away from beside a hostile opportunist, they are struck as they turn to go
@@ -211,10 +210,6 @@ impl World {
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().kind() == LevelKind::Overworld;
         self.state.overworld_step = overworld.then_some(dir);
-        if to == from {
-            // Turned back with nowhere to go: the step's time, spent at the door.
-            return Spent::Turn(step);
-        }
         // A step on the map goes on from the surface held below (`walk_map.rs`).
         if overworld {
             self.let_walk_go();
@@ -227,7 +222,7 @@ impl World {
             fleeing,
             noise: 100,
             price: step,
-            willing,
+            willing: true,
             swap,
         };
         let climb = self.enter_cell(entry, events);
@@ -239,6 +234,7 @@ impl World {
         // Who is met on the way is rolled once the step's time has passed (`encounter.rs`).
         if overworld {
             self.encounter_step(step);
+            self.pursuers_journey(to, step);
         }
         Spent::Turn(step + climb)
     }
@@ -301,6 +297,12 @@ impl World {
         self.descend_onto_walk(at, what, events)
     }
 
+    /// Whether the player stands on a portal.
+    pub(super) fn on_portal(&self) -> bool {
+        let terrain = self.state.current().terrain[self.player_pos()];
+        self.content.terrain(terrain).portal
+    }
+
     pub(in crate::world) fn take_stairs(
         &mut self,
         dir: StairsDir,
@@ -338,33 +340,40 @@ impl World {
         }
         // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
         // its map cell comes down onto the walk; a way up from below comes out on its stairs.
-        let placed = self.placed_on_walk(&to);
         let place = (link.name.clone()).unwrap_or_else(|| self.level_name(&to));
-        if let Some(c) = placed
-            && kind == LevelKind::Overworld
+        if kind == LevelKind::Overworld
+            && let Some((on, lies)) = self.placed_in_world(&to)
+            && on == SURFACE
         {
             let what = Msg::new(msg::levels::ENTER_PLACE).role("place", place);
+            let c = lies.chunk();
             return self.descend_onto_walk(Pos::new(c.x, c.y), what, events);
         }
+        let portal = self.on_portal();
         let from = self.state.current_level.clone();
+        let left = self.place_at(here).to_owned();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
         // Before the travel, which arrives by the place this reveals.
-        let found = self.reveal_way_out(&from, &to);
-        let thawed = placed.map_or_else(Vec::new, |c| self.anchor_arrival(SURFACE, c.origin()));
-        if let Err(err) = self.travel(&to, None) {
+        let found = self.reveal_way_out(&left, &to);
+        // Out from under the map, right above; elsewhere the travel's own rule.
+        let (to, above) = match self.out_of_the_deep(&to) {
+            true => (SURFACE.to_owned(), Some(here)),
+            false => (to, None),
+        };
+        if let Err(err) = self.travel(&to, above) {
             self.say(Msg::new(msg::levels::STAIRS_BLOCKED).role("error", Arg::text(err.to_string())) /* lang: error */);
             return false;
         }
-        self.fire_across(&thawed);
         events.push(Event::LevelChanged {
-            from: from.clone(),
+            from,
             to: self.state.current_level.clone(),
         });
         let arrived = self.state.current().kind();
         let id = match (kind, arrived, dir) {
             (LevelKind::Overworld, _, _) => msg::levels::ENTER_PLACE,
             (_, LevelKind::Overworld, _) => msg::levels::CLIMB_OUT_TO,
+            _ if portal => msg::levels::STEP_THROUGH_TO,
             (_, _, StairsDir::Down) => msg::levels::DESCEND_TO,
             (_, _, StairsDir::Up) => msg::levels::CLIMB_TO,
         };
@@ -372,7 +381,7 @@ impl World {
         if let Some(place) = found {
             self.say(Msg::new(msg::levels::MARK_FOUND).role("place", place));
         }
-        self.followers_arrive(&followers, &from, dir);
+        self.followers_arrive(&followers, &left, (!portal).then_some(dir));
         // A lure quest's creature that followed the player home is bound (`lure.rs`).
         self.lure_home(events);
         // A quarrel's wizard met for the first time offers their side (`quarrel.rs`).
@@ -388,11 +397,20 @@ impl World {
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
-        let placed = level_at(&self.state, &self.content, to).filter(|(on, _)| on != to);
+        // The place the player leaves: on a world the stairs back lead to it, not to the level.
+        let back = self.place_at(old).to_owned();
+        let placed = self.placed_in_world(to);
+        let mut thawed = Vec::new();
+        if let Some((on, lies)) = &placed {
+            // In a floor of several chunks, the one the stairs stand in.
+            let over = world_depth(&from).is_some() && lies.cells.contains(old);
+            let first = if over { old } else { lies.chunk().origin() };
+            thawed = self.anchor_arrival(on, first);
+        }
         let (to, at) = match &placed {
-            Some((on, by)) => (
+            Some((on, lies)) => (
                 on.as_str(),
-                at.or_else(|| self.placed_arrival(to, &from, (on, *by))),
+                at.or_else(|| self.placed_arrival(to, (&back, old), (on, lies))),
             ),
             None => (to, at),
         };
@@ -413,14 +431,6 @@ impl World {
             }
             self.commit(unmade);
         }
-        // Left from the surface, the stairs back lead to the place the player stood in there (a
-        // hand-made level stamped in its square: a tower's clearing, `walk_map.rs`).
-        let back = match self.state.levels.get(&from) {
-            Some(level) if from != to && level.terrain.dense().is_none() => {
-                level.record_at(old).id.to_string()
-            }
-            _ => from.clone(),
-        };
         let target = &self.state.levels[to];
         let arrival = at
             .or_else(|| {
@@ -435,18 +445,21 @@ impl World {
                 target.stairs().next().map(|s| s.pos)
             })
             .ok_or_else(|| WorldError::NoPlayerStart(to.to_string()))?;
+        // What walks after the player leaves this level by the way they do (`pursuer.rs`).
+        self.pursuers_cross(old, arrival);
         // On a world-sized level the arrival anchors it, its focus thawed and its 5 × 5 made
         // (`anchor.rs`, `world/turn/freeze.rs`).
-        let thawed = self.anchor_arrival(to, arrival);
+        thawed.extend(self.anchor_arrival(to, arrival));
         let arrival = self.free_cell_near(to, arrival);
-        self.shop_step(Some(old), None);
         // The player's marks end as they leave (`mark.rs`).
         self.marks_left();
         let player = self.state.player;
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
-        self.shop_step(None, Some(arrival));
+        // Its ice, snow, and leaves are of the moment before anyone steps there.
+        self.update_ice();
+        self.shop_step(None, arrival);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
         self.state.overworld_step = None;
@@ -462,17 +475,21 @@ impl World {
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).
         self.follow_along(&from, to, old, arrival);
         // A world-sized level left freezes where it was in focus (`world/turn/freeze.rs`), and
-        // is stored whole (`evict.rs`, §5.2's z rule); the surface left for the map is held,
-        // loaded, until the player goes on from there (`walk_map.rs`).
+        // is stored whole (`evict.rs`, §5.2's z rule); the surface left for the map, or for a
+        // storey above it, is held, loaded, until the player goes on from there (`walk_map.rs`).
+        let above = world_depth(to).is_some_and(|z| z < 0);
         if from != to {
             self.freeze_focus(&from);
-            if from == SURFACE && self.state.current().kind() == LevelKind::Overworld {
+            let map = self.state.current().kind() == LevelKind::Overworld;
+            if from == SURFACE && (above || map) {
                 self.state.walk_left = Some(old);
             } else {
                 self.store_left(&from);
             }
         }
-        if to == SURFACE {
+        if above {
+            self.hold_land(arrival);
+        } else if to == SURFACE {
             self.state.walk_left = None;
         } else if from != SURFACE {
             self.let_walk_go();
@@ -486,8 +503,8 @@ impl World {
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
         self.arrival_lines(&place);
-        for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
-            self.say(line);
+        if world_depth(to).is_some() {
+            self.mark_way_into(&place);
         }
         Ok(())
     }
@@ -686,7 +703,8 @@ pub(in crate::world) fn instantiate_level(
     template: &LevelTemplate,
 ) {
     let id = template.id.as_str();
-    let level = made_place(state, content, template, Pos::new(0, 0));
+    let size = (template.terrain.width(), template.terrain.height());
+    let level = made_place(state, content, template, &Placement::alone(size));
     state.insert_level(level);
     // The hidden locations revealed before the level was made.
     super::reveal::apply_revealed(state, content, lights, id);
@@ -704,13 +722,13 @@ pub(in crate::world) fn instantiate_level(
 /// The runtime state of the level `template` makes, not yet in the run: its things (its food
 /// made now, its wands' rungs drawn), its shops kept by the keepers to be made next
 /// ([`make_creatures`], the next actor ids in its creatures' order), its spawner, its statues
-/// named, and the dead laid in it, the level's top-left cell at `at` (a hand-made one's in its
-/// square of the surface).
+/// named, and the dead laid in it, its map lying as `lies` says (a hand-made one's in its chunk
+/// of a world).
 pub(in crate::world) fn made_place(
     state: &mut WorldState,
     content: &Content,
     template: &LevelTemplate,
-    at: Pos,
+    lies: &Placement,
 ) -> LevelState {
     let id = template.id.as_str();
     let seed = state.level_seed(content, id);
@@ -741,7 +759,8 @@ pub(in crate::world) fn made_place(
         let spawned = (template.creatures.iter()).position(|c| c.pos == plan.post);
         if let Some(k) = spawned {
             let keeper = ActorId(first + u32::try_from(k).unwrap_or(u32::MAX));
-            let shop = Shop::from_plan(plan, keeper, &template.terrain, content);
+            let shop = Shop::from_plan(plan, keeper);
+            shop.mark_goods(&mut level);
             level.shops.push(shop);
         }
     }
@@ -755,7 +774,7 @@ pub(in crate::world) fn made_place(
     state.endless.made(content, id);
     let seed = state.level_seed(content, id);
     name_statues(&mut level, &state.graveyard, (id, seed));
-    bury(&mut level, &state.graveyard, content, (id, at));
+    bury(&mut level, &state.graveyard, content, (id, lies));
     level
 }
 
@@ -890,6 +909,8 @@ pub(in crate::world) fn make_creature(
     }
     actor.hp = actor.max_hp();
     actor.mana = actor.max_mana();
+    let level = state.highest_level(content);
+    crate::world::people::keeper::keep_pace(&mut actor, content, level);
     // A teeming den's sleeper (`den.rs`).
     if let Some(asleep) = content.sleep_status().filter(|_| spawn.asleep) {
         actor

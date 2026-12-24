@@ -184,7 +184,7 @@ median and worst; the web takes about 1.7 times as long, §8.3):
 
 So the worker makes the floors that the current floor's stairs lead to ahead of time, and natively
 the stair does not wait. The web has no worker: there the stair waits for the
-floor, 1.5 s at the worst of the sizes allowed (computed).
+floor, about 2 s at the worst of the sizes allowed (computed: 1.26 s on Linux, times 1.7).
 
 ## 4. Every level in its chunk
 
@@ -205,7 +205,7 @@ floor, 1.5 s at the worst of the sizes allowed (computed).
 | Tower floors | their clearing's size | their clearing's (x, y), z = −2, −4, ... | §10.5 |
 | Heretogaburg's eight | 120 × 48 → 104 × 48 | (113, 56), z = 0 to −14 | §10.5 |
 | Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.7) |
-| Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | the 400 × 300 kind limits stay for them |
+| Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | hand-made; a generated one keeps to its kind's limit too (§3.4) |
 
 **Load checks**: a hand-made level fits one chunk and a generated floor what §3.4 allows its
 generator; one level per chunk and z; an even z.
@@ -599,7 +599,8 @@ transitions.
 
 A mouth, barrow, mine, or entrance square is the land of its landscape (the hidden ones carry
 one, `"3" = { terrain = "hills", hidden = ... }`; the others take their neighbours', as a road
-square does, `lands.toml`) with the entrance stamped in the middle as a `Fixed` claim. A hidden
+square does, `lands.toml`) with the entrance stamped as a `Fixed` claim, over the first
+floor's `<` (§10.3). A hidden
 one is plain ground until revealed, the `hidden` mechanism of today. All twenty in one PR.
 
 ### 9.4 Hand-made outdoor levels
@@ -765,9 +766,8 @@ carves its own half from there (`cheapest_path`), so neither needs the other mad
 floor it ends on the cell a stair would have been given.
 
 - **Ūtgang** stands in the chunk east of Fyrdelf, (98, 21), its floors at z = 24, 16, and 8. Its
-  lowest is beside Fyrdelf 12: a gap in the east of the drake's floor leads into it, instead of the
-  stair by the hoard (`mapgen/way_up.rs`). Three long stairs, four depths each, climb from floor to
-  floor and out. Its hidden mouth moves on the map from (103, 17) to (98, 21), right above.
+  lowest is beside Fyrdelf 12: a gap in the east of the drake's floor leads into it. Three long stairs, four depths each, climb from floor to
+  floor and out. Its hidden mouth on the map, (98, 21), is right above.
 - **The Skeul Hir** lies at (18, 56, 24), north of Gimmwīc at the same depth. When Peran gives the
   moot's answer, a slab in the wall of the arrival cave swings open on a tunnel, a little over 100
   cells long, that leads to it. The slab is a hidden location that opens as a doorway and leads to
@@ -847,7 +847,7 @@ be dug away, and no way to the ducal ring uses a passage or a portal.
 6. **Every place id must go through one lookup** (§10.1): a direct `state.levels[id]` finds nothing
    once that place is in the world.
 7. The web: one thread and small storage; each floor visited adds up to 25 chunks to the save,
-   nearly all rock, which stores next to nothing; V6 measures it.
+   nearly all rock, which stores next to nothing.
 
 ## 12. Not in this design
 
@@ -871,8 +871,8 @@ the worker, freezing, saves, water and rock squares, crossings, placed levels, t
 the clock), S1a to S6b (chunked grids, records, and bounded readers), G1 and G2 (terrain apart from
 contents, the generator's version). Encounters on the walk (§9.8) are #3932's.
 
-The surface stays live throughout. V5a to V5c are built in tests only; **V6 puts the
-underground in the world**, and in the same PR its floors stop being levels of their own. No shipped
+The surface stays live throughout, since V6 so is the underground, and since V8 so are the towers:
+their floors are no levels of their own. No shipped
 dungeon has a floor over several chunks yet, so V5d's is a new one of the test world's.
 
 | | PR | Issue | After | Red test |

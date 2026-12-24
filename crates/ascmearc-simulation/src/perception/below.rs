@@ -6,8 +6,9 @@
 //! ([`Below::remember`]), the one cross-level write.
 //!
 //! What the view leaves out: a below creature is not among the actors seen (it cannot be
-//! targeted, examined, or hit), one invisible or in the retinue is not shown, and no sound comes
-//! up. With no level below yet (a run that started on a floor), the air shows nothing.
+//! targeted, examined, or hit), one invisible or in the retinue is not shown, nor what a roof
+//! covers, and no sound comes up. With no level below yet (a run that started on a floor), the air
+//! shows nothing.
 
 use super::seeing::Seeing;
 use super::{Shape, Viewing};
@@ -84,9 +85,12 @@ impl BelowView<'_> {
 }
 
 /// The level below as the air cells in sight show it; `None` on a level with no `below`, or
-/// while the level below does not exist yet.
+/// while the level below does not exist yet, and to the blind.
 pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {
     let (state, content, level) = (v.state, v.content, v.level);
+    if v.talents.senses.blind.is_some() {
+        return None;
+    }
     let id = level.below.as_deref()?;
     let under = state.levels.get(id)?;
     let air = content.air()?;
@@ -111,7 +115,8 @@ pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {
     })
 }
 
-/// The cell of `under` at `p` as it is seen from above; `None` off its map.
+/// The cell of `under` at `p` as it is seen from above; `None` off its map, and under a roof, which
+/// hides all but a house's walls.
 fn cell(
     under: &LevelState,
     standing: &BTreeMap<Pos, &Actor>,
@@ -119,15 +124,18 @@ fn cell(
     p: Pos,
 ) -> Option<BelowCell> {
     let terrain = *under.terrain.get(p)?;
+    if content.terrain(terrain).transparent && under.roofed_at(content, p) {
+        return None;
+    }
     let pile = under.objects.get(&p).and_then(|pile| pile.first()).cloned();
     let actor = standing.get(&p).map(|a| BelowActor {
         creature: a.creature,
         shape: super::actors::shape(a, content),
     });
-    let feature = content.terrain(terrain).ground.is_some();
+    let on_ground = content.terrain(terrain).on_ground();
     Some(BelowCell {
         terrain,
-        ground: under.ground_at(content, p).filter(|_| feature),
+        ground: under.ground_at(content, p).filter(|_| on_ground),
         pile,
         actor,
     })

@@ -113,7 +113,7 @@ fn sleepers_take_no_turn_and_never_wake_by_time() {
     // A few turns, then a rest of hours, saved and loaded on the way.
     let start = den_scene("").world();
     let began = start.time();
-    let (w, _) = replays_and_saves(start, "wait*5 rest:3h");
+    let (w, _) = replays_and_saves(start, "wait*5 rest*3");
     assert!(
         w.time().since(began) >= Duration::hours(3),
         "a rest cut short"

@@ -16,7 +16,9 @@
 asks = { text = "{task:Bare}.", of = "1e3722" }
 # Why a healer will not mend a wound yet: the player shows a disease.
 be_cured_first = { text = "Parane ensin taudistasi.", of = "c75147" }
-cannot_afford = { text = "{who:Ade} ei ole varaa {what:counted_ill}.", of = "4b618a" }
+# A deal with a keeper, `who`: what the player gives (`give`) and gets (`take`), and `gold`
+# either way (`sell`, `swap`, `swap_and_pay`, `swap_and_get`, `give_away`).
+buy = { text = "Ostat {who:abl} {take:counted_acc} hintaan {gold:bare} kultaa.", of = "916756" }
 # A dev action's: `quest` the quest's name, `target` as typed.
 cannot_draw_dev = { text = "{quest:bare}: ei voi arpoa kohdetta `{target:bare}`.", of = "3dc577" }
 cannot_pay = { text = "Et pysty maksamaan.", of = "369601" }
@@ -26,11 +28,6 @@ done = { text = "Suoritettu.", of = "4e61af" }
 done_times = { text = "Suoritettu ({times:bare} kertaa).", of = "aca440" }
 # A dev action's.
 drawn_by_giver_dev = { text = "{quest:bare}: antaja arpoo sen; kysy häneltä.", of = "93f8b9" }
-# A potion bought by drinking it in a shop: `what`, the potion as the player knows it.
-drink_and_buy = { text = "Joit sen, ostit sen: {price:bare} kultaa {what:ela}.", of = "223733" }
-drunk_or_not = { text = "Juotu tai ei, {what:gen} hinta on yhä {price:bare} kultaa.", of = "85cb11" }
-eat_and_buy = { text = "Söit sen, ostit sen: {price:bare} kultaa {what:ela}.", of = "763725" }
-eaten_or_not = { text = "Syöty tai ei, {what:gen} hinta on yhä {price:bare} kultaa.", of = "3951bd" }
 errand_name = { text = "Miksi tulit", of = "9b7b09" }
 # An escort given something: `who` the escort, `what` what it took off for it, a total object
 # (`acc`: "tikarin"; counted where English counts, `counted_acc`: "kolme nuolta").
@@ -46,6 +43,7 @@ failed = { text = "Epäonnistui.", of = "af8206" }
 # A failed escort quest: `who`, the escort.
 failed_dead = { text = "Epäonnistui: {who:nom} on kuollut.", of = "287cb7" }
 gain_experience = { text = "Saat {xp:bare} kokemuspistettä.", of = "fba3c6" }
+give_away = { text = "Annat {who:all} {give:counted_acc}.", of = "97378f" }
 # The player gives an escort something: `what`, one of the stack.
 give_escort = { text = "Annat {what:acc} {who:all}.", of = "2673f3" }
 # The player hands a quest's things in: `what`, what was handed in.
@@ -56,11 +54,10 @@ given_dev = { text = "{quest:bare}: annettu.", of = "39f59c" }
 gives_you = { text = "{who:Nom} antaa sinulle {what:counted_acc}.", of = "348d4e" }
 # A dev action's.
 got_somewhere_dev = { text = "{quest:bare}: on jo edennyt.", of = "b80eb8" }
-have_not_paid = { text = "Et ole maksanut {what:counted_ela}.", of = "1438dd" }
+have_not_bought = { text = "Et ole ostanut {what:counted_par}.", of = "05540c" }
 killed = { text = "{have:bare} / {need:bare} tapettu.", of = "cf8166" }
 # A quest's reward teaches more of a skill the player knows.
 learn_more_of = { text = "Opit lisää {skill:par}.", of = "185ddd" }
-leave_without_paying = { text = "Lähdet maksamatta. \"Seis, varas!\" huutaa {who:nom}.", of = "dd53b7" }
 # A dev action's: `who` the lure quest's creature.
 lure_dev = { text = "Houkuttelet {who:acc} puolellesi (dev).", of = "bd65e9" }
 mark_the_way = { text = "Merkitset reitin karttaasi.", of = "5ebe3b" }
@@ -68,6 +65,7 @@ mark_the_way = { text = "Merkitset reitin karttaasi.", of = "5ebe3b" }
 marked_done_dev = { text = "{quest:bare}: merkitty suoritetuksi.", of = "c4b590" }
 # A quest's giver marks a hidden location: `place`, its name as the data writes it.
 marks_on_map = { text = "{who:Nom} merkitsee karttaasi {place:acc}.", of = "40de2b" }
+mood_to_deal = { text = "{who:Nom} on kaupantekotuulella.", of = "07c920" }
 # A guild's master names the player to a rank: `title`, the rank; `guild`, the guild by its name.
 names_you = { text = "{master:Nom} nimittää sinut {guild:gen} {title:counted_tra}.", of = "1ebd9a" }
 # What the player does next once a quest's goal is met: `step`, a `step_*` line.
@@ -75,12 +73,12 @@ next_step = { text = "{step:Bare}.", of = "d9d867" }
 no_longer_carry = { text = "Sinulla ei ole enää {what:par}.", of = "d21497" }
 # A dev action's: `id` as typed.
 no_lure_quest_dev = { text = "Houkuttelutehtävää `{id:bare}` ei ole.", of = "d75797" }
+no_mood_to_deal = { text = "{who:Nom} tinkii tänään tiukasti.", of = "f0a3c5" }
 # A dev action's: `id` as typed.
 no_quest_dev = { text = "Tehtävää `{id:bare}` ei ole.", of = "500168" }
 no_room_beside_you = { text = "Vierelläsi ei ole tilaa.", of = "152b5a" }
-no_use_for = { text = "{who:Ade} ei ole käyttöä {what:counted_ill}.", of = "ad0a36" }
-nobody_to_pay = { text = "Täällä ei ole ketään, jolle maksaa.", of = "402353" }
-not_carrying_anything = { text = "Sinulla ei ole mitään mukanasi.", of = "4a88e2" }
+no_such_deal = { text = "Et voi käydä kauppaa sillä.", of = "99f0a3" }
+nobody_to_trade_with = { text = "Täällä ei ole ketään, jonka kanssa käydä kauppaa.", of = "d5b6e1" }
 not_reached_yet = { text = "Ei vielä saavutettu.", of = "5e8fef" }
 # A dev action's.
 not_rolled_dev = { text = "{quest:bare}: et ole saanut tätä arvottua tehtävää.", of = "4f34b9" }
@@ -91,25 +89,23 @@ not_yet_bound = { text = "{who:Nom} ei ole vielä sidottu {place:ine}.", of = "7
 nothing_to_decide = { text = "Ei ole mitään päätettävää.", of = "50e887" }
 # A dev action's: `target` as typed.
 now_asks_dev = { text = "{quest:bare} pyytää nyt kohdetta {target:bare} (dev).", of = "58cdc3" }
-offers_gold = { text = "{who:Nom} tarjoaa {gold:bare} kultaa {what:counted_ela}.", of = "cd6f76" }
-owe_but_none = { text = "Olet {who:all} velkaa {owed:bare} kultaa, mutta sinulla ei ole yhtään.", of = "f59a26" }
-owe_but_only = { text = "Olet {who:all} velkaa {owed:bare} kultaa, mutta sinulla on vain {gold:bare}.", of = "576b97" }
-owe_nothing = { text = "Et ole {who:all} mitään velkaa.", of = "61f97a" }
 pay_for_that = { text = "\"Tästä saat maksaa!\" huutaa {who:nom}.", of = "6345e2" }
 pay_gold = { text = "Maksat {who:all} {gold:bare} kultaa.", of = "8fb3ca" }
 pay_gold_for = { text = "Maksat {who:all} {gold:bare} kultaa {what:counted_ela}.", of = "8a5453" }
-put_back = { text = "Panet {what:counted_acc} takaisin.", of = "32e574" }
 quest_complete = { text = "Tehtävä suoritettu: {quest:bare}.", of = "a6f766" }
 quest_failed = { text = "Tehtävä epäonnistui: {quest:bare}.", of = "b07eaa" }
-sell = { text = "Myyt {what:counted_acc} {who:all} hintaan {gold:bare} kultaa.", of = "820c2c" }
-sniffs = { text = "{who:Nom} nuuhkaisee {what:counted_par} ja sanoo: \"Ei mihinkään hintaan.\"", of = "6e18be" }
+sees_stolen = { text = "{who:Nom} huomaa, mitä olet varastanut. \"Seis, varas!\"", of = "aa43ed" }
+sell = { text = "Myyt {give:counted_acc} {who:all} hintaan {gold:bare} kultaa.", of = "750ecd" }
+short_of_gold = { text = "Sinulta puuttuu {gold:bare} kultaa.", of = "3c05c9" }
 # The next step of a quest whose goal is met (in `next_step`, `updated_step`): `who`, whoever
 # takes it in now.
 step_return = { text = "palaa {who:gen} luo", of = "1acc28" }
 # A delivery: `what`, the thing to deliver.
 step_take = { text = "vie {what:counted} {who:all}", of = "d67d10" }
 step_take_them = { text = "vie ne {who:all}", of = "6e1fc6" }
-steps_into_your_way = { text = "{who:Nom} astuu tiellesi: et ole maksanut.", of = "684fd6" }
+swap = { text = "Annat {who:all} {give:counted_acc} ja saat {take:counted_acc}.", of = "cdde9d" }
+swap_and_get = { text = "Annat {who:all} {give:counted_acc} ja saat {take:counted_acc} sekä {gold:bare} kultaa.", of = "81accc" }
+swap_and_pay = { text = "Annat {who:all} {give:counted_acc} ja {gold:bare} kultaa ja saat {take:counted_acc}.", of = "1e6487" }
 take_leave = { text = "Hyvästelet {who:acc}.", of = "46cab5" }
 # A kill quest's target counted: "jättirotta", "3 jättirottaa".
 target_counted = { text = "{who:counted}", of = "232653" }
@@ -147,9 +143,6 @@ wants = { text = "{giver:Nom} pyytää: {task:bare}.", of = "5e491b" }
 ware = { text = "{item:Bare}", of = "2cc858" }
 # What its magic does after it: `ware`, the item; `line`, a line of its description.
 ware_listed = { text = "{ware:bare}. {line:bare}", of = "f727a8" }
-# The keeper turns back a player who owes more gold than they carry, once: their next step out
-# of the door is theft (`turned_back`). `who`, the keeper.
-warns_thief = { text = "{who:Nom} astuu tiellesi: \"Maksa tai pane tavarat takaisin. Jos vielä lähdet ulos, olet varas!\"", of = "94bf42" }
 # A shop's sign: `shop`, as its data writes it with the keeper's name.
 welcome_shop = { text = "{shop:Bare} toivottaa sinut tervetulleeksi!", of = "675803" }
 # A wizard of a quarrel the player takes the side of: `who`.
@@ -157,7 +150,6 @@ with_you = { text = "{who:Nom} on nyt puolellasi.", of = "b5f0b1" }
 # The same, and `heard` the wizards it turns against the player, a list.
 with_you_heard = { by = "heard.number", one = "{who:Nom} on nyt puolellasi. {heard:And} on varmasti kuullut sen.", other = "{who:Nom} on nyt puolellasi. {heard:And} ovat varmasti kuulleet sen.", of = "8bb71e" }
 you_carry = { text = "Mukanasi {have:bare} / {need:bare}.", of = "bc4a43" }
-you_owe = { text = "Olet {who:all} velkaa {owed:bare} kultaa.", of = "6c5096" }
 
 # A kill quest's target the quest calls by its own word (`what`), `count` of them.
 [target_called]

@@ -23,15 +23,15 @@ use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
 use crate::hunger::Hunger;
 use crate::lang::Msg;
-use crate::magic::loot::{self, LootGrade};
 use crate::msg;
 use crate::object::{Stack, add_to_pile};
 use crate::rng::draw;
 use crate::stats::Stat;
+use crate::talent::{MagicEffect, OffenceEffect};
 use crate::world::combat::fight::Harm;
 use crate::world::levels::travel::make_creature;
 use crate::world::magic::spell::Caster;
-use crate::world::{ActorId, World};
+use crate::world::{ActorId, TalentEffect, World};
 
 /// The hunger state `states` states better than `at` (or worse): never past Satiated, never into
 /// Starving; one already beyond them is left as is.
@@ -45,25 +45,51 @@ pub(super) fn states_on(at: Hunger, states: i8) -> Hunger {
 }
 
 impl World {
-    /// Draws an outcome of `table` with the kinds' weights `kinds` (its own, `table.kinds`): the kind
-    /// first, then one of its outcomes by weight. `None` only for a table with nothing to draw.
+    /// Draws an outcome of `table`: the kind first, among those with an outcome that may befall the
+    /// player ([`World::may_befall`]), then one of its outcomes by weight. `None` only for a table
+    /// with nothing to draw.
     pub(in crate::world) fn draw_outcome<'t>(
         &mut self,
         table: &'t OutcomeTable,
-        kinds: [u32; 3],
     ) -> Option<&'t OutcomeDef> {
-        let kinds: Vec<(OutcomeKind, u32)> = OutcomeKind::ALL.into_iter().zip(kinds).collect();
+        let kinds: Vec<(OutcomeKind, u32)> = (OutcomeKind::ALL.into_iter().zip(table.kinds))
+            .filter(|&(kind, _)| table.of(kind).any(|o| self.may_befall(o)))
+            .collect();
         let &(kind, _) = draw!(self, "outcome/kind/player").weighted(&kinds, |&(_, w)| w)?;
         self.draw_in(table, kind)
     }
 
-    /// One of `table`'s outcomes of `kind`, by weight. `None` when the kind has none.
+    /// Whether `outcome` may befall the player: any but a bargain they have struck or
+    /// that would mean nothing to them: to be wed takes a weapon in the main hand (and no quest's),
+    /// and to echo, a spell known. No altar's glow burns a hole in the world.
+    pub(super) fn may_befall(&self, outcome: &OutcomeDef) -> bool {
+        let (me, content) = (self.state.player(), &self.content);
+        if me.is_hole() && outcome.effect.burn.is_some() {
+            return false;
+        }
+        outcome.effect.bargain.is_none_or(|t| {
+            let bargain = content.talents().get(t);
+            let fits = |e: &TalentEffect| match e {
+                TalentEffect::Offence(OffenceEffect::WedWeapon { .. }) => {
+                    (me.main_weapon(content)).is_some_and(|i| !self.untakeable(&me.inventory[i]))
+                }
+                TalentEffect::Magic(MagicEffect::Echoes) => {
+                    !me.is_hole() && !me.known_spells(content).is_empty()
+                }
+                _ => true,
+            };
+            !me.rare().talents.has(&bargain.id) && bargain.effects.iter().all(fits)
+        })
+    }
+
+    /// One of `table`'s outcomes of `kind` that may befall the player, by weight. `None` when none
+    /// may.
     pub(super) fn draw_in<'t>(
         &mut self,
         table: &'t OutcomeTable,
         kind: OutcomeKind,
     ) -> Option<&'t OutcomeDef> {
-        let outcomes: Vec<&OutcomeDef> = table.of(kind).collect();
+        let outcomes: Vec<&OutcomeDef> = table.of(kind).filter(|o| self.may_befall(o)).collect();
         draw!(self, "outcome/in/player")
             .weighted(&outcomes, |o| o.weight)
             .copied()
@@ -150,19 +176,6 @@ impl World {
             self.restore_hp(heal, events);
             done = true;
         }
-        done |= !(self.end_statuses(self.state.player, &effect.cure, events)).is_empty();
-        if let Some(means) = &effect.cure_by {
-            let cured = self.diseased_or_cured_by(means);
-            if cured {
-                found(self);
-                self.cure(me, means, events);
-                done = true;
-            }
-        }
-        if effect.mend {
-            self.mend(me);
-            done = true;
-        }
         if let Some(mana) = effect.mana {
             self.restore_mana(mana);
             done = true;
@@ -185,23 +198,6 @@ impl World {
             self.leave_objects(effect, feature);
             done = true;
         }
-        if let Some(bonus) = effect.loot {
-            self.leave_loot(bonus, (effect.rarity, effect.purse.as_ref()), feature);
-            done = true;
-        }
-        if let Some(reach) = effect.know_traps {
-            self.sense_traps(reach);
-            done = true;
-        }
-        if effect.identify {
-            let unknown = self.unidentified();
-            if !unknown.is_empty() {
-                found(self);
-                let i = unknown[draw!(self, "outcome/identify/player").index(unknown.len())];
-                self.identify(i);
-                done = true;
-            }
-        }
         if effect.forget {
             done |= self.forget_one(found_once(&mut found));
         }
@@ -215,10 +211,6 @@ impl World {
             if taken > 0 && !self.hurt(me, taken, Harm::Place, events) {
                 self.wounded(me, &Blow::plain(taken, smite.kind), None, events);
             }
-            done = true;
-        }
-        if effect.lose_coins > 0 {
-            self.lose_coins(effect.lose_coins);
             done = true;
         }
         if effect.snuff {
@@ -257,16 +249,8 @@ impl World {
             found(self);
             done = true;
         }
-        if effect.xp > 0 {
-            self.grant_share_of_level(effect.xp);
-            done = true;
-        }
         if effect.tithe {
             done |= self.tithe(found_once(&mut found));
-        }
-        if effect.teleport {
-            self.teleport_away(me, events);
-            done = true;
         }
         if let Some(explosion) = &effect.explode {
             self.sound_at(explosion.noise, feature);
@@ -279,71 +263,47 @@ impl World {
             self.set_terrain(feature, terrain);
             done = true;
         }
-        // The great boons and banes (`boons.rs`).
+        // For good (`boons.rs`).
         if let Some(gift) = effect.gift {
             self.gift_stat(gift);
             done = true;
         }
-        if let Some(wrath) = effect.wrath
-            && self.wrath_stat(wrath)
-        {
+        if effect.level_lost && self.lose_level() {
             found(self);
-            done = true;
-        }
-        for _ in 0..effect.levels.unsigned_abs() {
-            let changed = match effect.levels > 0 {
-                true => self.gain_level(),
-                false => self.lose_level(),
-            };
-            if changed {
-                found(self);
-            }
-            done |= changed;
-        }
-        if effect.levels != 0 {
-            // The level's lines, after the outcome's.
+            // The level's line, after the outcome's.
             self.say_news();
-        }
-        if effect.talent {
-            done |= self.bestow_talent(found_once(&mut found));
+            done = true;
         }
         if effect.flaw {
             done |= self.bestow_flaw(found_once(&mut found));
+        }
+        if let Some(bargain) = effect.bargain {
+            self.strike_bargain(bargain, events);
+            done = true;
         }
         done
     }
 
     /// Hit points back by magic ([`World::heal_by_magic`]: bleeding stops too): `heal`'s roll,
-    /// half the maximum, or all of them, never past it.
+    /// or half the maximum, never past it.
     fn restore_hp(&mut self, heal: Amount, events: &mut Vec<Event>) {
         let roll = match heal {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_hp/player")),
             Amount::Half => self.state.player().max_hp() / 2,
-            Amount::Full => i32::MAX,
         };
         let player = self.state.player;
         self.heal_by_magic(player, roll, events);
     }
 
-    /// Mana back: `mana`'s roll, half the maximum, or all of it, never past it.
+    /// Mana back: `mana`'s roll, or half the maximum, never past it.
     fn restore_mana(&mut self, mana: Amount) {
         let roll = match mana {
             Amount::Dice(d) => d.roll(&mut draw!(self, "outcome/restore_mana/player")),
             Amount::Half => self.state.player().max_mana() / 2,
-            Amount::Full => i32::MAX,
         };
         let me = self.player_mut();
         let max = me.max_mana();
         me.mana = me.mana.saturating_add(roll.max(0)).min(max).max(me.mana);
-    }
-
-    /// Whether `means` cures any status or disease the player has.
-    fn diseased_or_cured_by(&self, means: &str) -> bool {
-        let actor = self.state.player();
-        let cures = |by: &[String]| by.iter().any(|c| c == means);
-        (actor.effects.iter()).any(|e| cures(&self.content.status(e.status).cured_by))
-            || (actor.rare().diseases.iter())
-                .any(|i| cures(&self.content.disease(i.disease).cured_by))
     }
 
     /// The player's nutrition `states` states better (or worse, [`states_on`]), from the least of
@@ -397,59 +357,11 @@ impl World {
         self.lay(at, stack);
     }
 
-    /// An item of loot at the floor's item level plus `bonus`, at least of `grade` (a relic's
-    /// `rare`: the top rarity its base allows), at the feature's foot; a rare one perhaps a unique
-    /// of the drop pool none the run has found (`magic/drop_pool.rs`), found from now on. Then,
-    /// apart from it, the outcome's `purse` (the `feature` row's; none without one) at the same
-    /// level, laid there too: the items and the purse each on their own generators of one fork
-    /// of the draw ([`crate::rng::Rng::fork`]).
-    fn leave_loot(
-        &mut self,
-        bonus: u8,
-        (grade, purse): (LootGrade, Option<&crate::wealth::Purse>),
-        feature: Pos,
-    ) {
-        let content = self.content.clone();
-        let level = (self.state.current().record_at(feature).item_level).saturating_add(bonus);
-        let talents = self.state.player().talent_mods(&content);
-        let finder = loot::Finder::of(talents);
-        let fork = draw!(self, "outcome/loot/{},{}", feature.x, feature.y).fork();
-        let rng = &mut fork.items();
-        let spec = loot::Spec::new(loot::Origin::Feature, level).grade(grade);
-        for _ in 0..loot::count(&content, &spec, &finder, rng) {
-            let mut found = self.state.uniques_dropped.clone();
-            let item = loot::find(self.view(), &spec, &finder, &mut found, rng);
-            self.state.note_dropped(&content, &item);
-            if let Some(stack) = item {
-                let at = self.foot_of(feature);
-                self.lay(at, stack);
-            }
-        }
-        let source = crate::wealth::Source::Feature;
-        let purse = crate::wealth::PurseSpec::of(&content, source, level, purse);
-        for stack in crate::wealth::purse(&content, &purse, &finder, fork) {
-            let at = self.foot_of(feature);
-            self.lay(at, stack);
-        }
-    }
-
     /// `stack` lies on `at` of the current level, on top of its pile.
     fn lay(&mut self, at: Pos, stack: Stack) {
         let content = self.content.clone();
         let level = self.state.current_mut();
         add_to_pile(level.objects.entry(at).or_default(), &[stack], &content);
-    }
-
-    /// Every trap within `reach` cells of the player becomes known.
-    fn sense_traps(&mut self, reach: i32) {
-        let me = self.player_pos();
-        let near: Vec<Pos> = (self.state.current().traps.keys())
-            .copied()
-            .filter(|p| p.chebyshev(me) <= reach)
-            .collect();
-        for p in near {
-            self.know_trap(p);
-        }
     }
 
     /// One identified magic item the player carries is unidentified again ([`Stack::forget`]).
@@ -481,37 +393,13 @@ impl World {
         self.resisted(self.state.player, Damage::new(roll, harm.kind))
     }
 
-    /// `percent` of every stack of coins the player carries vanishes (rounded down), but a
-    /// quest's (`untakeable.rs`).
-    fn lose_coins(&mut self, percent: u8) {
-        let content = self.content.clone();
-        let coins = content.item_class_id("coins");
-        let kept: Vec<bool> = (self.state.player().inventory.iter())
-            .map(|s| self.untakeable(s))
-            .collect();
-        let me = self.player_mut();
-        let mut emptied = Vec::new();
-        for i in 0..me.inventory.len() {
-            if Some(content.object(me.inventory[i].object).class) != coins || kept[i] {
-                continue;
-            }
-            me.edit(&content).inventory.change(i, &content, |s| {
-                s.count -= s.count * u32::from(percent) / 100
-            });
-            if me.inventory[i].count == 0 {
-                emptied.push(i);
-            }
-        }
-        remove_stacks(me, &emptied, &content);
-    }
-
     /// The most valuable stack the player carries (worn and wielded things too; the first of
     /// equal ones) but a quest's object (`untakeable.rs`) vanishes. Whether one did; `found`
     /// before.
     fn tithe(&mut self, found: impl FnOnce(&mut Self)) -> bool {
         let content = self.content.clone();
         let best = (self.state.player().inventory.iter().enumerate())
-            .filter(|(_, s)| !self.untakeable(s))
+            .filter(|&(i, s)| !self.untakeable(s) && !self.wed_to(i))
             .map(|(i, s)| (s.value(&content), i))
             .filter(|&(v, _)| v > 0)
             .max_by_key(|&(v, i)| (v, std::cmp::Reverse(i)));
@@ -521,21 +409,6 @@ impl World {
         found(self);
         remove_stacks(self.player_mut(), &[i], &content);
         true
-    }
-
-    /// The share `percent` of the experience from the player's level to the next: the
-    /// experience it takes, as a kill's would be given ([`World::grant_xp`]).
-    fn grant_share_of_level(&mut self, percent: u8) {
-        let rules = self.content.experience();
-        let level = self.player_level();
-        if level >= rules.max_level() {
-            return;
-        }
-        let factor = self.experience_factor();
-        let span = rules
-            .threshold_for(level + 1, factor)
-            .saturating_sub(rules.threshold_for(level, factor));
-        self.grant_xp(span * u32::from(percent) / 100);
     }
 
     /// `summon.count` hostile creatures of the floor's danger plus `summon.danger` come, awake,

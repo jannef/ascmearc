@@ -7,8 +7,9 @@ purses. The rules are `spec/06-content.md`, `spec/11-magic.md`, and `spec/12-cha
 ## Chokepoints
 
 - `Mods::local` (one item and its attacks) and `Mods::worn` (all an actor wears and wields): the
-  one aggregation of item effects every rule reads; `Actor::effective_stats` the one source of
-  stats raised by magic.
+  one aggregation of item effects; `Actor::effective_stats` the one source of stats raised by
+  magic. A rule asks them of the actor who holds the thing, never of the stack
+  (`crates/ascmearc-simulation/src/world/items/worn.rs`): to a hole in the world magic is dead.
 - `Stack::known_magic`: all presentation may know of an item's affixes; names go through `Lore`,
   numbers through `magic::Numbers` figured on `Stack::as_known`, so an unidentified affix moves
   no name or number. Dev dumps alone read `describe_truth`.
@@ -204,10 +205,10 @@ never moves one.
 
 ### Powers
 
-A power is a rule only a unique carries, read in one place each (`content/unique.rs` `Power`).
-**Adding a power**: a `Power` variant, its parse in `unique::power`, its one read, and its words
-in `xtask/src/wiki/uniques.rs`; the item's own words are its `phrase`. A power that draws uses a
-keyed stream of its own, so other fights keep their draws.
+What a unique does at a moment of a fight is data, its `powers` (`content/power.rs`). Its `power` is
+a rule only a unique carries, read in one place (`content/unique.rs` `Power`). **Adding a rule**: a
+`Power` variant, its parse in `unique::power`, its one read, and its words in
+`xtask/src/wiki/uniques.rs`; the item's own are its `phrase`. One that draws uses its own stream.
 
 ### The drop pool
 
@@ -215,8 +216,8 @@ keyed stream of its own, so other fights keep their draws.
   unique joins by its own line); placed uniques never say it. The module docs of
   `magic/drop_pool.rs` give the gate and the draws.
 - **None twice on a level, once a run**: `WorldState::uniques_dropped` (saved) is written only
-  by `WorldState::note_dropped`, for what a level holds as it is made, a creature's drop, and a
-  feature's loot. A level the pool changes depends on what the run found before.
+  by `WorldState::note_dropped`, for what a level holds as it is made, and a creature's
+  drop. A level the pool changes depends on what the run found before.
 
 ## Enchanting
 
@@ -353,9 +354,12 @@ tests rig the natural roll at that second, never a seed searched for the outcome
   the value as made, then `MagicWorth::add` of the magic **as the player knows it** (the rarity
   always, the affixes once identified, nothing for a known curse), then a maker's mark. A price
   leaks nothing; prices are true otherwise (a shop's price may hint at a label, as in ADOM).
-- The bill counts goods by object, own parts, and magic as known when taken; only paying,
-  putting back, outrage, and the keeper's death take anything off it, so whatever uses unpaid
-  goods up leaves its price owed with no hook of its own.
+- A stack for sale carries a mark (`Stack::is_for_sale`), set as a shop is stocked and by a deal, and
+  taken off by a deal: what the player drops in a shop has none and stays theirs.
+- `Shop::goods` is a shop's whole stock, on its floor, in its cases, and in its keeper's pack:
+  whatever asks what a shop has reads it.
+- `perception::Barter` is the one place that says what may change hands and `settle` for what gold:
+  the window and `World::deal` both read it.
 - The player's favour is never shown: presentation reads only prices.
 - Generated shops' goods come from `magic::loot::make` of the goods row (magic and an ornament,
   never another material, never a curse). A kind's `always` and `never` lists are data.

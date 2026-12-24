@@ -32,7 +32,6 @@ use crate::content::{
     price,
 };
 use crate::geom::Pos;
-use crate::magic::Mods;
 use crate::magic::mods::faster;
 use crate::skills::Effect;
 use crate::time::{Duration, GameTime};
@@ -153,7 +152,7 @@ impl World {
         let stack = with.and_then(|i| actor.inventory.get(i));
         let trained = i32::from(actor.benefit_of(content, skills).speed);
         let local = (stack.filter(|_| kind != ActionKind::Throw))
-            .map_or(0, |s| Mods::local(s, content).get(ItemEffect::AttackSpeed));
+            .map_or(0, |s| actor.local(s, content).get(ItemEffect::AttackSpeed));
         let affixes = actor.mods().get(ItemEffect::AttackSpeed) + local;
         // Iron grip: blows with a two-handed weapon come quicker.
         let two_handed = stack.is_some_and(|s| content.object(s.object).two_handed);
@@ -573,6 +572,10 @@ impl World {
         // The player's blood warms or cools where the turn left them (`cold_blood.rs`).
         if self.state.death.is_none() {
             self.blood_turn();
+        }
+        // What walks after the player comes to where they are (`pursuer.rs`).
+        if self.state.death.is_none() {
+            self.pursuers_come(events);
         }
         self.stamp_kept(events);
     }

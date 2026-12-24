@@ -248,7 +248,10 @@ impl World {
                 let level = self.state.current();
                 let viewer = self.state.player().pos;
                 let stops = level.sight_stops(&content, viewer, self.state.time);
-                *los = Some(LineOfSight::compute(viewer, VIEW_RADIUS, stops));
+                // No flash reaches the blind but beside them.
+                let blind = self.state.player().is_blind();
+                let radius = if blind { 1 } else { VIEW_RADIUS };
+                *los = Some(LineOfSight::compute(viewer, radius, stops));
             }
         };
         for event in events.iter_mut() {
@@ -325,13 +328,14 @@ impl World {
             | Event::ChestBroken { pos } => perception.is_visible(pos),
             Event::WallBroken { pos, cause } => {
                 let seen = perception.is_visible(pos);
-                if seen && cause == Breach::Blast {
+                if seen && cause == Breach::Blast && !self.is_broken_case(pos) {
                     collapsed += 1;
                 }
                 seen
             }
             Event::LevelChanged { .. }
             | Event::Talked(_)
+            | Event::Barter { .. }
             | Event::Identified { .. }
             | Event::VoiceThrown { .. }
             | Event::Ordered { .. } => true,

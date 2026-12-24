@@ -72,7 +72,9 @@ a [flask](potions.md#flasks) of it.
 - It takes you and your [allies](allies.md) like anyone else. The caster has no protection from
   their own zone, though a kill it makes is theirs.
 - A zone laid over another replaces it on the cells they share.
-- It stays when you leave the level, and its time runs while you are away.
+- It stays when you leave. A place you leave stands still until you come back, its zones too; only
+  in the places outside the world (Grundlēas, the Pits, Meyn Bew, and Heretogaburg above its first
+  floor) does a zone's time run while you are away.
 - No zone can be laid on the [overworld](overworld.md).
 
 | Kind | Who it takes | What it does |

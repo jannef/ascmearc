@@ -28,6 +28,7 @@ mod afterimage;
 mod air_glow;
 mod almanac;
 mod altar_halo;
+mod barter_screen;
 mod blood;
 pub(crate) mod cell_colour;
 mod character_screen;
@@ -131,7 +132,8 @@ pub use object_screen::{IdentifyBy, ObjectList};
 pub use screens::{MenuChoice, ScreenAction, ScreenName, ScreenStack, Screens};
 
 pub use dev::DevOverlays;
-pub use target::{Aim, AimKind, LastTarget};
+pub use look::interests;
+pub use target::{Aim, AimKind, LastTarget, foe_at};
 
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
@@ -252,7 +254,11 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     let covered = !stack.is_empty();
     let settling = settle::Shown {
         game: game.map(|g| &**g),
-        messages: !covered && matches!(**mode, InputMode::Normal | InputMode::More(_)),
+        messages: !covered
+            && matches!(
+                **mode,
+                InputMode::Normal | InputMode::Point(_) | InputMode::More(_)
+            ),
         covered,
         redrew: changed,
         now: shown.visual.seconds,
@@ -309,7 +315,7 @@ fn draw_game(
     dev: bool,
 ) {
     let rows = console.rows() as i32;
-    draw_messages(console, game, mode, bindings, settings.effects.blood);
+    draw_messages(console, game, mode, bindings);
     let hint = controls_hint(bindings);
     draw_status(console, game, rows - 1, (settings.clock, dev), &hint);
     dev::draw_indicator(console, overlays);
@@ -327,6 +333,7 @@ fn draw_game(
                 }
                 _ => look::draw_cursor(console, at.0, at.1, &view, p),
             }
+            look::draw_panel(console, area, at, &view, p, settings.effects.blood);
         }
     }
 }
@@ -334,7 +341,7 @@ fn draw_game(
 /// The level cell the input mode's cursor is on, in a mode with one.
 fn cursor(mode: InputMode) -> Option<Pos> {
     match mode {
-        InputMode::Look(p) => Some(p),
+        InputMode::Look(p) | InputMode::Point(p) => Some(p),
         InputMode::Aim(aim) => Some(aim.at),
         InputMode::Go(place) => place.map(|place| place.at),
         _ => None,
@@ -538,10 +545,11 @@ fn draw_map(
     } else {
         IVec2::ZERO
     };
-    let around =
-        |past: IVec2| past.max(IVec2::ZERO).as_uvec2() + crate::render::lighting::MARGIN as u32;
+    let shown_size = UVec2::new(cols as u32, rows as u32);
+    grid.margin = crate::render::lighting::margin(view, grid.level_origin, shown_size);
+    let around = |past: IVec2| past.max(IVec2::ZERO).as_uvec2() + grid.margin as u32;
     let before = around(reach);
-    let size = (UVec2::new(cols as u32, rows as u32) + before + around(-reach)).to_array();
+    let size = (shown_size + before + around(-reach)).to_array();
     let corner = grid.level_origin - before.as_ivec2();
     let at = |i: u32| {
         let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
@@ -590,10 +598,12 @@ fn draw_map(
         } else {
             Default::default()
         };
-        let creatures = grid
-            .solid
-            .as_ref()
-            .map(|s| (&s.creatures, &s.creature_glyphs));
+        let was = grid.solid.as_ref();
+        let (creatures, creature_glyphs, cast_glyphs) = was
+            .map(|s| (&s.creatures, &s.creature_glyphs, &s.cast_glyphs))
+            .map_or_else(Default::default, |(c, g, o)| {
+                (c.clone(), g.clone(), o.clone())
+            });
         crate::frontend::Solid {
             size,
             before: before.to_array(),
@@ -602,8 +612,9 @@ fn draw_map(
             air_spread,
             casts,
             height_noise,
-            creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
-            creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
+            creatures,
+            creature_glyphs,
+            cast_glyphs,
             heat,
         }
     });
@@ -628,25 +639,18 @@ fn draw_map(
         let c = grid.to_console(p);
         (0..cols as i32).contains(&c.x) && (0..rows as i32).contains(&c.y)
     };
-    // Out of sight the hidden caster's glyph, as on the grid, else what the map would draw.
-    let glyph = |p: Pos| {
-        let hidden = &grid.hidden_casters;
-        if let Ok(i) = hidden.binary_search_by_key(&p, |c| c.pos) {
-            return Some(hidden[i].glyph);
-        }
-        match shown(p) {
-            CellView::Visible(t) | CellView::Remembered(t)
-                if crate::render::casts::shaped(view, p) =>
-            {
-                Some(content.terrain(t).glyph_at(p))
+    let casts = grid.solid.as_ref().map_or(&[][..], |s| &s.casts);
+    grid.off_grid = (0u32..)
+        .zip(casts)
+        .filter(|&(_, cast)| cast % crate::frontend::CAST_JOIN > 0)
+        .map(|(i, _)| at(i))
+        .filter(|&p| !drawn(p))
+        .filter_map(|p| match shown(p) {
+            CellView::Visible(t) | CellView::Remembered(t) => {
+                Some((p, content.terrain(t).glyph_at(p)))
             }
-            _ => None,
-        }
-    };
-    grid.off_grid = (0..size[0] * size[1])
-        .map(at)
-        .filter(|&p| grid.shadows && !drawn(p))
-        .filter_map(|p| Some((p, glyph(p)?)))
+            CellView::Unknown => None,
+        })
         .collect();
     let cols = grid.console.cols() as usize;
     let mut grounds = vec![None; cols * grid.console.rows() as usize];
@@ -789,9 +793,9 @@ fn gives_way(
 /// The creatures' shadows: each creature seen casts its drop shadow where its
 /// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
 /// creature bytes and glyphs, marked changed only when they moved; one not shown
-/// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
-/// ([`MapGrid::hidden_casters`]) or off the grid ([`MapGrid::off_grid`]), which the grid does not
-/// draw, gives its glyph there too, for its shadow's shape. None without the corner shadows.
+/// (`PerceptionView::unseen_casters`) where it stands; and the glyph of what casts off the grid
+/// ([`MapGrid::off_grid`]) or out of sight ([`MapGrid::hidden_casters`]), which the grid does not
+/// draw, for its shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -802,19 +806,21 @@ fn place_creature_shadows(
     let (shadows, Some(solid)) = (grid.shadows, grid.solid.as_mut()) else {
         return;
     };
-    let (mut creatures, mut glyphs) = (Vec::new(), Vec::new());
+    let (mut creatures, mut glyphs, mut casters) = (Vec::new(), Vec::new(), Vec::new());
     if shadows {
         creatures.resize(solid.cells.len(), 0);
         glyphs.resize(solid.cells.len(), 0);
+        casters.resize(solid.cells.len(), 0);
         let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
         let [w, h] = solid.size.map(|side| side as i32);
         let index = |at: IVec2| {
             let [x, y] = (at - corner).to_array();
             ((0..w).contains(&x) && (0..h).contains(&y)).then_some((y * w + x) as usize)
         };
-        for c in &grid.hidden_casters {
-            if let Some(i) = index(IVec2::new(c.pos.x, c.pos.y)) {
-                glyphs[i] = atlas.glyph(c.glyph);
+        let hidden = grid.hidden_casters.iter().map(|c| (c.pos, c.glyph));
+        for (p, glyph) in grid.off_grid.iter().copied().chain(hidden) {
+            if let Some(i) = index(IVec2::new(p.x, p.y)) {
+                casters[i] = atlas.glyph(glyph);
             }
         }
         let content = view.content();
@@ -832,15 +838,10 @@ fn place_creature_shadows(
                 glyphs[i] = atlas.glyph(glyph);
             }
         }
-        // Off the grid no creature's shadow shows, so what it stands in keeps its glyph.
-        for &(p, glyph) in &grid.off_grid {
-            if let Some(i) = index(IVec2::new(p.x, p.y)) {
-                (creatures[i], glyphs[i]) = (0, atlas.glyph(glyph));
-            }
-        }
     }
-    if solid.creatures != creatures || solid.creature_glyphs != glyphs {
-        (solid.creatures, solid.creature_glyphs) = (creatures, glyphs);
+    let was = (&solid.creatures, &solid.creature_glyphs, &solid.cast_glyphs);
+    if was != (&creatures, &glyphs, &casters) {
+        (solid.creatures, solid.creature_glyphs, solid.cast_glyphs) = (creatures, glyphs, casters);
         grid.solid_sent = false;
     }
 }
@@ -961,24 +962,23 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 12])
 /// The glyph's noise byte's flag for petals (`frontend::Cells::ground`).
 const PETALS: u8 = 0x80;
 
+/// The share of its colour remembered terrain keeps, in per cent (`console.wgsl`'s
+/// `REMEMBERED_SHARE`).
+pub(crate) const REMEMBERED_PERCENT: u32 = 35;
+
 /// Remembered terrain: dim and desaturated, so it never reads as "in view" (visible terrain in
-/// the dark stays a little brighter; see `render::lighting::TERRAIN_FLOOR`).
+/// the dark stays a little brighter; see `render::lighting::TERRAIN_FLOOR`). `console.wgsl`'s
+/// `remembered` is this for the ground in sight that fades into it.
 fn remembered(c: Rgb) -> Rgb {
     let luma = (u32::from(c.r) * 54 + u32::from(c.g) * 183 + u32::from(c.b) * 19) / 256;
-    let f = |v: u8| ((u32::from(v) + luma) / 2 * 35 / 100) as u8;
+    let f = |v: u8| ((u32::from(v) + luma) / 2 * REMEMBERED_PERCENT / 100) as u8;
     Rgb::new(f(c.r), f(c.g), f(c.b))
 }
 
-/// The message line, or the prompt of the input mode; look mode and aiming describe the cell
-/// under the cursor (its blood only if `blood` is shown). Outside the prompts it shows this
-/// turn's messages, a page at a time at `--more--` ([`more`]).
-fn draw_messages(
-    console: &mut Console,
-    game: &Game,
-    mode: InputMode,
-    bindings: &Bindings,
-    blood: bool,
-) {
+/// The message line, or the prompt of the input mode, with what the panel beside the cursor
+/// ([`look::draw_panel`]) does not say under it. Outside the prompts it shows this turn's
+/// messages, a page at a time at `--more--` ([`more`]).
+fn draw_messages(console: &mut Console, game: &Game, mode: InputMode, bindings: &Bindings) {
     // A prompt's room: the message line between its margins.
     let room = console.cols() as i32 - 2;
     if let InputMode::Way(ask) = mode {
@@ -990,26 +990,17 @@ fn draw_messages(
             console.print_in(1, 0, &ui(T::GO), ACCENT, room);
             return;
         };
-        let about = match place.edge {
-            true => ui(T::GO_EDGE),
-            false => look::describe(&game.world.perception(), place.at, blood),
-        };
-        console.print_clipped(1, 0, &about, TEXT);
-        console.print_clipped(1, 1, &ui(T::GO_HINT), ACCENT);
-        return;
-    }
-    if mode == InputMode::Rest {
-        console.print_in(1, 0, &rest_prompt(), ACCENT, room);
+        console.print_in(1, 0, &ui(T::GO_HINT), ACCENT, room);
+        if place.edge {
+            console.print_in(1, 1, &ui(T::GO_EDGE), TEXT, room);
+        }
         return;
     }
     if let InputMode::Aim(aim) = mode {
         let view = game.world.perception();
-        let line = aim.line(&view);
-        let mut about = look::describe(&view, aim.at, blood);
-        if let Some(refusal) = line.refusal {
-            about = format!("{about} {}", refusal.text());
+        if let Some(refusal) = aim.line(&view).refusal {
+            console.print_in(1, 1, &refusal.text(), TEXT, room);
         }
-        console.print_clipped(1, 0, &about, TEXT);
         let missile = match aim.kind {
             AimKind::Fire => view.ready_to_fire().map(|(_, item, _)| item),
             AimKind::Throw(item) | AimKind::Zap(item) | AimKind::Read(item) => Some(item),
@@ -1037,23 +1028,15 @@ fn draw_messages(
         };
         let confirm = (bindings.key_name(aim.kind.confirm())).unwrap_or_else(|| "?".to_string());
         let prompt = aim.prompt(ready, &confirm);
-        console.print(1, 1, &prompt, ACCENT);
+        console.print(1, 0, &prompt, ACCENT);
         return;
     }
-    if let InputMode::Look(p) = mode {
-        let about = look::describe(&game.world.perception(), p, blood);
-        console.print_clipped(1, 0, &about, TEXT);
+    if let InputMode::Look(_) = mode {
         let prompt = match bindings.key_name(KeyCommand::Look) {
             Some(key) => ui_with(T::LOOK_HINT, &[("own", Arg::text(key))]),
             None => ui(T::LOOK_HINT_ESC),
         };
-        // What Knowledge tells of a creature takes the row's start: the description above is
-        // long enough to clip, the hint can spare it.
-        let x = match look::known(&game.world.perception(), p) {
-            Some(known) => 2 + console.print_clipped(1, 1, &known, TEXT),
-            None => 1,
-        };
-        console.print_clipped(x, 1, &prompt, TEXT_DIM);
+        console.print_in(1, 0, &prompt, ACCENT, room);
         return;
     }
     more::draw(console, game, mode, bindings);
@@ -1078,25 +1061,6 @@ fn message_key(bindings: &Bindings, id: &str) -> String {
         KeyCommand::Help => "Esc".to_string(),
         other => other.name(),
     })
-}
-
-/// The rest prompt, naming each choice's fixed key (`settings::fixed::REST`) where a word starts
-/// with it: `Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)`.
-fn rest_prompt() -> String {
-    let choices: Vec<String> = (crate::settings::fixed::REST.iter())
-        .map(|(key, _, words)| {
-            let words = &ui(*words);
-            let mut starts = std::iter::once(0).chain(words.match_indices(' ').map(|(i, _)| i + 1));
-            match starts.find(|&at| words[at..].starts_with(key)) {
-                Some(at) => {
-                    let rest = &words[at + key.len()..];
-                    format!("{}({key}){rest}", &words[..at])
-                }
-                None => format!("{words} ({key})"),
-            }
-        })
-        .collect();
-    ui_with(T::REST, &[("choices", Arg::text(choices.join(", ")))])
 }
 
 /// The status bar's reminder of where the keys are: the help key, else the pause menu (which
@@ -1236,12 +1200,14 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
     let dev_tail = dev.then(|| {
         let pos = view.viewer();
         let light = view.light(pos).map_or(0, |l| l.brightness());
+        // The blind have neither light nor eyes to tell of.
+        let sees = |segment: Segment| (!view.blind()).then_some(segment);
         [
-            Segment::new(6, format!("Turn {}", view.turn())),
-            Segment::new(10, format!("{},{}", pos.x, pos.y)),
-            Segment::new(7, format!("Light {light}")),
-            Segment::new(8, format!("{} vision", view.vision().name)),
-            Segment::new(11, format!("Seed {}", view.seed())),
+            Some(Segment::new(6, format!("Turn {}", view.turn()))),
+            Some(Segment::new(10, format!("{},{}", pos.x, pos.y))),
+            sees(Segment::new(7, format!("Light {light}"))),
+            sees(Segment::new(8, format!("{} vision", view.vision().name))),
+            Some(Segment::new(11, format!("Seed {}", view.seed()))),
         ]
     });
     (head.into_iter())
@@ -1250,7 +1216,7 @@ fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segmen
         .chain(rest.into_iter().flatten())
         .chain(kept)
         .chain(tail.into_iter().flatten())
-        .chain(dev_tail.into_iter().flatten())
+        .chain(dev_tail.into_iter().flatten().flatten())
         .collect()
 }
 
@@ -1278,17 +1244,18 @@ fn number(n: impl Into<i64>) -> Arg {
 
 /// The conditions on the character, in display order, as the status bar's segments: the status
 /// effects the player suffers (by name, never how bad, the most important first: the last gives way
-/// first), Dazzled (strong light on light-blind eyes), Averted (eyes kept from a gaze), hunger
-/// (shown unless the player is Not hungry; from Hungry down it outlasts everything, the level's
-/// name too), and the burden (when there is one), which slows everything the player does. The
-/// Character screen lists the same, all of them, however narrow the window, so the two never
-/// disagree.
+/// first), Blind (for good, Blind prophet), Dazzled (strong light on light-blind eyes), Averted
+/// (eyes kept from a gaze), hunger (shown unless the player is Not hungry; from Hungry down it
+/// outlasts everything, the level's name too), and the burden (when there is one), which slows
+/// everything the player does. The Character screen lists the same, all of them, however narrow
+/// the window, so the two never disagree.
 fn conditions(view: &PerceptionView) -> Vec<Segment> {
     let content = view.content();
     let burden = view.own_load().burden();
     let hunger = view.own_hunger().filter(|h| *h != Hunger::NotHungry);
     let effects = (view.own_effects()).map(|s| Segment::new(1, label(content.status_phrase(s))));
     let rest = [
+        (view.blind()).then(|| Segment::new(1, ui(T::BLIND))),
         (view.dazzled()).then(|| Segment::new(1, ui(T::DAZZLED))),
         (view.averted()).then(|| Segment::new(1, ui(T::AVERTED))),
         view.own_gathered().map(|g| Segment::new(1, gathered(g))),
@@ -1685,9 +1652,9 @@ mod tests {
         );
         // The shakes show within a day, and are known a day later: still just "Diseased".
         for _ in 0..2 {
-            world.apply(&Action::Rest(ascmearc_simulation::Rest::For(
-                ascmearc_simulation::time::Duration::hours(24),
-            )));
+            for _ in 0..24 {
+                world.apply(&Action::Rest);
+            }
             assert_eq!(
                 texts(&world)[..4],
                 ["Hoard", "HP 10/10", "MP 0/0", "Diseased"]
@@ -1914,10 +1881,6 @@ mod tests {
     #[test]
     fn prompts_name_the_keys_as_bound() {
         let mut b = Bindings::default();
-        assert_eq!(
-            rest_prompt(),
-            "Rest: (h)our, until (d)awn, until (n)ightfall? (Esc to cancel)"
-        );
         assert_eq!(controls_hint(&b), "? controls");
         b.0.retain(|(_, c)| *c != KeyCommand::Help);
         assert_eq!(controls_hint(&b), "Esc menu");
@@ -2404,7 +2367,7 @@ mod tests {
         assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0, 0], "the creatures");
         // Off the grid what stands there casts as on it, its glyph given with it.
         let mut grid = MapGrid::default();
-        grid.console.resize(7, 3);
+        grid.console.resize(6, 3);
         draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, true);
         let narrow = grid.solid.as_ref().expect("the cells");
         let row = |s: &crate::frontend::Solid| {
@@ -2417,7 +2380,18 @@ mod tests {
             let t = view.content().terrain_id(id).expect("a terrain");
             (p, view.content().terrain(t).glyph_at(p))
         };
-        assert_eq!(grid.off_grid, [glyph("bush", 7), glyph("fence", 8)]);
+        assert_eq!(
+            grid.off_grid,
+            [glyph("bush", 6), glyph("bush", 7), glyph("fence", 8)]
+        );
+        // And a creature there drops its own beside its bush's.
+        let atlas = crate::test_support::atlas(view.content());
+        place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
+        let solid = grid.solid.as_ref().expect("the cells");
+        let i = ((1 + solid.before[1]) * solid.size[0] + solid.before[0] + 6) as usize;
+        let slots = (solid.creature_glyphs[i], solid.cast_glyphs[i]);
+        assert_eq!(slots, (atlas.glyph('k'), atlas.glyph(glyph("bush", 6).1)));
+        assert_eq!(solid.creatures[i], still);
         // One in smoke, seen from outside, drops none: the ground there is not seen.
         world.apply(&"zone:smoke@6,1,0".parse().expect("parses"));
         let view = world.perception();
@@ -2442,6 +2416,8 @@ mod tests {
         grid.console.resize(3, 3);
         grid.level_origin = IVec2::new(view.viewer().x - 1, view.viewer().y - 1);
         draw_map(&mut grid, (&view, &LOOKS), &anims, &key(3, 3), true, true);
+        let atlas = crate::test_support::atlas(view.content());
+        place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
         let solid = grid.solid.as_ref().expect("the cells");
         let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
         let end = corner + UVec2::from(solid.size).as_ivec2();
@@ -2449,9 +2425,13 @@ mod tests {
             let at = IVec2::new(c.pos.x, c.pos.y);
             at.cmpge(corner).all() && at.cmplt(end).all()
         });
-        let given: Vec<_> = given.map(|c| (c.pos, c.glyph)).collect();
+        let given: Vec<_> = given.collect();
         assert!(!given.is_empty(), "casters out of sight");
-        assert!(given.iter().all(|c| grid.off_grid.contains(c)));
+        for c in given {
+            let at = IVec2::new(c.pos.x, c.pos.y) - corner;
+            let i = (at.y * solid.size[0] as i32 + at.x) as usize;
+            assert_eq!(solid.cast_glyphs[i], atlas.glyph(c.glyph), "{}", c.pos);
+        }
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

@@ -4,7 +4,8 @@
 //! [`World::try_restore`], runs where a death is decided and before anything of the death procedure:
 //! in [`World::undo_death`] (every death of [`World::hurt`]: blow, missile, spell, trap, status,
 //! disease, starving, drowning, fall, fire, and altar; and a disease's Toughness run out), and
-//! alone in the two deaths nothing else undoes (a vortex's burst, the player choking on food).
+//! alone where Rise from the ashes and the reprieves do not help (a vortex's burst, the player
+//! choking on food).
 //! Restored, the creature did not die: no `Died` event, no corpse or loot, no experience
 //! or kill counted, no on-death effect; the player's run goes on.
 
@@ -22,12 +23,13 @@ impl World {
     /// draw for the death, from its keyed stream): every hit point back, and what a magical heal
     /// cures (`cure_by_magic`: Bleeding and the like) ends; its other statuses, diseases, and
     /// hunger stay, so what killed it may kill it again, and that death rolls again. The undead
-    /// are never restored. Returns whether it was, so the caller goes on as if it lived.
+    /// are never restored, nor a hole in the world. Returns whether it was, so the
+    /// caller goes on as if it lived.
     pub(in crate::world) fn try_restore(&mut self, id: ActorId, events: &mut Vec<Event>) -> bool {
         let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
-        if actor.is(Trait::Undead) {
+        if actor.is(Trait::Undead) || actor.is_hole() {
             return false;
         }
         let (pos, level) = (actor.pos, actor.level);
@@ -38,7 +40,7 @@ impl World {
         let mut player_wears = false;
         let near = self.state.in_focus(&level);
         for a in self.state.actors.of(&near) {
-            let powers = crate::magic::worn_powers(&a.inventory, a.equipment(), &self.content);
+            let powers = a.worn_powers(&self.content);
             for power in powers {
                 if let &Power::Restore { chance: c, radius } = power
                     && a.pos.dist2(pos) <= radius2(i32::from(radius))

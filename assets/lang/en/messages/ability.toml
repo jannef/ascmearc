@@ -21,6 +21,7 @@ no_free_hand = "your hands are full"
 # A spell asking for a gem worth more than any the pack holds (its `material`).
 no_gem = "no gem fine enough"
 no_knife = "you have no knife"
+no_magic = "no magic stirs in you"
 no_mana = "you have too little mana"
 # One aimed in a direction with nothing beside the player it may act on (`beside.rs`,
 # `Target::reason`), one entry a target.
@@ -30,7 +31,7 @@ no_target_foe = "no foe within reach"
 no_target_fungus = "no fungus beside you"
 no_target_ground = "no open ground beside you"
 no_target_lock = "no lock beside you"
-no_target_mark = "no one beside you to rob"
+no_target_mark = "nothing beside you to steal"
 no_target_open_door = "no open door beside you"
 no_target_openable = "nothing beside you to open"
 no_target_someone = "no one beside you"

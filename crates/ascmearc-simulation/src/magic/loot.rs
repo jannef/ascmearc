@@ -177,8 +177,6 @@ pub enum Origin {
     RoomLoot,
     /// What a creature drops when it dies (`World::loot_of`).
     Drop,
-    /// What a feature leaves (`world/fixtures/outcome.rs`); its grade is the outcome's.
-    Feature,
     /// The aristocrat's stipend (`world/classes/stipend.rs`).
     Stipend,
     /// A quarrel's hoard (`world/people/quarrel.rs`).
@@ -244,7 +242,7 @@ impl Rule {
 
 impl Origin {
     /// Every source, in the order of the table's rows.
-    pub const ALL: [Origin; 14] = [
+    pub const ALL: [Origin; 13] = [
         Origin::Floor,
         Origin::VaultCell,
         Origin::Chest,
@@ -252,7 +250,6 @@ impl Origin {
         Origin::Den,
         Origin::RoomLoot,
         Origin::Drop,
-        Origin::Feature,
         Origin::Stipend,
         Origin::Quarrel,
         Origin::Gear,
@@ -271,7 +268,6 @@ impl Origin {
             Origin::Den => "den",
             Origin::RoomLoot => "room_loot",
             Origin::Drop => "drop",
-            Origin::Feature => "feature",
             Origin::Stipend => "stipend",
             Origin::Quarrel => "quarrel",
             Origin::Gear => "gear",
@@ -282,13 +278,12 @@ impl Origin {
     }
 
     /// The name of the caller's data that gives its grade (a vault's `legend`, a chest's `band`,
-    /// a feature's `outcome`, a kit's `line`), for a source whose every caller gives one; its
+    /// a kit's `line`), for a source whose every caller gives one; its
     /// row's `grade` is then that name.
     pub const fn given(self) -> Option<&'static str> {
         match self {
             Origin::VaultCell => Some("legend"),
             Origin::Chest => Some("band"),
-            Origin::Feature => Some("outcome"),
             Origin::Kit => Some("line"),
             _ => None,
         }
