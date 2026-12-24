@@ -6,7 +6,12 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
 
 - **The world is truly seamless**: the overworld's surface and the underground are walked
   plainly, with no fakes (the owner). There is no edge to leave a square by: a step off it is a
-  step into the next.
+  step into the next. No travel shortcut or auto-walk joins the map and the walk, and what is out
+  of focus stands still: nothing catches up (the owner).
+- Floors lie on every other z, 2, 4, ... under the surface and −2, −4, ... above it; a stair is one
+  cell of both its floors. Digging goes sideways only.
+- A mountain is rock at z 0, diggable as underground; a lake or river is deep water, which may be
+  swum and probably kills (the owner). A map step takes a little longer than the walk across.
 - **`>` on any cell of the map comes down onto the walk**, the surface `world:0`, in that cell's
   square, on the side the player walked onto the cell from. `<` on the surface is the quick leave
   to the map, refused with enemies about.

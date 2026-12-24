@@ -1,5 +1,5 @@
-# The Ascmearc as one world (docs/design/continuous-world.md; docs/dev/overworld.md "The world's
-# data"): the facts about the world as a place that are data.
+# The Ascmearc as one world (docs/dev/overworld.md "The world's data"): the facts about the
+# world as a place that are data.
 #
 # The surface is `world:0`. Every square of the overworld map (levels/ascmearc.toml) is a chunk
 # of it, (x, y, 0), 120 x 120 cells. A square with a location holds its entrance; the rest are
