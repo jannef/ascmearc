@@ -13,14 +13,14 @@ it walks to where the player is. Sight, noise, and noticing decide the rest. Som
 - A fight, a hail, or a hunt on the map already puts real creatures on the walk, and the run keeps
   them as a `Party { entry, area, members }` in `WorldState::parties`. The design extends this.
 - **There are no adventurer parties** in the code, the data, or any design, so nothing of theirs can
-  be reused. Here they are the last slice and question 2.
+  be reused. Here they are the last slice (§4a).
 
 ## 1. What a party is
 
 **In the data:** an entry of a campaign's `data/encounters/*.toml`, as now. One new field,
 `grows = true`, makes the entry a **band**. Every other entry is **one-off**: rolled when it is met,
 then left as ordinary creatures. **In the save:** `Party` as it is, with one new field, `met`, the
-time it was last met.
+time it was last met and got away, or was got away from.
 
 | Entries | Kind | Why |
 |---|---|---|
@@ -94,20 +94,31 @@ has no meetings now, gets the map's number, less the few rolls that find no cell
 A resting player's world runs slower away from them (`stride.rs`), and a party on its way must not:
 `World::away` asks about the post as it asks about the last place seen.
 
-## 4. How a band grows
+## 4. How a band keeps up with the player
 
-Time stands still where it is left, so **its growth is worked out when it is next drawn**, from the
-days gone by. New numbers in `data/encounters.toml`: `[grow]` with `every_days = 7` and `most = 8`.
+The owner: a band stays near the player's level; one the player knows does a little better. Time
+stands still where a band is left, so all of it is **worked out when the band is next drawn**. New
+numbers in `data/encounters.toml`, `[band]`: `known = 2`, `recruit_days = 7`, `rest_days = 4`.
 
-- **Levels:** one for each 7 days since its table first applied (day 30 for the orcs), at most 8. A
-  new band starts at that level too. The rules are the animal companion's (`[growth]` in
-  `data/companions.toml`), read through `Actor::grade_above`, which gets a second source.
-- **Losses:** the dead stay dead. One recruit joins for each 7 days since `met`, up to the most the
-  entry's dice allow. After a day the wounded are healed.
+- **Levels:** the strongest member is brought to the player's level, the others by as many levels.
+  A **known** band, one the player has met and either side got away from, is brought `known` levels
+  higher. A band never sinks: below its creatures' own level it stays at theirs, and what it has
+  gained it keeps. The rules are the animal companion's (`[growth]` in `data/companions.toml`), read
+  through `Actor::grade_above`, which gets a second source.
+- **Losses:** the dead stay dead. One recruit joins for each `recruit_days` since `met`, up to the
+  most the entry's dice allow. After a day the wounded are healed.
 - **Gear:** survivors keep theirs, and what they have picked up. A recruit's is rolled at the band's
   level.
 - **Where:** a band is met again wherever its entry is drawn. The same creatures are moved there.
-- **Wiped out**, it is forgotten, as today, and the next draw makes a new band.
+- **Wiped out**, it is forgotten, and its entry is not drawn again for `rest_days`: the draw finds
+  nobody, so the road is quieter. Then a new band comes, not known.
+
+## 4a. The rivals
+
+The owner: adventurers are **rivals, and hostile**: a band of three or four with classes of their own
+(a fighter, a caster, a thief or an archer), after the ring as the player is. One of them shouts a
+line as they first see the player ("The ring is mine!"), from a list in the data, others when they
+are known. They are a band by §4's rules, met on the roads and in the open land.
 
 ## 5. The underground
 
@@ -133,18 +144,14 @@ more than 5 % slower; the one to watch is `walk`.
 |---|---|---|---|
 | P1 | One roll by time, the map's step included | `encounter_roll`, `encounter_step`, `Underway::step` | on farmland a map step and a forage of the same length have the same chance (the step's is rounded down now) |
 | P2 | The walk: placing, the post, the slow rest; wiki, spec | §9.8 of `continuous-world.md` | on the walk, a rigged roll puts a party out of sight, and its lead reaches the cell where the player stood |
-| P3 | Bands: `grows`, `met`, `[grow]`; wiki | the two `_night` entries | a band of four that lost two and is drawn again 14 days later in another square has the two survivors, two recruits, and two levels more |
-| P4 | Adventurers, if the owner wants them: content only | this document | none (content) |
+| P3 | Bands: `grows`, `met`, `[band]`; wiki | the two `_night` entries | a band of four that lost two and is drawn again 14 days later in another square has the two survivors and two recruits, its strongest two levels above the player |
+| P4 | The rivals: creatures, gear, lines in both languages; wiki | this document | a rival shouts once as they first see the player |
 
-Each needs the one before it. If P4 is refused, P3 deletes this document.
+Each needs the one before it.
 
-## Questions for the owner
+## Decided by the owner (2026-12-24)
 
-1. **Does the map keep its question?** Recommended: yes. Without it every herd of deer would bring
-   the player down onto the land.
-2. **Adventurers?** Recommended: yes, one band of the Weyfarers' Gilde on the roads, peaceful, which
-   grows as the others do. It needs new creatures and a few lines of talk.
-3. **How fast do bands grow?** Recommended: a level a week, eight at most: footpads of level 6 are
-   at level 10 after four weeks and stop at 14.
-4. **Does the road get a rest when a band is wiped out?** Recommended: no, a new band comes with the
-   next draw, so that a walk meets as many as today.
+1. The map keeps its question, and parties are met on foot in the continuous world too.
+2. Adventurers are hostile rivals who shout a line on meeting.
+3. Bands stay round the player's level; a known one does a little better.
+4. A road rests for a few days at least after its band is wiped out.
