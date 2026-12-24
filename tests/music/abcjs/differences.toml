@@ -33,3 +33,9 @@ case = "wagner_death"
 what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes"
 standard = "silent"
 why = "design §6.2"
+
+[[difference]]
+case = "walkuere_ride"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) and the grace notes (53-56, 59) as notes of the bar"
+standard = "silent"
+why = "design §6.2"
