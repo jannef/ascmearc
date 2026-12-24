@@ -12,8 +12,9 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   to the map, refused with enemies about.
 - A campaign's overworld map is hand-authored (no generator): edit the file, and keep every
   walkable cell inside a region (a test checks).
-- A dungeon's location still leads into its level by its stairs; its floors are outside the world
-  until the underground goes live.
+- **A place under the map is entered on the world's level at its depth**, `world:z`, by any way
+  (`World::placed_in_world`): no floor there is a level of its own. The towers, Heretogaburg,
+  the endless levels, and what no `data/world.toml` places still are.
 
 ## Chunks
 

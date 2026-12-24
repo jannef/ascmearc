@@ -130,8 +130,8 @@ shops = { chance = 0 }
 temperature = 20
 dread_one_in = 50
 
-# The bottom: the fire drake on its hoard. Ūtgang's `below` names this floor, so it also has
-# stairs up into Ūtgang's bottom, near the hoard (data/dungeons/utgang.toml).
+# The bottom: the fire drake on its hoard. Ūtgang's `below` names this floor, so a tunnel leads
+# east from it into Ūtgang's bottom (data/dungeons/utgang.toml).
 [[dungeon.levels]]
 from = 12
 size = [120, 60]

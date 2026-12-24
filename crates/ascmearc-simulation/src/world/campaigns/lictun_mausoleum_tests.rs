@@ -4,7 +4,9 @@
 //! six lines of words cycle; and all of it is out of the state hash and kept by a save.
 
 use crate::content::Burial;
-use crate::test_support::{QUIET as CONTENT, quiet, run as act, stand_and_look};
+use crate::test_support::{
+    QUIET as CONTENT, level_of, placed_cell, quiet, run as act, stand_and_look,
+};
 use crate::world::*;
 
 /// The walk from the pass to the yard's cell.
@@ -24,15 +26,15 @@ const LINES: [&str; 6] = [
     "would not make a stand",
 ];
 
-/// A run of the Ascmearc in the yard (put there from its cell), given the graveyard's dead and departed as it begins.
+/// A run of the Ascmearc in the yard, stamped in its square of the walk, given the graveyard's
+/// dead and departed as it begins.
 fn yard(fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {
     let mut w = quiet("ascmearc");
     w.set_graveyard(fallen, departed);
     act(&mut w, WALK);
-    // The yard as a level of its own (on the walk it is stamped in its square, `placed_tests.rs`).
     w.travel("lictun", None).expect("in the yard");
     w.perceive(&mut Vec::new());
-    assert_eq!(w.state.current_level, "lictun");
+    assert_eq!(w.state.here().id, "lictun");
     w
 }
 
@@ -59,18 +61,24 @@ fn burial() -> &'static Burial {
     (CONTENT.level("lictun").and_then(|l| l.burial.as_ref())).expect("a burial ground")
 }
 
-/// The words cut on each filled plinth, in English.
+/// The words cut on each filled plinth, in English, by its cell.
 fn statues(w: &World) -> Vec<(Pos, String)> {
-    let level = &w.state.levels["lictun"];
-    (burial().plinths.iter())
-        .filter_map(|p| level.graves.get(p).map(|arg| (*p, arg)))
+    let level = level_of(w, "lictun");
+    (plinths(w).into_iter())
+        .filter_map(|p| level.graves.get(&p).map(|arg| (p, arg)))
         .map(|(p, arg)| (p, crate::messages::english_arg(w.content(), arg, "bare")))
         .collect()
 }
 
+/// The plinths' cells.
+fn plinths(w: &World) -> Vec<Pos> {
+    let map = burial().plinths.iter();
+    map.map(|p| placed_cell(w, "lictun", *p)).collect()
+}
+
 fn terrain(w: &World, p: Pos) -> &str {
     CONTENT
-        .terrain(w.state.levels["lictun"].terrain[p])
+        .terrain(level_of(w, "lictun").terrain[p])
         .id
         .as_str()
 }
@@ -78,7 +86,7 @@ fn terrain(w: &World, p: Pos) -> &str {
 #[test]
 fn the_departed_stand_as_statues_oldest_first() {
     let w = yard(Vec::new(), two_departed());
-    let plinths = &burial().plinths;
+    let plinths = plinths(&w);
     let words = [
         "Here standeth Æsc the human warrior, braver in stone than ever in the flesh.",
         "Ricsige the human warrior, who left the Ascmearc over Beorggeat without the ring. The \
@@ -106,9 +114,9 @@ fn the_dead_lie_in_the_plots_and_the_departed_in_none() {
     };
     let w = yard(vec![tamsin], two_departed());
     assert_eq!(statues(&w).len(), 2, "the departed alone");
-    let level = &w.state.levels["lictun"];
+    let level = level_of(&w, "lictun");
     let graves: Vec<String> = (burial().places.iter())
-        .filter_map(|p| level.graves.get(p))
+        .filter_map(|p| level.graves.get(&placed_cell(&w, "lictun", *p)))
         .map(|arg| crate::messages::english_arg(w.content(), arg, "bare"))
         .collect();
     assert_eq!(graves.len(), 1, "{graves:?}");
@@ -134,7 +142,7 @@ fn a_victory_or_an_unknown_ending_is_never_a_statue() {
     ];
     let w = yard(Vec::new(), won);
     assert!(statues(&w).is_empty());
-    for &p in &burial().plinths {
+    for p in plinths(&w) {
         assert_eq!(terrain(&w, p), "empty_plinth", "{p}");
     }
 }
@@ -152,7 +160,8 @@ fn the_words_cycle_and_those_past_the_last_plinth_are_not_shown() {
     assert!(!shown("Coward19 ") && !shown("Coward24 "));
     // A full mausoleum opens no way down: only the dead do that.
     let at = burial().stairs.as_ref().expect("a way down").pos;
-    assert!(w.state.levels["lictun"].stairs().all(|s| s.pos != at));
+    let at = placed_cell(&w, "lictun", at);
+    assert!(level_of(&w, "lictun").stairs().all(|s| s.pos != at));
 }
 
 #[test]
@@ -168,10 +177,10 @@ fn the_departed_are_out_of_the_hash_and_a_save_keeps_them() {
     late.travel("lictun", None).expect("in the yard");
     late.perceive(&mut Vec::new());
     late.set_graveyard(Vec::new(), left(25));
-    assert_eq!(late.state.levels["lictun"], full.state.levels["lictun"]);
+    assert_eq!(level_of(&late, "lictun"), level_of(&full, "lictun"));
     late.set_graveyard(Vec::new(), Vec::new());
     assert_eq!(
-        late.state.levels["lictun"],
-        yard(Vec::new(), Vec::new()).state.levels["lictun"]
+        level_of(&late, "lictun"),
+        level_of(&yard(Vec::new(), Vec::new()), "lictun")
     );
 }

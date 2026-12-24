@@ -10,7 +10,9 @@
 use crate::action::parse_actions;
 use crate::content::Burial;
 use crate::replay::Replay;
-use crate::test_support::{QUIET as CONTENT, run as act, stand_and_look};
+use crate::test_support::{
+    QUIET as CONTENT, level_of, placed_cell, run as act, stairs_of, stand_and_look,
+};
 use crate::world::*;
 
 /// The head pedestal, beside the north road where it comes onto the square.
@@ -102,7 +104,7 @@ fn words(w: &World, p: Pos) -> Option<String> {
 
 /// The words cut on the pedestal at `p` of level `level`, in English.
 fn words_in(w: &World, level: &str, p: Pos) -> Option<String> {
-    let arg = w.state.levels[level].graves.get(&p)?;
+    let arg = (level_of(w, level).graves).get(&placed_cell(w, level, p))?;
     Some(crate::messages::english_arg(w.content(), arg, "bare"))
 }
 
@@ -257,7 +259,7 @@ fn a_save_keeps_the_statues() {
 /// Where level `level`'s open way down leads: its stairs and their link (`None` while shut).
 fn way_down_of<'w>(w: &'w World, level: &str) -> Option<&'w str> {
     let at = burial_of(level).stairs.as_ref().expect("a way down").pos;
-    let state = &w.state.levels[level];
+    let (at, state) = (placed_cell(w, level, at), level_of(w, level));
     let link = (state.stairs()).find(|s| s.pos == at)?;
     assert!(w.content().terrain(state.terrain[at]).stairs.is_some());
     link.to.as_deref()
@@ -321,7 +323,7 @@ fn the_twenty_second_winner_stands_in_the_first_cellar_down_the_reeves_trapdoor(
     let mut w = town(scored(22, |k| Some(1000 - k as u32)));
     stand_and_look(&mut w, TRAPDOOR);
     act(&mut w, "descend");
-    assert_eq!(w.state.current_level, CHAIN[1]);
+    assert_eq!(w.state.here().id, CHAIN[1]);
     let mut first = vec![Some(21)];
     first.resize(30, None);
     assert_eq!(standing_in(&w, CHAIN[1]), first);
@@ -385,7 +387,7 @@ fn past_the_fifth_cellar_the_lowest_scores_are_not_shown_and_never_the_first() {
     }
     shown.sort_unstable();
     assert_eq!(shown, (0..=170).collect::<Vec<_>>());
-    let deepest = &w.state.levels[CHAIN[5]].record_at(Pos::new(0, 0)).stairs;
+    let deepest = stairs_of(&w, CHAIN[5]);
     assert!(
         deepest.iter().all(|s| s.to.as_deref() == Some(CHAIN[4])),
         "the fifth cellar leads only up: {deepest:?}"

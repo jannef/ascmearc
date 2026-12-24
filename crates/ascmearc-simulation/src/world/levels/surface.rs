@@ -44,7 +44,7 @@
 
 use super::travel::{made_place, make_creatures};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth};
+use crate::content::{Content, LevelKind, Placed, Placement, ROCK, world_depth};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
@@ -121,18 +121,23 @@ pub(in crate::world) fn level_at(
 }
 
 impl World {
-    /// The run's start on the surface, the current level: at the scenario's `start_place`, the
-    /// first of its cells in the square that lays it (§9.6), else in the square of its map's
-    /// player start, at that square's start; anchored there, the 5 × 5 around it made. Refused
-    /// when that square has no such cell.
-    pub(in crate::world) fn arrive_on_surface(
+    /// The run's start `id` in the world, on the current level: a place under the map, at its own
+    /// start; or the surface, at the scenario's `start_place`, the first of its cells in the
+    /// square that lays it (§9.6), else in the square of its map's player start, at that square's
+    /// start; anchored there, the 5 × 5 around it made. Refused when there is no such cell.
+    pub(in crate::world) fn arrive_in_world(
         &mut self,
+        id: &str,
         place: Option<&str>,
     ) -> Result<(), WorldError> {
         let campaign = self.state.campaign.clone();
-        let refused = || WorldError::NoPlayerStart(SURFACE.to_owned());
+        let level = self.state.current_level.clone();
+        let refused = || WorldError::NoPlayerStart(id.to_owned());
+        let under = self.content.world_of(&campaign).and_then(|w| w.place(id));
+        let under = under.map(|p| p.chunk());
         let at = match place {
             Some(name) => self.content.walk_place(&campaign, name),
+            None if under.is_some() => under,
             None => (self.content.overworld_of(&campaign))
                 .and_then(|map| map.player_start)
                 .map(|p| Chunk::new(p.x, p.y)),
@@ -141,8 +146,8 @@ impl World {
         self.state.current_mut().anchor = Some(at);
         // The player is not placed yet: asked from the middle, the ring alone.
         let o = at.origin();
-        self.ask_ahead(SURFACE, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
-        let starts = self.load_around(SURFACE);
+        self.ask_ahead(&level, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
+        let starts = self.load_around(&level);
         let cell = match place {
             Some(name) => (self.state.current().places.iter())
                 .find(|(p, named)| Chunk::of(**p) == at && named.name == name)

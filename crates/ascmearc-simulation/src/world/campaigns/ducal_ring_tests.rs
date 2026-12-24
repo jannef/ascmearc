@@ -5,7 +5,9 @@
 
 use crate::content::CreatureId;
 use crate::object::Stack;
-use crate::test_support::{CONTENT, afflict, last_text, run, said, severity, world};
+use crate::test_support::{
+    CONTENT, afflict, last_text, level_of, placed_cell, run, said, severity, world,
+};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -172,6 +174,6 @@ fn left_on_a_forgotten_floor_it_lies_on_the_mynsters_altar_step() {
         .find(|(_, p)| p.name == lost.at)
         .map(|(&at, _)| at)
         .expect("the altar step");
-    let there = w.state.levels["ceaptun"].objects_at(step);
+    let there = level_of(&w, "ceaptun").objects_at(placed_cell(&w, "ceaptun", step));
     assert_eq!(there.iter().filter(|s| is_ring(s)).count(), 1);
 }

@@ -1,6 +1,5 @@
 # A dev scenario of the Ascmearc: straight into Fyrdelf, the duergar's
-# mine below the volcano. Its first level's `<` leads nowhere here (the run did not come down from
-# the overworld); come in from the overworld, it leads back to Ascdūn.
+# mine below the volcano.
 name = "Fyrdelf"
 description = "Straight into Fyrdelf, the fire delving under Ascdūn: twelve levels of galleries and deep workings."
 start_level = "fyrdelf:1"

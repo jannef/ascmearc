@@ -76,7 +76,6 @@ mod treasury;
 mod vault;
 mod vein;
 mod voronoi;
-mod way_up;
 
 use crate::chest::Chest;
 use crate::content::{
@@ -107,7 +106,7 @@ pub(crate) use plan::Lay;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 53;
+pub const MAPGEN_VERSION: u32 = 54;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -287,9 +286,6 @@ pub(crate) struct Canvas<'a> {
     pub shops: Vec<ShopPlan>,
     /// Cells stamped from vaults; later passes leave them alone.
     pub stamped: Grid<bool>,
-    /// The entrances of the vaults the level names (`Needs::vaults`), as stamped: what a way up
-    /// from below is placed near (`way_up.rs`).
-    pub named_doors: Vec<Pos>,
     pub up: Option<Pos>,
     pub down: Option<Pos>,
     /// A layer boss's lair's hidden way down, stamped as floor: its cell and the stairs' terrain
@@ -339,7 +335,6 @@ impl<'a> Canvas<'a> {
             least: 0,
             shops: Vec::new(),
             stamped: Grid::new(width, height, false),
-            named_doors: Vec::new(),
             up: None,
             down: None,
             lair: None,
@@ -408,11 +403,6 @@ impl<'a> Canvas<'a> {
             && !self.creatures.iter().any(|c| c.pos == p)
             && !self.objects.contains_key(&p)
             && !self.traps.contains_key(&p)
-    }
-
-    /// The 3×3 block around `p` is free floor (a roomy spot for stairs).
-    pub fn is_open_area(&self, p: Pos) -> bool {
-        (-1..=1).all(|dy| (-1..=1).all(|dx| self.is_free_floor(Pos::new(p.x + dx, p.y + dy))))
     }
 
     /// Sets the terrain of `p`; a feature or a door laid on plain ground keeps it under it
@@ -745,7 +735,6 @@ fn terrain_counting(
         Some((up, down)) => (Some(up), Some(down)),
         None => (up_to, down_to),
     };
-    let ways_up = content.ways_up_from(id);
 
     // The danger the floor's pools draw at, which a vault's `danger` asks (`Vault::suits`).
     let danger = (content.spawning(id)).map_or(0, |(rule, at, _)| rule.at(at, shape.player_level));
@@ -802,9 +791,6 @@ fn terrain_counting(
         if built.is_none() {
             continue;
         }
-        let Some(extra) = way_up::place(&mut canvas, &ways_up) else {
-            continue;
-        };
         if plan.generator.kind() == GeneratorKind::Caves && !plan.generator.is_one_way() {
             deep::lay(&mut canvas, seed, id);
         }
@@ -865,7 +851,6 @@ fn terrain_counting(
                 name: None,
             });
         }
-        stairs.extend(extra);
         // A tower's floors stand under the sky, and so does a climbing castle's roof.
         let kind = match def.tower.is_some() || def.is_roof(depth) {
             true => LevelKind::Outdoor,

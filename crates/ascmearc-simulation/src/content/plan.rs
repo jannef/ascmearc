@@ -335,6 +335,11 @@ impl Places {
                     self.passages.push((from, id));
                     continue;
                 }
+                if def.below.as_ref() == Some(&id) {
+                    return Err(format!(
+                        "`{from}` leads to `{id}` by a passage, but lies at another depth"
+                    ));
+                }
                 let shared: Vec<Chunk> = chunks_of(last.cells)
                     .filter(|c| chunks_of(place.cells).any(|o| o == *c))
                     .collect();

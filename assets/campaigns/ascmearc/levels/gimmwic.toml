@@ -106,11 +106,12 @@ map = '''
 "K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
 "O" = { terrain = "floor", hidden = { id = "meyn_bew", terrain = "crystal_portal", to = "meynbew:1", name = "Meyn Bew", opens = "Ysella sings one long note. The rock beside her rings, and opens on a ring of crystal light." } }
 # The Skeul Hir, the gnomes' old long stair up to Lytelscræf 2, hidden (plain wall) until Peran
-# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`). It leads up to the stair itself,
-# a floor of its own (data/dungeons/skeul_hir.toml, whose `bottom` this town is), whose top comes
-# out on Lytelscræf 2 (data/dungeons/lytelscraef.toml), on a cell that level's generation picks; the
-# one reveal opens both ends.
-"H" = { terrain = "wall", hidden = { id = "skeul_hir", terrain = "stairs_up", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab in the west wall swings open on a stair climbing steep into the dark: the Skeul Hir." } }
+# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): then a way through, onto the
+# tunnel north to the stair itself, a floor of its own beside this town
+# (data/dungeons/skeul_hir.toml, whose `bottom` this town is), whose top comes out on Lytelscræf 2
+# (data/dungeons/lytelscraef.toml), on a cell that level's generation picks; the one reveal opens
+# both ends.
+"H" = { terrain = "wall", hidden = { id = "skeul_hir", terrain = "floor", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab in the west wall swings open on a tunnel leading off into the dark: the Skeul Hir." } }
 
 # The Glimmering, walls and door included, is a sanctuary (data/room_effects/).
 [[room]]

@@ -74,36 +74,32 @@ impl World {
     /// Makes the run's surface, empty (nothing of it made), if the run has not come down onto it
     /// before. Whether the run has one (a campaign with no map has none).
     pub(in crate::world) fn make_surface(&mut self) -> bool {
-        if self.state.levels.contains_key(SURFACE) {
+        self.make_depth(0)
+    }
+
+    /// [`World::make_surface`] for the world's level at depth `z`.
+    fn make_depth(&mut self, z: i32) -> bool {
+        if self.state.levels.contains_key(&format!("world:{z}")) {
             return true;
         }
-        let (campaign, now) = (self.state.campaign.clone(), self.state.time);
-        match super::surface::world_level(&self.content, (&campaign, 0, now)) {
-            Some(surface) => {
-                self.state.insert_level(surface);
-                true
-            }
-            None => false,
-        }
+        let (campaign, now) = (&self.state.campaign, self.state.time);
+        let level = super::surface::world_level(&self.content, (campaign, z, now));
+        level.map(|level| self.state.insert_level(level)).is_some()
     }
 
     /// The world's level place `to` lies on, and how it lies there, when the run's way to it leads
     /// there: it is not a level of its own in the run (a dev scenario that starts on it keeps it
-    /// so, `surface::level_at`). A hand-made level on the surface (`data/world.toml`), which is
-    /// made then ([`World::make_surface`]); a place under the map, once the run has its depth.
+    /// so, `surface::level_at`): a hand-made level on the surface (`data/world.toml`), or a place
+    /// under the map. The world's level is made then ([`World::make_depth`]).
     pub(super) fn placed_in_world(&mut self, to: &str) -> Option<(String, Placement)> {
         if self.state.levels.contains_key(to) {
             return None;
         }
         let world = self.content.world_of(&self.state.campaign)?;
         let (place, by_hand) = (*world.place(to)?, world.chunk_of(to).is_some());
-        let on = format!("world:{}", place.z);
         // A branch's floor on the surface (a gate) or over it stays a level of its own.
-        let there = match place.z {
-            0 => by_hand && self.make_surface(),
-            z => z > 0 && self.state.levels.contains_key(&on),
-        };
-        there.then_some((on, place))
+        let in_it = place.z > 0 || (place.z == 0 && by_hand);
+        (in_it && self.make_depth(place.z)).then(|| (format!("world:{}", place.z), place))
     }
 
     /// Where the way from place `from`, left at cell `old`, comes out in place `to`, stamped in

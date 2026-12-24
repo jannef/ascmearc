@@ -225,10 +225,7 @@ fn as_its_branch_asks(f: &Made) -> Result<(), String> {
             (level.terrain.width(), level.terrain.height()) == (f.plan.width, f.plan.height),
         ),
         ("hidden way", !hidden || !level.hidden.is_empty()),
-        (
-            "ways",
-            level.stairs.len() == 1 + usize::from(down) + CONTENT.ways_up_from(&level.id).len(),
-        ),
+        ("ways", level.stairs.len() == 1 + usize::from(down)),
         (
             "stairs",
             (level.stairs.iter()).all(|s| def_at(level, s.pos).stairs == Some(s.dir)),

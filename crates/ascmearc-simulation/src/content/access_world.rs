@@ -246,16 +246,6 @@ impl Content {
             && self.branch_level(to).is_none()
     }
 
-    /// The levels whose stairs down lead to level `id` from below its own branch: the deepest level
-    /// of each branch whose `below` is `id`, in id order. Level `id` gets a staircase up to each
-    /// (`mapgen/way_up.rs`).
-    pub fn ways_up_from(&self, id: &str) -> Vec<String> {
-        (self.dungeons.iter())
-            .filter(|d| d.below.as_deref() == Some(id))
-            .map(|d| d.level_id(d.depth))
-            .collect()
-    }
-
     pub fn dungeon(&self, id: &str) -> Option<&DungeonDef> {
         self.dungeons.named(id)
     }

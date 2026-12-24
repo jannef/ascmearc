@@ -72,8 +72,12 @@ dig; [creatures](creatures.md) do not.
   **[granite](terrain.md#terrain-granite)** takes longest. The table above gives each one's time.
 - **[Doors](doors.md), [trees](terrain.md#terrain-tree), crystals, torches, and the like** never
   break: "You cannot dig through the closed door."
-- **The [edge](terrain.md#walls) of a level** never breaks, whatever it is made of. Every level is
-  closed in by walls you cannot dig out of.
+- **The outer walls of a dungeon floor** break like any other. Beyond them is solid rock you can
+  tunnel through, from one dungeon into another if both lie at the same depth. Coming through into
+  a place counts as arriving there.
+- **The [edge](terrain.md#walls) of a place outside the world** never breaks, whatever it is made
+  of: Grundlēas, the Pits, Meyn Bew, Heretogaburg, and the wizards' towers. No pick bites the rock
+  under Grundlēas's entrance either.
 - **Solid rock** deep in the ground shows as a stone wall once you dig next to it, so a tunnel you
   dig is walled like any corridor.
 
@@ -86,8 +90,8 @@ A [fireball trap](traps.md#trap-fireball)'s explosion (see [Traps](traps.md)) br
 every wall in its blast that is softer than the explosion is strong: "The walls collapse!" The
 table above says which walls a fireball breaks. It reaches only the walls it can touch, the cells
 in line of sight of its centre and within its reach, so a blast never carries on through a wall it
-breaks. Nothing is left to chance. [Granite](terrain.md#terrain-granite) and the edge of the level
-hold.
+breaks. Nothing is left to chance. [Granite](terrain.md#terrain-granite) and the edge of a
+place outside the world hold.
 
 ## After a wall falls
 

@@ -32,6 +32,7 @@
 use super::escort_waits::spot;
 use crate::content::{CombatStance, CreatureSpawn, data_line};
 use crate::equipment::Equipment;
+use crate::geom::Pos;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::skills::SkillId;
@@ -110,27 +111,34 @@ impl World {
                 .filter(on_level)
                 .find(|a| self.dialogue_of(a) == Some(def.giver))
                 .map(|a| a.id);
-            let (Some(lured), Some(giver)) = (lured, giver) else {
+            let lies = level_at(&self.state, &content, level);
+            let (Some(lured), Some(giver), Some((_, lies))) = (lured, giver, lies) else {
                 continue;
             };
             for n in 0..binding.words.len() {
                 let key = data_line::quest(&def.id, &format!("binding.words.{n}"));
                 self.say(data_line::said(key));
             }
-            self.bind(lured, binding, events);
+            self.bind(lured, lies.cell(binding.post), binding, events);
             self.complete_saying(giver, i, None);
         }
     }
 
-    /// Creature `id` is bound by `binding`: at peace, calm, its post the binding's, and the
+    /// Creature `id` is bound by `binding`: at peace, calm, its post on cell `post`, and the
     /// binding's status on it for good.
-    fn bind(&mut self, id: ActorId, binding: &crate::content::Binding, events: &mut Vec<Event>) {
+    fn bind(
+        &mut self,
+        id: ActorId,
+        post: Pos,
+        binding: &crate::content::Binding,
+        events: &mut Vec<Event>,
+    ) {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.rare_mut().faction_override = Some(binding.faction);
             actor.stance = CombatStance::Neutral;
             actor.patrol = None;
             actor.mind = Default::default();
-            actor.mind.post = Some(binding.post);
+            actor.mind.post = Some(post);
         }
         self.afflict_one(id, binding.status, 1, None, events);
     }

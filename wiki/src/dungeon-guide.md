@@ -283,8 +283,8 @@ galleries: every gallery floor has one, in one of its chambers, and the deep wor
 
 At the very bottom lies the **drake's hoard**: a hall ringed with lava where the
 [fire drake](creatures.md#creature-fire-drake) sleeps on its gold, with a rare treasure and a magic
-one. The drake lives nowhere else. Near the hoard, a second stair climbs from the drake's floor
-into **Ūtgang**, the way out.
+one. The drake lives nowhere else. A tunnel leads east from the drake's floor into **Ūtgang**, the
+way out.
 
 ## Ūtgang
 
@@ -293,11 +293,12 @@ deep up through the volcano's flank, with no caves. Each floor is one long hewn 
 stairs at one side to the stairs at the other: rooms in a row, joined by narrow straight cuts with
 sharp corners, and now and then a room or two beside the way that leads nowhere. There is never a
 second way through: to cross a floor you go down its one way, past whatever stands in it. Its bottom
-floor's stairs down lead to the bottom of [Fyrdelf](#fyrdelf), beside the drake's hoard. Its top
-floor's stairs up lead out onto the overworld.
+floor lies beside the bottom of [Fyrdelf](#fyrdelf), and a tunnel joins the two. Its top floor's
+stairs up lead out onto the overworld.
 
-That way in is [hidden](overworld.md#hidden-locations), and no quest tells of it. You find it by
-climbing out, and from then on it is on your map: a quick way back down to the drake. Its floors
+That way in is [hidden](overworld.md#hidden-locations), and no quest tells of it. It is marked on
+your map as soon as you come into Ūtgang, by the tunnel or by [digging](digging.md#digging): a quick
+way back down to the drake. Its floors
 are as dangerous as the deep workings just above Fyrdelf's bottom (see the tables on
 [Dungeons and danger](dungeons.md)). They are warmer the deeper they go, 14 °C, then 18 °C, and
 22 °C at the bottom, with Fyrdelf's traps and locks, the deep workings' folk, and no shops.
@@ -356,13 +357,13 @@ The **Skeul Hir** is their old way from
 [Gimmwīc](ascmearc.md#gimmwīc) up to the second floor of
 [Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. Both ends are hidden
 until Headman Peran opens them with the moot's answer ([quests](quests.md#who-gives-quests)). Then
-its stairs up in the west wall of Gimmwīc's arrival cave and its stairs down on Lytelscræf's second floor both lead
-into it, and stay open.
+a slab in the west wall of Gimmwīc's arrival cave opens on a tunnel that leads north to it, and
+stairs down on Lytelscræf's second floor lead into it. Both stay open.
 
 It is one floor, 9 °C, a single hewn way from one end to the other: rooms in a row, joined by narrow
 straight cuts with sharp corners, and now and then a room or two beside the way that leads nowhere.
-There is never a second way through. Its stairs down lead to Gimmwīc, its stairs up to Lytelscræf, whichever end
-you came in by.
+There is never a second way through. One end is the tunnel to Gimmwīc, the other its stairs up to
+Lytelscræf, whichever end you came in by.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) is 14, as on Dēopgang's first floor, and
 nothing strays in from elsewhere. What lives there came in through the rock or never left:

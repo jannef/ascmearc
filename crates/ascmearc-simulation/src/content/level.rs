@@ -614,7 +614,8 @@ pub struct StairsLink {
 pub struct HiddenLocation {
     /// The location's id: what a quest's `reveals` names.
     pub id: String,
-    /// The terrain the cell becomes when revealed: an entrance, stairs down.
+    /// The terrain the cell becomes when revealed: an entrance, stairs down; or, walked through
+    /// (Gimmwīc's slab), what opens a passage (`mapgen/passage.rs`) and leads to no other level.
     pub terrain: TerrainId,
     /// The level it leads to; `None`: nowhere yet.
     pub to: Option<Ident>,
@@ -1628,10 +1629,9 @@ fn parse_place(
     }))
 }
 
-/// A legend entry's hidden location on a cell of `terrain`: on
-/// the overworld or a hand-made level (never a vault: `Vault::new`), on a walkable cell that is
-/// no location already or in a wall that breaks, becoming stairs (down, or up: Gimmwīc's long stair). Where it leads is
-/// checked with the other stairs' targets.
+/// A legend entry's hidden location on a cell of `terrain`: on the overworld or a hand-made level
+/// (never a vault: `Vault::new`), on a walkable cell that is no location already, or in a wall that
+/// breaks (Gimmwīc's slab). Where it leads is checked with the other stairs' targets.
 fn parse_hidden(
     spec: &HiddenSpec,
     terrain: TerrainId,
@@ -1645,7 +1645,7 @@ fn parse_hidden(
             spec.id, shown.id
         ));
     }
-    parse_hidden_way(spec, content)
+    parse_hidden_way(spec, content, !shown.walkable)
 }
 
 /// A `[[dungeon.levels]]` row's `hidden` (`content/dungeon.rs`): a generated level's hidden
@@ -1663,11 +1663,16 @@ pub(super) fn parse_generated_hidden(
             spec.id
         ));
     }
-    parse_hidden_way(spec, content)
+    parse_hidden_way(spec, content, false)
 }
 
-/// What a hidden location is, wherever it lies: an id, and stairs (up or down) it becomes.
-fn parse_hidden_way(spec: &HiddenSpec, content: &Content) -> Result<HiddenLocation, String> {
+/// What a hidden location is, wherever it lies: an id, and stairs (up or down) it becomes, or in
+/// a `wall` the open way into a passage.
+fn parse_hidden_way(
+    spec: &HiddenSpec,
+    content: &Content,
+    wall: bool,
+) -> Result<HiddenLocation, String> {
     let id = &spec.id;
     if !super::dialogue::is_id(id) {
         return Err(format!(
@@ -1676,10 +1681,11 @@ fn parse_hidden_way(spec: &HiddenSpec, content: &Content) -> Result<HiddenLocati
         ));
     }
     let entrance = spec.terrain.id();
-    if content.terrain(entrance).stairs.is_none() {
+    let shown = content.terrain(entrance);
+    if shown.stairs.is_none() && !(wall && shown.walkable) {
         return Err(format!(
             "hidden location `{id}`: terrain `{}` is no way up or down",
-            content.terrain(entrance).id
+            shown.id
         ));
     }
     Ok(HiddenLocation {

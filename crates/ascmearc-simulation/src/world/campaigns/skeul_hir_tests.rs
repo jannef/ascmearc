@@ -1,15 +1,16 @@
 //! The Skeul Hir: the deep gnomes' old long stair from Gimmwīc's arrival cave up
 //! to Lytelscræf 2, a hidden way with two ends (`world/levels/reveal.rs`, `mapgen/hidden.rs`) and
-//! a floor of its own between them (`skeul_hir:1`, a passage whose `bottom` is Gimmwīc and whose
-//! `above` is Lytelscræf 2). The one end is plain wall and the other plain floor until Headman
-//! Peran gives the moot's answer (`gnome_reply`); then Gimmwīc's is stairs up and Lytelscræf 2's
-//! stairs down, each leading to the stair's floor, whose `>` leads down to the town and `<` up to
-//! Lytelscræf 2 however it was entered. Lytelscræf 2 keeps its end on the cell its own generation
-//! picks, the same for the same seed, whether the floor was made before the reveal or after.
+//! a floor of its own between them (`skeul_hir:1`, beside its `bottom`, Gimmwīc, and with
+//! Lytelscræf 2 its `above`). The one end is plain wall and the other plain floor until Headman
+//! Peran gives the moot's answer (`gnome_reply`); then Gimmwīc's is open onto the tunnel to the
+//! stair's floor and Lytelscræf 2's is stairs down into it, whose `<` leads back up. Lytelscræf 2
+//! keeps its end on the cell its own generation picks, the same for the same seed, whether the
+//! floor was made before the reveal or after.
 
 use crate::content::{StairsDir, StairsLink};
 use crate::test_support::{
-    ask, quests_done, quiet, refused, run as act, stage, stand_and_look, texts,
+    ask, level_of, placed_cell, quests_done, quiet, refused, run as act, stage, stairs_of,
+    stand_and_look, texts,
 };
 use crate::world::*;
 
@@ -17,8 +18,6 @@ const SKEUL_HIR: &str = "skeul_hir";
 const FLOOR: &str = "lytelscraef:2";
 /// The stair itself, the one floor between.
 const STAIR: &str = "skeul_hir:1";
-/// Gimmwīc's end, in the arrival cave's west wall.
-const TOWN_END: Pos = Pos::new(1, 3);
 
 /// The letter delivered, Peran gives the moot's answer.
 fn ask_peran(world: &mut World) {
@@ -27,39 +26,55 @@ fn ask_peran(world: &mut World) {
     assert_eq!(stage(world, "gnome_reply"), Some(Stage::Active));
 }
 
-fn terrain_at(world: &World, level: &str, at: Pos) -> String {
-    let t = world.state.levels[level].terrain[at];
+/// Gimmwīc's end, in the arrival cave's west wall.
+fn town_end(world: &World) -> Pos {
+    placed_cell(world, "gimmwic", Pos::new(1, 3))
+}
+
+fn terrain_at(world: &World, place: &str, at: Pos) -> String {
+    let t = level_of(world, place).terrain[at];
     world.content().terrain(t).id.clone()
 }
 
-/// The staircase link on cell `at` of `level`, if there is one.
-fn link(world: &World, level: &str, at: Pos) -> Option<StairsLink> {
-    (world.state.levels[level].stairs())
-        .find(|s| s.pos == at)
-        .cloned()
+/// The staircase of `place` that leads to `to`, if there is one.
+fn way(world: &World, place: &str, to: &str) -> Option<StairsLink> {
+    let mut stairs = stairs_of(world, place).into_iter();
+    stairs.find(|s| s.to.as_deref() == Some(to))
 }
 
 /// Where Lytelscræf 2 keeps the far end while it is hidden.
 fn hidden_end(world: &World) -> Pos {
-    let level = &world.state.levels[FLOOR];
+    let level = level_of(world, FLOOR);
     (level.hidden.iter())
         .find_map(|(p, h)| (h.id == SKEUL_HIR).then_some(*p))
         .expect("Lytelscræf 2 keeps the Skeul Hir's end")
 }
 
+/// Whether the player walks from where they are to the stair's `<`, on the level they share.
+fn walks_to_the_stair(world: &World) -> bool {
+    let up = way(world, STAIR, FLOOR).expect("the stair's top").pos;
+    let grid = &world.state.current().terrain;
+    let open = |p: Pos| (grid.get(p)).is_some_and(|t| world.content().terrain(*t).is_way());
+    let mut seen = std::collections::BTreeSet::from([world.player_pos()]);
+    let mut queue: Vec<Pos> = seen.iter().copied().collect();
+    while let Some(p) = queue.pop() {
+        queue.extend(
+            (Dir::ALL.map(|d| p.step(d)).into_iter()).filter(|q| open(*q) && seen.insert(*q)),
+        );
+    }
+    seen.contains(&up)
+}
+
 #[test]
 fn both_ends_are_plain_and_lead_nowhere_before_the_moots_answer() {
     let mut w = quiet("gimmwic");
-    assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "wall");
-    assert!(link(&w, "gimmwic", TOWN_END).is_none(), "no way to take");
-    stand_and_look(&mut w, TOWN_END.step(Dir::E));
-    act(&mut w, "ascend");
-    assert_eq!(w.state.current_level, "gimmwic", "nothing to climb");
+    assert_eq!(terrain_at(&w, "gimmwic", town_end(&w)), "wall");
+    assert!(!walks_to_the_stair(&w), "shut");
     w.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = hidden_end(&w);
     assert_eq!(terrain_at(&w, FLOOR, end), "floor");
-    assert!(link(&w, FLOOR, end).is_none());
-    let known = w.state.levels[FLOOR].terrain.remembered(end);
+    assert_eq!(way(&w, FLOOR, STAIR), None);
+    let known = level_of(&w, FLOOR).terrain.remembered(end);
     assert_eq!(known, None, "not on the map");
 }
 
@@ -72,114 +87,50 @@ fn the_moots_answer_opens_both_ends_one_of_them_on_a_floor_made_already() {
     ask_peran(&mut w);
     let words = texts(&w);
     assert!(words.iter().any(|m| m.contains("the Skeul Hir.")), "told");
-    assert_eq!(terrain_at(&w, "gimmwic", TOWN_END), "stairs_up");
-    let up = link(&w, "gimmwic", TOWN_END).expect("the stairs up");
-    assert_eq!((up.dir, up.to.as_deref()), (StairsDir::Up, Some(STAIR)));
-    // A way between levels goes by the level it leads to.
-    assert_eq!(up.name, None);
-    let level = &w.state.levels[FLOOR];
+    // The slab is a way through, onto the tunnel, and leads to no other level.
+    assert_eq!(terrain_at(&w, "gimmwic", town_end(&w)), "floor");
+    assert_eq!(way(&w, "gimmwic", STAIR), None);
+    assert!(walks_to_the_stair(&w));
+    // Stored while the player was below, the floor opens its end as it is come back to.
+    w.travel(FLOOR, None).expect("Lytelscræf 2 again");
+    let level = level_of(&w, FLOOR);
     assert!(level.hidden.is_empty());
     assert_eq!(terrain_at(&w, FLOOR, end), "stairs_down");
     assert!(level.terrain.remembered(end).is_some(), "marked on the map");
-    let down = link(&w, FLOOR, end).expect("the stairs down");
-    let leads = (down.dir, down.to.as_deref());
-    assert_eq!(leads, (StairsDir::Down, Some(STAIR)));
-}
-
-/// The stair's own staircases: their direction, where each leads, and where each stands.
-fn stair_ways(world: &World) -> Vec<(StairsDir, Option<&str>, Pos)> {
-    (world.state.levels[STAIR].stairs())
-        .map(|s| (s.dir, s.to.as_deref(), s.pos))
-        .collect()
+    let down = way(&w, FLOOR, STAIR).expect("the stairs down");
+    assert_eq!((down.dir, down.pos), (StairsDir::Down, end));
 }
 
 #[test]
-fn the_stairs_floor_leads_up_to_lytelscraef_however_it_is_entered() {
-    // Entered from the town, it was made with its `<` to Lytelscræf 2 all the same.
-    let mut w = quiet("gimmwic");
-    ask_peran(&mut w);
-    stand_and_look(&mut w, TOWN_END);
-    act(&mut w, "ascend");
-    assert_eq!(w.state.current_level, STAIR);
-    let ways = stair_ways(&w);
-    let [
-        (StairsDir::Up, Some(FLOOR), up),
-        (StairsDir::Down, Some("gimmwic"), down),
-    ] = ways[..]
-    else {
-        panic!("the stair's ways: {ways:?}");
-    };
-    assert_eq!(w.player_pos(), down, "arrives at the stair's foot");
-    assert!(
-        texts(&w)
-            .iter()
-            .any(|m| m == "You climb the stairs to Skeul Hir."),
-        "{:?}",
-        texts(&w)
-    );
-    // Entered from the top, the same floor.
-    let mut top = quiet("gimmwic");
-    ask_peran(&mut top);
-    top.travel(FLOOR, None).expect("Lytelscræf 2");
-    let end = (top.state.levels[FLOOR].stairs())
-        .find(|s| s.to.as_deref() == Some(STAIR))
-        .expect("open from the start")
-        .pos;
-    stand_and_look(&mut top, end);
-    act(&mut top, "descend");
-    assert_eq!(top.state.current_level, STAIR);
-    assert_eq!(top.player_pos(), up, "arrives at the stair's top");
-    assert_eq!(stair_ways(&top), ways, "the same floor either way in");
-}
-
-#[test]
-fn the_long_stair_goes_both_ways_and_its_end_is_the_seeds() {
-    // Made before the reveal.
+fn walked_into_from_the_town_the_stair_leads_up_to_its_end_and_back() {
+    // Lytelscræf 2 made before the reveal keeps its end where one made after it does.
     let mut before = quiet("gimmwic");
     before.travel(FLOOR, None).expect("Lytelscræf 2");
     let end = hidden_end(&before);
 
-    // Made after it, by the climb itself (through the stair's floor): open from the start, on
-    // the same cell.
     let mut w = quiet("gimmwic");
     ask_peran(&mut w);
-    assert!(!w.state.levels.contains_key(FLOOR), "not made yet");
-    stand_and_look(&mut w, TOWN_END);
-    act(&mut w, "ascend");
-    assert_eq!(w.state.current_level, STAIR);
-    let up = stair_ways(&w)[0].2;
+    let up = way(&w, STAIR, FLOOR).expect("the stair's top").pos;
     stand_and_look(&mut w, up);
-    act(&mut w, "ascend");
-    assert_eq!(w.state.current_level, FLOOR);
+    // The levels the first arrivals' XP gave are taken first.
+    act(&mut w, "levelup:auto ascend");
+    assert_eq!(w.state.here().id, FLOOR);
     assert_eq!(w.player_pos(), end, "arrives on the far end");
-    assert!(w.state.levels[FLOOR].hidden.is_empty());
+    let words = texts(&w);
     assert!(
-        texts(&w)
+        words
             .iter()
             .any(|m| m == "You climb the stairs to Lytelscræf 2."),
-        "{:?}",
-        texts(&w)
+        "{words:?}"
     );
-
-    // And back down, through the stair to the town.
-    act(&mut w, "descend");
-    assert_eq!(w.state.current_level, STAIR);
+    act(&mut w, "levelup:auto descend");
+    assert_eq!(w.state.here().id, STAIR);
     assert_eq!(w.player_pos(), up);
-    let down = stair_ways(&w)[1].2;
-    stand_and_look(&mut w, down);
-    act(&mut w, "descend");
-    assert_eq!(w.state.current_level, "gimmwic");
-    assert_eq!(w.player_pos(), TOWN_END);
-    assert!(
-        texts(&w)
-            .iter()
-            .any(|m| m == "You descend the stairs to Gimmwīc.")
-    );
 
     // Lytelscræf 2's own stairs are as ever: its `<` to the first floor, its `>` to the third.
-    let ways: Vec<(StairsDir, Option<&str>)> = (w.state.levels[FLOOR].stairs())
-        .map(|s| (s.dir, s.to.as_deref()))
-        .collect();
+    let stairs = stairs_of(&w, FLOOR);
+    let ways: Vec<(StairsDir, Option<&str>)> =
+        (stairs.iter()).map(|s| (s.dir, s.to.as_deref())).collect();
     assert_eq!(
         ways,
         [
@@ -199,9 +150,10 @@ fn revealed_while_on_the_floor_the_end_opens_there() {
     act(&mut w, &format!("reveal:{SKEUL_HIR}"));
     assert_eq!(terrain_at(&w, FLOOR, end), "stairs_down");
     stand_and_look(&mut w, end);
-    act(&mut w, "descend");
-    assert_eq!(w.state.current_level, STAIR);
-    assert_eq!(w.player_pos(), stair_ways(&w)[0].2, "on the stair's top");
+    act(&mut w, "levelup:auto descend");
+    assert_eq!(w.state.here().id, STAIR);
+    let up = way(&w, STAIR, FLOOR).expect("the stair's top").pos;
+    assert_eq!(w.player_pos(), up, "on the stair's top");
 }
 
 #[test]

@@ -234,7 +234,7 @@ fn revealed_descending_on_it_enters_its_branchs_first_floor() {
     act(&mut w, "reveal:fennmynster");
     stand_and_look(&mut w, FENNMYNSTER);
     act(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "fennmynster:1");
+    assert_eq!(w.state.here().id, "fennmynster:1");
 }
 
 #[test]

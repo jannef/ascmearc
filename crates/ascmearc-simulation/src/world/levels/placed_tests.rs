@@ -184,7 +184,7 @@ fn ceaptuns_stamped_cellar_stairs_lead_to_the_cellars() {
     assert_eq!(link.to.as_deref(), Some("ceaptun_cellar_01"));
     stand_at(&mut w, trapdoor);
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "ceaptun_cellar_01");
+    assert_eq!(w.state.here().id, "ceaptun_cellar_01");
 }
 
 #[test]
