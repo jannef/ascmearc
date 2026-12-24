@@ -132,8 +132,27 @@ do nothing else, except pick what a new level brings or change your
   is good [food](food.md#corpses).
 
 A party you got away from stays where you left it, on the map or on the land. Meet the same sort of party on that cell again
-and it is the same one, and you are told so: "You remember them: you got away from them here
-before."
+and it is the same one, and you are told so: "You remember them: they have crossed your path
+before." [Bands](#bands) are another matter: they turn up elsewhere.
+
+## Bands
+
+Some parties live by raiding, and you meet them again and again: the footpads on the road, the
+footpads in the woods, and the orc raiders in Burnadenu. The tables below mark each of them "a
+band". There is one band of each sort at a time. Wherever you meet that sort next, on the map or
+on the land, it is the same band, with the same people in it.
+
+- **It keeps up with you.** As it comes, its strongest member fights at your
+  [level](experience.md), and the others rise by as many levels. If you have met the band before,
+  its strongest is two levels above you. You have met if you fought, or if you saw them while they
+  knew of you: watching them unnoticed does not count. Nobody in it ever gets weaker. What a level
+  gives them is what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+- **The dead stay dead.** For each week since you last met, one new member joins, until the band is
+  as large as the tables say it can be. They bring gear of the band's level. The others keep what
+  they carry. One that follows you, charmed or tamed, counts as lost.
+- **Wounds heal** once a day has passed.
+- **Wipe it out,** and nobody takes its place for four days. The road or wood is that much quieter.
+  Then another band comes, one that has never met you.
 
 ## Where the fight happens
 
@@ -172,8 +191,8 @@ entries are drawn together by weight. A table "instead of" another leaves the ot
 while it applies. Where a row narrows its table (at night, once a place is known), you meet it only
 then.
 
-- **The roads** are the safest ground, but footpads walk them at every level, with their bowmen
-  at night. The pedlar knows the ways east to Cealdhlāw and the ford. He tells them, and they are
+- **The roads** are the safest ground, but footpads walk them at every level, sometimes with
+  a bowman among them. The pedlar knows the ways east to Cealdhlāw and the ford. He tells them, and they are
   marked on your map as [rumoured ways](overworld.md#rumoured-ways) are. Ask him for the news of
   the roads too, and for [his one offer](npcs.md#the-pedlars-offer). Villagers of the vale greet
   you on their way to market.
@@ -185,7 +204,7 @@ then.
   errand to the fen minster is under way, the cult walks the fen, and you meet more there.
 - While the [Gilde](guild.md#the-wanted) wants Black Wystan, his archers watch the roads of the
   vale and the downs.
-- A month into your stay, the orcs come down into Burnadenu.
+- A month into your stay, the orcs come down into Burnadenu, a warg with them.
 
 {{#include generated/encounter-tables-ascmearc.md}}
 

@@ -15,6 +15,7 @@ use crate::rng::{WEIGHTS_OVERFLOW, weight_sum};
 use crate::weather::Weather;
 use serde::Deserialize;
 use std::collections::BTreeMap;
+use std::num::NonZeroU64;
 
 /// The numbers of encounters.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -48,6 +49,8 @@ pub struct Meetings {
     pub positions: Positions,
     /// Where a party on the walk sets out from.
     pub coming: Coming,
+    /// How a band keeps up with the player.
+    pub band: BandRules,
     /// Slipping away from a party.
     pub evade: Evade,
     /// How long lying in wait takes, in seconds (`encounter:ambush`).
@@ -164,6 +167,18 @@ pub struct Coming {
     pub to: i32,
 }
 
+/// How a band keeps up with the player while it is away (`world/levels/encounter_party.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BandRules {
+    /// How many levels above the player one they have met before is brought.
+    pub known: u8,
+    /// Days a lost member takes to replace.
+    pub recruit_days: NonZeroU64,
+    /// Days nobody takes the place of one wiped out.
+    pub rest_days: u64,
+}
+
 /// Slipping away (`encounter:evade`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -185,6 +200,7 @@ pub(super) struct RulesFile {
     checks: Option<ChecksSpec>,
     positions: Option<Positions>,
     coming: Option<Coming>,
+    band: Option<BandRules>,
     evade: Option<Evade>,
     ambush: Option<AmbushSpec>,
     rest: Option<RestSpec>,
@@ -237,6 +253,7 @@ impl super::table::Rules for EncounterRules {
                 checks: None,
                 positions: None,
                 coming: None,
+                band: None,
                 evade: None,
                 ambush: None,
                 rest: None,
@@ -248,6 +265,7 @@ impl super::table::Rules for EncounterRules {
                 checks: Some(checks),
                 positions: Some(positions),
                 coming: Some(coming),
+                band: Some(band),
                 evade: Some(evade),
                 ambush: Some(ambush),
                 rest: Some(rest),
@@ -258,13 +276,14 @@ impl super::table::Rules for EncounterRules {
                 checks,
                 positions,
                 coming,
+                band,
                 evade,
                 ambush,
                 rest,
             })),
             _ => Some(Err(
-                "`rate`, `phase`, `checks`, `positions`, `coming`, `evade`, `ambush`, and `rest` \
-                 are all given or none"
+                "`rate`, `phase`, `checks`, `positions`, `coming`, `band`, `evade`, `ambush`, and \
+                 `rest` are all given or none"
                     .to_string(),
             )),
         };
@@ -281,6 +300,7 @@ struct MeetingsFile {
     checks: ChecksSpec,
     positions: Positions,
     coming: Coming,
+    band: BandRules,
     evade: Evade,
     ambush: AmbushSpec,
     rest: RestSpec,
@@ -311,6 +331,7 @@ impl Meetings {
             },
             positions: pos,
             coming: parsed.coming,
+            band: parsed.band,
             evade: e,
             ambush_wait: parsed.ambush.wait_seconds,
             owed_turns: parsed.ambush.owed_turns,
@@ -446,6 +467,9 @@ pub struct EncounterEntry {
     /// A player trained in Bluff may talk their way past the party when met face to face: only a
     /// hostile entry with a `group`.
     pub talk_past: bool,
+    /// It is a band: one party met all through the run, which keeps its losses, recruits, and
+    /// grows with the player (`world/levels/encounter_party.rs`).
+    pub grows: bool,
 }
 
 /// `draw = { pool = "wulfeshol", danger = 5, count = "1d3" }`: members drawn one by one from a
@@ -519,6 +543,8 @@ struct EntrySpec {
     npc: Option<String>,
     #[serde(default)]
     talk_past: bool,
+    #[serde(default)]
+    grows: bool,
 }
 
 #[derive(Deserialize)]
@@ -674,6 +700,7 @@ fn entry(spec: EntrySpec, campaign: &str, content: &Content) -> Result<Encounter
         stance: spec.stance,
         npc: spec.npc,
         talk_past: spec.talk_past,
+        grows: spec.grows,
     })
 }
 

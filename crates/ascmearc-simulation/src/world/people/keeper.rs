@@ -11,12 +11,9 @@ use crate::world::{Actor, World, WorldState};
 /// Shopkeeper `actor` is raised to the player's highest level, its hit points rising with their
 /// maximum. Nothing for anyone else.
 pub(in crate::world) fn keep_pace(actor: &mut Actor, content: &Content, level: u8) {
-    if !actor.is(Trait::Shopkeeper) || level <= actor.rare().pace {
-        return;
+    if actor.is(Trait::Shopkeeper) {
+        actor.keep_pace(content, level);
     }
-    let before = actor.max_hp();
-    actor.edit(content).rare().pace = level;
-    actor.hp += actor.max_hp() - before;
 }
 
 impl WorldState {

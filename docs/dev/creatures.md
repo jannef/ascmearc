@@ -326,7 +326,8 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 
 ## Encounters
 
-`world/levels/encounter.rs` (the rules), `encounter_area.rs` (where everyone stands),
+`world/levels/encounter.rs` (the rules), `encounter_party.rs` (who comes, a band's losses and
+growth), `encounter_area.rs` (where everyone stands),
 `encounter_walk.rs` (who sets out for the player on the walk), `talk_past.rs`.
 
 - One roll, by time: `World::meet_tick`, as each turn ends, on the `encounters` stream. A campaign

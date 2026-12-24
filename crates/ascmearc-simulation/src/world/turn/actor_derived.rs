@@ -113,7 +113,8 @@ pub struct RareInputs {
     /// [`Actor::talent_mods`].
     pub talents: Talents,
     /// The player's highest level as a shopkeeper keeps pace with it
-    /// (`world/people/keeper.rs`); 0 for everyone else.
+    /// (`world/people/keeper.rs`), the level a band's member was raised to
+    /// (`world/levels/encounter_party.rs`); 0 for everyone else.
     pub pace: u8,
 }
 
