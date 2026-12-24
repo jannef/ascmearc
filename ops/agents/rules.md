@@ -451,12 +451,13 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 
 - **Anything that runs cargo holds a slot**, one per agent per machine; an agent that only reads
   needs none. Never build outside a slot.
+- **On the Linux box first** (the owner, 2026-12-24: the Mac gets too hot): a slot on the Mac is
+  for what only macOS can check, or for when the box is down or full.
 - **Acquire first**: `ops/agents/slot.sh acquire <SLUG> [BRANCH]`. With a BRANCH it checks out
   `origin/<BRANCH>` if that exists, else a new BRANCH from `origin/main`; without one, a detached
   `origin/main`. It prints `WORKTREE` (work there), `CARGO_TARGET_DIR`, and `CARGO_BUILD_JOBS`:
   give every cargo command both. Don't clean the target: just build. If no slot is free for you it
-  exits non-zero: acquire one on caccy instead ("The Linux build box"), and only when both
-  machines are full wait, or report. Asking puts you in that machine's line, first come, first
+  exits non-zero: try the other machine, and only when both are full wait, or report. Asking puts you in that machine's line, first come, first
   served: ask with the same command every minute or two, for five minutes' silence loses the place. It empties a target over 40 GB itself, and
   refuses while the disk has under 100 GB free: then stop and report to the integrator; never
   delete anything to make room.
@@ -473,8 +474,8 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
 
 ## The Linux build box (caccy; local agents)
 
-`caccy` has an NVIDIA GPU and Mesa lavapipe, for heavy work: workspace builds and tests,
-`golden` (authoritative there), the smoke tests, measurements. macOS checks stay on the Mac.
+`caccy` has an NVIDIA GPU and Mesa lavapipe. Every build and test goes there while it is up, and
+`golden` (authoritative there), the smoke tests, and measurements. macOS checks stay on the Mac.
 
 - **It is optional**: check `ssh -F ~/.ssh/config-agents -o ConnectTimeout=5 caccy true` first;
   if it fails, work on the Mac without waiting. Never depend on it for a merge.
