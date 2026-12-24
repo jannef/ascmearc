@@ -9,6 +9,7 @@ clouds_gather = { text = "Pilviä kerääntyy.", of = "c136ca" }
 comes_close = { text = "{who:Nom} tulee lähelle", of = "0aa0a4" }
 # `who`: a creature not seen before (said as `came`).
 comes_into_view = { text = "{who:Counted_nom} tulee näkyviin", of = "bd39b8" }
+comes_into_view_felt = { text = "Aistit {who:counted_gen} lähelläsi", of = "d9b645" }
 danger_in_the_way = { text = "Tiellä vaanii vaara.", of = "f7eb9e" }
 dazzled = { text = "Kirkas valo häikäisee sinut.", of = "580ad3" }
 dies_of_status = { text = "{who:Nom} {dies:bare}.", of = "e15a11" }
@@ -46,15 +47,18 @@ starts_to_snow = { text = "Alkaa sataa lunta.", of = "c681ab" }
 stop_exploring_came = { text = "{came:bare}; lopetat tutkimisen.", of = "b44213" }
 stop_exploring_hurt = { text = "Olet pahasti haavoittunut; lopetat tutkimisen.", of = "006588" }
 stop_exploring_thing = { text = "Näet {what:counted_gen} ja lopetat tutkimisen.", of = "766887" }
+stop_exploring_thing_felt = { text = "Tunnet {what:counted_gen} ja lopetat tutkimisen.", of = "00f701" }
 stop_resting = { text = "Nouset, kun olet levännyt {time:gen}.", of = "59ebbb" }
 stop_resting_came = { text = "{came:bare}; lopetat lepäämisen. Lepäsit {time:gen}.", of = "51239a" }
 stop_running_came = { text = "{came:bare}; lopetat juoksemisen.", of = "a9f67e" }
 there_already = { text = "Pidemmälle ei tarvitse mennä.", of = "089861" }
 throw_voice = { text = "Heität äänesi.", of = "6dae5f" }
 throw_voice_only_seen = { text = "Voit heittää äänesi vain paikkaan, jonka näet.", of = "8ef8f6" }
+throw_voice_only_seen_felt = { text = "Voit heittää äänesi vain paikkaan, jonka aistit.", of = "06c7a9" }
 throw_voice_unknown = { text = "Et osaa heittää ääntäsi.", of = "177013" }
 time_skips_dev = { text = "Aika hyppää eteenpäin: {time:bare} (dev).", of = "90dee4" }
 too_dark_to_explore = { text = "On liian pimeää nähdä, mitä edempänä on.", of = "6b5fb6" }
+too_dark_to_explore_felt = { text = "Et pysty tunnustelemaan, mitä edempänä on.", of = "1041ab" }
 trap_in_the_way = { text = "Tiellä on ansa.", of = "206982" }
 vision_dev = { text = "Näkö: {name:label}.", of = "0bff1e" }
 wall_collapses = { text = "Seinä sortuu!", of = "d8e454" }

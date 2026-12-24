@@ -12,6 +12,7 @@
 //!
 //! `cargo xtask lang` runs it with the language checks; the test below runs it on the sources.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -63,6 +64,41 @@ pub fn check_sources(root: &Path) -> Vec<String> {
         }
     }
     problems
+}
+
+/// The `word:` ids the checked sources under `root` name as written: words with no content of
+/// their own, which a translation owes all the same.
+pub fn core_words(root: &Path) -> BTreeSet<String> {
+    let mut files = Vec::new();
+    for (dir, _) in CRATES {
+        rust_files(&root.join(dir), &mut files);
+    }
+    let mut out = BTreeSet::new();
+    for text in files.iter().filter_map(|p| fs::read_to_string(p).ok()) {
+        out.extend(words_in(&text));
+    }
+    out
+}
+
+/// The ids `text` names outside its tests: `word("x")`, `step_word("x")`, `"word:x"`.
+fn words_in(text: &str) -> impl Iterator<Item = String> + '_ {
+    let lines: Vec<&str> = text.lines().collect();
+    let end = test_module_start(&lines).unwrap_or(lines.len());
+    lines.into_iter().take(end).flat_map(|line| {
+        let code = code_of(line);
+        let calls = code.match_indices("word(\"").filter(|&(at, _)| {
+            let before = &code[..at];
+            before.ends_with("step_") || !before.ends_with(|c: char| c == '_' || c.is_alphabetic())
+        });
+        let ids = code.match_indices("\"word:");
+        calls
+            .chain(ids)
+            .filter_map(move |(at, found)| {
+                let word = code[at + found.len()..].split('"').next()?;
+                (!word.is_empty() && !word.contains('{')).then(|| format!("word:{word}"))
+            })
+            .collect::<Vec<_>>()
+    })
 }
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -214,6 +250,14 @@ mod tests {
             .into_iter()
             .map(|(l, _)| l)
             .collect()
+    }
+
+    #[test]
+    fn a_word_core_names_is_found_wherever_it_is_written() {
+        let text = "let a = word(\"armour\");\nstep_word(\"gem\")\nPhrase::id(\"word:spell\")\n\
+                    // word(\"no\")\npassword(\"no\")\nword(name)\n";
+        let found: Vec<String> = words_in(text).collect();
+        assert_eq!(found, ["word:armour", "word:gem", "word:spell"]);
     }
 
     #[test]
