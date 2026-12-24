@@ -237,7 +237,7 @@ fn changed_to_a_beast_in_form_gear_falls_on_the_way_back() {
     hold(&mut w, "body", "chain_mail");
     shape(&mut w, "bear_form");
     let rat = w.content().creature_id("rat").expect("rats");
-    w.change_species(crate::content::Species::Type(rat));
+    w.change_species(crate::content::People::Type(rat));
     unshape(&mut w, "bear_form");
     assert!(at_feet(&w, "chain_mail"));
 }

@@ -256,7 +256,9 @@ fn a_species_burns_by_its_types_weight() {
     let pace = |species: Option<&str>| {
         let mut w = pantry().character("human,warrior").world();
         let species = species.map(|id| w.content().creature_id(id).expect(id));
-        w.state.character.as_mut().expect("a character").species = species;
+        if let Some(species) = species {
+            w.edit_player().people = crate::content::People::Type(species);
+        }
         w.hunger_percent()
     };
     let paces = [pace(Some("rat")), pace(None), pace(Some("bear"))];

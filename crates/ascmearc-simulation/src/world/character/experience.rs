@@ -134,7 +134,7 @@ impl World {
 
     /// The player's experience factor: their race's (100 % without a character).
     pub(in crate::world) fn experience_factor(&self) -> Factor {
-        Factor::of(&self.content, self.state.character.as_ref())
+        Factor::of(&self.content, self.state.player())
     }
 
     /// [`World::earn_kill_at`] for the player's own blow.
@@ -260,7 +260,7 @@ impl World {
     /// modifier, at least 1.
     pub(in crate::world) fn level_hp(&self, content: &Content) -> i32 {
         let race_hp = match &self.state.character {
-            Some(c) => c.table(content).map_or(0, |race| race.hp),
+            Some(_) => self.state.player().own_people(content).hp,
             None => content
                 .scenario(&self.state.scenario)
                 .map_or(0, |s| i32::from(s.hp)),

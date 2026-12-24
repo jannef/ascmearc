@@ -301,7 +301,7 @@ fn from_four_hundred_poison_does_nothing() {
     let content = w.content().clone();
     let poison = content.damage_type_id("poison");
     let poisoned = content.status_id("poisoned").expect("poisoned");
-    let resist = |w: &World| w.state.player().resistances(&content, None).get(poison);
+    let resist = |w: &World| w.state.player().resistances(&content).get(poison);
     assert_eq!(resist(&w), crate::damage::IMMUNE);
     assert!(resist(&h) < crate::damage::IMMUNE);
     for who in [&mut w, &mut h] {

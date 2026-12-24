@@ -173,7 +173,7 @@ impl World {
         };
         // Every step onto the same terrain under as much snow costs it the same and is as loud:
         // it carries no farther than a cell for every `STEP_LOSS` of loudness.
-        let burden = self.state.load(content, me).penalty();
+        let burden = crate::burden::load(me, content).penalty();
         let mut steps: Vec<((TerrainId, u32), i64, i32)> = Vec::new();
         let mut step_onto = |to: Pos, terrain: TerrainId| {
             let key = (terrain, self.snow_step(to));

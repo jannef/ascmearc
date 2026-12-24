@@ -67,8 +67,8 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
 - **[Shops](shops.md).** Attacking a shopkeeper who trades with you is evil. So is lifting
   something from anyone and getting away with it (see [Stealing](skill-uses.md#stealing)). Buying
   something from a shopkeeper for gold is a little good.
-- **Corpses.** Eating a [corpse](food.md#corpses) of your own race, or of someone who talks and
-  meant you no harm, is very evil, fresh or rotten.
+- **Corpses.** Eating a [corpse](food.md#corpses) of your own race (a kobold's, if you
+  are a kobold), or of someone who talks and meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
 - **The rites.** Every use of [Consecrate](magic.md#spell-consecrate) is good, whether it
   lifts a curse or leaves an altar old. Every use of

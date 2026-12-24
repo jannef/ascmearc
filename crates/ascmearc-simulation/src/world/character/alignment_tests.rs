@@ -660,7 +660,7 @@ fn a_kind_or_callous_score_changes_no_price() {
 fn eaten(race: &str, creature: &str) -> i32 {
     let mut w = scene("###\n#@#\n###")
         .rewrite("creatures", |t| {
-            t.replace("id = \"kobold\"\n", "id = \"kobold\"\nrace = \"human\"\n")
+            t.replace("\nrace = \"kobold\"\n", "\nrace = \"human\"\n")
         })
         .character(&format!("{race},warrior"))
         .world();
@@ -706,4 +706,20 @@ fn a_score_off_the_scale_does_not_load() {
     rare["alignment"] = serde_json::json!(1001);
     json["actors"]["0"]["rare"] = rare;
     assert!(serde_json::from_value::<WorldState>(json).is_err());
+}
+
+#[test]
+fn a_kobold_who_eats_a_kobold_eats_kin() {
+    let eats = |spec: &str| {
+        let spec = spec.parse().expect("spec");
+        let mut w = World::with_character(builtin(), "showcase", None, Some(&spec)).expect("world");
+        let (kobold, before) = (
+            w.content().creature_id("kobold").expect("kobold"),
+            score(&w),
+        );
+        w.ate_corpse(kobold);
+        score(&w) - before
+    };
+    assert_eq!(eats("human,warrior"), 0);
+    assert!(eats("kobold,warrior") < 0);
 }

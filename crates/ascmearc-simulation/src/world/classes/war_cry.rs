@@ -70,7 +70,7 @@ impl World {
     pub(in crate::world) fn heard_by(&self, act: Act) -> Vec<ActorId> {
         let content = &self.content;
         let me = self.state.player();
-        let burden = self.state.load(content, me).penalty();
+        let burden = crate::burden::load(me, content).penalty();
         let noise = noise::noise(content, self.state.current(), me, burden, act);
         let mut heard: Vec<_> = noise.map_or_else(Vec::new, |n| {
             (noise::hearers(&self.state, content, n).into_iter())

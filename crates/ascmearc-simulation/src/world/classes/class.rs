@@ -57,7 +57,7 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     }
 }
 
-/// Gives `actor` (of `character` of race `race` as its class table reads it, [`Character::lineage`];
+/// Gives `actor` (of `character` of race `race` as its class table reads it, [`Actor::lineage`];
 /// none without a character) the talents their class gives up to level `level` that it does not
 /// hold yet, each with what it hands out; returns each talent given, in table order. A raced row
 /// is never given to one who holds another raced row of its level ([`other_raced`]).
@@ -113,7 +113,7 @@ pub(in crate::world) fn held_already(
     let Ok(class) = c.spec.class(content) else {
         return Vec::new();
     };
-    let race = c.lineage(content, &actor.rare().talents);
+    let race = actor.lineage(content);
     let book = content.talents();
     if !book.has_class_tree() {
         return Vec::new();
@@ -131,12 +131,10 @@ impl World {
     pub(in crate::world) fn grant_class(&mut self, level: u8, news: bool) {
         let content = self.content.clone();
         let character = self.state.character.clone();
-        let race = (character.as_ref())
-            .map(|c| (c.lineage(&content, &self.state.player().rare().talents)).to_string())
-            .unwrap_or_default();
+        let race = self.state.player().lineage(&content);
         let given = grant(
             &content,
-            (character.as_ref(), &race),
+            (character.as_ref(), race),
             self.player_mut(),
             level,
         );

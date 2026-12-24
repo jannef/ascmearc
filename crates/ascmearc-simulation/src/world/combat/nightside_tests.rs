@@ -130,7 +130,7 @@ fn a_shot_out_of_the_dark_hits_the_lit_more_often() {
 fn its_wearer_is_never_dazzled_nor_flared() {
     let mut w = world(true);
     let content = w.content().clone();
-    assert!(w.state.light_blind(&content, w.state.player()).is_none());
+    assert!(w.state.player().light_blind(&content).is_none());
     assert!(!w.sees_flash(w.state.player(), true));
     // In the blaze, still not dazzled.
     w.player_mut().pos = Pos::new(4, 2);
@@ -138,6 +138,6 @@ fn its_wearer_is_never_dazzled_nor_flared() {
     profile.to_hit = 0;
     assert_eq!(w.glared(w.state.player, profile).to_hit, 0);
     let w = world(false);
-    assert!(w.state.light_blind(&content, w.state.player()).is_some());
+    assert!(w.state.player().light_blind(&content).is_some());
     assert!(w.sees_flash(w.state.player(), true));
 }

@@ -47,7 +47,7 @@ impl World {
             return profile;
         };
         let them = self.state.actors.get(&target);
-        let larger = them.is_some_and(|a| self.state.size_of(&self.content, a) > larger_than);
+        let larger = them.is_some_and(|a| a.size(&self.content) > larger_than);
         if kind == AttackKind::Ranged && larger {
             profile.to_hit += bonus;
             profile.bonus += bonus;

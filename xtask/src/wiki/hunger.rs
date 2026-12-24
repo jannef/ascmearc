@@ -429,7 +429,7 @@ pub(super) fn corpses(content: &Content) -> String {
         let (Some(food), Some(creature)) = (o.food, o.corpse) else {
             continue;
         };
-        let size = content.size(content.creature(creature).size);
+        let size = content.size(content.size_of(content.creature(creature)));
         let nutrition = i32::try_from(food.nutrition).unwrap_or(i32::MAX);
         let row = format!(
             "| {} | {} | {} | {} | {} | {} | {} | {} |\n",

@@ -1,7 +1,7 @@
 //! A unique's Nightside power (the Sonneles; docs/dev/items.md "Unique items"): its
 //! wearer is never dazzled, and from the dark strikes surely at the lit.
 //!
-//! - **Never dazzled**: [`WorldState::light_blind`] is the race's `light_blind` unless the actor
+//! - **Never dazzled**: [`Actor::light_blind`] is its people's `light_blind` unless the actor
 //!   wears it, read by everything that asks whether strong light dazzles (the perception's sight,
 //!   `glare.rs`'s to-hit and news, the rest's watch); and a Flare's flash (`only_sighted`) passes
 //!   its wearer by ([`World::sees_flash`]).
@@ -22,14 +22,14 @@ use super::surprise::FLAT_FOOTED;
 use crate::combat::Target;
 use crate::content::{Content, LightBlind, Power};
 use crate::sight;
-use crate::world::{Actor, ActorId, World, WorldState};
+use crate::world::{Actor, ActorId, World};
 
-impl WorldState {
-    /// What strong light does to `actor`'s eyes: the player's race's [`LightBlind`], unless they
-    /// wear a Nightside unique or see nothing at all; `None` for anyone else.
-    pub(crate) fn light_blind(&self, content: &Content, actor: &Actor) -> Option<LightBlind> {
-        let blind = self.race_of(content, actor)?.light_blind?;
-        (nightside(actor, content).is_none() && !actor.is_blind()).then_some(blind)
+impl Actor {
+    /// What strong light does to its eyes: its people's [`LightBlind`], unless it wears a
+    /// Nightside unique or sees nothing at all.
+    pub(crate) fn light_blind(&self, content: &Content) -> Option<LightBlind> {
+        let blind = self.body_people(content).light_blind?;
+        (nightside(self, content).is_none() && !self.is_blind()).then_some(blind)
     }
 }
 

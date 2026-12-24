@@ -243,12 +243,12 @@ fn supple_dodges_and_stone_hide_soaks() {
     let plain = born_under("hydra", "fire", 5);
     let wood = born_under("hydra", "wood", 5);
     let earth = born_under("hydra", "earth", 5);
-    let defence = |w: &World, burden| player(w).defence(&BUILTIN, burden, None).total();
+    let defence = |w: &World, burden| player(w).defence(&BUILTIN, burden).total();
     assert_eq!(
         defence(&wood, Burden::Unburdened),
         defence(&plain, Burden::Unburdened) + 1
     );
-    let soak = |w: &World| player(w).protection(&BUILTIN, None).against(None);
+    let soak = |w: &World| player(w).protection(&BUILTIN).against(None);
     assert_eq!(soak(&earth), soak(&plain) + 1);
     assert_eq!(mods(&wood).movement.burden_dex, 1);
     assert_eq!(mods(&wood).hunger.hunger_percent, -15);

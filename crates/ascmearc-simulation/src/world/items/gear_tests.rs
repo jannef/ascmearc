@@ -261,7 +261,7 @@ fn weaklings_limit() -> u64 {
     crate::burden::limit(
         def.stats.score(crate::stats::Stat::Strength),
         def.stats.score(crate::stats::Stat::Toughness),
-        CONTENT.size(def.size).carry,
+        CONTENT.size(CONTENT.size_of(def)).carry,
     )
 }
 

@@ -451,7 +451,6 @@ fn smelt_is_not_listed_for_the_untrained() {
         w.lore(),
         ((&w.state.campaign, w.state.seed), w.state.current()),
         w.state.player(),
-        None,
         w.content.recipe(smelt).skill,
     );
     assert!(rows.iter().all(|r| r.id != smelt));

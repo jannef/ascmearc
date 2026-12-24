@@ -275,7 +275,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
         for r in 0..rolls {
             let s = usize::from(r != 0);
             let t = &mut trained[s];
-            let learns = affinity(content, Some(character), &mods, held[s].of());
+            let learns = affinity(content, (player, Some(character)), &mods, held[s].of());
             let roll = skill_roll(content, learns, *t);
             if s == 0
                 && let Some(b) = BANDS.iter().position(|&(a, z)| (a..=z).contains(&level))

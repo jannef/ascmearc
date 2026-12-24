@@ -181,7 +181,7 @@ content! {
         pub(super) races: Loaded<Races>,
         /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
         /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
-        pub(super) species: Vec<Option<RaceDef>>,
+        pub(super) species: Vec<RaceDef>,
         /// How those tables were derived (`[derive]`), for the wiki.
         pub(super) species_rules: Loaded<SpeciesRules>,
         /// The actions a beast's body cannot take (`[beast]` of `data/rules/polymorph.toml`,

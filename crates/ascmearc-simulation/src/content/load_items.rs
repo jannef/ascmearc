@@ -216,7 +216,7 @@ impl Content {
                     continue;
                 }
                 let creature_id = CreatureId(i as u16);
-                let mut food = corpses.sizes[creature.size];
+                let mut food = corpses.sizes[self.size_of(creature)];
                 if creature.traits.has(Trait::Everlasting) {
                     // It never rots: the one way to a shelf life of never.
                     food.keeps = None;

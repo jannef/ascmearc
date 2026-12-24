@@ -352,8 +352,7 @@ impl World {
         } = self;
         notice::forget(state, content, id);
         let me = &state.actors[&id];
-        let def = content.creature(me.creature);
-        let radius = sight::sight_radius(state, content, def.sight);
+        let (radius, eye) = sight::of(state, content, lights, me);
         let reach2 = radius2(radius);
         let from = me.pos;
         // Only those in focus are anyone to it (`LevelState::focus_bound`).
@@ -375,7 +374,6 @@ impl World {
             return None;
         }
         hostiles.sort_unstable();
-        let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
         let mut los: Option<LineOfSight> = None;
         let (mut nearest, mut missed) = (None, false);
         for (d2, other, p) in hostiles {

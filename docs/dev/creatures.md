@@ -62,8 +62,8 @@ block.
 - The flags (`content/faction.rs`): `hostile_to_all` (the berserk risen), `hostile_to_others`
   (the loosed a gate lets through), `friendly_to_all` (the gates: only the player's side fights
   one, with no exemption in any target pick).
-- **No creature takes a side by the player's race.** `WorldState::race_of` is the one lookup of
-  the player's race, and no stance reads it.
+- **No creature takes a side by the player's race.** No stance reads the people an actor
+  is of (`Inputs::people`).
 - Beast-friend makes an `animal` faction neutral to the player until they strike one. Fiends in a
   beast's shape are not `animal`.
 - An ally's target is whatever its **master** is hostile to: a druid's wolf leaves the rats alone

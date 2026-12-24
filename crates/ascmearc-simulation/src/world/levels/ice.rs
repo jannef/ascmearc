@@ -403,7 +403,7 @@ pub(crate) fn load_on_ice(content: &Content, actor: &Actor, character: Option<&C
     if actor.rare().underneath.is_none()
         && let Some(character) = character
     {
-        weight.base = crate::body::of(content, character, &actor.stats);
+        weight.base = crate::body::of(content, character, actor);
     }
     // Winter-born: the ice holds it as if it carried nothing.
     match actor.talent_mods(content).movement.light_on_ice {

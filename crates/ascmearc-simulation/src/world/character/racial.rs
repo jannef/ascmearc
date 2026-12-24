@@ -12,19 +12,10 @@
 //! status that blocks casting (Silenced) refuses it.
 
 use crate::action::Event;
-use crate::character::Character;
 use crate::combat::{Category, Target};
-use crate::content::Content;
 use crate::lang::Msg;
 use crate::msg;
 use crate::world::{ActorId, Spent, World, fade_refused};
-
-/// The talents `character`'s race grants, in data order (none for a run without a character).
-pub(super) fn grants<'c>(content: &'c Content, character: Option<&Character>) -> Vec<&'c str> {
-    (character.and_then(|c| c.table(content))).map_or(Vec::new(), |r| {
-        r.talents.iter().map(String::as_str).collect()
-    })
-}
 
 impl World {
     /// The player fades from sight (module docs). Refused, taking no time, without the talent,
@@ -63,7 +54,7 @@ impl World {
         }
         let content = &self.content;
         let dodge = t.talent_mods(content).defence.small_target;
-        if dodge == 0 || self.state.size_of(content, a) <= self.state.size_of(content, t) {
+        if dodge == 0 || a.size(content) <= t.size(content) {
             return struck;
         }
         let mut struck = struck;

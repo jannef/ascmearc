@@ -103,7 +103,7 @@ fn the_scourge_cleaves_and_the_gate_warden_strikes_soaks_and_is_less_bowed() {
         0,
         "toward 0"
     );
-    let soak = |w: &World| w.state.player().protection(&BUILTIN, None).against(None);
+    let soak = |w: &World| w.state.player().protection(&BUILTIN).against(None);
     assert_eq!(soak(&warden), soak(&other) + 1);
 }
 

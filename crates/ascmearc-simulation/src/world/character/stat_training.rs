@@ -134,7 +134,7 @@ impl World {
         if count == 0 {
             return;
         }
-        let percent = self.player_race().map_or(100, |r| r.marks_percent[stat]);
+        let percent = self.state.player().own_people(&self.content).marks_percent[stat];
         let won = counted_marks(percent, count, &mut self.state.training);
         let player = self.state.player;
         if let Some(actor) = self.state.actors.get_mut(&player) {

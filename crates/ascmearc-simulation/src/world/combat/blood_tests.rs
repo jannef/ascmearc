@@ -309,7 +309,7 @@ fn rage_at(w: &mut World, degree: u16) {
 /// The blood a calm melee blow of `damage` by the player on the rat spills, by the blood rules.
 fn calm_volume(w: &World, rat: ActorId, damage: i32) -> u32 {
     let victim = &w.state().actors[&rat];
-    let size = w.state().size_of(w.content(), victim);
+    let size = victim.size(w.content());
     crate::blood::Wound {
         from: w.player_pos(),
         at: victim.pos,

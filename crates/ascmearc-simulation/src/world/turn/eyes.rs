@@ -37,9 +37,8 @@ impl WorldState {
             .flatten();
         // A form's eyes in place of their own (`world/health/form.rs`).
         let body = (player.rare().underneath.is_some())
-            .then(|| content.species(crate::content::Species::Type(player.creature)))
-            .flatten()
-            .and_then(|t| content.vision_index(&t.vision));
+            .then(|| content.vision_index(&player.body_people(content).vision))
+            .flatten();
         (talent.or(body)).unwrap_or_else(|| content.vision_index(&self.vision).unwrap_or(0))
     }
 }

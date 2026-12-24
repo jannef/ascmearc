@@ -223,8 +223,8 @@ impl Seeing {
         // Light-blind eyes in glare: strong light on the viewer's own cell dazzles them, and
         // they see nothing farther than their race says.
         // Never with a Nightside unique on (`world/combat/nightside.rs`).
-        let dazzled = (state.light_blind(content, state.player()))
-            .filter(|blind| blind.dazzled_by(light[viewer]));
+        let dazzled =
+            (state.player().light_blind(content)).filter(|blind| blind.dazzled_by(light[viewer]));
         let range = los.range;
         let mut seeing = Seeing {
             sight: Window::new(width, height, los.bounds.0, los.bounds.1, Sight::Hidden),

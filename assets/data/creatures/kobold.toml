@@ -9,7 +9,6 @@ glyph = "k"
 fg = "#7cb85a"
 speed = 900
 weight = 25000
-size = "small"
 light = "torch"
 # It drops its torch where it dies, burning for a while.
 torch = "burning_torch"
@@ -18,6 +17,7 @@ traits = ["kobold", "sapient", "breathing", "opens-doors"]
 # Its grades: the lesser and the greater.
 grade_words = ["scrawny", "big"]
 alignment = "evil"
+race = "kobold"
 vision = "darkvision"
 # Clumsy and loud, and not the best listener.
 footsteps = 80

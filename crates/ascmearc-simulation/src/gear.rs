@@ -41,7 +41,7 @@ pub fn roll(content: &Content, rng: &mut Rng, creature: CreatureId, item_level: 
     let limit = burden::limit(
         def.stats.score(Stat::Strength),
         def.stats.score(Stat::Toughness),
-        content.size(def.size).carry,
+        content.size(content.size_of(def)).carry,
     );
     let source = Source::Gear {
         level: def.level,

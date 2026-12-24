@@ -193,9 +193,9 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
             drop(edit);
             let hp = actor.max_hp();
             let blow = actor.melee(content);
-            let defence = actor.defence(content, Burden::Unburdened, None);
+            let defence = actor.defence(content, Burden::Unburdened);
             let natural = defence.bonus(Category::Natural);
-            let protection = actor.protection_plus(content, None, 0).against(None);
+            let protection = actor.protection_plus(content, 0).against(None);
             let _ = write!(
                 out,
                 " {hp} hp, {} to hit, {}, Defence {}, Protection {protection} |",

@@ -95,14 +95,12 @@ impl World {
         me.mana = me.max_mana();
     }
 
-    /// The lineage the player is of, by race id ([`crate::character::Character::lineage`]): the
+    /// The lineage the player is of, by race id ([`crate::world::Actor::lineage`]): the
     /// lineage whose template they hold (a half-elf), else their race. `None` without a
     /// character. What the data keyed by race reads of them (names, familiars, companions, the
     /// story, a talent's `race`).
     pub fn lineage(&self) -> Option<&str> {
-        let character = self.state.character.as_ref()?;
-        let talents = &self.state.player().rare().talents;
-        Some(character.lineage(&self.content, talents))
+        (self.state.character.as_ref()).map(|_| self.state.player().lineage(&self.content))
     }
 
     /// The player's character as it was chosen: its spec with its lineage for its race (a

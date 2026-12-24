@@ -1,8 +1,8 @@
 //! Permanent polymorph (docs/dev/character.md "A change of
 //! species"): the player's species changes for good, never undone: to a race (`spec.race`
-//! rewritten) or to a creature type (`Character::species`, and `Actor::creature` that type).
+//! rewritten) or to a creature type (`Actor::creature` that type).
 //!
-//! - **The table**: the new species' racial table (`Content::species`) replaces the old one's:
+//! - **The table**: the new species' racial table (`Content::people`) replaces the old one's:
 //!   each stored score moves by the difference of the two adjustments (dice at their average,
 //!   rounded half up), within the scores' range, its potential by the difference of the two
 //!   races' own (`RaceDef::potential_of`); `hp_base` and `mana_base` by the difference of the
@@ -15,15 +15,15 @@
 //!   `sapient` has none), then the heaviest stack until the load is within the carry limit.
 //! - Level, skills, talents, spells, faith, and alignment are kept, and the experience at the
 //!   same share of the way to the next level, as the new race counts it.
-//! - Every rule that asks the race from then on reads the new one (`Character::table`,
-//!   `Character::lineage`).
+//! - Every rule that asks the race from then on reads the new one (`Actor::own_people`,
+//!   `Actor::lineage`).
 //!
 //! Its sources are the potion of polymorph and the polymorph trap, each a race drawn at random
 //! among those the player is not ([`World::polymorph`]).
 
 use crate::action::Positions;
-use crate::content::{Content, Species, Trait, data_line};
-use crate::lang::{Msg, Phrase};
+use crate::content::{Content, People, Trait, data_line};
+use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::stats::{PerStat, Stat};
@@ -49,29 +49,29 @@ impl World {
             return;
         }
         let content = self.content.clone();
-        let Some(character) = self.state.character.as_ref() else {
-            return;
-        };
-        let own = (character.species.is_none()).then_some(character.spec.race.as_str());
-        let races = other_races(&content, own);
+        let own = &self.state.player().own_people(&content).id;
+        let races = other_races(&content, Some(own));
         if races.is_empty() {
             return;
         }
         let race = races[draw!(self, "polymorph/{cause}/player").index(races.len())];
-        self.change_species(Species::Race(race));
+        if let Some(race) = content.race_people(race) {
+            self.change_species(race);
+        }
     }
 
-    /// The player's species becomes `species` for good (module docs), said once. Nothing
-    /// without a character, nor for a species without a table.
-    pub(in crate::world) fn change_species(&mut self, species: Species<'_>) {
+    /// The player's people become `people` for good (module docs), said once. Nothing without a
+    /// character.
+    pub(in crate::world) fn change_species(&mut self, people: People) {
         let content = self.content.clone();
-        let (Some(_), Some(new)) = (self.state.character.as_ref(), content.species(species)) else {
+        if self.state.character.is_none() {
             return;
-        };
-        let old = self.state.species_of(&content, self.state.player());
+        }
+        let new = content.people(people);
+        let old = self.state.player().own_people(&content);
         let mut delta = PerStat::splat(0);
         for stat in Stat::ALL {
-            delta[stat] = adjustment(Some(new), stat) - adjustment(old, stat);
+            delta[stat] = adjustment(new, stat) - adjustment(old, stat);
         }
         let (potentials, craved) = (self.born_potentials(), self.craves());
         let rules = content.experience();
@@ -79,25 +79,17 @@ impl World {
         // What a species gives by the player's level: its own, then half of it a level gained.
         let given =
             |own: i32, up_to: u8| own + own / 2 * i32::from(level.min(up_to).saturating_sub(1));
-        let (old_hp, old_mana) = old.map_or((0, 0), |t| (t.hp, t.mana));
-        let hp = given(new.hp, rules.hp_level()) - given(old_hp, rules.hp_level());
-        let mana = given(new.mana, rules.mana_level()) - given(old_mana, rules.mana_level());
-        let character = self.state.character.as_mut().expect("a character");
-        let (own, said) = match species {
-            Species::Race(id) => {
-                character.spec.race = id.to_string();
-                character.species = None;
-                let player = content.ids().player.expect("a player creature");
-                (player, content.race_phrase(id))
+        let hp = given(new.hp, rules.hp_level()) - given(old.hp, rules.hp_level());
+        let mana = given(new.mana, rules.mana_level()) - given(old.mana, rules.mana_level());
+        let own = match people {
+            People::Race(_) => {
+                let character = self.state.character.as_mut().expect("a character");
+                character.spec.race.clone_from(&new.id);
+                content.ids().player.expect("a player creature")
             }
-            Species::Type(t) => {
-                character.species = Some(t);
-                (
-                    t,
-                    Phrase::id(format!("creature:{}", content.creature(t).id)),
-                )
-            }
+            People::Type(t) => t,
         };
+        self.edit_player().people = people;
         self.state.vision = new.vision.clone();
         self.state.experience =
             rules.carried(self.state.experience, pace, self.experience_factor());
@@ -135,7 +127,10 @@ impl World {
         let after = me.max_hp();
         me.hp = kept_share(me.hp, before, after);
         self.state.character.as_mut().expect("a character").bent = bent;
-        self.say(Msg::new(msg::character::SPECIES_CHANGED).role("species", said));
+        self.say(
+            Msg::new(msg::character::SPECIES_CHANGED)
+                .role("species", content.species_phrase(&new.id)),
+        );
         if !craved && self.craves() && self.state.progress.laws.eaten > 0 {
             self.say(data_line::said(data_line::craving("first")));
         }
@@ -150,13 +145,13 @@ impl World {
     /// The potentials the player's race is born with, dice at their average; a lineage's its own.
     fn born_potentials(&self) -> PerStat<i32> {
         let content = &self.content;
-        let race = (self.lineage().and_then(|id| content.race(id))).or(self.player_race());
+        let me = self.state.player();
+        let race = (content.race(me.lineage(content))).unwrap_or(me.own_people(content));
         let mut born = PerStat::splat(0);
         for stat in Stat::ALL {
-            born[stat] = race.map_or(0, |r| {
-                let base = content.races().base_potential;
-                i32::from(r.potential_of(stat, base, average(r.potential[stat])))
-            });
+            let base = content.races().base_potential;
+            let given = average(race.potential[stat]);
+            born[stat] = i32::from(race.potential_of(stat, base, given));
         }
         born
     }
@@ -194,7 +189,7 @@ impl World {
         let content = self.content.clone();
         loop {
             let me = self.state.player();
-            let load = self.state.load(&content, me);
+            let load = crate::burden::load(me, &content);
             if load.carried <= load.limit {
                 return;
             }

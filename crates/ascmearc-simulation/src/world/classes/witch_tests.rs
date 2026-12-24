@@ -223,7 +223,7 @@ fn the_cackle_is_a_voice_as_loud_as_its_talent_and_heard() {
     let foe = kobold(&mut w, 2, 0);
     hex(&mut w, foe, "ill_wished", 1, Some(player), 0);
     let me = w.state.player();
-    let burden = w.state.load(w.content(), me).penalty();
+    let burden = crate::burden::load(me, w.content()).penalty();
     let noise =
         noise::noise(w.content(), w.state.current(), me, burden, Act::Cackle).expect("a noise");
     assert_eq!(noise.kind, SoundKind::Voice);

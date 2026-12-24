@@ -44,7 +44,7 @@ fn price_onto(w: &World, terrain: &str) -> i64 {
 
 fn loudness_onto(w: &World, at: Pos) -> u16 {
     let player = w.state.player();
-    let burden = w.state.load(w.content(), player).penalty();
+    let burden = crate::burden::load(player, w.content()).penalty();
     noise::plain_noise(
         w.content(),
         w.state.current(),

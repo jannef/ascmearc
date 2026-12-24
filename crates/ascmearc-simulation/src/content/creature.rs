@@ -156,7 +156,7 @@ pub(super) struct CreatureSpec {
     pub speed: u32,
     /// Base weight in grams, without anything carried.
     pub weight: u32,
-    /// Its size (`data/sizes.toml`); none: medium.
+    /// Its size (`data/sizes.toml`); none: its race's, medium without one.
     pub size: Option<Ref<super::SizeDef>>,
     /// The faction it belongs to (`data/factions/`).
     pub faction: Option<Ref<FactionDef>>,
@@ -651,7 +651,7 @@ pub(super) struct Resolved {
     pub faction: Option<FactionId>,
     pub factions: Vec<(FactionId, u32)>,
     pub vision: usize,
-    pub size: usize,
+    pub size: Option<usize>,
     pub stats: Stats,
     pub attack: Option<NaturalAttack>,
     pub more_attacks: Vec<NaturalAttack>,
@@ -846,7 +846,7 @@ pub struct CreatureDef {
     /// Gameplay: its size, an index into [`super::Content::sizes`]: how much
     /// it can carry before it is burdened. The player's comes from their race, if the run has a
     /// character.
-    pub size: usize,
+    pub size: Option<usize>,
     /// The faction it belongs to; `None` when the content defines no factions. The player's
     /// creature belongs to [`super::PLAYER_FACTION`]. For a type with [`CreatureDef::factions`],
     /// the heaviest of them (ties: the first by id), which type-level answers read (the wiki,
@@ -863,8 +863,8 @@ pub struct CreatureDef {
     /// Gameplay: where it stands between good and evil, unless a level
     /// placed it elsewhere ([`crate::world::Actor::nature`]). Never shown to the player.
     pub alignment: Alignment,
-    /// Gameplay: the race it is one of (an id in `data/races.toml`), if any: its corpse is kin
-    /// to a character of that race.
+    /// Gameplay: the race it is one of (an id in `data/races.toml`), if any: its people
+    /// ([`super::Content::people_of`]).
     pub race: Option<String>,
     /// Its eyes: an index into [`super::Content::vision_profiles`]. The player's eyes come from
     /// the scenario (and the dev vision switch) instead.
