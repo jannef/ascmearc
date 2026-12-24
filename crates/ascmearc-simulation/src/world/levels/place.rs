@@ -1,10 +1,10 @@
-//! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense
-//! level the level itself, on a chunked one the place of the chunk they stand in (its record,
-//! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
-//! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays and meets
-//! the reach quests there ([`World::reach`]), its own line the first time (`arrival_lines`), and an escort home completes its
-//! quest, as on arriving on a level (`travel.rs`). A hidden place come to so, or
-//! from the map, is marked on the map ([`World::mark_way_into`]).
+//! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense level the
+//! level itself, on a chunked one the place of the chunk they stand in (its record,
+//! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a step,
+//! a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays, meets the
+//! reach quests there ([`World::reach`]), and says the place's own line ([`World::arrival_lines`]),
+//! and an escort home completes its quest, as on arriving on a level (`travel.rs`). A hidden place
+//! come to so, or from the map, is marked on the map ([`World::mark_way_into`]).
 
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};

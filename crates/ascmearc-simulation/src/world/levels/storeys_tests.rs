@@ -1,6 +1,6 @@
-//! The storeys above the land (`docs/design/continuous-world.md` §10.5), on the Ascmearc's towers and
-//! the duke's castle: climbing one and coming down never leaves the world, and from it the air shows
-//! the land, which stands still meanwhile.
+//! The storeys above the land, on the Ascmearc's towers and the duke's castle: climbing one and
+//! coming down never leaves the world, and from it the air shows the land, which stands still
+//! meanwhile.
 
 use super::depths_tests::take;
 use crate::chunk::Chunk;

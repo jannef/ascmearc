@@ -1,12 +1,12 @@
-//! A climbing castle's roof (`climbs`, `content/dungeon.rs`): its top floor, under the
-//! open sky. The site is the one every floor stands on, but nothing covers the bailey: the outer
-//! wall is a parapet, over which one sees the land, and the wall passage, the inner wall, and the bailey are one open
-//! roof. The towers stand on it as turrets under their own roofs (`tower_floor`), open onto the
-//! roof wherever the passage ran into them; the floor's named vaults stand in the site's plot,
-//! their entrances onto the roof (cut through a turret's wall where one stands before them); a
-//! lamp hangs in the turret of the way in. The roof's one staircase is that way in, back down,
-//! in the tower of the floor below's way on. No rooms, roles, ruin, or locks: the population,
-//! the loot, and the traps come after, as on every floor.
+//! A climbing castle's roof (`climbs`, `content/dungeon.rs`): its top floor, under the open sky.
+//! The site is the one every floor stands on, but nothing covers the bailey: the outer wall is a
+//! parapet, over which one sees the land, and the wall passage, the inner wall, and the bailey are
+//! one open roof. The towers stand on it as turrets under their own roofs (`tower_floor`), open
+//! onto the roof wherever the passage ran into them; the floor's named vaults stand in the site's
+//! plot, their entrances onto the roof (cut through a turret's wall where one stands before them);
+//! a lamp hangs in the turret of the way in. The roof's one staircase is that way in, back down, in
+//! the tower of the floor below's way on. No rooms, roles, ruin, or locks: the population, the
+//! loot, and the traps come after, as on every floor.
 
 use super::site::{BAILEY, CastleSite, INNER, NONE, OUTER, PASSAGE};
 use super::stamp_vaults;

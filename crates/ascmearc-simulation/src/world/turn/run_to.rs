@@ -199,8 +199,8 @@ impl World {
         }
     }
 
-    /// The player's run to the nearest stairs going `way` they know of : refused
-    /// as [`World::start_running_to`] is, and when they stand on such stairs.
+    /// The player's run to the nearest stairs going `way` they know of: refused as
+    /// [`World::start_running_to`] is, and when they stand on such stairs.
     pub(in crate::world) fn start_running_to_stairs(&self, way: StairsDir) -> Result<Spent, Msg> {
         let view = self.perception();
         if let Some(to) = stairs_toward(&view, way) {
