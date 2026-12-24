@@ -11,7 +11,7 @@
 //! [`Food::keeps`]: crate::content::Food::keeps
 //! [`Food::lasts`]: crate::content::Food::lasts
 
-use crate::content::Content;
+use crate::content::{Content, CreatureId, Trait};
 use crate::lang::MessageId;
 use crate::msg;
 use crate::object::Stack;
@@ -63,6 +63,18 @@ pub(crate) fn stage(content: &Content, stack: &Stack, now: GameTime) -> Option<S
     let made = stack.died()?;
     let food = content.object(stack.object).food?;
     Some(food.stage(now.since(made)))
+}
+
+/// The corpse a creature of type `creature` leaves as it dies at `now`: fresh, but rotten already
+/// where a template had made it one of the dead.
+pub(crate) fn corpse_left(content: &Content, creature: CreatureId, now: GameTime) -> Option<Stack> {
+    let corpse = content.corpse_of(creature)?;
+    let long_dead =
+        content.creature(creature).layered.is_some() && content.kind_has(creature, Trait::Lifeless);
+    let keeps = (content.object(corpse).food.and_then(|f| f.keeps)).filter(|_| long_dead);
+    let age = keeps.unwrap_or_default().as_seconds();
+    let died = GameTime::from_seconds(now.seconds().saturating_sub(age));
+    Some(Stack::corpse(corpse, died))
 }
 
 /// When `stack` has rotted away (`None` as for [`stage`], and for food that lasts for ever).

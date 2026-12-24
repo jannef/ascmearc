@@ -23,11 +23,11 @@ target = "rat"
 
 [[quest.variant]]
 id = "skeletal"
-target = "skeletal_rat"
+target = "rat+skeleton"
 fallback = true
 offer = "Your sort keep faith with the beasts, I know, so I shan't send you after the living rats. But some come up out of Cealdhlāw dead and walking still, bare bones. Pray go into the barrow, east along the road in Hlāwdūn, and lay five to rest. The town will stand the cost."
 accept = "Capital. East along the road, the great mound. Five of the dead ones; the living you may leave be."
-reminder = "Five skeletal rats from Cealdhlāw. The barrow is east along the road, in the downs."
+reminder = "Five rat skeletons from Cealdhlāw. The barrow is east along the road, in the downs."
 done = "Five laid to rest. Even the shepherds draw the line at a rat that will not stay dead. The town's coin, as promised."
 
 [[quest]]

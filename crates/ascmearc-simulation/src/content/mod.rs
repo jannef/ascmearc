@@ -120,6 +120,7 @@ mod lands;
 mod languages;
 mod laws;
 mod layer_boss;
+mod layered;
 mod learning;
 pub mod leaving;
 mod level;
@@ -413,6 +414,7 @@ pub use lands::{
 };
 pub use languages::{LanguageName, Shown};
 pub use laws::{Law, LawRules};
+pub use layered::{BareAttack, Changes, Layer, Layered};
 pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
 pub(crate) use level::has_key_for;

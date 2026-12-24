@@ -302,7 +302,7 @@ impl Term {
     }
 
     fn anchor_id(self, id: &str) -> String {
-        let id = id.to_lowercase().replace(['_', ' '], "-");
+        let id = id.to_lowercase().replace(['_', ' ', '+'], "-");
         let prefix = self.place().1;
         // `potion_of_healing` is `potion-of-healing`, not `potion-potion-of-healing`.
         if id

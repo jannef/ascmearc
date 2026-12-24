@@ -491,8 +491,6 @@ sheep = "lammas/41*H"
 shopkeeper = "kauppias/41"
 sigeric = { word = "mestari Sigeric", proper = true }
 sister = "sisar/32"
-skeletal_rat = "luuranko|rotta/10*C"
-skeletal_wolf = "luuranko|susi/27"
 skeleton = "luuranko/1*G"
 skeleton_archer = "luuranko|jousi|mies/42"
 skeleton_warrior = "luuranko|soturi/6"

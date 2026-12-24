@@ -17,6 +17,13 @@ fn numbered<'a, T: Record>(table: &'a Table<T>, campaign: &str) -> Vec<&'a str> 
 }
 
 impl Content {
+    /// [`numbered`] of the templated creature types: their files are their bases'.
+    fn layered_for(&self, campaign: &str) -> Vec<&str> {
+        let last = (self.layered.iter()).rposition(|c| ours(c.campaign.as_deref(), Some(campaign)));
+        let kept = &self.layered[..last.map_or(0, |i| i + 1)];
+        kept.iter().map(|c| c.id.as_str()).collect()
+    }
+
     /// A stable hash (64-bit FNV-1a) of the ordered ids of every table a save names by index,
     /// the levels and dungeon branches, and the mods laid over the files with what they hold, as a
     /// run of campaign `campaign` sees them: the levels and branches of other campaigns left out,
@@ -47,6 +54,7 @@ impl Content {
         let groups: &[Vec<&str>] = &[
             self.terrain.iter().map(|t| t.id.as_str()).collect(),
             creatures,
+            self.layered_for(campaign),
             numbered(&self.factions.defs, campaign),
             numbered(&self.faiths.defs, campaign),
             (self.levels.iter())

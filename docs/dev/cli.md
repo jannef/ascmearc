@@ -351,7 +351,7 @@ do with a dev message.
 - `skip:DURATION` (F6 records `skip:1h`); `weather:KIND` (`clear`, `overcast`, `rain`, `heavy`;
   F7).
 - `spawn` (one spawn attempt), `ally:CREATURE[:N[:DURATION]]` (allies beside the player),
-  `summon:CREATURE[@X,Y][:N]` (creatures placed as the level would make them; `summon:follower@X,Y`
+  `summon:CREATURE[@X,Y][:N]` (creatures placed as the level would make them; `summon:wolf+skeleton` one of a template; `summon:follower@X,Y`
   starts the Follower's chase).
 - `wish:ITEM[:N]`: an item as a level file names it (`dagger:bronze`, `gem:ruby:2`,
   `unique:widowmaker`, `corpse:kobold`), unidentified.

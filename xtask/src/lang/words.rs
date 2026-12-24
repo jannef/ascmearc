@@ -50,6 +50,16 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
             add("attack_name", &format!("{}.{n}", def.id));
         }
     }
+    for template in content.templates().iter() {
+        let Some(changes) = &template.creature else {
+            continue;
+        };
+        add("template", &template.id);
+        if changes.bare_attack.is_some() {
+            add("attack_name", &format!("template.{}.0", template.id));
+        }
+    }
+    (0..2).for_each(|n| add("grade", &format!("undead.{n}")));
     spoken_traits(content).iter().for_each(|t| add("trait", t));
     content
         .object_defs()

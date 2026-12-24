@@ -127,10 +127,10 @@ pub(super) fn lay_immunities(content: &mut Content) {
         .filter(|(_, rule)| !rule.immune_tags.is_empty())
         .map(|(&kind, rule)| (kind, rule.immune_tags.clone()))
         .collect();
-    let traits = &content.traits;
     for (kind, tags) in rules {
-        for def in &mut content.creatures {
-            let immune = (tags.iter()).any(|t| traits.id(t).is_some_and(|t| def.traits.has(t)));
+        let tags: Vec<_> = tags.iter().filter_map(|t| content.traits.id(t)).collect();
+        for def in content.every_creature_mut() {
+            let immune = tags.iter().any(|&t| def.traits.has(t));
             if immune && !def.immune_kinds.contains(&kind) {
                 def.immune_kinds.push(kind);
                 def.immune_kinds.sort();

@@ -21,7 +21,7 @@
 //! [`Progress::peak`]: crate::world::Progress
 
 use crate::action::Event;
-use crate::content::{TalentEffect, TalentId};
+use crate::content::{Content, TalentDef, TalentEffect, TalentId};
 use crate::dice::Dice;
 use crate::lang::Msg;
 use crate::msg;
@@ -29,7 +29,7 @@ use crate::rng::draw;
 use crate::stats::Stat;
 use crate::talent::{FortuneEffect, Taken};
 use crate::time::Duration;
-use crate::world::{ActorId, World, classes::class};
+use crate::world::{Actor, ActorId, World, classes::class};
 
 impl World {
     /// The player strikes `bargain`, a talent they do not hold (`World::may_befall`): theirs for
@@ -146,7 +146,7 @@ impl World {
     /// among its boons (an altar's, a story's talent and flaw, `world/character/background.rs`; a
     /// template, `world/character/template.rs`): the player's granted talents are put back in
     /// grant order (`World::regrant`); a creature holds it as its own. A template whose `needs`
-    /// the body lacks, or that one held excludes, is refused. Whether it was given.
+    /// the body lacks, or whose layer one held fills, is refused. Whether it was given.
     pub(in crate::world) fn bestow(
         &mut self,
         actor: ActorId,
@@ -171,12 +171,7 @@ impl World {
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        me.take_talent(&content, id, choice);
-        class::hand_out(&content, me, def, level);
-        me.rare_mut().boons.push(Taken {
-            id: id.to_string(),
-            choice: choice.map(str::to_string),
-        });
+        me.hold_for_life(&content, def, choice, level);
         if player {
             // A flaw goes among the granted talents.
             self.regrant();
@@ -185,6 +180,26 @@ impl World {
         self.train_skills(actor, &def.effects);
         self.template_taken(actor, talent);
         true
+    }
+}
+
+impl Actor {
+    /// Talent `def` for `choice`, held for life among its boons, with what it hands out at character
+    /// level `level`: what [`World::bestow`] does to its bearer, and a creature made of a template
+    /// comes with (`travel::make_creature`).
+    pub(in crate::world) fn hold_for_life(
+        &mut self,
+        content: &Content,
+        def: &TalentDef,
+        choice: Option<&str>,
+        level: u8,
+    ) {
+        self.take_talent(content, &def.id, choice);
+        class::hand_out(content, self, def, level);
+        self.rare_mut().boons.push(Taken {
+            id: def.id.clone(),
+            choice: choice.map(str::to_string),
+        });
     }
 }
 

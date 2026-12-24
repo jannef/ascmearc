@@ -172,6 +172,7 @@ the blow-side ones) whose docs are its rules:
   by the cell it acts at (`World::danger_at`), never by depth.
 - A vault's monster pools draw first and stand outside the spawner's cap, so a full floor still
   refills and an avoided vault never stops its respawning; a den's sleepers count.
+- Templated types ("wolf skeleton", `content/layered.rs`) come only where a place names them.
 - **The generic list is derived** (the owner, 2026-10-27: anything the campaign knows may come,
   the exploding out-of-depth draw bringing even the deepest to a first floor at astronomical
   odds): every hostile type of the campaign or of none, no unique, no animated object, not

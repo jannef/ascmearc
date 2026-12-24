@@ -2654,14 +2654,6 @@ message = { text = "Lampaanlihaa, raakana. Se täyttää vatsan.", of = "fbfb28"
 [shopkeeper.throw]
 verb = { text = "viskaa", of = "29f535" }
 
-[skeletal_rat.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
-[skeletal_wolf.attack.0]
-verb = { text = "puree", of = "bd3846" }
-you = { text = "puret", of = "624b7b" }
-
 [skeleton.attack.0]
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
@@ -2749,6 +2741,14 @@ you = { text = "suutelet", of = "f396aa" }
 
 [succubus.on_eat]
 message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28" }
+
+[template.skeleton.attack.0]
+verb = { text = "kynsii", of = "46f960" }
+you = { text = "kynsit", of = "25052a" }
+
+[template.zombie.attack.0]
+verb = { text = "moukaroi", of = "0f02ed" }
+you = { text = "moukaroit", of = "ac2fdb" }
 
 [thunderhead.attack.0]
 verb = { text = "kärventää", of = "8a7083" }

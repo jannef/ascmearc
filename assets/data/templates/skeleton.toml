@@ -1,0 +1,35 @@
+# The skeleton: the bones of what died, walking. Arrows and spear points slip between its ribs, a
+# mace shatters it. Mindless, so it keeps nothing of what the creature knew.
+[[template]]
+id = "skeleton"
+layer = "undeath"
+name = "Skeleton"
+description = "Bare bones that walk without a mind: points slip between your ribs, a mace shatters you, and you do not bleed."
+needs = ["breathing"]
+refuses = ["no-corpse", "boneless"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "stat", stat = "dexterity", value = 1 },
+    { kind = "stat", stat = "willpower", value = 8 },
+    { kind = "immune", to = "poison" },
+    { kind = "resist", damage = "piercing", value = 50 },
+    { kind = "resist", damage = "bludgeoning", value = -50 },
+]
+
+[template.creature]
+name = "{} skeleton"
+fg = "#e0dcc8"
+shine = 0.25
+facets = 1
+weight_percent = 20
+faction = "undead"
+traits = ["undead", "skeleton", "no-corpse"]
+sheds = [
+    "breathing", "sapient", "beast", "vermin", "airborne", "tameable", "opens-doors", "archer",
+    "caster", "summoner", "priest", "cultist", "outlaw", "tower_wizard", "shopkeeper",
+]
+alignment = "evil"
+sight = 10
+scores = { intelligence = 2, presence = 2 }
+blood = "none"
+bare_attack = { damage_type = "slashing", name = "claw", verb = "claws" }

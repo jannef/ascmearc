@@ -233,6 +233,7 @@ above.
 | Name | `character.md#name` |
 | Age, birthday, birth sign | `character.md#age-birthday-and-sign`, `horoscope.md#what-a-sign-does` |
 | Race | `races.md` (a race: its row) |
+| A skeleton or a zombie of another creature | `creature-bodies.md#skeletons-and-zombies-of-other-creatures` |
 | Template, lineage, a half-elf being a human with a template | `races.md#half-elves-and-templates` (a template: its row) |
 | Evil races | `races.md#the-evil-races` |
 | Class, class levels | `classes.md`, `classes.md#levels` (a class: its page, `class-ID.md`, as `class-berserker.md`) |

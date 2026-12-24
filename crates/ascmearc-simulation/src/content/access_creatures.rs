@@ -116,8 +116,14 @@ impl Content {
         candidates
     }
 
-    /// The corpse a creature of type `creature` leaves when it dies, if any.
+    /// The corpse a creature of type `creature` leaves when it dies, if any: a templated one's is
+    /// its base's, if there is a corpse left of it.
     pub fn corpse_of(&self, creature: CreatureId) -> Option<ObjectId> {
+        let def = self.creature(creature);
+        if let Some(layered) = &def.layered {
+            let leaves = !def.traits.has(super::Trait::NoCorpse);
+            return leaves.then(|| self.corpse_of(layered.base)).flatten();
+        }
         self.corpses.get(usize::from(creature.0)).copied().flatten()
     }
 

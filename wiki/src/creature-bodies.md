@@ -221,6 +221,26 @@ The exact numbers are on [Creatures in numbers](creature-numbers.md).
 See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tricks.md), and
 [Held](held.md).
 
+## Skeletons and zombies of other creatures
+
+Some of the dead were something else once. A [wolf skeleton](creatures.md#creature-wolf-skeleton)
+is a wolf's bones, still walking. It has the wolf's level, its bite, and its size, and it is worth
+the same [experience](experience.md). What changed is what being dead changes:
+
+- A **[skeleton](races.md#talent-skeleton)** is quicker. [Piercing](damage-types.md#damage-piercing)
+  blows slip between its ribs, and [bludgeoning](damage-types.md#damage-bludgeoning) ones shatter it.
+  It does not bleed and leaves no corpse. What has no bones, such as a spider or a worm, makes no
+  skeleton.
+- A **[zombie](races.md#talent-zombie)** is stronger, tougher, clumsier, and never fast. Its first
+  blow may give [grave rot](diseases.md#disease-grave-rot). The corpse it leaves is rotten.
+
+Both see in the dark, shrug off [poison](damage-types.md#damage-poison), and have [no
+mind](#minds-and-eyes). They have forgotten every [spell](magic.md), [skill](skills.md), and trick
+they knew, and they carry no arms: the skeleton of a caster only claws at you.
+
+[The dungeons' tables](dungeons.md#the-dungeons) say where each lives. The
+[templates' table](races.md#half-elves-and-templates) gives the exact numbers.
+
 ## Minds and eyes
 
 Some creatures have **no mind**. [Fear](status-effects.md#stunned-frightened-drowsy)
