@@ -2,22 +2,25 @@
 # decision: where to cross the row, when the crossing is the fight.
 # The beam's posts close the row's ends, so the only way to what lies beyond is over the bones,
 # among the dead that walk. The sketch's two coins are the hangman's purse and a hanged man's ring
-# (rule 2's `magic`).
+# (rule 2's `magic`). It grows by the length of the beam, with more hanged and more standing.
 name = "The Gallows-yard"
 map = '''
-#############
-#...$...m...#
-#...........#
-#TbububububT#
-#...........#
-#...........#
-######+######
+###########
+#.$...b.m.#
+#.........#
+#TbubububT#
+#.........#
+#.........#
+#####+#####
 '''
+
+[grow]
+columns = { from = 6, to = 7, most = 3 }
 
 [legend]
 "T" = "timber_wall"
 "b" = { terrain = "floor", objects = ["bones"] }
-# Two of the four are not dead enough.
+# Two of the three under the shortest beam are not dead enough.
 "u" = { terrain = "floor", monsters = { pool = "undead", count = 2 } }
 "$" = { terrain = "floor", loot = { pool = "money" } }
 "m" = { terrain = "floor", loot = { pool = "jewellery", grade = "magic" } }

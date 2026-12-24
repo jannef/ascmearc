@@ -1,21 +1,22 @@
-# Vault: demons in one hall, devils in the other, a nave between them and a rare find in it.
-# The decision: let them fight it out, or go in while it is on.
-# Demons and devils are hostile both ways (data/factions/: a hostile list binds both sides),
-# so the player's arrival is not the start of the fight. One door, into the nave.
+# Vault: demons in one hall, devils in the other, a nave between them and a rare find in it. The
+# decision: let them fight it out, or go in while it is on. Demons and devils are hostile both ways
+# (data/factions/: a hostile list binds both sides), so the player's arrival is not the start of the
+# fight. One door, into the nave. It grows by the depth of the halls.
 # Borrows: the Blood War of D&D's planes, by shape only.
 name = "Old Enemies"
 danger = { from = 8 }
 map = '''
 ###############
-#d.d.d#.#v.v.v#
-#.d.d.'.'.v.v.#
 #d.d.d#$#v.v.v#
 #.d.d.'.'.v.v.#
 #d.d.d#.#v.v.v#
 #######+#######
 '''
 
+[grow]
+rows = { from = 2, to = 3, most = 3 }
+
 [legend]
-"d" = { terrain = "floor", monsters = { pool = "demon", count = 4 } }
-"v" = { terrain = "floor", monsters = { pool = "devil", count = 4 } }
+"d" = { terrain = "floor", monsters = { pool = "demon", count = 3 } }
+"v" = { terrain = "floor", monsters = { pool = "devil", count = 3 } }
 "$" = { terrain = "floor", loot = "rare" }

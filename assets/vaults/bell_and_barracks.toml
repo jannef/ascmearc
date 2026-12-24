@@ -1,20 +1,23 @@
-# Vault: a rare find ringed by tripwires, and the barracks through an open doorway. The
-# decision: search and disarm, or ring the bell and run.
-# The tripwires are hidden: Spot finds them and Disable device clears them, in time. The barracks
-# has no door to hold it, and is seen through its doorway before anything is decided. One
-# entrance, into the strong-room. A branch's own hidden traps may land in the barracks too.
+# Vault: a rare find ringed by tripwires, and the barracks through an open doorway. The decision:
+# search and disarm, or ring the bell and run. The tripwires are hidden: Spot finds them and Disable
+# device clears them, in time. The barracks has no door to hold it, and is seen through its doorway
+# before anything is decided. One entrance, into the strong-room. It grows by the barracks' width. A
+# branch's own hidden traps may land in the barracks too.
 name = "The Bell and the Barracks"
 map = '''
-###############
-#g.g.g.g.#....#
-#.g.g.g.g#.^..#
-#g.g.g.g.'^r^.+
-#.g.g.g.g#.^..#
-#g.g.g.g.#....#
-###############
+#############
+#g.g.g.#....#
+#.g.g.g#.^..#
+#g.g.g.'^r^.+
+#.g.g.g#.^..#
+#g.g.g.#....#
+#############
 '''
 
+[grow]
+columns = { from = 2, to = 3, most = 3 }
+
 [legend]
-"g" = { terrain = "floor", monsters = { pool = "level", count = 8 } }
+"g" = { terrain = "floor", monsters = { pool = "level", count = 6 } }
 "^" = { terrain = "floor", trap = "alarm" }
 "r" = { terrain = "floor", loot = "rare" }
