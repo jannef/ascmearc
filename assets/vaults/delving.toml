@@ -1,8 +1,8 @@
-# Vault: a warren of packed earth with the glitter at the ends of its tunnels and its diggers
-# in them. The decision: walk the tunnels, or dig straight through, loud.
-# Packed earth is a minute's digging a cell, and digging is heard; a pick-axe lies at the way in.
-# The diggers are kobolds on the upper floors and duergar below, and the warren keeps to the
-# floors where one or the other lives.
+# Vault: a warren of packed earth with the glitter at the ends of its tunnels and its diggers in
+# them. The decision: walk the tunnels, or dig straight through, loud. Packed earth is a minute's
+# digging a cell, and digging is heard; a pick-axe lies at the way in. It grows by the length of the
+# tunnels. The diggers are kobolds on the upper floors and duergar below, and the warren keeps to
+# the floors where one or the other lives.
 name = "The Delving"
 danger = { from = 2, to = 40 }
 map = '''
@@ -14,6 +14,9 @@ map = '''
 #.....P.....#
 ######+######
 '''
+
+[grow]
+columns = { from = 4, to = 5, most = 2 }
 
 [legend]
 "E" = "packed_earth"
