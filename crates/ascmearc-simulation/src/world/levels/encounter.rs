@@ -189,6 +189,8 @@ pub struct Party {
     /// When the player last met it (on the walk it may come and go unnoticed), or its last member
     /// died; a band's moves on by the days its recruits took (`encounter_party.rs`).
     pub met: Option<GameTime>,
+    /// Come on foot, where it goes and when, if it means no harm (`encounter_walk.rs`).
+    pub leaves: Option<(Pos, GameTime)>,
 }
 
 /// How a fight opens (`encounter_area.rs`).

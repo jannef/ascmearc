@@ -123,6 +123,7 @@ impl World {
                 members: Vec::new(),
                 unmade: Vec::new(),
                 met: None,
+                leaves: None,
             });
             self.state.parties.len() - 1
         });
@@ -246,6 +247,7 @@ impl World {
         let area = local_area_id(cell);
         if let Some(party) = party.map(|i| &mut self.state.parties[i]) {
             party.area = area;
+            party.leaves = None;
             party.members.extend(joined);
             // Those not made before come first; the days that brought the rest are spent.
             let waited = joined.len().min(party.unmade.len());
@@ -259,6 +261,7 @@ impl World {
                 members: members.clone(),
                 unmade: Vec::new(),
                 met: None,
+                leaves: None,
             });
         }
         members

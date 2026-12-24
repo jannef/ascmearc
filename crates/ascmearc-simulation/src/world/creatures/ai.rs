@@ -178,6 +178,8 @@ impl World {
         if let Some(price) = self.sleep_on(id) {
             return price;
         }
+        // A visitor's time is up (`encounter_walk.rs`).
+        self.moves_on(id);
         // Away from a resting player, it takes coarse turns (`stride.rs`).
         let slow = match self.coarse_turn(id, events) {
             Coarse::Strode(price) => return price,
