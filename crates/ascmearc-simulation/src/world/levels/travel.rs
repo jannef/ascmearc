@@ -297,6 +297,12 @@ impl World {
         self.descend_onto_walk(at, what, events)
     }
 
+    /// Whether the player stands on a portal.
+    pub(super) fn on_portal(&self) -> bool {
+        let terrain = self.state.current().terrain[self.player_pos()];
+        self.content.terrain(terrain).portal
+    }
+
     pub(in crate::world) fn take_stairs(
         &mut self,
         dir: StairsDir,
@@ -343,6 +349,7 @@ impl World {
             let c = lies.chunk();
             return self.descend_onto_walk(Pos::new(c.x, c.y), what, events);
         }
+        let portal = self.on_portal();
         let from = self.state.current_level.clone();
         let left = self.place_at(here).to_owned();
         // Those beside the player and after them come too (`stair_followers.rs`).
@@ -366,6 +373,7 @@ impl World {
         let id = match (kind, arrived, dir) {
             (LevelKind::Overworld, _, _) => msg::levels::ENTER_PLACE,
             (_, LevelKind::Overworld, _) => msg::levels::CLIMB_OUT_TO,
+            _ if portal => msg::levels::STEP_THROUGH_TO,
             (_, _, StairsDir::Down) => msg::levels::DESCEND_TO,
             (_, _, StairsDir::Up) => msg::levels::CLIMB_TO,
         };
@@ -373,7 +381,7 @@ impl World {
         if let Some(place) = found {
             self.say(Msg::new(msg::levels::MARK_FOUND).role("place", place));
         }
-        self.followers_arrive(&followers, &left, dir);
+        self.followers_arrive(&followers, &left, (!portal).then_some(dir));
         // A lure quest's creature that followed the player home is bound (`lure.rs`).
         self.lure_home(events);
         // A quarrel's wizard met for the first time offers their side (`quarrel.rs`).

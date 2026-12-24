@@ -106,7 +106,7 @@ pub(crate) use plan::Lay;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 54;
+pub const MAPGEN_VERSION: u32 = 55;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -717,9 +717,6 @@ fn terrain_counting(
     // siblings, and its first floor's `<` is where it was entered from.
     let up_to = match (depth > 1, def.endless.is_some() || def.below.is_some()) {
         (true, _) => Some(sibling(id, depth - 1)),
-        // A branch between two levels climbs to its `above` however it was entered (the
-        // Skeul Hir, entered from Gimmwīc, climbs to Lytelscræf 2).
-        (false, _) if def.above.is_some() => def.above.clone(),
         // However the first floor was reached (from the second, it may be), it climbs out: an
         // endless branch's, and a way up's.
         (false, true) => content.way_into(id).map(str::to_string),
@@ -902,6 +899,15 @@ fn terrain_counting(
                 .is_none_or(|h| hidden::place(t, content, seed, h, &canvas.stamped))
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
+            // The first floor of a branch with `above` hides its end of the portal there where
+            // its `<` would stand.
+            if depth == 1
+                && let Some(end) = content.portal_end(def)
+            {
+                template.stairs.retain(|s| s.pos != up);
+                template.terrain.set(up, canvas.pal.floor);
+                template.hidden.insert(up, end);
+            }
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =
                 hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
@@ -997,7 +1003,7 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
     let [least, most] = plan.traps_per_level;
     let count = least + rng.below(most - least + 1);
     let patrolled = patrolled(template);
-    // A lair's hidden way down counts: it will be stairs.
+    // A hidden way counts: it will be stairs.
     let near_stairs = |p: Pos| {
         (template.stairs.iter().map(|s| s.pos))
             .chain(template.hidden.keys().copied())

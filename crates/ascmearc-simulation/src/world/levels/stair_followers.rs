@@ -83,8 +83,14 @@ impl World {
 
     /// `followers` (asked as the player left level `from`) arrive beside them on the current
     /// level, as far as there is room (module docs), and the player is told of those they saw:
-    /// "The kobold follows you down the stairs." `way` is the way the stairs went.
-    pub(super) fn followers_arrive(&mut self, followers: &[ActorId], from: &str, way: StairsDir) {
+    /// "The kobold follows you down the stairs." `way` is the way the stairs went, `None` through a
+    /// portal.
+    pub(super) fn followers_arrive(
+        &mut self,
+        followers: &[ActorId],
+        from: &str,
+        way: Option<StairsDir>,
+    ) {
         if self.state.current().kind() == LevelKind::Overworld {
             return;
         }
@@ -130,7 +136,7 @@ impl World {
     /// The line for followers `ids`, by type in the order they first come: "The kobold follows
     /// you down the stairs.", "Three kobolds follow you up the stairs.", "Two kobolds and the rat
     /// follow you up the stairs."
-    fn followers_line(&self, ids: &[ActorId], way: StairsDir) -> Option<Msg> {
+    fn followers_line(&self, ids: &[ActorId], way: Option<StairsDir>) -> Option<Msg> {
         if ids.is_empty() {
             return None;
         }
@@ -148,10 +154,12 @@ impl World {
         // One type: that phrase, its count picking the line. Several: a list of them, each type
         // an item that takes its own form ("two kobolds and the giant rat", `levels.follower`).
         let (id, who) = match (who.len(), way) {
-            (1, StairsDir::Down) => (msg::levels::FOLLOW_DOWN, who.remove(0).into()),
-            (1, StairsDir::Up) => (msg::levels::FOLLOW_UP, who.remove(0).into()),
-            (_, StairsDir::Down) => (msg::levels::FOLLOW_DOWN_MIXED, followers(who)),
-            (_, StairsDir::Up) => (msg::levels::FOLLOW_UP_MIXED, followers(who)),
+            (1, Some(StairsDir::Down)) => (msg::levels::FOLLOW_DOWN, who.remove(0).into()),
+            (1, Some(StairsDir::Up)) => (msg::levels::FOLLOW_UP, who.remove(0).into()),
+            (_, Some(StairsDir::Down)) => (msg::levels::FOLLOW_DOWN_MIXED, followers(who)),
+            (_, Some(StairsDir::Up)) => (msg::levels::FOLLOW_UP_MIXED, followers(who)),
+            (1, None) => (msg::levels::FOLLOW_THROUGH, who.remove(0).into()),
+            (_, None) => (msg::levels::FOLLOW_THROUGH_MIXED, followers(who)),
         };
         Some(Msg::new(id).role("who", who))
     }

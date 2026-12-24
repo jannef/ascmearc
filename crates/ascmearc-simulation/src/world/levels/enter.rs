@@ -129,6 +129,9 @@ impl World {
                 (LevelKind::Overworld, StairsDir::Down, Some(name)) => {
                     Msg::new(msg::levels::WAY_INTO_HERE).role("place", name)
                 }
+                (_, _, Some(name)) if self.on_portal() => {
+                    Msg::new(msg::levels::PORTAL_HERE_TO).role("to", name)
+                }
                 (_, StairsDir::Down, _) => msg::levels::STAIRCASE_DOWN_HERE.into(),
                 (_, StairsDir::Up, _) => self.up_here(self.place_at(to), stairs),
             });

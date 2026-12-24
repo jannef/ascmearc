@@ -198,6 +198,7 @@ impl Content {
                     ShadowShape::Box
                 }),
                 height_noise: spec.height_noise,
+                portal: spec.portal,
                 roofed: spec.roofed,
                 snow: spec
                     .snow

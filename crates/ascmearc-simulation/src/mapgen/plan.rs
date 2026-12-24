@@ -92,7 +92,7 @@ impl Plan {
         let world = content.world_of(campaign)?;
         let mut stairs = world.places().stairs.clone();
         for def in content.dungeons() {
-            // The way in, unless a portal is: the Skeul Hir's.
+            // The way in, unless a portal is it: the Skeul Hir's.
             let mut above = def.above.is_none().then_some(0);
             if world.place(&def.level_id(1)).is_none() {
                 continue;

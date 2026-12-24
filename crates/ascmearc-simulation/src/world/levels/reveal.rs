@@ -1,6 +1,6 @@
 //! Hidden locations: a location on the overworld (or a hand-made
-//! level: Gimmwīc's crystal portal; or both ends of a hidden way, one on a hand-made level and
-//! one on a generated level's cell its generator picks: Gimmwīc's long stair to Lytelscræf 2,
+//! level: Gimmwīc's crystal portal; or that and both ends of a portal between two generated
+//! levels, each on a cell its generator picks: the Skeul Hir's to Lytelscræf 2,
 //! `mapgen/hidden.rs`) that is, until a quest reveals it, the plain terrain its cell
 //! shows, in every way (as a secret door is the wall it looks like). Revealing it turns the cell into its entrance, links the entrance to the
 //! level it leads to, and marks it on the player's map (their memory of the overworld), wherever
@@ -19,7 +19,7 @@ use crate::world::{Spent, World, WorldState};
 
 impl World {
     /// Reveals hidden location `id` of the run's campaign (on its overworld, a hand-made
-    /// level, and the far end a generated level keeps): on each of its levels that has
+    /// level, and the portal's two ends that generated levels keep): on each of its levels that has
     /// been made, its cell becomes the entrance, leading on, and is marked on the player's map;
     /// on one not made yet, it will be as it is made ([`apply_revealed`]). Returns whether
     /// anything changed: `false` for a location revealed before, or one the campaign does not
@@ -31,7 +31,8 @@ impl World {
             .map(|(level, _, _)| level.to_string());
         let generated = (self.content.generated_hidden_locations(campaign))
             .filter(|(_, h)| h.id == id)
-            .map(|(level, _)| level);
+            .flat_map(|(level, h)| [Some(level), h.to.as_deref().map(str::to_owned)])
+            .flatten();
         let mut levels: Vec<String> = placed.chain(generated).collect();
         if levels.is_empty() || !self.state.revealed.insert(id.into()) {
             return false;
@@ -103,9 +104,8 @@ pub(super) fn apply_revealed(
 
 /// Reveals hidden location `id` on level `level_id`, if it lies there unrevealed: the cell
 /// becomes its entrance (stairs down, or up as its terrain is), linked to where it leads under
-/// the location's name, and the player remembers it. The two ends of a hidden
-/// way between levels (one of them generated) go by the levels they lead to, so their links
-/// carry no name ("You climb the stairs to Lytelscræf 2.").
+/// the location's name, and the player remembers it. The end of a portal that leads the other way
+/// goes by the level it leads to ("Lytelscræf 2").
 fn reveal_on(
     state: &mut WorldState,
     content: &Content,
@@ -113,7 +113,6 @@ fn reveal_on(
     level_id: &str,
     id: &str,
 ) -> Option<()> {
-    let two_ends = (content.generated_hidden_locations(&state.campaign)).any(|(_, h)| h.id == id);
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
@@ -121,14 +120,14 @@ fn reveal_on(
     level.terrain.remember(at, location.terrain);
     // Wherever it lies, it goes by the name of the place whose map has it.
     let map = (content.hidden_locations(&state.campaign))
-        .find_map(|(place, _, h)| (h.id == id).then_some(place));
+        .find_map(|(place, _, h)| (h.id == id && h.to == location.to).then_some(place));
     // One walked through opens a passage: no stairs.
     let dir = content.terrain(location.terrain).stairs?;
     level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
         dir,
         to: location.to,
-        name: (map.filter(|_| !two_ends)).map(|map| Arg::from(place_word::hidden(map, id))),
+        name: map.map(|map| Arg::from(place_word::hidden(map, id))),
     });
     Some(())
 }
