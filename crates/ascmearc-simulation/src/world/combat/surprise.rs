@@ -90,11 +90,12 @@ fn sight_reaches(
         return false;
     }
     let at = them.pos;
-    let (radius, eye) = sight::of(state, content, lights, me);
+    let radius = sight::sight_radius(state, content, content.creature(me.creature).sight);
     let d2 = me.pos.dist2(at);
     if d2 > radius2(radius) {
         return false;
     }
+    let (radius, eye) = sight::of(state, content, lights, me, radius);
     let level = state.current();
     let reach = LineOfSight::radius_for(d2).min(radius);
     // A look at one cell: its line of sight alone, not the whole disc (`fov.rs`).

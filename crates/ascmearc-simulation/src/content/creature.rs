@@ -843,9 +843,8 @@ pub struct CreatureDef {
     /// Gameplay: the creature's own weight in grams, without what it carries (see
     /// [`crate::object::Weight`]). At least 1.
     pub weight: u32,
-    /// Gameplay: its size, an index into [`super::Content::sizes`]: how much
-    /// it can carry before it is burdened. The player's comes from their race, if the run has a
-    /// character.
+    /// Gameplay: its own size, an index into [`super::Content::sizes`]: how much it can carry
+    /// before it is burdened. `None`: its people's ([`super::Content::size_of`]).
     pub size: Option<usize>,
     /// The faction it belongs to; `None` when the content defines no factions. The player's
     /// creature belongs to [`super::PLAYER_FACTION`]. For a type with [`CreatureDef::factions`],

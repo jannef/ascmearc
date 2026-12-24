@@ -104,17 +104,17 @@ pub(crate) fn sight_radius(state: &WorldState, content: &Content, sight: i32) ->
     }
 }
 
-/// How far creature `me` sees on the current level right now, and by what eyes: its type's, no
-/// farther than strong light on its own cell leaves a light-blind people (`world/turn/glare.rs`).
+/// `radius`, how far creature `me` would see ([`sight_radius`]), no farther than strong light on
+/// its own cell leaves a light-blind people (`world/turn/glare.rs`), and the eyes it sees by.
+/// Asked only once somebody is within `radius`: most looks find no one.
 pub(crate) fn of<'c>(
     state: &WorldState,
     content: &'c Content,
     lights: &mut LightCache,
     me: &Actor,
+    radius: i32,
 ) -> (i32, Cow<'c, VisionProfile>) {
-    let def = content.creature(me.creature);
-    let radius = sight_radius(state, content, def.sight);
-    let own = &content.vision_profiles()[def.vision];
+    let own = &content.vision_profiles()[content.creature(me.creature).vision];
     let dazzled = (me.light_blind(content))
         .filter(|blind| blind.dazzled_by(light(state, content, lights, me.pos, own)));
     let radius = dazzled.map_or(radius, |blind| radius.min(blind.sight));
