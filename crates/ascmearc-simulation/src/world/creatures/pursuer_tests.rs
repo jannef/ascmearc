@@ -176,6 +176,20 @@ fn no_wall_keeps_it_out_for_long() {
 }
 
 #[test]
+fn beside_a_breach_high_up_it_comes_through_the_wall_and_never_onto_the_air() {
+    let mut w = (scene("::#######\n:@##...F#\n::#######"))
+        .legend(':', "terrain = \"air\"")
+        .legend('F', "creature = \"follower\"")
+        .world();
+    act(&mut w, "wait");
+    assert!(followers(&w).is_empty(), "no way leads to them");
+    waits(&mut w, |w| !followers(w).is_empty());
+    let at = w.state.actors[&followers(&w)[0]].pos;
+    assert_ne!(Some(w.state.current().terrain[at]), w.content.air());
+    assert_eq!(gap(&w), 1);
+}
+
+#[test]
 fn left_on_a_floor_it_comes_by_the_stairs_the_player_took() {
     let mut w = hall().world();
     run(&mut w, "descend");
