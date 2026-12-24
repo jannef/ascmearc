@@ -254,7 +254,8 @@ a service, an offer, a helper's words) is listed in `topics` and answered in `as
 - **A named character is one actor a run** (#3254): an npc id names one person, found through
   `Actors::named`, never by a search of the map; a second is refused at load and at placement.
   An encounter party's voice, spoken by every member of the lead's type, is the one exception.
-- Making way swaps places unless `World::refusal` says why not; Escape artist turns a `budge`
+- Making way swaps places unless `World::refusal` says why not, for the player's allies too
+  (`World::makes_way_for` adds who keeps their place for them); Escape artist turns a `budge`
   refusal into a check, never against a shop's keeper. Names come from `World::called`.
 - **Services** (`world/people/service.rs`): cure, mend, identify, decurse, and training (the
   reusable kind for every teacher); favour moves the price unless `temple`, Pious only for cure

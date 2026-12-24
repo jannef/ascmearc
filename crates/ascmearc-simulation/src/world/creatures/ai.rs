@@ -39,7 +39,8 @@
 //! opens the door, then steps in); a locked door only for one carrying a key that fits it (it
 //! unlocks the door as it opens it), else it is a wall to it. Other actors it sees
 //! block: a path may lead through one only when the way around is much longer, and then the
-//! creature waits behind it. One it does not see is no obstacle; stepping into it is a bump
+//! creature waits behind it; an ally of the player's swaps places with one that makes way
+//! (`talk.rs`). One it does not see is no obstacle; stepping into it is a bump
 //! (`swing.rs`). A creature hostile to the player never steps into a sanctuary (a
 //! special room its effect makes creatures shun): its paths go around
 //! it, and it waits when the only way leads in. Melee attacks and shots are real (`fight.rs`,
@@ -626,8 +627,13 @@ impl World {
             goal(p) && !occupied(p) && (def.is_some_and(&open) || phaseable(p))
         };
         match search.first_step(cost, free_goal) {
-            Some(dir) if occupied(me.pos.step(dir)) => Route::Wait,
-            Some(dir) => Route::Step(dir),
+            Some(dir) => {
+                let next = me.pos.step(dir);
+                match occupied(next) && self.makes_way_for(id, next).is_none() {
+                    true => Route::Wait,
+                    false => Route::Step(dir),
+                }
+            }
             None => Route::Unreachable,
         }
     }
@@ -652,7 +658,8 @@ impl World {
         }
     }
 
-    /// Creature `id` steps in `dir`: onto a walkable cell no one stands on, or, for a creature
+    /// Creature `id` steps in `dir`: onto a walkable cell no one stands on (or swapping places
+    /// with one who makes way for it, [`World::makes_way_for`]), or, for a creature
     /// that opens doors, opening a closed door there (unlocking it first if it is locked and the
     /// creature carries a key that fits; else it is blocked), which sets off a trap on the door
     /// ([`World::swing_open`]). Either makes noise. An overloaded
@@ -709,11 +716,16 @@ impl World {
         if !(self.open_to(id, def) || through) || overloaded {
             return Stepped::Blocked;
         }
+        let mut swap = None;
         if self.state.actor_at(level.id(), to).is_some() {
             // One it does not see there, it bumps into (`swing.rs`).
-            return self
-                .bump_into(id, to)
-                .map_or(Stepped::Blocked, Stepped::Bumped);
+            if let Some(price) = self.bump_into(id, to) {
+                return Stepped::Bumped(price);
+            }
+            swap = self.makes_way_for(id, to);
+            if swap.is_none() {
+                return Stepped::Blocked;
+            }
         }
         let fleeing = self.flees(id, to);
         // Stepping away from beside a hostile opportunist, it is struck as it turns to go
@@ -732,6 +744,9 @@ impl World {
         });
         self.after_tread(id, (from, to), footing, events);
         self.make_step_noise(id, to, fleeing);
+        if let Some(other) = swap {
+            self.swap_places(other, to, from, None, events);
+        }
         // It knows nothing of traps: one there goes off; a pit costs it its next action.
         let climb = self.step_onto_trap(to, id, events);
         // Stepping up beside a hostile gatekeeper, it is struck as it comes (`free_blow.rs`).
