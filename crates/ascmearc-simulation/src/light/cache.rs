@@ -158,13 +158,8 @@ impl LightCache {
             .levels
             .entry(level.id().to_string())
             .or_insert_with(|| LevelLights::new(level, content));
-        // A dense level is all one place; a world-sized one gathers around its anchor (focus and
-        // the ring), or with none around the cell asked about, whose 5 × 5 of chunks holds every
-        // source that can light it.
-        let gathered = match level.terrain.dense() {
-            Some(_) => lights.sources_near(state, content, center, reach),
-            None => lights.around(state, content, level.anchor.unwrap_or(Chunk::of(center))),
-        };
+        lights.track(level);
+        let gathered = lights.sources_near(state, content, center, reach);
         let sources: Vec<Source> = gathered
             .into_iter()
             .filter(|s| {
@@ -237,48 +232,6 @@ impl LevelLights {
         }
     }
 
-    /// The sources shining on the player's dense level ([`LevelLights::gather`]) within `reach` of
-    /// `center` and the widest light's radius: no fewer than [`LightCache::near`] keeps (its cut is
-    /// by each source's own radius), and the far actors' gear is never looked at.
-    fn sources_near(
-        &self,
-        state: &WorldState,
-        content: &Content,
-        center: Pos,
-        reach: i32,
-    ) -> Vec<Source> {
-        let widest = (content.light_presets().iter()).map(|l| l.radius).max();
-        let max = reach + widest.unwrap_or(0);
-        let within = |p: Pos| p.dist2(center) <= max * max;
-        let statics = (self.statics.iter())
-            .filter(|(p, _)| within(**p))
-            .map(|(&p, &id)| (p, id));
-        self.gather(state, content, statics, within)
-    }
-
-    /// The sources shining on the player's world-sized level from the loaded chunks of the 5 × 5
-    /// around `anchor` (its focus and ring, [`RING`]): only those chunks' records are read, and a
-    /// chunk's masks are dropped once it is unloaded ([`LevelLights::track`]). Out of line, so
-    /// that a dense level's gathering is as before chunks.
-    #[inline(never)]
-    fn around(&mut self, state: &WorldState, content: &Content, anchor: Chunk) -> Vec<Source> {
-        let level = state.current();
-        self.track(level);
-        let (xs, ys) = (
-            anchor.x - RING..=anchor.x + RING,
-            anchor.y - RING..=anchor.y + RING,
-        );
-        let gathered =
-            |c: Chunk| xs.contains(&c.x) && ys.contains(&c.y) && level.terrain.is_loaded(c);
-        let rows = ys.clone().flat_map(|y| {
-            let (from, to) = (Chunk::new(*xs.start(), y), Chunk::new(*xs.end(), y));
-            level.chunks.range(from..=to)
-        });
-        let statics = (rows.filter(|(c, _)| level.terrain.is_loaded(**c)))
-            .flat_map(|(_, record)| record.statics.iter().map(|(&p, &id)| (p, id)));
-        self.gather(state, content, statics, |p| gathered(Chunk::of(p)))
-    }
-
     /// Drops the masks over every chunk of the player's world-sized `level` loaded or unloaded
     /// since this was last called: a chunk's masks go when it leaves the ring, and one computed
     /// while a chunk it reaches was unloaded is stale once that chunk loads.
@@ -301,22 +254,48 @@ impl LevelLights {
         self.loaded = now;
     }
 
-    /// Every source currently shining on the player's level at a cell `within` allows: the
-    /// `statics` (static lights by position), then fires (burning objects on the floor that have
-    /// not burned out yet) by position, fire zones' cells, spells' flashes by position, then
-    /// carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door that
+    /// The sources shining on the player's level within `reach` of `center` and the widest light's
+    /// radius: no fewer than [`LightCache::near`] keeps (its cut is by each source's own radius),
+    /// and the far actors' gear is never looked at. Of a world-sized level, only those in the
+    /// loaded chunks of the 5 × 5 around its anchor (its focus and ring, [`RING`]), or with none
+    /// around the cell asked about.
+    ///
+    /// Static lights by position (a world-sized level's chunk by chunk), then fires (burning
+    /// objects on the floor that have not burned out yet) by position, fire zones' cells, spells'
+    /// flashes by position, then carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door that
     /// was then closed) gives no light, unless it is the cell's terrain's own: a wall torch set in
     /// its wall shines out of it.
-    fn gather(
+    fn sources_near(
         &self,
         state: &WorldState,
         content: &Content,
-        statics: impl Iterator<Item = (Pos, LightId)>,
-        within: impl Fn(Pos) -> bool,
+        center: Pos,
+        reach: i32,
     ) -> Vec<Source> {
         let level = state.current();
-        let mut sources: Vec<Source> = statics
-            .map(|(pos, preset)| Source {
+        let widest = (content.light_presets().iter()).map(|l| l.radius).max();
+        let max = reach + widest.unwrap_or(0);
+        let dense = level.terrain.dense().is_some();
+        let anchor = level.anchor.unwrap_or(Chunk::of(center));
+        let gathered = |c: Chunk| {
+            (c.x - anchor.x).abs() <= RING
+                && (c.y - anchor.y).abs() <= RING
+                && level.terrain.is_loaded(c)
+        };
+        let within = |p: Pos| p.dist2(center) <= max * max && (dense || gathered(Chunk::of(p)));
+        let statics: Vec<&BTreeMap<Pos, LightId>> = if dense {
+            vec![&self.statics]
+        } else {
+            let lo = Chunk::of(Pos::new(center.x - max, center.y - max));
+            let hi = Chunk::of(Pos::new(center.x + max, center.y + max));
+            (lo.y..=hi.y)
+                .flat_map(|y| (lo.x..=hi.x).map(move |x| Chunk::new(x, y)))
+                .filter_map(|c| level.chunks.get(&c).map(|record| &record.statics))
+                .collect()
+        };
+        let mut sources: Vec<Source> = (statics.into_iter().flatten())
+            .filter(|(pos, _)| within(**pos))
+            .map(|(&pos, &preset)| Source {
                 key: static_key(level.id(), pos),
                 pos,
                 preset,
