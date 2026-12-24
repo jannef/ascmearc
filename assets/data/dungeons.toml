@@ -22,7 +22,8 @@
 #   id         branch id; its levels are "<id>:1" to "<id>:<depth>"
 #   name       level names are "<name> <depth>", a branch of one floor's just "<name>" (default:
 #              the id)
-#   arrival    a line said each time the player arrives on the first level by stairs (optional)
+#   arrival    a line said each time the player arrives on the first level by stairs or from
+#              the map, and the first time they walk in (optional)
 #   depth      number of levels
 #   kind       "dungeon" (the default) or "tower": floors that go up from a hand-made clearing,
 #              with `floors`, `clearing`, and `top` instead of `depth` (below)

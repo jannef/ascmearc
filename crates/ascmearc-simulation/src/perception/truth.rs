@@ -289,7 +289,7 @@ impl<'a> PerceptionView<'a> {
         let (CellView::Visible(t) | CellView::Remembered(t)) = self.cell(p) else {
             return false;
         };
-        crate::ground::roofed(self.content, t, || self.ground(p))
+        crate::ground::roofed(self.content, (self.level, p), t, || self.ground(p))
     }
 
     /// The ground under the feature far below the air cell at `p` ([`Self::below`]), as

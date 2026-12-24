@@ -44,7 +44,7 @@ Chokepoints:
   back onto a cell it has run over (#2674: a ring corridor would go on for ever).
 - `PerceptionView::way_to` is the one way to a cell the player knows, over the perception within
   focus: what draws a way and what walks it both ask it. Running to the stairs picks a cell and
-  runs there; a dungeon's way out is the last choice (#2815).
+  runs there.
 - `PerceptionView::places` is the one list of places to go to.
 - A run shown step by step: `World::start` then `World::go_on` until done is the run `apply`
   takes, hash for hash; `World::halt` ends one after its last step, and `World::apply_halted`
@@ -339,6 +339,7 @@ Decision: no outcome grants a wish.
   is lost far below.
 - The player text never says "storey" or "below level": the words are "far below".
 - Terrain file numbers stay below 1000 (the table's order is path order).
+- A castle that climbs (`mapgen.md` "The castle") stands over its gate floor the same way.
 - In a campaign's world a storey lies on `world:-2` and up, over `world:0`; in one with no
   `data/world.toml` a floor's `below` names a hand-made outdoor level of the same campaign and size
   (checked at load). Every tower level is outdoor, so its air has a sky.

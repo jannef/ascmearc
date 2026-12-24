@@ -500,7 +500,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_lines(&place);
+        self.arrival_lines(&place, true);
         if world_depth(to).is_some() {
             self.mark_way_into(&place);
         }
