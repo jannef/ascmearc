@@ -380,9 +380,12 @@ must show what it claims (the owner, 2026-12-03).
 Timed runs on the Linux box (and any offscreen timing other agents' load would skew) hold its one
 lock, the **directory** `/build/slots/measure.lock`; a measurement on the Mac is scheduled by the
 integrator, who keeps other builds off the Mac meanwhile. Wait outside the lock in a background
-loop capped at 2 hours until `uptime` shows a load under 2 and the lock is free; then `mkdir` it
-(never `touch`, `flock`, or a file), write your SLUG into its `owner`, and time at once. Hold it
-only for the timed runs and `rm -rf` it the moment they end. A lock older than 90 minutes whose
+loop until the lock is free and `uptime` shows a load under 2, or, after 10 minutes, under 12:
+every build runs on that box, so it is seldom quiet. Then `mkdir` it (never `touch`, `flock`, or a
+file), write your SLUG into its `owner`, and time at once: before and after by turns, five rounds
+when the load is over 2, the load said beside the numbers. A difference under about 5 % is judged
+by callgrind's instruction counts, which no load moves. Start no build while the lock is held. Hold
+it only for the timed runs and `rm -rf` it the moment they end. A lock older than 90 minutes whose
 owner holds no slot is stale: remove it.
 
 ## Merging (the integrator, and a reviewer or finisher told to merge)
