@@ -3,22 +3,26 @@
 # A swarm met in the open surrounds; met here it comes single file, which is the only way a swarm
 # is ever fair. A dead end with one entrance, so the crowd stays in it. Deliberately cheap (rule 2
 # broken downward: no rare): vermin are the cheapest fight on a floor, and the nest pays as they
-# do. Shallow only: past danger 8 vermin are no cost.
+# do. Shallow only: past danger 8 vermin are no cost. It grows by its length, with gnawed
+# bones all the way to the nest, which does not grow.
 name = "The Rat-run"
 danger = { to = 8 }
 map = '''
-#################
-+.v.v.v.v.v.v...#
-###############.#
-#..v.v.v.v.v.v..#
-#.###############
-#.....$..b..$.m.#
-#################
+#############
++.v.v.v.v...#
+###########.#
+#..v.v.v.v..#
+#.###########
+#.b.$.b.$.m.#
+#############
 '''
 
+[grow]
+columns = { from = 2, to = 3, most = 4 }
+
 [legend]
-# Eight of the twelve cells hold vermin.
-"v" = { terrain = "floor", monsters = { pool = "vermin", count = 8 } }
+# Five of the first eight cells hold vermin.
+"v" = { terrain = "floor", monsters = { pool = "vermin", count = 5 } }
 "b" = { terrain = "rubble", objects = ["bones"] }
 "$" = { terrain = "rubble", loot = "any" }
 "m" = { terrain = "rubble", loot = { pool = ["weapons", "armour", "jewellery"], grade = "magic" } }
