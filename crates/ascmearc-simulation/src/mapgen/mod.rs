@@ -100,6 +100,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
 pub(crate) use plan::Lay;
+pub(crate) use population::route_from;
 
 /// The generators' version: bumped by any change to what a generator makes from a seed and a
 /// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a
@@ -1259,12 +1260,7 @@ fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
 
 /// A random-walk patrol from `start` that goes out up to `len` steps over cells `ok` accepts and
 /// returns along the same cells, so it always loops. `None` if it cannot get 3 steps out.
-pub(crate) fn out_and_back(
-    rng: &mut Rng,
-    start: Pos,
-    len: i32,
-    ok: impl Fn(Pos) -> bool,
-) -> Option<Vec<Dir>> {
+fn out_and_back(rng: &mut Rng, start: Pos, len: i32, ok: impl Fn(Pos) -> bool) -> Option<Vec<Dir>> {
     let mut steps: Vec<Dir> = Vec::new();
     let mut p = start;
     // The heading, an index into `CARDINALS`.

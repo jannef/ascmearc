@@ -6,6 +6,7 @@ mod commit;
 pub(in crate::world) mod depart;
 pub(in crate::world) mod encounter;
 pub(in crate::world) mod encounter_area;
+pub(in crate::world) mod encounter_walk;
 pub(in crate::world) mod endless;
 pub(in crate::world) mod enter;
 mod evict;
@@ -43,6 +44,7 @@ cfg_if! {
         mod depart_tests;
         mod depths_tests;
         mod encounter_tests;
+        mod encounter_walk_tests;
         mod endless_tests;
         mod escape_tests;
         mod everlasting_tests;

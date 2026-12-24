@@ -75,7 +75,7 @@ const UNLOCK: u32 = 1;
 /// Extra cost of a wedged door on top of [`DOOR`]: kicking it in takes several actions.
 pub(super) const WEDGE: u32 = 6;
 /// Path searches look this many cells beyond the distance to their target...
-const SEARCH_MARGIN: i32 = 12;
+pub(in crate::world) const SEARCH_MARGIN: i32 = 12;
 /// ...and at most this far from the creature.
 const SEARCH_LIMIT: i32 = 64;
 
