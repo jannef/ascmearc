@@ -43,10 +43,7 @@ impl World {
         let mut rng = self.encounters_rng().clone();
         let walkable = |p: Pos| self.state.current().is_walkable(&content, p);
         let beats: Vec<Vec<Dir>> = (posts.iter())
-            .map(|&post| {
-                let len = rng.range(4, 10);
-                crate::mapgen::out_and_back(&mut rng, post, len, walkable).unwrap_or_default()
-            })
+            .map(|&post| crate::mapgen::route_from(&mut rng, post, walkable))
             .collect();
         *self.encounters_rng() = rng;
         let mut members: Vec<ActorId> = Vec::new();
