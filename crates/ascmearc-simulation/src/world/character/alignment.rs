@@ -189,13 +189,14 @@ impl World {
         self.content.stance_of(player, faction) == Stance::Hostile
     }
 
-    /// The player ate a corpse of `creature`: eating one of their own race (the creature's
-    /// `race`), or a creature that talks and is not hostile to them by its type, is eating kin.
+    /// The player ate a corpse of `creature`: eating one of their own people, or a
+    /// creature that talks and is not hostile to them by its type, is eating kin.
     pub(in crate::world) fn ate_corpse(&mut self, creature: CreatureId) {
-        let def = self.content.creature(creature);
-        let race = self.player_race().map(|r| r.id.as_str());
-        let kin = def.race.is_some() && def.race.as_deref() == race;
-        let player = self.state.player().true_type();
+        let me = self.state.player();
+        let (kin, player) = (
+            me.people == self.content.people_of(creature),
+            me.true_type(),
+        );
         let peaceful = self.content.stance(player, creature) != Stance::Hostile;
         let talks = self.content.dialogue_of(creature, None).is_some();
         if kin || (peaceful && talks) {

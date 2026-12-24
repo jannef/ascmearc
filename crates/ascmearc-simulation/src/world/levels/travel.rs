@@ -893,6 +893,7 @@ pub(in crate::world) fn make_creature(
             mana_base: def.base_mana,
             skills: def.skills.clone(),
             effects: Default::default(),
+            people: content.people_of(spawn.creature),
             own_level: def.level,
             grade,
         }),

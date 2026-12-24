@@ -75,7 +75,7 @@ use crate::talent::TalentMods;
 use crate::time::GameTime;
 use crate::world::creatures::split::Split;
 use crate::world::turn::phrase::something;
-use crate::world::{Actor, ActorId, AttackSkills, World, WorldState};
+use crate::world::{Actor, ActorId, AttackSkills, World};
 use serde::{Deserialize, Serialize};
 
 /// How the player's run ended.
@@ -509,20 +509,14 @@ pub(in crate::world) struct Guard {
 }
 
 impl Guard {
-    /// The guard of `target` (alive, or fallen this action), if it is known, in `state` (the
-    /// player's race may give them a hide).
-    pub(in crate::world) fn of(
-        target: Option<&Actor>,
-        content: &Content,
-        state: &WorldState,
-    ) -> Self {
+    /// The guard of `target` (alive, or fallen this action), if it is known.
+    pub(in crate::world) fn of(target: Option<&Actor>, content: &Content) -> Self {
         let Some(target) = target else {
             return Self::default();
         };
-        let race = state.race_of(content, target);
         Self {
-            hide: target.hide_phrase(content, race),
-            soak: target.soaked_by_phrase(content, race),
+            hide: target.hide_phrase(content),
+            soak: target.soaked_by_phrase(content),
         }
     }
 }
@@ -658,8 +652,7 @@ impl World {
         let actor = &self.state.actors[&id];
         let defence = actor.defence(
             &self.content,
-            self.state.load(&self.content, actor).penalty(),
-            self.state.race_of(&self.content, actor),
+            crate::burden::load(actor, &self.content).penalty(),
         );
         // Supple in Wood's season (`flavour.rs`).
         let defence = defence.plus(Category::Dodge, self.in_season(id, "supple"));
@@ -672,21 +665,19 @@ impl World {
         (self.state.actors.get(&id)).map_or_else(
             || Protection::plain(0),
             |a| {
-                let race = self.state.race_of(&self.content, a);
                 // Stone hide in Earth's season (`flavour.rs`).
                 let more = self.ally_protection(id) + self.in_season(id, "stone_hide");
-                a.protection_plus(&self.content, race, more)
+                a.protection_plus(&self.content, more)
             },
         )
     }
 
-    /// What actor `id` resists: its creature type's, the player's
-    /// race's, what it wears and wields, and its talents' (Elemental ward); nothing for one that
+    /// What actor `id` resists: its creature type's, its
+    /// people's, what it wears and wields, and its talents' (Elemental ward); nothing for one that
     /// is gone.
     pub(crate) fn resistances_of(&self, id: ActorId) -> Resistances {
-        (self.state.actors.get(&id)).map_or_else(Resistances::default, |a| {
-            a.resistances(&self.content, self.state.race_of(&self.content, a))
-        })
+        (self.state.actors.get(&id))
+            .map_or_else(Resistances::default, |a| a.resistances(&self.content))
     }
 
     /// The side of actor `id` a blow strikes: its Defence, Protection, and resistances, and how
@@ -1236,7 +1227,7 @@ impl World {
             )
         };
         let target_actor = self.actor_or_fallen(target);
-        let guard = Guard::of(target_actor, &content, &self.state);
+        let guard = Guard::of(target_actor, &content);
         let end = self.end_of(target, seen);
         let (strike, caught) = (made.iter())
             .find_map(|e| match e {

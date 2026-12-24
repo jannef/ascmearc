@@ -243,7 +243,7 @@ mod tests {
         let world =
             World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");
         let me = world.state().player();
-        let mass = crate::body::of(&content, world.character().expect("a character"), &me.stats);
+        let mass = crate::body::of(&content, world.character().expect("a character"), me);
         let row = (actors::actor_rows(&world).into_iter())
             .find(|r| r.contains("player"))
             .expect("the player's row");

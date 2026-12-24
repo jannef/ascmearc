@@ -10,7 +10,7 @@ use crate::combat::{self, Attack, Category, Defence, Health, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::{
     ActionKind, Benefit, CombatStance, Content, CreatureId, DamageTypeId, FactionId, Grip, Hide,
-    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SlotId, SpellId, StatusId, Trait, TwoWeapons,
+    MAX_SPEED, ObjectDef, ObjectId, Role, SlotId, SpellId, StatusId, Trait, TwoWeapons,
     VisionProfile, WeaponSkillId,
 };
 use crate::damage::{Protection, Resistances};
@@ -623,28 +623,20 @@ impl Actor {
         Health::of(self.hp, self.max_hp())
     }
 
-    /// Its natural armour: its race's (`race`, the player's when the run has
-    /// a character, [`crate::world::WorldState::race_of`]) if it has one, else its creature type's.
-    pub fn hide<'c>(&self, content: &'c Content, race: Option<&'c RaceDef>) -> Option<&'c Hide> {
-        (race.and_then(|r| r.natural.as_ref())).or(content.creature(self.creature).natural.as_ref())
+    /// Its natural armour: its body's by type, else its people's.
+    pub fn hide<'c>(&self, content: &'c Content) -> Option<&'c Hide> {
+        (content.creature(self.creature).natural.as_ref())
+            .or(self.body_people(content).natural.as_ref())
     }
 
-    /// [`Actor::hide`] by its name: `hide:race.<id>` or `hide:creature.<id>` ("shell";
-    /// `content/data_word.rs`): a species table derived from a creature type (a form's) is no
-    /// race's, and its hide is the type's.
-    pub fn hide_phrase(
-        &self,
-        content: &Content,
-        race: Option<&RaceDef>,
-    ) -> Option<crate::lang::Phrase> {
-        let raced = race.filter(|r| r.natural.is_some() && content.race(&r.id).is_some());
-        let id = match raced {
-            Some(race) => format!("hide:race.{}", race.id),
-            None => {
-                let def = content.creature(self.creature);
-                def.natural.as_ref()?;
-                format!("hide:creature.{}", def.words())
-            }
+    /// [`Actor::hide`] by its name: `hide:creature.<id>` or `hide:race.<id>` ("shell";
+    /// `content/data_word.rs`).
+    pub fn hide_phrase(&self, content: &Content) -> Option<crate::lang::Phrase> {
+        self.hide(content)?;
+        let def = content.creature(self.creature);
+        let id = match def.natural {
+            Some(_) => format!("hide:creature.{}", def.words()),
+            None => format!("hide:race.{}", self.body_people(content).id),
         };
         Some(crate::lang::Phrase::id(id))
     }
@@ -657,7 +649,7 @@ impl Actor {
     /// the wielded weapon's skill to its parry; and so does the fighting style its hands are in
     /// (a duelist's parry, sword and board's shield, added to a held
     /// shield's). Its combat stance and its status effects add their Dodge and Parry.
-    pub fn defence(&self, content: &Content, burden: Burden, race: Option<&RaceDef>) -> Defence {
+    pub fn defence(&self, content: &Content, burden: Burden) -> Defence {
         let mods = self.mods();
         let weapon = self.weapon_item(content);
         let style = self.benefit(content, self.style(content, AttackKind::Melee, None));
@@ -707,7 +699,7 @@ impl Actor {
         // Its levels above its type's add natural Defence to its hide's, or stands as one
         // (`companion.rs`).
         let own = match (
-            self.hide(content, race).map(|hide| hide.defence),
+            self.hide(content).map(|hide| hide.defence),
             self.growth_defence(content),
         ) {
             (None, 0) => None,
@@ -772,25 +764,20 @@ impl Actor {
     /// none) and its natural armour ([`Actor::hide`]); against each physical kind, more or less
     /// by what the pieces say (chain mail +1 against slashing, −1
     /// against piercing), and nothing against an element.
-    pub fn protection(&self, content: &Content, race: Option<&RaceDef>) -> Protection {
-        self.protection_plus(content, race, 0)
+    pub fn protection(&self, content: &Content) -> Protection {
+        self.protection_plus(content, 0)
     }
 
     /// [`Actor::protection`] with `more` on top against every physical kind: what an ally's
     /// master gives it (`World::protection_of`).
-    pub fn protection_plus(
-        &self,
-        content: &Content,
-        race: Option<&RaceDef>,
-        more: i32,
-    ) -> Protection {
+    pub fn protection_plus(&self, content: &Content, more: i32) -> Protection {
         let worn: Vec<&Stack> = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
         let base: i32 = worn.iter().map(|s| self.piece_protection(s, content)).sum();
         // A kept beast's body at its level, when that is more than its type's own (`companion.rs`).
-        let natural = (self.hide(content, race).map_or(0, |h| h.protection))
-            .max(self.growth_protection(content));
+        let natural =
+            (self.hide(content).map_or(0, |h| h.protection)).max(self.growth_protection(content));
         // A planted shield's turns (`plant.rs`); the body armour's skill (`armour_skill.rs`).
         let base = base
             + self.talent_protection(content)
@@ -851,16 +838,17 @@ impl Actor {
             .protection_with(shield, pieces)
     }
 
-    /// What it resists, in percent per kind: what its creature type
-    /// is and its race (`race`, the player's when the run has a character), plus what it wears
-    /// and wields (each piece's `resist`, the resistance affixes of all of it, a unique's own), its talents,
-    /// and its status effects (a potion's `resist`), added up uncapped, and its creature type's
-    /// immunities ([`Resistances::sum`]; what counts is capped, [`Resistances::get`]).
-    pub fn resistances(&self, content: &Content, race: Option<&RaceDef>) -> Resistances {
+    /// What it resists, in percent per kind: what its creature type is and its people, plus what
+    /// it wears and wields (each piece's `resist`, the resistance affixes of all of it, a
+    /// unique's own), its talents, and its status effects (a potion's `resist`), added up
+    /// uncapped, and its creature type's immunities ([`Resistances::sum`]; what counts is capped,
+    /// [`Resistances::get`]).
+    pub fn resistances(&self, content: &Content) -> Resistances {
         let count = content.damage_types().len();
-        let born = race.map_or(&[][..], |r| r.resist.as_slice());
         let def = content.creature(self.creature);
-        let innate = (def.resist.iter()).chain(born).copied();
+        let innate = (def.resist.iter())
+            .chain(&self.body_people(content).resist)
+            .copied();
         let worn = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .flat_map(|s| s.resists(content).iter().copied());
@@ -889,23 +877,19 @@ impl Actor {
     /// The side of it an attack strikes: its Defence (its `burden` capping
     /// its Dexterity), its Protection, its resistances, and how much less the critical and sneak
     /// multipliers are against it for having no vitals (`Content::vitals_less`).
-    pub fn target(&self, content: &Content, burden: Burden, race: Option<&RaceDef>) -> Target {
+    pub fn target(&self, content: &Content, burden: Burden) -> Target {
         Target {
-            defence: self.defence(content, burden, race),
-            protection: self.protection(content, race),
-            resistances: self.resistances(content, race),
+            defence: self.defence(content, burden),
+            protection: self.protection(content),
+            resistances: self.resistances(content),
             vitals_less: content.vitals_less(self.is(Trait::NoVitals)),
         }
     }
 
     /// [`Actor::soaked_by_phrase`] as the name in the content.
     #[cfg(test)]
-    pub(crate) fn soaked_by<'c>(
-        &self,
-        content: &'c Content,
-        race: Option<&'c RaceDef>,
-    ) -> Option<&'c str> {
-        self.soaker(content, race).map(|soak| match soak {
+    pub(crate) fn soaked_by<'c>(&self, content: &'c Content) -> Option<&'c str> {
+        self.soaker(content).map(|soak| match soak {
             Ok(object) => content.object(object).name.as_str(),
             Err(hide) => hide.name.as_str(),
         })
@@ -915,26 +899,18 @@ impl Actor {
     /// wears with the most Protection (the first in slot order of the best;
     /// `object:chain_mail_shirt`), else its natural armour ([`Actor::hide_phrase`]), if either
     /// has any.
-    pub(crate) fn soaked_by_phrase(
-        &self,
-        content: &Content,
-        race: Option<&RaceDef>,
-    ) -> Option<crate::lang::Phrase> {
-        match self.soaker(content, race)? {
+    pub(crate) fn soaked_by_phrase(&self, content: &Content) -> Option<crate::lang::Phrase> {
+        match self.soaker(content)? {
             Ok(object) => Some(crate::lang::Phrase::id(format!(
                 "object:{}",
                 content.object(object).id
             ))),
-            Err(_) => self.hide_phrase(content, race),
+            Err(_) => self.hide_phrase(content),
         }
     }
 
     /// What soaks a blow: the object it wears, or its natural armour.
-    fn soaker<'c>(
-        &self,
-        content: &'c Content,
-        race: Option<&'c RaceDef>,
-    ) -> Option<Result<ObjectId, &'c Hide>> {
+    fn soaker<'c>(&self, content: &'c Content) -> Option<Result<ObjectId, &'c Hide>> {
         let mut best: Option<(i32, ObjectId)> = None;
         for (_, item) in self.equipment().items() {
             let Some(stack) = self.inventory.get(item) else {
@@ -954,7 +930,7 @@ impl Actor {
                 best = Some((pv, stack.object));
             }
         }
-        let hide = self.hide(content, race).filter(|h| h.protection > 0);
+        let hide = self.hide(content).filter(|h| h.protection > 0);
         match (best, hide) {
             (Some((pv, _)), Some(hide)) if hide.protection > pv => Some(Err(hide)),
             (Some((_, object)), _) => Some(Ok(object)),

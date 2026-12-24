@@ -2,11 +2,12 @@
 //! species for good, by a race or a creature type, with the potion and the trap that cause it.
 
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Need, Species, Trap};
+use crate::content::{CreatureId, Need, People, Trap};
 use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::{builtin, level_to, rig_each, run};
+use crate::test_support::{builtin, level_to, replays_and_saves, rig_each, run, scene};
+use crate::world::test_actors::become_race;
 use crate::world::*;
 
 /// A character of `spec` (`race,class`) in the showcase, carrying and wearing nothing.
@@ -73,7 +74,7 @@ fn three_armed_dwarf_turned_goblin_keeps_third_hand() {
     run(&mut w, &format!("equip:third_hand:{dagger}"));
     let third = w.content().slot_id("third_hand").expect("a third hand");
     assert_eq!(w.state.player().equipment().get(third), Some(dagger));
-    w.change_species(Species::Race("goblin"));
+    become_race(&mut w, "goblin");
     assert_eq!(race(&w), "goblin");
     assert_eq!(w.state.player().equipment().get(third), Some(dagger));
 }
@@ -88,7 +89,7 @@ fn race_change_replaces_the_table() {
     );
     assert_ne!(from, to);
     let before = i32::from(w.state.player().stats.score(Stat::Toughness));
-    w.change_species(Species::Race("dwarf"));
+    become_race(&mut w, "dwarf");
     let after = i32::from(w.state.player().stats.score(Stat::Toughness));
     assert_eq!(after, before - from + to);
 }
@@ -102,7 +103,7 @@ fn race_change_regrants_racial_talents() {
         &content.race("dwarf").expect("dwarves").talents,
     );
     assert!(!human.is_empty() && !dwarf.is_empty());
-    w.change_species(Species::Race("dwarf"));
+    become_race(&mut w, "dwarf");
     let talents = &w.state.player().rare().talents;
     assert!(dwarf.iter().all(|t| talents.has(t)), "the dwarves' come");
     assert!(human.iter().all(|t| !talents.has(t)), "the humans' go");
@@ -119,7 +120,7 @@ fn species_change_drops_what_has_no_slot() {
         w.messages()
     );
     let rat = rat(&w);
-    w.change_species(Species::Type(rat));
+    w.change_species(People::Type(rat));
     assert!(w.state.player().equipment().is_empty());
     assert!(on_floor(&w, "chain_mail") && !carries(&w, "chain_mail"));
 }
@@ -132,10 +133,10 @@ fn species_change_drops_heaviest_over_limit() {
         carry(&mut w, id);
     }
     let rat = rat(&w);
-    w.change_species(Species::Type(rat));
+    w.change_species(People::Type(rat));
     assert!(on_floor(&w, "boulder") && !carries(&w, "boulder"));
     assert!(carries(&w, "dagger") && carries(&w, "apple"));
-    let load = w.state.load(w.content(), w.state.player());
+    let load = crate::burden::load(w.state.player(), w.content());
     assert!(load.carried <= load.limit);
 }
 
@@ -146,7 +147,7 @@ fn rat_keeps_level_and_skills() {
     let (level, skills) = (w.player_level(), w.state.player().skills.clone());
     assert!(level > 1);
     let rat = rat(&w);
-    w.change_species(Species::Type(rat));
+    w.change_species(People::Type(rat));
     assert_eq!(w.state.player().creature, rat, "a rat now");
     assert_eq!(w.player_level(), level);
     assert_eq!(w.state.player().skills, skills);
@@ -156,12 +157,11 @@ fn rat_keeps_level_and_skills() {
 fn fallen_rat_is_named_by_type() {
     let mut w = world("human,warrior");
     let rat = rat(&w);
-    w.change_species(Species::Type(rat));
+    w.change_species(People::Type(rat));
     let content = w.content().clone();
-    let character = w.state.character.as_ref().expect("a character");
     let fallen = crate::statue::Fallen {
         name: "Brakka".into(),
-        race: character.species_id(&content),
+        race: w.lineage().expect("a character").into(),
         ..Default::default()
     };
     assert_eq!(fallen.words(&content), "Brakka the giant rat");
@@ -224,7 +224,7 @@ fn a_human_becomes_any_race_but_human_and_a_human_turned_rat_may_be_human_again(
     for nth in 0..any.len() - 1 {
         assert_ne!(drawn(&w, nth, any.len() - 1), "human");
     }
-    w.change_species(Species::Type(rat(&w)));
+    w.change_species(People::Type(rat(&w)));
     let human = any.iter().position(|&id| id == "human").expect("humans");
     assert_eq!(drawn(&w, human, any.len()), "human");
 }
@@ -232,7 +232,7 @@ fn a_human_becomes_any_race_but_human_and_a_human_turned_rat_may_be_human_again(
 #[test]
 fn half_elf_changed_keeps_the_template() {
     let mut w = world("half_elf,bard");
-    w.change_species(Species::Race("dwarf"));
+    become_race(&mut w, "dwarf");
     let me = w.state.player();
     assert!(
         me.rare().talents.has("half_elf") && me.rare().boons.iter().any(|b| b.id == "half_elf")
@@ -245,7 +245,7 @@ fn half_elf_changed_keeps_the_template() {
 fn a_polymorphed_wizard_gains_no_other_races_spell() {
     let mut w = world("human,wizard");
     let wizard = w.content().class("wizard").expect("wizard").clone();
-    w.change_species(Species::Race("dwarf"));
+    become_race(&mut w, "dwarf");
     w.grant_class(w.player_level(), false);
     w.grant_class(w.player_level() + 1, false);
     let held: Vec<&str> = (wizard.raced.iter())
@@ -268,11 +268,11 @@ fn of_the_race_of(w: &World, id: &str) -> bool {
 fn a_half_elf_turned_dwarf_is_a_dwarf_to_every_rule() {
     let mut w = world("half_elf,bard");
     assert!(of_the_race_of(&w, "ageless") && !of_the_race_of(&w, "stone_sense"));
-    w.change_species(Species::Race("dwarf"));
+    become_race(&mut w, "dwarf");
     assert_eq!(w.lineage(), Some("dwarf"));
     assert!(of_the_race_of(&w, "stone_sense") && !of_the_race_of(&w, "ageless"));
     // The template is still there: a human again, they are a half-elf.
-    w.change_species(Species::Race("human"));
+    become_race(&mut w, "human");
     assert_eq!(w.lineage(), Some("half_elf"));
 }
 
@@ -281,7 +281,7 @@ fn a_ratfolk_turned_rat_is_no_ratfolk() {
     let mut w = world("ratfolk,warrior");
     assert!(w.craves());
     let rat = rat(&w);
-    w.change_species(Species::Type(rat));
+    w.change_species(People::Type(rat));
     assert!(!w.craves());
     assert_eq!(w.lineage(), Some("rat"));
 }
@@ -293,10 +293,10 @@ fn a_change_between_paces_of_experience_keeps_the_level() {
     let (level, xp) = (w.player_level(), w.player_xp());
     let pace = |w: &World, race: &str| w.content().race(race).expect(race).experience;
     assert!(pace(&w, "elf") > pace(&w, "human"));
-    w.change_species(Species::Race("elf"));
+    become_race(&mut w, "elf");
     assert_eq!(w.player_level(), level);
     assert!(w.player_xp() > xp, "an elf's level takes more");
-    w.change_species(Species::Race("human"));
+    become_race(&mut w, "human");
     assert_eq!(w.player_level(), level);
 }
 
@@ -319,10 +319,10 @@ fn a_change_round_every_race_and_back_leaves_the_body_as_it_was() {
     let content = w.content().clone();
     let races = content.races().list.iter().filter(|r| r.lineage.is_none());
     for race in races.filter(|r| r.id != "human") {
-        w.change_species(Species::Race(&race.id));
+        become_race(&mut w, &race.id);
         assert_ne!(body(&w), before, "{}", race.id);
         w = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-        w.change_species(Species::Race("human"));
+        become_race(&mut w, "human");
         assert_eq!(body(&w), before, "{}", race.id);
     }
 }
@@ -339,7 +339,7 @@ fn a_changed_player_has_the_potentials_and_the_height_of_the_race() {
         i32::from(def.potential_of(stat, base, average))
     };
     let before = w.state.player().stats;
-    w.change_species(Species::Race("halfling"));
+    become_race(&mut w, "halfling");
     let after = w.state.player().stats;
     for stat in Stat::ALL {
         let moved =
@@ -352,4 +352,23 @@ fn a_changed_player_has_the_potentials_and_the_height_of_the_race() {
     }
     let height = |w: &World| w.state.character.as_ref().expect("a character").height;
     assert_eq!(height(&w), height(&world("halfling,warrior")));
+}
+
+#[test]
+fn a_new_kinds_resistance_counts_once() {
+    let mut w = world("human,warrior");
+    let haunt = w.content().creature_id("stone_haunt").expect("the haunt");
+    let cold = w.content().damage_type_id("cold").expect("cold");
+    w.change_species(People::Type(haunt));
+    assert_eq!(w.resistances_of(w.state.player).get(Some(cold)), 50);
+}
+
+#[test]
+fn a_change_of_people_replays_and_saves() {
+    let w = (scene("###\n#@#\n###").legend('@', "objects = [\"potion_of_polymorph\"]"))
+        .character("human,warrior")
+        .world();
+    let (w, loaded) = replays_and_saves(w, "pickup:a eat:a wait");
+    assert_ne!(race(&w), "human");
+    assert_eq!(race(&loaded), race(&w));
 }

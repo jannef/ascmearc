@@ -90,18 +90,17 @@ fn sight_reaches(
         return false;
     }
     let at = them.pos;
-    let def = content.creature(me.creature);
-    let radius = sight::sight_radius(state, content, def.sight);
+    let radius = sight::sight_radius(state, content, content.creature(me.creature).sight);
     let d2 = me.pos.dist2(at);
     if d2 > radius2(radius) {
         return false;
     }
+    let (radius, eye) = sight::of(state, content, lights, me, radius);
     let level = state.current();
     let reach = LineOfSight::radius_for(d2).min(radius);
     // A look at one cell: its line of sight alone, not the whole disc (`fov.rs`).
     let stops = level.sight_stops(content, me.pos, state.time);
     let in_sight = crate::fov::reveals(me.pos, reach, stops, at);
-    let eye = me.eyes(content, &content.vision_profiles()[def.vision]);
     sight::sees_from(state, content, lights, me.pos, in_sight, &eye, at)
 }
 

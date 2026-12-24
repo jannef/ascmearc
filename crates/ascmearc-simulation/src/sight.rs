@@ -21,7 +21,8 @@ use crate::daylight;
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::light::{Area, Light, LightCache, SkyView, Sunlight};
-use crate::world::{ActorId, WorldState};
+use crate::world::{Actor, ActorId, WorldState};
+use std::borrow::Cow;
 
 /// The cells in line of sight from one cell within a radius (symmetric shadowcasting).
 #[derive(Clone, Debug)]
@@ -101,6 +102,23 @@ pub(crate) fn sight_radius(state: &WorldState, content: &Content, sight: i32) ->
         }
         _ => sight,
     }
+}
+
+/// `radius`, how far creature `me` would see ([`sight_radius`]), no farther than strong light on
+/// its own cell leaves a light-blind people (`world/turn/glare.rs`), and the eyes it sees by.
+/// Asked only once somebody is within `radius`: most looks find no one.
+pub(crate) fn of<'c>(
+    state: &WorldState,
+    content: &'c Content,
+    lights: &mut LightCache,
+    me: &Actor,
+    radius: i32,
+) -> (i32, Cow<'c, VisionProfile>) {
+    let own = &content.vision_profiles()[content.creature(me.creature).vision];
+    let dazzled = (me.light_blind(content))
+        .filter(|blind| blind.dazzled_by(light(state, content, lights, me.pos, own)));
+    let radius = dazzled.map_or(radius, |blind| radius.min(blind.sight));
+    (radius, me.eyes(content, own))
 }
 
 /// Whether a viewer with `eye` and line of sight `los` (from [`sight_radius`]) sees actors on

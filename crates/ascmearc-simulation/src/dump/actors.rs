@@ -69,7 +69,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 && a.rare().underneath.is_none()
                 && let Some(character) = world.character()
             {
-                w.base = crate::body::of(content, character, &a.stats);
+                w.base = crate::body::of(content, character, a);
             }
             let load = world.actor_load(a.id).expect("the actor exists");
             let carried: Vec<String> = (a.inventory.iter())

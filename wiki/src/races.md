@@ -145,6 +145,7 @@ enough when the [sun](sun.md#sky-light) is well up under a clear sky, or a brigh
 by; your own [lantern](lantern.md) alone is not enough. While the light on your own cell is that
 bright, you see nothing farther than ten cells and fight a little worse. The game tells you when it
 begins and ends, and the [status bar](the-screen.md#the-screen) shows `Dazzled` while it lasts.
+The drow you meet suffer it as you do: draw them out into the light.
 
 ## Racial magic
 

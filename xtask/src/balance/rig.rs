@@ -146,7 +146,7 @@ pub(super) fn at(world: &World, at: Pos) -> Option<ActorId> {
 }
 
 /// Actor `id`, if it is still on the player's level.
-pub(super) fn actor(world: &World, id: ActorId) -> Option<&Actor> {
+pub(crate) fn actor(world: &World, id: ActorId) -> Option<&Actor> {
     world.ground_truth().1.find(|a| a.id == id)
 }
 

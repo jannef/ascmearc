@@ -25,7 +25,6 @@ base_hp = 24
 skills = { stealth = 120, spot = 50, listen = 40 }
 # Its blow on the unwary cuts one step deeper than anyone's (thief design §8.4).
 sneak = 1
-resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
 [creature.attack]
 damage = "3d8"

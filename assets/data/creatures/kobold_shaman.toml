@@ -15,6 +15,7 @@ traits = ["kobold", "caster", "sapient", "breathing", "opens-doors"]
 # Its grades: the lesser and the greater.
 grade_words = ["scrawny", "big"]
 alignment = "evil"
+race = "kobold"
 vision = "darkvision"
 combat = "caster"
 range = 5
@@ -23,7 +24,6 @@ mana = 2
 footsteps = 60
 ears = 1
 weight = 18000
-size = "small"
 stats = { strength = 7, dexterity = 11, toughness = 6, intelligence = 12, willpower = 14, presence = 10 }
 skills = { concentration = 20, spellcraft = 25 }
 # Used to its own fire.

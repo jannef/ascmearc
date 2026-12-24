@@ -100,9 +100,7 @@ fn half_elf_is_a_human_with_the_template() {
 #[test]
 fn half_elf_template_survives_a_change_of_race() {
     let mut w = start("half_elf,bard");
-    if let Some(c) = w.state.character.as_mut() {
-        c.spec.race = "dwarf".into();
-    }
+    w.edit_player().people = w.content().race_people("dwarf").expect("the dwarves");
     // The talents of its race and layers given afresh, as a change of race gives them.
     w.regrant();
     assert!(holds(&w, w.state.player, "half_elf"));
@@ -194,7 +192,7 @@ fn a_templated_creature_holds_its_template() {
     assert_eq!(me.stats, w.content.born_stats(def));
     let dexterity = |s: &crate::stats::Stats| s.score(Stat::Dexterity);
     assert_eq!(dexterity(&me.stats), dexterity(&base.stats) + 1);
-    let resists = me.resistances(&w.content, None);
+    let resists = me.resistances(&w.content);
     let of = |kind| resists.get(w.content.damage_type_id(kind));
     assert_eq!((of("piercing"), of("bludgeoning")), (50, -50));
     let player = w.state.player;

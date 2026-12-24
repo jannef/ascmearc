@@ -114,14 +114,8 @@ impl Fallen {
         };
         Some(Self {
             name: character.name.clone(),
-            // A creature type's id for one changed into it for good, else the lineage: a
-            // half-elf is recorded as one, not as the human they are.
-            race: match character.species {
-                Some(_) => character.species_id(content),
-                None => {
-                    (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string)
-                }
-            },
+            // The lineage: a half-elf is recorded as one, not as the human they are.
+            race: world.lineage().unwrap_or(&character.spec.race).to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
             xp: progress.xp,
@@ -204,14 +198,8 @@ impl Departed {
         };
         Some(Self {
             name: character.name.clone(),
-            // A creature type's id for one changed into it for good, else the lineage: a
-            // half-elf is recorded as one, not as the human they are.
-            race: match character.species {
-                Some(_) => character.species_id(content),
-                None => {
-                    (world.lineage()).map_or_else(|| character.spec.race.clone(), str::to_string)
-                }
-            },
+            // The lineage: a half-elf is recorded as one, not as the human they are.
+            race: world.lineage().unwrap_or(&character.spec.race).to_string(),
             class: character.spec.class.clone(),
             level: u32::from(progress.level),
             xp: progress.xp,

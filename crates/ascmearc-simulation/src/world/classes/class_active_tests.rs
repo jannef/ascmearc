@@ -300,7 +300,7 @@ fn soak_step_blow(w: &World) -> (i32, i64, i64) {
     let weapon = with.map(|i| me.inventory[i].object);
     let skills = me.attack_skills(content, crate::action::AttackKind::Melee, weapon);
     (
-        me.protection(content, None).against(None),
+        me.protection(content).against(None),
         w.step_price(player, floor, false),
         w.attack_price(player, crate::content::ActionKind::Melee, with, skills),
     )

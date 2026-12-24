@@ -275,7 +275,7 @@ fn the_ice_bears_the_players_own_body() {
     let holds = ice::holds(mm(&w, ICE) * 1000);
     w.state.character.as_mut().expect("a character").height = 300;
     let c = w.state.character.as_ref().expect("a character");
-    let mass = crate::body::of(w.content(), c, &w.state.player().stats);
+    let mass = crate::body::of(w.content(), c, w.state.player());
     assert!(mass > 2 * holds, "{mass}");
     run(&mut w, "move:W");
     assert!(said(&w, PLUNGE));

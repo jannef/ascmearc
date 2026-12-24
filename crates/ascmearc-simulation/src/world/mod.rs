@@ -270,11 +270,11 @@ pub(crate) use turn::terrain::Terrain;
 
 use crate::action::{Action, Event, Outcome};
 use crate::alignment::Score;
-use crate::burden::{self, Burden, Load};
+use crate::burden::{Burden, Load};
 use crate::character::{Character, CharacterSpec};
 use crate::content::{
-    ActionKind, CombatStance, Content, Here, ObjectId, RaceDef, StairsDir, Stance, StatusId,
-    TalentActive, TalentEffect,
+    ActionKind, CombatStance, Content, Here, ObjectId, StairsDir, Stance, StatusId, TalentActive,
+    TalentEffect,
 };
 use crate::geom::{Dir, Pos};
 use crate::hunger::Satiation;
@@ -565,32 +565,6 @@ impl WorldState {
     /// sight with them.
     pub(crate) fn here(&self) -> &ChunkRecord {
         self.current().record_at(self.player().pos)
-    }
-
-    /// The racial table of `actor`'s body: the player's race when the run has a character, or
-    /// in a form the form's (`world/health/form.rs`); `None` for anyone else, who goes by its
-    /// body's creature type. What stays their own species' reads [`WorldState::species_of`].
-    /// The one lookup of the player's race: every race trait reads through it.
-    pub(crate) fn race_of<'c>(&self, content: &'c Content, actor: &Actor) -> Option<&'c RaceDef> {
-        let player = self.character.is_some() && actor.kind == ActorKind::Player;
-        match &actor.rare().underneath {
-            Some(_) if player => content.species(crate::content::Species::Type(actor.creature)),
-            _ => self.species_of(content, actor).filter(|_| player),
-        }
-    }
-
-    /// What `actor` carries against what it can: the player by their race's
-    /// size (and whether it ignores Burdened) when the run has a character, anyone else by its
-    /// creature type's size. The one place the rules ask for a load.
-    pub(crate) fn load(&self, content: &Content, actor: &Actor) -> Load {
-        burden::load(actor, self.race_of(content, actor), content)
-    }
-
-    /// The size of `actor`, an index into [`Content::sizes`]: the player's race's when the run
-    /// has a character, else its creature type's.
-    pub(crate) fn size_of(&self, content: &Content, actor: &Actor) -> usize {
-        let race = self.race_of(content, actor);
-        race.map_or(content.creature(actor.creature).size, |r| r.size)
     }
 
     fn current_mut(&mut self) -> &mut LevelState {
@@ -1096,6 +1070,9 @@ impl World {
                 mana_base,
                 skills,
                 effects: Default::default(),
+                people: (state.character.as_ref())
+                    .and_then(|c| content.race_people(&c.spec.race))
+                    .unwrap_or(content.people_of(player_creature)),
                 own_level: 1,
                 grade: 0,
             }),
@@ -1105,7 +1082,7 @@ impl World {
         let slotted = player.slotted(&content);
         character::stars::grant(
             &content,
-            state.character.as_ref(),
+            (player.people, state.character.as_ref()),
             &[],
             &Default::default(),
             (slotted, &mut player.edit(&content).rare().talents),
@@ -1557,12 +1534,12 @@ impl World {
     /// What actor `id`, on any level, carries against what it can. For the
     /// rules and dev tools; the player is shown only their own ([`PerceptionView::own_load`]).
     pub fn actor_load(&self, id: ActorId) -> Option<Load> {
-        (self.state.actors.get(&id)).map(|a| self.state.load(&self.content, a))
+        (self.state.actors.get(&id)).map(|a| crate::burden::load(a, &self.content))
     }
 
     /// What actor `id` carries against what it can.
     fn load_of(&self, id: ActorId) -> Load {
-        self.state.load(&self.content, &self.state.actors[&id])
+        crate::burden::load(&self.state.actors[&id], &self.content)
     }
 
     /// Ground truth for the current level, **for developer tools only** (reveal mode, debug

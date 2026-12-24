@@ -42,7 +42,7 @@
 use crate::action::Event;
 use crate::check::check;
 use crate::content::StatUse;
-use crate::content::{ActionKind, PassiveSearch, RaceDef, TrapId};
+use crate::content::{ActionKind, PassiveSearch, TrapId};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -79,11 +79,6 @@ pub(in crate::world) enum Look {
 }
 
 impl World {
-    /// The player's race, if the run has a character.
-    pub(in crate::world) fn player_race(&self) -> Option<&RaceDef> {
-        (self.state.character.as_ref()).and_then(|c| c.table(&self.content))
-    }
-
     /// The hidden features within `reach` cells of the player (Chebyshev distance), not on their
     /// own cell (a trap there has just gone off), in position order; beyond the cells around
     /// them, only those in their line of sight, and none if they are blind.
@@ -145,7 +140,7 @@ impl World {
     pub(in crate::world) fn search_modifier(&self, look: Look, hidden: Hidden) -> i32 {
         let content = &self.content;
         let player = self.state.player();
-        let race = self.player_race().map_or(0, |r| r.search);
+        let race = player.own_people(content).search;
         let talents = player.talent_mods(content);
         // A hidden trap is Detect traps' to find, either way.
         let trap = matches!(hidden, Hidden::Trap(_));
@@ -188,7 +183,7 @@ impl World {
         if player.skills.trains_effect(content, skill) || talents.delving.notice_hidden.is_some() {
             return true;
         }
-        let race = self.player_race().and_then(|r| r.passive_search);
+        let race = player.own_people(content).passive_search;
         let stone = talents.delving.stone_sense.then_some(PassiveSearch::Stone);
         match race.or(stone) {
             Some(PassiveSearch::All) => true,

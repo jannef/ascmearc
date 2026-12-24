@@ -209,10 +209,10 @@ impl CreatureSpec {
             xp_percent: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
-            training: _, animated: _, mimic: _,
+            training: _, animated: _, mimic: _, race: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
-            leavings, area_cooldown, racial_weapon, race, throw, summon, steals, blinks, fades,
+            leavings, area_cooldown, racial_weapon, throw, summon, steals, blinks, fades,
             spins, gaze, aura, cry, performs, nose, first_sight, depart, dies, budge, torch, light,
         } = self;
         if matches!(combat, Combat::Ranged | Combat::Caster) {
@@ -228,7 +228,7 @@ impl CreatureSpec {
         weapon_skills.0.clear();
         gear.clear();
         leavings.clear();
-        (*area_cooldown, *racial_weapon, *race) = (None, None, None);
+        (*area_cooldown, *racial_weapon) = (None, None);
         (*throw, *summon, *steals) = (None, None, None);
         (*blinks, *fades, *spins) = (None, None, None);
         (*gaze, *aura, *cry) = (None, None, None);
@@ -403,7 +403,11 @@ impl Content {
         let given = given
             .iter()
             .filter_map(|(k, by)| Some((self.damage_type_id(k)?, *by)));
-        def.resist.iter().copied().chain(given).collect()
+        let race = def.race.as_deref().and_then(|race| self.race(race));
+        let people = race.map_or(&[][..], |r| &r.resist[..]);
+        (def.resist.iter().chain(people).copied())
+            .chain(given)
+            .collect()
     }
 
     /// The damage kinds that never hurt a creature of type `def` as it is made.

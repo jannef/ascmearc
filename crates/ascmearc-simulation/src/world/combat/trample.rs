@@ -98,7 +98,7 @@ impl World {
         let Some(dir) = Dir::from_delta(to.x - from.x, to.y - from.y) else {
             return;
         };
-        let load = self.state.load(&self.content, me).penalty();
+        let load = crate::burden::load(me, &self.content).penalty();
         if self.action.chain.taken >= trample.steps
             || self.stops_at(player, to, |trap| trap.known).is_some()
             || self.stands_fast(player)

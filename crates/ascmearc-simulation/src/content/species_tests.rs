@@ -1,7 +1,7 @@
 //! The species tables: a race's as written, a creature type's
 //! derived at load from its own fields and `data/rules/polymorph.toml` `[derive]`.
 
-use super::{Content, ContentFiles, Species};
+use super::{Content, ContentFiles};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
 use std::sync::LazyLock;
@@ -62,7 +62,7 @@ static CONTENT: LazyLock<Content> = LazyLock::new(|| {
 fn species_of(id: &str) -> &'static super::RaceDef {
     let content = &*CONTENT;
     let id = content.creature_id(id).expect("a test creature");
-    content.species(Species::Type(id)).expect("a table")
+    content.people(content.people_of(id))
 }
 
 #[test]
@@ -88,4 +88,27 @@ fn species_hp_is_base_hp_percent() {
 #[test]
 fn species_of_a_beast_holds_its_kin_talent() {
     assert_eq!(species_of("shapeling").talents, ["kin_beast"]);
+}
+
+#[test]
+fn a_met_kobold_is_of_the_played_ones_people_under_any_template() {
+    let content = crate::test_support::builtin();
+    let kobold = content.creature_id("kobold").expect("kobolds");
+    let bones = (content.with_template(kobold, "skeleton")).expect("a kobold's skeleton");
+    let people = content.race_people("kobold");
+    assert_eq!(Some(content.people_of(kobold)), people);
+    assert_eq!(Some(content.people_of(bones)), people);
+}
+
+#[test]
+fn a_type_has_its_peoples_size_unless_it_names_its_own() {
+    let content = crate::test_support::builtin();
+    let size = |id: &str| {
+        let id = content.creature_id(id).expect(id);
+        content
+            .size(content.size_of(content.creature(id)))
+            .id
+            .as_str()
+    };
+    assert_eq!((size("goblin"), size("goblin_chief")), ("small", "medium"));
 }

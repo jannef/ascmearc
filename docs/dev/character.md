@@ -126,9 +126,10 @@ through them), then the rules that span modules.
 - `RaceDef::potential_of`: the one rule of a new character's potential (the wiki reads it too).
 - `ClassDef::refuses`: the one rule of which race may take a class; `CharacterSpec::check_open`
   asks it for `--character`. A scenario's own character, a replay, and a save are never checked.
-- What race the player is now: `Character::table` for a trait (in a form `WorldState::race_of`,
-  the body's), `Character::lineage` for whatever names a race (a half-elf is a human holding the
-  `half_elf` template; a dwarf holding it is a dwarf). No rule reads `spec.race` after creation.
+- What people anyone is of, player or creature: `Inputs::people`, read by `Actor::own_people` for
+  a trait (`Actor::body_people` for the body's, a form's too), `Actor::lineage` for whatever names
+  a race (a half-elf is a human holding the `half_elf` template; a dwarf holding it is a dwarf).
+  No rule reads `spec.race` after creation.
 - `character::check_name`: the one check of a name. No rule reads the name.
 - `kit::starting_pack`: the one place the starting pack is put together. Only a run whose
   character the player chose starts with the kit, creation picks, and a story (`WorldState::kit`);
@@ -277,7 +278,8 @@ through them), then the rules that span modules.
 - A profane gift: one file in `data/profane/`. A relation is written once, on the gift that lands
   later (`excludes` is made symmetric). Every tier holds a drawn boon, mixed gift, and bane, so a
   fixture that replaces the table brings one of each.
-- A race trait: read through `WorldState::race_of`, in one place.
+- A race trait: read through `Actor::own_people` or `Actor::body_people`, in one place, so that it
+  holds for every creature of that people too.
 - A class: one file in `data/classes/`, in the order offered. It may not name hit points, mana,
   experience, rolls, or bonus talents (the loader refuses them).
 - A talent cut, renamed, or merged: nothing for saves (they are pinned to their version);

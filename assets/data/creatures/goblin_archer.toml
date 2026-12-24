@@ -13,6 +13,7 @@ fg = "#c8b050"
 faction = "goblins"
 traits = ["goblin", "archer", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
+race = "goblin"
 vision = "darkvision"
 sight = 12
 combat = "ranged"
@@ -20,7 +21,6 @@ range = 7
 footsteps = 110
 ears = 0
 weight = 28000
-size = "small"
 stats = { strength = 10, dexterity = 14, toughness = 7, intelligence = 8, willpower = 8, presence = 6 }
 on_eat = { message = "This goblin meat is rank!", vomit = 40 }
 weapon_skills = { bows = 10, maces = 10 }

@@ -6,7 +6,7 @@
 
 use crate::action::{Event, SpellShape};
 use crate::character::Character;
-use crate::content::{Content, TerrainDef};
+use crate::content::{Content, People, TerrainDef};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::ice::Shock;
@@ -17,19 +17,20 @@ use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, World};
 use std::collections::BTreeSet;
 
-/// Puts the talents `character`'s race grants (Versatile, `racial.rs`), the gifts of their
+/// Puts the talents `people` grants (Versatile, `racial.rs`), the gifts of `character`'s
 /// sign, and the flaws a god's wrath marked them with (`boons`: Forsaken) into `talents` in grant
 /// order, in place of whatever granted talents it held (none for a run without a character); the
 /// other boons (an old altar's bargains) are held too. None of `stripped` (taken for
 /// good by the ratfolk craving, `craving.rs`) is granted.
 pub(in crate::world) fn grant(
     content: &Content,
-    character: Option<&Character>,
+    (people, character): (People, Option<&Character>),
     boons: &[Taken],
     stripped: &BTreeSet<String>,
     (slotted, talents): (bool, &mut Talents),
 ) {
-    let mut grants = super::racial::grants(content, character);
+    let mut grants: Vec<&str> =
+        (content.people(people).talents.iter().map(String::as_str)).collect();
     let sign = character.map_or(Vec::new(), |c| c.grants(content));
     grants.extend(sign.iter().copied());
     grants.extend(boons.iter().map(|b| b.id.as_str()));

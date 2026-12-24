@@ -9,6 +9,7 @@ use crate::alignment::Score;
 use crate::stats::{PerStat, Stat, Stats};
 pub(super) use crate::test_support::times_said;
 use crate::test_support::{Scene, pace_with, refused, said, scene};
+use crate::world::test_actors::become_race;
 use crate::world::*;
 
 const LAW_FIRST: &str = "You feel as if you have gone against something fundamental.";
@@ -128,7 +129,7 @@ fn every_sapient_corpse_trains_one_mark_and_a_rat_none() {
 fn a_human_turned_ratfolk_gets_every_row_behind_them_at_the_next_meal() {
     let mut w = human();
     set_eaten(&mut w, 60);
-    w.change_species(crate::content::Species::Race("ratfolk"));
+    become_race(&mut w, "ratfolk");
     let rows = [
         "craving_nourished",
         "craving_empowered",
@@ -156,7 +157,7 @@ fn the_craving_awakens_at_the_change_in_one_who_ate_before() {
     for eaten in [0, 1] {
         let mut w = human();
         set_eaten(&mut w, eaten);
-        w.change_species(crate::content::Species::Race("ratfolk"));
+        become_race(&mut w, "ratfolk");
         assert_eq!(times_said(&w, CRAVING_FIRST), eaten as usize);
         eat(&mut w, "kobold");
         assert_eq!(times_said(&w, CRAVING_FIRST), 1);

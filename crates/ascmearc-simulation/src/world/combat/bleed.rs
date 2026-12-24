@@ -49,7 +49,7 @@ impl World {
             hp: 0,
             max_hp: 1,
             critical: false,
-            size: self.content.size(def.size).blood,
+            size: self.content.size(self.content.size_of(def)).blood,
             seed: blood::seed(self.state.turn, self.state.time, 0, u32::from(creature.0)),
             rage: 0,
             amounts,
@@ -80,7 +80,7 @@ impl World {
             return;
         };
         let amounts = *self.content.blood();
-        let size = self.state.size_of(&self.content, victim);
+        let size = victim.size(&self.content);
         let wound = Wound {
             from,
             at: victim.pos,

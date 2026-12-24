@@ -61,7 +61,7 @@ impl World {
         let Some(a) = state.actors.get(&actor) else {
             return;
         };
-        let burden = state.load(content, a).penalty();
+        let burden = crate::burden::load(a, content).penalty();
         let made = noise::noise(content, state.current(), a, burden, act);
         let made = made.map(|mut n| {
             n.loudness = u16::try_from(u32::from(n.loudness) * percent / 100).unwrap_or(u16::MAX);

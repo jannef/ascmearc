@@ -79,10 +79,7 @@ pub fn roll_count(content: &Content, player: &Actor, character: Option<&Characte
         return RollCount::default();
     }
     let (base, race) = match character {
-        Some(c) => (
-            content.skill_rolls().base,
-            c.table(content).map_or(0, |race| race.rolls),
-        ),
+        Some(_) => (content.skill_rolls().base, player.own_people(content).rolls),
         None => (0, 0),
     };
     let score = player.raised_stats().score(Stat::Intelligence);
@@ -121,12 +118,12 @@ impl Affinity {
 /// their class, race, and birth sign, a trade's, and what a template teaches.
 pub fn affinity(
     content: &Content,
-    character: Option<&Character>,
+    (player, character): (&Actor, Option<&Character>),
     mods: &TalentMods,
     skill: SkillRef,
 ) -> Affinity {
     let class = character.and_then(|c| c.spec.class(content).ok());
-    let race = character.and_then(|c| c.table(content));
+    let race = player.own_people(content);
     let sign = character.and_then(|c| content.horoscope().parts(c.sign.as_ref()?));
     let rules = content.skill_rolls();
     let given = |skills: &[SkillId], by: i32| match skill {
@@ -135,8 +132,7 @@ pub fn affinity(
     };
     Affinity {
         class: class.map_or(0, |c| c.affinity.of(content, skill)),
-        race: race.map_or(0, |r| r.affinity.of(content, skill))
-            + given(&mods.growth.trains, rules.taught),
+        race: race.affinity.of(content, skill) + given(&mods.growth.trains, rules.taught),
         sign: sign.map_or(0, |(animal, element)| {
             animal.affinity.of(content, skill) + element.affinity.of(content, skill)
         }),
@@ -240,7 +236,12 @@ impl World {
     pub(in crate::world) fn roll_skill(&mut self, id: SkillRef, trained: Trained) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content);
-        let affinity = affinity(&content, self.state.character.as_ref(), mods, id);
+        let affinity = affinity(
+            &content,
+            (self.state.player(), self.state.character.as_ref()),
+            mods,
+            id,
+        );
         let roll = skill_roll(&content, affinity, trained);
         let seed = self.state.seed;
         let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));

@@ -178,7 +178,7 @@ pub(super) fn resolve(
                 .map_err(|m| content.creatures.err(&def.id, m))?;
             rows.push(row);
         }
-        let percent = u32::from(content.size(def.size).drops);
+        let percent = u32::from(content.size(content.size_of(def)).drops);
         for row in &mut rows {
             let scaled = u32::from(row.chance) * percent / 100;
             row.chance = u16::try_from(scaled.min(PER_MILLE)).unwrap_or(1000);

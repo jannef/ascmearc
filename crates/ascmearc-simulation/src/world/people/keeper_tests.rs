@@ -16,7 +16,7 @@ use std::collections::BTreeSet;
 fn might(w: &World, id: ActorId) -> (i32, i32, i32, i32) {
     let actor = &w.state.actors[&id];
     let blow = actor.melee(w.content());
-    let defence = actor.defence(w.content(), Burden::Unburdened, None);
+    let defence = actor.defence(w.content(), Burden::Unburdened);
     (actor.max_hp(), defence.total(), blow.to_hit, blow.bonus)
 }
 

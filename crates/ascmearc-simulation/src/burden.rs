@@ -27,7 +27,7 @@
 //! The player sees their burden in words and their own load in weights (the limit and its thirds
 //! follow from scores they know): never a modifier, never a creature's load.
 
-use crate::content::{Content, Effect, RaceDef};
+use crate::content::{Content, Effect};
 use crate::lang::{Arg, MessageId, Msg};
 use crate::msg;
 use crate::object::format_weight;
@@ -219,27 +219,22 @@ pub fn limit(strength: u8, toughness: u8, carry: u16) -> u64 {
     GRAMS_PER_POINT * points * u64::from(carry) / 100
 }
 
-/// The load of `actor`. `race` is the player's race when the run has a character: it gives their
-/// size and whether Burdened costs them anything. Anyone else goes by its creature type's size.
-pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content) -> Load {
-    let kind = content.creature(actor.creature);
-    let (size, ignores_burdened, unburdened) = match race {
-        Some(race) => (race.size, race.ignores_burdened, false),
-        None => (kind.size, false, kind.unburdened),
-    };
+/// The load of `actor`: its size, and whether Burdened costs its people anything. The one place
+/// the rules ask for a load.
+pub fn load(actor: &Actor, content: &Content) -> Load {
     // Magic items that raise Strength or Toughness raise the limit; a status effect that lowers
     // either, or hunger sapping Strength (Weak), lowers it.
     let stats = actor.effective_stats();
     let base = limit(
         stats.score(Stat::Strength),
         stats.score(Stat::Toughness),
-        content.size(size).carry,
+        content.size(actor.size(content)).carry,
     );
     // Talents (the burden line, Pack mule to Beast of burden) scale the limit; magic items add
     // to it.
     let talents = actor.talent_mods(content);
     let base = TalentMods::scaled(base, talents.movement.carry_percent);
-    let carried = match unburdened {
+    let carried = match content.creature(actor.creature).unburdened {
         true => 0,
         false => actor.inventory.carried(),
     };
@@ -248,7 +243,8 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content) -> Load {
         carried,
         limit,
         // Porter shrugs Burdened off as a dwarf does.
-        ignores_burdened: ignores_burdened || talents.movement.ignore_burdened,
+        ignores_burdened: actor.body_people(content).ignores_burdened
+            || talents.movement.ignore_burdened,
         // Beast of burden: Strained costs what Burdened costs others.
         stout: talents.movement.stout,
     }

@@ -95,7 +95,7 @@ impl EndScreen {
             let args = [
                 (
                     "race",
-                    content.species_phrase(&c.species_id(content)).into(),
+                    (content.species_phrase(view.own_lineage().unwrap_or(&c.spec.race))).into(),
                 ),
                 ("class", content.class_phrase(&c.spec.class).into()),
             ];

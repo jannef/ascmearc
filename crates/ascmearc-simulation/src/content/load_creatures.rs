@@ -6,7 +6,7 @@ use super::parsed::{Parsed, read_rows};
 use super::power::PowerSpec;
 use super::table::Ref;
 use super::{
-    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
+    COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
     PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells, drops, faction,
     gear, layered, mimic, summon, unseen, validate::check_glow, weapon_skill,
 };
@@ -180,13 +180,7 @@ impl Content {
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let stats = Stats::from_data(&spec.stats, &spec.potential)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let size =
-                (spec.size.map(Ref::id).or_else(|| self.size_index(MEDIUM))).ok_or_else(|| {
-                    err(format!(
-                        "creature `{}`: no `size`, and no `{MEDIUM}` size",
-                        spec.id
-                    ))
-                })?;
+            let size = spec.size.map(Ref::id);
             // `common` is required (`creature_rarity::parse`).
             let rarity = (spec.rarity.map(Ref::id))
                 .or_else(|| self.creature_rarities.id(COMMON))
