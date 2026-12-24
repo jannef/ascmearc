@@ -7,7 +7,7 @@
 
 use super::site;
 use crate::chunk::CHUNK;
-use crate::content::{LevelKind, LevelTemplate, StairsDir};
+use crate::content::{LevelKind, LevelTemplate, StairsDir, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::mapgen::floors_tests::{Made, make, swept};
@@ -164,6 +164,13 @@ fn stands_on_the_land(seed: u64) {
         land.terrain.iter().all(|(_, t)| Some(*t) != air),
         "seed {seed}: air"
     );
+    // Nor is the rock of the walls' inside out on the land, where a pocket beside them is overgrown.
+    let outside = |p: Pos| {
+        let own = floor.terrain.get(Pos::new(p.x - corner.x, p.y - corner.y));
+        own.is_none_or(|t| Some(*t) == air)
+    };
+    let rock = |(p, t): &(Pos, &TerrainId)| outside(*p) && CONTENT.terrain(**t).id == "void";
+    assert_eq!(land.terrain.iter().find(rock), None, "seed {seed}: rock");
     let ways = land.ways(&CONTENT);
     let reached = ways.walked(at(gate));
     let sealed = |p: Pos| land.in_room(&CONTENT, p, |e| e.sealed.is_some());

@@ -195,6 +195,8 @@ impl World {
         };
         let holds = self.content.placed_at(&self.state.campaign, c);
         let castle = matches!(holds, Some(Placed::Floor(_)));
+        // Close under its walls its household is about, and `<` refused: its west side, then.
+        let side = side.or(castle.then_some(Dir::W));
         let grid = Grid::from_vec(CHUNK, CHUNK, cells.to_vec());
         let walkable = |p: &Pos| {
             self.content.terrain(grid[*p]).walkable

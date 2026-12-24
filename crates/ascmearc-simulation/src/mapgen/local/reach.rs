@@ -313,9 +313,11 @@ fn surrounding(land: &Land, cells: &[Pos]) -> crate::content::TerrainId {
     for p in cells {
         for d in [Dir::N, Dir::E, Dir::S, Dir::W] {
             let q = p.step(d);
-            // A pocket's own cells are walkable: only what borders it counts.
+            // A pocket's own cells are walkable: only what borders it counts, but what holds a placed
+            // level's place (`placed.rs`).
             if let Some(t) = land.get(q)
                 && !land.is_walkable(q)
+                && t != land.kit.void
             {
                 *counts.entry(t).or_default() += 1;
             }
