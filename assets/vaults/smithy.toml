@@ -6,21 +6,22 @@
 # floor. Borrows: the dwarf-forge of every hall-under-the-mountain tale.
 name = "The Smithy"
 danger = { from = 2, to = 40 }
+doors = 1
 map = '''
 ###########
 #RRR...WW.#
-#w.......a#
+#w...s...a#
 #..s.A.s..#
 #.s.....s.#
 #.........#
-#####+#####
+####+++####
 '''
 
 [legend]
 "R" = "weapon_rack"
 "W" = "workbench"
 "A" = "anvil"
-# Three of the four places at the work are taken.
+# Three of the five places at the work are taken.
 "s" = { terrain = "floor", monsters = { pool = ["kobold", "duergar"], count = 3 } }
 "w" = { terrain = "floor", loot = { pool = "weapons", grade = "magic" } }
 "a" = { terrain = "floor", loot = { pool = "armour", grade = "magic" } }

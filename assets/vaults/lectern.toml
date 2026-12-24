@@ -4,6 +4,7 @@
 # anywhere, and neither are they.
 name = "The Lectern"
 danger = { from = 4 }
+doors = 1
 map = '''
 ###########
 #SSS...SSS#
@@ -11,7 +12,7 @@ map = '''
 #..c.w.c..#
 #.s.....c.#
 #.........#
-#####+#####
+####+++####
 '''
 
 [legend]

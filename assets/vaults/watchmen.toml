@@ -6,12 +6,13 @@
 # Borrows: the guard patrols of the stealth games, which are all about the gap.
 name = "The Watchmen"
 danger = { from = 3 }
+doors = 1
 map = '''
 ###################
 #a.a.a............#
 #.###############.#
 +.#m......$......#.#
-#.#$.............+.#
++.#$.............+.#
 #.###############.#
 #b.b.b............#
 ###################

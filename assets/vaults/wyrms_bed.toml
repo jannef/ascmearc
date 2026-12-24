@@ -6,12 +6,13 @@
 # Borrows: the dragon on its hoard, without the dragon.
 name = "The Wyrm's Bed"
 danger = { from = 9 }
+doors = 1
 map = '''
-###########
+###+#+#####
 #b.......m#
-#...g$g...#
++...g$g...#
 #.b.......#
-#####+#####
+###+#+#####
 '''
 
 [legend]

@@ -5,10 +5,11 @@
 # goes, and the chest and most of what is in it with it), or walk on. One of the floor's own
 # keeps the room.
 name = "The Spiteful Coffer"
+doors = 1
 map = '''
 #######
 #..C..#
-#.....#
++.....+
 #.g.g.#
 ###+###
 '''
