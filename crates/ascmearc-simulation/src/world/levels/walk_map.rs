@@ -156,7 +156,7 @@ impl World {
             return false;
         }
         let from = self.state.current_level.clone();
-        let side = self.state.overworld_step.map(Dir::opposite);
+        let side = self.state.last_step.map(Dir::opposite);
         let c = Chunk::new(at.x, at.y);
         // Straight back down onto the surface held, the player comes down where they went up;
         // elsewhere, it is stored first.

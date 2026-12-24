@@ -355,7 +355,8 @@ do with a dev message.
   starts the Follower's chase).
 - `wish:ITEM[:N]`: an item as a level file names it (`dagger:bronze`, `gem:ruby:2`,
   `unique:widowmaker`, `corpse:kobold`), unidentified.
-- `meet:ENTRY[:OUTCOME]`: an encounter table's entry met now on the overworld.
+- `meet:ENTRY[:OUTCOME]`: an encounter table's entry met now on the overworld; on the walk, its
+  party sets out for the player.
 - `effect:ID@X,Y[>X,Y]`: a spell effect shown, with no rules effect.
 - `identify[:LETTERS]` (F8 records it), `afflict:STATUS`, `drain:N` (mana spent through
   `World::spend_mana`), `resource:ID`, `infect:DISEASE`, `gift:ID` (a profane gift, or an old

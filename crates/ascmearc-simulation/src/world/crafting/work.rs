@@ -5,8 +5,7 @@
 //!
 //! - **The loop**: turn after turn of the task's action ([`Job::kind`], the `craft` action but
 //!   for Decipher, Salvage, and Whittle) through [`World::keep_at`], the last turn cut short to
-//!   end exactly when the time is up ([`World::price_until`]); on the overworld a task may be
-//!   watched ([`Job::watch`]: a recipe's making, as a forager).
+//!   end exactly when the time is up ([`World::price_until`]).
 //! - **Interrupted**: what stopped it is said with the task's words ([`Job::leave`]: "A kobold
 //!   comes into view; you put down your work."); the time is spent and nothing else happens.
 //! - **Done**: the stacks the task works on ([`Job::on`]) are found again ([`World::worked_on`])
@@ -26,7 +25,6 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::stats::Stat;
 use crate::time::Duration;
-use crate::world::levels::encounter::Watch;
 use crate::world::turn::rest::Ended;
 use crate::world::{Deed, Spent, World};
 use crate::world::{
@@ -41,11 +39,6 @@ pub(in crate::world) trait Job {
     /// The action whose turns the work passes.
     fn kind(&self) -> ActionKind {
         ActionKind::Craft
-    }
-
-    /// What the player is watched as on the overworld while at it, if anything.
-    fn watch(&self) -> Option<Watch> {
-        None
     }
 
     /// The pack position of the stack it works on, for a job of one stack.
@@ -167,17 +160,10 @@ impl World {
         let on = self.work_on(&job.on(&self.content));
         let until = self.state.time + Duration::seconds(u64::from(work.seconds));
         let turn = self.price_of(self.state.player, job.kind());
-        let watch = job.watch();
         let ended = self.keep_at(
             events,
             |w| w.state.time < until,
-            |w, _| {
-                let price = turn.min(w.price_until(until));
-                if let Some(watch) = watch {
-                    w.watch_roll(watch, price);
-                }
-                price
-            },
+            |w, _| turn.min(w.price_until(until)),
         );
         match ended {
             Ended::Died => {}

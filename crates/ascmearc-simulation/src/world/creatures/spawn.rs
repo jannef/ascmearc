@@ -306,9 +306,7 @@ impl World {
             }
         }
         let pos = cell?;
-        let len = rng.range(4, 10);
-        let route = crate::mapgen::out_and_back(rng, pos, len, |p| level.is_walkable(content, p))
-            .unwrap_or_default();
+        let route = crate::mapgen::route_from(rng, pos, |p| level.is_walkable(content, p));
         Some((creature, pos, route))
     }
 

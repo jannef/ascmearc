@@ -209,7 +209,7 @@ impl World {
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().kind() == LevelKind::Overworld;
-        self.state.overworld_step = overworld.then_some(dir);
+        self.state.last_step = Some(dir);
         // A step on the map goes on from the surface held below (`walk_map.rs`).
         if overworld {
             self.let_walk_go();
@@ -231,9 +231,7 @@ impl World {
         if self.state.death.is_none() {
             self.step_up(player, from, events);
         }
-        // Who is met on the way is rolled once the step's time has passed (`encounter.rs`).
         if overworld {
-            self.encounter_step(step);
             self.pursuers_journey(to, step);
         }
         Spent::Turn(step + climb)
@@ -462,7 +460,7 @@ impl World {
         self.shop_step(None, arrival);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
-        self.state.overworld_step = None;
+        self.state.last_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
         self.let_go(player, None);

@@ -78,8 +78,8 @@ pub(in crate::world) struct ActionState {
     pub footwork: gather::Underway,
     /// The trample chain of the player's attack (`trample.rs`).
     pub chain: trample::Chain,
-    /// What an overworld encounter has under way (`encounter.rs`).
-    pub encounter: encounter::Underway,
+    /// The area an encounter on the map opens once the action is over (`encounter.rs`).
+    pub opening: Option<encounter::Opening>,
     /// [`crate::action::Outcome::fallbacks`].
     pub fallbacks: Vec<(String, u64)>,
 }

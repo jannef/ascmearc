@@ -202,7 +202,7 @@ pub(super) fn leave_unborne(
 }
 
 /// A short out-and-back walk from `pos` over cells that `walks`, else a post (none).
-fn route_from(rng: &mut Rng, pos: Pos, walks: impl Fn(Pos) -> bool) -> Vec<Dir> {
+pub(crate) fn route_from(rng: &mut Rng, pos: Pos, walks: impl Fn(Pos) -> bool) -> Vec<Dir> {
     let len = rng.range(4, 10);
     out_and_back(rng, pos, len, walks).unwrap_or_default()
 }

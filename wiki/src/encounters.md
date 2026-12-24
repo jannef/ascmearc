@@ -4,16 +4,18 @@ The [overworld](overworld.md#travel) is not empty between the places on the map.
 you may meet someone on the way: a band of footpads on the road, goblin raiders in the hills, the
 dead of the barrows walking at night, a pedlar with his pack, villagers going to market, or a herd
 of [deer](creatures.md#creature-deer). Who you may meet depends on where you are, the time of
-day, and what has happened in your story so far.
+day, and what has happened in your story so far. On the map the game asks you what you do. On the
+[land](overworld.md#local-areas) itself they [come walking](#on-the-land).
 
 ## The chance of meeting someone
 
-Every step onto an overworld cell of open land or road may meet someone.
+Time brings people your way. While you are out on open land or road, the chance is a rate **per
+hour**, set by the land you are on, times the time you spend there, on the map or walking the land
+under it. It makes no difference what
+you spend it on: a step, a meal, [foraging](skill-uses.md#foraging), or work at your craft. Only
+[rest](#camping-and-foraging) draws fewer. A longer step leaves you exposed for longer.
 Water, bridges, fords, the pass, and every [location](overworld.md#locations) are safe: towns,
 dungeon entrances, and [steadings](overworld.md#steadings) too.
-Resting or foraging there is safe as well. The chance is a rate **per hour of travel**, set by
-the land you step onto, times the hours the step takes. A longer step leaves you exposed for
-longer.
 
 Roads are the safest ground, open land less safe, and woods, hills, deep forest, and marsh the
 least. In [twilight](time.md#days) the chance is half as much again, and at night double. Some
@@ -27,9 +29,29 @@ on the way and so fewer encounters.
 "A day's march" is how many encounters twelve hours of daylight on that land bring on average.
 There is no limit to how many you meet; the chance is all there is.
 
+## On the land
+
+When you walk the [land](overworld.md#local-areas) of the map, the game does not stop to ask, and it
+tells you nothing. A party sets out 30 to 50 cells from you, where you cannot see it, ahead of
+you if it can. It walks to the place where you were. Walk on, and you meet about halfway. Stand
+still, and they walk up to you. When they get there they stay about that place.
+
+- **Who notices whom** is settled as with any creature: by [sight](sight.md), by
+  [hearing](hearing.md), and by the [noticing](skill-uses.md#being-noticed) check. Whoever has not
+  noticed the other is open to a [sneak attack](sneak-attacks.md).
+- **Getting away** is up to your feet: walk round them, hide, or run. You cannot
+  [talk your way past](#talking-past) them here.
+- **They come on foot, over dry land.** If no such way leads to you, nobody comes: on an island, or
+  in a house with its doors closed.
+- **While one party is about,** no second one of the same sort comes.
+- **[Rest](resting.md#how-resting-works)** draws a quarter as many here too. They walk up to you as
+  you sleep, and what wakes you anywhere wakes you here.
+- **Safe squares** are those of every [location](overworld.md#locations), and of one still
+  [hidden](overworld.md#hidden-locations). You meet nobody new underground or up in a tower either.
+
 ## Who sees whom
 
-When you meet someone, two checks decide who noticed whom first. Each is 2d12 plus an edge,
+This and the next three sections are about meetings on the map. When you meet someone there, two checks decide who noticed whom first. Each is 2d12 plus an edge,
 against the number it needs, as in [hitting](combat.md#hitting).
 
 - **Your lookout.** Your edge is your [Willpower](stats.md#stat-willpower)
@@ -86,7 +108,7 @@ do nothing else, except pick what a new level brings or change your
   of your [Dexterity](stats.md#stat-dexterity) [modifier](stats.md#modifiers) plus what
   [Survival](skills.md#skill-survival) gives slipping away, plus your stalk if they have not seen
   you, against the difficulty. It is harder when they have seen you, and when their leader is
-  quicker than you. The detour takes half the step's time again, whatever comes of it. Made, you
+  quicker than you. The detour takes half the time of a step there, whatever comes of it. Made, you
   are on your way ("You slip away unseen.", "You lose them in the woods."). Failed, they are onto
   you, and the fight starts close.
 - <a id="talking-past"></a>**Talk your way past** (when you met, if you are trained in
@@ -109,7 +131,7 @@ do nothing else, except pick what a new level brings or change your
 - **Hunt them** or **Let them be** (animals). If you hunt, you find them on the land. A deer
   is good [food](food.md#corpses).
 
-A party you got away from stays where you left it. Meet the same sort of party on that cell again
+A party you got away from stays where you left it, on the map or on the land. Meet the same sort of party on that cell again
 and it is the same one, and you are told so: "You remember them: you got away from them here
 before."
 
@@ -129,7 +151,7 @@ there, and its later attacks are plain. To get away, get clear of them first: go
 
 ## Camping and foraging
 
-[Resting](resting.md#how-resting-works) on the overworld is not safe either. Each hour of rest has
+[Resting](resting.md#how-resting-works) on the map is not safe either. Each hour of rest has
 a quarter of the chance an hour's travel on that land has. Asleep, you keep no watch but your
 ears. Your check is your [Willpower](stats.md#stat-willpower) [modifier](stats.md#modifiers) plus
 your [Listen](hearing.md#the-hearing-check) (your ears, the [Listen](skills.md#skill-listen) skill,

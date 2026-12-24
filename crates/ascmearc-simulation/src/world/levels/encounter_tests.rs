@@ -10,6 +10,7 @@ use crate::messages::{english_arg, english_msg};
 use crate::test_support::{
     Noticed, builtin, draws, last_text as last, replays_and_saves, run as act, scene, spawn_at,
 };
+use crate::world::levels::encounter::OUT_OF;
 use crate::world::*;
 
 /// Said when an action is refused while an encounter is pending.
@@ -316,8 +317,7 @@ fn the_dev_meet_is_refused_off_the_overworld_and_for_an_unknown_entry() {
     let mut w = world(false);
     act(&mut w, "meet:nobody");
     assert!(last(&w).contains("no encounter `nobody`"));
-    act(&mut w, "descend");
-    assert_eq!(w.state.current().kind(), LevelKind::Outdoor);
+    let mut w = World::new(content(false), "vast", None).expect("a cave");
     act(&mut w, "meet:kobolds");
     assert!(last(&w).contains("no local area"), "{}", last(&w));
 }
@@ -384,10 +384,9 @@ fn resting_without_tables_a_share_or_the_overworld_draws_nothing() {
     act(&mut w, "rest*8");
     assert!(w.state.encounters.is_none(), "a chance of 0 draws nothing");
     assert!(said(&w, "You rest for 1 hour"), "{}", last(&w));
-    // In the cell's area (no roll there) a rest rolls nothing.
-    let mut w = camp(25, 1);
-    act(&mut w, "descend rest*8");
-    assert_eq!(w.state.current().kind(), LevelKind::Outdoor);
+    // Off the map and the walk a rest rolls nothing.
+    let mut w = World::new(fixture(true, 25), "vast", None).expect("a cave");
+    act(&mut w, "rest");
     assert!(w.state.encounters.is_none());
 }
 
@@ -583,6 +582,51 @@ fn with_a_certain_chance_a_step_rolls() {
         w.state.encounters.is_some(),
         "the stream is made on the first roll"
     );
+}
+
+/// The encounter rules with `rate` for every land, whatever else they hold.
+fn rated(rate: u32) -> String {
+    let lands = "road plains grassland forest hills dense_forest swamp farmland";
+    (RULES.lines())
+        .map(|l| match l.split_once(" = ") {
+            Some((k, _)) if lands.split(' ').any(|land| land == k) => format!("{k} = {rate}"),
+            _ => l.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn every_turn_on_the_map_is_rolled_by_the_time_it_takes() {
+    let hermit = &TABLE[TABLE.rfind("[[table.entry]]").expect("the hermit")..];
+    let table = format!("[[table]]\nid = \"wilds\"\n{hermit}");
+    let content = scene("")
+        .without_weather()
+        .without_hunger()
+        .file("campaigns/showcase/data/encounters/test.toml", &table)
+        .file("data/encounters.toml", &rated(334))
+        .content();
+    for action in ["move:E", "wait"] {
+        let start = World::new(content.clone(), "world", None).expect("world");
+        let mut quiet = start.clone();
+        let seconds = act(&mut quiet, action)[0].elapsed.as_seconds();
+        let chance = quiet.encounter_rate_here().expect("a rate") * seconds * 100;
+        // Within a quarter of a basis point of it, on either side.
+        let near = OUT_OF / 40_000;
+        let met = |least: u64, below: u64| {
+            let mut w = start.clone();
+            w.state.encounters = Some(crate::test_support::rigged_stream("encounters", |r| {
+                (least..below).contains(&u64::from(r.below(OUT_OF)))
+            }));
+            act(&mut w, action);
+            w.state.encounter.is_some()
+        };
+        assert!(
+            met(chance.saturating_sub(near.into()), chance),
+            "{action}: under"
+        );
+        assert!(!met(chance, chance + u64::from(near)), "{action}: at");
+    }
 }
 
 /// The next draw of `label` (the player's check of an encounter) rolls natural `n`.

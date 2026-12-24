@@ -8,7 +8,7 @@ use ascmearc_floors::search;
 
 /// Every size of every vault that is told its size or its doors, with any of its doors and lying
 /// any way: a valid vault, its doors lead to all of its inside, and at most two thirds of the
-/// cells a pool marks are taken.
+/// cells a pool marks are taken, but for a lone foe's one cell.
 #[test]
 fn a_growing_vault_stands_at_every_size_with_any_doors() {
     let content = builtin();
@@ -26,7 +26,8 @@ fn a_growing_vault_stands_at_every_size_with_any_doors() {
             let reached = search::flood(w, h, [v.entrances[0].0], way);
             assert!(reached.iter().all(|(p, r)| *r == way(p)), "{name}");
             for pool in &v.template.monsters {
-                assert!(pool.count as usize * 3 <= pool.cells.len() * 2, "{name}");
+                let (count, cells) = (pool.count as usize, pool.cells.len());
+                assert!(cells == 1 || count * 3 <= cells * 2, "{name}");
             }
             ran += 1;
         }
@@ -79,6 +80,10 @@ fn a_room_that_could_fail_or_give_loot_for_free_is_refused() {
         "1 to 3 (inside the map's outer wall",
     );
     refused(edit("most = 3", "most = 1"), "2 times or more at `most`");
+    refused(
+        edit("most = 3", "most = 16"),
+        "`columns` 16 times over make it 20 long, and a room grows to 19 at most",
+    );
     refused(
         edit("doors = 1", "doors = 2"),
         "`doors` is 1 to 1, the doors on the map's edge",

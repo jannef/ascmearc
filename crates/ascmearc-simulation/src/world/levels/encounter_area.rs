@@ -17,31 +17,39 @@
 use super::encounter::{How, Opening, Party};
 use crate::action::Event;
 use crate::chunk::Chunk;
-use crate::content::{BASE_TURN, Content, CreatureSpawn, SURFACE, local_area_id, price};
+use crate::content::{
+    BASE_TURN, Content, CreatureId, CreatureSpawn, EncounterEntry, SURFACE, local_area_id, price,
+};
 use crate::geom::{Dir, Pos};
+use crate::light::Area;
 use crate::world::{ActorId, World, levels::travel::make_creature};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-/// The cells reachable on foot from `from` on `level` (8 neighbours; walkable and not water), in
-/// focus (`world/turn/focus.rs`: the whole of a dense level).
-fn reachable(level: &crate::world::LevelState, content: &Content, from: Pos) -> BTreeSet<Pos> {
-    let focus = level.focus();
-    let mut seen = BTreeSet::from([from]);
-    let mut queue = std::collections::VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
+/// The cells of `within` reachable on foot from `from` on `level` (8 neighbours; walkable and not
+/// water), in focus (`world/turn/focus.rs`), each with the steps to it.
+pub(super) fn reachable(
+    level: &crate::world::LevelState,
+    content: &Content,
+    from: Pos,
+    within: Area,
+) -> BTreeMap<Pos, i32> {
+    let mut ways = BTreeMap::from([(from, 0)]);
+    let mut queue = std::collections::VecDeque::from([(from, 0)]);
+    while let Some((p, steps)) = queue.pop_front() {
         for d in Dir::ALL {
             let q = p.step(d);
-            if focus.contains(q)
-                && !seen.contains(&q)
+            if within.contains(q)
+                && level.in_focus(q)
+                && !ways.contains_key(&q)
                 && level.is_walkable(content, q)
                 && level.water_at(content, q).is_none()
             {
-                seen.insert(q);
-                queue.push_back(q);
+                ways.insert(q, steps + 1);
+                queue.push_back((q, steps + 1));
             }
         }
     }
-    seen
+    ways
 }
 
 /// `a` moved `percent` of the way to `b`, rounded to the nearest cell.
@@ -85,7 +93,11 @@ fn spread(i: usize) -> i32 {
 
 /// A cell for each of `marks`, in their order: the cell nearest it that is `free` and no
 /// earlier one's; none for a mark, nor for those after it, once no cell is left.
-fn spots(marks: impl Iterator<Item = Pos>, free: impl Fn(Pos) -> bool, reach: i32) -> Vec<Pos> {
+pub(super) fn spots(
+    marks: impl Iterator<Item = Pos>,
+    free: impl Fn(Pos) -> bool,
+    reach: i32,
+) -> Vec<Pos> {
     let mut spots = Vec::new();
     for mark in marks {
         let Some(spot) = nearest(mark, |q| free(q) && !spots.contains(&q), reach) else {
@@ -97,6 +109,25 @@ fn spots(marks: impl Iterator<Item = Pos>, free: impl Fn(Pos) -> bool, reach: i3
 }
 
 impl World {
+    /// Makes a member of `entry`'s party on the surface at `pos`, of the first of the two types
+    /// given, walking `route`. The lead's type, the second, speaks the entry's voice (villagers
+    /// all).
+    pub(super) fn make_member(
+        &mut self,
+        entry: &EncounterEntry,
+        (creature, lead): (CreatureId, CreatureId),
+        pos: Pos,
+        route: Vec<Dir>,
+    ) -> ActorId {
+        let spawn = CreatureSpawn {
+            npc: entry.npc.clone().filter(|_| creature == lead),
+            route,
+            rolls_gear: true,
+            ..CreatureSpawn::bare(creature, pos)
+        };
+        make_creature(&mut self.state, &self.content, SURFACE, &spawn)
+    }
+
     /// Opens the area `opening` names and places everyone (module docs), then perceives; an
     /// ambushed player owes `[ambush] owed_turns` turns, which the party takes before the player
     /// has noticed them: each member's first attack in them finds the player unaware, a sneak
@@ -107,6 +138,10 @@ impl World {
             return;
         };
         let Opening { pending, how } = opening;
+        let campaign = self.state.campaign.clone();
+        let Some((_, entry)) = content.view(&campaign).encounter_entry(&pending.entry) else {
+            return;
+        };
         let from = self.state.current_level.clone();
         if !self.walks(pending.cell) || !self.make_surface() {
             return;
@@ -119,7 +154,7 @@ impl World {
         let level = &self.state.levels[&id];
         // The middle of the anchor's chunk, the square's (`world/turn/focus.rs`).
         let (middle, far) = (level.middle(), level.focus_reach());
-        let reach = reachable(level, &content, a);
+        let reach = reachable(level, &content, a, level.focus());
         let near = self.state.in_focus(&id);
         let occupied: BTreeSet<Pos> = (self.state.actors.of(&near)).map(|x| x.pos).collect();
         let pos = rules.positions;
@@ -130,7 +165,7 @@ impl World {
             How::Ambushed => pos.player.ambushed,
         };
         let mark = lerp(a, middle, i32::try_from(percent).unwrap_or(100));
-        let free = |q: Pos| reach.contains(&q) && !occupied.contains(&q);
+        let free = |q: Pos| reach.contains_key(&q) && !occupied.contains(&q);
         let level = &self.state.levels[&id];
         // Lying in wait, the player takes cover beside something that hides them, if any is near.
         let cover = |q: Pos| {
@@ -176,10 +211,6 @@ impl World {
             (way.0 + across.0, way.1 + across.1),
             (way.0 - across.0, way.1 - across.1),
         ];
-        let entry = (content
-            .view(&self.state.campaign)
-            .encounter_entry(&pending.entry))
-        .map(|(_, e)| e);
         let known = self.known_party(&pending.entry, pending.cell);
         let count = if known.is_empty() {
             pending.members.len()
@@ -200,7 +231,11 @@ impl World {
                 Pos::new(center.x + across.0 * s, center.y + across.1 * s)
             }
         });
-        let spots = spots(marks, |q| reach.contains(&q) && !taken.contains(&q), far);
+        let spots = spots(
+            marks,
+            |q| reach.contains_key(&q) && !taken.contains(&q),
+            far,
+        );
         let turn = self.state.turn;
         let route = |spot: Pos| -> Vec<Dir> {
             // Lying in wait: they walk back along the way, past the player, and on.
@@ -235,24 +270,8 @@ impl World {
                     actor
                 }
                 None => {
-                    let creature = pending.members[i];
-                    // A peaceful party's dialogue: the lead's type speaks it (villagers all).
-                    let npc = (entry.and_then(|e| e.npc.clone()))
-                        .filter(|_| pending.members.first() == Some(&creature));
-                    let spawn = CreatureSpawn {
-                        creature,
-                        faction: None,
-                        alignment: None,
-                        npc,
-                        pos: spot,
-                        route,
-                        carry: Vec::new(),
-                        equipment: Default::default(),
-                        rolls_gear: true,
-                        asleep: false,
-                        status: Vec::new(),
-                    };
-                    make_creature(&mut self.state, &content, &id, &spawn)
+                    let types = (pending.members[i], pending.members[0]);
+                    self.make_member(entry, types, spot, route)
                 }
             };
             members.push(actor);
@@ -262,7 +281,11 @@ impl World {
                 entry: pending.entry.clone(),
                 area: local_area_id(pending.cell),
                 members: members.clone(),
+                met: false,
             });
+        }
+        if let Some(&first) = members.first() {
+            self.party_met(first);
         }
         let debt = price(1000, BASE_TURN);
         for &m in &members {

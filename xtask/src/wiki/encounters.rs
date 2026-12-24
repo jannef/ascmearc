@@ -41,16 +41,10 @@ fn landscape_name(l: Landscape) -> String {
     l.id().replace('_', " ")
 }
 
-/// A chance in basis points as a percent: "0.33%", "1%", "16%".
-fn basis_points(bp: u64) -> String {
-    let p = bp as f64 / 100.0;
-    if p.fract() == 0.0 {
-        format!("{p:.0}%")
-    } else if p < 1.0 {
-        format!("{p:.2}%")
-    } else {
-        format!("{p:.1}%")
-    }
+/// A chance in basis points as a percent: "0.33%", "1%", "1.31%".
+fn basis_points(bp: f64) -> String {
+    let p = format!("{:.2}", bp / 100.0);
+    format!("{}%", p.trim_end_matches('0').trim_end_matches('.'))
 }
 
 /// Each landscape's chance an hour by day, in twilight, and at night; a step onto each of its
@@ -66,8 +60,8 @@ pub(super) fn rates(content: &Content) -> String {
          |---|---:|---:|---:|---|---:|---:|\n",
     );
     for l in LANDSCAPES {
-        let rate = u64::from(m.rate_of(l));
-        let by = |phase: DayPhase| rate * u64::from(m.phase.of(phase)) / 100;
+        let rate = f64::from(m.rate_of(l));
+        let by = |phase: DayPhase| rate * f64::from(m.phase.of(phase)) / 100.0;
         let steps: Vec<String> = (content.terrain_defs().iter())
             .filter(|t| t.landscape == Some(l) && t.local.is_some())
             .filter_map(|t| {
@@ -76,13 +70,13 @@ pub(super) fn rates(content: &Content) -> String {
                     "{} ({}): {}",
                     capital(&t.name),
                     exact_time_words(Duration::seconds(seconds)),
-                    basis_points(rate * seconds / 3600)
+                    basis_points(rate * seconds as f64 / 3600.0)
                 ))
             })
             .collect();
         let day = by(DayPhase::Day);
-        let march = day as f64 * 12.0 / 10_000.0;
-        let rest = day * u64::from(m.rest_percent) / 100;
+        let march = day * 12.0 / 10_000.0;
+        let rest = day * f64::from(m.rest_percent) / 100.0;
         let _ = writeln!(
             out,
             "| {} | {} | {} | {} | {} | {march:.2} | {} |",
@@ -165,7 +159,7 @@ pub(super) fn checks(content: &Content) -> String {
         ),
         (
             "The detour slipping away takes, whatever comes of it".into(),
-            format!("{}% of the step's time", m.evade.detour_percent),
+            format!("{}% of the time of a step there", m.evade.detour_percent),
         ),
         (
             "Lying in wait takes".into(),

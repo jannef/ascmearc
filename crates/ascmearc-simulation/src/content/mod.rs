@@ -363,8 +363,8 @@ pub use dungeon::{
 };
 pub use effect::{EffectDef, EffectShape};
 pub use encounter::{
-    Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
-    Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
+    Checks, Coming, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable,
+    EntryStance, Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
 pub use ending::{EndingDef, EndingOutcome};
 pub use errand::{ERRAND_CHAPTER, ERRAND_TEXTS, ErrandDef};
