@@ -105,8 +105,8 @@ map = '''
 # Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
 "K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
 "O" = { terrain = "floor", hidden = { id = "meyn_bew", terrain = "crystal_portal", to = "meynbew:1", name = "Meyn Bew", opens = "Ysella sings one long note. The rock beside her rings, and opens on a ring of crystal light." } }
-# The Skeul Hir, the gnomes' old long stair, the way home to Lytelscræf 2, hidden (plain wall) until Peran
-# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): then a way through, onto the
+# The Skeul Hir, the gnomes' old long stair, the way home to Lytelscræf 2, hidden (plain wall)
+# until Peran gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): then a way through, onto the
 # tunnel north to the stair itself, a floor of its own beside this town
 # (data/dungeons/skeul_hir.toml, whose `bottom` this town is); the one reveal opens the portal at its
 # far end too.

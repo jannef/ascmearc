@@ -119,6 +119,9 @@ fn the_moots_answer_opens_the_slab_and_both_ends_of_the_portal() {
         assert!(level_of(&w, place).terrain.remembered(end).is_some());
         assert_eq!(way(&w, place, other).expect("the portal").pos, end);
     }
+    // The dev `travel:`, with no stairs back to where they were, arrives on its one way.
+    w.travel(STAIR, None).expect("the Skeul Hir");
+    assert_eq!(w.player_pos(), far);
 }
 
 /// The portal taken from Lytelscræf 2 and back, by a player with a wolf at heel and a kobold after
