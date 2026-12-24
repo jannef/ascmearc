@@ -232,8 +232,7 @@ impl World {
         self.state.actors.set_ally(&self.content, id, Some(ally));
         let actor = self.state.actors.get_mut(&id)?;
         let after = actor.max_hp();
-        // One of a band may have stood above the grade it has now.
-        actor.hp = (actor.hp + (after - before).max(0)).min(after);
+        actor.hp += (after - before).max(0);
         Some(name)
     }
 

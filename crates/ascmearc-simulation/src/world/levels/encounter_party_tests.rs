@@ -171,7 +171,11 @@ fn a_band_is_met_once_one_of_them_and_the_player_know_of_each_other() {
     settle(&mut w);
     run(&mut w, "meet:band");
     let id = members(&w, "band")[0];
-    let (key, pos, turn) = (w.state.actors[&id].key, w.state.actors[&id].pos, w.state.turn);
+    let (key, pos, turn) = (
+        w.state.actors[&id].key,
+        w.state.actors[&id].pos,
+        w.state.turn,
+    );
     w.player_mut().noticed.insert(key, turn);
     stand_and_look(&mut w, pos.step(Dir::N));
     assert!(w.perception.shows(id));
@@ -206,10 +210,16 @@ fn one_who_follows_the_player_is_no_longer_of_the_band() {
     }
     run(&mut w, "meet:band");
     for id in &band[1..] {
-        assert_eq!(w.state.actors[id].level, "world:0", "it is about, the band is not");
+        assert_eq!(
+            w.state.actors[id].level, "world:0",
+            "it is about, the band is not"
+        );
     }
     band[1..].iter().for_each(|&id| follows(&mut w, id));
     run(&mut w, "meet:band");
     assert_eq!(w.state.parties.len(), 1, "forgotten");
-    assert!(band.iter().all(|&id| w.party_of(id).is_none()), "another came");
+    assert!(
+        band.iter().all(|&id| w.party_of(id).is_none()),
+        "another came"
+    );
 }
