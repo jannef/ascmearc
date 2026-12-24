@@ -40,7 +40,9 @@
 //! **The depths**, `world:2` and down ([`world_level`]), load the same way
 //! ([`Content::world_square`]). A chunk no place owns is rock, its record `rock` as a mountain's is.
 //! One a dungeon's floor or a hand-made level owns is that place, under its own record, with rock
-//! round it in its chunk; its walls break to the map's edge and on into the rock. A floor over
+//! round it in its chunk; its walls break to the map's edge and on into the rock. **The storeys**
+//! of a tower, `world:-2` and up, are the same with open air for rock, and the air shows the land
+//! under it, held while the player stands above it ([`World::hold_land`]). A floor over
 //! several chunks (§3.4) is made whole, all of them in the action that needs the first
 //! ([`World::make_square`]), each under a record of its own; the worker makes the floors the stairs
 //! in focus lead to while the player is still on this one ([`World::ask_ahead`]).
@@ -49,7 +51,7 @@ use super::chunk_cache::Base;
 use super::travel::{made_place, make_creatures};
 use super::worker::Key;
 use crate::chunk::{CHUNK, Chunk, chunks_of};
-use crate::content::{Content, LevelKind, Placed, Placement, ROCK, world_depth};
+use crate::content::{AIR, Content, LevelKind, Placed, Placement, ROCK, SURFACE, world_depth};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
 use crate::lang::Phrase;
@@ -61,9 +63,10 @@ use crate::world::turn::stamp::shifted;
 use crate::world::{ChunkRecord, LevelState, Terrain, World, WorldError, WorldState};
 use std::collections::BTreeMap;
 
-/// What the open rock is called.
-fn rock_name() -> Phrase {
-    Phrase::id("terrain:void".to_owned())
+/// What the open rock is called, or above the map the open air.
+fn open_name(z: i32) -> Phrase {
+    let terrain = if z < 0 { "air" } else { "void" };
+    Phrase::id(format!("terrain:{terrain}"))
 }
 
 /// The level of campaign `campaign`'s world at depth `z` (0 its surface) at `now`, nothing of it
@@ -81,7 +84,8 @@ pub(in crate::world) fn world_level(
                 .unwrap_or_else(|| Phrase::literal(&map.name).into()),
             map.ground_noise_pct,
         ),
-        _ => (LevelKind::Dungeon, rock_name().into(), 100),
+        ..0 => (LevelKind::Outdoor, open_name(z).into(), 100),
+        _ => (LevelKind::Dungeon, open_name(z).into(), 100),
     };
     let record = ChunkRecord {
         id: Ident::new(&format!("world:{z}")),
@@ -103,7 +107,13 @@ pub(in crate::world) fn world_level(
         stored: None,
     };
     let (width, height) = (map.terrain.width() * CHUNK, map.terrain.height() * CHUNK);
-    Some(LevelState::empty(record, Terrain::world(width, height)))
+    let mut level = LevelState::empty(record, Terrain::world(width, height));
+    if z < 0 {
+        // Its air shows the land below.
+        level.below = Some(Ident::new(SURFACE));
+        level.storey = u8::try_from(-z / 2).unwrap_or(u8::MAX);
+    }
+    Some(level)
 }
 
 /// Where place `id` lies in the run, made: the level that holds it, and how it lies there. A
@@ -130,8 +140,9 @@ pub(in crate::world) fn level_at(
 impl World {
     /// The run's start `id` in the world, on the current level: a place under the map, at its own
     /// start; or the surface, at the scenario's `start_place`, the first of its cells in the
-    /// square that lays it (§9.6), else in the square of its map's player start, at that square's
-    /// start; anchored there, the 5 × 5 around it made. Refused when there is no such cell.
+    /// square that lays it (§9.6) or that square's start, else in the square of its map's player
+    /// start, at that square's start; anchored there, the 5 × 5 around it made. Refused when there
+    /// is no such cell.
     pub(in crate::world) fn arrive_in_world(
         &mut self,
         id: &str,
@@ -155,15 +166,16 @@ impl World {
         let o = at.origin();
         self.ask_ahead(&level, Pos::new(o.x + CHUNK / 2, o.y + CHUNK / 2));
         let starts = self.load_around(&level);
-        let cell = match place {
-            Some(name) => (self.state.current().places.iter())
-                .find(|(p, named)| Chunk::of(**p) == at && named.name == name)
-                .map(|(p, _)| *p),
-            None => starts.get(&at).copied(),
-        };
+        let named = (self.state.current().places.iter())
+            .find(|(p, named)| Chunk::of(**p) == at && Some(named.name.as_str()) == place)
+            .map(|(p, _)| *p);
+        let cell = named.or_else(|| starts.get(&at).copied());
         let cell = cell.ok_or_else(refused)?;
         let me = self.state.player;
         self.state.actors.set_pos(me, cell);
+        if world_depth(&level).is_some_and(|z| z < 0) {
+            self.hold_land(cell);
+        }
         // What they see there, remembered, as a run's start is (`World::assemble`).
         let seen = self.computed_perception();
         seen.remember_in(&mut self.state, &self.content);
@@ -260,9 +272,8 @@ impl World {
         self.worker.ask((&self.content, lay), keys);
     }
 
-    /// The places under the map, at other depths, that the stairs in focus on `level`, at depth
-    /// `z`, lead to and that an arrival would generate. None above it: a storey is a level of its
-    /// own.
+    /// The places under or above the map, at other depths, that the stairs in focus on `level`, at
+    /// depth `z`, lead to and that an arrival would generate.
     fn floors_next(&self, (level, z): (&LevelState, i32)) -> Vec<String> {
         let world = self.content.world_of(&self.state.campaign);
         let (Some(world), Some(a)) = (world, level.anchor) else {
@@ -271,7 +282,7 @@ impl World {
         let unkept = |place: &Placement| {
             let on = format!("world:{}", place.z);
             let there = self.state.levels.get(&on);
-            place.z > 0
+            place.z != 0
                 && place.z != z
                 && chunks_of(place.cells).any(|c| {
                     match there.map_or(Residency::Unmade, |l| l.residency(c)) {
@@ -284,7 +295,7 @@ impl World {
         (focus_of(a).filter_map(|c| level.chunks.get(&c)))
             .flat_map(|record| &record.stairs)
             .filter_map(|link| link.to.as_deref())
-            .filter(|to| world.place(to).is_some_and(unkept))
+            .filter(|to| world.stands(to).is_some_and(unkept))
             .map(str::to_owned)
             .collect()
     }
@@ -402,11 +413,11 @@ impl World {
         // map goes by its own.
         let named = match holds {
             Some(Placed::Entrance(link)) => link.name.clone(),
-            _ if z != 0 => Some(rock_name().into()),
+            _ if z != 0 => Some(open_name(z).into()),
             _ => None,
         };
         if level.is_none()
-            && (z == 0 || record.id == ROCK)
+            && (z == 0 || record.id == ROCK || record.id == AIR)
             && content.local_area(&state.campaign, &id).is_none()
             && let Some(name) = named.or_else(|| content.square_name(&state.campaign, c))
         {

@@ -871,8 +871,8 @@ the worker, freezing, saves, water and rock squares, crossings, placed levels, t
 the clock), S1a to S6b (chunked grids, records, and bounded readers), G1 and G2 (terrain apart from
 contents, the generator's version). Encounters on the walk (§9.8) are #3932's.
 
-The surface stays live throughout, and since V6 so is the underground: its floors are no levels of
-their own. No shipped
+The surface stays live throughout, since V6 so is the underground, and since V8 so are the towers:
+their floors are no levels of their own. No shipped
 dungeon has a floor over several chunks yet, so V5d's is a new one of the test world's.
 
 | | PR | Issue | After | Red test |

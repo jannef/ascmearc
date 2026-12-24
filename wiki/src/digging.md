@@ -76,8 +76,8 @@ dig; [creatures](creatures.md) do not.
   tunnel through, from one dungeon into another if both lie at the same depth. Coming through into
   a place counts as arriving there.
 - **The [edge](terrain.md#walls) of a place outside the world** never breaks, whatever it is made
-  of: Grundlēas, the Pits, Meyn Bew, Heretogaburg, and the wizards' towers. No pick bites the rock
-  under Grundlēas's entrance either.
+  of: Grundlēas, the Pits, Meyn Bew, and Heretogaburg. No pick bites the walls of a
+  [wizard's tower](ascmearc.md#drȳtorr) or the rock under Grundlēas's entrance either.
 - **Solid rock** deep in the ground shows as a stone wall once you dig next to it, so a tunnel you
   dig is walled like any corridor.
 

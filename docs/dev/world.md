@@ -339,8 +339,9 @@ Decision: no outcome grants a wish.
   is lost far below.
 - The player text never says "storey" or "below level": the words are "far below".
 - Terrain file numbers stay below 1000 (the table's order is path order).
-- A floor's `below` names a hand-made outdoor level of the same campaign and size (checked at
-  load); every tower level is outdoor, so its air has a sky.
+- In a campaign's world a storey lies on `world:-2` and up, over `world:0`; in one with no
+  `data/world.toml` a floor's `below` names a hand-made outdoor level of the same campaign and size
+  (checked at load). Every tower level is outdoor, so its air has a sky.
 - The wizards' tops are warmed by the `hearth` room effect, weight 0: placed only by a level
   file's `[[room]]`, never drawn.
 

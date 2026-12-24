@@ -6,7 +6,7 @@ use super::local::Fall;
 use super::{GenError, Shape, Terrain, fill, passage, square_terrain, stairs};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{
-    Content, Placement, Stair, crossings, parse_local_area, parse_rock, turned_template,
+    AIR, Content, Placement, Stair, crossings, parse_local_area, parse_rock, turned_template,
 };
 use crate::geom::Pos;
 use crate::rng::Rng;
@@ -40,6 +40,7 @@ impl Lay {
         match (parse_rock(id), place) {
             (Some((c, z)), _) if z != 0 => fill::deep_rock(content, at, (id, c, z), &self.plan),
             (_, Some(place)) if place.z != 0 => self.place(content, at, (id, place)),
+            _ if id == AIR => fill::open_air(content, at.1),
             _ => {
                 let way_in = parse_local_area(id).and_then(|p| self.plan.way_in(p));
                 square_terrain(content, at, id, (CHUNK, CHUNK), (&self.fall, way_in))
@@ -47,8 +48,9 @@ impl Lay {
         }
     }
 
-    /// The chunks of place `id` under the map, which lies at `place`: a floor of a branch or a
-    /// hand-made level, in the rock that would be there without it, its tunnels cut on through it.
+    /// The chunks of place `id` under or above the map, which lies at `place`: a floor of a branch
+    /// or a hand-made level, in the rock or the air that would be there without it, its tunnels cut
+    /// on through the rock.
     fn place(
         &self,
         content: &Content,
@@ -60,10 +62,10 @@ impl Lay {
             None => super::terrain(content, at, id, content.way_into(id), Shape::default())?,
         };
         let tunnels = passage::open(content, &mut made, (&self.plan, place))?;
-        let mut rock = fill::rock_round(content, at, place, &self.plan)?;
-        fill::cut(content, &mut rock, (place.chunk(), &tunnels))?;
+        let mut round = fill::round(content, at, place, &self.plan)?;
+        fill::cut(content, &mut round, (place.chunk(), &tunnels))?;
         let cells = place.in_chunk().cells;
-        Ok(made.laid_in(content, rock, Pos::new(cells.x, cells.y)))
+        Ok(made.laid_in(content, round, Pos::new(cells.x, cells.y)))
     }
 }
 

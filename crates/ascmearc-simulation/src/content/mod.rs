@@ -576,8 +576,8 @@ pub use weather::{
 };
 pub use webs::WebRules;
 pub use world_data::{
-    Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, Watercourse, WorldDef, centred, parse_rock,
-    rock_id, world_depth,
+    AIR, Fill, MARGIN, Placed, ROCK, SURFACE, SurfaceChunk, Watercourse, WorldDef, centred,
+    parse_rock, rock_id, world_depth,
 };
 
 pub use parsed::Parsed;
