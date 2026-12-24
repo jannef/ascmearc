@@ -543,12 +543,13 @@ impl World {
         target: ActorId,
     ) -> bool {
         let level = self.state.current();
-        let near = (self.state.actors).in_focus(level.id(), level.focus_bound());
-        let occupied = |p: Pos| {
-            (self.state.actors.of(&near)).any(|a| a.pos == p && a.id != shooter && a.id != target)
-        };
-        from.line_between(to)
-            .all(|p| !level.is_opaque(&self.content, p) && !occupied(p))
+        let line: Vec<Pos> = from.line_between(to).collect();
+        if line.iter().any(|&p| level.is_opaque(&self.content, p)) {
+            return false;
+        }
+        let near = (self.state).in_focus_near(level.id(), from, from.chebyshev(to));
+        !(self.state.actors.of_near(&near))
+            .any(|a| a.id != shooter && a.id != target && line.contains(&a.pos))
     }
 
     /// How creature `id` gets to a cell `goal` accepts, all of which lie within `reach` of
