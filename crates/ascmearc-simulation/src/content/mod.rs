@@ -120,6 +120,7 @@ mod lands;
 mod languages;
 mod laws;
 mod layer_boss;
+mod layered;
 mod learning;
 pub mod leaving;
 mod level;
@@ -362,8 +363,8 @@ pub use dungeon::{
 };
 pub use effect::{EffectDef, EffectShape};
 pub use encounter::{
-    Checks, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable, EntryStance,
-    Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
+    Checks, Coming, Draw as EncounterDraw, EncounterEntry, EncounterRules, EncounterTable,
+    EntryStance, Evade, Meetings, PhaseRates, PlayerPlaces, Positions, When as EncounterWhen,
 };
 pub use ending::{EndingDef, EndingOutcome};
 pub use errand::{ERRAND_CHAPTER, ERRAND_TEXTS, ErrandDef};
@@ -413,6 +414,7 @@ pub use lands::{
 };
 pub use languages::{LanguageName, Shown};
 pub use laws::{Law, LawRules};
+pub use layered::{BareAttack, Changes, Layer, Layered};
 pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
 pub(crate) use level::has_key_for;

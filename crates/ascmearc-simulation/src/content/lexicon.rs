@@ -22,6 +22,7 @@
 //! | `skill_group:<id>` | a heading of the skills' as written ("Magic") |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
 //! | `trait:<id>` | a creature trait as the player reads it, its hyphens spaces ([`super::spoken`]: "marsh thing") |
+//! | `template:<id>` | how a template names what it is given to, `{}` for the creature's own name ("{} zombie"); a templated creature type's name is made with it (`content/languages.rs`) |
 //! | `terrain:<id>` | its `name` ("stone wall") |
 //! | `vision:<id>` | a vision profile's `name` in lower case ("darkvision") |
 //! | `talent:<id>`, `tree:<id>` | a talent's (a profane gift's too) and a talent tree's `name` as written ("Cold-blooded") |
@@ -153,6 +154,11 @@ impl Lexicon for Content {
             "trait" => {
                 let spoken = super::spoken(key);
                 Some(LexWord::new(&spoken).many(is_plural(&spoken)))
+            }
+            // How a template names a creature it is given to: "{} zombie".
+            "template" => {
+                let template = self.templates.template(self.talents.id(key)?)?;
+                Some(LexWord::new(&*template.creature.as_ref()?.name))
             }
             "terrain" => {
                 let def = self.terrain(self.terrain_id(key)?);

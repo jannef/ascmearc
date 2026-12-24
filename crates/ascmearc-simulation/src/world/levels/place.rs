@@ -1,10 +1,10 @@
-//! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense
-//! level the level itself, on a chunked one the place of the chunk they stand in (its record,
-//! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
-//! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays and meets
-//! the reach quests there ([`World::reach`]), its lines are said, and an escort home completes its
-//! quest, as on arriving on a level (`travel.rs`). A hidden place come to so, or
-//! from the map, is marked on the map ([`World::mark_way_into`]).
+//! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense level the
+//! level itself, on a chunked one the place of the chunk they stand in (its record,
+//! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a step,
+//! a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays, meets the
+//! reach quests there ([`World::reach`]), and says the place's own line ([`World::arrival_lines`]),
+//! and an escort home completes its quest, as on arriving on a level (`travel.rs`). A hidden place
+//! come to so, or from the map, is marked on the map ([`World::mark_way_into`]).
 
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -28,8 +28,8 @@ impl World {
             return;
         }
         if id == self.state.player {
-            self.reach(&place);
-            self.arrival_lines(&place);
+            let first = self.reach(&place);
+            self.arrival_lines(&place, first);
             self.mark_way_into(&place);
         } else if self.state.actors[&id].escorting().is_none() {
             return;
@@ -52,10 +52,12 @@ impl World {
     }
 
     /// Says the lines of arriving in place `place`, those it has: its own
-    /// ([`crate::content::data_line::arrival`]), that of the effect that covers it whole, and
+    /// ([`crate::content::data_line::arrival`]) if `greets`, as it does by stairs and from the
+    /// map, and the first time the player walks in; that of the effect that covers it whole, and
     /// those of its sealed treasure rooms (`treasury.rs`).
-    pub(in crate::world) fn arrival_lines(&mut self, place: &str) {
-        if let Some(key) = crate::content::data_line::arrival(&self.content, place) {
+    pub(in crate::world) fn arrival_lines(&mut self, place: &str, greets: bool) {
+        let own = || crate::content::data_line::arrival(&self.content, place);
+        if let Some(key) = greets.then(own).flatten() {
             self.say(crate::lang::data_line(Arg::said(key)));
         }
         self.pervade_line();

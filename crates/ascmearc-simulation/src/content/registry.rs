@@ -198,6 +198,9 @@ content! {
         /// Spell effects, in `data/effects.toml` order.
         pub(super) effects: Table<EffectDef>,
         pub(super) hunger: Loaded<HungerDef>,
+        /// The creature types made of another and templates (`content/layered.rs`), after no other
+        /// type: the first is [`layered::FIRST`].
+        pub(super) layered: Vec<CreatureDef>,
         /// The corpse object of each creature type, by creature id (`None`: it leaves none).
         pub(super) corpses: Vec<Option<ObjectId>>,
         /// What a failed study may bring (`data/mishaps/`), in path order.
@@ -274,7 +277,7 @@ content! {
         table rod_effects: RodEffect => all=rod_effects one=rod_effect id=rod_effect_index;
         table parts: PartDef => all=part_defs id=part_id;
         table terrain: TerrainDef => all=terrain_defs one=terrain id=terrain_id;
-        table creatures: CreatureDef => all=creature_defs one=creature id=creature_id;
+        table creatures: CreatureDef => all=creature_defs id=creature_id;
         table materials: MaterialDef => all=materials one=material id=material_id;
         table objects: ObjectDef => all=object_defs one=object id=object_id;
         table traps: TrapDef => all=trap_defs one=trap id=trap_id;
@@ -388,6 +391,8 @@ content! {
         do {
             // Statuses before talents, which may name them (a cooldown, a critical's status).
             content.load_statuses(statuses)?;
+            // Diseases before the templates, whose blows may carry one.
+            content.load_diseases(files)?;
             // Resources before talents, whose actives may cost them.
             content.resources =
                 files.one("data/resources.toml", resource::parse)?;
@@ -453,7 +458,6 @@ content! {
             content.talents.check_terrain(&content)?;
             // Altars after the terrain, the lights, and the faiths, which they name.
             content.load_altars(files)?;
-            content.load_diseases(files)?;
             let table: Vec<_> = files.table("room_effects").collect();
             if !table.is_empty() {
                 content.room_effects = RoomEffects::parse_table(table)?;

@@ -362,9 +362,10 @@ pub struct WorldState {
     /// Whether the run started with the character's starting kit (a character the player chose);
     /// replays record it.
     pub(crate) kit: bool,
-    /// The step that brought the player onto their overworld cell, if they walked there: `>`
-    /// then arrives on the side of the local area they came from. Cleared on any level change.
-    pub(crate) overworld_step: Option<Dir>,
+    /// The player's last step on the level they are on, if they have taken one: `>` on the map then
+    /// arrives on the side of the square they came from, and a party on the walk sets out ahead of
+    /// them (`world/levels/encounter_walk.rs`). Cleared on any level change.
+    pub(crate) last_step: Option<Dir>,
     /// The surface's cell the player went up from, to the map or a storey above the land, while the
     /// surface stays loaded and frozen for them (`world/levels/walk_map.rs`): `>` straight back down
     /// comes down there; the first step on the map, or any other way off, stores the surface and
@@ -939,7 +940,7 @@ impl World {
         let on_world = match def.start_level.as_str() {
             crate::content::SURFACE => Some(0),
             // A hand-made level of the surface is one of its own.
-            id => (content.world_of(&campaign).and_then(|w| w.stands(id)))
+            id => (content.world_of(&campaign).and_then(|w| w.place(id)))
                 .filter(|p| p.z != 0 || content.level(id).is_none())
                 .map(|p| p.z),
         };
@@ -988,7 +989,7 @@ impl World {
             vision_dev: false,
             character,
             kit: with_kit,
-            overworld_step: None,
+            last_step: None,
             walk_left: None,
             listening: None,
             heavens: Heavens::default(),
@@ -1266,10 +1267,9 @@ impl World {
                 *level.id()
             )));
         }
-        let creatures = content.creature_defs().len();
         let skills = content.skills().len();
         if let Some(actor) = state.actors.values().find(|a| {
-            usize::from(a.creature.0) >= creatures
+            !content.has_creature(a.creature)
                 || !a.inventory.iter().all(|s| s.is_valid_for(&content))
                 || !a.equipment().is_valid_for(&a.inventory, &content)
                 || a.skills.iter().any(|(id, _)| usize::from(id.0) >= skills)

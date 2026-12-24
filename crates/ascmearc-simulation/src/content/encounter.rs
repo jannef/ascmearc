@@ -8,7 +8,7 @@
 
 use super::campaign::ours;
 use super::table::Ref;
-use super::{Content, ContentError, CreatureDef, CreatureId, Landscape};
+use super::{Content, ContentError, CreatureDef, CreatureId, Landscape, View};
 use crate::daylight::DayPhase;
 use crate::dice::Dice;
 use crate::rng::{WEIGHTS_OVERFLOW, weight_sum};
@@ -46,6 +46,8 @@ pub struct Meetings {
     pub checks: Checks,
     /// Where each side stands by outcome.
     pub positions: Positions,
+    /// Where a party on the walk sets out from.
+    pub coming: Coming,
     /// Slipping away from a party.
     pub evade: Evade,
     /// How long lying in wait takes, in seconds (`encounter:ambush`).
@@ -153,6 +155,15 @@ pub struct PlayerPlaces {
     pub ambushed: u32,
 }
 
+/// How far from the player a party on the walk sets out (`world/levels/encounter_walk.rs`), in
+/// cells: at least, and at most.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Coming {
+    pub from: i32,
+    pub to: i32,
+}
+
 /// Slipping away (`encounter:evade`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -173,6 +184,7 @@ pub(super) struct RulesFile {
     phase: Option<PhaseRates>,
     checks: Option<ChecksSpec>,
     positions: Option<Positions>,
+    coming: Option<Coming>,
     evade: Option<Evade>,
     ambush: Option<AmbushSpec>,
     rest: Option<RestSpec>,
@@ -224,6 +236,7 @@ impl super::table::Rules for EncounterRules {
                 phase: None,
                 checks: None,
                 positions: None,
+                coming: None,
                 evade: None,
                 ambush: None,
                 rest: None,
@@ -234,6 +247,7 @@ impl super::table::Rules for EncounterRules {
                 phase: Some(phase),
                 checks: Some(checks),
                 positions: Some(positions),
+                coming: Some(coming),
                 evade: Some(evade),
                 ambush: Some(ambush),
                 rest: Some(rest),
@@ -243,13 +257,14 @@ impl super::table::Rules for EncounterRules {
                 phase,
                 checks,
                 positions,
+                coming,
                 evade,
                 ambush,
                 rest,
             })),
             _ => Some(Err(
-                "`rate`, `phase`, `checks`, `positions`, `evade`, `ambush`, and `rest` are all \
-                 given or none"
+                "`rate`, `phase`, `checks`, `positions`, `coming`, `evade`, `ambush`, and `rest` \
+                 are all given or none"
                     .to_string(),
             )),
         };
@@ -265,6 +280,7 @@ struct MeetingsFile {
     phase: PhaseRates,
     checks: ChecksSpec,
     positions: Positions,
+    coming: Coming,
     evade: Evade,
     ambush: AmbushSpec,
     rest: RestSpec,
@@ -294,6 +310,7 @@ impl Meetings {
                 light: c.light,
             },
             positions: pos,
+            coming: parsed.coming,
             evade: e,
             ambush_wait: parsed.ambush.wait_seconds,
             owed_turns: parsed.ambush.owed_turns,
@@ -304,6 +321,22 @@ impl Meetings {
     /// The rate per hour on `landscape` by day, in basis points; 0 off land and road.
     pub fn rate_of(&self, landscape: Landscape) -> u32 {
         self.rate.get(&landscape).copied().unwrap_or(0)
+    }
+
+    /// The rate on `landscape` in `phase`.
+    pub fn rate_in(&self, landscape: Landscape, phase: DayPhase) -> u64 {
+        u64::from(self.rate_of(landscape)) * u64::from(self.phase.of(phase)) / 100
+    }
+
+    /// A rate no land, phase, and tables of `view`'s campaign come above together; `None` without
+    /// tables.
+    pub(crate) fn highest(&self, view: View<'_, '_>) -> Option<u64> {
+        let land = u64::from(self.rate.values().copied().max()?);
+        let phase = [self.phase.day, self.phase.twilight, self.phase.night];
+        let rate = land * u64::from(phase.into_iter().max()?) / 100;
+        (view.encounter_tables()).fold(None, |most, t| {
+            Some(most.unwrap_or(rate) * u64::from(t.rate_percent.max(100)) / 100)
+        })
     }
 
     /// What `landscape` hides, for both lookouts.

@@ -221,7 +221,7 @@ offered one after the other.
 
 - **[Reeve Leofric](creatures.md#creature-reeve)** sends you into
   [Cealdhlāw](dungeons.md#the-dungeons), the [barrow](dungeons.md#the-dungeons) east of town. He
-  sends a [Beast-friend](talents-exploring.md#talent-beast-friend) after the barrow's skeletal rats instead
+  sends a [Beast-friend](talents-exploring.md#talent-beast-friend) after the barrow's [rat skeletons](creatures.md#creature-rat-skeleton) instead
   of the living ones.
 - **[Sister Hild](creatures.md#creature-sister)** at the Mynster wants back what the barrow and
   the drowned minster keep, and marks [Fennmynster](dungeon-guide.md#fennmynster) on your map.

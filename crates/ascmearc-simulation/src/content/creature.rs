@@ -103,7 +103,8 @@ fn default_sight() -> i32 {
     DEFAULT_SIGHT
 }
 
-/// Index of a creature definition in [`super::Content::creatures`].
+/// Index of a creature definition in [`super::Content::creatures`], or of a templated one
+/// (`content/layered.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CreatureId(pub u16);
 
@@ -795,6 +796,7 @@ impl CreatureSpec {
             shine: self.shine,
             facets: self.facets,
             campaign: None,
+            layered: None,
         }
     }
 }
@@ -1082,6 +1084,9 @@ pub struct CreatureDef {
     /// The campaign whose own type it is (`campaigns/<id>/data/creatures/`); `None`
     /// for a shared one. Only that campaign's files may name it.
     pub campaign: Option<String>,
+    /// Gameplay: the creature and the templates it is made of (`content/layered.rs`); `None` for
+    /// a type with a file of its own.
+    pub layered: Option<super::Layered>,
 }
 
 super::table::record!(CreatureDef: CreatureId = "creature");

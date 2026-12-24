@@ -22,9 +22,7 @@
 //! another shorter still.
 //!
 //! **To the stairs** ([`crate::action::Action::RunToStairs`]) is the run to the nearest stairs
-//! going that way ([`stairs_toward`]), without taking them. A dungeon's way out is the last
-//! choice: up, the run makes for the way on where the player knows a walk to one, as on a
-//! climbing castle's gate floor, and to the way out only where they know none.
+//! going that way ([`stairs_toward`]), without taking them.
 
 use super::run::terrain_at;
 use crate::content::{StairsDir, TerrainDef, TerrainId};
@@ -164,20 +162,16 @@ pub(super) fn stairs(view: &PerceptionView, p: Pos, way: StairsDir) -> bool {
     terrain_at(view, p).is_some_and(|t| view.content().terrain(t).stairs == Some(way))
 }
 
-/// The nearest stairs going `way` by the walk the player knows there, the way on before the way
-/// out (see the module); `None` when they know no walk to any, or stand on some.
+/// The nearest stairs going `way` by the walk the player knows there; `None` when they know no
+/// walk to any, or stand on some.
 pub(crate) fn stairs_toward(view: &PerceptionView, way: StairsDir) -> Option<Pos> {
     let (ground, at) = (Ground::of(view), view.viewer());
-    let nearest = |goal: &dyn Fn(Pos) -> bool| {
-        if goal(at) {
-            return None;
-        }
-        // Any stairs in focus: nothing to aim the search at.
-        let walk = ground.walk(view.focus(), at, i32::MAX, goal)?;
-        at.walk(&walk).last()
-    };
-    nearest(&|p| stairs(view, p, way) && !view.way_out(p))
-        .or_else(|| nearest(&|p| stairs(view, p, way)))
+    if stairs(view, at, way) {
+        return None;
+    }
+    // Any stairs in focus: nothing to aim the search at.
+    let walk = ground.walk(view.focus(), at, i32::MAX, |p| stairs(view, p, way))?;
+    at.walk(&walk).last()
 }
 
 /// What is said when the player knows of no stairs going `way` (`known` false), or of no walk
@@ -205,9 +199,8 @@ impl World {
         }
     }
 
-    /// The player's run to the nearest stairs going `way` they know of (the way on first):
-    /// refused as [`World::start_running_to`] is, and when they stand on such stairs and know of
-    /// no better ones to walk to.
+    /// The player's run to the nearest stairs going `way` they know of: refused as
+    /// [`World::start_running_to`] is, and when they stand on such stairs.
     pub(in crate::world) fn start_running_to_stairs(&self, way: StairsDir) -> Result<Spent, Msg> {
         let view = self.perception();
         if let Some(to) = stairs_toward(&view, way) {

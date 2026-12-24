@@ -214,7 +214,7 @@ impl World {
         self.action.told.push(id);
         let (player, now) = (self.state.player, self.state.time);
         let mut body = (self.state.actors.get(&id)).map_or_else(Vec::new, |a| self.drops_of(a));
-        body.extend(content.corpse_of(creature).map(|c| Stack::corpse(c, now)));
+        body.extend(crate::rot::corpse_left(&content, creature, now));
         self.dies(id, Some(player), None, now, events);
         let mut pile = self.state.current().objects_at(at).to_vec();
         for gone in &body {

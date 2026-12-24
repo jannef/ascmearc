@@ -4,20 +4,21 @@
 # who is met is each campaign's (`campaigns/<id>/data/encounters/*.toml`), and a campaign without
 # tables meets nobody.
 #
-# As each turn on the overworld ends (a step, a rest, a forage, work), on a cell with a local area
-# that is no location (a terrain with `stairs`: a steading's square rolls nothing, as a town's),
-# the chance of an encounter is the land's rate per hour x the time the turn took x the phase of
-# the day's percent (x each matching table's `rate_percent`; x `[rest] rate_percent` for a rest).
-# Then two lookout checks, 2d12 + modifier against a difficulty: the player's (Willpower modifier +
-# Spot's and Survival's `lookout` + Alert's notice) against `difficulty` + the party's stalk (its
-# lead's Stealth) + the land's cover + the dark + the rain; the party's (its lead's Willpower
-# modifier + its `lookout`, Spot's) against `difficulty` + the player's stalk (Stealth) + the cover
-# + the dark (only for a lead without darkvision) + the rain - `light` (a light the player carries
-# lit at night or twilight); an invisible player sheds no light, and a lead with eyes then keeps
-# watch by ear alone (Willpower + Listen against `difficulty` + stalk + rain). The player made it
-# and the party failed: the drop (lie in wait, slip past, or fight); both made it: met (slip away
-# or fight); the party made it alone: ambushed; neither: they pass each other by and nothing
-# happens.
+# As each turn on the overworld, or on the walk under it, ends (a step, a rest, a forage, work), on
+# a cell with a local area that is no location (a terrain with `stairs`: a steading's square rolls
+# nothing, as a town's), the chance of an encounter is the land's rate per hour x the time the turn
+# took x the phase of the day's percent (x each matching table's `rate_percent`; x `[rest]
+# rate_percent` for a rest). On the walk the party then sets out for the player (`[coming]`). On
+# the overworld there are two lookout checks, 2d12 + modifier against a difficulty: the player's
+# (Willpower modifier + Spot's and Survival's `lookout` + Alert's notice) against `difficulty` +
+# the party's stalk (its lead's Stealth) + the land's cover + the dark + the rain; the party's (its
+# lead's Willpower modifier + its `lookout`, Spot's) against `difficulty` + the player's stalk
+# (Stealth) + the cover + the dark (only for a lead without darkvision) + the rain - `light` (a
+# light the player carries lit at night or twilight); an invisible player sheds no light, and a
+# lead with eyes then keeps watch by ear alone (Willpower + Listen against `difficulty` + stalk +
+# rain). The player made it and the party failed: the drop (lie in wait, slip past, or fight); both
+# made it: met (slip away or fight); the party made it alone: ambushed; neither: they pass each
+# other by and nothing happens.
 
 # Chances in basis points (1/100 of a percent) per hour on that landscape, by day.
 [rate]
@@ -54,6 +55,12 @@ fight = 7          # cells from the player, further in: a chosen fight, or after
 ambush = 5         # lying in wait: further in, walking toward the player's cover
 ambushed = 2       # around the player, the lead on the side of the edge
 close = 3          # a failed evade: between the player and the edge
+
+# On the walk, how far from the player a party sets out, out of their sight, in cells: at least and
+# at most.
+[coming]
+from = 30
+to = 50
 
 # Slipping away: Dexterity modifier + Survival's `evade` (+ Stealth's stalk while they have not
 # seen the player) against `difficulty` + the lead's pursuit (+1 per `pursuit_per` of speed above

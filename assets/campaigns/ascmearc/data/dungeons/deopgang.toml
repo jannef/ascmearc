@@ -43,8 +43,8 @@ ores = ["silver", "gold"]
 danger = 14
 population = [
     "rust_monster", "duergar_smith", "earth_elemental", "troll", "knocker",
-    "drow_warrior", "water_elemental", "duergar_crossbowman", "duergar_skeleton", "ogre_mauler",
-    "basilisk", "drow_crossbowman", "meenlock", "duergar_veteran", "rotting_troll",
+    "drow_warrior", "water_elemental", "duergar_crossbowman", "duergar_warrior+skeleton", "ogre_mauler",
+    "basilisk", "drow_crossbowman", "meenlock", "duergar_veteran", "hill_troll+zombie",
     "black_pudding", "ogre_mage", "drow_stalker", "duergar_priest", "fetch", "revenant",
     "troll_shaman", "drow_mage", "duergar_hulk", "grave_knight", "invisible_stalker",
     "greater_earth_elemental", "drow_priestess", "stone_giant", "wight_lord",

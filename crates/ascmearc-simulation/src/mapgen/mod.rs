@@ -100,13 +100,14 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use contents::{Shape, Terrain, contents};
 pub(crate) use local::Fall;
 pub(crate) use plan::Lay;
+pub(crate) use population::route_from;
 
 /// The generators' version: bumped by any change to what a generator makes from a seed and a
 /// place (docs/dev/mapgen.md "The generator's version"). A save records it and is refused by a
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 60;
+pub const MAPGEN_VERSION: u32 = 61;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -683,12 +684,13 @@ fn terrain_counting(
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content)?;
-    // The floor of a castle on the land, entered by a gate (`castle/gate.rs`).
-    let gated = def.climbs && depth == 1;
-    // A tower is built of its own terrain (`tower.rs`).
+    // A tower is built of its own terrain (`tower.rs`), and what stands under a climbing
+    // castle's roof has a roofed floor.
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
-        None if gated => castle::gate::palette(content, pal).map_err(GenError::Content)?,
+        None if def.climbs && !def.is_roof(depth) => {
+            castle::gate::palette(content, pal).map_err(GenError::Content)?
+        }
         None => pal,
     };
     // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
@@ -852,9 +854,9 @@ fn terrain_counting(
                 name: None,
             });
         }
-        // A tower's floors stand under the sky, and so do a climbing castle's roof and its gate.
-        let sky = def.is_roof(depth) || gated;
-        let kind = match def.tower.is_some() || sky {
+        // The floors of a tower and of a castle that climbs stand under the sky, each but the top
+        // roofed by the next.
+        let kind = match def.tower.is_some() || def.climbs {
             true => LevelKind::Outdoor,
             false => LevelKind::Dungeon,
         };
@@ -884,7 +886,7 @@ fn terrain_counting(
             // Its vaults' pools, until they are drawn: a key one carries counts (`connect.rs`).
             monsters: canvas.monsters,
             // Under the open sky it is the weather's.
-            temperature: plan.temperature.filter(|_| !sky),
+            temperature: plan.temperature.filter(|_| !def.climbs),
             // A tower's floor stands over its clearing, `depth` storeys up: its air cells show
             // the clearing (docs/dev/world.md).
             below: def.tower.as_ref().map(|t| t.clearing.clone()),
@@ -913,8 +915,8 @@ fn terrain_counting(
                 template.terrain.set(up, canvas.pal.floor);
                 template.hidden.insert(up, end);
             }
-            if let (true, Some(site)) = (gated && !last, &castle_site) {
-                castle::gate::clear_outside(&mut template, content, site);
+            if let (true, Some(site)) = (def.climbs && !last, &castle_site) {
+                castle::gate::clear_outside(&mut template, (content, pal), site);
             }
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =
@@ -931,7 +933,8 @@ fn terrain_counting(
                 (plan, danger),
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
-            if gated {
+            // Its first floor stands on the land, entered by a gate.
+            if def.climbs && depth == 1 {
                 let side = castle::site::gate_side(content, def);
                 castle::gate::open(&mut template, (content, pal), side)
                     .map_err(GenError::Content)?;
@@ -1259,12 +1262,7 @@ fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
 
 /// A random-walk patrol from `start` that goes out up to `len` steps over cells `ok` accepts and
 /// returns along the same cells, so it always loops. `None` if it cannot get 3 steps out.
-pub(crate) fn out_and_back(
-    rng: &mut Rng,
-    start: Pos,
-    len: i32,
-    ok: impl Fn(Pos) -> bool,
-) -> Option<Vec<Dir>> {
+fn out_and_back(rng: &mut Rng, start: Pos, len: i32, ok: impl Fn(Pos) -> bool) -> Option<Vec<Dir>> {
     let mut steps: Vec<Dir> = Vec::new();
     let mut p = start;
     // The heading, an index into `CARDINALS`.

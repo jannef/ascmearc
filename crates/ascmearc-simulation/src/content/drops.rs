@@ -9,7 +9,7 @@
 
 use super::PER_MILLE;
 use super::table::Ref;
-use super::{Content, ContentError, CreatureId, MaterialDef, MaterialId, ObjectDef, ObjectId};
+use super::{Content, ContentError, MaterialDef, MaterialId, ObjectDef, ObjectId};
 use crate::content::Trait;
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -150,23 +150,23 @@ fn resolve_row(spec: &DropSpec, content: &Content, from: DropFrom) -> Result<Dro
     })
 }
 
-/// Every creature type's resolved rows, by [`CreatureId`] (the module docs): its tags' files'
-/// rows in path order (a corpse needed unless the file is bodiless; none for an animated
-/// thing, which breaks into its pieces already, or with `drops_from_tags = false`), then its
-/// own; each chance scaled by its size's `drops`.
+/// Every creature type's resolved rows, in [`Content::every_creature`]'s order (the module docs):
+/// its tags' files' rows in path order (a corpse needed unless the file is bodiless; none for an
+/// animated thing, which breaks into its pieces already, or with `drops_from_tags = false`), then
+/// its own; each chance scaled by its size's `drops`.
 pub(super) fn resolve(
     content: &Content,
     tags: &[TagDrops],
-    own: &[OwnDrops],
 ) -> Result<Vec<Vec<Drop>>, ContentError> {
-    let mut all = Vec::with_capacity(own.len());
-    for (i, own) in own.iter().enumerate() {
-        let def_id = CreatureId(i as u16);
-        let def = content.creature(def_id);
+    let mut all = Vec::new();
+    for def in content.every_creature() {
+        let own = &def.drop_spec;
         let mut rows: Vec<Drop> = Vec::new();
         if own.from_tags && def.animated.is_none() {
             for file in tags {
-                if content.kind_is(def_id, &file.tag)
+                if content
+                    .trait_id(&file.tag)
+                    .is_some_and(|t| def.traits.has(t))
                     && (!def.traits.has(Trait::NoCorpse) || file.bodiless)
                 {
                     rows.extend(file.rows.iter().cloned());

@@ -1,0 +1,200 @@
+//! Creatures made of a creature and templates (`content/layered.rs`), over every base a template
+//! fits.
+
+use crate::content::{Combat, Content, CreatureDef, CreatureId, Trait};
+use crate::lang::Phrase;
+use crate::rot::Stage;
+use crate::stats::Stat;
+use crate::test_support::{builtin, scene};
+use crate::time::{Duration, GameTime};
+
+fn id(content: &Content, name: &str) -> CreatureId {
+    content.creature_id(name).expect(name)
+}
+
+fn def<'a>(content: &'a Content, name: &str) -> &'a CreatureDef {
+    content.creature(id(content, name))
+}
+
+/// Every fitting pair is a type, its body's own attack the base's.
+#[test]
+fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
+    let content = builtin();
+    let mut met = 0;
+    for template in content.templates().iter().filter(|t| t.creature.is_some()) {
+        for base in content.creature_defs() {
+            let at = id(&content, &base.id);
+            let made = content.with_template(at, &template.id);
+            let named = base.unique || base.training.is_some() || base.id == "player";
+            if named || !template.fits(|t| base.traits.has(t)) {
+                assert_eq!(made, None, "{}", base.id);
+                continue;
+            }
+            let Some(made) = made else {
+                assert!(crate::content::is_proper(&base.name), "{}", base.id);
+                continue;
+            };
+            met += 1;
+            let made = content.creature(made);
+            assert_eq!((made.level, made.xp), (base.level, base.xp), "{}", made.id);
+            assert!(made.traits.has(Trait::Undead), "{}", made.id);
+            assert!(!made.traits.has(Trait::Sapient), "{}", made.id);
+            assert!(made.attack.is_some(), "{}", made.id);
+            for (own, now) in base.natural_attacks().zip(made.natural_attacks()) {
+                assert_eq!(
+                    (&own.attack, own.share),
+                    (&now.attack, now.share),
+                    "{}",
+                    made.id
+                );
+            }
+            assert!(
+                made.spells.is_empty() && made.gear.is_empty(),
+                "{}",
+                made.id
+            );
+        }
+    }
+    assert!(met > 200, "only {met} pairs");
+}
+
+/// Each is named in both languages by its base's name in its template's pattern, inflected.
+#[test]
+fn a_templated_creature_is_named_by_its_base_and_its_template() {
+    let content = builtin();
+    let finnish = content.shown_language("fi").expect("fi");
+    for (_, made) in content.layered_creatures() {
+        let base = content.creature(made.layered.as_ref().expect("layered").base);
+        assert!(made.name.starts_with(&base.name), "{}", made.name);
+        let phrase = Phrase::id(format!("creature:{}", made.id));
+        let said = finnish.phrase(&phrase, "gen", content.lexicon());
+        let ends = ["luurangon", "zombin"].iter().any(|w| said.ends_with(w));
+        assert!(
+            ends && !said.contains(['|', '/', '*']),
+            "{}: {said}",
+            made.id
+        );
+    }
+    let said = |name: &str, form: &str| {
+        let phrase = Phrase::id(format!("creature:{name}"));
+        finnish.phrase(&phrase, form, content.lexicon())
+    };
+    assert_eq!(said("wolf+skeleton", "nom"), "susiluuranko");
+    assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
+    assert_eq!(def(&content, "wolf+skeleton").name, "wolf skeleton");
+}
+
+/// A mindless body keeps none of what the mind knew, and is what the template says.
+#[test]
+fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
+    let content = builtin();
+    let (shaman, dead) = (
+        def(&content, "kobold_shaman"),
+        def(&content, "kobold_shaman+zombie"),
+    );
+    assert!(!shaman.spells.is_empty() && dead.spells.is_empty());
+    assert_eq!((dead.combat, dead.base_mana), (Combat::Melee, 0));
+    assert_eq!(dead.stats.score(Stat::Intelligence), 2);
+    for (named, has) in [("sapient", false), ("caster", false), ("kobold", true)] {
+        let t = content.trait_id(named).expect(named);
+        assert_eq!(dead.traits.has(t), has, "{named}");
+    }
+    assert_eq!(dead.speed, 800);
+    // Never faster than it was.
+    let slow = def(&content, "zombie").speed;
+    assert!(content.layered_creatures().all(|(_, c)| {
+        c.speed
+            <= content
+                .creature(c.layered.as_ref().expect("layered").base)
+                .speed
+            && (!c.id.ends_with("+zombie") || c.speed <= slow)
+    }));
+}
+
+/// What has no bones makes no skeleton, and the dead are not raised twice.
+#[test]
+fn a_template_is_refused_by_a_body_that_does_not_fit() {
+    let content = builtin();
+    for (base, template) in [
+        ("large_spider", "skeleton"),
+        ("skeleton", "zombie"),
+        ("rat+skeleton", "zombie"),
+        ("rat+zombie", "zombie"),
+        ("animated_blade", "zombie"),
+        ("rat", "half_elf"),
+    ] {
+        assert_eq!(
+            content.with_template(id(&content, base), template),
+            None,
+            "{base}"
+        );
+    }
+    let zombie = content.with_template(id(&content, "large_spider"), "zombie");
+    assert_eq!(zombie, content.creature_id("large_spider+zombie"));
+}
+
+/// The layers are laid in one order, whichever template a creature was given first.
+#[test]
+fn templates_of_two_layers_make_one_type_in_either_order() {
+    let content = scene("")
+        .file(
+            "data/templates/marked.toml",
+            "[[template]]\nid = \"marked\"\nlayer = \"blood\"\nname = \"Marked\"\n\
+             description = \"Marks.\"\nneeds = []\n\
+             effects = [{ kind = \"stat\", stat = \"strength\", value = 1 }]\n\
+             [template.creature]\nname = \"marked {}\"\nfg = \"#ff0000\"\n",
+        )
+        .content();
+    let rat = id(&content, "rat");
+    let with = |c, t| content.with_template(c, t).expect(t);
+    let both = with(with(rat, "marked"), "zombie");
+    assert_eq!(both, with(with(rat, "zombie"), "marked"));
+    let made = content.creature(both);
+    assert_eq!(made.id, "rat+marked+zombie");
+    assert_eq!(
+        made.name,
+        "marked giant rat zombie".replace("giant rat", &def(&content, "rat").name)
+    );
+    // The later layer's colour covers the earlier's; the gifts add up.
+    assert_eq!(made.fg, def(&content, "rat+zombie").fg);
+    let born = |c| {
+        content
+            .born_stats(content.creature(c))
+            .score(Stat::Strength)
+    };
+    assert_eq!(born(both), born(rat) + 3);
+}
+
+/// What it leaves is its base's corpse, long rotten; bones leave none.
+#[test]
+fn a_zombie_leaves_its_bases_corpse_rotten() {
+    let content = builtin();
+    let now = GameTime::default() + Duration::hours(24 * 365);
+    let left = |name| crate::rot::corpse_left(&content, id(&content, name), now);
+    let stage = |name| {
+        let stack = left(name).expect("a corpse");
+        crate::rot::stage(&content, &stack, now)
+    };
+    assert_eq!(stage("ogre"), Some(Stage::Fresh));
+    assert_eq!(stage("ogre+zombie"), Some(Stage::Rotten));
+    assert_eq!(
+        content.corpse_of(id(&content, "ogre+zombie")),
+        content.corpse_of(id(&content, "ogre"))
+    );
+    assert!(left("wolf+skeleton").is_none());
+}
+
+/// One that lives in a branch is hunted there as any type is, one nothing names never.
+#[test]
+fn a_guild_sends_after_a_templated_creature_that_lives_there() {
+    let content = builtin();
+    let quarry = content.quest(content.quest_id("guild_quarry").expect("the quest"));
+    let pool = quarry.candidates(&content, &|_| true);
+    let has = |id: &str| pool.iter().any(|c| c.target == id);
+    assert!(has("wolf+skeleton") && !has("wolf+zombie"));
+    // A quest for a trait names those that count and can be met.
+    let dead: Vec<_> = (content.kinds_in("skeleton", quarry.campaign.as_deref()))
+        .map(|c| content.creature(c).id.as_str())
+        .collect();
+    assert!(dead.contains(&"wolf+skeleton") && !dead.contains(&"ogre+skeleton"));
+}

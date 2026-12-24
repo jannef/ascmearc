@@ -61,18 +61,23 @@ pub fn over(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) ->
     own.and(ground.or(own)).unwrap_or(terrain)
 }
 
-/// The one answer to "under a roof?" for a cell showing `terrain` over `ground`: the terrain's
-/// own `roofed`, or, for what is on ground (a feature, a door, or a fire,
+/// The one answer to "under a roof?" for cell `p` of `level` showing `terrain` over `ground`: all
+/// but the open air of a storey another stands over (`ChunkRecord::roofed`); the terrain's
+/// own `roofed`; or, for what is on ground (a feature, a door, or a fire,
 /// `TerrainDef::on_ground`), its ground's (else its default's), so a table on a roofed
 /// floor is indoors, and a door in a house's wall under its roof, shut as open.
 pub(crate) fn roofed(
     content: &Content,
+    (level, p): (&LevelState, Pos),
     terrain: TerrainId,
     ground: impl FnOnce() -> Option<TerrainId>,
 ) -> bool {
     let def = content.terrain(terrain);
     let under = || ground().or(content.default_ground(terrain));
-    def.roofed || (def.on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
+    let storey = || level.storey > 0 && def.form != Form::Air && level.record_at(p).roofed;
+    def.roofed
+        || storey()
+        || (def.on_ground() && under().is_some_and(|g| content.terrain(g).roofed))
 }
 
 /// Bare ground something may be put on (an anvil, a rigged trap, a web, a statue, a pit's mouth):

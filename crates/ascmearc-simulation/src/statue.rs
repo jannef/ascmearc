@@ -25,7 +25,7 @@ impl Statue {
     /// Whether its creature type is in `content` (a guard for loaded saves; what it holds is
     /// checked with the piles).
     pub(crate) fn is_valid_for(&self, content: &Content) -> bool {
-        usize::from(self.of.0) < content.creature_defs().len()
+        content.has_creature(self.of)
     }
 }
 

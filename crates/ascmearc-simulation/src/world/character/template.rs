@@ -5,15 +5,15 @@
 //! half-elf is a human holding the `half_elf` template.
 
 use crate::character::CharacterSpec;
-use crate::content::{TalentEffect, TalentId, data_line};
+use crate::content::{TalentEffect, TalentId, TemplateDef, data_line};
 use crate::rng::Rng;
 use crate::talent::GrowthEffect;
 use crate::world::{ActorId, World};
 
 impl World {
     /// Whether `actor` may be given talent `talent`: anything but a template, and a template its
-    /// bearer has every trait of `needs` for, that it does not hold, and that no template it
-    /// holds excludes.
+    /// bearer's body fits, that it holds none of the layer of unless this one replaces it, and
+    /// that makes no other type of it.
     pub(in crate::world) fn may_bear(&self, actor: ActorId, talent: TalentId) -> bool {
         let content = &self.content;
         let Some(template) = content.templates().template(talent) else {
@@ -23,9 +23,12 @@ impl World {
             return false;
         };
         let holds = |t: TalentId| me.rare().talents.has(&content.talents().get(t).id);
+        let taken = |t: &TemplateDef| t.layer == template.layer && holds(t.talent);
         !holds(talent)
-            && !template.excludes.iter().any(|&t| holds(t))
-            && template.needs.iter().all(|&t| me.is(t))
+            && template.creature.is_none()
+            && !(content.templates().iter())
+                .any(|t| taken(t) && !template.replaces.contains(&t.talent))
+            && template.fits(|t| me.is(t))
     }
 
     /// Template `talent`'s `replaces`, taken from `actor` as it is given (each one's `undone`

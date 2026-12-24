@@ -244,8 +244,8 @@ Who lives there:
   and [hill trolls](creatures.md#creature-hill-troll).
 - **The dead the delf's fires left**: [ogre zombies](creatures.md#creature-ogre-zombie) and
   [grave hounds](creatures.md#creature-grave-hound), [burning skulls](creatures.md#creature-burning-skull),
-  the [charred dead](creatures.md#creature-charred-dead), [duergar](races.md#race-duergar) skeletons
-  still in their helms, [rotting trolls](creatures.md#creature-rotting-troll), and the spirits of
+  the [charred dead](creatures.md#creature-charred-dead),
+  [duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [hill troll zombies](creatures.md#creature-hill-troll-zombie), and the spirits of
   the miners that pass through the rock, [knockers](creatures.md#creature-knocker) and
   [spectres](creatures.md#creature-spectre).
 - **The deep workings' dead** are many: [draugr](creatures.md#creature-draugr),
@@ -344,11 +344,16 @@ rooms around them. There are no corridors: rooms open into rooms. The further a 
 stairs you came in by, the more private it is: guardrooms and stores near them, the kitchen
 beside the hall, the chapel, armoury, smithy, and library in the middle, the lord's chambers and
 the strongroom deepest. The castle is more broken the higher you climb, with fallen walls, heaps of
-rubble, and the wall passage blocked in places.
+rubble, and the wall passage blocked in places. Every floor but the eighth is under a roof, and as
+[warm or cold](temperature.md) as the day outside. Where an outer wall is broken through, there is only
+open air beyond it.
 
 The eighth floor is the roof, open to the sky, and it is always in
-[heavy rain](weather.md#how-the-weather-changes), whatever the weather elsewhere. The battlements
+[heavy rain](weather.md#how-the-weather-changes), whatever the weather elsewhere. Low battlements
 run round it, the towers stand on it as roofed turrets, and the stairs down are in one of them.
+Over the battlements you see the island and the lake far below, as you see the land from
+[a wizard's tower](ascmearc.md#drȳtorr). You cannot climb over, and what you throw or shoot over
+them is lost.
 The duke's hall stands on the roof, its own roof long gone: the last duke in his high seat, two
 of his housecarls at the dais, and a pale lady by the hearth. He carries the
 [ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves the roof. He is
@@ -380,10 +385,10 @@ nothing strays in from elsewhere. What lives there came in through the rock or n
 [rust monsters](creatures.md#creature-rust-monster),
 [earth elementals](creatures.md#creature-earth-elemental),
 [knockers](creatures.md#creature-knocker), [trolls](creatures.md#creature-troll) and
-[rotting trolls](creatures.md#creature-rotting-troll),
+[hill troll zombies](creatures.md#creature-hill-troll-zombie),
 [basilisks](creatures.md#creature-basilisk), [meenlocks](creatures.md#creature-meenlock),
 [black puddings](creatures.md#creature-black-pudding),
-[duergar skeletons](creatures.md#creature-duergar-skeleton), [fetches](creatures.md#creature-fetch),
+[duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [fetches](creatures.md#creature-fetch),
 and [revenants](creatures.md#creature-revenant). Its [traps](traps.md) are arrows, spears, pits,
 and alarms. It has no shops and no special rooms.
 
