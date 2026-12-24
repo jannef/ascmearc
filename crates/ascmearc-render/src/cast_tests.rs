@@ -703,8 +703,8 @@ fn a_thing_off_the_grid_casts_its_shape_onto_it() {
         let m = solid.before[0];
         let i = ((ROWS + m) * solid.size[0] + BOTTOM[0] + m) as usize;
         solid.casts[i] = 12;
-        solid.creature_glyphs = vec![0; solid.casts.len()];
-        solid.creature_glyphs[i] = 1;
+        solid.cast_glyphs = vec![0; solid.casts.len()];
+        solid.cast_glyphs[i] = 1;
         let light = frame.light.as_mut().expect("light");
         light.flags[(4 * ((ROWS + 1) * (COLS + 2) + BOTTOM[0] + 1)) as usize] |= 8 | 128;
     };

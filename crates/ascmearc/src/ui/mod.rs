@@ -545,10 +545,11 @@ fn draw_map(
     } else {
         IVec2::ZERO
     };
-    let around =
-        |past: IVec2| past.max(IVec2::ZERO).as_uvec2() + crate::render::lighting::MARGIN as u32;
+    let shown_size = UVec2::new(cols as u32, rows as u32);
+    grid.margin = crate::render::lighting::margin(view, grid.level_origin, shown_size);
+    let around = |past: IVec2| past.max(IVec2::ZERO).as_uvec2() + grid.margin as u32;
     let before = around(reach);
-    let size = (UVec2::new(cols as u32, rows as u32) + before + around(-reach)).to_array();
+    let size = (shown_size + before + around(-reach)).to_array();
     let corner = grid.level_origin - before.as_ivec2();
     let at = |i: u32| {
         let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
@@ -597,10 +598,12 @@ fn draw_map(
         } else {
             Default::default()
         };
-        let creatures = grid
-            .solid
-            .as_ref()
-            .map(|s| (&s.creatures, &s.creature_glyphs));
+        let was = grid.solid.as_ref();
+        let (creatures, creature_glyphs, cast_glyphs) = was
+            .map(|s| (&s.creatures, &s.creature_glyphs, &s.cast_glyphs))
+            .map_or_else(Default::default, |(c, g, o)| {
+                (c.clone(), g.clone(), o.clone())
+            });
         crate::frontend::Solid {
             size,
             before: before.to_array(),
@@ -609,8 +612,9 @@ fn draw_map(
             air_spread,
             casts,
             height_noise,
-            creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
-            creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
+            creatures,
+            creature_glyphs,
+            cast_glyphs,
             heat,
         }
     });
@@ -635,25 +639,18 @@ fn draw_map(
         let c = grid.to_console(p);
         (0..cols as i32).contains(&c.x) && (0..rows as i32).contains(&c.y)
     };
-    // Out of sight the hidden caster's glyph, as on the grid, else what the map would draw.
-    let glyph = |p: Pos| {
-        let hidden = &grid.hidden_casters;
-        if let Ok(i) = hidden.binary_search_by_key(&p, |c| c.pos) {
-            return Some(hidden[i].glyph);
-        }
-        match shown(p) {
-            CellView::Visible(t) | CellView::Remembered(t)
-                if crate::render::casts::shaped(view, p) =>
-            {
-                Some(content.terrain(t).glyph_at(p))
+    let casts = grid.solid.as_ref().map_or(&[][..], |s| &s.casts);
+    grid.off_grid = (0u32..)
+        .zip(casts)
+        .filter(|&(_, cast)| cast % crate::frontend::CAST_JOIN > 0)
+        .map(|(i, _)| at(i))
+        .filter(|&p| !drawn(p))
+        .filter_map(|p| match shown(p) {
+            CellView::Visible(t) | CellView::Remembered(t) => {
+                Some((p, content.terrain(t).glyph_at(p)))
             }
-            _ => None,
-        }
-    };
-    grid.off_grid = (0..size[0] * size[1])
-        .map(at)
-        .filter(|&p| grid.shadows && !drawn(p))
-        .filter_map(|p| Some((p, glyph(p)?)))
+            CellView::Unknown => None,
+        })
         .collect();
     let cols = grid.console.cols() as usize;
     let mut grounds = vec![None; cols * grid.console.rows() as usize];
@@ -796,9 +793,9 @@ fn gives_way(
 /// The creatures' shadows: each creature seen casts its drop shadow where its
 /// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
 /// creature bytes and glyphs, marked changed only when they moved; one not shown
-/// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
-/// ([`MapGrid::hidden_casters`]) or off the grid ([`MapGrid::off_grid`]), which the grid does not
-/// draw, gives its glyph there too, for its shadow's shape. None without the corner shadows.
+/// (`PerceptionView::unseen_casters`) where it stands; and the glyph of what casts off the grid
+/// ([`MapGrid::off_grid`]) or out of sight ([`MapGrid::hidden_casters`]), which the grid does not
+/// draw, for its shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -809,19 +806,21 @@ fn place_creature_shadows(
     let (shadows, Some(solid)) = (grid.shadows, grid.solid.as_mut()) else {
         return;
     };
-    let (mut creatures, mut glyphs) = (Vec::new(), Vec::new());
+    let (mut creatures, mut glyphs, mut casters) = (Vec::new(), Vec::new(), Vec::new());
     if shadows {
         creatures.resize(solid.cells.len(), 0);
         glyphs.resize(solid.cells.len(), 0);
+        casters.resize(solid.cells.len(), 0);
         let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
         let [w, h] = solid.size.map(|side| side as i32);
         let index = |at: IVec2| {
             let [x, y] = (at - corner).to_array();
             ((0..w).contains(&x) && (0..h).contains(&y)).then_some((y * w + x) as usize)
         };
-        for c in &grid.hidden_casters {
-            if let Some(i) = index(IVec2::new(c.pos.x, c.pos.y)) {
-                glyphs[i] = atlas.glyph(c.glyph);
+        let hidden = grid.hidden_casters.iter().map(|c| (c.pos, c.glyph));
+        for (p, glyph) in grid.off_grid.iter().copied().chain(hidden) {
+            if let Some(i) = index(IVec2::new(p.x, p.y)) {
+                casters[i] = atlas.glyph(glyph);
             }
         }
         let content = view.content();
@@ -839,15 +838,10 @@ fn place_creature_shadows(
                 glyphs[i] = atlas.glyph(glyph);
             }
         }
-        // Off the grid no creature's shadow shows, so what it stands in keeps its glyph.
-        for &(p, glyph) in &grid.off_grid {
-            if let Some(i) = index(IVec2::new(p.x, p.y)) {
-                (creatures[i], glyphs[i]) = (0, atlas.glyph(glyph));
-            }
-        }
     }
-    if solid.creatures != creatures || solid.creature_glyphs != glyphs {
-        (solid.creatures, solid.creature_glyphs) = (creatures, glyphs);
+    let was = (&solid.creatures, &solid.creature_glyphs, &solid.cast_glyphs);
+    if was != (&creatures, &glyphs, &casters) {
+        (solid.creatures, solid.creature_glyphs, solid.cast_glyphs) = (creatures, glyphs, casters);
         grid.solid_sent = false;
     }
 }
@@ -2368,7 +2362,7 @@ mod tests {
         assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0, 0], "the creatures");
         // Off the grid what stands there casts as on it, its glyph given with it.
         let mut grid = MapGrid::default();
-        grid.console.resize(7, 3);
+        grid.console.resize(6, 3);
         draw_map(&mut grid, (&view, &LOOKS), &anims, &key, true, true);
         let narrow = grid.solid.as_ref().expect("the cells");
         let row = |s: &crate::frontend::Solid| {
@@ -2381,7 +2375,18 @@ mod tests {
             let t = view.content().terrain_id(id).expect("a terrain");
             (p, view.content().terrain(t).glyph_at(p))
         };
-        assert_eq!(grid.off_grid, [glyph("bush", 7), glyph("fence", 8)]);
+        assert_eq!(
+            grid.off_grid,
+            [glyph("bush", 6), glyph("bush", 7), glyph("fence", 8)]
+        );
+        // And a creature there drops its own beside its bush's.
+        let atlas = crate::test_support::atlas(view.content());
+        place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
+        let solid = grid.solid.as_ref().expect("the cells");
+        let i = ((1 + solid.before[1]) * solid.size[0] + solid.before[0] + 6) as usize;
+        let slots = (solid.creature_glyphs[i], solid.cast_glyphs[i]);
+        assert_eq!(slots, (atlas.glyph('k'), atlas.glyph(glyph("bush", 6).1)));
+        assert_eq!(solid.creatures[i], still);
         // One in smoke, seen from outside, drops none: the ground there is not seen.
         world.apply(&"zone:smoke@6,1,0".parse().expect("parses"));
         let view = world.perception();
@@ -2406,6 +2411,8 @@ mod tests {
         grid.console.resize(3, 3);
         grid.level_origin = IVec2::new(view.viewer().x - 1, view.viewer().y - 1);
         draw_map(&mut grid, (&view, &LOOKS), &anims, &key(3, 3), true, true);
+        let atlas = crate::test_support::atlas(view.content());
+        place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
         let solid = grid.solid.as_ref().expect("the cells");
         let corner = grid.level_origin - UVec2::from(solid.before).as_ivec2();
         let end = corner + UVec2::from(solid.size).as_ivec2();
@@ -2413,9 +2420,13 @@ mod tests {
             let at = IVec2::new(c.pos.x, c.pos.y);
             at.cmpge(corner).all() && at.cmplt(end).all()
         });
-        let given: Vec<_> = given.map(|c| (c.pos, c.glyph)).collect();
+        let given: Vec<_> = given.collect();
         assert!(!given.is_empty(), "casters out of sight");
-        assert!(given.iter().all(|c| grid.off_grid.contains(c)));
+        for c in given {
+            let at = IVec2::new(c.pos.x, c.pos.y) - corner;
+            let i = (at.y * solid.size[0] as i32 + at.x) as usize;
+            assert_eq!(solid.cast_glyphs[i], atlas.glyph(c.glyph), "{}", c.pos);
+        }
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

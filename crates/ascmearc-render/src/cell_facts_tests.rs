@@ -48,7 +48,7 @@ fn facts() {
         put(f32(is_solid(c))); put(own_air(c)); put(f32(air_word(c))); put(height_noise(c));
         put(cell_heat(c));
         put(f32(cast_quarters(c))); put(f32(cast_join(c))); put(f32(casts_drop(c)));
-        put(f32(creature_glyph(c))); put4(vec4<f32>(vec4(creature_place(c), mask_bits(c), 0u)));
+        put(f32(creature_glyph(c))); put4(vec4<f32>(vec4(creature_place(c), mask_bits(c), cast_slot(c))));
     }
 }
 
@@ -88,7 +88,7 @@ const SOLID: [[u8; 6]; 2] = [
     [7, 9, 0x21 | 0x40, 37, 0x58, 11],
     [0xff, 0xff, 0xff, 100, 0xff, 0xff],
 ];
-const SOLID_WORDS: [[u16; 2]; 2] = [[0x1234, 0x0302], [0xffff, 0xffff]];
+const SOLID_WORDS: [[u16; 3]; 2] = [[0x1234, 0x0302, 0x0504], [0xffff; 3]];
 
 /// Two cells of each grid the client sends.
 struct Fixture {
@@ -140,6 +140,7 @@ fn fixture() -> Fixture {
             height_noise: solid(3),
             creatures: solid(4),
             creature_glyphs: SOLID_WORDS.iter().map(|w| w[1]).collect(),
+            cast_glyphs: SOLID_WORDS.iter().map(|w| w[2]).collect(),
             heat: solid(5),
         },
         mask: CellMask {
@@ -251,6 +252,7 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
         (AIR_WORD_SHIFT, "AIR_WORD_SHIFT"),
         (CASTS_SHIFT, "CASTS_SHIFT"),
         (PLACE_SHIFT, "PLACE_SHIFT"),
+        (CAST_GLYPH_SHIFT, "CAST_GLYPH_SHIFT"),
     ] {
         assert_eq!(rust, words(name), "{name}");
     }
@@ -267,7 +269,7 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_JOIN"), 0x20 | 0x40);
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_DROP"), 0);
     assert_eq!(first.stands >> PLACE_SHIFT, 0x58);
-    assert_eq!(first.heat, 11);
+    assert_eq!(first.heat, 11 | 0x0504 << 16);
     assert_eq!(largest.cell, 1 | 100 << 1 | 0xff << 8 | 0xffff << 16);
     assert_eq!(largest.stands, u32::MAX);
 }
@@ -278,7 +280,7 @@ fn expected(c: usize) -> Vec<f32> {
     let b = |i| f32::from(byte(c, i));
     let colour = |from: usize| [0, 1, 2].map(|i| srgb(byte(c, from + i))).into_iter();
     let [solid, air, casts, noise, place, heat] = SOLID[c].map(u32::from);
-    let [spread, glyph] = SOLID_WORDS[c].map(f32::from);
+    let [spread, glyph, caster] = SOLID_WORDS[c].map(f32::from);
     let shares = REACH[c][3].to_le_bytes().map(|s| f32::from(s) / 128.0);
     let [base, sky] = [FLOATS[c], FLOATS[1 - c]];
     // The first cell's glyph is drawn, the second's hidden.
@@ -305,7 +307,7 @@ fn expected(c: usize) -> Vec<f32> {
         (place & 15) as f32,
         (place >> 4) as f32,
         b(0) + 256.0 * b(1),
-        0.0,
+        caster,
     ]);
     out
 }

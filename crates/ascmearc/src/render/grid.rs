@@ -42,8 +42,10 @@ pub struct MapGrid {
     /// shapes (`ui::place_creature_shadows`).
     pub hidden_casters: Vec<ascmearc_simulation::perception::HiddenCaster>,
     /// The things the player knows past the console's edge whose glyph's ink may cast onto it,
-    /// with that glyph, from the last draw.
+    /// with that glyph, from the last draw; those out of sight are in `hidden_casters`.
     pub off_grid: Vec<(Pos, char)>,
+    /// Cells of light round the grid, from the last draw (`lighting::margin`).
+    pub margin: i32,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; all 0 with it off.
     pub air: ([f32; 2], [f32; 3]),
