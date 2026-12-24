@@ -82,9 +82,10 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Encounters
 
-- Encounters happen as time passes on the overworld, whatever the player does there. Their chance depends on the land, the time spent, and the time of day; a rest has a share of it.
+- Encounters happen as time passes on the overworld and on the land walked, whatever the player does there. Their chance depends on the land, the time spent, and the time of day; a rest has a share of it.
 - Tables match by region, land, moon phase, weather, quests, days, and a level ceiling ("no level floor": the owner).
-- Lookout checks decide who spots whom: an ambush, a meeting, or the player's choice to lie in wait, slip past, or fight.
+- On the land nothing is asked and nothing is said: the party sets out from beyond the player's sight and walks to where they are. The senses decide who notices whom. If the player cannot be reached on foot, nobody comes.
+- On the map, lookout checks decide who spots whom: an ambush, a meeting, or the player's choice to lie in wait, slip past, or fight.
 - An encounter's question must be answered before anything else. A party the player escaped stays and is met again.
 
 ## Shops

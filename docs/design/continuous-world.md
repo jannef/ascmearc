@@ -654,37 +654,6 @@ same on the map, a little slower.
 - Hunger burns by time, as now; rations, prices, and journeys are checked against the shorter
   trips; the wiki's travel tables are regenerated.
 
-### 9.8 Encounters on the walk
-
-**The travel roll is per square; the watch roll stays per hour.** Today both read `[rate]` per
-hour; multiplying it to keep travel encounters when steps shrink would multiply every rest,
-forage, pipe, and work roll (`watch_roll`). So:
-
-- **`[per_square]`** (new, `assets/data/encounters.toml`): the chance per square entered, in
-  basis points, set to today's rate × today's minutes: road 33, plains 225, grassland 250, forest
-  750, hills 1,000, dense forest and swamp 2,000; the phase's and the table's percents as today.
-  `encounter_roll` reads it once on a map step, and on the walk **once per step, at
-  `per_square / 120`** (the chance in parts per 1,200,000): a square is 120 steps either way,
-  so the chance per square crossed is the same on the map and on foot, whatever the clock does.
-  It rolls per distance walked, never per chunk line, so stepping back and forth over a line
-  gives the same chance as walking on, and nothing is gained by it.
-- **`[rate]` per hour is untouched** and drives `watch_roll`, which now also rolls on `world:0`.
-
-The lookouts, `refuse_pending`, the dialog with no cancel, and the known party are unchanged:
-
-| Outcome | On the map (today, kept) | On the walk |
-|---|---|---|
-| Pass by | nothing | nothing |
-| Drop, met | pending: the choices | pending: the same |
-| Ambushed | the area opens; player in the middle, party around | the party is placed around the player at `ambushed` cells; the owed turns as today |
-| Fight, lie in wait | player `player.fight` / `player.ambush` percent in from the edge; party `fight` / `ambush` cells further in | the party is placed `fight` / `ambush` cells ahead along the player's last step; lying in wait, `wait_seconds` pass first |
-| Evade made | the detour's time; the party stays in the area | the detour's time; the party is placed **out of the player's sight** in the chunk, so it persists as a known party |
-| Evade failed | party `close` cells toward the edge | party `close` cells off, behind the player |
-
-Placement keeps `encounter_area.rs`'s rule (the free cell nearest the mark, reached on foot,
-never across water), within focus. The player is never moved (§5.2's margin is untouched). A map step's encounter enters the
-walk at the square as `>` does and places as today.
-
 ## 10. The underground and the storeys above
 
 ### 10.1 Depths, heights, and rock
@@ -869,7 +838,7 @@ One PR each, with its red test written first and the performance gate passed (§
 **Built**, by the names the code's comments use: O8 to O18 (the square generator, focus, eviction,
 the worker, freezing, saves, water and rock squares, crossings, placed levels, the map and the walk,
 the clock), S1a to S6b (chunked grids, records, and bounded readers), G1 and G2 (terrain apart from
-contents, the generator's version). Encounters on the walk (§9.8) are #3932's.
+contents, the generator's version).
 
 The surface stays live throughout, since V6 so is the underground, and since V8 so are the towers:
 their floors are no levels of their own. No shipped

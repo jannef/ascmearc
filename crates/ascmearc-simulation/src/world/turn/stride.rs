@@ -3,7 +3,8 @@
 //! Outside a rest nothing here applies, and near the player a rest is played turn by turn.
 //!
 //! As its action begins while the player rests, a creature on a local level (not the
-//! overworld) with no dialogue is **away** ([`World::away`]) unless it is hostile to the player
+//! overworld) with no dialogue is **away** ([`World::away`]) unless the post it walks to lies
+//! within its sight radius of the player (`encounter_walk.rs`), or it is hostile to the player
 //! and the player, or a spot its mind is set on (where it last saw a hostile, a noise it goes to
 //! look into), is within its sight radius of the player (Chebyshev, which covers the circle).
 //! An away creature:
@@ -19,7 +20,7 @@
 //!   Its pace is its own (the same energy for the same steps), so a patrol still walks into
 //!   view and stops a rest; it never strides to where it could see the player.
 //! - otherwise (busy with something away from the player: a fight with another creature, a
-//!   noise to look into, the way back to its post) acts as usual, but its action costs
+//!   noise to look into, the way to its post) acts as usual, but its action costs
 //!   [`STRIDE`] times its price: away from the player, the rest's world runs that much slower
 //!   for it.
 //!
@@ -89,13 +90,17 @@ impl World {
         if state.current().kind() == LevelKind::Overworld || self.dialogue_of(me).is_some() {
             return false;
         }
+        let radius = self.sight_of(id);
+        let player = self.player_pos();
+        let near = |p: Pos| p.chebyshev(player) <= radius;
+        // One on its way to the player's place comes at its own pace.
+        if me.mind.post.is_some_and(near) {
+            return false;
+        }
         // One that means the player no harm may stride beside them.
         if self.stance(id, state.player) != Stance::Hostile {
             return true;
         }
-        let radius = self.sight_of(id);
-        let player = self.player_pos();
-        let near = |p: Pos| p.chebyshev(player) <= radius;
         !near(me.pos) && !me.mind.last_seen.is_some_and(near) && !me.mind.noise.is_some_and(near)
     }
 

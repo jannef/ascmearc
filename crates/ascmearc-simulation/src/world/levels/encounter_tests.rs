@@ -317,8 +317,7 @@ fn the_dev_meet_is_refused_off_the_overworld_and_for_an_unknown_entry() {
     let mut w = world(false);
     act(&mut w, "meet:nobody");
     assert!(last(&w).contains("no encounter `nobody`"));
-    act(&mut w, "descend");
-    assert_eq!(w.state.current().kind(), LevelKind::Outdoor);
+    let mut w = World::new(content(false), "vast", None).expect("a cave");
     act(&mut w, "meet:kobolds");
     assert!(last(&w).contains("no local area"), "{}", last(&w));
 }
@@ -385,10 +384,9 @@ fn resting_without_tables_a_share_or_the_overworld_draws_nothing() {
     act(&mut w, "rest*8");
     assert!(w.state.encounters.is_none(), "a chance of 0 draws nothing");
     assert!(said(&w, "You rest for 1 hour"), "{}", last(&w));
-    // In the cell's area (no roll there) a rest rolls nothing.
-    let mut w = camp(25, 1);
-    act(&mut w, "descend rest*8");
-    assert_eq!(w.state.current().kind(), LevelKind::Outdoor);
+    // Off the map and the walk a rest rolls nothing.
+    let mut w = World::new(fixture(true, 25), "vast", None).expect("a cave");
+    act(&mut w, "rest");
     assert!(w.state.encounters.is_none());
 }
 

@@ -276,7 +276,9 @@ impl World {
                     self.train(Use::Sight);
                 }
             }
-            self.player_mut().noticed.insert(key, turn);
+            if self.player_mut().noticed.insert(key, turn).is_none() {
+                self.party_met(other);
+            }
         }
         !self.state.player().noticed.keys().eq(before.iter())
     }
@@ -350,6 +352,9 @@ impl World {
         }
         let (key, turn) = (them.key, state.turn);
         let fresh = self.player_mut().noticed.insert(key, turn).is_none();
+        if fresh {
+            self.party_met(other);
+        }
         if fresh && target == player {
             self.struck_unnoticed.push(attacker);
         }

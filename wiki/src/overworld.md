@@ -328,7 +328,7 @@ A **steading** is a lone farm. It is a [location](#locations), drawn `⌂` on th
 takes you into the farm. You arrive in its yard. The farm fills its own area: the land around it
 is like the land next to it, and you walk on out of it into the next square, as anywhere on
 the [land](#local-areas). Like every location, its square is safe: nobody is
-[met on the way](encounters.md#the-chance-of-meeting-someone) when you step onto it.
+[met on the way](encounters.md#the-chance-of-meeting-someone) there.
 
 - **The farm** is a house and one or two outbuildings (a barn, a byre) round a yard of trodden
   earth. Beside the house are a fenced garden, in beds of [barley](terrain.md#terrain-crop) and

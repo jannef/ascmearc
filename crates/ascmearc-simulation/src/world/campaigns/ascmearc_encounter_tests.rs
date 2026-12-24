@@ -412,7 +412,7 @@ fn a_month_in_the_orcs_come_down_into_burnadenu() {
 /// A steading's square is a location, as a town's is: a step onto it rolls nothing, so no draw
 /// of the encounters stream can start one.
 #[test]
-fn a_step_onto_a_steading_rolls_no_encounter() {
+fn a_step_onto_a_steading_meets_nobody() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let steading = CONTENT
         .terrain_id("steading")
@@ -435,9 +435,9 @@ fn a_step_onto_a_steading_rolls_no_encounter() {
         .expect("a way onto the steading");
     let mut w = on_the_road();
     stand_and_look(&mut w, farm.step(dir.opposite()));
-    let encounters = w.state.encounters.clone();
+    let sure = |r: &mut crate::rng::Rng| r.below(u32::MAX) < 50_000;
+    w.state.encounters = Some(crate::test_support::rigged_stream("encounters", sure));
     w.apply(&crate::action::Action::Move(dir));
     assert_eq!(w.player_pos(), farm, "the step was taken");
-    assert_eq!(w.state.encounters, encounters, "no roll is drawn");
     assert!(w.state.encounter.is_none() && party(&w).is_empty());
 }
