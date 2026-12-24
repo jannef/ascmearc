@@ -261,7 +261,7 @@ impl<'a> PerceptionView<'a> {
     pub fn own_experience(&self) -> Progress {
         let rules = self.content.experience();
         let factor = Factor::of(self.content, self.character);
-        let level = rules.level_for(self.experience, factor);
+        let level = self.player.own_level;
         Progress {
             level,
             xp: self.experience,

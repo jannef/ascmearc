@@ -293,9 +293,9 @@ more, and is far too strong for you (see [Fighting a shopkeeper](#fighting-a-sho
 Do not. A [shopkeeper](creatures.md#creature-shopkeeper) is stronger than anything else you should
 meet at your level. Only a very strong character who comes well prepared has a chance.
 
-- **They keep up with you.** Their strength follows the highest level you have reached, at once and
-  wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a level
-  does not weaken them. The table below has the numbers.
+- **They keep up with you.** Their level is twice the highest you have reached (at least 18), at
+  once and wherever they are. A keeper you met long ago is as strong as one you meet today. Losing a
+  level does not weaken them. The table below has the numbers.
 - **They are quick.** They act [faster](turns.md#speed) than you and [heal](healing.md) fast.
   Running in the open does not save you.
 - **They hurl daggers** up to 20 cells, so you gain nothing by shooting from afar or from across

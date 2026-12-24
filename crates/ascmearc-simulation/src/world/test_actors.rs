@@ -214,6 +214,13 @@ impl World {
     }
 }
 
+/// The player is of `level`, given nothing of what the levels bring.
+pub(crate) fn of_level(w: &mut World, level: u8) {
+    let factor = w.experience_factor();
+    w.state.experience = w.content.experience().threshold_for(level, factor);
+    w.edit_player().own_level = level;
+}
+
 /// The player gains the experience that takes them to `level`: every choice it brings is due.
 pub(crate) fn level_to(w: &mut World, level: u8) {
     let factor = w.experience_factor();
@@ -332,7 +339,6 @@ pub(crate) fn severity(w: &World, id: ActorId, status: &str) -> Option<u16> {
 pub(crate) fn snel() -> CompanionData {
     CompanionData {
         name: "Snel".into(),
-        grade: 1,
         lift: 0,
         scent: None,
         quarry: None,

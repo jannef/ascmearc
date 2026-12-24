@@ -9,6 +9,7 @@ use crate::dice::Roll;
 use crate::magic::Numbers;
 use crate::object::Stack;
 use crate::test_support::{CONTENT, outfit, scene};
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 /// A lit room: the player, and a kobold beside them; it has looked and noticed the player
@@ -43,13 +44,6 @@ fn kobold(w: &World) -> ActorId {
         .find(|a| a.creature == kobold)
         .map(|a| a.id)
         .expect("the kobold")
-}
-
-/// The player at character level `level`.
-fn reach(w: &mut World, level: u8) {
-    let factor = w.experience_factor();
-    w.state.experience = w.content().experience().threshold_for(level, factor);
-    assert_eq!(w.player_level(), level);
 }
 
 /// Actor `id`'s blow with what it wields, as `resolve` works it before its roll.
@@ -87,7 +81,7 @@ fn the_players_blow_grows_with_their_level() {
         "the Stick marks its blow"
     );
     for level in [1, 5, 12, 20] {
-        reach(&mut w, level);
+        of_level(&mut w, level);
         let (dice, to_hit) = ladder().at(u32::from(level));
         let grown = blow(&w, player);
         assert_eq!(grown.damage, dice, "level {level}");
@@ -96,10 +90,7 @@ fn the_players_blow_grows_with_their_level() {
         assert_eq!(grown.bonus, plain.bonus);
         assert!(grown.power.is_none(), "worked once");
         // The character sheet shows the blow as it strikes.
-        let own = w
-            .state
-            .player()
-            .known_attacks(w.content(), u32::from(level));
+        let own = w.state.player().known_attacks(w.content());
         let main = own.first().expect("the main hand's blow");
         assert_eq!(main.damage, dice.plus(plain.bonus), "level {level}");
         assert_eq!(main.to_hit, plain.to_hit + to_hit);
@@ -111,7 +102,7 @@ fn a_creature_wielding_it_strikes_at_its_own_level() {
     let mut w = world();
     let foe = kobold(&w);
     outfit(&mut w, foe, [stick()]);
-    reach(&mut w, 20);
+    of_level(&mut w, 20);
     let level = u32::from(w.content().creature(w.state.actors[&foe].creature).level);
     assert_eq!(blow(&w, foe).damage, ladder().at(level).0);
 }
@@ -123,7 +114,7 @@ fn a_hit_rolls_the_rungs_dice() {
     let mut w = world();
     let player = w.state.player;
     outfit(&mut w, player, [stick()]);
-    reach(&mut w, 20);
+    of_level(&mut w, 20);
     let foe = kobold(&w);
     let mut profile = w.state.player().melee(w.content());
     profile.to_hit += 100;

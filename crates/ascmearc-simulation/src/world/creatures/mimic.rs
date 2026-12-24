@@ -93,13 +93,13 @@ impl World {
         if !actor.edit(&self.content).effects.remove(status) {
             return;
         }
-        let (pos, creature) = (actor.pos, actor.creature);
+        let (pos, creature, level) = (actor.pos, actor.creature, actor.own_level);
         // Found out by searching, the player knows it in the dark too.
         let named = how == Reveal::Found || self.perception.in_sight(pos);
         if named {
             let def = self.content.creature(creature);
             // The chest band's name (`chest:<band>`).
-            let chest = (self.content.chests().band_of(def.level))
+            let chest = (self.content.chests().band_of(level))
                 .map_or_else(|| fight::word("chest"), |b| b.phrase());
             let line = match how {
                 Reveal::Touch | Reveal::Knocked => msg::creatures::CHEST_LURCHES,

@@ -150,7 +150,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
             let resources: Vec<String> = (a.rare().resources.iter())
                 .map(|p| {
                     let id = &content.resource(p.resource).id;
-                    let max = a.resource_max(content, p.resource, world.holder_level(a.id));
+                    let max = a.resource_max(content, p.resource);
                     format!("{id} {}/{max} ({})", p.value, p.progress)
                 })
                 .collect();
@@ -223,9 +223,9 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                         retinue.to_string()
                     };
                     let source = ally.source.id();
-                    // A kept beast's name and grade (`world/allies/companion.rs`, `familiar.rs`).
+                    // A kept beast's name and level (`world/allies/companion.rs`, `familiar.rs`).
                     let named = match ally.source.data() {
-                        Some(c) => format!("; named {}, grade {}", c.name, c.grade),
+                        Some(c) => format!("; named {}, level {}", c.name, a.own_level),
                         None => String::new(),
                     };
                     format!(

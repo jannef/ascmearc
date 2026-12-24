@@ -7,6 +7,7 @@ use crate::geom::Pos;
 use crate::test_support::{
     builtin as content, gold, quests_done, replays_and_saves, scene, set_gold,
 };
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 /// What lies on a shop's floor, by cell: each stack's object, count, and magic.
@@ -179,8 +180,7 @@ fn a_shop_made_later_catches_up_once() {
     assert_eq!(gold(&w, keeper(&w)), full_purse(&w, 4));
     // As if the level were made only now, at level 4: it catches up on levels 2 to 4.
     let mut fresh = courtyard();
-    let factor = fresh.experience_factor();
-    fresh.state.experience = fresh.content.experience().threshold_for(4, factor);
+    of_level(&mut fresh, 4);
     fresh.restock_shops();
     assert_eq!(fresh.state.levels["courtyard"].shops[0].stocked, 4);
     assert_eq!(floor(&fresh, "courtyard", 0), caught_up);

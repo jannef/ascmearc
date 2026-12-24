@@ -245,7 +245,6 @@ fn through_the_familiars_eyes_she_sees_what_it_has_noticed() {
     let cat = w.allies_of(w.state.player)[0];
     let data = CompanionData {
         name: "Mirri".into(),
-        grade: 1,
         lift: 0,
         scent: None,
         quarry: None,

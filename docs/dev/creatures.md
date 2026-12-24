@@ -243,7 +243,7 @@ assignment is the side: enemy AI, the spawn cap, coarse turns, and displacement 
 - **Hunter's bond**: the beast's view is ordinary seen cells in the player's colours, never a
   hidden trap or secret door; a buff crosses only if a buff spell or a potion lends it.
 - Sic 'em's hunt follows the quarry's cell only where the player sees it, so nothing leaks.
-- **The rung**: a familiar spell's count ladder is only its rung, lifting the grade; above the
+- **The rung**: a familiar spell's count ladder is only its rung, lifting its level; above the
   graded rungs the familiar takes the template of its caster's lean.
 
 ## NPCs and dialogue

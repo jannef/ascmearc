@@ -227,7 +227,7 @@ fn a_ranger_begins_with_a_named_beast_and_its_story() {
         data.name
     );
     assert_eq!(
-        data.grade,
+        beast.own_level,
         kind.level.max(1),
         "its master's level, never below its own"
     );
@@ -278,12 +278,12 @@ fn the_dumps_tell_the_companion() {
     let hound = adopt(&mut w, "cp_hound");
     run(&mut w, "wait");
     let text = crate::dump::ascii(&w, &companion);
-    assert!(text.contains("Snel, a hound (grade 1)"), "{text}");
+    assert!(text.contains("Snel, a hound (level 1)"), "{text}");
     assert!(text.contains(": unhurt, order follow"), "{text}");
     let actors = crate::dump::parse_layers("actors").unwrap();
     let text = crate::dump::ascii(&w, &actors);
     assert!(
-        text.contains("(companion; follow; named Snel, grade 1)"),
+        text.contains("(companion; follow; named Snel, level 1)"),
         "{text}"
     );
     let json = crate::dump::json(&w, &[], false);
@@ -341,7 +341,7 @@ fn a_kept_beast_grows_with_its_masters_level() {
         keep(&mut w, hound, source);
         level_to(&mut w, 4);
         let beast = &w.state.actors[&hound];
-        assert_eq!(beast.kept().expect("kept").grade, 4);
+        assert_eq!(beast.own_level, 4);
         assert!(beast.max_hp() > beast.hp_base);
         assert_eq!(beast.hp, beast.max_hp(), "whole at its new hit points");
         assert_eq!(times_said(&w, "Snel grows stronger."), 1);
@@ -349,7 +349,7 @@ fn a_kept_beast_grows_with_its_masters_level() {
 }
 
 #[test]
-fn a_beasts_grade_above_its_type_makes_it_stronger() {
+fn a_beasts_levels_above_its_type_make_it_stronger() {
     // Every rate apart. The point of a score moves no modifier, but Toughness' is a hit point.
     let growth = "[growth]\ngrade_percent = 100\nhp_per_level = 3\nto_hit_every = 4\n\
                   damage_bonus_every = 6\ndamage_dice_every = 12\ndefence_every = 5\n\
@@ -363,8 +363,8 @@ fn a_beasts_grade_above_its_type_makes_it_stronger() {
     run(&mut w, "ally:cp_hound");
     let hound = adopt(&mut w, "cp_hound");
     let content = w.content().clone();
-    let at_grade = |w: &mut World, grade: u8| {
-        w.edit_actor(hound).unwrap().kept().unwrap().grade = grade;
+    let at_level = |w: &mut World, level: u8| {
+        w.edit_actor(hound).unwrap().own_level = level;
         let beast = &w.state.actors[&hound];
         let blow = beast.melee(&content);
         let dice = i32::try_from(blow.damage.groups()[0].count()).unwrap();
@@ -381,14 +381,14 @@ fn a_beasts_grade_above_its_type_makes_it_stronger() {
             score(Stat::Willpower),
         ]
     };
-    let young = at_grade(&mut w, 1);
-    let grown = at_grade(&mut w, 13);
+    let young = at_level(&mut w, 1);
+    let grown = at_level(&mut w, 13);
     let gained: Vec<i32> = grown.iter().zip(young).map(|(g, y)| g - y).collect();
     assert_eq!(gained, [36 + 1, 3, 2, 1, 2, 1, 1, 1, 0]);
 }
 
 #[test]
-fn a_beasts_body_protects_it_at_its_grade_once_that_is_more_than_its_own() {
+fn a_beasts_body_protects_it_at_its_level_once_that_is_more_than_its_own() {
     // The hound has no natural armour: a hide. The lynx' is bony.
     for (kind, body, own) in [
         ("cp_hound", BodyKind::Hide, 0),
@@ -398,7 +398,7 @@ fn a_beasts_body_protects_it_at_its_grade_once_that_is_more_than_its_own() {
         run(&mut w, &format!("ally:{kind}"));
         let beast = adopt(&mut w, kind);
         assert_eq!(w.protection_of(beast).against(None), own, "{kind}");
-        w.edit_actor(beast).unwrap().kept().unwrap().grade = 60;
+        w.edit_actor(beast).unwrap().own_level = 60;
         let grown = w.content().tuning().body.protection(body, 60);
         assert!(grown > own, "{kind}");
         assert_eq!(w.protection_of(beast).against(None), grown, "{kind}");
@@ -413,9 +413,7 @@ fn a_grown_companion_one_hit_point_short_is_not_whole() {
     let mut w = kitted("human,ranger", 7);
     let id = w.companion().expect("a companion");
     let own = BUILTIN.creature(w.state.actors[&id].creature).level;
-    let mut edit = w.edit_actor(id).expect("the companion");
-    edit.companion().expect("companion data").grade = own + 10;
-    drop(edit);
+    w.edit_actor(id).expect("the companion").own_level = own + 10;
     let beast = w.state.actors.get_mut(&id).unwrap();
     beast.hp = beast.max_hp() - 1;
     beast.mana = beast.max_mana();

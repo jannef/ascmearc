@@ -3,6 +3,7 @@
 //! nothing else), the maximum falling, spending, levels, saves, and replays.
 
 use crate::test_support::{Scene, actor_at, affixed, builtin, last, replays_and_saves, run, scene};
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 // Round numbers: resting brings mana back three times as fast; dazed halves the pace; a hex
@@ -449,8 +450,7 @@ fn levels_add_half_the_class_mana_and_the_better_mind_up_to_mana_level() {
 /// The mana the player's base gains as they go from level `level - 1` to `level`.
 fn mana_of_level(w: &mut World, level: u8) -> i32 {
     let factor = w.experience_factor();
-    w.state.experience = w.content().experience().threshold_for(level - 1, factor);
-    assert_eq!(w.player_level(), level - 1);
+    of_level(w, level - 1);
     let before = w.state().player().mana_base;
     let need = w.content().experience().threshold_for(level, factor);
     w.grant_xp(need - w.player_xp());

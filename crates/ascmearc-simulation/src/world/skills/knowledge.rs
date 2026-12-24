@@ -39,8 +39,7 @@ impl World {
         let Some(by) = by.filter(|&by| by != player && self.actor_or_fallen(by).is_some()) else {
             return 0;
         };
-        // The creature's type's level, as weapon marks weigh it (`fight.rs`).
-        let level = u16::try_from(self.level_of(by)).unwrap_or(u16::MAX);
+        let level = u16::from(self.level_of(by));
         if self.trains(Use::Resist) {
             self.train(Use::Resist);
         }
@@ -62,15 +61,15 @@ pub(crate) fn resist_bonus(content: &Content, actor: &Actor, level: u16) -> i32 
 }
 
 impl Actor {
-    /// What its Knowledge tells of creatures of type `creature`, in words and in damage type
-    /// order: nothing unless a skill with [`Effect::Resist`] stands above the type's level.
+    /// What its Knowledge tells of a creature of type `creature` at its `level`, in words and in damage type
+    /// order: nothing unless a skill with [`Effect::Resist`] stands above that level.
     pub(crate) fn known_resistances(
         &self,
         content: &Content,
-        creature: CreatureId,
+        (creature, level): (CreatureId, u8),
     ) -> Vec<(DamageTypeId, ResistanceWord)> {
         let def = content.creature(creature);
-        if !self.skill_stands_above(content, Effect::Resist, u16::from(def.level)) {
+        if !self.skill_stands_above(content, Effect::Resist, u16::from(level)) {
             return Vec::new();
         }
         let count = content.damage_types().len();

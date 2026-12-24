@@ -11,6 +11,7 @@ use crate::test_support::run;
 use crate::test_support::spoken;
 use crate::world::classes::class_active_tests::world;
 use crate::world::classes::war_cry_tests::foe_at;
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 /// A witch with a fiend familiar (of tier 3) and no one else on the level.
@@ -40,6 +41,7 @@ fn seasoned(w: &mut World) {
     let content = w.content().clone();
     let factor = w.experience_factor();
     let rules = content.experience();
+    of_level(w, 30);
     w.state.experience = (rules.threshold_for(30, factor) + rules.threshold_for(31, factor)) / 2;
 }
 

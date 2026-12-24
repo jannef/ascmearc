@@ -66,9 +66,7 @@ impl World {
         if id == self.state.player {
             return 0;
         }
-        (self.state.actors.get(&id)).map_or(0, |a| {
-            i32::from(self.content.creature(a.creature).level) / 4
-        })
+        (self.state.actors.get(&id)).map_or(0, |a| i32::from(a.own_level) / 4)
     }
 
     /// Whether creature `id` may cast at all now: its casting is not blocked, it stands in no

@@ -90,8 +90,7 @@ fn pool(w: &World, id: &str) -> ResourceId {
 }
 
 fn max(w: &World, id: &str) -> u16 {
-    let level = w.player_level();
-    (w.state.player()).resource_max(w.content(), pool(w, id), level)
+    (w.state.player()).resource_max(w.content(), pool(w, id))
 }
 
 fn set(w: &mut World, id: &str, value: u16) {

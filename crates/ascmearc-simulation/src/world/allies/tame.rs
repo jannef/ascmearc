@@ -23,7 +23,7 @@
 //!   the first stack carried that is food but a quest's object (`untakeable.rs`), eaten by the
 //!   beast as the check is made (none carried, no bonus; an interrupted try eats none).
 //! - **Made**: the beast is the player's companion where it stands ([`World::adopt`]: their
-//!   side, its mind cleared, graded at their level, named); "The wolf comes to your hand. You
+//!   side, its mind cleared, risen beside them, named); "The wolf comes to your hand. You
 //!   call it Græg.", and it is peace made (`Deed::MadePeace`, once). **Failed** (no deed): "The
 //!   wolf snaps at you and backs away."; a hostile one has seen
 //!   the player now ([`crate::world::Mind::last_seen`]), so it may not be tried again until it loses
@@ -185,12 +185,8 @@ impl World {
             + me.skill_effect(content, Effect::Tame)
             + if fed { rules.food } else { 0 }
             + mods.beast.tame;
-        let level =
-            (self.state.actors.get(&beast)).map_or(0, |b| content.creature(b.creature).level);
-        (
-            modifier,
-            rules.difficulty + rules.per_level * i32::from(level),
-        )
+        let level = i32::from(self.level_of(beast));
+        (modifier, rules.difficulty + rules.per_level * level)
     }
 
     /// The turns are done: the food, the check, the mark, and what comes of it (module docs).

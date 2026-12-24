@@ -17,7 +17,7 @@
 //! creatures).
 
 use crate::action::Positions;
-use crate::content::{Content, MAX_ITEM_LEVEL, ObjectId};
+use crate::content::{MAX_ITEM_LEVEL, ObjectId};
 use crate::lang::Msg;
 use crate::magic::loot::{self, Origin, Spec};
 use crate::msg;
@@ -113,9 +113,9 @@ impl World {
         }
         let floor = (self.state.levels.get(actor.level.as_str()))
             .map_or(1, |l| l.record_at(actor.pos).item_level);
-        let level = drop_level(&self.content, floor, actor);
-        let wearer = self.content.creature(actor.true_type()).level;
-        let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.own_faction(&self.content));
+        let level = drop_level(floor, actor);
+        let spec = Spec::new(Origin::Drop, level)
+            .wearer(actor.own_level, actor.own_faction(&self.content));
         // Treasure hunter, Hoard sense: the player's, whoever made the kill.
         let talents = self.state.player().talent_mods(&self.content);
         let finder = loot::Finder::of(talents);
@@ -146,12 +146,11 @@ impl World {
 }
 
 /// The item level of what `actor`, a creature, drops: its
-/// true creature type's level (under any form), at least `floor`, the item level of the place it
+/// level, at least `floor`, the item level of the place it
 /// dies in (`LevelState::record_at`), at most [`MAX_ITEM_LEVEL`].
 /// Floor loot keeps the level's own item level.
-pub(crate) fn drop_level(content: &Content, floor: u8, actor: &Actor) -> u8 {
-    let creature = content.creature(actor.true_type()).level;
-    floor.max(creature).clamp(1, MAX_ITEM_LEVEL)
+pub(crate) fn drop_level(floor: u8, actor: &Actor) -> u8 {
+    floor.max(actor.own_level).clamp(1, MAX_ITEM_LEVEL)
 }
 
 /// The chance in percent that `actor`'s true creature type (under any form) drops loot, if it

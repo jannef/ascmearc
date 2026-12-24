@@ -893,6 +893,7 @@ pub(in crate::world) fn make_creature(
             mana_base: def.base_mana,
             skills: def.skills.clone(),
             effects: Default::default(),
+            own_level: def.level,
             grade,
         }),
         derived: Default::default(),
@@ -901,7 +902,7 @@ pub(in crate::world) fn make_creature(
     // The templates it is made of, held as a player holds theirs.
     for &template in def.layered.iter().flat_map(|l| &l.templates) {
         let template = content.talents().get(template);
-        actor.hold_for_life(content, template, None, def.level);
+        actor.hold_for_life(content, template, None);
     }
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
@@ -912,8 +913,7 @@ pub(in crate::world) fn make_creature(
     }
     actor.hp = actor.max_hp();
     actor.mana = actor.max_mana();
-    let level = state.highest_level(content);
-    crate::world::people::keeper::keep_pace(&mut actor, content, level);
+    crate::world::people::keeper::keep_pace(&mut actor, content, state.highest_level());
     // A teeming den's sleeper (`den.rs`).
     if let Some(asleep) = content.sleep_status().filter(|_| spawn.asleep) {
         actor

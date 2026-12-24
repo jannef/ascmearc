@@ -9,6 +9,7 @@ use crate::content::ResourceId;
 use crate::stats::{PerStat, Stat, Stats, modifier};
 use crate::test_support::run;
 use crate::world::classes::class_active_tests::world;
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 fn stamina(w: &World) -> ResourceId {
@@ -20,8 +21,7 @@ fn held(w: &World) -> Option<u16> {
 }
 
 fn max(w: &World) -> u16 {
-    let level = w.player_level();
-    (w.state.player()).resource_max(w.content(), stamina(w), level)
+    (w.state.player()).resource_max(w.content(), stamina(w))
 }
 
 fn set(w: &mut World, value: u16) {
@@ -67,21 +67,14 @@ fn a_berserker_holds_rage_and_stamina_at_once() {
     assert!(held(&w).is_some(), "and still holding stamina");
 }
 
-/// The maximum at character `level` (the actor as it stands, the level given).
-fn max_at(w: &World, level: u8) -> u16 {
-    (w.state.player()).resource_max(w.content(), stamina(w), level)
-}
-
 #[test]
 fn the_maximum_does_not_grow_with_the_level() {
     // "stamina does not rise per level, only per stats".
     let mut w = world("warrior");
     scores(&mut w, 14);
-    assert_eq!(
-        max_at(&w, 30),
-        max_at(&w, 1),
-        "Toughness 14 at levels 1 and 30"
-    );
+    let first = max(&w);
+    of_level(&mut w, 30);
+    assert_eq!(max(&w), first, "Toughness 14 at levels 1 and 30");
 }
 
 #[test]
@@ -116,8 +109,7 @@ fn the_maximum_never_falls_below_its_least() {
 fn it_is_granted_full_and_comes_back_a_point_every_two_base_turns_resting_too() {
     let mut w = world("warrior");
     let id = stamina(&w);
-    let level = w.player_level();
-    let start = (w.state.player()).resource_start(w.content(), id, level);
+    let start = (w.state.player()).resource_start(w.content(), id);
     assert_eq!(start, max(&w), "it starts full");
     set(&mut w, 0);
     run(&mut w, "wait*2");

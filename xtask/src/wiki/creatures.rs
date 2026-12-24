@@ -544,6 +544,7 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
             "mana_base": 0,
             "skills": def.skills,
             "effects": [],
+            "own_level": def.level,
             "grade": 0,
         },
     });

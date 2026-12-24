@@ -31,7 +31,10 @@ fn dropper(w: &World, is: impl Fn(&crate::content::CreatureDef) -> bool) -> Acto
         .find(|a| a.kind == ActorKind::Creature)
         .expect("a creature")
         .clone();
-    a.edit(content).creature = crate::content::CreatureId(i as u16);
+    let mut edit = a.edit(content);
+    edit.creature = crate::content::CreatureId(i as u16);
+    edit.own_level = content.creature(edit.creature).level;
+    drop(edit);
     a
 }
 

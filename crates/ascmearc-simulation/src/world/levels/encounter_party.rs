@@ -17,7 +17,7 @@
 //! - **Recruits**, one for each `recruit_days` since it was met, until each of its types is as many
 //!   as its dice allow.
 //! - **Its level**: its strongest is raised to the player's level, `known` more if they have met,
-//!   the others by as many ([`crate::world::Actor::keep_pace`]); never lowered. What a recruit
+//!   the others by as many ([`crate::world::Actor::rise_to`]); never lowered. What a recruit
 //!   carries is of that level.
 //! - **Its wounds** are healed after a day.
 //! - **Wiped out**, nobody comes for `rest_days` ([`World::party_dies`]); then a new band does.
@@ -236,9 +236,7 @@ impl World {
             member.mind = Default::default();
             member.noticed.clear();
             member.patrol = crate::world::Patrol::new(&route);
-            if raised > 0 {
-                member.keep_pace(&content, own(creature) + raised);
-            }
+            member.rise_to(&content, own(creature) + raised);
             if healed {
                 member.hp = member.max_hp();
             }

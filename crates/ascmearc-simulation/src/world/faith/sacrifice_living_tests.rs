@@ -92,6 +92,8 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     let content = w.content.clone();
     hurt(&mut w);
     let goblin = ally_on_the_altar(&mut w, "goblin");
+    // Worth the level it has risen to, not its type's.
+    w.edit_actor(goblin).unwrap().own_level = 9;
     let gold_id = w.content.object_id("gold_coin").unwrap();
     w.edit_actor(goblin)
         .unwrap()
@@ -101,14 +103,11 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     assert!(!alive(&w, goblin), "slain");
     assert!(times_said(&w, "You slay the goblin on the altar.") > 0);
     assert!(times_said(&w, "The goblin dies.") == 0, "told once");
-    let (rules, kind) = (
-        rules(&w),
-        w.content.creature_id("goblin").expect("a goblin"),
-    );
+    let rules = rules(&w);
     let faith = w.state.player().rare().faith.expect("a faith");
     let table = BUILTIN.piety().table(faith).expect("a table");
     let percent = u64::from(table.offerings.living[ANY]);
-    let worth = rules.living_worth(&w.content, kind) * percent;
+    let worth = rules.living_worth(9) * percent;
     assert!(worth > 0 && percent > 100);
     assert_eq!(piety(&w), rules.piety(worth, w.content.piety().most));
     // By the player's hand: the kill counts as theirs.

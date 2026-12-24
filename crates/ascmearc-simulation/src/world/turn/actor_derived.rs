@@ -3,16 +3,16 @@
 //! An actor's speed, its effective stats, its maximum hit points and mana, and its effective
 //! traits (`content/traits.rs`) are read many times
 //! a turn (the scheduler, every check, every second of a rest), and each is worked out from many
-//! inputs: its body (its creature type), stats, skills, status effects, what it wears, grade, and
-//! base hit points and mana ([`Inputs`]), and of its rare fields its form, stat damage, ally (a
-//! kept beast's grade), hunger, talents, and pace ([`RareInputs`]). Those inputs are locked
-//! ([`Locked`]): an actor reads them as its own fields (it derefs to [`Inputs`], its rare block
-//! to [`RareInputs`]), and changes them only through [`Actor::edit`], whose guard makes the
-//! numbers again ([`Actor::rederive`]) as it goes (hunger's hot path through
-//! [`Actor::change_satiation`], which makes them only as it crosses Weak). The numbers ([`Derived`]) are derived: never
-//! saved, hashed, or compared; `World::assemble` makes them for every actor loaded, and in debug
-//! builds `World::check_derived` checks before each action that each actor's are what fresh ones
-//! would be (`docs/dev/creatures.md` "Derived numbers").
+//! inputs: its body (its creature type), stats, skills, status effects, what it wears, level,
+//! grade, and base hit points and mana ([`Inputs`]), and of its rare fields its form, stat damage,
+//! ally, hunger, and talents ([`RareInputs`]). Those inputs are locked ([`Locked`]): an actor reads
+//! them as its own fields (it derefs to [`Inputs`], its rare block to [`RareInputs`]), and changes
+//! them only through [`Actor::edit`], whose guard makes the numbers again ([`Actor::rederive`]) as
+//! it goes (hunger's hot path through [`Actor::change_satiation`], which makes them only as it
+//! crosses Weak). The numbers ([`Derived`]) are derived: never saved, hashed, or compared;
+//! `World::assemble` makes them for every actor loaded, and in debug builds `World::check_derived`
+//! checks before each action that each actor's are what fresh ones would be
+//! (`docs/dev/creatures.md` "Derived numbers").
 
 use super::actor::Actor;
 use super::actor_rare::Rare;
@@ -85,6 +85,11 @@ pub struct Inputs {
     pub skills: Skills,
     /// The status effects it suffers ([`crate::status`]).
     pub effects: Effects,
+    /// Its experience level, whoever it is ([`Actor::level`] is the place it stands on): its
+    /// creature type's as it is made, 1 for a new character. What raises or lowers one
+    /// ([`Actor::rise_to`], `World::rise_from`, `World::lose_level`) changes it here, and every
+    /// rule that asks how high anyone stands reads it here.
+    pub own_level: u8,
     /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
     /// neither, drawn as it is made. Read through [`Actor::graded`].
     pub grade: i8,
@@ -112,10 +117,6 @@ pub struct RareInputs {
     /// a creature's empty until data gives it some. What they do is read through
     /// [`Actor::talent_mods`].
     pub talents: Talents,
-    /// The player's highest level as a shopkeeper keeps pace with it
-    /// (`world/people/keeper.rs`), the level a band's member was raised to
-    /// (`world/levels/encounter_party.rs`); 0 for everyone else.
-    pub pace: u8,
 }
 
 impl RareInputs {
@@ -127,7 +128,6 @@ impl RareInputs {
         satiation: None,
         deaths_owed: 0,
         talents: Talents::none(),
-        pace: 0,
     };
 }
 

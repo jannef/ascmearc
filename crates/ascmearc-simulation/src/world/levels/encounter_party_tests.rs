@@ -66,13 +66,9 @@ fn meets(w: &mut World, entry: &str, days: u64, east: i32) -> Vec<ActorId> {
     members(w, entry)
 }
 
-/// The highest level a member of `band` fights at.
+/// The highest level a member of `band` is of.
 fn level_of(w: &World, band: &[ActorId]) -> u8 {
-    let level = |id| {
-        let a: &Actor = &w.state.actors[id];
-        w.content.creature(a.creature).level.max(a.rare().pace)
-    };
-    band.iter().map(level).max().expect("a band")
+    (band.iter().map(|&id| w.level_of(id)).max()).expect("a band")
 }
 
 /// A band of four, met on the map and left with two of them dead.

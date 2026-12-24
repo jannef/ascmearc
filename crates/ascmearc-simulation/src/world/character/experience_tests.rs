@@ -10,6 +10,7 @@ use crate::test_support::{
     CONTENT as BUILTIN, Rolled, Scene, replays_and_saves, rig_blow, rig_trial, run, said,
     said_in_order, scene, started_to_hit,
 };
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -254,7 +255,7 @@ fn a_first_kill_pays_its_full_xp_whatever_the_levels() {
     let pup = w.content().creature_id("xp_pup").expect("pup");
     let rules = w.content().experience().clone();
     // At level 10 a level 1 pup is grey: the kill gives nothing, the first kill still 300.
-    w.state.experience = rules.threshold(10);
+    of_level(&mut w, 10);
     w.earn_kill(pup);
     assert_eq!(w.player_xp(), rules.threshold(10) + 300);
     w.earn_kill(pup);
@@ -305,7 +306,7 @@ fn several_levels_come_at_once_and_hit_points_grow_up_to_the_cap() {
     );
 
     // To level 49, and over the last growing level: level 50 grows, level 51 does not.
-    w.state.experience = rules.threshold(49);
+    of_level(&mut w, 49);
     let max49 = w.state().player().max_hp();
     w.grant_xp(rules.threshold(50) - rules.threshold(49));
     assert_eq!(w.player_level(), 50);

@@ -126,9 +126,7 @@ impl World {
         let own = match hidden {
             Hidden::Door(difficulty) => i32::from(difficulty),
             Hidden::Trap(kind) => i32::from(self.content.trap(kind).difficulty),
-            Hidden::Mimic(id) => (self.state.actors.get(&id)).map_or(0, |a| {
-                crate::content::mimic::Mimics::grip(self.content.creature(a.creature).level)
-            }),
+            Hidden::Mimic(id) => crate::content::mimic::Mimics::grip(self.level_of(id)),
             Hidden::Hollow => i32::from(self.content.search().secret_door),
         };
         let here = self.place_at(at);

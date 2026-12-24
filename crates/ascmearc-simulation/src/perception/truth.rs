@@ -1336,7 +1336,7 @@ impl<'a> PerceptionView<'a> {
     /// The one place the game shows a to-hit (the owner's exception to hidden numbers: the
     /// player's own attacks only); unidentified magic counts for nothing here.
     pub fn own_attacks(&self) -> Vec<crate::world::OwnAttack> {
-        (self.player).known_attacks(self.content, u32::from(self.own_experience().level))
+        (self.player).known_attacks(self.content)
     }
 
     /// The player's hit points: what they have left (at most their maximum, never below 0) and
@@ -1365,8 +1365,7 @@ impl<'a> PerceptionView<'a> {
     pub fn own_resources(&self) -> Vec<OwnResource> {
         (self.player.rare().resources.iter())
             .map(|pool| {
-                let level = self.own_experience().level;
-                let max = self.player.resource_max(self.content, pool.resource, level);
+                let max = self.player.resource_max(self.content, pool.resource);
                 OwnResource {
                     resource: pool.resource,
                     value: pool.value.min(max),
@@ -1713,7 +1712,7 @@ impl<'a> PerceptionView<'a> {
     ) -> Vec<(DamageTypeId, crate::damage::ResistanceWord)> {
         match actor.kind {
             ActorKind::Player => Vec::new(),
-            _ => (self.player).known_resistances(self.content, actor.creature),
+            _ => (self.player).known_resistances(self.content, (actor.creature, actor.level)),
         }
     }
 

@@ -411,7 +411,8 @@ impl Actor {
     /// [`Actor::effective_stats`], worked out afresh from its inputs (`actor_derived.rs`).
     pub(super) fn stats_afresh(&self, content: &Content) -> Stats {
         let mods = self.mods();
-        // A companion's grade raises its Strength, Dexterity, and Toughness (`companion.rs`).
+        // A creature's levels above its type's raise its Strength, Dexterity, and Toughness
+        // (`companion.rs`).
         let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
         // A form's table in place of its own (`world/health/form.rs`).
         let raised = match &self.rare().underneath {
@@ -526,7 +527,7 @@ impl Actor {
     pub(super) fn max_hp_from(&self, content: &Content, stats: &Stats) -> i32 {
         let mods = self.mods();
         let toughness = stats.score(Stat::Toughness);
-        // A companion's grade above its type (`companion.rs`).
+        // Its levels above its type's (`companion.rs`).
         let grown = self.growth_hp(content);
         let max = self.frail(
             content,
@@ -703,7 +704,8 @@ impl Actor {
         // Talents: Dodge adds up like any Dodge; natural armour (Thick
         // skin) comes on top of whichever natural armour is best, the race's or creature type's
         // hide ([`Actor::hide`]) or a magic item's, or stands alone.
-        // A companion's grade adds natural Defence to its hide's, or stands as one (`companion.rs`).
+        // Its levels above its type's add natural Defence to its hide's, or stands as one
+        // (`companion.rs`).
         let own = match (
             self.hide(content, race).map(|hide| hide.defence),
             self.growth_defence(content),
@@ -786,7 +788,7 @@ impl Actor {
             .filter_map(|(_, item)| self.inventory.get(item))
             .collect();
         let base: i32 = worn.iter().map(|s| self.piece_protection(s, content)).sum();
-        // A companion's body at its grade, when that is more than its type's own (`companion.rs`).
+        // A kept beast's body at its level, when that is more than its type's own (`companion.rs`).
         let natural = (self.hide(content, race).map_or(0, |h| h.protection))
             .max(self.growth_protection(content));
         // A planted shield's turns (`plant.rs`); the body armour's skill (`armour_skill.rs`).
@@ -1503,7 +1505,7 @@ impl Actor {
         } else if fists {
             profile.on_hit = talents.offence.unarmed_on_hit.clone();
         }
-        // A companion's grade sharpens its blow (`companion.rs`).
+        // Its levels above its type's sharpen its blow (`companion.rs`).
         profile = self.grown(content, profile);
         // A greater or lesser one's blow (`grade.rs`).
         profile = crate::grade::sharpen(profile, self.graded());

@@ -166,7 +166,7 @@ impl World {
             return;
         };
         let content = &self.content;
-        let level = u32::from(self.holder_level(id));
+        let level = u32::from(actor.own_level);
         let cap = (actor.tally_cap(content)).map(|c| u32::from(c) * level);
         let grudge = actor.bears_grudges(content);
         let creature = (self.state.actors.get(&by))

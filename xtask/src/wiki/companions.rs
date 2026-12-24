@@ -174,12 +174,14 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
         );
         for grade in GRADES {
             let mut actor = bare(content, id);
-            actor.edit(content).rare().ally = Some(Ally {
-                master: actor.id,
+            let master = actor.id;
+            let mut edit = actor.edit(content);
+            edit.own_level = rules.growth.grade(grade, def.level);
+            edit.rare().ally = Some(Ally {
+                master,
                 source: AllySource::Companion(CompanionData {
                     lift: 0,
                     name: String::new(),
-                    grade: rules.growth.grade(grade, def.level),
                     scent: None,
                     quarry: None,
                 }),
@@ -188,6 +190,7 @@ pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
                 until: None,
                 rooted: false,
             });
+            drop(edit);
             let hp = actor.max_hp();
             let blow = actor.melee(content);
             let defence = actor.defence(content, Burden::Unburdened, None);

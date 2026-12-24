@@ -28,7 +28,7 @@
 //!   the blow kills it, `fight.rs::creature_dies` asks here before it lays a corpse: a kind that
 //!   leaves a corpse, is no animated thing, and has a colour ([`Crystals::colour_of`]) leaves
 //!   no corpse and no crafting stock (`material_drops.rs`), and in their place its colour's
-//!   crystals, [`Crystals::yield_at`] its type's level (no draw), and a rare material: a
+//!   crystals, [`Crystals::yield_at`] its level (no draw), and a rare material: a
 //!   `dragon`'s always `[rare] dragon`, else from `[rare] level` on one `chance` % draw and,
 //!   made, an even pick of the two (a second draw), from the gameplay stream. What it carried
 //!   falls as any dead creature's; a summoned or risen one leaves nothing, as ever.
@@ -185,13 +185,16 @@ impl World {
             return None;
         }
         let colour = crystals.colour_of(&content, actor.creature)?;
-        let mut left = vec![Stack::new(colour.object, crystals.yield_at(def.level))];
+        let mut left = vec![Stack::new(
+            colour.object,
+            crystals.yield_at(actor.own_level),
+        )];
         // The rare material: a dragon's (`[rare] tag`) always, else one chance draw from `level`
         // on and an even pick between the two (a second draw).
         let rare = &crystals.rare;
         if content.kind_is(actor.creature, &rare.tag) {
             left.push(Stack::new(rare.dragon, 1));
-        } else if def.level >= rare.level
+        } else if actor.own_level >= rare.level
             && draw!(self, "crystal/rare_unbind/player").chance(u32::from(rare.chance))
         {
             let pick = draw!(self, "crystal/rare_unbind/player").index(rare.materials.len());

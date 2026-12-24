@@ -197,7 +197,6 @@ fn a_companion_left_in_a_frozen_chunk_arrives_thawed_by_its_gap() {
     let id = w.allies_of(w.state.player)[0];
     let data = CompanionData {
         name: "Snel".into(),
-        grade: 1,
         lift: 0,
         scent: None,
         quarry: None,

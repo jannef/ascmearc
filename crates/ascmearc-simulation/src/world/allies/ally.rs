@@ -40,10 +40,10 @@
 //! ally gets nothing.
 //!
 //! A **companion** (`companion.rs`) is an ally with `source = Companion(CompanionData)`: named
-//! ("Snel" where the words would say "your hound"), graded, always along, and with a nose the
-//! arm reads when its eyes find nothing. A **familiar** (`familiar.rs`, the witch's) is
-//! `Familiar(CompanionData)`: the same **kept** beast ([`AllySource::kept`]) by every one of
-//! those rules, whose blow lays its master's evil eye and which goes for what she hexed.
+//! ("Snel" where the words would say "your hound"), rising beside its master, always along, and
+//! with a nose the arm reads when its eyes find nothing. A **familiar** (`familiar.rs`, the
+//! witch's) is `Familiar(CompanionData)`: the same **kept** beast ([`AllySource::kept`]) by every
+//! one of those rules, whose blow lays its master's evil eye and which goes for what she hexed.
 //!
 //! Nothing here draws from any stream, and a run with no allies calls none of it.
 
@@ -96,9 +96,9 @@ pub struct Ally {
 pub enum AllySource {
     /// Called by a spell: the spell that called it (`None` for the dev `ally:` action's).
     Summoned { spell: Option<SpellId> },
-    /// A companion of the master's (the ranger's; `companion.rs`): its name and grade.
+    /// A companion of the master's (the ranger's; `companion.rs`): its name.
     Companion(CompanionData),
-    /// A familiar of the master's (the witch's; `familiar.rs`): its name and grade.
+    /// A familiar of the master's (the witch's; `familiar.rs`): its name.
     Familiar(CompanionData),
     /// Charmed by a spell (Beguile; `charm.rs`): the spell, and the `faction_override` it
     /// had, put back when the charm ends.
@@ -137,7 +137,7 @@ impl AllySource {
         self.data().is_some()
     }
 
-    /// The kept beast's name and grade; `None` for a summon.
+    /// The kept beast's data; `None` for a summon.
     pub const fn data(&self) -> Option<&CompanionData> {
         match self {
             AllySource::Companion(data) | AllySource::Familiar(data) => Some(data),

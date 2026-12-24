@@ -120,7 +120,7 @@ impl World {
             let Some(them) = self.state.actors.get(&id) else {
                 continue;
             };
-            if !self.may_strike(player, id) || content.creature(them.creature).level >= mine {
+            if !self.may_strike(player, id) || them.own_level >= mine {
                 continue;
             }
             let seen = self

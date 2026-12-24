@@ -209,9 +209,7 @@ impl World {
         if attacker != player || kind != AttackKind::Melee {
             return;
         }
-        let creature = self.actor_or_fallen(target).map(|a| a.creature);
-        let level = creature.map(|c| self.content.creature(c).level);
-        if level.is_some_and(|l| l >= self.player_level()) {
+        if self.level_of(target) >= self.player_level() {
             self.train_stat(StatUse::Killed);
         }
     }

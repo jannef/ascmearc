@@ -58,6 +58,19 @@ fn hostile_kobold_still_attacks_bear_shaped_player() {
 }
 
 #[test]
+fn a_creature_in_anothers_body_keeps_its_own_level() {
+    let mut w = showcase();
+    let kobold = kobold_at(&mut w, (1, 0), 10);
+    let own = w.level_of(kobold);
+    let bear = w.content().creature(creature(&w, "bear")).level;
+    assert_ne!(bear, own, "the premise");
+    let form = status(&w, "bear_form");
+    w.afflict(kobold, form, 1, None, &mut Vec::new());
+    assert_eq!(w.state.actors[&kobold].creature, creature(&w, "bear"));
+    assert_eq!(w.level_of(kobold), own);
+}
+
+#[test]
 fn shaped_player_keeps_alignment_side() {
     let mut w = showcase();
     // A character without a score stands where their own type does.

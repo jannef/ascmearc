@@ -10,9 +10,9 @@
 //!   on the stream `companion/<race>,<class>` (two draws); its name on
 //!   `companion/name/<actor id>` (one draw). Nothing else moves. A run restored makes none;
 //!   with a companion already, none; the design's Tame is the other way to one;
-//! - **growth** ([`CompanionData::grade`]): its level is its master's ([`World::grow_companion`]
+//! - **growth** ([`Actor::grow_beside`]): its level is its master's ([`World::grow_companion`]
 //!   at every level-up, "Snel grows stronger."), never below its type's own; the hooks that
-//!   read the grade above the type's level sit in `actor.rs` (hit points, the blow, Defence,
+//!   read the levels above the type's sit in `actor.rs` (hit points, the blow, Defence,
 //!   Protection, the stats; `data/companions.toml [growth]`);
 //! - **it always comes along** (`ally.rs::follow_along`): wherever it stands, held fast or not;
 //! - **its nose** ([`World::smelled`]): a type with `nose` smells a hostile of its master's
@@ -33,7 +33,7 @@ use crate::rng::Rng;
 use crate::sight::LineOfSight;
 use crate::stats::Stat;
 use crate::world::combat::fight;
-use crate::world::{Actor, ActorId, AllySource, LevelState, World, WorldState};
+use crate::world::{Actor, ActorId, ActorKind, AllySource, LevelState, World, WorldState};
 use serde::{Deserialize, Serialize};
 
 /// What a companion is beyond an ally ([`AllySource::Companion`]).
@@ -41,10 +41,7 @@ use serde::{Deserialize, Serialize};
 pub struct CompanionData {
     /// Its name ("Snel"), said without an article.
     pub name: String,
-    /// Its own level: its master's (`[growth] grade_percent` of it), never below its type's,
-    /// and `lift` above that.
-    pub grade: u8,
-    /// How far above the grade its master's level gives it stands: a familiar's spell's rung
+    /// How far above the level its master's gives it stands: a familiar's spell's rung
     /// (`FamiliarRules::lift`), kept as its master levels; 0 for a companion.
     pub lift: u8,
     /// What its nose is on: the hostile it last scented without seeing, so the growl is said
@@ -155,7 +152,6 @@ impl World {
         if !self.state.player().talent_mods(&content).beast.companion {
             return;
         }
-        let rules = content.companions();
         let Some(creature) = draw(&content, self.state.seed, &spec) else {
             return;
         };
@@ -165,16 +161,14 @@ impl World {
             true => self.player_pos(),
             false => self.free_cell_near(&level, self.player_pos()),
         };
-        let grade = (rules.growth).grade(self.player_level(), content.creature(creature).level);
         let data = CompanionData {
             name: String::new(),
-            grade,
             lift: 0,
             scent: None,
             quarry: None,
         };
         let id = self.make_ally(creature, at, AllySource::Companion(data), None);
-        let name = name_for(&content, self.state.seed, id);
+        let (name, master) = (name_for(&content, self.state.seed, id), self.player_level());
         if let Some(actor) = self.state.actors.get_mut(&id) {
             {
                 let mut edit = actor.edit(&content);
@@ -185,7 +179,8 @@ impl World {
                     ally.retinue = true;
                 }
             }
-            // Its grade raised its maximum: it starts whole.
+            actor.grow_beside(&content, master);
+            // It starts whole.
             actor.hp = actor.max_hp();
         }
         let kind = fight::creature(content.creature(creature));
@@ -199,19 +194,17 @@ impl World {
     /// Creature `id` becomes the player's companion where it stands (Tame, `tame.rs`): it keeps
     /// its actor (hit points, statuses, its place), takes the player's side (their faction as
     /// its `faction_override`, as [`World::make_ally`] gives a made one), forgets what it was
-    /// about (`Mind` and its patrol cleared), and is graded at the player's level (its hit
-    /// points rising with its maximum) and named (one draw on `companion/name/<id>`). Returns its name; `None`
+    /// about (`Mind` and its patrol cleared), and rises beside the player (its hit points with
+    /// its maximum) and is named (one draw on `companion/name/<id>`). Returns its name; `None`
     /// without the actor.
     pub(super) fn adopt(&mut self, id: ActorId) -> Option<String> {
         let content = self.content.clone();
-        let rules = content.companions();
         let player = self.state.player;
         let faction = self.state.player().faction(&content);
         let level = self.player_level();
         let name = name_for(&content, self.state.seed, id);
         let actor = self.state.actors.get_mut(&id)?;
-        let before = actor.max_hp();
-        let grade = (rules.growth).grade(level, content.creature(actor.creature).level);
+        let (hp, before) = (actor.hp, actor.max_hp());
         actor.rare_mut().faction_override = faction;
         actor.mind = crate::world::Mind::default();
         actor.patrol = None;
@@ -219,7 +212,6 @@ impl World {
             master: player,
             source: AllySource::Companion(CompanionData {
                 name: name.clone(),
-                grade,
                 lift: 0,
                 scent: None,
                 quarry: None,
@@ -231,40 +223,26 @@ impl World {
         };
         self.state.actors.set_ally(&self.content, id, Some(ally));
         let actor = self.state.actors.get_mut(&id)?;
-        let after = actor.max_hp();
-        actor.hp += (after - before).max(0);
+        actor.grow_beside(&content, level);
+        // From what its maximum was in the wild, its grade counted.
+        actor.hp = hp + (actor.max_hp() - before).max(0);
         Some(name)
     }
 
-    /// The player's level changed: the grade of each kept beast of theirs (a companion, a
-    /// familiar) follows it (never down), its `lift` above it kept, its hit points rising with
+    /// The player's level changed: each kept beast of theirs (a companion, a familiar)
+    /// follows it (never down), its `lift` above it kept, its hit points rising with
     /// its maximum; "Snel grows stronger." among the level's news, in actor id order.
     pub(in crate::world) fn grow_companion(&mut self) {
         let content = self.content.clone();
-        let rules = content.companions();
         let level = self.player_level();
         for id in self.allies_of(self.state.player) {
             let Some(actor) = self.state.actors.get_mut(&id) else {
                 continue;
             };
-            let own = content.creature(actor.creature).level;
-            let grade = rules.growth.grade(level, own);
-            let before = actor.max_hp();
-            let name = {
-                let mut edit = actor.edit(&content);
-                let Some(data) = edit.kept() else {
-                    continue;
-                };
-                let grade = grade.saturating_add(data.lift);
-                if grade <= data.grade {
-                    continue;
-                }
-                data.grade = grade;
-                data.name.clone()
-            };
-            let after = actor.max_hp();
-            actor.hp += after - before;
-            let who = Phrase::literal(&name);
+            if !actor.grow_beside(&content, level) {
+                continue;
+            }
+            let who = Phrase::literal(actor.kept().map_or("", |data| &data.name));
             self.action
                 .news
                 .push(Msg::new(msg::allies::GROWS_STRONGER).role("who", who));
@@ -358,34 +336,44 @@ pub(crate) fn smelt_within(
         .collect()
 }
 
-/// The growth hooks (`data/companions.toml [growth]`; the module docs): what a companion's grade
-/// above its type's level adds, read by `actor.rs` beside the type's own numbers. Nothing for
-/// anyone else but a shopkeeper, whose pace is its grade, by a table of its own
-/// (`data/shops.toml [keeper.growth]`; `world/people/keeper.rs`), and a band's member, whose pace
-/// is the level it fights at (`world/levels/encounter_party.rs`).
+/// The growth hooks (the module docs): what a creature's levels above its type's add, read by
+/// `actor.rs` beside the type's own numbers.
 impl Actor {
-    /// Its pace is raised to `level`, never lowered, its hit points rising with their maximum.
-    pub(in crate::world) fn keep_pace(&mut self, content: &Content, level: u8) {
-        if level <= self.rare().pace {
-            return;
+    /// Its level becomes `level`, if that is higher, its hit points rising with their maximum.
+    /// Whether it rose.
+    pub(in crate::world) fn rise_to(&mut self, content: &Content, level: u8) -> bool {
+        if level <= self.own_level {
+            return false;
         }
         let before = self.max_hp();
-        self.edit(content).rare().pace = level;
+        self.edit(content).own_level = level;
         self.hp += self.max_hp() - before;
+        true
     }
 
+    /// A kept beast rises as its master's `level` asks ([`CompanionGrowth::grade`], and its
+    /// `lift` above that). Whether it rose.
+    pub(in crate::world) fn grow_beside(&mut self, content: &Content, level: u8) -> bool {
+        let own = content.creature(self.true_type()).level;
+        let grade = content.companions().growth.grade(level, own);
+        let lift = self.kept().map_or(0, |data| data.lift);
+        self.rise_to(content, grade.saturating_add(lift))
+    }
+
+    /// How its levels above its type's count, and how many they are: a shopkeeper's by
+    /// `data/shops.toml [keeper.growth]`, anyone else's by `data/companions.toml [growth]`.
+    /// Never the player's, whose levels gave them hit points, rolls, and picks as they came.
     fn growth(&self, content: &Content) -> Option<(CompanionGrowth, i32)> {
-        let own = content.creature(self.creature).level;
-        let (growth, grade) = match (self.kept(), self.rare().pace) {
-            (Some(data), _) => (content.companions().growth, data.grade),
-            (None, 0) => return None,
-            (None, pace) if content.kind_has(self.true_type(), Trait::Shopkeeper) => {
-                let growth = content.shops().keeper.growth;
-                (growth, growth.grade(pace, own))
-            }
-            (None, pace) => (content.companions().growth, pace),
+        let above =
+            CompanionGrowth::above(self.own_level, content.creature(self.true_type()).level);
+        if above == 0 || self.kind == ActorKind::Player {
+            return None;
+        }
+        let growth = match content.kind_has(self.true_type(), Trait::Shopkeeper) {
+            true => content.shops().keeper.growth,
+            false => content.companions().growth,
         };
-        Some((growth, CompanionGrowth::above(grade, own))).filter(|&(_, above)| above > 0)
+        Some((growth, above))
     }
 
     /// Hit points above the type's: `hp_per_level` a level ([`Actor::max_hp`]).
@@ -394,7 +382,7 @@ impl Actor {
             .map_or(0, |(g, above)| g.hp_per_level * above)
     }
 
-    /// What the grade adds to `stat`: Strength, Dexterity, and Toughness +1 per `stat_every`.
+    /// What those levels add to `stat`: Strength, Dexterity, and Toughness +1 per `stat_every`.
     pub(in crate::world) fn growth_stat(&self, content: &Content, stat: Stat) -> i32 {
         match stat {
             Stat::Strength | Stat::Dexterity | Stat::Toughness => self
@@ -404,25 +392,25 @@ impl Actor {
         }
     }
 
-    /// Natural Defence the grade adds: +1 per `defence_every` ([`Actor::defence`]).
+    /// Natural Defence those levels add: +1 per `defence_every` ([`Actor::defence`]).
     pub(in crate::world) fn growth_defence(&self, content: &Content) -> i32 {
         self.growth(content)
             .map_or(0, |(g, above)| above / g.defence_every)
     }
 
-    /// The natural Protection of a companion at its grade: its body's (its hide's `body`, a
+    /// The natural Protection of a kept beast at its level: its body's (its hide's `body`, a
     /// hide without one) by the body rule (`data/rules/tuning.toml` `[body]`), for the type's
     /// own to be taken over when it is more ([`Actor::protection_plus`]); 0 for anyone else.
     pub(in crate::world) fn growth_protection(&self, content: &Content) -> i32 {
-        let Some(data) = self.kept() else {
+        if self.kept().is_none() {
             return 0;
-        };
+        }
         let body =
             (content.creature(self.creature).natural.as_ref()).map_or(BodyKind::Hide, |h| h.body);
-        content.tuning().body.protection(body, data.grade)
+        content.tuning().body.protection(body, self.own_level)
     }
 
-    /// `profile` with what the grade adds to a companion's blow: +1 to hit per `to_hit_every`,
+    /// `profile` with what those levels add to a creature's blow: +1 to hit per `to_hit_every`,
     /// +1 damage per `damage_bonus_every`, one more die per `damage_dice_every`
     /// ([`Actor::melee`]).
     pub(in crate::world) fn grown(&self, content: &Content, mut profile: Profile) -> Profile {
