@@ -4,7 +4,8 @@
 //! ([`danger::draw`]).
 //!
 //! How many: the branch's `population_count` for the floor's walkable cells
-//! ([`crate::content::danger::Count::for_cells`]: by default 35 per 1000, 25 to 80), on top of
+//! ([`crate::content::danger::Count::for_cells`]: by default 35 per 1000, 25 to 80), counted apart
+//! for each chunk of a floor over several, as its spawners count, on top of
 //! the generator's own patrols. Everything comes from the level's own stream
 //! [`Rng::population`] (`population/<level id>`), drawn after its loot and before its gear, so
 //! the map, traps, secrets, and loot are the same with any population. Per creature: its type,
@@ -30,6 +31,7 @@
 
 use super::place::Thing;
 use super::{Visit, out_and_back};
+use crate::chunk::Chunk;
 use crate::content::danger::{self, Spawning};
 use crate::content::{
     Content, CreatureId, CreatureSpawn, LevelTemplate, MonsterPool, VaultMonsters,
@@ -39,7 +41,7 @@ use crate::grid::Grid;
 use crate::object::add_to_pile;
 use crate::rng::Rng;
 use ascmearc_floors::search::{band, walks};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The fewest steps on foot ([`ascmearc_floors::search::walks`]) between a staircase and a creature
 /// of the initial population.
@@ -62,12 +64,18 @@ pub(super) fn populate(
     // A hidden cave's floor is left out: its dead are its own (`hidden_cave.rs`), and the
     // floor's count the same with it or without.
     let hidden = |p: Pos| template.in_room(content, p, |e| e.cave.is_some());
-    let walkable = (template.terrain.iter())
-        .filter(|(p, t)| content.terrain(**t).walkable && !hidden(*p))
-        .count();
-    let count = spawning
-        .count
-        .for_cells(u32::try_from(walkable).unwrap_or(u32::MAX));
+    let size = (template.terrain.width(), template.terrain.height());
+    let lies = crate::content::lies(Chunk::new(0, 0), size);
+    let mut walkable: BTreeMap<Chunk, u32> = BTreeMap::new();
+    for (p, t) in template.terrain.iter() {
+        if content.terrain(*t).walkable && !hidden(p) {
+            let c = Chunk::of(Pos::new(lies.x + p.x, lies.y + p.y));
+            *walkable.entry(c).or_default() += 1;
+        }
+    }
+    let count: u32 = (walkable.values())
+        .map(|n| spawning.count.for_cells(*n))
+        .sum();
     // Kept clear: a sanctuary (shunned) and every room that keeps its own (a den's sleepers come on
     // top, `den.rs`; a hoard is unguarded until it seals, `world/fixtures/hoard.rs`; a hidden
     // cave's dead are its own).

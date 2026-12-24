@@ -81,7 +81,7 @@ impl World {
 
     /// Stores loaded chunk `c` of world-sized level `id`, its base kept in the cache as the most
     /// recently evicted.
-    fn store_chunk(&mut self, id: &str, c: Chunk) {
+    pub(super) fn store_chunk(&mut self, id: &str, c: Chunk) {
         // A stored chunk keeps no ice: it gets the weather's as it is loaded (`ice_curve.rs`).
         self.let_ice_go(id, c);
         // Nor any change of its plants' through the year (`leaves.rs`).
@@ -102,7 +102,8 @@ impl World {
     /// Chunk `c` of world-sized level `id`'s base: the terrain the generator makes of the
     /// square it holds (`surface.rs`: land, a fill, rock, or a place in it), row-major, taken from the
     /// worker if it made it ahead (`worker.rs`), else made now; `None` for a chunk that holds no
-    /// such square (all its terrain is stored).
+    /// such square (all its terrain is stored). The other chunks of a place over several are made
+    /// with it, and the cache keeps theirs.
     fn base(&mut self, id: &str, c: Chunk) -> Option<Base> {
         let record = self.state.levels.get(id)?.chunks.get(&c)?;
         // A hand-made level's chunk goes by the level's id, a town's outskirts by the town's
@@ -129,6 +130,17 @@ impl World {
                 (self.lay.as_deref()?.terrain(&self.content, at, &key.2)).ok()?
             }
         };
-        Some(made.cells().into())
+        let corner = self.corner(&key.2, c);
+        let mut base = None;
+        for (k, cells) in made.chunks() {
+            let at = Chunk::new(corner.x + k.x, corner.y + k.y);
+            if at == c {
+                base = Some(cells);
+            } else if let Some(level) = self.state.levels.get(id) {
+                let is_loaded = level.residency(at) == Residency::Loaded;
+                self.chunk_cache.beside((id, at), cells, is_loaded);
+            }
+        }
+        base
     }
 }

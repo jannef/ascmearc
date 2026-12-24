@@ -15,10 +15,13 @@ use super::{
     Floor, Loot, Visit, chest, den, floor_plan, hidden_cave, hoard, place_loot, population,
     room_loot, treasury,
 };
+use crate::chunk::{Chunk, chunks_of};
 use crate::content::{Content, LevelTemplate, Spawning, TerrainId};
 use crate::geom::Pos;
 use crate::grid::Grid;
 use crate::magic::LootCell;
+use ascmearc_floors::Rect;
+use std::sync::Arc;
 
 /// What of the run a level's terrain reads: the player's level, where a player-scaled danger
 /// picks its vaults and veins (for a Pit's floor, as the Pit was first entered:
@@ -53,7 +56,7 @@ pub struct Terrain {
     loot: Vec<(Pos, LootCell)>,
     /// A branch floor's: what its contents are laid by.
     floor: Option<Kept>,
-    /// A place's under the map: the rock of its chunk with the place in it, and its corner there.
+    /// A place's under the map: the rock of its chunks with the place in it, and its corner there.
     rock: Option<Box<(LevelTemplate, Pos)>>,
 }
 
@@ -106,10 +109,10 @@ impl Terrain {
         }
     }
 
-    /// The place this is, laid at `at` in its chunk of `rock`.
+    /// The place this is, laid at `at` in its chunks of `rock`.
     pub(super) fn laid_in(mut self, content: &Content, rock: Self, at: Pos) -> Self {
         let mut rock = rock.template;
-        // The place's own, for every cell of the chunk.
+        // The place's own, for every cell of the chunks.
         rock.floor = self.template.floor;
         rock.ground_noise_pct = self.template.ground_noise_pct;
         paste(content, &mut rock, &self.template, at);
@@ -117,10 +120,13 @@ impl Terrain {
         self
     }
 
-    /// The cells of the chunk it makes, row by row.
-    pub(crate) fn cells(&self) -> &[TerrainId] {
-        let made = (self.rock.as_ref()).map_or(&self.template, |laid| &laid.0);
-        made.terrain.cells()
+    /// The chunks it makes, counted from the top-left one, each with its cells row by row.
+    pub(crate) fn chunks(&self) -> impl Iterator<Item = (Chunk, Arc<[TerrainId]>)> {
+        let made = &(self.rock.as_ref())
+            .map_or(&self.template, |laid| &laid.0)
+            .terrain;
+        chunks_of(Rect::new(0, 0, made.width(), made.height()))
+            .map(|c| (c, c.cells().cells().map(|p| made[p]).collect()))
     }
 
     /// The level's id.

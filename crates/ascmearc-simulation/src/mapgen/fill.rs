@@ -24,8 +24,10 @@
 use super::local::Fall;
 use super::plan::Plan;
 use super::{GenError, Palette, Terrain};
-use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, Fill, LevelKind, LevelTemplate, TerrainId, parse_rock};
+use crate::chunk::{CHUNK, Chunk, chunks_of};
+use crate::content::{
+    Content, Fill, LevelKind, LevelTemplate, Placement, TerrainId, parse_rock, rock_id,
+};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
@@ -126,8 +128,35 @@ pub(super) fn deep_rock(
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 
-/// Cuts a place's tunnels, `cells` of the world's grid, through the `rock` of chunk `c` before its
-/// map is laid there; the rock they bare is its face.
+/// The rock of every chunk `place` covers, in one piece, each chunk's as it is alone
+/// ([`deep_rock`]).
+pub(super) fn rock_round(
+    content: &Content,
+    at: (&str, u64),
+    place: &Placement,
+    plan: &Plan,
+) -> Result<Terrain, GenError> {
+    let (o, z) = (place.chunk().origin(), place.z);
+    let last = Chunk::of(Pos::new(
+        place.cells.x + place.cells.w - 1,
+        place.cells.y + place.cells.h - 1,
+    ))
+    .origin();
+    let (w, h) = (last.x + CHUNK - o.x, last.y + CHUNK - o.y);
+    let mut terrain = Grid::new(w, h, Palette::resolve(content)?.void);
+    for c in chunks_of(place.cells) {
+        let rock = deep_rock(content, at, (&rock_id(c, z), c, z), plan)?;
+        let by = c.origin();
+        for (p, t) in rock.template().terrain.iter() {
+            terrain.set(Pos::new(by.x - o.x + p.x, by.y - o.y + p.y), *t);
+        }
+    }
+    let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    Ok(Terrain::local(at.1, template, Vec::new()))
+}
+
+/// Cuts a place's tunnels, `cells` of the world's grid, through the `rock` of its chunks, the
+/// top-left one `c`, before its map is laid there; the rock they bare is its face.
 pub(super) fn cut(
     content: &Content,
     rock: &mut Terrain,

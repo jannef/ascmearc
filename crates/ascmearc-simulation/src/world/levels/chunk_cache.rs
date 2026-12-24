@@ -78,6 +78,18 @@ impl ChunkCache {
         }
     }
 
+    /// Keeps `base`, chunk `c` of level `id`'s, made with another chunk's of the same place, where
+    /// it is not kept already: the chunk is loaded, if `is_loaded`, or evicted.
+    pub(in crate::world) fn beside(&mut self, (id, c): (&str, Chunk), base: Base, is_loaded: bool) {
+        if is_loaded {
+            if self.of_loaded((id, c)).is_none() {
+                self.loaded((id, c), Some(base));
+            }
+        } else if !self.keeps_evicted((id, c)) {
+            self.evicted((id, c), Some(base));
+        }
+    }
+
     /// Whether the base of evicted chunk `c` of level `id` is kept: if not, loading it back
     /// generates it again, so the worker makes it ahead (`surface.rs`, `World::ask_ahead`).
     pub(in crate::world) fn keeps_evicted(&self, (id, c): (&str, Chunk)) -> bool {

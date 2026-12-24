@@ -82,8 +82,8 @@ fn a_world_whose_places_do_not_fit_together_is_refused() {
         (cave, "size = [60, 30]\nchunk = [-20, 0]", "off the map"),
         (
             bottom,
-            "from = 3\nsize = [250, 130]",
-            "covers 6 chunks of 120 × 120: a floor covers at most 4",
+            "from = 3\nsize = [130, 130]",
+            "covers 4 chunks of 120x120: at most 2 for Caves",
         ),
         (
             cave,

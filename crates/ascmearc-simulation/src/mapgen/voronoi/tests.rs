@@ -201,7 +201,7 @@ fn a_floor_holds_together_for_many_seeds() {
 
 #[test]
 fn the_largest_floor_has_a_distance_across_it() {
-    let (w, h) = GeneratorKind::Caves.size_limits().1.into();
+    let (w, h) = GeneratorKind::Voronoi.size_limits().1.into();
     let corner = Pos::new(w - 1, h - 1);
     let (dx, dy) = (f64::from(corner.x * 160), f64::from(corner.y * 272));
     let far = regions::distance(Pos::new(0, 0), corner);

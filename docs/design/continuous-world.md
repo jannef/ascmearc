@@ -184,7 +184,7 @@ median and worst; the web takes about 1.7 times as long, §8.3):
 
 So the worker makes the floors that the current floor's stairs lead to ahead of time, and natively
 the stair does not wait. The web has no worker: there the stair waits for the
-floor, 1.5 s at the worst of the sizes allowed (computed).
+floor, about 2 s at the worst of the sizes allowed (computed: 1.26 s on Linux, times 1.7).
 
 ## 4. Every level in its chunk
 
@@ -205,7 +205,7 @@ floor, 1.5 s at the worst of the sizes allowed (computed).
 | Tower floors | their clearing's size | their clearing's (x, y), z = −2, −4, ... | §10.5 |
 | Heretogaburg's eight | 120 × 48 → 104 × 48 | (113, 56), z = 0 to −14 | §10.5 |
 | Meyn Bew, Hellegeat's Pits, Grundlēas | — | **outside the world** | dense levels as today (§10.7) |
-| Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | the 400 × 300 kind limits stay for them |
+| Dev and scenario levels (`drakes_lair`, the showcase's arenas, `vast`) | up to 420 × 300 | outside the world | hand-made; a generated one keeps to its kind's limit too (§3.4) |
 
 **Load checks**: a hand-made level fits one chunk and a generated floor what §3.4 allows its
 generator; one level per chunk and z; an even z.
