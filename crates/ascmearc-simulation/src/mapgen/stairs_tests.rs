@@ -129,7 +129,7 @@ fn an_endless_floor_has_stairs_of_its_own() {
 /// soon: the search for their spots took minutes.
 #[test]
 fn four_named_vaults_all_stand() {
-    let names = ["guard_post", "ossuary", "kennels", "reliquary"];
+    let names = ["guard_post", "watch_fire", "kennels", "reliquary"];
     let branch = format!(
         "[[dungeon]]\nid = \"d\"\nname = \"D\"\ndepth = 2\n[dungeon.level]\n\
          generator = {{ kind = \"voronoi\" }}\nsize = [80, 21]\ndanger = 1\n\
