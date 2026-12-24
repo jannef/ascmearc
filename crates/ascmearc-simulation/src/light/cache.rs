@@ -262,9 +262,9 @@ impl LevelLights {
     ///
     /// Static lights by position (a world-sized level's chunk by chunk), then fires (burning
     /// objects on the floor that have not burned out yet) by position, fire zones' cells, spells'
-    /// flashes by position, then carried lights by actor id. A source in an opaque cell (e.g. a light placed on a door that
-    /// was then closed) gives no light, unless it is the cell's terrain's own: a wall torch set in
-    /// its wall shines out of it.
+    /// flashes by position, then carried lights by actor id. A source in an opaque cell (e.g. a
+    /// light placed on a door that was then closed) gives no light, unless it is the cell's
+    /// terrain's own: a wall torch set in its wall shines out of it.
     fn sources_near(
         &self,
         state: &WorldState,
