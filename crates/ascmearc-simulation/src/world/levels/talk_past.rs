@@ -8,7 +8,7 @@
 //! The party's lead type ([`World::lead_of`]) checks its Willpower modifier, two gameplay draws,
 //! against `data/rules/feint.toml`'s `talk_past_difficulty` + the player's Presence modifier + their
 //! talents' Presence checks + Bluff's `talk_past` points, at the party's lead. The lead
-//! failed, "You talk your way past.": the party lets the player go, as [`Choice::Pass`] does, and
+//! failed, "You talk your way past.": the party lets the player go (a band is known from then on), and
 //! the try took a `chat` action's time, and it is peace made (`Deed::MadePeace`, once). Made, "They
 //! are not fooled.": the fight opens as
 //! [`Choice::Fight`] opens it, at its price. Marks [`Use::Bluffed`] whatever comes of it. This is
@@ -66,6 +66,7 @@ impl World {
             self.train(Use::Bluffed);
         }
         if fooled {
+            self.leave_band(entry, &pending);
             self.say(msg::levels::TALK_PAST);
             self.player_did(Deed::MadePeace);
             return Spent::Turn(self.price_of(player, ActionKind::Chat));

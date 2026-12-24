@@ -166,7 +166,8 @@ pub struct Pending {
     /// The side of the area the player arrives on (the step's opposite).
     pub side: Dir,
     pub outcome: Outcome,
-    /// The types of those who come new: a new party's, as rolled, or a band's recruits.
+    /// The types of those who come new: a new party's, as rolled, or a band's who are not made
+    /// yet and its recruits.
     pub members: Vec<CreatureId>,
     /// The player has met this party before.
     pub known: bool,
@@ -182,6 +183,9 @@ pub struct Party {
     /// The square it was last met in, by its local area's id (`local:x,y`).
     pub area: String,
     pub members: Vec<ActorId>,
+    /// The types of those of a band who have joined it and are not made yet: they came as far as
+    /// a meeting on the map, and it was got away from there.
+    pub unmade: Vec<CreatureId>,
     /// When the player last met it (on the walk it may come and go unnoticed), or its last member
     /// died; a band's moves on by the days its recruits took (`encounter_party.rs`).
     pub met: Option<GameTime>,
@@ -647,8 +651,8 @@ impl World {
             }
         };
         let landscape = self.here(cell).map(|h| h.landscape);
-        let of = |p: &Party| known.iter().any(|id| p.members.contains(id));
-        let met = (self.state.parties.iter()).any(|p| p.met.is_some() && of(p));
+        let met =
+            (self.party_at(entry, &known)).is_some_and(|i| self.state.parties[i].met.is_some());
         let pending = Pending {
             entry: entry.id.clone(),
             cell,
@@ -929,6 +933,7 @@ impl World {
         let price = (step * i64::from(e.detour_percent) / 100).max(1);
         let landscape = self.here(pending.cell).map(|h| h.landscape);
         if made {
+            self.leave_band(entry, &pending);
             match unaware {
                 true => self.say(msg::levels::SLIP_AWAY_UNSEEN),
                 false => self.say(lost_in(landscape)),
