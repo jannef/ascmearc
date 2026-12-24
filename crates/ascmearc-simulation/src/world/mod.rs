@@ -939,7 +939,7 @@ impl World {
         let on_world = match def.start_level.as_str() {
             crate::content::SURFACE => Some(0),
             // A hand-made level of the surface is one of its own.
-            id => (content.world_of(&campaign).and_then(|w| w.stands(id)))
+            id => (content.world_of(&campaign).and_then(|w| w.place(id)))
                 .filter(|p| p.z != 0 || content.level(id).is_none())
                 .map(|p| p.z),
         };

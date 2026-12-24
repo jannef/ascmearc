@@ -154,13 +154,6 @@ impl WorldDef {
         self.places.get(id)
     }
 
-    /// Where place `id` lies, if a run has it there: what lies on the land or under it, and what
-    /// stands on a hand-made level of the surface, a tower. A castle's floors above its gate's are
-    /// levels of their own.
-    pub fn stands(&self, id: &str) -> Option<&Placement> {
-        (self.place(id)).filter(|p| p.z >= 0 || self.levels.contains_key(&p.chunk()))
-    }
-
     pub(crate) fn places(&self) -> &Places {
         &self.places
     }

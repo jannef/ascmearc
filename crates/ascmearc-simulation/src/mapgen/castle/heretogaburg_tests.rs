@@ -152,8 +152,9 @@ fn stands_on_the_land(seed: u64) {
         // A chest or a hoard may lie there now.
         assert!(land.terrain[q] == t || own.walkable, "seed {seed}: {q}");
         // Its floor and what stands on it, before the trail of any creature.
-        let ground = || floor.ground.get(&p).copied().or(floor.floor);
-        let roofed = crate::ground::roofed(&CONTENT, t, ground);
+        let ground = floor.ground.get(&p).copied().or(floor.floor);
+        let roofed =
+            own.roofed || (own.on_ground() && ground.is_some_and(|g| CONTENT.terrain(g).roofed));
         assert!(
             roofed || !own.is_way() || p.x == 0,
             "seed {seed}: {} at {q}",

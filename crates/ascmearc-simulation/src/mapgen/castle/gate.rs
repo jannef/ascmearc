@@ -1,23 +1,25 @@
-//! The first floor of a castle that climbs, which stands on the land (`mapgen/local/placed.rs`): no
-//! rock round its walls, and for the stair out a gate in them, with the end of a road outside it.
-//! The same for the last attempt's open hall, whose gate is cut through the rock to the map's edge.
+//! A castle that climbs in the open: no rock round the walls of any floor. Its first stands on the
+//! land (`mapgen/local/placed.rs`) and has for the stair out a gate in them, with the end of a road
+//! outside it. The same for the last attempt's open hall, whose gate is cut through the rock to the
+//! map's edge.
 
 use super::site::CastleSite;
 use crate::content::{Content, LevelTemplate, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::Palette;
 
-/// The palette of such a floor: its own floor lies under a roof.
+/// The palette of the gate's floor: its own floor lies under a roof.
 pub(in crate::mapgen) fn palette(content: &Content, pal: Palette) -> Result<Palette, String> {
     let floor = (content.terrain_id("flagged_floor"))
         .ok_or("a castle on the land needs terrain `flagged_floor`")?;
     Ok(Palette { floor, ..pal })
 }
 
-/// Clears what lies outside the walls of `site`: open air, where the land goes (`placed.rs`).
+/// Clears what lies outside the walls of `site`: open air, where the land goes round the gate's
+/// floor (`placed.rs`).
 pub(in crate::mapgen) fn clear_outside(
     level: &mut LevelTemplate,
-    content: &Content,
+    (content, pal): (&Content, Palette),
     site: &CastleSite,
 ) {
     let Some(air) = content.air() else {
@@ -27,12 +29,28 @@ pub(in crate::mapgen) fn clear_outside(
     for p in cells.into_iter().filter(|p| site.is_outside(*p)) {
         level.terrain.set(p, air);
     }
+    face(level, (content, pal));
+}
+
+/// The rock beside a way or the open air shows its face.
+fn face(level: &mut LevelTemplate, (content, pal): (&Content, Palette)) {
+    let open = |t: Option<&TerrainId>| {
+        t.is_none_or(|t| Some(*t) == content.air() || content.terrain(*t).is_way())
+    };
+    let faces: Vec<Pos> = (level.terrain.iter())
+        .filter(|(p, t)| {
+            **t == pal.void && Dir::ALL.iter().any(|d| open(level.terrain.get(p.step(*d))))
+        })
+        .map(|(p, _)| p)
+        .collect();
+    for p in faces {
+        level.terrain.set(p, pal.wall);
+    }
 }
 
 /// Opens the gate in place of the stair the floor was made with: straight from its cell to the
 /// map's edge on `side` (else the nearer), the gate a cell inside the edge, on which a road ends
-/// two cells wide. Every wall then shows its face to the outside, and no fallen stone lies open to
-/// the sky: the storeys above still stand.
+/// two cells wide. No fallen stone lies open to the sky: the storeys above still stand.
 pub(in crate::mapgen) fn open(
     level: &mut LevelTemplate,
     (content, pal): (&Content, Palette),
@@ -67,17 +85,6 @@ pub(in crate::mapgen) fn open(
     for p in [p, p.step(Dir::S)] {
         level.terrain.set(p, road);
     }
-    let open = |t: Option<&TerrainId>| {
-        t.is_none_or(|t| Some(*t) == content.air() || content.terrain(*t).is_way())
-    };
-    let faces: Vec<Pos> = (level.terrain.iter())
-        .filter(|(p, t)| {
-            **t == pal.void && Dir::ALL.iter().any(|d| open(level.terrain.get(p.step(*d))))
-        })
-        .map(|(p, _)| p)
-        .collect();
-    for p in faces {
-        level.terrain.set(p, pal.wall);
-    }
+    face(level, (content, pal));
     Ok(())
 }

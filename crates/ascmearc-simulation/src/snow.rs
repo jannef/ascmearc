@@ -248,7 +248,9 @@ pub(crate) fn share(
     p: Pos,
     (t, ground): (crate::content::TerrainId, Option<crate::content::TerrainId>),
 ) -> u32 {
-    if crate::ground::roofed(content, t, || ground) || !level.record_at(p).kind.is_sky_exposed() {
+    if crate::ground::roofed(content, (level, p), t, || ground)
+        || !level.record_at(p).kind.is_sky_exposed()
+    {
         return 0;
     }
     let def = content.terrain(t);

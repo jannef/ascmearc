@@ -308,6 +308,7 @@ impl ChunkRecord {
             id: _,
             name: _,
             kind: _,
+            roofed: _,
             ambient: _,
             statics: _,
             floor: _,

@@ -245,6 +245,7 @@ impl LevelState {
             ambient: template.ambient,
             statics: Default::default(),
             kind: template.kind,
+            roofed: content.is_under_a_storey(&template.id),
             floor: template.floor,
             stairs: template.stairs.clone(),
             seals: super::record::box_seals(template.seals.clone()),
@@ -332,8 +333,9 @@ impl LevelState {
     /// Whether the cell at `p` is under a roof now (`crate::ground::roofed`; ground truth, `false`
     /// out of bounds).
     pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
-        (self.terrain.get(p))
-            .is_some_and(|&t| crate::ground::roofed(content, t, || self.ground_at(content, p)))
+        (self.terrain.get(p)).is_some_and(|&t| {
+            crate::ground::roofed(content, (self, p), t, || self.ground_at(content, p))
+        })
     }
 
     /// Whether the cell at `p`, of place `place` of the level `on` it lies on, is one what comes to
