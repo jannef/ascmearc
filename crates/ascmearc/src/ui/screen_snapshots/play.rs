@@ -125,9 +125,8 @@ fn the_way_out_of_a_dungeon() {
     for (name, keys) in [("way-out-step", None), ("way-out-look", Some("l"))] {
         let case = Case {
             name,
-            scenario: "ascmearc",
             run: true,
-            actions: "travel:lytelscraef:1 levelup:auto move:E move:W",
+            actions: "travel:depths:1 move:E move:W",
             keys,
             ..BASE
         };
