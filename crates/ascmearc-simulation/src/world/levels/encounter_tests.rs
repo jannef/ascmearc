@@ -919,3 +919,22 @@ fn the_line_of_an_encounter_that_stops_a_rest_is_read_with_its_end() {
         line.text
     );
 }
+
+#[test]
+fn a_meeting_after_a_step_on_the_map_takes_the_squares_the_worker_made() {
+    let meet = |worker: bool| {
+        let mut w = world(false);
+        if !worker {
+            w.drop_worker();
+        }
+        act(&mut w, "move:E");
+        w.worker_finish();
+        act(&mut w, "meet:kobolds:drop");
+        act(&mut w, "encounter:fight");
+        (w.worker_took(), w.state_hash())
+    };
+    let ((took, with), (none, without)) = (meet(true), meet(false));
+    assert!(took >= 9, "of the square's focus, {took} came from the worker");
+    assert_eq!(none, 0);
+    assert_eq!(with, without);
+}
