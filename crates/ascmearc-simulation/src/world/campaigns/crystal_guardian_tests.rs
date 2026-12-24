@@ -376,6 +376,9 @@ fn bound_but_away_from_the_town_jewelcraft_has_no_boon() {
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, "meynbew:1");
     assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
+    // Nor in the place beside the town, the guardian still in focus.
+    w.travel("skeul_hir:1", None).expect("the long stair");
+    assert_eq!(w.binding_boon(skill(&w, "jewelcraft")), 0);
 }
 
 /// [`bound`], and the guardian killed in the town.

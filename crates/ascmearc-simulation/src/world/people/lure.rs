@@ -204,16 +204,18 @@ impl World {
             .collect()
     }
 
-    /// What bound creatures on the player's level add to every crafting check of skill `skill`
+    /// What bound creatures in the player's place add to every crafting check of skill `skill`
     /// (the module docs; read through `World::craft_check`): each lure quest's boon of that
     /// skill whose creature stands there bound.
     pub(in crate::world) fn binding_boon(&self, skill: SkillId) -> i32 {
         let near = self.state.in_focus(&self.state.current_level);
+        let here = self.place_at(self.player_pos());
         (self.view().quests())
             .filter_map(|(_, def)| {
                 let (creature, _, _, binding) = def.lure()?;
                 let boon = binding.boon.filter(|b| b.skill == skill)?;
                 let bound = (self.state.actors.of(&near))
+                    .filter(|a| self.place_at(a.pos) == here)
                     .any(|a| a.true_type() == creature && a.effects.has(binding.status));
                 bound.then_some(boon.bonus)
             })

@@ -117,7 +117,9 @@ impl World {
         let stairs: Vec<&StairsLink> = made.flat_map(|r| &r.stairs).collect();
         let left = world_depth(&self.state.current_level);
         let same = (stairs.iter().copied()).find(|s| left.is_some() && s.pos == old);
-        let back = same.or_else(|| (world.stairs()).find(|s| s.to.as_deref() == Some(from)));
+        let to_from = |s: &&StairsLink| s.to.as_deref() == Some(from);
+        // In the place itself: another at this depth may have a way to `from` too (the map).
+        let back = same.or_else(|| stairs.iter().copied().find(to_from));
         let start = || Some(lies.cell(self.content.level(to)?.player_start?));
         let up = || {
             stairs

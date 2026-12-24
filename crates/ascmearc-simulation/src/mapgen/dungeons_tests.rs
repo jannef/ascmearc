@@ -34,19 +34,19 @@ fn floors_snapshot() {
 }
 
 /// From the overworld, a hidden way once it is revealed, to the branch's floor; and the way back,
-/// up or from a climbing castle down, comes out where it went in.
+/// up or from a climbing castle down, comes out where it went in. One run goes to them all: a
+/// place come to before never takes another's arrival.
 #[test]
 fn every_way_in_leads_to_its_dungeon_and_back() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let known = (map.stairs.iter()).map(|s| (s.pos, s.to.as_deref(), String::new()));
     let hidden =
         (map.hidden.iter()).map(|(p, h)| (*p, h.to.as_deref(), format!("reveal:{} ", h.id)));
-    let mut ways = 0;
+    let (mut w, mut ways) = (ascmearc(), 0);
     for (at, to, reveal) in known.chain(hidden) {
         let Some(to) = to.filter(|to| CONTENT.branch_level(to).is_some()) else {
             continue;
         };
-        let mut w = ascmearc();
         stand_at(&mut w, at);
         run(&mut w, &format!("{reveal}descend levelup:auto"));
         assert_eq!(w.state().here().id, to);
