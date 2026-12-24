@@ -83,6 +83,7 @@ onto_you = { text = "Sinut on huomattu.", of = "cfc7d6" }
 pending_refused = { text = "Sinun on päätettävä, mitä teet.", of = "3cdfba" }
 pit_shudders = { text = "Kuilu vavahtaa. Kaukana ylhäällä kivi hankaa kiveä.", of = "ee910a" }
 plunge = { text = "Jää murtuu altasi, ja syöksyt jäätävään veteen!", of = "cf6a59" }
+portal_here_to = { text = "Täällä on portti, joka vie {to:ill}.", of = "2ca06c" }
 # `place`: the overworld the player walked back onto.
 return_to = { text = "Palaat {place:ill}.", of = "ca2d39" }
 run_you_down = { text = "Takaa-ajajat saavat sinut kiinni.", of = "00ba39" }
@@ -111,6 +112,7 @@ staircase_up_here_to = { text = "Täällä on portaat ylös, tie {to:ill}.", of 
 stairs_blocked = { text = "Portaat ovat tukossa ({error:bare}).", of = "40b8ce" }
 stairs_lead_nowhere = { text = "Nämä portaat eivät vielä johda minnekään.", of = "6f106a" }
 stand_ground = { text = "Pidät pintasi.", of = "6e4248" }
+step_through_to = { text = "Astut portin läpi {place:ill}.", of = "76f414" }
 stone_grinds = { text = "Jossakin kivi hankaa kiveä.", of = "0be651" }
 swallow_water = { text = "Nielet vettä.", of = "14055d" }
 talk_past = { text = "Selviät ohi puhumalla.", of = "4cceb1" }
@@ -177,6 +179,14 @@ text = "{who:Counted_nom} tulee perässäsi portaita alas."
 [follow_down_mixed]
 of = "2a9c91"
 text = "{who:And} tulevat perässäsi portaita alas."
+
+[follow_through]
+of = "f6e6fe"
+text = "{who:Counted_nom} tulee perässäsi portin läpi."
+
+[follow_through_mixed]
+of = "2b9421"
+text = "{who:And} tulevat perässäsi portin läpi."
 
 [follow_up]
 of = "0edf56"

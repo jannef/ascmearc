@@ -16,7 +16,7 @@
 //!    place every run of its campaign has and keeps: a hand-made level of that campaign, or a
 //!    vault a level of one of its bounded branches names (`vaults`; not an endless branch's, not
 //!    a portal's). Then, by the ways every run has (`seal_reach.rs`: stairs, a branch's floors,
-//!    its `above`, `below`, and `bottom`, a tower's clearing and top; never a hidden way, burial
+//!    its `below` and `bottom`, a tower's clearing and top; never a hidden way, burial
 //!    stairs, or a portal): (a) each stone's level is reached from the level the campaign's
 //!    `start` scenario starts on, and (b) a scenario of the campaign that reaches a level a gate
 //!    may be on (a vault drawn at random: any floor of a branch it may be drawn in) reaches a
@@ -341,8 +341,8 @@ pub(super) fn check(content: &Content) -> Result<(), ContentError> {
 }
 
 /// The ways rule 2 walks, as its errors name them (`seal_reach.rs`).
-const WAYS: &str = "the ways every run has: stairs, a branch's floors, its `above`, `below`, and \
-                    `bottom`, a tower's clearing and top (not a hidden way, burial stairs, or a \
+const WAYS: &str = "the ways every run has: stairs, a branch's floors, its `below` and `bottom`, \
+                    a tower's clearing and top (not a hidden way, burial stairs, or a \
                     portal)";
 
 /// The levels a vault drawn at random may be drawn on: every floor of each branch of its

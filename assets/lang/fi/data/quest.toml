@@ -257,7 +257,7 @@ reforms = { text = "Jossain tässä kerroksessa kristalli soi kasvaessaan jälle
 [gnome_reply]
 name = { text = "Käräjien vastaus", of = "b80cc2" }
 offer = { text = "Käräjät o istunt siun Faktoris kirjeen pääl, miun kultaine, ja istunt kauvan. Tässä meijän vastaus, sinetöity kunnol. Kanna se takasi ylös hänel, kannatko? Kivi säkist, reilut painot, eikä pinnalaisii Syvätietä alas, ellei kutsuta.", of = "7e281a" }
-accept = { text = "Elä anna sen kastuu. Muste valuu, ja mihi myö sit jäähää? Ja elä mäne takasi Syvätietä ylös, miun kultaine. Ota Skeul Hir, meijän vanha pitkä porras. Aika kiipeemine se o, mut se tulloo ulos Lytelscræfis, vuoren juurel. Paljo nopiampi.", of = "b998c8" }
+accept = { text = "Elä anna sen kastuu. Muste valuu, ja mihi myö sit jäähää? Ja elä mäne takasi Syvätietä ylös, miun kultaine. Ota Skeul Hir, meijän vanha pitkä porras. Sen toises pääs o kristalliportti, ja myö avattii se siul. Astu läpi, nii sie oot Lytelscræfis, vuoren juurel. Paljo nopiampi.", of = "80db83" }
 reminder = { text = "Meijän vastaus mänöö ylös siun Faktori Wulfrunil, markkinakaupunkii. Jokkuna käy. Ei liian jokkuna, kuule.", of = "3edad1" }
 done = { text = "Maahisilta? Sinetöity granaatilla, ajatella. Reilut painot, kivi säkistä, ei vieraita kutsumatta... Voin hyväksyä sen joka sanaa myöten. Kaupunki on teille velkaa, ja niin olen minäkin. Olkaa hyvä.", of = "592ac7" }
 where = { text = "Faktori Wulfrunil o konttoris Cēaptūnis.", of = "771a51" }

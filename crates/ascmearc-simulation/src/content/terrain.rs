@@ -198,6 +198,9 @@ pub(super) struct TerrainSpec {
     /// who left by an ending that was a loss, `world/fixtures/graves.rs`).
     pub holds: Option<super::burial::Holds>,
     pub stairs: Option<StairsDir>,
+    /// Its `stairs` are a portal, stepped through: said as one, whichever way they go.
+    #[serde(default)]
+    pub portal: bool,
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
     pub light: Option<Ref<super::LightPreset>>,
@@ -618,6 +621,8 @@ pub struct TerrainDef {
     /// Presentation-only: who a place (`burial`) is for, the fallen or the departed.
     pub holds: super::burial::Holds,
     pub stairs: Option<StairsDir>,
+    /// Whether its `stairs` are a portal: said as one, not as a staircase.
+    pub portal: bool,
     /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
     /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
     pub light: Option<LightId>,
