@@ -26,8 +26,9 @@
 #    a direction says `turns = false` at the top of its file, and why in its comment.
 # 8. Symmetry is cheap variety: a vault that is the same mirrored gains nothing from the
 #    mirror; one that is not gains two looks.
-# 9. Size by floor. 9 tall and 19 wide fit beside the rooms of an 80x21 floor; bigger vaults are
-#    cave vaults, skipped on rooms floors. A quarter turn swaps width and height.
+# 9. Size by floor. Draw at most 9 tall and 19 wide: that has a spot on an 80x21 floor, the
+#    lowest there is. A size that a room grows to may be taller, for a floor draws only a size it has
+#    a spot for. A quarter turn swaps width and height.
 # 10. Finds lie away from the door and off the pool's cells (a hidden trap of the branch may
 #    take a loot or monster cell and leave it empty: a known cost, no vault should fall apart
 #    over one empty cell).
@@ -49,8 +50,8 @@
 #      [grow]
 #      columns = { from = 3, to = 5, most = 3 }
 #    Columns 3, 4, and 5 of the map (the first is 0) stand once, twice, or three times side by
-#    side. The outer wall is never in a strip. Such a room places everything by its legend, and one
-#    that a level names stands as drawn.
+#    side. The outer wall is never in a strip, and no side grows past 19. Such a room places
+#    everything by its legend, and one that a level names stands as drawn.
 #    A pool's `count` is for the map as drawn and grows with the cells it marks, so rule 5 holds at
 #    every size. More room alone brings nothing: a find in the strip needs a creature's cell in it
 #    too, or the loader refuses the file. Keep a `magic` or `rare` find outside the strip, so that

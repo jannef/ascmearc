@@ -3,7 +3,7 @@
 # Nothing shows through a shut door and nothing in a pen opens one, so each door is a draw from
 # the floor's population with a prize behind it, met one at a time in a doorway. Two entrances,
 # at the passage's ends: it is a route by design, a way through for those who want none of it.
-# It grows by pairs of pens, six to ten; the magic find and the rare one stay one each.
+# It grows by pairs of pens, six to ten; the magic find stays one.
 # Borrows: the cages of Brogue's captive-monster vaults, without the captives.
 name = "The Kennels"
 map = '''
@@ -12,7 +12,7 @@ map = '''
 ##+##+##+##
 +.........+
 ##+##+##+##
-#gm#g$#gr##
+#gm#g$#g$##
 ###########
 '''
 
@@ -25,4 +25,3 @@ columns = { from = 3, to = 5, most = 3 }
 "g" = { terrain = "floor", monsters = { pool = "level", count = 4 } }
 "$" = { terrain = "floor", loot = "any" }
 "m" = { terrain = "floor", loot = "magic" }
-"r" = { terrain = "floor", loot = "rare" }

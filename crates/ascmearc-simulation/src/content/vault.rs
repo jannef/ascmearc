@@ -149,6 +149,10 @@ pub(super) struct Grow {
     rows: Option<Strip>,
 }
 
+/// The longest side of a room that grows: more would stand on few floors, or a wrong `most` would
+/// read thousands of rooms.
+const LONGEST: usize = 19;
+
 impl Grow {
     /// How many times over its strips may stand, `[across, down]`: the drawing's `[1, 1]` first.
     pub fn sizes(self) -> impl Iterator<Item = [usize; 2]> {
@@ -172,6 +176,16 @@ impl Grow {
                     "`grow`: `{what}` go `from` one `to` another, 1 to {} (inside the map's outer \
                      wall; the first is 0), and stand 2 times or more at `most`",
                     size.saturating_sub(2)
+                ));
+            }
+            let Some(s) = strip else { continue };
+            let more = (s.to - s.from + 1).saturating_mul(s.most - 1);
+            let long = size.saturating_add(more);
+            if long > LONGEST {
+                return Err(format!(
+                    "`grow`: `{what}` {} times over make it {long} long, and a room grows to \
+                     {LONGEST} at most",
+                    s.most
                 ));
             }
         }
