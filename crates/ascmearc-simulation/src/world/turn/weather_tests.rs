@@ -169,6 +169,17 @@ fn clouds_dim_the_sun_and_the_sky_and_soften_the_shadows() {
 }
 
 #[test]
+fn until_the_sun_is_down_normal_eyes_see_the_shade_in_any_weather() {
+    let (sky, eye) = (CONTENT.sky(), CONTENT.vision("normal").expect("the eye"));
+    let noon = GameTime::from_calendar(1444, 11, 11, 12, 0).expect("valid");
+    let set = Sun::at(Sun::next_set(noon, sky).expect("it sets"), sky);
+    for weather in Weather::ALL {
+        let shade = Clouds::of(climate().def(weather)).sky(set.sky, set.light);
+        assert!(eye.lit_enough(shade), "{weather}: {shade:?}");
+    }
+}
+
+#[test]
 fn clouds_dim_the_moonlight() {
     // The full moon at midnight.
     let mut w = world("courtyard");
