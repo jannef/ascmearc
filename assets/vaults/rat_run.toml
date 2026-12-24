@@ -3,7 +3,8 @@
 # A swarm met in the open surrounds; met here it comes single file, which is the only way a swarm
 # is ever fair. A dead end with one entrance, so the crowd stays in it. Deliberately cheap (rule 2
 # broken downward: no rare): vermin are the cheapest fight on a floor, and the nest pays as they
-# do. Shallow only: past danger 8 vermin are no cost. It grows by its length; the nest does not.
+# do. Shallow only: past danger 8 vermin are no cost. It grows by its length, with gnawed
+# bones all the way to the nest, which does not grow.
 name = "The Rat-run"
 danger = { to = 8 }
 map = '''
@@ -12,7 +13,7 @@ map = '''
 ###########.#
 #..v.v.v.v..#
 #.###########
-#...$.b.$.m.#
+#.b.$.b.$.m.#
 #############
 '''
 
