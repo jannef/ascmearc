@@ -44,6 +44,25 @@ fn the_free_blows_of_a_step_read_none_of_the_actors_in_stored_chunks() {
 }
 
 #[test]
+fn a_clear_shot_reads_no_actor_of_a_chunk_it_does_not_cross() {
+    let (mut w, rat) = crowded(Pos::new(64, 60));
+    let far = rat_at(&mut w, Pos::new(200, 200));
+    probe::watch([far].into());
+    let (player, me) = (w.state.player, w.player_pos());
+    assert!(w.clear_shot(me, Pos::new(64, 60), player, rat));
+    assert_eq!(probe::touched(), 0);
+}
+
+#[test]
+fn whether_what_walks_after_the_player_is_left_behind_is_asked_once_a_freeze() {
+    let (mut w, _) = crowded(Pos::new(61, 60));
+    w.pursuers_come(&mut Vec::new());
+    probe::watch(w.state.actors.keys().copied().collect());
+    w.pursuers_come(&mut Vec::new());
+    assert_eq!(probe::touched(), 0);
+}
+
+#[test]
 fn the_rest_watch_reads_none_of_the_actors_in_stored_chunks() {
     // The rat stands in focus, too far to disturb a rest: no one is looked at.
     let (mut w, _) = crowded(Pos::new(200, 200));
