@@ -228,7 +228,8 @@ hums over her work.
 You hear it like any other sound (see [Hearing](hearing.md)). If you see them, it comes with their
 name (`The villager mutters: "Ash in the well again."`). If you do not, it is a voice from
 somewhere (`You hear a voice to the north: "…"`), and if it was faint, you do not catch the words.
-Muttering never wakes you from a [rest](resting.md).
+Muttering never wakes you from a [rest](resting.md). A rest writes down at most two
+mutterings.
 
 ## Getting past
 

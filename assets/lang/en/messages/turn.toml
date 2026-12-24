@@ -13,6 +13,8 @@
 # data names it.
 
 adjusted = "Your eyes adjust to the dimmer light."
+# Exploring, the place all seen, a known way out of it unwalked.
+a_way_leads_on = "Nothing is left to explore here, but a way leads on into the unknown."
 cannot_rest_in_deep_water = "You cannot rest in deep water."
 cannot_search_in_deep_water = "You cannot search in deep water."
 clouds_gather = "Clouds gather."

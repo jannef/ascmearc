@@ -11,6 +11,7 @@
 //! the dispatch line.
 
 use crate::content::{Content, SURFACE, StairsLink, place_word};
+use crate::ident::Name;
 use crate::lang::{Arg, Msg};
 use crate::light::LightCache;
 use crate::msg;
@@ -121,13 +122,23 @@ fn reveal_on(
     // Wherever it lies, it goes by the name of the place whose map has it.
     let map = (content.hidden_locations(&state.campaign))
         .find_map(|(place, _, h)| (h.id == id && h.to == location.to).then_some(place));
+    let name = map.map(|map| Arg::from(place_word::hidden(map, id)));
+    // Found, a square of the surface goes by the place's name: one of the map's own, not one a
+    // hand-made level stamped there keeps to itself.
+    let overworld = content.overworld_of(&state.campaign).map(|m| m.id.as_str());
+    if let Some(name) = name
+        .clone()
+        .filter(|_| level_id == SURFACE && map == overworld)
+    {
+        level.record_at_mut(at).name = Name::new(name);
+    }
     // One walked through opens a passage: no stairs.
     let dir = content.terrain(location.terrain).stairs?;
     level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
         dir,
         to: location.to,
-        name: map.map(|map| Arg::from(place_word::hidden(map, id))),
+        name,
     });
     Some(())
 }

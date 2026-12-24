@@ -149,7 +149,16 @@ fn next_step(view: &PerceptionView, area: Area, dark: &BTreeSet<Pos>) -> Result<
     }
     let way = way.or_else(|| way_to(view, end.get()?.1));
     let step = way.and_then(|way| way.first().copied());
-    let step = step.ok_or(msg::turn::NOTHING_LEFT_TO_EXPLORE)?;
+    let step = step.ok_or_else(|| {
+        // Below ground a way they know may lead on, past the ground explored, into the unknown.
+        let whole = view.level.whole();
+        let on = |p: Pos| !dark.contains(&p) && view.beside_the_unknown(p, whole);
+        let below = view.level.kind() != LevelKind::Outdoor;
+        match below && ground.walk(view.focus(), at, i32::MAX, on).is_some() {
+            true => msg::turn::A_WAY_LEADS_ON,
+            false => msg::turn::NOTHING_LEFT_TO_EXPLORE,
+        }
+    })?;
     let danger = ground.danger(at.step(step));
     danger.map_or(Ok(step), |line| Err(line.into()))
 }

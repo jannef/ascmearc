@@ -687,3 +687,14 @@ fn the_showcase_people_fight_no_one() {
         assert!(!content.factions().has_enemies(faction), "{creature}");
     }
 }
+
+/// However long the rest beside one who mutters, only the first lines of it are logged.
+#[test]
+fn a_rest_logs_no_more_than_its_share_of_mutters() {
+    let mut w = world("hall");
+    run(&mut w, "rest");
+    let actor = &w.state().actors[&ActorId(1)];
+    assert!(actor.rare().talk.muttered > 2, "they muttered on");
+    let said = texts(&w).into_iter().filter(|t| t.contains("hums")).count();
+    assert_eq!(said, 2);
+}

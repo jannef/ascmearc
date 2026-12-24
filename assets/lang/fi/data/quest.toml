@@ -249,7 +249,7 @@ words = [
     { text = "Kristallivartija pysähtyy ja soi takaisin, puhtaasti ja kirkkaasti. Sävel jatkuu ja jatkuu.", of = "01406b" },
     { text = "Kun se loppuu, vartija seisoo hiljaa, ruusunvioletti hehku yllään.", of = "8d0cdd" },
 ]
-shatters = { text = "Kristallivartija hajoaa sirpaleiksi. Kaukana alhaalla, sen onkalossa, kristalli alkaa kasvaa.", of = "ab4114" }
+shatters = { text = "Kristallivartija hajoaa sirpaleiksi. Sen omassa onkalossa alkaa kasvaa uusi kristalli.", of = "c1b88d" }
 reforms = { text = "Jossain tässä kerroksessa kristalli soi kasvaessaan jälleen vartijaksi.", of = "f0aa80" }
 
 

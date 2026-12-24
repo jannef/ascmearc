@@ -1,7 +1,7 @@
 //! Exploring (`explore.rs`): to what is unseen, by what the player knows alone, round every known
 //! hazard; each thing that stops it; and what is said with nothing left.
 
-use crate::test_support::{Scene, last_text as last, replays_and_saves, run, scene, texts};
+use crate::test_support::{Scene, last_text as last, replays_and_saves, run, scene, texts, world};
 use crate::world::test_actors::set_nutrition;
 use crate::world::*;
 
@@ -350,4 +350,33 @@ fn dark_ground_is_tried_once_for_each_light() {
     w.apply(&Action::UseTool);
     assert_eq!(explore(&mut w), DONE);
     assert!(w.player_pos().x > 10, "it walked: {:?}", w.player_pos());
+}
+
+/// Gimmwīc with all of its own square known, the player on its way out: with the Skeul Hir
+/// opened, a way they know leads on from there into the unknown.
+#[test]
+fn with_a_way_leading_on_from_the_place_it_says_so() {
+    let ends = |opened: bool| {
+        let mut w = world("ascmearc");
+        run(&mut w, "travel:gimmwic");
+        if opened {
+            run(&mut w, "reveal:skeul_hir");
+        }
+        let area = w.state.current().place_area(w.player_pos());
+        for p in area.cells() {
+            let level = w.state.current_mut();
+            if let Some(&t) = level.terrain.get(p) {
+                level.terrain.remember(p, t);
+            }
+        }
+        w.perceive(&mut Vec::new());
+        // The first press may walk to the stairs.
+        while w.apply(&Action::Explore).took_turn {}
+        last(&w)
+    };
+    assert_eq!(ends(false), DONE);
+    assert_eq!(
+        ends(true),
+        "Nothing is left to explore here, but a way leads on into the unknown."
+    );
 }
