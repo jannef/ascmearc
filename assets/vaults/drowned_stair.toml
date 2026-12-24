@@ -7,7 +7,7 @@ name = "The Drowned Stair"
 danger = { from = 4 }
 map = '''
 ###########
-#.$..m..o.#
+#.$..m.b.o#
 #~~u~~~u~~#
 #~~~u~u~~~#
 #,,,,,,,,,#
@@ -23,7 +23,8 @@ columns = { from = 6, to = 7, most = 3 }
 [legend]
 "=" = "flagstones"
 "," = "shallow_water"
-# Four of the six under the narrowest hall stand in the water.
+"b" = { terrain = "floor", objects = ["bones"] }
+# Four of the six places in the narrowest hall are taken.
 "u" = { terrain = "water", monsters = { pool = ["undead", "marsh-thing"], count = 4 } }
 "$" = { terrain = "floor", loot = { pool = ["money", "jewellery"] } }
 "m" = { terrain = "floor", loot = "magic" }

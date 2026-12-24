@@ -6,7 +6,7 @@ name = "The Sealed Barrow"
 map = '''
 ###########
 #u.u.u.u.u#
-#.$..r..$.#
+#.$..r.b.$#
 #u.u.u.u.u#
 #####L#####
 #...k.,...#
@@ -18,6 +18,7 @@ columns = { from = 6, to = 7, most = 3 }
 
 [legend]
 "," = "rubble"
+"b" = { terrain = "floor", objects = ["bones"] }
 "u" = { terrain = "floor", monsters = { pool = "undead", count = 6 } }
 "$" = { terrain = "floor", loot = { pool = "jewellery", grade = "magic" } }
 "r" = { terrain = "floor", loot = "rare" }
