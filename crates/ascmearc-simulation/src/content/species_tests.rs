@@ -132,6 +132,14 @@ fn every_orc_and_hobgoblin_is_of_its_people() {
 }
 
 #[test]
+fn a_type_that_adds_to_its_peoples_resistance_is_told_with_one_total() {
+    let content = crate::test_support::builtin();
+    let matron = content.creature(content.creature_id("drow_matron").expect("the matron"));
+    let poison = content.damage_type_id("poison").expect("poison");
+    assert_eq!(content.born_resist(matron), [(poison, 50)]);
+}
+
+#[test]
 fn a_type_has_its_peoples_eyes_unless_it_names_its_own() {
     let eyes = |id: &str| {
         let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));

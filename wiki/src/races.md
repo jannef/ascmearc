@@ -141,7 +141,8 @@ on purpose, and their [levels](experience.md#levels) come quicker for it (see
   [Swim](skills.md#skill-swim) than anyone else.
 - **[Duergar](races.md#race-duergar)**, the [dwarves](races.md#race-dwarf)' grey cousins, are tough
   and dour. Like dwarves, they shrug off a [load](burden.md) until they strain under it, and they
-  [notice what is hidden](searching.md#noticing-in-passing) in stone.
+  [notice what is hidden](searching.md#noticing-in-passing) in stone. Poison and cold hurt them
+  less, as they hurt every duergar you meet less.
 - **[Ratfolk](races.md#race-ratfolk)** are nimble scavengers, weak and shunned. They are hard to
   sicken, with a bonus on every [check](diseases.md#checks) against a [disease](diseases.md), and
   they eat rotten food without harm (see [Food](food.md)). Eating those who think wakes [their

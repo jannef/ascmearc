@@ -500,8 +500,8 @@
 #
 # The duergar (content::duergar_roster_tests checks the numbers): the delf wave's miner, warrior,
 # and smith and nine more, levels 8 to 40. Faction "duergar", traits ["duergar", ...] ("archer",
-# "caster", "priest" by role), alignment "evil", race "duergar", darkvision, resist poison 25 and
-# cold 10. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L, Wp 12 + 0.3L, Pr 6
+# "caster", "priest" by role), alignment "evil", race "duergar", whose eyes and resistances
+# (poison 25, cold 10) they have. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L, Wp 12 + 0.3L, Pr 6
 # + 0.25L, by role; base_hp = 2.5 × level × role (archer and standard 1.0, officer 1.1, quick 0.9,
 # brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or (the
 # spider rider, the mindbreaker) a natural attack on the undead's dice with a rider. Glyph h.

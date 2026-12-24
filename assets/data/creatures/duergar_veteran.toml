@@ -19,7 +19,6 @@ ears = 0
 weight = 75000
 stats = { strength = 19, dexterity = 14, toughness = 19, intelligence = 12, willpower = 17, presence = 10 }
 base_hp = 43
-resist = { poison = 25, cold = 10 }
 on_eat = { message = "Tough and sour, like old leather.", vomit = 25 }
 weapon_skills = { axes = 70, sword_and_board = 10 }
 racial_weapon = "battle_axe"

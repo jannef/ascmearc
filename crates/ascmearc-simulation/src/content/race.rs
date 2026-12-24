@@ -286,7 +286,7 @@ pub struct RaceDef {
     /// category and Protection, added to what the player wears. Lizardfolk's scales.
     pub natural: Option<Hide>,
     /// What it resists, in percent per damage type, in damage type order, as a creature type's
-    /// `resist`: added to what the player wears. Drow and poison.
+    /// `resist`: added to what the player wears. Drow and poison, duergar and cold.
     pub resist: Vec<(DamageTypeId, i32)>,
     /// Whether strong light dazzles the player, and what that costs them ([`LightBlind`]).
     pub light_blind: Option<LightBlind>,

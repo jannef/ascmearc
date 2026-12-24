@@ -551,6 +551,7 @@ affinity = { metalcraft = 2, mining = 2, crossbows = 1, maces = 1, stealth = 1, 
 weapon_skills = { crossbows = 10, maces = 10 }
 # They fade from sight as the duergar monsters do (talents/duergar_invisibility.toml).
 talents = ["duergar_invisibility"]
+resist = { poison = 25, cold = 10 }
 # Like dwarves, they carry loads all their lives and know stonework.
 ignores_burdened = true
 passive_search = "stone"
