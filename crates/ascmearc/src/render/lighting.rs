@@ -98,6 +98,10 @@ pub const BLOCKS: u8 = 8;
 /// the cell is no brighter box in its wall line.
 pub const IN_WALL: u8 = 16;
 
+/// An open cell out of sight that the player remembers: [`IN_WALL`] without [`LIT`]. The ground in
+/// sight fades toward it (`light_table.wgsl`'s `is_past`).
+const REMEMBERED: u8 = IN_WALL;
+
 /// Cell flag: a cell out of sight that a running spell effect or a burning missile was seen
 /// over this frame, in the dark ([`VisualLight::mark`]): the LOS mask (the engine's
 /// `sight.wgsl`) lets bloom's halos and the glow over it as over a [`LIT`] cell.
@@ -156,13 +160,14 @@ fn unmarked(flags: u8) -> u8 {
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
 /// for a wall ([`IN_WALL`] too for a wall torch in it) and [`OCCUPIED`] for another glyph on
-/// it; [`BLOCKS`] on a wall seen or remembered; [`SMOKE_FACE`] on the face of
-/// smoke; nothing else if unseen or remembered.
+/// it; [`BLOCKS`] on a wall seen or remembered; [`REMEMBERED`] on other cells
+/// remembered; [`SMOKE_FACE`] on the face of smoke; nothing if unseen.
 pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let t = match view.cell(p) {
         CellView::Visible(t) => t,
         _ if view.smoke_face(p) => return SMOKE_FACE,
         CellView::Remembered(t) if !view.content().terrain(t).transparent => return BLOCKS,
+        CellView::Remembered(_) => return REMEMBERED,
         _ => return 0,
     };
     let terrain = view.content().terrain(t);
@@ -1845,6 +1850,24 @@ mod tests {
                 "{what}, composited"
             );
         }
+    }
+
+    // Open cells remembered (what lay in daylight, after dark) are told from those never seen.
+    #[test]
+    fn open_cells_remembered_are_flagged() {
+        let content = crate::test_support::CONTENT.clone();
+        let mut world = World::new(content.clone(), "ceaptun", None).expect("world");
+        for action in ascmearc_simulation::action::parse_actions("skip:12h").expect("parses") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let cells = (0..view.height()).flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)));
+        let open = cells.filter(|&p| match view.cell(p) {
+            CellView::Remembered(t) => content.terrain(t).transparent,
+            _ => false,
+        });
+        let flags: std::collections::BTreeSet<_> = open.map(|p| cell_flags(&view, p)).collect();
+        assert_eq!(flags.into_iter().collect::<Vec<_>>(), [REMEMBERED]);
     }
 
     // A wall torch set in its wall is a wall to the shader: its shadows stop at it and
