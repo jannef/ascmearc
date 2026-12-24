@@ -8,7 +8,7 @@ use crate::content::{Content, LevelTemplate, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::Palette;
 
-/// The palette of the gate's floor: its own floor lies under a roof.
+/// The palette of a floor that is not the roof: its own floor lies under one.
 pub(in crate::mapgen) fn palette(content: &Content, pal: Palette) -> Result<Palette, String> {
     let floor = (content.terrain_id("flagged_floor"))
         .ok_or("a castle on the land needs terrain `flagged_floor`")?;

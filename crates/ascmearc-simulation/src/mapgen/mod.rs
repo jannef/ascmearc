@@ -683,12 +683,13 @@ fn terrain_counting(
     effort.kind = Some(plan.generator.kind());
     effort.size = (plan.width, plan.height);
     let pal = Palette::resolve(content)?;
-    // The floor of a castle on the land, entered by a gate (`castle/gate.rs`).
-    let gated = def.climbs && depth == 1;
-    // A tower is built of its own terrain (`tower.rs`).
+    // A tower is built of its own terrain (`tower.rs`), and what stands under a climbing
+    // castle's roof has a roofed floor.
     let pal = match def.tower {
         Some(_) => tower::palette(content, pal).map_err(GenError::Content)?,
-        None if gated => castle::gate::palette(content, pal).map_err(GenError::Content)?,
+        None if def.climbs && !def.is_roof(depth) => {
+            castle::gate::palette(content, pal).map_err(GenError::Content)?
+        }
         None => pal,
     };
     // A puzzle floor's walls nothing breaks (`walls`, checked at load): the palette's, and a
@@ -931,7 +932,8 @@ fn terrain_counting(
                 (plan, danger),
                 (&canvas.stamped, &canvas.lodes, hollows.as_ref()),
             );
-            if gated {
+            // Its first floor stands on the land, entered by a gate.
+            if def.climbs && depth == 1 {
                 let side = castle::site::gate_side(content, def);
                 castle::gate::open(&mut template, (content, pal), side)
                     .map_err(GenError::Content)?;
