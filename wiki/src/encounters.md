@@ -144,9 +144,12 @@ on the land, it is the same band, with the same people in it.
 
 - **It keeps up with you.** As it comes, its strongest member fights at your
   [level](experience.md), and the others rise by as many levels. If you have met the band before,
-  its strongest is two levels above you. You have met if you fought, or if you saw them while they
-  knew of you: watching them unnoticed does not count. Nobody in it ever gets weaker. What a level
-  gives them is what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+  its strongest is two levels above you. Nobody in it ever gets weaker. What a level gives them is
+  what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+- **What counts as meeting them.** You have met if you fought, or if you saw them while they knew
+  of you: watching them unnoticed, or lying in wait while they pass, does not count. On the map,
+  giving them the slip or talking your way past after you have both seen each other counts too,
+  and as many of them come the next time.
 - **The dead stay dead.** For each week since you last met, one new member joins, until the band is
   as large as the tables say it can be. They bring gear of the band's level. The others keep what
   they carry. One that follows you, charmed or tamed, counts as lost.
