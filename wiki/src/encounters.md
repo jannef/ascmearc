@@ -36,6 +36,10 @@ tells you nothing. A party sets out 30 to 50 cells from you, where you cannot se
 you if it can. It walks to the place where you were. Walk on, and you meet about halfway. Stand
 still, and they walk up to you. When they get there they stay about that place.
 
+Those who mean you no harm, such as a pedlar, villagers, or deer, move on 20 minutes after they set
+out. They go back to where they came from and stay there. If you talk to one of them, they stay
+another 20 minutes. Those who are hostile to you do not leave.
+
 - **Who notices whom** is settled as with any creature: by [sight](sight.md), by
   [hearing](hearing.md), and by the [noticing](skill-uses.md#being-noticed) check. Whoever has not
   noticed the other is open to a [sneak attack](sneak-attacks.md).

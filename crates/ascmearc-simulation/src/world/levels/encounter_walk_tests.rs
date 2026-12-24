@@ -177,7 +177,11 @@ fn one_spoken_with_on_its_way_stays_another_while() {
     let lead = party(&w)[0].id;
     run(&mut w, "wait*8");
     let at = w.state.actors[&lead].pos;
-    assert!(w.state.actors[&lead].mind.post.is_some(), "on its way");
+    assert_eq!(
+        w.state.actors[&lead].mind.post,
+        w.leaving(lead),
+        "on its way"
+    );
     let beside = |d: &Dir| w.state.actor_at("surface", at.step(*d)).is_none();
     let d = Dir::ALL.into_iter().find(beside).expect("room");
     stand_at(&mut w, at.step(d));

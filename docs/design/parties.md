@@ -46,7 +46,8 @@ gains nothing; the draws come from the saved `encounters` stream, so they are de
    none at all, nobody comes.
 3. Each member's `Mind::post` is set to a free cell at the player's place. A creature with nothing
    else to do already walks back to its post (`ai.rs`), so **no new behaviour is written**.
-4. There they stay, on a short beat as a spawned creature has, and freeze out of focus as all do.
+4. There they stay, on a short beat as a spawned creature has, and freeze out of focus as all do;
+   those who mean no harm go back where they came from after a while (`[coming]` `leaves_after`).
 
 A player who walks on meets them about halfway; one who stands still is walked up to. Nothing is
 rolled in a town's or another location's square. **On the map** the roll ends in today's question.
