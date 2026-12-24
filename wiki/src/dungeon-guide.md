@@ -353,17 +353,23 @@ immune to poison and can never be turned to stone. His numbers are in the creatu
 
 ## Skeul Hir
 
-The **Skeul Hir** is their old way from
-[Gimmwīc](ascmearc.md#gimmwīc) up to the second floor of
-[Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. Both ends are hidden
-until Headman Peran opens them with the moot's answer ([quests](quests.md#who-gives-quests)). Then
-a slab in the west wall of Gimmwīc's arrival cave opens on a tunnel that leads north to it, and
-stairs down on Lytelscræf's second floor lead into it. Both stay open.
+The **Skeul Hir** is their old long stair, the short way from
+[Gimmwīc](ascmearc.md#gimmwīc) to the second floor of
+[Lytelscræf](dungeons.md#the-dungeons), cut long ago and long forgotten. It is shut
+until Headman Peran gives you the moot's answer ([quests](quests.md#who-gives-quests)). Then
+a slab in the west wall of Gimmwīc's arrival cave opens on a tunnel that leads north to it, and a
+crystal portal at its far end opens to Lytelscræf's second floor. Both stay open.
+
+Step onto the portal and press `>` to go through, from either side. As on
+[stairs](terrain.md#stairs), allies near you come along, and so does an enemy right beside you that
+knows you are there. Before Peran opens it there is only plain floor at both ends, and nothing you
+do will find it. If you [dig](digging.md#digging) into the Skeul Hir early, its far end is a dead
+end until then.
 
 It is one floor, 9 °C, a single hewn way from one end to the other: rooms in a row, joined by narrow
 straight cuts with sharp corners, and now and then a room or two beside the way that leads nowhere.
-There is never a second way through. One end is the tunnel to Gimmwīc, the other its stairs up to
-Lytelscræf, whichever end you came in by.
+There is never a second way through. One end is the tunnel to Gimmwīc, the other the portal to
+Lytelscræf.
 
 Its [danger](dungeons.md#who-lives-there-and-how-many) is 14, as on Dēopgang's first floor, and
 nothing strays in from elsewhere. What lives there came in through the rock or never left:

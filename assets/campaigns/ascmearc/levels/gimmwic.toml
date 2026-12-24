@@ -6,7 +6,7 @@
 # Glimmering's crystals are for their guests and their work.
 #
 # North of the street, from the west: the arrival cave and its stairs (and in its west
-# wall the Skeul Hir, the gnomes' old long stair up to Lytelscræf 2, hidden until Peran gives
+# wall the Skeul Hir, the gnomes' old way home to Lytelscræf 2, hidden until Peran gives
 # the moot's answer); the moot hall, where Headman Peran (P) speaks for the town at its long table;
 # across the lane the Glimmering, the temple, a sanctuary (the [[room]] table: wounds heal faster
 # and nothing hostile steps in) lit by its crystals, where Mother Senara (M) cures and mends for
@@ -105,12 +105,11 @@ map = '''
 # Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
 "K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
 "O" = { terrain = "floor", hidden = { id = "meyn_bew", terrain = "crystal_portal", to = "meynbew:1", name = "Meyn Bew", opens = "Ysella sings one long note. The rock beside her rings, and opens on a ring of crystal light." } }
-# The Skeul Hir, the gnomes' old long stair up to Lytelscræf 2, hidden (plain wall) until Peran
-# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): then a way through, onto the
+# The Skeul Hir, the gnomes' old long stair, the way home to Lytelscræf 2, hidden (plain wall)
+# until Peran gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): then a way through, onto the
 # tunnel north to the stair itself, a floor of its own beside this town
-# (data/dungeons/skeul_hir.toml, whose `bottom` this town is), whose top comes out on Lytelscræf 2
-# (data/dungeons/lytelscraef.toml), on a cell that level's generation picks; the one reveal opens
-# both ends.
+# (data/dungeons/skeul_hir.toml, whose `bottom` this town is); the one reveal opens the portal at its
+# far end too.
 "H" = { terrain = "wall", hidden = { id = "skeul_hir", terrain = "floor", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab in the west wall swings open on a tunnel leading off into the dark: the Skeul Hir." } }
 
 # The Glimmering, walls and door included, is a sanctuary (data/room_effects/).

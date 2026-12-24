@@ -138,7 +138,7 @@ fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
     for (var i = 0; i < SIDE * SIDE; i++) {
-        let density = f32(words[i] & 0xfffu) / 4095.0;
+        let density = f32(words[i] & 0x7ffu) / 2047.0;
         let reach = f32((words[i] >> 12u) & 3u) + 1.0;
         air = max(air, density * max(1.0 - far[i] / reach, 0.0));
     }

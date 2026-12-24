@@ -165,16 +165,18 @@ pub(super) fn populate(
     template.outside_cap = outside;
 }
 
-/// The cells fewer than [`AWAY`] steps on foot from a staircase of `template`: walking eight
-/// ways round walls, through doors (closed or locked) and secret ones.
+/// The cells fewer than [`AWAY`] steps on foot from a staircase of `template` or its way in (the
+/// Skeul Hir's, a portal, is hidden): walking eight ways round walls, through doors (closed or
+/// locked) and secret ones.
 fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let terrain = &template.terrain;
     let (w, h) = (terrain.width(), terrain.height());
     let ways = template.ways(content);
     let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
-    for stair in &template.stairs {
-        for p in band(&walks(w, h, [stair.pos], passable), 0, AWAY - 1) {
+    let stairs = template.stairs.iter().map(|s| s.pos);
+    for stair in stairs.chain(template.player_start) {
+        for p in band(&walks(w, h, [stair], passable), 0, AWAY - 1) {
             near[p] = true;
         }
     }

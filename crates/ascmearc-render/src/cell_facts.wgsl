@@ -117,7 +117,7 @@ const NOISE_BITS: u32 = 0x7fu;
 // solid feature set in a wall (a wall torch), whose background is lit as the wall is; it is out of
 // sight, seen in the dark by a spell effect or a burning missile over it this frame; a creature
 // stands there, shown or not, and shades the light behind it; a thing the player knows stands
-// there whose glyph's ink casts its shadow.
+// there whose glyph's ink casts its shadow. `IN_WALL` on a cell not lit: open, and remembered.
 const LIT: u32 = 1u;
 const OPAQUE: u32 = 2u;
 const OCCUPIED: u32 = 4u;

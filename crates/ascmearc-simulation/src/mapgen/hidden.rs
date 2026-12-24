@@ -1,9 +1,9 @@
 //! A generated level's hidden location: a `[[dungeon.levels]]` row's `hidden`
-//! (`DungeonDef::hidden_location`), the far end of a hand-made level's hidden way (Lytelscræf 2's
-//! end of Gimmwīc's long stair). Every time the level is made, whether its way has been revealed
+//! (`DungeonDef::hidden_location`), its end of a portal to a branch it is `above` (Lytelscræf 2's,
+//! to the Skeul Hir). Every time the level is made, whether its way has been revealed
 //! or not, the generator picks a cell of plain floor for it and keeps it in the template's
 //! `hidden`, as a layer boss's lair keeps its way down; the cell stays floor. Revealing it, before
-//! the level is made or after, turns that cell into the stairs (`world/levels/reveal.rs`).
+//! the level is made or after, turns that cell into the portal (`world/levels/reveal.rs`).
 //!
 //! The cell is drawn from its own stream, `hidden/<level id>`, after the level has passed
 //! `connect::validate`, so the map is the same with or without it; only what is placed after it
