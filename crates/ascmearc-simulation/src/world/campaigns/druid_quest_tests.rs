@@ -1,4 +1,4 @@
-//! A Beast-friend's quests: Leofric sends one after the barrow's skeletal rats instead of
+//! A Beast-friend's quests: Leofric sends one after the barrow's rat skeletons instead of
 //! the living ones (the fallback variant), the talent read as the quest is given; and no rolled
 //! kill quest of any campaign draws a creature type the talent calms, or a tag one carries.
 
@@ -56,7 +56,7 @@ fn leofric_sends_a_druid_after_the_dead_rats() {
         .find(|q| q.id == "barrow_rats")
         .expect("in the log");
     assert!(
-        given.objective.contains("skeletal rats"),
+        given.objective.contains("rat skeletons"),
         "{}",
         given.objective
     );
@@ -165,9 +165,9 @@ fn a_beast_friends_quarry_pool_is_smaller_than_anyone_elses() {
 
 /// The pool the `progress` dump counts is the druid's.
 #[test]
-fn a_beast_friends_rats_pool_is_the_skeletal_rats() {
+fn a_beast_friends_rats_pool_is_the_rat_skeletons() {
     let druid = town("druid");
     let pool = druid.quest_pool(def(&druid, "barrow_rats"));
     let targets: Vec<_> = pool.iter().map(|c| c.target.as_str()).collect();
-    assert_eq!(targets, ["skeletal_rat"]);
+    assert_eq!(targets, ["rat+skeleton"]);
 }

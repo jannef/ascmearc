@@ -1253,11 +1253,13 @@ impl World {
     }
 
     /// The player arrived in place `place`: the first time, it pays
-    /// ([`World::discover_level`]) and meets the reach quests there.
-    pub(in crate::world) fn reach(&mut self, place: &str) {
-        if self.state.quests.arrive(&self.content, place) {
+    /// ([`World::discover_level`]) and meets the reach quests there. Whether it was the first.
+    pub(in crate::world) fn reach(&mut self, place: &str) -> bool {
+        let first = self.state.quests.arrive(&self.content, place);
+        if first {
             self.discover_level(place);
         }
+        first
     }
 
     /// How far each active quest has got, before an action of the player's.

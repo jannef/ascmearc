@@ -129,7 +129,6 @@
 "dryad.0" = "sivallus/39"
 "duergar_mindbreaker.0" = "mielen|ruoska/10"
 "duergar_miner.0" = "nyrkki/5*A"
-"duergar_skeleton.0" = "kynsi/28"
 "duergar_spider_rider.0" = "hämähäkin puraisu/2"
 "earth_elemental.0" = "nyrkki/5*A"
 "elder_air_elemental.0" = "tuulen|puuska/10"
@@ -220,7 +219,6 @@
 "incubus.0" = "suudelma/10"
 "invisible_stalker.0" = "viiltävä/10 tuuli/26"
 "knocker.0" = "lyönti/5*J"
-"kobold_zombie.0" = "nyrkki/5*A"
 "korred.0" = "nyrkki/5*A"
 "large_spider.0" = "puraisu/2"
 "last_duke.0" = "panssari|hansikas/41*A"
@@ -325,7 +323,6 @@
 "ogre.0" = "nyrkki/5*A"
 "ogre_mage.0" = "nyrkki/5*A"
 "ogre_mauler.0" = "nyrkki/5*A"
-"ogre_zombie.0" = "nyrkki/5*A"
 "pale_drinker.0" = "kosketus/39"
 "panther.0" = { word = "kynsi/28", many = true }
 "pit_fiend.0" = "puraisu/2"
@@ -343,15 +340,12 @@
 "rimethurse.0" = "nyrkki/5*A"
 "rotting_dragon.0" = "puraisu/2"
 "rotting_drake.0" = "puraisu/2"
-"rotting_troll.0" = { word = "kynsi/28", many = true }
 "rust_monster.0" = { word = "tunto|sarvi/7", many = true }
 "satyr.0" = "pusku/1"
 "screaming_skull.0" = "puraisu/2"
 "sea_hag.0" = { word = "kynsi/28", many = true }
 "shadow.0" = "kosketus/39"
 "sheep.0" = "pusku/1"
-"skeletal_rat.0" = "puraisu/2"
-"skeletal_wolf.0" = "puraisu/2"
 "skeleton.0" = "kynsi/28"
 "skeleton_archer.0" = "kynsi/28"
 "skeleton_warrior.0" = "kynsi/28"
@@ -365,6 +359,8 @@
 "storm_gargoyle.0" = { word = "kynsi/28", many = true }
 "storm_giant.0" = "suur|miekka/9*A"
 "succubus.0" = "suudelma/10"
+"template.skeleton.0" = "kynsi/28"
+"template.zombie.0" = "nyrkki/5*A"
 "thunderhead.0" = "kosketus/39"
 "toad.0" = "puraisu/2"
 "troll.0" = { word = "kynsi/28", many = true }

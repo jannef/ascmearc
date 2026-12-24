@@ -5,9 +5,10 @@
 //! A template is a talent: each is registered in the [`TalentBook`] as a talent of the `template`
 //! tree, `granted` (never picked), so what it does is read through `TalentMods` where its rule
 //! lives, and a save holds it in `Actor::boons` as any talent given for life. [`TemplateTable`]
-//! adds what a talent lacks: the body tags it `needs`, its one-time pull on alignment, its lines,
-//! and its relations (`excludes`, made symmetric here; `replaces`).
+//! adds what a talent lacks: the body tags it `needs`, its layer, its one-time pull on alignment, its
+//! lines, what it `replaces`, and what it makes of a creature type (`content/layered.rs`).
 
+use super::layered::{Changes, Layer};
 use super::parsed::{Parsed, read_rows};
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError};
@@ -15,30 +16,42 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// A template: its talent and what the table adds to it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct TemplateDef {
     /// The talent it is (name, description, effects).
     pub talent: TalentId,
     pub id: String,
+    /// Its bearer has no other template of this layer.
+    pub layer: Layer,
     /// The traits its bearer must have, every one, to take it (none: anyone).
     pub needs: Vec<super::TraitId>,
+    /// The traits its bearer may have none of.
+    pub refuses: Vec<super::TraitId>,
+    /// What it makes of a creature type (`content/layered.rs`): one takes such a template by
+    /// becoming another type ([`Content::with_template`]), never by holding its talent alone.
+    pub creature: Option<Changes>,
     /// Its one-time pull on the holder's alignment as it is taken (good if positive; 0: none).
     pub alignment: i32,
     /// Said as it takes, if anything.
     pub line: Option<String>,
     /// Said when another template's `replaces` takes it.
     pub undone: Option<String>,
-    /// The templates it cannot be held with (symmetric).
-    pub excludes: Vec<TalentId>,
     /// The templates it takes away as it is taken.
     pub replaces: Vec<TalentId>,
 }
 
 /// Every template, in path order.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default)]
 pub struct TemplateTable {
     templates: Vec<TemplateDef>,
     by_talent: BTreeMap<TalentId, usize>,
+}
+
+impl TemplateDef {
+    /// Whether a body may take it, by the traits it `is`.
+    pub fn fits(&self, is: impl Fn(super::TraitId) -> bool) -> bool {
+        self.needs.iter().all(|&t| is(t)) && !self.refuses.iter().any(|&t| is(t))
+    }
 }
 
 impl TemplateTable {
@@ -50,6 +63,11 @@ impl TemplateTable {
     /// The template talent `talent` is, if it is one.
     pub fn template(&self, talent: TalentId) -> Option<&TemplateDef> {
         self.by_talent.get(&talent).map(|&i| &self.templates[i])
+    }
+
+    /// The layer of the template talent `talent` is.
+    pub(super) fn layer(&self, talent: TalentId) -> Option<Layer> {
+        self.template(talent).map(|t| t.layer)
     }
 }
 
@@ -64,18 +82,20 @@ struct TemplateFile {
 #[serde(deny_unknown_fields)]
 struct TemplateSpec {
     id: String,
+    layer: Layer,
     name: String,
     description: String,
     #[serde(deserialize_with = "super::Ref::<super::TraitDef>::ids")]
     needs: Vec<super::TraitId>,
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::ids")]
+    refuses: Vec<super::TraitId>,
+    creature: Option<Changes>,
     #[serde(default)]
     alignment: i32,
     line: Option<String>,
     undone: Option<String>,
     #[serde(default)]
     effects: Vec<TalentEffect>,
-    #[serde(default, deserialize_with = "super::Ref::<TalentDef>::names")]
-    excludes: Vec<String>,
     #[serde(default, deserialize_with = "super::Ref::<TalentDef>::names")]
     replaces: Vec<String>,
 }
@@ -110,6 +130,9 @@ pub(super) fn parse(
         for effect in &spec.effects {
             effect.check(content, None).map_err(err)?;
         }
+        if let Some(changes) = &spec.creature {
+            changes.check().map_err(err)?;
+        }
         let talent = book.add(TalentDef {
             id: spec.id.clone(),
             name: spec.name.clone(),
@@ -134,35 +157,30 @@ pub(super) fn parse(
         table.templates.push(TemplateDef {
             talent,
             id: spec.id.clone(),
+            layer: spec.layer,
             needs: spec.needs.clone(),
+            refuses: spec.refuses.clone(),
+            creature: spec.creature.clone(),
             alignment: spec.alignment,
             line: spec.line.clone(),
             undone: spec.undone.clone(),
-            excludes: Vec::new(),
             replaces: Vec::new(),
         });
     }
-    // The relations, each naming another template.
+    // The relation, naming other templates.
     for (i, (file, spec)) in specs.iter().enumerate() {
         let err = |m: String| ContentError::new(file, format!("template `{}`: {m}", spec.id));
-        let resolve = |field: &str, ids: &[String]| -> Result<Vec<TalentId>, ContentError> {
-            let mut out = Vec::new();
-            for id in ids {
-                let other = book.id(id).expect("a `Ref` read it");
-                if !table.by_talent.contains_key(&other) {
-                    return Err(err(format!("`{field}` names no template `{id}`")));
-                }
-                if *id == spec.id {
-                    return Err(err(format!("`{field}` names the template itself")));
-                }
-                if !out.contains(&other) {
-                    out.push(other);
-                }
+        let mut replaces = Vec::new();
+        for id in &spec.replaces {
+            let other = book.id(id).expect("a `Ref` read it");
+            if !table.by_talent.contains_key(&other) {
+                return Err(err(format!("`replaces` names no template `{id}`")));
             }
-            Ok(out)
-        };
-        let excludes = resolve("excludes", &spec.excludes)?;
-        let replaces = resolve("replaces", &spec.replaces)?;
+            if *id == spec.id {
+                return Err(err("`replaces` names the template itself".into()));
+            }
+            replaces.push(other);
+        }
         for taken in &replaces {
             let other = &table.templates[table.by_talent[taken]];
             if other.undone.is_none() {
@@ -172,20 +190,7 @@ pub(super) fn parse(
                 )));
             }
         }
-        let me = table.templates[i].talent;
-        for other in &excludes {
-            let j = table.by_talent[other];
-            if !table.templates[j].excludes.contains(&me) {
-                table.templates[j].excludes.push(me);
-            }
-        }
-        let template = &mut table.templates[i];
-        for other in excludes {
-            if !template.excludes.contains(&other) {
-                template.excludes.push(other);
-            }
-        }
-        template.replaces = replaces;
+        table.templates[i].replaces = replaces;
     }
     Ok(table)
 }

@@ -106,6 +106,25 @@ fn near_the_player_a_rest_goes_turn_by_turn() {
 }
 
 #[test]
+fn one_on_its_way_to_the_player_comes_at_its_own_pace() {
+    // Its post beside the player, on the other side of the wall.
+    let coming = || {
+        let mut w = hall("far");
+        w.state.actors.get_mut(&RAT).expect("the rat").mind.post = Some(Pos::new(3, 1));
+        w
+    };
+    let mut rested = coming();
+    rested.rest_until(
+        rested.time() + crate::time::Duration::minutes(1),
+        &mut Vec::new(),
+    );
+    let mut waited = coming();
+    run(&mut waited, "wait*10");
+    assert_eq!(rat(&waited).pos, Pos::new(30, 1));
+    assert_eq!(rat(&rested).pos, rat(&waited).pos);
+}
+
+#[test]
 fn whoever_took_coarse_turns_is_ready_to_act_once_the_rest_stops() {
     // A sleeper and an ally beside the player pay for a stride's waits at once.
     let mut w = scene("#####\n#@r.#\n#...#\n#####")

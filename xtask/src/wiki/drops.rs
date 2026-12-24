@@ -53,7 +53,7 @@ pub(super) fn creature_drops(content: &Content) -> String {
         let _ = writeln!(
             out,
             "| <a id=\"drops-{}\"></a>{} | {} | {} |",
-            c.id.replace('_', "-"),
+            c.id.replace(['_', '+'], "-"),
             link(Term::Creature, &c.id, &capital(&c.name)),
             rows.join("; "),
             from.join(", "),

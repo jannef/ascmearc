@@ -209,7 +209,7 @@ impl World {
         // Slip away: a step out of reach, cheaper.
         let step = self.slipped(player, to, step) + self.tread_price(player, footing);
         let overworld = self.state.current().kind() == LevelKind::Overworld;
-        self.state.overworld_step = overworld.then_some(dir);
+        self.state.last_step = Some(dir);
         // A step on the map goes on from the surface held below (`walk_map.rs`).
         if overworld {
             self.let_walk_go();
@@ -460,7 +460,7 @@ impl World {
         self.shop_step(None, arrival);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);
-        self.state.overworld_step = None;
+        self.state.last_step = None;
         // The gates of the marks of the run struck elsewhere open (`seal.rs`).
         self.open_struck_gates();
         self.let_go(player, None);
@@ -500,7 +500,7 @@ impl World {
         self.sync_wizards();
         // Sounds remembered on the level left say nothing about this one.
         self.state.recent_sounds.clear();
-        self.arrival_lines(&place);
+        self.arrival_lines(&place, true);
         if world_depth(to).is_some() {
             self.mark_way_into(&place);
         }
@@ -898,6 +898,11 @@ pub(in crate::world) fn make_creature(
         derived: Default::default(),
     };
     actor.rederive(content);
+    // The templates it is made of, held as a player holds theirs.
+    for &template in def.layered.iter().flat_map(|l| &l.templates) {
+        let template = content.talents().get(template);
+        actor.hold_for_life(content, template, None, def.level);
+    }
     let npc = spawn.npc.as_deref().map(Ident::new);
     if faction_override.is_some() || spawn.alignment.is_some() || npc.is_some() {
         let mut rare = actor.rare_mut();

@@ -8,7 +8,7 @@ use super::table::Ref;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions, MEDIUM,
     PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells, drops, faction,
-    gear, mimic, summon, unseen, validate::check_glow, weapon_skill,
+    gear, layered, mimic, summon, unseen, validate::check_glow, weapon_skill,
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};
@@ -43,6 +43,18 @@ impl Content {
         let mut specs = read_rows(table, |f: CreatureFile| f.creature)?;
         let at = (specs.iter().position(|(p, _)| !shared(p))).unwrap_or(specs.len());
         specs.splice(at..at, generated);
+        // The templated types after them all, read as they are.
+        let own = specs.len();
+        let layered =
+            (self.layered_specs(&specs)).map_err(|m| ContentError::new("data/templates/", m))?;
+        let mut made_of = Vec::new();
+        for made in layered {
+            let id = CreatureId(layered::FIRST + made_of.len() as u16);
+            self.creatures.alias(&made.spec.id, id);
+            made_of.push(made.layered);
+            specs.push((specs[made.base].0, made.spec));
+        }
+        let mut made_of = made_of.into_iter();
         for (i, (path, mut spec)) in specs.into_iter().enumerate() {
             let err = |m: String| ContentError::new(path, m);
             let traits = (self.traits.of_kind(&spec.traits, &spec.lacks))
@@ -289,7 +301,12 @@ impl Content {
             }
             let mut def = spec.resolve(resolved);
             def.campaign = campaign::of_path(path).map(str::to_string);
-            self.creatures.fill([def]);
+            if i < own {
+                self.creatures.fill([def]);
+            } else {
+                def.layered = made_of.next();
+                self.layered.push(def);
+            }
         }
         if self.creature_id("player").is_none() {
             return Err(ContentError::new(
@@ -392,7 +409,7 @@ impl Content {
 
     /// Resolves the creature types' gear once objects are known.
     pub(super) fn load_gear(&mut self) -> Result<(), ContentError> {
-        let gear = (self.creatures.iter())
+        let gear = (self.every_creature())
             .map(|c| {
                 let gear = gear::resolve(&c.gear_spec, self);
                 let gear = gear.map_err(|m| self.creatures.err(&c.id, m))?;
@@ -403,7 +420,7 @@ impl Content {
                 Ok(gear)
             })
             .collect::<Result<Vec<_>, _>>()?;
-        for (creature, gear) in self.creatures.iter_mut().zip(gear) {
+        for (creature, gear) in self.every_creature_mut().zip(gear) {
             creature.gear = gear;
         }
         Ok(())
@@ -427,11 +444,8 @@ impl Content {
     /// Reads `data/drops/` and resolves every creature type's drop rows (`content/drops.rs`).
     pub(super) fn load_drops(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         self.drops = drops::parse(files.table("drops"), self)?;
-        let own: Vec<_> = (self.creatures.iter())
-            .map(|c| c.drop_spec.clone())
-            .collect();
-        let resolved = drops::resolve(self, &self.drops, &own)?;
-        for (def, rows) in self.creatures.iter_mut().zip(resolved) {
+        let resolved = drops::resolve(self, &self.drops)?;
+        for (def, rows) in self.every_creature_mut().zip(resolved) {
             def.drops = rows;
         }
         Ok(())

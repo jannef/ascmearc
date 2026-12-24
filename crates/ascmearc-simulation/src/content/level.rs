@@ -122,7 +122,7 @@ enum DangerField {
 #[serde(deny_unknown_fields)]
 struct LevelFile {
     name: String,
-    /// A line said each time the player arrives on the level by stairs; default none.
+    /// A line said on arriving on the level (`World::arrival_lines`); default none.
     arrival: Option<String>,
     /// Light everywhere on the level, `[r, g, b, uv]`; default none.
     #[serde(default)]

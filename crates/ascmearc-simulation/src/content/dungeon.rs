@@ -56,7 +56,7 @@
 //! [[dungeon]]
 //! id = "depths"
 //! name = "The Depths"          # level names: "The Depths 3"; default: the id
-//! arrival = "It is cold."      # said each time the player arrives on depth 1; optional
+//! arrival = "It is cold."      # said on arriving on depth 1 (data/dungeons.toml); optional
 //! depth = 8                     # or, instead: [dungeon.endless] (below)
 //!
 //! [dungeon.level]               # the template: every level unless a row says otherwise
@@ -207,7 +207,7 @@ pub(super) struct DungeonFile {
 struct DungeonSpec {
     id: String,
     name: Option<String>,
-    /// A line said each time the player arrives on its first level; default none.
+    /// A line said on arriving on its first level (`World::arrival_lines`); default none.
     arrival: Option<String>,
     /// `"tower"`: floors that go up from a clearing (`super::tower`); default `"dungeon"`.
     #[serde(default)]
@@ -754,7 +754,7 @@ super::table::record!(DungeonDef = "dungeon");
 pub struct DungeonDef {
     pub id: String,
     pub name: String,
-    /// A line said each time the player arrives on its first level (`id:1`).
+    /// A line said on arriving on its first level, `id:1` (`World::arrival_lines`).
     pub arrival: Option<String>,
     /// Number of levels: `id:1` to `id:depth`. An endless branch has no last floor and 1 here:
     /// its one plan, which is every floor's.

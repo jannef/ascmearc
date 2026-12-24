@@ -878,7 +878,8 @@ fn summon(words: &Words) -> Result<Action, String> {
         Some((creature, at)) => (creature, Some(parse_cell(at).map_err(|_| usage())?)),
         None => (placed, None),
     };
-    if !plain_id(creature) {
+    // A creature, or one with its templates (`wolf+skeleton`).
+    if !creature.split('+').all(plain_id) {
         return Err(usage());
     }
     let most = crate::world::MAX_DEV_SUMMONS;

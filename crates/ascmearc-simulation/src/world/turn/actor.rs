@@ -58,7 +58,8 @@ pub struct Mind {
     /// Where it heard a noise whose source it could not see: it goes to look.
     pub noise: Option<Pos>,
     /// Where it left its routine (its patrol route, or the cell it waited on) to fight or look:
-    /// it walks back there once nothing is about, then carries on.
+    /// it walks back there once nothing is about, then carries on. Or where it was sent
+    /// (`encounter_walk.rs`).
     pub post: Option<Pos>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
@@ -641,7 +642,7 @@ impl Actor {
             None => {
                 let def = content.creature(self.creature);
                 def.natural.as_ref()?;
-                format!("hide:creature.{}", def.id)
+                format!("hide:creature.{}", def.words())
             }
         };
         Some(crate::lang::Phrase::id(id))

@@ -2,14 +2,16 @@
 //! outcomes, the pending choice that must be answered ([`crate::action::Action::Encounter`]),
 //! evading, and the dev `meet`. Where everyone stands when a fight opens is `encounter_area.rs`.
 //!
-//! - **The roll** ([`World::meet_tick`]): one for the time each turn on the map took, whatever the
+//! - **The roll** ([`World::meet_tick`]): one for the time each turn on the map or on the walk
+//!   under it (`world:0`: its square is the cell) took, whatever the
 //!   player did in it (a step, a rest, a forage, work), as the turn ends; on a cell with a local
 //!   area that is no location (no `stairs`: a steading's square rolls nothing, as a town's), in a
 //!   campaign with tables, with nothing pending. The landscape's rate (basis points an hour) ×
 //!   the turn's seconds × the phase's percent × each matching table's `rate_percent`, a rest's at
 //!   `[rest] rate_percent` of it, drawn exactly (one `below` of [`OUT_OF`]) on the `encounters`
-//!   stream (made on the first roll); then the matching tables' entries by weight (one `below`),
-//!   and each group row's dice.
+//!   stream (made on the first roll), before anything of the place is read; then the matching
+//!   tables' entries by weight (one `below`), and each group row's dice. On the walk the party
+//!   sets out for the player (`encounter_walk.rs`); what follows here is the map's.
 //! - A resting player's lookout is by ear alone ([`World::sleepers_lookout`]) and the party always
 //!   finds them: made, met; failed, ambushed. Any other keeps a traveller's. What the encounter
 //!   says stops a run, a rest, a forage, and a work.
@@ -24,6 +26,7 @@
 //!   the area.
 
 use crate::check;
+use crate::chunk::Chunk;
 use crate::content::{
     ActionKind, BASE_TURN, Content, CreatureId, EncounterEntry, EncounterTable, EncounterWhen,
     EntryStance, Landscape, LevelKind, SURFACE, Trait, View, local_area_id,
@@ -164,7 +167,7 @@ pub struct Pending {
     pub outcome: Outcome,
     /// The party's types, as rolled; empty for a known party.
     pub members: Vec<CreatureId>,
-    /// The area holds this party already: one the player got away from.
+    /// The area holds this party already, one the player has met.
     pub known: bool,
     /// Met while the player rested: they woke to the party.
     pub woken: bool,
@@ -179,6 +182,8 @@ pub struct Party {
     /// walk.
     pub area: String,
     pub members: Vec<ActorId>,
+    /// The player has met it: on the walk it may come and go unnoticed.
+    pub met: bool,
 }
 
 /// How a fight opens (`encounter_area.rs`).
@@ -297,7 +302,7 @@ pub(crate) fn view(
 }
 
 /// What a cell and the moment are, for a table's `when`.
-struct Here {
+pub(super) struct Here {
     region: Option<String>,
     landscape: Landscape,
     terrain: crate::content::TerrainId,
@@ -322,15 +327,15 @@ impl World {
     }
 
     /// The roll as a turn that took `seconds` ends (module docs; one line in
-    /// [`World::run_turn`]). Draws nothing where nobody can be met: without the campaign's
-    /// tables, off a cell with a local area, on a location's cell, at a chance of 0, or while an
-    /// encounter is pending or an area is to open.
+    /// [`World::run_turn`]). Draws nothing off the map and the walk, without the campaign's
+    /// tables, at a rate of 0, or while an encounter is pending or an area is to open.
     pub(in crate::world) fn meet_tick(&mut self, seconds: u64) {
-        if self.action.opening.is_some() || self.state.death.is_some() {
+        let busy = self.state.encounter.is_some() || self.action.opening.is_some();
+        if busy || self.state.death.is_some() || !(self.on_map() || self.on_walk()) {
             return;
         }
         let content = self.content.clone();
-        let Some((rules, here, tables, percent)) = self.odds(&content) else {
+        let Some(rules) = content.meetings() else {
             return;
         };
         let share = if self.resting() {
@@ -338,42 +343,65 @@ impl World {
         } else {
             100
         };
-        let rate = u64::from(rules.rate_of(here.landscape));
-        let chance = rate * seconds * percent * u64::from(share) / 100;
-        if chance > 0 && u64::from(self.encounters_rng().below(OUT_OF)) < chance {
+        let chance = |rate: u64| rate * seconds * u64::from(share);
+        // The highest rate the tables allow: the place and the moment are read only under it.
+        let Some(most) = rules.highest(content.view(&self.state.campaign)) else {
+            return;
+        };
+        if chance(most) == 0 {
+            return;
+        }
+        let roll = u64::from(self.encounters_rng().below(OUT_OF));
+        if roll >= chance(most) {
+            return;
+        }
+        if let Some((here, tables, rate)) = self.odds(&content)
+            && roll < chance(rate)
+        {
             self.draw_entry(&tables, &here);
         }
     }
 
-    /// What a roll on the player's overworld cell now goes by: the rules, the cell and the
-    /// moment, the matching tables, and the percent of the rate (the phase's × each table's);
+    /// Whether the player is on the overworld map.
+    fn on_map(&self) -> bool {
+        self.state.current().kind() == LevelKind::Overworld
+    }
+
+    /// Whether the player is on the walk's surface.
+    fn on_walk(&self) -> bool {
+        self.state.current_level == SURFACE
+    }
+
+    /// The map's cell the player is on, or the one whose square of the walk they are in.
+    fn square(&self) -> Option<Pos> {
+        let at = self.player_pos();
+        let c = Chunk::of(at);
+        (self.on_map().then_some(at)).or_else(|| self.on_walk().then_some(Pos::new(c.x, c.y)))
+    }
+
+    /// What a roll where the player is goes by: the place and the moment, the matching tables, and
+    /// the rate in basis points an hour (the land's, by the phase's percent and each table's);
     /// `None` where nothing is rolled (the module docs' roll).
-    #[allow(clippy::type_complexity)]
-    fn odds<'c>(
-        &self,
-        content: &'c Content,
-    ) -> Option<(
-        &'c crate::content::Meetings,
-        Here,
-        Vec<&'c EncounterTable>,
-        u64,
-    )> {
+    fn odds<'c>(&self, content: &'c Content) -> Option<(Here, Vec<&'c EncounterTable>, u64)> {
+        let here = self.open(self.square()?)?;
         let rules = content.meetings()?;
-        if self.state.encounter.is_some() || self.state.current().kind() != LevelKind::Overworld {
-            return None;
-        }
-        let view = content.view(&self.state.campaign);
-        view.encounter_tables().next()?;
-        let here = (self.here(self.player_pos())).filter(|h| !self.location(h))?;
-        let tables = self.matching(view, &here);
-        let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
-            p * u64::from(t.rate_percent) / 100
+        let tables = self.matching(content.view(&self.state.campaign), &here);
+        let rate = (tables.iter()).fold(rules.rate_in(here.landscape, here.phase), |r, t| {
+            r * u64::from(t.rate_percent) / 100
         });
-        Some((rules, here, tables, percent))
+        Some((here, tables, rate))
+    }
+
+    /// The map's cell `cell` and the moment, where a roll is made on it, or in its square on the
+    /// walk: open land. A hidden location still rolls on the map, but on the walk its way in lies
+    /// there.
+    pub(super) fn open(&self, cell: Pos) -> Option<Here> {
+        let placed = || (self.content).placed_at(&self.state.campaign, Chunk::new(cell.x, cell.y));
+        (self.here(cell)).filter(|h| !self.location(h) && !(self.on_walk() && placed().is_some()))
     }
 
     /// A roll made: the matching tables' entries whose own `when` holds, one by weight (one
-    /// draw), met on the player's cell.
+    /// draw), met on the player's cell of the map, or setting out for them on the walk.
     fn draw_entry(&mut self, tables: &[&EncounterTable], here: &Here) {
         let entries: Vec<&EncounterEntry> = (tables.iter())
             .flat_map(|t| &t.entries)
@@ -386,11 +414,14 @@ impl World {
         let Some(&entry) = self.encounters_rng().weighted(&entries, |e| e.weight) else {
             return;
         };
-        self.meet(entry, None);
+        match self.on_walk() {
+            true => self.send_party(entry),
+            false => self.meet(entry, None),
+        }
     }
 
     /// The `encounters` stream, made on the first draw.
-    fn encounters_rng(&mut self) -> &mut Rng {
+    pub(super) fn encounters_rng(&mut self) -> &mut Rng {
         let seed = self.state.seed;
         (self.state.encounters).get_or_insert_with(|| Rng::stream(seed, "encounters"))
     }
@@ -471,50 +502,38 @@ impl World {
             && when.before_days.is_none_or(|d| here.days < d)
     }
 
-    /// The ids of the tables that match the player's overworld cell now (dev dumps).
+    /// The ids of the tables that match where the player is now (dev dumps).
     pub fn encounter_tables_here(&self) -> Vec<String> {
-        match self.here(self.player_pos()) {
-            Some(here) if self.state.current().kind() == LevelKind::Overworld => {
-                (self.matching(self.view(), &here).into_iter())
-                    .map(|t| t.id.clone())
-                    .collect()
-            }
-            _ => Vec::new(),
-        }
+        let here = self.square().and_then(|cell| self.here(cell));
+        (here
+            .iter()
+            .flat_map(|here| self.matching(self.view(), here)))
+        .map(|t| t.id.clone())
+        .collect()
     }
 
-    /// The ids of the entries a roll on the player's overworld cell could draw now: the
-    /// matching tables' entries whose own `when` holds (dev; tests).
+    /// The ids of the entries a roll where the player is could draw now: the matching tables'
+    /// entries whose own `when` holds (dev; tests).
     #[cfg(test)]
     pub fn encounter_entries_here(&self) -> Vec<String> {
-        match self.here(self.player_pos()) {
-            Some(here) if self.state.current().kind() == LevelKind::Overworld => {
-                (self.matching(self.view(), &here).into_iter())
-                    .flat_map(|t| &t.entries)
-                    .filter(|e| self.when_holds(&e.when, &here))
-                    .map(|e| e.id.clone())
-                    .collect()
-            }
-            _ => Vec::new(),
-        }
+        let here = self.square().and_then(|cell| self.here(cell));
+        (here.iter())
+            .flat_map(|here| {
+                (self
+                    .matching(self.view(), here)
+                    .into_iter()
+                    .flat_map(|t| &t.entries))
+                .filter(|e| self.when_holds(&e.when, here))
+                .map(|e| e.id.clone())
+            })
+            .collect()
     }
 
-    /// The encounter rate on the player's overworld cell now, in basis points an hour, with
-    /// the phase and the matching tables (dev dumps); `None` where nothing is rolled.
+    /// The encounter rate where the player is now, in basis points an hour, with the phase and
+    /// the matching tables (dev dumps); `None` where nothing is rolled.
     pub fn encounter_rate_here(&self) -> Option<u64> {
-        let content = self.content.clone();
-        let rules = content.meetings()?;
-        let view = content.view(&self.state.campaign);
-        let tabled = view.encounter_tables().next().is_some();
-        if !tabled || self.state.current().kind() != LevelKind::Overworld {
-            return None;
-        }
-        let here = (self.here(self.player_pos())).filter(|h| !self.location(h))?;
-        let tables = self.matching(view, &here);
-        let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
-            p * u64::from(t.rate_percent) / 100
-        });
-        Some(u64::from(rules.rate_of(here.landscape)) * percent / 100)
+        let (_, _, rate) = self.odds(&self.content)?;
+        (self.view().encounter_tables().next().is_some()).then_some(rate)
     }
 
     /// The entry of the encounter that made actor `id`, if one did (dev dumps).
@@ -591,37 +610,57 @@ impl World {
             .collect()
     }
 
-    /// `entry` is met on the player's cell: the party rolled (or the known one), then the
-    /// lookouts (or `forced`), and what comes of them. They arrive on the side they came from in
-    /// their last overworld step, else on the south. Parties with nobody left are forgotten first.
-    fn meet(&mut self, entry: &EncounterEntry, forced: Option<Forced>) {
-        let cell = self.player_pos();
-        let side = self.state.overworld_step.map_or(Dir::S, Dir::opposite);
-        let woken = self.resting();
-        // Parties whose members are all gone are forgotten.
+    /// Forgets the parties with nobody left.
+    pub(super) fn forget_parties(&mut self) {
         let state = &mut *self.state;
         let actors = &state.actors;
         state
             .parties
             .retain(|p| p.members.iter().any(|m| actors.contains_key(m)));
-        let known = !self.known_party(&entry.id, cell).is_empty();
-        let mut members = Vec::new();
-        if !known {
-            for &(creature, dice) in &entry.group {
-                let n = dice.roll(self.encounters_rng()).max(0);
-                members.extend(std::iter::repeat_n(creature, n as usize));
-            }
-            if let Some(draw) = &entry.draw {
-                members = self.draw_members(draw);
-                if members.is_empty() {
-                    return;
-                }
-            }
-            // The lead first: it stands where the outcome puts the lead.
-            if let Some(lead) = entry.lead {
-                members.sort_by_key(|&c| c != lead);
-            }
+    }
+
+    /// The player knows of actor `id` from now on: of its party too, if it came with one.
+    pub(in crate::world) fn party_met(&mut self, id: ActorId) {
+        let of = |p: &&mut Party| p.members.contains(&id);
+        if let Some(party) = self.state.parties.iter_mut().find(of) {
+            party.met = true;
         }
+    }
+
+    /// The types of a new party of `entry`, its dice rolled, the lead first; `None` if nobody is
+    /// drawn.
+    pub(super) fn roll_members(&mut self, entry: &EncounterEntry) -> Option<Vec<CreatureId>> {
+        let mut members = Vec::new();
+        for &(creature, dice) in &entry.group {
+            let n = dice.roll(self.encounters_rng()).max(0);
+            members.extend(std::iter::repeat_n(creature, n as usize));
+        }
+        if let Some(draw) = &entry.draw {
+            members = self.draw_members(draw);
+        }
+        // The lead first: it stands where the outcome puts the lead.
+        if let Some(lead) = entry.lead {
+            members.sort_by_key(|&c| c != lead);
+        }
+        (!members.is_empty()).then_some(members)
+    }
+
+    /// `entry` is met on the player's cell: the party rolled (or the known one), then the
+    /// lookouts (or `forced`), and what comes of them. They arrive on the side they came from in
+    /// their last step, else on the south. Parties with nobody left are forgotten first.
+    fn meet(&mut self, entry: &EncounterEntry, forced: Option<Forced>) {
+        let cell = self.player_pos();
+        let side = self.state.last_step.map_or(Dir::S, Dir::opposite);
+        let woken = self.resting();
+        self.forget_parties();
+        let known = !self.known_party(&entry.id, cell).is_empty();
+        let members = match known {
+            true => Vec::new(),
+            false => match self.roll_members(entry) {
+                Some(members) => members,
+                None => return,
+            },
+        };
         let Some(lead) = self.lead_of(entry, &members, cell) else {
             return;
         };
@@ -647,13 +686,16 @@ impl World {
             }
         };
         let landscape = self.here(cell).map(|h| h.landscape);
+        let area = local_area_id(cell);
+        let mut parties = self.state.parties.iter();
+        let met = known && parties.any(|p| p.entry == entry.id && p.area == area && p.met);
         let pending = Pending {
             entry: entry.id.clone(),
             cell,
             side,
             outcome: outcome.unwrap_or(Outcome::Met),
             members,
-            known,
+            known: met,
             woken,
         };
         let Some(outcome) = outcome else {
@@ -671,7 +713,7 @@ impl World {
         };
         let name = party_name(&self.state.campaign, entry);
         self.say(told(outcome, name, landscape, woken));
-        if known {
+        if met {
             self.say(msg::levels::KNOWN);
         }
         self.state.encounter = Some(pending);
@@ -742,7 +784,7 @@ impl World {
         let def = content.creature(lead);
         let rain = c.wet(here.weather);
         let stalk = player.skill_effect(content, Effect::Stalk);
-        let willpower = def.stats.modifier(Stat::Willpower);
+        let willpower = content.born_stats(def).modifier(Stat::Willpower);
         let invisible = player.is(Trait::Invisible);
         if invisible && !content.kind_has(lead, Trait::Eyeless) {
             let ears = def.ears.map_or(0, |ears| {
@@ -751,8 +793,7 @@ impl World {
             });
             return Some((willpower + ears, c.difficulty + stalk + rain));
         }
-        let darkvision =
-            (content.vision_profiles().get(def.vision)).is_some_and(|v| v.darkvision > 0);
+        let darkvision = content.born_vision(def).darkvision > 0;
         let dark = if darkvision { 0 } else { c.dark(here.phase) };
         let lit = here.phase != DayPhase::Day
             && !invisible
@@ -952,23 +993,27 @@ impl World {
     }
 
     /// The dev `meet:ENTRY[:OUTCOME]`: entry `id` of the run's campaign is met now on the
-    /// player's overworld cell, by the lookouts or with `forced`'s outcome. Takes no time;
-    /// refused (no time) off the overworld, on a cell without a local area, for an unknown entry,
+    /// player's overworld cell, by the lookouts or with `forced`'s outcome; on the walk its party
+    /// sets out for the player, if one can. Takes no time;
+    /// refused (no time) off both, on a cell of the map without a local area, for an unknown entry,
     /// or while one is pending.
     pub(in crate::world) fn meet_dev(&mut self, id: &str, forced: Option<Forced>) -> Spent {
         let content = self.content.clone();
         let Some((_, entry)) = content.view(&self.state.campaign).encounter_entry(id) else {
             return self.refuse(Msg::new(msg::levels::NO_ENCOUNTER_DEV).role("id", Arg::id(id)));
         };
-        let cell = self.player_pos();
-        let local = content.local_area(&self.state.campaign, &local_area_id(cell));
-        if self.state.current().kind() != LevelKind::Overworld || local.is_none() {
+        let campaign = &self.state.campaign;
+        let here = local_area_id(self.player_pos());
+        if !self.on_walk() && !(self.on_map() && content.local_area(campaign, &here).is_some()) {
             return self.refuse(msg::levels::NO_LOCAL_AREA_DEV);
         }
         if content.meetings().is_none() {
             return self.refuse(msg::levels::NO_ENCOUNTER_RULES_DEV);
         }
-        self.meet(entry, forced);
+        match self.on_walk() {
+            true => self.send_party(entry),
+            false => self.meet(entry, forced),
+        }
         Spent::NoTime
     }
 }

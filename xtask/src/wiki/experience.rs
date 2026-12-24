@@ -4,7 +4,7 @@
 
 use super::creatures::xp_cell;
 use super::util::{capital, thousands};
-use ascmearc_simulation::content::{Content, CreatureId, Factor, Pace, pace};
+use ascmearc_simulation::content::{Content, Factor, Pace, pace};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -251,10 +251,9 @@ pub(super) fn experience_creatures(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Level | XP | The guideline for its level |\n|---|:---:|---:|---:|\n",
     );
-    // A family (animated blades) once, its first member's.
-    let mut list: Vec<_> = (content.creature_defs().iter().enumerate())
-        .filter(|&(i, c)| c.id != "player" && content.family(CreatureId(i as u16)).0 == i as u16)
+    let mut list: Vec<_> = (super::order::creatures(content).into_iter())
         .map(|(_, c)| c)
+        .filter(|c| c.id != "player")
         .collect();
     list.sort_by_key(|c| (c.level, c.xp, c.name.to_lowercase()));
     for c in list {

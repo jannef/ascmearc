@@ -36,6 +36,8 @@ pub struct ChunkRecord {
     /// the player died. Interned (`ident.rs`), as the id is.
     pub(crate) name: Name,
     pub(crate) kind: LevelKind,
+    /// Whether another storey stands over all of it ([`Content::is_under_a_storey`]).
+    pub(crate) roofed: bool,
     /// Light everywhere on it.
     pub(crate) ambient: Light,
     /// A chunk's static lights by cell (`light/cache.rs`): placed by the level's legend, else its

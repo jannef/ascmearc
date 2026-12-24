@@ -70,7 +70,10 @@ impl Content {
             Species::Race(id) => self.race(id),
             Species::Type(id) => match &self.creature(id).race {
                 Some(race) => self.race(race),
-                None => self.species.get(usize::from(id.0))?.as_ref(),
+                None => {
+                    let id = (self.creature(id).layered.as_ref()).map_or(id, |l| l.base);
+                    self.species.get(usize::from(id.0))?.as_ref()
+                }
             },
         }
     }

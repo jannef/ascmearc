@@ -91,13 +91,12 @@ impl World {
 
     /// The world's level place `to` lies on, and how it lies there, when the run's way to it leads
     /// there: it is not a level of its own in the run (a dev scenario that starts on it keeps it
-    /// so, `surface::level_at`; [`crate::content::WorldDef::stands`]). The world's level is made
-    /// then ([`World::make_depth`]).
+    /// so, `surface::level_at`). The world's level is made then ([`World::make_depth`]).
     pub(super) fn placed_in_world(&mut self, to: &str) -> Option<(String, Placement)> {
         if self.state.levels.contains_key(to) {
             return None;
         }
-        let place = *self.content.world_of(&self.state.campaign)?.stands(to)?;
+        let place = *self.content.world_of(&self.state.campaign)?.place(to)?;
         (self.make_depth(place.z)).then(|| (format!("world:{}", place.z), place))
     }
 
@@ -156,7 +155,7 @@ impl World {
             return false;
         }
         let from = self.state.current_level.clone();
-        let side = self.state.overworld_step.map(Dir::opposite);
+        let side = self.state.last_step.map(Dir::opposite);
         let c = Chunk::new(at.x, at.y);
         // Straight back down onto the surface held, the player comes down where they went up;
         // elsewhere, it is stored first.

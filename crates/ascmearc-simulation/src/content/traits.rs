@@ -340,7 +340,7 @@ impl Content {
             .is_some_and(|t| self.kind_has(creature, t))
     }
 
-    /// The creature types with trait `t`, in table order.
+    /// The creature types with trait `t`, in table order; the templated ones left out.
     pub fn kinds_with(&self, t: impl Into<TraitId>) -> impl Iterator<Item = CreatureId> + '_ {
         let t = t.into();
         (0..self.creature_defs().len())
@@ -355,13 +355,15 @@ impl Content {
     }
 
     /// Those of [`Content::kinds_tagged`] that a run of campaign `campaign` can meet: the shared
-    /// ones and that campaign's.
+    /// ones and that campaign's, then the templated ones that live in it.
     pub fn kinds_in<'a>(
         &'a self,
         id: &str,
         campaign: Option<&'a str>,
     ) -> impl Iterator<Item = CreatureId> + 'a {
-        (self.kinds_tagged(id))
+        let mut layered = self.layered_in(campaign);
+        layered.retain(|&c| self.kind_is(c, id));
+        (self.kinds_tagged(id).chain(layered))
             .filter(move |&c| ours(self.creature(c).campaign.as_deref(), campaign))
     }
 

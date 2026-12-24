@@ -91,6 +91,7 @@ pub(in crate::world) fn world_level(
         id: Ident::new(&format!("world:{z}")),
         name: Name::new(name),
         kind,
+        roofed: false,
         ambient: Light::DARK,
         statics: BTreeMap::new(),
         floor: None,
@@ -295,7 +296,7 @@ impl World {
         (focus_of(a).filter_map(|c| level.chunks.get(&c)))
             .flat_map(|record| &record.stairs)
             .filter_map(|link| link.to.as_deref())
-            .filter(|to| world.stands(to).is_some_and(unkept))
+            .filter(|to| world.place(to).is_some_and(unkept))
             .map(str::to_owned)
             .collect()
     }

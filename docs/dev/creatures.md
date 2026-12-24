@@ -172,6 +172,7 @@ the blow-side ones) whose docs are its rules:
   by the cell it acts at (`World::danger_at`), never by depth.
 - A vault's monster pools draw first and stand outside the spawner's cap, so a full floor still
   refills and an avoided vault never stops its respawning; a den's sleepers count.
+- Templated types ("wolf skeleton", `content/layered.rs`) come only where a place names them.
 - **The generic list is derived** (the owner, 2026-10-27: anything the campaign knows may come,
   the exploding out-of-depth draw bringing even the deepest to a first floor at astronomical
   odds): every hostile type of the campaign or of none, no unique, no animated object, not
@@ -326,10 +327,10 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 ## Encounters
 
 `world/levels/encounter.rs` (the rules), `encounter_area.rs` (where everyone stands),
-`talk_past.rs`.
+`encounter_walk.rs` (who sets out for the player on the walk), `talk_past.rs`.
 
 - One roll, by time: `World::meet_tick`, as each turn ends, on the `encounters` stream. A campaign
-  without tables draws nothing.
+  without tables draws nothing. On the walk nothing tells the player that a party has set out.
 - While one is pending every action but the answer, a level's picks, the stance, and free dev
   switches is refused; the area opens after the answering turn.
 - **Talking past** is offered only for a flagged entry, face to face, to a player trained in Bluff.
