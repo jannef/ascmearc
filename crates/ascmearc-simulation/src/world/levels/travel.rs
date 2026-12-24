@@ -457,6 +457,8 @@ impl World {
         self.state.actors.set_level(player, to);
         self.state.actors.set_pos(player, arrival);
         self.state.current_level = to.to_string();
+        // Its ice, snow, and leaves are of the moment before anyone steps there.
+        self.update_ice();
         self.shop_step(None, arrival);
         // Fire across the lines of the chunks that thawed, now the level is the player's.
         self.fire_across(&thawed);

@@ -22,14 +22,15 @@ use crate::snow::{Cover, Mark};
 use crate::time::GameTime;
 use crate::world::{ActorId, World, WorldState};
 
-/// Brings the snow cover of `curves` up to the clock of `state`, when the player is on a level
-/// under the open sky and the climate has snow; `true` if it moved.
+/// Brings the snow cover of `curves` up to the clock of `state`, when the climate has snow;
+/// `true` if it moved. Below ground too: on the way up the land is loaded and stepped on before
+/// the clock moves again.
 pub(in crate::world) fn bring_cover(
     curves: &mut super::ice_curve::IceCurves,
     state: &WorldState,
     content: &Content,
 ) -> bool {
-    if content.climate().snow().is_none() || !state.current().kind().is_sky_exposed() {
+    if content.climate().snow().is_none() {
         return false;
     }
     let k = state.time.seconds() / crate::ice::TICK;
