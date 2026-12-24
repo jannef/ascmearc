@@ -9,11 +9,11 @@
 //! The chunks the move leaves out of focus freeze, and the frozen ones it brings into focus thaw,
 //! their moments shifted by the time they were away (`freeze.rs`, §5.3): a spawner among them
 //! makes no attempt it missed. The chunks it leaves outside the 5 × 5 are stored, and the stored
-//! ones it brings back into it loaded, at once (`world/levels/evict.rs`), before those coming
+//! ones of its focus loaded, at once (`world/levels/evict.rs`), before those coming
 //! into focus thaw. Then the new anchor's focus is made and its ring queued
 //! (`world/levels/surface.rs`,
 //! [`World::load_around`]). On every action on a world-sized level, the queue's first square is
-//! made then ([`World::commit_queued`]): before any creature acts, so the turn sees it; then the
+//! made or loaded back then ([`World::commit_queued`]): before any creature acts, so the turn sees it; then the
 //! worker is asked for the terrain the next actions commit ([`World::ask_ahead`]).
 //!
 //! An arrival on a world-sized level (`World::travel`) anchors it at the arrival's chunk
@@ -83,7 +83,7 @@ impl World {
 
     /// Moves level `id`'s anchor to chunk `to`, the player at cell `at`: the chunks
     /// of its focus before that `to`'s focus does not hold freeze ([`World::freeze_chunk`]);
-    /// those outside the 5 × 5 are stored and the stored ones inside it loaded
+    /// those outside the 5 × 5 are stored and the stored ones of its focus loaded
     /// ([`World::evict_around`]); the frozen chunks of `to`'s focus thaw
     /// ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
     /// ([`World::load_around`]) and its shops restocked ([`World::restock_shops`]); a square of
