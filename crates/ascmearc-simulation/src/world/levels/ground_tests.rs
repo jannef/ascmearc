@@ -349,6 +349,23 @@ fn the_ground_dump_says_what_a_feature_seen_stands_on() {
     );
 }
 
+#[test]
+fn a_shut_door_seen_is_remembered_on_its_ground() {
+    let w = chapel();
+    assert!(w.perception().is_visible(DOOR));
+    let memory = &w.state.current().ground_memory;
+    assert_eq!(memory.get(&DOOR), Some(&id(&w, "plank_floor")));
+}
+
+#[test]
+fn acid_pitted_floor_is_bare_ground_still() {
+    let mut w = chapel();
+    lay_terrain(&mut w, ALTAR, "acid_pit");
+    let (content, level) = (w.content(), w.state.current());
+    let pits = level.terrain[ALTAR];
+    assert!(crate::ground::bare(content, level, pits, ALTAR));
+}
+
 /// The chapel after the player saw the altar and went out of sight of it, its ground since made
 /// grass.
 fn seen_then_changed() -> World {

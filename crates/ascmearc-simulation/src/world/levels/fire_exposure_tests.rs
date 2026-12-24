@@ -4,7 +4,7 @@
 //! rain a grass fire dies out while a tree still lights the grass around it.
 
 use super::fire_tests::{at, burns, catch, lit};
-use crate::content::LevelKind;
+use crate::content::{LevelKind, TerrainId};
 use crate::test_support::{
     here_mut, lay_terrain as lay, pond_hall, terrain_at as terrain, wizard_in,
 };
@@ -273,14 +273,27 @@ fn under_a_roof_and_below_ground_it_catches_as_in_clear_weather() {
     assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Clear);
 }
 
-/// A door in a house's wall is under the house's roof, shut as open: it stands on the planks.
+/// What is laid on a roofed floor leaves it roofed: a door, each terrain a creature leaves about
+/// it, and each fire.
 #[test]
-fn a_door_on_planks_is_under_the_roof_shut_or_open() {
+fn what_is_laid_on_planks_stays_under_the_roof() {
+    use crate::content::{Laid, Leaving};
     let mut w = outdoors(Weather::Rain);
-    lay(&mut w, Pos::new(13, 3), "plank_floor");
-    for door in ["door_closed", "door_open"] {
-        lay(&mut w, Pos::new(13, 3), door);
-        assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Clear, "{door}");
+    let c = w.content().clone();
+    let id = |t: TerrainId| c.terrain(t).id.clone();
+    let mut laid: Vec<String> = vec!["door_closed".into(), "door_open".into()];
+    for leaving in [Leaving::Statue, Leaving::Web, Leaving::AcidPit] {
+        let Some(Laid::Terrain(t)) = c.leaving(leaving) else {
+            panic!("{leaving:?} is a terrain");
+        };
+        laid.push(id(t));
+    }
+    laid.extend((c.terrain_defs().iter()).filter_map(|d| d.burn.map(|b| id(b.burning))));
+    for (x, over) in laid.iter().enumerate() {
+        let p = Pos::new(1 + (x as i32) % 18, 1);
+        lay(&mut w, p, "plank_floor");
+        lay(&mut w, p, over);
+        assert_eq!(w.weather_over(p), Weather::Clear, "{over}");
     }
 }
 

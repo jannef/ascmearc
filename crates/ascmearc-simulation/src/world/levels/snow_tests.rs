@@ -211,7 +211,8 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     let deep = pack(20).depth();
     assert_eq!(w.snow_at(GRASS), deep);
     assert_eq!(w.snow_at(FOREST), deep * 60 / 100);
-    for p in [MARSH, ROOFED] {
+    crate::test_support::lay_terrain(&mut w, GRASS, "acid_pit");
+    for p in [MARSH, ROOFED, GRASS] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
     let mut cellar = snowed(cellar()).world();
