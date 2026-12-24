@@ -242,6 +242,25 @@ fn a_walk_down_a_dungeon_and_back_keeps_its_place_at_each_stair() {
     assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
+/// While the player is on the land, the worker makes the first floor its stairs lead down to, and
+/// no tower's storey, a level of its own.
+#[test]
+fn the_first_floor_is_made_ahead_from_the_land() {
+    let mut w = above_the_cave();
+    let asked = |w: &World, place: &str| w.worker_asked().iter().any(|key| key.2 == place);
+    run(&mut w, "wait");
+    assert!(asked(&w, "lytelscraef:1"));
+    let c = (CONTENT.world_of("ascmearc")).and_then(|d| d.chunk_of("drytorr"));
+    let at = middle(c.expect("the tower's clearing"));
+    w.travel(SURFACE, Some(at)).expect("at the tower");
+    run(&mut w, "wait");
+    let up = stairs_of(&w, "drytorr").into_iter().find_map(|s| s.to);
+    let up = up.expect("the tower's stairs");
+    let world = CONTENT.world_of("ascmearc").expect("a world");
+    assert!(world.place(&up).expect("placed").z < 0);
+    assert!(!asked(&w, &up), "{up}");
+}
+
 /// From the drake's floor the tunnel leads into Ūtgang, which is marked as it is come to, and up
 /// out of it: the way to the tunnel walked, its middle stepped over, each stair on one cell.
 #[test]

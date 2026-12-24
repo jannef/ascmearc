@@ -260,18 +260,19 @@ impl World {
         self.worker.ask((&self.content, lay), keys);
     }
 
-    /// The places at other depths that the stairs in focus on `level`, at depth `z`, lead to and
-    /// that an arrival would generate. None from the surface, whose stairs lead to levels of their
+    /// The places under the map, at other depths, that the stairs in focus on `level`, at depth
+    /// `z`, lead to and that an arrival would generate. None above it: a storey is a level of its
     /// own.
     fn floors_next(&self, (level, z): (&LevelState, i32)) -> Vec<String> {
         let world = self.content.world_of(&self.state.campaign);
-        let (Some(world), Some(a)) = (world.filter(|_| z != 0), level.anchor) else {
+        let (Some(world), Some(a)) = (world, level.anchor) else {
             return Vec::new();
         };
         let unkept = |place: &Placement| {
             let on = format!("world:{}", place.z);
             let there = self.state.levels.get(&on);
-            place.z != z
+            place.z > 0
+                && place.z != z
                 && chunks_of(place.cells).any(|c| {
                     match there.map_or(Residency::Unmade, |l| l.residency(c)) {
                         Residency::Unmade => true,
