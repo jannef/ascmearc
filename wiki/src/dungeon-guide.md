@@ -344,11 +344,16 @@ rooms around them. There are no corridors: rooms open into rooms. The further a 
 stairs you came in by, the more private it is: guardrooms and stores near them, the kitchen
 beside the hall, the chapel, armoury, smithy, and library in the middle, the lord's chambers and
 the strongroom deepest. The castle is more broken the higher you climb, with fallen walls, heaps of
-rubble, and the wall passage blocked in places.
+rubble, and the wall passage blocked in places. Every floor but the eighth is under a roof, and as
+[warm or cold](temperature.md) as the day outside. Where an outer wall is broken through, there is only
+open air beyond it.
 
 The eighth floor is the roof, open to the sky, and it is always in
-[heavy rain](weather.md#how-the-weather-changes), whatever the weather elsewhere. The battlements
+[heavy rain](weather.md#how-the-weather-changes), whatever the weather elsewhere. Low battlements
 run round it, the towers stand on it as roofed turrets, and the stairs down are in one of them.
+Over the battlements you see the island and the lake far below, as you see the land from
+[a wizard's tower](ascmearc.md#drȳtorr). You cannot climb over, and what you throw or shoot over
+them is lost.
 The duke's hall stands on the roof, its own roof long gone: the last duke in his high seat, two
 of his housecarls at the dais, and a pale lady by the hearth. He carries the
 [ducal ring of Ascmearc](ascmearc.md#leaving-the-march), and he never leaves the roof. He is

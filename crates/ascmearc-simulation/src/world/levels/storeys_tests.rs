@@ -203,7 +203,7 @@ fn castles_cells(w: &World) -> Vec<Pos> {
 #[test]
 fn a_climb_to_the_dukes_roof_and_back_never_leaves_the_world() {
     let mut w = quiet("ascmearc");
-    w.travel("heretogaburg:1", None).expect("the gate");
+    run(&mut w, "travel:heretogaburg:1");
     let floors = i32::try_from(CONTENT.dungeon(CASTLE).expect("a castle").depth).expect("few");
     let ways = (1..floors).map(|_| StairsDir::Up);
     let mut floor = 1;

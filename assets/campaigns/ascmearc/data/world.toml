@@ -7,9 +7,9 @@
 
 # The hand-made outdoor levels, each stamped centred in its square: the square of the map's
 # location that leads into it (a load check). Each fits one chunk, and a chunk holds one level.
-# Meyn Bew, the Pits, Grundlēas, and Heretogaburg's floors above the first stay outside the world;
-# the dungeons' floors are the underground's, the towers' stand above their clearings, and
-# Heretogaburg's gate floor stands on its square.
+# Meyn Bew, the Pits, and Grundlēas stay outside the world; the dungeons' floors are the
+# underground's, the towers' stand above their clearings, and Heretogaburg's above its gate floor,
+# which stands on its square.
 
 [[surface]]
 level = "ceaptun"

@@ -2,7 +2,7 @@
 //! level the level itself, on a chunked one the place of the chunk they stand in (its record,
 //! [`crate::world::LevelState::record_at`]). A move across a chunk line into another place (a
 //! step, a teleport, a shove) is an arrival there ([`World::cross_place`]): the first pays and meets
-//! the reach quests there ([`World::reach`]), its lines are said, and an escort home completes its
+//! the reach quests there ([`World::reach`]), its own line the first time (`arrival_lines`), and an escort home completes its
 //! quest, as on arriving on a level (`travel.rs`). A hidden place come to so, or
 //! from the map, is marked on the map ([`World::mark_way_into`]).
 
@@ -51,12 +51,13 @@ impl World {
         Arg::from(self.state.current().record_at(self.player_pos()).name)
     }
 
-    /// Says the lines of arriving in place `place`, those it has: the `first` time its own
-    /// ([`crate::content::data_line::arrival`]), and each time that of the effect that covers it whole, and
+    /// Says the lines of arriving in place `place`, those it has: its own
+    /// ([`crate::content::data_line::arrival`]) if `greets`, as it does by stairs and from the
+    /// map, and the first time the player walks in; that of the effect that covers it whole, and
     /// those of its sealed treasure rooms (`treasury.rs`).
-    pub(in crate::world) fn arrival_lines(&mut self, place: &str, first: bool) {
+    pub(in crate::world) fn arrival_lines(&mut self, place: &str, greets: bool) {
         let own = || crate::content::data_line::arrival(&self.content, place);
-        if let Some(key) = first.then(own).flatten() {
+        if let Some(key) = greets.then(own).flatten() {
             self.say(crate::lang::data_line(Arg::said(key)));
         }
         self.pervade_line();

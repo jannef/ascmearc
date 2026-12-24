@@ -12,10 +12,10 @@ The rules are in `spec/07-generation.md`; the generators' shared contract is `ma
   to the map, refused with enemies about.
 - A campaign's overworld map is hand-authored (no generator): edit the file, and keep every
   walkable cell inside a region (a test checks).
-- **A place under the map, or a tower's storey above it, is entered on the world's level at its
-  depth**, `world:z`, by any way (`World::placed_in_world`): no floor there is a level of its own.
-  Heretogaburg's floors above its gate's, the endless levels, and what no `data/world.toml` places
-  still are.
+- **What the campaign's plan places (`WorldDef::place`) is entered on the world's level at its
+  depth**, `world:z`, by any way (`World::placed_in_world`): under the map, or a storey of a tower
+  or of Heretogaburg above it. The rest is a level of its own: the endless levels, the Pits, Meyn
+  Bew, and a campaign with no `data/world.toml`.
 - **Heretogaburg's gate floor stands on the island's square**, as a hand-made level stands on its
   own, the causeway's road laid to its gate: there is no stair out, and what hunts the player may
   follow them out (the owner).
