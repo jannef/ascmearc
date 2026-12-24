@@ -239,9 +239,7 @@ fn rage_per_kill(w: &World) -> u16 {
 /// The player's most rage.
 fn rage_max(w: &World) -> u16 {
     let rage = w.content().resource_id("rage").expect("rage");
-    w.state
-        .player()
-        .resource_max(w.content(), rage, w.player_level())
+    w.state.player().resource_max(w.content(), rage)
 }
 
 /// A talent's own effects (the picks levelup:auto made may touch the same numbers).

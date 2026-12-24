@@ -45,6 +45,27 @@ fn a_keeper_met_long_ago_stands_as_one_met_now() {
     assert_eq!(might(&w, old), grown);
 }
 
+#[test]
+fn a_keeper_counts_at_the_level_it_has_risen_to() {
+    let mut w = shop().world();
+    let id = keeper(&w);
+    let content = w.content().clone();
+    let def = content.creature(w.state.actors[&id].creature);
+    level_to(&mut w, 30);
+    let rules = &content.shops().keeper.growth;
+    let level = rules.grade(30, def.level);
+    assert!(level > def.level, "the premise");
+    assert_eq!(w.level_of(id), level);
+    assert_eq!(w.creature_aim(id), i32::from(level) / 4);
+    // Its death pays by it: nothing, if a type's level were weighed against the player's 30.
+    let kill = content.experience().kill_xp(def.kill_xp(), level, 30);
+    assert!(kill > content.experience().kill_xp(def.kill_xp(), def.level, 30));
+    let first = content.experience().first_kill_xp(def.kill_xp());
+    let (player, now, before) = (w.state.player, w.state.time, w.player_xp());
+    w.dies(id, Some(player), None, now, &mut Vec::new());
+    assert_eq!(w.player_xp() - before, kill + first);
+}
+
 /// Every creature type that keeps a shop anywhere: the shared one, each branch's, each level's.
 fn keepers(content: &Content) -> BTreeSet<CreatureId> {
     let placed = (content.levels()).flat_map(|level| {

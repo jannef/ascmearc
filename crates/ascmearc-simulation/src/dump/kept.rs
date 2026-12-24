@@ -32,7 +32,7 @@ impl Kept {
 }
 
 /// The player's companion or familiar as they know it: `Snel, a hound
-/// (grade 12) at (12, 5): unhurt, order follow`, `Snel, a hound (grade 12): with you` in the
+/// (level 12) at (12, 5): unhurt, order follow`, `Snel, a hound (level 12): with you` in the
 /// retinue (a cell only where the player sees it); `no companion` (`no familiar`) without one.
 pub(super) fn kept_json(view: &PerceptionView<'_>, kept: Kept) -> Value {
     let content = view.content();
@@ -46,7 +46,7 @@ pub(super) fn kept_json(view: &PerceptionView<'_>, kept: Kept) -> Value {
         "id": ally.id,
         "name": data.name,
         "creature": content.creature(ally.creature).id,
-        "grade": data.grade,
+        "level": ally.level,
         "health": ally.health,
         "order": ally.order.id(),
         "at": ally.order.at(),
@@ -83,10 +83,10 @@ pub(super) fn kept_rows(view: &PerceptionView<'_>, kept: Kept) -> Vec<String> {
     };
     let kind = &content.creature(ally.creature).name;
     let head = format!(
-        "{}, {} {kind} (grade {})",
+        "{}, {} {kind} (level {})",
         data.name,
         article(kind),
-        data.grade
+        ally.level
     );
     let collar = wears(view, ally).map_or(String::new(), |w| format!(", wearing {w}"));
     if ally.retinue {

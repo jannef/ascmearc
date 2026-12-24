@@ -99,11 +99,7 @@ fn a_tamed_beast_is_a_companion_that_forgot_what_it_was_about() {
     let (w, hound, _) = tamed();
     let (actor, player) = (&w.state.actors[&hound], w.state.player);
     assert_eq!((w.companion(), actor.master()), (Some(hound), Some(player)));
-    assert_eq!(
-        actor.companion().expect("its data").grade,
-        1,
-        "its level, as its master's"
-    );
+    assert_eq!(actor.own_level, 1, "its level, as its master's");
     assert_eq!(w.stance(player, hound), Stance::Neutral);
     assert_eq!(
         actor.faction(w.content()),

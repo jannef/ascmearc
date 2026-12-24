@@ -427,9 +427,12 @@ fn dying(w: &World) -> [(Actor, u8); 2] {
         .position(|d| d.level > 3 && d.loot > 0)
         .expect("a creature above the floor's level that drops loot");
     let mut deeper = kobold.clone();
-    deeper.edit(content).creature = crate::content::CreatureId(deep as u16);
+    let mut edit = deeper.edit(content);
+    edit.creature = crate::content::CreatureId(deep as u16);
+    edit.own_level = content.creature(edit.creature).level;
+    drop(edit);
     [kobold.clone(), deeper].map(|a| {
-        let level = content.creature(a.creature).level;
+        let level = a.own_level;
         (a, level)
     })
 }
@@ -439,8 +442,8 @@ fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {
     let w = wearing(&[]);
     let [(kobold, low), (deeper, high)] = dying(&w);
     assert!(low < 3 && high > 3);
-    assert_eq!(drop_level(w.content(), 3, &kobold), 3, "the floor's");
-    assert_eq!(drop_level(w.content(), 3, &deeper), high);
+    assert_eq!(drop_level(3, &kobold), 3, "the floor's");
+    assert_eq!(drop_level(3, &deeper), high);
 }
 
 #[test]

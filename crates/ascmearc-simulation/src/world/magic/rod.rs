@@ -231,7 +231,7 @@ impl World {
             let actor = &self.state.actors[&id];
             let seen = self.perception.sees_actors_at(actor.pos);
             let who = self.called_phrase(actor);
-            let creature_level = i32::from(content.creature(actor.creature).level);
+            let creature_level = i32::from(actor.own_level);
             if limit.is_some_and(|l| creature_level > l) {
                 if seen {
                     self.say(Msg::new(msg::magic::SHRUGS_IT_OFF).role("who", who));

@@ -366,7 +366,9 @@ impl World {
         }
         let player = self.state.player;
         let outcome = cast.outcome.get();
-        let level = outcome.level.unwrap_or_else(|| self.level_of(player));
+        let level = outcome
+            .level
+            .unwrap_or_else(|| self.level_of(player).into());
         for skill in [cast.skills.skill, cast.skills.style].into_iter().flatten() {
             self.practise(skill, outcome.landed, level);
         }
@@ -378,7 +380,7 @@ impl World {
     /// reports a landing.
     pub(in crate::world) fn spell_landed(&self, cast: &Cast<'_>, other: ActorId, landed: bool) {
         let mut outcome = cast.outcome.get();
-        let level = self.level_of(other);
+        let level = u32::from(self.level_of(other));
         outcome.level = Some(outcome.level.map_or(level, |l| l.max(level)));
         outcome.landed |= landed;
         cast.outcome.set(outcome);

@@ -73,7 +73,7 @@ fn a_blow_that_hits_earns_the_marks_of_a_hit() {
     assert!(strike.is_hit());
     assert_eq!(
         u32::from(trained(&w, "heavy_armour").marks),
-        rules(&w).earned(true, level, 0)
+        rules(&w).earned(true, level.into(), 0)
     );
 }
 
@@ -87,7 +87,7 @@ fn two_heavy_pieces_earn_one_attacks_marks() {
     blow(&mut w, (kobold, player), Rolled::Miss);
     assert_eq!(
         u32::from(trained(&w, "heavy_armour").marks),
-        rules(&w).earned(false, level, 0)
+        rules(&w).earned(false, level.into(), 0)
     );
 }
 
@@ -274,7 +274,7 @@ fn shield_styles_after(held: [Option<&str>; 2], by: Category) -> [u32; 2] {
 #[test]
 fn a_block_trains_the_shield_style_as_a_hit_does() {
     let (w, kobold) = bare();
-    let hit = rules(&w).earned(true, w.level_of(kobold), 0);
+    let hit = rules(&w).earned(true, w.level_of(kobold).into(), 0);
     let (sword, shield) = (Some("long_sword"), Some("small_shield"));
     for (held, by, marks) in [
         ([sword, shield], Category::Shield, [hit, 0]),

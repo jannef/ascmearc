@@ -422,7 +422,7 @@ impl World {
             self.armour_struck((on.attacker, on.target), blow.strike);
         }
         if blow.strike.is_hit() && on.attacker == self.state.player {
-            let level = self.level_of(on.target);
+            let level = u32::from(self.level_of(on.target));
             // A miss teaches nothing. The weapon skill first, then the style: their news is said
             // in that order.
             for skill in on.made.skills.trained() {

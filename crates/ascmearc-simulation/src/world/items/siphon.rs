@@ -25,7 +25,6 @@ impl World {
         if by == slain {
             return;
         }
-        let level = self.holder_level(by);
         let Some(actor) = self.state.actors.get(&by) else {
             return;
         };
@@ -38,7 +37,7 @@ impl World {
             .filter_map(|pool| {
                 let more = mods.resource(ItemEffect::ResourceOnKill, pool.resource);
                 let more = u16::try_from(more).ok().filter(|&m| m > 0)?;
-                let max = actor.resource_max(&self.content, pool.resource, level);
+                let max = actor.resource_max(&self.content, pool.resource);
                 Some((pool.resource, more, max))
             })
             .collect();

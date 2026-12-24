@@ -89,7 +89,7 @@ impl World {
     }
 
     /// Makes a familiar of type `creature` called by a familiar spell of `tier` cast at `rung`
-    /// at `at`: at the player's grade lifted by the rung (`FamiliarRules::lift`, kept as its
+    /// at `at`: at the player's level lifted by the rung (`FamiliarRules::lift`, kept as its
     /// `lift`), given the template of the player's lean at a rung above the graded ones
     /// (`FamiliarRules::template`, if its body fits), whole, named, and said: "Tibb, your cat,
     /// winds about your ankles." On
@@ -107,14 +107,10 @@ impl World {
     ) {
         let content = self.content.clone();
         let overworld = self.state.current().kind() == LevelKind::Overworld;
-        let own = content.creature(creature).level;
         let master = self.player_level();
-        let grade = content.companions().growth.grade(master, own);
-        let lift = content.familiars().lift(rung);
         let data = CompanionData {
             name: String::new(),
-            grade: grade.saturating_add(lift),
-            lift,
+            lift: content.familiars().lift(rung),
             scent: None,
             quarry: None,
         };
@@ -136,7 +132,8 @@ impl World {
                     ally.retinue = true;
                 }
             }
-            // Its grade raised its maximum: it starts whole.
+            actor.grow_beside(&content, master);
+            // It starts whole.
             actor.hp = actor.max_hp();
         }
         if let Some(character) = self.state.character.as_mut() {

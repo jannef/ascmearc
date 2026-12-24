@@ -75,7 +75,9 @@ been on before, is worth nothing more.
 ## Fewer points for weak monsters
 
 The further a monster is below you in level, the less its death is worth. A monster of your own
-level gives its whole value.
+level gives its whole value. What counts is the monster's own level: a
+[shopkeeper](shops.md#fighting-a-shopkeeper)'s rises with yours, and one that takes another shape
+keeps its own.
 
 - **Below you**, it gives its XP times one minus the difference in levels over a number that grows
   with your level (the table below). Once the monster is that many levels below you, it is

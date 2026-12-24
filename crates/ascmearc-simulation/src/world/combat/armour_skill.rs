@@ -70,7 +70,7 @@ impl World {
             return;
         }
         let content = self.content.clone();
-        let level = self.level_of(attacker);
+        let level = u32::from(self.level_of(attacker));
         for skill in self.state.player().armour_skills_worn(&content, false) {
             self.practise(skill, strike.is_hit(), level);
         }

@@ -109,6 +109,7 @@ impl World {
         }
         self.state.experience = rules.threshold_for(below, factor);
         let me = self.player_mut();
+        me.edit(&content).own_level = below;
         me.edit(&content).hp_base = (me.hp_base - hp).max(1);
         me.edit(&content).mana_base = (me.mana_base - mana).max(0);
         let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
@@ -167,11 +168,10 @@ impl World {
         }
         self.replace_templates(actor, talent);
         let def = content.talents().get(talent);
-        let level = u8::try_from(self.level_of(actor)).unwrap_or(u8::MAX);
         let Some(me) = self.state.actors.get_mut(&actor) else {
             return false;
         };
-        me.hold_for_life(&content, def, choice, level);
+        me.hold_for_life(&content, def, choice);
         if player {
             // A flaw goes among the granted talents.
             self.regrant();
@@ -184,18 +184,17 @@ impl World {
 }
 
 impl Actor {
-    /// Talent `def` for `choice`, held for life among its boons, with what it hands out at character
-    /// level `level`: what [`World::bestow`] does to its bearer, and a creature made of a template
+    /// Talent `def` for `choice`, held for life among its boons, with what it hands out at its
+    /// level: what [`World::bestow`] does to its bearer, and a creature made of a template
     /// comes with (`travel::make_creature`).
     pub(in crate::world) fn hold_for_life(
         &mut self,
         content: &Content,
         def: &TalentDef,
         choice: Option<&str>,
-        level: u8,
     ) {
         self.take_talent(content, &def.id, choice);
-        class::hand_out(content, self, def, level);
+        class::hand_out(content, self, def, self.own_level);
         self.rare_mut().boons.push(Taken {
             id: def.id.clone(),
             choice: choice.map(str::to_string),

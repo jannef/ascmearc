@@ -35,41 +35,41 @@ use crate::status::Effect;
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl Actor {
-    /// The most of `resource` it may hold at character `level`: its maximum by data
+    /// The most of `resource` it may hold: its maximum by data
     /// ([`Actor::data_resource_max`]), what its talents add (Deep lungs' 4 more stamina), and
     /// what it wears adds for that pool (Tireless's `resource_max`, of Fury's), never below 0. The
     /// one place that decides it; the player is shown it. An affix never grants the pool: one who
     /// does not hold it gets nothing of this.
-    pub fn resource_max(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
+    pub fn resource_max(&self, content: &Content, resource: ResourceId) -> u16 {
         let mods = self.talent_mods(content);
         let talents: i32 = (mods.resource.resource_max.iter())
             .filter(|(r, _)| *r == resource)
             .map(|(_, more)| i32::from(*more))
             .sum();
         let worn = (self.mods()).resource(ItemEffect::ResourceMax, resource);
-        let max = i32::from(self.data_resource_max(content, resource, level)) + talents + worn;
+        let max = i32::from(self.data_resource_max(content, resource)) + talents + worn;
         u16::try_from(max.max(0)).unwrap_or(u16::MAX)
     }
 
-    /// The most of `resource` it may hold at character `level` before its talents: the `max` in
-    /// data, with what its `max_from` adds (stamina: the Toughness modifier, of the scores as
-    /// the rules read them, at least 5).
-    fn data_resource_max(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
+    /// The most of `resource` it may hold before its talents: the `max` in data, with what
+    /// its `max_from` adds at its level (stamina: the Toughness modifier, of the scores as the
+    /// rules read them, at least 5).
+    fn data_resource_max(&self, content: &Content, resource: ResourceId) -> u16 {
         let def = content.resource(resource);
         def.max_from.map_or(def.max, |from| {
             let modifier = self.effective_stats().modifier(from.stat);
-            from.max(def.max, modifier, level)
+            from.max(def.max, modifier, self.own_level)
         })
     }
 
-    /// What `resource` holds when it is granted at character `level`: its `start` in data (one
+    /// What `resource` holds when it is granted: its `start` in data (one
     /// without starts full: at its maximum by data, [`Actor::data_resource_max`], so stamina
     /// starts at what Toughness and the level give) and what its talents add (Battle trance's 6
     /// more rage), at most its maximum. The one place that decides it.
-    pub fn resource_start(&self, content: &Content, resource: ResourceId, level: u8) -> u16 {
+    pub fn resource_start(&self, content: &Content, resource: ResourceId) -> u16 {
         let def = content.resource(resource);
         let start = if def.starts_full {
-            self.data_resource_max(content, resource, level)
+            self.data_resource_max(content, resource)
         } else {
             def.start
         };
@@ -79,24 +79,14 @@ impl Actor {
             .sum();
         start
             .saturating_add(more)
-            .min(self.resource_max(content, resource, level))
+            .min(self.resource_max(content, resource))
     }
 }
 
 impl World {
-    /// The character level of actor `id`, as its resources' maximums read it: the player's
-    /// own, a creature's type's.
-    pub(crate) fn holder_level(&self, id: ActorId) -> u8 {
-        if id == self.state.player {
-            return self.player_level();
-        }
-        (self.state.actors.get(&id)).map_or(1, |a| self.content.creature(a.creature).level)
-    }
-
     /// The most of `resource` actor `id` may hold ([`Actor::resource_max`]).
     pub(in crate::world) fn resource_max(&self, id: ActorId, resource: ResourceId) -> u16 {
-        let level = self.holder_level(id);
-        (self.state.actors.get(&id)).map_or(0, |a| a.resource_max(&self.content, resource, level))
+        (self.state.actors.get(&id)).map_or(0, |a| a.resource_max(&self.content, resource))
     }
 
     /// How fast `resource` changes over time for actor `id` now, in percent of its normal pace:
@@ -132,13 +122,12 @@ impl World {
     /// `World::keep_mana_within_max` does mana, rather than only when time next passes
     /// (`resource::pass` clamps too).
     pub(in crate::world) fn keep_resources_within_max(&mut self, id: ActorId) {
-        let level = self.holder_level(id);
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
         let maxes: Vec<(ResourceId, u16)> = (actor.rare().resources.iter())
             .map(|pool| {
-                let max = actor.resource_max(&self.content, pool.resource, level);
+                let max = actor.resource_max(&self.content, pool.resource);
                 (pool.resource, max)
             })
             .collect();
@@ -189,11 +178,10 @@ impl World {
     /// Actor `id` is granted `resource`: it holds it from now on, at its start
     /// ([`Actor::resource_start`]; or what it already holds, if that is more). Says nothing: what grants it does.
     pub(crate) fn grant_resource(&mut self, id: ActorId, resource: ResourceId) {
-        let level = self.holder_level(id);
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
-        let start = actor.resource_start(&self.content, resource, level);
+        let start = actor.resource_start(&self.content, resource);
         let value = actor.rare().resources.get(resource).map_or(0, |p| p.value);
         actor.rare_mut().resources.set(resource, value.max(start));
     }

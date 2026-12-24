@@ -84,7 +84,6 @@ fn the_player_companion_is_found_among_the_allies_alone() {
     let companion = AllySource::Companion(CompanionData {
         lift: 0,
         name: "Snel".into(),
-        grade: 1,
         scent: None,
         quarry: None,
     });

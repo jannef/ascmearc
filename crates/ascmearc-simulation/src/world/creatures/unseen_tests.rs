@@ -174,7 +174,6 @@ fn the_companions_nose_finds_the_unseen() {
     let snel = CompanionData {
         lift: 0,
         name: "Snel".into(),
-        grade: 1,
         scent: None,
         quarry: None,
     };

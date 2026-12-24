@@ -179,8 +179,8 @@ impl OwnAttack {
 impl Actor {
     /// The attacks it has ready, as it knows them (module docs): the main hand's blow, the off
     /// hand's with two weapons, and the missile weapon's shot or throw, in that order; a Grows
-    /// weapon's (`grows.rs`) as it strikes at its level `level`.
-    pub fn known_attacks(&self, content: &Content, level: u32) -> Vec<OwnAttack> {
+    /// weapon's (`grows.rs`) as it strikes at its level.
+    pub fn known_attacks(&self, content: &Content) -> Vec<OwnAttack> {
         let me = self.as_known(content);
         let mut attacks = Vec::new();
         let main = match me.blow_item(content) {
@@ -199,7 +199,7 @@ impl Actor {
             AttackSource::MainHand,
             AttackKind::Melee,
             main,
-            blow.grown(level),
+            blow.grown(self.own_level),
             None,
         ));
         if let (Some((item, _)), Some((_, profile))) =
@@ -210,7 +210,7 @@ impl Actor {
                 AttackSource::OffHand,
                 AttackKind::Melee,
                 name,
-                profile.grown(level),
+                profile.grown(self.own_level),
                 None,
             ));
         }
@@ -232,7 +232,7 @@ impl Actor {
                 source,
                 AttackKind::Melee,
                 name,
-                profile.grown(level),
+                profile.grown(self.own_level),
                 None,
             ));
         }
@@ -243,7 +243,7 @@ impl Actor {
                 AttackSource::Missile,
                 AttackKind::Ranged,
                 name,
-                profile.grown(level),
+                profile.grown(self.own_level),
                 range,
             ));
         } else if let Some(item) = me.ready_to_throw(content)
@@ -255,7 +255,7 @@ impl Actor {
                 AttackSource::Missile,
                 AttackKind::Thrown,
                 name,
-                profile.grown(level),
+                profile.grown(self.own_level),
                 range,
             ));
         }

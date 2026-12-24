@@ -4,6 +4,7 @@
 
 use crate::action::{Action, parse_actions};
 use crate::test_support::CONTENT;
+use crate::world::test_actors::of_level;
 use crate::world::*;
 
 fn start(seed: u64) -> World {
@@ -98,13 +99,13 @@ fn each_pit_pays_its_floors_once() {
 #[test]
 fn a_pits_loot_is_of_the_danger_it_was_made_at() {
     let mut w = start(3);
-    w.state.experience = 1_000_000;
+    of_level(&mut w, 40);
     let danger = |w: &World| w.content.floor_danger("hellegeat@7:5", w.player_level());
     let made_at = danger(&w);
     assert!(made_at > w.content.floor_danger("hellegeat@7:5", 1));
     jump(&mut w, "hellegeat@7:5");
     // Fewer levels since change nothing: it is of the danger then.
-    w.state.experience = 0;
+    of_level(&mut w, 1);
     assert_eq!(u32::from(w.state.here().item_level), made_at);
 }
 
@@ -116,8 +117,7 @@ fn a_pit_visited_again_at_a_higher_level_has_the_same_map_and_new_loot() {
     let at_danger = |w: &mut World, id: &str, danger: u32| {
         let level = (1..=60).find(|&l| w.content.floor_danger(id, l) == danger);
         let level = level.expect("a level of the danger");
-        let factor = w.experience_factor();
-        w.state.experience = w.content.experience().threshold_for(level, factor);
+        of_level(w, level);
         jump(w, id);
         let here = w.state.current();
         assert_eq!(

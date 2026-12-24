@@ -43,7 +43,7 @@ fn battle_trance_starts_the_rage_higher_and_slows_its_decay() {
     run(&mut twin, "resource:rage");
     assert_eq!(held(&twin, "rage"), Some(12));
     assert_eq!(held(&w, "rage"), Some(18), "six higher");
-    assert_eq!(w.state.player().resource_max(&CONTENT, id("rage"), 1), 20);
+    assert_eq!(w.state.player().resource_max(&CONTENT, id("rage")), 20);
     // A third slower: 6 points in ten base turns, where the plain rage loses 10.
     run(&mut w, "wait*10");
     run(&mut twin, "wait*10");
@@ -56,7 +56,7 @@ fn inner_calm_holds_more_stamina() {
     let mut w = world(1);
     take(&mut w, "inner_calm");
     let twin = plain(&w);
-    let max = |w: &World| (w.state.player()).resource_max(&CONTENT, id("stamina"), 1);
+    let max = |w: &World| (w.state.player()).resource_max(&CONTENT, id("stamina"));
     assert!(max(&w) > max(&twin), "{} > {}", max(&w), max(&twin));
 }
 

@@ -1,11 +1,12 @@
 //! Experience: the player's XP total and level. Kills the player makes
 //! with their own attacks (melee, shots, throws) are worth the creature type's XP scaled by the
 //! difference in levels ([`Experience::kill_xp`](crate::content::Experience::kill_xp)); kills by
-//! traps or by other creatures are worth nothing. The level follows from the total and the
+//! traps or by other creatures are worth nothing. The level
+//! ([`Inputs::own_level`](crate::world::Inputs::own_level)) follows from the total and the
 //! character's experience factor (thresholds in `data/experience.toml`, times their race's
-//! `experience`), so only the total is saved. Each level gained, up to the file's
-//! `hp_level`, adds `max(1, race hp ÷ 2 + the Toughness modifier)` to the player's maximum hit
-//! points and to their current ones, and each up to `mana_level` adds mana (`world/magic/mana.rs`).
+//! `experience`). Each level gained, up to the file's `hp_level`, adds `max(1, race hp ÷ 2 + the
+//! Toughness modifier)` to the player's maximum hit points and to their current ones, and each up
+//! to `mana_level` adds mana (`world/magic/mana.rs`).
 //!
 //! **Discovery** (`[discovery]`): the player's first kill of each creature type is worth the
 //! type's XP once more, unscaled ("You learn something of kobolds."), and their first arrival on
@@ -120,10 +121,10 @@ impl Discovered {
 }
 
 impl World {
-    /// The player's level, off the curve.
+    /// The player's level: where their experience stands on the curve, as [`World::rise_from`]
+    /// found it.
     pub fn player_level(&self) -> u8 {
-        let factor = self.experience_factor();
-        (self.content.experience()).level_for(self.state.experience, factor)
+        self.state.player().own_level
     }
 
     /// The player's experience total.
@@ -139,19 +140,24 @@ impl World {
     /// [`World::earn_kill_at`] for the player's own blow.
     #[cfg(test)]
     pub(in crate::world) fn earn_kill(&mut self, creature: CreatureId) {
-        self.earn_kill_at(creature, 100);
+        let level = self.content.creature(creature).level;
+        self.earn_kill_at((creature, level), 100);
     }
 
-    /// The player has killed a creature of type `creature`: gains its XP, and its XP once more
-    /// the first time they kill one of its type, and any levels that earns, all at `percent` of
-    /// what their own blow would have paid (less than 100 for an ally's kill). The messages wait
-    /// in `news` until the attack's own are said.
-    pub(in crate::world) fn earn_kill_at(&mut self, creature: CreatureId, percent: u8) {
+    /// The player has killed a creature of type `creature` at its `level`: gains its XP, and its XP
+    /// once more the first time they kill one of its type, and any levels that earns, all at
+    /// `percent` of what their own blow would have paid (less than 100 for an ally's kill). The
+    /// messages wait in `news` until the attack's own are said.
+    pub(in crate::world) fn earn_kill_at(
+        &mut self,
+        (creature, level): (CreatureId, u8),
+        percent: u8,
+    ) {
         let content = self.content.clone();
         let def = content.creature(creature);
         let rules = content.experience();
         let xp = def.kill_xp();
-        let mut gain = rules.kill_xp(xp, def.level, self.player_level());
+        let mut gain = rules.kill_xp(xp, level, self.player_level());
         let first = rules.first_kill_xp(xp);
         // A family (animated blades) is learnt of once, whichever member fell.
         let key = content.family_key(creature);
@@ -226,10 +232,11 @@ impl World {
     pub(in crate::world) fn rise_from(&mut self, before: u8) {
         let content = self.content.clone();
         let rules = content.experience();
-        let after = self.player_level();
+        let after = rules.level_for(self.state.experience, self.experience_factor());
         if after <= before {
             return;
         }
+        self.edit_player().own_level = after;
         let hp: i32 = (before + 1..=after)
             .filter(|&l| l <= rules.hp_level())
             .map(|_| self.level_hp(&content))

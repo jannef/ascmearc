@@ -57,7 +57,6 @@ fn read(item: &Stack) -> Vec<String> {
     let melee = w.skills_of(id, AttackKind::Melee, None);
     let hand = me.equipment().get(c.hand_slots().next().expect("a hand"));
     let pools = POOLS.map(|p| c.resource_id(p).expect(p));
-    let level = w.player_level();
     let step = Act::Step(w.player_pos());
     let benefits = c.skills().iter().flat_map(|s| &s.benefits);
     let skills: Vec<i32> = benefits.map(|b| me.skill_effect(c, b.effect)).collect();
@@ -98,7 +97,7 @@ fn read(item: &Stack) -> Vec<String> {
         format!("{}", w.disease_modifier(me, Stat::Toughness)),
         format!(
             "{:?}",
-            pools.map(|p| (me.resource_max(c, p, level), w.resource_rate(id, p)))
+            pools.map(|p| (me.resource_max(c, p), w.resource_rate(id, p)))
         ),
         format!("{skills:?}"),
     ];

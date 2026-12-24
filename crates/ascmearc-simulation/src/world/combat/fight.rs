@@ -774,14 +774,10 @@ impl World {
             .unwrap_or_default()
     }
 
-    /// The level of actor `id` as weapon marks weigh it: a
-    /// creature's type's, the player's own.
-    pub(in crate::world) fn level_of(&self, id: ActorId) -> u32 {
-        if id == self.state.player {
-            return u32::from(self.player_level());
-        }
-        let creature = self.actor_or_fallen(id).map(|a| a.creature);
-        creature.map_or(1, |c| u32::from(self.content.creature(c).level))
+    /// The level of actor `id` ([`Inputs::own_level`](crate::world::Inputs::own_level)), alive
+    /// or fallen this action.
+    pub(in crate::world) fn level_of(&self, id: ActorId) -> u8 {
+        self.actor_or_fallen(id).map_or(1, |a| a.own_level)
     }
 
     /// The player used weapon skill `skill` against an opponent of `level`: a `success` (a hit,
@@ -1001,8 +997,8 @@ impl World {
         }
         // What it is, under any form: a sheeped kobold's kill is a kobold's (`health/form.rs`);
         // its death throes are its body's.
-        let Some((at, creature, body, level)) =
-            (self.state.actors.get(&id)).map(|a| (a.pos, a.true_type(), a.creature, a.level))
+        let Some((at, creature, body, level, own_level)) = (self.state.actors.get(&id))
+            .map(|a| (a.pos, a.true_type(), a.creature, a.level, a.own_level))
         else {
             return;
         };
@@ -1049,7 +1045,7 @@ impl World {
                 };
                 // A half, or what crawled out of a corpse, pays less and counts for no quest.
                 let (percent, counts) = self.offspring_share(id, percent);
-                self.earn_kill_at(creature, percent);
+                self.earn_kill_at((creature, own_level), percent);
                 // One that followed the player counts where it came from (`stair_followers.rs`).
                 let home = self.actor_or_fallen(id).and_then(|a| a.rare().home);
                 // Else in the place of the cell it died on (`LevelState::record_at`).
@@ -1188,7 +1184,7 @@ impl World {
     /// The line that says so, if the player saw it.
     fn turns_to_gold(&mut self, actor: &Actor, dice: Dice, dropped: &mut Vec<Stack>) -> Vec<Msg> {
         dropped.retain(|s| self.untakeable(s));
-        let level = i32::from(self.content.creature(actor.true_type()).level).max(1);
+        let level = i32::from(actor.own_level).max(1);
         let mut rng = draw!(self, "gold_touch/{}", actor.id.0);
         let coins: i32 = (0..level).map(|_| dice.roll(&mut rng)).sum();
         let (share, _) = Split::share(actor.rare().split_from, 100);

@@ -14,6 +14,7 @@ use crate::replay::Replay;
 use crate::test_support::walk::{cell, turns, walk};
 use crate::test_support::{kobold_at, last_text, stand_at, world};
 use crate::world::World;
+use crate::world::test_actors::of_level;
 use crate::world::turn::record::Residency;
 
 /// The walk's start, a square of the map.
@@ -214,8 +215,7 @@ fn a_shop_of_the_surface_restocks_nothing_while_the_player_is_on_the_map() {
     assert_eq!(turns(&mut w, "ascend"), [true]);
     // The player's level raised on the map (with no skill rolls to spend), and every shop's
     // goods caught up as a level gained does.
-    w.state.experience = 2500;
-    assert!(w.player_level() > 1);
+    of_level(&mut w, 5);
     w.restock_shops();
     assert_eq!(town(&w), before);
     // Down on the road east of the town, its square in focus again: they catch up.

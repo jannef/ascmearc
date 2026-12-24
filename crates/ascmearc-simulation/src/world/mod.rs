@@ -1096,6 +1096,7 @@ impl World {
                 mana_base,
                 skills,
                 effects: Default::default(),
+                own_level: 1,
                 grade: 0,
             }),
             derived: Default::default(),

@@ -89,7 +89,7 @@ fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     let (beast, data) = familiar_of(&w);
     let kind = content.creature(beast.creature);
     assert!(rules.names.contains(&data.name), "{}", data.name);
-    assert_eq!(data.grade, kind.level.max(1));
+    assert_eq!(beast.own_level, kind.level.max(1));
     assert_eq!(beast.hp, beast.max_hp(), "whole");
     assert!(
         beast.rare().ally.as_ref().unwrap().until.is_none(),
@@ -108,11 +108,11 @@ fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     let layers = crate::dump::parse_layers("familiar").unwrap();
     let text = crate::dump::ascii(&w, &layers);
     let head = format!(
-        "{}, {} {} (grade {})",
+        "{}, {} {} (level {})",
         data.name,
         crate::text::article(&kind.name),
         kind.name,
-        data.grade
+        beast.own_level
     );
     assert!(text.contains(&head), "{text}");
     let json = crate::dump::json(&w, &[], false);

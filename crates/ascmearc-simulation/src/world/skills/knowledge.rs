@@ -39,8 +39,7 @@ impl World {
         let Some(by) = by.filter(|&by| by != player && self.actor_or_fallen(by).is_some()) else {
             return 0;
         };
-        // The creature's type's level, as weapon marks weigh it (`fight.rs`).
-        let level = u16::try_from(self.level_of(by)).unwrap_or(u16::MAX);
+        let level = u16::from(self.level_of(by));
         if self.trains(Use::Resist) {
             self.train(Use::Resist);
         }

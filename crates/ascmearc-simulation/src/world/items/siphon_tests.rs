@@ -216,8 +216,7 @@ fn never_past_the_maximum() {
     let mut w = world();
     amulet(&mut w, player, Some(("fixture_of_the_hunt", 2)));
     let id = w.content().resource_id("stamina").expect("stamina");
-    let level = w.player_level();
-    let full = (w.state.player()).resource_max(w.content(), id, level);
+    let full = (w.state.player()).resource_max(w.content(), id);
     w.player_mut().rare_mut().resources.set(id, full - 1);
     let target = foe(&mut w, 1);
     w.siphon(player, (target, w.state.actors[&target].pos));

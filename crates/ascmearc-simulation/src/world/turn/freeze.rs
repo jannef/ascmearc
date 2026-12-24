@@ -482,6 +482,7 @@ impl Actor {
             skills: _,
             // Banks of seconds lived (module docs).
             effects: _,
+            own_level: _,
             grade: _,
             inventory,
         } = inputs.unlock();
@@ -531,7 +532,6 @@ impl crate::world::Rare {
             satiation: _,
             deaths_owed: _,
             talents: _,
-            pace: _,
             underneath,
             ally,
         } = inputs.unlock();
