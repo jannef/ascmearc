@@ -198,8 +198,12 @@ slowly as anyone's. So a caster casts a handful of spells and then fights with w
 One that cannot cast its spells fights the same way: a [silenced](status-list.md#status-silenced)
 one casts only the spells it needs no words for (see [Components](spellcasting.md#components)).
 
-A caster casts the first spell on its list that it has the mana for and that would do something
-from where it stands:
+A few of the strongest spells also use up a gem, as yours do (see
+[Materials](spellcasting.md#materials)). A caster of one carries some
+([Creatures' gear](creature-gear.md)). When they are gone it goes on with the rest of its list.
+
+A caster casts the first spell on its list that it can pay for and that would do something from
+where it stands:
 
 - a buff it does not have yet;
 - a heal by touch on itself, or on a friend beside it, below half its hit points;

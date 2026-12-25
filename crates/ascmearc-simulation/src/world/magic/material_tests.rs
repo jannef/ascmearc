@@ -2,15 +2,20 @@
 //! own cast for a loose gem worth enough (the least valuable that is) or for herbs (the biggest
 //! stack first); without them it is refused, taking no time and no mana; the material is used up
 //! only when the spell goes off, so a fizzle keeps it. The abilities menu counts the casts the pack
-//! holds, of gems only when the player knows their worth.
+//! holds, of gems only when the player knows their worth. A creature asks its own pack the same way, and
+//! its type carries what its spells use up for certain.
 
 use super::fizzle_tests::fizzle_content;
 use crate::ability::{Ability, Unavailable};
+use crate::action::ReadTarget;
 use crate::content::SpellMaterial;
 use crate::equipment::Equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{last, no_miscasts, run, showcase_caster, spell_id, times_said};
+use crate::test_support::{
+    Scene, first_of, kobold_at, last, no_miscasts, refused, refused_files, run, scene,
+    showcase_caster, spell_id, times_said,
+};
 use crate::world::*;
 
 /// A human wizard of `content` who knows `spell`, with an empty pack, free hands, and mana enough
@@ -207,4 +212,102 @@ fn the_count_of_casts_counts_whole_casts_of_herbs() {
     carry(&mut w, many);
     let count = w.perception().own_spell_material(spell_id("cloudburst"));
     assert_eq!(count, Some((need, Some((2 * asked + 1) / asked))));
+}
+
+/// A caster of a costly spell, then a free one, with `gear`.
+fn mage(gear: &str) -> String {
+    format!(
+        "[[creature]]\nid = \"zz_mage\"\nname = \"mage\"\nglyph = \"m\"\nfg = \"#808080\"\n\
+         weight = 30000\nlevel = 30\ncombat = \"caster\"\nrange = 8\nmana = 1000\n\
+         spells = [\"chain_lightning\", \"spark\"]\n{gear}"
+    )
+}
+
+/// A gear line: `chance` percent of one of `one_of`.
+fn line(chance: u8, one_of: &str) -> String {
+    format!("[[creature.gear]]\nchance = {chance}\none_of = [{one_of}]\n")
+}
+
+/// The player four cells from a mage who spawned with one topaz.
+fn hall() -> Scene {
+    scene("############\n#..@...m...#\n############\n")
+        .file(
+            "data/creatures/zz_mage.toml",
+            &mage(&line(100, "\"gem:topaz\"")),
+        )
+        .legend('m', "creature = \"zz_mage\"")
+        .start("hp = 4000")
+}
+
+/// The gems `id` carries.
+fn gems_of(w: &World, id: ActorId) -> u32 {
+    let gems = w.content.gems().object;
+    let pack = w.state.actors[&id].inventory.iter();
+    pack.filter(|s| s.object == gems).map(|s| s.count).sum()
+}
+
+/// The mage casts Chain lightning at the player.
+fn chain_lightning(w: &mut World) -> ActorId {
+    let mage = first_of(w, "zz_mage");
+    let at = ReadTarget::Cell(w.player_pos());
+    w.cast_at(mage, (spell_id("chain_lightning"), at), &mut Vec::new());
+    mage
+}
+
+#[test]
+fn a_creature_out_of_gems_chooses_another_spell() {
+    let mut w = hall().without_miscasts().world();
+    let (mage, player, at) = (first_of(&w, "zz_mage"), w.state.player, w.player_pos());
+    let choice = |w: &World| w.creature_spell(mage, player, at).map(|(s, _)| s);
+    assert_eq!(gems_of(&w, mage), 1);
+    assert_eq!(choice(&w), Some(spell_id("chain_lightning")));
+    chain_lightning(&mut w);
+    assert_eq!(gems_of(&w, mage), 0);
+    // Nothing but the gem keeps it from the next.
+    w.edit_actor(mage).expect("there").effects = Default::default();
+    assert_eq!(choice(&w), Some(spell_id("spark")));
+}
+
+#[test]
+fn a_creatures_gem_is_said_to_crumble_only_if_it_is_seen() {
+    for (light, told) in [(255, 1), (0, 0)] {
+        let ambient = format!("ambient = [{light}, {light}, {light}, 0]");
+        let mut w = hall().without_miscasts().level(&ambient).world();
+        chain_lightning(&mut w);
+        let line = "A topaz crumbles to dust before the mage.";
+        assert_eq!(times_said(&w, line), told, "light {light}");
+    }
+}
+
+#[test]
+fn a_creatures_fizzle_keeps_its_gem() {
+    let fizzles = fizzle_content();
+    let mut w = showcase_caster(fizzles.clone(), "wizard");
+    let caster = kobold_at(&mut w, (2, 0), 1000);
+    let topaz = gem(&w, "topaz", "small", "fair");
+    (w.edit_actor(caster).expect("there").inventory).push(topaz, &fizzles);
+    w.state.actors.get_mut(&caster).expect("there").mana = 1000;
+    let at = ReadTarget::Cell(w.player_pos());
+    w.cast_at(caster, (spell_id("chain_lightning"), at), &mut Vec::new());
+    assert!(w.state.actors[&caster].mana < 1000, "cast and fizzled");
+    assert_eq!(gems_of(&w, caster), 1);
+}
+
+/// As its type is composed: a template's spell asks as its own does.
+#[test]
+fn a_type_that_may_lack_its_spells_gem_is_refused() {
+    let path = "data/creatures/zz_mage.toml";
+    let why = "creature `zz_mage`: `chain_lightning` uses up a gem worth 100 or more";
+    refused_files(&[
+        (path, mage(""), why),
+        (path, mage(&line(99, "\"gem:topaz\"")), why),
+        (path, mage(&line(100, "\"gem:garnet\"")), why),
+        (path, mage(&line(100, "\"gem:topaz\", \"gold_coin\"")), why),
+    ]);
+    refused(&[(
+        "templates",
+        "spells = [\"frost\"",
+        "spells = [\"chain_lightning\", \"frost\"",
+        "+warcaster`: `chain_lightning` uses up a gem worth 100 or more",
+    )]);
 }

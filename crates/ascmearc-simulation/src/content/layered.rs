@@ -23,8 +23,8 @@ use super::status::OnHitSpec;
 use super::table::Ref;
 use super::throw::ThrowSpec;
 use super::{
-    ClassDef, Combat, Content, CreatureDef, CreatureId, CreatureRarity, DamageTypeId, FactionDef,
-    ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
+    ClassDef, Combat, Content, ContentError, CreatureDef, CreatureId, CreatureRarity, DamageTypeId,
+    FactionDef, ObjectDef, SpellData, TalentDef, TalentId, Trait, TraitDef, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
@@ -652,6 +652,14 @@ impl Content {
 
     pub(super) fn every_creature_mut(&mut self) -> impl Iterator<Item = &mut CreatureDef> {
         self.creatures.iter_mut().chain(&mut self.layered)
+    }
+
+    /// An error about `c`, in the file it came from: a templated one's, its base's.
+    pub(super) fn creature_err(&self, c: &CreatureDef, m: impl std::fmt::Display) -> ContentError {
+        let written = c.layered.as_ref().map(|l| l.base);
+        let id = written.or_else(|| self.creatures.id(&c.id));
+        let file = self.creatures.file(id.expect("a row of the table"));
+        ContentError::new(file, format!("creature `{}`: {m}", c.id))
     }
 }
 
