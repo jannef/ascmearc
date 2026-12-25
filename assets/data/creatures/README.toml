@@ -158,7 +158,8 @@
 # the callings its people take (templates of the `calling` layer, ../templates/README.toml), each
 # making a type of its own beside it: `hobgoblin+captain`. One is named by its id, or by a table of
 # its `id` and what is this people's own in place of the template's: `class`, `levels`, `scores`,
-# `weight_percent`, `spells`, `racial_weapon`, `gear` (`{ id = "warlord", levels = 23, racial_weapon = "battle_axe" }`).
+# `weight_percent`, `spells`, `racial_weapon`, `gear`
+# (`{ id = "warlord", levels = 23, racial_weapon = "battle_axe" }`).
 #
 # Experience (the player sees only the XP and level they earn): level
 # (default 1) and xp (what a kill by the player is worth when the player is at that level, default 0;

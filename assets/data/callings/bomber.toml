@@ -1,5 +1,5 @@
-# The bomber: whoever brews or steals what bursts, and throws it. Those still alive at it are tough. Its
-# flasks are its template's `throw`; it practises the weapon it keeps for whoever comes too near.
+# The bomber: whoever brews or steals what bursts, and throws it. Those still alive at it are tough.
+# Its flasks are its template's `throw`; it practises the weapon it keeps for whoever comes too near.
 [[class]]
 id = "bomber"
 name = "Bomber"

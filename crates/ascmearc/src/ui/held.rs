@@ -311,12 +311,17 @@ mod tests {
     use crate::frontend::InputEvent;
     use crate::render::console::Cell;
     use crate::test_support::LOOKS;
+    use ascmearc_simulation::content::Content;
     use ascmearc_simulation::{Action, SpellShape};
     use clap::Parser;
+    use std::sync::Arc;
 
     /// A client on `scenario`, its first frame shown.
     fn client(scenario: &str, flags: &[&str]) -> Client {
-        let content = crate::test_support::CONTENT.clone();
+        client_in(crate::test_support::CONTENT.clone(), scenario, flags)
+    }
+
+    fn client_in(content: Arc<Content>, scenario: &str, flags: &[&str]) -> Client {
         let world =
             ascmearc_simulation::World::new(content.clone(), scenario, None).expect("a run");
         let args = ["ascmearc", "--capture", "shot.png"];
@@ -441,8 +446,20 @@ mod tests {
     /// light is there before the blow that kills it lands, nor does the kobold's own go out.
     #[test]
     fn a_fallen_torch_waits_for_the_blow() {
-        let mut client = client("arena", &[]);
-        apply(&mut client, "summon:kobold@21,17");
+        // Alone with it in the dark: no other's blow or death is in the turn.
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/pit.toml",
+            "name = \"Pit\"\nambient = [0, 0, 0, 0]\nmap = '''\n\
+             #######\n#.....#\n#..k..#\n#.@...#\n#.....#\n#######\n'''\n[legend]\n\
+             \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
+             \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n",
+        );
+        let scenario = "name = \"Pit\"\nstart_level = \"pit\"\nhp = 500\n";
+        files.insert("scenarios/pit.toml", scenario);
+        let content = Content::load(&files).expect("it loads");
+        let mut client = client_in(content.into(), "pit", &[]);
+        let kobold = Pos::new(3, 2);
         let torch = crate::test_support::CONTENT.object_id("burning_torch");
         let torch = torch.expect("a torch");
         let mut emitters = Vec::new();
@@ -457,8 +474,8 @@ mod tests {
             }
         }
         let view = client.run().expect("a run").world.perception();
-        let mut around = Dir::ALL.map(|d| Pos::new(21, 17).step(d)).to_vec();
-        around.push(Pos::new(21, 17));
+        let mut around = Dir::ALL.map(|d| kobold.step(d)).to_vec();
+        around.push(kobold);
         let lies = |p: &Pos| view.objects(*p).iter().any(|s| s.object == torch);
         let at = around.into_iter().find(lies).expect("its torch");
         let mut shown = |client: &mut Client, dt| {
@@ -478,10 +495,7 @@ mod tests {
                 frame.light.is_some(),
             ]
         };
-        // The blow is the turn's first strike: the arena's archers may shoot after it.
-        let events = &client.run().expect("a run").last_outcome.events;
-        let moments = moments::moments(&LOOKS, events, true);
-        let lands = (moments.iter().map(|m| m.lands).filter(|&l| l > 0.0)).fold(f32::MAX, f32::min);
+        let lands = strike(&client);
         assert_eq!(shown(&mut client, 0.0), [false; 4]);
         assert_eq!(shown(&mut client, lands * 0.9), [false; 4]);
         assert_eq!(shown(&mut client, 1.0), [true; 4]);
