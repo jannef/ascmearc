@@ -54,6 +54,8 @@
 //!   (`lang.rs`).
 //! - `style ID [--gens N]`: train the net of a cave style, write its weights as data, and show a
 //!   floor of it beside the one that ships (`style.rs`; a release build is much faster).
+//! - `voice <test | score | why | time | train | simplify | apart | numbers | excerpts | phrase> ...`: fit a singer's numbers to recordings of
+//!   real singers (`voice/mod.rs`).
 //! - `sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check]`: render
 //!   sounds with the synthesiser into `target/sfx`: WAVs, sheets, one page that plays them
 //!   all; or check that every sound renders (`sfx/mod.rs`).
@@ -103,6 +105,7 @@ mod spell_glow;
 mod style;
 #[cfg(unix)]
 mod tui_capture;
+mod voice;
 mod wasm_check;
 mod web_audio;
 mod wiki;
@@ -143,13 +146,14 @@ fn main() -> ExitCode {
         Some("mac-app") => icon::mac_app(&args[1..]),
         Some("lang") => lang::parse_mode(&args[1..]).and_then(lang::run),
         Some("style") => style::run(&args[1..]),
+        Some("voice") => voice::run(&args[1..]),
         Some("sfx") => sfx::run(&args[1..]),
         Some("wiki") => wiki::parse_mode(&args[1..]).and_then(wiki::run),
         Some("bench-turns") => bench_turns(&args[1..]),
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | balance duel OLD=NEW... [--seeds N] [--as SPEC[:SPELL]] [--creatures DIR] [--content-dir DIR] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | balance duel OLD=NEW... [--seeds N] [--as SPEC[:SPELL]] [--creatures DIR] [--content-dir DIR] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | style ID [--gens N] | voice <test | score | why | time | train | apart | numbers | excerpts | phrase> ... | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }

@@ -1,0 +1,57 @@
+# Taken from VocalSet 1.2 (CC BY 4.0; docs/dev/voice-training.md).
+# Reserved, never scored: her songs f6_caro_*, f6_dona_* and f6_row_* (excerpts/), for listening beside ours.
+# Their pitch, vibrato, and brightness were measured once, when she was chosen.
+file,checksum,singer,technique,vowel,from,to,notes,part
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_a.wav,64b1a4ca0a187120,vocalset-f6,belt,ah,0.62,3.09,0.05:60.20 0.83:64.30 1.68:67.19,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_a.wav,64b1a4ca0a187120,vocalset-f6,belt,ah,2.42,4.86,0.00:67.19 0.75:72.30 1.64:67.11,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_a.wav,64b1a4ca0a187120,vocalset-f6,belt,ah,3.23,3.98,0.00:72.30,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_a.wav,64b1a4ca0a187120,vocalset-f6,belt,ah,5.85,6.91,0.00:60.44,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_a.wav,ee5bb6ee1ee965d2,vocalset-f6,belt,ah,0.51,2.83,0.05:60.32 0.77:64.50 1.56:67.30,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_a.wav,ee5bb6ee1ee965d2,vocalset-f6,belt,ah,2.19,4.42,0.00:67.30 0.72:72.07 1.55:67.41,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_a.wav,ee5bb6ee1ee965d2,vocalset-f6,belt,ah,2.97,3.66,0.00:72.07,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_a.wav,ee5bb6ee1ee965d2,vocalset-f6,belt,ah,5.45,6.46,0.00:60.46,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_u.wav,a5febfc919ca4bb8,vocalset-f6,belt,ooh,0.32,2.95,0.05:60.66 0.90:64.57 1.80:67.43,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_u.wav,a5febfc919ca4bb8,vocalset-f6,belt,ooh,2.24,4.75,0.00:67.43 0.79:72.39 1.69:67.33,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_u.wav,a5febfc919ca4bb8,vocalset-f6,belt,ooh,3.09,3.85,0.00:72.39,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_u.wav,a5febfc919ca4bb8,vocalset-f6,belt,ooh,5.83,6.83,0.00:60.49,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_u.wav,22a383b7d485e127,vocalset-f6,belt,ooh,0.36,2.90,0.05:60.53 0.86:64.65 1.72:67.41,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_u.wav,22a383b7d485e127,vocalset-f6,belt,ooh,2.20,4.58,0.00:67.41 0.78:72.44 1.60:67.53,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_u.wav,22a383b7d485e127,vocalset-f6,belt,ooh,3.04,3.72,0.00:72.44,spread
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_u.wav,22a383b7d485e127,vocalset-f6,belt,ooh,5.59,6.48,0.00:60.56,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_e.wav,d6223d157ef55df5,vocalset-f6,belt,eh,0.23,1.64,0.05:60.59 0.30:62.32 0.58:64.19 0.87:65.29 1.18:67.21,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_e.wav,d6223d157ef55df5,vocalset-f6,belt,eh,1.84,3.14,0.00:69.14 0.19:70.90 0.48:72.32 0.79:74.16 1.08:72.22,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_o.wav,e0615da777d9936d,vocalset-f6,belt,oh,0.28,1.62,0.05:60.39 0.21:62.53 0.52:64.18 0.80:65.26 1.11:67.06,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_o.wav,e0615da777d9936d,vocalset-f6,belt,oh,1.82,3.10,0.00:68.74 0.18:70.76 0.45:72.25 0.76:74.33 1.08:72.40,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_u.wav,423ade5fb2bf094d,vocalset-f6,belt,ooh,0.20,1.67,0.05:60.65 0.32:62.65 0.63:64.33 0.92:65.44 1.23:67.39,training
+vocalset/FULL/female6/scales/belt/f6_scales_belt_u.wav,423ade5fb2bf094d,vocalset-f6,belt,ooh,1.87,3.16,0.00:69.17 0.18:71.00 0.47:72.51 0.79:74.65 1.08:72.07,training
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_e.wav,ab2d0302e5ae11c8,vocalset-f6,belt,eh,0.25,2.74,0.05:60.56 0.91:64.33 1.74:67.35,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_e.wav,ab2d0302e5ae11c8,vocalset-f6,belt,eh,2.88,3.58,0.00:72.39,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_e.wav,ab2d0302e5ae11c8,vocalset-f6,belt,eh,5.42,6.31,0.00:60.34,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_o.wav,9385fcf9982cea3f,vocalset-f6,belt,oh,0.33,3.00,0.05:60.36 0.96:64.32 1.83:67.17,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_o.wav,9385fcf9982cea3f,vocalset-f6,belt,oh,3.14,3.86,0.00:71.95,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_o.wav,9385fcf9982cea3f,vocalset-f6,belt,oh,5.77,6.74,0.00:60.42,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_o.wav,9385fcf9982cea3f,vocalset-f6,belt,oh,2.28,4.77,0.00:67.17 0.80:71.95 1.66:67.36,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_o.wav,42e60b85f91fe832,vocalset-f6,belt,oh,0.42,2.85,0.05:60.39 0.84:64.37 1.69:67.31,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_o.wav,42e60b85f91fe832,vocalset-f6,belt,oh,2.99,3.66,0.00:72.11,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_o.wav,42e60b85f91fe832,vocalset-f6,belt,oh,5.41,6.32,0.00:60.52,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_i.wav,fb51bf9f3de0f775,vocalset-f6,belt,ee,0.40,3.09,0.05:60.49 0.92:64.42 1.84:67.22,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_i.wav,fb51bf9f3de0f775,vocalset-f6,belt,ee,3.23,3.99,0.00:72.16,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_i.wav,fb51bf9f3de0f775,vocalset-f6,belt,ee,5.97,6.97,0.00:60.38,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_1_i.wav,fb51bf9f3de0f775,vocalset-f6,belt,ee,2.36,4.89,0.00:67.22 0.81:72.16 1.71:67.41,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_i.wav,79121f8a0d8afa37,vocalset-f6,belt,ee,0.27,2.72,0.05:60.58 0.86:64.49 1.66:67.32,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_i.wav,79121f8a0d8afa37,vocalset-f6,belt,ee,2.86,3.56,0.00:72.21,validation
+vocalset/FULL/female6/arpeggios/belt/f6_arpeggios_belt_2_i.wav,79121f8a0d8afa37,vocalset-f6,belt,ee,5.27,6.11,0.00:60.48,validation
+vocalset/FULL/female6/scales/belt/f6_scales_belt_a.wav,b667fb96155d3ced,vocalset-f6,belt,ah,0.43,1.93,0.05:60.88 0.36:62.36 0.67:64.16 0.95:65.35 1.27:67.02,verification
+vocalset/FULL/female6/scales/belt/f6_scales_belt_a.wav,b667fb96155d3ced,vocalset-f6,belt,ah,2.44,3.70,0.00:71.56 0.15:72.56 0.48:74.24 0.76:72.24 1.06:71.31,verification
+vocalset/FULL/female6/scales/belt/f6_scales_belt_i.wav,ef8a508dbd0a05b0,vocalset-f6,belt,ee,0.17,1.61,0.05:60.12 0.34:62.68 0.62:64.31 0.91:65.36 1.20:67.21,verification
+vocalset/FULL/female6/scales/belt/f6_scales_belt_i.wav,ef8a508dbd0a05b0,vocalset-f6,belt,ee,2.12,3.43,0.00:71.28 0.17:72.54 0.50:74.68 0.84:72.54 1.11:71.12,verification
+vocalset/FULL/female4/arpeggios/belt/f4_arpeggios_belt_a.wav,0f4b392a3a228c55,vocalset-f4,belt,ah,0.20,2.00,0.05:60.30 0.66:64.03 1.23:67.25,verification
+vocalset/FULL/female4/arpeggios/belt/f4_arpeggios_belt_a.wav,0f4b392a3a228c55,vocalset-f4,belt,ah,2.14,2.67,0.00:72.18,verification
+vocalset/FULL/female4/arpeggios/belt/f4_arpeggios_belt_o.wav,cdce4d12b5761345,vocalset-f4,belt,oh,0.29,2.10,0.05:60.75 0.69:64.23 1.28:67.65,verification
+vocalset/FULL/female4/arpeggios/belt/f4_arpeggios_belt_u.wav,ae2e98dd64579736,vocalset-f4,belt,ooh,0.21,2.01,0.05:60.73 0.68:64.65 1.24:67.97,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_a.wav,7ec92554dcf35de4,vocalset-f8,belt,ah,2.44,5.47,0.00:66.68 1.05:71.61 2.05:66.72,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_a.wav,7ec92554dcf35de4,vocalset-f8,belt,ah,6.70,8.08,0.00:59.55,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_e.wav,92860017c1010562,vocalset-f8,belt,eh,2.73,5.61,0.00:66.59 0.94:71.22 1.92:66.48,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_e.wav,92860017c1010562,vocalset-f8,belt,eh,6.79,7.96,0.00:59.56,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_o.wav,68b53191c66b446f,vocalset-f8,belt,oh,2.59,5.62,0.00:66.56 1.01:71.32 1.99:66.59,verification
+vocalset/FULL/female8/arpeggios/belt/f8_arpeggios_belt_o.wav,68b53191c66b446f,vocalset-f8,belt,oh,6.82,8.23,0.00:59.59,verification

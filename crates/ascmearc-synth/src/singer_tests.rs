@@ -42,7 +42,12 @@ fn singer(part: Part, vowel: Vowel) -> Singer {
 
 /// The tract's gain at each of `hertz`, singing a note of `pitch`: its answer to one click.
 fn gains(singer: Singer, pitch: f64, hertz: &[f64]) -> Vec<f64> {
+    brightened(singer, 0.0, pitch, hertz)
+}
+
+fn brightened(singer: Singer, db: f64, pitch: f64, hertz: &[f64]) -> Vec<f64> {
     let mut tract = Throat::new(&singer, None, &mut Rng::new(1, 0));
+    tract.brighten(db);
     tract.begin(pitch, RATE);
     let answer: Vec<f64> = (0..16384)
         .map(|n| {
@@ -62,6 +67,17 @@ fn gains(singer: Singer, pitch: f64, hertz: &[f64]) -> Vec<f64> {
             re.hypot(im)
         })
         .collect()
+}
+
+#[test]
+fn a_score_brightens_a_singer_above_the_first_formant() {
+    let singer = singer(Part::Soprano, Vowel::Ee);
+    let shape = singer.formants.expect("a row");
+    let at = |db| brightened(singer.clone(), db, 100.0, &[shape[0][0], shape[2][0]]);
+    let (plain, bright) = (at(0.0), at(6.0));
+    let gained = |k: usize| 20.0 * (bright[k] / plain[k]).log10();
+    assert!(gained(0).abs() < 0.3, "{}", gained(0));
+    assert!((gained(1) - 6.0).abs() < 0.3, "{}", gained(1));
 }
 
 #[test]
