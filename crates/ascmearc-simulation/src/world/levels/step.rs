@@ -94,7 +94,7 @@ impl World {
                 false => level.wedged.contains_key(&to),
             };
             if kicks {
-                return Stepped::Spent(self.creature_kicks_wedge(id, to, events));
+                return Stepped::Spent(self.kick_door(id, to, events));
             }
             return match self.unlock_and_open(id, to, events) {
                 Some((price, _)) => Stepped::Spent(price),

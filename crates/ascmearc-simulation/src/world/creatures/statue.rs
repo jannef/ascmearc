@@ -81,7 +81,7 @@ impl World {
         let def = self.content.terrain(self.state.current().terrain[p]);
         let what = Phrase::id(format!("terrain:{}", def.id));
         let sturdiness = def.statue.unwrap_or(u8::MAX);
-        let force = self.kick_force();
+        let force = self.kick_force(player);
         let broken = kick_breaks(
             force,
             sturdiness,

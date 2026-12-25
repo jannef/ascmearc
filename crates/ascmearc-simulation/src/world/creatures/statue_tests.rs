@@ -149,7 +149,7 @@ fn a_statue_is_dug_through_and_falls_to_rubble_and_what_it_held() {
 fn statue_kicked(scenario: &str, breaks: bool) -> (World, Pos) {
     let mut w = world(scenario);
     let at = stone_the_kobold(&mut w);
-    let force = w.kick_force();
+    let force = w.kick_force(w.state.player);
     let petrified = w.content().terrain_id("petrified").expect("petrified");
     let sturdiness = w.content().terrain(petrified).statue.expect("a statue");
     let label = format!("statue/kick/{},{}", at.x, at.y);
