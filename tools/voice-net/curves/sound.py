@@ -37,6 +37,8 @@ def curves_of(phrase, x):
     # Silence before the first note and after the last.
     x[: max(int(phrase.notes[0, 0]) - 4, 1), 1] = LEAST
     x[-1, 1] = LEAST
+    # A consonant's hiss is 40 dB brighter than a vowel, and no vowel of ours becomes one.
+    x[:, 2] = np.clip(x[:, 2], -12, 12)
     return "\n".join(f"{k / 100:.2f},{a:.4f},{b:.3f},{c:.3f}" for k, (a, b, c) in enumerate(x)) + "\n"
 
 
@@ -76,7 +78,9 @@ def job(args):
         # already hold: what was heard too much is asked for less, once.
         a, b = (int(v) // STEP for v in (phrase.notes[0, 0] + 2, phrase.notes[-1, 1] - 2))
         asked = x.copy()
-        asked[a:b, 1:] += np.clip(x - now, -8, 8)[a:b, 1:]
+        # A breath may be louder than the take's middle: only the movement is compared.
+        off = (x - now)[a:b, 1:]
+        asked[a:b, 1:] += np.clip(off - np.median(off, 0), -8, 8)
         render(xtask, patch, song, wav, curves_of(phrase, asked))
         now = heard(wav, phrase)
     np.savez_compressed(out / f"{phrase.id}.npz", x=now, **({} if x is None else {"asked": asked}))

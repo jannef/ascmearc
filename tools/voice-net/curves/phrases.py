@@ -68,6 +68,7 @@ def fill(x, ok):
     return np.interp(np.arange(len(x)), at, x[at])
 
 
+HISS = 15.0  # dB brighter than the take: no vowel
 FAR = 5.0  # semitones past the notes about: no voice goes there, only a pitch misread in a breath or a creak
 
 
@@ -79,16 +80,19 @@ def about(now, reach):
 
 
 def tidy(data, tuning, whole, notes):
-    """A take's curves with no gaps: where there is no pitch, or no sound to be bright, straight over."""
+    """A take's curves with no gaps: where there is no pitch, or no sound to be bright, straight over. So is
+    what a breath's first instant seems to be, before the note has come, and a consonant's hiss."""
     key, level, bright = (data[k].astype(float) for k in ("key", "level", "bright"))
     middle = np.median(level[whole])
     level = np.maximum(level - middle, FLOOR)
     key = key - tuning
     at = np.clip(np.searchsorted(notes[:, 0], np.arange(len(key)), side="right") - 1, 0, len(notes) - 1)
     low, high = about(notes[at, 2], 50)
-    key = fill(key, (level > FLOOR) & (key > low - FAR) & (key < high + FAR))
+    after = whole | (np.arange(len(key)) - notes[at, 1] < TAIL) & (np.arange(len(key)) >= notes[0, 0])
+    key = fill(key, (level > FLOOR) & (key > low - FAR) & (key < high + FAR) & after)
     heard = level > -22
-    return np.stack([key, level, fill(bright - np.median(bright[whole & heard]), heard)], 1)
+    bright = bright - np.median(bright[whole & heard])
+    return np.stack([key, level, fill(bright, heard & (bright < HISS))], 1)
 
 
 def of_take(row, shared):
