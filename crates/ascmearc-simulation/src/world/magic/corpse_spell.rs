@@ -141,7 +141,7 @@ impl World {
             return;
         };
         let player = self.state.player;
-        self.sound_at(cast.def.look.noise, self.player_pos());
+        self.sound_at(cast.noise(), self.player_pos());
         let creature = match self.raised_at(at) {
             Ok(creature) => creature,
             Err(why) => return self.say(why),

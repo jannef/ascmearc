@@ -125,7 +125,7 @@ impl World {
     pub(super) fn cast_heal_about(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
         let (hurt, undead) = self.healed_about(cast);
         let here = self.player_pos();
-        self.sound_at(cast.def.look.noise, here);
+        self.sound_at(cast.noise(), here);
         let back = (cast.roll.unwrap_or_default())
             .roll(&mut draw!(self, "spell_rule/heal_all/player"), cast.reroll)
             .max(0);
@@ -142,7 +142,7 @@ impl World {
     pub(super) fn cast_gale(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
         let (range, push) = (cast.reach.range.unwrap_or(1), cast.def.effect.push);
         let here = self.player_pos();
-        self.sound_at(cast.def.look.noise, here);
+        self.sound_at(cast.noise(), here);
         let path = self.bolt_line(here, at, range);
         // A wind of a type that flashes flashes too (`flash.rs`).
         self.flash(cast.def.damage_type, here, &path);
@@ -218,7 +218,7 @@ impl World {
     /// (`teleport.rs`: walkable, not their own), one drawn evenly in cell order.
     pub(super) fn cast_blink(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
         let (player, here) = (self.state.player, self.player_pos());
-        self.sound_at(cast.def.look.noise, here);
+        self.sound_at(cast.noise(), here);
         let cells = self.blink_cells(here, blink_reach(cast.def));
         let to = self.draw_landing(player, &cells).unwrap_or(here);
         self.teleport(&[(player, to)], events);
@@ -247,7 +247,7 @@ impl World {
         let Some(weather) = cast.def.effect.weather else {
             return;
         };
-        self.sound_at(cast.def.look.noise, self.player_pos());
+        self.sound_at(cast.noise(), self.player_pos());
         let over = Override::lasting(
             weather.kind,
             self.state.time,

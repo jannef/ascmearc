@@ -47,7 +47,7 @@ impl World {
         };
         let rules = content.familiars();
         let remembered = (self.state.character.as_ref()).and_then(|c| c.familiar.clone());
-        self.sound_at(cast.def.look.noise, self.player_pos());
+        self.sound_at(cast.noise(), self.player_pos());
         if let Some(id) = self.familiar() {
             self.familiar_departs(id, events);
         }
