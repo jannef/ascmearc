@@ -1,6 +1,7 @@
 //! Healing harms the undead: a healing spell
-//! (a `heal` that does not feed on a corpse: Cure wounds, Mend, and Benison, never Grave feast) that lands on an `undead` creature does its roll as
-//! harm instead of hit points back.
+//! (a `heal` that does not feed on a corpse: Cure wounds, Mend, and Benison, never Grave feast)
+//! that lands on an `undead` creature does its roll as harm instead of hit points back, whoever
+//! casts it.
 //!
 //! - **The touch** (Cure wounds, Mend; [`World::heal_sears`]): aimed at an undead beside the caster, it is
 //!   an attack: the touch's attack roll against its Defence, as Cause wounds', the heal's roll
@@ -13,7 +14,7 @@
 //!   resistances and its rule (one in four left burning) stand.
 //!
 //! Scrolls and wands of a healing spell cast through the same path; a miscast follows a cast
-//! paid in mana as any other (`miscast.rs`). Creature healers never heal an undead, and an undead
+//! paid in mana as any other (`miscast.rs`). Creature healers never choose an undead, and an undead
 //! creature never casts a heal (`creature_cast.rs`). No player race is
 //! undead. Determinism: the attack roll and the dice, as Cause wounds' draw them.
 

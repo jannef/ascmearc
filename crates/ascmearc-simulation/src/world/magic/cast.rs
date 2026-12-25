@@ -198,8 +198,9 @@ impl World {
     }
 
     /// Actor `id` casts `spell` of its own at `at` (`Plan::Cast`), for its mana: its Spellcraft
-    /// check is made as it is paid (`miscast.rs`), the spell goes off unless it fizzled, and the miscast it drew, if any,
-    /// comes in its place or after it. Returns the price, set as the cast begins.
+    /// check is made as it is paid (`miscast.rs`), the spell goes off unless it fizzled, and the
+    /// miscast it drew, if any, comes in its place or after it. Returns the price, set as the
+    /// cast begins.
     pub(in crate::world) fn cast_at(
         &mut self,
         id: ActorId,
