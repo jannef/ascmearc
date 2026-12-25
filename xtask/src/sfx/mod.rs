@@ -48,7 +48,7 @@ use ascmearc_synth::sound::PatchLimits;
 use ascmearc_synth::stats::{Stats, hash};
 use ascmearc_synth::voice::TAIL;
 use ascmearc_synth::{
-    Limits, Loudness, Rendering, Sound, Voice, render, render_muffled, validate_patch,
+    Limits, Loudness, Rendering, Sound, Voice, VowelRow, render, render_muffled, validate_patch,
 };
 
 /// The rate a rendering is made at unless `--rate` says: the golden renders' (§8.1).
@@ -188,12 +188,24 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
             from.display()
         ));
     }
-    let mut sounds: Vec<GameSound> = Vec::new();
+    let mut read = Vec::new();
+    // The vowels every file's singers name, in whichever file.
+    let mut vowels: Vec<VowelRow> = Vec::new();
     for path in files {
         let name = path.display();
         let text =
             std::fs::read_to_string(&path).map_err(|e| format!("cannot read {name}: {e}"))?;
         let table: toml::Table = toml::from_str(&text).map_err(|e| format!("{name}: {e}"))?;
+        if let Some(rows) = table.get("vowel") {
+            let rows: Vec<VowelRow> =
+                (rows.clone().try_into()).map_err(|e| format!("{name}: {e}"))?;
+            vowels.extend(rows);
+        }
+        read.push((path, text, table));
+    }
+    let mut sounds: Vec<GameSound> = Vec::new();
+    for (path, text, table) in read {
+        let name = path.display();
         if !table.contains_key("sound") {
             continue;
         }
@@ -207,7 +219,8 @@ pub(crate) fn load(from: &Path, limits: &Limits) -> Result<Vec<GameSound>, Strin
                 .map(|sound| GameSound { sound, mix: world })
                 .collect()
         };
-        for sound in file {
+        for mut sound in file {
+            sound.sound.give_vowels(&vowels);
             let id = &sound.sound.id;
             // A patch (category `music`) is checked as one, and is `cargo xtask music`'s.
             if sound.mix.category == Category::Music {

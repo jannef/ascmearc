@@ -267,7 +267,7 @@ impl fmt::Display for Error {
             Problem::Count { count, min, max } => {
                 write!(f, "{count} `{field}`, outside {min} to {max}")
             }
-            Problem::NotRising => write!(f, "`{field}` must rise from one jump to the next"),
+            Problem::NotRising => write!(f, "`{field}` must rise from one to the next"),
             Problem::Reaches { value, range } => write!(
                 f,
                 "`{field}` reaches {value} Hz with its jumps and vibrato, outside {} to {}",
@@ -389,6 +389,7 @@ pub fn validate_patch(sound: &Sound, limits: &PatchLimits) -> Result<(), Error> 
         // `scaled` with no shift is the layer as written, its jumps left to `check_layer`.
         let mut layer = slot::scaled(written, &Shift::NONE);
         layer.hold = range::HOLD.max;
+        layer.singer = written.singer.clone();
         check_layer(&layer, &written.jumps, 1.0).map_err(at)?;
         check_partials(written, 1.0).map_err(at)?;
     }
@@ -453,7 +454,9 @@ fn check_sound(sound: &Sound, limits: &Limits) -> Result<(), Fault> {
 /// Every layer and the sound's length, with the numbers as `shift` makes them.
 fn check_at(sound: &Sound, shift: &Shift, length: Range) -> Result<(), Error> {
     for (index, layer) in sound.layers.iter().enumerate() {
-        check_layer(&slot::scaled(layer, shift), &layer.jumps, shift.time)
+        let mut scaled = slot::scaled(layer, shift);
+        scaled.singer = layer.singer.clone();
+        check_layer(&scaled, &layer.jumps, shift.time)
             .and_then(|()| check_partials(layer, shift.time))
             .map_err(|(field, problem)| Error {
                 layer: Some(index + 1),
@@ -620,11 +623,11 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         None => {}
     }
     match &layer.duty {
-        Some(_) if layer.wave != Wave::Pulse => {
+        Some(_) if !matches!(layer.wave, Wave::Pulse | Wave::Glottal) => {
             return Err((
                 "duty",
                 Problem::Needs {
-                    needs: "a pulse wave",
+                    needs: "a pulse or glottal wave",
                 },
             ));
         }
@@ -686,6 +689,10 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     let (below, above) = crate::winds::scoop_reach(layer);
     lowest += below;
     highest += above;
+    crate::singer_numbers::check(layer)?;
+    let unsteady = crate::singer_numbers::reach(layer);
+    lowest -= unsteady;
+    highest += unsteady;
     // The copies reach half the detune either side (`unison.rs`).
     if let Some(unison) = &layer.unison {
         lowest -= unison.detune / 200.0;
@@ -720,7 +727,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
 fn check_strings(layer: &Layer) -> Result<(), Fault> {
     if let Some(unison) = &layer.unison {
         if !layer.wave.pitched() || layer.wave == Wave::Pluck {
-            let needs = "a sine, triangle, saw, or pulse wave";
+            let needs = "a sine, triangle, saw, pulse, or glottal wave";
             return Err(("unison", Problem::Needs { needs }));
         }
         in_range(
@@ -786,8 +793,9 @@ fn check_partials(layer: &Layer, time: f64) -> Result<(), Fault> {
         let needs = "a pitched wave";
         return Err(("partials", Problem::Needs { needs }));
     }
-    // A pluck's loop and a section's copies are each in the one wave's place, as a bank is.
-    if layer.wave == Wave::Pluck || layer.unison.is_some() {
+    // A pluck's loop and a section's copies are each in the one wave's place, as a bank is; and a
+    // bank has no glottis.
+    if matches!(layer.wave, Wave::Pluck | Wave::Glottal) || layer.unison.is_some() {
         let needs = "a sine, triangle, saw, or pulse wave with no `unison`";
         return Err(("partials", Problem::Needs { needs }));
     }

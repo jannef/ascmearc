@@ -399,7 +399,7 @@ fn every_refusal_reads_as_a_sentence() {
     );
     let mut saw = full();
     saw.wave = Wave::Saw;
-    assert_eq!(text(saw), "layer 1: `duty` needs a pulse wave");
+    assert_eq!(text(saw), "layer 1: `duty` needs a pulse or glottal wave");
     let mut high = full();
     high.freq = Some(Move::fixed(16000.0));
     high.jumps = vec![Jump {

@@ -30,6 +30,7 @@
 use crate::filter::{self, BandTop, DcBlocker};
 use crate::noise::Rng;
 use crate::section::Vary;
+use crate::singer::{Store, Throat};
 use crate::sound::{PatchLimits, Sound};
 use crate::unison;
 use crate::voice::{LayerVoice, TAIL, fade};
@@ -85,6 +86,13 @@ pub(crate) fn lines(patch: &Sound, rate: f64) -> usize {
         .sum()
 }
 
+/// The singers a note of `patch` has: its singing layers.
+pub(crate) fn throats(patch: &Sound) -> usize {
+    (patch.layers.iter())
+        .filter(|layer| layer.singer.is_some())
+        .count()
+}
+
 fn longest_decay(patch: &Sound) -> f64 {
     patch
         .layers
@@ -118,11 +126,26 @@ impl Note {
         seed: u64,
         (length, age): (u64, u64),
         vary: &Vary,
+        throats: &mut [Throat],
     ) -> Note {
         if stereo(patch) {
-            Note::Stereo(NoteVoice::new(patch, rate, seed, (length, age), vary))
+            Note::Stereo(NoteVoice::new(
+                patch,
+                rate,
+                seed,
+                (length, age),
+                vary,
+                throats,
+            ))
         } else {
-            Note::Mono(NoteVoice::new(patch, rate, seed, (length, age), vary))
+            Note::Mono(NoteVoice::new(
+                patch,
+                rate,
+                seed,
+                (length, age),
+                vary,
+                throats,
+            ))
         }
     }
 
@@ -152,21 +175,28 @@ impl<const N: usize> NoteVoice<N> {
     /// A note of `patch` (which passed `validate_patch`; this does not check it again) on a
     /// device at `rate` Hz, `length` samples long (at least 1), its noise from `seed`, started
     /// `age` samples into its life; `vary` is a section player's vibrato ([`Vary::NONE`]: as
-    /// written).
+    /// written). Its singers are made in `throats` ([`throats`] of them).
     pub(crate) fn new(
         patch: &Sound,
         rate: u32,
         seed: u64,
         (length, age): (u64, u64),
         vary: &Vary,
+        throats: &mut [Throat],
     ) -> NoteVoice<N> {
         let rate = f64::from(rate);
         let length = length.max(1);
         let seconds = length as f64 / rate;
         let mut layers = [None; PatchLimits::CEILING.layers];
         let mut lines = 0;
+        let mut places = throats.iter_mut().enumerate();
         for (index, (place, layer)) in layers.iter_mut().zip(&patch.layers).enumerate() {
-            let mut voice = LayerVoice::note(layer, rate, Rng::new(seed, index), seconds, vary);
+            let rng = Rng::new(seed, index);
+            let (mut voice, throat) = LayerVoice::note(layer, rate, rng, seconds, vary);
+            if let (Some(throat), Some((index, place))) = (throat, places.next()) {
+                *place = throat;
+                voice.place_throat(index);
+            }
             lines += voice.place_line(lines);
             *place = Some(voice);
         }
@@ -219,10 +249,11 @@ impl<const N: usize> NoteVoice<N> {
     }
 
     /// The next sample in each lane, its pitched layers' pitch times `ratio` and the note at
-    /// `dynamic` dB, which a layer's `bright` follows (`brass.rs`); `lines` holds its plucks'
-    /// lines ([`lines`]: the player's, so a note allocates nothing). Past its life, zero.
+    /// `dynamic` dB, which a layer's `bright` follows (`brass.rs`); `store` holds its plucks'
+    /// lines ([`lines`]) and its singers (the player's, so a note allocates nothing). Past its
+    /// life, zero.
     #[inline(always)]
-    pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, lines: &mut [f32]) -> [f64; N] {
+    pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, store: &mut Store) -> [f64; N] {
         if self.life >= self.span {
             return [0.0; N];
         }
@@ -231,11 +262,11 @@ impl<const N: usize> NoteVoice<N> {
         let mut sum = [0.0; N];
         for layer in self.layers.iter_mut().flatten() {
             let local = time - layer.at();
-            if local < 0.0 || (local >= layer.envelope().length() && layer.settled()) {
+            if local < 0.0 || (local >= layer.envelope().length() && layer.settled(store)) {
                 continue;
             }
             layer.set_dynamic(dynamic);
-            let lanes = layer.sample(local, rate, ratio, lines);
+            let lanes = layer.sample(local, rate, ratio, store);
             for (sum, lane) in sum.iter_mut().zip(lanes) {
                 *sum += lane;
             }
@@ -260,6 +291,6 @@ impl NoteVoice {
     /// The next sample, its pitched layers' pitch times `ratio`, at the dynamic of 0 dB;
     /// `lines` holds its plucks' lines. Past its life, zero.
     pub(crate) fn next(&mut self, ratio: f64, lines: &mut [f32]) -> f64 {
-        self.next_at(ratio, 0.0, lines)[0]
+        self.next_at(ratio, 0.0, &mut Store::of(lines))[0]
     }
 }

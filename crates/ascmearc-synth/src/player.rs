@@ -47,6 +47,7 @@ use crate::filter;
 use crate::lanes;
 use crate::note::{self, Note, NoteVoice};
 use crate::section::{self, Entry, Musician, Players, Vary};
+use crate::singer::{Store, Throat};
 use crate::slot;
 use crate::sound::{PatchLimits, Sound};
 use alloc::boxed::Box;
@@ -417,19 +418,24 @@ pub struct Group {
     places: Vec<Option<Place>>,
     /// The plucks' delay lines: `stride` samples for each place, made with the pool.
     lines: Vec<f32>,
-    /// The most line one note of any patch needs.
+    /// The singers' throats: `singers` for each place, none when no patch sings.
+    throats: Vec<Throat>,
+    /// The most line and the most throats one note of any patch needs.
     stride: usize,
+    singers: usize,
     /// Each place's left and right of a span (`2k` and `2k + 1`); none in a player of one
     /// group, which sums as it renders.
     sums: Vec<[f64; CHUNK]>,
 }
 
 impl Group {
-    fn new(places: usize, stride: usize, apart: bool) -> Group {
+    fn new(places: usize, (stride, singers): (usize, usize), apart: bool) -> Group {
         Group {
             places: vec![None; places],
             lines: vec![0.0; places * stride],
+            throats: vec![Throat::SILENT; places * singers],
             stride,
+            singers,
             sums: if apart {
                 vec![[0.0; CHUNK]; 2 * places]
             } else {
@@ -441,7 +447,7 @@ impl Group {
     /// Renders `job`'s span of every voice it holds into the voice's own sums (zero where it
     /// is silent). A group of a player of one group holds no sums, and renders nothing here.
     pub fn render<T: Tables>(&mut self, tables: &T, job: &Job) {
-        let stride = self.stride;
+        let (stride, singers) = (self.stride, self.singers);
         let places = self.places.iter_mut().zip(self.sums.as_chunks_mut::<2>().0);
         for (k, (place, [left, right])) in places.enumerate() {
             let Some(place) = place else {
@@ -449,8 +455,11 @@ impl Group {
             };
             left[job.span.clone()].fill(0.0);
             right[job.span.clone()].fill(0.0);
-            let lines = &mut self.lines[k * stride..(k + 1) * stride];
-            play(place, lines, tables, job, (left, right));
+            let store = Store {
+                lines: &mut self.lines[k * stride..(k + 1) * stride],
+                throats: &mut self.throats[k * singers..(k + 1) * singers],
+            };
+            play(place, store, tables, job, (left, right));
         }
     }
 
@@ -464,7 +473,7 @@ impl Group {
 #[inline(always)]
 fn play<T: Tables>(
     place: &mut Place,
-    lines: &mut [f32],
+    mut store: Store,
     tables: &T,
     job: &Job,
     (left, right): (&mut [f64; CHUNK], &mut [f64; CHUNK]),
@@ -486,8 +495,8 @@ fn play<T: Tables>(
         leaving: *leaving,
     };
     match voice {
-        Note::Mono(voice) => run.play(voice, control, begun, lines, left, right),
-        Note::Stereo(voice) => run.play(voice, control, begun, lines, left, right),
+        Note::Mono(voice) => run.play(voice, control, begun, &mut store, left, right),
+        Note::Stereo(voice) => run.play(voice, control, begun, &mut store, left, right),
     }
 }
 
@@ -556,12 +565,16 @@ impl Player {
             .map(|patch| note::lines(&patch.sound, f64::from(rate)))
             .max()
             .unwrap_or(0);
+        let singers = (setup.patches.iter())
+            .map(|patch| note::throats(&patch.sound))
+            .max()
+            .unwrap_or(0);
         let count = groups.clamp(1, places);
         let groups = (0..count)
             .map(|k| {
                 Some(Box::new(Group::new(
                     (places - k).div_ceil(count),
-                    stride,
+                    (stride, singers),
                     count > 1,
                 )))
             })
@@ -657,22 +670,15 @@ impl Player {
     /// # Ok::<(), ascmearc_synth::Error>(())
     /// ```
     pub fn note(&mut self, patch: u16, key: f64, length: f64, gain_db: f64, offset: u32) {
-        let note = self.note_start(patch, key, length, gain_db, offset);
+        let note = self.note_start(patch, key, length, gain_db);
         self.start(&note, offset);
     }
 
     /// The [`Start`] that [`Player::note`] plays with the same numbers: no ramps and no curves,
     /// one player, the patch's own seed (its slot 0's, so every such note of a patch has the
-    /// same noise), `length` seconds rounded to samples (at least one), and its pass and grid
-    /// beginning on its first sample. A note of no patch is given seed 0, and is not played.
-    pub fn note_start(
-        &self,
-        patch: u16,
-        key: f64,
-        length: f64,
-        gain_db: f64,
-        offset: u32,
-    ) -> Start {
+    /// same noise), `length` seconds rounded to samples (at least one), and as its pass the
+    /// player's own samples from 0. A note of no patch is given seed 0, and is not played.
+    pub fn note_start(&self, patch: u16, key: f64, length: f64, gain_db: f64) -> Start {
         let seed = self.patches.get(usize::from(patch)).map_or(0, |patch| {
             let sound = &patch.sound;
             slot::seed(sound.seed.as_deref().unwrap_or(&sound.id), 0)
@@ -689,7 +695,7 @@ impl Player {
             ramps: 0..0,
             gain: 0..0,
             pan: 0..0,
-            origin: self.position + u64::from(offset),
+            origin: 0,
             players: 1,
             section: 0,
         }
@@ -723,12 +729,23 @@ impl Player {
         if self.sounding() >= self.voices {
             self.give_way(begin);
         }
+        let count = self.groups.len();
+        let group = self.groups[free % count].as_deref_mut().expect(HOME);
+        let singers = group.singers;
+        let throats = &mut group.throats[free / count * singers..(free / count + 1) * singers];
         let patch = &self.patches[usize::from(note.patch)];
         let onset = begin as i64 - note.age as i64;
+        // A singer's slow unevenness runs on from note to note, and every pass has the same.
+        let since = (onset - note.origin as i64) as f64 / f64::from(self.rate);
         let (voice, gain_db, dynamic_db, musician, begin) = match player {
             None => {
                 let life = (note.length, note.age);
-                let voice = Note::new(&patch.sound, self.rate, note.seed, life, &Vary::NONE);
+                let vary = Vary {
+                    since,
+                    who: u64::from(note.patch),
+                    ..Vary::NONE
+                };
+                let voice = Note::new(&patch.sound, self.rate, note.seed, life, &vary, throats);
                 (voice, note.gain_db + patch.level, note.gain_db, None, begin)
             }
             Some((k, musician, entry)) => {
@@ -744,11 +761,17 @@ impl Player {
                     vibrato_rate: musician.vibrato_rate,
                     vibrato_depth: musician.vibrato_depth,
                     vibrato_phase: entry.vibrato,
+                    mouth: musician.mouth,
+                    pitch: musician.pitch,
+                    since,
+                    who: note
+                        .section
+                        .wrapping_add(u64::from(k + 1).wrapping_mul(PLAYER_SEED)),
                 };
                 // Each player its own noise: a stream past the note's.
                 let seed = (note.seed).wrapping_add(u64::from(k + 1).wrapping_mul(PLAYER_SEED));
                 let sound = &self.soloists[usize::from(note.patch)].0;
-                let voice = Note::new(sound, self.rate, seed, (length, age), &vary);
+                let voice = Note::new(sound, self.rate, seed, (length, age), &vary, throats);
                 let share = section::share_db(note.players.clamp(1, section::MOST));
                 let gain_db = note.gain_db + patch.level + share + musician.level;
                 let dynamic_db = note.gain_db + musician.bright;
@@ -933,13 +956,16 @@ impl Player {
         right: &mut [f64; CHUNK],
     ) {
         let group = self.groups[0].as_deref_mut().expect(HOME);
-        let stride = group.stride;
+        let (stride, singers) = (group.stride, group.singers);
         for &index in &self.order {
             let Some(place) = &mut group.places[index] else {
                 continue;
             };
-            let lines = &mut group.lines[index * stride..(index + 1) * stride];
-            play(place, lines, tables, job, (left, right));
+            let store = Store {
+                lines: &mut group.lines[index * stride..(index + 1) * stride],
+                throats: &mut group.throats[index * singers..(index + 1) * singers],
+            };
+            play(place, store, tables, job, (left, right));
         }
     }
 
@@ -1031,7 +1057,7 @@ impl<T: Tables> Run<'_, T> {
         voice: &mut NoteVoice<N>,
         control: &mut Control,
         begun: &mut bool,
-        lines: &mut [f32],
+        store: &mut Store,
         left: &mut [f64; CHUNK],
         right: &mut [f64; CHUNK],
     ) {
@@ -1053,7 +1079,7 @@ impl<T: Tables> Run<'_, T> {
                 // A straight fall that reaches zero on its last sample.
                 gain *= 1.0 - (sample - from + 1) as f64 / steal as f64;
             }
-            let out = voice.next_at(values.ratio, values.dynamic, lines);
+            let out = voice.next_at(values.ratio, values.dynamic, store);
             let (l, r) = lanes::place(out, gain, (values.left, values.right), self.mono);
             left[frame] += l;
             right[frame] += r;

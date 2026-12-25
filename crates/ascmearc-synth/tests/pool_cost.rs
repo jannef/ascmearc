@@ -365,16 +365,25 @@ fn the_shipped_patches_cost() {
         .map(|path| std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}")))
         .collect();
     // The game's mix fields, which the synthesiser's form refuses, are left out.
-    let sounds = texts.iter().flat_map(|text| {
+    let files = texts.iter().map(|text| {
         let mut file: toml::Table = toml::from_str(text).expect("the patches read");
-        for sound in file["sound"].as_array_mut().expect("its sounds") {
+        for sound in (file.get_mut("sound").into_iter()).flat_map(|x| x.as_array_mut().unwrap()) {
             let sound = sound.as_table_mut().expect("a sound");
             sound.remove("category");
             sound.remove("spatial");
         }
-        let file: File = file.try_into().expect("the patches read");
-        file.sounds
+        file.try_into().expect("the patches read")
     });
+    let files: Vec<File> = files.collect();
+    // A singer's formants are rows of `vowels.toml`, named beside its patches' file.
+    let vowels: Vec<_> = files.iter().flat_map(|file| file.vowels.clone()).collect();
+    let sounds = files
+        .into_iter()
+        .flat_map(|file| file.sounds)
+        .map(|mut sound| {
+            sound.give_vowels(&vowels);
+            sound
+        });
     let base = cost_at(&patch(), &[48_000])[0];
     println!("planning voice: {base:.1} ns a voice-sample");
     println!("| Patch | ns a voice-sample | Against the planning voice | The model |");

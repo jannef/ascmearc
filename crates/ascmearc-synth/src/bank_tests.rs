@@ -14,7 +14,7 @@ fn sounds() -> Vec<crate::Sound> {
 fn every_field_round_trips() {
     let sounds = sounds();
     assert_eq!(read(&write(&sounds)), Ok(sounds));
-    assert_eq!(KIND, 2);
+    assert_eq!(KIND, 3);
 }
 
 #[test]

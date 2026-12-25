@@ -9,7 +9,8 @@
 
 use crate::check::MAX_JUMPS;
 use crate::osc::sine;
-use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato};
+use crate::singer::Waver;
+use crate::sound::{Curve, Jump, Layer, Move, Tremolo, Vibrato, Wave};
 
 /// The PC speaker's timer (the 8253's input clock), in Hz. Its pitches are this over a whole
 /// divisor.
@@ -103,6 +104,11 @@ impl Pitch {
         self.phase = phase;
     }
 
+    /// The note's pitch in Hz as written, at rest, times `ratio`.
+    pub(crate) fn written(&self, ratio: f64) -> f64 {
+        self.from * ratio
+    }
+
     /// The pitch in Hz, `time` seconds into the layer.
     #[cfg(test)]
     pub(crate) fn at(&self, time: f64) -> f64 {
@@ -113,8 +119,17 @@ impl Pitch {
     /// The pitch in Hz, `time` seconds into the layer, times `ratio` before the speaker's steps
     /// snap it: a note's transposition and its pitch ramps. At a `ratio` of 1 it is `Pitch::at`, to
     /// the bit.
+    #[inline(always)]
     pub(crate) fn scaled(&mut self, time: f64, ratio: f64) -> f64 {
-        if let Some(fixed) = self.fixed {
+        self.held(time, ratio, None)
+    }
+
+    /// [`Pitch::scaled`], as a singer holds it.
+    #[inline(always)]
+    pub(crate) fn held(&mut self, time: f64, ratio: f64, waver: Option<&Waver>) -> f64 {
+        if waver.is_none()
+            && let Some(fixed) = self.fixed
+        {
             if ratio == 1.0 {
                 return fixed;
             }
@@ -133,7 +148,16 @@ impl Pitch {
             && time >= vibrato.after
         {
             let turns = vibrato.rate * (time - vibrato.after) + self.phase;
-            semitones += vibrato.depth * sine(turns);
+            semitones += match waver {
+                Some(waver) => {
+                    let (off, depth) = waver.vibrato(time - vibrato.after);
+                    vibrato.depth * depth * sine(turns + off)
+                }
+                None => vibrato.depth * sine(turns),
+            };
+        }
+        if let Some(waver) = waver {
+            semitones += waver.off(time);
         }
         let octaves = share * self.octaves + semitones * (1.0 / 12.0);
         if octaves != self.last.0 {
@@ -194,7 +218,12 @@ pub(crate) struct Duty {
 
 impl Duty {
     pub(crate) fn new(layer: &Layer) -> Duty {
-        let duty = layer.duty.unwrap_or(Move::fixed(0.5));
+        let default = if layer.wave == Wave::Glottal {
+            0.6
+        } else {
+            0.5
+        };
+        let duty = layer.duty.unwrap_or(Move::fixed(default));
         Duty {
             from: duty.from,
             span: duty.to - duty.from,
