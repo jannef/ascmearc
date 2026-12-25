@@ -23,8 +23,7 @@
 //! flashes lights the cells it reached and its origin until the player's next action
 //! (`flash.rs`).
 //!
-//! **A cast** with the caster's own mana (the player's, `cast.rs`; a creature's,
-//! `creature_cast.rs`) marks its first effect from the caster's cell with who cast it and the
+//! **A cast** with the caster's own mana ([`World::cast_at`]) marks its first effect from the caster's cell with who cast it and the
 //! spell's school ([`mark_cast`]); the player perceives that only when they see the caster
 //! (`perceive.rs`), and the client gathers mana at them by it.
 

@@ -31,7 +31,7 @@ use crate::content::{
     CorpseUse, CreatureId, CreatureSpawn, FactionId, LevelKind, SpellData, SpellRise, data_line,
 };
 use crate::geom::Pos;
-use crate::lang::{Msg, Phrase};
+use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::rng::draw;
 use crate::time::{Duration, GameTime};
@@ -74,108 +74,77 @@ impl World {
         }
     }
 
-    /// Grave feast at `at` (module docs); whether it went off. Refused, said, beyond a touch,
-    /// with no corpse there, and with nothing to give back.
-    pub(super) fn cast_feast(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Option<Pos>,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let (Some(at), Some(heal)) = (at, cast.roll) else {
-            return false;
-        };
-        if self.player_pos().chebyshev(at) > 1 {
-            self.say(msg::magic::TOUCH_CORPSE_NEXT_TO_YOU);
-            return false;
-        }
-        let Some(index) = self.corpse_in_sight(at) else {
-            self.say(msg::magic::NO_CORPSE_THERE);
-            return false;
-        };
-        let content = self.content.clone();
+    /// Grave feast at `at` asks for a corpse within a touch, and something to give back.
+    pub(super) fn may_feast(&self, def: &SpellData, at: Pos) -> Result<(), Msg> {
         let me = self.state.player();
-        let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
-        let gives_mana = cast.def.effect.mana.is_some() && me.mana < max_mana;
-        let bleeds = !self.cured_by_magic(self.state.player).is_empty();
-        if me.hp >= max_hp && !gives_mana && !bleeds {
-            self.say(Msg::new(msg::magic::NOT_HURT).role("who", self.you()));
-            return false;
+        if me.pos.chebyshev(at) > 1 {
+            return Err(msg::magic::TOUCH_CORPSE_NEXT_TO_YOU.into());
         }
+        (self.corpse_in_sight(at)).ok_or(msg::magic::NO_CORPSE_THERE)?;
+        let gives_mana = def.effect.mana.is_some() && me.mana < me.max_mana();
+        if me.hp >= me.max_hp() && !gives_mana && self.cured_by_magic(me.id).is_empty() {
+            return Err(Msg::new(msg::magic::NOT_HURT).role("who", self.you()));
+        }
+        Ok(())
+    }
+
+    /// Grave feast at `at` (module docs).
+    pub(super) fn cast_feast(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
+        let Some(index) = self.corpse_in_sight(at) else {
+            return;
+        };
         let corpse = self.state.current().objects_at(at)[index].object;
-        if !self.pay_cast(cast) {
-            return true;
-        }
         self.use_corpse(cast.def, at);
         let mut rng = draw!(self, "corpse_spell/feast/player");
-        let back = heal.roll(&mut rng, cast.reroll).max(0);
+        let back = (cast.roll.unwrap_or_default())
+            .roll(&mut rng, cast.reroll)
+            .max(0);
         let mana = (cast.def.effect.mana).map_or(0, |m| m.roll(&mut rng, 0).max(0));
         self.heal_by_magic(self.state.player, back, events);
         let me = self.player_mut();
-        me.mana = (me.mana + mana).min(max_mana).max(me.mana);
-        let what = Phrase::id(format!("object:{}", content.object(corpse).id));
+        me.mana = (me.mana + mana).min(me.max_mana()).max(me.mana);
+        let what = Phrase::id(format!("object:{}", self.content.object(corpse).id));
         self.say(Msg::new(msg::magic::DRAW_LIFE_OUT_OF).role("what", what));
         self.spell_landed(cast, self.state.player, back + mana > 0);
-        true
     }
 
-    /// Rouse the dead at `at` (module docs); whether it went off.
-    pub(super) fn cast_rise(
-        &mut self,
-        cast: &Cast<'_>,
-        at: Option<Pos>,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        let content = self.content.clone();
-        let (Some(rise), Some(at)) = (cast.def.effect.rise.as_ref(), at) else {
-            return false;
-        };
-        let rules = content.allies();
+    /// Rouse the dead at `at` asks for a corpse in sight that may rise, room for it to stand, and
+    /// room for one more at the player's side.
+    pub(super) fn may_raise(&self, cast: &Cast<'_>, at: Pos) -> Result<(), Msg> {
         if self.state.current().kind() == LevelKind::Overworld {
-            self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
-            return false;
+            return Err(msg::magic::NOTHING_ANSWERS_OUT_HERE.into());
         }
-        let Some(index) = self.corpse_in_sight(at) else {
-            self.say(msg::magic::NO_CORPSE_THERE);
-            return false;
-        };
-        let corpse = &self.state.current().objects_at(at)[index];
+        (self.corpse_in_sight(at)).ok_or(msg::magic::NO_CORPSE_THERE)?;
         // How old a corpse is cannot be told by looking: what only its rot refuses is learnt by
         // paying, after every refusal that is free.
-        let rises = match content.raised(corpse, self.state.time) {
-            Ok(creature) => Some(creature),
-            Err(why) if why == msg::magic::IT_HAS_NO_BONES => None,
-            Err(why) => {
-                self.say(why);
-                return false;
-            }
-        };
+        match self.raised_at(at) {
+            Err(why) if why != msg::magic::IT_HAS_NO_BONES => return Err(why.into()),
+            _ => {}
+        }
         if self.rising_cell(at).is_none() {
-            self.say(msg::magic::NO_ROOM_TO_STAND);
-            return false;
+            return Err(msg::magic::NO_ROOM_TO_STAND.into());
         }
+        let most = cast.def.effect.rise.as_ref().map_or(1, |r| r.most);
+        self.may_lead_another(cast.spell, most)
+    }
+
+    /// What the corpse on `at` would rise as, or why not.
+    fn raised_at(&self, at: Pos) -> Result<CreatureId, MessageId> {
+        let index = (self.corpse_in_sight(at)).ok_or(msg::magic::NO_CORPSE_THERE)?;
+        let corpse = &self.state.current().objects_at(at)[index];
+        self.content.raised(corpse, self.state.time)
+    }
+
+    /// Rouse the dead at `at` (module docs).
+    pub(super) fn cast_rise(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
+        let Some(rise) = cast.def.effect.rise.as_ref() else {
+            return;
+        };
         let player = self.state.player;
-        let most = usize::from(rise.most).max(1);
-        let mut mine = self.calls_of(cast.spell);
-        let give_way = (mine.len() + 1).saturating_sub(most);
-        let level = self.state.current_level.clone();
-        let freed_here = (mine.iter().take(give_way))
-            .filter(|id| {
-                let a = &self.state.actors[id];
-                a.level == level && !a.in_retinue()
-            })
-            .count();
-        if self.allies_here(player).len() - freed_here >= usize::from(rules.most) {
-            self.say(msg::magic::CANNOT_LEAD_MORE);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
         self.sound_at(cast.def.look.noise, self.player_pos());
-        let Some(creature) = rises else {
-            self.say(msg::magic::IT_HAS_NO_BONES);
-            return true;
+        let creature = match self.raised_at(at) {
+            Ok(creature) => creature,
+            Err(why) => return self.say(why),
         };
         self.use_corpse(cast.def, at);
         let minutes = cast.degrees.unwrap_or(rise.minutes).max(1);
@@ -189,7 +158,7 @@ impl World {
             }
             None => {
                 self.say_cast_message(cast.def);
-                for id in mine.drain(..give_way) {
+                for id in self.giving_way(cast.spell, rise.most) {
                     self.gives_way(id, events);
                 }
                 let cell = self.rising_cell(at).unwrap_or(at);
@@ -201,7 +170,6 @@ impl World {
         };
         self.stand_risen(risen, rise);
         self.spell_landed(cast, player, true);
-        true
     }
 
     /// The one draw that says whether it rises berserk, and the faction it then rises in (none

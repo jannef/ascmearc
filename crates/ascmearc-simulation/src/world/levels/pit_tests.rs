@@ -3,10 +3,9 @@
 //! floor; two Pits apart; the first floor's `<` to the mouth after a climb; the orphan rule; the
 //! dev scenario.
 
-use crate::action::{Action, parse_actions};
+use crate::action::{Action, ReadTarget, parse_actions};
 use crate::content::Miscast;
 use crate::test_support::{CONTENT, Noticed, said, spawn_at};
-use crate::world::magic::miscast::Aim;
 use crate::world::*;
 
 fn start(scenario: &str, seed: u64) -> World {
@@ -25,14 +24,9 @@ fn entry(id: &str) -> Miscast {
 fn befalls(w: &mut World, caster: ActorId, id: &str) {
     let spell = CONTENT.spell_id("spark").expect("spark");
     let me = w.state.actors[&caster].clone();
-    let cast =
-        crate::world::magic::cast::Cast::by_creature(&me, &CONTENT, (spell, CONTENT.spell(spell)));
-    let aim = if caster == w.state.player {
-        Aim::Player(None)
-    } else {
-        Aim::Creature(w.state.player)
-    };
-    w.miscast(caster, &cast, aim, &entry(id), &mut Vec::new());
+    let cast = crate::world::magic::cast::Cast::echo(&me, &CONTENT, (spell, CONTENT.spell(spell)));
+    let at = ReadTarget::Cell(w.player_pos());
+    w.miscast(caster, &cast, at, &entry(id), &mut Vec::new());
 }
 
 /// The player suffers miscast `id`.

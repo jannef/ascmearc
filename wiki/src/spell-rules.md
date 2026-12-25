@@ -54,7 +54,8 @@ skeleton." Grave feast is not a healing spell: it drains a corpse, so this does 
 - The harm is the heal's whole roll, grown by your [scores](spellcasting.md#how-a-spell-grows) and your
   [value](learning-spells.md#how-well-you-know-a-spell) in the spell. It is fire, so creatures that resist fire take less, and it may leave one
   [burning](status-effects.md#burning).
-- Scrolls and wands of these spells do the same.
+- Scrolls and wands of these spells do the same, and so does the second cast of the bargain
+  [Echo](altars-forges-springs.md#bargains) when it turns on an undead.
 - The living are healed as before, friend or foe.
 - Creatures that heal never heal an undead, and undead creatures cast no healing spells.
 

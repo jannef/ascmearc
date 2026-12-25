@@ -84,7 +84,7 @@ fn a_monsters_blast_hurts_a_gate_in_it() {
     let splash = content.spell_id("acid_splash").expect("acid splash");
     w.state.actors.get_mut(&g).expect("the gate").hp = 100_000;
     let kobold = &w.state.actors[&k];
-    let cast = Cast::by_creature(kobold, &content, (splash, content.spell(splash)));
+    let cast = Cast::echo(kobold, &content, (splash, content.spell(splash)));
     w.spell_goes_off(&cast, (kobold.pos, w.player_pos()), &mut Vec::new());
     assert!(w.state.actors[&g].hp < 100_000);
 }

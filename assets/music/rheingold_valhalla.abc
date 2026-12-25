@@ -88,6 +88,8 @@
 %   - 16-21 Po1, Po2, BT2: clefs missing or wrong in the study score (page 332: tenor for bass, treble
 %     for bass); 39-43 Vc a tenor clef for the bass; 62 BT no bass clef: the first edition has them
 %   - 14 harp 3: C natural and C flat in one bar, and D3 in the figure, in both prints: kept
+%   - 24 harp 6: B2 on the third beat in the first edition: C flat 3, as the study score and the chord
+%   - 29 Tr3: no natural in either print: G natural, as violins 2 and violas all through the bar
 %   - 35 BCl: E3 and E2 (written) in both, a choice for an instrument without the low note: E2
 %   - 69 Pk: tuned "F u. G" in the study score, F and C a page on: the notes are F, then C
 %   - 48 Vc: an ink blot on the chord in the study score: C2 and C3
@@ -102,6 +104,7 @@
 %   - 150 Fl23: the first edition has no octave sign: an octave up, as the study score and the tie
 %   - 150 EH: half and quarter, as the study score; the first edition's dotted half does not fit
 %   - 154 harp 5: an ink blot on the first chord: as its neighbours
+%   - 147 Tr2: the last eighth is F in both prints, where trombone 2 has D: kept
 %   - 147 Po2 and 150 Tr2: an accent in one print only: written
 %
 % PROOFREADING: written down staff by staff from the study score, then read a second time, every
@@ -116,6 +119,12 @@
 %   - clefs and octaves: trombone 2's A flat in 144 stands (the second reading had taken C)
 %   - repeated and running figures bar by bar: no difference
 %   - dynamics and hairpins of every staff, at each entry after a rest: the tenor tubas' p in 73
+%   Then another reader read 19,390 of the notes blind from the scans, on every page and in every family,
+%   the six harps in all their bars (these by machine, each doubt by eye). Mended by it: 32 notes of the
+%   chromatic runs (74, 76, 81-84, 148), a flat lost to a natural written an octave below; trumpet 3's G
+%   natural in 29; the note held under the hairpin in 78 (Hr1) and 80 (Cl, Hr3); where the crescendo of
+%   flute 1 and violins 1 begins (145). In every other place where the two readings differed, the score
+%   was right, or the staff only divided otherwise.
 X:1
 T:Das Rheingold, scene 4: Einzug der Goetter in Walhall
 C:Richard Wagner (1813-1883)
@@ -124,7 +133,7 @@ Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the trans
 M:3/4
 L:1/16
 Q:1/4=66
-I:propagate-accidentals pitch
+I:propagate-accidentals octave
 K:Db
 V:Pic name="Piccolo"
 V:Fl1 name="Flute 1"
@@ -253,7 +262,7 @@ z12 | z12 | z12 | z12 | % bar 132
 z12 | z12 | z12 | z12 | % bar 136
 z12 | z12 | z12 | z12 | % bar 140
 z12 | z12 | z12 | z12 | % bar 144
-!p!f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/f'/g'/ | !crescendo(!f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/=e'/f'/!crescendo)! | !f!d'3e' e'2f'2 f'4 | f'3g' !f!g'2a'2 a'4 | % bar 148
+!p!f'/g'/f'/g'/f'/g'/f'/g'/ !crescendo(!f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/f'/g'/ | f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/f'/g'/ f'/g'/f'/g'/f'/g'/=e'/f'/!crescendo)! | !f!d'3e' e'2f'2 f'4 | f'3g' !f!g'2a'2 a'4 | % bar 148
 !ff!a'12- | a'12 | (3:2:3!ff!a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | % bar 152
 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | % bar 156
 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 (3:2:3a'2a'2a'2 | % bar 160
@@ -451,7 +460,7 @@ z12 | z12 | z12 | z12 | % bar 64
 z12 | z12 | !p![B,G]3[DA] [DA]2[GB]2 [GB]4 | [B,G]3[DA] [DA]2[GB]2 [GB]4 | % bar 68
 !p![=DB]3[Fc] [Fc]2[B=d]2 [Bd]4 | [=DB]3[Fc] [Fc]2[B=d]2 [Bd]4 | !crescendo(!c4 =A6F2 | =D3F F2B2 =d2f2!crescendo)! | % bar 72
 (!mf!=a4- !diminuendo(!a4- a2=g2!diminuendo)! | !p!f4) z4 z4 | z12 | z12 | % bar 76
-z12 | z12 | (!p![DF]4 [B,D]6[=G,B,]2 | [=E,=G,]4- !crescendo(![E,G,]4!crescendo)! [_E,G,]2)z2 | % bar 80
+z12 | z12 | (!p![DF]4 [B,D]6[=G,B,]2 | [=E,=G,]4- !crescendo(![E,G,-]4!crescendo)! [_E,G,]2)z2 | % bar 80
 z12 | z12 | (!p![GB]4 [EG]6[CE]2 | [=A,C]8) (!crescendo(![CE]4 | % bar 84
 [D_F]4 [CE]4 [DF]4 | [CE]4 [D_F]4 [=D=F]4 | [EG]4 [=E=G]4!crescendo)! !f!!wedge![=e=g]2)z2 | z12 | % bar 88
 z12 | z12 | z12 | z12 | % bar 92
@@ -623,7 +632,7 @@ z12 | z12 | z12 | z12 | % bar 60
 !p!D3E E2F2 F4 & F,3A, A,2A,2 A,4 | D3E E2F2 F4 & F,3A, A,2A,2 A,4 | !p!G3A A2B2 B4 & B,3D D2D2 D4 | G3A A2B2 B4 & B,3D D2D2 D4 | % bar 68
 !p!B2z2 z4 F2z2 & =D2z2 z4 F,2z2 | B2z2 z4 F2z2 & =D2z2 z4 F,2z2 | !crescendo(!F4 C6=A,2 & =A,4 F,6A,2 | =D3F F2B2 F2B2!crescendo)! & F,3B, B,2=D2 B,2D2 | % bar 72
 (!mf!=A4- !diminuendo(!A4- A2=G2!diminuendo)! & (F4 =D4 =E4 | !p!F4) z4 z4 & C4) z4 z4 | z12 | z12 | % bar 76
-(!p![=Ac]4 [FA]6[=DF]2 | [=B,=D]4- !crescendo(![B,D]4!crescendo)! [_B,D]2)z2 | z12 | z12 | % bar 80
+(!p![=Ac]4 [FA]6[=DF]2 | [=B,=D]4- !crescendo(![B,D-]4!crescendo)! [_B,D]2)z2 | z12 | z12 | % bar 80
 z12 & (!p!B,4 G,6E,2) | z12 & (B,4 G,6E,2) | (!p!B4 G6E2 & E8 z4 | C8) (!crescendo(!E4 | % bar 84
 _F4 E4 F4 | E4 =E4 F4 | G4 =G4!crescendo)! !ff!!wedge!B2)z2 & z4 z4 !wedge!=E2z2 | z12 | % bar 88
 z12 | z12 | z2!p!.c2 (B3A A4- & z2.E2 (D3C C4- | A2)!crescendo(!.c2 (B3A A4) & C2).E2 (D3C C4) | % bar 92
@@ -666,7 +675,7 @@ z12 | z12 | z12 | z12 | % bar 60
 !p!A,3C C2D2 D4 & D,3A,, A,,2D,2 D,4 | A,3C C2D2 D4 & D,3A,, A,,2D,2 D,4 | !p!D3F F2G2 G4 & D,3D D2G,2 G,4 | D3F F2G2 G4 & D,3D D2G,2 G,4 | % bar 68
 !p!F2z2 z4 =D2z2 & F,2z2 z4 B,2z2 | F2z2 z4 =D2z2 & F,2z2 z4 B,2z2 | !crescendo(!C4 =A,6F,2 & F,8 z4 | B,3=D D2F2 B2F2!crescendo)! & B,,4 F,2B,2 =D2B,2 | % bar 72
 (!mf!F4- !diminuendo(!F4 =E4!diminuendo)! & (C4 =B,4 _B,4) | !p![=A,C]4) z4 z4 | (!p![=DF]4 [B,D]6[=G,B,]2 | [C,=G,]4) z4 z4 | % bar 76
-z12 | z12 | (!p![DF]4 [B,D]6[=G,B,]2 | [=E,=G,]4- !crescendo(![E,G,]4!crescendo)! [_E,G,]2)z2 | % bar 80
+z12 | z12 | (!p![DF]4 [B,D]6[=G,B,]2 | [=E,=G,]4- !crescendo(![E,G,-]4!crescendo)! [_E,G,]2)z2 | % bar 80
 z12 & (!p!G,4 E,6C,2) | z12 & (G,4 E,6C,2) | (!p!G4 E6C2 & C8 z4 | =A,8) (!crescendo(!C4 | % bar 84
 D4 C4 D4 | C4 D4 =D4 | E4 =E4!crescendo)! !f!!wedge!=G2)z2 & z4 z4 !wedge!^C2z2 | z12 | % bar 88
 z12 | z12 & z4 z4 z2!p!.A,,2 | z2!p!.A2 (=G3E E4- & E,,8- E,,2.A,,2 | !crescendo(!E2).A2 (=G3E E4) & E,,8- E,,2.A,,2 | % bar 92
@@ -783,7 +792,7 @@ C6z2 z4 | z12 | z12 | z12 | % bar 16
 z4 z4 !pp!B,2z((3:2:3B,/B,/B,/) | B,2z2 z4 B,2z((3:2:3B,/B,/B,/) | D2z2 z4 z4 | z12 | % bar 20
 (!pp!B4 G6D2 | E3D D2F2 (!crescendo(!G4!crescendo)!) | !diminuendo(!=G4!diminuendo)!) E8 | z12 | % bar 24
 !pp!E6z2 E2z((3:2:3E/E/E/) | E6z2 E2z((3:2:3E/E/E/) | (E8- E3A) | (A12 | % bar 28
-G12 | A2)z2 z4 z4 | z12 | z12 | % bar 32
+=G12 | A2)z2 z4 z4 | z12 | z12 | % bar 32
 z12 | z12 | z12 | z12 | % bar 36
 z12 | z12 | z12 | z12 | % bar 40
 z12 | z12 | z12 | z12 | % bar 44
@@ -1629,7 +1638,7 @@ z12 | z12 | z12 | z12 | % bar 132
 z12 | z12 | z12 | z12 | % bar 136
 z12 | z12 | z12 | z12 | % bar 140
 z12 | z12 | z12 | z12 | % bar 144
-!p!F/G/F/G/F/G/F/G/ F/G/F/G/F/G/F/G/ F/G/F/G/F/G/F/G/ | !crescendo(!F/G/F/G/F/G/F/G/ F/G/F/G/F/G/F/G/ F/G/F/G/F/=E/F/G/ | A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ | A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ (=G/A/B/c/d/e/f/g/!crescendo)! | % bar 148
+!p!F/G/F/G/F/G/F/G/ !crescendo(!F/G/F/G/F/G/F/G/ F/G/F/G/F/G/F/G/ | F/G/F/G/F/G/F/G/ F/G/F/G/F/G/F/G/ F/G/F/G/F/=E/F/G/ | A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ | A/B/A/B/A/B/A/B/ A/B/A/B/A/B/A/B/ (=G/A/B/c/d/e/f/g/!crescendo)! | % bar 148
 !f!a/b/a/b/a/b/a/b/ a/b/a/b/a/b/a/b/ a/b/a/b/a/b/a/b/) | a/b/a/b/a/b/a/b/ a/b/a/b/a/b/a/b/ a/b/a/b/a/=g/a/b/ | (9:8:9!ff!a/b/a/b/a/b/a/b/a/ (9:8:9b/a/b/a/b/a/b/a/b/ (9:8:9a/b/a/b/a/b/a/b/a/ | (9:8:9b/a/b/a/b/a/b/a/b/ (9:8:9a/b/a/b/a/b/a/b/a/ (9:8:9b/a/b/a/b/a/b/a/b/ | % bar 152
 (9:8:9a/b/a/b/a/b/a/b/a/ (9:8:9b/a/b/a/b/a/b/a/b/ (9:8:9a/b/a/b/a/b/a/b/a/ | (9:8:9b/a/b/a/b/a/b/a/b/ (9:8:9a/b/a/b/a/b/a/b/a/ (9:8:9b/a/b/a/b/a/b/a/b/ | (9:8:9a/d'/a/d'/a/d'/a/d'/a/ (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ (9:8:9a/d'/a/d'/a/d'/a/d'/a/ | (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ (9:8:9a/d'/a/d'/a/d'/a/d'/a/ (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ | % bar 156
 (9:8:9a/d'/a/d'/a/d'/a/d'/a/ (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ (9:8:9a/d'/a/d'/a/d'/a/d'/a/ | (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ (9:8:9a/d'/a/d'/a/d'/a/d'/a/ (9:8:9d'/a/d'/a/d'/a/d'/a/d'/ | (9:8:9e'/d'/e'/d'/e'/d'/e'/d'/e'/ (9:8:9d'/e'/d'/e'/d'/e'/d'/e'/d'/ (9:8:9e'/d'/e'/d'/e'/d'/e'/d'/e'/ | (9:8:9d'/e'/d'/e'/d'/e'/d'/e'/d'/ (9:8:9e'/d'/e'/d'/e'/d'/e'/d'/e'/ (9:8:9d'/e'/d'/e'/d'/e'/d'/e'/d'/ | % bar 160

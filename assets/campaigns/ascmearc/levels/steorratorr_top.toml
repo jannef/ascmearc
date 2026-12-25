@@ -15,6 +15,7 @@
 # facing the sea. No traps and no population: a home.
 name = "The Top of Steorratorr"
 kind = "outdoor"
+music = { pieces = ["rheingold_valhalla"], repeats = 1, silence = 300 }
 # The tower's doors, sconces, stairs, and furniture stand on its stone floor.
 ground = "tower_floor"
 map = '''

@@ -4,7 +4,8 @@
 //! the miscasts design: the spell's value eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
-use super::miscast::{Aim, entry_for, miscast_total};
+use super::miscast::{entry_for, miscast_total};
+use crate::action::ReadTarget;
 use crate::content::{ContentFiles, Miscast, MishapEffect, ZoneKind};
 use crate::test_support::{
     CONTENT as BUILTIN, builtin, every_spell_at, kobold_at, last, refused_files, replays_and_saves,
@@ -101,14 +102,10 @@ pub(super) fn befalls(w: &mut World, caster: ActorId, spell: &str, entry: &Misca
     let c = w.content.clone();
     let spell = c.spell_id(spell).expect(spell);
     let me = w.state.actors[&caster].clone();
-    let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
-    let player = w.state.player;
-    let aim = match caster == player {
-        true => Aim::Player(None),
-        false => Aim::Creature(player),
-    };
+    let cast = super::cast::Cast::echo(&me, &c, (spell, c.spell(spell)));
+    let at = ReadTarget::Cell(w.player_pos());
     let mut events = Vec::new();
-    w.miscast(caster, &cast, aim, entry, &mut events);
+    w.miscast(caster, &cast, at, entry, &mut events);
     events
 }
 
@@ -422,6 +419,26 @@ fn the_echo_aims_as_the_spell_did() {
     let echo = super::cast::Cast::echo(me, c, (spark, c.spell(spark)));
     let own = me.spell_skills(c, c.spell(spark));
     assert_eq!(echo.own_skills(), Some(own), "not as an item, by Dexterity");
+}
+
+/// A creature's too: at the cell, whoever has left it.
+#[test]
+fn a_creatures_echo_falls_where_the_spell_was_aimed() {
+    let (mut w, k, [here, there]) = alone_with_the_kobold();
+    let hp = w.state.player().hp;
+    let c = w.content.clone();
+    let spark = c.spell_id("spark").expect("spark");
+    let cast = super::cast::Cast::echo(&w.state.actors[&k], &c, (spark, c.spell(spark)));
+    let past = Pos::new(2 * there.x - here.x, 2 * there.y - here.y);
+    let mut events = Vec::new();
+    let echo = does(MishapEffect::Twice, true);
+    w.miscast(k, &cast, ReadTarget::Cell(past), &echo, &mut events);
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, Event::Spell { origin, .. } if *origin == there))
+    );
+    assert_eq!(w.state.player().hp, hp, "the player stands elsewhere");
 }
 
 #[test]

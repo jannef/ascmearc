@@ -2,7 +2,7 @@
 //! familiar = { tier = N } }` calls the caster's familiar (`world/allies/familiar.rs`), one at a
 //! time, a higher tier mightier.
 //!
-//! **The cast** ([`World::cast_familiar`], the summon arm of `cast.rs::perform`, after the cast
+//! **The cast** ([`World::cast_familiar`], the summon arm of `cast.rs::goes_off`, after the cast
 //! path's own refusals):
 //!
 //! - refused, with no time and no mana, while a familiar of this tier or a higher lives,
@@ -21,31 +21,34 @@
 use super::cast::Cast;
 use crate::action::Event;
 use crate::character::RememberedFamiliar;
+use crate::content::SpellData;
+use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::World;
 
 impl World {
-    /// The player's familiar spell `cast` (module docs); whether it went off.
-    pub(super) fn cast_familiar(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
+    /// A familiar spell asks that no familiar of its tier or a higher one lives.
+    pub(super) fn may_call_familiar(&self, def: &SpellData) -> Result<(), Msg> {
+        let tier = def.effect.familiar.map(|f| f.tier);
+        let remembered = (self.state.character.as_ref()).and_then(|c| c.familiar.as_ref());
+        // While one lives it is the one remembered (`make_familiar`).
+        if self.familiar().is_some() && remembered.is_some_and(|r| Some(r.tier) >= tier) {
+            return Err(msg::allies::FAMILIAR_LIVES.into());
+        }
+        Ok(())
+    }
+
+    /// The player's familiar spell `cast` (module docs).
+    pub(super) fn cast_familiar(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(tier) = cast.def.effect.familiar.map(|f| f.tier) else {
-            return false;
+            return;
         };
         let rules = content.familiars();
         let remembered = (self.state.character.as_ref()).and_then(|c| c.familiar.clone());
-        // While one lives it is the one remembered (`make_familiar`).
-        let alive = self.familiar();
-        if alive.is_some() && remembered.as_ref().is_some_and(|r| r.tier >= tier) {
-            self.say(msg::allies::FAMILIAR_LIVES);
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, self.player_pos());
-        if let Some(id) = alive {
+        if let Some(id) = self.familiar() {
             self.familiar_departs(id, events);
         }
         let player = self.state.player;
@@ -68,7 +71,7 @@ impl World {
         };
         let (Some((creature, returning)), Some(at)) = (coming, self.familiar_cell()) else {
             self.say(msg::allies::NOTHING_COMES);
-            return true;
+            return;
         };
         if returning.is_none() {
             self.say(msg::allies::SOMETHING_COMES);
@@ -80,6 +83,5 @@ impl World {
         };
         self.make_familiar((creature, tier, rung), at, returning, events);
         self.spell_landed(cast, player, true);
-        true
     }
 }
