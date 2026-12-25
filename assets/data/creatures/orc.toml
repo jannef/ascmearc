@@ -1,0 +1,46 @@
+# The common orc of a war band: a curved blade (its people's own weapon), a jerkin and a cap half the
+# time, and a shield now and then. Its archers carry the short bow; its warlord is no officer but the
+# greatest of its berserkers, in banded mail.
+[[creature]]
+id = "orc"
+level = 5
+xp = 35
+rarity = "common"
+loot = 5
+name = "orc"
+glyph = "o"
+fg = "#6a8a3a"
+faction = "orcs"
+traits = ["orc", "sapient", "breathing", "opens-doors"]
+alignment = "evil"
+race = "orc"
+callings = [
+    "raider", "berserker", "shaman", "high_shaman", "bowman", "veteran", "war_chief",
+    { id = "archer", racial_weapon = "short_bow", gear = [
+        { chance = 95, one_of = ["arrow*12", "arrow*20"] },
+        { chance = 50, one_of = ["scimitar"] },
+    ] },
+    { id = "warlord", class = "berserker", levels = 23, racial_weapon = "battle_axe", gear = [
+        { chance = 80, one_of = ["banded_mail"], magic = 5 },
+        { chance = 60, one_of = ["great_helm"], magic = 4 },
+        { chance = 60, one_of = ["large_shield"], magic = 3 },
+        { chance = 80, one_of = ["gold_coin*5", "gold_coin*12"] },
+    ] },
+]
+footsteps = 130
+ears = 0
+weight = 80000
+stats = { strength = 14, dexterity = 11, toughness = 13, intelligence = 8, willpower = 10, presence = 7 }
+base_hp = 11
+on_eat = { message = "This orc meat is rank!", vomit = 30 }
+weapon_skills = { short_blades = 10 }
+racial_weapon = "scimitar"
+[[creature.gear]]
+chance = 50
+one_of = ["leather_jerkin"]
+[[creature.gear]]
+chance = 40
+one_of = ["leather_cap"]
+[[creature.gear]]
+chance = 25
+one_of = ["small_shield"]

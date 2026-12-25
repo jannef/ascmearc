@@ -10,4 +10,4 @@ id = "orc_raiders"
 name = "an orc raiding party"
 weight = 3
 grows = true
-group = [{ creature = "orc_runt", count = "1d3" }, { creature = "orc_warrior", count = "1d2" }, { creature = "warg", count = "1" }]
+group = [{ creature = "orc_runt", count = "1d3" }, { creature = "orc", count = "1d2" }, { creature = "warg", count = "1" }]

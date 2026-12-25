@@ -235,7 +235,7 @@ fade_out = 0.6
 glow = 0.6
 
 [[placement]]
-creature = ["orc_high_shaman"]
+creature = ["orc+high_shaman"]
 kind = "orc_high_shaman_sparkle"
 on = "attack"
 
@@ -252,6 +252,6 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["orc_shaman"]
+creature = ["orc+shaman"]
 kind = "orc_shaman_sparkle"
 on = "attack"

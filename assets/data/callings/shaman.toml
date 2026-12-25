@@ -1,0 +1,13 @@
+# The shaman: whoever their people's gods answer: strong in will, frail in body, and no soldier.
+[[class]]
+id = "shaman"
+name = "Shaman"
+description = "Speaks for the people's gods, and calls on them in a fight."
+stats = { strength = -1, dexterity = 1, toughness = -6, intelligence = 7, willpower = 5, presence = 1 }
+affinity = { spellcraft = 3, concentration = 2, melee = -1 }
+skills = { concentration = 40, spellcraft = 40 }
+weapon_skills = { staves = 20 }
+practises = ["concentration", "spellcraft"]
+abilities = [
+    { level = 14, talent = "clear_mind" },
+]

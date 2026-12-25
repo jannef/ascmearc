@@ -40,7 +40,7 @@ population = [
     # The dead; the wights among them were the captains he hired, who fight hand to hand: a caster's
     # (a dark wizard's) in their place made the gate far deadlier.
     "revenant", "fetch", "mummy_priest", "bodach", "grave_knight", "banshee",
-    "orc_war_chief+wight", "hobgoblin+captain+wight", "hobgoblin+warlord+wight",
+    "orc+war_chief+wight", "hobgoblin+captain+wight", "hobgoblin+warlord+wight",
     "vampire", "bone_drake", "dread_wraith", "headless_knight", "rotting_drake", "greater_shadow",
     "ghoul_lord", "black_shuck", "draugr_lord", "nosferatu", "mummy_lord", "screaming_skull",
     "church_grim", "white_lady", "bone_colossus", "wraith_lord",

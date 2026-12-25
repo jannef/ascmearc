@@ -6,8 +6,7 @@ name = "Officer"
 description = "Leads a band, from the front."
 stats = { strength = 4, dexterity = 2, toughness = -3, intelligence = 1, willpower = 2, presence = 3 }
 affinity = { melee = 2, styles = 1, armour = 1 }
-weapon_skills = { great_blades = 40 }
-styles = { sword_and_board = 40, great_weapon = 60 }
+styles = { sword_and_board = 40, great_weapon = 100 }
 practises = ["attack", "sword_and_board", "heavy_armour"]
 abilities = [
     { level = 14, talent = "iron_will" },

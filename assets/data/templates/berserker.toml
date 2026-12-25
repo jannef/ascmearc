@@ -1,0 +1,19 @@
+# The berserker's calling (../callings/berserker.toml): huge, unarmoured, and quick for its bulk, with a
+# great axe swung in both hands.
+[[template]]
+id = "berserker"
+layer = "calling"
+name = "Berserker"
+description = "You fight for your people in a frenzy."
+needs = []
+
+[template.creature]
+name = "{} berserker"
+class = "berserker"
+levels = 7
+fg = "#d04030"
+speed_percent = 120
+weight_percent = 135
+rarity = "uncommon"
+loot = 6
+racial_weapon = "great_axe"

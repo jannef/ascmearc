@@ -137,11 +137,11 @@ pub(super) fn probes() -> Vec<Probe> {
         share("danger_dread_barrow", |c, seed| {
             barrow_draws(c, seed, |c, _, t| c.creature(t).dread)
         }),
-        share("gear_racial_weapon_orc_warrior", |c, seed| {
-            gear(c, seed, "orc_warrior", &[])
+        share("gear_racial_weapon_orc", |c, seed| {
+            gear(c, seed, "orc", &[])
         }),
         share("gear_arrows_orc_archer", |c, seed| {
-            gear(c, seed, "orc_archer", &["arrow"])
+            gear(c, seed, "orc+archer", &["arrow"])
         }),
         share("gear_crossbow_and_bolts_duergar_crossbowman", |c, seed| {
             gear(c, seed, "duergar_crossbowman", &["crossbow", "bolt"])

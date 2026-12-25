@@ -22,7 +22,7 @@ fn baned(w: &World, id: &str, affix: &str, tier: u8) -> (Stack, i32) {
 fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
     let mut w = world("berserker");
     let (player, me) = (w.state.player, w.player_pos());
-    let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
+    let orc = foe_at(&mut w, "orc", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
     let (dagger, more) = baned(&w, "dagger", "of_orc_bane", 2);
     outfit(&mut w, player, [dagger]);
@@ -38,7 +38,7 @@ fn a_bane_strikes_its_own_creatures_harder_and_no_one_else() {
 fn a_shot_carries_the_launchers_bane_and_its_arrows() {
     let mut w = world("berserker");
     let (player, me) = (w.state.player, w.player_pos());
-    let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
+    let orc = foe_at(&mut w, "orc", Pos::new(me.x + 2, me.y), 10);
     let skeleton = foe_at(&mut w, "skeleton", Pos::new(me.x + 3, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 4, me.y), 10);
     let (bow, bows) = baned(&w, "short_bow", "of_orc_bane", 1);
@@ -80,7 +80,7 @@ fn entbana_fells_the_big_and_spares_the_small() {
     };
     let mut w = world("berserker");
     let (player, me) = (w.state.player, w.player_pos());
-    let orc = foe_at(&mut w, "orc_warrior", Pos::new(me.x + 2, me.y), 10);
+    let orc = foe_at(&mut w, "orc", Pos::new(me.x + 2, me.y), 10);
     let kobold = foe_at(&mut w, "kobold", Pos::new(me.x + 3, me.y), 10);
     let size = |id| w.state.actors[&id].size(&CONTENT);
     assert!(size(orc) > larger_than && size(kobold) == larger_than);

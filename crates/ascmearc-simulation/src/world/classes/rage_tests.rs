@@ -63,6 +63,22 @@ fn a_big_hit_failed_check_rages() {
 }
 
 #[test]
+fn a_creature_that_can_rage_does_too() {
+    let mut w = in_hall("warrior");
+    let id = beside(&mut w, "orc+berserker", Dir::E, 50, Noticed::ByPlayer);
+    let (them, content) = (&w.state.actors[&id], w.content().clone());
+    let rules = content.rage_rules();
+    let will = them.check_modifier(&content, Stat::Willpower);
+    let (label, damage) = (format!("rage/provoked/{}", them.key), them.max_hp() / 2);
+    w.state.actors.get_mut(&id).expect("it").hp = damage + 1;
+    rig_check(&mut w, &label, will, rules.difficulty, false);
+    let player = w.state.player;
+    w.hurt(id, damage, Harm::Actor(player), &mut Vec::new());
+    let raging = content.status_id("raging").expect("raging");
+    assert!(w.state.actors[&id].effects.has(raging));
+}
+
+#[test]
 fn a_big_hit_made_check_keeps_calm() {
     let mut w = berserker(true);
     let (by, damage) = (other(&w), big(&w));

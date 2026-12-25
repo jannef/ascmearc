@@ -58,7 +58,7 @@ population = [
     "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin", "hobgoblin+archer", "hobgoblin+legionnaire", "hobgoblin+warcaster",
     "hobgoblin+sergeant",
-    "warg", "orc_raider", "orc_shaman", "orc_berserker", "orc_veteran", "orc_bowman",
+    "warg", "orc+raider", "orc+shaman", "orc+berserker", "orc+veteran", "orc+bowman",
     "animated_blade", "animated_armour",
     # The rosters placed, those of level 17 and less (the danger runs 5 to 16): the elementals of
     # stone, fire, air, water, and lightning the mine digs into (the motes are the shallow

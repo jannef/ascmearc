@@ -45,7 +45,7 @@ magic = 8
 # soldiers only he digs up),
 # one to four at a time, every half a minute while his mana lasts, eight of them at most.
 [creature.summon]
-creatures = ["orc_warrior+zombie", "hobgoblin+skeleton", "bear+zombie"]
+creatures = ["orc+zombie", "hobgoblin+skeleton", "bear+zombie"]
 tag = "undead"
 levels = [3, 12]
 count = "1d4"
