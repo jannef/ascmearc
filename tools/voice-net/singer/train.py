@@ -97,6 +97,9 @@ def main():
     torch.backends.cudnn.benchmark = True
     torch.cuda.set_per_process_memory_fraction(a.memory / 16)  # the card is shared
     takes = [t for part in sorted(glob.glob(a.material + ".*")) for t in torch.load(part)]
+    for t in takes:
+        if t.get("scale") != "shared":
+            t["level"] = t["level"] + hybrid.ZERO  # material measured before 2026-12-26 01:32
     singers = sorted({t["singer"] for t in takes})
     if a.only:
         takes = [t for t in takes if t["singer"] == a.only]

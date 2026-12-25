@@ -86,6 +86,8 @@ def main():
     parser.add_argument("--sung", nargs="*", default=[])
     parser.add_argument("--who")
     parser.add_argument("--performed")
+    parser.add_argument("--lift", type=float, default=0, help="dB of loudness more: 25.84 makes again what was sung until 2026-12-26 01:32, by a fault")
+    parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--dull", action="store_true")
     parser.add_argument("--chance", type=int, default=1, help="another breath, and another start of the cycles")
     a = parser.parse_args()
@@ -107,8 +109,11 @@ def main():
         level, bright = (float(x) for x in usual(shared, rows, who, vowel))
         if sung or a.performed:
             given[1], given[2] = given[1] + level, given[2] + bright
+        given[1] = given[1] + a.lift
         if a.dull:
             given[2] = torch.full_like(given[2], bright)
+        if not a.beyond:
+            hybrid.known(*given[:4])
         who = place(who, singers)
         torch.manual_seed(a.chance)
         with torch.no_grad():

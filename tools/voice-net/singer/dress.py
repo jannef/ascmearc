@@ -76,8 +76,9 @@ def main():
         parser.add_argument(name)
     parser.add_argument("--sung", required=True)
     parser.add_argument("--who")
-    for name in ("--breath", "--life", "--top"):
+    for name in ("--breath", "--life", "--top", "--lift"):
         parser.add_argument(name, type=float, default=0.0)
+    parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--chance", type=int, default=1)
     a = parser.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.12)
@@ -90,7 +91,9 @@ def main():
     given = on_frames(curves, (score["vowel"], score["says"]), len(curves["key"]) / 100)
     who = a.who or score["singer"]
     level, bright = usual(shared, {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}, who, score["vowel"])
-    given[1], given[2] = given[1] + float(level), given[2] + float(bright)
+    given[1], given[2] = given[1] + float(level) + a.lift, given[2] + float(bright)
+    if not a.beyond:
+        hybrid.known(*given[:4])
     with torch.no_grad():
         y = dressed(voice, given, place(who, singers), a.breath, a.life, a.top, a.chance)
     soundfile.write(a.out, y.cpu().numpy(), RATE, subtype="FLOAT")

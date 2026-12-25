@@ -24,9 +24,9 @@ VOWELS = {"a": 0, "e": 1, "i": 2, "o": 3, "u": 4}
 
 
 def curves(x):
-    """Level (dB, 60 Hz to 12 kHz) and brightness (dB, what is over 1500 Hz over what is under)."""
+    """What `../curves/measure.py` calls level and brightness, to the bit's rounding (`check_sing.py`): level (dB, 60 Hz to 12 kHz) and brightness (dB, what is over 1500 Hz over what is under)."""
     window = torch.hann_window(1024, device=x.device)
-    power = torch.fft.rfft(measure.frames(x, 1024) * window).abs() ** 2 / window.square().sum()
+    power = torch.fft.rfft(measure.frames(x, 1024) * window).abs() ** 2
     hertz = torch.arange(513, device=x.device) * RATE / 1024
     of = lambda a, b: power[:, (hertz >= a) & (hertz < b)].sum(-1) + 1e-9
     under, over = of(60, 1500), of(1500, 12000)
@@ -61,7 +61,7 @@ def main(shared, root, out, shard=0, of=1):
             continue
         takes.append({key: row[key] for key in ("id", "singer", "vowel", "manner", "group", "part")} | {
             "sound": (x * 32767).round().clamp(-32768, 32767).to(torch.int16).cpu(),
-            "f0": f0.cpu(), "unlike": unlike.cpu(), "level": level[: len(f0)].cpu(), "bright": bright[: len(f0)].cpu(),
+            "scale": "shared", "f0": f0.cpu(), "unlike": unlike.cpu(), "level": level[: len(f0)].cpu(), "bright": bright[: len(f0)].cpu(),
         })
         if k % 100 == 0:
             print(k, len(rows), row["id"], f"{float(f0.median()):.0f} Hz", flush=True)

@@ -17,6 +17,7 @@ import pathlib
 import soundfile
 import torch
 
+import hybrid
 import measure
 from measure import HOP, RATE
 from sing import load, place, usual
@@ -57,6 +58,7 @@ def main():
     rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
 
     def sing(who, given):
+        hybrid.known(*given[:4])
         torch.manual_seed(1)
         with torch.no_grad():
             return voice(*given, place(who, singers), start=torch.zeros(1, device="cuda"))[0]

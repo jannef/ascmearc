@@ -26,10 +26,31 @@ VOWELS = 5
 CONTROLS = 4 + VOWELS
 
 
+# Loudness is one thing everywhere: `material.curves`, the same as `../curves/measure.py`. The networks count it from
+# here (the power of their first lessons was divided by the window's own, 384).
+ZERO = 10 * math.log10(384)
+
+
+def known(f0, level, bright, voiced):
+    """Stops where the curves lie outside the lessons: a network answers there too, and nobody notices. The bounds are
+    the least and most of 1949 training takes, without the outermost hundredth."""
+    loud = (voiced > 0.5) & (level > level[voiced > 0.5].max() - 25)
+    key = 69 + 12 * torch.log2(f0[loud] / 440)
+    for name, value, low, high in (
+        ("the middle of the loudness", level[loud].median(), 6, 38),
+        ("the loudest", level[loud].max(), 12, 50),
+        ("the middle of the brightness", bright[loud].median(), -42, 7),
+        ("the lowest key", key.quantile(0.02), 41, 80),
+        ("the highest key", key.quantile(0.98), 41, 80),
+    ):
+        if not low <= float(value) <= high:
+            raise ValueError(f"{name} is {float(value):.1f}; the lessons hold {low} to {high}")
+
+
 def controls(f0, level, bright, voiced, vowel):
     """[..., frames, CONTROLS]; `vowel` holds a share for each vowel, so that they can glide."""
     key = 12 * torch.log2(f0.clamp(min=40) / 440)
-    return torch.cat([torch.stack([key / 12, level / 20, bright / 10, voiced], -1), vowel], -1)
+    return torch.cat([torch.stack([key / 12, (level - ZERO) / 20, bright / 10, voiced], -1), vowel], -1)
 
 
 def up(x, length):
@@ -126,7 +147,7 @@ class Plain(nn.Module):
         out = {n: (a * (b / a) ** v if log else a + (b - a) * v) for (n, (a, b, log, _)), v in zip(self.space.items(), u.unbind(-1))}
         p = {k: out[k] for k in ("open", "round", "tilt", "lowpass", "highpass", "air", "air_centre", "puff")}
         p["air_q"] = out["air_q"][..., None]
-        p["f0"], p["gain"] = f0, level - 25 + 10 * x[..., -1]
+        p["f0"], p["gain"] = f0, level - ZERO - 25 + 10 * x[..., -1]
         p["freq"] = torch.stack([out[f"freq{k}"] for k in range(6)], -1)
         p["width"] = torch.stack([out[f"width{k}"] for k in range(6)], -1)
         p["level"] = torch.stack([out["open"] * 0] + [out[f"level{k}"] for k in range(1, 6)], -1)
@@ -162,7 +183,7 @@ class Free(nn.Module):
         size = SIZES["free"]
         freq = hertz(size, f0.device)
         slope = -torch.log(1 + freq / 1500)
-        log = 5 * mouth @ mel_share(self.KNOTS, size, f0.device).T + slope + (level[..., None] - 25) * math.log(10) / 20
+        log = 5 * mouth @ mel_share(self.KNOTS, size, f0.device).T + slope + (level[..., None] - ZERO - 25) * math.log(10) / 20
         n = freq / f0[..., None]
         # The first partials' own strengths, which belong to the pulse and not to a frequency.
         at = (n - 1).clamp(0, self.OWN - 1)
@@ -173,7 +194,7 @@ class Free(nn.Module):
         opening = 0.3 + 0.65 * torch.sigmoid(pulse[..., 0] + 0.2)
         shape = singer.source(n.clamp(min=0.5), opening, torch.tanh(pulse[..., 1]), f0, precise=False)
         tone = 2 * shape * minimum_phase(log) * torch.exp(2 * each * fade) * (n > 0.5)
-        air = 5 * noise @ mel_share(self.NOISE, size, f0.device).T + (level[..., None] - 45) * math.log(10) / 20
+        air = 5 * noise @ mel_share(self.NOISE, size, f0.device).T + (level[..., None] - ZERO - 45) * math.log(10) / 20
         swell = 0.5 * torch.tanh(puff)
 
         def puffs(phase):
@@ -217,7 +238,7 @@ class Full(nn.Module):
     def finish(self, tone, air, c, level, who):
         share = mel_share(128, SIZES["full"], tone.device)
         norm = share / share.sum(0).clamp(min=1e-3)
-        quiet = lambda s: torch.log(s.abs() @ norm + 1e-4) - level[..., None] * math.log(10) / 20
+        quiet = lambda s: torch.log(s.abs() @ norm + 1e-4) - (level[..., None] - ZERO) * math.log(10) / 20
         place = (who @ self.free.trunk.who.weight)[:, None].expand(-1, c.shape[1], -1)
         x = self.into(torch.cat([quiet(tone), quiet(air), c, place], -1))
         for block in self.blocks:
