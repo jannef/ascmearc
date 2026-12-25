@@ -99,3 +99,24 @@ the way from Woglinde to the ceiling, the curves alone are about half.
   fall. Its listeners do not aim at the score, so a tie with better texture is told as a tie.
 - A run ends when validation (other takes, the spectral distance) has not fallen by half a percent for 12
   looks a thousand steps apart; a run stopped earlier is marked so.
+
+#### Amended 2026-12-26 00:39, before any result of the runs begun at 00:33
+
+What stands above is kept as it was written. The first runs of `plain` and `free` (stopped at 8,000 and 10,000 steps)
+showed four faults in it:
+
+- **The baseline was wrong.** 1.44 is the copy of Woglinde, which has no chance from cycle to cycle. The Rust singer
+  herself has 1.26 on the takes' own curves and 1.47 to 1.64 on the performer's (`../curves/README.md`, the same 12
+  excerpts). The first `plain` had 1.21 and 1.31 at two checkpoints, and 1.56 on the performer's: no gain by this score.
+- **One checkpoint is no figure.** Those two are 1,000 steps of one run apart, and the training distance fell between
+  them. Another draw of the breath moves the score by 0.002 only. So every 1,000th checkpoint is kept, and a run's figure is
+  the middle of its last five, with their range.
+- **The score is in doubt**: it liked a singer that is heard as scratchy and hollow. It decides nothing until its second
+  version; all checkpoints and renderings are kept to be scored again.
+- **What decides `plain`** is the ear: the same performed curves sung by `plain` and by Woglinde with her noise mended
+  (`OURS_7`). Beside it `../scratch.py`: `shared` near a real voice's 0.1, and the noise between the partials within 3 dB of a
+  real take's in each band.
+
+- **A run ends** by the search's equivalence test (`train.py`, `ended`), in place of "half a percent for 12 looks".
+
+Each rung is also put through `probe.py` (vowel glides, voices between two singers).
