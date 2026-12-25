@@ -46,6 +46,7 @@ summons = { text = "{who:Nom} {verb:bare} {what:counted_acc}!", of = "f7487b" }
 swings_at_air = { text = "{who:Nom} huitaisee tyhjää ilmaa.", of = "691085" }
 tear_eyes_from = { text = "Repäiset katseesi irti {who:gen} silmistä.", of = "3f42c3" }
 verb_summons = { text = "kutsuu esiin", of = "56fded" }
+uses_technique = { text = "{who:Nom} käyttää {ability:par}.", of = "0" }
 wakes_up = { text = "{who:Nom} herää.", of = "fe57c7" }
 
 pursuer_nears = { text = "Takaasi lähestyy hitaita, tasaisia askeleita. Pysähdyt ja katsot taaksesi.", of = "b1d545" }

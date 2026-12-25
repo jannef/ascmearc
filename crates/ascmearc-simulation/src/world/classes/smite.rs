@@ -29,7 +29,7 @@ impl World {
     pub(super) fn smite(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let (target, seen) = match self.hostile_toward(dir) {
+        let (target, seen) = match self.hostile_toward(self.state.player, dir) {
             Ok(found) => found,
             Err(why) => return self.refuse(why),
         };

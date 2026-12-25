@@ -49,8 +49,9 @@ pub struct Tuning {
     pub knock_away: KnockAway,
     /// A read's price under talents (`world/magic/read.rs`).
     pub read: Floor,
-    /// A weapon active's time under talents (`world/combat/weapon_active.rs`).
-    pub weapon_active: Floor,
+    /// A weapon active's time under talents (`world/combat/weapon_active.rs`), and how often a
+    /// creature uses one (`world/creatures/technique.rs`).
+    pub weapon_active: WeaponActiveRules,
     /// A listen at a door (`world/skills/listen.rs`).
     pub listen: ListenRules,
     /// The chance a potion drunk is kept (`world/health/potion.rs`).
@@ -230,6 +231,15 @@ pub struct Floor {
     pub least_percent: i32,
 }
 
+/// Weapon actives: the least their time may be cut to, in percent, and the chance in percent that
+/// a creature with one ready uses it in place of an attack.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeaponActiveRules {
+    pub least_percent: i32,
+    pub creature_percent: u32,
+}
+
 /// A listen at a door.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -336,6 +346,8 @@ impl super::table::Rules for Tuning {
         within("read.least_percent", t.read.least_percent, 1, 100)?;
         let floor = t.weapon_active.least_percent;
         within("weapon_active.least_percent", floor, 1, 100)?;
+        let chance = t.weapon_active.creature_percent;
+        within("weapon_active.creature_percent", chance as i32, 0, 100)?;
         within("listen.keener", i32::from(t.listen.keener), 0, 20)?;
         within("potion_kept.most", i32::from(t.potion_kept.most), 0, 100)?;
         Ok(t)

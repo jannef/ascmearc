@@ -195,7 +195,20 @@ A style's actives need its grip: [Shield wall](fighting-styles.md#style-ability-
 
 Each active is its own action. Three in three turns cost all three together, and the empty pool is
 the price. With a pool of 12 that comes back a point every 12 seconds, a 5-point active comes at
-best once every ten turns. Creatures use no actives.
+best once every ten turns.
+
+[Creatures](creatures.md) use actives too, from the same [stamina](resources.md#stamina): one that
+has the skill value and holds the right weapon knows every active it teaches. You read which one it
+uses: "The orc warlord uses mighty swing." In each of its turns in a fight, if at least one active
+is ready and suits the moment, there is a 25% chance that it uses one instead of a plain attack, each
+as likely as another:
+
+- a blow, when you are in its reach (Lunge also from 2 cells away, in a straight line);
+- a sweep, only with two or more foes beside it;
+- Shield wall, only below half its hit points, with a foe beside it;
+- a shot, only with no friend of its own on the line.
+
+Creatures do not use [Wind step](fighting-styles.md#style-ability-wind-step).
 
 - **[Lunge](weapon-skills.md#weapon-ability-lunge)** strikes the first foe within 2 cells in the direction. The cell between must be empty
   and passable (a closed [door](doors.md) blocks), and nothing on it is sprung. A foe struck across the empty

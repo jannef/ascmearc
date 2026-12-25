@@ -240,18 +240,18 @@ impl World {
         range: i32,
         verb: crate::lang::MessageId,
     ) -> bool {
-        let may = self.may_reach(at, range, verb);
+        let may = self.may_reach(self.player_pos(), at, range, verb);
         self.or_say(may)
     }
 
-    /// [`World::within_reach`], why not unsaid.
+    /// [`World::within_reach`] from `here`, why not unsaid.
     pub(in crate::world) fn may_reach(
         &self,
+        here: Pos,
         at: Pos,
         range: i32,
         verb: crate::lang::MessageId,
     ) -> Result<(), Msg> {
-        let here = self.player_pos();
         if at == here {
             Err(Msg::new(msg::combat::CANNOT_AIM_AT_YOURSELF).role("verb", verb))
         } else if at.dist2(here) > radius2(range) {

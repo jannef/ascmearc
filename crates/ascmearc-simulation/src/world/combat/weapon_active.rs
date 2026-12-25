@@ -1,14 +1,16 @@
 //! Active weapon abilities in the world (the combat
-//! progression design §4.5, §4.6, §6): what a rank teaches that the player uses from the
-//! abilities menu (`Ability::Weapon`), as `use:lunge:E` ([`crate::action::Action::Act`]) or
-//! `use:shield_wall`, `use:piercing_shot:12,5` ([`crate::action::Action::Cast`] of an id that is
-//! no spell's: resolved after the spells).
+//! progression design §4.5, §4.6, §6): what a rank teaches that one uses by choice
+//! (`Plan::Technique`). The player asks for it from the abilities menu (`Ability::Weapon`), as
+//! `use:lunge:E` ([`crate::action::Action::Act`]) or `use:shield_wall`, `use:piercing_shot:12,5`
+//! ([`crate::action::Action::Cast`] of an id that is no spell's: resolved after the spells); a
+//! creature chooses one at times, by its tags (`creatures/technique.rs`).
 //!
 //! **Refusals first, then the costs.** An active is refused, taking no time and spending
-//! nothing, without the ability, for a triggered one, while what the player holds is not for it
+//! nothing, without the ability, for a triggered one, while what one holds is not for it
 //! ([`Actor::holds_for`]: a weapon of its skill, its style's grip),
 //! short of stamina, while a status blocks the action it is, without the aim it asks, and by its
-//! own refusals (nobody hostile there, no room to lunge, nothing to shoot). Then it pays both its
+//! own refusals ([`World::may_aim_so`]: nobody hostile there, no room to lunge, nothing to shoot).
+//! Then it pays both its
 //! costs ([`World::pay_active`]): its stamina through `World::spend_resource` (less Armour-breaker's
 //! discount and what of Ease takes off, [`Actor::weapon_stamina`], at least
 //! 1), and its time: the price
@@ -19,8 +21,8 @@
 //! **What its blow or shot does beyond a plain one** is set on its profile (a sure critical,
 //! Protection ignored, the dice twice, a sweep's to-hit), or, where the profile cannot carry it,
 //! on the transient [`Technique`] read where the attack is resolved (False lead's Defence categories,
-//! `blow.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
-//! use no actives. Deciding never draws: the blows draw as any blow does.
+//! `blow.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. The blows
+//! draw as any blow does.
 
 use super::knockback::Knock;
 use super::melee::{Leaves, MeleeAttack, MeleeBlow};
@@ -37,6 +39,7 @@ use crate::dice::{Dice, Roll};
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
 use crate::msg;
+use crate::world::turn::plan::Plan;
 use crate::world::{Actor, ActorId, Spent, World};
 
 /// Why one driven back was not moved ([`World::drive_step`]).
@@ -55,14 +58,16 @@ pub(super) enum Stopped {
 /// of it soaks (and no soak is drawn).
 pub(in crate::world) const ALL_PROTECTION: i32 = 1_000;
 
-/// The player's weapon active under way (not saved): what its attack does beyond a plain one
+/// A weapon active under way (not saved): what its attack does beyond a plain one
 /// that its profile cannot carry, read where the attack is resolved, cleared after it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(in crate::world) struct Technique {
-    /// The Defence categories the next attack the player makes is rolled without (False lead): taken
-    /// by that attack.
+    /// Whose it is.
+    by: Option<ActorId>,
+    /// The Defence categories their next attack is rolled without (False lead): taken by that
+    /// attack.
     pub(super) ignores: Categories,
-    /// The next shot the player looses flies on past the first it hits (Piercing shot): taken
+    /// Their next shot flies on past the first it hits (Piercing shot): taken
     /// by that shot.
     pub(super) pierce: bool,
 }
@@ -140,38 +145,107 @@ impl World {
         if let Fit::Blocked(why) = Ability::Weapon(skill, id).fit(me, &content) {
             return self.refuse(Msg::new(msg::combat::REASON).role("reason", why.reason(&content)));
         }
-        let effect = def.effect;
-        match (active.aim, aim) {
-            (ActiveAim::Direction, Aimed::Dir(dir)) => self.active_blow(id, effect, dir, events),
-            (ActiveAim::Cell, Aimed::Cell(at)) => self.active_shot(id, effect, at, events),
+        let player = me.id;
+        if let Err(why) = self.may_aim_so(player, id, aim) {
+            return self.refuse(why);
+        }
+        let shoots = (active.aim == ActiveAim::Cell).then(|| me.ammunition_item(&content));
+        if let Some(Err(why)) = shoots.flatten().map(|item| self.may_use_up(item)) {
+            return self.refuse(why);
+        }
+        self.train_stat(crate::content::StatUse::Exerted);
+        let price = self.carry_out(player, Plan::Technique { id, aim }, events);
+        if !matches!(def.effect, WeaponDoes::Buff { .. }) {
+            self.exert(crate::content::Activity::Fight);
+        }
+        Spent::Turn(price)
+    }
+
+    /// Whether weapon active `id` can be used `aim`ed so from where actor `by` stands, else why
+    /// not: what [`Ability::fit`] does not know, the place.
+    pub(in crate::world) fn may_aim_so(
+        &self,
+        by: ActorId,
+        id: WeaponAbilityId,
+        aim: Aimed,
+    ) -> Result<(), Msg> {
+        let def = self.content.weapon_ability(id);
+        let asks = def.active.map(|a| a.aim);
+        match (asks, aim) {
+            (Some(ActiveAim::Direction), Aimed::Dir(dir)) => {
+                self.toward(by, def.effect, dir).map(|_| ())
+            }
+            (Some(ActiveAim::Cell), Aimed::Cell(at)) => {
+                self.may_loose_here()?;
+                let me = &self.state.actors[&by];
+                let Some(shot) = me.shot(&self.content) else {
+                    return Err(msg::combat::NOTHING_READY_TO_SHOOT.into());
+                };
+                self.may_reach(me.pos, at, shot.range, msg::combat::AIM_SHOOT)
+            }
             // A sweep may start where it is aimed; a buff asks nothing.
-            (ActiveAim::Nothing, Aimed::Nothing | Aimed::Dir(_)) => {
+            (Some(ActiveAim::Nothing), Aimed::Nothing | Aimed::Dir(_)) => {
+                let sweeps = matches!(def.effect, WeaponDoes::Sweep { .. });
+                if sweeps && self.hostiles_beside(by).is_empty() {
+                    return Err(msg::combat::NOBODY_BESIDE_YOU.into());
+                }
+                Ok(())
+            }
+            (Some(ActiveAim::Direction), _) => Err(msg::combat::WHICH_WAY.into()),
+            (Some(ActiveAim::Cell), _) => Err(msg::combat::WHERE.into()),
+            (Some(ActiveAim::Nothing), Aimed::Cell(_)) => Err(msg::combat::AIMED_AT_NOTHING.into()),
+            (None, _) => Err(msg::combat::FIRES_BY_ITSELF.into()),
+        }
+    }
+
+    /// Actor `by` uses weapon active `id`, `aim`ed so (`Plan::Technique`), its refusals behind it
+    /// (module docs). Returns the price, set before it is made; with nothing to use it on, it
+    /// waits.
+    pub(in crate::world) fn technique(
+        &mut self,
+        by: ActorId,
+        id: WeaponAbilityId,
+        aim: Aimed,
+        events: &mut Vec<Event>,
+    ) -> i64 {
+        self.say_technique(by, id);
+        let effect = self.content.weapon_ability(id).effect;
+        let done = match (effect, aim) {
+            (WeaponDoes::Sweep { to_hit }, _) => {
                 let from = match aim {
                     Aimed::Dir(dir) => dir,
                     _ => Dir::N,
                 };
-                match effect {
-                    WeaponDoes::Sweep { to_hit } => self.sweep(id, from, to_hit, events),
-                    WeaponDoes::Buff { status, severity } => {
-                        self.active_buff(id, status, severity, events)
-                    }
-                    _ => Spent::Nothing,
-                }
+                Some(self.sweep(by, id, (from, to_hit), events))
             }
-            (ActiveAim::Direction, _) => self.refuse(msg::combat::WHICH_WAY),
-            (ActiveAim::Cell, _) => self.refuse(msg::combat::WHERE),
-            (ActiveAim::Nothing, Aimed::Cell(_)) => self.refuse(msg::combat::AIMED_AT_NOTHING),
-        }
+            (WeaponDoes::Buff { status, severity }, _) => {
+                Some(self.active_buff(by, id, (status, severity), events))
+            }
+            (_, Aimed::Dir(dir)) => self.active_blow(by, id, dir, events),
+            (_, Aimed::Cell(at)) => self.active_shot(by, id, at, events),
+            (_, Aimed::Nothing) => None,
+        };
+        done.unwrap_or_else(|| self.price_of(by, ActionKind::Wait))
     }
 
-    /// The player pays weapon active `id`'s stamina (and its cooldown, if it has one), its
-    /// refusals behind it.
-    fn pay_active(&mut self, id: WeaponAbilityId, events: &mut Vec<Event>) {
-        let player = self.state.player;
-        let cost = self.state.player().weapon_stamina(&self.content, id);
+    /// What the player is told of a creature's weapon active `id`, if they see it: their own needs
+    /// no line.
+    fn say_technique(&mut self, by: ActorId, id: WeaponAbilityId) {
+        let me = &self.state.actors[&by];
+        if by == self.state.player || !self.perception.sees_actors_at(me.pos) {
+            return;
+        }
+        let line = Msg::new(msg::creatures::USES_TECHNIQUE)
+            .role("who", self.called_phrase(me))
+            .role("ability", self.content.weapon_ability_phrase(id));
+        self.say(line);
+    }
+
+    /// Actor `by` pays weapon active `id`'s stamina (and its cooldown, if it has one).
+    fn pay_active(&mut self, by: ActorId, id: WeaponAbilityId, events: &mut Vec<Event>) {
+        let cost = self.state.actors[&by].weapon_stamina(&self.content, id);
         if let Some(stamina) = self.content.resource_id(STAMINA) {
-            self.spend_resource(player, stamina, cost, events);
-            self.train_stat(crate::content::StatUse::Exerted);
+            self.spend_resource(by, stamina, cost, events);
         }
         if let Some(cooldown) = self
             .content
@@ -179,19 +253,24 @@ impl World {
             .active
             .and_then(|a| a.cooldown)
         {
-            self.afflict(player, cooldown, 1, None, events);
+            self.afflict(by, cooldown, 1, None, events);
         }
     }
 
-    /// The time weapon active `id` takes the player when the action it is costs `base`: its
+    /// The time weapon active `id` takes actor `by` when the action it is costs `base`: its
     /// `percent` of it, cut by Practised technique (never below half), at least 1.
-    pub(super) fn active_price(&self, id: WeaponAbilityId, base: i64) -> i64 {
+    pub(in crate::world) fn active_price(
+        &self,
+        by: ActorId,
+        id: WeaponAbilityId,
+        base: i64,
+    ) -> i64 {
         let percent = self
             .content
             .weapon_ability(id)
             .active
             .map_or(100, |a| a.percent);
-        let me = self.state.player();
+        let me = &self.state.actors[&by];
         let cut = if me.rare().talents.is_empty() {
             0
         } else {
@@ -202,42 +281,53 @@ impl World {
         percent_of(base, u32::try_from(percent).unwrap_or(u32::MAX))
     }
 
-    /// A weapon active's blow at the hostile in `dir`: Vital strike, Sunder, False lead, Mighty swing,
-    /// Hip throw (with what is held), Shield rush (a bash), and Lunge (reaching on). Refused (no
-    /// time, nothing spent) with nobody hostile there.
+    /// A weapon active's blow by actor `by` at the hostile in `dir`: Vital strike, Sunder, False
+    /// lead, Mighty swing, Hip throw (with what is held), Shield rush (a bash with the shield held),
+    /// and Lunge (reaching on). `None`, nothing spent, with nobody hostile there.
     fn active_blow(
         &mut self,
+        by: ActorId,
         id: WeaponAbilityId,
-        effect: WeaponDoes,
         dir: Dir,
         events: &mut Vec<Event>,
-    ) -> Spent {
+    ) -> Option<i64> {
         let content = self.content.clone();
-        let player = self.state.player;
-        if let WeaponDoes::Knockback { bash: true, .. } = effect {
-            return self.rush(id, effect, dir, events);
-        }
-        let found = match effect {
-            WeaponDoes::ReachBlow { reach } => self.reach_toward(dir, reach),
-            _ => (self.hostile_toward(dir)).map(|(target, seen)| (target, seen, true)),
+        let effect = content.weapon_ability(id).effect;
+        let (target, seen, beside) = self.toward(by, effect, dir).ok()?;
+        let me = &self.state.actors[&by];
+        let (with, item, profile) = match effect {
+            WeaponDoes::Knockback { bash: true, .. } => {
+                let shield = me.shield_item(&content);
+                (shield, shield, me.bash(&content)?.1)
+            }
+            _ => {
+                let plain = me.melee(&content);
+                (
+                    me.weapon_item(&content),
+                    None,
+                    technique_profile(effect, plain),
+                )
+            }
         };
-        let (target, seen, beside) = match found {
-            Ok(found) => found,
-            Err(why) => return self.refuse(why),
+        // A sure critical on a thing without vitals is one less, and may come to ×1 (`ambush.rs`):
+        // the player is told so of theirs.
+        let plain = by == self.state.player
+            && effect == WeaponDoes::SureCritical
+            && self.no_vital_spot_for(target, profile.crit);
+        let first = MeleeBlow::of(me, item, profile, &content);
+        let skills = match item {
+            Some(_) => first.made.skills,
+            None => me.attack_skills(&content, AttackKind::Melee, None),
         };
-        let me = self.state.player();
-        let melee = me.attack_skills(&content, AttackKind::Melee, None);
-        let with = me.weapon_item(&content);
-        let base = self.attack_price(player, ActionKind::Melee, with, melee);
-        let profile = technique_profile(effect, me.melee(&content));
+        let base = self.attack_price(by, ActionKind::Melee, with, skills);
+        self.pay_active(by, id, events);
         if let WeaponDoes::IgnoreDefence { categories } = effect {
-            self.action.technique.ignores = categories;
+            self.action.technique = Technique {
+                by: Some(by),
+                ignores: categories,
+                pierce: false,
+            };
         }
-        self.pay_active(id, events);
-        // A sure critical on a thing without vitals is one less, and may come to ×1 (`ambush.rs`).
-        let plain =
-            effect == WeaponDoes::SureCritical && self.no_vital_spot_for(target, profile.crit);
-        let first = MeleeBlow::of(self.state.player(), None, profile, &content);
         let attack = MeleeAttack {
             leaves: if plain {
                 Leaves::NoVitals
@@ -245,58 +335,40 @@ impl World {
                 Leaves::Nothing
             },
             answered: beside,
-            ..MeleeAttack::single(player, target, seen, first)
+            ..MeleeAttack::single(by, target, seen, first)
         };
         let blow = self.melee_attack(attack, events);
         self.action.technique = Technique::default();
         if let Some(knock) = Knock::of(effect) {
-            self.knock_back(target, dir, blow, knock, events);
+            self.knock_back((by, target), dir, blow, knock, events);
         }
-        self.exert(crate::content::Activity::Fight);
-        Spent::Turn(self.active_price(id, base))
+        Some(self.active_price(by, id, base))
     }
 
-    /// Shield rush: a bash with the shield held at the hostile in `dir`, driving it back.
-    /// Refused (no time) without a shield to bash with or nobody hostile there.
-    fn rush(
-        &mut self,
-        id: WeaponAbilityId,
+    /// Whom a weapon active's blow by actor `by` strikes in `dir`: the hostile beside it, or for
+    /// Lunge the first one along `dir` within its reach, the cells before it empty of actors and
+    /// passable; with whether the player sees it and whether it stands beside `by`. Else why not:
+    /// no shield to bash with, nobody there, the way blocked, or the first one met no foe.
+    fn toward(
+        &self,
+        by: ActorId,
         effect: WeaponDoes,
         dir: Dir,
-        events: &mut Vec<Event>,
-    ) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some((_, profile)) = self.state.player().bash(&content) else {
-            return self.refuse(msg::combat::NO_SHIELD_TO_BASH);
+    ) -> Result<(ActorId, bool, bool), Msg> {
+        let me = &self.state.actors[&by];
+        let reach = match effect {
+            WeaponDoes::Knockback { bash: true, .. } if me.bash(&self.content).is_none() => {
+                return Err(msg::combat::NO_SHIELD_TO_BASH.into());
+            }
+            WeaponDoes::ReachBlow { reach } => reach,
+            _ => 1,
         };
-        let (target, seen) = match self.hostile_toward(dir) {
-            Ok(found) => found,
-            Err(why) => return self.refuse(why),
-        };
-        let me = self.state.player();
-        let with = me.shield_item(&content);
-        let bash = MeleeBlow::of(me, with, profile, &content);
-        let base = self.attack_price(player, ActionKind::Melee, with, bash.made.skills);
-        self.pay_active(id, events);
-        let blow = self.melee_attack(MeleeAttack::single(player, target, seen, bash), events);
-        if let Some(knock) = Knock::of(effect) {
-            self.knock_back(target, dir, blow, knock, events);
-        }
-        self.exert(crate::content::Activity::Fight);
-        Spent::Turn(self.active_price(id, base))
-    }
-
-    /// Lunge's target: the first one along `dir` from the player within `reach` cells, the cells
-    /// before it empty of actors and passable; with whether it is seen and stands beside them.
-    /// Else why not: nobody there, the way blocked, or the first one met no foe.
-    fn reach_toward(&self, dir: Dir, reach: u8) -> Result<(ActorId, bool, bool), Msg> {
         let level = self.state.current();
-        let mut cell = self.player_pos();
+        let mut cell = me.pos;
         for pace in 1..=reach {
             cell = cell.step(dir);
-            if self.state.actor_at(level.id(), cell).is_some() {
-                let (target, seen) = self.foe_at(cell)?;
+            if pace == reach || self.state.actor_at(level.id(), cell).is_some() {
+                let (target, seen) = self.foe_at(by, cell)?;
                 return Ok((target, seen, pace == 1));
             }
             // A lunge is no step: nothing is sprung on the way, but it needs room.
@@ -389,30 +461,21 @@ impl World {
         None
     }
 
-    /// Whirl and Staff sweep: a blow at every hostile beside the player, clockwise from `from`,
+    /// Whirl and Staff sweep: a blow at every hostile beside actor `by`, clockwise from `from`,
     /// each at `to_hit`, with each the free blows the end of an attack brings; with a weapon in
-    /// each hand the blades take turns. Refused (no time) with no hostile beside them.
+    /// each hand the blades take turns.
     fn sweep(
         &mut self,
+        by: ActorId,
         id: WeaponAbilityId,
-        from: Dir,
-        to_hit: i32,
+        (from, to_hit): (Dir, i32),
         events: &mut Vec<Event>,
-    ) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let around = self.hostiles_beside(player);
-        if around.is_empty() {
-            return self.refuse(msg::combat::NOBODY_BESIDE_YOU);
-        }
-        let me = self.state.player();
-        let melee = me.attack_skills(&content, AttackKind::Melee, None);
-        let with = me.weapon_item(&content);
-        let base = self.attack_price(player, ActionKind::Melee, with, melee);
-        self.pay_active(id, events);
-        self.strike_around(player, around, from, to_hit, events);
-        self.exert(crate::content::Activity::Fight);
-        Spent::Turn(self.active_price(id, base))
+    ) -> i64 {
+        let around = self.hostiles_beside(by);
+        let base = self.blow_price(by);
+        self.pay_active(by, id, events);
+        self.strike_around(by, around, from, to_hit, events);
+        self.active_price(by, id, base)
     }
 
     /// A blow of actor `by`'s at each of `around` (hostiles beside it, as
@@ -461,43 +524,38 @@ impl World {
         }
     }
 
-    /// A weapon active's shot at `at` with the missile weapon and ammunition the player has
+    /// A weapon active's shot by actor `by` at `at` with the missile weapon and ammunition it has
     /// ready: Piercing shot (flying on past the first it hits), Gap shot (unsoaked), Volley (its
-    /// `shots` one after another, each a shot as `fire` looses it, for the time of one; it stops
-    /// early when the ammunition runs out or the player falls). Refused (no time) as a shot is:
-    /// on the overworld, with nothing to shoot, out of range.
+    /// `shots` one after another, each a shot as a plain one is loosed, for the time of one; it
+    /// stops early when the ammunition runs out or the shooter falls). `None`, nothing spent, with
+    /// nothing to shoot.
     fn active_shot(
         &mut self,
+        by: ActorId,
         id: WeaponAbilityId,
-        effect: WeaponDoes,
         at: Pos,
         events: &mut Vec<Event>,
-    ) -> Spent {
+    ) -> Option<i64> {
         let content = self.content.clone();
-        let player = self.state.player;
-        if !self.can_loose_here() {
-            return Spent::Nothing;
-        }
-        let me = self.state.player();
-        let (Some((launcher, _)), Some(mut shot)) = (me.launcher(&content), me.shot(&content))
-        else {
-            return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
-        };
-        if let Err(why) = self.may_use_up(shot.item) {
-            return self.refuse(why);
-        }
-        if !self.within_reach(at, shot.range, crate::msg::combat::AIM_SHOOT) {
-            return Spent::Nothing;
-        }
+        let effect = content.weapon_ability(id).effect;
+        let me = &self.state.actors[&by];
+        let (launcher, _) = me.launcher(&content)?;
+        let mut shot = me.shot(&content)?;
         if effect == WeaponDoes::IgnoreProtection {
             shot.profile.penetration = ALL_PROTECTION;
         }
-        let base = self.shot_price(player, launcher);
-        self.pay_active(id, events);
-        self.action.technique.pierce = effect == WeaponDoes::PierceShot;
+        let base = self.shot_price(by, launcher);
+        self.pay_active(by, id, events);
+        self.action.technique = Technique {
+            by: Some(by),
+            pierce: effect == WeaponDoes::PierceShot,
+            ..Technique::default()
+        };
         let shots = match effect {
             WeaponDoes::Volley { shots } => {
-                self.say(msg::combat::LOOSE_A_VOLLEY);
+                if by == self.state.player {
+                    self.say(msg::combat::LOOSE_A_VOLLEY);
+                }
                 shots
             }
             _ => 1,
@@ -507,41 +565,39 @@ impl World {
             let Some(shot) = next.take() else {
                 break;
             };
-            self.loose(player, at, shot, events);
-            if self.state.death.is_some() {
+            self.loose(by, at, shot, events);
+            if self.state.death.is_some() || !self.stands(by) {
                 break;
             }
             // The next shot is drawn and readied as a plain one is.
-            next = self.state.player().shot(&content);
+            next = self.state.actors[&by].shot(&content);
         }
         self.action.technique = Technique::default();
-        self.exert(crate::content::Activity::Fight);
-        Spent::Turn(self.active_price(id, base))
+        Some(self.active_price(by, id, base))
     }
 
-    /// Shield wall: `status` (`severity` degrees) on the player, for its percent of its action
+    /// Shield wall: `status` (`severity` degrees) on actor `by`, for its percent of its action
     /// (`hold_back`).
     fn active_buff(
         &mut self,
+        by: ActorId,
         id: WeaponAbilityId,
-        status: StatusId,
-        severity: u16,
+        (status, severity): (StatusId, u16),
         events: &mut Vec<Event>,
-    ) -> Spent {
-        let player = self.state.player;
+    ) -> i64 {
         let action =
             (self.content.weapon_ability(id).active).map_or(ActionKind::Wait, |a| a.action);
-        let base = self.price_of(player, action);
-        self.pay_active(id, events);
-        self.afflict(player, status, severity, Some(player), events);
-        Spent::Turn(self.active_price(id, base))
+        let base = self.price_of(by, action);
+        self.pay_active(by, id, events);
+        self.afflict(by, status, severity, Some(by), events);
+        self.active_price(by, id, base)
     }
 
-    /// The side of a target the player's attack strikes, without the Defence categories False lead
+    /// The side of a target `attacker`'s attack strikes, without the Defence categories False lead
     /// ignores (each positive bonus there taken away), which this attack takes: the one place
     /// [`Technique::ignores`] is read (`blow.rs::resolve`).
     pub(super) fn take_false_lead(&mut self, attacker: ActorId, target: Target) -> Target {
-        if attacker != self.state.player || self.action.technique.ignores == Categories::default() {
+        if self.action.technique.by != Some(attacker) {
             return target;
         }
         let ignores = std::mem::take(&mut self.action.technique.ignores);
@@ -551,7 +607,8 @@ impl World {
     /// Whether the shot `shooter` looses flies on past the first it hits (Piercing shot): the one
     /// place [`Technique::pierce`] is read (`shoot.rs::fly`), which this shot takes.
     pub(super) fn take_pierce(&mut self, shooter: ActorId) -> bool {
-        shooter == self.state.player && std::mem::take(&mut self.action.technique.pierce)
+        self.action.technique.by == Some(shooter)
+            && std::mem::take(&mut self.action.technique.pierce)
     }
 }
 

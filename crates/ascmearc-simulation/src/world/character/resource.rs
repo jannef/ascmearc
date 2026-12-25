@@ -62,6 +62,16 @@ impl Actor {
         })
     }
 
+    /// How much of `resource` it holds; `None` without the pool. What everyone holds (stamina) is
+    /// written down for a creature only while it is not full: without a pool it is.
+    pub(crate) fn held(&self, content: &Content, resource: ResourceId) -> Option<u16> {
+        let pool = self.rare().resources.get(resource).map(|p| p.value);
+        pool.or_else(|| {
+            (content.everyone_resource() == Some(resource))
+                .then(|| self.resource_max(content, resource))
+        })
+    }
+
     /// What `resource` holds when it is granted: its `start` in data (one
     /// without starts full: at its maximum by data, [`Actor::data_resource_max`], so stamina
     /// starts at what Toughness and the level give) and what its talents add (Battle trance's 6
@@ -241,17 +251,15 @@ impl World {
         amount: u16,
         events: &mut Vec<Event>,
     ) -> bool {
-        let Some(pool) = (self.state.actors.get_mut(&id)).and_then(|a| {
-            a.rare_held_mut()
-                .and_then(|r| r.resources.get_mut(resource))
-        }) else {
+        let Some(actor) = self.state.actors.get_mut(&id) else {
             return false;
         };
-        if pool.value < amount {
+        let held = actor.held(&self.content, resource);
+        let Some(left) = held.and_then(|held| held.checked_sub(amount)) else {
             return false;
-        }
-        pool.value -= amount;
-        if pool.value == 0 && self.content.resource(resource).ends_at_zero {
+        };
+        actor.rare_mut().resources.set(resource, left);
+        if left == 0 && self.content.resource(resource).ends_at_zero {
             self.end_resource(id, resource, events);
         }
         true

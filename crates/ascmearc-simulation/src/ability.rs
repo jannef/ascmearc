@@ -1481,7 +1481,7 @@ impl Ability {
 /// keeps from being spent. A status that blocks the `song` action (Silenced) is asked after.
 fn song_unavailable(actor: &Actor, content: &Content, id: SongId) -> Option<Unavailable> {
     match actor.song(content, id)?.cost? {
-        SongCost::Resource(cost) => short_of(actor, cost),
+        SongCost::Resource(cost) => short_of(actor, content, cost),
         SongCost::Mana(mana) => {
             let cost = actor.mana_cost(content, mana);
             let blocked = (cost > 0)
@@ -1562,7 +1562,7 @@ fn weapon_unavailable(
         amount: actor.weapon_stamina(content, id),
     });
     (cooldown.map(Unavailable::While))
-        .or_else(|| short_of(actor, cost?))
+        .or_else(|| short_of(actor, content, cost?))
         .or_else(|| (actor.effects.blocking(content, active.action)).map(Unavailable::While))
 }
 
@@ -1604,8 +1604,8 @@ pub(crate) fn class_cost(
 
 /// Why `actor` cannot use an ability that costs `cost`:
 /// [`Unavailable::Short`] while they do not hold the resource or hold less than it costs.
-fn short_of(actor: &Actor, cost: ResourceCost) -> Option<Unavailable> {
-    let held = actor.rare().resources.get(cost.resource).map(|p| p.value);
+fn short_of(actor: &Actor, content: &Content, cost: ResourceCost) -> Option<Unavailable> {
+    let held = actor.held(content, cost.resource);
     (held.is_none_or(|v| v < cost.amount)).then_some(Unavailable::Short(cost.resource))
 }
 
@@ -1620,7 +1620,7 @@ fn wrath_short(actor: &Actor, content: &Content, active: ClassActive) -> Option<
         resource,
         amount: wrath.stamina,
     });
-    (stamina.and_then(|cost| short_of(actor, cost)))
+    (stamina.and_then(|cost| short_of(actor, content, cost)))
         .or((actor.mana < wrath.mana).then_some(Unavailable::NoMana))
 }
 
@@ -1634,7 +1634,7 @@ pub(crate) fn class_short(
     if actor.oath_pays(content, cost) {
         return None;
     }
-    short_of(actor, cost)
+    short_of(actor, content, cost)
 }
 
 /// One of the player's abilities, as they know it: for the abilities menu.

@@ -12,7 +12,7 @@
 #                 `weapon_skills`' `attack` is the skill of its kind's own weapon, whatever that is
 #   affinity      how easily it learns, with its people's
 #   abilities     the talents it gives, each at its level. A creature uses no stance and no talent
-#                 one has to choose to use yet, so none of these is given one (Rage is: a big wound
+#                 one has to choose to use yet (a weapon active it does), so none of these is given one (Rage is: a big wound
 #                 sets it loose)
 #   practises     the skills its levels' rolls go to, in order, each to mastery
 #                 (../skills.toml `[rolls.creature]` `most`) before the next: skill, weapon skill,

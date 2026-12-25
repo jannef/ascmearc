@@ -520,7 +520,14 @@ impl World {
                 heal(actor, left, rate);
                 mana::regain(actor, left, mana_rate);
                 if !actor.rare().resources.is_empty() {
-                    crate::resource::pass(&mut actor.rare_mut().resources, &content, &paces, left);
+                    let pools = &mut actor.rare_mut().resources;
+                    crate::resource::pass(pools, &content, &paces, left);
+                    // A creature's full pool is not written down (`Actor::held`).
+                    let full = content.everyone_resource().filter(|&r| {
+                        let max = paces.iter().find(|p| p.resource == r).map(|p| p.max);
+                        id != state.player && pools.get(r).map(|p| p.value) >= max
+                    });
+                    full.map(|r| pools.remove(r));
                 }
                 return;
             }

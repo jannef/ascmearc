@@ -110,7 +110,7 @@ impl World {
         // An aimed blow needs somebody hostile there, and one of the bare hand (Stunning strike,
         // Quivering palm) no weapon in hand.
         if let Some(dir) = dir.filter(|_| active.aimed()) {
-            self.hostile_toward(dir)?;
+            self.hostile_toward(self.state.player, dir)?;
         }
         if active.bare_handed() && self.state.player().weapon_item(&self.content).is_some() {
             return Err(msg::classes::HANDS_NOT_FREE.into());
@@ -205,19 +205,24 @@ impl World {
             .collect()
     }
 
-    /// The hostile in `dir` of the player and whether they see it, else why none is struck there.
-    pub(in crate::world) fn hostile_toward(&self, dir: Dir) -> Result<(ActorId, bool), Msg> {
-        self.foe_at(self.player_pos().step(dir))
+    /// The hostile in `dir` of actor `by` and whether the player sees it, else why none is struck
+    /// there.
+    pub(in crate::world) fn hostile_toward(
+        &self,
+        by: ActorId,
+        dir: Dir,
+    ) -> Result<(ActorId, bool), Msg> {
+        self.foe_at(by, self.state.actors[&by].pos.step(dir))
     }
 
-    /// The one at `at` whom the player may strike and whether they see it, else why not.
-    pub(in crate::world) fn foe_at(&self, at: Pos) -> Result<(ActorId, bool), Msg> {
+    /// The one at `at` whom actor `by` may strike and whether the player sees it, else why not.
+    pub(in crate::world) fn foe_at(&self, by: ActorId, at: Pos) -> Result<(ActorId, bool), Msg> {
         let level = self.state.current().id();
         let Some(them) = self.state.actor_at(level, at) else {
             return Err(msg::combat::NOBODY_THERE.into());
         };
         let seen = self.perception.sees_actors_at(at);
-        if self.may_strike(self.state.player, them.id) {
+        if self.may_strike(by, them.id) {
             return Ok((them.id, seen));
         }
         if !seen {

@@ -1,4 +1,4 @@
-//! The knockback: a foe the player's knockback blow
+//! The knockback: a foe someone's knockback blow
 //! (a `knockback` weapon active, Breaker's kick) hits is driven back cell by cell along the
 //! blow's direction.
 //!
@@ -9,13 +9,13 @@
 //! - **The slam**: stopped short by a body or something solid (a wall, a closed door, a fixture,
 //!   the level's edge; not by a trap, ice, or a brink of deep water, lava, or open air
 //!   (`TerrainDef::is_soft_stop`), nor by holding its ground), it takes the ability's `slam` dice once for every cell it did not travel, one draw
-//!   (`weapon_ability/slam/<player>/<foe>`), doubled when the blow was a critical (a critical
+//!   (`weapon_ability/slam/<striker>/<foe>`), doubled when the blow was a critical (a critical
 //!   Protection soaked whole is none), of the ability's `damage` kind (else the blow's),
 //!   resisted but never soaked. "The orc crashes to a halt." Without `slam`, nothing.
 //! - **The status**: moved or slammed, and still alive, it suffers the ability's `status` (one
 //!   degree); held where it stood, it suffers nothing.
 
-use super::fight::{End, Harm, creature, death_message};
+use super::fight::{Harm, death_message, driven_message};
 use super::weapon_active::Stopped;
 use crate::action::Event;
 use crate::combat::{Blow, Strike};
@@ -23,7 +23,7 @@ use crate::content::{DamageTypeId, StatusId, WeaponDoes};
 use crate::damage::Damage;
 use crate::dice::Dice;
 use crate::geom::Dir;
-use crate::lang::{Msg, Phrase};
+use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
 use crate::world::{ActorId, World};
@@ -67,11 +67,11 @@ impl Knock {
 }
 
 impl World {
-    /// A foe the player's knockback `blow` hit is driven back along `dir` as `knock` says
+    /// A foe actor `by`'s knockback `blow` hit is driven back along `dir` as `knock` says
     /// (module docs). A blow that missed drives nothing.
     pub(in crate::world) fn knock_back(
         &mut self,
-        target: ActorId,
+        (by, target): (ActorId, ActorId),
         dir: Dir,
         blow: Option<Blow>,
         knock: Knock,
@@ -101,15 +101,14 @@ impl World {
         if let Some(from) = first
             && self.perception.sees_actors_at(from)
         {
-            let creature = self.state.actors[&target].creature;
-            let who = creature_of(self, creature);
-            self.say(Msg::new(msg::combat::DRIVEN_BACK).role("who", who));
+            let who = self.end_of(target, true);
+            self.say(driven_message(&who));
         }
         let slammed = match (stopped, knock.slam) {
             (Some(Stopped::Hard), Some(dice)) => {
                 let critical = matches!(blow.strike, Strike::Hit { critical: true });
                 let kind = knock.kind.or(blow.kind);
-                self.slam(target, (dice, left, critical), kind, events);
+                self.slam((by, target), (dice, left, critical), kind, events);
                 true
             }
             _ => false,
@@ -119,24 +118,23 @@ impl World {
             && self.state.actors.contains_key(&target)
             && self.state.death.is_none()
         {
-            self.afflict(target, status, 1, Some(self.state.player), events);
+            self.afflict(target, status, 1, Some(by), events);
         }
         // Raging with Kinbane, the player may step into the first cell left (`trample.rs`).
         if let Some(from) = first {
-            self.trample_after_drive(self.state.player, from, events);
+            self.trample_after_drive(by, from, events);
         }
     }
 
     /// The slam (module docs): `dice` rolled once for each of `cells`, doubled on a `critical`,
-    /// of `kind`, resisted but never soaked, on `target` from the player.
+    /// of `kind`, resisted but never soaked, on `target` from actor `by`.
     fn slam(
         &mut self,
-        target: ActorId,
+        (by, target): (ActorId, ActorId),
         (dice, cells, critical): (Dice, u8, bool),
         kind: Option<DamageTypeId>,
         events: &mut Vec<Event>,
     ) {
-        let player = self.state.player;
         let Some(them) = self.state.actors.get(&target) else {
             return;
         };
@@ -144,18 +142,14 @@ impl World {
         let mut rng = draw!(
             self,
             "weapon_ability/slam/{}/{}",
-            self.state.actors.key(player),
+            self.state.actors.key(by),
             self.state.actors.key(target)
         );
         let rolled: i32 = (0..cells).map(|_| dice.roll(&mut rng).max(0)).sum();
         let amount = if critical { 2 * rolled } else { rolled };
         let amount = self.resisted(target, Damage { amount, kind });
         let seen = self.perception.sees_actors_at(at);
-        let end = if seen {
-            End::Seen(creature_of(self, type_id))
-        } else {
-            End::Unseen
-        };
+        let end = self.end_of(target, seen);
         if seen {
             self.say(Msg::new(msg::combat::SLAMS).role("who", end.phrase()));
         }
@@ -163,8 +157,8 @@ impl World {
             return;
         }
         let mut made = Vec::new();
-        let died = self.hurt(target, amount, Harm::Actor(player), &mut made);
-        if died && seen {
+        let died = self.hurt(target, amount, Harm::Actor(by), &mut made);
+        if died && seen && target != self.state.player {
             let dies = self.content.creature(type_id).dies_arg();
             self.say(death_message(&end, dies));
             self.action.told.push(target);
@@ -173,9 +167,4 @@ impl World {
             events.extend(made);
         }
     }
-}
-
-/// How creature type `id` is named in a line.
-fn creature_of(w: &World, id: crate::content::CreatureId) -> Phrase {
-    creature(w.content.creature(id))
 }

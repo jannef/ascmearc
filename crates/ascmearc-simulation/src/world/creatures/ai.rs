@@ -193,7 +193,8 @@ impl World {
                 mind.noise = None;
                 mind.post.get_or_insert(pos);
                 // A lurker waits for it where it stands (`lurk.rs`).
-                self.lurker_waits(id, self.fight(id, target, at))
+                let plan = self.fight(id, target, at);
+                self.lurker_waits(id, plan)
             }
             None => {
                 // Newest knowledge wins (`swing.rs`): what it hears now replaces where it last
@@ -310,8 +311,8 @@ impl World {
     /// Step 2: attack the target at `at`, or get where the creature can. A ranged creature
     /// with nothing to shoot (no missile weapon ready, or no ammunition for it left), or that a
     /// status keeps from shooting (Engulfed, Raging), fights in melee; it shoots no farther than
-    /// its missile weapon does.
-    pub(in crate::world) fn fight(&self, id: ActorId, target: ActorId, at: Pos) -> Plan {
+    /// its missile weapon does. [`World::fight`] is this, or a weapon active in its place.
+    pub(super) fn attack_or_close(&self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         let me = &self.state.actors[&id];
         let def = self.content.creature(me.creature);
         // A summoner (`summon.rs`) summons whenever it may.
