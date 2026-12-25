@@ -2,7 +2,7 @@
 //! what it says. The count's own fixtures are `ascmearc-music`'s (`src/voices_tests.rs`), and
 //! the check's (`src/playback_tests.rs`).
 
-use ascmearc_music::fit;
+use ascmearc_music::{Refusal, fit};
 use ascmearc_music::voices::Voices;
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
@@ -152,4 +152,20 @@ fn a_refusal_names_the_peak_not_the_first_note_past_the_limit() {
         }
         other => panic!("{other:?}"),
     }
+}
+
+/// A word the table cannot read is refused at the line it is written on.
+#[test]
+fn a_word_is_refused_at_its_line() {
+    let abc = "%abc-2.1\nX:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nC2 E2|\nw: ma q\n";
+    let perf = &ONE.replacen("\"1\"\n", "\"1\"\nwords = true\n", 1);
+    let file: PerformanceFile = toml::from_str(perf).expect("toml");
+    let d: Defaults = toml::from_str(DEFAULTS).expect("toml");
+    let sources = Sources::new(abc, perf, DEFAULTS);
+    let compiled = compile_piece(&sources, file.score.get_ref(), &d, &Limits::DEFAULT)
+        .unwrap_or_else(|e| panic!("{}", e.first()));
+    let why = "no such sound".to_owned();
+    let refusal = place(&Refusal::Word { word: 1, why }, &compiled, &file, &sources);
+    let refusal = refusal.expect("a word's refusal");
+    assert_eq!(refusal.line(), 9, "{}", refusal.message());
 }
