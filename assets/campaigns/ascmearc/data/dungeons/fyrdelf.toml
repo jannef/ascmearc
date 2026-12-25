@@ -45,8 +45,8 @@ temperature = 10
 # silver, not gold (that stays with Ūtgang, Ælfhām, and Hellegeat); no mithril or adamantium
 # (data/mining.toml).
 ores = ["iron", "copper", "tin", "zinc", "silver"]
-# The duergar at their anvils.
-music = { pieces = ["siegfried_forging"], repeats = 2, silence = 180 }
+# The duergar at their anvils: Siegfried's forge, a breath, and the way down to Nibelheim's eighteen.
+music = { pieces = ["siegfried_forging", "rheingold_nibelheim"], repeats = 2, pause = 20, silence = 180 }
 danger = 5
 population = [
     "bat", "kobold", "kobold_archer", "kobold_shaman", "kobold_alchemist", "giant_centipede",

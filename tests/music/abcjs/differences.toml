@@ -23,6 +23,12 @@ standard = "ours"
 why = "3.1.8: a tempo says how many beats a minute, and changes no written length"
 
 [[difference]]
+case = "rheingold_nibelheim"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes of the bar"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
 case = "tavern_set"
 what = "ornaments: abcjs plays the estampie's ornament signs (!pralltriller!) as notes"
 standard = "silent"

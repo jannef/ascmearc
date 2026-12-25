@@ -17,6 +17,15 @@ goetterdaemmerung_funeral_march hall 96000 41867548 e1658f0b02d048d0 -29.54LUFS 
 goetterdaemmerung_funeral_march medium 48000 1440000 2a783de3bae6a923 -21.27LUFS 0.52312297
 goetterdaemmerung_funeral_march high 48000 1440000 d591ca6b19c9dfc8 -21.28LUFS 0.5297091
 goetterdaemmerung_funeral_march max 48000 1440000 9540aec282f23b99 -21.25LUFS 0.5374862
+rheingold_nibelheim low 44100 6958404 86bffb17ca7a98df -22.40LUFS 0.5719544
+rheingold_nibelheim low 48000 7573773 8781414c089f1d98 -22.39LUFS 0.57787794
+rheingold_nibelheim low 96000 15147547 85579e614eaf2807 -22.39LUFS 0.5741991
+rheingold_nibelheim hall 44100 6958404 66cf78a9ab74aeae -29.12LUFS 0.23782718
+rheingold_nibelheim hall 48000 7573773 a7d9c4ada7aebaba -29.09LUFS 0.23389038
+rheingold_nibelheim hall 96000 15147547 dbe11305537f6d4f -29.08LUFS 0.2344121
+rheingold_nibelheim medium 48000 1440000 143e3ff288a9d001 -20.29LUFS 0.53248054
+rheingold_nibelheim high 48000 1440000 143e3ff288a9d001 -20.29LUFS 0.53248054
+rheingold_nibelheim max 48000 1440000 5492d7891ebce00a -20.38LUFS 0.5378552
 rheingold_vorspiel low 44100 12432807 ad6808393ecc41df -21.53LUFS 0.60328335
 rheingold_vorspiel low 48000 13532307 e0423812ceaafddc -21.53LUFS 0.6047229
 rheingold_vorspiel low 96000 27064615 fdab9ba356a9041e -21.53LUFS 0.6054682

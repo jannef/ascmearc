@@ -26,8 +26,8 @@ onto synth channels (patches, swells, loop points) is a separate performance fil
 
 **The *Ring*'s first editions** are all on the Bayerische Staatsbibliothek's servers, open to any client.
 A page is `https://api.digitale-sammlungen.de/iiif/image/v2/<id>_<scan, 5 digits>/full/full/0/default.jpg`;
-`full/500,/0` gives it 500 pixels wide. The ids: *Rheingold* `bsb11134046` (from the catalogue, not
-opened yet), *Walküre* `bsb11176021`, *Siegfried* `bsb11307367` (scan = page + 14),
+`full/500,/0` gives it 500 pixels wide. The ids: *Rheingold* `bsb11134046`
+(scan = page + 14), *Walküre* `bsb11176021`, *Siegfried* `bsb11307367` (scan = page + 14),
 *Götterdämmerung* `bsb11326151`.
 
 **Finding a passage:** contact sheets of 12 pages at 500 pixels show the tempo words, the thick and
@@ -338,6 +338,34 @@ doubt are in the file's header.
 
 **Performance.** `walkuere_ride.toml`: the trills and runs lie under the theme in horns, trumpets and
 trombones; looped whole with 2 s of rest; no cue yet.
+
+## `rheingold_nibelheim.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), the change from scene 2 to scene 3: Wotan
+follows Loge down through the sulphur cleft to Nibelheim, where eighteen anvils beat. 95 bars and a turn
+of ours, 46 voices, two and a half minutes.
+
+**Source.** The *Vorspiel*'s study score (Schott, about 1900), plate **27001 a**, pages 350 to 372:
+Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the first edition (Schott,
+[1873]), plate **20800**, pages 151 to 160: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 165-174).
+
+**Ours:** the tempo values; bar 96, a held E of the low strings that leads back into bar 1; and the
+farewells sung over the first five bars are left out.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
+the other print, and **read blind by another**: three naturals were missing, and some twenty dynamics,
+hairpins and slurs. The places the prints leave in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice a player; the anvils are nine voices, a staff each of three smaller, two larger, or one very
+  large, an octave above the print, as in the forging songs.
+- The strings' tremolo between two notes is written out in thirty-seconds; the timpani's rolls are `!trill!`.
+
+**Performance.** `rheingold_nibelheim.toml`: three anvil patches, seated right, left and in the middle;
+they grow out of the orchestra, beat alone (73 to 79) and sink under it; it loops whole. It
+follows the forging songs in Fyrdelf.
 
 ## `walkuere_magic_fire.abc`
 

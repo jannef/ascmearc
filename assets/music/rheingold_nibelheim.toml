@@ -1,0 +1,609 @@
+# The descent to Nibelheim (Das Rheingold) as our synthesiser plays it: the performance file for
+# rheingold_nibelheim.abc (README.toml has the fields, docs/dev/music.md "The album" the levels).
+#
+# THE SEATS are the orchestra's of the other Wagner pieces: horns left, trumpets and trombones right, the
+# violins from the left, the low strings right. The anvils stand around it: the score has them
+# right, left and at the back of the stage, so each small size's three staves are one to the
+# right, one to the left, one in the middle, and the large ones as its staves name them.
+#
+# THE LEVELS were measured part by part, each group rendered alone, bar by bar. The whole orchestra is
+# lifted over its first hush (5 to 8); the tune is lifted where it lies under its accompaniment: the
+# woodwinds' falling chords, the horns, the bass trumpet, and the bassoons and cellos from 80.
+#
+# THE ANVILS are three patches, one a size, an octave apart. They enter under the orchestra (64), stand
+# over it from 71 and alone from 73 to 79, and sink under it from 80. The two larger sizes are raised to be
+# told from the small ones, which have the most strokes and the ear's best octaves.
+#
+# THE TIMPANI'S ROLLS are the score's !trill!, each bar one held note of the `timpani_roll`.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#   19  CBp           "pizz.": the `pizzicato` patch, in the voice's every bar
+#   33  all           "Beschleunigend": the ramp from 100 to 138, which
+#   37  all           "Sehr schnell" keeps
+#   64  A1-A9         where they stand: the seats above
+#   80  Vl1           "(die ersten allein)": the voice is the first violins' own
+#   84  A1-A9         "(immer schwaecher)": the diminuendo from 80 runs on, in the score itself
+
+[score.piece]
+gain = -12.0
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[[score.tempo.ramp]]    # "Beschleunigend", to "Sehr schnell"
+from = "33"
+to = "37"
+bpm = 138
+step = "1/4"
+
+[score.loop]            # the whole piece; bar 96 is the turn, the held E that bar 1 takes up
+from = "1"
+rest = 0
+
+# The hush where violas and cellos only tremble (5 to 8).
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "4", value = 0.0 },
+  { at = "5", value = 6.5 },
+  { at = "8", value = 6.5 },
+  { at = "9", value = 2.0 },
+  { at = "13", value = 0.0 },
+]
+
+# The woodwinds' falling chords come in one after the other under the violins (13 to 15).
+[[score.lane]]
+voices = ["EH", "Fg1", "Fg2", "Fl1", "Fl2", "Fl3", "Cl1", "Cl2", "Cl3"]
+param = "gain"
+points = [
+  { at = "12:4", value = 0.0 },
+  { at = "13", value = 5.0 },
+  { at = "15", value = 3.0 },
+  { at = "16", value = 0.0 },
+]
+
+# The horns take the trombones' lament over (27 to 32).
+[[score.lane]]
+voices = ["Hr1", "Hr2", "Hr3", "Hr4"]
+param = "gain"
+points = [
+  { at = "26:3", value = 0.0 },
+  { at = "27", value = 5.0 },
+  { at = "32:3", value = 5.0 },
+  { at = "33", value = 0.0 },
+]
+
+# The running figure of the strings over the held chord (37 to 48).
+[[score.lane]]
+voices = ["Vl1", "Vl2", "Br", "VcA"]
+param = "gain"
+points = [
+  { at = "36:3", value = 0.0 },
+  { at = "37", value = 3.0 },
+  { at = "43", value = 2.0 },
+  { at = "49", value = 0.0 },
+]
+
+# Trumpet and bass trumpet over the whole orchestra (48 to 64).
+[[score.lane]]
+voices = ["Tr1", "BTr"]
+param = "gain"
+points = [
+  { at = "48", value = 7.0 },
+  { at = "55", value = 5.0 },
+  { at = "57", value = 3.5 },
+]
+
+# The anvils come in p far off, and are heard under the full orchestra all the same (64 to 71);
+# alone, a step is kept between the "piu f" of 72 and the ff of 76, both ff in the score.
+[[score.lane]]
+voices = ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9"]
+param = "gain"
+points = [
+  { at = "64", value = 2.0 },
+  { at = "68", value = 2.0 },
+  { at = "72", value = -1.5 },
+  { at = "75:3", value = -1.5 },
+  { at = "76", value = 0.0 },
+]
+
+# Bassoons and cellos rise from below under the violins' hammering (80 to 90).
+[[score.lane]]
+voices = ["Fg1", "Fg2", "Fg3", "VcA"]
+param = "gain"
+points = [
+  { at = "79:3", value = 0.0 },
+  { at = "80", value = 5.0 },
+  { at = "88", value = 4.0 },
+  { at = "91", value = 0.0 },
+]
+
+# The last run down, by the low strings alone.
+[[score.lane]]
+voices = ["Br", "VcA", "CB1", "CB2"]
+param = "gain"
+points = [
+  { at = "94:3", value = 0.0 },
+  { at = "95", value = 5.0 },
+  { at = "95:3", value = 4.0 },
+  { at = "96:3", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.12
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Fl3"
+pan = -0.1
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.1
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.14
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = -2.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.14
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = -1.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg2"
+pan = 0.17
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Hr1"
+pan = -0.58
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr2"
+pan = -0.52
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr3"
+pan = -0.46
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Hr4"
+pan = -0.4
+gain = 1.0
+gm = 60
+
+[[score.voice]]
+id = "Tr1"
+pan = 0.2
+gain = 2.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "Pos1"
+pan = 0.44
+gain = 3.0
+gm = 57
+
+[[score.voice]]
+id = "Pos2"
+pan = 0.48
+gain = 3.0
+gm = 57
+
+[[score.voice]]
+id = "Pos3"
+pan = 0.52
+gain = 3.0
+gm = 57
+
+[[score.voice]]
+id = "CBP"
+pan = 0.58
+gain = 2.0
+gm = 57
+
+[[score.voice]]
+id = "BTb1"
+pan = -0.22
+gain = 2.0
+gm = 58
+
+[[score.voice]]
+id = "BTb2"
+pan = -0.18
+gain = 2.0
+gm = 58
+
+[[score.voice]]
+id = "CBT"
+pan = 0.62
+gain = 0.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 3.0
+gate = 1
+gm = 47
+
+[[score.voice]]
+id = "A1"
+players = 3
+pan = 0.5
+gain = -2.0
+gm = 9
+
+[[score.voice]]
+id = "A2"
+players = 3
+pan = -0.5
+gain = -2.0
+gm = 9
+
+[[score.voice]]
+id = "A3"
+players = 3
+pan = 0.05
+gain = -2.0
+gm = 9
+
+[[score.voice]]
+id = "A4"
+players = 2
+pan = 0.8
+gain = 2.0
+gm = 9
+
+[[score.voice]]
+id = "A5"
+players = 2
+pan = -0.8
+gain = 2.0
+gm = 9
+
+[[score.voice]]
+id = "A6"
+players = 2
+pan = -0.1
+gain = 2.0
+gm = 9
+
+[[score.voice]]
+id = "A7"
+pan = 0.15
+gain = 2.5
+gm = 9
+
+[[score.voice]]
+id = "A8"
+pan = 0.65
+gain = 2.5
+gm = 9
+
+[[score.voice]]
+id = "A9"
+pan = -0.65
+gain = 2.5
+gm = 9
+
+[[score.voice]]
+id = "Vl1"
+players = 4
+pan = -0.65
+gain = 9.0
+gm = 40
+
+[[score.voice]]
+id = "Vl2"
+players = 4
+pan = -0.35
+gain = 5.0
+gm = 40
+
+[[score.voice]]
+id = "Br"
+players = 3
+pan = 0.2
+gain = 7.0
+gm = 41
+
+[[score.voice]]
+id = "VcA"
+players = 4
+pan = 0.42
+gain = 9.0
+gm = 42
+
+[[score.voice]]
+id = "VcB"
+players = 3
+pan = 0.46
+gain = 7.0
+gm = 42
+
+[[score.voice]]
+id = "VcC"
+players = 3
+pan = 0.5
+gain = 7.0
+gm = 42
+
+[[score.voice]]
+id = "CB1"
+players = 2
+pan = 0.62
+gain = 2.0
+gm = 43
+
+[[score.voice]]
+id = "CB2"
+players = 2
+pan = 0.68
+gain = 2.0
+gm = 43
+
+[[score.voice]]
+id = "CBp"
+pan = 0.65
+gain = 6.0
+gm = 45
+
+[play]
+hall = true
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl3"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg2"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr1"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr2"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr3"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr4"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr1"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "Pos1"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos2"
+patch = "trombone"
+
+[[play.voice]]
+id = "Pos3"
+patch = "trombone"
+
+[[play.voice]]
+id = "CBP"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "BTb1"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "BTb2"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "CBT"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "A1"
+patch = "anvil_small"
+
+[[play.voice]]
+id = "A2"
+patch = "anvil_small"
+
+[[play.voice]]
+id = "A3"
+patch = "anvil_small"
+
+[[play.voice]]
+id = "A4"
+patch = "anvil_large"
+
+[[play.voice]]
+id = "A5"
+patch = "anvil_large"
+
+[[play.voice]]
+id = "A6"
+patch = "anvil_large"
+
+[[play.voice]]
+id = "A7"
+patch = "anvil_great"
+
+[[play.voice]]
+id = "A8"
+patch = "anvil_great"
+
+[[play.voice]]
+id = "A9"
+patch = "anvil_great"
+
+[[play.voice]]
+id = "Vl1"
+patch = "violins"
+
+[[play.voice]]
+id = "Vl2"
+patch = "violins"
+
+[[play.voice]]
+id = "Br"
+patch = "violas"
+
+[[play.voice]]
+id = "VcA"
+patch = "cellos"
+
+[[play.voice]]
+id = "VcB"
+patch = "cellos"
+
+[[play.voice]]
+id = "VcC"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB1"
+patch = "basses"
+
+[[play.voice]]
+id = "CB2"
+patch = "basses"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato"
