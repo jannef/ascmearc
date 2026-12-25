@@ -1,0 +1,82 @@
+# The hybrid singer (#4391, step B)
+
+A copy of our synthetic singer through which gradients flow, and networks that steer it or a freer
+fork of it. For development only: nothing of this is in the game, and `crates/ascmearc-synth` is not
+touched. No recording, no sound and no weights are in the repository.
+
+## Running it
+
+Python 3.12 or later with `torch` (BSD-3), `numpy`, `scipy` (BSD-3) and `soundfile` (BSD-3; its
+library libsndfile LGPL-2.1), and a graphics card. Material: VocalSet 1.2 (CC BY 4.0, Wilkins,
+Seetharaman, Wahl, Pardo; <https://zenodo.org/records/1442513>) and the split and format of the
+performance curves beside this folder. No other recordings, and no weights of others.
+
+| Step | Command |
+|---|---|
+| 1. The copy against the Rust singer | `python check_copy.py XTASK OUT` |
+| 2. It finds itself again | `python recover.py XTASK OUT` |
+| 3. Today's synth fitted to one take | `python ceiling.py TAKE.wav FROM TO OUT NAME` |
+| 4. All usable takes measured | `python material.py SHARED VOICE_TRAINING OUT.pt [SHARD OF]` |
+| 5. A rung trained | `python train.py MATERIAL.pt OUT NAME plain\|free\|full SEED` |
+| Files to listen to | `python listen.py IN.wav OUT.wav [FROM TO]` |
+
+`XTASK` is a build of the voice trainer (`cargo xtask voice`, #4384, commit d36e9db1a). With
+`score.patch` applied it has `voice resung CONFIG PART MATERIAL OURS`, which gives sound made here,
+stored at the recordings' paths and seconds, the search's own score.
+
+## Results
+
+### 1. The copy (2026-12-25)
+
+Criterion, written before: at least 95 % of the first 30 partials within 1 dB. 40 singers drawn at
+random stood still and 40 moved (a low-pass sweep, gliding vowels, a swell), over five vowels and eight
+pitches from C3 to G5.
+
+| | Partials | Median | 95 % within | Worst |
+|---|---|---|---|---|
+| still | 954 | 0.01 dB | 0.08 dB | 0.32 dB |
+| moving | 4,148 | 0.02 dB | 0.10 dB | 0.56 dB |
+
+**Holds.** The breath by itself: within 0.2 dB in each band above 1 kHz, 0.5 dB from 300 Hz to 1 kHz.
+Not copied: the first formant's change while the glottis is open (`lift`, `widen`), the growl, copies in
+unison, chance from cycle to cycle, the DC blocker. Two mistakes were found by the check: the player
+halves the power of a sound in the middle (3 dB off everywhere), and a breath swelled *after* the mouth
+instead of before it is up to 4 dB off.
+
+### 2. It finds itself (2026-12-25)
+
+Criterion, written before: 0.5 dB, and each number that sound pins down within 5 % of its range. Six
+singers of 15 numbers, 32 starts each. **Holds**: the best start ends 0.01 to 0.05 dB off, 8 to 32 of 32
+starts within 0.5 dB. How far a number can move while the others make up for it, at half a dB, as a
+share of its range (1 and more: the sound does not say at all):
+
+| Loose | | Firm | |
+|---|---|---|---|
+| second dip's width, place | 1.5, 1.1 | formants' width | 0.15 |
+| high-pass | 1.0 | ring | 0.10 |
+| low-pass | 0.48 | top | 0.08 |
+| first dip's width | 0.28 | first dip's place | 0.04 |
+| roundness of the pulse | 0.28 | open share | 0.03 |
+| second dip's depth | 0.20 | size | 0.01 |
+| tilt | 0.17 | | |
+
+### 3. The ceiling of today's synth (2026-12-25)
+
+One phrase (a scale with vibrato on "ah") and one held note of the target singer, both of the training
+part. The table is the phrase; the score is the search's (0 is the take itself).
+
+| What may follow the take | Partials off | Spectrum | Throat | Noise | Cycles | Texture | Joins | Score |
+|---|---|---|---|---|---|---|---|---|
+| pitch and loudness; one mouth, one pulse | 3.3 dB | 0.37 | 0.28 | 0.71 | 0.72 | 1.47 | 0.57 | 0.77 |
+| also pulse, tilt, breath, 10 a second | 3.0 dB | 0.37 | 0.37 | 0.65 | 0.77 | 1.47 | 0.70 | 0.81 |
+| also the mouth, 10 a second | 2.1 dB | 0.19 | 0.16 | 0.49 | 0.92 | 1.30 | 0.41 | 0.65 |
+| all, 50 a second | 1.4 dB | 0.16 | 0.13 | 0.63 | 0.66 | 0.91 | 0.28 | **0.50** |
+| her measured partials and noise bands | | 0.03 | 0.02 | 0.30 | 0.33 | 0.65 | 0.14 | 0.28 |
+| another real take of the same | | 1.11 | 1.81 | 1.47 | 1.74 | 2.62 | 1.85 | 2.11 |
+
+On *all* her training excerpts, so on another yardstick, the untrained Woglinde has 2.13 and another real take 1.19.
+
+**On this phrase, what is missing lies mostly in the numbers and in how they move, not in the synth.**
+Read with care: the fit copies the take's own pitch and loudness, so movement and joins come for free,
+and it is one phrase. What stays wrong is above 5 kHz (2 to 3 dB, against about 1 dB below) and in the
+texture: the synth's one wide peak and one breath band are too few there.
