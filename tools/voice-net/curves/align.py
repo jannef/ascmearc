@@ -2,8 +2,7 @@
 
     align.py SPLIT SHARED      SHARED/curves/*.npz -> SHARED/scores/*.json, SHARED/aligned.csv
 
-A scale or an arpeggio is kept when its notes are those of a scale or an arpeggio; a long tone when it
-is one note; a song when most other singers' takes of it have nearly the same tune.
+A scale or an arpeggio is kept when it lies near the tune it should be; a long tone when its notes are long; a song when most other singers' takes of it have much the same tune.
 """
 
 import csv
@@ -15,7 +14,12 @@ from pathlib import Path
 import numpy as np
 
 SWITCH = 6.0  # what a change of note costs: so many frames a semitone off
-MAJOR, TRIAD = {0, 2, 4, 5, 7, 9, 11}, {0, 4, 7}
+LONG = 40  # frames a long tone lasts at least
+UP = [0, 2, 4, 5, 7, 9, 11, 12]
+TUNES = {
+    "scales": [np.array([*UP, 14, *UP[::-1]]), np.array([*UP, *UP[-2::-1]])],
+    "arpeggios": [np.array([0, 4, 7, 12, 7, 4, 0])],
+}
 SPOKEN = {"a": "ah", "e": "eh", "i": "ee", "o": "oh", "u": "ooh", "song": "song"}
 
 
@@ -46,19 +50,55 @@ def tuning(key, loud):
 
 
 def notes_of(key, level, section):
-    """The breaths' notes ([on, off, key] in frames), the tuning, and what a frame is off them. A scale
-    has a scale's keys and an arpeggio a triad's, of the root they fit best."""
-    if section not in ("scales", "arpeggios"):
-        return through(key, level, set(range(12)))
-    of = MAJOR if section == "scales" else TRIAD
-    tries = [through(key, level, {(r + k) % 12 for k in of}) for r in range(12)]
-    return min(tries, key=lambda t: t[2])
-
-
-def through(key, level, allowed):
+    """The breaths' notes ([on, off, key] in frames), the tuning, and how many semitones a frame lies off
+    them. The exercises' tunes are known, so only when each note comes is looked for; a long tone's and a
+    song's notes are found."""
     voiced = ~np.isnan(key)
     if voiced.sum() < 30:
         return None, None, 9.0
+    loud = heard(voiced, level)
+    if section not in TUNES:
+        return through(key, level, voiced, loud, LONG if section == "long" else 1)
+    first, last = np.flatnonzero(loud & voiced)[[0, -1]]
+    x, there = smooth(fill(key), 5)[first : last + 1], loud[first : last + 1]
+    # The last note is held, and it is the root.
+    root = np.median(x[-40:-5])
+    tries = [forced(x, there, tune + root + off) for tune in TUNES[section] for off in np.arange(-0.6, 0.61, 0.15)]
+    cost, path, keys = min(tries, key=lambda t: t[0])
+    # A wide vibrato is not far off its note: judged by its middle too.
+    middle = smooth(fill(key), 17)[first : last + 1]
+    cost = min(cost, np.abs(middle - keys[path])[there].mean())
+    tuned = keys[0] - round(keys[0])
+    notes = []
+    for k, note in enumerate(keys):
+        sung = first + np.flatnonzero((path == k) & there)
+        if len(sung) < 4:
+            return None, None, 9.0
+        notes.append([int(sung[0]), int(sung[-1]) + 1, round(note - tuned)])
+    for a, b in zip(notes, notes[1:]):
+        if b[0] - a[1] < 12:
+            a[1] = b[0]
+    return [notes], float(tuned), cost
+
+
+def forced(x, there, keys):
+    """When each of `keys` comes in x, one after the other; where nothing is `there` it costs nothing."""
+    cost = np.minimum(np.abs(x[:, None] - keys[None]), 2.0) * there[:, None]
+    total, came = np.full(len(keys), 1e9), np.zeros(cost.shape, bool)
+    total[0] = 0
+    for t in range(len(x)):
+        before = np.concatenate([[1e9], total[:-1]])
+        came[t] = before < total
+        total = np.where(came[t], before, total) + cost[t]
+    path = np.zeros(len(x), int)
+    at = len(keys) - 1
+    for t in range(len(x) - 1, -1, -1):
+        path[t] = at
+        at -= int(came[t, at])
+    return total[-1] / max(there.sum(), 1), path, keys
+
+
+def heard(voiced, level):
     top = np.percentile(level[voiced], 80)
     loud = voiced & (level > top - 25)
     # A stop or a consonant shorter than this does not end a breath.
@@ -68,6 +108,10 @@ def through(key, level, allowed):
     for a, b in spans(loud):
         if b - a < 8:
             loud[a:b] = False
+    return loud
+
+
+def through(key, level, voiced, loud, least):
     off = tuning(key, loud & voiced)
     if off is None:
         return None, None, 9.0
@@ -77,8 +121,7 @@ def through(key, level, allowed):
             continue
         x = fill(key)[a:b] - off
         x = smooth(x, 9)
-        states = np.arange(int(np.floor(x.min())) - 4, int(np.ceil(x.max())) + 5)
-        states = states[[s % 12 in allowed for s in states]]
+        states = np.arange(int(np.floor(x.min())), int(np.ceil(x.max())) + 1)
         cost = np.minimum(np.abs(x[:, None] - states[None]), 1.5) ** 2
         total, back = cost[0].copy(), np.zeros(cost.shape, int)
         for t in range(1, len(x)):
@@ -93,6 +136,15 @@ def through(key, level, allowed):
             path[t - 1] = back[t, path[t]]
         cuts = [0, *(np.flatnonzero(np.diff(path)) + 1), len(x)]
         phrase = [[a + p, a + q, int(states[path[p]])] for p, q in zip(cuts, cuts[1:])]
+        # A long tone's way up to its key, and what its vibrato touches, are no notes.
+        while len(phrase) > 1 and min(q - p for p, q, _ in phrase) < least:
+            k = min(range(len(phrase)), key=lambda k: phrase[k][1] - phrase[k][0])
+            to = k + 1 if k + 1 < len(phrase) else k - 1
+            phrase[to][0], phrase[to][1] = min(phrase[to][0], phrase[k][0]), max(phrase[to][1], phrase[k][1])
+            phrase.pop(k)
+            if 0 < to < len(phrase) + 1 and to == k + 1 and k > 0 and phrase[k - 1][2] == phrase[k][2]:
+                phrase[k - 1][1] = phrase[k][1]
+                phrase.pop(k)
         # A scoop or a fall away is no note.
         for end in (0, -1):
             while len(phrase) > 1 and phrase[end][1] - phrase[end][0] < 9:
@@ -134,13 +186,7 @@ def reason(section, steps, notes, off):
     if section == "long":
         middle = np.median([b - a for a, b, _ in notes])
         return "" if middle >= 80 else f"{len(notes)} notes"
-    if off > 0.45:
-        return f"{off:.2f} a frame off"
-    if len({k for _, _, k in notes}) < 4:
-        return f"{len(notes)} notes"
-    # One jump is a new start on another key; more are no scale and no arpeggio.
-    far = [s for s in steps if abs(s) > (2 if section == "scales" else 5)]
-    return f"steps {far}" if len(far) > max(1, len(steps) // 12) else ""
+    return f"{off:.2f} semitones a frame off" if off > 0.6 else ""
 
 
 def distance(a, b):
@@ -182,7 +228,7 @@ def main(split, shared):
         if not why and row["section"] == "excerpt":
             others = [distance(steps, s) for other, s in songs[row["key"]] if other != stem]
             near = float(np.median(others))
-            why = f"{near:.2f} from the others' tune" if near > 0.45 else ""
+            why = f"{near:.2f} from the others' tune" if near > 0.6 else ""
         elif not why:
             why = reason(row["section"], steps, notes, cost)
         seconds = sum(n[1] - n[0] for n in notes) / 100
