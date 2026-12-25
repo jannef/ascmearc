@@ -267,7 +267,7 @@ description = { text = "Haistat vuotavat pimeän läpi. Nälkä satuttaa sinua k
 description = { text = "Et voi enää painautua pelkoon, etkä taistella niin tyynesti kuin aiot.", of = "4e0a00" }
 
 [crossbowman]
-description = { text = "Vartioit kansaasi varsijousen kanssa.", of = "6d7714" }
+description = { text = "Vartioit kansaasi varsijousi kädessäsi.", of = "6d7714" }
 
 [crusher]
 description = { text = "Murskaavat iskusi ja potkusi tunkeutuvat paremmin haarniskan läpi.", of = "cf6902" }
@@ -1155,7 +1155,7 @@ description = { text = "Karaistu kuin hyvä teräs: parhaiten osaamallasi asetai
 description = { text = "Ase kummassakin kädessä: heikomman kätesi iskut osuvat kovemmin.", of = "6a1c1a" }
 
 [thane]
-description = { text = "Pidät hallia kuninkaasi nimissä.", of = "23335f" }
+description = { text = "Pidät salia kuninkaasi nimissä.", of = "23335f" }
 
 [the_follower]
 description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin kauan kuin elät, hiukan sinua hitaammin. Se tappaa jokaisen, joka osuu sen tielle, ystävän ja vihollisen, ja opit jokaisesta kuolemasta kuin omasta taposta. Jos se saa sinut kiinni, se tappaa sinutkin.", of = "47f7e0" }

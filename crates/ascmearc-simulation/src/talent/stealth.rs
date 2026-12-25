@@ -50,7 +50,7 @@ pub enum StealthEffect {
     /// (`world/classes/thief.rs`).
     Lurk { hide: i32 },
     /// The racial active Invisibility (the duergar's): it fades from sight as a creature with
-    /// `[creature.invisible]` does, the same rule (`content::fading`): the Invisible status, and
+    /// `[creature.fades]` does, the same rule (`content::fading`): the Invisible status, and
     /// the cooldown status (Invisibility spent) for `cooldown` seconds, while which it cannot fade
     /// again (`world/character/fade.rs`).
     Fade { cooldown: u32 },

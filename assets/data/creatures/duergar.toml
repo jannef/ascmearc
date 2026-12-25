@@ -16,7 +16,9 @@ alignment = "evil"
 race = "duergar"
 callings = [
     "crossbowman", "master_smith", "priest",
+    # Frail for a lord: the great axe makes up for it.
     { id = "thane", scores = { toughness = 11 } },
+    # The strongest of them all.
     { id = "king", scores = { strength = 25 } },
     # Grown grey in the delf's wars with the goblins' kin.
     { id = "veteran", levels = 6, racial_weapon = "battle_axe", gear = [
