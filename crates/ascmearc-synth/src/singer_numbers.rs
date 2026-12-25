@@ -6,6 +6,7 @@ use crate::check::range::OVER as SECONDS;
 use crate::check::{Fault, Problem, Range, in_range};
 use crate::singer::{SAYS, most};
 use crate::sound::{Formants, Layer, Part, Say, Singer, Sound, VowelRow, Wave};
+use alloc::vec::Vec;
 
 /// What each number of a formant is called, and its range.
 const FORMANT: [(&str, &str, Range); 3] = [
