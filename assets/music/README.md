@@ -366,3 +366,31 @@ singer's line has none). Nothing is cut or added.
 **Performance.** `walkuere_magic_fire.toml`: the slumber and Siegfried motifs over the flicker of
 violins, harps and piccolos; a line over the whole orchestra lifts the quiet stretches; it plays from
 the start, then loops from 28, where the fire begins, after 2 s of rest; no cue yet.
+
+## `walkuere_storm.abc`
+
+Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 1: the storm of the prelude, from the first
+bar to the last before Siegmund comes in. 121 bars of 3/2, 45 voices, a little over three and a half
+minutes.
+
+**Source.** The study score (Schott, about 1900), plate **27002 a**, pages 1 to 20: University of
+Toronto, <https://archive.org/details/diewalkre00wagn_0> (images n14-n33). Read again from the first
+edition (Schott, [1874]), plate **21170**, pages 1 to 9: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11176021-9> (scans 15-23).
+
+**Ours:** the tempo value. Nothing is cut or added.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
+the other print, and **read blind by another**: no note was wrong. The places the prints leave in
+doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- One voice a player; the double basses are two voices of four, as the print divides them. The
+  strings' one plucked chord, in 86, has five voices of its own.
+- The strings' tremolo in sixes is written out in triplet eighths; "always on two strings" is one note.
+- The timpani's rolls are `!trill!`.
+
+**Performance.** `walkuere_storm.toml`: the low strings' figure over the tremolo, Donner's call in
+the brass over all; a line over the whole orchestra lifts the quiet stretches; it loops whole, with no
+rest, for its last bars swell into the first; no cue yet.
