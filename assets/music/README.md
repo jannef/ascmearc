@@ -540,10 +540,9 @@ comes back in the call's metre, over the bass that led into it before: a turn ba
 the last two bars; Hagen's line, which is the tune of 10 to 47, on the bass trumpet's patch, which no horn
 or trombone there sounds like; the vassals' first questions (54 to 88) on the trombone's; their levels.
 
-**Status: transcribed and read twice by one reader** from the one print, every bar of every staff, the
-second time without looking at the first but for Hagen's line and twelve bars of trombones; the two agree.
-No second reader yet. The places the print leaves in doubt, the steer horns' octave among them, are in
-the file's header.
+**Status: transcribed, and read by a second reader** from the one print, every bar of every staff,
+without looking at the transcription; no note or tie of it was wrong. The places the print leaves in
+doubt, and why the steer horns sound as written, are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
@@ -553,4 +552,5 @@ the file's header.
 
 **Performance.** `goetterdaemmerung_hagen_call.toml`: Hagen's horn (`steer_horn`) near and in the middle,
 the two that answer (`steer_horn_far`) at the far left and right; the vassals each from a side of
-their own. It loops from bar 4 without a rest; no cue yet.
+their own. It loops from bar 4 without a rest.
+It is heard while the last duke is fought in Heretogaburg.

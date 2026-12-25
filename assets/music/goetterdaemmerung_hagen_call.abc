@@ -81,13 +81,16 @@
 %                        faster than in the 3/4 before"
 %
 % READINGS THE PRINT LEAVES IN DOUBT:
-%   - the steer horns' octave: the print does not say whether they sound as written or, as men's horns of
-%     some length might, an octave lower. As written: they lie on top of the low strings, and Hagen's C
-%     is his singing C
+%   - the steer horns' octave: as written, C4, D flat 4, D4. The list of instruments at the front leaves them
+%     out, but the pages settle it as far as a print can. The horns in keys, which transpose, are all
+%     written C when they sound their key; these stand in the treble clef as D flat under "(Des.)" and D under
+%     "(D.)", so at their sound, like the trombones, and no sign asks for another octave. And Hagen
+%     sings his "ho" on the C he has just blown (4, 10), the top of a bass's voice, C4
 %   - 21 CB: a quarter C, where the cellos have the run of four; as printed
 %   - 33 Vc, Fg: the last quarter is A flat where 32 has G; as printed, all three staves
 %   - 36 Pic: the trill's after-notes are G5 A5 B flat 5, as written
-%   - 37 CBT: the dot is missing or blotted; a dotted quarter fills the bar
+%   - 37 CBT: a dotted quarter tied to an eighth, and rests of a quarter and an eighth, are half a beat too
+%     long: the dot is taken for a slip
 %   - 38 Ob3: no flat before the first A; A flat, as the flute and clarinet with it
 %   - 39 Hag, 117 BTr Cl3: no flat after the bar line on a held note; the tie carries it
 %   - 41-43 PkR: F without its sharp; the drum is tuned "(Fis.)" and the bass is F sharp
@@ -95,7 +98,8 @@
 %     horn 4, who has a tie too, goes to the E
 %   - 73, 75, 81, 83 strings: the upper note of the trill is the scale's with the bar's flats
 %   - 92-93 TT: ties run to the page's edge, and the next page begins a new figure: struck
-%   - 100-105 Pos: the second staff is the third player's; "2. 3." at 102 stands between the staves
+%   - 100-105 Pos: "2. 3." stands over the tenor staff before 102, but the third player's G of the bass staff
+%     is tied into 102: the tenor staff is read as the first two players', the bass staff as the others'
 %   - 117: flats and naturals that the same figure has in 115 and 116 are missing in some staves: as there
 %   - pencil marks are a former owner's, not the print's
 %
@@ -113,6 +117,9 @@
 %   - bars that repeat a figure, each against the others of its kind, in every voice: they
 %     differ only where all the voices in unison do, and in 106 and 108 (Vl1, Br), as printed
 %   - dynamics at every entry after a rest of a bar or more: as printed
+%   A second reader then read every bar of every staff without looking at this file, and the two were
+%   compared by machine: no note or tie here was wrong. Put right: the low strings' "(immer f)" in 10, which had
+%   stayed ff, and the third trombone's "piu f" in 35
 X:1
 T:Goetterdaemmerung, act 2, scene 3: Hagens Ruf
 C:Richard Wagner (1813-1883)
@@ -1656,14 +1663,14 @@ _C2z2 !ff![G,Ec]2z2 | z8 | z4 !ff![CG=e]2z2 | [M:3/4][K:C](3:2:3!ff![C,C][C,C][C
 [V:Vc] % Cellos
 !ff!E,,4 ^C,4 G,4 | =F,,3_B,, ^C,4 =F,3_B, | F,,3^A,, ^C,3E, (3:2:3G,2^A,2B,2 | !ff!C12- | C4 !accent!F,4 !accent!E4 | % bar 5
 C12- | C4 !accent!F,4 !accent!E4 | !accent!C4 !accent!F,4 !accent!E4 | !accent!C4 !accent!F,4 (3:2:3.E.C.A,(3:2:3.E,.C,.A,, | % bar 9
-F,,12 | !accent!=F,,4 !accent!E,,4 !accent!G,,4 | !accent!F,,12 | !accent!=F,,4 !accent!E,,4 !accent!G,,4 | % bar 13
+!f!F,,12 | !accent!=F,,4 !accent!E,,4 !accent!G,,4 | !accent!F,,12 | !accent!=F,,4 !accent!E,,4 !accent!G,,4 | % bar 13
 [M:4/4]F,,16- | F,,16- | [M:3/4]F,,8 .^D,,.E,,.F,,.G,, | !accent!_A,,4 !accent!D,,4 !accent!C,4 | % bar 17
 _A,,12- | _A,,4 !accent!D,,4 !accent!C,4 | !accent!_A,,4 !accent!D,,4 !accent!C,4 | !accent!_A,,4 !accent!D,,4 .C,._B,,.A,,.G,, | % bar 21
 [M:4/4]F,,16- | F,,16 | [M:3/4]F,,12 | (3:2:3.F,2.E,2.D,2 .C,2.B,,2 .A,,2.G,,2 | % bar 25
 [M:4/4]F,,16- | F,,16 | [M:3/4][K:C]^F,,12 | (3:2:3!wedge!^F,2!wedge!E,2!wedge!D,2 !wedge!C,2!wedge!B,,2 !wedge!A,,2!wedge!G,,2 | % bar 29
 ^F,,12 | (3:2:3!wedge!^F,2!wedge!E,2!wedge!D,2 !wedge!C,2!wedge!B,,2 !wedge!A,,2!wedge!G,,2 | (3:2:3!wedge!^F,,2!wedge!^F,2!wedge!E,2 (3:2:3!wedge!D,2!wedge!C,2!wedge!B,,2 !wedge!A,,2!wedge!G,,2 | % bar 32
 (3:2:3!wedge!^F,,2!wedge!^F,2!wedge!E,2 (3:2:3!wedge!D,2!wedge!C,2!wedge!B,,2 !wedge!A,,2!wedge!_A,,2 | % bar 33
-G,,2(A,,/B,,/C,/D,/ _E,3)!wedge!D, C,3!wedge!_B,, | A,,4 _A,,4 G,,4 | !ff!F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | % bar 37
+G,,2(A,,/B,,/C,/D,/ _E,3)!wedge!D, C,3!wedge!_B,, | A,,4 _A,,4 G,,4 | !f!F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | % bar 37
 F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | F,,F,,F,,F,, F,,F,,F,,F,, F,,F,,F,,F,, | ^F,,4 z4 z4 | z12 | % bar 41
 z12 | z4 z4 z2(!ff!C,/_B,,/A,,/G,,/ | ^F,,12) | !accent!F,,4 !accent!E,,4 !accent!G,,4 | % bar 45
 ^F,,12 | !accent!F,,4 !accent!E,,4 !accent!G,,4 | !crescendo(!!accent!_A,,4 !accent!D,,4 !accent!C,4 | !accent!^F,,4 !accent!=F,,4 !accent!_A,,4 | % bar 49
@@ -1692,14 +1699,14 @@ A,2z2 !ff![G,,E,C]2z2 | z8 | z4 !ff!^F,,4- | [M:3/4][K:C]^F,,12 | % bar 121
 [V:CB] % Double basses
 !ff!E,,,4 ^C,,4 G,,4 | =F,,,3_B,,, ^C,,4 =F,,3_B,, | F,,,3^A,,, ^C,,3E,, (3:2:3G,,2^A,,2B,,2 | !ff!C,12- | C,4 !accent!F,,4 !accent!E,4 | % bar 5
 C,12- | C,4 !accent!F,,4 !accent!E,4 | !accent!C,4 !accent!F,,4 !accent!E,4 | !accent!C,4 !accent!F,,4 (3:2:3.E,.C,.A,,(3:2:3.E,,.C,,.A,,, | % bar 9
-F,,,12 | !accent!=F,,,4 !accent!E,,,4 !accent!G,,,4 | !accent!F,,,12 | !accent!=F,,,4 !accent!E,,,4 !accent!G,,,4 | % bar 13
+!f!F,,,12 | !accent!=F,,,4 !accent!E,,,4 !accent!G,,,4 | !accent!F,,,12 | !accent!=F,,,4 !accent!E,,,4 !accent!G,,,4 | % bar 13
 [M:4/4]F,,,16- | F,,,16- | [M:3/4]F,,,8 .^D,,.E,,.F,,.G,, | !accent!_A,,4 !accent!D,,4 !accent!C,4 | % bar 17
 _A,,,4 z4 z2((3:2:3E,,F,,G,,) | !accent!_A,,4 !accent!D,,4 !accent!C,4 | !accent!_A,,4 !accent!D,,4 !accent!C,4 | !accent!_A,,4 !accent!D,,4 !accent!C,4 | % bar 21
 [M:4/4]F,,,16- | F,,,16 | [M:3/4]F,,,12 | (3:2:3.F,,2.E,,2.D,,2 .C,,2.B,,,2 .A,,,2.G,,,2 | % bar 25
 [M:4/4]F,,,16- | F,,,16 | [M:3/4][K:C]^F,,,12 | (3:2:3!wedge!^F,,2!wedge!E,,2!wedge!D,,2 !wedge!C,,2!wedge!B,,,2 !wedge!A,,,2!wedge!G,,,2 | % bar 29
 ^F,,,12 | (3:2:3!wedge!^F,,2!wedge!E,,2!wedge!D,,2 !wedge!C,,2!wedge!B,,,2 !wedge!A,,,2!wedge!G,,,2 | (3:2:3!wedge!^F,,,2!wedge!^F,,2!wedge!E,,2 (3:2:3!wedge!D,,2!wedge!C,,2!wedge!B,,,2 !wedge!A,,,2!wedge!G,,,2 | % bar 32
 (3:2:3!wedge!^F,,,2!wedge!^F,,2!wedge!E,,2 (3:2:3!wedge!D,,2!wedge!C,,2!wedge!B,,,2 !wedge!A,,,2!wedge!_A,,,2 | % bar 33
-G,,,2(A,,,/B,,,/C,,/D,,/ _E,,3)!wedge!D,, C,,3!wedge!_B,,, | A,,,4 _A,,,4 G,,,4 | !ff!F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | % bar 37
+G,,,2(A,,,/B,,,/C,,/D,,/ _E,,3)!wedge!D,, C,,3!wedge!_B,,, | A,,,4 _A,,,4 G,,,4 | !f!F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | % bar 37
 F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, F,,,F,,,F,,,F,,, | ^F,,,4 z4 z4 | z12 | % bar 41
 z12 | z4 z4 z2(!ff!C,,/_B,,,/A,,,/G,,,/ | ^F,,,12) | !accent!F,,,4 !accent!E,,,4 !accent!G,,,4 | % bar 45
 ^F,,,12 | !accent!F,,,4 !accent!E,,,4 !accent!G,,,4 | !crescendo(!!accent!_A,,,4 !accent!D,,,4 !accent!C,,4 | !accent!^F,,,4 !accent!=F,,,4 !accent!_A,,,4 | % bar 49

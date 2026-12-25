@@ -17,7 +17,7 @@
 #
 # THE LEVELS were measured part by part, each group rendered alone, bar by bar. The call stands over the
 # held chords and the shimmer; only the low strings, who have a tune of their own under it, are as loud,
-# and from 36 to 43, at "Noth!", the whole orchestra breaks in over it.
+# and from 36 to 43, at "Noth!", where the whole orchestra breaks in, a lane keeps Hagen level with it.
 #
 # THE VOICES: 93 sound at once at the highest quality, so the sections have two or three players.
 #
@@ -53,7 +53,7 @@ gain = 1.0
 [[score.expression]]
 word = "piu f"
 at = "35"
-voices = ["Pos4"]
+voices = ["Pos3", "Pos4"]
 gain = 1.0
 
 [[score.expression]]
@@ -143,7 +143,7 @@ points = [
   { at = "121", value = 0.0 },
 ]
 
-# The woodwinds' held and beaten chords under the horn call (4), under the men's shouts (73) and under the brass's tune (89 to 101)
+# The woodwinds' held and beaten chords under the horn call (4), under Hagen's "Noth!" (36), under the men's shouts (73) and under the brass's tune (89 to 101)
 [[score.lane]]
 voices = ["Pic", "Fl1", "Fl2", "Fl3", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3"]
 param = "gain"
@@ -152,11 +152,15 @@ points = [
   { at = "4", value = -2.0 },
   { at = "9:3", value = -2.0 },
   { at = "10", value = 0.0 },
+  { at = "35:3", value = 0.0 },
+  { at = "36", value = -2.0 },
+  { at = "42", value = -2.0 },
+  { at = "44", value = 0.0 },
   { at = "71", value = 0.0 },
   { at = "72", value = -3.0 },
   { at = "88", value = -3.0 },
-  { at = "89", value = -7.0 },
-  { at = "101:2", value = -7.0 },
+  { at = "89", value = -8.0 },
+  { at = "101:2", value = -8.0 },
   { at = "102", value = 0.0 },
   { at = "120", value = 0.0 },
 ]
@@ -183,23 +187,21 @@ points = [
   { at = "120", value = 0.0 },
 ]
 
-# The low strings: under Hagen's call, over the hush
+# The low strings: under Hagen's call (44; in 10 to 35 the print's f does it), over the hush, and less so where the men shout
 [[score.lane]]
 voices = ["Vc", "CB"]
 param = "gain"
 points = [
-  { at = "9:3", value = 0.0 },
-  { at = "10", value = -2.0 },
-  { at = "33:3", value = -2.0 },
-  { at = "34", value = 0.0 },
   { at = "43:3+1/2", value = 0.0 },
   { at = "44", value = -3.0 },
   { at = "53:3", value = -3.0 },
   { at = "54", value = 3.0 },
   { at = "55", value = 6.0 },
-  { at = "72", value = 6.0 },
-  { at = "73", value = 3.0 },
-  { at = "88", value = 3.0 },
+  { at = "68:2", value = 6.0 },
+  { at = "69", value = 4.0 },
+  { at = "72", value = 4.0 },
+  { at = "73", value = 1.0 },
+  { at = "88", value = 1.0 },
   { at = "89", value = 2.0 },
   { at = "104", value = 2.0 },
   { at = "106", value = -1.0 },
@@ -209,7 +211,7 @@ points = [
 
 # The running in the strings, from 54 on
 [[score.lane]]
-voices = ["Vl1", "Vl2", "Br"]
+voices = ["Vl1", "Vl2"]
 param = "gain"
 points = [
   { at = "54", value = 3.0 },
@@ -223,15 +225,38 @@ points = [
   { at = "102", value = 0.0 },
 ]
 
-# The first men, one by one
+# The violas run with them, and their chords stand back at "Noth!" (36 to 40)
+[[score.lane]]
+voices = ["Br"]
+param = "gain"
+points = [
+  { at = "35:3", value = 3.0 },
+  { at = "36", value = 1.0 },
+  { at = "40:3", value = 1.0 },
+  { at = "41", value = 3.0 },
+  { at = "54", value = 3.0 },
+  { at = "55", value = 6.0 },
+  { at = "72", value = 7.0 },
+  { at = "73", value = 7.0 },
+  { at = "80", value = 8.0 },
+  { at = "88", value = 8.0 },
+  { at = "89", value = 2.0 },
+  { at = "101", value = 2.0 },
+  { at = "102", value = 0.0 },
+]
+
+# The first men, one by one, and their shouts over the strings (69 on)
 [[score.lane]]
 voices = ["ChT1", "ChT2", "ChB1", "ChB2"]
 param = "gain"
 points = [
   { at = "54", value = 0.0 },
   { at = "55", value = 1.0 },
-  { at = "72", value = 1.0 },
-  { at = "73", value = 0.0 },
+  { at = "68:2", value = 1.0 },
+  { at = "69", value = 4.0 },
+  { at = "72", value = 4.0 },
+  { at = "73", value = 2.0 },
+  { at = "88", value = 2.0 },
 ]
 
 # The trombones' tune, answered from bar to bar
@@ -240,9 +265,20 @@ voices = ["Pos1", "Pos2", "Pos3", "Pos4"]
 param = "gain"
 points = [
   { at = "88:2", value = 0.0 },
-  { at = "89", value = 2.0 },
-  { at = "101", value = 2.0 },
+  { at = "89", value = 3.0 },
+  { at = "101", value = 3.0 },
   { at = "102", value = 0.0 },
+]
+
+# Hagen's "Noth!" and "Wehe!": as loud as the whole orchestra which breaks in
+[[score.lane]]
+voices = ["Hag"]
+param = "gain"
+points = [
+  { at = "35:3", value = 0.0 },
+  { at = "36", value = 3.0 },
+  { at = "43:3", value = 3.0 },
+  { at = "44", value = 0.0 },
 ]
 
 [[score.voice]]
