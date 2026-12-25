@@ -110,7 +110,7 @@ impl Held {
 
     /// dB lost to the tongue's beats at `time`: as many as there is time for, at least one, about
     /// the consonant's middle, each shut in its own. The less time they have, the less they shut.
-    fn beaten(&self, time: f64) -> f64 {
+    fn beaten(&self, time: f64, seed: u64) -> f64 {
         /// The share of a beat the tongue is up: it is down 1.34 times as long.
         const UP: f64 = 0.43;
         let [rate, depth, uneven] = self.phone.beats;
@@ -121,7 +121,7 @@ impl Held {
         let count = libm::floor(rate * long).max(1.0);
         let at = (time - self.from - long / 2.0) * rate.max(1.0 / long) + count / 2.0;
         let beat = libm::floor(at).clamp(0.0, count - 1.0);
-        let seed = (self.from * 1000.0) as u64;
+        let seed = seed.wrapping_add((self.from * 1000.0) as u64);
         let one = 1.0 + uneven * Rng::new(seed, beat as usize).unit();
         let up = ((at - beat - 0.5) / UP + 0.5).clamp(0.0, 1.0);
         depth * self.pace * one * hump(up)
@@ -145,6 +145,8 @@ pub(crate) struct Words {
     nose: Part,
     dip: Part,
     noise: Part,
+    /// The singer's own: no two of a choir hiss or roll the same.
+    seed: u64,
     rng: Rng,
 }
 
@@ -176,14 +178,15 @@ impl Part {
 }
 
 impl Words {
-    pub(crate) fn new(said: Said) -> Words {
+    pub(crate) fn new(said: Said, seed: u64) -> Words {
         Words {
             said,
             time: 0.0,
             nose: Part::REST,
             dip: Part::REST,
             noise: Part::REST,
-            rng: Rng::new(0, 0),
+            seed,
+            rng: Rng::new(seed, 0),
         }
     }
 
@@ -240,7 +243,7 @@ impl Words {
             if hisses > 0.0 && phone.noise[3] > 0.0 {
                 (noise, hiss) = (phone.noise, hisses);
             }
-            beaten += held.beaten(self.time);
+            beaten += held.beaten(self.time, self.seed);
         }
         shape[0][0] = shape[0][0].max(pitch.min(vowel[0][0]));
         for (peak, lost) in shape.iter_mut().zip(lost) {

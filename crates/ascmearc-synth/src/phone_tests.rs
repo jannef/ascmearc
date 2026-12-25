@@ -22,10 +22,13 @@ fn mouth(time: f64, (place, lean): (f64, f64), vowels: [f64; 2]) -> Formants {
         pace: 1.0,
         phone,
     };
-    let mut words = Words::new(Said {
-        glide: (0.2, 0.1, vowels.map(vowel)),
-        held: [Some(held), None],
-    });
+    let mut words = Words::new(
+        Said {
+            glide: (0.2, 0.1, vowels.map(vowel)),
+            held: [Some(held), None],
+        },
+        0,
+    );
     let mut shape = words.vowel(time);
     let first = shape[0][0];
     words.bend(&mut shape, (1.0, 1.0), (first, 220.0, 48000.0));
@@ -75,10 +78,13 @@ fn alone(phone: Phone, hold: f64, pace: f64) -> Words {
         pace,
         phone,
     };
-    Words::new(Said {
-        glide: (0.0, 0.0, [vowel; 2]),
-        held: [Some(held), None],
-    })
+    Words::new(
+        Said {
+            glide: (0.0, 0.0, [vowel; 2]),
+            held: [Some(held), None],
+        },
+        0,
+    )
 }
 
 /// The rolled r beats a whole number of times, some 25 a second; a short one beats less, and shuts

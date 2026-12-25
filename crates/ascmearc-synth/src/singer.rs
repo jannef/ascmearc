@@ -291,7 +291,7 @@ impl Throat {
         self.alive = true;
         match &mut self.words {
             Some(words) => words.say(said),
-            None => self.words = Some(Words::new(said)),
+            None => self.words = Some(Words::new(said, self.rng.clone().next())),
         }
     }
 
