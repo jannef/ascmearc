@@ -19,6 +19,8 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 - **Every damage path goes through one of two doors**: a blow rolled against Defence goes
   through `combat::strike` (the soak and the resistances happen inside it), and everything
   else through `World::resisted`.
+- `World::shoot`: whoever shoots as their action (`Plan::Shoot`, at a cell); `World::loose`: every
+  missile loosed, a throw's, a free shot's, and a technique's too, the player told of theirs.
 - `World::melee_attack`: every melee attack from its first blow to its feint; what one leaves
   out stands in its `MeleeAttack`. `World::hand_blow`: what each hand strikes after the first
   blow (the off hand, a bash, a flurry, a grown hand).

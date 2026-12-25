@@ -5,8 +5,8 @@
 //! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
-//! a replay, many steps under one key, the dev actions. The player plans only a step here; what else
-//! they do is still carried out beside `Action`.
+//! a replay, many steps under one key, the dev actions. The player plans a step or a shot here;
+//! what else they do is still carried out beside `Action`.
 
 use crate::action::{AttackKind, Event};
 use crate::content::{ActionKind, SpellId};
@@ -20,6 +20,8 @@ pub(in crate::world) enum Plan {
         target: ActorId,
         kind: AttackKind,
     },
+    /// Shoot at a cell with the missile weapon and ammunition it has ready (`combat/shoot.rs`).
+    Shoot(Pos),
     /// Call forth creatures of its side (`summon.rs`).
     Summon,
     /// Breathe its element at the cell a hostile stands on (`breath.rs`).
@@ -51,12 +53,8 @@ impl World {
         events: &mut Vec<Event>,
     ) -> i64 {
         // The rest is still the creatures' own way of doing it (module docs).
-        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_)));
+        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_) | Plan::Shoot(_)));
         match plan {
-            Plan::Attack {
-                target,
-                kind: AttackKind::Ranged,
-            } => self.creature_shoots(id, target, events),
             Plan::Attack {
                 target,
                 kind: AttackKind::Thrown,
@@ -67,6 +65,7 @@ impl World {
                 ..
             } if self.bursts_on_touch(id) => self.creature_bursts(id, events),
             Plan::Attack { target, .. } => self.creature_strikes(id, target, events),
+            Plan::Shoot(at) => self.shoot(id, at, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),
             Plan::Gaze(target) => self.creature_gazes(id, target, events),

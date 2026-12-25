@@ -479,22 +479,18 @@ impl World {
             return Spent::Nothing;
         }
         let me = self.state.player();
-        let (Some((launcher, _)), Some(mut profile)) = (me.launcher(&content), me.ranged(&content))
+        let (Some((launcher, _)), Some(mut shot)) = (me.launcher(&content), me.shot(&content))
         else {
             return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
         };
-        let Some(item) = me.ammunition_item(&content) else {
-            return self.refuse(msg::combat::NOTHING_READY_TO_SHOOT);
-        };
-        let range = me.launcher_range(&content).unwrap_or(1);
-        if let Err(why) = self.may_use_up(item) {
+        if let Err(why) = self.may_use_up(shot.item) {
             return self.refuse(why);
         }
-        if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
+        if !self.within_reach(at, shot.range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
         }
         if effect == WeaponDoes::IgnoreProtection {
-            profile.penetration = ALL_PROTECTION;
+            shot.profile.penetration = ALL_PROTECTION;
         }
         let base = self.shot_price(player, launcher);
         self.pay_active(id, events);
@@ -506,24 +502,17 @@ impl World {
             }
             _ => 1,
         };
-        let mut next = Some((item, profile));
+        let mut next = Some(shot);
         for _ in 0..shots {
-            let Some((item, profile)) = next.take() else {
+            let Some(shot) = next.take() else {
                 break;
             };
-            let loose = super::shoot::Loose {
-                kind: AttackKind::Ranged,
-                item,
-                profile,
-                range,
-            };
-            self.player_looses(at, loose, events);
+            self.loose(player, at, shot, events);
             if self.state.death.is_some() {
                 break;
             }
             // The next shot is drawn and readied as a plain one is.
-            let me = self.state.player();
-            next = (me.ammunition_item(&content)).zip(me.ranged(&content));
+            next = self.state.player().shot(&content);
         }
         self.action.technique = Technique::default();
         self.exert(crate::content::Activity::Fight);

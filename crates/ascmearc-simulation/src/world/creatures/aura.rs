@@ -173,6 +173,7 @@ impl World {
         if matches!(
             plan,
             Plan::Attack { .. }
+                | Plan::Shoot(_)
                 | Plan::Swing(_)
                 | Plan::Summon
                 | Plan::Breathe(_)

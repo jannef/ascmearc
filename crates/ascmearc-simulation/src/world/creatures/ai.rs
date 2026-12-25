@@ -387,7 +387,7 @@ impl World {
             // In reach, yet no spell of its list goes from here (a friend in the way of its
             // area): it fights rather than stand idle.
             Route::There if kind == AttackKind::Spell => melee(),
-            Route::There => attack(kind),
+            Route::There => Plan::Shoot(at),
             Route::Step(dir) => Plan::Step(dir),
             Route::Wait => Plan::Wait,
             Route::Unreachable => close_in(),

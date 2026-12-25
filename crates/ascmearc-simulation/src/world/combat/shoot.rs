@@ -45,7 +45,8 @@ use crate::msg;
 use crate::noise::Act;
 use crate::object::{self, Stack};
 use crate::rng::draw;
-use crate::world::{ActorId, Fire, Spent, World};
+use crate::world::turn::plan::Plan;
+use crate::world::{Actor, ActorId, Fire, Spent, World};
 
 /// A missile about to be loosed: a shot or a throw (`kind`), from inventory stack `item`, what
 /// its attack does, and how far it flies.
@@ -93,8 +94,22 @@ pub(in crate::world) fn break_chance(missile: &Stack, content: &Content) -> u32 
     u32::try_from(less(u64::from(def.breaks), sturdier)).unwrap_or(0)
 }
 
+impl Actor {
+    /// The shot it has ready: its missile weapon's, of the ammunition ready for it. `None` without
+    /// either.
+    pub(in crate::world) fn shot(&self, content: &Content) -> Option<Loose> {
+        Some(Loose {
+            kind: AttackKind::Ranged,
+            item: self.ammunition_item(content)?,
+            profile: self.ranged(content)?,
+            range: self.launcher_range(content).unwrap_or(1),
+        })
+    }
+}
+
 impl World {
-    /// The player shoots at cell `at` with the missile weapon and ammunition they have ready.
+    /// The player's shot at cell `at`, once what only they are refused in words is settled: it is
+    /// carried out as anyone's is ([`World::shoot`]). A wand or a rod ready there casts instead.
     pub(in crate::world) fn fire(&mut self, at: Pos, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         if !self.can_loose_here() {
@@ -109,8 +124,7 @@ impl World {
         if let Some(item) = me.rod_item(&content) {
             return self.use_rod(item, at, events);
         }
-        let (Some((launcher, _)), Some(profile)) = (me.launcher(&content), me.ranged(&content))
-        else {
+        let Some((launcher, _)) = me.launcher(&content) else {
             return self.refuse(msg::combat::NOTHING_READY);
         };
         let Some(item) = me.ammunition_item(&content) else {
@@ -126,18 +140,24 @@ impl World {
         if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
         }
-        let loose = Loose {
-            kind: AttackKind::Ranged,
-            item,
-            profile,
-            range,
-        };
-        // Priced as the shot begins (every attack is), before the missile leaves and the
-        // exertion, which may leave the player hungrier (no longer Bloated).
-        let price = self.shot_price(self.state.player, launcher);
-        self.player_looses(at, loose, events);
+        // Exerted after it is priced: that may leave the player hungrier (no longer Bloated).
+        let price = self.carry_out(self.state.player, Plan::Shoot(at), events);
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
+    }
+
+    /// Actor `id` shoots at cell `at` with what it has ready ([`Actor::shot`]; `Plan::Shoot`).
+    /// Returns the price ([`World::shot_price`]), set as the shot begins (every attack's is),
+    /// before the missile leaves. With nothing ready it waits.
+    pub(in crate::world) fn shoot(&mut self, id: ActorId, at: Pos, events: &mut Vec<Event>) -> i64 {
+        let me = &self.state.actors[&id];
+        let launcher = me.launcher(&self.content).map(|(launcher, _)| launcher);
+        let (Some(launcher), Some(shot)) = (launcher, me.shot(&self.content)) else {
+            return self.price_of(id, ActionKind::Wait);
+        };
+        let price = self.shot_price(id, launcher);
+        self.loose(id, at, shot, events);
+        price
     }
 
     /// What a shot from missile weapon `launcher` costs actor `id`: `shoot`, and `reload` too
@@ -202,7 +222,7 @@ impl World {
         // Priced as the throw begins, with what is thrown still in the pack: a throwing weapon
         // at the thrown skill's cost, anything else at the throw's.
         let price = self.attack_price(self.state.player, ActionKind::Throw, Some(item), throwing);
-        self.player_looses(at, loose, events);
+        self.loose(self.state.player, at, loose, events);
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }
@@ -236,23 +256,29 @@ impl World {
         }
     }
 
-    /// The player looses `loose` at `at`. Its attacks are said at once, by what the player sees
-    /// as they shoot (as their melee blows are); one that reaches nobody is said as it is
-    /// loosed ("You shoot an arrow."). The missile's flight goes to presentation (cut to what
-    /// the player sees as the turn is perceived), its attacks on creatures they see too.
-    pub(in crate::world) fn player_looses(
+    /// Actor `shooter` looses `loose` at cell `at` ([`World::let_fly`]).
+    ///
+    /// The player's attacks are said at once, by what they see as they shoot (as their melee
+    /// blows are); one that reaches nobody is said as it is loosed ("You shoot an arrow."). The
+    /// missile's flight goes to presentation (cut to what the player sees as the turn is
+    /// perceived), its attacks on creatures they see too. Anyone else's are told by its events.
+    pub(in crate::world) fn loose(
         &mut self,
+        shooter: ActorId,
         at: Pos,
         loose: Loose,
         events: &mut Vec<Event>,
     ) {
+        if shooter != self.state.player {
+            return self.let_fly(shooter, at, loose, events);
+        }
         let content = self.content.clone();
         let kind = loose.kind;
         let stack = self.state.player().inventory[loose.item].single();
         let last =
             (self.state.player().inventory[loose.item].count == 1) && kind == AttackKind::Ranged;
         let mut made = Vec::new();
-        self.loose(self.state.player, at, loose, &mut made);
+        self.let_fly(shooter, at, loose, &mut made);
         let words = Words::of(
             self.state.player(),
             kind,
@@ -330,47 +356,10 @@ impl World {
         self.say_news();
     }
 
-    /// Creature `id` shoots at actor `target` with the missile weapon and ammunition it has
-    /// ready (its AI saw to it that it has them). Returns the price: `shoot`, and `reload` too
-    /// for a missile weapon that needs it.
-    pub(in crate::world) fn creature_shoots(
-        &mut self,
-        id: ActorId,
-        target: ActorId,
-        events: &mut Vec<Event>,
-    ) -> i64 {
-        let content = self.content.clone();
-        let me = &self.state.actors[&id];
-        let at = self.state.actors.get(&target).map(|a| a.pos);
-        let (Some((launcher, _)), Some(profile), Some(item), Some(at)) = (
-            me.launcher(&content),
-            me.ranged(&content),
-            me.ammunition_item(&content),
-            at,
-        ) else {
-            return self.price_of(id, ActionKind::Wait);
-        };
-        let loose = Loose {
-            kind: AttackKind::Ranged,
-            item,
-            profile,
-            range: me.launcher_range(&content).unwrap_or(1),
-        };
-        let price = self.shot_price(id, launcher);
-        self.loose(id, at, loose, events);
-        price
-    }
-
     /// Actor `shooter` looses one missile of `loose` at cell `at` (module docs): it leaves the
     /// stack, makes its noise, flies and attacks whoever stands in its way until it hits, and
     /// comes down ([`World::fly`]).
-    pub(super) fn loose(
-        &mut self,
-        shooter: ActorId,
-        at: Pos,
-        loose: Loose,
-        events: &mut Vec<Event>,
-    ) {
+    fn let_fly(&mut self, shooter: ActorId, at: Pos, loose: Loose, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(me) = self.state.actors.get_mut(&shooter) else {
             return;
