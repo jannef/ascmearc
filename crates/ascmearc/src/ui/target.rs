@@ -305,19 +305,10 @@ impl Aim {
             _ if spell.kind == SpellPurpose::Hex => sight_line(view, self.at, range),
             Shape::Touch | Shape::Myself => sight_line(view, self.at, Some(1)),
             Shape::Line => line_of(view, me, self.at, range, false),
-            Shape::Cone => {
-                let content = view.content();
-                let solid = |p: Pos| match view.cell(p) {
-                    CellView::Visible(t) | CellView::Remembered(t) => {
-                        !content.terrain(t).transparent
-                    }
-                    CellView::Unknown => false,
-                };
-                Line {
-                    cells: cone_cells(me, self.at, range.unwrap_or(1), solid),
-                    refusal: (self.at == me).then_some(Refusal::Unseen),
-                }
-            }
+            Shape::Cone => Line {
+                cells: cone_cells(me, self.at, range.unwrap_or(1), |p| view.solid(p)),
+                refusal: (self.at == me).then_some(Refusal::Unseen),
+            },
             // A seeking one flies past whoever stands between.
             Shape::Ray | Shape::Bolt if spell.seeking => line_of(view, me, self.at, range, false),
             Shape::Burst | Shape::Ray | Shape::Bolt => line_of(view, me, self.at, range, true),
@@ -368,26 +359,11 @@ impl Aim {
             _ => return None,
         };
         let me = view.viewer();
-        let content = view.content();
-        let solid = |p: Pos| match view.cell(p) {
-            CellView::Visible(t) | CellView::Remembered(t) => !content.terrain(t).transparent,
-            CellView::Unknown => false,
-        };
-        let mut center = me;
-        let steps = me.chebyshev(self.at).clamp(0, range.max(0)) as usize;
-        for p in me.ray(self.at).take(steps) {
-            if solid(p) {
-                break;
-            }
-            center = p;
-            if view.actor_at(p).is_some() {
-                break;
-            }
-        }
         // A corpse burst flies nowhere: it goes off where the corpse lies.
-        if aims_corpse(view, self.kind) {
-            center = self.at;
-        }
+        let center = match aims_corpse(view, self.kind) {
+            true => self.at,
+            false => view.burst_center(self.at, range),
+        };
         (me.dist2(center) <= radius2(radius)).then_some(noun)
     }
 
@@ -509,11 +485,7 @@ fn line_of(
     range: Option<i32>,
     creatures_block: bool,
 ) -> Line {
-    let content = view.content();
-    let solid = |p: Pos| match view.cell(p) {
-        CellView::Visible(t) | CellView::Remembered(t) => !content.terrain(t).transparent,
-        CellView::Unknown => false,
-    };
+    let solid = |p: Pos| view.solid(p);
     let reach = range.map_or(i32::MAX, radius2);
     let mut cells = Vec::new();
     let mut blocked = from != to && solid(to);

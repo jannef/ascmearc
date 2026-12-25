@@ -41,9 +41,9 @@ use crate::settings::Settings;
 pub use crate::settings::bindings::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed::{self, AimKey, GoKey};
 use crate::settings::mods::{self, Mods};
-use crate::ui::step_dialogs::{burst_dialog, rite_dialog, step_asks, treat_dialog};
+use crate::ui::step_dialogs::{burst_dialog, rite_dialog, step_asks, treat_dialog, wrong_dialog};
 use crate::ui::{
-    Aim, AimKind, DevOverlays, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
+    Aim, AimKind, DevOverlays, Dialog, IdentifyBy, LastTarget, MenuChoice, Nav, ObjectList, Press,
     ScreenAction, ScreenName, Screens, foe_at, interests,
 };
 use ascmearc_sfx::files::UiAct;
@@ -146,10 +146,12 @@ impl Held {
 type Pressed = (InputMode, Option<ScreenAction>);
 
 /// Whether `action` would ask first from where the player stands in `view`: a step or a run's
-/// first step what [`step_asks`] says. An action queued behind another in one frame was asked
-/// about from the state before (`game::apply_queued`).
+/// first step what [`step_asks`] says, and any deed that would hurt someone peaceful. An action
+/// queued behind another in one frame was asked about from the state before
+/// (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
     matches!(action, Action::Move(dir) | Action::Run(dir) if step_asks(view, *dir).is_some())
+        || view.wronged(action).is_some()
 }
 
 /// The one reader of key presses, so each press has exactly one consumer. While a screen is
@@ -191,6 +193,8 @@ pub fn route_keys(
         if chosen || press.as_ref().is_ok_and(idle) {
             continue;
         }
+        let before = play.actions.read().len();
+        let answers = screens.stack.top() == Some(ScreenName::Dialog);
         let action = if screens.stack.is_empty() {
             let last = screens.stack.last_ability();
             let asked = match &press {
@@ -272,6 +276,18 @@ pub fn route_keys(
             ScreenAction::Choose(choice) => {
                 choices.write(choice);
                 chosen = true;
+            }
+        }
+        // The one place that asks before a deed hurts someone peaceful, however it was chosen; a
+        // dialog's answer was asked already, and a held key stops without the question.
+        if !answers
+            && play.actions.read().len() > before
+            && let Some(dialog) = play.wrongs()
+        {
+            play.actions.take_back();
+            if !press.is_ok_and(|key| key.repeat) {
+                play.ui.write(Ui::act(UiAct::Open));
+                screens.ask(dialog);
             }
         }
     }
@@ -391,6 +407,12 @@ impl Gameplay<'_> {
         };
         **self.mode = next;
         open
+    }
+
+    /// The question the action asked last brings if it would hurt someone peaceful.
+    fn wrongs(&self) -> Option<Dialog> {
+        let PlayerAction(action) = self.actions.read().last()?;
+        wrong_dialog(&self.game?.world.perception(), action)
     }
 
     /// Asks the simulation to apply `action`, chosen on a screen.

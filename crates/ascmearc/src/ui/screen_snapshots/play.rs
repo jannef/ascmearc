@@ -546,6 +546,47 @@ fn hunger_stops_as_text() {
 /// the walk there.
 const OFFERS: [(&str, &str, &str); 1] = [("offer-dialog-spring", "spring", "move:N*5")];
 
+/// A celestial deer beside the player, about to be kicked.
+const DEER: Case = Case {
+    name: "wrong-dialog-kick",
+    scenario: "courtyard",
+    actions: "summon:deer+celestial@7,9",
+    keys: Some("k Right"),
+    ..BASE
+};
+
+/// The question before a deed hurts someone peaceful.
+#[test]
+fn a_kick_at_a_peaceful_creature_asks_as_text() {
+    check_with(&DEER, crate::test_support::CONTENT.clone());
+}
+
+/// No does nothing, in no time; Yes does the deed; an enemy is kicked at once.
+#[test]
+fn a_deed_that_would_wrong_no_one_or_was_asked_about_goes_through() {
+    let kobold = "summon:kobold@7,9";
+    let rows = [
+        (DEER.actions, "k Right", 0, true),
+        (DEER.actions, "k Right n", 0, false),
+        (DEER.actions, "k Right Enter", 0, false),
+        (DEER.actions, "k Right y", 1, false),
+        (kobold, "k Right", 1, false),
+    ];
+    for (actions, keys, applied, asks) in rows {
+        let content = crate::test_support::CONTENT.clone();
+        let case = Case {
+            actions,
+            keys: None,
+            ..DEER
+        };
+        let mut app = start(&case, content);
+        let before = app.game().applied;
+        press_keys(&mut app, keys);
+        assert_eq!(app.game().applied - before, applied, "{actions} {keys}");
+        assert_eq!(!app.client.screens().is_empty(), asks, "{actions} {keys}");
+    }
+}
+
 /// The question a step into each asks.
 #[test]
 fn walking_into_what_offers_an_action_as_text() {

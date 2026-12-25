@@ -126,6 +126,7 @@ mod shop;
 pub(crate) mod snow;
 mod truth;
 mod view;
+mod wronged;
 
 pub use below::{BelowActor, BelowCell, BelowView};
 pub use casters::{HiddenAir, HiddenCaster, UnseenCaster};

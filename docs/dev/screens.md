@@ -47,6 +47,10 @@ fixed in its code.
 - Prompts in the message line (directions, the go menu, look, aiming, `--more--`) are `InputMode`s, not
   screens. `--more--` is presentation only: dumps and replays never see pages, and the rules never
   ask (a `move` steps onto whatever is there).
+- **A deed that would hurt someone peaceful asks in one place**, the end of `input::route_keys`,
+  whichever key, menu, aim, or click chose it; whom it would hurt is the simulation's answer
+  (`PerceptionView::wronged`). A new deed that can hurt is a line there, never a question of its
+  own.
 - A step asks at most one dialog, the first that applies: deep water, a known trap,
   a journey while hungry, an offer, leaving by an ending. Deep water comes first: it
   always asks, and any other answer would step in unasked.
