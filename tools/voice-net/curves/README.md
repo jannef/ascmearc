@@ -99,8 +99,17 @@ part taken away at a time (`demo.py --use`, `--smooth`, patches with one number 
 | curves smoothed at 12 Hz | -17.8 dB | 0.24 dB |
 
 The amount is not the fault: real voices have as much. Its kind is: a real voice's noise is breath, which moves each
-partial by itself, and `jitter` moves them all together. `shared` in `scratch.py` is that part of the quick timing
-changes: real takes 0.10 and 0.11, the hybrid singer's phrase that was liked 0.07, Woglinde A 0.48, the searched
-singer 0.62. Three verdicts are few, and one voice's draws differ by as much as those last two (0.48 and 0.81).
-With jitter 0, shimmer 0.01, puff 0.8, and breath at -18 dB (searched singer: -22) around 700 Hz it is 0.11 and 0.31,
-with noise near a real take's. Not yet heard by anyone.
+partial by itself, and `jitter` moves them all together (`shared` in `scratch.py`, 0 to 1). With jitter 0, shimmer
+0.01, puff 0.8, and breath at -18 dB (searched singer: -22) around 700 Hz that is gone. Heard by the owner: Woglinde A
+"does sound better"; on the searched singer it "did not work as well". What is left in him is his balance (`above`:
+dB of 4.5 to 14 kHz over 2.5 to 4.5 kHz): the search had taken his `ring` away (-23.8 dB) and left the treble bare.
+
+| | `shared` | `above` |
+|---|---|---|
+| two real takes | 0.10, 0.09 | -14.1, -12.3 |
+| the hybrid singer's phrase that was liked | 0.08 | -12.0 |
+| Woglinde A, two draws; mended | 0.44, 0.95; 0.07 | -18.4 |
+| the searched singer; mended | 0.84; 0.05 | -2.2 |
+| the same with `ring` 2 (not yet heard) | 0.06 | -15.2 |
+
+Of 17 of his numbers and parts changed one at a time only `ring` brought `above` to a real take's.
