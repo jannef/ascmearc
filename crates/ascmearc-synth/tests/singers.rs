@@ -9,7 +9,7 @@ use ascmearc_synth::{File, PatchLimits, Sound, validate_patch};
 
 fn singers() -> Vec<Sound> {
     let read = |text| toml::from_str::<File>(text).expect("it reads");
-    let rows = read(include_str!("../../../assets/data/sounds/vowels.toml")).vowels;
+    let rows = read(include_str!("vowels.toml")).vowels;
     let mut sounds = read(include_str!("singers.toml")).sounds;
     for sound in &mut sounds {
         sound.give_vowels(&rows);
