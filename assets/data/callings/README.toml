@@ -18,4 +18,5 @@
 #   name, description
 #                 for the wiki
 # What belongs to the making of a player's character is refused: `kit`, `random_scrolls`, `faith`,
-# `alignment`, `races_not`, `hidden`, `school_dice`, and every choice, chance, and creation pick.
+# `alignment`, `races_not`, `hidden`, `school_dice`, an ability's `races`, and every choice, chance,
+# and creation pick.

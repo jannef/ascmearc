@@ -23,9 +23,8 @@ creature also gets a [magic](magic-items.md) piece, made as loot is, at the floo
 - A spellcaster whose gear may put it in armour is trained to wear it: its value in that
   armour's [armour skill](weapon-skills.md#armour-skills) is 10 × (1 + its level ÷ 7, rounded
   down). The drow priestess has Heavy armour 40, the drow high priestess 70, the drow matron 80,
-  and the duergar priest 30 (for their chain mail); the hobgoblin warcaster has Light armour 30 from its
-  [calling](creature-bodies.md#callings)
-  (for its studded leather). The value eases the armour's
+  and the duergar priest 30 (for their chain mail); the hobgoblin warcaster has Light armour 30
+  from its [calling](creature-bodies.md#callings) (for its studded leather). The value eases the armour's
   [hindrance](spellcasting.md#armour-and-gestures) on its spells as it eases yours, and brings
   the Dexterity cap and Protection it brings anyone.
 - A spellcaster's gear never fills its hands (a staff, or one weapon and nothing else), so it

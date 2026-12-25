@@ -371,6 +371,7 @@ impl ClassDef {
             ("hidden", self.hidden),
             ("alignment", self.alignment != 0),
             ("faith", self.faith_spec.is_some()),
+            ("races", !self.raced.is_empty()),
         ];
         match unread.iter().find(|(_, given)| *given) {
             Some((field, _)) => {

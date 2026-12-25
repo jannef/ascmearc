@@ -271,7 +271,8 @@ the same [experience](experience.md). What changed is what being dead changes:
 All of them see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
 the zombie have [no mind](#minds-and-eyes). They have forgotten every spell, [skill](skills.md),
 and trick they knew, and they carry no arms: the skeleton of a caster only claws at you. One that
-had a [calling](#callings) keeps the hit points of its levels, and nothing else of it.
+had a [calling](#callings) keeps only what is in its body: its strength, and the
+[hit points](hit-points.md#hit-points) of its levels.
 
 ### What a corpse rises as
 

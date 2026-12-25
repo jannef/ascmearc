@@ -31,8 +31,11 @@ impl Actor {
     }
 
     /// What a level adds to its mana: half that of its people plus the best of its mental stats'
-    /// modifiers, at least 0. The stats as for [`Actor::level_hp`].
+    /// modifiers, at least 0; none to a kind without a mind. The stats as for [`Actor::level_hp`].
     pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
+        if content.kind_has(self.true_type(), Trait::Mindless) {
+            return 0;
+        }
         let mind = mana::level_modifier(&self.raised_stats());
         (self.own_people(content).mana / 2 + mind).max(0)
     }

@@ -194,5 +194,6 @@ fn undeath_over_a_calling_keeps_it_with_the_mind_and_loses_it_without() {
     assert_eq!(known(&bones), 0);
     assert!(!holds(&bones, "cleaving_strike") && holds(&bones, "skeleton"));
     assert!(bones.max_hp() > plain.max_hp());
+    assert_eq!(bones.max_mana(), plain.max_mana());
     assert_eq!(weapon(&content, &bones, "long_blades"), 0);
 }
