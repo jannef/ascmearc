@@ -30,6 +30,7 @@
 %     major second), piccolo an octave lower, double basses an octave higher
 %   - one voice a player; the double basses are two voices of four, as the print divides them: the
 %     first four alone in 1-16, all in 17-109 and 121, the second four in 110-113
+%   - the strings' one plucked chord, 86, is in five voices of its own (Vl1p, Vl2p, Brp, Vcp, CBp)
 %   - in 1-16 the double basses are written an octave over the cellos, and so sound in unison with
 %     them; from 17 they are written as the cellos and sound an octave lower
 %   - the strings' half notes with a stroke and a 6 are the six eighths they stand for, 18 in a bar;
@@ -50,7 +51,7 @@
 %     1  Vl2 Br        "Immer auf doppelten Saiten": always on two strings
 %     1  Vc CB1        the storm's figure: the tune
 %    62  Vc CB         "immer ff" (still ff)
-%    86  strings       "pizz." (plucked)
+%    86  strings       "pizz." (plucked): the voices Vl1p to CBp
 %   100  Pk1 Vc CB     "immer abnehmend"
 %
 % READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
@@ -131,6 +132,11 @@ V:Br name="Violas"
 V:Vc name="Cellos"
 V:CB1 name="Double basses, first four"
 V:CB2 name="Double basses, second four"
+V:Vl1p name="Violins 1, plucked"
+V:Vl2p name="Violins 2, plucked"
+V:Brp name="Violas, plucked"
+V:Vcp name="Cellos, plucked"
+V:CBp name="Double basses, plucked"
 %
 [V:Pic] % Piccolo
 z24 | z24 | z24 | z24 | % bar 4
@@ -1260,7 +1266,7 @@ z16 ((5:4:5!ff!defga b2) !wedge!b2 | !wedge!a2!wedge!a2 !wedge!g2!wedge!g2 !wedg
 !wedge!d'2!wedge!d'2 !wedge!^c'2!wedge!c'2 !wedge!b2!wedge!b2 !wedge!a2!wedge!a2 ((6:4:6gab=c'^c'd' e'2) !wedge!e'2 | % bar 79
 z24 | % bar 80
 z24 | z8 !ff![Dff']2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff![Fdb]2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | z24 | z24 | z24 | % bar 100
@@ -1312,7 +1318,7 @@ D4 z4 ((5:4:5!ff!DEFGA B2) !wedge!B2 !wedge!A2!wedge!A2 !wedge!G2!wedge!G2 | !we
 !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | % bar 78
 !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | z24 | % bar 80
 z24 | z8 !ff![Fd=b]2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff![_Af]2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | z24 | z24 | z24 | % bar 100
@@ -1364,7 +1370,7 @@ D,4 z4 ((5:4:5!ff!DEFGA B2) !wedge!B2 !wedge!A2!wedge!A2 !wedge!G2!wedge!G2 | !w
 !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | % bar 78
 !wedge!B2!wedge!B2 !wedge!A2!wedge!A2 ((6:4:6GABc^cd e2) !wedge!e2 !wedge!d2!wedge!d2 !wedge!c2!wedge!c2 | z24 | % bar 80
 z24 | z8 !ff![=B,^Gf]2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff![Fd]2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | z24 | z24 | z24 | % bar 100
@@ -1416,7 +1422,7 @@ z24 |] % bar 121
 ((6:4:6G,A,B,C^CD E4) !wedge!D4 !wedge!C4 !wedge!B,4 !wedge!A,4 | ((6:4:6G,A,B,C^CD E4) !wedge!D4 !wedge!C4 !wedge!B,4 !wedge!A,4 | % bar 78
 ((6:4:6G,A,B,C^CD E4) !wedge!D4 !wedge!C4 !wedge!B,4 !wedge!A,4 | z24 | % bar 80
 z24 | z8 !ff!D2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff!F2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | ((5:4:5!mf!A,,=B,,^C,D,E, F,4) !wedge!E,4 !wedge!D,4 !wedge!=C,4 !wedge!_B,,4 | !wedge!A,,4 !wedge!^C,4 !wedge!D,4 !wedge!E,4 !wedge!F,4 !wedge!D,4 | % bar 99
@@ -1474,7 +1480,7 @@ z24 | ((5:4:5!mf!A,,=B,,^C,D,E, F,4) !wedge!E,4 !wedge!D,4 !wedge!=C,4 !wedge!_B
 ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | % bar 78
 ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | z24 | % bar 80
 z24 | z8 !ff!D,2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff!F,2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | ((5:4:5!mf!A,,,=B,,,^C,,D,,E,, F,,4) !wedge!E,,4 !wedge!D,,4 !wedge!=C,,4 !wedge!_B,,,4 | !wedge!A,,,4 !wedge!^C,,4 !wedge!D,,4 !wedge!E,,4 !wedge!F,,4 !wedge!D,,4 | % bar 99
@@ -1526,7 +1532,7 @@ z24 | z24 | z24 | z24 | % bar 16
 ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | % bar 78
 ((6:4:6G,,A,,B,,C,^C,D, E,4) !wedge!D,4 !wedge!C,4 !wedge!B,,4 !wedge!A,,4 | z24 | % bar 80
 z24 | z8 !ff!D,2 z2 z4 z8 | z24 | z24 | % bar 84
-z24 | z8 !ff!F,2 z2 z4 z8 | z24 | z24 | % bar 88
+z24 | z24 | z24 | z24 | % bar 88
 z24 | z24 | z24 | z24 | % bar 92
 z24 | z24 | z24 | z24 | % bar 96
 z24 | ((5:4:5!mf!A,,,=B,,,^C,,D,,E,, F,,4) !wedge!E,,4 !wedge!D,,4 !wedge!=C,,4 !wedge!_B,,,4 | !wedge!A,,,4 !wedge!^C,,4 !wedge!D,,4 !wedge!E,,4 !wedge!F,,4 !wedge!D,,4 | % bar 99
@@ -1540,3 +1546,13 @@ z24 | ((5:4:5!mf!A,,,=B,,,^C,,D,,E,, F,,4) !wedge!E,,4 !wedge!D,,4 !wedge!=C,,4 
 ((5:4:5E,,,F,,,G,,,^G,,,A,,, B,,,4) !wedge!A,,,4 !wedge!=G,,,4 !wedge!F,,,4 !wedge!E,,,4 | z24 | z24 | z24 | % bar 116
 z24 | z24 | z24 | z24 | % bar 120
 z4 !p!!<(!!wedge!E,,,4 !wedge!F,,,4 !wedge!G,,,4 !wedge!A,,,4 !wedge!B,,,4!<)! |] % bar 121
+[V:Vl1p] % Violins 1, plucked
+Z85 | z8 !ff![Fdb]2 z2 z4 z8 | Z35 |] % bar 121
+[V:Vl2p] % Violins 2, plucked
+Z85 | z8 !ff![_Af]2 z2 z4 z8 | Z35 |] % bar 121
+[V:Brp] % Violas, plucked
+Z85 | z8 !ff![Fd]2 z2 z4 z8 | Z35 |] % bar 121
+[V:Vcp] % Cellos, plucked
+Z85 | z8 !ff!F2 z2 z4 z8 | Z35 |] % bar 121
+[V:CBp] % Double basses, plucked
+Z85 | z8 !ff!F,2 z2 z4 z8 | Z35 |] % bar 121

@@ -21,8 +21,7 @@
 #    1  Vl2 Br        always on two strings: nothing, the section's players are the doubling
 #    1  Vc CB1        the figure: the lanes and gains below
 #   62  Vc CB         "immer ff": nothing, the ff of 61 holds
-#   86  strings       "pizz.": NOT PLAYED as pizzicato: a voice has one patch (design 6.3), and the one
-#                     chord is a short bowed one
+#   86  strings       "pizz.": the one chord has voices of its own (Vl1p to CBp) on a plucked patch
 #  100  Pk1 Vc CB     "immer abnehmend": the score's !diminuendo(!
 
 [score.piece]
@@ -385,6 +384,41 @@ pan = 0.68
 gain = 10.0
 gm = 43
 
+[[score.voice]]
+id = "Vl1p"
+players = 3
+pan = -0.65
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "Vl2p"
+players = 3
+pan = -0.35
+gain = 2.0
+gm = 45
+
+[[score.voice]]
+id = "Brp"
+players = 3
+pan = 0.2
+gain = 4.0
+gm = 45
+
+[[score.voice]]
+id = "Vcp"
+players = 4
+pan = 0.42
+gain = 3.0
+gm = 45
+
+[[score.voice]]
+id = "CBp"
+players = 4
+pan = 0.65
+gain = 1.0
+gm = 45
+
 [play]
 hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
 
@@ -547,3 +581,23 @@ patch = "basses"
 [[play.voice]]
 id = "CB2"
 patch = "basses"
+
+[[play.voice]]
+id = "Vl1p"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vl2p"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Brp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "Vcp"
+patch = "pizzicato"
+
+[[play.voice]]
+id = "CBp"
+patch = "pizzicato"

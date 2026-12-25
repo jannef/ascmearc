@@ -346,6 +346,18 @@ fn the_storm_has_its_bass_figure_and_donners_call_rising_through_the_brass() {
     assert_eq!(line("BTr", 73, 74), up(&call, 5));
     assert_eq!(line("Pos1", 73, 74), up(&call, 5));
 
+    // The one plucked chord has voices of its own: the bow does not play it.
+    for (bowed, plucked, chord) in [
+        ("Vl1", "Vl1p", vec![65, 74, 82]),
+        ("Vl2", "Vl2p", vec![68, 77]),
+        ("Br", "Brp", vec![65, 74]),
+        ("Vc", "Vcp", vec![65]),
+        ("CB1", "CBp", vec![53]),
+    ] {
+        assert_eq!(line(plucked, 1, 121), chord);
+        assert_eq!(line(bowed, 86, 86), []);
+    }
+
     // The storm dies away to the cellos and the timpani.
     assert_eq!(line("Vc", 116, 116), figure);
     assert_eq!(line("CB1", 110, 120), [28]);
