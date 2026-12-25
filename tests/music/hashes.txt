@@ -26,6 +26,15 @@ rheingold_nibelheim hall 96000 15147547 dbe11305537f6d4f -29.08LUFS 0.2344121
 rheingold_nibelheim medium 48000 1440000 143e3ff288a9d001 -20.29LUFS 0.53248054
 rheingold_nibelheim high 48000 1440000 143e3ff288a9d001 -20.29LUFS 0.53248054
 rheingold_nibelheim max 48000 1440000 5492d7891ebce00a -20.38LUFS 0.5378552
+rheingold_rainbow_bridge low 44100 9366847 f74332c11d9caf39 -21.99LUFS 0.69814265
+rheingold_rainbow_bridge low 48000 10195207 cbee48f8c240315e -21.98LUFS 0.6982193
+rheingold_rainbow_bridge low 96000 20390414 603cb93163461bbd -21.98LUFS 0.6982193
+rheingold_rainbow_bridge hall 44100 9366847 db8ca5c2af820883 -28.84LUFS 0.250069
+rheingold_rainbow_bridge hall 48000 10195207 1c8f0f69ba0a4097 -28.84LUFS 0.24737625
+rheingold_rainbow_bridge hall 96000 20390414 bedb451d78244f85 -28.84LUFS 0.24737625
+rheingold_rainbow_bridge medium 48000 1440000 e430c6368ca7062a -19.08LUFS 0.56430876
+rheingold_rainbow_bridge high 48000 1440000 e430c6368ca7062a -19.08LUFS 0.56430876
+rheingold_rainbow_bridge max 48000 1440000 d008b6328bcd3c8a -19.08LUFS 0.6041101
 rheingold_vorspiel low 44100 12432807 ad6808393ecc41df -21.53LUFS 0.60328335
 rheingold_vorspiel low 48000 13532307 e0423812ceaafddc -21.53LUFS 0.6047229
 rheingold_vorspiel low 96000 27064615 fdab9ba356a9041e -21.53LUFS 0.6054682

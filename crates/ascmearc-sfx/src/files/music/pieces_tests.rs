@@ -31,6 +31,8 @@ const STORM: &str = include_str!("../../../../../assets/music/walkuere_storm.abc
 const STORM_FILE: &str = include_str!("../../../../../assets/music/walkuere_storm.toml");
 const NIBELHEIM: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.abc");
 const NIBELHEIM_FILE: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.toml");
+const BRIDGE: &str = include_str!("../../../../../assets/music/rheingold_rainbow_bridge.abc");
+const BRIDGE_FILE: &str = include_str!("../../../../../assets/music/rheingold_rainbow_bridge.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -459,6 +461,62 @@ fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
         for n in (1..=96).filter(silent) {
             assert_eq!(bar_of(&channel.id, n), [], "{} {n}", channel.id);
         }
+    }
+}
+
+#[test]
+fn donner_calls_the_brass_answers_the_hammer_falls_once_and_the_bridge_climbs() {
+    let s = game_piece(BRIDGE, BRIDGE_FILE);
+    // 41 bars of 4/4, then 3/4: a bar's start in quarters.
+    let bar = |n: i64| Time::new(4 * (n - 1) - (n - 42).max(0), 4).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // "Heda! Heda! Hedo!": the voice, then the horns a step higher and a step higher again, the
+    // voice once more, and the tubas.
+    let call = [53, 58, 53, 62, 53, 58];
+    assert_eq!(line("BTr", 4, 6)[..6], call);
+    for horns in ["Hr12", "Hr34"] {
+        assert_eq!(line(horns, 10, 12), [55, 60, 55, 64, 55, 60], "{horns}");
+        assert_eq!(line(horns, 14, 16), [57, 62, 57, 66, 57, 62], "{horns}");
+    }
+    assert_eq!(line("BTr", 20, 22)[1..], call);
+    assert_eq!(line("TT", 26, 28), [61, 66, 61, 70, 61, 66]);
+    assert_eq!(line("BT", 26, 28), up(&line("TT", 26, 28), -12));
+    assert_eq!(line("Tr", 29, 30), [61, 70, 67, 73, 64, 67]);
+    assert_eq!(line("Po", 29, 30), up(&line("Tr", 29, 30), -12));
+
+    // The hammer: one stroke, on the first beat of 35, after which the winds and strings flash up.
+    let hammer = s.channels.iter().position(|c| c.id == "Ham");
+    let strokes = (s.notes.iter()).filter(|n| Some(usize::from(n.channel)) == hammer);
+    assert_eq!(strokes.map(|n| n.onset).collect::<Vec<_>>(), [bar(35)]);
+    assert_eq!(line("V1h", 35, 35), [70, 74, 77, 82, 86, 89]);
+
+    // The bridge: its theme a step of the chord higher every four bars, from horn to horn, the
+    // cellos with each.
+    for (horn, from, theme) in [
+        ("Hr34", 42, [42, 46, 49, 54, 58, 61, 58]),
+        ("Hr12", 46, [46, 49, 54, 58, 61, 66, 61]),
+        ("Hr34", 50, [49, 54, 58, 61, 66, 70, 66]),
+        ("Hr12", 54, [54, 58, 61, 66, 70, 73, 70]),
+    ] {
+        assert_eq!(line(horn, from, from + 1), theme, "{horn} {from}");
+        assert_eq!(line("Vch", from, from + 1), theme, "cellos {from}");
+    }
+    // Under it nothing but G flat major, in all twelve hands of the harps.
+    for harp in ["H1", "H2", "H3", "H4", "H5", "H6"] {
+        let notes = line(harp, 42, 61);
+        assert_eq!(notes.len(), 20 * 3 * 6 * 2, "{harp}");
+        assert!(
+            notes.iter().all(|p| [1, 6, 10].contains(&(p % 12))),
+            "{harp}"
+        );
     }
 }
 
