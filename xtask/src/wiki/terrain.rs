@@ -1,5 +1,6 @@
 //! Terrain: the local and overworld terrain tables and how loud footsteps are on each.
 
+use super::order;
 use super::util::{Term, anchored, at_normal_pace, capital, glyph, yes};
 use ascmearc_simulation::content::{
     ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, Trait, price,
@@ -143,11 +144,11 @@ pub(super) fn webs(content: &Content) -> String {
     if sizes.is_empty() {
         sizes.push("none".into());
     }
-    let mut home: Vec<String> = (content.creature_defs().iter())
-        .filter(|c| c.traits.has(Trait::WebProof))
-        .map(|c| c.name.clone())
+    let mut home: Vec<String> = (order::creatures(content).into_iter())
+        .filter(|(_, c)| c.traits.has(Trait::WebProof))
+        .map(|(_, c)| c.name.clone())
         .collect();
-    home.sort();
+    home.dedup();
     let rows = [
         (
             "The catch check",

@@ -239,6 +239,23 @@ fn a_piece_is_made_of_what_its_creatures_faction_favours() {
     assert_eq!(Some(dagger), content.material_id("copper"));
 }
 
+/// What a template adds to its scores counts towards what it carries.
+#[test]
+fn a_creature_carries_by_its_born_scores() {
+    let mighty = "[[template]]\nid = \"mighty\"\nlayer = \"blood\"\nname = \"Mighty\"\n\
+        description = \"Strong.\"\nneeds = []\n\
+        effects = [{ kind = \"stat\", stat = \"strength\", value = 10 }]\n\
+        [template.creature]\nname = \"mighty {}\"\n";
+    let content = place().file("data/templates/mighty.toml", mighty).content();
+    let wears = |name| {
+        let id = content.creature_id(name).expect(name);
+        let pack = gear::roll(&content, &mut Rng::gear(1, "test"), id, 1);
+        let plate = content.object_id("plate_armour");
+        pack.items.iter().any(|s| Some(s.object) == plate)
+    };
+    assert!(!wears("weakling") && wears("weakling+mighty"));
+}
+
 /// The weakling's gear on a gear stream rigged so that its plate (its first line, a sure one)
 /// is drawn of its own material when `own`, else of another.
 fn weakling_with_plate(own: bool) -> Pack {

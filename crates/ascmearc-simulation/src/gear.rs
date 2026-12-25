@@ -38,9 +38,10 @@ mod condition_tests;
 /// drawn from `rng` (the module docs give the draws).
 pub fn roll(content: &Content, rng: &mut Rng, creature: CreatureId, item_level: u8) -> Pack {
     let def = content.creature(creature);
+    let stats = content.born_stats(def);
     let limit = burden::limit(
-        def.stats.score(Stat::Strength),
-        def.stats.score(Stat::Toughness),
+        stats.score(Stat::Strength),
+        stats.score(Stat::Toughness),
         content.size(content.size_of(def)).carry,
     );
     let source = Source::Gear {
