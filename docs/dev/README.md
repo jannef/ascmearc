@@ -21,6 +21,7 @@ under 400 lines (`cargo xtask hygiene`); a new file adds its line here.
 - [client.md](client.md): the client, the engine's seam, the hosts, threads, the web
 - [rendering.md](rendering.md): what is drawn and how, the effects direction, what was dropped
 - [audio.md](audio.md): sound effects as the game uses them
+- [voice-training.md](voice-training.md): the singer's numbers fitted to recordings: the plan, the split, the score, the results
 - [music.md](music.md): the ABC scores, the decisions where the standard leaves room, the player
 - [localization.md](localization.md): messages, language-neutral text, registers, Finnish rulings
 - [screens.md](screens.md): the screen stack, fixed keys, dialogs, screen snapshots
