@@ -21,12 +21,12 @@ LONG = 2 * RATE // HOP
 
 
 class Takes:
-    """All takes on the card; excerpts are drawn by their length, so that every second counts alike."""
+    """All takes; excerpts are drawn by their length, so that every second counts alike."""
 
     def __init__(self, takes, singers):
         takes = [t for t in takes if t["vowel"] != "song"]
         self.takes, self.singers = takes, singers
-        self.sound = torch.cat([t["sound"] for t in takes]).cuda()
+        self.sound = torch.cat([t["sound"] for t in takes])  # two gigabytes: not on the card
         join = lambda key: torch.cat([t[key] for t in takes]).cuda()
         self.f0, self.level, self.bright, self.unlike = (join(k) for k in ("f0", "level", "bright", "unlike"))
         self.at = torch.tensor([0] + [len(t["sound"]) for t in takes]).cumsum(0)
@@ -42,13 +42,13 @@ class Takes:
     def cut(self, which, start, frames):
         f = (self.frame[which] + start)[:, None] + torch.arange(frames)
         s = (self.at[which] + start * HOP)[:, None] + torch.arange(frames * HOP)
-        f, s = f.cuda(), s.cuda()
+        f = f.cuda()
         vowel = torch.tensor(["aeiou".index(self.takes[k]["vowel"]) for k in which])
         who = torch.tensor([self.singers.index(self.takes[k]["singer"]) for k in which])
         shares = torch.nn.functional.one_hot(vowel, hybrid.VOWELS).float().cuda()[:, None].expand(-1, frames, -1)
         given = (self.f0[f].float(), self.level[f], self.bright[f], (self.unlike[f] < 0.25).float(), shares,
                  torch.nn.functional.one_hot(who, len(self.singers)).float().cuda())
-        return self.sound[s].float() / 32767, given
+        return self.sound[s].cuda().float() / 32767, given
 
 
 def main():
@@ -60,6 +60,7 @@ def main():
     parser.add_argument("--only")
     parser.add_argument("--steps", type=int, default=200000)
     parser.add_argument("--batch", type=int, default=16)
+    parser.add_argument("--frames", type=int, default=LONG, help="of an excerpt, 200 a second")
     parser.add_argument("--rate", type=float, default=1e-3)
     parser.add_argument("--memory", type=float, default=5.0, help="GB at most")
     parser.add_argument("--listeners", action="store_true")
@@ -79,7 +80,8 @@ def main():
     exam = [check.draw(16, generator) for _ in range(2)]
     voice = hybrid.Voice(a.kind, len(singers)).cuda()
     if a.start:
-        known = torch.load(a.start)["net"]
+        before = torch.load(a.start)
+        known = before["net"]
         if a.kind == "full" and not any(k.startswith("net.free.") for k in known):
             known = {k.replace("net.", "net.free.", 1): v for k, v in known.items()}
         print("taken over:", voice.load_state_dict(known, strict=False).missing_keys[:4], "... are new")
@@ -90,6 +92,8 @@ def main():
         import listeners as heard
 
         listeners = heard.Listeners().cuda()
+        if a.start and "listeners" in before:
+            listeners.load_state_dict(before["listeners"])
         hear = torch.optim.AdamW(listeners.parameters(), 2e-4, (0.8, 0.99))
     decay = 0.9999 if a.kind == "full" else 0.999
     kept = {k: v.detach().clone() for k, v in voice.state_dict().items()}
@@ -101,12 +105,13 @@ def main():
     for step in range(1, a.steps + 1):
         for group in adam.param_groups:
             group["lr"] = a.rate * min(1, step / warm) * 0.5 ** (step / 60000)
-        real, given = learn.draw(a.batch)
+        real, given = learn.draw(a.batch, frames=a.frames)
         ours = voice(*given)
         loss = near = hybrid.distance(ours, real)
         if listeners is not None:
-            # Both cut to the middle: the ends have no context.
-            cut = slice(20 * HOP, 20 * HOP + 32768 * 2)
+            # Three quarters of a second, not at the ends, which have no context.
+            begin = int(torch.randint(20 * HOP, (a.frames - 20) * HOP - 32768, ()))
+            cut = slice(begin, begin + 32768)
             told = listeners.teach(real[:, cut], ours[:, cut].detach())
             hear.zero_grad()
             told.backward()
@@ -137,6 +142,8 @@ def main():
                 far = sum(float(hybrid.distance(voice(*given), real)) for real, given in exam) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
             state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "singers": singers, "step": step, "validation": far}
+            if listeners is not None:
+                state["listeners"] = {k: v.cpu() for k, v in listeners.state_dict().items()}
             torch.save(state, out / f"{a.name}.last.pt")
             voice.load_state_dict(now)
             voice.train()

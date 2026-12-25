@@ -2,7 +2,7 @@
 
     python sing.py CHECKPOINT SHARED OUT --takes ID...        the measured curves of these takes, each to its
                                                               recording's own path under OUT
-    python sing.py CHECKPOINT SHARED OUT --sung NAME... [--level DB]   what the performer sang, sung/NAME.npz
+    python sing.py CHECKPOINT SHARED OUT --sung NAME...    what the performer sang, sung/NAME.npz
         [--who f1:1,f3:0.5]  whose voice: shares of the singers' places (else the take's own singer)
 
 Prints how many seconds of sound a second of work makes.
@@ -59,6 +59,23 @@ def place(who, singers):
     return shares / shares.sum()
 
 
+def usual(shared, rows, who, vowel, manners=("vibrato", "slow_forte", "forte")):
+    """The performer's level and brightness are off a take's own middle: that middle, as these singers'
+    training takes on this vowel have it."""
+    found = {}
+    for part in who.split(","):
+        name, _, share = part.partition(":")
+        own = [r["id"] for r in rows.values() if r["part"] == "train" and r["singer"] == name and r["manner"] in manners]
+        own = [i for i in own if SAID[vowel] == "aeiou".find(rows[i]["vowel"])] or own
+        middle = []
+        for i in own:
+            c = np.load(shared / "curves" / f"{i}.npz")
+            heard = np.isfinite(c["key"]) & (c["level"] > c["level"].max() - 25)
+            middle.append([np.median(c["level"][heard]), np.median(c["bright"][heard])])
+        found[name] = (np.median(middle, 0), float(share or 1))
+    return sum(m * s for m, s in found.values()) / sum(s for _, s in found.values())
+
+
 def main():
     parser = argparse.ArgumentParser()
     for name in ("checkpoint", "shared", "out"):
@@ -66,7 +83,6 @@ def main():
     parser.add_argument("--takes", nargs="*", default=[])
     parser.add_argument("--sung", nargs="*", default=[])
     parser.add_argument("--who")
-    parser.add_argument("--level", type=float, default=25.0)
     a = parser.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.12)
     shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
@@ -81,9 +97,11 @@ def main():
         end = len(curves["key"]) / 100
         vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
         given = on_frames(curves, (vowel, score.get("says", [])), end)
+        who = a.who or score.get("singer") or rows[name]["singer"]
         if sung:
-            given[1] = given[1] + a.level
-        who = place(a.who or score.get("singer") or rows[name]["singer"], singers)
+            level, bright = usual(shared, rows, who, vowel)
+            given[1], given[2] = given[1] + float(level), given[2] + float(bright)
+        who = place(who, singers)
         torch.manual_seed(1)
         with torch.no_grad():
             y = voice(*given, who)[0].cpu().numpy()

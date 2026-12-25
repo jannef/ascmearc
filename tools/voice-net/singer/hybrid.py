@@ -134,7 +134,7 @@ class Plain(nn.Module):
         mouth = singer.mouth(freq, p, RATE)
         gain = 10 ** (p["gain"][..., None] / 20)
         n = freq / f0[..., None]
-        pulse = 2 * singer.source(n, p["open"], p["round"], f0).to(torch.complex64)
+        pulse = 2 * singer.source(n.clamp(min=0.5), p["open"], p["round"], f0, precise=False)
         tone = pulse * singer.tilt(freq, p["tilt"][..., None], RATE) * mouth * gain
         # Under the first partial nothing sounds, and the closed form is not good for much.
         tone = tone * (n > 0.5)
@@ -165,7 +165,7 @@ class Free(nn.Module):
         each = torch.gather(own, -1, low) * (1 - share) + torch.gather(own, -1, low + 1) * share
         fade = ((self.OWN - n) / 4).clamp(0, 1)
         opening = 0.3 + 0.65 * torch.sigmoid(pulse[..., 0] + 0.2)
-        shape = singer.source(n, opening, torch.tanh(pulse[..., 1]), f0).to(torch.complex64)
+        shape = singer.source(n.clamp(min=0.5), opening, torch.tanh(pulse[..., 1]), f0, precise=False)
         tone = 2 * shape * minimum_phase(log) * torch.exp(2 * each * fade) * (n > 0.5)
         air = 5 * noise @ mel_share(self.NOISE, f0.device).T + (level[..., None] - 45) * math.log(10) / 20
         swell = 0.5 * torch.tanh(puff)

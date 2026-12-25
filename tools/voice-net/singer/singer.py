@@ -13,14 +13,15 @@ FRAMES = 200
 FORMANTS = 6
 
 
-def source(harmonics, opening, roundness, f0, reach=48000.0):
+def source(harmonics, opening, roundness, f0, reach=48000.0, precise=True):
     """The Fourier coefficients of `osc::glottal`: x(2-3x) + r·2x(1-x)(1-2x) over the open share.
 
     Integrated by parts the polynomial leaves its derivatives' values at both ends. The step at the
     end is smoothed by a triangle one sample of 48 kHz either side (PolyBLEP): sinc squared.
     """
     n = harmonics
-    o, r, f0 = (x[..., None].double() for x in (opening, roundness, f0))
+    # In half the bits only from the first partial on: under it the terms all but cancel.
+    o, r, f0 = (x[..., None].double() if precise else x[..., None] for x in (opening, roundness, f0))
     w = 2 * math.pi * n * o
     turn = torch.exp(-1j * w)
     iw = 1j * w

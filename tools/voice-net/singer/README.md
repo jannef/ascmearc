@@ -81,7 +81,7 @@ Read with care: the fit copies the take's own pitch and loudness, so movement an
 and it is one phrase. What stays wrong is above 5 kHz (2 to 3 dB, against about 1 dB below) and in the
 texture: the synth's one wide peak and one breath band are too few there.
 
-### 4. The rungs on takes never heard: the plan (2026-12-26 00:20, before any result)
+### 4. The rungs on takes never heard: the plan (2026-12-26 00:01, before any result)
 
 The question: given the measured pitch, loudness, and brightness of a take it never heard, its vowel, and
 who sings, how near does each rung come? Asked on the target's validation takes of #4384 (arpeggios with
