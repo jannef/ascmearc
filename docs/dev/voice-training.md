@@ -164,6 +164,40 @@ voices the integrator (not the owner, who had not seen this) set it aside, as an
   each nearer to real takes than Woglinde A by more than the doubt; if none is, that is said.
 - The owner's ear judges, and each verdict is a new pair for the test.
 
+## The second score
+
+The first score (above) liked a scratchy, hollow singer. It took uneven cycles for breath (its noise measures say how
+much, not what), and it averaged: a ring missing from four bands is lost among 44, a roughness 8 dB too strong among 60.
+The second has six plain terms, their mean, and **no weights**. It hears in the ear's 24 bands, with masking (Zwicker;
+Schroeder 1979), and prints beside the first.
+
+| Term | What it hears |
+|---|---|
+| hollow | loudness missing in a band, against the five real moments most alike of the same pitch |
+| glare | loudness too much there |
+| breath | noise that the voice does not mask, by band |
+| rough | what bands far apart do *together* from cycle to cycle (breath is each band's own), and clicks; too clean costs as well |
+| life | the first score's movement |
+| meets | the first score's joins; only where the notes are known |
+
+`voice hear CONFIG MATERIAL FILE.wav...` scores any sound without its score, against 329 excerpts of nine women
+(`women.csv`); `--why` prints each measure, `--without SINGER` leaves a singer's own takes out; `voice faults` spoils
+real takes one fault at a time; `voice resung` holds a folder of re-sung takes against the real ones.
+
+**How far to trust it (2026-12-26).** It was mended while the owner's verdicts were in sight, so they are no blind proof.
+Of 18 pairs, which share files, it puts 12 right, the first score 7, Meta's Audiobox Aesthetics (CC BY 4.0) 9 by
+enjoyment and 8 by quality.
+
+- *Rough* can be trusted: 36 real recordings, each without its singer's other takes, read 0.2 to 1.3; every voice the owner
+  called scratchy or an old record reads 1.8 or more.
+- **It does not tell the hybrid from Woglinde A mended by hand**: it says 0.98 against 0.86, the wrong way round, where the
+  owner heard "a very wide margin". Audiobox errs the same way. The ear decides there.
+- Our best sound as near as real singers do, so a lower score than a real take's means nothing.
+- Between two checkpoints of the hybrid the mean of five takes moves by 0.016, between two draws of one by 0.011
+  (standard deviations): under 0.05 apart is a tie.
+- The spoiled takes all score worse on f6's validation takes, the stronger more; on her training takes 0.3 % jitter does not.
+  The first score passes that test too, so it does not tell the two apart.
+
 ## The search
 
 CMA-ES in Hansen's full form ("The CMA Evolution Strategy: A Tutorial", 2016): weighted

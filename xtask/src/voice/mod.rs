@@ -9,6 +9,9 @@
 //!   (`tools/voice-net/curves`), a file for each take.
 //! - `hear CONFIG MATERIAL FILE.wav...`: how near sounds of any notes are to the training's real takes (a
 //!   woman's voice alone, no hall): in each term the mean over the quarter of the takes nearest to it. Not how notes meet.
+//!   `hear --without SINGER ...` leaves her own takes out of the real ones;
+//!   `hear --why CONFIG MATERIAL FILE.wav`: one sound's measures, the strangest first.
+//! - `faults CONFIG PART MATERIAL`: whether the score hears faults put into the real takes of a part.
 //! - `resung CONFIG PART MATERIAL FOLDER`: how near sound made elsewhere is, stored in FOLDER at the
 //!   recordings' paths and seconds; what is not there is left out, and named.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
@@ -29,6 +32,7 @@
 mod cma;
 mod dsp;
 mod ear;
+mod faults;
 mod hearing;
 mod score;
 mod sing;
@@ -133,14 +137,14 @@ const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers
 
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | score | hear | resung | why | time | train | simplify | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | score | hear | resung | faults | why | time | train | simplify | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words[..] {
         ["test", voices, material] => test(Path::new(voices), Path::new(material)),
         ["score", config, part, material, ref patches @ ..] => {
-            let mut lesson = Lesson::load(config, Path::new(material), &[part])?;
+            let mut lesson = Lesson::load(config, Path::new(material), &[part], None)?;
             println!("{:<34}{}", "", heads());
             let mut words = patches.iter();
             while let Some(mut patch) = words.next() {
@@ -159,28 +163,40 @@ pub fn run(args: &[String]) -> Result<(), String> {
             println!("{:<34}{}", "the real takes", line(&terms, score));
             Ok(())
         }
+        ["hear", "--why", config, material, file] => {
+            let lesson = Lesson::load(config, Path::new(material), &[], None)?;
+            lesson.why_file(&score::sound(Path::new(file))?)
+        }
+        ["hear", "--without", singer, config, material, ref files @ ..] => {
+            Lesson::load(config, Path::new(material), &[], Some(singer))?.hear_files(files)
+        }
         ["hear", config, material, ref files @ ..] => {
-            let lesson = Lesson::load(config, Path::new(material), &[])?;
-            println!("{:<50}{}", "", heads());
-            for file in files {
-                let (terms, score) = lesson.judge_file(&score::sound(Path::new(file))?)?;
-                let name = Path::new(file).file_stem().unwrap_or_default();
-                println!("{:<50.50}{}", name.to_string_lossy(), line(&terms, score));
-            }
-            Ok(())
+            Lesson::load(config, Path::new(material), &[], None)?.hear_files(files)
+        }
+        ["faults", config, part, material] => {
+            let material = Path::new(material);
+            Lesson::load(config, material, &[part], None)?.faults(part, material)
         }
         ["resung", config, part, material, folder] => {
-            let lesson = Lesson::load(config, Path::new(material), &[part])?;
+            let lesson = Lesson::load(config, Path::new(material), &[part], None)?;
             let (mut all, mut real) = (Vec::new(), Vec::new());
             println!("{:<50}{}", "", heads());
             for (take, heard) in of(&lesson.heard, part) {
-                let name = format!("{} {:.2}", take.file.rsplit('/').next().unwrap_or(""), take.from);
+                let name = format!(
+                    "{} {:.2}",
+                    take.file.rsplit('/').next().unwrap_or(""),
+                    take.from
+                );
                 let Ok(bytes) = std::fs::read(Path::new(folder).join(&take.file)) else {
                     println!("{name:<50}not there");
                     continue;
                 };
                 // Not put in the booth: it was learned from recordings that have theirs.
-                let ours = ear::hear(&take.cut(&bytes)?, &take.song.notes);
+                let ours = ear::hear(
+                    &take.cut(&bytes)?,
+                    &take.song.notes,
+                    (&lesson.judge.pool, None),
+                );
                 let terms = lesson.judge.terms(&ours, heard);
                 println!("{name:<50}{}", line(&terms, total(&[terms]).1));
                 all.push(terms);
@@ -188,12 +204,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
             for (name, all) in [("resung", all), ("another real take", real)] {
                 let (terms, score) = total(&all);
-                println!("{:<50}{}", format!("{name}, {}", all.len()), line(&terms, score));
+                println!(
+                    "{:<50}{}",
+                    format!("{name}, {}", all.len()),
+                    line(&terms, score)
+                );
             }
             Ok(())
         }
         ["time", config, material, patch] => {
-            let lesson = Lesson::load(config, Path::new(material), &[])?;
+            let lesson = Lesson::load(config, Path::new(material), &[], None)?;
             let voice = every_control(&voice(patch)?)?;
             let takes: Vec<&Song> = of(&lesson.heard, "training")
                 .map(|(t, _)| &t.song)
@@ -213,14 +233,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
             Ok(())
         }
         ["why", config, part, material, patch] => {
-            let lesson = Lesson::load(config, Path::new(material), &[part])?;
+            let lesson = Lesson::load(config, Path::new(material), &[part], None)?;
             lesson.why(patch, part)
         }
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
             let work = Work::of(flags)?;
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
             let mut lesson =
-                Lesson::load(config, Path::new(material), &["training", "validation"])?;
+                Lesson::load(config, Path::new(material), &["training", "validation"], None)?;
             if let Some(folder) = flags.iter().position(|f| *f == "--curves") {
                 let folder = flags.get(folder + 1).ok_or("--curves FOLDER")?;
                 let sung =
@@ -232,11 +252,11 @@ pub fn run(args: &[String]) -> Result<(), String> {
             train(&lesson, patch, seed, Path::new(out), &work)
         }
         ["simplify", config, patch, material, out, ref flags @ ..] => {
-            let lesson = Lesson::load(config, Path::new(material), &[])?;
+            let lesson = Lesson::load(config, Path::new(material), &[], None)?;
             simplify(&lesson, patch, Path::new(out), &Work::of(flags)?)
         }
         ["apart", config, material, ref patches @ ..] => {
-            apart(&Lesson::load(config, Path::new(material), &[])?, patches)
+            apart(&Lesson::load(config, Path::new(material), &[], None)?, patches)
         }
         ["numbers", config, before, after] => numbers(config, before, after),
         ["phrase", patch, song, out] => phrase(patch, song, out, None),
@@ -290,13 +310,24 @@ struct Lesson {
     id: String,
     config: Config,
     judge: Judge,
+    /// The recordings, by the numbers the pool knows them by.
+    files: Vec<String>,
     /// The takes of each part that was asked for, and always the training's and those that only
     /// say how much a singer's takes differ (`spread`).
     heard: Vec<(Take, Vec<Measure>)>,
 }
 
+/// The threads that hear the real takes at the start.
+const LOADERS: usize = 3;
+
 impl Lesson {
-    fn load(config: &str, material: &Path, parts: &[&str]) -> Result<Lesson, String> {
+    /// `but`: a singer left out of the real voices, to judge her own takes fairly.
+    fn load(
+        config: &str,
+        material: &Path,
+        parts: &[&str],
+        but: Option<&str>,
+    ) -> Result<Lesson, String> {
         let path = Path::new(config);
         let id = path
             .file_stem()
@@ -312,20 +343,46 @@ impl Lesson {
                 take
             }));
         }
-        let mut heard = Vec::new();
-        for take in takes {
-            if ["training", "spread"].contains(&take.part.as_str())
-                || parts.contains(&take.part.as_str())
-            {
-                let x = take.samples(material)?;
-                let measures = ear::hear(&x, &take.song.notes);
-                heard.push((take, measures));
+        takes.extend(score::manifest(&read(&path.with_file_name("women.csv"))?)?);
+        let known = |t: &Take| ["training", "spread", "women"].contains(&t.part.as_str());
+        takes.retain(|t| known(t) || parts.contains(&t.part.as_str()));
+        takes.retain(|t| but.is_none() || t.singer.split(' ').next() != but);
+        let mut files: Vec<String> = takes.iter().map(|t| t.file.clone()).collect();
+        files.sort();
+        files.dedup();
+        let from = |t: &Take| files.binary_search(&t.file).ok();
+        let mut sounds = Vec::new();
+        let mut pool = Vec::new();
+        for take in &takes {
+            let x = take.samples(material)?;
+            if let Some(from) = from(take).filter(|_| known(take)) {
+                let own = ear::moments(&x, &take.song.notes);
+                // Two moments 40 ms apart are as good as one.
+                pool.extend(own.into_iter().step_by(2).map(|moment| (from, moment)));
             }
+            sounds.push(x);
         }
-        let known = of(&heard, "training").chain(of(&heard, "spread"));
+        let pool = hearing::Pool::new(pool);
+        let each: Vec<(&Take, &Vec<f64>)> = takes.iter().zip(&sounds).collect();
+        let hear =
+            |(take, x): &(&Take, &Vec<f64>)| ear::hear(x, &take.song.notes, (&pool, from(take)));
+        let parts = each.chunks(each.len().div_ceil(LOADERS));
+        let measures: Vec<Vec<Measure>> = std::thread::scope(|scope| {
+            let hear = &hear;
+            let work: Vec<_> = parts
+                .map(|part| scope.spawn(move || part.iter().map(hear).collect::<Vec<_>>()))
+                .collect();
+            let done = work
+                .into_iter()
+                .flat_map(|w| w.join().expect("a take heard"));
+            done.collect()
+        });
+        let heard: Vec<(Take, Vec<Measure>)> = takes.into_iter().zip(measures).collect();
+        let known = heard.iter().filter(|(t, _)| known(t));
         let known: Heard = known.map(|(t, m)| (t, m.clone())).collect();
-        let judge = Judge::new(&known)?;
+        let judge = Judge::new(&known, pool)?;
         Ok(Lesson {
+            files,
             id: id.into(),
             judge,
             config,
@@ -395,6 +452,111 @@ impl Lesson {
         Ok(())
     }
 
+    /// Prints both scores of sounds whose notes nobody wrote down.
+    fn hear_files(&self, files: &[&str]) -> Result<(), String> {
+        println!("{:<50}{}", "", heads());
+        for file in files {
+            let x = score::sound(Path::new(file))?;
+            let (terms, score) = self.judge_file(&x)?;
+            let name = Path::new(file).file_stem().unwrap_or_default();
+            let voiced = 100.0 * hearing::notes(&x)?.1;
+            let line = line(&terms, score);
+            println!("{:<50.50}{line}  {voiced:>3.0} % voice", name.to_string_lossy());
+        }
+        Ok(())
+    }
+
+    /// Prints the second score's measures of a sound beside the women's median, those furthest from it
+    /// first, over the spread of the women's own (half of what lies between their 16th and 84th of a hundred).
+    fn why_file(&self, x: &[f64]) -> Result<(), String> {
+        let ours = ear::hear(x, &hearing::notes(x)?.0, (&self.judge.pool, None));
+        let mut list = Vec::new();
+        for (k, own) in ours
+            .iter()
+            .enumerate()
+            .filter(|(_, m)| m.term >= ear::SECOND)
+        {
+            let real = of(&self.heard, "women").filter_map(|(_, m)| m[k].value);
+            let mut real: Vec<f64> = real.collect();
+            real.sort_by(f64::total_cmp);
+            let at = |share: usize| real[(real.len() - 1) * share / 100];
+            if let (Some(value), true) = (own.value, real.len() > 20) {
+                let spread = (0.5 * (at(84) - at(16))).max(1e-9);
+                list.push(((value - at(50)) / spread, own, value, at(50)));
+            }
+        }
+        list.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
+        for (off, measure, ours, real) in list {
+            let term = TERMS[measure.term];
+            println!(
+                "{off:>7.2}  {term:<8} {:<26} {ours:>9.4} {real:>9.4}",
+                measure.name
+            );
+        }
+        Ok(())
+    }
+
+    /// The real takes of `part` as they are and with each fault, beside another real take of the singer.
+    fn faults(&self, part: &str, material: &Path) -> Result<(), String> {
+        let mut takes = Vec::new();
+        for (take, _) in of(&self.heard, part) {
+            if let Some(other) = self.partner(take) {
+                takes.push((take, take.samples(material)?, other));
+            }
+        }
+        let judge = |fault: Option<faults::Fault>| {
+            let each = takes.iter().map(|(take, x, other)| {
+                let notes = &take.song.notes;
+                let x = match fault {
+                    Some(fault) => faults::spoil(x, &ear::cycles_and_notes(x, notes), fault),
+                    None => x.clone(),
+                };
+                // Its own recording's moments are no fair measure of its colour.
+                let from = self.files.binary_search(&take.file).ok();
+                let ours = ear::hear(&x, notes, (&self.judge.pool, from));
+                let mut other = (*other).clone();
+                for (other, own) in other.iter_mut().zip(&ours) {
+                    other.value = other.value.filter(|_| own.value.is_some());
+                }
+                self.judge.terms(&ours, &other)
+            });
+            total(&each.collect::<Vec<_>>())
+        };
+        println!("{:<34}{}", "", heads());
+        let (plain, base) = judge(None);
+        println!(
+            "{:<34}{}",
+            format!("{} real takes", takes.len()),
+            line(&plain, base)
+        );
+        let mut missed = Vec::new();
+        for (name, own, strengths) in faults::FAULTS {
+            let mut last = (base, score::first(&plain));
+            for (fault, how) in strengths.into_iter().zip(["weak", "strong"]) {
+                let (terms, score) = judge(Some(fault));
+                let gained = |k: usize| terms[k].unwrap_or(0.0) - plain[k].unwrap_or(0.0);
+                let second = ear::SECOND..TERMS.len() - 1;
+                let most = second.max_by(|a, b| gained(*a).total_cmp(&gained(*b)));
+                let heard = TERMS[most.expect("a term")];
+                println!("{name:<27}{how:<7}{}  most: {heard}", line(&terms, score));
+                let first = score::first(&terms);
+                for (which, up) in [("second", score > last.0), ("first", first > last.1)] {
+                    if !up {
+                        missed.push(format!("{which}: {name}, {how}: not worse"));
+                    }
+                }
+                if heard != own {
+                    missed.push(format!(
+                        "second: {name}, {how}: heard as {heard}, not {own}"
+                    ));
+                }
+                last = (score, first);
+            }
+        }
+        println!("missed: {}\n{}", missed.len(), missed.join("\n"));
+        Ok(())
+    }
+
     /// The real takes of `part`, each against the other take most like it of its own or the
     /// training's part. They are not of the same notes, so what one lacks is nobody's miss.
     fn judge_real(&self, part: &str) -> Vec<Terms> {
@@ -411,11 +573,21 @@ impl Lesson {
         Some(self.judge.terms(heard, &other))
     }
 
-    /// A sound of any notes against all the real takes known: what it is like on whatever vowel and
+    /// A sound of any notes against the nine women's real takes: what it is like on whatever vowel and
     /// pitch, in each term the quarter of them nearest to it.
     fn judge_file(&self, x: &[f64]) -> Result<(Terms, f64), String> {
-        let ours = ear::hear(x, &hearing::notes(x)?);
-        let each = self.heard.iter().map(|(_, real)| self.judge.terms(&ours, real));
+        let ours = ear::hear(x, &hearing::notes(x)?.0, (&self.judge.pool, None));
+        // Notes too short to move in are no fault where the real take's were long.
+        let life = TERMS.iter().position(|t| *t == "life");
+        let each = of(&self.heard, "women").map(|(_, real)| {
+            let mut real = real.clone();
+            for (real, own) in real.iter_mut().zip(&ours) {
+                real.value = real
+                    .value
+                    .filter(|_| Some(own.term) != life || own.value.is_some());
+            }
+            self.judge.terms(&ours, &real)
+        });
         let each: Vec<Terms> = each.collect();
         let mut terms: Terms = std::array::from_fn(|k| {
             let mut all: Vec<f64> = each.iter().filter_map(|t| t[k]).collect();
@@ -484,16 +656,27 @@ fn of<'a>(
 fn heads() -> String {
     let of = |terms: &[&str]| terms.iter().map(|t| format!("{t:>9}")).collect::<String>();
     let (old, new) = TERMS.split_at(ear::SECOND);
-    format!("{}   SCORE | first:{}   score", of(new), of(old))
+    format!(
+        "{}   SCORE | first:{}   score",
+        of(&new[..new.len() - 1]),
+        of(old)
+    )
 }
 
 fn line(terms: &Terms, score: f64) -> String {
     let of = |terms: &[Option<f64>]| {
-        let each = terms.iter().map(|t| t.map_or(format!("{:>9}", "-"), |t| format!("{t:>9.2}")));
+        let each = terms
+            .iter()
+            .map(|t| t.map_or(format!("{:>9}", "-"), |t| format!("{t:>9.2}")));
         each.collect::<String>()
     };
     let (old, new) = terms.split_at(ear::SECOND);
-    format!("{}{score:>8.3} |       {}{:>8.3}", of(new), of(old), score::first(terms))
+    format!(
+        "{}{score:>8.3} |       {}{:>8.3}",
+        of(&new[..new.len() - 1]),
+        of(old),
+        score::first(terms)
+    )
 }
 
 /// `songs` by a patch, by the `organ`, or by the `sandpaper`.
@@ -594,7 +777,7 @@ fn test(voices: &Path, material: &Path) -> Result<(), String> {
     ] {
         let config = voices.join(format!("{config}.toml"));
         let part = "validation";
-        let lesson = Lesson::load(&config.display().to_string(), material, &[part])?;
+        let lesson = Lesson::load(&config.display().to_string(), material, &[part], None)?;
         println!(
             "{} ({} pairs of real takes)\n{:<14}{}",
             lesson.id,

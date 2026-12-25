@@ -3,6 +3,7 @@
 
 use super::dsp::{RATE, in_booth, mean, read_wav};
 use super::ear::{Measure, Notes, SECOND, TERMS, THINGS, hear};
+use super::hearing::Pool;
 use super::sing::{Song, VOWELS};
 use std::path::Path;
 
@@ -125,16 +126,15 @@ pub(super) type Terms = [Option<f64>; TERMS.len()];
 /// What a measure costs that the real take has and ours has not, in usual differences.
 const MISSED: f64 = 3.0;
 
-/// How the second score's terms weigh their measures: the sum of what ours lacks, of what it has too
-/// much, or of both ways, being shares of one loudness; or each measure by itself, where only ours
-/// over the real one counts, or either way.
-fn sums(term: usize) -> Option<fn(f64) -> f64> {
-    match TERMS[term] {
-        "hollow" => Some(|off| (-off).max(0.0)),
-        "glare" => Some(|off| off.max(0.0)),
-        "breath" => Some(f64::abs),
-        _ => None,
-    }
+/// The second score's terms that are no difference between two takes: the colour, already a
+/// distance from real moments, over the one real takes have.
+fn is_colour(term: usize) -> bool {
+    ["hollow", "glare"].contains(&TERMS[term])
+}
+
+/// Those whose measures add up, being shares of one loudness.
+fn is_sum(term: usize) -> bool {
+    is_colour(term) || TERMS[term] == "breath"
 }
 
 pub(super) struct Judge {
@@ -142,6 +142,7 @@ pub(super) struct Judge {
     usual: Vec<f64>,
     /// The same for the terms that are sums.
     whole: [f64; TERMS.len()],
+    pub(super) pool: Pool,
     /// How many pairs of takes that comes from.
     pub(super) pairs: usize,
 }
@@ -149,7 +150,7 @@ pub(super) struct Judge {
 impl Judge {
     /// A judge who has heard `takes`, real ones: what two of them, of one singer in one manner, on one
     /// vowel, near in pitch but not of one recording, differ by.
-    pub(super) fn new(takes: &[(&Take, Vec<Measure>)]) -> Result<Judge, String> {
+    pub(super) fn new(takes: &[(&Take, Vec<Measure>)], pool: Pool) -> Result<Judge, String> {
         let key = |take: &Take| {
             mean(
                 &take
@@ -182,11 +183,14 @@ impl Judge {
             mean(&off).sqrt().max(takes[0].1[k].floor)
         };
         let whole = |term: usize| {
-            let each = pairs.iter().flat_map(|(a, b)| [added(a, b, term), added(b, a, term)]);
+            let each = pairs
+                .iter()
+                .flat_map(|(a, b)| [added(a, b, term), added(b, a, term)]);
             let each: Vec<f64> = each.flatten().map(|d| d * d).collect();
             mean(&each).sqrt().max(1e-6)
         };
         Ok(Judge {
+            pool,
             whole: std::array::from_fn(whole),
             usual: (0..takes[0].1.len()).map(usual).collect(),
             pairs: pairs.len(),
@@ -198,7 +202,7 @@ impl Judge {
         // A real take is cut there; ours goes on into its release.
         let end = (song.end * f64::from(RATE)) as usize;
         let x = &x[..end.min(x.len())];
-        hear(&in_booth(x), &song.notes)
+        hear(&in_booth(x), &song.notes, (&self.pool, None))
     }
 
     /// Each measure's difference over the usual one.
@@ -236,7 +240,7 @@ impl Judge {
             }
         }
         let mut terms = sums.map(|(sum, count)| (count > 0.0).then(|| (sum / count).sqrt()));
-        for (k, term) in terms.iter_mut().enumerate().filter(|(k, _)| self::sums(*k).is_some()) {
+        for (k, term) in terms.iter_mut().enumerate().filter(|(k, _)| is_sum(*k)) {
             *term = added(ours, real, k).map(|off| off / self.whole[k]);
         }
         terms
@@ -245,9 +249,12 @@ impl Judge {
 
 /// A term that is a sum over its measures, none where one of the two has none.
 fn added(ours: &[Measure], real: &[Measure], term: usize) -> Option<f64> {
-    let cost = sums(term)?;
     let own = ours.iter().zip(real).filter(|(m, _)| m.term == term);
-    own.map(|(a, b)| Some(cost(a.value? - b.value?))).sum()
+    own.map(|(a, b)| match is_colour(term) {
+        true => a.value,
+        false => Some((a.value? - b.value?).abs()),
+    })
+    .sum()
 }
 
 /// The takes' terms, each the mean of those that have it; and the score, the plain mean of the second
@@ -258,7 +265,11 @@ pub(super) fn total(takes: &[Terms]) -> (Terms, f64) {
         let all: Vec<f64> = takes.iter().filter_map(|t| t[k]).collect();
         *term = (!all.is_empty()).then(|| mean(&all));
     }
-    let known: Vec<f64> = whole[SECOND..].iter().flatten().copied().collect();
+    let known: Vec<f64> = whole[SECOND..TERMS.len() - 1]
+        .iter()
+        .flatten()
+        .copied()
+        .collect();
     (whole, mean(&known))
 }
 
