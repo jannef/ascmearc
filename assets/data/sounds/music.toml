@@ -550,6 +550,24 @@ decay = 2.0
 highpass = 6000
 level = -9
 
+[[sound]]                       # a glockenspiel: a struck steel bar's first three bending modes, the
+id = "glockenspiel"             # upper two short
+category = "music"
+root = "C6"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = 1046.502
+attack = 0.0005
+hold = 1.0
+decay = 1.5
+partials = [
+    { ratio = 1.0, decay = 3.0 },
+    { ratio = 2.756, level = -8, decay = 0.6 },
+    { ratio = 5.404, level = -14, decay = 0.2 },
+]
+
 [[sound]]                       # a triangle: a stroke's bright, nearly harmonic ring, and under a longer
 id = "triangle"                 # note the roll (the score's !trill!), as `timpani_roll` has it
 category = "music"

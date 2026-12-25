@@ -338,3 +338,32 @@ doubt are in the file's header.
 
 **Performance.** `walkuere_ride.toml`: the trills and runs lie under the theme in horns, trumpets and
 trombones; looped whole with 2 s of rest; no cue yet.
+
+## `walkuere_magic_fire.abc`
+
+Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: the Magic Fire Music, the close
+of the act. 86 bars, 41 voices, not quite five minutes: Wotan summons Loge, the fire springs up around
+the sleeping Brünnhilde, and he goes.
+
+**Source.** The first edition (Schott, [1874], full score), plate **21170**, pages 436 to 457, from
+"Mäßig bewegt" to the end of the opera: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-2,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11176021-9> (scans 450-471).
+
+**Ours:** the tempo value, and Wotan's line, which the bass trumpet's patch plays, with its dynamic (a
+singer's line has none). Nothing is cut or added.
+
+**Status: transcribed and read a second time by one reader** against the scan, every bar of every
+voice; six places were mended the second time. An aid listed every half beat where a voice stands a
+semitone from the others, and each was looked up. The places the print leaves in doubt are in the
+file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- A staff is one voice, its two to four players the chord; each violin section's two halves are two voices.
+- Tremolo strokes, alternating figures and the strings' trills are written out in thirty-seconds; the
+  triangle's roll is `!trill!`.
+- The harps are spelled as printed, in flats where their pedals want it.
+
+**Performance.** `walkuere_magic_fire.toml`: the slumber and Siegfried motifs over the flicker of
+violins, harps and piccolos; a line over the whole orchestra lifts the quiet stretches; it plays from
+the start, then loops from 28, where the fire begins, after 2 s of rest; no cue yet.
