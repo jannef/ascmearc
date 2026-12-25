@@ -175,9 +175,10 @@ def soften(p, laid, t):
     return dict(p, tilt=p["tilt"] + 12 * soft, open=p["open"] + soft * (0.8 - p["open"]).clamp(min=0) * 0.6)
 
 
-def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, parts=False):
+def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, parts=False, touch=None):
     """The sound of the numbers `p` (a frame every `hop` samples from `begin` seconds on) with a breath's consonants.
-    `usual`: dB of the vowel the table's hisses were set beside, at no gain (`beside`)."""
+    `usual`: dB of the vowel the table's hisses were set beside, at no gain (`beside`). `touch`: what `touch.py`
+    learned, a function that may move the bent mouth's numbers and gives the hisses' dB, at the seconds given."""
     held = laid.held
     device = p["f0"].device
     count = len(p["f0"]) * hop
@@ -187,6 +188,9 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
     p = soften(p, laid, t)
     dice = torch.Generator(device).manual_seed(seed)
     q = bend(p, held, t, short, seed)
+    more = 0 * t
+    if touch:
+        q, more = touch(q, t)
     n = torch.arange(1, int(0.45 * rate / float(p["f0"].min())) + 1, device=device)
     freq = n * p["f0"][:, None]
     pulse = 2 * singer.source(n, p["open"], p["round"], p["f0"]).to(torch.complex64) * singer.tilt(freq, p["tilt"][:, None], rate)
@@ -220,6 +224,9 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
         if h.row["mouth"][0][2] < 40:  # the folds beat under it, and on its hiss
             x = x * torch.where(phase[a:b].float() % 1 < draw(p["open"])[a:b], 1.0, 0.5)
         rush[a:b] += x
+    rush = rush * 10 ** (draw(more) / 20)
+    if not math.isfinite(laid.end):
+        return tone + air + rush
     # What leaves at the end, in the mouth as it relaxes.
     flow = leaving(laid, samples)
     out = singer.filtered(noise() * flow, tract(grid, dict(q, level=p["level"]), rate).abs(), fine)

@@ -35,6 +35,8 @@ SOPRANOS = "f1,f2,f3,f4,f6,f7,f9"
 # dB of an "ah" of the two voices the table's hisses were set beside (Woglinde A, Wellgunde), E4 to D5, at no gain.
 BESIDE = -7.3
 STEEP = 300.0  # dB a second
+# The shared curves count a level so many dB higher than the hybrid's lessons did (its window's sum of squares, 384).
+COUNTED = 25.84
 
 
 def shares(laid, t):
@@ -120,11 +122,11 @@ def write(path, x, rate=RATE):
 class Singer:
     """Who sings: the hybrid's numbers for curves and vowels, and this throat's length."""
 
-    def __init__(self, checkpoint, shared, who):
+    def __init__(self, checkpoint, shared, who, louder=0.0):
         self.voice, singers = load(checkpoint)
         self.who = place(who, singers)
         rows = {r["id"]: r for r in csv.DictReader(open(Path(shared) / "split.csv"))}
-        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS])
+        self.usual = np.array([usual(Path(shared), rows, who, v) for v in signs.VOWELS]) + [louder - COUNTED, 0]
         t = np.zeros(200)
         found = {}
         for k, v in enumerate(signs.VOWELS):
@@ -154,6 +156,7 @@ def main():
     ask.add_argument("--manner", default="vibrato")
     ask.add_argument("--seed", type=int, default=1)
     ask.add_argument("--hiss", type=float, default=0.0, help="dB more for s, z, and ʃ")
+    ask.add_argument("--louder", type=float, default=0.0, help="dB the hybrid is asked for above what it learned (25.84: as the first samples were)")
     ask.add_argument("--up", type=int, default=0, help="semitones the whole is sung higher")
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
@@ -164,7 +167,7 @@ def main():
     breaths = signs.lay(signs.read(Path(ask.score).read_text()), table)
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
-    singer = Singer(ask.voice, ask.shared, ask.who)
+    singer = Singer(ask.voice, ask.shared, ask.who, ask.louder)
     net = open_net(ask.performer, len(knows(np.array([[0, 50, 60.0]]), 50, "ah", "vibrato")[0][0]), "cpu")
     x = np.zeros(int((breaths[-1].end + 0.8) * RATE))
     for k, laid in enumerate(breaths):
