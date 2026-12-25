@@ -213,10 +213,10 @@ fn without_fever_proof_one_good_check_leaves_it() {
 fn a_mighty_kick_strikes_harder_and_forces_doors() {
     let mut w = world();
     let most = |w: &World| w.state.player().kick(w.content()).damage.max();
-    let (kick, force) = (most(&w), w.kick_force());
+    let (kick, force) = (most(&w), w.kick_force(w.state.player));
     take(&mut w, "mighty_kick");
     assert!(most(&w) > kick);
-    assert!(w.kick_force() > force);
+    assert!(w.kick_force(w.state.player) > force);
 }
 
 #[test]

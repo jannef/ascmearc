@@ -83,7 +83,9 @@ fn caught_you_struggle_and_the_web_holds_you_where_you_stand() {
     run(&mut w, "move:E");
     assert!(webbed(&w, w.state.player));
     // The step is a struggle (`hold.rs`): failed, the turn goes and the web holds.
-    rig(&mut w, "hold/slip/player", |r| roll_natural(r) == FUMBLE);
+    rig(&mut w, "hold/struggle/player", |r| {
+        roll_natural(r) == FUMBLE
+    });
     let turn = w.state.turn;
     run(&mut w, "move:E");
     assert_eq!(w.player_pos(), Pos::new(3, 3), "held where you stand");
