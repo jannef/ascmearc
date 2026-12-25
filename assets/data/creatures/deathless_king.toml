@@ -46,7 +46,7 @@ magic = 100
 # What its spells use up.
 [[creature.gear]]
 chance = 100
-one_of = ["gem:topaz*2"]
+one_of = ["gem:topaz"]
 [[creature.gear]]
 chance = 100
 one_of = ["gem:diamond:fine"]
