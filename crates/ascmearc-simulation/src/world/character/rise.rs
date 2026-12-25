@@ -5,7 +5,8 @@
 //! table) and, for the player, their class: hit points, mana, what the talents held grow by, and
 //! skill rolls. The player chooses what the rolls and the talent picks go to
 //! (`world/character/talent.rs`). Who chooses nothing spends the rolls in a fixed order
-//! ([`Actor::practise`]) and takes no talents: a calling's fixed list would be read there.
+//! ([`Actor::practise`]) and takes no talents, but for a creature's calling (`data/callings/`): its
+//! own order, and its talents each at their level, as a class gives a player theirs.
 //!
 //! What a level gives is **added to the actor as it comes**, for everyone, never worked out again
 //! from the level: it is made with the Toughness and the people of that moment, and the player's
@@ -13,11 +14,12 @@
 //! after it add.
 
 use super::skill_roll::{RollCount, affinity, skill_roll};
-use crate::content::{Content, SkillRef};
+use crate::content::{Content, Practised, Role, SkillRef, Trait, WeaponSkillId};
 use crate::mana;
 use crate::skills::Trained;
 use crate::stats::Stat;
 use crate::world::Actor;
+use crate::world::classes::class;
 
 impl Actor {
     /// What a level adds to its hit points: half those of its people plus its Toughness modifier,
@@ -29,8 +31,11 @@ impl Actor {
     }
 
     /// What a level adds to its mana: half that of its people plus the best of its mental stats'
-    /// modifiers, at least 0. The stats as for [`Actor::level_hp`].
+    /// modifiers, at least 0; none to a kind without a mind. The stats as for [`Actor::level_hp`].
     pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
+        if content.kind_has(self.true_type(), Trait::Mindless) {
+            return 0;
+        }
         let mind = mana::level_modifier(&self.raised_stats());
         (self.own_people(content).mana / 2 + mind).max(0)
     }
@@ -79,8 +84,11 @@ impl Actor {
         if !self.rise_to(content, level) {
             return false;
         }
+        let calling = content.calling_of(content.creature(self.true_type()));
+        let race = calling.map_or(String::new(), |_| self.lineage(content).to_string());
         for level in from + 1..=level {
             self.grow_talents(content, level);
+            class::grant(content, (calling, &race), self, level);
             if level > self.rare().peak {
                 self.practise(content);
             }
@@ -116,11 +124,13 @@ impl Actor {
         true
     }
 
-    /// A level's skill rolls go where nobody chooses: each to the skill it knows best of those
-    /// below mastery ([`Actor::next_skill`]). It earns no marks, so each roll is of the marks a
-    /// creature is taken to have (`[rolls.creature]`, `data/skills.toml`) and adds its die's
-    /// average: nothing is drawn.
+    /// A level's skill rolls go where nobody chooses ([`Actor::next_skill`]); the mindless dead
+    /// learn nothing. It earns no marks, so each roll is of the marks a creature is taken to have
+    /// (`[rolls.creature]`, `data/skills.toml`) and adds its die's average: nothing is drawn.
     fn practise(&mut self, content: &Content) {
+        if self.is(Trait::Mindless) && self.is(Trait::Undead) {
+            return;
+        }
         let rules = &content.skill_rolls().creature;
         for _ in 0..RollCount::of(content, self).total() {
             let Some((skill, value)) = self.next_skill(content, rules.most) else {
@@ -142,19 +152,46 @@ impl Actor {
         }
     }
 
-    /// The skill its next roll goes to, and its value: of the weapon skills it has, that of its
-    /// blow if it has none, the best below `most`, else of its other skills; the first of equals.
+    /// The skill its next roll goes to, and its value: the first below `most` of its calling's
+    /// order (`practises`, `data/callings/`), without one its attack's ([`Actor::practised_attack`]);
+    /// then the best below `most` of its weapon skills, then of the others; the first of equals.
     fn next_skill(&self, content: &Content, most: u8) -> Option<(SkillRef, u8)> {
-        let blow = (self.weapon_skills.is_empty())
-            .then(|| self.melee_skill(content))
-            .flatten();
-        let weapons = (self.weapon_skills.trained().map(|(id, t)| (id, t.value)))
-            .chain(blow.map(|id| (id, 0)))
-            .map(|(id, value)| (SkillRef::Weapon(id), value));
+        let calling = content.calling_of(content.creature(self.true_type()));
+        let order = calling.map_or(&[Practised::Attack][..], |c| &c.practises);
+        let first = order.iter().filter_map(|p| match p {
+            Practised::Attack => self.practised_attack(content).map(SkillRef::Weapon),
+            Practised::Skill(skill) => Some(*skill),
+        });
+        let value = |skill| match skill {
+            SkillRef::Weapon(id) => self.weapon_skills.get(id).value,
+            SkillRef::Skill(id) => self.skills.get(id).map_or(0, |t| t.value),
+            SkillRef::Spell(_) => 0,
+        };
+        let weapons = (self.weapon_skills.trained()).map(|(id, t)| (SkillRef::Weapon(id), t.value));
         let skills = (self.skills.iter()).map(|(id, t)| (SkillRef::Skill(id), t.value));
         let best = |a: (SkillRef, u8), b: (SkillRef, u8)| if b.1 > a.1 { b } else { a };
-        (weapons.filter(|s| s.1 < most).reduce(best))
+        (first.map(|s| (s, value(s))).find(|s| s.1 < most))
+            .or_else(|| weapons.filter(|s| s.1 < most).reduce(best))
             .or_else(|| skills.filter(|s| s.1 < most).reduce(best))
+    }
+
+    /// The weapon skill of what it attacks with, whatever its gear's draw left in its hand: its
+    /// kind's own weapon's, else the one it strikes or shoots by that it knows best, else its
+    /// blow's.
+    fn practised_attack(&self, content: &Content) -> Option<WeaponSkillId> {
+        let own = (content.creature(self.true_type()).gear.racial_weapon)
+            .and_then(|weapon| content.object(weapon).skill);
+        let strikes = |id| {
+            let role = content.weapon_skills().skill(id).role;
+            matches!(role, Role::Melee | Role::Launcher | Role::Unarmed)
+        };
+        let known = (self.weapon_skills.trained()).filter(|&(id, _)| strikes(id));
+        own.or_else(|| {
+            known
+                .reduce(|a, b| if b.1.value > a.1.value { b } else { a })
+                .map(|k| k.0)
+        })
+        .or_else(|| self.melee_skill(content))
     }
 }
 

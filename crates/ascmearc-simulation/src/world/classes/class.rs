@@ -57,17 +57,17 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     }
 }
 
-/// Gives `actor` (of `character` of race `race` as its class table reads it, [`Actor::lineage`];
-/// none without a character) the talents their class gives up to level `level` that it does not
+/// Gives `actor` (of class or calling `class`, none for none, and of race `race` as its table
+/// reads it, [`Actor::lineage`]) the talents their class gives up to level `level` that it does not
 /// hold yet, each with what it hands out; returns each talent given, in table order. A raced row
 /// is never given to one who holds another raced row of its level ([`other_raced`]).
 pub(in crate::world) fn grant(
     content: &Content,
-    (character, race): (Option<&Character>, &str),
+    (class, race): (Option<&ClassDef>, &str),
     actor: &mut Actor,
     level: u8,
 ) -> Vec<TalentId> {
-    let Some(class) = character.and_then(|c| c.spec.class(content).ok()) else {
+    let Some(class) = class else {
         return Vec::new();
     };
     let book = content.talents();
@@ -130,14 +130,10 @@ impl World {
     /// `news`, each is news of the level ("You gain Pack mule.").
     pub(in crate::world) fn grant_class(&mut self, level: u8, news: bool) {
         let content = self.content.clone();
-        let character = self.state.character.clone();
+        let character = self.state.character.as_ref();
+        let class = character.and_then(|c| c.spec.class(&content).ok());
         let race = self.state.player().lineage(&content);
-        let given = grant(
-            &content,
-            (character.as_ref(), race),
-            self.player_mut(),
-            level,
-        );
+        let given = grant(&content, (class, race), self.player_mut(), level);
         // A town helper the ability brings, in a town made already (a patron, `stipend.rs`).
         super::stipend::place_given(&mut self.state, &content, &given);
         for &id in &given {

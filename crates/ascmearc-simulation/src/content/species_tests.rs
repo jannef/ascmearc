@@ -122,7 +122,7 @@ fn every_orc_and_hobgoblin_is_of_its_people() {
         let types: Vec<_> = (content.creature_defs().iter())
             .filter(|c| c.traits.has(tag))
             .collect();
-        assert!(types.len() > 1);
+        assert!(!types.is_empty());
         for def in types {
             let id = content.creature_id(&def.id).expect("a type");
             let people = &content.people(content.people_of(id)).id;

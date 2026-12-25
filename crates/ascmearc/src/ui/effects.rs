@@ -28,7 +28,7 @@ use crate::render::particles::{self, Emitters, Placer, Row, key};
 use crate::render::post::ScreenTints;
 use crate::render::rng::cell_key;
 use crate::settings::Palette;
-use ascmearc_simulation::content::{ObjectId, TerrainId};
+use ascmearc_simulation::content::{CreatureDef, ObjectId, TerrainId};
 use ascmearc_simulation::perception::{CellView, PerceptionView};
 use ascmearc_simulation::{Event, Pos};
 use glam::{IVec2, UVec2, Vec2};
@@ -155,10 +155,12 @@ pub(super) fn track(
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                // A template's creature that kept its spells keeps its base's sparkle.
+                // A template's creature that kept its base's spells keeps its sparkle.
+                let casts = |def: &CreatureDef| !def.spells.is_empty();
                 let source = creature.map(|a| {
                     let def = view.content().creature(a.creature);
-                    let base = (def.layered.as_ref()).filter(|_| !def.spells.is_empty());
+                    let base = (def.layered.as_ref())
+                        .filter(|l| casts(def) && casts(view.content().creature(l.base)));
                     Source::Creature(base.map_or(a.creature, |l| l.base))
                 });
                 (source, to, ParticleTrigger::Attack, lands)

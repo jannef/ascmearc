@@ -1720,24 +1720,6 @@ verb = { text = "sinkoaa", of = "29f535" }
 [hobgoblin.on_eat]
 message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
 
-[hobgoblin_archer.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
-
-[hobgoblin_captain.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
-
-[hobgoblin_legionnaire.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
-
-[hobgoblin_sergeant.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
-
-[hobgoblin_warcaster.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta ja karvasta.", of = "438a24" }
-
-[hobgoblin_warlord.on_eat]
-message = { text = "Tämä isohiidenliha on eltaantunutta!", of = "d2677a" }
-
 [horned_devil.attack.0]
 verb = { text = "puhkoo", of = "6bd394" }
 you = { text = "puhkot", of = "944765" }

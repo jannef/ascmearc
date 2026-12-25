@@ -167,7 +167,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["hobgoblin_warcaster"]
+creature = ["hobgoblin+warcaster"]
 kind = "hobgoblin_warcaster_sparkle"
 on = "attack"
 

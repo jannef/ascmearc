@@ -1,0 +1,29 @@
+# The officer's calling (../callings/officer.toml), its first rank: an old soldier who keeps a file
+# in line, with their people's own weapon, a shield, and good mail.
+[[template]]
+id = "sergeant"
+layer = "calling"
+name = "Sergeant"
+description = "You keep a file of your people in line."
+needs = []
+
+[template.creature]
+name = "{} sergeant"
+class = "officer"
+levels = 7
+fg = "#e05a4a"
+rarity = "uncommon"
+loot = 9
+[[template.creature.gear]]
+chance = 80
+one_of = ["small_shield"]
+[[template.creature.gear]]
+chance = 85
+one_of = ["chain_mail", "scale_mail"]
+magic = 1
+[[template.creature.gear]]
+chance = 70
+one_of = ["iron_helm"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*15", "copper_coin*30"]

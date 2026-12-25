@@ -1,0 +1,32 @@
+# The warcaster's calling (../callings/warcaster.toml): it calls its curses from behind the line and
+# keeps a quarterstaff for whoever gets past it. A dull red flicker where its spells land.
+[[template]]
+id = "warcaster"
+layer = "calling"
+name = "Warcaster"
+description = "You throw spells for your people."
+needs = []
+
+[template.creature]
+name = "{} warcaster"
+class = "warcaster"
+levels = 5
+fg = "#a860d0"
+rarity = "rare"
+traits = ["caster"]
+combat = "caster"
+range = 5
+spells = ["frost", "arcane_bolt", "magic_missile"]
+mana = 16
+loot = 13
+racial_weapon = "quarterstaff"
+[[template.creature.gear]]
+chance = 60
+one_of = ["bone_amulet"]
+magic = 5
+[[template.creature.gear]]
+chance = 50
+one_of = ["studded_leather"]
+[[template.creature.gear]]
+chance = 40
+one_of = ["copper_coin*10", "copper_coin*20"]

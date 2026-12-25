@@ -206,8 +206,8 @@ fn an_area_spell_spares_the_casters_friends() {
 /// The hall with a hobgoblin warcaster (frost, a burst; arcane bolt, a line; magic missile, a
 /// bolt) of mana enough for anything; the warcaster.
 fn warcaster() -> (World, ActorId) {
-    let mut w = world(HALL, "hobgoblin_warcaster", "kobold");
-    let caster = first_of(&w, "hobgoblin_warcaster");
+    let mut w = world(HALL, "hobgoblin+warcaster", "kobold");
+    let caster = first_of(&w, "hobgoblin+warcaster");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     (w, caster)
 }
@@ -345,8 +345,8 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "hobgoblin_warcaster", "kobold");
-    let caster = first_of(&w, "hobgoblin_warcaster");
+    let mut w = world(map, "hobgoblin+warcaster", "kobold");
+    let caster = first_of(&w, "hobgoblin+warcaster");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;

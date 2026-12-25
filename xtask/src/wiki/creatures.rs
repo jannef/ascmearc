@@ -507,7 +507,8 @@ fn strikes_nothing(c: &CreatureDef) -> bool {
 }
 
 /// A creature of type `id` as a level spawns it, but bare: carrying, wearing, and wielding
-/// nothing, with no route, nowhere in particular (`world/levels/travel.rs` makes the real ones). The
+/// nothing, with no route, nowhere in particular (`world/levels/travel.rs` makes the real ones),
+/// risen by its calling if it has one. The
 /// tables read its numbers through the rules' own [`Actor`] methods, so they cannot drift from
 /// what a fight uses.
 ///
@@ -545,13 +546,14 @@ pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
             "skills": def.skills,
             "effects": [],
             "people": content.people_of(id),
-            "own_level": def.level,
+            "own_level": content.born_level(def),
             "grade": 0,
         },
     });
     let mut actor: Actor = serde_json::from_value(saved)
         .unwrap_or_else(|e| panic!("a bare {} does not load: {e}", def.id));
     actor.rebuild(content);
+    actor.grow_to(content, def.level);
     actor.hp = actor.max_hp();
     actor
 }
@@ -609,12 +611,13 @@ pub(super) fn creature_stats(content: &Content) -> String {
 pub(super) fn creature_levels(content: &Content) -> String {
     let mut out =
         String::from("| Creature | Level | XP | Rarity | Skills |\n|---|:---:|---:|---|---|\n");
-    for (_, c) in listed(content) {
-        let mut skills: Vec<String> = (c.skills.iter())
+    for (id, c) in listed(content) {
+        let actor = bare(content, id);
+        let mut skills: Vec<String> = (actor.skills.iter())
             .map(|(id, t)| format!("{} {}", content.skill(id).name, t.value))
             .collect();
         let table = content.weapon_skills();
-        let weapon_skills: Vec<String> = (c.weapon_skills.trained())
+        let weapon_skills: Vec<String> = (actor.weapon_skills.trained())
             .filter(|(_, t)| t.value > 0)
             .map(|(id, t)| format!("{} {}", table.skill(id).name, t.value))
             .collect();
