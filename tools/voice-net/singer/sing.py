@@ -3,6 +3,8 @@
     python sing.py CHECKPOINT SHARED OUT --takes ID...        the measured curves of these takes, each to its
                                                               recording's own path under OUT
     python sing.py CHECKPOINT SHARED OUT --sung NAME...    what the performer sang, sung/NAME.npz
+        [--performed DIR]    the takes with the performer's curves, DIR/ID.npz, in place of the measured
+        [--dull]             brightness held at the singers' usual: what the score owes to that curve
         [--who f1:1,f3:0.5]  whose voice: shares of the singers' places (else the take's own singer)
 
 Prints how many seconds of sound a second of work makes.
@@ -83,6 +85,9 @@ def main():
     parser.add_argument("--takes", nargs="*", default=[])
     parser.add_argument("--sung", nargs="*", default=[])
     parser.add_argument("--who")
+    parser.add_argument("--performed")
+    parser.add_argument("--dull", action="store_true")
+    parser.add_argument("--chance", type=int, default=1, help="another breath, and another start of the cycles")
     a = parser.parse_args()
     torch.cuda.set_per_process_memory_fraction(0.12)
     shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
@@ -91,18 +96,21 @@ def main():
     made, begun = 0, time.time()
     for name in a.takes + a.sung:
         sung = name in a.sung
-        curves = dict(np.load(shared / ("sung" if sung else "curves") / f"{name}.npz"))
+        file = f"{name}.npz"
+        curves = dict(np.load(pathlib.Path(a.performed) / file if a.performed else shared / ("sung" if sung else "curves") / file))
         score = shared / ("sung" if sung else "scores") / f"{name}.json"
         score = json.loads(score.read_text()) if score.exists() else {}
         end = len(curves["key"]) / 100
         vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
         given = on_frames(curves, (vowel, score.get("says", [])), end)
         who = a.who or score.get("singer") or rows[name]["singer"]
-        if sung:
-            level, bright = usual(shared, rows, who, vowel)
-            given[1], given[2] = given[1] + float(level), given[2] + float(bright)
+        level, bright = (float(x) for x in usual(shared, rows, who, vowel))
+        if sung or a.performed:
+            given[1], given[2] = given[1] + level, given[2] + bright
+        if a.dull:
+            given[2] = torch.full_like(given[2], bright)
         who = place(who, singers)
-        torch.manual_seed(1)
+        torch.manual_seed(a.chance)
         with torch.no_grad():
             y = voice(*given, who)[0].cpu().numpy()
         path = out / f"{name}.wav" if sung else out / rows[name]["file"]
