@@ -252,6 +252,7 @@ fn every_shipped_sound_reads_back_as_it_is_written() {
         let entries = text.lines().filter(|line| line.starts_with("[[sound]]"));
         expected += entries.count();
         let file = ascmearc_synth::File {
+            vowels: vec![],
             sounds: read(&text).into_iter().map(|sound| sound.sound).collect(),
         };
         let written = toml::to_string(&file).expect("it writes");

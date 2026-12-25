@@ -188,7 +188,7 @@ impl Content {
 
     /// What hits from creature type `def`'s breath: `breath_noun:<id>` ("the fire").
     pub fn breath_noun_phrase(&self, def: &CreatureDef) -> Phrase {
-        Phrase::id(format!("breath_noun:{}", def.id))
+        Phrase::id(format!("breath_noun:{}", def.words()))
     }
 
     /// What hits from creature type `def`'s burst: `burst_noun:<id>`.
@@ -337,7 +337,7 @@ impl CreatureDef {
     /// "dies".
     pub fn dies_arg(&self) -> Arg {
         match self.dies {
-            Some(_) => Arg::said(creature_dies(&self.id)),
+            Some(_) => Arg::said(creature_dies(self.words())),
             None => Arg::from(crate::msg::combat::VERB_DIES),
         }
     }
@@ -472,7 +472,8 @@ pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         add(damage_verb(&def.id, false), &def.verb);
         add(damage_verb(&def.id, true), &def.you);
     }
-    for def in content.creature_defs() {
+    // A rank says its entry's.
+    for def in (content.creature_defs().iter()).filter(|d| d.ranked.is_none()) {
         let verbs = [
             ("breath", def.breath.as_ref().map(|b| &b.verb)),
             ("burst", def.burst.as_ref().map(|b| &b.verb)),

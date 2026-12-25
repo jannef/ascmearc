@@ -13,7 +13,7 @@ fn a_trap_floor_draws_only_the_towers_roster() {
     let level = generate(&CONTENT, ("ascmearc", 1), &def.level_id(1), None).expect("generates");
     // A chest may be a mimic, as on any floor: not one of the tower's folk.
     let folk: Vec<_> = (level.creatures.iter().map(|c| c.creature))
-        .filter(|c| CONTENT.creature(*c).mimic.is_none())
+        .filter(|c| !CONTENT.creature(*c).mimic)
         .collect();
     assert!(!folk.is_empty(), "the premise: someone");
     for c in folk {

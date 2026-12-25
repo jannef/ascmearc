@@ -65,6 +65,12 @@ standard = "silent"
 why = "design §6.2"
 
 [[difference]]
+case = "walkuere_farewell"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) and the grace notes (13, 30-33, 39-41, 56, 57, 70-72) as notes of the bar"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
 case = "walkuere_magic_fire"
 what = "ornaments: abcjs plays the triangle's roll (!trill!, 40) and the timpani's grace notes (78, 80, 82, 84) as notes of the bar"
 standard = "silent"

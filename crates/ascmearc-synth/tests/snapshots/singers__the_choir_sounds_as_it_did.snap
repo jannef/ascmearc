@@ -1,0 +1,12 @@
+---
+source: crates/ascmearc-synth/tests/singers.rs
+expression: "hashes.join(\"\\n\")"
+---
+choir_soprano_ah 652ca5473e435bc9
+choir_soprano_ooh c1187f18a952decb
+choir_alto_ah a5d946615759a8b3
+choir_alto_ooh 78fdcd81e3a7b5d7
+choir_tenor_ah 0abcae657148649e
+choir_tenor_ooh dc66dd558551c062
+choir_bass_ah c9305210e70dec95
+choir_bass_ooh 103580b1b7058e87

@@ -213,3 +213,13 @@ fn the_notes_on_libm_were_read_from_the_version_pinned() {
          (\"Bit-exact everywhere\")"
     );
 }
+
+#[test]
+fn the_synths_vowels_are_the_games() {
+    // Its tests cannot read the game's file, so they have a copy.
+    assert_eq!(
+        include_str!("../../assets/data/sounds/vowels.toml"),
+        include_str!("../../crates/ascmearc-synth/tests/vowels.toml"),
+        "copy assets/data/sounds/vowels.toml over the synth's"
+    );
+}

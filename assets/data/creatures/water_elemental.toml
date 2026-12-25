@@ -1,5 +1,4 @@
-# The elemental roster: the water line's middle rung. A wave that walks on the land: it crashes into
-# what it hunts and leaves it soaked and slow.
+# A wave that walks on the land: it crashes into what it hunts and leaves it soaked and slow.
 [[creature]]
 id = "water_elemental"
 level = 14
@@ -20,6 +19,7 @@ ears = 1
 weight = 400000
 stats = { strength = 17, dexterity = 14, toughness = 18, intelligence = 2, willpower = 21, presence = 2 }
 base_hp = 35
+natural = { defence = 0, name = "flowing body", body = "none" }
 resist = { fire = 50, piercing = 50, electricity = -50 }
 immune = ["poison"]
 blood = "none"
@@ -40,3 +40,29 @@ effect = "shatter"
 noun = "wave"
 verb = "breaks in a crashing wave"
 douses = true
+# Rain and fen water gathered into a walking shape.
+[[creature.rank]]
+id = "lesser"
+level = 7
+fg = "#3a7ac8"
+weight = 150000
+to_hit = 1
+# A flood in a body: its blows soak and drag, and what it closes on it holds.
+[[creature.rank]]
+id = "greater"
+level = 26
+fg = "#3a5ae8"
+weight = 1000000
+to_hit = 5
+burst_radius = 2
+on_hit = [{ status = "engulfed", chance = 10, difficulty = 17 }]
+# An old water, from the springs under the world: heavy as a river in spate.
+[[creature.rank]]
+id = "elder"
+level = 42
+fg = "#4a4af0"
+weight = 2500000
+to_hit = 10
+speed = 1100
+burst_radius = 2
+on_hit = [{ status = "engulfed", chance = 10, difficulty = 20 }]

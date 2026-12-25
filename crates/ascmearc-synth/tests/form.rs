@@ -384,6 +384,7 @@ fn a_sound_is_written_as_a_person_would_write_it() {
     sound.root = Some(66);
     sound.variations = 2;
     let file = File {
+        vowels: vec![],
         sounds: vec![sound],
     };
     let written = toml::to_string(&file).expect("it writes");
@@ -396,6 +397,7 @@ fn a_root_the_files_cannot_name_is_not_written() {
     let mut sound = Sound::new("high", vec![Layer::new(Wave::Sine)]);
     sound.root = Some(128);
     let file = File {
+        vowels: vec![],
         sounds: vec![sound],
     };
     let error = toml::to_string(&file)
@@ -410,6 +412,7 @@ fn every_key_is_written_as_a_name_that_reads_back() {
         let mut sound = Sound::new("patch", vec![Layer::new(Wave::Sine)]);
         sound.root = Some(key);
         let file = File {
+            vowels: vec![],
             sounds: vec![sound],
         };
         let written = toml::to_string(&file).expect("it writes");
@@ -443,6 +446,7 @@ fn numbers_read_back_to_the_same_bits() {
         let mut sound = Sound::new("awkward", vec![layer]);
         sound.gain = value;
         let file = File {
+            vowels: vec![],
             sounds: vec![sound],
         };
         let written = toml::to_string(&file).expect("it writes");

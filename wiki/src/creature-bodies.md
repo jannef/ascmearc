@@ -191,6 +191,11 @@ the **[welkin wind](creatures.md#creature-welkin-wind)**, the
 **[brimwolf](creatures.md#creature-brimwolf)**, the **[rimethurse](creatures.md#creature-rimethurse)**,
 and the **[thunderhead](creatures.md#creature-thunderhead)**.
 
+From the lesser to the elder, the elementals of one element are one kind of creature. You
+[learn of them](experience.md#experience-for-something-new) once, and a [quest](quests.md) for a
+fire elemental counts any of the four. The motes, the cinder elemental, and the eldest are kinds of
+their own.
+
 All elementals are hostile to you and leave everyone else alone.
 [Poison](damage-types.md#damage-poison) cannot hurt them. Nothing is left of one when it is
 destroyed, though the oldest now and then leave something they had caught up.
@@ -237,7 +242,8 @@ further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, thanes, kings, and a hobgoblin warlord have the same
 calling, the officer's. The rank is the level. An archer, a bowman, and a crossbowman are all
-archers, a shaman and a high shaman both shamans. A kobold alchemist and a goblin firebomber are
+archers, a shaman and a high shaman both shamans. A mage and an archmage are warcasters, and an
+assassin is a stalker who has killed for longer. A kobold alchemist and a goblin firebomber are
 both [bombers](creature-powers.md#throws). An orc warlord is a berserker who has outlived the rest.
 
 A berserker can be driven to [rage](rage.md). One blow that takes a third of its
@@ -248,7 +254,7 @@ A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
-far the duergar, the goblins, the hobgoblins, the kobolds, and the orcs have callings.
+far the drow, the duergar, the goblins, the hobgoblins, the kobolds, and the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

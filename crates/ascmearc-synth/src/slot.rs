@@ -132,6 +132,8 @@ pub(crate) fn scaled(layer: &Layer, shift: &Shift) -> Layer {
         // A string rings as long in every slot: its `ring` is the string's, not the sound's
         // timing.
         pluck: layer.pluck,
+        // Left out as well: its vowels are a `Vec`.
+        singer: None,
     }
 }
 

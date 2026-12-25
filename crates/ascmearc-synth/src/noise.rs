@@ -24,12 +24,16 @@ const REFERENCE_BAND: f64 = REFERENCE_RATE / 2.0;
 pub(crate) struct Rng(u64);
 
 impl Rng {
+    /// A generator nothing draws from.
+    pub(crate) const REST: Rng = Rng(0x9E37_79B9_7F4A_7C15);
+
     pub(crate) fn new(seed: u64, layer: usize) -> Rng {
-        let mut z = seed.wrapping_add(
-            (layer as u64)
-                .wrapping_add(1)
-                .wrapping_mul(0x9E37_79B9_7F4A_7C15),
-        );
+        Rng::nth(seed, layer as u64)
+    }
+
+    /// The `index`th generator of `seed`, the same whatever the machine's `usize` is.
+    pub(crate) fn nth(seed: u64, index: u64) -> Rng {
+        let mut z = seed.wrapping_add(index.wrapping_add(1).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^= z >> 31;
@@ -37,7 +41,7 @@ impl Rng {
         Rng(if z == 0 { 0x9E37_79B9_7F4A_7C15 } else { z })
     }
 
-    fn next(&mut self) -> u64 {
+    pub(crate) fn next(&mut self) -> u64 {
         let mut x = self.0;
         x ^= x >> 12;
         x ^= x << 25;

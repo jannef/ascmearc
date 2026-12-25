@@ -9,8 +9,8 @@ use crate::check::{range, validate};
 use crate::filter::DC_HZ;
 use crate::loudness::{self, Loudness, momentary, momentary_stereo};
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, Move, Onset, Partial, Pluck, Reverb,
-    Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Growl, Jitter, Jump, Layer, Life, Limits, Move, Onset, Part,
+    Partial, Pluck, Reverb, Say, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
 };
 use crate::stats::hash;
 use crate::test_support::LIMITS;
@@ -568,8 +568,17 @@ fn space_bound(sound: &Sound) -> f64 {
     echo * room
 }
 
+/// A vowel's formants.
+const FORMS: crate::Formants = [
+    [800.0, 0.0, 80.0],
+    [1150.0, -4.0, 90.0],
+    [2800.0, -20.0, 120.0],
+    [3500.0, -36.0, 130.0],
+    [4950.0, -60.0, 140.0],
+];
+
 /// What [`sound`] leaves out, drawn freely onto a sound's first layer: a section's copies, a
-/// pluck, a brightness, a scoop, a breath with its q and onset, a formant, and a partial. The
+/// pluck, a singer, a brightness, a scoop, a breath with its q and onset, a formant, and a partial. The
 /// list codec carries numbers; it does not check them.
 fn extras() -> impl Strategy<Value = (u32, [bool; 7], [f64; 18])> {
     (
@@ -614,6 +623,37 @@ fn with_extras(mut sound: Sound, (voices, on, x): (u32, [bool; 7], [f64; 18])) -
             lowest: x[3],
         });
     }
+    layer.singer = on[5].then_some(Box::new(Singer {
+        part: Part::Alto,
+        vowel: Vowel::Ooh,
+        formants: Some(FORMS),
+        ring: x[4],
+        top: x[13],
+        mouth: x[5],
+        tuning: x[6],
+        late: x[7],
+        swell: x[8],
+        waver: x[9],
+        size: x[12],
+        width: 1.0 + x[5],
+        partial: x[10],
+        vowels: vec![Say {
+            at: x[4].abs(),
+            vowel: Vowel::Eh,
+            over: x[7] + 0.05,
+            formants: Some(FORMS),
+        }],
+        life: Life {
+            level: x[10],
+            jitter: 0.1 * x[5],
+            ..Life::STILL
+        },
+        growl: Growl {
+            depth: x[11],
+            ..Growl::NONE
+        },
+        ..Singer::new(Part::Alto, Vowel::Ooh)
+    }));
     layer.unison = on[6].then_some(Unison {
         voices,
         detune: x[15],

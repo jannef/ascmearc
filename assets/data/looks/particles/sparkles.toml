@@ -31,7 +31,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["drow_archmage"]
+creature = ["drow+archmage"]
 kind = "drow_archmage_sparkle"
 on = "attack"
 
@@ -65,7 +65,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["drow_mage"]
+creature = ["drow+mage"]
 kind = "drow_mage_sparkle"
 on = "attack"
 

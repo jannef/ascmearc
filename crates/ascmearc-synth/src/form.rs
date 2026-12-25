@@ -32,8 +32,9 @@ use serde::{Deserialize, Serialize};
 use crate::check::{Error, Problem};
 use crate::sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
-    Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, VowelRow, Wave,
 };
+use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -45,6 +46,9 @@ pub struct File {
     /// The sounds, each a `[[sound]]` entry.
     #[serde(rename = "sound", default, skip_serializing_if = "Vec::is_empty")]
     pub sounds: Vec<Sound>,
+    /// The formants its singers' vowels name, each a `[[vowel]]` entry: [`Singer::give`].
+    #[serde(rename = "vowel", default, skip_serializing_if = "Vec::is_empty")]
+    pub vowels: Vec<VowelRow>,
 }
 
 /// Whether a number is 0: a field that is 0 when left out is not written.
@@ -103,6 +107,7 @@ enum WaveForm {
     Lfsr,
     LfsrShort,
     Pluck,
+    Glottal,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -163,6 +168,8 @@ struct LayerForm {
     unison: Option<Unison>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pluck: Option<Pluck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    singer: Option<Box<Singer>>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -201,6 +208,7 @@ impl LayerForm {
             WaveForm::Lfsr => Wave::Lfsr,
             WaveForm::LfsrShort => Wave::LfsrShort,
             WaveForm::Pluck => Wave::Pluck,
+            WaveForm::Glottal => Wave::Glottal,
         };
         if self.wave == WaveForm::Square && self.duty.is_some() {
             let needs = "a pulse wave: a square's duty is one half";
@@ -269,6 +277,7 @@ impl LayerForm {
             partials: self.partials,
             unison: self.unison,
             pluck: self.pluck,
+            singer: self.singer,
         })
     }
 }
@@ -400,6 +409,7 @@ impl LayerForm {
             Wave::Lfsr => WaveForm::Lfsr,
             Wave::LfsrShort => WaveForm::LfsrShort,
             Wave::Pluck => WaveForm::Pluck,
+            Wave::Glottal => WaveForm::Glottal,
         };
         LayerForm {
             wave,
@@ -444,6 +454,7 @@ impl LayerForm {
             partials: layer.partials.clone(),
             unison: layer.unison,
             pluck: layer.pluck,
+            singer: layer.singer.clone(),
         }
     }
 }

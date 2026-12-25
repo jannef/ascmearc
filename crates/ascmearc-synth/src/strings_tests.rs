@@ -110,7 +110,7 @@ fn a_pluck_below_its_lowest_is_refused_and_a_note_below_it_sounds_at_it() {
     assert!(matches!(error.problem, Problem::Reaches { .. }), "{error}");
     // Its loop holds the pitch at `lowest`: what a note transposed below it plays.
     let written = pluck(100.0, 0.5, string);
-    let mut layer = LayerVoice::<1>::note(
+    let (mut layer, _) = LayerVoice::<1>::note(
         &written,
         48000.0,
         Rng::new(1, 0),
@@ -120,7 +120,14 @@ fn a_pluck_below_its_lowest_is_refused_and_a_note_below_it_sounds_at_it() {
     let mut lines = vec![0.0_f32; LayerVoice::line_len(&written, 48000.0)];
     layer.place_line(0);
     let samples: Vec<f32> = (0..24000)
-        .map(|n| layer.sample(f64::from(n) / 48000.0, 48000.0, 0.5, &mut lines)[0] as f32)
+        .map(|n| {
+            layer.sample(
+                f64::from(n) / 48000.0,
+                48000.0,
+                0.5,
+                &mut crate::singer::Store::of(&mut lines),
+            )[0] as f32
+        })
         .collect();
     let heard = frequency(&samples, 48000, 0.1, 0.01, 100.0);
     let heard = frequency(&samples, 48000, 0.1, 0.2, heard);
