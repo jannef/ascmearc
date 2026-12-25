@@ -12,6 +12,7 @@
 mod chase;
 mod classes;
 mod decipher;
+mod duel;
 mod fight;
 mod fixtures;
 mod folk;
@@ -106,6 +107,9 @@ fn ranges() -> Result<BTreeMap<String, Expected>, String> {
 }
 
 pub fn run(args: &[String]) -> Result<(), String> {
+    if args.first().is_some_and(|a| a == "duel") {
+        return duel::run(&args[1..]);
+    }
     let (mut seeds, mut only, mut strict) = (200_u64, None, false);
     let mut args = args.iter();
     while let Some(arg) = args.next() {

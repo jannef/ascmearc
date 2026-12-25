@@ -1,0 +1,1005 @@
+%abc-2.1
+% Donner's storm call and the rainbow bridge, from scene 4 of Das Rheingold (WWV 86A): the mists that
+% gather, "Heda! Hedo!", the hammer's stroke, and the bridge's arch, at sounding pitch, one voice a
+% printed staff. How our synthesiser plays it is rheingold_rainbow_bridge.toml.
+%
+% SOURCE: Richard Wagner, "Das Rheingold", Orchester-Partitur (study score, 19 cm, with Frederick
+%   Jameson's English and Alfred Ernst's French text). Mainz: B. Schott's Soehne, undated (about
+%   1900). Plate 27001 b (volume 2).
+%   Sibley Music Library, https://hdl.handle.net/1802/16222, volume 2, score pages 291 to 323.
+%   Transcribed by hand from the scan; no MIDI, MusicXML, recording or modern edition consulted.
+%   Bars: two a page from 291 (1-2) to 301 (21-22), 302-303 23-25, 304-305 26-28, 306-307 29-31,
+%   308-309 32-34, 310-311 35-40, 312-313 41-43, 314-315 44-47, 316-317 48-51, 318-319 52-55,
+%   320-321 56-58, 322-323 59-61.
+%   Read a second time from the first edition (full score, Schott, [1873], plate 20800, Bayerische
+%   Staatsbibliothek, 2 Mus.pr. 2859-1, urn:nbn:de:bvb:12-bsb11134046-6), pages 280 to 296 (scans
+%   294-310).
+%
+% BOUNDS: from the bar where Donner's "hell'!" ends and the first mist rises in the low strings, to the
+%   bar before Froh's last word, "Pfad!": there the entry of the gods into Valhalla begins, which
+%   follows without a break.
+%
+% WHAT IS OURS:
+%   - THE TURN, bars 62 and 63: the bridge's theme comes to rest on G flat, harps and violins go on for
+%     a bar and die away, and the held chord fades. Its B flat stays, and its G flat and D flat step to
+%     the F and D of the tubas' chord in bar 1, where the piece begins again
+%   - DONNER is a bass trumpet: he carries the tune (4 to 22), alone against four horns that answer him
+%     with the same call. It has a baritone's range and is silent in the print here, and beside the
+%     horns it is told apart as a voice is. His f is ours (the print marks only the ff of 20)
+%   - the tempo values: the print has no metronome mark
+%   - left out: Donner's "Bruder, hieher! Weise der Bruecke den Weg!" (39-40) and Froh's song over the
+%     bridge (53-61). The first is speech over the roll; under Froh the theme is the horns', violas' and
+%     cellos'. Donner's last note, D on the first beat of bar 1, belongs to what goes before
+%   - THE HAMMER is printed as a note, C at ff on the first beat of 35: the voice Ham, an anvil. THE
+%     THUNDER is a stage direction with no notes (36, "ein heftiger Donnerschlag folgt"): it is
+%     nothing here but the print's own music under it, the two timpani's roll and the low strings
+%
+% HOW THE PRINT IS WRITTEN DOWN HERE:
+%   - sounding pitch; two flats to 41, five from 42. Written: clarinets in B flat (a major second
+%     higher than they sound), bass clarinet in B flat, in the bass clef and in the treble clef between
+%     (a major second higher in both), horns in C (10, an octave higher), D (14, a minor seventh
+%     higher) and E flat (from 23, a major sixth higher; in the bass clef, 42-45, a minor third lower),
+%     trumpets in E flat (a minor third lower), tenor tubas in B flat (a major second higher), bass
+%     tubas in F (a fifth higher), piccolo an octave lower, double basses an octave higher
+%   - the strings are printed by the desk. A moving desk is a voice (V1a to Vcd), and the desks that
+%     hold a note, or play the chromatic rise of 31-34, or all together, are one (V1h, V2h, Vah, Vch):
+%     1-4 desk by desk as printed, 5-34 desks 3, 4, 6, 7 of the violins, 1, 2, 4, 5 of the violas,
+%     3 to 6 of the cellos (1 and 2 in 1-2), 42-61 the violins' desks two by two
+%   - from 42 the voices of flutes and oboes 2-3 are the print's 1 and 2, that of clarinets 2-3 all three
+%   - each harp is a voice of two staves. Two players of a kind on one staff are one voice, and where
+%     one of two in unison stops (trumpets and trombones 31, the third bassoon 50), the other's line
+%   - the violins of 42-61 are printed in 9/8 against 3/4: triplet sixteenths here
+%   - quarters and eighths with strokes are the sixteenths they stand for, and the signs of repetition
+%     are written out
+%   - ^ is !accent!, the short vertical strokes are !wedge!, dots staccato; the wedges of 36-37 go on
+%     in 38 as "gestossen" (detached), and are written there
+%   - "cresc." and "dim." are !crescendo(! and !diminuendo(!, to the next dynamic. "Allmaehlich immer
+%     staerker in allen Stimmen" (gradually always stronger, 10) and "immer zunehmende Staerke" (24) are
+%     one long crescendo to the "piu f" of 33, which is !f!. "piu p" (41) after the dim. is !p!
+%   - the held desks' arcs, note to note without a gap from 5 to 23, are one slur
+%   - the timpani's rolls are !trill!, for the performance file to make a roll of, tied over the bar
+%     lines (the print has no ties there); the piccolo's trill in
+%     34 is written out with its two after-notes
+%
+% PERFORMANCE NOTES for the performance layer (bar, voices, printed word):
+%    36  PkR           "2 Pauken (mit tief F.)": two players, one from 39
+%    38  Vch CB        "gestossen"
+%    42  all           "Maessig bewegt" (moderately moving): the tempo
+%    42  BCl Fg23 Hr34 Vch  "weich" (soft), and at 46 "immer weich", 50, 54 and 58: nothing, the slurs
+%
+% READINGS THE PRINT LEAVES IN DOUBT, as they are settled here:
+%   - an arc over two equal notes and nothing else is a tie
+%   - 1 Pk: no dynamic; p, as all about it
+%   - 15 V2b, third beat: both prints give the rising figure of the second and fourth once more, where
+%     every other bar turns back: as printed
+%   - 27 Hr12: neither print ties the horns' D flat and G flat into 28, where all about them are tied: as
+%     printed
+%   - 29, 32 some violins' D has no flat before it in one print or the other: D flat, as in the desks
+%     beside them
+%   - 31-34: the first edition has tenor clefs for the fourth and fifth desk of the cellos, corrected in
+%     the copy by an early hand; 32-34 the study score has a bass clef for the third. Read as
+%     29-30 have them: B flat, D flat, E and G
+%   - 31-33 BCl Fg23: no crescendo printed between the p and the "piu f": given, as bassoon 1 has it
+%   - 34 Cl1: the last note is a quarter in the study score, a half in the first edition: a half
+%   - 33, third beat, V2h and Vah: "piu f" stands under them in the study score, in the first edition only
+%     under the second violins and in 34: both. Cl1 has none, and is given the f of all the rest
+%   - 33 Ob1, 24-26 Vcb Vcc Vcd: "cresc." and no dynamic at the entry: p, as the others enter
+%   - 34 Pic: no dynamic before its hairpin to f: mf
+%   - 42 V1a: p in the first edition, pp in the study score and under all the other violins: pp
+%
+% PROOFREADING: written down staff by staff from the study score, then typed a second time from
+%   the first edition and compared by machine (`cargo xtask music --against`): one note was
+%   wrong (Donner's last, 22, a dotted half), sixteen ties over bar lines were missing in the held
+%   desks (6 to 17), and no difference is left. Then passes of their own, which found nothing more to
+%   change in the notes: the held notes of clarinets, horns and tubas; naturals and flats, above all in
+%   the chromatic rise of 31-34; clefs and octave signs of violas, cellos and basses; the mists desk by
+%   desk and the harps bar by bar (every bar read, none copied on); and the dynamics, hairpins, accents
+%   and slurs of every staff at each entry, which moved the first cello part's crescendo to 24, gave the
+%   second violins and violas their "piu f" in 33 and the brass calls their short strokes, not dots.
+%   Then another reader read every printed bar blind, every tie with it: 20,187 notes, none wrong. The
+%   marks were compared with both prints: slurs were missing from 28 to 29 (oboes, horns, bassoons), from
+%   32 to 33 (oboe 3), and over the piccolo's trill (34)
+X:1
+T:Das Rheingold, scene 4: Donner's storm call and the rainbow bridge
+C:Richard Wagner (1813-1883)
+S:B. Schott's Soehne, Mainz: Das Rheingold study score, about 1900, plate 27001 b (Sibley Music Library, hdl.handle.net/1802/16222), volume 2, pages 291-323
+Z:transcribed by hand from the scan named in S: for Ascmearc, 2026-12; the transcription's licence is GPL-3.0-only
+M:4/4
+L:1/16
+Q:1/4=66
+I:propagate-accidentals pitch
+K:Bb
+V:Pic name="Piccolo"
+V:Fl1 name="Flute 1"
+V:Fl23 name="Flutes 2-3"
+V:Ob1 name="Oboe 1"
+V:Ob23 name="Oboes 2-3"
+V:Cl1 name="Clarinet 1"
+V:Cl23 name="Clarinets 2-3"
+V:BCl name="Bass clarinet"
+V:Fg1 name="Bassoon 1"
+V:Fg23 name="Bassoons 2-3"
+V:Hr12 name="Horns 1-2"
+V:Hr34 name="Horns 3-4"
+V:Tr name="Trumpets"
+V:Po name="Trombones"
+V:BTr name="Donner (bass trumpet)"
+V:TT name="Tenor tubas"
+V:BT name="Bass tubas"
+V:Pk name="Timpani, struck"
+V:PkR name="Timpani, rolls"
+V:Ham name="Donner's hammer"
+V:H1 name="Harp 1"
+V:H2 name="Harp 2"
+V:H3 name="Harp 3"
+V:H4 name="Harp 4"
+V:H5 name="Harp 5"
+V:H6 name="Harp 6"
+V:V1a name="Violins 1, first part"
+V:V1b name="Violins 1, second part"
+V:V1c name="Violins 1, third part"
+V:V1d name="Violins 1, fourth part"
+V:V1h name="Violins 1, held desks and all"
+V:V2a name="Violins 2, first part"
+V:V2b name="Violins 2, second part"
+V:V2c name="Violins 2, third part"
+V:V2d name="Violins 2, fourth part"
+V:V2h name="Violins 2, held desks and all"
+V:Vaa name="Violas, first part"
+V:Vab name="Violas, second part"
+V:Vac name="Violas, third part"
+V:Vad name="Violas, fourth part"
+V:Vah name="Violas, held desks and all"
+V:Vca name="Cellos, first part"
+V:Vcb name="Cellos, second part"
+V:Vcc name="Cellos, third part"
+V:Vcd name="Cellos, fourth part"
+V:Vch name="Cellos, first desks and all"
+V:CB name="Double basses"
+%
+[V:Pic] % Piccolo
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z4 ((3:2:3!mf!!crescendo(!g'2_a'2=a'2!crescendo)! !f!b'/c''/b'/c''/b'/c''/b'/c''/ b'/c''/b'/c''/b'/c''/a'/b'/) | z2((5:4:5!ff!f/b/d'/f'/b'/ !wedge!d''2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Fl1] % Flute 1
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z8 ((3:2:3!f!g2_a2=a2 (3:2:3b2c'2_d'2 | (3:2:3e'2=e'2f'2 (3:2:3g'2_a'2=a'2 b'8) | z2((5:4:5!ff!d/f/b/d'/f'/ !wedge!b'2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Fl23] % Flutes 2-3
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | !p![b_d']16- | [b_d']16- | % bar 24
+[b_d']16- | [b_d']16- | [b_d']16- | [b_d']16- | % bar 28
+[b_d']16- | [b_d']16 | !crescendo(![_d'g']16- | [_d'g']16- | % bar 32
+[_d'g']8-!crescendo)! !f![d'g']8- | [_d'g']16 | z2((5:4:5!ff![FB]/[Bd]/[df]/[fb]/[bd']/ !wedge![d'f']2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | % bar 44
+((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | % bar 48
+((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | % bar 52
+((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | % bar 56
+((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | % bar 60
+((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) | ((3:2:3!diminuendo(!.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2) ((3:2:3.[bd']2.[bd']2.[bd']2!diminuendo)!) | z12 |] % bar 63
+[V:Ob1] % Oboe 1
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+((3:2:3!p!!crescendo(!B2c2_d2 (3:2:3e2=e2f2 (3:2:3g2_a2=a2 (3:2:3b2c'2d'2 | (3:2:3e'2=e'2f'2 g'2!crescendo)!)z2 z8 | z2((5:4:5!ff!D/F/B/d/f/ !wedge!b2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Ob23] % Oboes 2-3
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | !p![B_d]16- | [B_d]16- | % bar 24
+[B_d]16- | [B_d]16 | [_Gg]16- | ([_Gg]16 | % bar 28
+[Gg]16-) | [Gg]16 | !crescendo(![Bb]16- | ([Bb-]16 | % bar 32
+[_db]8-)!crescendo)! !f![db]8- | [_db]16 | z3((3:2:3!ff![DF]/[FB]/[Bd]/ !wedge![df]2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 44
+((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 48
+((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 52
+((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 56
+((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 60
+((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3!diminuendo(!.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2!diminuendo)!) | z12 |] % bar 63
+[V:Cl1] % Clarinet 1
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z8 z4 ((3:2:3!p!!crescendo(!=E,2F,2^F,2 | (3:2:3G,2_A,2=A,2 (3:2:3B,2C2_D2 (3:2:3E2=E2F2 (3:2:3G2_A2=A2 | % bar 32
+(3:2:3B2c2_d2 (3:2:3e2=e2f2!crescendo)! (3:2:3!f!g2_a2=a2 (3:2:3b2c'2d'2 | (3:2:3e'2=e'2f'2 (3:2:3g'2_a'2=a'2 b'8) | z2((5:4:5!ff!D/F/B/d/f/ !wedge!b2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Cl23] % Clarinets 2-3
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | !p![Ff]16- | [Ff]16- | % bar 24
+[Ff]16- | [Ff]16 | !p![B_d]16- | [B_d]16- | % bar 28
+[B_d]16- | [B_d]16 | !crescendo(![_dg]16- | [_dg]16- | % bar 32
+[_dg]8-!crescendo)! !f![dg]8- | [_dg]16 | z2((5:4:5!ff![F,B,]/[B,D]/[DF]/[FB]/[Bd]/ !wedge![df]2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | % bar 44
+((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | % bar 48
+((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | % bar 52
+((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | % bar 56
+((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | % bar 60
+((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) | ((3:2:3!diminuendo(!.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2) ((3:2:3.[DGd]2.[DGd]2.[DGd]2!diminuendo)!) | z12 |] % bar 63
+[V:BCl] % Bass clarinet
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | ((3:2:3!p!=E,,2F,,2!crescendo(!G,,2 (3:2:3_A,,2=A,,2B,,2 (3:2:3C,2_D,2_E,2 (3:2:3=E,2F,2^F,2 | (3:2:3G,2_A,2=A,2 (3:2:3B,2C2_D2 (3:2:3E2=E2F2 (3:2:3G2_A2=A2 | % bar 32
+(3:2:3B2c2_d2 (3:2:3e2=e2f2!crescendo)! !f!g2)z2 z4 | z16 | z2((5:4:5!ff!D,,/F,,/B,,/D,/F,/ !wedge!B,2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db](!p!G,,4 B,,6D,2 | G,3B, D4 B,4 | G,4 D,4 B,,2_C,2 | % bar 44
+D,4 B,,4 G,,2A,,2) | (B,,4 D,6G,2 | B,3D G4 D4 | B,4 G,4 D,2F,2 | % bar 48
+G,4 D,4 B,,2_C,2) | (D,4 G,6B,2 | D3G B4 G4 | D4 B,4 G,2A,2 | % bar 52
+B,4 G,4 D,2F,2) | (G,4 B,6D2 | G3B d4 B4 | G4 D4 B,2_C2 | % bar 56
+D4 B,4 G,2A,2) | (B,4 G,6A,2 | B,4 G,6A,2 | B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:Fg1] % Bassoon 1
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | ((3:2:3!p!=E,,2F,,2!crescendo(!G,,2 (3:2:3_A,,2=A,,2B,,2 (3:2:3C,2_D,2_E,2 (3:2:3=E,2F,2^F,2 | (3:2:3G,2_A,2=A,2 (3:2:3B,2C2_D2 (3:2:3E2=E2F2 (3:2:3G2_A2=A2 | % bar 32
+B8-!crescendo)! !f!B8- | B16) | z2((5:4:5!ff!D,/F,/B,/D/F/ !wedge!B2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | (!p!D,4 G,6B,2 | D3G B4 G4 | D4 B,4 G,2A,2 | % bar 52
+B,4 G,4 D,2F,2) | (G,4 B,6D2 | G3B d4 B4 | G4 D4 B,2_C2 | % bar 56
+D4 B,4 G,2A,2) | (B,4 G,6A,2 | B,4 G,6A,2 | B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:Fg23] % Bassoons 2-3
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | !p!F,16- | % bar 24
+[_D,F,]16- | [_D,F,]16 | [_G,,_D,]16- | ([_G,,_D,]16 | % bar 28
+=E,,16-) | =E,,16- | !crescendo(!=E,,16- | =E,,16- | % bar 32
+=E,,8-!crescendo)! !f!E,,8- | =E,,16 | z2((5:4:5!ff![F,,B,,]/[B,,D,]/[D,F,]/[F,B,]/[B,D]/ !wedge![DF]2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db](!p!G,,4 B,,6D,2 | G,3B, D4 B,4 | G,4 D,4 B,,2_C,2 | % bar 44
+D,4 B,,4 G,,2A,,2) | (B,,4 D,6G,2 | B,3D G4 D4 | B,4 G,4 D,2F,2 | % bar 48
+G,4 D,4 B,,2_C,2) | D,2z2 z4 z4 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z4 !p![G,,D,]8- | !diminuendo(![G,,D,]12!diminuendo)! |] % bar 63
+[V:Hr12] % Horns 1-2
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z8 z4 z3!f!!wedge!G, | !accent!C12 z3!wedge!G, | !wedge!=E3!wedge!G, !accent!C8 z4 | % bar 12
+z16 | z8 z4 z3!f!!wedge!A, | !accent!D12 z3!wedge!A, | !wedge!^F3!wedge!A, !accent!D8 z4 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | !p!_D16- | _D16- | % bar 24
+_D16- | !p!_D16 | !p![_G,_D]16 | ([_G,_D-]16 | % bar 28
+[G,_D]16-) | [G,_D]16 | !crescendo(![B,B]16- | [B,B]16- | % bar 32
+[B,B]8-!crescendo)! !f![B,B]8- | [B,B]16 | z3((3:2:3!ff![F,B,]/[B,D]/[DF]/ !wedge![FB]2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | (!p!B,,4 D,6G,2 | B,3D G4 D4 | B,4 G,4 D,2F,2 | % bar 48
+G,4 D,4 B,,2_C,2 | D,4) z4 z4 | z12 | z12 | % bar 52
+z12 | (!p!G,4 B,6D2 | G3B d4 B4 | G4 D4 B,2_C2 | % bar 56
+D4 B,4 G,2A,2 | B,4) z4 z4 | z12 | (!p!B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:Hr34] % Horns 3-4
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z8 z4 z3!f!!wedge!G, | !accent!C12 z3!wedge!G, | !wedge!=E3!wedge!G, !accent!C8 z4 | % bar 12
+z16 | z8 z4 z3!f!!wedge!A, | !accent!D12 z3!wedge!A, | !wedge!^F3!wedge!A, !accent!D8 z4 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | !p!B,16- | B,16- | % bar 24
+B,16- | !p![B,,-B,]16 | [B,,B,]16- | ([B,,B,-]16 | % bar 28
+[=E,B,]16-) | [=E,B,]16 | !crescendo(![=E,_D]16- | [=E,_D]16- | % bar 32
+[=E,_D]8-!crescendo)! !f![E,D]8- | [=E,_D]16 | z4 !ff!!wedge![F,D]2z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db](!p!G,,4 B,,6D,2 | G,3B, D4 B,4 | G,4 D,4 B,,2_C,2 | % bar 44
+D,4 B,,4 G,,2A,,2 | B,,4) z4 z4 | z12 | z12 | % bar 48
+z12 | (!p!D,4 G,6B,2 | D3G B4 G4 | D4 B,4 G,2A,2 | % bar 52
+B,4 G,4 D,2F,2 | G,4) z4 z4 | z12 | z12 | % bar 56
+z12 | (!p!B,4 G,6A,2 | B,4 G,6A,2 | B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:Tr] % Trumpets
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z3!f!!wedge!_D B8- B2z!wedge!G | !wedge!_d3!wedge!=E G12- | G16- | G16- | % bar 32
+G16- | G16 | z4 !ff!!wedge![FB]2z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Po] % Trombones
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z3!f!!wedge!_D, B,8- B,2z!wedge!G, | !wedge!_D3!wedge!=E, G,12- | G,16- | G,16- | % bar 32
+G,16- | G,16 | z4 !ff!!wedge![F,B,D]2z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:BTr] % Donner (bass trumpet)
+z16 | z16 | z16 | !f!z8 z4 z3F, | % bar 4
+B,12 z3F, | D3F, B,8 z2F,2 | (3:2:3A,3A,A,2 D8 z2F,2 | (3:2:3A,3A,A,2 D8 z4 | % bar 8
+(3:2:3A,3F,A,2 C8 (3:2:3A,2F,2A,2 | C12 z4 | z16 | z8 z4 (3:2:3z2G,2G,2 | % bar 12
+B,3G, D12 | (3:2:3B,3G,B,2 D8- D2z2 | z16 | z16 | % bar 16
+(3:2:3B,3B,B,2 E8 z4 | (3:2:3B,3B,B,2 E8 z4 | (3:2:3F3F,F,2 B,8 (3:2:3C2F,2C2 | D8 z4 z3!ff!F, | % bar 20
+B,12 z3F, | D3F, B,12 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:TT] % Tenor tubas
+!p![D,F,]16- | [D,F,]4 z4 z8 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z8 z4 z3!f!!wedge!_D | !accent!_G12 z3!wedge!_D | !wedge!B3!wedge!_D !accent!_G8- G2z2 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:BT] % Bass tubas
+!p![F,,B,,]16- | [F,,B,,]4 z4 z8 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z8 z4 z3!f!!wedge!_D, | !accent!_G,12 z3!wedge!_D, | !wedge!B,3!wedge!_D, !accent!_G,8- G,2z2 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Pk] % Timpani, struck
+!p!F,,2z2 z4 z8 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:PkR] % Timpani, rolls
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z8 !ff!!trill!F,,8- | !trill!F,,16- | % bar 36
+!trill!F,,16- | !trill!F,,12- !diminuendo(!!trill!F,,4- | !trill!F,,16- | !trill!F,,16!diminuendo)! | % bar 40
+!p!!trill!F,,16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Ham] % Donner's hammer
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | !ff!C,4 z4 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:H1] % Harp 1
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | % bar 44
+((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | % bar 48
+((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | % bar 52
+((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | % bar 56
+((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | % bar 60
+((3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb) & ((3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G,) | ((3:2:3!diminuendo(!d'bg(3:2:3dBd (3:2:3gdB(3:2:3dgb (3:2:3d'bg(3:2:3dBd) & ((3:2:3D,G,B,(3:2:3DGD (3:2:3B,DG(3:2:3DB,G, (3:2:3D,G,B,(3:2:3DGD) | ((3:2:3gdB(3:2:3dgb!diminuendo)!) z8 & ((3:2:3B,DG(3:2:3DB,G,) z8 |] % bar 63
+[V:H2] % Harp 2
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | % bar 44
+((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | % bar 48
+((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | % bar 52
+((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | % bar 56
+((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | % bar 60
+((3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg) & ((3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D,) | ((3:2:3!diminuendo(!bgd(3:2:3BGB (3:2:3dBG(3:2:3Bdg (3:2:3bgd(3:2:3BGB) & ((3:2:3B,,D,G,(3:2:3B,DB, (3:2:3G,B,D(3:2:3B,G,D, (3:2:3B,,D,G,(3:2:3B,DB,) | ((3:2:3dBG(3:2:3Bdg!diminuendo)!) z8 & ((3:2:3G,B,D(3:2:3B,G,D,) z8 |] % bar 63
+[V:H3] % Harp 3
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | % bar 44
+((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | % bar 48
+((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | % bar 52
+((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | % bar 56
+((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | % bar 60
+((3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd) & ((3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,,) | ((3:2:3!diminuendo(!gdB(3:2:3GDG (3:2:3BGD(3:2:3GBd (3:2:3gdB(3:2:3GDG) & ((3:2:3G,,B,,D,(3:2:3G,B,G, (3:2:3D,G,B,(3:2:3G,D,B,, (3:2:3G,,B,,D,(3:2:3G,B,G,) | ((3:2:3BGD(3:2:3GBd!diminuendo)!) z8 & ((3:2:3D,G,B,(3:2:3G,D,B,,) z8 |] % bar 63
+[V:H4] % Harp 4
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | % bar 44
+((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | % bar 48
+((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | % bar 52
+((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | % bar 56
+((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | % bar 60
+((3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd) & ((3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D) | ((3:2:3!diminuendo(!Bdg(3:2:3bd'b (3:2:3gbd'(3:2:3bgd (3:2:3Bdg(3:2:3bd'b) & ((3:2:3GDB,(3:2:3G,D,G, (3:2:3B,G,D,(3:2:3G,B,D (3:2:3GDB,(3:2:3G,D,G,) | ((3:2:3gbd'(3:2:3bgd!diminuendo)!) z8 & ((3:2:3B,G,D,(3:2:3G,B,D) z8 |] % bar 63
+[V:H5] % Harp 5
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | % bar 44
+((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | % bar 48
+((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | % bar 52
+((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | % bar 56
+((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | % bar 60
+((3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB) & ((3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B,) | ((3:2:3!diminuendo(!GBd(3:2:3gbg (3:2:3dgb(3:2:3gdB (3:2:3GBd(3:2:3gbg) & ((3:2:3DB,G,(3:2:3D,B,,D, (3:2:3G,D,B,,(3:2:3D,G,B, (3:2:3DB,G,(3:2:3D,B,,D,) | ((3:2:3dgb(3:2:3gdB!diminuendo)!) z8 & ((3:2:3G,D,B,,(3:2:3D,G,B,) z8 |] % bar 63
+[V:H6] % Harp 6
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | % bar 44
+((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | % bar 48
+((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | % bar 52
+((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | % bar 56
+((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | % bar 60
+((3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG) & ((3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G,) | ((3:2:3!diminuendo(!DGB(3:2:3dgd (3:2:3Bdg(3:2:3dBG (3:2:3DGB(3:2:3dgd) & ((3:2:3B,G,D,(3:2:3B,,G,,B,, (3:2:3D,B,,G,,(3:2:3B,,D,G, (3:2:3B,G,D,(3:2:3B,,G,,B,,) | ((3:2:3Bdg(3:2:3dBG!diminuendo)!) z8 & ((3:2:3D,B,,G,,(3:2:3B,,D,G,) z8 |] % bar 63
+[V:V1a] % Violins 1, first part
+z16 | z16 | z16 | z16 | % bar 4
+((3:2:3!p!bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) | ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) | ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | % bar 8
+((3:2:3afcA/F/A/c/ (3:2:3=ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3fcA(3:2:3cfa) | ((3:2:3!crescendo(!c'g=e(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) | ((3:2:3c'g=e(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) | ((3:2:3c'g=e(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) | % bar 12
+((3:2:3bgd(3:2:3BGB (3:2:3dA^F(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | ((3:2:3bgd(3:2:3BGB (3:2:3dA^F(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | ((3:2:3a^fd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | ((3:2:3a^fd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) | % bar 16
+((3:2:3bfd(3:2:3BFB (3:2:3eBG(3:2:3Beg) ((3:2:3bge(3:2:3BGB (3:2:3eBG(3:2:3Beg) | ((3:2:3bfd(3:2:3BFB (3:2:3eBG(3:2:3Beg) ((3:2:3bge(3:2:3BGB (3:2:3eBG(3:2:3Beg) | ((3:2:3afc(3:2:3AFA (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3fcA(3:2:3cfa) | ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) | % bar 20
+((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) | ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) | ((3:2:3_d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) | ((3:2:3_d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) | % bar 24
+((3:2:3_d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) | ((3:2:3_d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) | ((3:2:3_d'b_g(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | ((3:2:3_d'b_g(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | % bar 28
+((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | ((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | ((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | ((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | % bar 32
+((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb!crescendo)!) ((3:2:3!f!d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | ((3:2:3_d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | % bar 44
+((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | % bar 48
+((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | % bar 52
+((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | % bar 56
+((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | % bar 60
+((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3!diminuendo(!d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e') | ((3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e' (3:2:3d'e'd'(3:2:3e'd'e'!diminuendo)!) |] % bar 63
+[V:V1b] % Violins 1, second part
+z16 | z16 | z16 | ((3:2:3!p!bd'b(3:2:3d'bd') ((3:2:3bfb(3:2:3fbf) ((3:2:3bd'b(3:2:3d'bd') ((3:2:3bfb(3:2:3fbf) | % bar 4
+b2z2 ((3:2:3!p!bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB | (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB | (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | % bar 8
+(3:2:3cAFA/c/f/a/) ((3:2:3c'g=e(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3afcA/F/A/c/ | (3:2:3!crescendo(!=ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc | (3:2:3=ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc | (3:2:3=ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc (3:2:3ecG(3:2:3ceg) ((3:2:3c'ge(3:2:3cGc | % bar 12
+(3:2:3dBG(3:2:3Bdg) ((3:2:3a^fd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | (3:2:3dBG(3:2:3Bdg) ((3:2:3a^fd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | (3:2:3dA^F(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | (3:2:3dA^F(3:2:3Adf) ((3:2:3afd(3:2:3AFA (3:2:3dAF(3:2:3Adf) ((3:2:3afd(3:2:3AFA | % bar 16
+(3:2:3dBF(3:2:3Bdf) ((3:2:3bge(3:2:3BGB (3:2:3eBG(3:2:3Beg) ((3:2:3bge(3:2:3BGB | (3:2:3dBF(3:2:3Bdf) ((3:2:3bge(3:2:3BGB (3:2:3eBG(3:2:3Beg) ((3:2:3bge(3:2:3BGB | (3:2:3cAF(3:2:3Acf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3afcA/F/A/c/ | (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd | % bar 20
+(3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd | (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd (3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) | ((3:2:3f_dB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) | ((3:2:3f_dB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) | % bar 24
+((3:2:3f_dB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) | ((3:2:3f_dB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) ((3:2:3fdB(3:2:3dfb) ((3:2:3d'bf(3:2:3dBd) | ((3:2:3_g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | ((3:2:3_g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | % bar 28
+((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | ((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | ((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | ((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | % bar 32
+((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd!crescendo)!) ((3:2:3!f!gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | ((3:2:3g_dB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) ((3:2:3gdB(3:2:3dgb) ((3:2:3d'bg(3:2:3dBd) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | % bar 44
+((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | % bar 48
+((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | % bar 52
+((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | % bar 56
+((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | % bar 60
+((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3!diminuendo(!gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb) | ((3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb (3:2:3gbg(3:2:3bgb!diminuendo)!) |] % bar 63
+[V:V1c] % Violins 1, third part
+z16 | z16 | z16 | ((3:2:3!p!BFB(3:2:3FBF) ((3:2:3BdB(3:2:3dBd) ((3:2:3BFB(3:2:3FBF) ((3:2:3BdB(3:2:3dBd) | % bar 4
+((3:2:3!p!fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) | ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) | ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | % bar 8
+((3:2:3fcAF/C/F/A/ (3:2:3cG=E(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cAF(3:2:3Acf) | ((3:2:3!crescendo(!g=ec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) | ((3:2:3g=ec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) | ((3:2:3g=ec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) | % bar 12
+((3:2:3gdB(3:2:3GDG (3:2:3A^FD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | ((3:2:3gdB(3:2:3GDG (3:2:3A^FD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | ((3:2:3^fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | ((3:2:3^fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) | % bar 16
+((3:2:3fdB(3:2:3FDF (3:2:3BGE(3:2:3GBe) ((3:2:3geB(3:2:3GEG (3:2:3BGE(3:2:3GBe) | ((3:2:3fdB(3:2:3FDF (3:2:3BGE(3:2:3GBe) ((3:2:3geB(3:2:3GEG (3:2:3BGE(3:2:3GBe) | ((3:2:3fcA(3:2:3FCF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3cAF(3:2:3Acf) | ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) | % bar 20
+((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) | ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) | ((3:2:3bf_d(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) | ((3:2:3bf_d(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) | % bar 24
+((3:2:3bf_d(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) | ((3:2:3bf_d(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) | ((3:2:3b_g_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | ((3:2:3b_g_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | % bar 28
+((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | ((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | ((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | ((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | % bar 32
+((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg!crescendo)!) ((3:2:3!f!bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | ((3:2:3bg_d(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | % bar 44
+((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | % bar 48
+((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | % bar 52
+((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | % bar 56
+((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | % bar 60
+((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3!diminuendo(!gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd) | ((3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd (3:2:3gdg(3:2:3dgd!diminuendo)!) |] % bar 63
+[V:V1d] % Violins 1, fourth part
+z16 | z16 | z16 | ((3:2:3!p!dfd(3:2:3fdf) ((3:2:3dBd(3:2:3BdB) ((3:2:3dfd(3:2:3fdf) ((3:2:3dBd(3:2:3BdB) | % bar 4
+d2z2 ((3:2:3!p!fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF | (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF | (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | % bar 8
+(3:2:3AFCF/A/c/f/) ((3:2:3g=ec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3fcAF/C/F/A/ | (3:2:3!crescendo(!cG=E(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG | (3:2:3cG=E(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG | (3:2:3cG=E(3:2:3Gce) ((3:2:3gec(3:2:3GEG (3:2:3cGE(3:2:3Gce) ((3:2:3gec(3:2:3GEG | % bar 12
+(3:2:3BGD(3:2:3GBd) ((3:2:3^fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | (3:2:3BGD(3:2:3GBd) ((3:2:3^fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | (3:2:3A^FD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | (3:2:3A^FD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF (3:2:3AFD(3:2:3FAd) ((3:2:3fdA(3:2:3FDF | % bar 16
+(3:2:3BFD(3:2:3FBd) ((3:2:3geB(3:2:3GEG (3:2:3BGE(3:2:3GBe) ((3:2:3geB(3:2:3GEG | (3:2:3BFD(3:2:3FBd) ((3:2:3geB(3:2:3GEG (3:2:3BGE(3:2:3GBe) ((3:2:3geB(3:2:3GEG | (3:2:3AFC(3:2:3FAc) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fcA(3:2:3FAc | (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB | % bar 20
+(3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB | (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB (3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) | ((3:2:3_dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) | ((3:2:3_dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) | % bar 24
+((3:2:3_dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) | ((3:2:3_dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) ((3:2:3dBF(3:2:3Bdf) ((3:2:3bfd(3:2:3BFB) | ((3:2:3_dB_G(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | ((3:2:3_dB_G(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | % bar 28
+((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | ((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | ((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | ((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | % bar 32
+((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB!crescendo)!) ((3:2:3!f!dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | ((3:2:3_dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) ((3:2:3dBG(3:2:3Bdg) ((3:2:3bgd(3:2:3BGB) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | % bar 44
+((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | % bar 48
+((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | % bar 52
+((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | % bar 56
+((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | % bar 60
+((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3!diminuendo(!BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG) | ((3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG (3:2:3BGB(3:2:3GBG!diminuendo)!) |] % bar 63
+[V:V1h] % Violins 1, held desks and all
+z16 | z16 | z16 | ((3:2:3!p!fbf(3:2:3bfb) ((3:2:3fdf(3:2:3dfd) ((3:2:3fbf(3:2:3bfb) ((3:2:3fdf(3:2:3dfd) | % bar 4
+(!p!b16- & (f16- | b16 & f16- | a16- & f16- | a16- & f16- | % bar 8
+a4 c'8 a4 & f4 g8 f4 | !crescendo(!c'16- & =e16- | c'16- & =e16- | c'16 & =e16 | % bar 12
+b4 a12 & d16- | b4 a12- & d16- | a16- & d16- | a16 & d16- | % bar 16
+b4 g12 & d4 e12 | b4 g12 & d4 e12 | a4 b8 c'4 & c4 d8 f4- | d'16- & f16- | % bar 20
+d'16- & f16- | d'16 & f16- | _d'2!crescendo)!)z2 z4 z8 & f2)z2 z4 z8 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+(3:2:3!p!!crescendo(!BBc(3:2:3c_dd (3:2:3ee=e(3:2:3eff (3:2:3gg_a(3:2:3a=aa (3:2:3bbc'(3:2:3c'd'd' | (3:2:3e'e'=e'(3:2:3e'f'f' (3:2:3g'g'_a'(3:2:3a'=a'a'!crescendo)! (3:2:3!f!b'b'b'(3:2:3b'b'b' (3:2:3b'b'b'(3:2:3b'b'b' | z2((5:4:5!ff!B/d/f/b/d'/ !wedge!f'2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:V2a] % Violins 2, first part
+z16 | z16 | z16 | z16 | % bar 4
+((3:2:3!p!FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) | ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) | ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | % bar 8
+((3:2:3FAc(3:2:3faf (3:2:3=egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3cfa(3:2:3fcA) | ((3:2:3!crescendo(!Gc=e(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) | ((3:2:3Gc=e(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) | ((3:2:3Gc=e(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) | % bar 12
+((3:2:3GBd(3:2:3gbg (3:2:3d^fa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | ((3:2:3GBd(3:2:3gbg (3:2:3d^fa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | ((3:2:3^FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | ((3:2:3^FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) | % bar 16
+((3:2:3FBd(3:2:3fbf (3:2:3egb(3:2:3geB) ((3:2:3GBe(3:2:3gbg (3:2:3egb(3:2:3geB) | ((3:2:3FBd(3:2:3fbf (3:2:3egb(3:2:3geB) ((3:2:3GBe(3:2:3gbg (3:2:3egb(3:2:3geB) | ((3:2:3FAc(3:2:3faf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3cfa(3:2:3fcA) | ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) | % bar 20
+((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) | ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) | ((3:2:3B_df(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) | ((3:2:3B_df(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) | % bar 24
+((3:2:3B_df(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) | ((3:2:3B_df(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) | ((3:2:3B_d_g(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | ((3:2:3B_d_g(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | % bar 28
+((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | ((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | ((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | ((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | % bar 32
+((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd!crescendo)!) ((3:2:3!f!Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | ((3:2:3B_dg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | % bar 44
+((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | % bar 48
+((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | % bar 52
+((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | % bar 56
+((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | % bar 60
+((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3!diminuendo(!bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg) | ((3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg (3:2:3bgb(3:2:3gbg!diminuendo)!) |] % bar 63
+[V:V2b] % Violins 2, second part
+z16 | z16 | ((3:2:3!p!dfd(3:2:3fdf) ((3:2:3bfb(3:2:3fbf) ((3:2:3bd'b(3:2:3d'bd') ((3:2:3bd'b(3:2:3d'bd') | ((3:2:3bfb(3:2:3fbf) ((3:2:3bd'b(3:2:3d'bd') ((3:2:3bfb(3:2:3fbf) ((3:2:3bd'b(3:2:3d'bd') | % bar 4
+b2z2 ((3:2:3!p!FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf | (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf | (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf | (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf | % bar 8
+(3:2:3cfa(3:2:3fcA) ((3:2:3Gc=e(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3FAc(3:2:3faf | (3:2:3!crescendo(!=egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g | (3:2:3=egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g | (3:2:3=egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g (3:2:3egc'(3:2:3gec) ((3:2:3Gce(3:2:3gc'g | % bar 12
+(3:2:3dgb(3:2:3gdB) ((3:2:3^FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf | (3:2:3dgb(3:2:3gdB) ((3:2:3^FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf | (3:2:3d^fa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3FAd(3:2:3faf) ((3:2:3FAd(3:2:3faf | (3:2:3d^fa(3:2:3fdA) ((3:2:3FAd(3:2:3faf (3:2:3dfa(3:2:3fdA) ((3:2:3FAd(3:2:3faf | % bar 16
+(3:2:3dfb(3:2:3fdB) ((3:2:3GBe(3:2:3gbg (3:2:3egb(3:2:3geB) ((3:2:3GBe(3:2:3gbg | (3:2:3dfb(3:2:3fdB) ((3:2:3GBe(3:2:3gbg (3:2:3egb(3:2:3geB) ((3:2:3GBe(3:2:3gbg | (3:2:3cfa(3:2:3fcA) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FAc(3:2:3faf | (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b | % bar 20
+(3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b | (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b (3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) | ((3:2:3fb_d'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) | ((3:2:3fb_d'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) | % bar 24
+((3:2:3fb_d'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) | ((3:2:3fb_d'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) ((3:2:3fbd'(3:2:3bfd) ((3:2:3Bdf(3:2:3bd'b) | ((3:2:3_gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | ((3:2:3_gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | % bar 28
+((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | ((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | ((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | ((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | % bar 32
+((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b!crescendo)!) ((3:2:3!f!gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | ((3:2:3gb_d'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) ((3:2:3gbd'(3:2:3bgd) ((3:2:3Bdg(3:2:3bd'b) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | % bar 44
+((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | % bar 48
+((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | % bar 52
+((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | % bar 56
+((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | % bar 60
+((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3!diminuendo(!dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB) | ((3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB (3:2:3dBd(3:2:3BdB!diminuendo)!) |] % bar 63
+[V:V2c] % Violins 2, third part
+z16 | z16 | z16 | ((3:2:3!p!DB,D(3:2:3B,DB,) ((3:2:3DFD(3:2:3FDF) ((3:2:3BdB(3:2:3dBd) ((3:2:3BFB(3:2:3FBF) | % bar 4
+((3:2:3!p!DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) | ((3:2:3DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) | ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | % bar 8
+((3:2:3CFAc/f/c/A/ (3:2:3c=eg(3:2:3ecG) ((3:2:3EGce/g/e/c/ (3:2:3Acf(3:2:3cAF) | ((3:2:3!crescendo(!=EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) | ((3:2:3=EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) | ((3:2:3=EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) | % bar 12
+((3:2:3DGB(3:2:3dgd (3:2:3Ad^f(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | ((3:2:3DGB(3:2:3dgd (3:2:3Ad^f(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | ((3:2:3D^FA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | ((3:2:3D^FA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) | % bar 16
+((3:2:3DFB(3:2:3dfd (3:2:3Beg(3:2:3eBG) ((3:2:3EGB(3:2:3ege (3:2:3Beg(3:2:3eBG) | ((3:2:3DFB(3:2:3dfd (3:2:3Beg(3:2:3eBG) ((3:2:3EGB(3:2:3ege (3:2:3Beg(3:2:3eBG) | ((3:2:3CFA(3:2:3cfc (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd (3:2:3Acf(3:2:3cAF) | ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) | % bar 20
+((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) | ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) | ((3:2:3FB_d(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) | ((3:2:3FB_d(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) | % bar 24
+((3:2:3FB_d(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) | ((3:2:3FB_d(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) | ((3:2:3_GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | ((3:2:3_GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | % bar 28
+((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | ((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | ((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | ((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | % bar 32
+((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB!crescendo)!) ((3:2:3!f!GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | ((3:2:3GB_d(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | % bar 44
+((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | % bar 48
+((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | % bar 52
+((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | % bar 56
+((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | % bar 60
+((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3!diminuendo(!GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB) | ((3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB (3:2:3GBG(3:2:3BGB!diminuendo)!) |] % bar 63
+[V:V2d] % Violins 2, fourth part
+z16 | z16 | z16 | ((3:2:3!p!dBd(3:2:3BdB) ((3:2:3dfd(3:2:3fdf) ((3:2:3dBd(3:2:3BdB) ((3:2:3dfd(3:2:3fdf) | % bar 4
+d2z2 ((3:2:3!p!DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd | (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd | (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | % bar 8
+(3:2:3Acf(3:2:3cAF) ((3:2:3=EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3CFAc/f/c/A/ | (3:2:3!crescendo(!c=eg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege | (3:2:3c=eg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege | (3:2:3c=eg(3:2:3ecG) ((3:2:3EGc(3:2:3ege (3:2:3ceg(3:2:3ecG) ((3:2:3EGc(3:2:3ege | % bar 12
+(3:2:3Bdg(3:2:3dBG) ((3:2:3D^FA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | (3:2:3Bdg(3:2:3dBG) ((3:2:3D^FA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | (3:2:3Ad^f(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | (3:2:3Ad^f(3:2:3dAF) ((3:2:3DFA(3:2:3dfd (3:2:3Adf(3:2:3dAF) ((3:2:3DFA(3:2:3dfd | % bar 16
+(3:2:3Bdf(3:2:3dBF) ((3:2:3EGB(3:2:3ege (3:2:3Beg(3:2:3eBG) ((3:2:3EGB(3:2:3ege | (3:2:3Bdf(3:2:3dBF) ((3:2:3EGB(3:2:3ege (3:2:3Beg(3:2:3eBG) ((3:2:3EGB(3:2:3ege | (3:2:3Acf(3:2:3cAF) ((3:2:3DFB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3CFA(3:2:3cfc | (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf | % bar 20
+(3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf | (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf (3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) | ((3:2:3_dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) | ((3:2:3_dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) | % bar 24
+((3:2:3_dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) | ((3:2:3_dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) ((3:2:3dfb(3:2:3fdB) ((3:2:3FBd(3:2:3fbf) | ((3:2:3_d_gb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | ((3:2:3_d_gb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | % bar 28
+((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | ((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | ((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | ((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | % bar 32
+((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg!crescendo)!) ((3:2:3!f!dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | ((3:2:3_dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) ((3:2:3dgb(3:2:3gdB) ((3:2:3GBd(3:2:3gbg) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]((3:2:3!pp!GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | % bar 44
+((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | % bar 48
+((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | % bar 52
+((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | % bar 56
+((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | % bar 60
+((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3!diminuendo(!GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD) | ((3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD (3:2:3GDG(3:2:3DGD!diminuendo)!) |] % bar 63
+[V:V2h] % Violins 2, held desks and all
+z16 | z16 | ((3:2:3!p!BdB(3:2:3dBd) ((3:2:3fdf(3:2:3dfd) ((3:2:3fbf(3:2:3bfb) ((3:2:3fbf(3:2:3bfb) | ((3:2:3fdf(3:2:3dfd) ((3:2:3fbf(3:2:3bfb) ((3:2:3fdf(3:2:3dfd) ((3:2:3fbf(3:2:3bfb) | % bar 4
+(!p!d16- & (B16- | d16- & B16 | d16- & A16- | d16 & A16- | % bar 8
+c4 =e8 c4 & A4 c8 A4 | !crescendo(!g16- & c16- | g16- & c16- | g16- & c16 | % bar 12
+g4 ^f12 & B4 A12 | g4 ^f12- & B4 A12- | ^f16- & A16- | ^f16 & A16 | % bar 16
+f4 g12 & B16- | f4 g12 & B16 | f12 a4 & A4 B8 c4 | b16- & d16- | % bar 20
+b16- & d16- | b16- & d16 | b2!crescendo)!)z2 z4 z8 & _d2)z2 z4 z8 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | (3:2:3!p!!crescendo(!G,G,_A,(3:2:3A,=A,A, (3:2:3B,B,C(3:2:3C_DD (3:2:3EE=E(3:2:3EFF (3:2:3GG_A(3:2:3A=AA | % bar 32
+(3:2:3BBc(3:2:3c_dd (3:2:3ee=e(3:2:3eff!crescendo)! (3:2:3!f!gg_a(3:2:3a=aa (3:2:3bbc'(3:2:3c'd'd' | (3:2:3e'e'=e'(3:2:3e'f'f' (3:2:3g'g'_a'(3:2:3a'=a'a' (3:2:3!f!b'b'b'(3:2:3b'b'b' (3:2:3b'b'b'(3:2:3b'b'b' | z2((5:4:5!ff!D/F/B/d/f/ !wedge!b2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vaa] % Violas, first part
+z16 | z16 | z16 | z16 | % bar 4
+((3:2:3!p!dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) | ((3:2:3dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) | ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | % bar 8
+((3:2:3cAF(3:2:3CA,C (3:2:3G=EC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3AFC(3:2:3FAc) | ((3:2:3!crescendo(!=ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) | ((3:2:3=ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) | ((3:2:3=ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) | % bar 12
+((3:2:3dBG(3:2:3DB,D (3:2:3^FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | ((3:2:3dBG(3:2:3DB,D (3:2:3^FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | ((3:2:3dA^F(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | ((3:2:3dA^F(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) | % bar 16
+((3:2:3dBF(3:2:3DB,D (3:2:3GEB,(3:2:3EGB) ((3:2:3eBG(3:2:3EB,E (3:2:3GEB,(3:2:3EGB) | ((3:2:3dBF(3:2:3DB,D (3:2:3GEB,(3:2:3EGB) ((3:2:3eBG(3:2:3EB,E (3:2:3GEB,(3:2:3EGB) | ((3:2:3cAF(3:2:3CA,C (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D (3:2:3AFC(3:2:3FAc) | ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) | % bar 20
+((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) | ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) | ((3:2:3f_dB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) | ((3:2:3f_dB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) | % bar 24
+((3:2:3f_dB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) | ((3:2:3f_dB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) | ((3:2:3_g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | ((3:2:3_g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | % bar 28
+((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | ((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | ((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | ((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | % bar 32
+((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd!crescendo)!) ((3:2:3!f!gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | ((3:2:3g_dB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vab] % Violas, second part
+z16 | z16 | ((3:2:3!p!B,F,B,(3:2:3F,B,F,) ((3:2:3B,DB,(3:2:3DB,D) ((3:2:3FDF(3:2:3DFD) ((3:2:3FDF(3:2:3DFD) | ((3:2:3FBF(3:2:3BFB) ((3:2:3FDF(3:2:3DFD) ((3:2:3FBF(3:2:3BFB) ((3:2:3FDF(3:2:3DFD) | % bar 4
+F2z2 ((3:2:3!p!dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D | (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) ((3:2:3dBF(3:2:3DB,D | (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | % bar 8
+(3:2:3FCA,C/F/A/c/) ((3:2:3=ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3cAFC/A,/C/F/ | (3:2:3!crescendo(!G=EC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE | (3:2:3G=EC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE | (3:2:3G=EC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE (3:2:3GEC(3:2:3EGc) ((3:2:3ecG(3:2:3ECE | % bar 12
+(3:2:3GDB,(3:2:3DGB) ((3:2:3dA^F(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | (3:2:3GDB,(3:2:3DGB) ((3:2:3dA^F(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | (3:2:3^FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | (3:2:3^FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D (3:2:3FDA,(3:2:3DFA) ((3:2:3dAF(3:2:3DA,D | % bar 16
+(3:2:3FDB,(3:2:3DFB) ((3:2:3eBG(3:2:3EB,E (3:2:3GEB,(3:2:3EGB) ((3:2:3eBG(3:2:3EB,E | (3:2:3FDB,(3:2:3DFB) ((3:2:3eBG(3:2:3EB,E (3:2:3GEB,(3:2:3EGB) ((3:2:3eBG(3:2:3EB,E | (3:2:3FCA,(3:2:3CFA) ((3:2:3dBF(3:2:3DB,D (3:2:3FDB,(3:2:3DFB) ((3:2:3cAF(3:2:3CFA | (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF | % bar 20
+(3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF | (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF (3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) | ((3:2:3BF_D(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) | ((3:2:3BF_D(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) | % bar 24
+((3:2:3BF_D(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) | ((3:2:3BF_D(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) ((3:2:3BFD(3:2:3FBd) ((3:2:3fdB(3:2:3FDF) | ((3:2:3B_G_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | ((3:2:3B_G_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | % bar 28
+((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | ((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | ((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | ((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | % bar 32
+((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG!crescendo)!) ((3:2:3!f!BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | ((3:2:3BG_D(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) ((3:2:3BGD(3:2:3GBd) ((3:2:3gdB(3:2:3GDG) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vac] % Violas, third part
+z16 | ((3:2:3!p!D,F,D,(3:2:3F,D,F,) ((3:2:3B,F,B,(3:2:3F,B,F,) ((3:2:3B,DB,(3:2:3DB,D) ((3:2:3FDF(3:2:3DFD) | ((3:2:3FBF(3:2:3BFB) ((3:2:3dBd(3:2:3BdB) ((3:2:3dfd(3:2:3fdf) ((3:2:3dfd(3:2:3fdf) | ((3:2:3BdB(3:2:3dBd) ((3:2:3BFB(3:2:3FBF) ((3:2:3DB,D(3:2:3B,DB,) ((3:2:3DFD(3:2:3FDF) | % bar 4
+((3:2:3!p!B,DF(3:2:3BdB) ((3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB) ((3:2:3FBd(3:2:3BFD) | ((3:2:3B,DF(3:2:3BdB (3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB (3:2:3FBd(3:2:3BFD) | ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | % bar 8
+((3:2:3F,CF(3:2:3AcA (3:2:3Gc=e(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3FAc(3:2:3AFC) | ((3:2:3!crescendo(!C=EG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) | ((3:2:3C=EG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) | ((3:2:3C=EG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) | % bar 12
+((3:2:3G,DG(3:2:3BdB (3:2:3^FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | ((3:2:3G,DG(3:2:3BdB (3:2:3^FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | ((3:2:3A,D^F(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | ((3:2:3A,D^F(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) | % bar 16
+((3:2:3B,DF(3:2:3BdB (3:2:3GBe(3:2:3BGE) ((3:2:3B,EG(3:2:3BeB (3:2:3GBe(3:2:3BGE) | ((3:2:3B,DF(3:2:3BdB (3:2:3GBe(3:2:3BGE) ((3:2:3B,EG(3:2:3BeB (3:2:3GBe(3:2:3BGE) | ((3:2:3F,CF(3:2:3AcA (3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB (3:2:3FAc(3:2:3AFC) | ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) | % bar 20
+((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) | ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) | ((3:2:3_DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) | ((3:2:3_DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) | % bar 24
+((3:2:3_DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) | ((3:2:3_DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) | ((3:2:3_D_GB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | ((3:2:3_D_GB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | % bar 28
+((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | ((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | ((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | ((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | % bar 32
+((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG!crescendo)!) ((3:2:3!f!DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | ((3:2:3_DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vad] % Violas, fourth part
+((3:2:3!p!D,F,D,(3:2:3F,D,F,) ((3:2:3B,F,B,(3:2:3F,B,F,) ((3:2:3B,DB,(3:2:3DB,D) ((3:2:3FDF(3:2:3DFD) | ((3:2:3B,DB,(3:2:3DB,D) ((3:2:3FDF(3:2:3DFD) ((3:2:3FBF(3:2:3BFB) ((3:2:3dBd(3:2:3BdB) | ((3:2:3FDF(3:2:3DFD) ((3:2:3FBF(3:2:3BFB) ((3:2:3dBd(3:2:3BdB) ((3:2:3dBd(3:2:3BdB) | ((3:2:3FDF(3:2:3DFD) ((3:2:3FBF(3:2:3BFB) ((3:2:3FDF(3:2:3DFD) ((3:2:3FBF(3:2:3BFB) | % bar 4
+D2z2 ((3:2:3!p!B,DF(3:2:3BdB (3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB | (3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB (3:2:3FBd(3:2:3BFD) ((3:2:3B,DF(3:2:3BdB | (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | % bar 8
+(3:2:3FAc(3:2:3AFC) ((3:2:3C=EG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CFA(3:2:3cAF | (3:2:3!crescendo(!Gc=e(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec | (3:2:3Gc=e(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec | (3:2:3Gc=e(3:2:3cGE) ((3:2:3CEG(3:2:3cec (3:2:3Gce(3:2:3cGE) ((3:2:3CEG(3:2:3cec | % bar 12
+(3:2:3GBdB/G/D/B,/) (D,/A,/D/^F/(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | (3:2:3GBdB/G/D/B,/) (D,/A,/D/^F/(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | (3:2:3^FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | (3:2:3^FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA (3:2:3FAd(3:2:3AFD) ((3:2:3A,DF(3:2:3AdA | % bar 16
+(3:2:3FBdB/F/D/B,/) (E,/B,/E/G/(3:2:3BeB (3:2:3GBe(3:2:3BGE) ((3:2:3B,EG(3:2:3BeB | (3:2:3FBdB/F/D/B,/) (E,/B,/E/G/(3:2:3BeB (3:2:3GBe(3:2:3BGE) ((3:2:3B,EG(3:2:3BeB | (3:2:3FAc(3:2:3AFC) ((3:2:3B,DF(3:2:3BdB (3:2:3FBdB/F/D/B,/) ((3:2:3F,CF(3:2:3AcA | (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd | % bar 20
+(3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd | (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd (3:2:3Bdf(3:2:3dBF) ((3:2:3B,FB(3:2:3dfd) | ((3:2:3B_df(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) | ((3:2:3B_df(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) | % bar 24
+((3:2:3B_df(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) | ((3:2:3B_df(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) ((3:2:3Bdf(3:2:3dBF) ((3:2:3DFB(3:2:3dfd) | ((3:2:3B_d_g(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | ((3:2:3B_d_g(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | % bar 28
+((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | ((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | ((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | ((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | % bar 32
+((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd!crescendo)!) ((3:2:3!f!Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | ((3:2:3B_dg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) ((3:2:3Bdg(3:2:3dBG) ((3:2:3DGB(3:2:3dgd) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vah] % Violas, held desks and all
+z16 | z4 ((3:2:3!p!DB,D(3:2:3B,DB,) ((3:2:3DFD(3:2:3FDF) ((3:2:3BFB(3:2:3FBF) | ((3:2:3DB,D(3:2:3B,DB,) ((3:2:3DFD(3:2:3FDF) ((3:2:3BFB(3:2:3FBF) ((3:2:3BFB(3:2:3FBF) | ((3:2:3DFD(3:2:3FDF) ((3:2:3DB,D(3:2:3B,DB,) ((3:2:3DFD(3:2:3FDF) ((3:2:3DB,D(3:2:3B,DB,) | % bar 4
+(!p!F16- & (B,16- | F16- & B,16 | F16- & D16- | F16- & D16 | % bar 8
+F4 G8 A4 & F4 C8 F4 | !crescendo(!G16- & C16- | G16- & C16- | G16- & C16 | % bar 12
+G4 ^F12 & G,4 D12 | G4 ^F12- & G,4 D12- | ^F16- & D16- | ^F16 & D16 | % bar 16
+F4 G12 & B,4 E12 | F4 G12 & B,4 E12 | F12 A4 & F,4 B,8 F4 | [FB]16- & B,16- | % bar 20
+[FB]16- & B,16- | [FB]16- & B,16- | [FB]2!crescendo)!)z2 z4 z8 & B,2)z2 z4 z8 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z8 (3:2:3!p!!crescendo(!C,C,_D,(3:2:3D,E,E, (3:2:3=E,E,F,(3:2:3F,^F,F, | (3:2:3G,G,_A,(3:2:3A,=A,A, (3:2:3B,B,C(3:2:3C_DD (3:2:3EE=E(3:2:3EFF (3:2:3GG_A(3:2:3A=AA | % bar 32
+(3:2:3BBc(3:2:3c_dd (3:2:3ee=e(3:2:3eff!crescendo)! (3:2:3!f!gg_a(3:2:3a=aa b2z2 | z16 | z2((5:4:5!ff!F,/B,/D/F/B/ !wedge!d2)z2 z8 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | (!p!D,4 G,6B,2 | D3G B4 G4 | D4 B,4 G,2A,2 | % bar 52
+B,4 G,4 D,2F,2) | (G,4 B,6D2 | G3B d4 B4 | G4 D4 B,2_C2 | % bar 56
+D4 B,4 G,2A,2) | (B,4 G,6A,2 | B,4 G,6A,2 | B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:Vca] % Cellos, first part
+((3:2:3!p!B,,D,B,,(3:2:3D,B,,D,) ((3:2:3F,D,F,(3:2:3D,F,D,) ((3:2:3F,B,F,(3:2:3B,F,B,) ((3:2:3DB,D(3:2:3B,DB,) | ((3:2:3F,B,F,(3:2:3B,F,B,) z4 z8 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | ((3:2:3!p!B,_DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) | ((3:2:3!crescendo(!B,_DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) | % bar 24
+((3:2:3B,_DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) | ((3:2:3B,_DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) ((3:2:3B,DF(3:2:3BFD) | ((3:2:3B,_D_G(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) | ((3:2:3B,_D_G(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) ((3:2:3B,DG(3:2:3BGD) | % bar 28
+((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | ((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | ((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | ((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | % bar 32
+((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,!crescendo)!) ((3:2:3!f!G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | ((3:2:3G,B,_D(3:2:3=EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) ((3:2:3G,B,D(3:2:3EDB,) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vcb] % Cellos, second part
+((3:2:3!p!F,,B,,F,,(3:2:3B,,F,,B,,) ((3:2:3D,B,,D,(3:2:3B,,D,B,,) ((3:2:3D,F,D,(3:2:3F,D,F,) ((3:2:3B,F,B,(3:2:3F,B,F,) | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | ((3:2:3!p!!crescendo(!F,B,_D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) | % bar 24
+((3:2:3F,B,_D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) | ((3:2:3F,B,_D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) ((3:2:3F,B,D(3:2:3FDB,) | ((3:2:3_G,B,_D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) | ((3:2:3_G,B,_D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) ((3:2:3G,B,D(3:2:3GDB,) | % bar 28
+((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | ((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | ((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | ((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | % bar 32
+((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,!crescendo)!) ((3:2:3!f!D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | ((3:2:3_D,=E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) ((3:2:3D,E,G,(3:2:3B,G,E,) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vcc] % Cellos, third part
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+((3:2:3!p!!crescendo(!_D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) | ((3:2:3_D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) ((3:2:3D,F,B,(3:2:3DB,F,) | ((3:2:3_D,_G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) | ((3:2:3_D,_G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) ((3:2:3D,G,B,(3:2:3DB,G,) | % bar 28
+((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | ((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | ((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | ((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | % bar 32
+((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,!crescendo)!) ((3:2:3!f!B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | ((3:2:3B,,_D,=E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) ((3:2:3B,,D,E,(3:2:3G,E,D,) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vcd] % Cellos, fourth part
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | ((3:2:3!p!!crescendo(!B,,_D,F,(3:2:3B,F,D,) ((3:2:3B,,D,F,(3:2:3B,F,D,) ((3:2:3B,,D,F,(3:2:3B,F,D,) ((3:2:3B,,D,F,(3:2:3B,F,D,) | ((3:2:3_G,,B,,_D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) | ((3:2:3_G,,B,,_D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) ((3:2:3G,,B,,D,(3:2:3G,D,B,,) | % bar 28
+((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | ((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | ((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | ((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | % bar 32
+((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,!crescendo)!) ((3:2:3!f!E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | ((3:2:3=E,,G,,B,,(3:2:3_D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) ((3:2:3E,,G,,B,,(3:2:3D,B,,G,,) | z16 | z16 | % bar 36
+z16 | z16 | z16 | z16 | % bar 40
+z16 | % bar 41
+[M:3/4][K:Db]z12 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z12 | z12 |] % bar 63
+[V:Vch] % Cellos, first desks and all
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | (3:2:3!p!!crescendo(!=E,,E,,F,,(3:2:3F,,G,,G,, (3:2:3_A,,A,,=A,,(3:2:3A,,B,,B,, (3:2:3C,C,_D,(3:2:3D,_E,E, (3:2:3=E,E,F,(3:2:3F,^F,F, | (3:2:3G,G,_A,(3:2:3A,=A,A, (3:2:3B,B,C(3:2:3C_DD (3:2:3EE=E(3:2:3EFF (3:2:3GG_A(3:2:3A=AA | % bar 32
+B2!crescendo)!z2 z4 z8 | z16 | z2((5:4:5!ff!B,,/D,/F,/B,/D/ !wedge!F2)z2 z8 | (3:2:3!ff!!wedge!F,,!wedge!_G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!F,,!wedge!G,, (3:2:3!wedge!F,,!wedge!G,,!wedge!F,,(3:2:3!wedge!G,,!wedge!=E,,!wedge!F,, | % bar 36
+(3:2:3!wedge!_G,,!wedge!=G,,!wedge!_A,,(3:2:3!wedge!=A,,!wedge!B,,!wedge!=B,, (3:2:3!wedge!C,!wedge!B,,!wedge!_B,,(3:2:3!wedge!A,,!wedge!_A,,!wedge!G,, (3:2:3!wedge!A,,!wedge!=A,,!wedge!B,,(3:2:3!wedge!=B,,!wedge!C,!wedge!_D, (3:2:3!wedge!=D,!wedge!_D,!wedge!C,(3:2:3!wedge!B,,!wedge!_B,,!wedge!A,, | (3:2:3!wedge!B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!_D,!wedge!=D,!wedge!E, (3:2:3!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, (3:2:3!wedge!_B,,!wedge!=B,,!wedge!C,(3:2:3!wedge!D,!wedge!=D,!wedge!E, (3:2:3!diminuendo(!!wedge!=E,!wedge!_E,!wedge!D,(3:2:3!wedge!_D,!wedge!C,!wedge!B,, | (3:2:3B,,=B,,C,(3:2:3_D,C,B,, (3:2:3_B,,=B,,C,(3:2:3D,C,B,, (3:2:3_B,,A,,_A,,(3:2:3G,,_G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, | (3:2:3_G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,,!diminuendo)! | % bar 40
+(3:2:3!p!_G,,F,,G,,(3:2:3F,,G,,F,, (3:2:3=E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,, (3:2:3E,,F,,E,,(3:2:3F,,E,,F,, | % bar 41
+[M:3/4][K:Db](!p!G,,4 B,,6D,2 | G,3B, D4 B,4 | G,4 D,4 B,,2_C,2 | % bar 44
+D,4 B,,4 G,,2A,,2) | (B,,4 D,6G,2 | B,3D G4 D4 | B,4 G,4 D,2F,2 | % bar 48
+G,4 D,4 B,,2_C,2) | (D,4 G,6B,2 | D3G B4 G4 | D4 B,4 G,2A,2 | % bar 52
+B,4 G,4 D,2F,2) | (G,4 B,6D2 | G3B d4 B4 | G4 D4 B,2_C2 | % bar 56
+D4 B,4 G,2A,2) | (B,4 G,6A,2 | B,4 G,6A,2 | B,4 G,6A,2 | % bar 60
+B,4 G,6B,2) | (B,4 G,8- | !diminuendo(!G,12!diminuendo)!) |] % bar 63
+[V:CB] % Double basses
+z16 | z16 | z16 | z16 | % bar 4
+z16 | z16 | z16 | z16 | % bar 8
+z16 | z16 | z16 | z16 | % bar 12
+z16 | z16 | z16 | z16 | % bar 16
+z16 | z16 | z16 | z16 | % bar 20
+z16 | z16 | z16 | z16 | % bar 24
+z16 | z16 | z16 | z16 | % bar 28
+z16 | z16 | z16 | z16 | % bar 32
+z16 | z16 | z16 | (3:2:3!ff!!wedge!F,,,!wedge!_G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!F,,,!wedge!G,,, (3:2:3!wedge!F,,,!wedge!G,,,!wedge!F,,,(3:2:3!wedge!G,,,!wedge!=E,,,!wedge!F,,, | % bar 36
+(3:2:3!wedge!_G,,,!wedge!=G,,,!wedge!_A,,,(3:2:3!wedge!=A,,,!wedge!B,,,!wedge!=B,,, (3:2:3!wedge!C,,!wedge!B,,,!wedge!_B,,,(3:2:3!wedge!A,,,!wedge!_A,,,!wedge!G,,, (3:2:3!wedge!A,,,!wedge!=A,,,!wedge!B,,,(3:2:3!wedge!=B,,,!wedge!C,,!wedge!_D,, (3:2:3!wedge!=D,,!wedge!_D,,!wedge!C,,(3:2:3!wedge!B,,,!wedge!_B,,,!wedge!A,,, | (3:2:3!wedge!B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!_D,,!wedge!=D,,!wedge!E,, (3:2:3!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, (3:2:3!wedge!_B,,,!wedge!=B,,,!wedge!C,,(3:2:3!wedge!D,,!wedge!=D,,!wedge!E,, (3:2:3!diminuendo(!!wedge!=E,,!wedge!_E,,!wedge!D,,(3:2:3!wedge!_D,,!wedge!C,,!wedge!B,,, | (3:2:3B,,,=B,,,C,,(3:2:3_D,,C,,B,,, (3:2:3_B,,,=B,,,C,,(3:2:3D,,C,,B,,, (3:2:3_B,,,A,,,_A,,,(3:2:3G,,,_G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, | (3:2:3_G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,,!diminuendo)! | % bar 40
+(3:2:3!p!_G,,,F,,,G,,,(3:2:3F,,,G,,,F,,, (3:2:3=E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, (3:2:3E,,,F,,,E,,,(3:2:3F,,,E,,,F,,, | % bar 41
+[M:3/4][K:Db]!p!G,,,2z2 z4 z4 | z12 | z12 | % bar 44
+z12 | z12 | z12 | z12 | % bar 48
+z12 | z12 | z12 | z12 | % bar 52
+z12 | z12 | z12 | z12 | % bar 56
+z12 | z12 | z12 | z12 | % bar 60
+z12 | z4 !p!G,,,8- | !diminuendo(!G,,,12!diminuendo)! |] % bar 63

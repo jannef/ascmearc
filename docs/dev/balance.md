@@ -28,6 +28,18 @@ The seeds are fixed and core is deterministic, so a commit always gives the same
 seeds a percentage near 50 is within about ±7 points of its true value 19 times in 20, so a
 range is never narrower than that.
 
+## Duels: what a change of creatures does to a fight
+
+```sh
+cargo run --release -p xtask -- balance duel orc_captain=orc+captain --creatures DIR
+```
+
+A table for a PR, with no range: each creature's numbers, how often it beats the other of its pair,
+and how a warrior of its level fares against it. `--as human,wizard:magic_missile` puts a starting
+character in the warrior's place, with the spell they cast while their mana lasts. `--creatures DIR`
+adds creature files the game no longer has (the old entries), and `--content-dir DIR` reads another
+`assets/`, for the numbers before a change that is not to one entry.
+
 ## The probes
 
 The code is `xtask/src/balance/`, one module per kind (stealth, fights, the invisible chase,
