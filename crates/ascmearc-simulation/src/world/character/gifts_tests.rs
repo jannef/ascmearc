@@ -12,6 +12,7 @@ use crate::geom::Pos;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last, run};
 use crate::world::test_actors::{Noticed, born_on, born_under, spawn_at};
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 /// A human warrior in `scenario` (seed 7), born under the `element` `animal` (`None`: under no
@@ -65,6 +66,22 @@ fn slip_away_makes_a_step_out_of_reach_cheaper() {
     let w = born("showcase", Some(("wood", "salamander")));
     let (me, player) = (w.player_pos(), w.state.player);
     assert_eq!(w.slipped(player, me.step(Dir::W), price), price);
+}
+
+#[test]
+fn a_creature_slips_away_at_the_players_price() {
+    let price = |talent: Option<&str>| {
+        let mut w = born("showcase", None);
+        let at = w.player_pos().step(Dir::E);
+        let kobold = foe_at(&mut w, at);
+        if let Some(talent) = talent {
+            let content = w.content.clone();
+            let me = w.state.actors.get_mut(&kobold).expect("the kobold");
+            me.take_talent(&content, talent, None);
+        }
+        w.carry_out(kobold, Plan::Step(Dir::E), &mut Vec::new())
+    };
+    assert_eq!(price(Some("slip_away")), price(None) * 3 / 4);
 }
 
 #[test]
