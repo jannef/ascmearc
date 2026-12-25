@@ -181,7 +181,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
     lull(&mut w, goblin);
     // The first blow wakes it (it is noticed), and the second keeps what the first found.
     w.sneak_log.clear();
-    w.player_attacks(goblin, true, &mut Vec::new());
+    w.attack(w.state.player, goblin, &mut Vec::new());
     assert_eq!(w.sneak_log, [(player, goblin, true); 2]);
 }
 

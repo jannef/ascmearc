@@ -44,7 +44,7 @@
 //! Drowning grip (`lucky.rs`) is a hold too: the player's hit holds a creature, and a miss,
 //! another target, or a step lets go, as before; the rules here end it too.
 
-use crate::action::{Action, AttackKind, Event};
+use crate::action::{Action, Event};
 use crate::check::check;
 use crate::content::{ActionKind, Affliction, Content, Stance, StatusId};
 use crate::lang::Msg;
@@ -128,10 +128,7 @@ impl World {
             .filter(|h| h.level == me.level && h.pos.chebyshev(me.pos) == 1)
             .filter(|h| self.stance(id, h.id) == Stance::Hostile);
         if let Some(h) = holder {
-            return Plan::Attack {
-                target: h.id,
-                kind: AttackKind::Melee,
-            };
+            return Plan::Strike(h.id);
         }
         if !self.creature_struggles(id, status, events) {
             return Plan::Wait;

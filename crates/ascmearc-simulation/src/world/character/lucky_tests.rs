@@ -166,10 +166,7 @@ fn the_deep_ones_hit_is_told_and_what_it_holds_attacks_rather_than_steps() {
     let mut events = Vec::new();
     w.step(kobold, away, &mut events);
     assert_eq!(w.state.actors[&kobold].pos, at, "it did not step");
-    let attack = Plan::Attack {
-        target: w.state.player,
-        kind: AttackKind::Melee,
-    };
+    let attack = Plan::Strike(w.state.player);
     assert_eq!(
         w.struggle_first(kobold, Plan::Step(away), &mut events),
         attack

@@ -445,6 +445,7 @@ fn a_sweeps_blows_after_its_sword_rusts_away_train_bare_hands() {
     w.player_mut().weapon_skills = Default::default();
     rig_rusting_blow(&mut w, &[rust, kobold], sword);
     w.strike_around(
+        w.state.player,
         vec![(rust, true), (kobold, true)],
         Dir::N,
         0,
@@ -498,7 +499,7 @@ fn rust_reaches_the_first_of_two_shields_whose_bash_opened() {
     w.player_mut().weapon_skills = Default::default();
     let rust = beside(&mut w, "rust_monster", Dir::E, 500, Noticed::ByPlayer);
     rig_rusting_blow(&mut w, &[rust], at[0]);
-    w.player_attacks(rust, true, &mut Vec::new());
+    w.attack(w.state.player, rust, &mut Vec::new());
     assert_eq!([at[0], at[1]].map(|i| damaged(&w, i)), [true, false]);
 }
 

@@ -160,7 +160,7 @@ fn hit(w: &mut World, target: ActorId) -> (Option<DamageTypeId>, String) {
     rig_blow(w, (player, target), Rolled::Hit);
     let mut events = Vec::new();
     w.state.messages = Default::default();
-    w.player_attacks(target, true, &mut events);
+    w.attack(w.state.player, target, &mut events);
     let done = events.iter().find_map(|e| match e {
         Event::Attacked {
             strike: Some(strike),
@@ -310,7 +310,7 @@ fn a_flaming_dagger_still_stabs_a_foe_immune_to_its_fire() {
     let player = w.state.player;
     rig_blow(&mut w, (player, salamander), Rolled::Hit);
     let mut events = Vec::new();
-    w.player_attacks(salamander, true, &mut events);
+    w.attack(w.state.player, salamander, &mut events);
     let strike = events.iter().find_map(|e| match e {
         Event::Attacked { strike, .. } => *strike,
         _ => None,

@@ -141,9 +141,13 @@ fn blind_fury_sweeps_an_ally() {
     // sweep): the ally among them while blind with fury, never while calm.
     let mut w = kinbane(false);
     let (ally, _) = ally_beside(&mut w);
-    assert!(w.hostiles_beside().is_empty(), "calm, spared");
+    assert!(w.hostiles_beside(w.state.player).is_empty(), "calm, spared");
     run(&mut w, "use:rage");
-    let beside: Vec<ActorId> = w.hostiles_beside().into_iter().map(|(id, _)| id).collect();
+    let beside: Vec<ActorId> = w
+        .hostiles_beside(w.state.player)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
     assert_eq!(beside, [ally]);
 }
 

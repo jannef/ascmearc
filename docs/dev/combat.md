@@ -19,6 +19,8 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
 - **Every damage path goes through one of two doors**: a blow rolled against Defence goes
   through `combat::strike` (the soak and the resistances happen inside it), and everything
   else through `World::resisted`.
+- `World::strike`: whoever strikes in melee as their action (`Plan::Strike`), the player or a
+  creature: its price, and which of its own ways it strikes (a burst, a sweep, a plain attack).
 - `World::melee_attack`: every melee attack from its first blow to its feint; what one leaves
   out stands in its `MeleeAttack`. `World::hand_blow`: what each hand strikes after the first
   blow (the off hand, a bash, a flurry, a grown hand).
