@@ -18,7 +18,7 @@ pub enum SensesEffect {
     /// Tracker; `Actor::listen`, `world/turn/hearing.rs`).
     Listen { value: i32 },
     /// Its eyes need this percent more light to see by (negative: less; Night eyes), on the
-    /// vision profile's threshold ([`crate::world::WorldState::eyes`]).
+    /// vision profile's threshold ([`crate::world::Actor::eyes`]).
     ThresholdPercent { value: i32 },
     /// Its darkvision reaches this many cells farther (from none: this far).
     Darkvision { value: i32 },

@@ -2,6 +2,7 @@
 
 pub use super::actor_derived::{Derived, Edit, Inputs, Locked, RareInputs};
 pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
+use super::eyes::changed_by;
 pub use super::patrol::Patrol;
 use crate::action::AttackKind;
 use crate::alignment::{Alignment, Band};
@@ -294,8 +295,8 @@ impl Actor {
 
     /// The eyes it sees with: its own ([`Actor::own_vision`]), with what a unique item it wears
     /// gives (Vision) and what its status effects lend (a potion's Owl-eyed), each where it is
-    /// better: the lower threshold, the farther darkvision, ultraviolet if any sees it. Its id and
-    /// name stay its own's.
+    /// better: the lower threshold, the farther darkvision, ultraviolet if any sees it; then as
+    /// its talents change them. Its id and name stay its own's.
     pub fn eyes<'c>(&self, content: &'c Content) -> Cow<'c, VisionProfile> {
         let base = &content.vision_profiles()[self.own_vision(content)];
         let lent =
@@ -304,7 +305,7 @@ impl Actor {
             .chain(lent)
             .peekable();
         if eyes.peek().is_none() {
-            return Cow::Borrowed(base);
+            return changed_by(Cow::Borrowed(base), self.talent_mods(content));
         }
         let mut eye = base.clone();
         for index in eyes {
@@ -313,7 +314,7 @@ impl Actor {
             eye.darkvision = eye.darkvision.max(power.darkvision);
             eye.sees_uv |= power.sees_uv;
         }
-        Cow::Owned(eye)
+        changed_by(Cow::Owned(eye), self.talent_mods(content))
     }
 
     /// What its talents do to it ([`Talents::mods`](crate::talent::Talents::mods)), the one

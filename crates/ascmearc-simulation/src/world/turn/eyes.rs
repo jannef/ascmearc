@@ -1,11 +1,12 @@
 //! Effective eyes (the design's B4): whose eyes an actor has ([`Actor::own_vision`]) and how what it
-//! wears, suffers, and has learnt betters them ([`Actor::eyes`]). The player's take their talents'
-//! changes too ([`WorldState::eyes`]: Night eyes' threshold, Dark adaptation's darkvision, Rune
-//! sight's UV), or are the dev `vision:` override; perception reads them.
+//! wears, suffers, and has learnt betters them ([`Actor::eyes`]: Night eyes' threshold, a celestial
+//! beast's darkvision). The player's may be the dev `vision:` override ([`WorldState::eyes`]);
+//! perception reads them.
 
 use crate::content::{Content, VisionProfile};
 use crate::talent::TalentMods;
 use crate::world::{Actor, World, WorldState};
+use std::borrow::Cow;
 
 impl Actor {
     /// The vision profile a `vision` talent of it (a template's, Deep-eyed's) gives in place of the
@@ -27,17 +28,17 @@ impl Actor {
 }
 
 impl WorldState {
-    /// The player's eyes: their own as [`Actor::eyes`] betters them, with what their talents
-    /// change; the dev override as it is, but for the talents.
+    /// The player's eyes ([`Actor::eyes`]); the dev override as it is, but for the talents.
     pub(crate) fn eyes(&self, content: &Content) -> VisionProfile {
         let player = self.player();
-        let base = match self.dev_vision {
-            Some(_) => {
-                std::borrow::Cow::Borrowed(&content.vision_profiles()[self.base_vision(content)])
-            }
+        let eyes = match self.dev_vision {
+            Some(_) => changed_by(
+                Cow::Borrowed(&content.vision_profiles()[self.base_vision(content)]),
+                player.talent_mods(content),
+            ),
             None => player.eyes(content),
         };
-        eyes_with(&base, player.talent_mods(content))
+        eyes.into_owned()
     }
 
     /// The player's own vision profile, an index into `Content::vision_profiles`: the dev
@@ -57,20 +58,27 @@ impl World {
     }
 }
 
-/// `base` as talents `mods` change it: the threshold by its percent (never below 0), the
-/// darkvision radius farther; or blind. Its id and name stay the base's.
-pub(crate) fn eyes_with(base: &VisionProfile, mods: &TalentMods) -> VisionProfile {
-    let mut eye = base.clone();
-    if mods.senses.threshold_percent != 0 {
-        let percent = u32::try_from((100 + mods.senses.threshold_percent).max(0)).unwrap_or(0);
-        let threshold = u32::from(eye.threshold) * percent / 100;
-        eye.threshold = u16::try_from(threshold).unwrap_or(u16::MAX);
+/// `eyes` as talents `mods` change them: the threshold by its percent (never below 0), the
+/// darkvision radius farther; or blind. Their id and name stay.
+pub(super) fn changed_by<'c>(
+    mut eyes: Cow<'c, VisionProfile>,
+    mods: &TalentMods,
+) -> Cow<'c, VisionProfile> {
+    let senses = &mods.senses;
+    if senses.threshold_percent != 0 {
+        let percent = u32::try_from((100 + senses.threshold_percent).max(0)).unwrap_or(0);
+        let threshold = u32::from(eyes.threshold) * percent / 100;
+        eyes.to_mut().threshold = u16::try_from(threshold).unwrap_or(u16::MAX);
     }
-    eye.darkvision = (eye.darkvision + mods.senses.darkvision).max(0);
+    if senses.darkvision != 0 {
+        let radius = (eyes.darkvision + senses.darkvision).max(0);
+        eyes.to_mut().darkvision = radius;
+    }
     // The blind feel what is beside them, however dark (`perception/seeing.rs` lets them no
     // farther).
-    if mods.senses.blind.is_some() {
+    if senses.blind.is_some() {
+        let eye = eyes.to_mut();
         (eye.threshold, eye.darkvision, eye.sees_uv) = (u16::MAX, 1, false);
     }
-    eye
+    eyes
 }

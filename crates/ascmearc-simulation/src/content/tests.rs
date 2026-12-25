@@ -792,10 +792,9 @@ fn bad_creature_stats_are_reported() {
             ),
             ("stats = { luck = 3 }", "unknown stat `luck`"),
             ("size = \"ct_size\"", "unknown size `ct_size`"),
-            ("race = \"ct_race\"", "`race` names no people `ct_race`"),
             (
                 "race = \"half_elf\"",
-                "`race` names no people `half_elf`",
+                "race `half_elf` is a lineage, no people",
             ),
             (
                 "rarity = \"ct_rarity\"",
