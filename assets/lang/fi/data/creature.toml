@@ -2721,6 +2721,9 @@ message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
 
+[template.vampire]
+first_sight = { text = "Vampyyri. Sen herra ei voi olla kaukana.", of = "91e4a2" }
+
 [template.vampire.attack.0]
 verb = { text = "puree", of = "bd3846" }
 you = { text = "puret", of = "624b7b" }

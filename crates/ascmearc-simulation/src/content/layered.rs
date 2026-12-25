@@ -72,6 +72,8 @@ pub struct Layered {
     /// Whose words its natural attack is told with: the base's id, or `template.<id>` for one the
     /// template gave.
     attack_words: String,
+    /// Whose first-sight line it has: the base's id, or `template.<id>` for one the template gave.
+    sight_words: String,
 }
 
 /// What a template makes of a creature's entry (`[template.creature]`,
@@ -111,6 +113,7 @@ pub struct Changes {
     pub rarity: Option<Ref<CreatureRarity>>,
     #[serde(default)]
     pub dread: bool,
+    pub first_sight: Option<String>,
 }
 
 /// The natural attack of a body that has none of its own; its damage is its level's, the undead
@@ -163,6 +166,7 @@ impl Changes {
         spec.gaze = self.gaze.clone().or(spec.gaze.take());
         spec.rarity = self.rarity.or(spec.rarity);
         spec.dread |= self.dread;
+        spec.first_sight = self.first_sight.clone().or(spec.first_sight.take());
         spec.traits.retain(|t| !self.sheds.contains(t));
         (spec.natural).take_if(|h| self.sheds_armour.contains(&h.body));
         for t in &self.traits {
@@ -299,7 +303,10 @@ impl Content {
                     .map(|m| (&m.spec, Some(&m.layered)));
                 for (under, layered) in [(spec, None)].into_iter().chain(below) {
                     let traits = self.traits.whole(&under.traits);
-                    if !template.fits(|t| traits.has(t)) {
+                    // An attack struck beside a weapon is a body's only one of its own.
+                    let bites = under.attack.is_some()
+                        && changes.bare_attack.as_ref().is_some_and(|b| b.armed);
+                    if bites || !template.fits(|t| traits.has(t)) {
                         continue;
                     }
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
@@ -307,9 +314,13 @@ impl Content {
                         templates: Vec::new(),
                         words: spec.id.clone(),
                         attack_words: spec.id.clone(),
+                        sight_words: spec.id.clone(),
                     });
                     if under.attack.is_none() && changes.bare_attack.is_some() {
                         layered.attack_words = format!("template.{}", template.id);
+                    }
+                    if changes.first_sight.is_some() {
+                        layered.sight_words = format!("template.{}", template.id);
                     }
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
@@ -476,6 +487,11 @@ impl CreatureDef {
     /// template's that gave it one.
     pub fn attack_words(&self) -> &str {
         self.layered.as_ref().map_or(&self.id, |l| &l.attack_words)
+    }
+
+    /// The id its first-sight line is found by, as [`CreatureDef::attack_words`].
+    pub fn sight_words(&self) -> &str {
+        self.layered.as_ref().map_or(&self.id, |l| &l.sight_words)
     }
 }
 

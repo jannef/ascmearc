@@ -1395,14 +1395,15 @@ impl Actor {
     /// What its natural attacks after the first do (`[[creature.attack]]`: a dragon's claws
     /// and bite), each as [`Actor::melee`] makes the first's, by its index among them all
     /// ([`crate::content::CreatureDef::natural_attacks`]); while it wields a weapon, whose blow
-    /// stands in for the first, those it keeps beside one (`armed`: a vampire's bite), the first
-    /// too.
+    /// stands in for the first, or bashes with a shield in each hand, those it keeps beside one
+    /// (`armed`: a vampire's bite), the first too.
     pub fn more_natural_blows(&self, content: &Content) -> Vec<(u8, Profile)> {
         let armed = self.weapon_item(content).is_some();
+        let beside = self.blow_item(content).is_some();
         let def = content.creature(self.creature);
         (0..)
             .zip(def.natural_attacks())
-            .filter(|(i, natural)| if armed { natural.armed } else { *i > 0 })
+            .filter(|(i, natural)| (*i > 0 && !armed) || (natural.armed && beside))
             .map(|(i, natural)| (i, self.melee_with(content, None, Some(natural))))
             .collect()
     }

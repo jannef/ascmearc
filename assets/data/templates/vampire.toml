@@ -29,6 +29,7 @@ alignment = "evil"
 blood = "#4a0a14"
 rarity = "rare"
 dread = true
+first_sight = "A vampire. Its master cannot be far."
 bare_attack = { damage_type = "piercing", name = "bite", verb = "bites", armed = true }
 on_hit = [{ drain = "toughness", points = 1, chance = 10, check = "toughness", difficulty = 15 }]
 [template.creature.gaze]

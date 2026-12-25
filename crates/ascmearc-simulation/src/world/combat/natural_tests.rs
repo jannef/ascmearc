@@ -59,6 +59,17 @@ fn the_bite_takes_nothing_from_the_weapon_beside_it() {
     assert_ne!(me.melee_skill(armed.content()), unarmed);
 }
 
+/// It bites beside a bash too, a shield in each hand.
+#[test]
+fn a_vampire_bites_beside_two_shields() {
+    let (mut w, foe) = facing(VAMPIRE, None);
+    let shields = ["small_shield", "small_shield"].map(|id| Stack::one(object(&w, id)));
+    outfit(&mut w, foe, shields);
+    let me = &w.state.actors[&foe];
+    assert!(me.two_shields(w.content()).is_some());
+    assert_eq!(me.more_natural_blows(w.content()).len(), 1);
+}
+
 /// Any other natural attack gives way to the weapon.
 #[test]
 fn a_weapon_stands_in_for_what_is_not_kept_beside_it() {

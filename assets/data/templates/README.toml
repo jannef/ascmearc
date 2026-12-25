@@ -57,10 +57,12 @@
 #   sheds_armour     the bodies (`natural`'s `body`, ../creatures/README.toml) whose natural armour
 #                    the base loses
 #   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`, and
-#                    `armed` as a natural attack's), its damage its level's
+#                    `armed` as a natural attack's), its damage its level's. One that is
+#                    `armed` is made of no body that has a natural attack of its own
 #   on_hit           added to its first natural attack's
 #   gaze             its gaze, in place of the base's
 #   rarity, dread    how seldom it is drawn, as a creature's (default: the base's)
+#   first_sight      said the first time one is seen, in place of the base's (required of a dread one)
 # A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
 # mind (without it, all of them stay); one that is not `breathing` has no breath; a `lifeless` one
 # heals and is worded as the dead are and leaves its base's corpse, rotten.
