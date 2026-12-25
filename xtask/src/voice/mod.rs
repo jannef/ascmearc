@@ -5,6 +5,8 @@
 //!
 //! - `test VOICES MATERIAL`: whether the score puts what we know in its order.
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
+//!   After `--curves FOLDER` in PATCH's place, those that follow sing the performances there
+//!   (`tools/voice-net/curves`), a file for each take.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
 //! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS]`: one seed's
@@ -17,7 +19,8 @@
 //! - `numbers CONFIG BEFORE AFTER`: the trained numbers of two patches side by side.
 //! - `excerpts CONFIG PART MATERIAL PATCH OUT.wav`: a part's excerpts sung by PATCH, or as they are
 //!   (`real`), to listen to. Never into the repository.
-//! - `phrase PATCH SONG OUT.wav`: PATCH sings a phrase (`xtask/voices/songs/`), 48 kHz.
+//! - `phrase PATCH SONG OUT.wav [CURVES.csv]`: PATCH sings a phrase (`xtask/voices/songs/`), 48 kHz, or its
+//!   performance (seconds, key, dB, dB of brightness).
 
 mod cma;
 mod dsp;
@@ -80,6 +83,14 @@ struct Phrase {
     loud: Vec<(f64, f64)>,
 }
 
+/// The performance of a take beside the others' in `folder`: `<the file's name>@<its second>.csv`.
+fn perform(take: &mut Take, folder: &str) -> Result<(), String> {
+    let stem = Path::new(&take.file).file_stem().and_then(|s| s.to_str());
+    let name = format!("{}@{:.2}.csv", stem.ok_or("a file's name")?, take.from);
+    take.song.curves = sing::curves(&read(&Path::new(folder).join(name))?)?;
+    Ok(())
+}
+
 /// One number searched: 0 to 1 is `low` to `high`, by the logarithm where they lie far apart.
 struct Axis {
     name: String,
@@ -124,9 +135,18 @@ pub fn run(args: &[String]) -> Result<(), String> {
     match words[..] {
         ["test", voices, material] => test(Path::new(voices), Path::new(material)),
         ["score", config, part, material, ref patches @ ..] => {
-            let lesson = Lesson::load(config, Path::new(material), &[part])?;
+            let mut lesson = Lesson::load(config, Path::new(material), &[part])?;
             println!("{:<34}{}", "", heads());
-            for patch in patches {
+            let mut words = patches.iter();
+            while let Some(mut patch) = words.next() {
+                if *patch == "--curves" {
+                    let folder = words.next().ok_or("--curves FOLDER")?;
+                    for (take, _) in lesson.heard.iter_mut().filter(|(t, _)| t.part == *part) {
+                        perform(take, folder)?;
+                    }
+                    println!("the curves of {folder}");
+                    patch = words.next().ok_or("--curves FOLDER PATCH")?;
+                }
                 let (terms, score) = lesson.judge_voice(&voice(patch)?, part, &PLACES)?;
                 println!("{patch:<34}{}", line(&terms, score));
             }
@@ -172,7 +192,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
             apart(&Lesson::load(config, Path::new(material), &[])?, patches)
         }
         ["numbers", config, before, after] => numbers(config, before, after),
-        ["phrase", patch, song, out] => phrase(patch, song, out),
+        ["phrase", patch, song, out] => phrase(patch, song, out, None),
+        ["phrase", patch, song, out, curves] => phrase(patch, song, out, Some(curves)),
         ["excerpts", config, part, material, patch, out] => {
             excerpts(config, part, material, patch, out)
         }
@@ -919,7 +940,7 @@ fn numbers(config: &str, before: &str, after: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn phrase(patch: &str, song: &str, out: &str) -> Result<(), String> {
+fn phrase(patch: &str, song: &str, out: &str, curves: Option<&str>) -> Result<(), String> {
     let voice = voice(patch)?;
     let of: Phrase = toml::from_str(&read(Path::new(song))?).map_err(|e| e.to_string())?;
     let song = Song {
@@ -928,6 +949,10 @@ fn phrase(patch: &str, song: &str, out: &str) -> Result<(), String> {
         vowel: of.vowel,
         says: of.says,
         loud: of.loud,
+        curves: match curves {
+            Some(file) => sing::curves(&read(Path::new(file))?)?,
+            None => Vec::new(),
+        },
     };
     let x = sing::sing(&voice, &[&song], 0.0, 48_000, sing::TAIL)?.swap_remove(0);
     let x: Vec<f32> = x.iter().map(|x| *x as f32).collect();

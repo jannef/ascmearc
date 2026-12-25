@@ -51,6 +51,7 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
                 vowel: known.ok_or(bad("no vowel"))?.1,
                 says: Vec::new(),
                 loud: Vec::new(),
+                curves: Vec::new(),
             },
         })
     })

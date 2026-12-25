@@ -5,7 +5,7 @@ use super::ear::Notes;
 use ascmearc_synth::numbers::{Number, numbers, set_numbers};
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::Players;
-use ascmearc_synth::{File, PatchLimits, Say, Sound, Vowel, VowelRow, validate_patch};
+use ascmearc_synth::{File, Join, Layer, PatchLimits, Say, Sound, Swing, Vowel, VowelRow, validate_patch};
 
 /// Who sings, and the table all singers share of what is sung: each vowel's formants, which the
 /// singer's own throat (`size`, `width`, `ring`, the tract) moves.
@@ -66,6 +66,9 @@ impl Voice {
                 formants: None,
             })
             .collect();
+        if !song.curves.is_empty() {
+            still(&mut patch.layers[0]);
+        }
         patch.give_vowels(&self.rows);
         validate_patch(&patch, &PatchLimits::CEILING).map_err(|e| e.to_string())?;
         Ok(patch)
@@ -83,6 +86,18 @@ impl Voice {
     }
 }
 
+/// Takes from a singer what the curves of a performance bring.
+fn still(layer: &mut Layer) {
+    (layer.vibrato, layer.scoop, layer.tremolo, layer.bright) = (None, None, None, None);
+    layer.attack = layer.attack.min(0.01);
+    if let Some(singer) = &mut layer.singer {
+        (singer.waver, singer.join, singer.swing) = (0.0, Join::PLAIN, Swing::PLAIN);
+        let life = &mut singer.life;
+        (life.level, life.tilt, life.press, life.open) = (0.0, 0.0, 0.0, 0.0);
+        (life.pitch, life.vibrato, life.mouth, life.heart) = (0.0, 0.0, 0.0, 0.0);
+    }
+}
+
 /// What is sung in one breath: the notes (seconds, key), where the last one ends, and the vowels;
 /// for a phrase also its loudness (seconds, dB), eased from point to point.
 #[derive(Clone, Debug)]
@@ -92,6 +107,22 @@ pub(super) struct Song {
     pub(super) vowel: Vowel,
     pub(super) says: Vec<(f64, Vowel, f64)>,
     pub(super) loud: Vec<(f64, f64)>,
+    /// A performance in place of the steps and the loudness: seconds, key, dB, and dB of brightness, from
+    /// point to point. The singer then moves by nothing of their own but each cycle's unevenness.
+    pub(super) curves: Vec<(f64, f64, f64, f64)>,
+}
+
+/// A performance as text: a point a line, its four numbers with commas between.
+pub(super) fn curves(text: &str) -> Result<Vec<(f64, f64, f64, f64)>, String> {
+    let rows = text.lines().filter(|line| !line.starts_with('#'));
+    rows.map(|line| {
+        let row = line.split(',').map(|x| x.trim().parse::<f64>().ok());
+        match row.collect::<Vec<_>>()[..] {
+            [Some(at), Some(key), Some(loud), Some(bright)] => Ok((at, key, loud, bright)),
+            _ => Err(format!("a curve's point: `{line}`")),
+        }
+    })
+    .collect()
 }
 
 struct Ramps(Vec<Ramp>);
@@ -143,7 +174,14 @@ pub(super) fn sing(
                 param,
             });
         };
-        for (i, (at, to)) in song.notes.iter().enumerate() {
+        for (a, b) in song.curves.iter().zip(song.curves.iter().skip(1)) {
+            let (from, to) = (samples(a.0 - lead), samples(b.0 - lead));
+            step(from, to, a.1 - key, b.1 - key, Param::Pitch);
+            step(from, to, a.2, b.2, Param::Gain);
+            step(from, to, a.3, b.3, Param::Bright);
+        }
+        let plain = if song.curves.is_empty() { &song.notes[..] } else { &[] };
+        for (i, (at, to)) in plain.iter().enumerate() {
             let before = if i == 0 { *to } else { song.notes[i - 1].1 };
             step(
                 samples(*at - lead),
@@ -235,6 +273,7 @@ mod tests {
             vowel: VOWELS[0].1,
             says: Vec::new(),
             loud: Vec::new(),
+            curves: Vec::new(),
         };
         let at = |from| takes(&voice, &[&song], from).expect("sung").swap_remove(0);
         let (first, again, later) = (at(0.0), at(0.0), at(11.3));

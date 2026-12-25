@@ -142,6 +142,8 @@ pub(crate) struct Throat {
     written: f64,
     /// Whether anything of it changes while the note holds.
     alive: bool,
+    /// dB on the second formant and all above it, by the score.
+    bright: f64,
     /// The seed and the clock of the slow curves: the singer's, not the note's.
     who: u64,
     since: f64,
@@ -201,6 +203,7 @@ impl Throat {
         miss: 0.0,
         written: 0.0,
         alive: false,
+        bright: 0.0,
         who: 0,
         since: 0.0,
         left: 0,
@@ -262,6 +265,14 @@ impl Throat {
         self.phase = vary.vibrato_phase;
         self.who = vary.who;
         self.since = vary.since + at;
+    }
+
+    /// The score's brightness from this sample on, in dB.
+    #[inline(always)]
+    pub(crate) fn brighten(&mut self, db: f64) {
+        if db != self.bright {
+            (self.bright, self.alive) = (db, true);
+        }
     }
 
     /// The note begins, at `pitch` Hz.
@@ -378,7 +389,7 @@ impl Throat {
         let (first, rest) = (wide(5), wide(6));
         let (open, tilt, ring) = by_pitch(&self.register, pitch);
         let swing = self.swung(time);
-        let bright = life.tilt * part(2) + self.swing.tilt * swing;
+        let bright = self.bright + life.tilt * part(2) + self.swing.tilt * swing;
         self.sing(&shape, (first, rest), (bright, ring), pitch, rate);
         self.fold(self.glottis.tilt + tilt - life.press * part(2), rate);
         let beat = life.beat * clock + life.skip * curve(7);
