@@ -396,6 +396,40 @@ hairpins and slurs. The places the prints leave in doubt are in the file's heade
 they grow out of the orchestra, beat alone (73 to 79) and sink under it; it loops whole. It
 follows the forging songs in Fyrdelf.
 
+## `rheingold_rainbow_bridge.abc`
+
+Richard Wagner (1813-1883), *Das Rheingold* (WWV 86A), scene 4: Donner gathers the mists ("Heda! Heda!
+Hedo!"), strikes the rock with his hammer, and as the storm clears a rainbow bridge spans the valley to
+Valhalla. 61 bars and a turn of ours, 47 voices, not quite three and a half minutes.
+
+**Source.** The study score (Schott, about 1900), plate **27001 b**, pages 291 to 323: Sibley Music
+Library, <https://hdl.handle.net/1802/16222>, volume 2. Read again from the first edition (Schott,
+[1873]), plate **20800**, pages 280 to 296: Bayerische Staatsbibliothek, 2 Mus.pr. 2859-1,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11134046-6> (scans 294-310).
+
+**Bounds.** From the end of Donner's "hell'!" to the bar before Froh's "Pfad!", where the entry of the
+gods into Valhalla begins.
+
+**Ours:** the tempo values; Donner's line, which the bass trumpet's patch plays against the horns that
+answer him, with its dynamic; and bars 62 and 63, the turn. Froh's song over the bridge and Donner's
+"Bruder, hieher!" are left out: the tune under them is the orchestra's.
+
+**Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
+the other print: one length was wrong, and sixteen ties were missing; then **every printed bar read
+blind by another**, who found no wrong note or tie and six missing slurs. The places the prints leave
+in doubt are in the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- The strings are printed by the desk: a moving desk is a voice, the desks that hold a note are one.
+- The hammer is the print's one note for it, on an anvil's patch. The thunder has no notes in the print:
+  it is the timpani's roll and the low strings.
+- The timpani's rolls are `!trill!`.
+
+**Performance.** `rheingold_rainbow_bridge.toml`: the call over the mists, which thicken bar by bar to the
+stroke; then the bridge's theme in horns, cellos and violas under six harps; it loops whole, with no
+rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at the tower's top before it.
+
 ## `walkuere_magic_fire.abc`
 
 Richard Wagner (1813-1883), *Die Walküre* (WWV 86B), act 3, scene 3: the Magic Fire Music, the close

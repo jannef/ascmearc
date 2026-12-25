@@ -1,0 +1,642 @@
+# How the synthesiser plays rheingold_rainbow_bridge.abc: Donner's storm call and the rainbow bridge.
+# The mists gather in the divided strings, the call goes from voice to voice of the brass over them and
+# grows to the hammer's stroke (35); the thunder rolls off in timpani and low strings (36 to 41); then the
+# bridge, its theme in horns, cellos, violas and bassoons under six harps and the violins' shimmer.
+# It loops whole: bars 62 and 63 are a turn of ours.
+
+[score.piece]
+gain = -9.0
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[[score.tempo.ramp]]    # ours: the storm draws on
+from = "20:4"
+to = "23"
+bpm = 69
+step = "1/4"
+
+[[score.tempo.ramp]]    # ours: the hammer is lifted
+from = "34"
+to = "35"
+bpm = 58
+step = "1/4"
+
+[[score.tempo.ramp]]    # ours: and the thunder rolls on
+from = "35:3"
+to = "36"
+bpm = 69
+step = "1/4"
+
+[[score.tempo.ramp]]    # the print's "Maessig bewegt", as Valhalla's 66, which follows
+from = "41:3"
+to = "42"
+bpm = 66
+step = "1/4"
+
+[[score.tempo.ramp]]    # ours: the turn
+from = "62"
+to = "63"
+bpm = 58
+step = "1/4"
+
+[score.loop]
+from = "1"
+rest = 0
+
+# THE HUSHES, the whole orchestra together: the first mist, the last of the thunder, the turn
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "1", value = 1.5 },
+  { at = "2", value = 3.0 },
+  { at = "3", value = 3.5 },
+  { at = "5", value = -1.0 },
+  { at = "10", value = -0.5 },
+  { at = "20", value = 1.0 },
+  { at = "23", value = 0.0 },
+  { at = "35", value = 1.0 },
+  { at = "36", value = 2.0 },
+  { at = "38", value = 1.0 },
+  { at = "40", value = 0.5 },
+  { at = "41", value = 3.0 },
+  { at = "42", value = 0.0 },
+  { at = "49", value = 0.5 },
+  { at = "50", value = 1.0 },
+  { at = "61", value = 1.0 },
+  { at = "62", value = -1.0 },
+  { at = "63", value = 0.0 },
+]
+
+# The mist under the call
+[[score.lane]]
+voices = ["V1a", "V1b", "V1c", "V1d", "V2a", "V2b", "V2c", "V2d", "V1h", "V2h"]
+param = "gain"
+points = [
+  { at = "4", value = 0.0 },
+  { at = "5", value = -1.5 },
+  { at = "22", value = -1.5 },
+  { at = "23", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Vaa", "Vab", "Vac", "Vad", "Vah"]
+param = "gain"
+points = [
+  { at = "4", value = 0.0 },
+  { at = "5", value = -1.0 },
+  { at = "22", value = -1.0 },
+  { at = "23", value = 0.0 },
+]
+
+# The horns hold the harmony under the tubas' and trumpets' call
+[[score.lane]]
+voices = ["Hr12", "Hr34"]
+param = "gain"
+points = [
+  { at = "22", value = 0.0 },
+  { at = "23", value = -3.0 },
+  { at = "34:3", value = -3.0 },
+  { at = "35", value = 0.0 },
+]
+
+# The call in the tubas, and in the trumpets and trombones, over the thickest mist
+[[score.lane]]
+voices = ["TT", "BT"]
+param = "gain"
+points = [
+  { at = "3", value = 0.0 },
+  { at = "26", value = 1.5 },
+  { at = "28", value = 1.5 },
+  { at = "29", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Tr", "Po"]
+param = "gain"
+points = [
+  { at = "29", value = 4.0 },
+  { at = "30:4", value = 4.0 },
+  { at = "32", value = 1.0 },
+  { at = "34:3", value = 1.0 },
+  { at = "35", value = 0.0 },
+]
+
+# The rise of 31 is all the strings'; the thunder in the low strings, detached
+[[score.lane]]
+voices = ["Vch"]
+param = "gain"
+points = [
+  { at = "30:4", value = -6.0 },
+  { at = "31", value = -6.0 },
+  { at = "34:3", value = -6.0 },
+  { at = "35", value = 0.0 },
+  { at = "36", value = 11.0 },
+  { at = "38", value = 11.0 },
+  { at = "38:4+1/2", value = 9.0 },
+  { at = "39", value = 1.0 },
+  { at = "41:3", value = 1.0 },
+  { at = "42", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Vah"]
+param = "gain"
+points = [
+  { at = "30:4", value = -4.0 },
+  { at = "31", value = -4.0 },
+  { at = "34:3", value = -4.0 },
+  { at = "35", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["CB"]
+param = "gain"
+points = [
+  { at = "35", value = 0.0 },
+  { at = "36", value = 12.0 },
+  { at = "38", value = 12.0 },
+  { at = "38:4+1/2", value = 10.0 },
+  { at = "39", value = 2.0 },
+  { at = "41:3", value = 2.0 },
+  { at = "42", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Pic"
+pan = 0.0
+gain = -9.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Fl23"
+pan = -0.11
+gain = -2.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "Ob23"
+pan = 0.1
+gain = -4.0
+gm = 68
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "Cl23"
+pan = -0.15
+gain = -3.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = 3.0
+gm = 71
+
+[[score.voice]]
+id = "Fg1"
+pan = 0.14
+gain = 1.0
+gm = 70
+
+[[score.voice]]
+id = "Fg23"
+pan = 0.18
+gain = 1.0
+gm = 70
+
+[[score.voice]]
+id = "Hr12"
+pan = -0.56
+gain = 4.0
+gm = 60
+
+[[score.voice]]
+id = "Hr34"
+pan = -0.44
+gain = 4.0
+gm = 60
+
+[[score.voice]]
+id = "Tr"
+pan = 0.25
+gain = 4.0
+gm = 56
+
+[[score.voice]]
+id = "Po"
+pan = 0.48
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "BTr"
+pan = 0.1
+gain = 8.0
+gm = 56
+
+[[score.voice]]
+id = "TT"
+pan = -0.28
+gain = 5.0
+gm = 60
+
+[[score.voice]]
+id = "BT"
+pan = -0.2
+gain = 5.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 0.0
+gm = 47
+
+[[score.voice]]
+id = "PkR"
+pan = 0.04
+gain = 5.0
+gm = 47
+
+[[score.voice]]
+id = "Ham"
+pan = 0.1
+gain = 10.0
+gm = 14
+
+[[score.voice]]
+id = "H1"
+pan = -0.72
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "H2"
+pan = -0.69
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "H3"
+pan = -0.66
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "H4"
+pan = -0.64
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "H5"
+pan = -0.61
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "H6"
+pan = -0.58
+gain = -4.0
+gm = 46
+
+[[score.voice]]
+id = "V1a"
+pan = -0.68
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1b"
+pan = -0.63
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1c"
+pan = -0.58
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1d"
+pan = -0.53
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V1h"
+pan = -0.6
+gain = 1.0
+players = 3
+gm = 40
+
+[[score.voice]]
+id = "V2a"
+pan = -0.42
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2b"
+pan = -0.37
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2c"
+pan = -0.32
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2d"
+pan = -0.27
+gain = 0.0
+gm = 40
+
+[[score.voice]]
+id = "V2h"
+pan = -0.34
+gain = 1.0
+players = 3
+gm = 40
+
+[[score.voice]]
+id = "Vaa"
+pan = 0.14
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "Vab"
+pan = 0.18
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "Vac"
+pan = 0.22
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "Vad"
+pan = 0.26
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "Vah"
+pan = 0.2
+gain = 6.0
+players = 3
+gm = 41
+
+[[score.voice]]
+id = "Vca"
+pan = 0.38
+gain = 1.0
+gm = 42
+
+[[score.voice]]
+id = "Vcb"
+pan = 0.41
+gain = 1.0
+gm = 42
+
+[[score.voice]]
+id = "Vcc"
+pan = 0.45
+gain = 1.0
+gm = 42
+
+[[score.voice]]
+id = "Vcd"
+pan = 0.48
+gain = 1.0
+gm = 42
+
+[[score.voice]]
+id = "Vch"
+pan = 0.43
+gain = 9.0
+players = 4
+gm = 42
+
+[[score.voice]]
+id = "CB"
+pan = 0.65
+gain = 6.0
+players = 3
+gm = 43
+
+[play]
+hall = true
+
+[[play.voice]]
+id = "Pic"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl23"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob23"
+patch = "oboe"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl23"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg1"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg23"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Hr12"
+patch = "horn"
+
+[[play.voice]]
+id = "Hr34"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr"
+patch = "trumpet"
+
+[[play.voice]]
+id = "Po"
+patch = "trombone"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "TT"
+patch = "wagner_tuba"
+
+[[play.voice]]
+id = "BT"
+patch = "bass_wagner_tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "PkR"
+patch = "timpani_roll"
+
+[[play.voice]]
+id = "Ham"
+patch = "anvil_great"
+
+[[play.voice]]
+id = "H1"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "H2"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "H3"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "H4"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "H5"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "H6"
+patch = "harp_damped"
+
+[[play.voice]]
+id = "V1a"
+patch = "violins"
+
+[[play.voice]]
+id = "V1b"
+patch = "violins"
+
+[[play.voice]]
+id = "V1c"
+patch = "violins"
+
+[[play.voice]]
+id = "V1d"
+patch = "violins"
+
+[[play.voice]]
+id = "V1h"
+patch = "violins"
+
+[[play.voice]]
+id = "V2a"
+patch = "violins"
+
+[[play.voice]]
+id = "V2b"
+patch = "violins"
+
+[[play.voice]]
+id = "V2c"
+patch = "violins"
+
+[[play.voice]]
+id = "V2d"
+patch = "violins"
+
+[[play.voice]]
+id = "V2h"
+patch = "violins"
+
+[[play.voice]]
+id = "Vaa"
+patch = "violas"
+
+[[play.voice]]
+id = "Vab"
+patch = "violas"
+
+[[play.voice]]
+id = "Vac"
+patch = "violas"
+
+[[play.voice]]
+id = "Vad"
+patch = "violas"
+
+[[play.voice]]
+id = "Vah"
+patch = "violas"
+
+[[play.voice]]
+id = "Vca"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcb"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcc"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vcd"
+patch = "cellos"
+
+[[play.voice]]
+id = "Vch"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
