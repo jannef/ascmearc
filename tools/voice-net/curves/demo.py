@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
+from scipy.signal import butter, sosfiltfilt
 
 from judge import frames, open_net, perform
 from phrases import STEP, knows, load
@@ -29,6 +30,21 @@ def loudness(path):
     return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", done.stderr)[-1])
 
 
+def part(phrase, x, use, smooth):
+    """Some of a performance's curves, or all of them smoothed."""
+    x, sung = x.copy(), x[:, 1] > -25
+    if smooth:
+        x = sosfiltfilt(butter(2, smooth, fs=100 / STEP, output="sos"), x, axis=0).astype(np.float32)
+    if "key" not in use:
+        k = np.searchsorted(phrase.notes[:, 0], np.arange(len(x)) * STEP, "right") - 1
+        x[:, 0] = phrase.notes[np.maximum(k, 0), 2]
+    if "level" not in use:
+        x[sung, 1] = np.median(x[sung, 1])
+    if "bright" not in use:
+        x[:, 2] = np.median(x[sung, 2])
+    return x
+
+
 def main():
     ask = argparse.ArgumentParser()
     for name in ("xtask", "patch", "shared", "breaths", "out", "name"):
@@ -38,6 +54,8 @@ def main():
     ask.add_argument("--manner")
     ask.add_argument("--vowel", default="ah")
     ask.add_argument("--seed", type=int, default=1)
+    ask.add_argument("--use", default="key,level,bright", help="the curves that move; the others stand still")
+    ask.add_argument("--smooth", type=float, default=0.0, help="Hz: nothing faster stays in the curves")
     ask = ask.parse_args()
     take, span = ask.breaths.split("#")
     first, last = (int(k) for k in (span.split("-") * 2)[:2])
@@ -51,6 +69,7 @@ def main():
     elif ask.run:
         net = open_net(ask.run, phrases[0].score.shape[1], "cpu")
         curves = perform(net, phrases, ask.seed, 1.0, "cpu", blend(net, ask.who))
+    curves = [x if x is None else part(p, x, ask.use.split(","), ask.smooth) for p, x in zip(phrases, curves)]
     start = phrases[0].begin
     sum_ = np.zeros(int((phrases[-1].begin - start + len(phrases[-1].now) / 50 + 1.5) * RATE))
     lines = []

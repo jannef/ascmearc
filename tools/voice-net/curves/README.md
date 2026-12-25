@@ -83,3 +83,24 @@ score, on its validation excerpts:
   steps. A voice for use is a blend of singers in any case (`demo.py --who`).
 - Weakest: a note's first pitch strays about twice as far as real ones (0.52 to 0.62 of a spread).
 - Not heard yet by the owner; none of this says how it sounds.
+
+## The scratch (2026-12-26)
+
+Heard by the owner: the network's phrase on Woglinde A is "like very old vinyl", on the searched singer worse. One
+part taken away at a time (`demo.py --use`, `--smooth`, patches with one number changed; `../scratch.py` measures):
+
+| Woglinde A, the same draw | noise between the partials, 3 to 6 kHz | flicker at 15 to 60 Hz, 3 to 6 kHz |
+|---|---|---|
+| as heard | -17.8 dB | 0.62 dB |
+| without `life.jitter` | -32.5 dB | 0.61 dB |
+| without `life.shimmer` | -17.9 dB | 0.60 dB |
+| without both | -39.8 dB | 0.60 dB |
+| without `life.puff` | -17.8 dB | 0.62 dB |
+| curves smoothed at 12 Hz | -17.8 dB | 0.24 dB |
+
+The amount is not the fault: real voices have as much. Its kind is: a real voice's noise is breath, which moves each
+partial by itself, and `jitter` moves them all together. `shared` in `scratch.py` is that part of the quick timing
+changes: real takes 0.10 and 0.11, the hybrid singer's phrase that was liked 0.07, Woglinde A 0.48, the searched
+singer 0.62. Three verdicts are few, and one voice's draws differ by as much as those last two (0.48 and 0.81).
+With jitter 0, shimmer 0.01, puff 0.8, and breath at -18 dB (searched singer: -22) around 700 Hz it is 0.11 and 0.31,
+with noise near a real take's. Not yet heard by anyone.
