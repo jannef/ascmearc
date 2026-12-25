@@ -1,0 +1,61 @@
+"""All takes of VocalSet that may be used, measured once and kept as one file to train from.
+
+    python material.py SHARED VOICE_TRAINING OUT.pt [SHARD OF]
+
+With a shard only every OF-th take, into OUT.pt.SHARD (else .0); `train.py` reads them all.
+
+The split is `split.csv` of the shared features; sealed and unused takes are never opened. For each
+take: the sound (44.1 kHz, 16 bits), and every 220 samples its pitch (Hz, true to the cycle), its
+level and its brightness, as the performance curves define them (`tools/voice-net/FORMAT.md`), and
+how unlike itself it is from cycle to cycle (over 0.2: no pitch).
+"""
+import csv
+import pathlib
+import sys
+
+import soundfile
+import torch
+
+import measure
+from measure import HOP, RATE
+
+VOWELS = {"a": 0, "e": 1, "i": 2, "o": 3, "u": 4}
+
+
+def curves(x):
+    """Level (dB, 60 Hz to 12 kHz) and brightness (dB, what is over 1500 Hz over what is under)."""
+    window = torch.hann_window(1024, device=x.device)
+    power = torch.fft.rfft(measure.frames(x, 1024) * window).abs() ** 2 / window.square().sum()
+    hertz = torch.arange(513, device=x.device) * RATE / 1024
+    of = lambda a, b: power[:, (hertz >= a) & (hertz < b)].sum(-1) + 1e-9
+    under, over = of(60, 1500), of(1500, 12000)
+    return 10 * torch.log10(under + over), 10 * torch.log10(over / under)
+
+
+def main(shared, root, out, shard=0, of=1):
+    torch.cuda.set_per_process_memory_fraction(0.12)  # the card is shared
+    rows = [r for r in csv.DictReader(open(pathlib.Path(shared) / "split.csv")) if r["part"] in ("train", "val", "test")]
+    rows = rows[int(shard) :: int(of)]
+    takes = []
+    for k, row in enumerate(rows):
+        x, rate = soundfile.read(pathlib.Path(root) / row["file"], dtype="float32", always_2d=True)
+        if row["vowel"] not in VOWELS and row["vowel"] != "song" or rate != RATE or len(x) < RATE:
+            print("left out", row["id"], row["vowel"], rate, len(x), flush=True)
+            continue
+        x = torch.tensor(x.mean(1), device="cuda")[: 40 * RATE]
+        f0, unlike = measure.yin(x)
+        f0 = measure.refine(x, f0, rounds=3)
+        level, bright = curves(x)
+        takes.append({key: row[key] for key in ("id", "singer", "vowel", "manner", "group", "part")} | {
+            "sound": (x * 32767).round().clamp(-32768, 32767).to(torch.int16).cpu(),
+            "f0": f0.cpu(), "unlike": unlike.cpu(), "level": level[: len(f0)].cpu(), "bright": bright[: len(f0)].cpu(),
+        })
+        if k % 100 == 0:
+            print(k, len(rows), row["id"], f"{float(f0.median()):.0f} Hz", flush=True)
+    torch.save(takes, f"{out}.{shard}")
+    seconds = {p: sum(len(t["sound"]) for t in takes if t["part"] == p) / RATE / 3600 for p in ("train", "val", "test")}
+    print("hours", {p: round(s, 2) for p, s in seconds.items()}, len(takes), "takes")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

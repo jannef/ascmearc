@@ -1,0 +1,261 @@
+"""Networks that sing: from pitch, loudness, brightness, vowel and singer, 200 times a second, to sound.
+
+Every rung shares one excitation (all partials of the pitch at one strength, and white noise that
+swells within each cycle) and one renderer (both through filters that change 200 times a second,
+multiplied in short transforms). They differ in who makes the filters:
+
+- `plain`: today's singer (`singer.py`). The network turns its 37 numbers, as curves.
+- `free`: its glottal pulse stays; the mouth is 80 free gains, minimum phase, and the noise 48.
+- `full`: `free`, and after it a convolutional network that corrects both spectra, phases too,
+  taught by listeners that tell real from made (`train.py`). After ESTVocoder (arXiv 2411.11258),
+  Vocos (arXiv 2306.00814) and SawSing (arXiv 2208.04756); the code is our own.
+"""
+import math
+
+import torch
+from torch import nn
+
+import singer
+from ceiling import NAMES, SPACE, START, raw
+from measure import HOP, RATE
+
+SIZE, SPAN = 2048, 1024
+VOWELS = 5
+CONTROLS = 4 + VOWELS
+
+
+def controls(f0, level, bright, voiced, vowel):
+    """[..., frames, CONTROLS]; `vowel` holds a share for each vowel, so that they can glide."""
+    key = 12 * torch.log2(f0.clamp(min=40) / 440)
+    return torch.cat([torch.stack([key / 12, level / 20, bright / 10, voiced], -1), vowel], -1)
+
+
+def up(x, length):
+    """[B, T] or [B, T, k] to samples, straight between the frames, frame k at sample k * HOP."""
+    wide = x if x.dim() == 3 else x[..., None]
+    wide = torch.cat([wide, wide[:, -1:]], 1)
+    share = torch.arange(HOP, device=x.device, dtype=wide.dtype).view(1, 1, -1, 1) / HOP
+    out = wide[:, :-1, None] * (1 - share) + wide[:, 1:, None] * share
+    out = out.reshape(x.shape[0], -1, wide.shape[-1])[:, :length]
+    return out if x.dim() == 3 else out[..., 0]
+
+
+def excite(f0, start):
+    """The phase (turns) and the partials' plain sum: each a cosine of height 1, up to 0.45 of the rate."""
+    length = f0.shape[1] * HOP
+    phase = (torch.cumsum(up(f0.double(), length) / RATE, 1) + start[:, None].double()) % 1.0
+    count = (0.45 * RATE / up(f0, length)).floor()
+    half = (math.pi * phase).float()
+    below = torch.sin(half)
+    comb = torch.sin((2 * count + 1) * half) / (2 * below) - 0.5
+    return phase.float(), torch.where(below.abs() < 1e-4, count, comb)
+
+
+WINDOW = {}
+
+
+def window(device):
+    return WINDOW.setdefault(device, torch.hann_window(SPAN, device=device))
+
+
+def spectrum(x):
+    """[B, frames, bins]."""
+    s = torch.stft(x, SIZE, HOP, SPAN, window(x.device), return_complex=True, pad_mode="constant")
+    return s.transpose(1, 2)[:, : math.ceil(x.shape[1] / HOP)]
+
+
+def sound(s, length):
+    s = torch.cat([s, s[:, -1:]], 1).transpose(1, 2)
+    return torch.istft(s, SIZE, HOP, SPAN, window(s.device), length=length)
+
+
+def hertz(device):
+    return torch.linspace(0, RATE / 2, SIZE // 2 + 1, device=device).clamp(min=20)
+
+
+def mel_share(knots, device, top=20000.0):
+    """[bins, knots]: straight between `knots` points even on the mel scale."""
+    at = torch.log(1 + hertz(device) / 700) / math.log(1 + top / 700) * (knots - 1)
+    return (1 - (at.clamp(max=knots - 1)[:, None] - torch.arange(knots, device=device)).abs()).clamp(min=0)
+
+
+def minimum_phase(log_gain):
+    """The complex response of least delay with this log magnitude (its cepstrum folded forward)."""
+    ceps = torch.fft.irfft(log_gain, SIZE)
+    fold = torch.zeros(SIZE, device=log_gain.device)
+    fold[0] = fold[SIZE // 2] = 1
+    fold[1 : SIZE // 2] = 2
+    return torch.exp(torch.fft.rfft(ceps * fold, SIZE))
+
+
+class Trunk(nn.Module):
+    """Two recurrent layers both ways, or `deep` of them; the singer is added to every frame."""
+
+    def __init__(self, singers, nodes, out, who=16):
+        super().__init__()
+        self.who = nn.Embedding(singers, who)
+        nn.init.normal_(self.who.weight, std=0.3)
+        self.into = nn.Sequential(nn.Linear(CONTROLS + who, nodes), nn.GELU())
+        self.run = nn.GRU(nodes, nodes // 2, 2, batch_first=True, bidirectional=True)
+        self.out = nn.Linear(nodes, out)
+        nn.init.normal_(self.out.weight, std=1e-3)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, c, who):
+        """`who`: [B, singers], shares of the singers' places, so that new ones lie between them."""
+        place = (who @ self.who.weight)[:, None].expand(-1, c.shape[1], -1)
+        return self.out(self.run(self.into(torch.cat([c, place], -1)))[0])
+
+
+class Plain(nn.Module):
+    """Today's singer, its numbers turned by a network of 256 nodes."""
+
+    def __init__(self, singers, nodes=128):
+        super().__init__()
+        self.trunk = Trunk(singers, nodes, len(NAMES) + 1)
+        self.register_buffer("start", torch.tensor([raw(n, START[n]) for n in NAMES]))
+
+    def numbers(self, c, f0, level, who):
+        x = self.trunk(c, who)
+        u = torch.sigmoid(x[..., :-1] + self.start)
+        out = {n: (a * (b / a) ** v if log else a + (b - a) * v) for (n, (a, b, log, _)), v in zip(SPACE.items(), u.unbind(-1))}
+        p = {k: out[k] for k in ("open", "round", "tilt", "lowpass", "highpass", "air", "air_centre", "puff")}
+        p["air_q"] = out["air_q"][..., None]
+        p["f0"], p["gain"] = f0, level - 25 + 10 * x[..., -1]
+        p["freq"] = torch.stack([out[f"freq{k}"] for k in range(6)], -1)
+        p["width"] = torch.stack([out[f"width{k}"] for k in range(6)], -1)
+        p["level"] = torch.stack([out["open"] * 0] + [out[f"level{k}"] for k in range(1, 6)], -1)
+        p["dip"] = torch.stack([torch.stack([out[f"dip{k}.{f}"] for f in ("freq", "gain", "q")], -1) for k in range(3)], -2)
+        return p
+
+    def filters(self, c, f0, level, who):
+        p = self.numbers(c, f0, level, who)
+        freq = hertz(f0.device)[None, None]
+        mouth = singer.mouth(freq, p, RATE)
+        gain = 10 ** (p["gain"][..., None] / 20)
+        n = freq / f0[..., None]
+        pulse = 2 * singer.source(n, p["open"], p["round"], f0).to(torch.complex64)
+        tone = pulse * singer.tilt(freq, p["tilt"][..., None], RATE) * mouth * gain
+        # Under the first partial nothing sounds, and the closed form is not good for much.
+        tone = tone * (n > 0.5)
+        air = (singer.breath(freq, p, RATE) * gain).abs() * mouth
+        return tone, air, lambda phase: singer.puffs(phase, up(p["open"], phase.shape[1]), up(p["puff"], phase.shape[1]))
+
+
+class Free(nn.Module):
+    """The glottal pulse kept, the mouth and the noise freed."""
+
+    KNOTS, NOISE, OWN = 80, 48, 12
+
+    def __init__(self, singers, nodes=256):
+        super().__init__()
+        self.trunk = Trunk(singers, nodes, self.KNOTS + self.NOISE + self.OWN + 2 + 4)
+
+    def filters(self, c, f0, level, who):
+        x = self.trunk(c, who)
+        mouth, noise, own, pulse, puff = x.split([self.KNOTS, self.NOISE, self.OWN, 2, 4], -1)
+        freq = hertz(f0.device)
+        slope = -torch.log(1 + freq / 1500)
+        log = 5 * mouth @ mel_share(self.KNOTS, f0.device).T + slope + (level[..., None] - 25) * math.log(10) / 20
+        n = freq / f0[..., None]
+        # The first partials' own strengths, which belong to the pulse and not to a frequency.
+        at = (n - 1).clamp(0, self.OWN - 1)
+        low = at.floor().long().clamp(max=self.OWN - 2)
+        share = at - low
+        each = torch.gather(own, -1, low) * (1 - share) + torch.gather(own, -1, low + 1) * share
+        fade = ((self.OWN - n) / 4).clamp(0, 1)
+        opening = 0.3 + 0.65 * torch.sigmoid(pulse[..., 0] + 0.2)
+        shape = singer.source(n, opening, torch.tanh(pulse[..., 1]), f0).to(torch.complex64)
+        tone = 2 * shape * minimum_phase(log) * torch.exp(2 * each * fade) * (n > 0.5)
+        air = 5 * noise @ mel_share(self.NOISE, f0.device).T + (level[..., None] - 45) * math.log(10) / 20
+        swell = 0.5 * torch.tanh(puff)
+
+        def puffs(phase):
+            a = up(swell, phase.shape[1])
+            turn = 2 * math.pi * phase
+            return (1 + a[..., 0] * torch.cos(turn) + a[..., 1] * torch.sin(turn)
+                    + a[..., 2] * torch.cos(2 * turn) + a[..., 3] * torch.sin(2 * turn)).clamp(min=0)
+
+        return tone, torch.exp(air) + 0j, puffs
+
+
+class Block(nn.Module):
+    """ConvNeXt's block in one dimension."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.near = nn.Conv1d(width, width, 7, padding=3, groups=width)
+        self.norm = nn.LayerNorm(width)
+        self.mix = nn.Sequential(nn.Linear(width, 3 * width), nn.GELU(), nn.Linear(3 * width, width))
+        self.scale = nn.Parameter(torch.full((width,), 0.1))
+
+    def forward(self, x):
+        return x + self.scale * self.mix(self.norm(self.near(x.transpose(1, 2)).transpose(1, 2)))
+
+
+class Full(nn.Module):
+    """`Free`, and a network that hears its two sounds and corrects them."""
+
+    def __init__(self, singers, nodes=256, width=384, depth=8):
+        super().__init__()
+        self.free = Free(singers, nodes)
+        bins = SIZE // 2 + 1
+        self.bins = bins
+        self.into = nn.Linear(2 * 128 + CONTROLS + 16, width)
+        self.blocks = nn.ModuleList(Block(width) for _ in range(depth))
+        self.norm = nn.LayerNorm(width)
+        self.out = nn.Linear(width, 5 * bins)
+        nn.init.normal_(self.out.weight, std=1e-3)
+        nn.init.zeros_(self.out.bias)
+
+    def finish(self, tone, air, c, level, who):
+        share = mel_share(128, tone.device)
+        norm = share / share.sum(0).clamp(min=1e-3)
+        quiet = lambda s: torch.log(s.abs() @ norm + 1e-4) - level[..., None] * math.log(10) / 20
+        place = (who @ self.free.trunk.who.weight)[:, None].expand(-1, c.shape[1], -1)
+        x = self.into(torch.cat([quiet(tone), quiet(air), c, place], -1))
+        for block in self.blocks:
+            x = block(x)
+        a, b, d, re, im = self.out(self.norm(x)).split(self.bins, -1)
+        # A gain and a turn for the tone, a gain for the noise, and a little of the tone's and the
+        # noise's strength put anywhere: what neither can be turned into.
+        near = (tone.abs() + air.abs()).detach()
+        return tone * torch.exp(torch.complex(3 * torch.tanh(a), 3 * b)) + air * torch.exp(3 * torch.tanh(d)) + near * torch.complex(re, im)
+
+
+class Voice(nn.Module):
+    """One rung, from curves to sound."""
+
+    def __init__(self, kind, singers, **size):
+        super().__init__()
+        self.kind = kind
+        self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
+
+    def forward(self, f0, level, bright, voiced, vowel, who, start=None, noise=None):
+        length = f0.shape[1] * HOP
+        c = controls(f0, level, bright, voiced, vowel)
+        if start is None:
+            start = torch.rand(len(f0), device=f0.device)
+        if noise is None:
+            noise = torch.randn(len(f0), length, device=f0.device)
+        noise = noise * math.sqrt(0.5 * RATE / 48000)
+        maker = self.net.free if self.kind == "full" else self.net
+        tone, air, puffs = maker.filters(c, f0, level, who)
+        phase, comb = excite(f0, start)
+        tone = spectrum(comb) * tone
+        air = spectrum(noise * puffs(phase)) * air
+        both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
+        return sound(both, length)
+
+
+def distance(ours, real, sizes=(256, 512, 1024, 2048, 4096)):
+    """The multi-resolution spectral distance: the logarithms' and the plain one."""
+    total = 0
+    for size in sizes:
+        w = torch.hann_window(size, device=real.device)
+        a, b = (torch.stft(x, size, size // 4, window=w, return_complex=True).abs() for x in (ours, real))
+        most = b.amax((1, 2), keepdim=True).clamp(min=1e-3)
+        a, b = a / most, b / most
+        total = total + (torch.log(a + 1e-4) - torch.log(b + 1e-4)).abs().mean()
+        total = total + ((a - b).square().sum((1, 2)).sqrt() / b.square().sum((1, 2)).sqrt().clamp(min=1e-3)).mean()
+    return total / len(sizes)
