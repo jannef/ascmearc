@@ -14,6 +14,7 @@ use crate::stats::Stat;
 use crate::test_support::{CONTENT as BUILTIN, last};
 use crate::world::combat::fight::Harm;
 use crate::world::test_actors::{Noticed, born_on, held, spawn_at};
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7) born under the `element` `animal` on day `day`, every
@@ -158,7 +159,6 @@ fn away(w: &World, id: ActorId) -> Dir {
 
 #[test]
 fn the_deep_ones_hit_is_told_and_what_it_holds_attacks_rather_than_steps() {
-    use crate::world::turn::plan::Plan;
     let (mut w, kobold) = gripping();
     w.say_news();
     assert_eq!(last(&w), "The kobold is caught in your grip.");
@@ -215,6 +215,30 @@ fn a_step_of_the_deep_ones_lets_go() {
     let dir = Dir::ALL.into_iter().find(|&d| from.step(d) == to);
     w.player_moves(dir.expect("beside"), &mut Vec::new());
     assert!(!suffers(&w, kobold, "held"));
+}
+
+#[test]
+fn a_creatures_step_lets_go_as_the_players_does() {
+    let mut w = born("water", "kraken", 12);
+    let player = w.state.player;
+    let kobold = foe_beside(&mut w, Dir::E);
+    let from = w.state.actors[&kobold].pos;
+    // A cell beside the player still: the end of its action would not loosen the hold.
+    let dir = (Dir::ALL.into_iter())
+        .find(|&d| {
+            let (to, level) = (from.step(d), w.state.current());
+            to.chebyshev(w.player_pos()) == 1
+                && level.is_walkable(&BUILTIN, to)
+                && w.state.actor_at(level.id(), to).is_none()
+        })
+        .expect("a step round the player");
+    let me = w.state.actors.get_mut(&kobold).expect("the kobold");
+    me.take_talent(&BUILTIN, "drowning_grip", None);
+    w.grip(kobold, player, AttackKind::Melee, &hit(), &mut Vec::new());
+    assert!(suffers(&w, player, "held"));
+    w.carry_out(kobold, Plan::Step(dir), &mut Vec::new());
+    assert_ne!(w.state.actors[&kobold].pos, from, "it stepped");
+    assert!(!suffers(&w, player, "held"));
 }
 
 #[test]

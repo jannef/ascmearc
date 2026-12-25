@@ -2,8 +2,8 @@
 //! step (`step.rs`, the player's and a creature's), the warrior's Charge (`charge.rs`), and the
 //! trample (`trample.rs`), so a new rule of a step is written once.
 //!
-//! In order: the actor stands there (the player entering or leaving a shop, letting go of what
-//! they held), dives into deep water, plunges through ice or climbs onto it (and a zone at either
+//! In order: the actor stands there (the player entering or leaving a shop), lets go of what it
+//! held, dives into deep water, plunges through ice or climbs onto it (and a zone at either
 //! end does its work), makes the step's noise, the player wades (a disease of the marsh, Swim's
 //! mark) and trains a deep wade and a rough step, whoever made way swaps places, the player trains
 //! survival on the overworld and hears of stairs, a feature, and what lies there, and a trap there
@@ -63,9 +63,9 @@ impl World {
         // The terrain as the step found it: what the plunge or a zone makes of it is not waded.
         let onto = self.state.current().terrain[to];
         self.move_actor(id, to);
+        // Moving, it lets go of whatever it held (Drowning grip, `lucky.rs`).
+        self.let_go(id, None);
         if player {
-            // Moving, they let go of whatever they held (Drowning grip, `lucky.rs`).
-            self.let_go(id, None);
             self.dive_in(from, to, matches!(footing, Footing::Broke { .. }));
         }
         events.push(Event::ActorMoved {
