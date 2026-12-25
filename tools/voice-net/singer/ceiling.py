@@ -48,8 +48,8 @@ START = {"open": 0.6, "round": 0.3, "tilt": 4, "lowpass": 10000, "highpass": 40,
          "dip0.gain": -1, "dip1.gain": -1, "dip2.gain": -1, "dip0.q": 2, "dip1.q": 2, "dip2.q": 2}
 
 
-def raw(name, value):
-    a, b, log, _ = SPACE[name]
+def raw(name, value, space=SPACE):
+    a, b, log, _ = space[name]
     x = math.log(value / a) / math.log(b / a) if log else (value - a) / (b - a)
     return math.log(x / (1 - x))
 

@@ -5,7 +5,7 @@ worth teaching.
 
 - Breath: all of its noise louder.
 - Life: slow chance in ten bands' strength, drawn as real takes differ from what the network sings on their own
-  curves: this much at 1 to 20 Hz, neighbours alike, low and high apart. Under 1 Hz the network moves enough.
+  curves: this much at 1 to 20 Hz, each band nearly by itself.
 - Top: a shelf from 4.5 kHz up.
 """
 import argparse
@@ -25,12 +25,12 @@ CENTRES = [374, 917, 1470, 2121, 2915, 3912, 5196, 6928, 9165, 12124]
 # dB rms of a real take less ours, for rates of 1-4, 4-8 and 8-20 Hz (48 takes of seven sopranos).
 RATES = [(1, 4), (4, 8), (8, 20)]
 MOVES = [
-    [0.82, 0.78, 0.74, 0.71, 0.69, 0.94, 0.86, 0.82, 0.94, 1.13],
-    [0.94, 0.92, 0.90, 0.89, 0.92, 1.48, 1.19, 1.04, 1.33, 1.56],
-    [0.49, 0.46, 0.44, 0.43, 0.50, 0.81, 0.82, 0.92, 1.17, 1.32],
+    [1.11, 1.43, 2.00, 1.52, 1.64, 1.46, 2.04, 1.94, 1.89, 1.79],
+    [1.16, 2.18, 2.54, 1.94, 2.05, 2.03, 2.11, 1.94, 1.95, 1.96],
+    [0.57, 1.11, 1.25, 1.30, 1.45, 1.53, 1.76, 1.27, 1.24, 1.22],
 ]
 # How alike two bands move, by how many bands apart they are (the middle over the pairs).
-ALIKE = [1, 0.89, 0.64, 0.32, 0.12, 0.09, 0.09, 0.08, 0.08, 0.09]
+ALIKE = [1, 0.14, 0, 0, 0, 0, 0, 0, 0, 0]
 
 
 def life(frames, chance):

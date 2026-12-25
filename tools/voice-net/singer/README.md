@@ -138,10 +138,16 @@ too loud (12 takes). Before, by the same two, 5 to 8 and 6 to 13 dB too little.
 
 #### Life, learned (2026-12-26 01:06, before any result)
 
-Real takes differ from `plain` on their own curves by 0.4 to 1.6 dB (rms) in each of ten bands, at each range of rates from 1 to
-20 Hz; two draws of `plain` by 0.04 at most. `plain-z1` has eight white noises among its controls (`--chance 8`), else it is
+Real takes differ from `plain` on their own curves by about 1 to 2.5 dB (rms) in each of ten bands, at each range of rates
+from 1 to 20 Hz, each band nearly by itself; two draws of `plain` by 0.14 at most. (Corrected after `plain-z1` was begun and
+before it was judged: the first figures, 0.4 to 1.6, came of a table smoothed across its bands instead of over time.) `plain-z1` has eight white noises among its controls (`--chance 8`), else it is
 `plain-e1`. The guess: with no other chance to use, the energy distance took breath for what is life.
 
 - It holds if at 10,000 steps the surplus by `scratch.py` under 6 kHz is at least 2 dB smaller than `plain-e1`'s at 10,000.
 - Life is learned if two draws differ by at least half of what real takes differ from `plain`, at 1 to 20 Hz.
 - Under 0.1 dB between two draws, the network pays the chance no heed, and the ear must choose life laid on by hand (`dress.py`).
+
+The guess tested by itself, before `plain-z1` was judged: against a "recording" of our own with a breath that is known, and with life
+that our copy lacks, the energy distance is least at 0.9 dB too much breath, with a small room at 1.1 to 1.5, with both at 1.7 to
+2.0; women and men alike. `plain-e1` has 4 to 10 dB too much (13 women's takes, 14 men's), at 8,000 steps and at 13,000. So missing
+life is a small part of it at most.
