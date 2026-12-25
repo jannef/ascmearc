@@ -360,6 +360,7 @@
 "storm_giant.0" = "suur|miekka/9*A"
 "succubus.0" = "suudelma/10"
 "template.skeleton.0" = "kynsi/28"
+"template.vampire.0" = "puraisu/2"
 "template.wight.0" = "kosketus/39"
 "template.zombie.0" = "nyrkki/5*A"
 "thunderhead.0" = "kosketus/39"
@@ -371,7 +372,6 @@
 "ultroloth.0" = "nyrkki/5*A"
 "vampire.0" = "puraisu/2"
 "vampire_lord.0" = "puraisu/2"
-"vampire_spawn.0" = "puraisu/2"
 "vrock.0" = { word = "kynsi/28", many = true }
 "waelcyrge.0" = "keihäs/41"
 "waelcyrge.1" = "keihäs/41"

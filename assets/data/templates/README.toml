@@ -49,15 +49,18 @@
 #                    raises one)
 #   fg, shine, facets, faction, alignment, sight, blood
 #                    replace the base's
+#   speed_percent    its speed, in percent of the base's (default 100)
 #   speed_most       its speed is at most this
 #   weight_percent   its weight, in percent of the base's (default 100)
 #   scores           the stats it has whatever the base's
 #   traits, sheds    the traits it gains, and those of the base it loses
 #   sheds_armour     the bodies (`natural`'s `body`, ../creatures/README.toml) whose natural armour
 #                    the base loses
-#   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`), its
-#                    damage its level's
+#   bare_attack      the natural attack of a base with none (`damage_type`, `name`, `verb`, and
+#                    `armed` as a natural attack's), its damage its level's
 #   on_hit           added to its first natural attack's
+#   gaze             its gaze, in place of the base's
+#   rarity, dread    how seldom it is drawn, as a creature's (default: the base's)
 # A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
 # mind (without it, all of them stay); one that is not `breathing` has no breath; a `lifeless` one
 # heals and is worded as the dead are and leaves its base's corpse, rotten.

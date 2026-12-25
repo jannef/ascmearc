@@ -40,7 +40,7 @@ pub(in crate::world) struct Made {
     /// attack, a kick, and a missile. A power or a harm asks what is in it
     /// ([`Actor::struck_with`]).
     pub(in crate::world) hand: Option<SlotId>,
-    /// Which natural attack it is, if one after the first.
+    /// Which natural attack it is, if one after an attack's first blow.
     pub(in crate::world) natural: Option<u8>,
     pub(in crate::world) skills: AttackSkills,
 }

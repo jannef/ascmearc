@@ -48,7 +48,9 @@ population = [
     "animated_blade", "animated_armour",
     "lesser_earth_elemental", "lesser_air_elemental", "water_elemental",
     "lesser_lightning_elemental", "lemure", "imp", "goblin_wizard", "meenlock",
-    "draugr", "barghest", "hand_of_glory", "vampire_spawn", "gallows_dead",
+    "draugr", "barghest", "hand_of_glory", "hobgoblin_sergeant+vampire", "gallows_dead",
+    # Orcs who came down from the hills above and never climbed out.
+    "orc_veteran+skeleton",
 ]
 # As deep and as dangerous as Fyrdelf's lowest floors, so the dread come as often as there:
 # one draw in 50 (the default is one in 100).

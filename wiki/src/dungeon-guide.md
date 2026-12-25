@@ -252,7 +252,11 @@ Who lives there:
   [spectres](creatures.md#creature-spectre).
 - **The deep workings' dead** are many: [draugr](creatures.md#creature-draugr),
   [barghests](creatures.md#creature-barghest), [hands of glory](creatures.md#creature-hand-of-glory),
-  vampire spawn, and the [gallows dead](creatures.md#creature-gallows-dead).
+  now and then a [hobgoblin sergeant vampire](creatures.md#creature-hobgoblin-sergeant-vampire),
+  and the [gallows dead](creatures.md#creature-gallows-dead). The bones of the delf's guards and of
+  the war bands that raided it walk there too:
+  [duergar crossbowman skeletons](creatures.md#creature-duergar-crossbowman-skeleton) and
+  [hobgoblin sergeant skeletons](creatures.md#creature-hobgoblin-sergeant-skeleton).
   [Hell hounds](creatures.md#creature-hell-hound), fiends at home in the fires, run the deep
   workings too.
 - **The upper galleries** belong mostly to [kobolds](creatures.md#creature-kobold),

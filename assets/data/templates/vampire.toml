@@ -1,0 +1,37 @@
+# The vampire: one a vampire fed on and left to rise. It keeps its wits, its craft, and its gear, so
+# it fights with what it carries, and bites besides: the bite drinks the life out of the living, for
+# good unless the body holds on (a temple's mending gives it back). Its eyes hold the living still,
+# it is quicker than it was, and fire is its bane. Nothing raises one.
+[[template]]
+id = "vampire"
+layer = "undeath"
+name = "Vampire"
+description = "Dead, quick, and thirsty: you bite beside whatever you wield and your eyes hold the living still, the dark hides nothing from you, poison finds no life in you to end, and fire is your bane."
+needs = ["breathing", "sapient"]
+refuses = ["no-corpse", "shopkeeper"]
+effects = [
+    { kind = "vision", profile = "darkvision" },
+    { kind = "stat", stat = "strength", value = 2 },
+    { kind = "stat", stat = "dexterity", value = 2 },
+    { kind = "stat", stat = "willpower", value = 4 },
+    { kind = "immune", to = "poison" },
+    { kind = "resist", damage = "fire", value = -25 },
+]
+
+[template.creature]
+name = "{} vampire"
+fg = "#b02850"
+speed_percent = 120
+faction = "undead"
+traits = ["undead"]
+sheds = ["breathing", "cultist", "outlaw", "tower_wizard"]
+alignment = "evil"
+blood = "#4a0a14"
+rarity = "rare"
+dread = true
+bare_attack = { damage_type = "piercing", name = "bite", verb = "bites", armed = true }
+on_hit = [{ drain = "toughness", points = 1, chance = 10, check = "toughness", difficulty = 15 }]
+[template.creature.gaze]
+range = 4
+chance = 25
+riders = [{ status = "transfixed", chance = 100, severity = 1 }]

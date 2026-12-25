@@ -685,7 +685,6 @@ turnshoes = { word = "lapikas/41*A", plural_only = true, forms = { material = "n
 two_headed_troll_corpse = { word = "kaksipäisen peikon ruumis/41", forms = { material = "lihainen" } }
 vampire_corpse = { word = "vampyyrin raato/1*F", forms = { material = "lihainen" } }
 vampire_lord_corpse = { word = "vampyyriruhtinaan raato/1*F", forms = { material = "lihainen" } }
-vampire_spawn_corpse = { word = "vampyyrinsikiön raato/1*F", forms = { material = "lihainen" } }
 vervain = { word = "rautayrtin varsi/28", forms = { material = "kasviperäinen" } }
 vial_of_acid = { word = "happo|pullo/1", forms = { material = "lasinen" } }
 vial_of_nightmares = { word = "painajais|pullo/1", forms = { material = "lasinen" } }

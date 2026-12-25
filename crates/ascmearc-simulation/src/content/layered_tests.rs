@@ -97,6 +97,17 @@ fn a_wights_blow_is_cold_armed_or_not() {
     }
 }
 
+/// A vampire keeps its wits and gains a gaze; one gone mindless over it has none.
+#[test]
+fn a_vampire_holds_eyes_still_and_is_seldom_met() {
+    let content = builtin();
+    let (living, dead) = ("hobgoblin_sergeant", "hobgoblin_sergeant+vampire");
+    let (living, dead) = (def(&content, living), def(&content, dead));
+    assert_eq!(mind(living), mind(dead));
+    assert!(living.gaze.is_none() && dead.gaze.is_some());
+    assert!(!living.dread && dead.dread);
+}
+
 /// Each is named in both languages by its base's name in its template's pattern, inflected.
 #[test]
 fn a_templated_creature_is_named_by_its_base_and_its_template() {
@@ -107,7 +118,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
         assert!(made.name.contains(&base.name), "{}", made.name);
         let phrase = Phrase::id(format!("creature:{}", made.id));
         let said = finnish.phrase(&phrase, "gen", content.lexicon());
-        let ends = (["luurangon", "zombin", "kalmon"].iter()).any(|w| said.ends_with(w));
+        let ends =
+            (["luurangon", "zombin", "kalmon", "vampyyrin"].iter()).any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
         assert!(
             (ends || starts) && !said.contains(['|', '/', '*']),
@@ -144,13 +156,11 @@ fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
         assert_eq!(dead.traits.has(t), has, "{named}");
     }
     assert_eq!(dead.speed, 800);
-    // Never faster than it was.
+    // Nothing mindless is faster than it was.
     let slow = def(&content, "zombie").speed;
     assert!(content.layered_creatures().all(|(_, c)| {
-        c.speed
-            <= content
-                .creature(c.layered.as_ref().expect("layered").base)
-                .speed
+        let base = content.creature(c.layered.as_ref().expect("layered").base);
+        (c.speed <= base.speed || !c.traits.has(Trait::Mindless))
             && (!c.id.ends_with("+zombie") || c.speed <= slow)
     }));
 }
