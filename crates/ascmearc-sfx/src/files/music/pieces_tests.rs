@@ -25,6 +25,8 @@ const MARCH_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
 const MAGIC_FIRE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.abc");
 const MAGIC_FIRE_FILE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.toml");
+const STORM: &str = include_str!("../../../../../assets/music/walkuere_storm.abc");
+const STORM_FILE: &str = include_str!("../../../../../assets/music/walkuere_storm.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -312,6 +314,42 @@ fn the_magic_fire_music_has_wotans_last_words_and_the_slumber_motif() {
     assert_eq!(line("BrA", 73, 73), down(&slumber, 24));
     // Its fourth note is A here.
     assert_eq!(line("VcA", 75, 75), [40, 49, 47, 45, 42]);
+}
+
+#[test]
+fn the_storm_has_its_bass_figure_and_donners_call_rising_through_the_brass() {
+    let s = game_piece(STORM, STORM_FILE);
+    let bar = |n: i64| Time::new(3 * (n - 1), 2).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let up = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p + by).collect() };
+
+    // The figure under the tremolo: the first basses at the cellos' pitch, from 17 all an octave below.
+    let figure = [38, 40, 41, 43, 45, 46, 45, 43, 41, 40];
+    assert_eq!(line("Vc", 1, 1), figure);
+    assert_eq!(line("CB1", 1, 16), line("Vc", 1, 16));
+    assert_eq!(line("CB1", 17, 109), up(&line("Vc", 17, 109), -12));
+    assert_eq!(line("CB2", 17, 113), up(&line("Vc", 17, 113), -12));
+    assert_eq!(line("Vl2", 1, 60), [62; 60 * 18]);
+    assert_eq!(line("Br", 1, 60), [50; 60 * 18]);
+
+    // Donner's call, higher each time.
+    let call = [53, 58, 53, 62, 53, 58];
+    assert_eq!(line("BTb1", 62, 64), call);
+    assert_eq!(line("TTb1", 66, 68), up(&call, 2));
+    assert_eq!(line("Pos3", 70, 72), up(&call, 4));
+    assert_eq!(line("BTr", 73, 74), up(&call, 5));
+    assert_eq!(line("Pos1", 73, 74), up(&call, 5));
+
+    // The storm dies away to the cellos and the timpani.
+    assert_eq!(line("Vc", 116, 116), figure);
+    assert_eq!(line("CB1", 110, 120), [28]);
+    assert_eq!(line("CB2", 114, 120), []);
 }
 
 #[test]
