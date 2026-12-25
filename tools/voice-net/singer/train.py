@@ -131,8 +131,8 @@ def main():
         for group in adam.param_groups:
             group["lr"] = a.rate * min(1, step / warm) * slow
         real, given = learn.draw(a.batch, frames=a.frames)
-        ours = voice(*given)
-        loss = near = hybrid.distance(ours, real)
+        ours, other = voice(*given, twice=True)
+        loss = near = hybrid.distance(ours, real, other)
         if listeners is not None:
             # Three quarters of a second, not at the ends, which have no context.
             begin = int(torch.randint(20 * HOP, (a.frames - 20) * HOP - 32768, ()))
@@ -164,7 +164,10 @@ def main():
             voice.eval()
             with torch.no_grad():
                 torch.manual_seed(1)
-                far = sum(float(hybrid.distance(voice(*given), real)) for real, given in exam) / len(exam)
+                far = 0
+                for real, given in exam:
+                    ours, other = voice(*given, twice=True)
+                    far += float(hybrid.distance(ours, real, other)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
             state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "singers": singers, "step": step, "validation": far}
             if listeners is not None:

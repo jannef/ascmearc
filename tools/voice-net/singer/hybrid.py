@@ -234,32 +234,45 @@ class Voice(nn.Module):
         self.kind = kind
         self.net = {"plain": Plain, "free": Free, "full": Full}[kind](singers, **size)
 
-    def forward(self, f0, level, bright, voiced, vowel, who, start=None, noise=None):
+    def forward(self, f0, level, bright, voiced, vowel, who, start=None, twice=False):
+        """The sound; with `twice`, a second one too, which differs only in the draw of its breath."""
         length = f0.shape[1] * HOP
         c = controls(f0, level, bright, voiced, vowel)
         if start is None:
             start = torch.rand(len(f0), device=f0.device)
-        if noise is None:
-            noise = torch.randn(len(f0), length, device=f0.device)
-        noise = noise * math.sqrt(0.5 * RATE / 48000)
         maker = self.net.free if self.kind == "full" else self.net
         tone, air, puffs = maker.filters(c, f0, level, who)
         phase, comb = excite(f0, start)
         size = SIZES[self.kind]
         tone = spectrum(comb, size) * tone
-        air = spectrum(noise * puffs(phase), size) * air
-        both = self.net.finish(tone, air, c, level, who) if self.kind == "full" else tone + air
-        return sound(both, length)
+        loud = puffs(phase) * math.sqrt(0.5 * RATE / 48000)
+
+        def once():
+            breath = spectrum(torch.randn_like(loud) * loud, size) * air
+            both = self.net.finish(tone, breath, c, level, who) if self.kind == "full" else tone + breath
+            return sound(both, length)
+
+        return (once(), once()) if twice else once()
 
 
-def distance(ours, real, sizes=(256, 512, 1024, 2048, 4096)):
-    """The multi-resolution spectral distance: the logarithms' and the plain one."""
+def distance(ours, real, other=None, sizes=(256, 512, 1024, 2048, 4096)):
+    """The multi-resolution spectral distance: the logarithms' and the plain one.
+
+    Alone it is least with 4 to 8 dB too little breath, for no two draws of a noise lie on each other. With
+    `other`, the same voice by another draw, it is the energy distance (Gritsenko et al. 2020): both draws' to
+    the recording, less their own from each other. That is least at the right breath."""
     total = 0
     for size in sizes:
         w = torch.hann_window(size, device=real.device)
-        a, b = (torch.stft(x, size, size // 4, window=w, return_complex=True).abs() for x in (ours, real))
+        a, b, c = (None if x is None else torch.stft(x, size, size // 4, window=w, return_complex=True).abs() for x in (ours, real, other))
         most = b.amax((1, 2), keepdim=True).clamp(min=1e-3)
-        a, b = a / most, b / most
-        total = total + (torch.log(a + 1e-4) - torch.log(b + 1e-4)).abs().mean()
-        total = total + ((a - b).square().sum((1, 2)).sqrt() / b.square().sum((1, 2)).sqrt().clamp(min=1e-3)).mean()
+        whole = (b / most).square().sum((1, 2)).sqrt().clamp(min=1e-3)
+
+        def apart(x, y):
+            x, y = x / most, y / most
+            # The little number: two draws may be the same where nothing sounds, and a root has no slope at 0.
+            far = ((x - y).square().sum((1, 2)) + 1e-8).sqrt() / whole
+            return (torch.log(x + 1e-4) - torch.log(y + 1e-4)).abs().mean() + far.mean()
+
+        total = total + (apart(a, b) if c is None else apart(a, b) + apart(c, b) - apart(a, c))
     return total / len(sizes)

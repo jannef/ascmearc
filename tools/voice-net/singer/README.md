@@ -120,3 +120,14 @@ showed four faults in it:
 - **A run ends** by the search's equivalence test (`train.py`, `ended`), in place of "half a percent for 12 looks".
 
 Each rung is also put through `probe.py` (vowel glides, voices between two singers).
+
+#### The energy distance (2026-12-26 00:49, before any result)
+
+The first `plain` has 8 to 15 dB less noise between the partials than a real take. The training distance is a cause: sung with
+a breath that was known, it is least at 8 dB too little of it (4 at a breath 12 dB stronger), since no two draws of a noise lie
+on each other. Less the distance between two draws of our own (`hybrid.distance` with `other`) it is least at 0 dB in both.
+
+Expected of `plain` trained so (`plain-e1`), at 8,000 steps against the 8,000 of the second plain run (`plain-1`, same data, seed,
+and steps; only the distance differs): 4 to 8 dB more noise between the partials on the pair's phrase, `shared` still under 0.15.
+If the noise rises by less than 2 dB, the distance was not what held the breath down. Whether more breath sounds better is the ear's
+to say: the owner liked the clean one.
