@@ -279,7 +279,8 @@ kinds ([exactly](races.md#half-elves-and-templates)).
   them, and so do the lower floors of [Fennmynster](dungeon-guide.md#fennmynster).
 - A **celestial** beast is good and shines pale gold. It otherwise lives as its kind does: the
   [celestial deer](creatures.md#creature-deer-celestial) that grazes in Micelfenn by day runs from
-  you like any other.
+  you like any other. But killing one that means you no harm is no hunt: it is as
+  [evil](alignment.md#what-moves-you) as killing a good person.
 
 ## Minds and eyes
 
