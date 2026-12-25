@@ -9,7 +9,7 @@
 //!   (`tools/voice-net/curves`), a file for each take.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
-//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS]`: one seed's
+//! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS] [--curves FOLDER]`: one seed's
 //!   search, a run for each crowd of each stage of the config, from PATCH. The rounds go to
 //!   `OUT/<id>-<seed>.csv`, each run's patch to `OUT/<id>-<seed>-<stage>-<crowd>.toml`. It rests while FILE
 //!   is there, and at SECONDS (since 1970) it stops; started again with the same words, it goes on.
@@ -181,7 +181,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
             let work = Work::of(flags)?;
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
-            let lesson = Lesson::load(config, Path::new(material), &["training", "validation"])?;
+            let mut lesson =
+                Lesson::load(config, Path::new(material), &["training", "validation"])?;
+            if let Some(folder) = flags.iter().position(|f| *f == "--curves") {
+                let folder = flags.get(folder + 1).ok_or("--curves FOLDER")?;
+                let sung =
+                    |take: &&mut (Take, _)| ["training", "validation"].contains(&&*take.0.part);
+                for (take, _) in lesson.heard.iter_mut().filter(sung) {
+                    perform(take, folder)?;
+                }
+            }
             train(&lesson, patch, seed, Path::new(out), &work)
         }
         ["simplify", config, patch, material, out, ref flags @ ..] => {

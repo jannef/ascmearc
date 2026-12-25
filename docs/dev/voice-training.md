@@ -3,7 +3,8 @@
 How the numbers of a sung patch (`crates/ascmearc-synth/src/singer.rs`) are found: a search tries
 many settings, sings each, and compares it with recordings of real singers by what an ear hears.
 The tool is `cargo xtask voice` (`xtask/src/voice/`). The plan was written before the first search;
-the results stand at the end, the failures too.
+the results stand at the end, the failures too. **Stopped on 2026-12-26**
+in favour of the network ("Results").
 
 ## The goal
 
@@ -241,6 +242,24 @@ carrying the gain; a good score with an odd spectrum; training falling while val
 - **Failure**: anything less, or a verification score worse than the validation score by more than a
   quarter. It is then written down as such, and the present patch stays.
 - Neither says that it *sounds* good. That is for the owner's ear, on three finalists for each voice.
+
+## Results (2026-12-26)
+
+**The search was stopped before its last series**: the owner chose the network and the hybrid singer
+(`tools/voice-net/`, issue #4391), which they heard win over Woglinde A mended by hand "by very wide margin". No
+singer found here is recommended: no run of the joint method converged, and the verification part was never opened. The
+scores below are the first score's; less is better.
+
+| Singer | Training | Validation | The ear |
+|---|---|---|---|
+| f6's own other takes | 1.19 | 1.36 | |
+| Woglinde A, not trained | 2.13 | 2.23 | "like very old vinyl record" (under the performer's curves) |
+| The first method, seed 1, not converged | 1.25 | 1.41 | "way more scrachyness, and some hollowness" (the same curves) |
+| All numbers at once, seed 1, ended after 220 rounds | 1.07 | 1.21 | not heard |
+
+One seed each, so nothing here says how much was luck. Validation was printed at every checkpoint of seven runs and
+used for two choices of method. The lessons, for whoever trains a voice next: `tools/voice-net/LESSONS.md` on the
+branch `voice-lab`.
 
 ## Doing it again
 
