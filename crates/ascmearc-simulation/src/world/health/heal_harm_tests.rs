@@ -162,6 +162,26 @@ fn a_creature_healer_never_heals_an_undead() {
     assert_ne!(w.creature_spell(shaman, player, here), Some((mend, friend)));
 }
 
+/// Its AI never chooses to; the spell itself is anyone's.
+#[test]
+fn a_creatures_heal_on_an_undead_sears_it() {
+    let mut w = world(3);
+    let shaman = put(&mut w, "kobold_shaman", (8, 0), 30);
+    let skeleton = put(&mut w, "skeleton", (9, 0), 1000);
+    w.state.actors.get_mut(&shaman).expect("there").mana = 20;
+    w.state.actors.get_mut(&skeleton).expect("there").hp = 500;
+    let label = format!(
+        "cast/strike/{}/{}",
+        w.state.actors.key(shaman),
+        w.state.actors.key(skeleton)
+    );
+    let hits = |r: &mut crate::rng::Rng| Rolled::Hit.rolls(r);
+    crate::test_support::rig_each(&mut w, &[(&label, &hits)]);
+    let at = crate::action::ReadTarget::Cell(w.state.actors[&skeleton].pos);
+    w.cast_at(shaman, (spell_id("mend"), at), &mut Vec::new());
+    assert!(w.state.actors[&skeleton].hp < 500);
+}
+
 #[test]
 fn an_undead_caster_heals_no_one_not_even_itself() {
     let mut w = world(3);

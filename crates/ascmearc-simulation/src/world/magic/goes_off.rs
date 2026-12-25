@@ -9,7 +9,7 @@
 use super::cast::Cast;
 use super::spell::{Caster, burst_cells};
 use crate::action::{Event, SpellShape};
-use crate::content::{Bolt, Burst, Shape, SpellPurpose};
+use crate::content::{Bolt, Burst, Shape, SpellPurpose, Trait};
 use crate::geom::Pos;
 use crate::rng::draw;
 use crate::world::{ActorId, World};
@@ -55,9 +55,13 @@ impl World {
         }
     }
 
-    /// A heal by touch: its dice back to whoever stands on `at`.
+    /// A heal by touch: its dice back to whoever stands on `at`, or an undead there seared
+    /// (`heal_harm.rs`).
     fn spell_mends(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
         let on = self.state.actor_at(&self.state.current_level, at);
+        if on.is_some_and(|a| a.is(Trait::Undead)) {
+            return self.heal_sears(cast, at, events);
+        }
         let (Some(on), Some(heal)) = (on.map(|a| a.id), cast.roll) else {
             return;
         };

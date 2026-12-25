@@ -382,9 +382,6 @@ impl World {
         match def.kind {
             SpellPurpose::Heal if def.aims_corpse() => self.cast_feast(cast, at, events),
             SpellPurpose::Heal if def.about_caster() => self.cast_heal_about(cast, events),
-            SpellPurpose::Heal if players && self.undead_at(at) => {
-                self.heal_sears(cast, at, events)
-            }
             SpellPurpose::Cleanse => self.cleanse(cast, events),
             SpellPurpose::Hex if effect.push.is_some() => self.cast_gale(cast, at, events),
             SpellPurpose::Hex if effect.charm.is_some() => self.cast_charm(cast, at),
@@ -520,11 +517,6 @@ impl World {
             events.push(Event::Identified { item: on });
         }
         self.spell_landed(cast, self.state.player, true);
-    }
-
-    /// Whether an undead stands on `at`: a heal sears it (`heal_harm.rs`).
-    fn undead_at(&self, at: Pos) -> bool {
-        (self.state.actor_at(&self.state.current_level, at)).is_some_and(|a| a.is(Trait::Undead))
     }
 
     /// A heal by touch asks for someone on `at`, the player's own cell or one next to it: an

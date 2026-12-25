@@ -38,7 +38,7 @@ pub(super) fn harm_of(def: &SpellData, content: &Content) -> SpellData {
 }
 
 impl World {
-    /// The player's healing touch `cast` on the undead at `at`, beside them: an attack with the
+    /// The healing touch `cast` on the undead at `at`, beside its caster: an attack with the
     /// heal's roll as fire (module docs).
     pub(in crate::world) fn heal_sears(
         &mut self,
@@ -49,15 +49,14 @@ impl World {
         let roll = cast.roll.unwrap_or_default();
         let content = self.content.clone();
         let harm = harm_of(cast.def, &content);
-        let player = self.state.player;
-        let here = self.player_pos();
+        let here = self.state.actors[&cast.by].pos;
         self.sound_at(harm.look.noise, here);
         let (mut made, mut answers) = (Vec::new(), Vec::new());
         let shot = ("", roll, cast.reroll);
         let by = (&harm, cast.own_skills());
         let (turned, _) =
-            self.cast_single(player, (here, at, 1), shot, by, &mut made, &mut answers);
-        self.spell_lands(player, (&harm, &cast.riders), made, Some(cast), events);
+            self.cast_single(cast.by, (here, at, 1), shot, by, &mut made, &mut answers);
+        self.spell_lands(cast.by, (&harm, &cast.riders), made, Some(cast), events);
         if let Some(turned) = turned {
             let mut back = Vec::new();
             self.turn_back(&turned, &mut back, &mut answers);
