@@ -167,9 +167,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let lesson = Lesson::load(config, Path::new(material), &[], None)?;
             lesson.why_file(&score::sound(Path::new(file))?)
         }
-        ["hear", "--without", singer, config, material, ref files @ ..] => {
-            Lesson::load(config, Path::new(material), &[], Some(singer))?.hear_files(files)
-        }
+        [
+            "hear",
+            "--without",
+            singer,
+            config,
+            material,
+            ref files @ ..,
+        ] => Lesson::load(config, Path::new(material), &[], Some(singer))?.hear_files(files),
         ["hear", config, material, ref files @ ..] => {
             Lesson::load(config, Path::new(material), &[], None)?.hear_files(files)
         }
@@ -239,8 +244,12 @@ pub fn run(args: &[String]) -> Result<(), String> {
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
             let work = Work::of(flags)?;
             let seed = seed.parse().map_err(|_| "SEED is a number")?;
-            let mut lesson =
-                Lesson::load(config, Path::new(material), &["training", "validation"], None)?;
+            let mut lesson = Lesson::load(
+                config,
+                Path::new(material),
+                &["training", "validation"],
+                None,
+            )?;
             if let Some(folder) = flags.iter().position(|f| *f == "--curves") {
                 let folder = flags.get(folder + 1).ok_or("--curves FOLDER")?;
                 let sung =
@@ -255,9 +264,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             let lesson = Lesson::load(config, Path::new(material), &[], None)?;
             simplify(&lesson, patch, Path::new(out), &Work::of(flags)?)
         }
-        ["apart", config, material, ref patches @ ..] => {
-            apart(&Lesson::load(config, Path::new(material), &[], None)?, patches)
-        }
+        ["apart", config, material, ref patches @ ..] => apart(
+            &Lesson::load(config, Path::new(material), &[], None)?,
+            patches,
+        ),
         ["numbers", config, before, after] => numbers(config, before, after),
         ["phrase", patch, song, out] => phrase(patch, song, out, None),
         ["phrase", patch, song, out, curves] => phrase(patch, song, out, Some(curves)),
@@ -461,7 +471,10 @@ impl Lesson {
             let name = Path::new(file).file_stem().unwrap_or_default();
             let voiced = 100.0 * hearing::notes(&x)?.1;
             let line = line(&terms, score);
-            println!("{:<50.50}{line}  {voiced:>3.0} % voice", name.to_string_lossy());
+            println!(
+                "{:<50.50}{line}  {voiced:>3.0} % voice",
+                name.to_string_lossy()
+            );
         }
         Ok(())
     }

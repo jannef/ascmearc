@@ -347,7 +347,7 @@ fn cycles(x: &[f64], course: &Course, held: &[usize], list: &mut List) {
             })
         };
         let off: Vec<_> = (half..run.len() - half).map(own).collect();
-        for off in off.chunks_exact(STRETCH) {
+        for off in off.as_chunks::<STRETCH>().0 {
             for (kind, all) in together.iter_mut().enumerate() {
                 let kind = kind * APART.len();
                 let both = |(a, b): &(usize, usize)| {
