@@ -4,12 +4,14 @@
 //! `.csv` beside it; a PATCH is `FILE.toml:ID`.
 //!
 //! - `test VOICES MATERIAL`: whether the score puts what we know in its order.
+//! - `strangers VOICES MATERIAL`: whether growls and noises it was not mended with fall in theirs.
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
 //! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE]`: one seed's search, a run
 //!   for each crowd of each stage of the config, from PATCH; every round goes to `OUT/<id>-<seed>.csv`, each run's
-//!   patch to `OUT/<id>-<seed>-<crowd>.toml`. It rests while FILE is there.
+//!   patch to `OUT/<id>-<seed>-<crowd>.toml`. It rests while FILE is there; stopped and started again
+//!   with the same words, it goes on.
 //! - `numbers CONFIG BEFORE AFTER`: the trained numbers of two patches side by side.
 //! - `excerpts CONFIG PART MATERIAL PATCH OUT.wav`: a part's excerpts sung by PATCH, or as they are
 //!   (`real`), to listen to. Never into the repository.
@@ -32,6 +34,7 @@ use serde::Deserialize;
 use sing::{Song, Voice};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -114,12 +117,13 @@ const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers
 
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | strangers | score | why | time | train | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words[..] {
         ["test", voices, material] => test(Path::new(voices), Path::new(material)),
+        ["strangers", voices, material] => test_strangers(Path::new(voices), Path::new(material)),
         ["score", config, part, material, ref patches @ ..] => {
             let lesson = Lesson::load(config, Path::new(material), &[part])?;
             println!("{:<34}{}", "", heads());
@@ -279,7 +283,7 @@ impl Lesson {
         voice: &Voice,
         part: &str,
         places: &[f64],
-        which: impl Fn(&Take) -> bool,
+        which: impl FnMut(&Take) -> bool,
     ) -> Result<(Terms, f64), String> {
         Ok(total(&self.each_take(voice, part, places, which)?))
     }
@@ -289,7 +293,7 @@ impl Lesson {
         voice: &Voice,
         part: &str,
         places: &[f64],
-        which: impl Fn(&Take) -> bool,
+        mut which: impl FnMut(&Take) -> bool,
     ) -> Result<Vec<Terms>, String> {
         let all = of(&self.heard, part);
         let takes: Vec<&(Take, Vec<Measure>)> = all.filter(|(t, _)| which(t)).collect();
@@ -498,6 +502,86 @@ fn doubt(takes: &[Terms], places: usize) -> f64 {
     dsp::spread(&(0..200).map(draw).collect::<Vec<_>>())
 }
 
+/// Noises the score was not mended with: `pink`, a `breath` through three resonances, a `rumble` of
+/// 200 to 500 Hz, and a `rattle`, noise beaten 30 times a second.
+fn noise(which: &str, song: &Song) -> Vec<f64> {
+    let mut rng = Rng::stream(2, which);
+    let bands: &[(f64, f64, f64)] = match which {
+        "breath" => &[(500.0, 5.0, 1.0), (1100.0, 6.0, 0.5), (2600.0, 8.0, 0.25)],
+        "rumble" => &[(320.0, 1.1, 1.0)],
+        _ => &[],
+    };
+    let mut slow = [0.0; 3];
+    let mut held = vec![(0.0, 0.0); bands.len()];
+    let one = |k: usize| {
+        let white = unit(&mut rng) - 0.5;
+        if bands.is_empty() {
+            // Three low-passes a decade and a half apart add up to nearly 3 dB an octave.
+            for (x, share) in slow.iter_mut().zip([0.004, 0.06, 0.6]) {
+                *x += share * (white - *x);
+            }
+            let pink = 4.0 * slow[0] + slow[1] + 0.25 * slow[2];
+            let beat = std::f64::consts::TAU * 30.0 * k as f64 / f64::from(RATE);
+            return if which == "rattle" { pink * (0.55 + 0.45 * beat.sin()) } else { pink };
+        }
+        let each = bands.iter().zip(&mut held).map(|((hertz, q, gain), (low, band))| {
+            let f = 2.0 * (std::f64::consts::PI * hertz / f64::from(RATE)).sin();
+            *low += f * *band;
+            *band += f * (white - *low - *band / q);
+            gain * *band
+        });
+        each.sum()
+    };
+    (0..(song.end * f64::from(RATE)) as usize).map(one).collect()
+}
+
+/// What the score was not mended with: other singers' growls are to be nearer than any noise.
+fn test_strangers(voices: &Path, material: &Path) -> Result<(), String> {
+    let config = voices.join("growl.toml").display().to_string();
+    let lesson = Lesson::load(&config, material, &["validation"])?;
+    let mut growls = Vec::new();
+    for take in score::manifest(&read(&voices.join("growl_strangers.csv"))?)? {
+        let heard = ear::hear(&take.samples(material)?, &take.song.notes, Kind::Growl);
+        let like = of(&lesson.heard, "validation").filter(|(t, _)| t.song.vowel == take.song.vowel);
+        let terms: Vec<Terms> = like.map(|(_, real)| lesson.judge.terms(&heard, real)).collect();
+        growls.push((format!("{} {}", take.singer, take.manner), terms));
+    }
+    growls.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut rows: Vec<(String, Vec<Terms>, usize)> = Vec::new();
+    for (name, terms) in growls {
+        match rows.last_mut().filter(|(last, _, _)| *last == name) {
+            Some((_, all, _)) => all.extend(terms),
+            None => rows.push((name, terms, 1)),
+        }
+    }
+    for id in ["growl_a", "growl_b"] {
+        let voice = find(SINGERS, id)?;
+        let terms = lesson.each_take(&voice, "validation", &PLACES, |_| true)?;
+        rows.push((id.into(), terms, PLACES.len()));
+    }
+    let voices = rows.len();
+    for which in ["pink", "breath", "rumble", "rattle"] {
+        let terms = lesson.judge_other("validation", |song| noise(which, song));
+        rows.push((which.into(), terms, 1));
+    }
+    println!("other growls, other noises\n{:<18}{}", "", heads());
+    let mut found = Vec::new();
+    for (name, takes, places) in &rows {
+        let ((terms, score), sure) = (total(takes), doubt(takes, *places));
+        println!("{name:<18}{} ± {sure:.3}", line(&terms, score));
+        found.push((score, sure));
+    }
+    let far = |(score, sure): &(f64, f64)| score + 2.0 * sure;
+    let last = found[..voices].iter().map(far).fold(f64::MIN, f64::max);
+    let first = found[voices..].iter().map(|(score, sure)| score - 2.0 * sure);
+    if last < first.fold(f64::MAX, f64::min) {
+        println!("ok   every growl under every noise, by more than two doubts of each");
+        Ok(())
+    } else {
+        Err("a noise is not clearly behind every growl".into())
+    }
+}
+
 /// The score's test: every line is to be over the next of its voice.
 fn test(voices: &Path, material: &Path) -> Result<(), String> {
     let ours = |id: &str| match id {
@@ -626,6 +710,18 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
     let name = format!("{id}-{seed}");
     let mut base = every_control(&voice(patch)?)?;
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
+    // Every score is written down as it comes, so a run that was stopped goes on where it was: the
+    // same seed draws the same crowds.
+    let journal = out.join(format!("{name}.scores"));
+    let known = std::fs::read_to_string(&journal).unwrap_or_default();
+    let whole = known.rfind('\n').map_or("", |end| &known[..=end]);
+    write_to(&journal, whole)?;
+    let numbers = |line: &str| -> Vec<f64> { line.split(' ').flat_map(str::parse).collect() };
+    let mut kept_scores = std::fs::OpenOptions::new()
+        .append(true)
+        .open(&journal)
+        .map_err(|e| e.to_string())?;
+    let mut journal = whole.lines().map(numbers);
     let mut log = String::from("stage,crowd,round,best,median,step,middle,validation");
     TERMS.iter().for_each(|t| _ = write!(log, ",{t}"));
     log.push('\n');
@@ -646,12 +742,17 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
         };
         let start: Vec<f64> = axes.iter().map(place).collect();
         let hears = |take: &Take| !stage.held || take.song.notes.len() == 1;
-        let score = |at: &[f64], part: &str, places: &[f64]| {
+        let score = |at: &[f64], part: &str, places: &[f64], drawn: &[usize]| {
+            let mut count = 0;
+            let some = |take: &Take| {
+                count += usize::from(hears(take));
+                hears(take) && (drawn.is_empty() || drawn.contains(&(count - 1)))
+            };
             set(&base, &axes, at)
-                .and_then(|v| lesson.judge_some(&v, part, places, hears))
+                .and_then(|v| lesson.judge_some(&v, part, places, some))
                 .unwrap_or(([None; 7], WORST))
         };
-        let (terms, before) = score(&start, "training", &PLACES);
+        let (terms, before) = score(&start, "training", &PLACES, &[]);
         println!("{name} {}: {} numbers\n{}", stage.name, axes.len(), heads());
         println!("{}", line(&terms, before));
         // Every run starts from the stage's own start, a little off; the best of them goes on.
@@ -663,8 +764,22 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
             let last = loop {
                 let from = [60.0 * unit(&mut rng)];
                 let tried = cma.ask(&mut rng);
-                let scores: Vec<f64> =
-                    work.each(tried.len(), |k| score(&tried[k], "training", &from).1);
+                // Half of the excerpts, the same for every try of the round.
+                let many = of(&lesson.heard, "training").filter(|(t, _)| hears(t)).count();
+                let mut drawn: Vec<usize> = (0..many).collect();
+                rng.shuffle(&mut drawn);
+                drawn.truncate(many.div_ceil(2));
+                let scores = match journal.next() {
+                    Some(known) if known.len() == tried.len() => known,
+                    Some(_) => return Err(format!("{name}.scores is of another search")),
+                    None => {
+                        let one = |k: usize| score(&tried[k], "training", &from, &drawn).1;
+                        let scores = work.each(tried.len(), one);
+                        let line: Vec<String> = scores.iter().map(f64::to_string).collect();
+                        writeln!(kept_scores, "{}", line.join(" ")).map_err(|e| e.to_string())?;
+                        scores
+                    }
+                };
                 let first = |a: &usize, b: &usize| scores[*a].total_cmp(&scores[*b]);
                 let best = (0..scores.len()).min_by(first).unwrap_or(0);
                 cma.tell(&tried, &scores);
@@ -679,7 +794,9 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 let stop = stagnant(&past, axes.len(), *crowd) || step < 1e-3 * stage.step;
                 if round.is_multiple_of(20) || stop {
                     let parts = ["training", "validation"];
-                    let both = work.each(2, |k| score(&cma.mean, parts[k], &PLACES));
+                    let both = work.each(2, |k| score(&cma.mean, parts[k], &PLACES, &[]));
+                    let now = set(&base, &axes, &cma.mean)?.toml(&format!("{name}-now"))?;
+                    write_to(&out.join(format!("{name}-now.toml")), now)?;
                     let _ = write!(log, ",{:.4},{:.4}", both[0].1, both[1].1);
                     both[0]
                         .0
@@ -695,7 +812,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
             // The middle of the crowd, or the best of the last, whichever holds elsewhere.
             let ends = [cma.mean.clone(), last];
             let held = work.each(4, |k| {
-                score(&ends[k / 2], ["training", "validation"][k % 2], &PLACES)
+                score(&ends[k / 2], ["training", "validation"][k % 2], &PLACES, &[])
             });
             let end = usize::from(held[2].1 < held[0].1);
             let ((terms, train), (_, other)) = (held[2 * end], held[2 * end + 1]);
@@ -772,7 +889,7 @@ fn phrase(patch: &str, song: &str, out: &str) -> Result<(), String> {
         says: of.says,
         loud: of.loud,
     };
-    let x = sing::sing(&voice, &[&song], 0.0, 48_000)?.swap_remove(0);
+    let x = sing::sing(&voice, &[&song], 0.0, 48_000, sing::TAIL)?.swap_remove(0);
     let x: Vec<f32> = x.iter().map(|x| *x as f32).collect();
     write_to(
         Path::new(out),

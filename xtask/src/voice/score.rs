@@ -67,7 +67,8 @@ impl Take {
         }
         let (rate, x) = read_wav(&bytes).map_err(|e| format!("{}: {e}", self.file))?;
         let at = |seconds: f64| ((seconds * f64::from(rate)) as usize).min(x.len());
-        let x = &x[at(self.from)..at(self.from + self.song.end)];
+        let part = x.get(at(self.from)..at(self.from + self.song.end));
+        let x = part.ok_or(format!("{}: no such seconds", self.file))?;
         if rate == RATE {
             return Ok(x.to_vec());
         }
@@ -180,10 +181,18 @@ impl Judge {
     /// Each measure's difference over the usual one.
     pub(super) fn off(&self, ours: &[Measure], real: &[Measure]) -> Vec<Option<f64>> {
         let each = ours.iter().zip(real).zip(&self.usual);
-        each.map(|((a, b), usual)| {
-            let b = b.value?;
-            // What a real voice has and ours has not at all is a miss, not a gap in the list.
-            Some(a.value.map_or(-MISSED, |a| (a - b) / usual))
+        each.map(|((ours, real), usual)| {
+            let b = real.value?;
+            // What a real voice has and ours has not at all is a miss, not a gap in the list; nor
+            // is chance's likeness to it one.
+            let off = |a: f64| (a - b) / usual;
+            Some(match ours.value {
+                None => -MISSED,
+                Some(a) if ours.unfounded && !real.unfounded => {
+                    off(a).signum() * off(a).abs().max(MISSED)
+                }
+                Some(a) => off(a),
+            })
         })
         .collect()
     }

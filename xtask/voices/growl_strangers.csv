@@ -1,0 +1,9 @@
+# Growls of singers the search never hears, for the score's test: EMVD 1.1 (CC BY 4.0), graded 2 by its authors.
+file,checksum,singer,technique,vowel,from,to,notes,part
+emvd/audio/Singer12_DeathGrowl_Low_u.wav,bad070eae97f92d5,emvd-12,growl low,ooh,0.01,2.21,0:44.16,stranger
+emvd/audio/Singer12_DeathGrowl_Low_i.wav,e1f44abea3c67627,emvd-12,growl low,ee,0.02,2.22,0:44.09,stranger
+emvd/audio/Singer12_DeathGrowl_Mid_u.wav,d03c37a7b215534d,emvd-12,growl mid,ooh,0.02,2.22,0:39.66,stranger
+emvd/audio/Singer12_DeathGrowl_Mid_u.wav,d03c37a7b215534d,emvd-12,growl mid,ooh,2.42,4.62,0:39.66,stranger
+emvd/audio/Singer16_DeathGrowl_Low_u.wav,8867a52a1e8eaeb3,emvd-16,growl low,ooh,0.00,2.20,0:35.51,stranger
+emvd/audio/Singer16_DeathGrowl_Low_i.wav,d44e24a085256ca7,emvd-16,growl low,ee,0.00,2.06,0:36.00,stranger
+emvd/audio/Singer16_DeathGrowl_Mid_i.wav,12daecaa60485bab,emvd-16,growl mid,ee,0.01,1.91,0:41.90,stranger

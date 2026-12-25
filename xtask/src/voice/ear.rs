@@ -30,6 +30,8 @@ pub(super) struct Measure {
     pub(super) name: String,
     pub(super) value: Option<f64>,
     pub(super) floor: f64,
+    /// Whether it stands on a pitch, and the take has none: what is found is then chance's.
+    pub(super) unfounded: bool,
 }
 
 /// The notes of a take: from which second, and the pitch (60 is the middle C).
@@ -243,6 +245,7 @@ impl List {
             name,
             value: value.filter(|v| v.is_finite()),
             floor,
+            unfounded: false,
         });
     }
 }
@@ -285,6 +288,13 @@ pub(super) fn hear(x: &[f64], notes: &Notes, kind: Kind) -> Vec<Measure> {
     let leaps: Vec<f64> = leaps.collect();
     let value = (leaps.len() >= 8).then(|| (mean(&leaps) + 1.0).ln());
     list.push("cycles", "leaps".into(), 0.15, value);
+    // Without a pitch the folds and the pitch's movement are nothing's.
+    if like_six(x, &course, &held).is_none_or(|r| r < CHANCE) {
+        for measure in &mut list.0 {
+            let folds = ["noise", "cycles"].contains(&TERMS[measure.term]);
+            measure.unfounded = folds || measure.name.starts_with("pitch");
+        }
+    }
     texture(x, &held, &mut list);
     joins(notes, &course, &mut list);
     list.0
@@ -375,28 +385,32 @@ fn colour(x: &[f64], notes: &Notes, kind: Kind, course: &Course, held: &[usize],
     }
     // The likeness over two cycles flatters noise, whose best of many lags is always somewhat like;
     // over six it is not.
-    let coarse = quarter(x);
-    let six = held.iter().step_by(4).map(|k| {
-        let (cycle, half) = (course.cycle[*k] / 4.0, (0.75 * course.cycle[*k]) as usize);
-        let start = (k * HOP / 4).saturating_sub(half);
-        let (short, long) = (0.8 * cycle, 1.25 * cycle + 1.0);
-        period(
-            &coarse,
-            start,
-            2 * half,
-            (short as usize).max(2),
-            long as usize,
-        )
-        .1
-    });
-    let r = mean(&six.collect::<Vec<_>>()).clamp(0.001, 0.9999);
-    let value = (held.len() >= 8).then(|| db((1.0 - r) / r));
+    let six = like_six(x, course, held);
+    let value = six.map(|r| db((1.0 - r) / r));
     list.push("noise", "over six cycles".into(), 1.0, value);
     for (all, band) in noise.iter().zip(WIDE) {
         let r = mean(all).clamp(0.001, 0.9999);
         let name = format!("noise {:.0}-{:.0} Hz", band.0, band.1);
         list.push("noise", name, 1.0, Some(db((1.0 - r) / r)));
     }
+}
+
+/// The best likeness of noise to itself over six cycles, among as many lags as are tried: a voice
+/// under it has no pitch. (Its spread is one over the root of twice the bandwidth times the time, some
+/// 300 Hz times 75 ms at the least, and the best of fifty lags lies two and a half times that out.)
+const CHANCE: f64 = 0.37;
+
+/// How alike the take is to itself a cycle later, over six cycles.
+fn like_six(x: &[f64], course: &Course, held: &[usize]) -> Option<f64> {
+    let coarse = quarter(x);
+    let six = held.iter().step_by(4).map(|k| {
+        let (cycle, half) = (course.cycle[*k] / 4.0, (0.75 * course.cycle[*k]) as usize);
+        let start = (k * HOP / 4).saturating_sub(half);
+        let (short, long) = (0.8 * cycle, 1.25 * cycle + 1.0);
+        period(&coarse, start, 2 * half, (short as usize).max(2), long as usize).1
+    });
+    let six: Vec<f64> = six.collect();
+    (held.len() >= 8).then(|| mean(&six).clamp(0.001, 0.9999))
 }
 
 /// One cycle after the other.

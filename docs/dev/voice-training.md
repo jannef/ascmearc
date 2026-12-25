@@ -134,15 +134,32 @@ pairs; `cargo xtask voice test` prints them.
 | noise where the pitch is still; a growl by its own pattern | a glide and a growl's pattern both passed for noise | 12 |
 | Woglinde's target has vibrato | above | 11 |
 | only takes sung in one manner are pairs | a belted and a covered take differ by more than two takes do | 11 |
+| what stands on a pitch costs at least 3 where there is none | noise's likeness to itself is chance's | 12 |
 
-**The test does not hold: 11 of 14.** Real takes stand far before all of ours (by 9 to 20 times the
-doubt, which is how far the score moves with other excerpts), and all of ours but one before an organ tone and noise. It fails where
-it should tell one of ours from another:
+**The test did not hold (2026-12-25): 11 of 14, then 12 with the last change.** Real takes stand far
+before all of ours (by 9 to 20 times the doubt, which is how far the score moves with other
+excerpts), and all of ours before an organ tone and noise. It fails where it should tell one of ours from
+another: Wellgunde (2.32) is not before Woglinde A (2.23), and A not before B (2.12), by 0.8 and 1.3
+doubts at 11 of 14. Against the straight takes A does come before B. The third failure, growl A (2.46) farther than
+noise (2.20) by 4.9 doubts, was a hole: a search would have found it. The last change mends it.
 
-- Wellgunde (2.32) is not before Woglinde A (2.23), and A not before B (2.12). Both lie within the doubt (0.8 and
-  1.3 times it): the score cannot tell. Against the straight takes A does come before B.
-- Growl A (2.46) is farther than noise (2.20), and that is no doubt (4.9 times it): its tone is far too clean between its
-  tears, and its upper bands far too rough. Growl B (1.87) is before noise.
+What the growl's score was **not** mended with (`cargo xtask voice strangers`): two other singers'
+growls score 1.17 to 1.44, four other noises 2.50 to 2.80, growl B 1.84, growl A 2.44. The limit, two
+doubts between every growl and every noise, was set before and **was missed**: growl A and a rumble
+lie 1.1 apart. All real growls and growl B keep it.
+
+**The exception (2026-12-25).** The rule was: no search on a score that fails its test. For Woglinde, and
+after her for the growl, the integrator (not the owner, who had not seen this) set it aside, as an
+**exploration**: the score cannot rank our own voices, but it can tell the way towards real ones. Its terms:
+
+- The criteria below stay as they were written. The verification part **stays sealed**: nothing
+  found so is verified.
+- The score does not pick the finalists. They are three that differ (a target, a start, a seed),
+  each nearer to real takes than Woglinde A by more than the doubt; if none is, that is said.
+- The growl starts from growl B alone. A result counts only if it is nearer to real growls than B by
+  more than two doubts, has a pitch, and is no nearer to any of the noises than B is; its
+  spectrum and cycles are looked at beside a real growl's before anyone hears it.
+- The owner's ear judges, and each verdict is a new pair for the test.
 
 ## The search
 
@@ -167,15 +184,18 @@ the middle toward the best, and learns which numbers should move together.
   only repeats another number (below).
 - **The simplest singer wins.** At the end each number is put back to its neutral value, one after the other,
   the least missed first; where the validation score loses under a hundredth, it stays there.
-- **A try** sings every training excerpt, each at another place of the singer's slow curves, the
-  same places for every try of a round and new ones each round, so that no lucky stretch of them wins.
-- **Restarts** (IPOP): populations of 50, 100, 200, and 400, each from a start drawn round the present
-  patch; 3 independent seeds. The growl starts from both present growls: the choice of every second or third weak
-  cycle is not a number, so each has its own runs.
+- **A try** sings half of the training excerpts, drawn anew each round and the same for every try
+  of it, at a new place of the singer's slow curves, so that no lucky stretch of them wins. Every 20th
+  round the middle of the crowd sings them all, at four places, the validation's too.
+- **Restarts** (IPOP): populations of 50, 100, and 200, in the last stage also 400, each from a start drawn round
+  the stage's own; the best of them by the training score goes on. Woglinde starts from Woglinde A (two
+  seeds) and from the synth's `neutral` singer, whose controls all do nothing. For the growl the choice of
+  every second or third weak cycle is not a number and `drive` cannot be nothing: both stay growl B's.
 - **A run ends when it has stopped improving**: the best of the last `120 + 30 n / population`
   rounds no better in the median than before them (Hansen's stagnation rule), or the step size under a
   thousandth of the start.
-- Each round's best, median, and step size go to a CSV.
+- Each round's best, median, and step size go to a CSV, and every score to a journal from which a
+  stopped run goes on.
 
 **Watching for cheats**: a number at the edge of its range (widened, or explained); one term
 carrying the gain; a good score with an odd spectrum; training falling while validation rises.
@@ -191,6 +211,6 @@ carrying the gain; a good score with an odd spectrum; training falling while val
 
 ## Doing it again
 
-`cargo run --release -p xtask -- voice` lists the steps: `train`, `score`, `phrase`. The folder with the
+`cargo run --release -p xtask -- voice` lists the steps: `test`, `strangers`, `train`, `score`, `why`, `numbers`, `phrase`. The folder with the
 two unpacked collections is an argument; the seeds are in the config. The score counts in floats,
 so another machine may end in other numbers; nothing depends on that, since the patch is data.

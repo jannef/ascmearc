@@ -105,8 +105,9 @@ impl Tables for Ramps {
     }
 }
 
-/// Seconds left after a song for its last note to die in.
-const TAIL: f64 = 0.35;
+/// Seconds left after a song for its last note to die in; where only the measures hear it, less.
+pub(super) const TAIL: f64 = 0.35;
+const SHORT_TAIL: f64 = 0.12;
 
 /// `songs` one after the other from the player's second `from` on (another stretch of the singer's
 /// slow curves for each), each as its own samples from its first note's start.
@@ -115,6 +116,7 @@ pub(super) fn sing(
     songs: &[&Song],
     from: f64,
     rate: u32,
+    tail: f64,
 ) -> Result<Vec<Vec<f64>>, String> {
     let samples = |seconds: f64| (seconds * f64::from(rate)).round() as i64;
     let mut patches: Vec<Sound> = Vec::new();
@@ -177,9 +179,9 @@ pub(super) fn sing(
                 players: 1,
                 section: 0,
             },
-            samples(song.end + TAIL) as usize,
+            samples(song.end + tail) as usize,
         ));
-        now += samples(song.end + TAIL) as u64;
+        now += samples(song.end + tail) as u64;
     }
     let setup = Setup {
         patches: patches
@@ -213,5 +215,5 @@ pub(super) fn sing(
 
 /// `songs` at the rate the measures are taken at.
 pub(super) fn takes(voice: &Voice, songs: &[&Song], from: f64) -> Result<Vec<Vec<f64>>, String> {
-    sing(voice, songs, from, RATE)
+    sing(voice, songs, from, RATE, SHORT_TAIL)
 }
