@@ -113,3 +113,25 @@ dB of 4.5 to 14 kHz over 2.5 to 4.5 kHz): the search had taken his `ring` away (
 | the same with `ring` 2 (not yet heard) | 0.06 | -15.2 |
 
 Of 17 of his numbers and parts changed one at a time only `ring` brought `above` to a real take's.
+
+## A richer network (2026-12-26)
+
+`train.py --hidden 256 --layers 3 --drop 0.25`: 1,224,032 weights, about 9 minutes and 10,600 steps on one graphics
+card, 53 looks at validation, ended by `stopped()`. Three seeds of each, on validation, women, after the pitch before
+a note's coming was taken out of the lessons:
+
+| | small, 219,872 weights | richer |
+|---|---|---|
+| loss, nats a step | 1.259, 1.245, 1.248 | 1.206, 1.209, 1.208 |
+| mean distance of the movement, curves | 0.150, 0.128, 0.136 | 0.126, 0.137, 0.145 |
+| the same, through the synth | 0.204, 0.193, 0.202 | 0.163, 0.165, 0.179 |
+
+Other real takes have 0.126. The richer one is used from here on (seed 1). The test part was opened once, for the
+small network's first three runs; the richer one has no test figures.
+
+The ends of breaths: from 3 to 20 dB under the last note a real take falls in 70 ms, the richer network in 65, 75, and
+65, and through the synth in 80 to 85. (Sung vowels; no word's end was measured.)
+
+The weights stay on the training machine. MD5 of `best.pt`, seeds 1 to 3: 44a28b6dc81c1d43baf51f2fbe65e8d3,
+c5527853b8d3f463b9f351b65d22acbd, 159d412984efd66d6416218dbb2d9779. The same command makes weights as good; whether
+it makes the same ones to the bit was not tried.

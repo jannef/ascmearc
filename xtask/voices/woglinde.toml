@@ -3,27 +3,15 @@
 beside = ["wellgunde", "woglinde_straight"]
 
 [[stage]]
-name = "mouth"
-moves = ["duty", "lowpass", "highpass", "breath.level", "breath.centre", "formants", "singer.size", "singer.width", "singer.ring", "singer.top", "singer.tract", "singer.glottis", "singer.register", "singer.life.jitter", "singer.life.shimmer", "singer.life.puff"]
-crowds = [50, 100]
-step = 0.15
-
-[[stage]]
-name = "motion"
-moves = ["attack", "scoop", "breath.onset", "vibrato", "singer.swell", "singer.swing", "singer.waver", "singer.wander", "singer.life", "singer.join", "tremolo"]
-crowds = [50, 100]
-step = 0.15
-
-[[stage]]
 name = "all"
 moves = [""]
-crowds = [50, 100]
-step = 0.05
+crowds = [100]
+step = 0.15
 
 [range]
 "singer.size" = [0.7, 1.4]
 "singer.width" = [0.5, 4]
-"singer.ring" = [-24, 24]
+"singer.ring" = [-6, 14]
 "duty" = [0.3, 0.9]
 "lowpass.from" = [1000, 20000]
 "lowpass.to" = [2000, 20000]
@@ -31,8 +19,8 @@ step = 0.05
 "attack" = [0.005, 0.3]
 "scoop.semitones" = [-2, 1]
 "scoop.over" = [0.01, 0.4]
-"breath.level" = [-60, -5]
-"breath.centre" = [800, 10000]
+"breath.level" = [-32, -10]
+"breath.centre" = [400, 4000]
 "breath.onset.level" = [-60, 0]
 "breath.onset.fall" = [0.01, 0.5]
 "vibrato.depth" = [0, 0.6]
@@ -46,8 +34,8 @@ step = 0.05
 "singer.join.miss" = [0, 80]
 "singer.join.settle" = [0.02, 0.5]
 "singer.join.dip" = [0, 12]
-"singer.life.jitter" = [0, 0.04]
-"singer.life.shimmer" = [0, 0.2]
+"singer.life.jitter" = [0, 0.004]
+"singer.life.shimmer" = [0, 0.02]
 "singer.top" = [-70, -10]
 "singer.waver" = [0, 40]
 "singer.tract.upper" = [1.05, 2.2]
@@ -73,13 +61,13 @@ step = 0.05
 "singer.glottis.widen" = [0, 600]
 "highpass" = [20, 400]
 "formants.1.freq" = [200, 1200]
-"formants.1.gain" = [-18, 6]
+"formants.1.gain" = [-9, 6]
 "formants.1.q" = [0.5, 8]
 "formants.2.freq" = [1200, 3500]
-"formants.2.gain" = [-18, 6]
+"formants.2.gain" = [-9, 6]
 "formants.2.q" = [0.5, 8]
 "formants.3.freq" = [3500, 12000]
-"formants.3.gain" = [-18, 6]
+"formants.3.gain" = [-9, 6]
 "formants.3.q" = [0.5, 8]
 "singer.swing.level" = [0, 6]
 "singer.swing.tilt" = [0, 8]
