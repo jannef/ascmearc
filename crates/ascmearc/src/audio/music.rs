@@ -12,7 +12,8 @@
 //! - **Play**: the place's cue in slot 0 on the music bus, once the place has held for
 //!   `[music].start_delay`, from bar 1, faded in over `fade_in`; then mono (the Speakers on Mono).
 //! - **Places** ([`place`]): the title with no run, death while the death screen is open; in a
-//!   run, the levels' music (`levels.rs`), its clock standing still while no device is open.
+//!   run, the levels' music (`levels.rs`), after the same `start_delay`, its clock standing still
+//!   while no device is open.
 //! - **Stop**: when the place is left (a run begins or is continued, the death screen leads to
 //!   the title), over `fade_out`; when the Music row reaches 0 or the sound is switched off,
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
@@ -38,7 +39,7 @@
 //!
 //! [`MusicMaker`]: super::makers::MusicMaker
 
-use super::levels::{Border, Levels};
+use super::levels::{AT_ONCE, Border, Levels};
 use super::makers::MUSIC;
 use super::{linear, world};
 use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
@@ -217,6 +218,7 @@ impl Music {
             .filter(|_| !muted && !now.quiet)
             .and_then(|place| now.content.2.cue(place))
             .map(|(index, _)| index as u32);
+        let held = self.place.map_or(0.0, |(_, since)| now.clock - since);
         match (self.playing, wanted) {
             (Some((piece, mono)), Some(wanted)) if piece == wanted => {
                 if mono != settings.mono() {
@@ -229,7 +231,6 @@ impl Music {
                     out.push(stop(SLOT, if muted { mix.mute_fade } else { mix.fade_out }));
                     self.playing = None;
                 }
-                let held = self.place.map_or(0.0, |(_, since)| now.clock - since);
                 if let Some(piece) = wanted.filter(|_| held >= mix.start_delay) {
                     out.push(StreamCommand::Play {
                         slot: SLOT,
@@ -249,10 +250,13 @@ impl Music {
         out.extend(match now.place {
             _ if muted || now.quiet => self.levels.stop(self.heard, mix.mute_fade),
             Some(_) => self.levels.stop(self.heard, mix.fade_out),
+            // The title's piece is going.
+            None if held < mix.start_delay => Vec::new(),
             None => {
                 // A performance heard is over the level's music.
                 let list = now.border.list().filter(|_| placed.is_none());
-                (self.levels).frame(self.heard, list, placed.is_some(), settings.mono(), &mix)
+                let (quick, mono) = (placed.is_some(), settings.mono());
+                (self.levels).frame(self.heard, list, quick, mono, AT_ONCE, &mix)
             }
         });
         if now.place == Some(Place::Title) {

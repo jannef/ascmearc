@@ -10,6 +10,7 @@
 //! - **Two decks**, a stream slot each, so that one piece can fade under another and be brought
 //!   back: a fade is the slot's gain, and the slot is stopped once it is silent. A third piece
 //!   waits for a deck, whose fade is then hurried (`[music].fade_out`): never more than two sound.
+//!   Where only one may ([`AT_ONCE`]), the second waits so.
 //! - **Another list**: the piece that sounds plays on if the new list has it, and rises again if
 //!   it was fading; else it fades out over `fade_out` under silence, or `crossfade` under the
 //!   new list's piece.
@@ -24,6 +25,10 @@ use ascmearc_simulation::content::Music;
 
 /// The decks' slots, after a place's (0) and the performer's (1).
 pub const SLOTS: [u8; 2] = [2, 3];
+
+/// How many pieces may sound at once. The web renders them on its one audio thread, where two
+/// (58 % of a core of a fast machine, measured) leave a machine half as fast with none to spare.
+pub const AT_ONCE: usize = if cfg!(target_arch = "wasm32") { 1 } else { 2 };
 
 /// What a place names, its pieces by their index among the content's.
 #[derive(Clone, Debug, PartialEq)]
@@ -230,13 +235,15 @@ impl Levels {
     }
 
     /// This frame's commands, with `wanted` the list of the place (none: silence). `quick`: what
-    /// silences it is something else that is heard, and it goes as it would for another list.
+    /// silences it is something else that is heard, and it goes as it would for another list;
+    /// `at_once` is [`AT_ONCE`].
     pub fn frame(
         &mut self,
         clock: f64,
         wanted: Option<&List>,
         quick: bool,
         mono: bool,
+        at_once: usize,
         mix: &MusicMix,
     ) -> Vec<StreamCommand> {
         let mut out = Vec::new();
@@ -250,7 +257,7 @@ impl Levels {
         for k in 0..2 {
             if self.decks[k].is_some_and(|d| d.out.is_some_and(|at| at <= clock)) {
                 self.decks[k] = None;
-                out.push(stop(SLOTS[k], 0.0));
+                out.push(stop(SLOTS[k], mix.mute_fade));
             }
         }
         if wanted != self.now.as_ref().map(|(list, _)| list) {
@@ -263,16 +270,16 @@ impl Levels {
             At::Playing { index, round, end } => match self.playing() {
                 Some(k) => {
                     let left = end - self.position(k, clock);
-                    // A piece with no loop ends by itself.
-                    let ending = match list.pieces[index].pass {
-                        0.0 => 0.0,
-                        _ => mix.levels.ending,
+                    // A piece with no loop ends by itself: its last notes ring under the fade.
+                    let (ending, over) = match list.pieces[index].pass {
+                        0.0 => (0.0, mix.fade_out),
+                        _ => (mix.levels.ending, left.max(0.0)),
                     };
                     if left > ending {
                         at
                     } else {
-                        self.fade(k, clock, left.max(0.0), &mut out);
-                        list.after(index, round, clock + left.max(0.0))
+                        self.fade(k, clock, over, &mut out);
+                        list.after(index, round, clock + over)
                     }
                 }
                 None => at,
@@ -283,7 +290,7 @@ impl Levels {
                 from,
                 until,
             } if until <= clock => match (0..2).find(|&k| self.decks[k].is_none()) {
-                Some(k) => {
+                Some(k) if self.decks.iter().flatten().count() < at_once => {
                     let piece = list.pieces[index];
                     // Over another piece, or from the middle, it fades in; its own beginning is
                     // heard.
@@ -309,10 +316,13 @@ impl Levels {
                     let end = list.end(index, from);
                     At::Playing { index, round, end }
                 }
-                None => {
+                _ => {
                     // The one nearest its end makes room.
-                    let left = |k: &usize| self.decks[*k].and_then(|d| d.out).unwrap_or(clock);
-                    let first = usize::from(left(&1) < left(&0));
+                    let out_at = |k: usize| self.decks[k].map(|d| d.out.unwrap_or(clock));
+                    let first = match (out_at(0), out_at(1)) {
+                        (Some(a), Some(b)) => usize::from(b < a),
+                        (a, _) => usize::from(a.is_none()),
+                    };
                     self.fade(first, clock, mix.fade_out, &mut out);
                     at
                 }

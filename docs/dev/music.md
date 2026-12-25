@@ -364,7 +364,7 @@ list, the clock, and what was left (its module docs are the rules).
 - **The simulation does nothing with the names**: the client's load checks them, no run holds them.
 - **Real time only**: rest and travel shorten no silence and no fade.
 - **What is heard over it** (a performer) gives `Levels::frame` no list; it comes back after.
-- **At most two level pieces sound**, each at full quality: a third waits.
+- **At most two level pieces sound**, a third waits; on the web's one audio thread, one.
 
 ## A piece placed in the world
 

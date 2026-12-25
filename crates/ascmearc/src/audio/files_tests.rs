@@ -266,6 +266,7 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
             1,
         )
     };
+    let endless = reel(floors, "from = 3\n").replace("[\"reel\"]", "[], silence = 9");
     let no_reel = "`music` names the piece `reel`, and there is no music/reel.abc";
     for (path, text, says) in [
         (
@@ -288,6 +289,7 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         (floors, &reel(floors, "from = 3\n"), no_reel),
         (map, &reel(map, "name = \"Greenmarch\"\n"), no_reel),
         (map, &reel(map, "kind = \"overworld\"\n"), no_reel),
+        (floors, &endless, "a `silence` and no `repeats`"),
         (
             "data/looks/pace.toml",
             "still = 20\nframe = 3\n",

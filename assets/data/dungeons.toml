@@ -123,8 +123,8 @@
 #              file's key does (presentation only; default 1)
 #   music      what plays on its floors, `{ pieces, repeats, silence, pause }`: the pieces by name
 #              (music/<name>.abc), played in their order as one song, `repeats` times through (0,
-#              the default: over and over), then `silence` seconds of nothing, and again; `pause`
-#              seconds between two pieces (default 0). `{ pieces = [] }` is silence. One value: a
+#              the default: over and over), then `silence` seconds of nothing (it needs
+#              `repeats`), and again; `pause` seconds between two pieces (default 0). `{ pieces = [] }` is silence. One value: a
 #              row's replaces the template's whole. A level file and a `[[region]]` of the
 #              overworld take the same key; a level with none has its region's. The sound's
 #              own: nothing in the game reads it (default none)

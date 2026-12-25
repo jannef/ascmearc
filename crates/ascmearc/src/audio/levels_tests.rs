@@ -16,6 +16,7 @@ fn mix() -> MusicMix {
     MusicMix {
         fade_in: 0.0,
         fade_out: 2.0,
+        mute_fade: 0.25,
         levels: LevelsMix {
             fade_out: 16.0,
             crossfade: 4.0,
@@ -46,10 +47,20 @@ fn endless(number: u32) -> List {
     list(&[(number, 0.0, 60.0)], 0, 0.0, 0.0)
 }
 
-#[derive(Default)]
 struct Player {
     levels: Levels,
     clock: f64,
+    at_once: usize,
+}
+
+impl Default for Player {
+    fn default() -> Player {
+        Player {
+            levels: Levels::default(),
+            clock: 0.0,
+            at_once: 2,
+        }
+    }
 }
 
 impl Player {
@@ -59,7 +70,7 @@ impl Player {
         let mut out = Vec::new();
         let start = self.clock;
         while self.clock < start + seconds {
-            let told = (self.levels).frame(self.clock, wanted, false, false, &mix());
+            let told = (self.levels).frame(self.clock, wanted, false, false, self.at_once, &mix());
             let at = self.clock - start;
             out.extend(told.iter().filter_map(said).map(|said| (at, said)));
             self.clock += FRAME;
@@ -104,7 +115,7 @@ fn one_piece_goes_round_by_its_loop_fades_at_its_last_end_and_begins_again_after
         &[
             (0.0, "2: piece 7 from 0 over 0"),
             (45.0, "2: to 0 over 5"),
-            (50.0, "2: stop over 0"),
+            (50.0, "2: stop over 0.25"),
             (80.0, "2: piece 7 from 0 over 0"),
         ],
     );
@@ -117,24 +128,24 @@ fn one_piece_goes_round_by_its_loop_fades_at_its_last_end_and_begins_again_after
 
 #[test]
 fn a_list_plays_in_order_as_one_song_with_its_pauses_and_its_silence() {
-    // The second has no loop: it ends by itself, with no fade.
+    // The second has no loop: it ends by itself, its last notes under a fade.
     let songs = list(&[(1, 0.0, 20.0), (2, 10.0, 0.0)], 2, 60.0, 3.0);
     told(
-        Player::default().plays(133.0, Some(&songs)),
+        Player::default().plays(137.0, Some(&songs)),
         &[
             (0.0, "2: piece 1 from 0 over 0"),
             (15.0, "2: to 0 over 5"),
-            (20.0, "2: stop over 0"),
+            (20.0, "2: stop over 0.25"),
             (23.0, "2: piece 2 from 0 over 0"),
-            (33.0, "2: to 0 over 0"),
-            (33.5, "2: stop over 0"),
-            (36.0, "2: piece 1 from 0 over 0"),
-            (51.0, "2: to 0 over 5"),
-            (56.0, "2: stop over 0"),
-            (59.0, "2: piece 2 from 0 over 0"),
-            (69.0, "2: to 0 over 0"),
-            (69.5, "2: stop over 0"),
-            (129.0, "2: piece 1 from 0 over 0"),
+            (33.0, "2: to 0 over 2"),
+            (35.0, "2: stop over 0.25"),
+            (38.0, "2: piece 1 from 0 over 0"),
+            (53.0, "2: to 0 over 5"),
+            (58.0, "2: stop over 0.25"),
+            (61.0, "2: piece 2 from 0 over 0"),
+            (71.0, "2: to 0 over 2"),
+            (73.0, "2: stop over 0.25"),
+            (133.0, "2: piece 1 from 0 over 0"),
         ],
     );
 }
@@ -158,13 +169,13 @@ fn a_piece_the_new_list_has_plays_on_and_else_it_fades_by_what_comes() {
         &[
             (0.0, "2: to 0 over 4"),
             (0.0, "3: piece 3 from 0 over 4"),
-            (4.0, "2: stop over 0"),
+            (4.0, "2: stop over 0.25"),
         ],
     );
     // A place with none: the slow fade.
     told(
         player.plays(20.0, None),
-        &[(0.0, "3: to 0 over 16"), (16.0, "3: stop over 0")],
+        &[(0.0, "3: to 0 over 16"), (16.0, "3: stop over 0.25")],
     );
 }
 
@@ -185,7 +196,7 @@ fn back_while_it_fades_it_rises_and_later_it_is_taken_up_where_it_was_or_begins_
         &[
             (0.0, "2: to 1 over 4"),
             (0.0, "3: to 0 over 4"),
-            (4.0, "3: stop over 0"),
+            (4.0, "3: stop over 0.25"),
         ],
     );
     // Left at 50 s into it, and back a minute later: from there.
@@ -226,9 +237,33 @@ fn a_third_piece_hurries_the_oldest_fade_and_waits_for_its_slot() {
             // The first's fade has 3.5 s left; the second goes now.
             (0.0, "3: to 0 over 4"),
             (0.0, "2: to 0 over 2"),
-            (2.0, "2: stop over 0"),
+            (2.0, "2: stop over 0.25"),
             (2.0, "2: piece 3 from 0 over 4"),
-            (4.0, "3: stop over 0"),
+            (4.0, "3: stop over 0.25"),
+        ],
+    );
+}
+
+#[test]
+fn where_one_may_sound_the_next_waits_for_it_to_go_and_a_way_back_still_lifts_it() {
+    let (forge, fire) = (endless(1), endless(2));
+    let mut player = Player {
+        at_once: 1,
+        ..Player::default()
+    };
+    player.plays(10.0, Some(&forge));
+    told(
+        player.plays(1.0, Some(&fire)),
+        &[(0.0, "2: to 0 over 4"), (0.0, "2: to 0 over 2")],
+    );
+    told(player.plays(10.0, Some(&forge)), &[(0.0, "2: to 1 over 4")]);
+    told(
+        player.plays(10.0, Some(&fire)),
+        &[
+            (0.0, "2: to 0 over 4"),
+            (0.0, "2: to 0 over 2"),
+            (2.0, "2: stop over 0.25"),
+            (2.0, "2: piece 2 from 0 over 0"),
         ],
     );
 }
@@ -238,7 +273,7 @@ fn what_is_heard_over_it_silences_it_quickly_and_a_stop_leaves_it_to_be_taken_up
     let forge = endless(1);
     let mut player = Player::default();
     player.plays(10.0, Some(&forge));
-    let quick = (player.levels).frame(player.clock, None, true, false, &mix());
+    let quick = (player.levels).frame(player.clock, None, true, false, 2, &mix());
     assert_eq!(
         quick.iter().filter_map(said).collect::<Vec<_>>(),
         ["2: to 0 over 4"]
@@ -300,11 +335,21 @@ fn a_run_loads_its_places_piece_and_what_is_heard_over_it_or_stops_the_sound_sto
     let frame = |sound: &mut Sound, settings: &AudioSettings| -> Vec<StreamCommand> {
         (sound.frame(settings, &content, &[], 0.125, false)).streams
     };
-    let (loads, plays): (Vec<_>, Vec<_>) = (frame(&mut sound, &settings).into_iter())
-        .partition(|c| matches!(c, StreamCommand::Load { .. }));
+    // Nothing for as long as the title's piece is given to go.
+    let hold = (mix.start_delay / 0.125).ceil() as usize;
+    let held = |sound: &mut Sound, settings: &AudioSettings| -> Vec<StreamCommand> {
+        (0..hold).flat_map(|_| frame(sound, settings)).collect()
+    };
+    let loads = held(&mut sound, &settings);
+    assert!(
+        loads
+            .iter()
+            .all(|c| matches!(c, StreamCommand::Load { .. }))
+    );
     let load =
         |c: &StreamCommand| matches!(c, StreamCommand::Load { piece, .. } if *piece == number);
     assert!(loads.iter().any(load));
+    let plays = frame(&mut sound, &settings);
     let plays: Vec<String> = plays.iter().filter_map(said).collect();
     assert_eq!(
         plays,
@@ -342,7 +387,7 @@ fn a_run_loads_its_places_piece_and_what_is_heard_over_it_or_stops_the_sound_sto
         fade: fade as f32,
     };
     assert_eq!(frame(&mut sound, &silent), [stop(mix.mute_fade)]);
-    assert_eq!(frame(&mut sound, &mono).len(), 2);
+    assert_eq!(held(&mut sound, &mono).len(), 2);
     sound.place(true, true);
     assert_eq!(frame(&mut sound, &mono), [stop(mix.fade_out)]);
 }
