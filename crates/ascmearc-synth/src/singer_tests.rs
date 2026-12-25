@@ -277,6 +277,23 @@ fn a_joined_note_slides_where_the_written_pitch_steps() {
 }
 
 #[test]
+fn a_scoop_is_no_step_to_join() {
+    let mut singer = singer(Part::Alto, Vowel::Ah);
+    (singer.waver, singer.join.over) = (0.0, 0.1);
+    let mut throat = Throat::new(&singer, None, &mut Rng::new(1, 0));
+    throat.begin(220.0, RATE);
+    for n in 0..4800 {
+        let left = 1.0 - f64::from(n) / 4800.0;
+        throat.live(
+            f64::from(n) / RATE,
+            RATE,
+            220.0 * (-left * left / 12.0).exp2(),
+        );
+        assert_eq!(throat.waver().off(0.0), 0.0, "sample {n}");
+    }
+}
+
+#[test]
 fn folds_that_shut_softly_tilt_the_pulse() {
     let (plain, soft) = (held(|_| {}), held(|s| s.glottis.tilt = 12.0));
     let lost = |hertz| {

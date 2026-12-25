@@ -250,7 +250,8 @@ impl<const N: usize> NoteVoice<N> {
 
     /// The next sample in each lane, its pitched layers' pitch times `ratio` and the note at
     /// `dynamic` dB, which a layer's `bright` follows (`brass.rs`); `store` holds its plucks'
-    /// lines ([`lines`]) and its singers (the player's, so a note allocates nothing). Past its life, zero.
+    /// lines ([`lines`]) and its singers (the player's, so a note allocates nothing). Past its
+    /// life, zero.
     #[inline(always)]
     pub(crate) fn next_at(&mut self, ratio: f64, dynamic: f64, store: &mut Store) -> [f64; N] {
         if self.life >= self.span {

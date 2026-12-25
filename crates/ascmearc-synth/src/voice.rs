@@ -316,10 +316,17 @@ impl<const N: usize> LayerVoice<N> {
     /// The oscillator shaped by the envelope in each lane, `time` seconds after the layer
     /// started and before it ends, with the device at `rate`. A pitched wave's pitch is times
     /// `ratio` (1 for a sound; a note's transposition); a noise's clock is not. `store` holds a
-    /// pluck's line and a singer's throat. Only a section's copies differ from lane to lane, by their pans.
-    fn source(&mut self, time: f64, rate: f64, ratio: f64, store: &mut Store) -> [f64; N] {
-        let mut throat = self
-            .throat
+    /// pluck's line and a singer's throat. Only a section's copies differ from lane to lane, by
+    /// their pans. `SINGS`: whether the layer has a singer, so that one without pays nothing for it.
+    fn source<const SINGS: bool>(
+        &mut self,
+        time: f64,
+        rate: f64,
+        ratio: f64,
+        store: &mut Store,
+    ) -> [f64; N] {
+        let mut throat = (self.throat)
+            .filter(|_| SINGS)
             .map(|index| &mut store.throats[usize::from(index)]);
         if !self.started
             && let (Some(throat), Some(pitch)) = (&mut throat, &self.pitch)
@@ -376,6 +383,7 @@ impl<const N: usize> LayerVoice<N> {
             [gain * osc::fade(step) * pluck.tick(step, rate, store.lines); N]
         } else if self.bank.is_some() || self.copies.is_some() {
             let duty = duty();
+            let gain = gain * throat.as_deref().map_or(1.0, Throat::loud);
             match (&mut self.bank, &mut self.copies) {
                 (Some(bank), _) => [gain * bank.sample(time, step, rate, self.wave, duty); N],
                 (None, Some(copies)) => {
@@ -504,7 +512,10 @@ impl<const N: usize> LayerVoice<N> {
         out: &mut [f64; N],
     ) {
         let source = if time < self.envelope.length() {
-            self.source(time, rate, ratio, store)
+            match self.throat {
+                Some(_) => self.source::<true>(time, rate, ratio, store),
+                None => self.source::<false>(time, rate, ratio, store),
+            }
         } else {
             [0.0; N]
         };

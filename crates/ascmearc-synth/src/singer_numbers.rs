@@ -4,7 +4,7 @@
 
 use crate::check::range::OVER as SECONDS;
 use crate::check::{Fault, Problem, Range, in_range};
-use crate::singer::SAYS;
+use crate::singer::{SAYS, most};
 use crate::sound::{Formants, Layer, Say, Singer, Sound, VowelRow, Wave};
 
 /// What each number of a formant is called, and its range.
@@ -223,8 +223,9 @@ pub(crate) fn reach(layer: &Layer) -> f64 {
     let depth = layer.vibrato.map_or(0.0, |vibrato| vibrato.depth);
     layer.singer.as_ref().map_or(0.0, |singer| {
         let life = &singer.life;
-        let deep = (1.0 + singer.wander.depth) * (1.0 + 2.0 * life.vibrato) - 1.0;
-        (singer.tuning + singer.waver + 2.0 * life.pitch + life.heart + singer.join.miss) / 100.0
+        let most = most(life);
+        let deep = (1.0 + singer.wander.depth) * (1.0 + most * life.vibrato) - 1.0;
+        (singer.tuning + singer.waver + most * life.pitch + life.heart + singer.join.miss) / 100.0
             + depth * deep
     })
 }

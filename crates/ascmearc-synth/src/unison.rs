@@ -94,8 +94,7 @@ impl Copies {
     }
 
     /// The copies' sum in each of `N` lanes (one, or left and right) at the layer's step `step`
-    /// (its pitch over `rate`), a pulse at `duty`, a
-    /// glottal one also as round as `round`.
+    /// (its pitch over `rate`), a pulse at `duty`, a glottal one also as round as `round`.
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(
         &mut self,
