@@ -199,8 +199,8 @@ impl World {
     }
 
     /// Actor `by` uses weapon active `id`, `aim`ed so (`Plan::Technique`), its refusals behind it
-    /// (module docs). Returns the price, set before it is made; with nothing to use it on, it
-    /// waits.
+    /// (module docs). Returns the price, set before it is made, as `by` may die of the answer
+    /// to its blow; with nothing to use it on, it waits.
     pub(in crate::world) fn technique(
         &mut self,
         by: ActorId,
@@ -320,6 +320,7 @@ impl World {
             None => me.attack_skills(&content, AttackKind::Melee, None),
         };
         let base = self.attack_price(by, ActionKind::Melee, with, skills);
+        let price = self.active_price(by, id, base);
         self.pay_active(by, id, events);
         if let WeaponDoes::IgnoreDefence { categories } = effect {
             self.action.technique = Technique {
@@ -342,7 +343,7 @@ impl World {
         if let Some(knock) = Knock::of(effect) {
             self.knock_back((by, target), dir, blow, knock, events);
         }
-        Some(self.active_price(by, id, base))
+        Some(price)
     }
 
     /// Whom a weapon active's blow by actor `by` strikes in `dir`: the hostile beside it, or for
@@ -472,10 +473,10 @@ impl World {
         events: &mut Vec<Event>,
     ) -> i64 {
         let around = self.hostiles_beside(by);
-        let base = self.blow_price(by);
+        let price = self.active_price(by, id, self.blow_price(by));
         self.pay_active(by, id, events);
         self.strike_around(by, around, from, to_hit, events);
-        self.active_price(by, id, base)
+        price
     }
 
     /// A blow of actor `by`'s at each of `around` (hostiles beside it, as
@@ -544,7 +545,7 @@ impl World {
         if effect == WeaponDoes::IgnoreProtection {
             shot.profile.penetration = ALL_PROTECTION;
         }
-        let base = self.shot_price(by, launcher);
+        let price = self.active_price(by, id, self.shot_price(by, launcher));
         self.pay_active(by, id, events);
         self.action.technique = Technique {
             by: Some(by),
@@ -573,7 +574,7 @@ impl World {
             next = self.state.actors[&by].shot(&content);
         }
         self.action.technique = Technique::default();
-        Some(self.active_price(by, id, base))
+        Some(price)
     }
 
     /// Shield wall: `status` (`severity` degrees) on actor `by`, for its percent of its action

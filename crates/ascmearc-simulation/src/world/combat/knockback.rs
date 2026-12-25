@@ -68,7 +68,7 @@ impl Knock {
 
 impl World {
     /// A foe actor `by`'s knockback `blow` hit is driven back along `dir` as `knock` says
-    /// (module docs). A blow that missed drives nothing.
+    /// (module docs). A blow that missed drives nothing, nor does one whose striker died of it.
     pub(in crate::world) fn knock_back(
         &mut self,
         (by, target): (ActorId, ActorId),
@@ -80,7 +80,7 @@ impl World {
         let Some(blow) = blow.filter(|b| b.strike.is_hit()) else {
             return;
         };
-        if self.state.death.is_some() {
+        if self.state.death.is_some() || !self.state.actors.contains_key(&by) {
             return;
         }
         let mut first = None;

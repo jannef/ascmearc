@@ -130,6 +130,35 @@ fn a_shield_rush_drives_the_player_back() {
     assert!(w.state.player().effects.has(staggered));
 }
 
+/// Fire cloak answers the blow, and the one who struck it dies in the middle of its own active.
+#[test]
+fn a_creature_may_die_of_its_own_technique() {
+    for (values, gear, active) in [
+        (("great_weapon", 70), &["great_sword"][..], "mighty_swing"),
+        (("staff_fighter", 70), &["quarterstaff"], "staff_sweep"),
+        (
+            ("sword_and_board", 70),
+            &["short_sword", "small_shield"],
+            "shield_rush",
+        ),
+    ] {
+        let (mut w, goblin) = armed(&[values], gear);
+        let player = w.state.player;
+        // Its back to the wall: a rush would slam it there.
+        w.move_actor(player, Pos::new(1, 3));
+        w.move_actor(goblin, Pos::new(2, 3));
+        let cloak = crate::test_support::status(&w, "fire_cloaked");
+        w.afflict(player, cloak, 50, None, &mut Vec::new());
+        w.state_mut().actors.get_mut(&goblin).expect("it").hp = 1;
+        rig_blow(&mut w, (goblin, player), Rolled::Hit);
+        let id = w.content.weapon_ability_id(active).expect("it");
+        let aim = Aimed::Dir(Dir::W);
+        let price = w.carry_out(goblin, Plan::Technique { id, aim }, &mut Vec::new());
+        assert!(!w.state.actors.contains_key(&goblin), "{active}: burnt");
+        assert!(price > 0, "{active}");
+    }
+}
+
 #[test]
 fn a_sweep_waits_for_two_foes() {
     let (mut w, goblin) = armed(&[("staff_fighter", 70)], &["quarterstaff"]);
