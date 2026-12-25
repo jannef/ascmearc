@@ -7,7 +7,8 @@
 # A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
 # With a hold it is the end of a diphthong, and takes that long to come.
 #
-# A CONSONANT, for a mouth of size 1, a woman's:
+# A CONSONANT, for the mouth of the alto of vowels.toml at size 1. Another singer's places are moved by
+# how their vowels' third to fifth formants stand to hers:
 #   hold      seconds it lasts at most. Sung ones are longer than spoken: a listener knows more of
 #             them the longer they are, up to 200 ms, and most of the gain is there by 75 (Vurma and
 #             others, Interspeech 2025).

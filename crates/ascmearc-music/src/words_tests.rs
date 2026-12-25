@@ -49,12 +49,18 @@ fn alphabet() -> Alphabet {
 
 /// `body` at 60 quarters a minute, sung by an alto on a sine.
 fn sung(body: &str) -> Result<PackedPiece, Refusal> {
+    sung_on(body, 500.0)
+}
+
+/// The same, the singer's own vowel's formants at `hertz`.
+fn sung_on(body: &str, hertz: f64) -> Result<PackedPiece, Refusal> {
     let abc = format!("X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n{body}\n");
     let score = score(&abc, "[[voice]]\nid = \"1\"\nwords = true\n");
     let mut patches = patches();
     patches[0].layers[0].wave = Wave::Glottal;
     let mut singer = Singer::new(Part::Alto, Vowel::Ah);
-    singer.formants = Some([[500.0, 0.0, 80.0]; 5]);
+    singer.formants = Some([[hertz, 0.0, 80.0]; 5]);
+    singer.size = 0.8;
     patches[0].layers[0].singer = Some(Box::new(singer));
     let limits = PlaybackLimits::DEFAULT;
     pack_sung(&score, &on(&score, "sine"), &patches, &limits, &alphabet())
@@ -127,4 +133,19 @@ fn an_unreadable_syllable_is_refused_by_its_sign() {
     assert!(message.contains("\"ʃ\" (its 3.)"), "{message}");
     assert!(why("C z3|\nw: ml").1.contains("no vowel"));
     assert!(why("C z3|\nw: ama").1.contains("two vowels"));
+}
+
+/// A patch's own vowel is the one its words sing, and its consonants move with it. The size is the
+/// synthesiser's to add.
+#[test]
+fn words_are_sung_in_the_singers_own_mouth() {
+    let piece = sung_on("z C z2|\nw: ma", 1000.0).expect("it packs");
+    let places: Vec<f64> = piece.phones.iter().map(|phone| phone.mouth[1][0]).collect();
+    // Of two vowels one is twice the row's: the mean ratio is the root of 2.
+    assert_eq!(places.len(), 2);
+    assert_eq!(places[0], 1000.0);
+    assert!(
+        (places[1] - 300.0 * 2.0_f64.sqrt()).abs() < 1e-9,
+        "{places:?}"
+    );
 }

@@ -9,7 +9,8 @@
 //! syllable at all is sung on the patch's own. The pitch steps where its note's consonants begin.
 //!
 //! What a vowel is, is the singer's: a sign says how much of each of the five vowels every kind of
-//! voice has it is ([`Mix`]). Who sings is apart from what is sung.
+//! voice has it is ([`Mix`]). A consonant's places are the [`REFERENCE`]'s, and are moved by how
+//! much shorter the singer's throat is ([`Singer::shorter`]). Who sings is apart from what is sung.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -18,11 +19,14 @@ use core::ops::Range;
 use ascmearc_score::score::{NoteParam, Score, Word};
 use ascmearc_score::time::{TempoMap, Time};
 use ascmearc_synth::Phone;
-use ascmearc_synth::sound::{Formants, Part, Vowel, VowelRow};
+use ascmearc_synth::sound::{Formants, Part, Singer, Vowel, VowelRow};
 
 use crate::Error;
 use crate::packed::{ONE, Ramp, RampParam};
 use crate::playback::Refusal;
+
+/// Whose mouth, at size 1, the table's consonants are written for.
+const REFERENCE: Part = Part::Alto;
 
 /// The signs a piece's words may use, and what all of them share.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -73,8 +77,8 @@ pub struct Mix {
 }
 
 impl Mix {
-    /// The vowel as `part` sings it.
-    fn formants(&self, part: Part, rows: &[VowelRow]) -> Option<Formants> {
+    /// The vowel as the singer whose vowels are `rows` sings it.
+    fn formants(&self, rows: &[VowelRow]) -> Option<Formants> {
         let mut out = Formants::default();
         for (vowel, share) in [
             (Vowel::Ah, self.ah),
@@ -84,7 +88,7 @@ impl Mix {
             (Vowel::Ee, self.ee),
         ] {
             if share != 0.0 {
-                let row = (rows.iter()).find(|row| (row.part, row.vowel) == (part, vowel))?;
+                let row = (rows.iter()).find(|row| row.vowel == vowel)?;
                 for (out, x) in out.iter_mut().flatten().zip(row.formants.iter().flatten()) {
                     *out += share * x;
                 }
@@ -141,8 +145,12 @@ pub(crate) struct Sung {
     pub(crate) sounds: Vec<Ramp>,
 }
 
-/// `score`'s words laid out; `parts[c]` is the kind of voice channel `c`'s singer is.
-pub(crate) fn lay(score: &Score, parts: &[Option<Part>], ipa: &Alphabet) -> Result<Sung, Refusal> {
+/// `score`'s words laid out, channel `c`'s as `singers[c]` sings them.
+pub(crate) fn lay(
+    score: &Score,
+    singers: &[Option<&Singer>],
+    ipa: &Alphabet,
+) -> Result<Sung, Refusal> {
     let mut sung = Sung {
         score: score.clone(),
         phones: Vec::new(),
@@ -153,7 +161,6 @@ pub(crate) fn lay(score: &Score, parts: &[Option<Part>], ipa: &Alphabet) -> Resu
         tempo: &score.tempo,
         made: Vec::new(),
         out: &mut sung,
-        part: Part::Soprano,
         note: 0,
     };
     let mut first = 0;
@@ -161,11 +168,11 @@ pub(crate) fn lay(score: &Score, parts: &[Option<Part>], ipa: &Alphabet) -> Resu
         let words = &score.words[first..];
         let count = words.partition_point(|w| w.note == word.note);
         let channel = score.notes[word.note as usize].channel;
-        let Some(part) = parts[usize::from(channel)] else {
+        let Some(singer) = singers[usize::from(channel)] else {
             return Err(Refusal::NoSinger { channel });
         };
-        (layer.part, layer.note) = (part, word.note);
-        layer.breath(&words[..count], first)?;
+        layer.note = word.note;
+        layer.breath(singer, &words[..count], first)?;
         first += count;
     }
     sung.sort();
@@ -177,15 +184,14 @@ struct Layer<'a> {
     ipa: &'a Alphabet,
     tempo: &'a TempoMap,
     /// The phones made: whose, of which sign.
-    made: Vec<(Part, usize)>,
+    made: Vec<(&'a Singer, usize)>,
     out: &'a mut Sung,
-    part: Part,
     note: u32,
 }
 
-impl Layer<'_> {
+impl<'a> Layer<'a> {
     /// The words of one breath, `first` the index of the first.
-    fn breath(&mut self, words: &[Word], first: usize) -> Result<(), Refusal> {
+    fn breath(&mut self, singer: &'a Singer, words: &[Word], first: usize) -> Result<(), Refusal> {
         let score = &self.out.score;
         let note = score.notes[self.note as usize];
         let (onset, end) = (self.ticks(note.onset)?, self.ticks(note.end())?);
@@ -205,7 +211,7 @@ impl Layer<'_> {
             read.push((self.ticks(word.at)?, syllable));
         }
         let start = read[0].1.signs[read[0].1.vowel];
-        let mut vowel = self.phone(start)?;
+        let mut vowel = self.phone(singer, start)?;
         self.record(
             RampParam::Vowel,
             onset..onset,
@@ -251,7 +257,7 @@ impl Layer<'_> {
                 }
                 let sign = &self.ipa.sign[sound];
                 let until = (at + (pace * self.length(sign.hold, place) as f64) as u64).min(to);
-                let phone = self.phone(sound)?;
+                let phone = self.phone(singer, sound)?;
                 if sign.vowel.is_some() {
                     self.record(RampParam::Vowel, at..until, vowel, i64::from(phone) * ONE);
                     (vowel, run) = (phone, until);
@@ -267,7 +273,7 @@ impl Layer<'_> {
             if let Some((_, syllable)) = next
                 && k > 0
             {
-                let phone = self.phone(syllable.signs[syllable.vowel])?;
+                let phone = self.phone(singer, syllable.signs[syllable.vowel])?;
                 self.record(RampParam::Vowel, run..to, vowel, i64::from(phone) * ONE);
                 vowel = phone;
             }
@@ -322,24 +328,31 @@ impl Layer<'_> {
         Ok(())
     }
 
-    /// The number of `sign`'s phone for this singer, made the first time it is asked for.
-    fn phone(&mut self, sign: usize) -> Result<u32, Error> {
-        let key = (self.part, sign);
-        if let Some(k) = self.made.iter().position(|made| *made == key) {
+    /// The number of `sign`'s phone for `singer`, made the first time it is asked for.
+    fn phone(&mut self, singer: &'a Singer, sign: usize) -> Result<u32, Error> {
+        let same = |made: &(&Singer, usize)| core::ptr::eq(made.0, singer) && made.1 == sign;
+        if let Some(k) = self.made.iter().position(same) {
             return Ok(k as u32);
         }
         let row = &self.ipa.sign[sign];
         let mut phone = row.consonant;
         if let Some(mix) = &row.vowel {
-            let formants = mix.formants(self.part, &self.ipa.vowels);
+            let formants = mix.formants(&singer.sings(&self.ipa.vowels));
             phone.mouth = formants.ok_or_else(|| {
                 Error::invalid(format!(
                     "no {:?} has a vowel \"{}\" is of",
-                    self.part, row.ipa
+                    singer.part, row.ipa
                 ))
             })?;
+        } else {
+            // The mouth is times the singer's size as it sings.
+            let shorter = singer.shorter(REFERENCE, &self.ipa.vowels) / singer.size;
+            let places = phone.mouth.iter_mut().map(|formant| &mut formant[0]);
+            places
+                .chain([&mut phone.nose[0], &mut phone.dip[0]])
+                .for_each(|place| *place *= shorter);
         }
-        self.made.push(key);
+        self.made.push((singer, sign));
         self.out.phones.push(phone);
         Ok(self.made.len() as u32 - 1)
     }
