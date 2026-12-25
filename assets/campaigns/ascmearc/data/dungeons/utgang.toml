@@ -46,13 +46,13 @@ population = [
     "duergar_slinger", "duergar_crossbowman", "duergar_veteran",
     "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin+legionnaire", "hobgoblin+warcaster", "hobgoblin+sergeant",
-    "orc_berserker", "orc_veteran", "orc_bowman",
+    "orc+berserker", "orc+veteran", "orc+bowman",
     "animated_blade", "animated_armour",
     "lesser_earth_elemental", "lesser_air_elemental", "water_elemental",
     "lesser_lightning_elemental", "lemure", "imp", "goblin_wizard", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # Orcs who came down from the hills above and never climbed out.
-    "orc_veteran+skeleton",
+    "orc+veteran+skeleton",
 ]
 # As deep and as dangerous as Fyrdelf's lowest floors, so the dread come as often as there:
 # one draw in 50 (the default is one in 100).

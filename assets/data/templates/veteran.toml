@@ -1,0 +1,27 @@
+# The officer's calling (../callings/officer.toml), its first rank where nobody drills in files: one of
+# many raids, with their people's own weapon, scale mail now and then of a better make than it looks, a
+# helm, and a shield.
+[[template]]
+id = "veteran"
+layer = "calling"
+name = "Veteran"
+description = "You have come home from many raids."
+needs = []
+
+[template.creature]
+name = "{} veteran"
+class = "officer"
+levels = 10
+fg = "#708068"
+rarity = "uncommon"
+loot = 8
+[[template.creature.gear]]
+chance = 60
+one_of = ["scale_mail"]
+magic = 1
+[[template.creature.gear]]
+chance = 50
+one_of = ["iron_helm"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["small_shield"]

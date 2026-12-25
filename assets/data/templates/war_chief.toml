@@ -1,0 +1,30 @@
+# The officer's calling (../callings/officer.toml) at the head of a tribe's war band: their people's own
+# weapon, mail and helm often of a better make than they look, a shield, and the band's takings.
+[[template]]
+id = "war_chief"
+layer = "calling"
+name = "War chief"
+description = "You lead your people's war band into battle."
+needs = []
+
+[template.creature]
+name = "{} war chief"
+class = "officer"
+levels = 15
+fg = "#e0a030"
+rarity = "rare"
+loot = 13
+[[template.creature.gear]]
+chance = 80
+one_of = ["chain_mail"]
+magic = 3
+[[template.creature.gear]]
+chance = 70
+one_of = ["iron_helm"]
+magic = 1
+[[template.creature.gear]]
+chance = 50
+one_of = ["small_shield"]
+[[template.creature.gear]]
+chance = 80
+one_of = ["copper_coin*30", "gold_coin*3"]

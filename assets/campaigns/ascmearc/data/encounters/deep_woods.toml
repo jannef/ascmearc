@@ -19,7 +19,7 @@ group = [{ creature = "lynx", count = "1" }]
 id = "deep_orcs"
 name = "orc runts"
 weight = 3
-group = [{ creature = "orc_runt", count = "1d4" }, { creature = "orc_warrior", count = "1d2-1" }]
+group = [{ creature = "orc_runt", count = "1d4" }, { creature = "orc", count = "1d2-1" }]
 
 [[table.entry]]
 id = "deep_wargs"

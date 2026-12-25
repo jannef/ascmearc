@@ -1,0 +1,34 @@
+# The shaman's calling (../callings/shaman.toml), its highest rank: the eldest shaman, who speaks for
+# their people's dark gods, with curses from farther off and a bone amulet that is often more than it
+# seems.
+[[template]]
+id = "high_shaman"
+layer = "calling"
+name = "High shaman"
+description = "You speak for your people's gods."
+needs = []
+effects = [
+    { kind = "stat", stat = "intelligence", value = 1 },
+    { kind = "stat", stat = "willpower", value = 4 },
+]
+
+[template.creature]
+name = "{} high shaman"
+class = "shaman"
+levels = 19
+fg = "#e070e0"
+rarity = "rare"
+traits = ["caster"]
+combat = "caster"
+range = 6
+spells = ["cure_wounds", "blessing", "fireball"]
+mana = 55
+loot = 15
+racial_weapon = "quarterstaff"
+[[template.creature.gear]]
+chance = 80
+one_of = ["bone_amulet"]
+magic = 8
+[[template.creature.gear]]
+chance = 60
+one_of = ["copper_coin*20", "gold_coin*2"]

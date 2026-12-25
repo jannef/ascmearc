@@ -1,0 +1,28 @@
+# The shaman's calling (../callings/shaman.toml): a war band's shaman, who howls its curses from a few
+# cells off and leans on a staff. A dull red spark where its spells land.
+[[template]]
+id = "shaman"
+layer = "calling"
+name = "Shaman"
+description = "Your people's gods hear you."
+needs = []
+
+[template.creature]
+name = "{} shaman"
+class = "shaman"
+levels = 5
+fg = "#c060a0"
+rarity = "very_rare"
+traits = ["caster"]
+combat = "caster"
+range = 5
+spells = ["mend", "burning_hands", "spark"]
+loot = 13
+racial_weapon = "quarterstaff"
+[[template.creature.gear]]
+chance = 60
+one_of = ["bone_amulet"]
+magic = 4
+[[template.creature.gear]]
+chance = 40
+one_of = ["copper_coin*10", "copper_coin*20"]

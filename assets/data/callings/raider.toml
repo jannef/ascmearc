@@ -1,0 +1,10 @@
+# The raider: whoever a band sends ahead, quick and lean, to strike and be gone.
+[[class]]
+id = "raider"
+name = "Raider"
+description = "Runs ahead of the band to rob and burn."
+stats = { strength = 2, dexterity = 6, toughness = -6, willpower = 2, presence = 1 }
+affinity = { melee = 1, duelist = 1 }
+weapon_skills = { attack = 10 }
+styles = { duelist = 10 }
+practises = ["attack", "duelist"]

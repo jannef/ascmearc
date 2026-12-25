@@ -57,7 +57,7 @@ struct ClassSpec {
     creation_talents: u8,
     creation_bonus: Option<CreationBonus>,
     #[serde(default)]
-    weapon_skills: Keyed<WeaponSkillDef, Dice>,
+    weapon_skills: WeaponsSpec,
     #[serde(default)]
     weapon_skill_choice: Vec<Keyed<WeaponSkillDef, Dice>>,
     #[serde(default)]
@@ -77,6 +77,15 @@ struct ClassSpec {
     #[serde(default)]
     hidden: bool,
     faith: Option<Ref<FaithDef>>,
+}
+
+/// `{ long_blades = 20 }`; a calling's may be of whatever its creature attacks with,
+/// `{ attack = 20 }`.
+#[derive(Default, Deserialize)]
+struct WeaponsSpec {
+    attack: Option<Dice>,
+    #[serde(flatten)]
+    named: Keyed<WeaponSkillDef, Dice>,
 }
 
 /// `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`: one of the skills, picked at
@@ -176,6 +185,9 @@ pub struct ClassDef {
     /// Starting ranks in weapon skills, in skill order: added to the
     /// race's.
     pub weapon_skills: Vec<(WeaponSkillId, Dice)>,
+    /// A calling's own ranks in the skill of its creature's own weapon, whatever that is
+    /// (`weapon_skills`' `attack`).
+    pub attack_skill: Option<Dice>,
     /// Sets of starting ranks of which one is picked at random (the berserker: axes or great
     /// blades); empty for none.
     pub weapon_skill_choice: Vec<Vec<(WeaponSkillId, Dice)>>,
@@ -287,7 +299,7 @@ impl ClassDef {
                 .map(|set| ranks(set, ranked))
                 .collect::<Result<Vec<_>, _>>()
         };
-        let weapon_skills = ranks(&spec.weapon_skills, Ranked::Weapons)?;
+        let weapon_skills = ranks(&spec.weapon_skills.named, Ranked::Weapons)?;
         let weapon_skill_choice = choice(&spec.weapon_skill_choice, Ranked::Weapons)?;
         let styles = ranks(&spec.styles, Ranked::Styles)?;
         let style_choice = choice(&spec.style_choice, Ranked::Styles)?;
@@ -335,6 +347,7 @@ impl ClassDef {
             creation_talents: spec.creation_talents,
             creation_bonus: spec.creation_bonus,
             weapon_skills,
+            attack_skill: spec.weapon_skills.attack,
             weapon_skill_choice,
             styles,
             style_choice,
@@ -382,11 +395,14 @@ impl ClassDef {
         }
     }
 
-    /// Checks the races its `races_not` and raced rows name against `races` (once the
-    /// races are read); and, when it has raced rows, that each race it allows (all but
-    /// `races_not`) is named by exactly one of them.
+    /// Refuses what only a calling has, then checks the races its `races_not` and raced rows name
+    /// against `races` (once the races are read); and, when it has raced rows, that each race it
+    /// allows (all but `races_not`) is named by exactly one of them.
     pub(super) fn check_races(&self, races: &Races) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
+        if self.attack_skill.is_some() || !self.practises.is_empty() {
+            return Err(err("`attack` and `practises` are a calling's".into()));
+        }
         if self.raced.is_empty() {
             return Ok(());
         }

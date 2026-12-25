@@ -3,9 +3,9 @@
 id = "archer"
 name = "Archer"
 description = "Shoots from behind the others."
-stats = { dexterity = 3 }
+stats = { dexterity = 4, toughness = -2 }
 affinity = { missile = 2, armour = -1 }
 practises = ["attack"]
 abilities = [
-    { level = 10, talent = "deadly_aim" },
+    { level = 18, talent = "deadly_aim" },
 ]

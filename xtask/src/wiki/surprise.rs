@@ -116,7 +116,7 @@ pub(super) fn lurk_ambush(content: &Content) -> String {
             .map(|b| b.at(value))
             .sum()
     };
-    let watchers: Vec<(String, i32)> = ["goblin", "orc_warrior", "skeleton"]
+    let watchers: Vec<(String, i32)> = ["goblin", "orc", "skeleton"]
         .iter()
         .filter_map(|&id| content.creature_id(id))
         .map(|id| {
