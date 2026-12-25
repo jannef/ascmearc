@@ -174,12 +174,11 @@ the middle toward the best, and learns which numbers should move together.
   to 1 within its bounds, by the logarithm where the bounds lie far apart. The bounds are the
   voice's config, `xtask/voices/<voice>.toml`, at most the loader's. Beyond a bound a number is
   sung as its mirror image; a number that ends at a bound is a finding.
-- **In stages**, since a hundred numbers at once are slow to learn. Each stage starts at the end of
-  the one before, and only its own numbers move:
-  1. *the pulse and the mouth*: the glottal pulse and its tilt, the filters,
-     the breath, the throat, the dips, and how these change with the pitch;
-  2. *what moves*: vibrato, the slow curves, jitter, shimmer, the onset, the joins;
-  3. *all together*, with a small first step.
+- **All together from the first round** (2026-12-26). The first plan had three stages: the pulse and the mouth,
+  then what moves, then all. One such run is kept (`staged`, seed 1). Its first stage took over an hour,
+  its crowds of 50 and 100 both ended near 1.79, and most of its numbers proved loose (52 of 71 could be put
+  back at no loss), while what our voices lack most is movement. What the change should bring: seeds that end as
+  low as the staged one in a third of its time.
 - **Held fixed**: what the score cannot hear in one voice (`mouth`, `tuning`, `late`: a section's
   differences; `heart` and its beat, too faint and too slow for takes of a few seconds), and what
   only repeats another number (below).
@@ -188,8 +187,8 @@ the middle toward the best, and learns which numbers should move together.
   has no part in it.
 - **A try** sings all the training excerpts, at a place of the singer's slow curves drawn for the round, so that no lucky stretch of them wins. Every 10th
   round the middle of the crowd sings them all, at four places, the validation's too.
-- **Restarts** (IPOP): a crowd of 50 and one of 100 in each stage, each from a start drawn round the
-  stage's own; the best of them by the full training score goes on.
+- **One crowd of 100** for each seed; the seeds are each other's restarts. Whether 200 goes lower is a
+  question for a later series: on held notes it did (1.57 against 1.68), for seven times the tries.
 - **Seeds**: the same config again, only the seed another, and all of them are reported with median and
   spread. Runs from another start (Woglinde A, or the synth's `neutral` singer whose controls all do nothing) answer
   another question and have their own table. The seeds' singers are also compared by sound (`apart`):
@@ -207,6 +206,7 @@ run stands as `old method`.
 | Past the walls of the box a number was sung at the wall for nothing until the middle itself was through it. So a crowd whose best lies at a wall spread out behind it: the step grew from 0.15 to 0.5, and crowds of 100 and 200 ended worse (1.79, 1.87) than the crowd of 50 (1.64) | A number past a wall is its mirror image. The search is told the point as drawn, never as sung | The step does not grow, and 200 ends under 1.64 |
 | Each round heard a half of the excerpts, drawn anew, the same for the whole crowd. A large crowd follows that half's own best, the next round another's, and the strategy takes the wandering for a reason to step further | Every round hears all the excerpts, at twice the cost | The step shrinks at every size of crowd |
 | The first stage heard held notes only, and training has those on "ah" and "ooh" alone; but its numbers shape every vowel. It won 0.23 on training and 0.03 on validation, which holds "eh" and "oh" | Every stage hears every excerpt | Validation falls with training in the first stage too |
+| (2026-12-26) The crowd had to be narrow along its longest axis. A number the score does not hear drifts for ever: on held notes that axis reached 10 ranges while the middling one stood at 0.06, and the run could never end | The middling axis counts, under a tenth, and grown by less than half in the last hundred rounds | Flat runs end |
 | Only the last round's middle or best was kept | The checkpoint best on all training excerpts is kept too | |
 
 A run stopped by the clock is no proof of anything: it is marked NOT CONVERGED, and can go on from its
@@ -223,7 +223,7 @@ the spread between seeds, the searching stops: then the synth or the score is th
 
 | Series | Question | What settles it |
 |---|---|---|
-| 1. Woglinde, vibrato, from Woglinde A, seeds 1 to 3 | Is what the search finds more than luck? | The seeds' spread in training score against what they won, and their distance by sound against that of two real takes |
+| 1. Woglinde, vibrato, from Woglinde A, seeds 1 to 3 (joint) | Is what the search finds more than luck? | The seeds' spread in training score against what they won, and their distance by sound against that of two real takes |
 | 2. Woglinde, belted, from A | Does her other manner give another singer worth hearing? | Its own validation, and its distance by sound from series 1 |
 | 3. Wellgunde, from Wellgunde, seeds 1 and 2 | Does a voice already liked come nearer to real mezzos without losing her movement? | Validation; no term worse than before |
 | 4. Woglinde from `neutral` | Does the start decide the end? | Its distance by sound from series 1 against the seeds' own |

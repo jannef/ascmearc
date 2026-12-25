@@ -732,7 +732,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
             let off = |x: &f64| (x + stage.step * (2.0 * unit(&mut rng) - 1.0)).clamp(0.02, 0.98);
             let mut cma = Cma::new(start.iter().map(off).collect(), stage.step, *crowd);
             let run = format!("{name}-{}-{crowd}", stage.name);
-            let mut course: Vec<f64> = Vec::new();
+            let (mut course, mut widths) = (Vec::new(), Vec::new());
             // The best middle any checkpoint had, by the full training score.
             let mut best: (Vec<f64>, Vec<f64>) = (vec![f64::MAX; FULL], start.clone());
             let mut round = 0;
@@ -758,6 +758,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 if round % stop::EVERY == 0 || end.is_some() {
                     let now = journal.next(FULL, || full(&cma.mean))?;
                     course.push(now[0]);
+                    widths.push(middling);
                     let (least, most) = stop::rate(&course).unwrap_or((f64::NAN, f64::NAN));
                     let _ = write!(log, ",{:.4},{:.4},{least:.4},{most:.4}", now[0], now[1]);
                     now[2..].iter().for_each(|t| _ = write!(log, ",{t:.3}"));
@@ -766,7 +767,7 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                         write_to(&out.join(format!("{run}.toml")), &file)?;
                         best = (now, cma.mean.clone());
                     }
-                    if longest < stop::SETTLED && stop::ended(&course) {
+                    if stop::settled(&widths) && stop::ended(&course) {
                         end = Some(End::Converged);
                     }
                     if round % 100 == 0 {

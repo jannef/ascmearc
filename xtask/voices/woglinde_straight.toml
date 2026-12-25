@@ -3,22 +3,10 @@
 beside = ["wellgunde", "woglinde"]
 
 [[stage]]
-name = "mouth"
-moves = ["duty", "lowpass", "highpass", "breath.level", "breath.centre", "formants", "singer.size", "singer.width", "singer.ring", "singer.top", "singer.tract", "singer.glottis", "singer.register", "singer.life.jitter", "singer.life.shimmer", "singer.life.puff"]
-crowds = [50, 100]
-step = 0.15
-
-[[stage]]
-name = "motion"
-moves = ["attack", "scoop", "breath.onset", "vibrato", "singer.swell", "singer.swing", "singer.waver", "singer.wander", "singer.life", "singer.join", "tremolo"]
-crowds = [50, 100]
-step = 0.15
-
-[[stage]]
 name = "all"
 moves = [""]
-crowds = [50, 100]
-step = 0.05
+crowds = [100]
+step = 0.15
 
 [range]
 "singer.size" = [0.7, 1.4]
