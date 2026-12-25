@@ -372,17 +372,17 @@ pub fn pack_sung(
         });
         tails.push(tail_us(sound));
     }
-    let parts: Vec<_> = (channels.iter())
+    let singers: Vec<_> = (channels.iter())
         .map(|c| {
             let mut layers = used[usize::from(c.patch)].layers.iter();
-            layers.find_map(|layer| Some(layer.singer.as_ref()?.part))
+            layers.find_map(|layer| layer.singer.as_deref())
         })
         .collect();
     let Sung {
         score,
         phones,
         sounds,
-    } = &words::lay(score, &parts, ipa)?;
+    } = &words::lay(score, &singers, ipa)?;
     let peak = fit(score, playback, &tails, limits.voices)?.piece.voices;
     let hall = match (playback.hall(), limits.hall) {
         (false, _) => None,
