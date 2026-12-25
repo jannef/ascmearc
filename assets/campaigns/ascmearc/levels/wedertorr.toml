@@ -24,8 +24,8 @@
 name = "Wedertorr"
 kind = "outdoor"
 arrival = "The bare top of a down, the wind always at it, and a tower of grey stone standing alone on it."
-# The storm about the tower, on every level of it the same.
-music = { pieces = ["walkuere_storm"], repeats = 2, silence = 180 }
+# The storm about the tower, and the rainbow bridge after it: the same on the tower's floors.
+music = { pieces = ["walkuere_storm", "rheingold_rainbow_bridge"], repeats = 2, pause = 30, silence = 180 }
 danger = 7
 population = ["will_o_wisp", "barrow_spider"]
 population_count = 2

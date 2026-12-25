@@ -415,7 +415,8 @@ answer him, with its dynamic; and bars 62 and 63, the turn. Froh's song over the
 "Bruder, hieher!" are left out: the tune under them is the orchestra's.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
-the other print: one length was wrong, and sixteen ties were missing. The places the prints leave
+the other print: one length was wrong, and sixteen ties were missing; then **every printed bar read
+blind by another**, who found no wrong note or tie and six missing slurs. The places the prints leave
 in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
@@ -427,7 +428,7 @@ in doubt are in the file's header.
 
 **Performance.** `rheingold_rainbow_bridge.toml`: the call over the mists, which thicken bar by bar to the
 stroke; then the bridge's theme in horns, cellos and violas under six harps; it loops whole, with no
-rest; no cue yet.
+rest. It is heard in and about Wedertorr after the *Walküre*'s storm, and at the tower's top before it.
 
 ## `walkuere_magic_fire.abc`
 

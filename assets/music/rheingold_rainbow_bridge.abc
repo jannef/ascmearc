@@ -72,6 +72,8 @@
 %   - 1 Pk: no dynamic; p, as all about it
 %   - 15 V2b, third beat: both prints give the rising figure of the second and fourth once more, where
 %     every other bar turns back: as printed
+%   - 27 Hr12: neither print ties the horns' D flat and G flat into 28, where all about them are tied: as
+%     printed
 %   - 29, 32 some violins' D has no flat before it in one print or the other: D flat, as in the desks
 %     beside them
 %   - 31-34: the first edition has tenor clefs for the fourth and fifth desk of the cellos, corrected in
@@ -83,6 +85,7 @@
 %     under the second violins and in 34: both. Cl1 has none, and is given the f of all the rest
 %   - 33 Ob1, 24-26 Vcb Vcc Vcd: "cresc." and no dynamic at the entry: p, as the others enter
 %   - 34 Pic: no dynamic before its hairpin to f: mf
+%   - 42 V1a: p in the first edition, pp in the study score and under all the other violins: pp
 %
 % PROOFREADING: written down staff by staff from the study score, then typed a second time from
 %   the first edition and compared by machine (`cargo xtask music --against`): one note was
@@ -92,7 +95,10 @@
 %   the chromatic rise of 31-34; clefs and octave signs of violas, cellos and basses; the mists desk by
 %   desk and the harps bar by bar (every bar read, none copied on); and the dynamics, hairpins, accents
 %   and slurs of every staff at each entry, which moved the first cello part's crescendo to 24, gave the
-%   second violins and violas their "piu f" in 33 and the brass calls their short strokes, not dots
+%   second violins and violas their "piu f" in 33 and the brass calls their short strokes, not dots.
+%   Then another reader read every printed bar blind, every tie with it: 20,187 notes, none wrong. The
+%   marks were compared with both prints: slurs were missing from 28 to 29 (oboes, horns, bassoons), from
+%   32 to 33 (oboe 3), and over the piccolo's trill (34)
 X:1
 T:Das Rheingold, scene 4: Donner's storm call and the rainbow bridge
 C:Richard Wagner (1813-1883)
@@ -160,7 +166,7 @@ z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | z16 | % bar 24
 z16 | z16 | z16 | z16 | % bar 28
 z16 | z16 | z16 | z16 | % bar 32
-z16 | z4 ((3:2:3!mf!!crescendo(!g'2_a'2=a'2!crescendo)!) !f!b'/c''/b'/c''/b'/c''/b'/c''/ b'/c''/b'/c''/b'/c''/a'/b'/ | z2((5:4:5!ff!f/b/d'/f'/b'/ !wedge!d''2)z2 z8 | z16 | % bar 36
+z16 | z4 ((3:2:3!mf!!crescendo(!g'2_a'2=a'2!crescendo)! !f!b'/c''/b'/c''/b'/c''/b'/c''/ b'/c''/b'/c''/b'/c''/a'/b'/) | z2((5:4:5!ff!f/b/d'/f'/b'/ !wedge!d''2)z2 z8 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
 [M:3/4][K:Db]z12 | z12 | z12 | % bar 44
@@ -230,9 +236,9 @@ z16 | z16 | z16 | z16 | % bar 12
 z16 | z16 | z16 | z16 | % bar 16
 z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | !p![B_d]16- | [B_d]16- | % bar 24
-[B_d]16- | [B_d]16 | [_Gg]16- | [_Gg]16 | % bar 28
-[Gg]16- | [Gg]16 | !crescendo(![Bb]16- | [Bb-]16 | % bar 32
-[_db]8-!crescendo)! !f![db]8- | [_db]16 | z3((3:2:3!ff![DF]/[FB]/[Bd]/ !wedge![df]2)z2 z8 | z16 | % bar 36
+[B_d]16- | [B_d]16 | [_Gg]16- | ([_Gg]16 | % bar 28
+[Gg]16-) | [Gg]16 | !crescendo(![Bb]16- | ([Bb-]16 | % bar 32
+[_db]8-)!crescendo)! !f![db]8- | [_db]16 | z3((3:2:3!ff![DF]/[FB]/[Bd]/ !wedge![df]2)z2 z8 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
 [M:3/4][K:Db]((3:2:3!pp!.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) ((3:2:3.[Bg]2.[Bg]2.[Bg]2) | % bar 44
@@ -320,8 +326,8 @@ z16 | z16 | z16 | z16 | % bar 12
 z16 | z16 | z16 | z16 | % bar 16
 z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | z16 | !p!F,16- | % bar 24
-[_D,F,]16- | [_D,F,]16 | [_G,,_D,]16- | [_G,,_D,]16 | % bar 28
-=E,,16- | =E,,16- | !crescendo(!=E,,16- | =E,,16- | % bar 32
+[_D,F,]16- | [_D,F,]16 | [_G,,_D,]16- | ([_G,,_D,]16 | % bar 28
+=E,,16-) | =E,,16- | !crescendo(!=E,,16- | =E,,16- | % bar 32
 =E,,8-!crescendo)! !f!E,,8- | =E,,16 | z2((5:4:5!ff![F,,B,,]/[B,,D,]/[D,F,]/[F,B,]/[B,D]/ !wedge![DF]2)z2 z8 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
@@ -338,8 +344,8 @@ z16 | z8 z4 z3!f!!wedge!G, | !accent!C12 z3!wedge!G, | !wedge!=E3!wedge!G, !acce
 z16 | z8 z4 z3!f!!wedge!A, | !accent!D12 z3!wedge!A, | !wedge!^F3!wedge!A, !accent!D8 z4 | % bar 16
 z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | !p!_D16- | _D16- | % bar 24
-_D16- | !p!_D16 | !p![_G,_D]16 | [_G,_D-]16 | % bar 28
-[G,_D]16- | [G,_D]16 | !crescendo(![B,B]16- | [B,B]16- | % bar 32
+_D16- | !p!_D16 | !p![_G,_D]16 | ([_G,_D-]16 | % bar 28
+[G,_D]16-) | [G,_D]16 | !crescendo(![B,B]16- | [B,B]16- | % bar 32
 [B,B]8-!crescendo)! !f![B,B]8- | [B,B]16 | z3((3:2:3!ff![F,B,]/[B,D]/[DF]/ !wedge![FB]2)z2 z8 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
@@ -356,8 +362,8 @@ z16 | z8 z4 z3!f!!wedge!G, | !accent!C12 z3!wedge!G, | !wedge!=E3!wedge!G, !acce
 z16 | z8 z4 z3!f!!wedge!A, | !accent!D12 z3!wedge!A, | !wedge!^F3!wedge!A, !accent!D8 z4 | % bar 16
 z16 | z16 | z16 | z16 | % bar 20
 z16 | z16 | !p!B,16- | B,16- | % bar 24
-B,16- | !p!B,16 & B,,16- | B,16- & B,,16- | B,16- & B,,16 | % bar 28
-[=E,B,]16- | [=E,B,]16 | !crescendo(![=E,_D]16- | [=E,_D]16- | % bar 32
+B,16- | !p![B,,-B,]16 | [B,,B,]16- | ([B,,B,-]16 | % bar 28
+[=E,B,]16-) | [=E,B,]16 | !crescendo(![=E,_D]16- | [=E,_D]16- | % bar 32
 [=E,_D]8-!crescendo)! !f![E,D]8- | [=E,_D]16 | z4 !ff!!wedge![F,D]2z2 z8 | z16 | % bar 36
 z16 | z16 | z16 | z16 | % bar 40
 z16 | % bar 41
