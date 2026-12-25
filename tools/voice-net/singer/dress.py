@@ -78,6 +78,7 @@ def main():
     parser.add_argument("--who")
     for name in ("--breath", "--life", "--top", "--lift"):
         parser.add_argument(name, type=float, default=0.0)
+    parser.add_argument("--heat", type=float, default=1.0, help="how much of the chance a network with life is given")
     parser.add_argument("--beyond", action="store_true", help="sing also what lies outside the lessons")
     parser.add_argument("--chance", type=int, default=1)
     a = parser.parse_args()
@@ -86,6 +87,7 @@ def main():
 
     shared = pathlib.Path(a.shared)
     voice, singers = load(a.checkpoint)
+    voice.heat = a.heat
     curves = dict(np.load(shared / "sung" / f"{a.sung}.npz"))
     score = json.loads((shared / "sung" / f"{a.sung.split('-')[0]}.json").read_text())
     given = on_frames(curves, (score["vowel"], score["says"]), len(curves["key"]) / 100)

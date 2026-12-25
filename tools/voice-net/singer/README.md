@@ -151,3 +151,35 @@ The guess tested by itself, before `plain-z1` was judged: against a "recording" 
 that our copy lacks, the energy distance is least at 0.9 dB too much breath, with a small room at 1.1 to 1.5, with both at 1.7 to
 2.0; women and men alike. `plain-e1` has 4 to 10 dB too much (13 women's takes, 14 men's), at 8,000 steps and at 13,000. So missing
 life is a small part of it at most.
+
+#### The wrong loudness, and all of it measured again (2026-12-26 01:41)
+
+Until 01:32 `sing.py` gave the networks 25.84 dB more loudness than they learned from. **Every figure above that is a network's
+own sound (from "The rungs" on: 1.21, 1.31, 1.56, the noise of `plain-1` and `plain-e1`, life) is void**, kept as a record only.
+There is one scale now, a guard (`hybrid.known`), and a test (`check_sing.py`). Measured again, against real takes:
+
+| | noise between the partials less the real, dB, from 200, 1200, 3000, 6000 Hz: women | men | a band's typical miss: women, men |
+|---|---|---|---|
+| first `plain`, with the fault (the owner liked it) | -3, -14, -11, -9 | -4, -11, -11, -9 | 3.9, 3.9 |
+| the same, mended | -4, -8, -4, -2 | -11, -6, -6, -4 | 1.9, 2.3 |
+| `plain-e1`, energy distance, 10,000 steps | 0, 4, 8, 8 | 1, 10, 8, 8 | 2.3, 2.2 |
+| `plain-z1`, chance too, 10,000 steps | 2, 0, 3, 4 | -1, 0, 0, 2 | 1.5, 1.9 |
+
+(13 and 14 takes for the noise, 31 and 41 for the bands; training takes; `../scratch.py`.) By what was written before: `plain-z1`'s surplus
+is at least 2 dB smaller from 1200 Hz up: it holds there, not at 200 Hz for women. Life is learned, and too much of it: its bands
+move about twice to three times as much as real ones above 2.5 kHz. No upper bound had been written down; there should have been one.
+
+Why too much: `distance` hears every moment by itself. Against a voice that differs by 4 dB and stands still, one that differs by 4 dB
+and keeps changing is 0.77 off, one that stands still 0.71 (errors 0.04 to 0.05). `hybrid.movement` tells them apart: 0.19 and 0.07.
+
+#### Movement, and folds that shut harder (written before any result)
+
+`plain-m1`: as `plain-z1`, with the movement's distance (`--movement 1`), four of the eight noises holding still (`--still 4`), and
+`--press`, for `tilt` stood at its bound in 78 % of women's and 94 % of men's frames at the right loudness. At 10,000 steps, on men
+and women apart, it passes if
+
+- its bands move within a third of the real, at 1-4, 4-8 and 8-20 Hz (the middle over ten bands),
+- the noise between the partials is within 3 dB of the real in each of the four bands, and `shared` under 0.15,
+- the typical miss of a band is no worse than 1.9 dB (women) and 2.3 (men), the mended `plain`'s.
+
+All three must hold before the owner is asked to listen to it.

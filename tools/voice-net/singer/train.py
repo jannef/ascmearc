@@ -89,6 +89,8 @@ def main():
     parser.add_argument("--memory", type=float, default=5.0, help="GB at most")
     parser.add_argument("--listeners", action="store_true")
     parser.add_argument("--press", action="store_true", help="folds that may shut harder than today's")
+    parser.add_argument("--still", type=int, default=0, help="so many of them hold through an excerpt")
+    parser.add_argument("--movement", type=float, default=0, help="the weight of the movement's own distance")
     parser.add_argument("--chance", type=int, default=0, help="noises among the controls, to make life of")
     a = parser.parse_args()
     out = pathlib.Path(a.out)
@@ -107,7 +109,7 @@ def main():
     del takes
     generator = torch.Generator().manual_seed(0)
     exam = [check.draw(16, generator) for _ in range(8)]
-    voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press).cuda()
+    voice = hybrid.Voice(a.kind, len(singers), a.chance, a.press, a.still).cuda()
     if a.start:
         before = torch.load(a.start)
         known = before["net"]
@@ -138,6 +140,10 @@ def main():
         real, given = learn.draw(a.batch, frames=a.frames)
         ours, other = voice(*given, twice=True)
         loss = near = hybrid.distance(ours, real, other)
+        if a.movement:
+            course_of = hybrid.movement(ours, real, other)
+            loss = loss + a.movement * course_of
+            total[2] += float(course_of)
         if listeners is not None:
             # Three quarters of a second, not at the ends, which have no context.
             begin = int(torch.randint(20 * HOP, (a.frames - 20) * HOP - 32768, ()))
@@ -174,7 +180,7 @@ def main():
                     ours, other = voice(*given, twice=True)
                     far += float(hybrid.distance(ours, real, other)) / len(exam)
             torch.manual_seed(a.seed * 1000003 + step)
-            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "singers": singers, "step": step, "validation": far}
+            state = {"net": {k: v.cpu() for k, v in kept.items()}, "kind": a.kind, "chance": a.chance, "press": a.press, "still": a.still, "singers": singers, "step": step, "validation": far}
             if listeners is not None:
                 state["listeners"] = {k: v.cpu() for k, v in listeners.state_dict().items()}
             torch.save(state, out / f"{a.name}.last.pt")
