@@ -35,7 +35,7 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
             "{id}: lets them through loosed"
         );
         // Every one it lets through a fiend.
-        for &f in &summon.pool {
+        for f in summon.pool(&content, def, None) {
             let fiend = content.creature(f);
             assert!(fiend.traits.has(Trait::Fiend), "{id}: {}", fiend.id);
         }

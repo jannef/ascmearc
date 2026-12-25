@@ -356,6 +356,23 @@ impl Content {
             .filter(move |&c| ours(self.creature(c).campaign.as_deref(), campaign))
     }
 
+    /// Those of [`Content::kinds_in`] that a draw by the trait brings (a vault's monster pool, a
+    /// summoning): the templated ones by what they are now. One its templates set on another side
+    /// comes for the traits they gave it, no longer for its people's: the wight of an orc captain
+    /// is drawn among the `undead`, never into a hall of the `orc`s.
+    pub fn drawn_by<'a>(
+        &'a self,
+        id: &'a str,
+        campaign: Option<&'a str>,
+    ) -> impl Iterator<Item = CreatureId> + 'a {
+        self.kinds_in(id, campaign).filter(move |&c| {
+            let def = self.creature(c);
+            (def.layered.as_ref()).is_none_or(|l| {
+                self.creature(l.base).faction == def.faction || !self.kind_is(l.base, id)
+            })
+        })
+    }
+
     /// The declared trait `id` of `list` (a data list's name), or the error for a word no file
     /// declares.
     pub(super) fn declared(&self, list: &str, id: &str) -> Result<TraitId, String> {

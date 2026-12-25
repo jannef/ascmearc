@@ -79,7 +79,8 @@ At the top rung your familiar also takes on a little of your soul's side. If you
 [alignment](alignment.md) is good, it comes [celestial](races.md#talent-celestial); if evil,
 [infernal](races.md#talent-infernal); right in the middle, neither. Either way it keeps its own
 [eyes](vision.md#the-four-types) and sees 5 cells farther in the dark, and it shrugs off some harm
-of a few kinds. Only a natural beast takes one: a fiend familiar, or a
+of a few kinds, as such [beasts in the wild](creature-bodies.md#celestial-and-infernal-beasts) do.
+Only a natural beast takes one: a fiend familiar, or a
 rat, never does.
 
 ## A greater familiar's senses

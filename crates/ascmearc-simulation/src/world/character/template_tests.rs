@@ -176,14 +176,15 @@ fn a_creature_sees_with_its_templates_eyes() {
 /// light and the dark too.
 #[test]
 fn a_celestial_beast_sees_in_the_dark_and_by_the_light_it_did() {
-    for template in ["celestial", "infernal"] {
+    let eyes = |kind: &str| {
         let mut w = start("human,warrior");
-        let hare = summon(&mut w, "hare");
-        let eyes = |w: &World| w.state.actors[&hare].eyes(&w.content).into_owned();
-        let born = eyes(&w);
-        assert!(w.bestow(hare, template, None));
-        assert_eq!(eyes(&w).threshold, born.threshold, "{template}");
-        assert!(eyes(&w).darkvision > born.darkvision, "{template}");
+        let beast = summon(&mut w, kind);
+        w.state.actors[&beast].eyes(&w.content).into_owned()
+    };
+    let born = eyes("hare");
+    for kind in ["hare+celestial", "hare+infernal"] {
+        assert_eq!(eyes(kind).threshold, born.threshold, "{kind}");
+        assert!(eyes(kind).darkvision > born.darkvision, "{kind}");
     }
 }
 

@@ -27,7 +27,9 @@ cracks hardly wider than you between them. Its [traps](traps.md) are
 
 ## Who lives there
 
-Fiends, and only fiends: from [lemures](creatures.md#creature-lemure) and
+Fiends, and with them the
+[infernal dire wargs](creatures.md#creature-dire-warg-infernal) hell has bred for itself. The fiends
+go from [lemures](creatures.md#creature-lemure) and
 [dretches](creatures.md#creature-dretch) up to [vrocks](creatures.md#creature-vrock),
 [erinyes](creatures.md#creature-erinyes), [mariliths](creatures.md#creature-marilith), and
 [arcanaloths](creatures.md#creature-arcanaloth).

@@ -1,5 +1,8 @@
 # How a template names the creature it is given to: `{}` is the creature's own word, without the
-# class of its last part ("kärmäläis|zombi/5", "kaksi|päinen/38 peikko|zombi/5").
+# class of its last part ("kärmäläis|zombi/5", "kaksi|päinen/38 peikko|zombi/5"), or the whole word
+# where the pattern ends with it ("hornan hukka/10*A").
+celestial = "taivaan {}"
+infernal = "hornan {}"
 skeleton = "{}|luuranko/1*G"
 wight = "{}|kalmo/1"
 zombie = "{}|zombi/5"

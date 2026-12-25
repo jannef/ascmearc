@@ -1,6 +1,7 @@
 # Infernal (#2802 §2): the top rung's template on an evil caster's familiar
 # (familiars.toml `[template]`), after 3.5's fiendish creatures: eyes for the dark, and a hide
-# that turns some cold and fire. A beast's only.
+# that turns some cold and fire. A beast's only. One met is no kind of nature's any longer: it runs
+# with the fiends, ember-red, and nobody tames it.
 [[template]]
 id = "infernal"
 layer = "blood"
@@ -12,3 +13,10 @@ effects = [
     { kind = "resist", damage = "cold", value = 25 },
     { kind = "resist", damage = "fire", value = 25 },
 ]
+
+[template.creature]
+name = "infernal {}"
+fg = "#c24a30"
+faction = "fiends"
+sheds = ["tameable"]
+alignment = "evil"

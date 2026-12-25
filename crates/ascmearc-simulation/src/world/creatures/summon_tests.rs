@@ -223,8 +223,29 @@ fn a_pool_by_tag_leaves_out_uniques_and_the_summoner() {
     let w = hall(summon, 100, HALL).world();
     let c = w.content();
     let me = c.creature_id("summon_summoner").expect("summoner");
-    let pool = &c.creature(me).summon.as_ref().expect("a summon").pool;
-    assert_eq!(pool, &vec![c.creature_id("summon_bones").expect("bones")]);
+    let me = c.creature(me);
+    let pool = (me.summon.as_ref().expect("a summon")).pool(c, me, None);
+    assert_eq!(pool, [c.creature_id("summon_bones").expect("bones")]);
+}
+
+/// A tag calls the templated creatures of its levels that some place lists, and no other: as the
+/// dead they are, not as the people they were.
+#[test]
+fn a_pool_by_tag_calls_the_templated_creatures_that_live_there() {
+    let called = |tag: &str| {
+        let summon = format!("tag = \"{tag}\"\nlevels = [1, 9]\ncount = \"1\"\ncooldown = 30");
+        let branch = "[[dungeon]]\nid = \"mound\"\nname = \"Mound\"\ndepth = 1\n\
+             [dungeon.level]\ngenerator = { kind = \"voronoi\" }\nsize = [80, 21]\n\
+             danger = 3\npopulation = [\"kobold+zombie\"]\n";
+        let w = (hall(&summon, 100, HALL).file("data/dungeons/mound.toml", branch)).world();
+        let c = w.content();
+        let me = c.creature(c.creature_id("summon_summoner").expect("summoner"));
+        let pool = me.summon.as_ref().expect("a summon").pool(c, me, None);
+        let made = pool.iter().filter(|&&k| c.creature(k).layered.is_some());
+        made.map(|&k| c.creature(k).id.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(called("undead"), ["kobold+zombie"]);
+    assert!(called("kobold").is_empty());
 }
 
 #[test]
