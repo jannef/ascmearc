@@ -128,7 +128,9 @@ pub(super) fn sing(
             patches.len() - 1
         });
         let first = ramps.0.len() as u32;
-        let key = song.notes[0].1;
+        // A take cut from its onset on begins with a little silence.
+        let (lead, key) = song.notes[0];
+        let begin = now + samples(lead) as u64;
         let mut step = |from, to, start, end, param| {
             ramps.0.push(Ramp {
                 from,
@@ -141,8 +143,8 @@ pub(super) fn sing(
         for (i, (at, to)) in song.notes.iter().enumerate() {
             let before = if i == 0 { *to } else { song.notes[i - 1].1 };
             step(
-                samples(*at),
-                samples(*at),
+                samples(*at - lead),
+                samples(*at - lead),
                 before - key,
                 to - key,
                 Param::Pitch,
@@ -164,14 +166,14 @@ pub(super) fn sing(
             Start {
                 patch: index as u16,
                 seed: 0x5eed + k as u64,
-                length: samples(song.end).max(1) as u64,
+                length: samples(song.end - lead).max(1) as u64,
                 pitch: key,
                 gain_db: 0.0,
                 age: 0,
                 ramps: first..ramps.0.len() as u32,
                 gain: 0..0,
                 pan: 0..0,
-                origin: now,
+                origin: begin,
                 players: 1,
                 section: 0,
             },
@@ -193,8 +195,8 @@ pub(super) fn sing(
     let mut waiting = starts.iter().peekable();
     for (k, block) in out.chunks_mut(512).enumerate() {
         let begin = k as u64 * 256;
-        while let Some((at, start, _)) = waiting.next_if(|(at, ..)| *at < begin + 256) {
-            player.start(start, (at - begin) as u32);
+        while let Some((_, start, _)) = waiting.next_if(|(_, s, _)| s.origin < begin + 256) {
+            player.start(start, (start.origin - begin) as u32);
         }
         player.render(&ramps, block);
     }

@@ -1,0 +1,72 @@
+# Taken from VocalSet 1.2 (CC BY 4.0; docs/dev/voice-training.md).
+file,checksum,singer,technique,vowel,from,to,notes,part
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_a.wav,aa347770378414f1,vocalset-f5,vibrato,ah,0.88,4.25,0.05:59.69 1.09:63.80 2.29:67.14,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_a.wav,aa347770378414f1,vocalset-f5,vibrato,ah,3.29,6.15,0.00:67.14 1.04:72.11 2.14:66.91,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_a.wav,aa347770378414f1,vocalset-f5,vibrato,ah,4.39,5.35,0.00:72.11,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_a.wav,aa347770378414f1,vocalset-f5,vibrato,ah,7.94,8.99,0.00:59.81,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_o.wav,8f921f40619f6649,vocalset-f5,vibrato,oh,0.49,3.87,0.05:59.77 1.20:64.32 2.26:67.43,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_o.wav,8f921f40619f6649,vocalset-f5,vibrato,oh,2.87,6.07,0.00:67.43 1.08:72.06 2.23:67.62,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_o.wav,8f921f40619f6649,vocalset-f5,vibrato,oh,4.01,5.02,0.00:72.06,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_o.wav,8f921f40619f6649,vocalset-f5,vibrato,oh,7.28,8.34,0.00:59.77,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_u.wav,4d31f0b2b32b48be,vocalset-f5,vibrato,ooh,0.53,3.75,0.05:60.19 1.10:64.35 2.21:67.41,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_u.wav,4d31f0b2b32b48be,vocalset-f5,vibrato,ooh,2.86,6.03,0.00:67.41 0.97:72.02 2.16:67.56,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_u.wav,4d31f0b2b32b48be,vocalset-f5,vibrato,ooh,3.89,4.94,0.00:72.02,training
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_u.wav,4d31f0b2b32b48be,vocalset-f5,vibrato,ooh,7.44,8.33,0.00:59.75,training
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_a.wav,35e011dbe511f6ba,vocalset-f5,vibrato,ah,0.39,2.01,0.05:60.27 0.69:62.64 1.18:64.16,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_a.wav,35e011dbe511f6ba,vocalset-f5,vibrato,ah,3.21,4.49,0.00:69.65 0.37:71.31 0.86:72.27,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_a.wav,35e011dbe511f6ba,vocalset-f5,vibrato,ah,8.75,9.28,0.00:60.12,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_o.wav,8afc0e2f28c63090,vocalset-f5,vibrato,oh,0.75,2.03,0.05:60.59 0.38:62.24 1.03:64.41,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_o.wav,8afc0e2f28c63090,vocalset-f5,vibrato,oh,3.19,4.54,0.00:69.43 0.47:71.18 0.65:72.20,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_o.wav,8afc0e2f28c63090,vocalset-f5,vibrato,oh,8.71,9.42,0.00:59.56,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_a.wav,388cad67a4f2706e,vocalset-f5,slow_forte,ah,1.07,3.65,0.05:59.71 0.89:63.88 1.76:67.02,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_a.wav,388cad67a4f2706e,vocalset-f5,slow_forte,ah,2.95,5.52,0.00:67.02 0.78:71.67 1.75:66.80,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_a.wav,388cad67a4f2706e,vocalset-f5,slow_forte,ah,3.79,4.62,0.00:71.67,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_a.wav,388cad67a4f2706e,vocalset-f5,slow_forte,ah,6.54,7.07,0.00:59.05,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_o.wav,76ccb39b8cc0de60,vocalset-f5,slow_forte,oh,0.91,3.20,0.05:59.63 0.74:64.09 1.62:67.34,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_o.wav,76ccb39b8cc0de60,vocalset-f5,slow_forte,oh,2.65,4.89,0.00:67.34 0.63:71.64 1.44:67.36,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_o.wav,76ccb39b8cc0de60,vocalset-f5,slow_forte,oh,3.34,4.01,0.00:71.64,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_o.wav,76ccb39b8cc0de60,vocalset-f5,slow_forte,oh,5.92,6.69,0.00:59.75,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_u.wav,2d40163b627d7351,vocalset-f5,slow_forte,ooh,0.76,3.38,0.05:60.21 0.89:64.51 1.78:67.55,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_u.wav,2d40163b627d7351,vocalset-f5,slow_forte,ooh,2.66,5.18,0.00:67.55 0.80:71.87 1.66:67.48,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_u.wav,2d40163b627d7351,vocalset-f5,slow_forte,ooh,3.52,4.24,0.00:71.87,spread
+vocalset/FULL/female5/arpeggios/slow_forte/f5_arpeggios_c_slow_forte_u.wav,2d40163b627d7351,vocalset-f5,slow_forte,ooh,6.24,7.13,0.00:60.05,spread
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_u.wav,d0aae4b25d9bbf6f,vocalset-f5,vibrato,ooh,0.33,1.60,0.05:60.37 0.50:62.58 1.00:64.40,validation
+vocalset/FULL/female5/scales/vibrato/f5_scales_vibrato_u.wav,d0aae4b25d9bbf6f,vocalset-f5,vibrato,ooh,2.77,4.13,0.00:69.01 0.18:70.61 0.65:72.19,validation
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_e.wav,4161d887909ae07d,vocalset-f5,vibrato,eh,0.98,4.03,0.05:59.66 0.99:64.14 2.06:67.56,validation
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_e.wav,4161d887909ae07d,vocalset-f5,vibrato,eh,3.16,6.26,0.00:67.56 0.95:72.16 2.14:67.64,validation
+vocalset/FULL/female5/arpeggios/vibrato/f5_arpeggios_vibrato_e.wav,4161d887909ae07d,vocalset-f5,vibrato,eh,4.17,5.22,0.00:72.16,validation
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_a.wav,c1377c16df067c7b,vocalset-f8,vibrato,ah,0.24,3.48,0.05:59.81 1.13:63.66 2.25:66.58,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_a.wav,c1377c16df067c7b,vocalset-f8,vibrato,ah,2.61,5.63,0.00:66.58 0.95:70.92 1.98:66.87,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_a.wav,c1377c16df067c7b,vocalset-f8,vibrato,ah,3.62,4.51,0.00:70.92,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_a.wav,c1377c16df067c7b,vocalset-f8,vibrato,ah,6.85,8.24,0.00:59.53,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_o.wav,03bdef73c53c5a7d,vocalset-f8,vibrato,oh,0.34,3.56,0.05:60.01 1.13:63.64 2.21:66.64,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_o.wav,03bdef73c53c5a7d,vocalset-f8,vibrato,oh,2.67,5.64,0.00:66.64 0.97:71.63 1.98:66.57,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_o.wav,03bdef73c53c5a7d,vocalset-f8,vibrato,oh,3.70,4.57,0.00:71.63,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_o.wav,03bdef73c53c5a7d,vocalset-f8,vibrato,oh,6.87,8.25,0.00:59.49,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_u.wav,8392cf45482a854e,vocalset-f8,vibrato,ooh,0.34,3.58,0.05:59.70 1.14:63.76 2.24:66.63,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_u.wav,8392cf45482a854e,vocalset-f8,vibrato,ooh,2.70,5.71,0.00:66.63 0.96:71.23 2.01:66.34,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_u.wav,8392cf45482a854e,vocalset-f8,vibrato,ooh,3.72,4.63,0.00:71.23,training
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_u.wav,8392cf45482a854e,vocalset-f8,vibrato,ooh,6.92,8.58,0.00:59.32,training
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_a.wav,5f33c77d0eeb05c2,vocalset-f8,vibrato,ah,0.19,1.67,0.05:59.89 0.54:61.76 1.05:63.32,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_a.wav,5f33c77d0eeb05c2,vocalset-f8,vibrato,ah,3.07,4.29,0.00:68.90 0.41:70.79 0.96:71.93,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_a.wav,5f33c77d0eeb05c2,vocalset-f8,vibrato,ah,8.73,10.31,0.00:59.57,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_o.wav,48cf4c5e9dba53e0,vocalset-f8,vibrato,oh,0.13,1.93,0.05:59.76 0.54:61.39 1.04:63.85,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_o.wav,48cf4c5e9dba53e0,vocalset-f8,vibrato,oh,2.98,4.21,0.00:68.96 0.43:70.82 1.12:71.82,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_o.wav,48cf4c5e9dba53e0,vocalset-f8,vibrato,oh,8.10,10.00,0.00:59.41,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_a.wav,4d8de4e627595d71,vocalset-f8,slow_forte,ah,1.14,4.16,0.05:60.18 1.05:64.17 2.05:66.73,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_a.wav,4d8de4e627595d71,vocalset-f8,slow_forte,ah,3.31,6.28,0.00:66.73 0.93:71.50 1.93:66.77,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_a.wav,4d8de4e627595d71,vocalset-f8,slow_forte,ah,4.30,5.16,0.00:71.50,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_a.wav,4d8de4e627595d71,vocalset-f8,slow_forte,ah,7.44,8.86,0.00:59.43,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_o.wav,9afbb6012c1e457d,vocalset-f8,slow_forte,oh,0.91,4.19,0.05:59.87 1.16:64.01 2.28:66.92,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_o.wav,9afbb6012c1e457d,vocalset-f8,slow_forte,oh,3.31,6.41,0.00:66.92 0.96:71.74 2.07:67.08,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_o.wav,9afbb6012c1e457d,vocalset-f8,slow_forte,oh,4.33,5.30,0.00:71.74,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_o.wav,9afbb6012c1e457d,vocalset-f8,slow_forte,oh,7.71,9.26,0.00:59.66,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_u.wav,eaa19a6dbd896fdc,vocalset-f8,slow_forte,ooh,0.79,4.12,0.05:60.07 1.18:63.86 2.31:66.87,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_u.wav,eaa19a6dbd896fdc,vocalset-f8,slow_forte,ooh,3.22,6.36,0.00:66.87 0.98:71.67 2.08:67.12,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_u.wav,eaa19a6dbd896fdc,vocalset-f8,slow_forte,ooh,4.26,5.22,0.00:71.67,spread
+vocalset/FULL/female8/arpeggios/slow_forte/f8_arpeggios_c_slow_forte_u.wav,eaa19a6dbd896fdc,vocalset-f8,slow_forte,ooh,7.66,9.09,0.00:59.57,spread
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_u.wav,ade3fc6471ea59f5,vocalset-f8,vibrato,ooh,0.29,1.93,0.05:59.82 0.56:61.52 1.06:63.60,validation
+vocalset/FULL/female8/scales/vibrato/f8_scales_vibrato_u.wav,ade3fc6471ea59f5,vocalset-f8,vibrato,ooh,3.29,4.70,0.00:68.94 0.60:71.00 1.29:72.72,validation
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_e.wav,b36bfd2fe96b12bf,vocalset-f8,vibrato,eh,0.19,3.38,0.05:59.84 1.12:63.52 2.22:66.58,validation
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_e.wav,b36bfd2fe96b12bf,vocalset-f8,vibrato,eh,2.53,5.50,0.00:66.58 0.93:71.47 1.96:66.70,validation
+vocalset/FULL/female8/arpeggios/vibrato/f8_arpeggios_vibrato_e.wav,b36bfd2fe96b12bf,vocalset-f8,vibrato,eh,3.52,4.41,0.00:71.47,validation

@@ -3,13 +3,16 @@
 //! folder with the unpacked collections; a CONFIG is `xtask/voices/<id>.toml`, its manifest the
 //! `.csv` beside it; a PATCH is `FILE.toml:ID`.
 //!
-//! - `test MATERIAL`: whether the score puts what we know in its order.
+//! - `test VOICES MATERIAL`: whether the score puts what we know in its order.
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
-//! - `why CONFIG PART MATERIAL PATCH`: the measures in which it is furthest from them, and which way.
+//! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
+//! - `time CONFIG MATERIAL PATCH`: how long one try takes.
 //! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE]`: one seed's search, a run
-//!   for each crowd of the config, from PATCH; every round goes to `OUT/<id>-<seed>.csv`, each run's
+//!   for each crowd of each stage of the config, from PATCH; every round goes to `OUT/<id>-<seed>.csv`, each run's
 //!   patch to `OUT/<id>-<seed>-<crowd>.toml`. It rests while FILE is there.
 //! - `numbers CONFIG BEFORE AFTER`: the trained numbers of two patches side by side.
+//! - `excerpts CONFIG PART MATERIAL PATCH OUT.wav`: a part's excerpts sung by PATCH, or as they are
+//!   (`real`), to listen to. Never into the repository.
 //! - `phrase PATCH SONG OUT.wav`: PATCH sings a phrase (`xtask/voices/songs/`), 48 kHz.
 
 mod cma;
@@ -18,7 +21,6 @@ mod ear;
 mod score;
 mod sing;
 
-use crate::workspace_root;
 use ascmearc_simulation::rng::Rng;
 use ascmearc_synth::numbers::Number;
 use ascmearc_synth::{File, Vowel};
@@ -39,11 +41,29 @@ use std::sync::{Mutex, PoisonError};
 #[serde(deny_unknown_fields)]
 struct Config {
     kind: Kind,
+    /// The searches, each from where the one before ended; the last word of a seed is the last's.
+    #[serde(default)]
+    stage: Vec<Stage>,
+    /// Other voices of the kind, whose takes also say how much real ones differ.
+    #[serde(default)]
+    beside: Vec<String>,
+    /// The least and the most of each number searched; the others stay as the patch has them.
+    range: BTreeMap<String, (f64, f64)>,
+}
+
+/// One search of a few of the numbers.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stage {
+    name: String,
+    /// The numbers that move: those whose names begin so.
+    moves: Vec<String>,
+    /// Whether it hears the held notes alone.
+    held: bool,
+    /// The crowd of each run.
     crowds: Vec<usize>,
     /// The first step, a share of each range.
     step: f64,
-    /// The least and the most of each number searched; the others stay as the patch has them.
-    range: BTreeMap<String, (f64, f64)>,
 }
 
 /// A phrase of `xtask/voices/songs/`.
@@ -89,14 +109,17 @@ impl Axis {
     }
 }
 
+const ROWS: &str = include_str!("../../../assets/data/sounds/vowels.toml");
+const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers.toml");
+
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | score | why | train | numbers | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words[..] {
-        ["test", material] => test(Path::new(material)),
+        ["test", voices, material] => test(Path::new(voices), Path::new(material)),
         ["score", config, part, material, ref patches @ ..] => {
             let lesson = Lesson::load(config, Path::new(material), &[part])?;
             println!("{:<34}{}", "", heads());
@@ -104,13 +127,33 @@ pub fn run(args: &[String]) -> Result<(), String> {
                 let (terms, score) = lesson.judge_voice(&voice(patch)?, part, &PLACES)?;
                 println!("{patch:<34}{}", line(&terms, score));
             }
-            let (terms, score) = lesson.judge_real(part);
+            let (terms, score) = total(&lesson.judge_real(part));
             println!("{:<34}{}", "the real takes", line(&terms, score));
+            Ok(())
+        }
+        ["time", config, material, patch] => {
+            let lesson = Lesson::load(config, Path::new(material), &[])?;
+            let voice = every_control(&voice(patch)?)?;
+            let takes: Vec<&Song> = of(&lesson.heard, "training")
+                .map(|(t, _)| &t.song)
+                .collect();
+            let start = std::time::Instant::now();
+            let sung = sing::takes(&voice, &takes, 0.0)?;
+            let sing = start.elapsed().as_secs_f64();
+            for (x, song) in sung.iter().zip(&takes) {
+                std::hint::black_box(lesson.judge.hear(x, song));
+            }
+            let all = start.elapsed().as_secs_f64();
+            let long: f64 = takes.iter().map(|s| s.end).sum();
+            println!(
+                "{long:.1} s of song: {sing:.3} s to sing, {:.3} s to hear",
+                all - sing
+            );
             Ok(())
         }
         ["why", config, part, material, patch] => {
             let lesson = Lesson::load(config, Path::new(material), &[part])?;
-            lesson.why(&voice(patch)?, part)
+            lesson.why(patch, part)
         }
         ["train", config, patch, seed, material, out, ref flags @ ..] => {
             let flag = |name: &str| {
@@ -128,6 +171,9 @@ pub fn run(args: &[String]) -> Result<(), String> {
         }
         ["numbers", config, before, after] => numbers(config, before, after),
         ["phrase", patch, song, out] => phrase(patch, song, out),
+        ["excerpts", config, part, material, patch, out] => {
+            excerpts(config, part, material, patch, out)
+        }
         _ => Err(USAGE.into()),
     }
 }
@@ -138,13 +184,32 @@ fn read(path: &Path) -> Result<String, String> {
 
 fn voice(patch: &str) -> Result<Voice, String> {
     let (path, id) = patch.rsplit_once(':').ok_or("a patch is FILE.toml:ID")?;
+    find(&read(Path::new(path))?, id)
+}
+
+fn find(file: &str, id: &str) -> Result<Voice, String> {
     let form = |e: toml::de::Error| e.to_string();
-    let rows = read(&workspace_root().join("assets/data/sounds/vowels.toml"))?;
-    let rows = toml::from_str::<File>(&rows).map_err(form)?.vowels;
-    let file: File = toml::from_str(&read(Path::new(path))?).map_err(form)?;
+    let file: File = toml::from_str(file).map_err(form)?;
     let sound = file.sounds.into_iter().find(|s| s.id == id);
-    let sound = sound.ok_or(format!("no `{id}` in {path}"))?;
-    Voice::of(sound, rows)
+    let rows = toml::from_str::<File>(ROWS).map_err(form)?.vowels;
+    Voice::of(sound.ok_or(format!("no patch `{id}`"))?, rows)
+}
+
+/// The singer with every control a search may move: those the patch leaves out are the neutral
+/// singer's, which do nothing.
+fn every_control(voice: &Voice) -> Result<Voice, String> {
+    let neutral = find(SINGERS, "neutral")?;
+    let mut voice = voice.clone();
+    let (own, plain) = (&mut voice.patch.layers[0], &neutral.patch.layers[0]);
+    own.tremolo = own.tremolo.or(plain.tremolo);
+    own.highpass = own.highpass.or(plain.highpass);
+    for (own, plain) in own.formants.iter_mut().zip(plain.formants) {
+        *own = own.or(plain);
+    }
+    if let Some(lowpass) = &mut own.lowpass {
+        lowpass.over = lowpass.over.or(Some(0.25));
+    }
+    Ok(voice)
 }
 
 /// The stretches of the singer's slow curves (seconds into the player) a patch is judged at.
@@ -155,7 +220,8 @@ struct Lesson {
     id: String,
     config: Config,
     judge: Judge,
-    /// The takes of each part that was asked for, and of the training always.
+    /// The takes of each part that was asked for, and always the training's and those that only
+    /// say how much a singer's takes differ (`spread`).
     heard: Vec<(Take, Vec<Measure>)>,
 }
 
@@ -167,18 +233,28 @@ impl Lesson {
             .and_then(|s| s.to_str())
             .ok_or("a config")?;
         let config: Config = toml::from_str(&read(path)?).map_err(|e| e.to_string())?;
+        let mut takes = score::manifest(&read(&path.with_extension("csv"))?)?;
+        for other in &config.beside {
+            let other = score::manifest(&read(&path.with_file_name(format!("{other}.csv")))?)?;
+            let known = |t: &Take| ["training", "spread"].contains(&t.part.as_str());
+            takes.extend(other.into_iter().filter(known).map(|mut take| {
+                take.part = "spread".into();
+                take
+            }));
+        }
         let mut heard = Vec::new();
-        for take in score::manifest(&read(&path.with_extension("csv"))?)? {
-            if take.part == "training" || parts.contains(&take.part.as_str()) {
+        for take in takes {
+            if ["training", "spread"].contains(&take.part.as_str())
+                || parts.contains(&take.part.as_str())
+            {
                 let x = take.samples(material)?;
                 let measures = ear::hear(&x, &take.song.notes, config.kind);
                 heard.push((take, measures));
             }
         }
-        let training: Heard = of(&heard, "training")
-            .map(|(t, m)| (t, m.clone()))
-            .collect();
-        let judge = Judge::new(config.kind, &training)?;
+        let known = of(&heard, "training").chain(of(&heard, "spread"));
+        let known: Heard = known.map(|(t, m)| (t, m.clone())).collect();
+        let judge = Judge::new(config.kind, &known)?;
         Ok(Lesson {
             id: id.into(),
             judge,
@@ -194,7 +270,29 @@ impl Lesson {
         part: &str,
         places: &[f64],
     ) -> Result<(Terms, f64), String> {
-        let takes: Vec<&(Take, Vec<Measure>)> = of(&self.heard, part).collect();
+        self.judge_some(voice, part, places, |_| true)
+    }
+
+    /// The same on the takes `which` lets through.
+    fn judge_some(
+        &self,
+        voice: &Voice,
+        part: &str,
+        places: &[f64],
+        which: impl Fn(&Take) -> bool,
+    ) -> Result<(Terms, f64), String> {
+        Ok(total(&self.each_take(voice, part, places, which)?))
+    }
+
+    fn each_take(
+        &self,
+        voice: &Voice,
+        part: &str,
+        places: &[f64],
+        which: impl Fn(&Take) -> bool,
+    ) -> Result<Vec<Terms>, String> {
+        let all = of(&self.heard, part);
+        let takes: Vec<&(Take, Vec<Measure>)> = all.filter(|(t, _)| which(t)).collect();
         let songs: Vec<&Song> = takes.iter().map(|(take, _)| &take.song).collect();
         let mut all = Vec::new();
         for from in places {
@@ -202,36 +300,54 @@ impl Lesson {
                 all.push(self.judge.terms(&self.judge.hear(x, &take.song), real));
             }
         }
-        Ok(total(&all))
+        Ok(all)
     }
 
-    /// Prints the measures the voice misses most, by the mean of their differences over the takes:
-    /// above 0 ours has more.
-    fn why(&self, voice: &Voice, part: &str) -> Result<(), String> {
+    /// Prints the measures the voice misses most, by the mean of their differences over the takes
+    /// (above 0 ours has more), and the means of ours and of the real takes.
+    fn why(&self, patch: &str, part: &str) -> Result<(), String> {
         let takes: Vec<&(Take, Vec<Measure>)> = of(&self.heard, part).collect();
         let songs: Vec<&Song> = takes.iter().map(|(take, _)| &take.song).collect();
         let mut off = vec![Vec::new(); takes.first().map_or(0, |(_, m)| m.len())];
-        for (x, (take, real)) in sing::takes(voice, &songs, 0.0)?.iter().zip(&takes) {
+        let mut both = vec![Vec::new(); off.len()];
+        let sung = sung(patch, &songs)?;
+        for (x, (take, real)) in sung.iter().zip(&takes) {
             let ours = self.judge.hear(x, &take.song);
             for (all, off) in off.iter_mut().zip(self.judge.off(&ours, real)) {
                 all.extend(off);
             }
+            for (all, (a, b)) in both.iter_mut().zip(ours.iter().zip(real)) {
+                all.extend(a.value.zip(b.value));
+            }
         }
         let means = off.iter().map(|all| dsp::mean(all));
-        let mut list: Vec<(f64, &Measure)> = means.zip(&takes[0].1).collect();
-        list.sort_by(|a, b| b.0.abs().total_cmp(&a.0.abs()));
-        for (off, measure) in list.iter().take(40) {
-            println!("{off:>7.2}  {:<10} {}", TERMS[measure.term], measure.name);
+        let mut list: Vec<_> = means.zip(&takes[0].1).zip(&both).collect();
+        list.sort_by(|a, b| b.0.0.abs().total_cmp(&a.0.0.abs()));
+        for ((off, measure), both) in &list {
+            let (ours, real): (Vec<f64>, Vec<f64>) = both.iter().copied().unzip();
+            println!(
+                "{off:>7.2}  {:<10} {:<32} {:>8.3} {:>8.3}",
+                TERMS[measure.term],
+                measure.name,
+                dsp::mean(&ours),
+                dsp::mean(&real)
+            );
         }
         Ok(())
     }
 
-    /// The real takes of `part`, each against the training take most like it (not itself).
-    fn judge_real(&self, part: &str) -> (Terms, f64) {
-        let all: Vec<Terms> = of(&self.heard, part)
-            .filter_map(|(take, heard)| Some(self.judge.terms(heard, self.partner(take)?)))
-            .collect();
-        total(&all)
+    /// The real takes of `part`, each against the other take most like it of its own or the
+    /// training's part. They are not of the same notes, so what one lacks is nobody's miss.
+    fn judge_real(&self, part: &str) -> Vec<Terms> {
+        of(&self.heard, part)
+            .filter_map(|(take, heard)| {
+                let mut other = self.partner(take)?.clone();
+                for (other, own) in other.iter_mut().zip(heard) {
+                    other.value = other.value.filter(|_| own.value.is_some());
+                }
+                Some(self.judge.terms(heard, &other))
+            })
+            .collect()
     }
 
     fn partner(&self, take: &Take) -> Option<&Vec<Measure>> {
@@ -239,8 +355,10 @@ impl Lesson {
             let keys: Vec<f64> = take.song.notes.iter().map(|(_, k)| *k).collect();
             dsp::mean(&keys)
         };
-        let like = of(&self.heard, "training").filter(|(other, _)| {
+        let like = self.heard.iter().filter(|(other, _)| {
             other.file != take.file
+                && other.singer == take.singer
+                && (self.judge.kind == Kind::Growl || other.manner == take.manner)
                 && other.song.vowel == take.song.vowel
                 && (other.song.notes.len() > 1) == (take.song.notes.len() > 1)
         });
@@ -253,14 +371,13 @@ impl Lesson {
     }
 
     /// Something that is no voice, singing every take of `part`.
-    fn judge_other(&self, part: &str, sound: impl Fn(&Song) -> Vec<f64>) -> (Terms, f64) {
-        let all: Vec<Terms> = of(&self.heard, part)
+    fn judge_other(&self, part: &str, sound: impl Fn(&Song) -> Vec<f64>) -> Vec<Terms> {
+        of(&self.heard, part)
             .map(|(take, real)| {
                 let heard = self.judge.hear(&sound(&take.song), &take.song);
                 self.judge.terms(&heard, real)
             })
-            .collect();
-        total(&all)
+            .collect()
     }
 
     fn space(&self, voice: &Voice) -> Result<Vec<Axis>, String> {
@@ -297,6 +414,42 @@ fn line(terms: &Terms, score: f64) -> String {
     each.collect::<String>() + &format!("{score:>10.3}")
 }
 
+/// `songs` by a patch, by the `organ`, or by the `sandpaper`.
+fn sung(patch: &str, songs: &[&Song]) -> Result<Vec<Vec<f64>>, String> {
+    match patch {
+        "organ" => Ok(songs.iter().map(|s| organ(s)).collect()),
+        "sandpaper" => Ok(songs.iter().map(|s| sandpaper(s)).collect()),
+        _ => sing::takes(&voice(patch)?, songs, 0.0),
+    }
+}
+
+/// A part's excerpts one after the other as PATCH sings them, or the `real` ones, each as loud.
+fn excerpts(
+    config: &str,
+    part: &str,
+    material: &str,
+    patch: &str,
+    out: &str,
+) -> Result<(), String> {
+    let takes = score::manifest(&read(&Path::new(config).with_extension("csv"))?)?;
+    let takes: Vec<&Take> = takes.iter().filter(|t| t.part == part).collect();
+    let songs: Vec<&Song> = takes.iter().map(|t| &t.song).collect();
+    let sung = if patch == "real" {
+        let each = takes.iter().map(|t| t.samples(Path::new(material)));
+        each.collect::<Result<_, _>>()?
+    } else {
+        sung(patch, &songs)?
+    };
+    let mut all: Vec<f32> = Vec::new();
+    for x in sung {
+        let level = (x.iter().map(|x| x * x).sum::<f64>() / x.len() as f64).sqrt();
+        all.extend(x.iter().map(|x| (0.08 * x / level.max(1e-9)) as f32));
+        all.extend([0.0; RATE as usize / 3]);
+    }
+    let bytes = crate::sfx::wav::encode_channels(&[&all], RATE);
+    write_to(Path::new(out), bytes)
+}
+
 /// A tone of eight partials, as still as an organ's.
 fn organ(song: &Song) -> Vec<f64> {
     let mut turn = 0.0;
@@ -331,22 +484,34 @@ fn sandpaper(song: &Song) -> Vec<f64> {
         .collect()
 }
 
+/// How far the score would move with other excerpts of the same kind: the spread over 200 draws of
+/// as many excerpts from these. `takes` has every excerpt once for each of `places`.
+fn doubt(takes: &[Terms], places: usize) -> f64 {
+    let mut rng = Rng::stream(1, "doubt");
+    let count = takes.len() / places;
+    let draw = |_| {
+        let one = |_| (unit(&mut rng) * count as f64) as usize;
+        let drawn: Vec<usize> = (0..count).map(one).collect();
+        let each = (0..places).flat_map(|p| drawn.iter().map(move |k| p * count + k));
+        total(&each.map(|k| takes[k]).collect::<Vec<_>>()).1
+    };
+    dsp::spread(&(0..200).map(draw).collect::<Vec<_>>())
+}
+
 /// The score's test: every line is to be over the next of its voice.
-fn test(material: &Path) -> Result<(), String> {
-    let root = workspace_root();
-    let ours = |id: &str| {
-        let singers = root.join("crates/ascmearc-synth/tests/singers.toml");
-        let more = root.join("xtask/voices/heard.toml");
-        let path = if id == "woglinde_b" { more } else { singers };
-        voice(&format!("{}:{id}", path.display()))
+fn test(voices: &Path, material: &Path) -> Result<(), String> {
+    let ours = |id: &str| match id {
+        "woglinde_b" => voice(&format!("{}:{id}", voices.join("heard.toml").display())),
+        _ => find(SINGERS, id),
     };
     let mut scores = BTreeMap::new();
     for (config, ids) in [
         ("wellgunde", &["wellgunde"][..]),
         ("woglinde", &["woglinde", "woglinde_b"]),
+        ("woglinde_straight", &["woglinde", "woglinde_b"]),
         ("growl", &["growl_a", "growl_b"]),
     ] {
-        let config = root.join(format!("xtask/voices/{config}.toml"));
+        let config = voices.join(format!("{config}.toml"));
         let part = "validation";
         let lesson = Lesson::load(&config.display().to_string(), material, &[part])?;
         println!(
@@ -356,16 +521,21 @@ fn test(material: &Path) -> Result<(), String> {
             "",
             heads()
         );
-        let mut row = |name: &str, (terms, score): (Terms, f64)| {
-            println!("{name:<14}{}", line(&terms, score));
-            scores.insert(format!("{} {name}", lesson.id), score);
+        let mut row = |name: &str, takes: Vec<Terms>, places: usize| {
+            let ((terms, score), sure) = (total(&takes), doubt(&takes, places));
+            println!("{name:<14}{} ± {sure:.3}", line(&terms, score));
+            scores.insert(format!("{} {name}", lesson.id), (score, sure));
         };
-        row("real", lesson.judge_real(part));
+        row("real", lesson.judge_real(part), 1);
         for id in ids {
-            row(id, lesson.judge_voice(&ours(id)?, part, &PLACES)?);
+            row(
+                id,
+                lesson.each_take(&ours(id)?, part, &PLACES, |_| true)?,
+                PLACES.len(),
+            );
         }
-        row("organ", lesson.judge_other(part, organ));
-        row("sandpaper", lesson.judge_other(part, sandpaper));
+        row("organ", lesson.judge_other(part, organ), 1);
+        row("sandpaper", lesson.judge_other(part, sandpaper), 1);
     }
     let order = [
         ("wellgunde real", "wellgunde wellgunde"),
@@ -385,9 +555,14 @@ fn test(material: &Path) -> Result<(), String> {
     ];
     let mut failed = 0;
     for (near, far) in order {
-        let holds = scores[near] < scores[far];
-        failed += usize::from(!holds);
-        println!("{} {near} under {far}", if holds { "ok  " } else { "FAIL" });
+        let ((a, x), (b, y)) = (scores[near], scores[far]);
+        failed += usize::from(a >= b);
+        let word = if a < b { "ok  " } else { "FAIL" };
+        // Under 2 the takes are too few to tell them apart.
+        println!(
+            "{word} {near} under {far}: by {:.1} doubts",
+            (b - a) / x.hypot(y)
+        );
     }
     if failed > 0 {
         return Err(format!("{failed} of {} fail", order.len()));
@@ -447,100 +622,96 @@ fn set(voice: &Voice, axes: &[Axis], at: &[f64]) -> Result<Voice, String> {
 const WORST: f64 = 99.0;
 
 fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Result<(), String> {
-    let base = voice(patch)?;
     let id = patch.rsplit(':').next().unwrap_or_default();
     let name = format!("{id}-{seed}");
-    let axes = lesson.space(&base)?;
-    let start: Vec<f64> = {
-        let list = base.numbers();
-        let of = |axis: &Axis| {
-            list.iter()
-                .find(|n| n.name == axis.name)
-                .map(|n| axis.place(n.value))
-        };
-        axes.iter().filter_map(of).collect()
-    };
+    let mut base = every_control(&voice(patch)?)?;
     std::fs::create_dir_all(out).map_err(|e| e.to_string())?;
-    let score = |at: &[f64], part: &str, places: &[f64]| {
-        let sung = set(&base, &axes, at);
-        sung.and_then(|v| lesson.judge_voice(&v, part, places))
-            .unwrap_or(([None; 7], WORST))
-    };
-    let all = Vec::from(PLACES);
-    let mut log = String::from("crowd,round,tries,best,median,step,middle,validation");
+    let mut log = String::from("stage,crowd,round,best,median,step,middle,validation");
     TERMS.iter().for_each(|t| _ = write!(log, ",{t}"));
     log.push('\n');
-    let (terms, before) = score(&start, "training", &all);
-    println!(
-        "{name}: {} numbers\n{}\n{}",
-        axes.len(),
-        heads(),
-        line(&terms, before)
-    );
     let mut rng = Rng::stream(seed, &format!("voice/{id}"));
-    for crowd in &lesson.config.crowds {
-        let mut cma = Cma::new(
-            start
-                .iter()
-                .map(|x| (x + 0.15 * (2.0 * unit(&mut rng) - 1.0)).clamp(0.02, 0.98))
-                .collect(),
-            lesson.config.step,
-            *crowd,
-        );
-        let mut past: Vec<(f64, f64)> = Vec::new();
-        let last = loop {
-            let place = [60.0 * unit(&mut rng)];
-            let tried = cma.ask(&mut rng);
-            let scores = work.each(tried.len(), |k| score(&tried[k], "training", &place));
-            let bare: Vec<f64> = scores.iter().map(|(_, s)| *s).collect();
-            let best = (0..bare.len())
-                .min_by(|a, b| bare[*a].total_cmp(&bare[*b]))
-                .unwrap_or(0);
-            cma.tell(&tried, &bare);
-            past.push((bare[best], median(&bare)));
-            let _ = write!(
-                log,
-                "{crowd},{},{},{:.4},{:.4},{:.5}",
-                past.len(),
-                past.len() * crowd,
-                bare[best],
-                median(&bare),
-                cma.step()
-            );
-            let stop =
-                stagnant(&past, axes.len(), *crowd) || cma.step() < 1e-3 * lesson.config.step;
-            if past.len().is_multiple_of(20) || stop {
-                let both = work.each(2, |k| score(&cma.mean, ["training", "validation"][k], &all));
-                let _ = write!(log, ",{:.4},{:.4}", both[0].1, both[1].1);
-                both[0]
-                    .0
+    for stage in &lesson.config.stage {
+        let axes: Vec<Axis> = (lesson.space(&base)?.into_iter())
+            .filter(|axis| {
+                stage
+                    .moves
                     .iter()
-                    .for_each(|t| _ = write!(log, ",{:.3}", t.unwrap_or(0.0)));
-            }
-            log.push('\n');
-            if past.len().is_multiple_of(20) || stop {
-                write_to(&out.join(format!("{name}.csv")), &log)?;
-            }
-            if stop {
-                break tried[best].clone();
-            }
+                    .any(|m| axis.name.starts_with(m.as_str()))
+            })
+            .collect();
+        let list = base.numbers();
+        let place = |axis: &Axis| {
+            let known = list.iter().find(|n| n.name == axis.name);
+            known.map_or(0.5, |n| axis.place(n.value))
         };
-        // The middle of the crowd, or the best of the last, whichever holds elsewhere.
-        let ends = [cma.mean.clone(), last];
-        let held = work.each(2, |k| score(&ends[k], "training", &all));
-        let end = &ends[usize::from(held[1].1 < held[0].1)];
-        let (terms, train) = score(end, "training", &all);
-        let (_, other) = score(end, "validation", &all);
-        println!(
-            "{name}-{crowd}: {} rounds\n{}   validation {other:.3}",
-            past.len(),
-            line(&terms, train)
-        );
-        let sung = set(&base, &axes, end)?;
-        let file = sung.toml(&format!("{name}-{crowd}"))?;
-        write_to(&out.join(format!("{name}-{crowd}.toml")), &file)?;
+        let start: Vec<f64> = axes.iter().map(place).collect();
+        let hears = |take: &Take| !stage.held || take.song.notes.len() == 1;
+        let score = |at: &[f64], part: &str, places: &[f64]| {
+            set(&base, &axes, at)
+                .and_then(|v| lesson.judge_some(&v, part, places, hears))
+                .unwrap_or(([None; 7], WORST))
+        };
+        let (terms, before) = score(&start, "training", &PLACES);
+        println!("{name} {}: {} numbers\n{}", stage.name, axes.len(), heads());
+        println!("{}", line(&terms, before));
+        // Every run starts from the stage's own start, a little off; the best of them goes on.
+        let mut kept = (before, start.clone());
+        for crowd in &stage.crowds {
+            let off = |x: &f64| (x + stage.step * (2.0 * unit(&mut rng) - 1.0)).clamp(0.02, 0.98);
+            let mut cma = Cma::new(start.iter().map(off).collect(), stage.step, *crowd);
+            let mut past: Vec<(f64, f64)> = Vec::new();
+            let last = loop {
+                let from = [60.0 * unit(&mut rng)];
+                let tried = cma.ask(&mut rng);
+                let scores: Vec<f64> =
+                    work.each(tried.len(), |k| score(&tried[k], "training", &from).1);
+                let first = |a: &usize, b: &usize| scores[*a].total_cmp(&scores[*b]);
+                let best = (0..scores.len()).min_by(first).unwrap_or(0);
+                cma.tell(&tried, &scores);
+                past.push((scores[best], median(&scores)));
+                let (round, step) = (past.len(), cma.step());
+                let (least, middle) = (scores[best], median(&scores));
+                let row = format!(
+                    "{},{crowd},{round},{least:.4},{middle:.4},{step:.5}",
+                    stage.name
+                );
+                log.push_str(&row);
+                let stop = stagnant(&past, axes.len(), *crowd) || step < 1e-3 * stage.step;
+                if round.is_multiple_of(20) || stop {
+                    let parts = ["training", "validation"];
+                    let both = work.each(2, |k| score(&cma.mean, parts[k], &PLACES));
+                    let _ = write!(log, ",{:.4},{:.4}", both[0].1, both[1].1);
+                    both[0]
+                        .0
+                        .iter()
+                        .for_each(|t| _ = write!(log, ",{:.3}", t.unwrap_or(0.0)));
+                    write_to(&out.join(format!("{name}.csv")), &log)?;
+                }
+                log.push('\n');
+                if stop {
+                    break tried[best].clone();
+                }
+            };
+            // The middle of the crowd, or the best of the last, whichever holds elsewhere.
+            let ends = [cma.mean.clone(), last];
+            let held = work.each(4, |k| {
+                score(&ends[k / 2], ["training", "validation"][k % 2], &PLACES)
+            });
+            let end = usize::from(held[2].1 < held[0].1);
+            let ((terms, train), (_, other)) = (held[2 * end], held[2 * end + 1]);
+            let run = format!("{name}-{}-{crowd}", stage.name);
+            println!("{run}: {} rounds", past.len());
+            println!("{}   validation {other:.3}", line(&terms, train));
+            let file = set(&base, &axes, &ends[end])?.toml(&run)?;
+            write_to(&out.join(format!("{run}.toml")), &file)?;
+            if train < kept.0 {
+                kept = (train, ends[end].clone());
+            }
+        }
+        base = set(&base, &axes, &kept.1)?;
     }
-    Ok(())
+    write_to(&out.join(format!("{name}.toml")), &base.toml(&name)?)?;
+    write_to(&out.join(format!("{name}.csv")), &log)
 }
 
 /// Hansen's stagnation: over the last rounds neither the best nor the median got better.

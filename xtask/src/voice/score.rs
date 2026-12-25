@@ -1,8 +1,8 @@
 //! How near a voice is to real ones: takes of the same notes and vowels, compared measure by
 //! measure, each difference over the one two real takes of a singer have.
 
-use super::dsp::{RATE, mean, read_wav};
-use super::ear::{Kind, Measure, Notes, TERMS, hear};
+use super::dsp::{RATE, in_booth, mean, read_wav};
+use super::ear::{Kind, Measure, Notes, TERMS, THINGS, hear};
 use super::sing::{Song, VOWELS};
 use std::path::Path;
 
@@ -12,6 +12,8 @@ pub(super) struct Take {
     pub(super) file: String,
     pub(super) sum: String,
     pub(super) singer: String,
+    /// How it is sung.
+    pub(super) manner: String,
     pub(super) part: String,
     pub(super) from: f64,
     pub(super) song: Song,
@@ -23,7 +25,7 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
     let rows = text.lines().filter(|l| !l.starts_with('#')).skip(1);
     rows.map(|row| {
         let bad = |what: &str| format!("the manifest: {what} in `{row}`");
-        let [file, sum, singer, _, vowel, from, to, notes, part] =
+        let [file, sum, singer, manner, vowel, from, to, notes, part] =
             row.split(',').collect::<Vec<_>>()[..]
         else {
             return Err(bad("not nine columns"));
@@ -39,6 +41,8 @@ pub(super) fn manifest(text: &str) -> Result<Vec<Take>, String> {
             file: file.into(),
             sum: sum.into(),
             singer: singer.into(),
+            // VocalSet's slow exercises, sung loud, have the vibrato of those named for it.
+            manner: manner.replace("slow_forte", "vibrato"),
             part: part.into(),
             from: number(from)?,
             song: Song {
@@ -104,6 +108,9 @@ fn at_rate(x: &[f64], rate: u32) -> Vec<f64> {
 /// A distance in each term, none where nothing could be compared.
 pub(super) type Terms = [Option<f64>; TERMS.len()];
 
+/// What a measure costs that the real take has and ours has not, in usual differences.
+const MISSED: f64 = 3.0;
+
 pub(super) struct Judge {
     pub(super) kind: Kind,
     /// What two real takes of one singer differ by, for each measure.
@@ -113,7 +120,8 @@ pub(super) struct Judge {
 }
 
 impl Judge {
-    /// A judge who has heard `takes`, real ones.
+    /// A judge who has heard `takes`, real ones: what two of them, of one singer in one manner, on one
+    /// vowel, near in pitch but not of one recording, differ by.
     pub(super) fn new(kind: Kind, takes: &[(&Take, Vec<Measure>)]) -> Result<Judge, String> {
         let key = |take: &Take| {
             mean(
@@ -125,12 +133,17 @@ impl Judge {
                     .collect::<Vec<_>>(),
             )
         };
+        // A growl has hardly a pitch, and one take of each manner is all there is.
+        let growl = kind == Kind::Growl;
+        let near = if growl { 10.0 } else { 2.0 };
         let mut pairs = Vec::new();
         for (k, (a, heard)) in takes.iter().enumerate() {
             for (b, other) in &takes[..k] {
-                let same = a.singer == b.singer && a.song.vowel == b.song.vowel;
+                let same = a.singer == b.singer
+                    && a.song.vowel == b.song.vowel
+                    && (growl || a.manner == b.manner);
                 let shape = (a.song.notes.len() > 1) == (b.song.notes.len() > 1);
-                if same && shape && (key(a) - key(b)).abs() <= 2.0 {
+                if same && shape && a.file != b.file && (key(a) - key(b)).abs() <= near {
                     pairs.push((heard, other));
                 }
             }
@@ -152,15 +165,27 @@ impl Judge {
         })
     }
 
+    /// What is heard in `x`, sung by ours: in a booth as the real ones were, but for the growls,
+    /// which are recorded at the lips.
     pub(super) fn hear(&self, x: &[f64], song: &Song) -> Vec<Measure> {
-        hear(x, &song.notes, self.kind)
+        // A real take is cut there; ours goes on into its release.
+        let end = (song.end * f64::from(RATE)) as usize;
+        let x = &x[..end.min(x.len())];
+        match self.kind {
+            Kind::Clear => hear(&in_booth(x), &song.notes, self.kind),
+            Kind::Growl => hear(x, &song.notes, self.kind),
+        }
     }
 
     /// Each measure's difference over the usual one.
     pub(super) fn off(&self, ours: &[Measure], real: &[Measure]) -> Vec<Option<f64>> {
         let each = ours.iter().zip(real).zip(&self.usual);
-        each.map(|((a, b), usual)| Some((a.value? - b.value?) / usual))
-            .collect()
+        each.map(|((a, b), usual)| {
+            let b = b.value?;
+            // What a real voice has and ours has not at all is a miss, not a gap in the list.
+            Some(a.value.map_or(-MISSED, |a| (a - b) / usual))
+        })
+        .collect()
     }
 
     pub(super) fn terms(&self, ours: &[Measure], real: &[Measure]) -> Terms {
@@ -182,13 +207,17 @@ impl Judge {
     }
 }
 
-/// The takes' terms, each the mean of those that have it; and the score, the mean of the terms.
+/// The takes' terms, each the mean of those that have it; and the score, the mean of the five things
+/// heard, a thing's terms sharing its place.
 pub(super) fn total(takes: &[Terms]) -> (Terms, f64) {
     let mut whole: Terms = [None; TERMS.len()];
     for (k, term) in whole.iter_mut().enumerate() {
         let all: Vec<f64> = takes.iter().filter_map(|t| t[k]).collect();
         *term = (!all.is_empty()).then(|| mean(&all));
     }
-    let all: Vec<f64> = whole.iter().flatten().copied().collect();
-    (whole, mean(&all))
+    let things = THINGS.iter().filter_map(|of| {
+        let terms: Vec<f64> = whole[of.clone()].iter().flatten().copied().collect();
+        (!terms.is_empty()).then(|| mean(&terms))
+    });
+    (whole, mean(&things.collect::<Vec<_>>()))
 }

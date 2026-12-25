@@ -1,0 +1,32 @@
+# The growl's takes, all from EMVD 1.1 (CC BY 4.0; docs/dev/voice-training.md), graded 2 by its authors.
+file,checksum,singer,technique,vowel,from,to,notes,part
+emvd/audio/Singer26_DeathGrowl_Low_a.wav,a732f323125b32a6,emvd-26,growl low,ah,0.01,2.21,0:41.54,training
+emvd/audio/Singer26_DeathGrowl_Low_a.wav,a732f323125b32a6,emvd-26,growl low,ah,2.41,4.61,0:41.54,training
+emvd/audio/Singer26_DeathGrowl_Low_u.wav,045ee365d113df4e,emvd-26,growl low,ooh,0.01,2.21,0:42.23,training
+emvd/audio/Singer26_DeathGrowl_Low_u.wav,045ee365d113df4e,emvd-26,growl low,ooh,2.41,4.61,0:42.23,training
+emvd/audio/Singer10_DeathGrowl_Mid_a.wav,af9cabc1fa054d8e,emvd-10,growl mid,ah,0.02,2.22,0:38.26,training
+emvd/audio/Singer10_DeathGrowl_Mid_a.wav,af9cabc1fa054d8e,emvd-10,growl mid,ah,2.42,4.54,0:38.26,training
+emvd/audio/Singer10_DeathGrowl_Mid_u.wav,cedb58b941558c4a,emvd-10,growl mid,ooh,0.02,2.22,0:39.84,training
+emvd/audio/Singer10_DeathGrowl_Mid_u.wav,cedb58b941558c4a,emvd-10,growl mid,ooh,2.42,4.62,0:39.84,training
+emvd/audio/Singer26_DeathGrowl_Mid_a.wav,d4333a3b86942c30,emvd-26,growl mid,ah,0.00,2.20,0:44.58,spread
+emvd/audio/Singer26_DeathGrowl_Mid_a.wav,d4333a3b86942c30,emvd-26,growl mid,ah,2.40,4.60,0:44.58,spread
+emvd/audio/Singer10_DeathGrowl_Low_a.wav,5de52f158f905d2d,emvd-10,growl low,ah,0.03,2.23,0:45.83,spread
+emvd/audio/Singer10_DeathGrowl_Low_a.wav,5de52f158f905d2d,emvd-10,growl low,ah,2.43,3.56,0:45.83,spread
+emvd/audio/Singer10_DeathGrowl_Low_u.wav,8249e412033a19c3,emvd-10,growl low,ooh,0.01,2.21,0:47.26,spread
+emvd/audio/Singer10_DeathGrowl_Low_u.wav,8249e412033a19c3,emvd-10,growl low,ooh,2.41,4.61,0:47.26,spread
+emvd/audio/Singer26_DeathGrowl_Mid_u.wav,4c08b1bdb39e859a,emvd-26,growl mid,ooh,0.01,2.21,0:38.64,validation
+emvd/audio/Singer26_DeathGrowl_Mid_u.wav,4c08b1bdb39e859a,emvd-26,growl mid,ooh,2.41,4.61,0:38.64,validation
+emvd/audio/Singer26_DeathGrowl_Low_i.wav,d3564c2107da2906,emvd-26,growl low,ee,0.00,2.20,0:42.68,validation
+emvd/audio/Singer26_DeathGrowl_Low_i.wav,d3564c2107da2906,emvd-26,growl low,ee,2.40,4.60,0:42.68,validation
+emvd/audio/Singer10_DeathGrowl_Mid_i.wav,d623792dd6a30552,emvd-10,growl mid,ee,0.02,2.22,0:39.20,validation
+emvd/audio/Singer10_DeathGrowl_Mid_i.wav,d623792dd6a30552,emvd-10,growl mid,ee,2.42,4.62,0:39.20,validation
+emvd/audio/Singer26_DeathGrowl_Mid_i.wav,666f6f6845e882bd,emvd-26,growl mid,ee,0.00,2.20,0:37.78,verification
+emvd/audio/Singer26_DeathGrowl_Mid_i.wav,666f6f6845e882bd,emvd-26,growl mid,ee,2.40,4.60,0:37.78,verification
+emvd/audio/Singer10_DeathGrowl_Low_i.wav,79e69cfbbc518a17,emvd-10,growl low,ee,0.01,2.21,0:38.02,verification
+emvd/audio/Singer10_DeathGrowl_Low_i.wav,79e69cfbbc518a17,emvd-10,growl low,ee,2.41,4.61,0:38.02,verification
+emvd/audio/Singer4_DeathGrowl_Low_u.wav,ed2323e2ba1edc14,emvd-4,growl low,ooh,0.04,2.24,0:45.38,verification
+emvd/audio/Singer4_DeathGrowl_Low_u.wav,ed2323e2ba1edc14,emvd-4,growl low,ooh,2.44,4.64,0:45.38,verification
+emvd/audio/Singer4_DeathGrowl_Low_i.wav,73d85eb07c7cfec5,emvd-4,growl low,ee,0.01,2.21,0:44.16,verification
+emvd/audio/Singer4_DeathGrowl_Low_i.wav,73d85eb07c7cfec5,emvd-4,growl low,ee,2.41,4.61,0:44.16,verification
+emvd/audio/Singer4_DeathGrowl_Mid_u.wav,54cfaf4dae33c4a9,emvd-4,growl mid,ooh,0.02,2.22,0:43.06,verification
+emvd/audio/Singer4_DeathGrowl_Mid_u.wav,54cfaf4dae33c4a9,emvd-4,growl mid,ooh,2.42,4.62,0:43.06,verification

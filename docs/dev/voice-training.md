@@ -9,8 +9,8 @@ the results stand at the end, the failures too.
 
 Two voices, each a *kind* of voice and never a named person's:
 
-- **Woglinde**: clear, bright, strong, modern, with little vibrato. Hers was "soulless" to the
-  owner's ear.
+- **Woglinde**: clear, bright, strong, modern, with little vibrato, but alive. Hers was "soulless"
+  to the owner's ear.
 - **The growl**: low, dark, voiced. Ours was "too rough", like sandpaper.
 
 The choir and Wellgunde are good and are not touched. The numbers are the only outcome: no
@@ -29,15 +29,23 @@ The archives are `VocalSet11.zip` (md5 `0c09396242f946e7111ad7d8fc649b81`) and `
 file, its checksum, the singer's code in its collection, the technique, the vowel, the seconds,
 the notes, and its part of the split.
 
-**Choosing the singers.** One or two for each voice, never an average of twenty. Left out:
-clipped, noisy, and out-of-tune takes, and in EMVD every file not graded 2. Among the rest the
-choice is by measure:
+The licences are those the two records' pages state; neither archive holds a licence file.
 
-- Woglinde: women on the techniques "straight" and "belt"; a strong upper spectrum (1 to 5 kHz
-  against below), little noise between the partials, a vibrato under a quarter of a semitone, notes held
-  in tune.
-- The growl: death growl, low or mid; the most voiced (the likeness of one cycle to the next), the
-  least level in the rough modulations (30 to 150 a second), a low centre of the spectrum.
+**Choosing the singers.** One or two for each voice, never an average of twenty. Left out:
+clipped, noisy, and out-of-tune takes, and in EMVD every file not graded 2. First the singer's
+quality (the pitch held true, clean takes, enough on all vowels and several pitches), then the
+nearness to the kind of voice; what our synth finds easy counts for nothing. All by measure:
+
+| Voice | Chosen | Why | Runners-up |
+|---|---|---|---|
+| Woglinde | f6 of VocalSet, a soprano, her takes with vibrato | bright (1 to 5 kHz as strong as what is below), clean, a vibrato of about 45 cents | f4 (a soprano less steady), f8 (as bright and steady, but a mezzo), f3 (airy, the least steady) |
+| Woglinde, straight | the same f6, belted | the steadiest in tune of the bright ones (9 cents), but she hardly moves within a note: 5 cents, 0.15 dB | |
+| the growl | 26 and 10 of EMVD, together | the clearest pitch under the growl (76 to 95 Hz), dark, even | 4 (more air), 16 (quiet), 12 |
+| Wellgunde, for the score's test alone | f5 and f8, mezzos, with vibrato | the only two mezzos | |
+
+The straight takes were the first choice, and were then put second: what the builder of our singers
+measured in the phrases the owner heard is that the good voice's pitch moves five times as far as the
+soulless one's, and a singer who stands as still would teach just that. Both targets are searched.
 
 ## Who sings, and what is sung
 
@@ -63,8 +71,9 @@ Fixed and committed before the first search.
 
 A take is one file and stands in one part. So does a phrase: the same exercise, key, and vowel of
 one singer, whatever the technique. Near-duplicates (the same bytes, or level and spectrum running
-alike) count as one. Every part has notes at several pitches, so that what changes with the pitch
-(the register) can be learned and checked. Verification also holds *another* singer of the same kind, so that a voice
+alike) count as one. Two takes of one exercise are in one part. Every part has notes at several pitches, so that what changes with the pitch
+(the register) can be learned and checked. A fourth part, `spread`, only says how much real takes differ;
+the search is not scored on it. Verification also holds *another* singer of the same kind, so that a voice
 fitted to one throat's accidents shows.
 
 ## The score
@@ -72,23 +81,29 @@ fitted to one throat's accidents shows.
 Never sample against sample: no two takes agree. For each excerpt our singer sings the same notes
 at the same times on the same vowel. Both are brought to one loudness and measured alike, and each
 measure's difference is divided by how much **real takes of the same singer differ among
-themselves** (the spread over pairs of training takes with the same vowel within two semitones). So
+themselves** (the root mean square over pairs of takes of one singer, in one manner, on one vowel, within two
+semitones, from different recordings; for the women over all three manifests' training takes and `spread`, 58 pairs;
+for the growl, which has hardly a pitch, within ten semitones and in either register, 12 pairs). So
 0 is no difference, and about 1 is what one real take is from another.
 
 | Term | Measures | Why |
 |---|---|---|
-| spectrum | the mean level in 32 mel bands, 100 Hz to 14 kHz | the whole colour, as an ear divides it |
+| spectrum | the loudness (power to the 0.3) of 32 mel bands, 60 Hz to 15 kHz, against the whole | the whole colour, as an ear divides it |
 | throat | the first 12 partials against their sum; for the growl the spectral envelope in thirds of an octave | the formants |
-| noise | partials against what lies between them, in four bands | air, and hoarseness |
-| cycles | one cycle against the next: its length (jitter), its strength (shimmer), its shape; and against the second and third next, which a growl's subharmonics lift | the folds' roughness |
-| movement | how much pitch, level, and brightness move within a note, each at 0.7 to 3, 3 to 9, and 9 to 25 Hz | life, vibrato, tremble: how much and how fast, never the course itself |
+| noise | how alike a band is to itself a cycle later, in four bands, where the pitch stands stillest; and over six cycles | air, and hoarseness |
+| cycles | one cycle against the next: its length (jitter), its strength (shimmer), its shape; against the second and third next; how the pitch leaps. A growl repeats over several cycles, so how well that pattern repeats stands for jitter, shimmer, and shape | the folds' roughness |
+| movement | how much pitch, level, and brightness move within a note, each at 1.5 to 4, 4 to 9, and 9 to 25 Hz; and where they go from a note's first third to its last | life, vibrato, tremble: how much and how fast, never the course itself |
 | texture | how much each of 16 mel bands moves from frame to frame, through windows of 6, 23, and 93 ms; and the modulation of four wide bands at 20 to 50, 50 to 100, and 100 to 200 Hz | sandpaper against voice |
 | joins | the onset's length and pitch; at a join the slide's length, the dip in level, and the overshoot | how notes begin and meet |
 
 - A term is the root of its measures' mean square, a measure's excess over 3 counting linearly, so
-  one wild measure does not drown the rest. The score is the plain mean of the terms: **no weights**,
-  since three verdicts could fit any by luck.
-- What a voice has no measure for (a join in a single note) is left out for both.
+  one wild measure does not drown the rest.
+- The score is the plain mean of five things heard: the mouth (spectrum and throat), the folds
+  (noise and cycles), the life (movement), the surface (texture), the joins. **No weights**, since three
+  verdicts could fit any by luck.
+- What the real take has no measure for (a join in a single note) is left out. What it has and
+  ours has not costs 3 usual differences.
+- Ours is heard in a booth as the recordings were (0.15 s, 10 dB under the voice), the growl dry.
 
 **The score's test**, before any search. It must put:
 
@@ -99,6 +114,35 @@ themselves** (the spread over pairs of training takes with the same vowel within
 4. a plain organ-like tone and white noise shaped like a voice last.
 
 A change made to pass it is written here with its reason.
+
+### What the test said, and what was mended
+
+Each change was made for the reason beside it, which holds without the test. "Holds" counts the 14
+pairs; `cargo xtask voice test` prints them.
+
+| Change | Why | Holds |
+|---|---|---|
+| the first score | | 12: Wellgunde not before Woglinde A, noise before growl A |
+| loudness, not dB, for bands and partials | a band 50 dB under the rest is not heard, yet a dB there cost as much as at the top | 13 |
+| what ours lacks and the real one has costs | it was skipped, so having no pitch was free | 13 |
+| five things in place of seven terms; a note's way from start to end | spectrum and throat measure one mouth twice | 13 |
+| validation has held notes on "oh" and "eh" | it had nothing to measure movement on | 14, by a hair |
+| how the pitch leaps | a voice's pitch goes on, noise's does not | 13 |
+| the usual difference from all the women together | 10 pairs are few for 90 measures, and two voices' scores need one yardstick | 13 |
+| ours is cut where the real take is | a mistake: our release was measured as a part of the note | 12 |
+| the booth | a booth alone moves a steady vibrato's brightness four times as much: the recording room was taken for life | 12 |
+| noise where the pitch is still; a growl by its own pattern | a glide and a growl's pattern both passed for noise | 12 |
+| Woglinde's target has vibrato | above | 11 |
+| only takes sung in one manner are pairs | a belted and a covered take differ by more than two takes do | 11 |
+
+**The test does not hold: 11 of 14.** Real takes stand far before all of ours (by 9 to 20 times the
+doubt, which is how far the score moves with other excerpts), and all of ours but one before an organ tone and noise. It fails where
+it should tell one of ours from another:
+
+- Wellgunde (2.32) is not before Woglinde A (2.23), and A not before B (2.12). Both lie within the doubt (0.8 and
+  1.3 times it): the score cannot tell. Against the straight takes A does come before B.
+- Growl A (2.46) is farther than noise (2.20), and that is no doubt (4.9 times it): its tone is far too clean between its
+  tears, and its upper bands far too rough. Growl B (1.87) is before noise.
 
 ## The search
 

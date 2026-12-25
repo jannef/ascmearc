@@ -1,7 +1,26 @@
 # The growl's search (docs/dev/voice-training.md): cargo xtask voice train. Its takes: growl.csv.
 kind = "growl"
-crowds = [50, 100, 200, 400]
+
+[[stage]]
+name = "mouth"
+moves = ["duty", "lowpass", "highpass", "breath.level", "breath.centre", "formants", "singer.size", "singer.width", "singer.ring", "singer.top", "singer.tract", "singer.glottis", "singer.register", "singer.life.jitter", "singer.life.shimmer", "singer.life.puff", "drive", "singer.growl", "tremolo"]
+held = true
+crowds = [50, 100, 200]
 step = 0.15
+
+[[stage]]
+name = "motion"
+moves = ["attack", "scoop", "breath.onset", "vibrato", "singer.swell", "singer.swing", "singer.waver", "singer.wander", "singer.life", "singer.join", "tremolo"]
+held = false
+crowds = [50, 100, 200]
+step = 0.15
+
+[[stage]]
+name = "all"
+moves = [""]
+held = false
+crowds = [50, 100, 200, 400]
+step = 0.05
 
 [range]
 "singer.size" = [0.7, 1.4]
@@ -50,3 +69,22 @@ step = 0.15
 "singer.wander.first" = [8, 20]
 "singer.wander.second" = [4, 12]
 "singer.wander.third" = [0.5, 6]
+"singer.life.press" = [0, 18]
+"singer.glottis.tilt" = [0, 36]
+"singer.glottis.lift" = [0, 200]
+"singer.glottis.widen" = [0, 600]
+"highpass" = [20, 400]
+"formants.1.freq" = [200, 1200]
+"formants.1.gain" = [-18, 6]
+"formants.1.q" = [0.5, 8]
+"formants.2.freq" = [1200, 3500]
+"formants.2.gain" = [-18, 6]
+"formants.2.q" = [0.5, 8]
+"formants.3.freq" = [3500, 12000]
+"formants.3.gain" = [-18, 6]
+"formants.3.q" = [0.5, 8]
+"singer.register.open" = [-0.3, 0.3]
+"singer.register.tilt" = [-18, 18]
+"singer.register.ring" = [-18, 18]
+"tremolo.depth" = [0, 1]
+"tremolo.rate" = [5, 60]
