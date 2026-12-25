@@ -1,0 +1,571 @@
+# The Magic Fire Music: which patch plays each voice (data/sounds/music.toml), where it sits, how loud
+# it is, and the tempo (the transcriber's: the print has no metronome mark). It plays from the first
+# bar; then it loops from 28, where the fire springs up, after 2 s of silence.
+#
+# THE SEATS are the Ride's (walkuere_ride.toml): violins and harps left, violas, cellos and basses
+# right, winds in the middle, horns left, trombones right. The six harps are two groups of three, four
+# staves. The strings' `players` are a note's share of a section, as in the Ride.
+#
+# WOTAN is the bass trumpet's patch, in the middle, f.
+#
+# THE LEVELS are balanced for the marks' map of #4337 (pp -10.5 dB, p -8): under a steeper one the
+# hushes are lower.
+#
+# THE THEMES over the flicker. Violins, harps and piccolos run in thirty-seconds and sixteenths around
+# the slumber motif (woodwind) and the Siegfried motif (horns 5-8 and bass trumpet, 47-54; trumpets and
+# trombones, 56-62), so the violins, the harps, and the first four horns' and the bassoons' held chords
+# sit low. By the parts' rendered levels, bar by bar, the slumber motif is 1 to 10 dB over
+# violins, harps and piccolos together, 4 or more in most bars, and the Siegfried motif 7 to 9.
+#
+# THE TRIANGLE'S TRILL is a roll, as wagner_death.toml's timpani: one step, the main note held.
+#
+# THE PERFORMANCE NOTES of the score's header, each read here:
+#    1  all           "Maessig bewegt": quarter = 70, the score's Q:
+#   16  strings       "staccato": written into the notes
+#   18  winds         "dolce": nothing
+#   28  strings       two halves of each section: two voices
+#   44  winds         "dolce": the motif's lane
+#   47  HrC BTr       "ausdrucksvoll": the motif's lane
+#   66  violins       "piu p": the score's pp
+#   68  strings       muted: nothing, no string patch has a mute
+#   84  all           "piu p": nothing, the ppp of 85 is near. The fermata on 86: none, the 2 s of
+#                     rest before the loop are its length
+
+[score.piece]
+gain = -11.4           # the whole orchestra at ff: brought to about -22 LUFS
+
+[score.ornament]
+trill = { step = 1, from = "main" }
+
+[score.loop]
+from = "28"
+rest = 2
+
+# THE HUSHES, for the album (#4335): every voice comes up together where the orchestra
+# thins out: Wotan's call (4 to 12), the last bars before the fire (25 to 27), and the slumber music from
+# 63 to the last chord. The climax (56 to 62) is left alone.
+[[score.lane]]
+voices = "all"
+param = "gain"
+points = [
+  { at = "3", value = 0.0 },
+  { at = "4", value = 1.5 },
+  { at = "12", value = 1.5 },
+  { at = "13", value = 0.0 },
+  { at = "24:3", value = 0.0 },
+  { at = "26", value = 2.5 },
+  { at = "27", value = 2.5 },
+  { at = "30", value = 0.5 },
+  { at = "33", value = 0.0 },
+  { at = "42", value = 0.0 },
+  { at = "44", value = 1.0 },
+  { at = "48", value = 1.0 },
+  { at = "52", value = 0.0 },
+  { at = "62:2", value = 0.0 },
+  { at = "63", value = 1.0 },
+  { at = "68", value = 2.0 },
+  { at = "84", value = 2.0 },
+  { at = "86", value = 3.0 },
+]
+
+# The slumber motif in the woodwind, two or three players at a time against horns and strings: 43 to 54
+# and 63 to 71.
+[[score.lane]]
+voices = ["Fl1", "Fl2", "Ob1", "Ob2", "Ob3", "EH", "Cl1", "Cl2", "Cl3"]
+param = "gain"
+points = [
+  { at = "42", value = 0.0 },
+  { at = "43", value = 3.0 },
+  { at = "52", value = 2.0 },
+  { at = "55", value = 0.0 },
+  { at = "62:2", value = 0.0 },
+  { at = "63", value = 5.0 },
+  { at = "66", value = 3.0 },
+  { at = "71", value = 1.0 },
+  { at = "72", value = 0.0 },
+]
+
+# In 63 to 66 the motif goes from the first oboe to the flutes, "ausdrucksvoll" (expressively) in the
+# print and the tune there: it stands out of the fire, and the held brass and bassoons give way.
+[[score.lane]]
+voices = ["Ob1"]
+param = "gain"
+points = [
+  { at = "62:4", value = 0.0 },
+  { at = "63", value = 5.0 },
+  { at = "64", value = 5.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fl2", "Cl3"]
+param = "gain"
+points = [
+  { at = "63:4", value = 0.0 },
+  { at = "64", value = 4.0 },
+  { at = "65", value = 4.0 },
+  { at = "65", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fl1", "Ob2", "Cl1"]
+param = "gain"
+points = [
+  { at = "64:4", value = 0.0 },
+  { at = "65", value = 4.0 },
+  { at = "67", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fg", "Fg3", "PosA", "PosB", "CPos", "Tub"]
+param = "gain"
+points = [
+  { at = "62:4", value = 0.0 },
+  { at = "63", value = -3.0 },
+  { at = "66", value = -3.0 },
+  { at = "67", value = 0.0 },
+]
+
+# The Siegfried motif with Wotan's line, p in the print: 47 to 54.
+[[score.lane]]
+voices = ["HrC", "BTr"]
+param = "gain"
+points = [
+  { at = "46", value = 0.0 },
+  { at = "47", value = 3.0 },
+  { at = "54", value = 3.0 },
+  { at = "55:3", value = 0.0 },
+]
+
+# The motif in the bass, 73 to 79: bass clarinet, horns 6 and 8, violas, cellos, under the held winds.
+[[score.lane]]
+voices = ["BCl", "HrC", "BrA", "BrB", "VcA", "VcB"]
+param = "gain"
+points = [
+  { at = "72:4", value = 0.0 },
+  { at = "73", value = 4.0 },
+  { at = "79", value = 4.0 },
+  { at = "80", value = 0.0 },
+]
+
+[[score.voice]]
+id = "Pic1"
+pan = -0.02
+gain = -5.0
+gm = 72
+
+[[score.voice]]
+id = "Pic2"
+pan = 0.02
+gain = -5.0
+gm = 72
+
+[[score.voice]]
+id = "Fl1"
+pan = -0.14
+gain = 1.0
+gm = 73
+
+[[score.voice]]
+id = "Fl2"
+pan = -0.1
+gain = 1.0
+gm = 73
+
+[[score.voice]]
+id = "Ob1"
+pan = 0.06
+gain = -1.0
+gm = 68
+
+[[score.voice]]
+id = "Ob2"
+pan = 0.1
+gain = -2.0
+gm = 68
+
+[[score.voice]]
+id = "Ob3"
+pan = 0.14
+gain = -2.0
+gm = 68
+
+[[score.voice]]
+id = "EH"
+pan = 0.18
+gain = 0.0
+gm = 69
+
+[[score.voice]]
+id = "Cl1"
+pan = -0.1
+gain = 0.0
+gm = 71
+
+[[score.voice]]
+id = "Cl2"
+pan = -0.14
+gain = -1.0
+gm = 71
+
+[[score.voice]]
+id = "Cl3"
+pan = -0.18
+gain = -1.0
+gm = 71
+
+[[score.voice]]
+id = "BCl"
+pan = -0.22
+gain = 0.0
+gm = 71
+
+[[score.voice]]
+id = "Fg"
+pan = 0.14
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "Fg3"
+pan = 0.2
+gain = -3.0
+gm = 70
+
+[[score.voice]]
+id = "HrA"
+pan = -0.58
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "HrB"
+pan = -0.5
+gain = -3.0
+gm = 60
+
+[[score.voice]]
+id = "HrC"
+pan = -0.4
+gain = 4.0
+gm = 60
+
+[[score.voice]]
+id = "Tr"
+pan = 0.2
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "BTr"
+pan = 0.36
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "PosA"
+pan = 0.44
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "PosB"
+pan = 0.5
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "CPos"
+pan = 0.56
+gain = 4.0
+gm = 57
+
+[[score.voice]]
+id = "Tub"
+pan = 0.6
+gain = 2.0
+gm = 58
+
+[[score.voice]]
+id = "Pk"
+pan = 0.04
+gain = 4.0
+gm = 47
+
+[[score.voice]]
+id = "Trg"
+pan = -0.04
+gain = -8.0
+gm = 80
+
+[[score.voice]]
+id = "Bck"
+pan = 0.1
+gain = 0.0
+gm = 49
+
+[[score.voice]]
+id = "Gl"
+pan = -0.3
+gain = 4.0
+gm = 9
+
+[[score.voice]]
+id = "HaR"
+pan = -0.72
+gain = -5.0
+gm = 46
+
+[[score.voice]]
+id = "HaL"
+pan = -0.7
+gain = -5.0
+gm = 46
+
+[[score.voice]]
+id = "HbR"
+pan = -0.6
+gain = -5.0
+gm = 46
+
+[[score.voice]]
+id = "HbL"
+pan = -0.58
+gain = -5.0
+gm = 46
+
+[[score.voice]]
+id = "WT"
+pan = 0.0
+gain = 3.0
+gm = 56
+
+[[score.voice]]
+id = "V1a"
+players = 4
+pan = -0.65
+gain = -3.0
+gm = 40
+
+[[score.voice]]
+id = "V1b"
+players = 4
+pan = -0.58
+gain = -4.0
+gm = 40
+
+[[score.voice]]
+id = "V2a"
+players = 4
+pan = -0.38
+gain = -4.0
+gm = 40
+
+[[score.voice]]
+id = "V2b"
+players = 4
+pan = -0.3
+gain = -4.0
+gm = 40
+
+[[score.voice]]
+id = "BrA"
+players = 3
+pan = 0.18
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "BrB"
+players = 3
+pan = 0.24
+gain = 1.0
+gm = 41
+
+[[score.voice]]
+id = "VcA"
+players = 4
+pan = 0.4
+gain = 2.0
+gm = 42
+
+[[score.voice]]
+id = "VcB"
+players = 4
+pan = 0.46
+gain = 2.0
+gm = 42
+
+[[score.voice]]
+id = "CB"
+players = 6
+pan = 0.65
+gain = 2.0
+gm = 43
+
+[play]
+hall = true           # the hall in the rear speakers (data/sounds/mix.toml [music.hall])
+
+[[play.voice]]
+id = "Pic1"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Pic2"
+patch = "piccolo"
+
+[[play.voice]]
+id = "Fl1"
+patch = "flute"
+
+[[play.voice]]
+id = "Fl2"
+patch = "flute"
+
+[[play.voice]]
+id = "Ob1"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob2"
+patch = "oboe"
+
+[[play.voice]]
+id = "Ob3"
+patch = "oboe"
+
+[[play.voice]]
+id = "EH"
+patch = "cor_anglais"
+
+[[play.voice]]
+id = "Cl1"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl2"
+patch = "clarinet"
+
+[[play.voice]]
+id = "Cl3"
+patch = "clarinet"
+
+[[play.voice]]
+id = "BCl"
+patch = "bass_clarinet"
+
+[[play.voice]]
+id = "Fg"
+patch = "bassoon"
+
+[[play.voice]]
+id = "Fg3"
+patch = "bassoon"
+
+[[play.voice]]
+id = "HrA"
+patch = "horn"
+
+[[play.voice]]
+id = "HrB"
+patch = "horn"
+
+[[play.voice]]
+id = "HrC"
+patch = "horn"
+
+[[play.voice]]
+id = "Tr"
+patch = "trumpet"
+
+[[play.voice]]
+id = "BTr"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "PosA"
+patch = "trombone"
+
+[[play.voice]]
+id = "PosB"
+patch = "trombone"
+
+[[play.voice]]
+id = "CPos"
+patch = "contrabass_trombone"
+
+[[play.voice]]
+id = "Tub"
+patch = "tuba"
+
+[[play.voice]]
+id = "Pk"
+patch = "timpani"
+
+[[play.voice]]
+id = "Trg"
+patch = "triangle"
+
+[[play.voice]]
+id = "Bck"
+patch = "cymbals"
+
+[[play.voice]]
+id = "Gl"
+patch = "glockenspiel"
+
+[[play.voice]]
+id = "HaR"
+patch = "harp"
+
+[[play.voice]]
+id = "HaL"
+patch = "harp"
+
+[[play.voice]]
+id = "HbR"
+patch = "harp"
+
+[[play.voice]]
+id = "HbL"
+patch = "harp"
+
+[[play.voice]]
+id = "WT"
+patch = "bass_trumpet"
+
+[[play.voice]]
+id = "V1a"
+patch = "violins"
+
+[[play.voice]]
+id = "V1b"
+patch = "violins"
+
+[[play.voice]]
+id = "V2a"
+patch = "violins"
+
+[[play.voice]]
+id = "V2b"
+patch = "violins"
+
+[[play.voice]]
+id = "BrA"
+patch = "violas"
+
+[[play.voice]]
+id = "BrB"
+patch = "violas"
+
+[[play.voice]]
+id = "VcA"
+patch = "cellos"
+
+[[play.voice]]
+id = "VcB"
+patch = "cellos"
+
+[[play.voice]]
+id = "CB"
+patch = "basses"
