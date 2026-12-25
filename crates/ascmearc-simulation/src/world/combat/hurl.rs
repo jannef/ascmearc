@@ -139,13 +139,13 @@ impl World {
 
     /// What a throw of `what`, an `object`, costs actor `id`: a throwing weapon of its pack the
     /// thrown skill's cost, anything else the throw's (its type's own, for its own), less what its
-    /// ranks take off; none for a flask of its pack: glass, not a weapon.
+    /// ranks take off; none off a flask: glass, not a weapon.
     fn throw_price(&self, id: ActorId, what: Throws, object: ObjectId) -> i64 {
-        let (with, glass) = match what {
-            Throws::Carried(item) => (Some(item), self.content.object(object).shatters()),
-            Throws::Own => (None, false),
+        let with = match what {
+            Throws::Carried(item) => Some(item),
+            Throws::Own => None,
         };
-        let skills = match glass {
+        let skills = match self.content.object(object).shatters() {
             true => AttackSkills::default(),
             false => self.skills_of(id, AttackKind::Thrown, Some(object)),
         };
