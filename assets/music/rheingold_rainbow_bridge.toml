@@ -101,6 +101,28 @@ points = [
   { at = "35", value = 0.0 },
 ]
 
+# The call in the tubas, and in the trumpets and trombones, over the thickest mist
+[[score.lane]]
+voices = ["TT", "BT"]
+param = "gain"
+points = [
+  { at = "3", value = 0.0 },
+  { at = "26", value = 1.5 },
+  { at = "28", value = 1.5 },
+  { at = "29", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Tr", "Po"]
+param = "gain"
+points = [
+  { at = "29", value = 4.0 },
+  { at = "30:4", value = 4.0 },
+  { at = "32", value = 1.0 },
+  { at = "34:3", value = 1.0 },
+  { at = "35", value = 0.0 },
+]
+
 # The rise of 31 is all the strings'; the thunder in the low strings, detached
 [[score.lane]]
 voices = ["Vch"]
