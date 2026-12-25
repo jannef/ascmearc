@@ -1,0 +1,13 @@
+# The legionnaire: a soldier of the line, drilled to stand behind a large shield and a spear.
+[[class]]
+id = "legionnaire"
+name = "Legionnaire"
+description = "Holds the line behind a spear and a large shield."
+stats = { dexterity = 1, willpower = 1 }
+affinity = { spears = 2, sword_and_board = 2, armour = 1 }
+weapon_skills = { spears = 40 }
+styles = { sword_and_board = 20 }
+practises = ["attack", "sword_and_board", "heavy_armour"]
+abilities = [
+    { level = 12, talent = "shield_wall" },
+]

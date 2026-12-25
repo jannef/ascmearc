@@ -58,9 +58,10 @@ pub(super) fn creatures(content: &Content) -> Vec<(CreatureId, &CreatureDef)> {
     all
 }
 
-/// The creature types the wiki's dungeons, levels, and encounters name as living there.
+/// The creature types the wiki's dungeons, levels, and encounters name as living there, and
+/// those of a calling.
 fn living(content: &Content) -> BTreeSet<CreatureId> {
-    let mut living = BTreeSet::new();
+    let mut living: BTreeSet<_> = content.called().collect();
     for view in campaigns(content).iter().map(|c| content.view(&c.id)) {
         let floors = view.dungeons().flat_map(|d| {
             let plans = d.plans().filter_map(|p| p.spawning.as_ref());

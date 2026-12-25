@@ -56,8 +56,8 @@ population = [
     "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_warrior+skeleton",
     "duergar_slinger", "duergar_crossbowman", "duergar_veteran",
     "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
-    "hobgoblin", "hobgoblin_archer", "hobgoblin_legionnaire", "hobgoblin_warcaster",
-    "hobgoblin_sergeant",
+    "hobgoblin", "hobgoblin+archer", "hobgoblin+legionnaire", "hobgoblin+warcaster",
+    "hobgoblin+sergeant",
     "warg", "orc_raider", "orc_shaman", "orc_berserker", "orc_veteran", "orc_bowman",
     "animated_blade", "animated_armour",
     # The rosters placed, those of level 17 and less (the danger runs 5 to 16): the elementals of
@@ -70,9 +70,9 @@ population = [
     "stone_mote", "ember_mote", "dust_devil", "lesser_earth_elemental", "spark_mote",
     "lesser_air_elemental", "water_elemental", "lesser_lightning_elemental",
     "lemure", "imp", "goblin_wizard", "goblin_firebomber", "meenlock",
-    "draugr", "barghest", "hand_of_glory", "hobgoblin_sergeant+vampire", "gallows_dead",
+    "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
-    "duergar_crossbowman+skeleton", "hobgoblin_sergeant+skeleton",
+    "duergar_crossbowman+skeleton", "hobgoblin+sergeant+skeleton",
 ]
 # How many: the default, 35 a thousand walkable cells, 25 to 80. A gallery floor (about 600 cells)
 # gets the least, 25, as Cealdhlāw's passages do; the deep workings open up from about 1 450 cells

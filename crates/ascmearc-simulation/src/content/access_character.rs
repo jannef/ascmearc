@@ -2,9 +2,9 @@
 //! experience, the horoscope, and weapon skills.
 
 use super::{
-    ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope, Lucky, Names, ProfaneTable,
-    RaceDef, Races, Sign, SignActive, SkillDef, SkillGroup, SpellData, SpellId, StanceDef,
-    TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
+    ClassActive, ClassDef, CombatStance, Content, CreatureDef, Flavour, Horoscope, Lucky, Names,
+    ProfaneTable, RaceDef, Races, Sign, SignActive, SkillDef, SkillGroup, SpellData, SpellId,
+    StanceDef, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
 };
 use crate::skills::Ladder;
 use crate::skills::RollRules;
@@ -40,6 +40,27 @@ impl Content {
     /// The class with id `id`.
     pub fn class(&self, id: &str) -> Option<&ClassDef> {
         self.classes.iter().find(|c| c.id == id)
+    }
+
+    /// The callings of `data/callings/`: in a class's shape, what a creature is by trade (an
+    /// archer, an officer). A template of the calling layer gives one to a creature
+    /// type ([`super::Changes::class`]); no player is offered one.
+    pub fn callings(&self) -> &[ClassDef] {
+        &self.callings
+    }
+
+    /// The calling creature type `def` rises by, if it has one and its wits still.
+    pub fn calling_of(&self, def: &CreatureDef) -> Option<&ClassDef> {
+        let templates = def.layered.as_ref()?.templates.iter();
+        let id = (templates.filter_map(|&t| self.templates.template(t)?.creature.as_ref()))
+            .find_map(|c| c.class.as_ref())?;
+        (self.callings.named(id)).filter(|_| !def.traits.has(super::Trait::Mindless))
+    }
+
+    /// The level creature type `def` has before its calling's: where one starts, to rise to the
+    /// type's own ([`crate::world::Actor::grow_to`]).
+    pub fn born_level(&self, def: &CreatureDef) -> u8 {
+        (def.layered.as_ref()).map_or(def.level, |l| self.creature(l.base).level)
     }
 
     /// The classes character creation offers a character of race `race`, in the order offered:

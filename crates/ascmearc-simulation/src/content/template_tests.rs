@@ -19,5 +19,30 @@ fn the_loader_refuses_templates_that_leave_a_rule_unsaid() {
             ),
             "`skeleton` rises from the same remains",
         ),
+        (
+            file,
+            format!("{head}layer = \"calling\"\n[template.creature]\nname = \"{{}}\"\nlevels = 1\n"),
+            "a `calling` has a `class` and `levels`",
+        ),
+        (
+            file,
+            format!(
+                "{head}layer = \"calling\"\n[template.creature]\nname = \"{{}}\"\nlevels = 1\n\
+                 class = \"warrior\"\n"
+            ),
+            "no calling `warrior`",
+        ),
+        (
+            "data/callings/zz_extra.toml",
+            "[[class]]\nid = \"idler\"\nname = \"Idler\"\ndescription = \"Idles.\"\nkit = [\"dagger\"]\n"
+                .to_string(),
+            "`kit` is a player's class's",
+        ),
+        (
+            "data/callings/zz_extra.toml",
+            "[[class]]\nid = \"idler\"\nname = \"Idler\"\ndescription = \"Idles.\"\npractises = [\"naps\"]\n"
+                .to_string(),
+            "practises: no skill `naps`",
+        ),
     ]);
 }

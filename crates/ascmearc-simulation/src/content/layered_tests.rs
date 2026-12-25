@@ -29,6 +29,10 @@ fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
         let Some(changes) = &template.creature else {
             continue;
         };
+        // A calling is its people's to take, and changes what they know (`rise_tests.rs`).
+        if template.layer == Layer::Calling {
+            continue;
+        }
         let bites = changes.bare_attack.as_ref().is_some_and(|b| b.armed);
         for base in content.creature_defs() {
             let at = id(&content, &base.id);
@@ -107,7 +111,7 @@ fn a_wights_blow_is_cold_armed_or_not() {
 #[test]
 fn a_vampire_holds_eyes_still_and_is_seldom_met() {
     let content = builtin();
-    let (living, dead) = ("hobgoblin_sergeant", "hobgoblin_sergeant+vampire");
+    let (living, dead) = ("hobgoblin+sergeant", "hobgoblin+sergeant+vampire");
     let (living, dead) = (def(&content, living), def(&content, dead));
     assert_eq!(mind(living), mind(dead));
     assert!(living.gaze.is_none() && dead.gaze.is_some());
@@ -129,7 +133,7 @@ fn a_vampire_holds_eyes_still_and_is_seldom_met() {
 #[test]
 fn a_vampire_seen_is_named_by_its_templates_line() {
     let mut w = scene("#####\n#@.v#\n#####\n")
-        .legend('v', "creature = \"hobgoblin_sergeant+vampire\"")
+        .legend('v', "creature = \"hobgoblin+sergeant+vampire\"")
         .world();
     run(&mut w, "wait");
     let said = said(&w).join("\n");
@@ -149,8 +153,19 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
         assert!(made.name.contains(&base.name), "{}", made.name);
         let phrase = Phrase::id(format!("creature:{}", made.id));
         let said = finnish.phrase(&phrase, "gen", content.lexicon());
-        let ends =
-            (["luurangon", "zombin", "kalmon", "vampyyrin"].iter()).any(|w| said.ends_with(w));
+        let ends = [
+            "luurangon",
+            "zombin",
+            "kalmon",
+            "vampyyrin",
+            "jousimiehen",
+            "kapteenin",
+            "legioonalaisen",
+            "kersantin",
+            "sotaloitsijan",
+            "sotaherran",
+        ];
+        let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
         assert!(
             (ends || starts) && !said.contains(['|', '/', '*']),
@@ -163,6 +178,11 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
         finnish.phrase(&phrase, form, content.lexicon())
     };
     assert_eq!(said("wolf+skeleton", "nom"), "susiluuranko");
+    assert_eq!(said("hobgoblin+archer", "gen"), "isohiisijousimiehen");
+    assert_eq!(
+        said("hobgoblin+captain+wight", "nom"),
+        "isohiisikapteenikalmo"
+    );
     assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
     assert_eq!(said("dark_wizard+wight", "nom"), "pimeyden velhokalmo");
     assert_eq!(said("warg+infernal", "gen"), "hornan hukan");
@@ -190,8 +210,8 @@ fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
     // Nothing mindless is faster than it was.
     let slow = def(&content, "zombie").speed;
     assert!(content.layered_creatures().all(|(_, c)| {
-        let base = content.creature(c.layered.as_ref().expect("layered").base);
-        (c.speed <= base.speed || !c.traits.has(Trait::Mindless))
+        let (base, _) = c.id.rsplit_once('+').expect("layered");
+        (c.speed <= def(&content, base).speed || !c.traits.has(Trait::Mindless))
             && (!c.id.ends_with("+zombie") || c.speed <= slow)
     }));
 }
@@ -326,4 +346,8 @@ fn a_guild_sends_after_a_templated_creature_that_lives_there() {
         .map(|c| content.creature(c).id.as_str())
         .collect();
     assert!(dead.contains(&"wolf+skeleton") && !dead.contains(&"ogre+skeleton"));
+    // One of a calling is met as a written type is, though no branch names it.
+    let captain = id(&content, "hobgoblin+captain");
+    let has = |tag: &str| content.drawn_by(tag, None).any(|c| c == captain);
+    assert!(has("hobgoblin") && !has("undead"));
 }

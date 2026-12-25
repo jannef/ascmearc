@@ -94,14 +94,19 @@ fn a_risen_creature_practises_its_natural_attack_then_what_it_knows() {
 }
 
 #[test]
-fn the_weapon_skill_known_best_is_practised_first() {
+fn its_own_weapon_mastered_the_skill_known_best_is_practised() {
     let (mut w, id) = beside("orc_warrior");
     let content = w.content().clone();
-    weapon_values(&mut w, id, &[("axes", 40), ("bows", 99), ("spears", 150)]);
+    // A scimitar is its people's weapon.
+    weapon_values(
+        &mut w,
+        id,
+        &[("axes", 40), ("bows", 99), ("short_blades", 150)],
+    );
     let me = w.state.actors.get_mut(&id).expect("it");
     me.grow_to(&content, me.own_level + 2);
     let value = |skill| weapon(&content, me, skill);
-    assert_eq!((value("bows"), value("spears")), (100, 150));
+    assert_eq!((value("bows"), value("short_blades")), (100, 150));
     assert!(value("axes") > 40);
 }
 
@@ -123,4 +128,72 @@ fn a_level_lost_takes_back_what_it_gave_and_regained_teaches_nothing_twice() {
         (me.max_hp(), me.max_mana(), me.weapon_skills.clone()),
         after
     );
+}
+
+/// What it attacks with is practised, though it knows only how to wear its mail (#4345).
+#[test]
+fn a_weapon_it_never_learnt_is_practised_before_what_it_knows() {
+    let guard = "[[creature]]\nid = \"guard\"\nname = \"guard\"\nglyph = \"G\"\nfg = \"#7ab05a\"\n\
+         weight = 70000\nfaction = \"goblins\"\ntraits = [\"sapient\"]\nsight = 8\nbase_hp = 10\n\
+         racial_weapon = \"spear\"\nweapon_skills = { light_armour = 40 }\n";
+    let w = scene("#####\n#@.C#\n#####")
+        .legend('C', "creature = \"guard\"")
+        .file("data/creatures/zz_guard.toml", guard)
+        .world();
+    let content = w.content().clone();
+    let mut me = w.state.actors[&first_of(&w, "guard")].clone();
+    me.grow_to(&content, me.own_level + 2);
+    let value = |skill| weapon(&content, &me, skill);
+    assert!(value("spears") > 0);
+    assert_eq!(value("light_armour"), 40);
+}
+
+fn holds(me: &Actor, talent: &str) -> bool {
+    me.rare().talents.holds(talent, None)
+}
+
+#[test]
+fn a_creature_of_a_calling_rises_from_its_peoples_level_by_its_order_and_talents() {
+    let (w, plain) = beside("hobgoblin");
+    let plain = &w.state.actors[&plain];
+    let (w, id) = beside("hobgoblin+sergeant");
+    let content = w.content().clone();
+    let mut me = w.state.actors[&id].clone();
+    assert_eq!(me.own_level, content.creature(me.creature).level);
+    assert!(me.own_level > plain.own_level && me.max_hp() > plain.max_hp());
+    assert_eq!(me.hp, me.max_hp());
+    let blades = |me: &Actor| weapon(&content, me, "long_blades");
+    assert!(blades(&me) > blades(plain));
+    assert!(holds(&me, "iron_will") && !holds(&me, "cleaving_strike"));
+    // The officer's order: the blade to mastery, and only then the shield.
+    let shield = weapon(&content, &me, "sword_and_board");
+    let most = u16::from(content.skill_rolls().creature.most);
+    me.grow_to(&content, me.own_level + 1);
+    assert_eq!(weapon(&content, &me, "sword_and_board"), shield);
+    me.grow_to(&content, 60);
+    assert_eq!(blades(&me), most);
+    assert!(weapon(&content, &me, "sword_and_board") > shield);
+    assert!(holds(&me, "cleaving_strike"));
+}
+
+/// Undeath is laid over the calling: a wight keeps all of it, bones only the levels' hit points.
+#[test]
+fn undeath_over_a_calling_keeps_it_with_the_mind_and_loses_it_without() {
+    let made = |kind: &str| {
+        let (w, id) = beside(kind);
+        (w.content().clone(), w.state.actors[&id].clone())
+    };
+    let (content, captain) = made("hobgoblin+captain");
+    let (_, wight) = made("hobgoblin+captain+wight");
+    let (_, bones) = made("hobgoblin+captain+skeleton");
+    let (_, plain) = made("hobgoblin+skeleton");
+    let known = |me: &Actor| me.weapon_skills.trained().count();
+    assert_eq!(wight.weapon_skills, captain.weapon_skills);
+    assert!(holds(&wight, "cleaving_strike") && holds(&wight, "wight"));
+    assert_eq!(bones.own_level, captain.own_level);
+    assert_eq!(known(&bones), 0);
+    assert!(!holds(&bones, "cleaving_strike") && holds(&bones, "skeleton"));
+    assert!(bones.max_hp() > plain.max_hp());
+    assert_eq!(bones.max_mana(), plain.max_mana());
+    assert_eq!(weapon(&content, &bones, "long_blades"), 0);
 }

@@ -1,0 +1,11 @@
+# The archer: whoever shoots for their people, with the bow or crossbow the people favour for it.
+[[class]]
+id = "archer"
+name = "Archer"
+description = "Shoots from behind the others."
+stats = { dexterity = 3 }
+affinity = { missile = 2, armour = -1 }
+practises = ["attack"]
+abilities = [
+    { level = 10, talent = "deadly_aim" },
+]

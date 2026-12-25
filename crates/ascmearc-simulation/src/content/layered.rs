@@ -17,19 +17,22 @@
 use super::animated::Numbers;
 use super::creature::{BodyKind, Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
 use super::gaze::GazeSpec;
+use super::gear::GearLineSpec;
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
 use super::{
-    Combat, Content, CreatureDef, CreatureId, CreatureRarity, DamageTypeId, FactionDef, TalentId,
-    Trait, TraitDef, Traits, VisionProfile,
+    ClassDef, Combat, Content, CreatureDef, CreatureId, CreatureRarity, DamageTypeId, FactionDef,
+    ObjectDef, SpellData, TalentId, Trait, TraitDef, VisionProfile,
 };
 use crate::alignment::Alignment;
 use crate::color::Rgb;
 use crate::damage::Kinds;
+use crate::dice::Dice;
 use crate::lang::MessageId;
 use crate::object::Stack;
-use crate::stats::{Stat, Stats};
+use crate::skills::MAX_VALUE;
+use crate::stats::{AVERAGE, Stat, Stats};
 use crate::talent::TalentMods;
 use crate::time::GameTime;
 use crate::{msg, rot};
@@ -46,6 +49,8 @@ const JOIN: char = '+';
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Layer {
+    /// What it does among its people: the archer, the captain.
+    Calling,
     /// What its forebears were: the half-elf, the infernal.
     Blood,
     /// How it is dead: the skeleton, the zombie, the wight.
@@ -83,6 +88,25 @@ pub struct Layered {
 #[serde(deny_unknown_fields)]
 pub struct Changes {
     pub name: String,
+    /// The calling it gives, one of `data/callings/`: a class's shape, which the creature rises
+    /// by ([`Content::calling_of`]). It, `levels`, and what follows to `gear` are the calling
+    /// layer's.
+    pub class: Option<String>,
+    /// How many levels above its people's it stands.
+    #[serde(default)]
+    pub levels: u8,
+    pub combat: Option<Combat>,
+    pub range: Option<i32>,
+    #[serde(default)]
+    pub spells: Vec<Ref<SpellData>>,
+    /// Added to the base's.
+    #[serde(default)]
+    pub mana: u16,
+    pub loot: Option<u8>,
+    pub racial_weapon: Option<Ref<ObjectDef>>,
+    /// Its gear, in place of the base's.
+    #[serde(default)]
+    pub(super) gear: Vec<GearLineSpec>,
     /// A corpse with this left of it rises with the template ([`Content::raised`]).
     pub raised_from: Option<Remains>,
     pub fg: Option<Rgb>,
@@ -132,15 +156,26 @@ pub struct BareAttack {
 
 impl Changes {
     /// What the changes refuse to be, beyond what their fields' types do.
-    pub(super) fn check(&self) -> Result<(), String> {
+    pub(super) fn check(&self, layer: Layer, content: &Content) -> Result<(), String> {
         if self.name.matches("{}").count() != 1 {
             return Err("creature: `name` holds the creature's own name once, as `{}`".into());
         }
-        Ok(())
+        // What a calling gives comes with the levels above its people's.
+        if self.class.is_some() != (layer == Layer::Calling)
+            || self.class.is_some() != (self.levels > 0)
+        {
+            return Err("creature: a `calling` has a `class` and `levels`, no other layer".into());
+        }
+        match &self.class {
+            Some(class) if content.callings.named(class).is_none() => Err(format!(
+                "creature: `class`: no calling `{class}` in data/callings/"
+            )),
+            _ => Ok(()),
+        }
     }
 
     /// Lays the changes over `spec`, a creature's entry.
-    fn lay(&self, spec: &mut CreatureSpec, traits: &Traits) -> Result<(), String> {
+    fn lay(&self, spec: &mut CreatureSpec, content: &Content) -> Result<(), String> {
         spec.name = self.name.replace("{}", &spec.name);
         spec.plural = None;
         spec.fg = self.fg.unwrap_or(spec.fg);
@@ -174,8 +209,11 @@ impl Changes {
                 spec.traits.push(t.clone());
             }
         }
+        if let Some(class) = self.class.as_ref().and_then(|c| content.callings.named(c)) {
+            self.call(class, spec, content);
+        }
         // What the body is now decides what it can still do.
-        let now = traits.whole(&spec.traits);
+        let now = content.traits.whole(&spec.traits);
         if now.has(Trait::Mindless) {
             spec.forget();
         }
@@ -196,6 +234,43 @@ impl Changes {
             spec.drops.clear();
         }
         Ok(())
+    }
+}
+
+impl Changes {
+    /// Gives `spec` calling `class` as a new character is given their class: its dice at their
+    /// average, added to what the people have. The levels it stands higher come to each creature
+    /// of the type as it is made ([`Content::born_level`]).
+    fn call(&self, class: &ClassDef, spec: &mut CreatureSpec, content: &Content) {
+        let guideline = content.experience().guideline();
+        let level = spec.level.saturating_add(self.levels);
+        spec.xp += guideline.xp(level).saturating_sub(guideline.xp(spec.level));
+        spec.level = level;
+        let average = |dice: Dice| (dice.min() + dice.max()) / 2;
+        let known =
+            |value: u16, dice| (i32::from(value) + average(dice)).clamp(0, MAX_VALUE.into()) as u16;
+        for stat in Stat::ALL {
+            let score = spec.stats.entry(stat).or_insert(AVERAGE);
+            *score = crate::stats::adjusted(*score, average(class.stats[stat]));
+        }
+        for &(id, dice) in &class.skills {
+            let value = spec.skills.entry(Ref::of(id)).or_insert(0);
+            *value = known(*value, dice);
+        }
+        let weapons = &mut spec.weapon_skills.0;
+        for &(id, dice) in class.weapon_skills.iter().chain(&class.styles) {
+            match weapons.iter_mut().find(|(known, _)| *known == id) {
+                Some((_, value)) => *value = known(*value, dice),
+                None => weapons.push((id, known(0, dice))),
+            }
+        }
+        spec.combat = self.combat.unwrap_or(spec.combat);
+        spec.range = self.range.or(spec.range);
+        spec.spells.extend(&self.spells);
+        spec.mana += self.mana;
+        spec.loot = self.loot.unwrap_or(spec.loot);
+        spec.racial_weapon = self.racial_weapon.or(spec.racial_weapon);
+        spec.gear.clone_from(&self.gear);
     }
 }
 
@@ -229,7 +304,7 @@ impl CreatureSpec {
             size: _, weight: _, speed: _, footsteps: _, sight: _, vision: _, ears: _, natural: _,
             wall_defence: _, unburdened: _, faction: _, factions: _, traits: _,
             alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
-            xp_percent: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
+            xp_percent: _, callings: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
             training: _, animated: _, mimic: _, race: _, music: _,
@@ -306,7 +381,11 @@ impl Content {
                     // An attack struck beside a weapon is a body's only one of its own.
                     let bites = under.attack.is_some()
                         && changes.bare_attack.as_ref().is_some_and(|b| b.armed);
-                    if bites || !template.fits(|t| traits.has(t)) {
+                    let takes = match template.layer {
+                        Layer::Calling => under.callings.contains(&template.id),
+                        _ => template.fits(|t| traits.has(t)),
+                    };
+                    if bites || !takes {
                         continue;
                     }
                     let mut layered = layered.cloned().unwrap_or_else(|| Layered {
@@ -325,7 +404,7 @@ impl Content {
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
                     spec.id = format!("{}{JOIN}{}", spec.id, template.id);
-                    (changes.lay(&mut spec, &self.traits))
+                    (changes.lay(&mut spec, self))
                         .map_err(|m| format!("creature `{}`: {m}", spec.id))?;
                     more.push(Made {
                         base: i,
@@ -457,13 +536,26 @@ impl Content {
         &self.vision_profiles()[(self.given(def).senses.vision).unwrap_or(self.vision_of(def))]
     }
 
-    /// The templated types that live in a branch of campaign `campaign`'s runs, in id order.
+    /// The types that are their base with a calling and no more, which its people's entry names
+    /// (`callings`): met wherever a written type of its traits is.
+    pub fn called(&self) -> impl Iterator<Item = CreatureId> + '_ {
+        let calling = |t| (self.templates.template(t)).is_some_and(|t| t.layer == Layer::Calling);
+        (self.layered_creatures())
+            .filter(move |(_, c)| {
+                (c.layered.as_ref()).is_some_and(|l| l.templates.iter().all(|&t| calling(t)))
+            })
+            .map(|(id, _)| id)
+    }
+
+    /// The templated types that live in a branch of campaign `campaign`'s runs, and those of
+    /// [`Content::called`], in id order.
     pub(super) fn layered_in(&self, campaign: Option<&str>) -> BTreeSet<CreatureId> {
         (self.branches_of(campaign))
             .filter_map(|b| self.dungeon(b))
             .flat_map(|d| d.plans().filter_map(|p| p.spawning.as_ref()))
             .flat_map(|s| s.population.iter().copied())
             .filter(|&c| self.creature(c).layered.is_some())
+            .chain(self.called())
             .collect()
     }
 

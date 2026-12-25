@@ -131,7 +131,7 @@ pub(super) fn parse(
             effect.check(content, None).map_err(err)?;
         }
         if let Some(changes) = &spec.creature {
-            changes.check().map_err(err)?;
+            changes.check(spec.layer, content).map_err(err)?;
         }
         let talent = book.add(TalentDef {
             id: spec.id.clone(),

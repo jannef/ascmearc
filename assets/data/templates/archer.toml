@@ -1,0 +1,33 @@
+# The archer's calling (../callings/archer.toml): a bowman of its people, a file of whom stands
+# behind the line with a long bow and a full quiver, and a short sword for when the line closes.
+[[template]]
+id = "archer"
+layer = "calling"
+name = "Archer"
+description = "You shoot for your people."
+needs = []
+
+[template.creature]
+name = "{} archer"
+class = "archer"
+levels = 1
+fg = "#c86478"
+rarity = "uncommon"
+traits = ["archer"]
+sight = 12
+combat = "ranged"
+range = 8
+loot = 6
+racial_weapon = "long_bow"
+[[template.creature.gear]]
+chance = 95
+one_of = ["arrow*15", "arrow*25"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["short_sword"]
+[[template.creature.gear]]
+chance = 60
+one_of = ["studded_leather"]
+[[template.creature.gear]]
+chance = 40
+one_of = ["leather_cap"]
