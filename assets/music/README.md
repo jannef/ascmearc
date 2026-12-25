@@ -354,7 +354,8 @@ Sibley Music Library, <https://hdl.handle.net/1802/16222>. Read again from the f
 farewells sung over the first five bars are left out.
 
 **Status: transcribed and read twice by one reader**, every bar of every voice, the second time from
-the other print. The places the prints leave in doubt are in the file's header.
+the other print, and **read blind by another**: three naturals were missing, and some twenty dynamics,
+hairpins and slurs. The places the prints leave in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
@@ -363,7 +364,8 @@ the other print. The places the prints leave in doubt are in the file's header.
 - The strings' tremolo between two notes is written out in thirty-seconds; the timpani's rolls are `!trill!`.
 
 **Performance.** `rheingold_nibelheim.toml`: three anvil patches, seated right, left and in the middle;
-they grow out of the orchestra, beat alone (73 to 79) and sink under it; it loops whole; no cue yet.
+they grow out of the orchestra, beat alone (73 to 79) and sink under it; it loops whole. It
+follows the forging songs in Fyrdelf.
 
 ## `walkuere_magic_fire.abc`
 
