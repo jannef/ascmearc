@@ -5,7 +5,8 @@
 
 use crate::combat::Category;
 use crate::test_support::{
-    Rolled, first_of, last as last_message, replays_and_saves, rig_blow, run, scene,
+    Rolled, afflict, first_of, last as last_message, lay_terrain, replays_and_saves, rig_blow, run,
+    scene, severity,
 };
 use crate::world::*;
 
@@ -223,6 +224,22 @@ fn a_hit_on_one_in_a_wall_harms_it() {
     rig_blow(&mut w, (player, haunt), Rolled::Hit);
     w.apply(&Action::Move(Dir::E));
     assert!(w.state.actors[&haunt].hp < w.state.actors[&haunt].max_hp());
+}
+
+/// A status that keeps the hands off doors and chests stops no blow at one seen inside.
+#[test]
+fn the_engulfed_strike_one_in_a_shut_door_or_chest() {
+    for shut in ["door_closed", "chest"] {
+        let mut w = crypt(IN_THE_WALL, false);
+        let (player, haunt) = (w.state.player, first(&w, "haunt"));
+        lay_terrain(&mut w, Pos::new(2, 1), shut);
+        afflict(&mut w, player, "engulfed", 5);
+        rig_blow(&mut w, (player, haunt), Rolled::Hit);
+        w.apply(&Action::Move(Dir::E));
+        let harmed = w.state.actors[&haunt].hp < w.state.actors[&haunt].max_hp();
+        let still = severity(&w, player, "engulfed").is_some();
+        assert_eq!((harmed, still), (true, true), "{shut}");
+    }
 }
 
 #[test]

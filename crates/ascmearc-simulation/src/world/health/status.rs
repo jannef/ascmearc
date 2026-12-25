@@ -235,9 +235,9 @@ impl World {
     }
 
     /// A blow by `attacker` with an attack of `kind` hit `target` and left it alive: the
-    /// statuses its wound causes (bleeding from a big hit or a confirmed critical), then the
-    /// `on_hit` effects of the attack, each by its chance: its natural attack's, then `made`,
-    /// what the attack's profile carries (a unique weapon's Inflict power).
+    /// statuses its wound causes (bleeding from a big hit or a confirmed critical), then `made`,
+    /// the `on_hit` effects its profile carries, each by its chance (a natural attack's, its
+    /// type's throw's, a unique weapon's Inflict power).
     pub(in crate::world) fn after_blow(
         &mut self,
         attacker: ActorId,
@@ -257,9 +257,7 @@ impl World {
         if let Some(status) = staggers.filter(|_| critical && kind == AttackKind::Melee) {
             self.afflict(target, status, 1, Some(attacker), events);
         }
-        let mut hits = self.on_hit_of(attacker, kind);
-        hits.extend_from_slice(made);
-        for hit in hits {
+        for &hit in made {
             self.rider(attacker, target, hit, events);
         }
     }
@@ -357,24 +355,6 @@ impl World {
             if degrees > 0 {
                 self.afflict(target, status, degrees, by, events);
             }
-        }
-    }
-
-    /// What a hit by `attacker` with an attack of `kind` may cause besides its damage: a
-    /// creature's throw's `on_hit`. A natural attack's comes with its melee profile
-    /// ([`crate::world::Actor::melee`], each of several its own), as a unique weapon's Inflict power
-    /// does ([`World::after_blow`]).
-    fn on_hit_of(&self, attacker: ActorId, kind: AttackKind) -> Vec<OnHit> {
-        let Some(me) = self.actor_or_fallen(attacker) else {
-            return Vec::new();
-        };
-        let def = self.content.creature(me.creature);
-        match kind {
-            // A creature's throw (`hurl.rs`); the player's throws are their objects'.
-            AttackKind::Thrown if attacker != self.state.player => (def.throw.as_ref())
-                .map(|t| t.attack.on_hit.clone())
-                .unwrap_or_default(),
-            _ => Vec::new(),
         }
     }
 

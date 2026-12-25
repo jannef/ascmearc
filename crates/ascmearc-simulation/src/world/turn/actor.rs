@@ -1612,13 +1612,14 @@ impl Actor {
     /// What its throw does (`None` if its type
     /// throws nothing): Dexterity to hit and Strength to damage as for any throw, what its skill
     /// at throwing and its fighting style give, the affixes of everything it wears and wields,
-    /// and its combat stance.
+    /// and its combat stance; its own `on_hit` first of what a hit causes.
     pub fn hurled(&self, content: &Content) -> Option<Profile> {
         let throw = content.creature(self.creature).throw.as_ref()?;
         let mods = self.mods();
         let benefit = self.attack_benefit(content, AttackKind::Thrown, Some(throw.object));
         let stats = self.effective_stats();
         let mut profile = Profile::thrown(&throw.attack.attack, &stats).with(&benefit);
+        profile.on_hit = throw.attack.on_hit.clone();
         mods.sharpen(&mut profile);
         Some(self.stanced(content, profile))
     }

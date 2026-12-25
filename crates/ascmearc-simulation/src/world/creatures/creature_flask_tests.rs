@@ -7,9 +7,11 @@
 use crate::action::AttackKind;
 use crate::content::ZoneKind;
 use crate::test_support::{
-    attacks, builtin, events, first_of, replays_and_saves, run, said as texts, scene,
+    attacks, builtin, events, first_of, outfit, replays_and_saves, run, said as texts, scene,
+    weapon_values,
 };
 use crate::world::combat::fight::Harm;
+use crate::world::turn::plan::{Plan, Throws};
 use crate::world::*;
 
 /// A lit hall of `map` (`@` the player, `k` a kobold alchemist, `g` a goblin firebomber, `c` a
@@ -230,4 +232,22 @@ fn a_bombers_throws_replay_and_save() {
     let map = "##########\n#@......c#\n##########\n";
     let (w, _) = replays_and_saves(hall(map), "wait*5");
     assert!(throws(&w) > 0, "{:?}", texts(&w));
+}
+
+/// A flask is glass, not a weapon: skill at throwing hurries no one's throw of it.
+#[test]
+fn skill_at_throwing_hurries_no_flask() {
+    let w = hall("#########\n#@.....k#\n#########\n");
+    let kobold = first_of(&w, "kobold_alchemist");
+    for (id, what) in [(w.state.player, Throws::Carried(0)), (kobold, Throws::Own)] {
+        let price = |value| {
+            let mut w = w.clone();
+            outfit(&mut w, id, []);
+            give(&mut w, id, "flask_of_oil", 2);
+            weapon_values(&mut w, id, &[("thrown", value)]);
+            let at = w.state.actors[&id].pos.step(Dir::N);
+            w.carry_out(id, Plan::Throw { what, at }, &mut Vec::new())
+        };
+        assert_eq!(price(100), price(1), "{what:?}");
+    }
 }

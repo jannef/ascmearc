@@ -919,7 +919,7 @@ fn a_status_that_stops_a_shot_stops_a_creatures_too() {
             afflict(&mut w, id, status, 5);
         }
         let plan = w.fight(id, w.state.player, w.player_pos());
-        let loosed = matches!(plan, Plan::Shoot(_) | Plan::Hurl(_));
+        let loosed = matches!(plan, Plan::Shoot(_) | Plan::Throw { .. });
         assert_eq!(loosed, looses, "{kind}, {status:?}: {plan:?}");
     }
 }

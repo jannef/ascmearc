@@ -2,14 +2,12 @@
 //! shatters where it comes down, and a flask (a potion with `[object.throw]`,
 //! [`crate::content::Flask`]) casts its spell there, as a scroll casts one where it is read.
 //!
-//! **The throw** ([`World::throw_flask`], from `throw:c:X,Y` through [`World::throw`]): any
+//! **The throw** ([`World::throw_flask`], from [`World::throw_at`]): any
 //! potion may be thrown, a flask as far as its `range`, any other as far as an improvised
-//! weapon, each plus the thrower's `throw_range` talents and items' range. Refused, with no time,
-//! as every throw is: on the overworld, at oneself, out of range, or while
-//! Engulfed (`blocks = ["throw"]`). Priced as a throw (`attack_price(Throw)`, stance and burden
-//! counted, no weapon skill's speed: glass, not a weapon), one taken from the stack (never kept:
+//! weapon, each plus the thrower's `throw_range` talents and items' range. Refused and priced as
+//! every throw is, one taken from the stack (never kept:
 //! it broke), "You throw the fizzy pink potion." by the name the player knows, the throw's noise
-//! where they stand. It trains nothing and draws nothing of its own: no to-hit roll.
+//! where the thrower stands. It trains nothing and draws nothing of its own: no to-hit roll.
 //!
 //! **Where it breaks** ([`World::shatter_flask`]): by a burst spell's aim rule
 //! ([`World::burst_center`]): the first creature on the line from the thrower through the cell
@@ -33,49 +31,43 @@
 
 use super::object_phrase;
 use crate::action::{AttackKind, Event, MissileEnd};
-use crate::content::{ActionKind, ObjectId, TrapNoise};
+use crate::content::{ObjectId, TrapNoise};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::noise::{Act, SHATTER_NOISE, SoundKind};
 use crate::world::magic::cast::Cast;
-use crate::world::{ActorId, AttackSkills, Cause, Spent, World};
+use crate::world::{ActorId, Cause, World};
 
 impl World {
-    /// The player throws one of inventory stack `item`, a potion, at cell `at` (module docs).
-    /// [`World::throw`] has checked the overworld and the stack.
+    /// Actor `by` throws a potion of kind `object`, one of its stack `item` if it carries it, at
+    /// cell `at` as far as `range` cells (module docs): told, heard, and shattered.
     pub(in crate::world) fn throw_flask(
         &mut self,
-        item: usize,
+        by: ActorId,
+        (item, object, range): (Option<usize>, ObjectId, i32),
         at: Pos,
         events: &mut Vec<Event>,
-    ) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let Some(range) = self.state.player().throw_range(item, &content) else {
-            return Spent::Nothing;
-        };
-        if let Err(why) = self.may_use_up(item) {
-            return self.refuse(why);
+    ) {
+        let me = &self.state.actors[&by];
+        let (from, creature) = (me.pos, me.creature);
+        if by == self.state.player {
+            let title = item.map(|i| self.lore().title_phrase(&me.inventory[i].single()));
+            if let Some(title) = title {
+                self.say(Msg::new(msg::health::THROW_FLASK).role("what", title));
+            }
+        } else if self.perception.sees_actors_at(from) && !self.perception.conceals(by) {
+            let line = Msg::new(msg::combat::THROWS_FLASK)
+                .role("actor", self.end_of(by, true).phrase())
+                .role(
+                    "verb",
+                    self.content.throw_verb(self.content.creature(creature)),
+                );
+            self.say(line);
         }
-        if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
-            return Spent::Nothing;
-        }
-        // Priced as the throw begins, with the flask still in the pack.
-        let price = self.attack_price(player, ActionKind::Throw, None, AttackSkills::default());
-        let flask = self.state.player().inventory[item].single();
-        self.player_mut()
-            .edit(&content)
-            .inventory
-            .spend(item, 1, &content);
-        let title = self.lore().title_phrase(&flask);
-        self.say(Msg::new(msg::health::THROW_FLASK).role("what", title));
-        self.make_noise(player, Act::Attack(AttackKind::Thrown));
-        let from = self.player_pos();
-        self.shatter_flask(player, flask.object, (from, at, range), events);
-        self.say_news();
-        self.exert(crate::content::Activity::Fight);
-        Spent::Turn(price)
+        self.spend_one(by, item);
+        self.make_noise(by, Act::Attack(AttackKind::Thrown));
+        self.shatter_flask(by, object, (from, at, range), events);
     }
 
     /// A potion of kind `object`, thrown by `by` from `from` at `at` as far as `range` cells,

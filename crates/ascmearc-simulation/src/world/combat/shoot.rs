@@ -45,7 +45,7 @@ use crate::msg;
 use crate::noise::Act;
 use crate::object::{self, Stack};
 use crate::rng::draw;
-use crate::world::turn::plan::Plan;
+use crate::world::turn::plan::{Plan, Throws};
 use crate::world::{Actor, ActorId, Fire, Spent, World};
 
 /// A missile about to be loosed: a shot or a throw (`kind`), from inventory stack `item`, what
@@ -173,8 +173,9 @@ impl World {
         price
     }
 
-    /// The player throws one of inventory stack `item`, a throwing weapon, at cell `at`; any
-    /// other weapon is thrown whole, with a penalty to hit ([`Profile::improvised`]).
+    /// The player's throw of one of inventory stack `item` at cell `at`, once what only they are
+    /// refused in words is settled: it is carried out as anyone's is ([`World::throw_at`]). A
+    /// cursed weapon is never thrown: it leaps into the main hand (`curse.rs`).
     pub(in crate::world) fn throw(
         &mut self,
         item: usize,
@@ -189,40 +190,25 @@ impl World {
         let Some(stack) = me.inventory.get(item) else {
             return self.refuse(msg::combat::CARRY_NO_SUCH_THING);
         };
-        // A cursed weapon is never thrown: it leaps into the main hand (`curse.rs`).
         let main = content.hand_slots().next();
         if stack.is_cursed(&content) && main.is_some_and(|s| content.fits(stack.object, s)) {
-            let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
-            let price = self.attack_price(self.state.player, ActionKind::Throw, None, throwing);
+            let price = self.throw_price(self.state.player, Throws::Carried(item), stack.object);
             return self.throw_cursed(item, price);
         }
-        // A potion shatters where it lands: a flask casts its splash there (`flask.rs`).
-        if content.object(stack.object).shatters() {
-            return self.throw_flask(item, at, events);
-        }
-        let (Some(range), Some(profile)) =
-            (me.throw_range(item, &content), me.thrown(item, &content))
-        else {
+        let flies = content.object(stack.object).shatters() || me.thrown(item, &content).is_some();
+        let Some(range) = me.throw_range(item, &content).filter(|_| flies) else {
             let what = self.lore().phrase(&stack.single());
             return self.refuse(Msg::new(msg::combat::CANNOT_THROW).role("what", what));
         };
-        let throwing = me.attack_skills(&content, AttackKind::Thrown, Some(stack.object));
         if let Err(why) = self.may_use_up(item) {
             return self.refuse(why);
         }
         if !self.within_reach(at, range, crate::msg::combat::AIM_THROW) {
             return Spent::Nothing;
         }
-        let loose = Loose {
-            kind: AttackKind::Thrown,
-            item,
-            profile,
-            range,
-        };
-        // Priced as the throw begins, with what is thrown still in the pack: a throwing weapon
-        // at the thrown skill's cost, anything else at the throw's.
-        let price = self.attack_price(self.state.player, ActionKind::Throw, Some(item), throwing);
-        self.loose(self.state.player, at, loose, events);
+        let what = Throws::Carried(item);
+        let price = self.carry_out(self.state.player, Plan::Throw { what, at }, events);
+        self.say_news();
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }

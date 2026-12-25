@@ -10,8 +10,9 @@ use crate::chest::{Breaking, ChestLook, ChestState};
 use crate::dump::{self, Layer};
 use crate::object::Stack;
 use crate::test_support::{
-    Scene, affixed, at_the_edge, gives, last_text as last_message, lying, refused_by,
-    replays_and_saves, run, scene, stand_and_look, terrain_at, times_said, trained,
+    Scene, affixed, afflict, at_the_edge, gives, last_text as last_message, lying, refused_by,
+    replays_and_saves, rig_check, run, scene, stand_and_look, status, terrain_at, times_said,
+    trained,
 };
 use crate::world::*;
 
@@ -481,4 +482,30 @@ fn the_dumps_show_chests() {
         !json.to_string().contains("holds"),
         "no contents in the JSON"
     );
+}
+
+/// A hold stops the feet, not the hands: the held lift a lid, pick a lock, and pick things up
+/// beside them. The engulfed and the swallowed, their struggle failed, do none of it.
+#[test]
+fn the_swallowed_open_no_chest_pick_no_lock_and_pick_nothing_up() {
+    for (name, hands) in [("held", true), ("engulfed", false), ("swallowed", false)] {
+        for (action, x) in [("move:N", 1), ("open:N", 1), ("pick:N", 7), ("pickup", 9)] {
+            let mut w = world("");
+            trained(&mut w, "open_lock", Some(60));
+            below(&mut w, x);
+            gives(&mut w, "bread", 1);
+            run(&mut w, "drop");
+            let player = w.state.player;
+            let hold = status(&w, name);
+            afflict(&mut w, player, name, 5);
+            let (modifier, difficulty) = (w.struggle_odds(w.state.player(), hold)).expect("odds");
+            rig_check(&mut w, "hold/struggle/player", modifier, difficulty, false);
+            assert!(run(&mut w, action)[0].took_turn, "{name}, {action}");
+            let done = match action {
+                "pickup" => lying(&w, Pos::new(x, 2), "bread") == 0,
+                _ => terrain_at(&w, Pos::new(x, 1)) == "chest_open",
+            };
+            assert_eq!(done, hands, "{name}, {action}");
+        }
+    }
 }

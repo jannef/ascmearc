@@ -306,3 +306,16 @@ fn curses_replay_and_save() {
     assert_eq!(freed.len(), 3, "{freed:?}");
     assert!(freed.iter().all(|s| s.known_cursed(w.content())));
 }
+
+/// The leap takes as long as a throw of the same weapon would have.
+#[test]
+fn a_cursed_weapon_leaps_in_the_time_of_its_throw() {
+    let (_, leapt, _) = dagger_thrown();
+    let mut w = world();
+    let content = w.content.clone();
+    let dagger = Stack::one(content.object_id("dagger").expect("dagger"));
+    let item = w.edit_player().inventory.push(dagger, &content);
+    let thrown = act(&mut w, &format!("throw:{item}:6,1"));
+    assert!(thrown.took_turn);
+    assert_eq!(leapt.elapsed, thrown.elapsed);
+}

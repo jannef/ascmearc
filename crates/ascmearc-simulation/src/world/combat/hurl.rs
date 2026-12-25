@@ -1,5 +1,7 @@
-//! Creatures' throws: a natural ranged attack
-//! with no ammunition, `[creature.throw]` in its type (a giant's boulders).
+//! Throws ([`World::throw_at`]): of something in the pack, or a creature's own, a natural ranged
+//! attack with no ammunition, `[creature.throw]` in its type (a giant's boulders). What shatters
+//! (a potion, `flask.rs`) breaks where it lands; what else comes from the pack flies as any
+//! missile ([`World::loose`]). The rest here is of a creature's own.
 //!
 //! **When**: a creature with a throw that is not next to its target throws whenever the target
 //! is within the throw's range with a clear line of fire (no opaque cell and nobody in between,
@@ -22,15 +24,15 @@
 //! you.", "You dodge the boulder."): what an unseen thrower did is said only to its target.
 //!
 //! **A bomber** (the potions wave 2 design §5): a throw whose object is a flask (`flask.rs`)
-//! has no attack of its own. It is priced and heard as any throw, the player who sees the thrower
-//! is told it throws ("The kobold alchemist hurls a flask."), and the flask flies and shatters as
-//! the player's does ([`World::shatter_flask`]), its splash cast by the thrower (its kills, its
+//! has no attack of its own. It is priced, heard, and shatters as any flask thrown
+//! ([`World::throw_flask`]), the player who sees the thrower told that it throws ("The kobold
+//! alchemist hurls a flask."), its splash cast by the thrower (its kills, its
 //! zone; the type learned when the player sees where it breaks). The shipped bombers carry a
 //! `supply` of their flasks and have a cooldown;
 //! a flask in a pack is thrown only as a throw's supply.
 
 use super::fight::{End, Guard, Verb, Words, attack_message};
-use super::shoot::Flight;
+use super::shoot::{Flight, Loose};
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
 use crate::content::{ActionKind, Content, CreatureId, DamageTypeId, ObjectId, Throw};
@@ -39,7 +41,20 @@ use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::noise::Act;
-use crate::world::{Actor, ActorId, World};
+use crate::world::turn::plan::Throws;
+use crate::world::{Actor, ActorId, AttackSkills, World};
+
+impl Actor {
+    /// The throw of inventory stack `item` as a missile; `None` for what is none (a potion).
+    pub(in crate::world) fn throw(&self, item: usize, content: &Content) -> Option<Loose> {
+        Some(Loose {
+            kind: AttackKind::Thrown,
+            item,
+            profile: self.thrown(item, content)?,
+            range: self.throw_range(item, content)?,
+        })
+    }
+}
 
 impl World {
     /// Whether creature `id` throws at actor `target`, standing at `at`, now: it has a throw
@@ -63,67 +78,88 @@ impl World {
             && self.clear_shot(me.pos, at, id, target)
     }
 
-    /// Creature `id` throws at actor `target` (its AI saw to it that it can). Returns the
-    /// price: its throw's cost (priced as the throw begins, as every attack is).
-    pub(in crate::world) fn creature_hurls(
+    /// Actor `id` throws `what` at cell `at` (`Plan::Throw`). Returns the price
+    /// ([`World::throw_price`]), set as the throw begins (every attack's is), before anything
+    /// leaves the hand. A throw of its type's own takes its cooldown and one of its supply. With
+    /// nothing to throw it waits.
+    pub(in crate::world) fn throw_at(
         &mut self,
         id: ActorId,
-        target: ActorId,
+        what: Throws,
+        at: Pos,
         events: &mut Vec<Event>,
     ) -> i64 {
         let content = self.content.clone();
         let me = &self.state.actors[&id];
-        let at = self.state.actors.get(&target).map(|a| a.pos);
-        let creature = me.creature;
-        let throw = content.creature(creature).throw.as_ref();
-        let (Some(throw), Some(profile), Some(at)) = (throw, me.hurled(&content), at) else {
+        let own = content.creature(me.creature).throw.as_ref();
+        // Where in the pack it lies (nowhere: an endless supply), what it is, how far it flies.
+        let thrown = match (what, own) {
+            (Throws::Carried(item), _) => (me.inventory.get(item))
+                .zip(me.throw_range(item, &content))
+                .map(|(stack, range)| (Some(item), stack.object, range)),
+            (Throws::Own, Some(own)) => {
+                let item = own.supply.and_then(|_| supply_at(me, own.object));
+                Some((item, own.object, own.range))
+            }
+            (Throws::Own, None) => None,
+        };
+        let Some((item, object, range)) = thrown else {
             return self.price_of(id, ActionKind::Wait);
         };
-        let skills = self.skills_of(id, AttackKind::Thrown, Some(throw.object));
-        let price = self.attack_price(id, ActionKind::Throw, None, skills);
-        if let Some((_, status, degrees)) = throw.cooldown {
+        let price = self.throw_price(id, what, object);
+        let cooldown = own.filter(|_| what == Throws::Own).and_then(|t| t.cooldown);
+        if let Some((_, status, degrees)) = cooldown {
             self.afflict(id, status, degrees, None, events);
         }
-        if throw.supply.is_some() {
-            self.spend_one(id, throw.object);
-        }
-        self.make_noise(id, Act::Attack(AttackKind::Thrown));
-        if content.object(throw.object).flask.is_some() {
-            let from = self.state.actors[&id].pos;
-            if self.perception.sees_actors_at(from) && !self.perception.conceals(id) {
-                let line = Msg::new(msg::combat::THROWS_FLASK)
-                    .role("actor", self.end_of(id, true).phrase())
-                    .role("verb", content.throw_verb(content.creature(creature)));
-                self.say(line);
-            }
-            self.shatter_flask(id, throw.object, (from, at, throw.range), events);
+        if content.object(object).shatters() {
+            self.throw_flask(id, (item, object, range), at, events);
             return price;
         }
-        let flight = Flight {
-            kind: AttackKind::Thrown,
-            with: throw.object,
-            flies: throw.object,
-            profile,
-            range: throw.range,
-            lands: None,
-            breaks: 0,
-        };
-        self.fly(id, at, flight, events);
+        let me = &self.state.actors[&id];
+        if let Throws::Carried(item) = what {
+            if let Some(loose) = me.throw(item, &content) {
+                self.loose(id, at, loose, events);
+            }
+        } else if let Some(profile) = me.hurled(&content) {
+            self.spend_one(id, item);
+            self.make_noise(id, Act::Attack(AttackKind::Thrown));
+            let flight = Flight {
+                kind: AttackKind::Thrown,
+                with: object,
+                flies: object,
+                profile,
+                range,
+                lands: None,
+                breaks: 0,
+            };
+            self.fly(id, at, flight, events);
+        }
         price
     }
-}
 
-impl World {
-    /// Takes one of `object` out of actor `id`'s pack: its throw's supply (the last of a stack
-    /// empties it, and what is worn follows its letters).
-    fn spend_one(&mut self, id: ActorId, object: ObjectId) {
-        let Some(me) = self.state.actors.get_mut(&id) else {
-            return;
+    /// What a throw of `what`, an `object`, costs actor `id`: a throwing weapon of its pack the
+    /// thrown skill's cost, anything else the throw's (its type's own, for its own), less what its
+    /// ranks take off; none off a flask: glass, not a weapon.
+    pub(super) fn throw_price(&self, id: ActorId, what: Throws, object: ObjectId) -> i64 {
+        let with = match what {
+            Throws::Carried(item) => Some(item),
+            Throws::Own => None,
         };
-        let Some(at) = supply_at(me, object) else {
-            return;
+        let skills = match self.content.object(object).shatters() {
+            true => AttackSkills::default(),
+            false => self.skills_of(id, AttackKind::Thrown, Some(object)),
         };
-        me.edit(&self.content).inventory.spend(at, 1, &self.content);
+        self.attack_price(id, ActionKind::Throw, with, skills)
+    }
+
+    /// Takes one of stack `item` out of actor `id`'s pack, if what it throws came from there (the
+    /// last of a stack empties it, and what is worn follows its letters).
+    pub(in crate::world) fn spend_one(&mut self, id: ActorId, item: Option<usize>) {
+        if let (Some(me), Some(item)) = (self.state.actors.get_mut(&id), item) {
+            me.edit(&self.content)
+                .inventory
+                .spend(item, 1, &self.content);
+        }
     }
 }
 
