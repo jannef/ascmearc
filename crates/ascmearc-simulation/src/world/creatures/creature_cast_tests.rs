@@ -204,32 +204,32 @@ fn an_area_spell_spares_the_casters_friends() {
     assert_eq!(cast.map(|(s, _)| s), Some(burning));
 }
 
-/// The hall with a hobgoblin warcaster (frost, a burst; arcane bolt, a line; magic missile, a
-/// bolt) of mana enough for anything; the warcaster.
-fn warcaster() -> (World, ActorId) {
-    let mut w = world(HALL, "hobgoblin+warcaster", "kobold");
-    let caster = first_of(&w, "hobgoblin+warcaster");
+/// The hall with an ogre mage (rime, a cone; frost, a burst; magic missile, a bolt) of mana enough
+/// for anything; the mage.
+fn mage() -> (World, ActorId) {
+    let mut w = world(HALL, "ogre_mage", "kobold");
+    let caster = first_of(&w, "ogre_mage");
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
     (w, caster)
 }
 
-/// The spell the warcaster would cast at the player now.
+/// The spell the mage would cast at the player now.
 fn its_choice(w: &mut World, caster: ActorId) -> Option<crate::content::SpellId> {
     let at = w.player_pos();
     w.creature_spell(caster, w.state.player, at).map(|(s, _)| s)
 }
 
 #[test]
-fn its_area_spell_cooldown_off_the_warcaster_chooses_frost() {
-    let (mut w, caster) = warcaster();
-    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "frost")));
+fn its_area_spell_cooldown_off_the_mage_chooses_rime() {
+    let (mut w, caster) = mage();
+    assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "rime")));
 }
 
 #[test]
 fn an_area_spell_cast_takes_its_cooldown() {
-    let (mut w, caster) = warcaster();
+    let (mut w, caster) = mage();
     run(&mut w, "wait");
-    assert!(said(&w, "casts frost at you!"), "{:?}", w.messages());
+    assert!(said(&w, "casts rime at you!"), "{:?}", w.messages());
     assert!(
         w.state.actors[&caster]
             .effects
@@ -239,7 +239,7 @@ fn an_area_spell_cast_takes_its_cooldown() {
 
 #[test]
 fn cooling_it_casts_the_first_on_its_list_that_harms_no_area() {
-    let (mut w, caster) = warcaster();
+    let (mut w, caster) = mage();
     let cooling = status(&w, "area_spell");
     w.afflict(caster, cooling, 1, None, &mut Vec::new());
     assert_eq!(its_choice(&mut w, caster), Some(spell(&w, "magic_missile")));
@@ -337,7 +337,7 @@ fn a_fight_with_casters_replays_and_saves() {
 
 #[test]
 fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
-    // The warcaster's kobold stands between it and the player: no clear line, but a seeking
+    // The mage's kobold stands between it and the player: no clear line, but a seeking
     // bolt needs none.
     let map = "\
 ############
@@ -346,8 +346,8 @@ fn a_magic_missile_flies_past_the_casters_friend_to_the_player() {
 #..........#
 ############
 ";
-    let mut w = world(map, "hobgoblin+warcaster", "kobold");
-    let caster = first_of(&w, "hobgoblin+warcaster");
+    let mut w = world(map, "ogre_mage", "kobold");
+    let caster = first_of(&w, "ogre_mage");
     let friend = first_of(&w, "kobold");
     w.state.actors.get_mut(&friend).expect("there").energy = i64::MIN / 4;
     w.state.actors.get_mut(&caster).expect("there").mana = 1000;
