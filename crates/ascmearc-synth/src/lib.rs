@@ -170,6 +170,7 @@ mod pluck;
 mod rough;
 pub mod section;
 mod singer;
+mod singer_numbers;
 pub mod slot;
 pub mod sound;
 mod space;
@@ -196,8 +197,9 @@ pub use note::{tail_samples, tail_seconds, tail_us};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump, Layer,
-    Life, Limits, MAX_PARTIALS, Move, Onset, Part, Partial, PatchLimits, Pluck, Reverb, Say, Scoop,
-    Singer, Sound, Tract, Tremolo, Unison, Vibrato, Vowel, VowelRow, Wander, Wave,
+    Life, Limits, MAX_PARTIALS, Move, Onset, Part, Partial, PatchLimits, Pluck, Register, Reverb,
+    Say, Scoop, Singer, Sound, Swing, Tract, Tremolo, Unison, Vibrato, Vowel, VowelRow, Wander,
+    Wave,
 };
 pub use space::Hall;
 pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};

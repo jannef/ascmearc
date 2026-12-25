@@ -165,6 +165,7 @@
 #                             and skip)
 #                    tilt     dB the formants over the first move with it (0 to 12)
 #                    open     share of a cycle the glottis shuts sooner with it (0 to 0.2)
+#                    press    dB of glottis.tilt it takes away (0 to 18)
 #                    pitch    cents the pitch rises with it (0 to 50)
 #                    vibrato  share the vibrato deepens with it (0 to 1)
 #                    mouth    share the formants wander (0 to 0.1)
@@ -198,6 +199,10 @@
 #                    spread   that peak's width, a share of its hertz (0.05 to 2; default 0.7)
 #                  glottis  the pulse, beside the layer's `duty`
 #                    round    how much sooner the air's flow tops (-1 to 2; default 0): above 0 softer
+#                    tilt     dB the pulse has lost at 3000 Hz, the folds not shutting at once (0 to
+#                             36; default 0)
+#                    lift, widen  Hz the first formant is higher (0 to 200; default 0) and wider (0 to
+#                             600; default 0) while the glottis is open; not with unison
 #                    tone     share of the pulse that is heard beside the breath (0 to 1; default 1)
 #                    shut     share of the breath that goes on while it is shut (0 to 1; default 0.5)
 #                  join     how two notes of one breath are joined, where the pitch steps in a note
@@ -206,6 +211,17 @@
 #                    miss     cents a new note is met over or under, at most (0 to 100; default 0)
 #                    settle   seconds past the slide until that is right (0.01 to 0.5; default 0.15)
 #                    dip      dB lighter a slide is (0 to 12; default 0)
+#                  swing    what swings with the vibrato beside the pitch, at its full depth
+#                    level    dB of loudness either way (0 to 12; default 0)
+#                    tilt     dB of the formants over the first, either way (0 to 12; default 0)
+#                    phase    turns they are ahead of the pitch (-0.5 to 0.5; default 0)
+#                  register how the voice changes with the pitch, all 0 by default but at, turn, over
+#                    at       Hz where the singer is as written (50 to 2000; default 440)
+#                    open, tilt, ring  by an octave up: more open share (-0.4 to 0.4), dB more of
+#                             glottis.tilt and of `ring` (-18 to 18)
+#                    turn, over  Hz in the middle of the turn into the head voice (50 to 2000; default
+#                             660), and octaves it takes (0.05 to 2; default 0.3)
+#                    turn_open, turn_tilt, turn_ring  what the turn adds (-0.4 to 0.4; -24 to 24)
 #                  wander   how the pitch wanders however still the singer stands
 #                    first, second, third  Hz of the flutter's sines (0.05 to 20; default 12.7, 7.1,
 #                             4.7)

@@ -1,40 +1,49 @@
-//! A singer: what a [`Wave::Glottal`](crate::Wave) layer needs to be a voice (`singer`).
+//! A singer: what a [`Wave::Glottal`](crate::Wave) layer needs to be a voice (`singer`). Every number
+//! of one is the patch's (`singer_numbers.rs`); the names here are its fields.
 //!
 //! - **The tract**: five resonances in parallel, after the layer's filters, at the frequencies,
-//!   levels, and widths of a sung vowel (rows of data, `vowels.toml`), and one wide one for all above them. The first is a low-pass with its peak at the
-//!   formant, so what lies under it (a bass's fundamental) passes as in a throat; the others are
-//!   band-passes of alternating sign, so no two neighbours cancel between their peaks (Klatt,
-//!   "Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980). The levels are the
-//!   sung sound's, so each is raised by the 6 dB an octave the glottal wave falls.
+//!   levels, and widths of a sung vowel (rows of data, `vowels.toml`), and one wide one for all above
+//!   them. The first is a low-pass with its peak at the formant, so what lies under it (a bass's
+//!   fundamental) passes as in a throat; the others are band-passes of alternating sign, so no two
+//!   neighbours cancel between their peaks (Klatt, "Software for a cascade/parallel formant
+//!   synthesizer", JASA 67(3), 1980). The levels are the sung sound's, so each is raised by the 6 dB
+//!   an octave the glottal wave falls.
 //! - **The mouth follows the note.** A singer whose note is higher than the vowel's first formant
 //!   opens the mouth until the formant is there again (Sundberg, "Formant technique in a
 //!   professional female singer", Acustica 32, 1975; Joliveau, Smith, and Wolfe, "Vocal tract
 //!   resonances in singing: the soprano voice", JASA 116(4), 2004): the first formant is at least
-//!   `tract.over` times the note, the second `tract.apart` times the first. A belted note keeps it over its second
-//!   partial (`partial = 2`; Bourne and Garnier, "Physiological and acoustic characteristics of the
-//!   female music theater voice", JASA 131(2), 2012). Set once, as the note starts: a mouth does
-//!   not follow the vibrato, whose partials sweep through the resonances instead.
+//!   `tract.over` times the note, the second `tract.apart` times the first. A belted note keeps it
+//!   over its second partial (`partial = 2`; Bourne and Garnier, "Physiological and acoustic
+//!   characteristics of the female music theater voice", JASA 131(2), 2012). It does not follow the
+//!   vibrato, whose partials sweep through the resonances instead.
 //! - **The unsteadiness** ([`Waver`]): the vibrato swells in, and its rate and depth wander; under
 //!   it the pitch flutters by three slow sines (Klatt and Klatt, "Analysis, synthesis, and
-//!   perception of voice quality variations", JASA 87(2), 1990). Closed formulas of the time,
-//!   their phases drawn from the note's seed.
+//!   perception of voice quality variations", JASA 87(2), 1990). Closed formulas of the time, their
+//!   phases drawn from the note's seed.
+//! - **The life** in a held note (`life`): slow curves of gradient noise ([`slow`]) for loudness,
+//!   brightness, pitch, and the vibrato's depth, which mostly go together, since one breath drives
+//!   them. They are the singer's and the player's clock's, so they run on from note to note. What
+//!   differs from cycle to cycle is drawn as each begins.
+//! - **The joins** (`join`): where the written pitch steps within a note, the voice slides.
+//! - **The folds** (`glottis`): how softly they shut, a tilt of the pulse itself, and the first
+//!   formant, higher and wider while they are open, as the lungs load it then (Klatt and Klatt).
+//! - **The register** (`register`): what of it all changes with the pitch.
+//! - **The growl** (`growl`): the folds above the vocal folds beat with them at a half or a third of
+//!   their rate, so every second or third cycle is strong and those between weaker (Sakakibara,
+//!   Fuks, Imagawa, and Tayama, "Growl voice in ethnic and pop styles", 2004).
 //!
-//! - **The growl** ([`Rasp`]): the folds above the vocal folds beat with them at half their rate and
-//!   never evenly, so every other cycle is weaker, and each has its own strength and length
-//!   (Sakakibara, Fuks, Imagawa, and Tayama, "Growl voice in ethnic and pop styles", 2004).
-//!
+//! A singer that asks for none of the life, the joins, and the register is set as the note starts and costs nothing more.
 //! Who a singer is (their own tuning, their mouth's size) is the section's draw (`section.rs`), so
 //! it is the same person on every note.
 
-use crate::check::range::OVER as SECONDS;
-use crate::check::{Fault, Problem, Range, in_range};
+use core::f64::consts::TAU;
+
 use crate::filter::{Coeffs, Svf, near_top};
 use crate::noise::Rng;
 use crate::osc::sine;
 use crate::section::Vary;
 use crate::sound::{
-    FORMANTS, Formants, Glottis, Growl, Join, Layer, Life, Say, Singer, Sound, Tract, VowelRow,
-    Wander, Wave,
+    FORMANTS, Formants, Glottis, Growl, Join, Life, Register, Singer, Swing, Tract, Vibrato, Wander,
 };
 
 /// The formants, and one peak above them all.
@@ -111,6 +120,18 @@ pub(crate) struct Throat {
     tract: Tract,
     glottis: Glottis,
     join: Join,
+    swing: Swing,
+    register: Register,
+    vibrato: Option<Vibrato>,
+    /// Turns the vibrato starts at.
+    phase: f64,
+    /// The pulse's own tilt, a one-pole low-pass: each step's share of the way (1: none), and its
+    /// state in each lane.
+    shut: f64,
+    tilted: [f64; 2],
+    /// The first formant while the glottis is open, when that differs, and whether it is now.
+    opened: Option<Coeffs>,
+    is_open: bool,
     /// The join the singer is in: when it began, how long it takes, the semitones it began off and
     /// those it misses by; and the pitch written at the last sample.
     joined: (f64, f64),
@@ -165,6 +186,14 @@ impl Throat {
         tract: Tract::PLAIN,
         glottis: Glottis::PLAIN,
         join: Join::PLAIN,
+        swing: Swing::PLAIN,
+        register: Register::PLAIN,
+        vibrato: None,
+        phase: 0.0,
+        shut: 1.0,
+        tilted: [0.0; 2],
+        opened: None,
+        is_open: false,
         joined: (-1.0, 1.0),
         from: 0.0,
         miss: 0.0,
@@ -186,8 +215,8 @@ impl Throat {
         rng: Rng::REST,
     };
 
-    /// `singer` for one note, its phases drawn from the note's `rng`; `after` is its vibrato's.
-    pub(crate) fn new(singer: &Singer, after: f64, rng: &mut Rng) -> Throat {
+    /// `singer` for one note, its phases drawn from the note's `rng`; `vibrato` is its layer's.
+    pub(crate) fn new(singer: &Singer, vibrato: Option<Vibrato>, rng: &mut Rng) -> Throat {
         let waver = Waver::new(singer, rng);
         let mut throat = Throat {
             size: singer.size,
@@ -201,8 +230,15 @@ impl Throat {
             tract: singer.tract,
             glottis: singer.glottis,
             join: singer.join,
-            alive: singer.life.lives() || !singer.vowels.is_empty() || singer.join.over > 0.0,
-            whole: after + singer.swell,
+            swing: singer.swing,
+            register: singer.register,
+            vibrato,
+            alive: singer.life.lives()
+                || !singer.vowels.is_empty()
+                || singer.join.over > 0.0
+                || singer.swing != Swing::PLAIN
+                || singer.register != Register::PLAIN,
+            whole: vibrato.map_or(0.0, |vibrato| vibrato.after) + singer.swell,
             // Far from the breath's stream, which starts at the same draw.
             rng: Rng::new(rng.clone().next(), 0),
             ..Throat::SILENT
@@ -221,6 +257,7 @@ impl Throat {
     pub(crate) fn is(&mut self, singer: &Singer, vary: &Vary, at: f64) {
         self.size = singer.size * (1.0 + singer.mouth * vary.mouth);
         self.waver.tuning = singer.tuning * vary.pitch / 100.0;
+        self.phase = vary.vibrato_phase;
         self.who = vary.who;
         self.since = vary.since + at;
     }
@@ -235,10 +272,11 @@ impl Throat {
             self.sing(
                 &self.shapes[0].clone(),
                 (self.size, self.size),
-                0.0,
+                (0.0, 0.0),
                 pitch,
                 rate,
             );
+            self.fold(self.glottis.tilt, rate);
         }
     }
 
@@ -332,8 +370,11 @@ impl Throat {
         }
         let wide = |k| self.size * (1.0 + life.mouth * curve(k));
         let (first, rest) = (wide(5), wide(6));
-        let tilt = life.tilt * part(2);
-        self.sing(&shape, (first, rest), tilt, pitch, rate);
+        let (open, tilt, ring) = by_pitch(&self.register, pitch);
+        let swing = self.swung(time);
+        let bright = life.tilt * part(2) + self.swing.tilt * swing;
+        self.sing(&shape, (first, rest), (bright, ring), pitch, rate);
+        self.fold(self.glottis.tilt + tilt - life.press * part(2), rate);
         let beat = life.beat * clock + life.skip * curve(7);
         let beat = (beat - libm::floor(beat)) / life.pulse;
         let heart = if beat < 1.0 { hump(beat) } else { 0.0 };
@@ -341,15 +382,62 @@ impl Throat {
         let (from, over) = self.joined;
         let dip = self.join.dip * hump(((time - from) / over).clamp(0.0, 1.0));
         Now {
-            loud: libm::pow(10.0, (life.level * part(1) - dip) / 20.0),
-            open: -life.open * part(2),
+            loud: libm::pow(
+                10.0,
+                (life.level * part(1) - dip + self.swing.level * swing) / 20.0,
+            ),
+            open: open - life.open * part(2),
             pitch: (life.pitch * part(3) + life.heart * heart) / 100.0,
         }
     }
 
+    /// Where the vibrato is at `time`, -1 to 1 at its full depth, moved on by `swing.phase`.
+    fn swung(&self, time: f64) -> f64 {
+        match &self.vibrato {
+            Some(vibrato) if self.swing != Swing::PLAIN && time >= vibrato.after => {
+                let into = time - vibrato.after;
+                let (off, depth) = self.waver.vibrato(into);
+                depth * sine(vibrato.rate * into + self.phase + off + self.swing.phase)
+            }
+            _ => 0.0,
+        }
+    }
+
+    /// The folds shut so softly that the pulse has lost `tilt` dB at 3000 Hz.
+    fn fold(&mut self, tilt: f64, rate: f64) {
+        self.shut = if tilt > 0.0 {
+            let corner = 3000.0 / libm::sqrt(libm::pow(10.0, tilt / 10.0) - 1.0);
+            1.0 - libm::exp(-TAU * corner / rate)
+        } else {
+            1.0
+        };
+    }
+
+    /// The pulse in each lane, `open` or not, as the folds make it.
+    #[inline(always)]
+    pub(crate) fn source<const N: usize>(&mut self, x: &mut [f64; N], open: bool) {
+        self.is_open = open;
+        for (x, last) in x.iter_mut().zip(&mut self.tilted) {
+            if self.shut < 1.0 {
+                *last += (*x - *last) * self.shut;
+                *x = *last;
+            } else {
+                *last = *x;
+            }
+            *x *= self.glottis.tone;
+        }
+    }
+
     /// The mouth set to `shape` for a note of `pitch` Hz, the first formant times one size and the
-    /// others times another, all over the first `tilt` dB up.
-    fn sing(&mut self, shape: &Formants, size: (f64, f64), tilt: f64, pitch: f64, rate: f64) {
+    /// others times another, all over the first `tilt` dB up, and the third to the fifth `ring` more.
+    fn sing(
+        &mut self,
+        shape: &Formants,
+        size: (f64, f64),
+        (tilt, ring): (f64, f64),
+        pitch: f64,
+        rate: f64,
+    ) {
         let mut shape = *shape;
         for (k, peak) in shape.iter_mut().enumerate() {
             peak[0] *= if k == 0 { size.0 } else { size.1 };
@@ -358,12 +446,16 @@ impl Throat {
         shape[0][0] = shape[0][0].max(self.tract.over * self.partial * pitch);
         shape[1][0] = shape[1][0].max(self.tract.apart * shape[0][0]);
         let first = shape[0][0];
+        let (lift, widen) = (self.glottis.lift, self.glottis.widen);
+        self.opened = (lift > 0.0 || widen > 0.0)
+            .then(|| Coeffs::new(first + lift, (first + lift) / (shape[0][2] + widen), rate));
+        let rung = self.ring + ring;
         let upper = self.tract.upper * shape[FORMANTS - 1][0];
         let above = [upper, self.top, self.tract.spread * upper];
         let shape = shape.into_iter().chain([above]);
         for (k, (peak, [freq, db, width])) in self.peaks.iter_mut().zip(shape).enumerate() {
             let ring = if (2..FORMANTS).contains(&k) {
-                self.ring
+                rung
             } else {
                 0.0
             };
@@ -385,6 +477,11 @@ impl Throat {
         *x = [0.0; N];
         for (k, (peak, states)) in self.peaks.iter().zip(&mut self.svf).enumerate() {
             let Some((coeffs, gain)) = peak else { continue };
+            // A change of coefficients leaves the filter's states, which are the sound.
+            let coeffs = match &self.opened {
+                Some(opened) if k == 0 && self.is_open => opened,
+                _ => coeffs,
+            };
             for ((out, x), svf) in x.iter_mut().zip(given).zip(states) {
                 let peak = if k == 0 {
                     svf.tick(coeffs, x).0
@@ -407,11 +504,6 @@ impl Throat {
     /// The share of a cycle the glottis is open longer than the layer's duty.
     pub(crate) fn open(&self) -> f64 {
         self.now.open
-    }
-
-    /// The share of the pulse that is heard: the breath is beside it.
-    pub(crate) fn tone(&self) -> f64 {
-        self.glottis.tone
     }
 
     /// How round the glottal pulse is.
@@ -480,6 +572,20 @@ pub(crate) fn puff(throat: Option<&Throat>, phase: f64, duty: f64) -> f64 {
             plain + puff * (flow - plain)
         }
     }
+}
+
+/// What a note of `pitch` Hz adds in this register: the open share, the pulse's tilt, and the ring.
+pub(crate) fn by_pitch(register: &Register, pitch: f64) -> (f64, f64, f64) {
+    if *register == Register::PLAIN {
+        return (0.0, 0.0, 0.0);
+    }
+    let up = libm::log2(pitch / register.at);
+    let turned = smooth(libm::log2(pitch / register.turn) / register.over + 0.5);
+    (
+        register.open * up + register.turn_open * turned,
+        register.tilt * up + register.turn_tilt * turned,
+        register.ring * up + register.turn_ring * turned,
+    )
 }
 
 /// `sin²` over half a turn, `x` from 0 to 1.
@@ -570,196 +676,4 @@ impl Waver {
         let flutter: f64 = sines.map(|(hertz, phase)| sine(hertz * time + phase)).sum();
         self.tuning + self.flutter * flutter + self.off
     }
-}
-
-/// What each number of a formant is called, and its range.
-const FORMANT: [(&str, &str, Range); 3] = [
-    ("singer.formants.freq", "freq", Range::new(100.0, 8000.0)),
-    ("singer.formants.level", "level", Range::new(-80.0, 12.0)),
-    ("singer.formants.width", "width", Range::new(10.0, 1000.0)),
-];
-
-impl Sound {
-    /// Each of its singers' vowels, their formants from `rows` ([`Singer::give`]).
-    pub fn give_vowels(&mut self, rows: &[VowelRow]) {
-        for singer in self.layers.iter_mut().filter_map(|x| x.singer.as_mut()) {
-            singer.give(rows);
-        }
-    }
-}
-
-/// Which number of a singer [`Singer::numbers`] gives.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum Which {
-    /// One the singer has once.
-    One,
-    /// A number of vowel `.0`'s (0 the first) formant `.1`: the `.2`.
-    Formant(usize, usize, &'static str),
-    /// When vowel `.0` begins, or how long it takes to come: the `.1`.
-    Say(usize, &'static str),
-}
-
-impl Singer {
-    /// Calls `each` with every number of the singer: its field, which of that field's it is, its
-    /// value, and its range. What the loader checks, what is written into a bank, and what a search
-    /// moves (`numbers.rs`).
-    pub(crate) fn numbers(&mut self, each: &mut impl FnMut(&'static str, Which, &mut f64, Range)) {
-        let share = Range::new(0.0, 1.0);
-        let r = Range::new;
-        let hertz = r(0.05, 20.0);
-        let Singer {
-            life,
-            growl,
-            tract,
-            glottis,
-            wander,
-            join,
-            ..
-        } = self;
-        for (name, value, range) in [
-            ("singer.ring", &mut self.ring, r(-24.0, 24.0)),
-            ("singer.top", &mut self.top, r(-80.0, 0.0)),
-            ("singer.mouth", &mut self.mouth, r(0.0, 0.2)),
-            ("singer.tuning", &mut self.tuning, r(0.0, 50.0)),
-            ("singer.late", &mut self.late, r(0.0, 0.5)),
-            ("singer.swell", &mut self.swell, SECONDS),
-            ("singer.waver", &mut self.waver, r(0.0, 50.0)),
-            ("singer.size", &mut self.size, r(0.7, 1.4)),
-            ("singer.width", &mut self.width, r(0.5, 4.0)),
-            ("singer.partial", &mut self.partial, r(1.0, 2.0)),
-            ("singer.tract.over", &mut tract.over, r(0.5, 1.5)),
-            ("singer.tract.apart", &mut tract.apart, r(1.05, 3.0)),
-            ("singer.tract.upper", &mut tract.upper, r(1.05, 2.5)),
-            ("singer.tract.spread", &mut tract.spread, r(0.05, 2.0)),
-            ("singer.glottis.round", &mut glottis.round, r(-1.0, 2.0)),
-            ("singer.glottis.tone", &mut glottis.tone, share),
-            ("singer.glottis.shut", &mut glottis.shut, share),
-            ("singer.join.over", &mut join.over, r(0.0, 0.5)),
-            ("singer.join.vary", &mut join.vary, r(0.0, 0.9)),
-            ("singer.join.miss", &mut join.miss, r(0.0, 100.0)),
-            ("singer.join.settle", &mut join.settle, r(0.01, 0.5)),
-            ("singer.join.dip", &mut join.dip, r(0.0, 12.0)),
-            ("singer.wander.first", &mut wander.first, hertz),
-            ("singer.wander.second", &mut wander.second, hertz),
-            ("singer.wander.third", &mut wander.third, hertz),
-            ("singer.wander.turns", &mut wander.turns, share),
-            ("singer.wander.turns_rate", &mut wander.turns_rate, hertz),
-            ("singer.wander.depth", &mut wander.depth, share),
-            ("singer.wander.depth_rate", &mut wander.depth_rate, hertz),
-            ("singer.life.rate", &mut life.rate, r(0.1, 5.0)),
-            ("singer.life.step", &mut life.step, r(1.5, 3.0)),
-            ("singer.life.fall", &mut life.fall, share),
-            ("singer.life.own", &mut life.own, share),
-            ("singer.life.level", &mut life.level, r(0.0, 6.0)),
-            ("singer.life.tilt", &mut life.tilt, r(0.0, 12.0)),
-            ("singer.life.open", &mut life.open, r(0.0, 0.2)),
-            ("singer.life.pitch", &mut life.pitch, r(0.0, 50.0)),
-            ("singer.life.vibrato", &mut life.vibrato, share),
-            ("singer.life.mouth", &mut life.mouth, r(0.0, 0.1)),
-            ("singer.life.heart", &mut life.heart, r(0.0, 20.0)),
-            ("singer.life.beat", &mut life.beat, r(0.5, 3.0)),
-            ("singer.life.pulse", &mut life.pulse, r(0.05, 1.0)),
-            ("singer.life.skip", &mut life.skip, r(0.0, 0.5)),
-            ("singer.life.slide", &mut life.slide, r(0.0, 4.0)),
-            ("singer.life.jitter", &mut life.jitter, r(0.0, 0.1)),
-            ("singer.life.shimmer", &mut life.shimmer, r(0.0, 0.5)),
-            ("singer.life.puff", &mut life.puff, share),
-            ("singer.growl.depth", &mut growl.depth, share),
-            ("singer.growl.third", &mut growl.third, share),
-            ("singer.growl.uneven", &mut growl.uneven, r(0.0, 0.3)),
-            ("singer.growl.sway", &mut growl.sway, share),
-            ("singer.growl.torn", &mut growl.torn, share),
-            ("singer.growl.jitter", &mut growl.jitter, r(0.0, 0.3)),
-            ("singer.growl.rough", &mut growl.rough, r(0.0, 8.0)),
-            ("singer.growl.settle", &mut growl.settle, r(0.01, 2.0)),
-        ] {
-            each(name, Which::One, value, range);
-        }
-        let mut vowel = |k, formants: &mut Option<Formants>| {
-            for (n, formant) in formants.iter_mut().flatten().enumerate() {
-                for ((field, name, range), value) in FORMANT.into_iter().zip(formant) {
-                    each(field, Which::Formant(k, n, name), value, range);
-                }
-            }
-        };
-        vowel(0, &mut self.formants);
-        for (k, say) in self.vowels.iter_mut().enumerate() {
-            vowel(k + 1, &mut say.formants);
-        }
-        for (k, say) in self.vowels.iter_mut().enumerate() {
-            let at = Which::Say(k + 1, "at");
-            each("singer.vowels.at", at, &mut say.at, r(0.0, 60.0));
-            let over = Which::Say(k + 1, "over");
-            each("singer.vowels.over", over, &mut say.over, SECONDS);
-        }
-    }
-
-    /// Each vowel's formants, from the first of `rows` that is the singer's part on it; a vowel
-    /// that has its own keeps them, and one no row has is left without (which the check refuses).
-    pub fn give(&mut self, rows: &[VowelRow]) {
-        let part = self.part;
-        let find = |vowel| {
-            (rows.iter())
-                .find(|row| row.part == part && row.vowel == vowel)
-                .map(|row| row.formants)
-        };
-        self.formants = self.formants.or_else(|| find(self.vowel));
-        for say in &mut self.vowels {
-            say.formants = say.formants.or_else(|| find(say.vowel));
-        }
-    }
-}
-
-/// The `singer` of one layer, each time in it `time` times as long (`check.rs`).
-pub(crate) fn check(layer: &Layer) -> Result<(), Fault> {
-    let Some(singer) = &layer.singer else {
-        return Ok(());
-    };
-    if layer.wave != Wave::Glottal {
-        let needs = "a glottal wave";
-        return Err(("singer", Problem::Needs { needs }));
-    }
-    let says = singer.vowels.iter().map(|say| &say.formants);
-    if core::iter::once(&singer.formants)
-        .chain(says)
-        .any(Option::is_none)
-    {
-        let needs = "the formants of its part on each of its vowels: a `[[vowel]]` row, or its own";
-        return Err(("singer.formants", Problem::Needs { needs }));
-    }
-    let mut fault = Ok(());
-    singer.clone().numbers(&mut |name, _, value, range| {
-        if fault.is_ok() {
-            fault = in_range(name, *value, range);
-        }
-    });
-    fault?;
-    let count = f64::from(singer.life.octaves);
-    in_range("singer.life.octaves", count, Range::new(1.0, 6.0))?;
-    let every = f64::from(singer.growl.every);
-    in_range("singer.growl.every", every, Range::new(2.0, 3.0))?;
-    if singer.vowels.len() > SAYS {
-        let (count, min, max) = (singer.vowels.len(), 0, SAYS);
-        return Err(("singer.vowels", Problem::Count { count, min, max }));
-    }
-    let mut last = 0.0;
-    for Say { at, .. } in &singer.vowels {
-        if *at < last {
-            return Err(("singer.vowels.at", Problem::NotRising));
-        }
-        last = *at;
-    }
-    Ok(())
-}
-
-/// Semitones a singer's pitch is off either way: their tuning, their flutter, their slow drift, and
-/// the deepest their vibrato wanders.
-pub(crate) fn reach(layer: &Layer) -> f64 {
-    let depth = layer.vibrato.map_or(0.0, |vibrato| vibrato.depth);
-    layer.singer.as_ref().map_or(0.0, |singer| {
-        let life = &singer.life;
-        let deep = (1.0 + singer.wander.depth) * (1.0 + 2.0 * life.vibrato) - 1.0;
-        (singer.tuning + singer.waver + 2.0 * life.pitch + life.heart + singer.join.miss) / 100.0
-            + depth * deep
-    })
 }

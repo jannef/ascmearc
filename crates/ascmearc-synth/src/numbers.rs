@@ -24,7 +24,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use crate::check::{Range, range};
-use crate::singer::Which;
+use crate::singer_numbers::Which;
 use crate::sound::{Layer, Move, Sound};
 
 /// One number of a patch.
@@ -127,6 +127,24 @@ fn own(layer: &mut Layer, named: &mut impl FnMut(&str, &mut f64, Range)) {
     }
     if let Some(drive) = &mut layer.drive {
         named("drive", drive, range::DRIVE);
+    }
+    if let Some(tremolo) = &mut layer.tremolo {
+        named("tremolo.depth", &mut tremolo.depth, range::TREMOLO_DEPTH);
+        named("tremolo.rate", &mut tremolo.rate, range::TREMOLO_RATE);
+    }
+    for (n, formant) in layer.formants.iter_mut().flatten().enumerate() {
+        let n = n + 1;
+        named(
+            &format!("formants.{n}.freq"),
+            &mut formant.freq,
+            range::CORNER,
+        );
+        named(
+            &format!("formants.{n}.gain"),
+            &mut formant.gain,
+            range::FORMANT_GAIN,
+        );
+        named(&format!("formants.{n}.q"), &mut formant.q, range::Q);
     }
     if let Some(vibrato) = &mut layer.vibrato {
         named("vibrato.depth", &mut vibrato.depth, range::VIBRATO_DEPTH);

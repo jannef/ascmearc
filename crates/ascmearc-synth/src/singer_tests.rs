@@ -6,8 +6,10 @@ use core::f64::consts::TAU;
 use crate::check::{Problem, validate};
 use crate::noise::Rng;
 use crate::osc::glottal;
-use crate::singer::Throat;
-use crate::sound::{Layer, Limits, Move, Part, Say, Singer, Sound, Vowel, VowelRow, Wave};
+use crate::singer::{Throat, by_pitch};
+use crate::sound::{
+    Layer, Limits, Move, Part, Register, Say, Singer, Sound, Vibrato, Vowel, VowelRow, Wave,
+};
 
 use crate::voice::Voice;
 
@@ -40,7 +42,7 @@ fn singer(part: Part, vowel: Vowel) -> Singer {
 
 /// The tract's gain at each of `hertz`, singing a note of `pitch`: its answer to one click.
 fn gains(singer: Singer, pitch: f64, hertz: &[f64]) -> Vec<f64> {
-    let mut tract = Throat::new(&singer, 0.0, &mut Rng::new(1, 0));
+    let mut tract = Throat::new(&singer, None, &mut Rng::new(1, 0));
     tract.begin(pitch, RATE);
     let answer: Vec<f64> = (0..16384)
         .map(|n| {
@@ -140,13 +142,18 @@ fn a_singer_out_of_range_or_without_a_glottis_is_refused() {
 
 /// A held note of a lively singer, a second of it.
 fn held(edit: fn(&mut Singer)) -> Vec<f32> {
+    sung(|layer| edit(layer.singer.as_mut().expect("the singer")))
+}
+
+/// The same with its layer to change.
+fn sung(edit: impl Fn(&mut Layer)) -> Vec<f32> {
     let mut layer = Layer::new(Wave::Glottal);
     layer.freq = Some(Move::fixed(220.0));
     layer.hold = 1.0;
     let mut singer = singer(Part::Alto, Vowel::Ah);
     singer.waver = 0.0;
-    edit(&mut singer);
     layer.singer = Some(Box::new(singer));
+    edit(&mut layer);
     let sound = Sound::new("held", vec![layer]);
     let mut voice = Voice::new(&sound, 48000, 3).expect("a singer");
     let mut out = vec![0.0; 48000];
@@ -159,6 +166,22 @@ fn levels(x: &[f32]) -> Vec<f64> {
     (x[4800..].as_chunks::<4800>().0.iter())
         .map(|x| 10.0 * x.iter().map(|&x| f64::from(x).powi(2)).sum::<f64>().log10())
         .collect()
+}
+
+/// How strong `hertz` is in `x`.
+fn tone(x: &[f32], hertz: f64) -> f64 {
+    let (mut re, mut im) = (0.0, 0.0);
+    for (n, &x) in x.iter().enumerate() {
+        let turn = TAU * hertz / RATE * n as f64;
+        re += f64::from(x) * turn.cos();
+        im += f64::from(x) * turn.sin();
+    }
+    re.hypot(im)
+}
+
+/// How many dB `a` is over `b`.
+fn over(a: f64, b: f64) -> f64 {
+    20.0 * (a / b).log10()
 }
 
 #[test]
@@ -211,15 +234,6 @@ fn a_mouth_moves_from_vowel_to_vowel() {
         });
         s.give(&rows());
     });
-    let tone = |x: &[f32], hertz: f64| {
-        let (mut re, mut im) = (0.0, 0.0);
-        for (n, &x) in x.iter().enumerate() {
-            let turn = TAU * hertz / RATE * n as f64;
-            re += f64::from(x) * turn.cos();
-            im += f64::from(x) * turn.sin();
-        }
-        re.hypot(im)
-    };
     // The note's fourth partial.
     let (ah, ee) = (tone(&x[4800..16800], 880.0), tone(&x[28800..40800], 880.0));
     assert!(ah > 4.0 * ee, "{ah} {ee}");
@@ -243,7 +257,7 @@ fn a_joined_note_slides_where_the_written_pitch_steps() {
     singer.waver = 0.0;
     singer.join.over = 0.1;
     singer.join.vary = 0.0;
-    let mut throat = Throat::new(&singer, 0.0, &mut Rng::new(1, 0));
+    let mut throat = Throat::new(&singer, None, &mut Rng::new(1, 0));
     throat.begin(220.0, RATE);
     // Up an octave at a tenth of a second, over a step of the player's controls.
     let offs: Vec<f64> = (0..14400)
@@ -260,4 +274,87 @@ fn a_joined_note_slides_where_the_written_pitch_steps() {
     assert!(offs[9700..].iter().all(|off| (off - 12.0).abs() < 1e-9));
     let steps = offs.windows(2).map(|w| (w[1] - w[0]).abs());
     assert!(steps.fold(0.0, f64::max) < 0.01, "it never jumps");
+}
+
+#[test]
+fn folds_that_shut_softly_tilt_the_pulse() {
+    let (plain, soft) = (held(|_| {}), held(|s| s.glottis.tilt = 12.0));
+    let lost = |hertz| {
+        over(
+            tone(&plain[12000..36000], hertz),
+            tone(&soft[12000..36000], hertz),
+        )
+    };
+    assert!(lost(220.0) < 1.0, "{}", lost(220.0));
+    // The partial nearest 3000 Hz.
+    assert!((lost(3080.0) - 12.0).abs() < 1.0, "{}", lost(3080.0));
+}
+
+#[test]
+fn an_open_glottis_loosens_the_first_formant_and_never_clicks() {
+    let plain = held(|_| {});
+    // Its fourth partial is near the first formant.
+    let wide = held(|s| s.glottis.widen = 600.0);
+    let lost = over(
+        tone(&plain[12000..36000], 880.0),
+        tone(&wide[12000..36000], 880.0),
+    );
+    assert!((1.0..20.0).contains(&lost), "{lost}");
+    let open = held(|s| (s.glottis.lift, s.glottis.widen) = (200.0, 600.0));
+    let peak = |x: &[f32]| x.iter().fold(0.0_f32, |peak, x| peak.max(x.abs()));
+    assert!(peak(&open) < 1.5 * peak(&plain));
+    // A click would fill the top of the band.
+    let top = |x: &[f32]| {
+        (50..80)
+            .map(|n| tone(&x[12000..36000], 220.0 * f64::from(n)))
+            .sum()
+    };
+    let (plain, open): (f64, f64) = (top(&plain), top(&open));
+    assert!(over(open, plain) < 6.0, "{}", over(open, plain));
+}
+
+#[test]
+fn loudness_swings_with_the_vibrato() {
+    let layer = |level: f64| {
+        sung(|layer| {
+            layer.vibrato = Some(Vibrato {
+                depth: 0.0,
+                rate: 5.0,
+                after: 0.0,
+            });
+            let singer = layer.singer.as_mut().expect("the singer");
+            (singer.swell, singer.swing.level) = (0.01, level);
+        })
+    };
+    let swing = |x: &[f32]| {
+        let levels = levels(x);
+        let steps = levels.windows(2).map(|w| (w[1] - w[0]).abs());
+        steps.sum::<f64>() / (levels.len() - 1) as f64
+    };
+    // A tenth of a second is half its swing.
+    let (still, swung) = (swing(&layer(0.0)), swing(&layer(4.0)));
+    assert!(still < 0.1 && swung > 2.0, "{still} {swung}");
+}
+
+#[test]
+fn a_register_changes_the_voice_by_the_octave_and_at_its_turn() {
+    let mut register = Register {
+        at: 220.0,
+        tilt: 6.0,
+        ..Register::PLAIN
+    };
+    assert_eq!(by_pitch(&register, 220.0).1, 0.0);
+    assert!((by_pitch(&register, 440.0).1 - 6.0).abs() < 1e-9);
+    (register.turn, register.over, register.turn_ring) = (660.0, 0.5, -10.0);
+    let ring = |pitch| by_pitch(&register, pitch).2;
+    assert_eq!((ring(500.0), ring(900.0)), (0.0, -10.0));
+    assert!((ring(660.0) + 5.0).abs() < 1e-9);
+    // Heard: the same note, written low and written high.
+    let high = held(|s| (s.register.at, s.register.tilt) = (110.0, 12.0));
+    let plain = held(|_| {});
+    let lost = over(
+        tone(&plain[12000..36000], 3080.0),
+        tone(&high[12000..36000], 3080.0),
+    );
+    assert!((lost - 12.0).abs() < 1.0, "{lost}");
 }

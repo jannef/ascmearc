@@ -565,6 +565,12 @@ pub struct Singer {
     /// How the notes of one breath are joined.
     #[cfg_attr(feature = "serde", serde(default))]
     pub join: Join,
+    /// How loudness and brightness swing with the vibrato.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub swing: Swing,
+    /// How the voice changes with the pitch.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub register: Register,
     /// How the vibrato and the pitch under it wander.
     #[cfg_attr(feature = "serde", serde(default))]
     pub wander: Wander,
@@ -594,6 +600,8 @@ impl Singer {
             tract: Tract::PLAIN,
             glottis: Glottis::PLAIN,
             join: Join::PLAIN,
+            swing: Swing::PLAIN,
+            register: Register::PLAIN,
             wander: Wander::PLAIN,
         }
     }
@@ -646,6 +654,8 @@ pub struct Life {
     pub tilt: f64,
     /// A share of a cycle: how much sooner the glottis shuts with it.
     pub open: f64,
+    /// dB of `glottis.tilt` it takes away: the folds shut harder.
+    pub press: f64,
     /// Cents the pitch rises with it.
     pub pitch: f64,
     /// A share: how much deeper the vibrato is with it.
@@ -681,6 +691,7 @@ impl Life {
         level: 0.0,
         tilt: 0.0,
         open: 0.0,
+        press: 0.0,
         pitch: 0.0,
         vibrato: 0.0,
         mouth: 0.0,
@@ -700,6 +711,7 @@ impl Life {
             self.level,
             self.tilt,
             self.open,
+            self.press,
             self.pitch,
             self.vibrato,
             self.mouth,
@@ -847,6 +859,13 @@ pub struct Glottis {
     /// How much sooner the air's flow is at its most: 0 as KLGLOTT88 has it, above 0 a rounder, softer
     /// pulse, below a sharper one.
     pub round: f64,
+    /// dB the pulse has lost at 3000 Hz because the folds do not shut at once (Klatt's TL, the LF
+    /// pulse's return phase): the source's own tilt, apart from the layer's `lowpass`.
+    pub tilt: f64,
+    /// Hz the first formant is higher while the glottis is open. Not in unison.
+    pub lift: f64,
+    /// Hz the first formant is wider while the glottis is open. Not in unison.
+    pub widen: f64,
     /// A share: how much of the pulse itself is heard. 0 leaves the breath alone.
     pub tone: f64,
     /// A share: how much of the breath goes on while the glottis is shut.
@@ -857,6 +876,9 @@ impl Glottis {
     /// KLGLOTT88's pulse.
     pub const PLAIN: Glottis = Glottis {
         round: 0.0,
+        tilt: 0.0,
+        lift: 0.0,
+        widen: 0.0,
         tone: 1.0,
         shut: 0.5,
     };
@@ -865,6 +887,81 @@ impl Glottis {
 impl Default for Glottis {
     fn default() -> Glottis {
         Glottis::PLAIN
+    }
+}
+
+/// What the vibrato does beside the pitch, at its full depth and growing with it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Swing {
+    /// dB the loudness swings either way.
+    pub level: f64,
+    /// dB the formants over the first swing either way.
+    pub tilt: f64,
+    /// Turns they are ahead of the pitch.
+    pub phase: f64,
+}
+
+impl Swing {
+    /// The pitch alone.
+    pub const PLAIN: Swing = Swing {
+        level: 0.0,
+        tilt: 0.0,
+        phase: 0.0,
+    };
+}
+
+impl Default for Swing {
+    fn default() -> Swing {
+        Swing::PLAIN
+    }
+}
+
+/// How a singer's voice changes with the note's pitch: by so much an octave from a note it is written
+/// at, and by so much more over the turn into the head voice.
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields, default))]
+pub struct Register {
+    /// Hz: the pitch at which the singer is as written, the turn apart.
+    pub at: f64,
+    /// A share of a cycle the glottis is open longer, an octave up.
+    pub open: f64,
+    /// dB more of `glottis.tilt`, an octave up.
+    pub tilt: f64,
+    /// dB more of `ring`, an octave up.
+    pub ring: f64,
+    /// Hz: the middle of the turn.
+    pub turn: f64,
+    /// Octaves the turn takes.
+    pub over: f64,
+    /// What the turn adds to the open share.
+    pub turn_open: f64,
+    /// What it adds to the tilt, in dB.
+    pub turn_tilt: f64,
+    /// What it adds to the ring, in dB.
+    pub turn_ring: f64,
+}
+
+impl Register {
+    /// Alike from low to high.
+    pub const PLAIN: Register = Register {
+        at: 440.0,
+        open: 0.0,
+        tilt: 0.0,
+        ring: 0.0,
+        turn: 660.0,
+        over: 0.3,
+        turn_open: 0.0,
+        turn_tilt: 0.0,
+        turn_ring: 0.0,
+    };
+}
+
+impl Default for Register {
+    fn default() -> Register {
+        Register::PLAIN
     }
 }
 
