@@ -5,7 +5,9 @@ use super::ear::Notes;
 use ascmearc_synth::numbers::{Number, numbers, set_numbers};
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
 use ascmearc_synth::section::Players;
-use ascmearc_synth::{File, Join, Layer, PatchLimits, Say, Sound, Swing, Vowel, VowelRow, validate_patch};
+use ascmearc_synth::{
+    File, Join, Layer, PatchLimits, Say, Sound, Swing, Vowel, VowelRow, validate_patch,
+};
 
 /// Who sings, and the table all singers share of what is sung: each vowel's formants, which the
 /// singer's own throat (`size`, `width`, `ring`, the tract) moves.
@@ -180,7 +182,11 @@ pub(super) fn sing(
             step(from, to, a.2, b.2, Param::Gain);
             step(from, to, a.3, b.3, Param::Bright);
         }
-        let plain = if song.curves.is_empty() { &song.notes[..] } else { &[] };
+        let plain = if song.curves.is_empty() {
+            &song.notes[..]
+        } else {
+            &[]
+        };
         for (i, (at, to)) in plain.iter().enumerate() {
             let before = if i == 0 { *to } else { song.notes[i - 1].1 };
             step(

@@ -21,7 +21,7 @@ from phrases import SINGERS, load
 
 LOOK = 200  # steps between two looks at the validation loss
 LONG = 400  # steps of a phrase heard at once
-LOCK = Path("/build/slots/measure.lock")
+LOCK = Path(os.environ.get("PAUSE_WHILE", "no such file"))  # it rests while this file is there
 
 
 def stopped(losses, enough=0.005):

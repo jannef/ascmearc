@@ -14,11 +14,11 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-import torch
 from scipy.io import wavfile
 
 from judge import frames, open_net, perform
-from phrases import SINGERS, STEP, knows, load
+from phrases import STEP, knows, load
+from sing import SOPRANOS, blend
 from sound import job
 
 RATE = 48000
@@ -34,7 +34,7 @@ def main():
     for name in ("xtask", "patch", "shared", "breaths", "out", "name"):
         ask.add_argument(name)
     ask.add_argument("--run")
-    ask.add_argument("--who", default="f1+f2+f3+f4+f6+f7+f9")
+    ask.add_argument("--who", default=SOPRANOS)
     ask.add_argument("--manner")
     ask.add_argument("--vowel", default="ah")
     ask.add_argument("--seed", type=int, default=1)
@@ -50,8 +50,7 @@ def main():
         curves = [p.curves for p in phrases]
     elif ask.run:
         net = open_net(ask.run, phrases[0].score.shape[1], "cpu")
-        who = net.who(torch.tensor([SINGERS.index(s) for s in ask.who.split("+")])).mean(0, keepdim=True).detach()
-        curves = perform(net, phrases, ask.seed, 1.0, "cpu", who)
+        curves = perform(net, phrases, ask.seed, 1.0, "cpu", blend(net, ask.who))
     start = phrases[0].begin
     sum_ = np.zeros(int((phrases[-1].begin - start + len(phrases[-1].now) / 50 + 1.5) * RATE))
     lines = []
