@@ -623,6 +623,9 @@ fn set(voice: &Voice, axes: &[Axis], at: &[f64]) -> Result<Voice, String> {
     Ok(voice)
 }
 
+/// What it costs to have every number a whole range away from the start.
+const PRICE: f64 = 0.1;
+
 /// A setting that cannot be sung scores this.
 const WORST: f64 = 99.0;
 
@@ -742,7 +745,13 @@ fn train(lesson: &Lesson, patch: &str, seed: u64, out: &Path, work: &Work) -> Re
                 let tried = cma.ask(&mut rng);
                 // The whole crowd hears all the excerpts. A half drawn for each round makes a large
                 // crowd run after that half's own best, and its step grows without end.
-                let one = |k: usize| score(&tried[k], "training", from).1;
+                // Straying from the start has a small price, by the square of the way: what the score
+                // does not hear stays near where an ear once put it.
+                let strays = |at: &Vec<f64>| {
+                    let each = at.iter().zip(&start).map(|(x, y)| (x - y).powi(2));
+                    PRICE * each.sum::<f64>() / start.len() as f64
+                };
+                let one = |k: usize| score(&tried[k], "training", from).1 + strays(&tried[k]);
                 let scores = journal.next(*crowd, || work.each(*crowd, one))?;
                 let first = |a: &usize, b: &usize| scores[*a].total_cmp(&scores[*b]);
                 let first = (0..*crowd).min_by(first).unwrap_or(0);

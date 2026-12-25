@@ -207,6 +207,8 @@ run stands as `old method`.
 | Each round heard a half of the excerpts, drawn anew, the same for the whole crowd. A large crowd follows that half's own best, the next round another's, and the strategy takes the wandering for a reason to step further | Every round hears all the excerpts, at twice the cost | The step shrinks at every size of crowd |
 | The first stage heard held notes only, and training has those on "ah" and "ooh" alone; but its numbers shape every vowel. It won 0.23 on training and 0.03 on validation, which holds "eh" and "oh" | Every stage hears every excerpt | Validation falls with training in the first stage too |
 | (2026-12-26) The crowd had to be narrow along its longest axis. A number the score does not hear drifts for ever: on held notes that axis reached 10 ranges while the middling one stood at 0.06, and the run could never end | The middling axis counts, under a tenth, and grown by less than half in the last hundred rounds | Flat runs end |
+| (2026-12-26) The score measured noise by its amount, and took uneven cycles (`life.jitter`) for breath: it gave Woglinde A 2.19, A without jitter 3.01, and A without jitter but with breath 2.75 to 2.99. The owner's ear had found the first searched singer scratchier than A, and hollow; the search stood at 1.08, under the 1.19 of her own other takes | The last series runs on a second score, tested on the owner's verdicts. The ranges hold what no healthy singer does: jitter 0 to 0.4 %, shimmer to 2 %, breath from -32 to -10 dB, `ring` from -6 dB up, the dips 9 dB at the deepest | The singer found is no scratchier than A mended by hand |
+| (2026-12-26) A number the score does not hear went anywhere | A small price on the way from the start: 0.1 for every number a whole range away, by the square | Loose numbers stay near the start |
 | Only the last round's middle or best was kept | The checkpoint best on all training excerpts is kept too | |
 
 A run stopped by the clock is no proof of anything: it is marked NOT CONVERGED, and can go on from its
@@ -223,10 +225,10 @@ the spread between seeds, the searching stops: then the synth or the score is th
 
 | Series | Question | What settles it |
 |---|---|---|
-| 1. Woglinde, vibrato, from Woglinde A, seeds 1 to 3 (joint) | Is what the search finds more than luck? | The seeds' spread in training score against what they won, and their distance by sound against that of two real takes |
-| 2. Woglinde, belted, from A | Does her other manner give another singer worth hearing? | Its own validation, and its distance by sound from series 1 |
-| 3. Wellgunde, from Wellgunde, seeds 1 and 2 | Does a voice already liked come nearer to real mezzos without losing her movement? | Validation; no term worse than before |
-| 4. Woglinde from `neutral` | Does the start decide the end? | Its distance by sound from series 1 against the seeds' own |
+| 1. Woglinde, vibrato, from Woglinde A | Is what the search finds more than luck? | Not answered: ended in its first seed, when the score proved wrong |
+| 2, the last. Woglinde from A mended by hand (`woglinde_mended.toml`), second score, under the performer's curves, seeds 1 to 3 | How near does ONE fixed set of numbers come to the hybrid of synth and network? | The second score of each seed against the hybrid's and against real takes; then the owner's ear, blind. If it is not near, that is the result |
+
+The belted target, Wellgunde, and the neutral start wait for that answer.
 
 **Watching for cheats**: a number at the edge of its range (widened, or explained); one term
 carrying the gain; a good score with an odd spectrum; training falling while validation rises.
