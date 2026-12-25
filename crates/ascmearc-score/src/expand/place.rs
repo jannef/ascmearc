@@ -244,6 +244,7 @@ pub(crate) fn place(voice: &WVoice, played: &Played, loose: bool) -> R<Placed> {
                     rest: w.rest,
                     marks: w.marks.clone(),
                     graces: w.graces.clone(),
+                    syllable: w.syllable.clone(),
                     span: w.span,
                 });
                 absorbed.push(taken);

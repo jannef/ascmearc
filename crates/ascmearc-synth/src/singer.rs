@@ -43,6 +43,7 @@ use core::f64::consts::TAU;
 use crate::filter::{Coeffs, Svf, flush, near_top};
 use crate::noise::Rng;
 use crate::osc::sine;
+use crate::phone::{Said, Words, smooth};
 use crate::section::Vary;
 use crate::sound::{
     FORMANTS, Formants, Glottis, Growl, Join, Life, Register, Singer, Swing, Tract, Vibrato, Wander,
@@ -56,7 +57,7 @@ pub(crate) const SAYS: usize = 6;
 /// A glottis's open share, however the singer presses.
 pub(crate) const OPEN: (f64, f64) = (0.05, 0.95);
 /// Samples between two readings of a living singer's curves, drawn straight between.
-const GRID: u32 = 32;
+pub(crate) const GRID: u32 = 32;
 
 /// What a note's owner holds for it (the player's group, or the sound's voice), so a note that
 /// needs neither carries neither: its plucks' lines and its singers.
@@ -113,8 +114,11 @@ pub(crate) struct Throat {
     ring: f64,
     top: f64,
     partial: f64,
-    /// Each formant's coefficients and gain.
+    /// Each formant's coefficients and gain, and what a sample adds to the gain while words are sung.
     peaks: [Option<(Coeffs, f64)>; PEAKS],
+    steps: [f64; PEAKS],
+    /// The words, which take the place of the patch's vowels.
+    words: Option<Words>,
     svf: [[Svf; 2]; PEAKS],
     waver: Waver,
     life: Life,
@@ -174,6 +178,8 @@ impl Throat {
         top: 0.0,
         partial: 1.0,
         peaks: [None; PEAKS],
+        steps: [0.0; PEAKS],
+        words: None,
         svf: [[Svf::REST; 2]; PEAKS],
         waver: Waver {
             per_swell: 0.0,
@@ -293,6 +299,15 @@ impl Throat {
         }
     }
 
+    /// It sings `said` from here.
+    pub(crate) fn say(&mut self, said: Said) {
+        self.alive = true;
+        match &mut self.words {
+            Some(words) => words.say(said),
+            None => self.words = Some(Words::new(said, self.rng.clone().next())),
+        }
+    }
+
     /// The next sample, `time` seconds in, of a note written at `pitch` Hz now.
     #[inline(always)]
     pub(crate) fn live(&mut self, time: f64, rate: f64, pitch: f64) {
@@ -385,6 +400,9 @@ impl Throat {
                 *from += (to - *from) * share;
             }
         }
+        if let Some(words) = &mut self.words {
+            shape = words.vowel(time);
+        }
         let wide = |k| self.size * (1.0 + life.mouth * curve(k));
         let (first, rest) = (wide(5), wide(6));
         let (open, tilt, ring) = by_pitch(&self.register, pitch);
@@ -462,13 +480,19 @@ impl Throat {
         }
         shape[0][0] = shape[0][0].max(self.tract.over * self.partial * pitch);
         shape[1][0] = shape[1][0].max(self.tract.apart * shape[0][0]);
+        // The levels are the vowel's, whatever a consonant makes of its first formant.
         let first = shape[0][0];
+        let mut top = self.top;
+        if let Some(words) = &mut self.words {
+            top -= words.bend(&mut shape, size, (first, pitch, rate));
+        }
+        let low = shape[0][0] + self.glottis.lift;
         let (lift, widen) = (self.glottis.lift, self.glottis.widen);
         self.opened = (lift > 0.0 || widen > 0.0)
-            .then(|| Coeffs::new(first + lift, (first + lift) / (shape[0][2] + widen), rate));
+            .then(|| Coeffs::new(low, low / (shape[0][2] + widen), rate));
         let rung = self.ring + ring;
         let upper = self.tract.upper * shape[FORMANTS - 1][0];
-        let above = [upper, self.top, self.tract.spread * upper];
+        let above = [upper, top, self.tract.spread * upper];
         let shape = shape.into_iter().chain([above]);
         for (k, (peak, [freq, db, width])) in self.peaks.iter_mut().zip(shape).enumerate() {
             let ring = if (2..FORMANTS).contains(&k) {
@@ -480,18 +504,38 @@ impl Throat {
             // The band's (and the low-pass's) peak is its Q.
             let gain = libm::pow(10.0, (db + ring + tilt) / 20.0) * (freq / first) * (width / freq);
             let sign = if k % 2 == 1 { -1.0 } else { 1.0 };
-            *peak = Some((
-                Coeffs::new(freq, freq / width, rate),
-                sign * gain * near_top(freq, rate),
-            ));
+            let gain = sign * gain * near_top(freq, rate);
+            // Words are quick: their levels are drawn straight to the next reading.
+            let now = match (&self.words, &*peak) {
+                (Some(_), Some((_, now))) => *now,
+                _ => gain,
+            };
+            self.steps[k] = (gain - now) / f64::from(GRID);
+            *peak = Some((Coeffs::new(freq, freq / width, rate), now));
+        }
+    }
+
+    /// The voice through the layer's low-pass, `dark`: a singer's words undo some of it.
+    #[inline(always)]
+    pub(crate) fn clear<const N: usize>(&mut self, voice: [f64; N], dark: &mut [f64; N]) {
+        if let Some(words) = &mut self.words {
+            words.clear(voice, dark);
         }
     }
 
     /// Each lane through the tract in place (`Filter::lanes`).
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(&mut self, x: &mut [f64; N]) {
-        let given = *x;
+        let mut given = *x;
         *x = [0.0; N];
+        if let Some(words) = &mut self.words {
+            given = words.breathe(given);
+            for (peak, step) in self.peaks.iter_mut().zip(self.steps) {
+                if let Some((_, gain)) = peak {
+                    *gain += step;
+                }
+            }
+        }
         for (k, (peak, states)) in self.peaks.iter().zip(&mut self.svf).enumerate() {
             let Some((coeffs, gain)) = peak else { continue };
             // A change of coefficients leaves the filter's states, which are the sound.
@@ -507,6 +551,9 @@ impl Throat {
                 };
                 *out += gain * peak;
             }
+        }
+        if let Some(words) = &mut self.words {
+            words.lanes(&given, x, self.is_open);
         }
     }
 
@@ -611,15 +658,9 @@ pub(crate) fn by_pitch(register: &Register, pitch: f64) -> (f64, f64, f64) {
 }
 
 /// `sin²` over half a turn, `x` from 0 to 1.
-fn hump(x: f64) -> f64 {
+pub(crate) fn hump(x: f64) -> f64 {
     let s = sine(0.5 * x);
     s * s
-}
-
-/// From 0 to 1 with no corner, `x` held within them.
-fn smooth(x: f64) -> f64 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
 }
 
 /// Over a uniform gradient's noise, which seldom passes a quarter and never a half.

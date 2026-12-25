@@ -1,0 +1,273 @@
+# The signs of the phonetic alphabet that sung words are written in (a score's w: lines), for every
+# singer alike. Only what a piece sings has a row.
+#
+# share: the most of a note the consonants after it may take; past it they are all shortened alike.
+# glide: seconds from a vowel to one that follows with no consonant between.
+#
+# A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
+# With a hold it is the end of a diphthong, and takes that long to come.
+#
+# A CONSONANT, for the mouth of the alto of vowels.toml at size 1. Another singer's places are moved by
+# how their vowels' third to fifth formants stand to hers:
+#   hold      seconds it lasts at most. Sung ones are longer than spoken: a listener knows more of
+#             them the longer they are, up to 200 ms, and most of the gain is there by 75 (Vurma and
+#             others, Interspeech 2025).
+#   mouth     the five formants, each [place in Hz, lean, dB it loses]. The place is where the formant
+#             points, the lean the share of the vowel's own it keeps: the locus equation's slope k
+#             and its intercept c as the place c / (1 - k).
+#   into, out seconds the mouth takes to its place and from it
+#   shut      seconds the losses take to come and to go
+#   nose      its resonance, [Hz, dB against the vowel's first formant, Hz of width]
+#   dip       what the shut mouth behind it swallows, [Hz, Hz of width]
+#   noise     the breath's hiss, a band with steep sides, [Hz, the share it leans on the
+#             vowel's second formant, dB, Hz of width]
+#   burst     seconds: the hiss is a burst at the consonant's end, as it lets go; else it swells and
+#             falls over the consonant
+#   breath    the breath an open glottis lets into the vowel's mouth, [dB, the share of the voice it
+#             takes the place of]
+#   beats     the tongue's tip, [times a second, dB each beat takes, the share they differ by]
+#
+# Where the numbers are from:
+#   the second formant of b (and m, v), of d (and n, t), and of g: k 0.89 and c 99 Hz, k 0.42 and
+#     c 1211 Hz, k 0.71 and c 792 Hz, the mean of twenty speakers (Sussman, McCaffrey, and Matthews, JASA 90(3), 1991, as Reid quotes them, "Study
+#     of Locus Equations as Features", University of Georgia, 2016, p. 16). They measured stops; that
+#     a nasal made at the same place points the same way is taken for granted here.
+#   the other places: Klatt, "Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980,
+#     table III, a man's, times 1.15 for a woman's shorter throat
+#   l's second formant: a clear l's, about 1500 Hz, not an English one's; the nose's resonance, 250 to
+#     300 Hz, and its dips, 750 to 1250 Hz for m and 1450 to 2200 Hz for n (Fujimura): Coleman,
+#     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
+#   the second formant of s and z: k 0.592 and c 702 Hz, the mean of 38 speakers (Iskarous, Fowler,
+#     and Whalen, JASA 128(4), 2010, table 3)
+#   the bursts' places: b and p low (here a wide band about 1500 Hz), d and t over
+#     4000 Hz, g about 1800 to 2000 Hz and at the vowel's second formant (Coleman)
+#   the hisses of s, z, and ʃ, their places, widths, and lengths, the bursts' lengths, how strong all
+#     of these, f, θ, and ð are, and how much of the voice is left in v, z, ð, b, d, and ɡ: near what
+#     two women read, 800 sentences of CMU ARCTIC (slt, clb), measured beside the vowels; all hisses and
+#     bursts some 5 dB weaker against the vowel than theirs, since a sung vowel is the louder
+#   since corrected towards singing, some by half, against the vowels beside: the lengths, by 19 trained singers in three
+#     songs (VocalSet, Wilkins and others, CC BY 4.0); the levels of l, m, n, ŋ, w, j, and ɹ, the bursts of t, k, p, b,
+#     d, and ɡ and their breadth, and the places of s, z, and ʃ, by those and by one man's songs in English (the Lem
+#     corpus, wik-wav, CC BY 4.0)
+#   r's beats: 23 to 28 a second, most often two, and about 80 ms long ("Counting Closures in Spanish
+#     Trills", arXiv 2609.17424)
+#   f, θ, ð, ʃ, and the third formants of p and k: Klatt's table III as above; ð's second formant,
+#     which θ is given too: k 0.689 and c 525 Hz, one woman (Iskarous, table 2)
+#   the breath after a burst: 45 ms, of which 5 the burst (Klatt, p. 983)
+#   English vowels: the shares of the five vowels whose first two formants are nearest to the vowel's,
+#     all by Klatt's table II (e as [e] begins, i as [i] ends, u and o as they end)
+#   r's formants, the other times, and the other losses: set by hand
+
+share = 0.5
+glide = 0.09
+
+[[sign]]
+ipa = "a"
+vowel = { ah = 1 }
+
+[[sign]]
+ipa = "ɛ"
+vowel = { eh = 0.7, ah = 0.3 }
+
+[[sign]]
+ipa = "ə"
+vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
+
+# The end of "ei", which is sung as a closed e, not as an i: Siebs, "Deutsche Bühnenaussprache" (2nd
+# ed., 1901), pp. 53-54; Hey, "Deutscher Gesangs-Unterricht" I (1884), p. 36.
+[[sign]]
+ipa = "e̯"
+hold = 0.13
+vowel = { eh = 0.7, ee = 0.3 }
+
+[[sign]]
+ipa = "j"
+hold = 0.11
+consonant = { mouth = [[300, 0, -3], [2380, 0.1, 5], [3470, 0.1, 2], [4000, 0.8, 8], [5000, 1, 11]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "w"
+hold = 0.06
+consonant = { mouth = [[330, 0, 1], [700, 0.1, 9], [2470, 0.3, 17], [4000, 0.8, 19], [5000, 1, 19]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "l"
+hold = 0.075
+consonant = { mouth = [[360, 0, -1], [1500, 0.2, 4], [3000, 0.3, 8], [4000, 0.8, 15], [5000, 1, 15]], into = 0.045, out = 0.045, shut = 0.015 }
+
+[[sign]]
+ipa = "m"
+hold = 0.09
+consonant = { mouth = [[280, 0, 6], [900, 0.89, 13], [2450, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -1, 100], dip = [1000, 300] }
+
+[[sign]]
+ipa = "n"
+hold = 0.085
+consonant = { mouth = [[280, 0, 6], [2088, 0.42, 13], [2840, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -1, 100], dip = [1800, 500] }
+
+# The high i, the closed o and the high u of long syllables, and the open u of short ones.
+[[sign]]
+ipa = "i"
+vowel = { ee = 1 }
+
+[[sign]]
+ipa = "o"
+vowel = { oh = 1 }
+
+[[sign]]
+ipa = "u"
+vowel = { ooh = 1 }
+
+[[sign]]
+ipa = "ʊ"
+vowel = { ooh = 0.6, oh = 0.4 }
+
+# The German w: lip against teeth, always voiced, and in this line as full of voice as it can be:
+# Siebs, p. 59; Hey, p. 73, who teaches it on Woglinde's own words.
+[[sign]]
+ipa = "v"
+hold = 0.075
+consonant = { mouth = [[250, 0, 9], [900, 0.89, 28], [2390, 0.5, 30], [4000, 0.8, 30], [5000, 1, 30]], into = 0.04, out = 0.04, shut = 0.015, noise = [5000, 0, -46, 6000] }
+
+[[sign]]
+ipa = "z"
+hold = 0.09
+consonant = { mouth = [[275, 0, 5], [1721, 0.592, 32], [2900, 0.5, 34], [4000, 0.8, 30], [5000, 1, 30]], into = 0.045, out = 0.045, shut = 0.015, noise = [7800, 0, -26, 5500] }
+
+[[sign]]
+ipa = "s"
+hold = 0.12
+consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [7800, 0, -22, 5500] }
+
+[[sign]]
+ipa = "b"
+hold = 0.08
+consonant = { mouth = [[230, 0, 14], [900, 0.89, 45], [2470, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.035, out = 0.035, shut = 0.008, noise = [1500, 0, -29, 7000], burst = 0.012 }
+
+[[sign]]
+ipa = "d"
+hold = 0.06
+consonant = { mouth = [[230, 0, 14], [2088, 0.42, 45], [2990, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.045, out = 0.045, shut = 0.008, noise = [2500, 0, -27, 9000], burst = 0.015 }
+
+[[sign]]
+ipa = "t"
+hold = 0.09
+consonant = { mouth = [[230, 0, 70], [2088, 0.42, 70], [2990, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.008, noise = [2500, 0, -21, 9000], burst = 0.022 }
+
+[[sign]]
+ipa = "ɡ"
+hold = 0.075
+consonant = { mouth = [[230, 0, 14], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.055, out = 0.055, shut = 0.008, noise = [2731, 0.71, -22, 3500], burst = 0.028 }
+
+# The tongue's tip, never the throat, at a syllable's end too: Siebs, pp. 55-56; Hey, pp. 66-67.
+[[sign]]
+ipa = "r"
+hold = 0.11
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 15, 0.2] }
+
+# English, as the stage has it: no r is said but before a vowel. An ʰ is written where a stop is
+# breathed, before a stressed vowel and not after an s.
+[[sign]]
+ipa = "e"
+vowel = { eh = 1 }
+
+[[sign]]
+ipa = "ɑ"
+vowel = { ah = 1 }
+
+[[sign]]
+ipa = "ɪ"
+vowel = { ee = 0.5, eh = 0.4, ah = 0.05, ooh = 0.05 }
+
+[[sign]]
+ipa = "æ"
+vowel = { eh = 0.6, ah = 0.4 }
+
+[[sign]]
+ipa = "ʌ"
+vowel = { ah = 0.7, oh = 0.2, eh = 0.05, ee = 0.05 }
+
+[[sign]]
+ipa = "ɜ"
+vowel = { oh = 0.45, eh = 0.35, ah = 0.1, ooh = 0.05, ee = 0.05 }
+
+[[sign]]
+ipa = "ɔ"
+vowel = { ah = 0.5, oh = 0.5 }
+
+[[sign]]
+ipa = "ɪ̯"
+hold = 0.13
+vowel = { ee = 0.5, eh = 0.4, ah = 0.05, ooh = 0.05 }
+
+[[sign]]
+ipa = "ʊ̯"
+hold = 0.13
+vowel = { ooh = 0.6, oh = 0.4 }
+
+[[sign]]
+ipa = "ə̯"
+hold = 0.13
+vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
+
+[[sign]]
+ipa = "ɹ"
+hold = 0.1
+consonant = { mouth = [[430, 0.2, -6], [1300, 0.3, 1], [1590, 0.2, 1], [4000, 0.8, 13], [5000, 1, 13]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "h"
+hold = 0.07
+consonant = { mouth = [[500, 1, 0], [1500, 1, 0], [2500, 1, 0], [4000, 1, 0], [5000, 1, 0]], into = 0.02, out = 0.02, shut = 0.02, breath = [-14, 0.6] }
+
+[[sign]]
+ipa = "ʰ"
+hold = 0.04
+consonant = { mouth = [[500, 1, 0], [1500, 1, 0], [2500, 1, 0], [4000, 1, 0], [5000, 1, 0]], into = 0.01, out = 0.01, shut = 0.01, breath = [-14, 1] }
+
+[[sign]]
+ipa = "f"
+hold = 0.12
+consonant = { mouth = [[390, 0, 70], [900, 0.89, 70], [2390, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.04, out = 0.04, shut = 0.012, noise = [5500, 0, -36, 8000] }
+
+[[sign]]
+ipa = "θ"
+hold = 0.105
+consonant = { mouth = [[370, 0, 70], [1688, 0.689, 70], [2920, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [6500, 0, -40, 6500] }
+
+[[sign]]
+ipa = "ð"
+hold = 0.055
+consonant = { mouth = [[310, 0, 5], [1688, 0.689, 32], [2920, 0.5, 34], [4000, 0.8, 34], [5000, 1, 34]], into = 0.045, out = 0.045, shut = 0.015, noise = [5500, 0, -50, 6000] }
+
+[[sign]]
+ipa = "ʃ"
+hold = 0.145
+consonant = { mouth = [[345, 0, 70], [2115, 0.5, 70], [3160, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -20, 2800] }
+
+[[sign]]
+ipa = "ŋ"
+hold = 0.09
+consonant = { mouth = [[280, 0, 6], [2731, 0.71, 13], [2700, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.055, out = 0.055, shut = 0.012, nose = [270, -1, 100], dip = [3500, 800] }
+
+[[sign]]
+ipa = "p"
+hold = 0.11
+consonant = { mouth = [[230, 0, 70], [900, 0.89, 70], [2470, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.035, out = 0.035, shut = 0.008, noise = [1500, 0, -22, 7000], burst = 0.015 }
+
+[[sign]]
+ipa = "k"
+hold = 0.1
+consonant = { mouth = [[230, 0, 70], [2731, 0.71, 70], [2700, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.055, out = 0.055, shut = 0.008, noise = [2731, 0.71, -17, 3500], burst = 0.028 }
+
+# The two German sounds of ch, by hand: ʃ's hiss a little weaker, at the second formant of an i and of the
+# vowel before.
+[[sign]]
+ipa = "ç"
+hold = 0.12
+consonant = { mouth = [[300, 0, 70], [2500, 0.4, 70], [3200, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.012, noise = [4000, 0, -24, 2600] }
+
+[[sign]]
+ipa = "x"
+hold = 0.12
+consonant = { mouth = [[400, 0.3, 70], [1400, 0.7, 70], [2500, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.05, out = 0.05, shut = 0.015, noise = [1500, 0.6, -24, 1600] }

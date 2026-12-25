@@ -1,0 +1,112 @@
+//! A voice that sings its words (`[[voice]].words`): the notes of a breath become one note, whose
+//! pitch steps where a written note begins, and the syllables under them its words. One breath is
+//! one note because one throat sings it: the joins, the vibrato, and the life run on through it.
+
+use super::file::Performance;
+use super::notes::{Built, breathes, overflow};
+use super::{Fault, Origin};
+use crate::expand::{Timeline, TimelineVoice};
+use crate::fixed::Fixed;
+use crate::score::{NoteParam, NoteRamp, Word};
+use crate::time::Time;
+use alloc::vec::Vec;
+
+pub(crate) fn sing(
+    timeline: &Timeline,
+    perf: &Performance,
+    built: &mut Built,
+) -> Result<(), Fault> {
+    for (c, voice) in timeline.voices.iter().enumerate() {
+        let sung = (perf.voice.iter())
+            .map(|v| v.get_ref())
+            .find(|v| *v.id.get_ref() == voice.id && v.words);
+        let Some(entry) = sung else { continue };
+        if !voice.items.iter().any(|item| item.syllable.is_some()) {
+            let message = format!("voice \"{}\" sings words, and no w: line has any", voice.id);
+            return Err(Fault::at(Origin::Performance, entry.id.span(), message));
+        }
+        join(built, c, voice)?;
+    }
+    Ok(())
+}
+
+/// The notes of channel `c`, `voice`'s, joined breath by breath, and its syllables' words.
+fn join(built: &mut Built, c: usize, voice: &TimelineVoice) -> Result<(), Fault> {
+    let mut breaths: Vec<Time> = (voice.items.iter())
+        .filter(|item| item.rest || breathes(item))
+        .map(|item| item.at)
+        .collect();
+    breaths.sort();
+    // Which breath the time `t` is in.
+    let breath = |t: Time| breaths.partition_point(|&b| b <= t);
+    let notes = built.notes.iter().copied().zip(built.spans.iter().copied());
+    let (mut mine, mut kept): (Vec<_>, Vec<_>) =
+        notes.partition(|(n, _)| usize::from(n.channel) == c);
+    mine.sort_by_key(|(n, _)| n.onset);
+    let others = kept.len();
+    let mut ramps = Vec::new();
+    for (k, &(note, span)) in mine.iter().enumerate() {
+        if k > 0 && note.onset < mine[k - 1].0.end() {
+            let message = "a voice that sings words sings one note at a time, and this one begins \
+                           under another";
+            return Err(Fault::score(span, "5.1", "w: field", message.into()));
+        }
+        if k == 0 || breath(mine[k - 1].0.onset) != breath(note.onset) {
+            kept.push((note, span));
+        }
+        let first = &mut kept.last_mut().expect("a breath begun").0;
+        let less = |a: Fixed, b: Fixed| a.checked_sub(b).ok_or_else(|| overflow(span));
+        let (pitch, gain) = (less(note.pitch, first.pitch)?, less(note.gain, first.gain)?);
+        first.length = (note.end().checked_sub(first.onset)).ok_or_else(|| overflow(span))?;
+        // The voice's level moves on to the next note's; its pitch steps there.
+        let next = (mine.get(k + 1)).filter(|(n, _)| breath(n.onset) == breath(note.onset));
+        let to = next.map_or(note.end(), |(n, _)| n.onset);
+        let level = next.map_or(Ok(gain), |(n, _)| less(n.gain, first.gain))?;
+        for (param, start, end) in [
+            (NoteParam::Gain, gain, level),
+            (NoteParam::Pitch, pitch, pitch),
+        ] {
+            let own = (built.ramps.iter()).filter(|r| r.note == note.id && r.param == param);
+            let before = ramps.len();
+            for r in own {
+                let add = |x: Fixed| x.checked_add(start).ok_or_else(|| overflow(span));
+                let ends = (add(r.start)?, add(r.end)?);
+                ramps.push(NoteRamp::new(first.id, param, (r.from, r.to), ends));
+            }
+            if ramps.len() == before {
+                let line = NoteRamp::new(first.id, param, (note.onset, to), (start, end));
+                ramps.push(line);
+            }
+        }
+    }
+    for item in &voice.items {
+        let Some((text, span)) = &item.syllable else {
+            continue;
+        };
+        // A grace before the beat, or one that puts the note off, is in its breath too.
+        let sung = (kept[others..].iter()).find(|(n, _)| breath(n.onset) == breath(item.at));
+        let Some((note, _)) = sung else { continue };
+        let word = Word::new(note.id, item.at.max(note.onset), text);
+        built.words.push((word, *span));
+    }
+    built
+        .ramps
+        .retain(|r| mine.iter().all(|(n, _)| n.id != r.note));
+    built.ramps.extend(ramps);
+    // An id is a note's place in the list until `order` gives them anew.
+    let mut place = vec![0; built.notes.len()];
+    for (k, (n, _)) in kept.iter_mut().enumerate() {
+        place[n.id as usize] = k as u32;
+        n.id = k as u32;
+    }
+    built
+        .ramps
+        .iter_mut()
+        .for_each(|r| r.note = place[r.note as usize]);
+    built
+        .words
+        .iter_mut()
+        .for_each(|(w, _)| w.note = place[w.note as usize]);
+    (built.notes, built.spans) = kept.into_iter().unzip();
+    Ok(())
+}

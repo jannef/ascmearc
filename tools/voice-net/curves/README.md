@@ -135,3 +135,25 @@ The ends of breaths: from 3 to 20 dB under the last note a real take falls in 70
 The weights stay on the training machine. MD5 of `best.pt`, seeds 1 to 3: 44a28b6dc81c1d43baf51f2fbe65e8d3,
 c5527853b8d3f463b9f351b65d22acbd, 159d412984efd66d6416218dbb2d9779. The same command makes weights as good; whether
 it makes the same ones to the bit was not tried.
+
+## Men (2026-12-26)
+
+With no new training, on validation takes, men beside women (`judge.py --only m`, `--only f`; the hybrid's `plain` on the
+takes' own curves):
+
+| | men | women |
+|---|---|---|
+| movement, richer network, three seeds | 0.131, 0.124, 0.118 | 0.126, 0.137, 0.145 |
+| the same of other real takes | 0.129 | 0.126 |
+| `plain`: dB off a band, the middle over takes | 2.6 | 2.4 |
+| the same, 2.4 to 3.6 kHz | 2.1 | 1.5 |
+| `plain`: noise between the partials against the take, 0.2 to 1.2 kHz | -9.0 dB | -5.6 dB |
+| the same, 1.2 to 3 kHz | -3.7 dB | -6.6 dB |
+
+The rows of `plain` were first measured with the hybrid's level 25.84 dB too high (4.3 and 4.1 dB off a band); these are
+with its commit dc416901e.
+
+- The pulse's tilt stands at its hardest in about nine tenths of the men's frames; its open share and roundness come
+  near their bounds on low notes only. A pressed voice needs a pulse that closes harder.
+- More `level` alone adds no ring (from -6 to +12 dB a tenor blend's falls by 3 dB); brightness has to go with it.
+- The tenors have 396 s of lessons from E4 up, 68 s from F sharp 4, and none from G sharp 4.

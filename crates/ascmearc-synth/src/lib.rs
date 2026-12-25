@@ -164,6 +164,7 @@ pub mod numbers;
 mod numbers_tests;
 mod osc;
 mod partials;
+mod phone;
 pub mod place;
 pub mod player;
 mod pluck;
@@ -194,6 +195,7 @@ pub use form::File;
 pub use level::Level;
 pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds, tail_us};
+pub use phone::Phone;
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
     Breath, Curve, Echo, FORMANTS, Formant, Formants, Glottis, Growl, Jitter, Join, Jump, Layer,
@@ -232,6 +234,8 @@ mod osc_tests;
 mod partials_tests;
 #[cfg(test)]
 mod patch_tests;
+#[cfg(test)]
+mod phone_tests;
 #[cfg(test)]
 mod place_tests;
 #[cfg(test)]
