@@ -1205,7 +1205,8 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         own: true,
         ..look.look
     };
-    let tags = tags(spec.tags, spec.kind, (shape, range))?;
+    let area = shape.is_area() || effect.arcs.is_some_and(|a| a > 0);
+    let tags = tags(spec.tags, spec.kind, (shape, range), area)?;
     Ok(SpellData {
         id: spec.id,
         name: spec.name,
@@ -1237,11 +1238,13 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
 }
 
 /// What a spell is good for: `own`, as its file says it, else what its kind and shape tell. A
-/// `utility` may be good for anything, so its file must say.
+/// `utility` may be good for anything, so its file must say. One that takes in several (`area`:
+/// by its shape, or by leaping on) is of an area besides.
 fn tags(
     own: Tags,
     kind: SpellPurpose,
     (shape, range): (Shape, Option<u8>),
+    area: bool,
 ) -> Result<Tags, String> {
     let told = match kind {
         _ if !own.is_empty() => own,
@@ -1256,11 +1259,7 @@ fn tags(
         SpellPurpose::Utility => return Err("a `utility` spell needs `tags`".into()),
     };
     let told = told.with(Tag::Magic);
-    Ok(if shape.is_area() {
-        told.with(Tag::Area)
-    } else {
-        told
-    })
+    Ok(if area { told.with(Tag::Area) } else { told })
 }
 
 /// Which dimensions a spell has, what its ladders are checked against.

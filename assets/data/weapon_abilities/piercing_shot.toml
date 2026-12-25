@@ -8,7 +8,7 @@ kind = "active"
 aim = "cell"
 stamina = 4
 energy = { action = "shoot", percent = 100 }
-tags = ["ranged"]
+tags = ["ranged", "area"]
 systems = ["weapon_abilities", "weapon_skills", "stamina", "ranged"]
 [weapon_ability.effect]
 kind = "pierce_shot"
