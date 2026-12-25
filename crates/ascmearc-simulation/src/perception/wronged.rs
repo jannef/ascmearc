@@ -13,7 +13,7 @@ use crate::ability::Ability;
 use crate::action::{Action, ReadTarget};
 use crate::content::{
     ActionKind, ClassActive, OnlyTerrain, RodShape, Shape, SignActive, SpellData, SpellPurpose,
-    Stance, Trait, ZoneKind,
+    Stance, Trait, WeaponDoes, ZoneKind,
 };
 use crate::fov::radius2;
 use crate::geom::Pos;
@@ -54,11 +54,11 @@ impl<'a> PerceptionView<'a> {
             Action::Fire(at) => {
                 let Some(item) = self.ready_wand().or(self.ready_rod()) else {
                     let (_, _, range) = self.ready_to_fire()?;
-                    return plain(self.first(*at, within(*at, range)?));
+                    return plain(self.flown(*at, within(*at, range)?, false));
                 };
                 let (object, known) = known(item)?;
                 if !known {
-                    return plain(self.first(*at, me.chebyshev(*at)));
+                    return plain(self.flown(*at, me.chebyshev(*at), false));
                 }
                 if let Some(wand) = object.wand {
                     return self.cast_at(wand.spell, Some(*at));
@@ -77,7 +77,7 @@ impl<'a> PerceptionView<'a> {
                 let range = within(*at, self.throw_range(*item)?)?;
                 let (object, known) = known(*item)?;
                 if !known || !object.shatters() {
-                    return plain(self.first(*at, range));
+                    return plain(self.flown(*at, range, false));
                 }
                 let flask = object.flask.as_ref()?;
                 let radius = flask.splash(content).radius.unwrap_or(0);
@@ -97,13 +97,13 @@ impl<'a> PerceptionView<'a> {
                     return (self.can_use(Ability::Spell(spell)))
                         .then(|| self.cast_at(spell, *at))?;
                 }
-                let active = content
-                    .weapon_ability(content.weapon_ability_id(id)?)
-                    .active?;
+                let ability = content.weapon_ability(content.weapon_ability_id(id)?);
+                let active = ability.active?;
                 let (_, _, range) =
                     (self.ready_to_fire()).filter(|_| active.action == ActionKind::Shoot)?;
                 let at = (*at)?;
-                plain(self.first(at, within(at, range)?))
+                let pierces = ability.effect == WeaponDoes::PierceShot;
+                plain(self.flown(at, within(at, range)?, pierces))
             }
             Action::Gift(active, at) if self.can_use(Ability::Sign(*active)) => {
                 let sign = &self.player.talent_mods(content).sign;
@@ -201,6 +201,19 @@ impl<'a> PerceptionView<'a> {
         (self.line(at, range).into_iter())
             .find(|&p| self.actor_at(p).is_some())
             .into_iter()
+            .collect()
+    }
+
+    /// Whom a missile loosed at `at` meets first (`World::fly`), and with `pierces` the next
+    /// behind them. Where nobody stands at `at` it comes down there.
+    fn flown(&self, at: Pos, range: i32, pierces: bool) -> Vec<Pos> {
+        let steps = match self.actor_at(at) {
+            Some(_) => range,
+            None => self.viewer().chebyshev(at),
+        };
+        (self.line(at, steps).into_iter())
+            .filter(|&p| self.actor_at(p).is_some())
+            .take(1 + usize::from(pierces))
             .collect()
     }
 

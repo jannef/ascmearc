@@ -1,6 +1,8 @@
 //! Whom a deed would hurt of those who mean the player no harm ([`PerceptionView::wronged`]).
 
+use crate::ability::Ability;
 use crate::action::{Action, parse_actions};
+use crate::content::Stance;
 use crate::geom::Pos;
 use crate::test_support::{Noticed, learn, object, run, scene, spawn_at, wizard_in};
 use crate::world::World;
@@ -83,17 +85,17 @@ fn a_deed_wrongs_whom_it_would_reach_and_harm() {
 #[test]
 fn an_item_wrongs_by_what_the_player_knows_of_it() {
     // The object, whether its type is known, and whom it wrongs, aimed at a kobold with a deer
-    // beyond it, then at the deer.
+    // beyond it, at the deer, and at the bare ground before it, where a missile comes down.
     let rows = [
-        ("dagger", true, [None, Some(4)]),
-        ("flask_of_fire", true, [Some(4), Some(4)]),
-        ("flask_of_fire", false, [None, Some(4)]),
-        ("flask_of_smoke", true, [None, None]),
-        ("flask_of_smoke", false, [None, Some(4)]),
-        ("rod_of_sleep", true, [Some(4), Some(4)]),
-        ("rod_of_digging", true, [None, None]),
-        ("rod_of_digging", false, [None, Some(4)]),
-        ("wand_of_fireball", true, [Some(4), Some(4)]),
+        ("dagger", true, [None, Some(4), None]),
+        ("flask_of_fire", true, [Some(4), Some(4), Some(4)]),
+        ("flask_of_fire", false, [None, Some(4), None]),
+        ("flask_of_smoke", true, [None, None, None]),
+        ("flask_of_smoke", false, [None, Some(4), None]),
+        ("rod_of_sleep", true, [Some(4), Some(4), Some(4)]),
+        ("rod_of_digging", true, [None, None, None]),
+        ("rod_of_digging", false, [None, Some(4), None]),
+        ("wand_of_fireball", true, [Some(4), Some(4), Some(4)]),
     ];
     let bare = wizard_in(scene(ROOM).still(), 7);
     for (id, known, whom) in rows {
@@ -117,6 +119,7 @@ fn an_item_wrongs_by_what_the_player_knows_of_it() {
         let got = [
             wronged(&both, &at(ME.x + 3)),
             wronged(&alone, &at(ME.x + 4)),
+            wronged(&alone, &at(ME.x + 3)),
         ];
         assert_eq!(got, whom, "{id}, known: {known}");
     }
@@ -145,4 +148,51 @@ fn an_ally_is_wronged_and_one_unseen_or_disguised_is_not() {
     crate::test_support::afflict(&mut w, deer, "disguised", 1);
     crate::test_support::stand_and_look(&mut w, ME);
     assert_eq!(wronged(&w, "kick:E"), None);
+}
+
+/// A shot stops at the first it meets, Piercing shot at the next.
+#[test]
+fn a_piercing_shot_asks_of_the_one_behind_too() {
+    let mut w = scene(ROOM).still().world();
+    let bow = ["short_bow", "arrow"].map(|id| crate::object::Stack::one(object(&w, id)));
+    let me = w.state.player;
+    crate::test_support::outfit(&mut w, me, bow);
+    let w = with(&w, &[("kobold", 3), ("deer", 5)]);
+    assert_eq!(wronged(&w, "fire:5,3"), None);
+    assert_eq!(wronged(&w, "use:gap_shot:5,3"), None);
+    assert_eq!(wronged(&w, "use:piercing_shot:5,3"), Some(5));
+}
+
+/// Every spell in the game, loosed at a deer and at the ground before it: one that strikes the
+/// deer, or lays anything on it, was asked about (the two agree).
+#[test]
+fn every_spell_that_reaches_a_deer_asks_first() {
+    let bare = wizard_in(scene(ROOM).without_miscasts().still(), 7);
+    let content = bare.content().clone();
+    for spell in content.spells_by_difficulty() {
+        let def = content.spell(spell);
+        let mut w = bare.clone();
+        (w.edit_player().mana_base, w.player_mut().mana) = (900, 900);
+        learn(&mut w, &def.id);
+        for (east, aimed) in [(1, 1), (4, 4), (4, 3)] {
+            let mut w = with(&w, &[("deer", east)]);
+            let deer = crate::test_support::first_of(&w, "deer");
+            let ability = Ability::Spell(spell);
+            let at = Pos::new(ME.x + aimed, ME.y);
+            let Some(action) =
+                (ability.action_at(&content, at)).or_else(|| ability.action(&content, None))
+            else {
+                continue;
+            };
+            let asks = w.perception().wronged(&action).is_some();
+            let before = w.state.actors[&deer].effects.clone();
+            w.apply(&action);
+            let reached = (w.state.actors.get(&deer)).is_none_or(|a| {
+                a.hp < 100
+                    || a.effects != before
+                    || w.stance(w.state.player, deer) == Stance::Hostile
+            });
+            assert!(asks || !reached, "{} at {aimed}, a deer at {east}", def.id);
+        }
+    }
 }
