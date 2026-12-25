@@ -49,3 +49,10 @@ on_hit = [
     { status = "held", chance = 20, difficulty = 22 },
     { drain = "intelligence", points = 2, chance = 10, difficulty = 22 },
 ]
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]
+[[creature.gear]]
+chance = 100
+one_of = ["gem:diamond:fine"]

@@ -275,7 +275,7 @@ mod tests {
     /// scores and both's skills set by hand.
     fn known() -> World {
         let mut w = (scene("#####\n#k@+#\n#####"))
-            .legend('k', "creature = \"kobold_shaman\"")
+            .legend('k', "creature = \"kobold+shaman\"")
             .legend('+', "terrain = \"door_closed\"")
             .character("human,warrior")
             .world();
@@ -347,7 +347,11 @@ mod tests {
         let row = |who: &str| actors.iter().find(|r| r.contains(who)).expect(who);
         for (who, skills, more) in [
             (" player ", "bluff 11 (marks 0), listen 7", "(not_hungry)"),
-            (" kobold_shaman ", "spellcraft 25 (marks 0)", "resists fire"),
+            (
+                " kobold+shaman ",
+                "spellcraft 25 (marks 0)",
+                "alignment evil",
+            ),
         ] {
             let row = row(who);
             assert!(

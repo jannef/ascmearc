@@ -7,16 +7,18 @@
 //! every id is a spell; and each is one a creature can cast: a damage spell (no zone, no corpse,
 //! no open sky), a hex that lays a plain status (no zone, no push, no charm, no ground it needs)
 //! or webs (Web: `world/levels/web.rs`), a heal by touch, or a buff that lays a status. Summons, cleansing, and utilities are the
-//! player's (a summoner has its own `[creature.summon]`).
+//! player's (a summoner has its own `[creature.summon]`). What a spell uses up (`material`: a gem)
+//! its gear gives it for certain ([`check_materials`]).
 //!
 //! **Area cooldown**: a caster's harmful area spells ([`harms_an_area`]) are limited by
 //! a cooldown, its type's `area_cooldown` in seconds (default [`DEFAULT_AREA_COOLDOWN`]), a
 //! status as every ability limit's (`ability.rs`): [`AREA_STATUS`], given `ceil(cooldown /
 //! eases)` degrees, as a spinning's (`spin.rs`). Only a caster has one.
 
-use super::creature::{Combat, CreatureSpec};
+use super::creature::{Combat, CreatureDef, CreatureSpec};
+use super::gear::Gear;
 use super::status::StatusId;
-use super::{Content, Resolution, Shape, SpellData, SpellId, SpellPurpose};
+use super::{Content, Resolution, Shape, SpellData, SpellId, SpellMaterial, SpellPurpose};
 
 /// The cooldown status a caster's harmful area spell gives (`data/status/`).
 pub const AREA_STATUS: &str = "area_spell";
@@ -69,6 +71,29 @@ pub(super) fn resolve(content: &Content, spec: &CreatureSpec) -> Result<Vec<Spel
         castable(spell).map_err(|why| format!("creature `{id}`: spells: `{}` {why}", spell.id))?;
     }
     Ok(spec.spells.iter().map(|s| s.id()).collect())
+}
+
+/// Whether `creature`, as it is composed, carries what each of its spells uses up, by its `gear`.
+pub(super) fn check_materials(
+    content: &Content,
+    creature: &CreatureDef,
+    gear: &Gear,
+) -> Result<(), String> {
+    for spell in creature.spells.iter().map(|&s| content.spell(s)) {
+        let Some(material) = spell.material.filter(|&m| !gear.surely_holds(content, m)) else {
+            continue;
+        };
+        let what = match material {
+            SpellMaterial::Gem(worth) => format!("a gem worth {worth} or more"),
+            SpellMaterial::Herbs(count) => format!("{count} herbs"),
+        };
+        return Err(format!(
+            "`{}` uses up {what}, which a `[[creature.gear]]` line must give it \
+             for certain (`chance = 100`)",
+            spell.id
+        ));
+    }
+    Ok(())
 }
 
 /// Whether a creature can cast `def` (module docs), else why not.

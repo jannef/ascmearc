@@ -535,7 +535,7 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
             .expect("one")
             .id
     };
-    let (kobold, rat) = (first(&w, "kobold_archer"), first(&w, "rat"));
+    let (kobold, rat) = (first(&w, "kobold+archer"), first(&w, "rat"));
     let profile = w.state.player().melee(&content);
     assert_eq!(w.favoured(player, kobold, profile.clone()), profile);
     w.player_takes("sworn_foe", Some("kobold"));

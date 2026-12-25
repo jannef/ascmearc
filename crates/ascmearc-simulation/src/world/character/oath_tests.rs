@@ -175,7 +175,7 @@ fn oath_kills_count_only_the_oaths_tags() {
     w.oath_kill(kobold);
     w.oath_kill(goblin);
     w.oath_kill(rat);
-    w.oath_kill(creature(&w, "kobold_archer"));
+    w.oath_kill(creature(&w, "kobold+archer"));
     assert_eq!(w.oath_kills(), 2);
     // A kill answering two oaths is one oath kill: a hobgoblin is a goblin too.
     for kind in ["goblin", "hobgoblin"] {

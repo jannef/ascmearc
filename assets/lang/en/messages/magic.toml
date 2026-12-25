@@ -233,6 +233,12 @@ by = "what.number"
 one = "{what:The} crumbles to dust."
 other = "The {what:counted} crumble to dust."
 
+# The same, of a creature's spell, seen: `who` the creature.
+[crumbles_before]
+by = "what.number"
+one = "{what:A} crumbles to dust before {who:the}."
+other = "{what:Counted} crumble to dust before {who:the}."
+
 # A backfired summon: `who` the creatures that came, all of one type, with their count ("a
 # kobold", "two kobolds").
 [hostile_call]

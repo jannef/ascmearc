@@ -29,6 +29,7 @@ creature also gets a [magic](magic-items.md) piece, made as loot is, at the floo
   the Dexterity cap and Protection it brings anyone.
 - A spellcaster's gear never fills its hands (a staff, or one weapon and nothing else), so it
   always has a [free hand](spellcasting.md#the-free-hand) for its spells.
+- A spellcaster whose spell [uses up a gem](spellcasting.md#materials) always carries some.
 - What a creature could not carry (over its [carrying limit](burden.md#how-much-you-can-carry))
   it goes without.
 - What it gets is made of a material by the creature's level, as drops are.

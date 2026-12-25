@@ -23,7 +23,7 @@ purse = { gems = { chance = 15 } }
 ores = ["iron", "copper"]
 danger = 6
 population = [
-    "bat", "giant_centipede", "footpad", "goblin_archer", "barrow_spider", "footpad_archer",
+    "bat", "giant_centipede", "footpad", "goblin+archer", "barrow_spider", "footpad_archer",
 ]
 # Its strays come only from what lives in the campaign's populations: its folk are the guild
 # design's table.

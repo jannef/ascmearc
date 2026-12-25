@@ -12,7 +12,7 @@ Anyone can [consume](#consuming-a-crystal) one.
 ## The colours
 
 Each colour comes from the creatures whose nature it is, and gives magic of its families. A
-creature's colour is the first row below with a [tag](quests.md#sorts-of-creatures) it carries, so a goblin shaman (a goblin and
+creature's colour is the first row below with a [tag](quests.md#sorts-of-creatures) it carries, so a goblin wizard (a goblin and
 a caster) is blue, not green. The [creatures table](creatures.md) gives every creature's colour.
 
 A kind of magic (an affix's family) can belong to two colours. Life is red and white, never

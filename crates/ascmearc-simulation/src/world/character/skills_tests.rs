@@ -164,7 +164,7 @@ fn a_passive_skill_is_no_ability_and_one_used_as_an_action_is_that_ability() {
 #[test]
 fn a_creatures_skills_are_never_perceived() {
     // The shaman has some, the player none of its.
-    let mut w = (pit().legend('r', "creature = \"kobold_shaman\"")).world();
+    let mut w = (pit().legend('r', "creature = \"kobold+shaman\"")).world();
     let shaman = crate::test_support::actor_at(&w, 2, 1);
     assert!(!w.state.actors[&shaman].skills.is_empty());
     set(&mut w, "dodging", Some(42));

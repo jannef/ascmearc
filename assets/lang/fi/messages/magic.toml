@@ -175,6 +175,12 @@ by = "what.number"
 one = "{what:Nom} murenee tomuksi."
 other = "{what:Counted_nom} murenee tomuksi."
 
+[crumbles_before]
+of = "cb86ee"
+by = "what.number"
+one = "{what:Nom} murenee tomuksi {who:gen} edessä."
+other = "{what:Counted_nom} murenee tomuksi {who:gen} edessä."
+
 [hostile_call]
 of = "e5d887"
 by = "who.number"

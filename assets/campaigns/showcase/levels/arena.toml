@@ -49,8 +49,8 @@ map = '''
 # The war band is armed: look mode (`x`) shows what each wields and wears, and they fight with
 # it (spears up close, the bow from afar).
 "k" = { terrain = "floor", creature = "kobold", carry = ["spear"], wield = "spear" }
-"a" = { terrain = "floor", creature = "kobold_archer", carry = ["short_bow", "arrow*20"], wield = ["short_bow", "arrow"] }
-"s" = { terrain = "floor", creature = "kobold_shaman", carry = ["bone_amulet"], wear = "bone_amulet" }
+"a" = { terrain = "floor", creature = "kobold+archer", carry = ["short_bow", "arrow*20"], wield = ["short_bow", "arrow"] }
+"s" = { terrain = "floor", creature = "kobold+shaman", carry = ["bone_amulet"], wear = "bone_amulet" }
 # The rats are of the arena's own pack (`arena_rats`), at war with the kobolds: elsewhere
 # vermin and kobolds leave each other be.
 "r" = { terrain = "floor", creature = "rat", faction = "arena_rats" }

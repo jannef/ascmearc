@@ -56,6 +56,8 @@
 #                charms, summons, cleansings, or utilities). Each cast spends the spell's cost
 #                from its `mana`. Up to level 10 only spells of `difficulty` 11 or less, and
 #                rarity "very_rare"
+#                One that uses up a gem (`material`) needs a [[creature.gear]] line that gives it for
+#                certain: out of them, the creature casts the rest of its list
 #   area_cooldown  a caster's cooldown on its harmful area spells (a burst, cone, or line that
 #                harms, or Chain lightning's arcs), in seconds, 6 to 600 (default 18: the
 #                `area_spell` status of status/, a degree per 6 s); only on a type with spells.
@@ -157,8 +159,9 @@
 # it has beside its own; to a character of that race, eating its corpse is eating kin. callings:
 # the callings its people take (templates of the `calling` layer, ../templates/README.toml), each
 # making a type of its own beside it: `hobgoblin+captain`. One is named by its id, or by a table of
-# its `id` and what is this people's own in place of the template's: `class`, `levels`,
-# `racial_weapon`, `gear` (`{ id = "warlord", levels = 23, racial_weapon = "battle_axe" }`).
+# its `id` and what is this people's own in place of the template's: `class`, `levels`, `scores`,
+# `weight_percent`, `spells`, `racial_weapon`, `gear`
+# (`{ id = "warlord", levels = 23, racial_weapon = "battle_axe" }`).
 #
 # Experience (the player sees only the XP and level they earn): level
 # (default 1) and xp (what a kill by the player is worth when the player is at that level, default 0;
@@ -501,7 +504,7 @@
 # electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow
 # the undead roster's formulas by level and role. Glyph "&", a colour each.
 #
-# The hobgoblins: the goblin tribe's second tier, above the goblin chief. One entry, the common
+# The hobgoblins: the goblin tribe's second tier, above the goblin war chief. One entry, the common
 # soldier; the archer, the legionnaire, the warcaster, and the officers are its `callings`. They
 # fight with gear (a racial weapon and mail), not a natural attack. Glyph g in reds, steel, violet,
 # and gold, apart from the goblins' green, ochre, and orange.

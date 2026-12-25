@@ -424,9 +424,9 @@ impl World {
                 if !self.spend_mana(cast.by, mana) || self.check_cast(cast.by, cast) {
                     return false;
                 }
-                // The player's material, once it is sure to go off (`material.rs`).
-                if let Some(material) = cast.def.material.filter(|_| cast.by == self.state.player) {
-                    self.spend_material(material);
+                // Its material, once it is sure to go off (`material.rs`).
+                if let Some(material) = cast.def.material {
+                    self.spend_material(cast.by, material);
                 }
             }
             Pay::Scroll(item, _) => {

@@ -37,3 +37,7 @@ name = "claws"
 verb = "claws"
 to_hit = 6
 on_hit = [{ status = "poisoned", chance = 20, severity = 2 }]
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]

@@ -40,7 +40,7 @@ fn lair() -> Scene {
     )
     .level(
         "ambient = [0, 0, 0, 0]\ndanger = 3\npopulation = [\"kobold\", \
-\"kobold_archer\", \"kobold_shaman\", \"chief\"]\npopulation_count = \
+\"kobold+archer\", \"kobold+shaman\", \"chief\"]\npopulation_count = \
 6\nspawn = { every = \"10m\", chance = 100 }",
     )
     .legend('>', "terrain = \"stairs_down\", to = \"barrow:1\"")
@@ -50,7 +50,7 @@ fn lair() -> Scene {
 }
 
 /// Who lives in [`lair`].
-const FOLK: &str = r#"population = ["kobold", "kobold_archer", "kobold_shaman", "chief"]"#;
+const FOLK: &str = r#"population = ["kobold", "kobold+archer", "kobold+shaman", "chief"]"#;
 
 /// A kobold chief: a unique type, of the haunt's danger.
 const CHIEF: &str = r##"[[creature]]
@@ -78,7 +78,7 @@ size = [80, 21]
 danger = 2
 traps = ["spear", "pit"]
 secret_doors = [1, 2]
-population = ["kobold", "kobold_archer", "kobold_shaman"]
+population = ["kobold", "kobold+archer", "kobold+shaman"]
 # A teeming den and a cursed room need a danger, so they would move the map against the floor
 # without one.
 room_effects = { banned = ["teeming", "cursed"] }
@@ -808,7 +808,7 @@ weight = 30000
 /// of `seed` (`None`: one rigged so that the first attempt's dread draw, its first draw from
 /// the spawn stream, comes `dread` or not).
 fn dread_haunt(odds: &str, seed: Option<u64>, dread: bool) -> World {
-    let folk = format!("population = [\"kobold\", \"kobold_archer\", \"zz_shade\"]\n{odds}");
+    let folk = format!("population = [\"kobold\", \"kobold+archer\", \"zz_shade\"]\n{odds}");
     let haunt = lair()
         .edit("levels/scene.toml", FOLK, &folk)
         .file("data/creatures/zz_shade.toml", SHADE);

@@ -1263,7 +1263,7 @@ impl<'a> PerceptionView<'a> {
         use crate::content::SpellMaterial;
         let material = self.content.spell_of(spell)?.material?;
         let known = !matches!(material, SpellMaterial::Gem(_)) || self.appraisal().gems;
-        let casts = known.then(|| (self.player).material_casts(self.content, material));
+        let casts = known.then(|| material.casts(self.content, &self.player.inventory));
         Some((material, casts))
     }
 

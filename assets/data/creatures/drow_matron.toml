@@ -66,3 +66,7 @@ cooldown = 30
 mana = 20
 most = 5
 verb = "calls forth"
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]

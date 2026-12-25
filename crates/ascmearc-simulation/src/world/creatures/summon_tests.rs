@@ -245,7 +245,9 @@ fn a_pool_by_tag_calls_the_templated_creatures_that_live_there() {
         made.map(|&k| c.creature(k).id.clone()).collect::<Vec<_>>()
     };
     assert_eq!(called("undead"), ["kobold+zombie"]);
-    assert!(called("kobold").is_empty());
+    // Those with a calling are of their people wherever they are.
+    let kobolds = called("kobold");
+    assert!(!kobolds.is_empty() && !kobolds.contains(&"kobold+zombie".to_string()));
 }
 
 #[test]

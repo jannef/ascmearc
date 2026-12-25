@@ -49,7 +49,7 @@ ores = ["iron", "copper", "tin", "zinc", "silver"]
 music = { pieces = ["siegfried_forging", "rheingold_nibelheim"], repeats = 2, pause = 20, silence = 180 }
 danger = 5
 population = [
-    "bat", "kobold", "kobold_archer", "kobold_shaman", "kobold_alchemist", "giant_centipede",
+    "bat", "kobold", "kobold+archer", "kobold+shaman", "kobold+alchemist", "giant_centipede",
     "ember_beetle", "duergar_miner", "ogre+zombie", "lesser_fire_elemental", "grave_hound",
     "dretch", "duergar_warrior", "duergar_smith", "ogre", "burning_skull", "quasit", "troll",
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
@@ -69,7 +69,7 @@ population = [
     # the revenant, the mummy priest) wait for deeper places.
     "stone_mote", "ember_mote", "dust_devil", "lesser_earth_elemental", "spark_mote",
     "lesser_air_elemental", "water_elemental", "lesser_lightning_elemental",
-    "lemure", "imp", "goblin_wizard", "goblin_firebomber", "meenlock",
+    "lemure", "imp", "goblin_wizard", "goblin+firebomber", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
     "duergar_crossbowman+skeleton", "hobgoblin+sergeant+skeleton",

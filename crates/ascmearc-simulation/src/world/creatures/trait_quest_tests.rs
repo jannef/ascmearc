@@ -89,7 +89,7 @@ fn status(w: &World, id: &str) -> String {
 fn every_member_counts_and_levels_sum() {
     let mut w = arena();
     let player = w.player_id();
-    for creature in ["kobold", "kobold_archer", "kobold_shaman"] {
+    for creature in ["kobold", "kobold+archer", "kobold+shaman"] {
         let id = first_of(&w, creature);
         kill(&mut w, id, Harm::Actor(player));
     }
@@ -151,10 +151,10 @@ fn a_member_killed_by_a_trap_or_another_does_not_count() {
     let mut w = arena();
     let kobold = first_of(&w, "kobold");
     kill(&mut w, kobold, Harm::Trap(TrapId(0)));
-    let (archer, rat) = (first_of(&w, "kobold_archer"), first_of(&w, "rat"));
+    let (archer, rat) = (first_of(&w, "kobold+archer"), first_of(&w, "rat"));
     kill(&mut w, archer, Harm::Actor(rat));
     // A status no one dealt (a poison of its own, say).
-    let (shaman, when) = (first_of(&w, "kobold_shaman"), w.state.time);
+    let (shaman, when) = (first_of(&w, "kobold+shaman"), w.state.time);
     kill(
         &mut w,
         shaman,

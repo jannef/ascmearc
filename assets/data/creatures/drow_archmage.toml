@@ -50,3 +50,7 @@ magic = 15
 [[creature.gear]]
 chance = 80
 one_of = ["gold_coin*8"]
+# What its spells use up.
+[[creature.gear]]
+chance = 100
+one_of = ["gem:topaz*2"]

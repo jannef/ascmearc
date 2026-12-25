@@ -356,7 +356,7 @@ fn a_hole_in_the_world_works_no_magic() {
 fn a_creature_that_is_a_hole_in_the_world_casts_nothing() {
     let mut w = chapel();
     let (me, here) = (w.state.player, w.player_pos());
-    let shaman = creature_at(&mut w, "kobold_shaman", EAST, Vec::new());
+    let shaman = creature_at(&mut w, "kobold+shaman", EAST, Vec::new());
     w.state.actors.get_mut(&shaman).expect("there").mana = 20;
     assert!(w.creature_spell(shaman, me, here).is_some());
     let content = w.content.clone();

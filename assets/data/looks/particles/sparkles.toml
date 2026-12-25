@@ -184,7 +184,7 @@ fade_out = 0.6
 glow = 0.5
 
 [[placement]]
-creature = ["kobold_shaman"]
+creature = ["kobold+shaman"]
 kind = "kobold_shaman_sparkle"
 on = "attack"
 
