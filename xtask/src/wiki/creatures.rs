@@ -1338,7 +1338,8 @@ pub(super) fn creature_spells(content: &Content) -> String {
             continue;
         }
         let mut actor = bare(content, id);
-        actor.edit(content).mana_base = c.base_mana;
+        // Beside what its calling's levels gave.
+        actor.edit(content).mana_base += c.base_mana;
         let spells: Vec<String> = (c.spells.iter())
             .map(|&s| {
                 let spell = content.spell(s);
