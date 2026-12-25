@@ -68,7 +68,9 @@ population = [
     "stone_mote", "ember_mote", "dust_devil", "lesser_earth_elemental", "spark_mote",
     "lesser_air_elemental", "water_elemental", "lesser_lightning_elemental",
     "lemure", "imp", "goblin_wizard", "goblin_firebomber", "meenlock",
-    "draugr", "barghest", "hand_of_glory", "vampire_spawn", "gallows_dead",
+    "draugr", "barghest", "hand_of_glory", "hobgoblin_sergeant+vampire", "gallows_dead",
+    # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
+    "duergar_crossbowman+skeleton", "hobgoblin_sergeant+skeleton",
 ]
 # How many: the default, 35 a thousand walkable cells, 25 to 80. A gallery floor (about 600 cells)
 # gets the least, 25, as Cealdhlāw's passages do; the deep workings open up from about 1 450 cells

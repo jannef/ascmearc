@@ -239,7 +239,14 @@ the same [experience](experience.md). What changed is what being dead changes:
   [cold](damage-types.md#damage-cold) damage besides, and cold does it half damage or less. Its
   natural attack may [drain](stats.md#drained-stats) your Toughness. It leaves no corpse.
 
-All three see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
+- A **[vampire](races.md#talent-vampire)** also keeps its wits, its arms, and its tricks. It is
+  quicker and stronger. With a weapon in hand it strikes with the weapon, then **bites** as well,
+  each rolled on its own; with empty hands it only bites. The bite may
+  [drain](stats.md#drained-stats) your Toughness, and its [gaze](creature-powers.md#gazes) may
+  hold you still. [Fire](damage-types.md#damage-fire) is its bane. It is
+  [dread](dungeons.md#dread), so you meet one seldom.
+
+All of them see in the dark and shrug off [poison](damage-types.md#damage-poison). The skeleton and
 the zombie have [no mind](#minds-and-eyes). They have forgotten every spell, [skill](skills.md),
 and trick they knew, and they carry no arms: the skeleton of a caster only claws at you.
 
@@ -256,7 +263,7 @@ Some corpses never rise: those of a unique or named creature and of a
 [shopkeeper](shops.md#fighting-a-shopkeeper), and of anything that did not breathe, as the other
 undead do not. A rotten corpse with no bones in it, such as a spider's, does not rise either.
 
-Nothing raises a corpse as a wight.
+Nothing raises a corpse as a wight or a vampire.
 
 The spell [Rouse the dead](allies.md#the-risen) raises a corpse, and so does a
 [cursed room](cursed-and-hallowed.md#cursed-rooms). A

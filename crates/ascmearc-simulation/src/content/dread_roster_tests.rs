@@ -28,6 +28,11 @@ fn every_dread_type_has_a_first_sight_line_and_nothing_else_does() {
             def.id
         );
     }
+    for template in content.templates().iter() {
+        if let Some(made) = &template.creature {
+            assert_eq!(made.first_sight.is_some(), made.dread, "{}", template.id);
+        }
+    }
 }
 
 #[test]

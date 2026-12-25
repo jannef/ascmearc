@@ -64,7 +64,8 @@ blow takes it.
 
 A creature placed with a weapon fights with that instead, by the same rules as you
 ([Combat](combat.md#hitting)). A [kobold](creatures.md#creature-kobold) may carry a spear, and an
-archer shoots the bow it carries ([Ranged combat](ranged.md)). Creatures that never fight belong
+archer shoots the bow it carries ([Ranged combat](ranged.md)). A
+[vampire](races.md#talent-vampire) bites as well as striking with its weapon. Creatures that never fight belong
 to factions with no enemies (see [Creatures](creatures.md#factions)).
 
 What a hit may cause is a chance for each effect, rolled when the hit lands and the target lives.

@@ -507,6 +507,9 @@ pub(super) struct NaturalAttackSpec {
     /// `damage` and what adds to it (0: `damage` counts).
     #[serde(default)]
     pub share: u16,
+    /// Struck beside a wielded weapon too, after the blows of its hands.
+    #[serde(default)]
+    pub armed: bool,
     /// The kind of damage it does: a bite piercing, a claw slashing,
     /// a slam bludgeoning.
     #[serde(default, deserialize_with = "super::object::kinds")]
@@ -560,6 +563,8 @@ pub struct NaturalAttack {
     /// Percent of the target's maximum hit points a hit takes instead of the attack's damage; 0
     /// for none.
     pub share: u16,
+    /// Struck beside a wielded weapon too.
+    pub armed: bool,
     /// What it is called: "bite" ("You dodge the giant rat's bite.").
     pub name: String,
     /// What it does to its target: "bites" ("The giant rat bites you.").
@@ -634,6 +639,7 @@ impl NaturalAttackSpec {
                 kinds: self.damage_type,
             },
             share: self.share,
+            armed: self.armed,
             name: self.name,
             verb: self.verb,
             on_hit,

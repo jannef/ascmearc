@@ -237,7 +237,8 @@
 #             or the creature's aura of fear's difficulty).
 #             Several natural attacks, each struck in turn in one melee attack and rolled on its
 #             own (a dragon's two claws and a bite): [[creature.attack]] tables, one per attack;
-#             a wielded weapon's blow stands in for the first, and the rest are not struck
+#             a wielded weapon's blow stands in for the first, and the rest are not struck, but for
+#             those with armed = true (a vampire's bite), struck after the blows of its hands
 #   breath    a dragon's breath (enemy-only; the type
 #             needs combat = "dragon", and a dragon needs it): [creature.breath] with damage
 #             (dice, rolled once for everyone in the cone), damage_type (its element: one type),
