@@ -124,3 +124,16 @@ fn the_spell_lands_before_its_words_wake_anyone() {
         assert_eq!(times_said(&w, "The kobold wakes up."), 1, "caster {i}");
     }
 }
+
+#[test]
+fn whom_a_spell_lulls_its_own_words_do_not_wake() {
+    for i in 0..2 {
+        let mut w = world();
+        let struck = at(&w, 4, 2);
+        // Sharp of ear: it hears the words on any roll.
+        train(&mut w, struck, "listen", Some(200));
+        let by = casters(&w)[i];
+        cast(&mut w, by, "slumber", Pos::new(4, 2));
+        assert!(w.asleep(struck), "caster {i}");
+    }
+}

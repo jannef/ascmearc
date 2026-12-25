@@ -55,7 +55,9 @@ left it fights hand to hand.
 Words are chanted aloud, whoever casts the spell, and those near the caster may
 [hear](hearing.md#the-hearing-check) them. A chant is quieter than a blow: it carries 4 cells in
 the open, and hardly through a closed [door](doors.md). It is heard once the spell is done, so a
-sleeper you cast at is not woken before the spell lands. A spell that
+sleeper you cast at is not woken before the spell lands. Only
+[Slumber](magic.md#spell-slumber) is heard first, so its words do not wake whoever it puts to
+sleep. A spell that
 [fizzles](miscasts.md#fizzles) is heard too. A spell of gestures alone makes no chant.
 [Stealth](skills.md#skill-stealth) does not quiet your words, but
 [Silent tread](class-thief.md#talent-silent-tread) halves them. Some spells make a noise of their

@@ -51,7 +51,7 @@ impl World {
         let content = self.content.clone();
         let harm = harm_of(cast.def, &content);
         let here = self.state.actors[&cast.by].pos;
-        self.sound_at(harm.look.noise, here);
+        self.sound_at(cast.noise(), here);
         let (mut made, mut answers) = (Vec::new(), Vec::new());
         let shot = ("", roll, cast.reroll);
         let by = (&harm, cast.own_skills());
