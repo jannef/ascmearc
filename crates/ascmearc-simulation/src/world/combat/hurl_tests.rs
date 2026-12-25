@@ -4,8 +4,10 @@
 
 use crate::action::AttackKind;
 use crate::test_support::{
-    Rolled, Scene, actor_at, blow_label, replays_and_saves, rig_all_at, rig_trial, run, said, scene,
+    Rolled, Scene, actor_at, blow_label, outfit, replays_and_saves, rig_all_at, rig_blow,
+    rig_trial, run, said, scene, severity,
 };
+use crate::world::turn::plan::{Plan, Throws};
 use crate::world::*;
 
 const FACTIONS: &str = r##"
@@ -247,4 +249,37 @@ fn a_throw_needs_a_known_object() {
     };
     let err = bad("object = \"hurl_boulder\"", "object = \"pebble\"");
     assert!(err.contains("unknown object `pebble`"), "{err}");
+}
+
+/// What a creature's own throw does besides its damage goes with that throw alone: a dagger of its
+/// pack, thrown, does none of it.
+#[test]
+fn a_throws_riders_are_its_own() {
+    for (what, webs) in [(Throws::Own, true), (Throws::Carried(0), false)] {
+        let mut w = range("##########\n#@..H....#\n##########\n")
+            .file(
+                "data/creatures/zz_hurl.toml",
+                &CREATURES.replacen(
+                    "damage = \"1d4\"",
+                    "damage = \"1d4\"\non_hit = [{ status = \"webbed\", severity = 3, chance = 100, \
+                     check = \"dexterity\", difficulty = 40 }]",
+                    1,
+                ),
+            )
+            .world();
+        let (giant, player) = (actor_at(&w, 4, 1), w.state.player);
+        let dagger = w.content.object_id("dagger").expect("dagger");
+        outfit(&mut w, giant, []);
+        let content = w.content.clone();
+        let mut edit = w.edit_actor(giant).expect("the giant");
+        (edit.inventory).push(crate::object::Stack::one(dagger), &content);
+        drop(edit);
+        rig_blow(&mut w, (giant, player), Rolled::Hit);
+        let at = w.player_pos();
+        let mut events = Vec::new();
+        w.carry_out(giant, Plan::Throw { what, at }, &mut events);
+        let struck = |e: &Event| matches!(e, Event::Attacked { strike: Some(s), .. } if s.is_hit());
+        assert!(events.iter().any(struck), "{what:?}: {events:?}");
+        assert_eq!(severity(&w, player, "webbed").is_some(), webs, "{what:?}");
+    }
 }
