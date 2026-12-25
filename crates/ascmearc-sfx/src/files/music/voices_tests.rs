@@ -2,8 +2,8 @@
 //! what it says. The count's own fixtures are `ascmearc-music`'s (`src/voices_tests.rs`), and
 //! the check's (`src/playback_tests.rs`).
 
-use ascmearc_music::{Refusal, fit};
 use ascmearc_music::voices::Voices;
+use ascmearc_music::{Refusal, fit};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
 use ascmearc_score::perform::file::Defaults;
