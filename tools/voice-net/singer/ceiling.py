@@ -1,6 +1,6 @@
 """Step 3: how near today's singer can come to a real take when every number may follow it.
 
-    python ceiling.py TAKE.wav FROM TO OUT_DIR NAME
+    python ceiling.py TAKE.wav FROM TO OUT_DIR NAME [KIND...]
 
 The question is where the gap lies, so the same take is fitted four times:
 
@@ -48,8 +48,8 @@ START = {"open": 0.6, "round": 0.3, "tilt": 4, "lowpass": 10000, "highpass": 40,
          "dip0.gain": -1, "dip1.gain": -1, "dip2.gain": -1, "dip0.q": 2, "dip1.q": 2, "dip2.q": 2}
 
 
-def raw(name, value):
-    a, b, log, _ = SPACE[name]
+def raw(name, value, space=SPACE):
+    a, b, log, _ = space[name]
     x = math.log(value / a) / math.log(b / a) if log else (value - a) / (b - a)
     return math.log(x / (1 - x))
 
@@ -163,7 +163,8 @@ def oracle(c, f0, noise, generator):
     return tone + singer.filtered(white, gain[: len(f0)], HOP)
 
 
-def main(take, start, end, out, name):
+def main(take, start, end, out, name, *kinds):
+    torch.cuda.set_per_process_memory_fraction(0.12)
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
     x, rate = soundfile.read(take)
@@ -185,7 +186,7 @@ def main(take, start, end, out, name):
     result["partials"] = distance(y, x)
     save("partials", y)
     print("partials", json.dumps(result["partials"]), flush=True)
-    for kind in ("still", "folds", "all slow", "all fast"):
+    for kind in kinds or ("still", "folds", "all slow", "all fast"):
         best = None
         for seed in range(2):
             p, loss = fit(c, f0, noise, kind, seed)

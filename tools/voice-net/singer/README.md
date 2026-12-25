@@ -80,3 +80,74 @@ On *all* her training excerpts, so on another yardstick, the untrained Woglinde 
 Read with care: the fit copies the take's own pitch and loudness, so movement and joins come for free,
 and it is one phrase. What stays wrong is above 5 kHz (2 to 3 dB, against about 1 dB below) and in the
 texture: the synth's one wide peak and one breath band are too few there.
+
+### 4. The rungs on takes never heard: the plan (2026-12-26 00:01, before any result)
+
+The question: given the measured pitch, loudness, and brightness of a take it never heard, its vowel, and
+who sings, how near does each rung come? Asked on the target's validation takes of #4384 (arpeggios with
+vibrato on "eh", "oh", and "ee"; none of these phrases, and no "ee" of hers at all, is in training), by the
+search's score, 12 excerpts. Each asking is counted here.
+
+What stands there already: the untrained Woglinde by her own rules **2.23**; the same numbers made to
+follow the takes' measured pitch and loudness (`untrained.py`) **1.44**; another real take 1.36. So of
+the way from Woglinde to the ceiling, the curves alone are about half.
+
+- **`plain` succeeds** at 1.0 or less with each of three seeds. If it does, today's synth needs no fork
+  for this, only curves.
+- **`free` succeeds** if its worst seed is nearer than `plain`'s best.
+- **`full` succeeds** if its worst seed is nearer than `free`'s best *and* the texture and noise terms
+  fall. Its listeners do not aim at the score, so a tie with better texture is told as a tie.
+- A run ends when validation (other takes, the spectral distance) has not fallen by half a percent for 12
+  looks a thousand steps apart; a run stopped earlier is marked so.
+
+#### Amended 2026-12-26 00:39, before any result of the runs begun at 00:33
+
+What stands above is kept as it was written. The first runs of `plain` and `free` (stopped at 8,000 and 10,000 steps)
+showed four faults in it:
+
+- **The baseline was wrong.** 1.44 is the copy of Woglinde, which has no chance from cycle to cycle. The Rust singer
+  herself has 1.26 on the takes' own curves and 1.47 to 1.64 on the performer's (`../curves/README.md`, the same 12
+  excerpts). The first `plain` had 1.21 and 1.31 at two checkpoints, and 1.56 on the performer's: no gain by this score.
+- **One checkpoint is no figure.** Those two are 1,000 steps of one run apart, and the training distance fell between
+  them. Another draw of the breath moves the score by 0.002 only. So every 1,000th checkpoint is kept, and a run's figure is
+  the middle of its last five, with their range.
+- **The score is in doubt**: it liked a singer that is heard as scratchy and hollow. It decides nothing until its second
+  version; all checkpoints and renderings are kept to be scored again.
+- **What decides `plain`** is the ear: the same performed curves sung by `plain` and by Woglinde with her noise mended
+  (`OURS_7`). Beside it `../scratch.py`: `shared` near a real voice's 0.1, and the noise between the partials within 3 dB of a
+  real take's in each band.
+
+- **A run ends** by the search's equivalence test (`train.py`, `ended`), in place of "half a percent for 12 looks".
+
+Each rung is also put through `probe.py` (vowel glides, voices between two singers).
+
+#### The energy distance (2026-12-26 00:49, before any result)
+
+The first `plain` has 8 to 15 dB less noise between the partials than a real take. The training distance is a cause: sung with
+a breath that was known, it is least at 8 dB too little of it (4 at a breath 12 dB stronger), since no two draws of a noise lie
+on each other. Less the distance between two draws of our own (`hybrid.distance` with `other`) it is least at 0 dB in both.
+
+Expected of `plain` trained so (`plain-e1`), at 8,000 steps against the 8,000 of the second plain run (`plain-1`, same data, seed,
+and steps; only the distance differs): 4 to 8 dB more noise between the partials on the pair's phrase, `shared` still under 0.15.
+If the noise rises by less than 2 dB, the distance was not what held the breath down. Whether more breath sounds better is the ear's
+to say: the owner liked the clean one.
+
+Result of `plain-e1` at 8,000 steps: 9 to 17 dB more noise on the pair's phrase, `shared` 0.04: the expected direction, twice the
+expected size. Take by take against the real, `measure.scratch` finds it within 1 dB (48 takes), the finer `../scratch.py` 2 to 8 dB
+too loud (12 takes). Before, by the same two, 5 to 8 and 6 to 13 dB too little.
+
+#### Life, learned (2026-12-26 01:06, before any result)
+
+Real takes differ from `plain` on their own curves by about 1 to 2.5 dB (rms) in each of ten bands, at each range of rates
+from 1 to 20 Hz, each band nearly by itself; two draws of `plain` by 0.14 at most. (Corrected after `plain-z1` was begun and
+before it was judged: the first figures, 0.4 to 1.6, came of a table smoothed across its bands instead of over time.) `plain-z1` has eight white noises among its controls (`--chance 8`), else it is
+`plain-e1`. The guess: with no other chance to use, the energy distance took breath for what is life.
+
+- It holds if at 10,000 steps the surplus by `scratch.py` under 6 kHz is at least 2 dB smaller than `plain-e1`'s at 10,000.
+- Life is learned if two draws differ by at least half of what real takes differ from `plain`, at 1 to 20 Hz.
+- Under 0.1 dB between two draws, the network pays the chance no heed, and the ear must choose life laid on by hand (`dress.py`).
+
+The guess tested by itself, before `plain-z1` was judged: against a "recording" of our own with a breath that is known, and with life
+that our copy lacks, the energy distance is least at 0.9 dB too much breath, with a small room at 1.1 to 1.5, with both at 1.7 to
+2.0; women and men alike. `plain-e1` has 4 to 10 dB too much (13 women's takes, 14 men's), at 8,000 steps and at 13,000. So missing
+life is a small part of it at most.
