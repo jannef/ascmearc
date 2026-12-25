@@ -8,6 +8,7 @@ use super::burst::{BurstSpec, CreatureBurst};
 use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
+use super::layered::CallingSpec;
 use super::light::{LightId, LightPreset};
 use super::power::{PowerDef, PowerSpec};
 use super::skill::SkillDef;
@@ -176,8 +177,8 @@ pub(super) struct CreatureSpec {
     pub alignment: Alignment,
     /// The callings its people take, templates of the `calling` layer (`data/templates/`): with
     /// each it is a type of its own (`content/layered.rs`).
-    #[serde(default, deserialize_with = "Ref::<super::TalentDef>::names")]
-    pub callings: Vec<String>,
+    #[serde(default, deserialize_with = "CallingSpec::list")]
+    pub callings: Vec<CallingSpec>,
     /// The race it is one of (`data/races.toml`), if any.
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     pub race: Option<String>,

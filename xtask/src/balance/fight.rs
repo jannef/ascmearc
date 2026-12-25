@@ -5,14 +5,14 @@
 //!
 //! - A kobold against a giant rat of the arena's pack (the one faction at war with the
 //!   kobolds), the player walled off in the pit's closet.
-//! - A level-5 warrior against an orc warrior that comes at them from 6 cells: the warrior waits
+//! - A level-5 warrior against an orc that comes at them from 6 cells: the warrior waits
 //!   until it is beside them, then strikes every turn.
 //! - A level-1 ranger with their bow against a goblin coming from 8 cells: a shot every turn
 //!   until it is beside them, then blows.
-//! - A level-1 berserker against an orc warrior from 6 cells, as the warrior fights it, never
+//! - A level-1 berserker against an orc from 6 cells, as the warrior fights it, never
 //!   choosing to rage: how often a big hit sets their rage loose (the rage design §4) before the
 //!   fight ends.
-//! - A level-5 warrior with nothing worn or wielded against an orc warrior from 6 cells, at Unarmed 0,
+//! - A level-5 warrior with nothing worn or wielded against an orc from 6 cells, at Unarmed 0,
 //!   50, and 90 (the bare-hand die): the turns a win takes.
 
 use super::rig::{self, LIT, PIT, START};
@@ -122,12 +122,10 @@ fn warrior_vs_orc(content: &Arc<Content>, seed: u64) -> Ended {
     }
     assert_eq!(w.player_level(), 5, "the warrior reaches level 5");
     rig::act(&mut w, "levelup:auto");
-    duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
-        None
-    })
+    duel(w, "orc", Pos::new(START.x + 6, START.y), |_, _| None)
 }
 
-/// A level-5 human warrior with nothing worn or wielded, Unarmed at `value`, against an orc warrior.
+/// A level-5 human warrior with nothing worn or wielded, Unarmed at `value`, against an orc.
 fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
     let mut w = rig::start(content, LIT, seed, "human,warrior");
     for _ in 0..200 {
@@ -153,9 +151,7 @@ fn bare_vs_orc(content: &Arc<Content>, seed: u64, value: u16) -> Ended {
             },
         );
     });
-    duel(w, "orc_warrior", Pos::new(START.x + 6, START.y), |_, _| {
-        None
-    })
+    duel(w, "orc", Pos::new(START.x + 6, START.y), |_, _| None)
 }
 
 fn archer_vs_goblin(content: &Arc<Content>, seed: u64) -> Ended {
@@ -166,13 +162,13 @@ fn archer_vs_goblin(content: &Arc<Content>, seed: u64) -> Ended {
 }
 
 /// Whether a level-1 berserker who never chooses to rage is Raging at the end of any turn of a
-/// fight with an orc warrior coming from 6 cells: only a big hit can have set it loose. `None`
+/// fight with an orc coming from 6 cells: only a big hit can have set it loose. `None`
 /// when the fight is still going after [`LONGEST`] turns.
 fn berserker_rages(content: &Arc<Content>, seed: u64) -> Option<u8> {
     let mut w = rig::start(content, LIT, seed, "human,berserker");
     let raging = content.status_id("raging").expect("raging");
     let at = Pos::new(START.x + 6, START.y);
-    rig::act(&mut w, &format!("summon:orc_warrior@{},{}", at.x, at.y));
+    rig::act(&mut w, &format!("summon:orc@{},{}", at.x, at.y));
     let foe = rig::at(&w, at)?;
     let (c, player) = (w.content().clone(), w.player_id());
     let mut w = rig::edit(w, |actors| rig::ungrade(&c, actors, player));

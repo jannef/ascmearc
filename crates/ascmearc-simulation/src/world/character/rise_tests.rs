@@ -23,8 +23,8 @@ fn weapon(content: &Content, me: &Actor, id: &str) -> u16 {
 
 #[test]
 fn a_creature_gains_its_peoples_hit_points_and_mana_for_the_levels_that_come() {
-    // An orc, of a race; a wolf, of its own type.
-    for kind in ["orc_shaman", "wolf"] {
+    // A drow, of a race; a wolf, of its own type.
+    for kind in ["drow_mage", "wolf"] {
         let (mut w, id) = beside(kind);
         let content = w.content().clone();
         let me = w.state.actors.get_mut(&id).expect("it");
@@ -63,7 +63,7 @@ fn no_level_past_the_last_that_gives_hit_points_gives_any() {
 #[test]
 fn rising_by_steps_comes_to_the_same_as_rising_at_once() {
     let risen = |steps: &[u8]| {
-        let (mut w, id) = beside("orc_warrior");
+        let (mut w, id) = beside("orc");
         let content = w.content().clone();
         for &level in steps {
             w.state
@@ -95,7 +95,7 @@ fn a_risen_creature_practises_its_natural_attack_then_what_it_knows() {
 
 #[test]
 fn its_own_weapon_mastered_the_skill_known_best_is_practised() {
-    let (mut w, id) = beside("orc_warrior");
+    let (mut w, id) = beside("orc");
     let content = w.content().clone();
     // A scimitar is its people's weapon.
     weapon_values(
@@ -112,7 +112,7 @@ fn its_own_weapon_mastered_the_skill_known_best_is_practised() {
 
 #[test]
 fn a_level_lost_takes_back_what_it_gave_and_regained_teaches_nothing_twice() {
-    let (mut w, id) = beside("orc_warrior");
+    let (mut w, id) = beside("orc");
     let content = w.content().clone();
     let me = w.state.actors.get_mut(&id).expect("it");
     let own = me.own_level;

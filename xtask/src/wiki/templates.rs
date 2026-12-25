@@ -4,7 +4,9 @@
 
 use super::talents::{effects_text, talent_link};
 use super::util::{Term, anchored, signed, stat_name};
-use ascmearc_simulation::content::{Changes, Content, Layer, Practised, SkillRef, TraitId, spoken};
+use ascmearc_simulation::content::{
+    Changes, Content, Layer, Practised, SkillRef, TalentId, TraitId, spoken,
+};
 use ascmearc_simulation::stats::Stat;
 use std::fmt::Write as _;
 
@@ -40,7 +42,7 @@ pub(super) fn templates(content: &Content) -> String {
         let mut does = effects_text(content, def);
         if let Some(changes) = &template.creature {
             let and = if does.is_empty() { "" } else { "; " };
-            let _ = write!(does, "{and}{}", makes(changes));
+            let _ = write!(does, "{and}{}", makes(content, template.talent, changes));
         }
         if template.alignment != 0 {
             let _ = write!(
@@ -74,15 +76,24 @@ fn named(content: &Content, ids: &[TraitId], and: &str) -> String {
     ids.iter().map(link).collect::<Vec<_>>().join(and)
 }
 
-/// What a template makes of a creature, in words.
-fn makes(changes: &Changes) -> String {
+/// What template `talent` makes of a creature, in words, with the peoples whose rank stands
+/// otherwise.
+fn makes(content: &Content, talent: TalentId, changes: &Changes) -> String {
+    let own = content.called().filter_map(|id| {
+        let def = content.creature(id);
+        let made = def.layered.as_ref().filter(|l| l.templates == [talent])?;
+        let by = def.level - content.born_level(def);
+        (by != changes.levels)
+            .then(|| format!(" (for the {}, {by})", content.creature(made.base).name))
+    });
+    let own: String = own.collect();
     let mut out = vec![format!(
         "makes a creature a \"{}\", of its own natural attacks and {}",
         changes.name.replace("{}", "…"),
         match changes.levels {
             0 => "level".to_string(),
-            1 => "1 level above its people's".to_string(),
-            n => format!("{n} levels above its people's"),
+            1 => format!("1 level above its people's{own}"),
+            n => format!("{n} levels above its people's{own}"),
         }
     )];
     let scores = (changes.scores.iter()).map(|(s, n)| format!("{} {n}", stat_name(*s)));
@@ -114,7 +125,8 @@ fn callings(content: &Content) -> String {
             (class.skills.iter()).map(|(id, by)| (content.skill(*id).name.clone(), by.min()));
         let known = (class.weapon_skills.iter().chain(&class.styles))
             .map(|(id, by)| (weapons.skill(*id).name.clone(), by.min()));
-        let adds: Vec<String> = (stats.chain(skills).chain(known))
+        let attack = (class.attack_skill).map(|by| ("what it attacks with".to_string(), by.min()));
+        let adds: Vec<String> = (stats.chain(skills).chain(known).chain(attack))
             .map(|(name, by)| format!("{name} {}", signed(by)))
             .collect();
         let practises: Vec<&str> = (class.practises.iter())

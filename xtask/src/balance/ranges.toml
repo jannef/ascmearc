@@ -401,7 +401,7 @@ from = "measured 1.1 (2026-12-05, 200 seeds); a band for the scatter, a halved o
 range = [0, 0.5]
 from = "measured 0.1 (2026-12-05, 200 seeds); a band for the scatter, a halved or doubled share outside it"
 
-[gear_racial_weapon_orc_warrior]
+[gear_racial_weapon_orc]
 range = [82, 96]
 from = "measured 89.6 (2026-12-05, 200 seeds); the racial line's 90 %"
 

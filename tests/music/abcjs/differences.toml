@@ -41,6 +41,12 @@ standard = "silent"
 why = "design §6.2"
 
 [[difference]]
+case = "rheingold_valhalla"
+what = "ornaments: abcjs plays the timpani's rolls (!trill!) as notes of the bar"
+standard = "silent"
+why = "design §6.2"
+
+[[difference]]
 case = "tavern_set"
 what = "ornaments: abcjs plays the estampie's ornament signs (!pralltriller!) as notes"
 standard = "silent"

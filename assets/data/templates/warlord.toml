@@ -14,6 +14,7 @@ class = "officer"
 levels = 15
 fg = "#ff4040"
 speed_percent = 105
+weight_percent = 130
 rarity = "very_rare"
 loot = 20
 racial_weapon = "great_sword"

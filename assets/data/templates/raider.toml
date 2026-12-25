@@ -1,0 +1,23 @@
+# The raider's calling (../callings/raider.toml): the quick ones a war band sends ahead, with a battle
+# axe and studded leather now and then.
+[[template]]
+id = "raider"
+layer = "calling"
+name = "Raider"
+description = "You raid ahead of your people's war band."
+needs = []
+
+[template.creature]
+name = "{} raider"
+class = "raider"
+levels = 4
+fg = "#a07040"
+speed_percent = 110
+loot = 6
+racial_weapon = "battle_axe"
+[[template.creature.gear]]
+chance = 40
+one_of = ["studded_leather"]
+[[template.creature.gear]]
+chance = 50
+one_of = ["leather_cap"]

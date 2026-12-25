@@ -241,8 +241,7 @@ fn blood_never_changes_what_happens() {
     // the start, so blood is spilt whatever the blows do. (Whether a creature has blood is a
     // rule's: Bleeding never takes on the bloodless, `spell_data_tests`; what is spilt never is.)
     let ring = scene("#######\n#@....#\n#..ko.#\n#..ok.#\n#######").start("hp = 1000");
-    let ring =
-        (ring.legend('k', "creature = \"kobold\"")).legend('o', "creature = \"orc_warrior\"");
+    let ring = (ring.legend('k', "creature = \"kobold\"")).legend('o', "creature = \"orc\"");
     let mut bloody = ring.world();
     for id in bloody.state.actors.keys().copied().collect::<Vec<_>>() {
         afflict(&mut bloody, id, "bleeding", 1);

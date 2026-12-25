@@ -9,8 +9,9 @@ use crate::test_support::builtin;
 #[test]
 fn an_orc_wields_its_racial_weapon_when_its_line_comes_up() {
     let content = builtin();
-    assert!(content.kinds_tagged("orc").count() > 1);
-    for orc in content.kinds_tagged("orc") {
+    // The runt, the common orc, and those with a calling.
+    assert!(content.drawn_by("orc", None).count() > 2);
+    for orc in content.drawn_by("orc", None) {
         let id = &content.creature(orc).id;
         assert!(wields_its_racial_weapon(&content, orc), "{id}");
         assert!(holds_what_takes_a_slot(&content, orc), "{id}");

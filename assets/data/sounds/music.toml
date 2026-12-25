@@ -146,6 +146,19 @@ pluck = { ring = 3.5, damp = 3200, bright = 0.45, lowest = 60 }
 attack = 0.001
 decay = 0.25
 
+[[sound]]                       # the same, damped at once: six harps in sixteenths two notes at a time, where
+id = "harp_dry"                 # each run covers the last note's end (rheingold_valhalla)
+category = "music"
+root = "A3"
+spatial = false
+
+[[sound.layer]]
+wave = "pluck"
+freq = 220
+pluck = { ring = 3.5, damp = 3200, bright = 0.45, lowest = 60 }
+attack = 0.001
+decay = 0.12
+
 [[sound]]                       # a section's pizzicato: short and dull, the strings stopped by the fingers
 id = "pizzicato"
 category = "music"
@@ -616,6 +629,27 @@ partials = [
     { ratio = 1.98, level = -6, decay = 1.6 },
     { ratio = 2.44, level = -10, decay = 1.2 },
     { ratio = 2.94, level = -14, decay = 0.9 },
+]
+
+[[sound]]                       # the same, damped after each figure: strokes that beat a rhythm under quiet
+id = "timpani_damped"           # music, told apart (rheingold_valhalla)
+category = "music"
+root = "A2"
+spatial = false
+
+[[sound.layer]]
+wave = "sine"
+freq = { from = 113.2, to = 110, over = 0.15 }
+attack = 0.002
+hold = 0.3
+decay = 0.6
+partials = [
+    { ratio = 0.62, level = -6, decay = 0.25 },
+    { ratio = 1.0, decay = 1.0 },
+    { ratio = 1.5, level = -3, decay = 0.9 },
+    { ratio = 1.98, level = -6, decay = 0.8 },
+    { ratio = 2.44, level = -10, decay = 0.7 },
+    { ratio = 2.94, level = -14, decay = 0.6 },
 ]
 
 [[sound]]                       # a pair of cymbals: squares at clangorous ratios through a high-pass, over a hiss
