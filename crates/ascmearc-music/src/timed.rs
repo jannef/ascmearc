@@ -12,15 +12,16 @@
 //! | Table | A record | Bytes |
 //! |---|---|---|
 //! | notes | `at` (`i64`, samples from its pass's origin), `length` (`u64`, at least 1), pitch and gain (`f64`), seed (`u64`), channel and patch (`u16`), its ramps' range (two `u32`) | 52 |
-//! | note ramps | from, to (`i64`, samples of the note's life), start, end (`f64`), param (`u8`: 0 gain, 1 pitch, 2 pan) | 33 |
+//! | note ramps | from, to (`i64`, samples of the note's life), start, end (`f64`), param (`u8`: 0 gain, 1 pitch, 2 pan, 3 a vowel, 4 a consonant) | 33 |
 //! | channels | its gain curve's range and its pan curve's (four `u32`), its notes' tail in samples (`u64`), its section's players at the tier (`u16`) | 26 |
 //! | curves | as a note ramp, from and to in samples from the pass's origin | 33 |
 //! | levels | each patch's, dB (`f64`) | 8 |
 //! | patches | a list of sounds' bytes (`ascmearc_synth::bank`, with its own version) | |
+//! | phones | a sound of the words: its numbers in order (`f64`) | 184 |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
 //! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall (a
-//! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without).
+//! byte, 1 with one, and five `f64`, `Reverb`'s fields in order; zeros without), and the count of the phones (`u32`).
 //!
 //! A reader given damaged bytes finds lengths that do not add up and refuses them
 //! ([`TimedScore::new`]); a record asked for by an index outside its table reads as nothing.
@@ -33,20 +34,21 @@ use ascmearc_synth::cost::UNIT;
 use ascmearc_synth::level::Level;
 use ascmearc_synth::player::{self, Param, Patch, Setup, Start, Tables};
 use ascmearc_synth::section::{self, Players};
-use ascmearc_synth::{Hall, Reverb, bank, check::range, tail_samples};
+use ascmearc_synth::{Hall, Phone, Reverb, bank, check::range, tail_samples};
 
 use crate::Error;
 use crate::bytes::{Out, f64_at, i64_at, u16_at, u32_at, u64_at, u128_at};
 use crate::clock::{Clock, Origins, cut_count};
 use crate::packed::{
-    BEND, GAIN, PAN, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at, write_hall,
+    GAIN, PAN, PHONE, PITCH, PackedPiece, Ramp, RampParam, TIERS, hall_of, players_at, write_hall,
+    write_phone,
 };
 use crate::reading::Reading;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 /// The format's number.
-pub(crate) const KIND: u16 = 4;
+pub(crate) const KIND: u16 = 5;
 
 /// Where the tier and the players' numbers are in the header.
 const TIER_AT: usize = 127;
@@ -55,7 +57,9 @@ const PLAYERS_AT: usize = 128;
 const HALL_AT: usize = 192;
 
 /// The header's size in bytes.
-pub(crate) const HEADER: usize = 233;
+pub(crate) const HEADER: usize = 237;
+/// Where the count of the phones is.
+const PHONES_AT: usize = 233;
 const NOTE: usize = 52;
 const RAMP: usize = 33;
 const CHANNEL: usize = 26;
@@ -196,6 +200,7 @@ struct Sizes {
     unpanned: usize,
     patches: usize,
     bank: usize,
+    phones: usize,
 }
 
 impl Sizes {
@@ -218,13 +223,14 @@ impl Sizes {
             unpanned: piece.channels.len(),
             patches: piece.patches.len(),
             bank: bank::write(&piece.patches).len(),
+            phones: piece.phones.len(),
         }
     }
 
-    /// Where each table begins (notes, ramps, channels, curves, levels, the patches), and the
-    /// end.
-    fn starts(&self) -> [usize; 7] {
-        let mut starts = [HEADER; 7];
+    /// Where each table begins (notes, ramps, channels, curves, levels, the patches, the
+    /// phones), and the end.
+    fn starts(&self) -> [usize; 8] {
+        let mut starts = [HEADER; 8];
         let sizes = [
             self.notes * NOTE,
             self.ramps * RAMP,
@@ -232,6 +238,7 @@ impl Sizes {
             (self.curves + self.unpanned) * RAMP,
             self.patches * LEVEL_SIZE,
             self.bank,
+            self.phones * PHONE,
         ];
         for (k, size) in sizes.into_iter().enumerate() {
             starts[k + 1] = starts[k] + size;
@@ -240,12 +247,15 @@ impl Sizes {
     }
 
     fn total(&self) -> usize {
-        self.starts()[6]
+        self.starts()[7]
     }
 }
 
 /// The records a line becomes: one, and one more for each tempo segment that begins inside it.
 fn pieces(piece: &PackedPiece, line: &Ramp) -> usize {
+    if line.param.sung() {
+        return 1;
+    }
     1 + cut_count(&piece.tempo, line.from, line.to)
 }
 
@@ -259,12 +269,14 @@ struct Layout {
     curves: usize,
     patches: usize,
     bank: usize,
+    phones: usize,
     notes_at: usize,
     ramps_at: usize,
     channels_at: usize,
     curves_at: usize,
     levels_at: usize,
     bank_at: usize,
+    phones_at: usize,
 }
 
 /// A piece at one sample rate. Immutable, and generic over what holds its bytes:
@@ -316,6 +328,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         curves: count(115),
         patches: count(119),
         bank: count(123),
+        phones: count(PHONES_AT),
         ..Layout::default()
     };
     let sizes = [
@@ -325,9 +338,10 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         (layout.curves, RAMP),
         (layout.patches, LEVEL_SIZE),
         (layout.bank, 1),
+        (layout.phones, PHONE),
     ];
     let mut at = HEADER;
-    let mut starts = [0; 6];
+    let mut starts = [0; 7];
     for (k, (n, size)) in sizes.into_iter().enumerate() {
         starts[k] = at;
         at = n
@@ -345,6 +359,7 @@ fn layout(b: &[u8]) -> Result<Layout, Error> {
         layout.curves_at,
         layout.levels_at,
         layout.bank_at,
+        layout.phones_at,
     ] = starts;
     Ok(layout)
 }
@@ -436,23 +451,27 @@ impl<B: AsRef<[u8]>> TimedScore<B> {
             } else {
                 self.curve((k - l.ramps) as u32)
             };
-            let range = match r.param {
-                Param::Gain => GAIN,
-                Param::Pitch => BEND,
+            let param = RampParam::of_player(r.param);
+            let ranges = match param {
                 // A channel's pan and its lane's, added.
-                Param::Pan => (2 * PAN.0, 2 * PAN.1),
-                // A parameter this build does not time.
-                _ => return fail("a ramp"),
+                Some(RampParam::Pan) => Some([(2 * PAN.0, 2 * PAN.1); 2]),
+                param => param.and_then(|param| param.of_note(l.phones)),
+            };
+            let Some([start, end]) = ranges else {
+                return fail("a ramp");
             };
             let place = |x: i64| x.unsigned_abs() <= 2 * SAMPLES;
-            if !holds(db(r.start), range)
-                || !holds(db(r.end), range)
+            if !holds(db(r.start), start)
+                || !holds(db(r.end), end)
                 || r.from > r.to
                 || !place(r.from)
                 || !place(r.to)
             {
                 return fail("a ramp");
             }
+        }
+        if !(0..l.phones).all(|k| self.phone(k as u32).holds()) {
+            return fail("a phone");
         }
         Ok(())
     }
@@ -690,6 +709,17 @@ impl<B: AsRef<[u8]>> Tables for TimedScore<B> {
             return NOTHING;
         }
         self.record(self.layout.curves_at + index as usize * RAMP)
+    }
+
+    fn phone(&self, index: u32) -> Phone {
+        let mut phone = Phone::default();
+        if (index as usize) < self.layout.phones {
+            let at = self.layout.phones_at + index as usize * PHONE;
+            for (k, x) in phone.numbers().enumerate() {
+                *x = f64_at(self.bytes(), at + 8 * k);
+            }
+        }
+        phone
     }
 }
 
@@ -1245,6 +1275,7 @@ impl Work {
             out.f64(value);
         }
         write_hall(&mut out, self.piece.limits.hall);
+        out.len(self.sizes.phones);
         debug_assert_eq!(out.0.len(), HEADER);
         for &level in &self.levels {
             out.f64(level);
@@ -1258,7 +1289,10 @@ impl Work {
         }
         self.bytes[..HEADER].copy_from_slice(&out.0[..HEADER]);
         self.bytes[levels..starts[5]].copy_from_slice(&out.0[HEADER..]);
-        self.bytes[starts[5]..].copy_from_slice(&bank);
+        self.bytes[starts[5]..starts[6]].copy_from_slice(&bank);
+        let mut phones = Out::default();
+        (self.piece.phones.iter()).for_each(|p| write_phone(&mut phones, *p));
+        self.bytes[starts[6]..].copy_from_slice(&phones.0);
         let layout = layout(&self.bytes)?;
         Ok(TimedScore {
             bytes: self.bytes,
@@ -1431,6 +1465,11 @@ fn line(out: &mut Out, clock: &Clock, l: &Ramp, base: i64, offset: f64) -> Resul
             start + (end - start) * share
         }
     };
+    if l.param.sung() {
+        let at = (clock.at(l.from)? - base, clock.at(l.to)? - base);
+        write_ramp(out, at.0, at.1, start, end, l.param);
+        return Ok(1);
+    }
     let cuts = clock.cuts(l.from, l.to);
     let mut a = l.from;
     let mut count = 0;

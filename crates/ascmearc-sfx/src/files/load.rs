@@ -1,7 +1,8 @@
 //! Loading `data/sounds/` (docs/design/audio.md §3): a table of files, each a family of sounds
 //! (`[[sound]]`, in the synthesiser's form; and `[[vowel]]`, the
 //! formants singers name), two files of numbers, `limits.toml` and `mix.toml`,
-//! and the event map, `map.toml`, the three in the base folder alone. A mod replaces whole
+//! the event map, `map.toml`, and the signs of sung words, `ipa.toml`, the four in the base folder
+//! alone. A mod replaces whole
 //! files. Every error names its file. The patches (category `music`) are kept apart, and checked
 //! as patches by the music's loader.
 
@@ -13,6 +14,7 @@ use std::collections::BTreeMap;
 const LIMITS: &str = "data/sounds/limits.toml";
 const MIX: &str = "data/sounds/mix.toml";
 pub(super) const MAP: &str = "data/sounds/map.toml";
+pub(super) const IPA: &str = "data/sounds/ipa.toml";
 
 impl Sounds {
     /// Loads and checks the sounds of `files`, each `(path, text)`: `data/sounds/**/*.toml`, then
@@ -34,12 +36,15 @@ impl Sounds {
                 mix = Some(SoundMix::from_toml(text).map_err(blame)?);
             } else if path == MAP {
                 map = Some(text);
-            } else if ["/limits.toml", "/mix.toml", "/map.toml"]
+            } else if path == IPA {
+                table.ipa = toml::from_str(text).map_err(toml)?;
+            } else if ["/limits.toml", "/mix.toml", "/map.toml", "/ipa.toml"]
                 .iter()
                 .any(|name| path.ends_with(name))
             {
                 return Err(blame(format!(
-                    "the sound limits, the mix, and the map are {LIMITS}, {MIX}, and {MAP} alone: \
+                    "the sound limits, the mix, the map, and the signs of sung words are {LIMITS}, \
+                     {MIX}, {MAP}, and {IPA} alone: \
                  a campaign's sounds folder holds sounds"
                 )));
             } else {
@@ -70,6 +75,7 @@ impl Sounds {
                 vowels.push(*row);
             }
         }
+        table.ipa.vowels = vowels.clone();
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, family) in families {
             for mut sound in family.sounds {

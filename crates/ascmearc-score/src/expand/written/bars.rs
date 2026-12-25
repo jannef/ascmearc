@@ -397,6 +397,7 @@ impl VoiceWalk {
                     } else {
                         Vec::new()
                     },
+                    syllable: None,
                     graces: Vec::new(),
                     span: rspan,
                 });

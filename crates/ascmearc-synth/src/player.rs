@@ -46,6 +46,7 @@ use crate::crew::{Crew, InTurn, Job};
 use crate::filter;
 use crate::lanes;
 use crate::note::{self, Note, NoteVoice};
+use crate::phone::{Held, Phone, Said};
 use crate::section::{self, Entry, Musician, Players, Vary};
 use crate::singer::{Store, Throat};
 use crate::slot;
@@ -112,6 +113,11 @@ pub enum Param {
     Pitch,
     /// −1 left to 1 right: a channel's only.
     Pan,
+    /// A glide from the vowel `start` to the vowel `end`, each a [`Tables::phone`]: a note's only,
+    /// and its first is there before it begins.
+    Vowel,
+    /// The consonant `start` ([`Tables::phone`]) held, its times `end` times as long: a note's only.
+    Consonant,
 }
 
 impl Ramp {
@@ -135,6 +141,10 @@ pub trait Tables {
     fn ramp(&self, index: u32) -> Ramp;
     /// A segment of a channel's curve, by value.
     fn curve(&self, index: u32) -> Ramp;
+    /// A sound of the words, by value. A caller whose notes have no words needs none.
+    fn phone(&self, _: u32) -> Phone {
+        Phone::default()
+    }
 }
 
 /// A record that is not there: nothing, flat.
@@ -312,6 +322,10 @@ struct Control {
     pitch_ramp: Walk,
     gain_curve: Walk,
     pan_curve: Walk,
+    /// The words' vowels and consonants, and which records were in force when they were last given
+    /// to the singers.
+    words: [Walk; 2],
+    given: Option<[u32; 2]>,
     /// The player's sample of the grid point behind (below zero for a note of the lead that
     /// starts in the stream's first samples): `now` is its values, `next` the next's.
     grid: i64,
@@ -347,6 +361,39 @@ impl Control {
     fn grid_before(&self, sample: u64) -> i64 {
         let since = sample as i64 - self.origin as i64;
         sample as i64 - since.rem_euclid(GRID as i64)
+    }
+
+    /// The words from the grid point after the player's sample now, when they have moved on: what
+    /// the singers are given, as `rate` samples are a second. `None` for a note with none.
+    fn said(&mut self, tables: &impl Tables, rate: f64) -> Option<Said> {
+        let life = self.grid + 2 * GRID as i64 - self.onset;
+        let [vowels, consonants] = &mut self.words;
+        vowels.value(tables, life);
+        consonants.value(tables, life);
+        let at = [vowels.at, consonants.at];
+        if self.given.replace(at) == Some(at) || vowels.at >= vowels.end {
+            return None;
+        }
+        let seconds = |sample: i64| sample as f64 / rate;
+        let line = tables.ramp(vowels.at);
+        let vowel = |phone: f64| tables.phone(phone as u32).mouth;
+        let glide = (
+            seconds(line.from),
+            seconds(line.to - line.from),
+            [vowel(line.start), vowel(line.end)],
+        );
+        let held = [consonants.at, consonants.next].map(|index| {
+            (index < consonants.end).then(|| {
+                let held = tables.ramp(index);
+                Held {
+                    from: seconds(held.from),
+                    to: seconds(held.to),
+                    pace: held.end,
+                    phone: tables.phone(held.start as u32),
+                }
+            })
+        });
+        Some(Said { glide, held })
     }
 
     /// Sets the grid around `sample`, the voice's first.
@@ -797,6 +844,8 @@ impl Player {
             pitch_ramp: walk(&note.ramps, Some(Param::Pitch)),
             gain_curve: walk(&note.gain, None),
             pan_curve: walk(&note.pan, None),
+            words: [Param::Vowel, Param::Consonant].map(|p| walk(&note.ramps, Some(p))),
+            given: None,
             grid: 0,
             now: Values {
                 gain: 0.0,
@@ -1078,7 +1127,13 @@ impl<T: Tables> Run<'_, T> {
                 control.begin(self.tables, sample);
                 *begun = true;
             }
+            let grid = control.grid;
             let values = control.values(self.tables, sample);
+            if (control.given.is_none() || control.grid != grid)
+                && let Some(said) = control.said(self.tables, voice.rate())
+            {
+                store.throats.iter_mut().for_each(|throat| throat.say(said));
+            }
             let mut gain = values.gain;
             if let Some(from) = leaving
                 && sample >= from

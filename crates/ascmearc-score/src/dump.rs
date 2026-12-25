@@ -257,6 +257,10 @@ pub fn score(compiled: &Compiled, name: &str, abc: &str) -> String {
             ramp.end
         );
     }
+    for word in &s.words {
+        let (at, text) = (word.at.to_string(), &word.text);
+        let _ = writeln!(out, "word    #{:<6} {at:<10} {text}", word.note);
+    }
     for ramp in &s.channel_ramps {
         let param = match ramp.param {
             ChanParam::Gain => "gain",

@@ -1,0 +1,130 @@
+//! Words read and laid out in time.
+
+use ascmearc_synth::Phone;
+use ascmearc_synth::sound::{Part, Singer, Vowel, VowelRow, Wave};
+
+use crate::packed::{PackedPiece, PlaybackLimits, RampParam, pack_sung};
+use crate::playback::Refusal;
+use crate::test_support::{on, patches, score};
+use crate::words::{Alphabet, Mix, Sign};
+
+/// "a", the end of a diphthong "e̯" (0.1 s), "e", and the consonants "m" (0.08 s) and "l" (0.04 s).
+fn alphabet() -> Alphabet {
+    let vowel = |ipa: &str, hold, mix| Sign {
+        ipa: ipa.into(),
+        hold,
+        vowel: Some(mix),
+        consonant: Phone::default(),
+    };
+    let consonant = |ipa: &str, hold| Sign {
+        ipa: ipa.into(),
+        hold,
+        vowel: None,
+        consonant: Phone {
+            mouth: [[300.0, 0.0, 6.0]; 5],
+            ..Phone::default()
+        },
+    };
+    let none = Mix::default();
+    let formants = [[500.0, 0.0, 80.0]; 5];
+    Alphabet {
+        share: 0.5,
+        glide: 0.06,
+        sign: vec![
+            vowel("a", 0.0, Mix { ah: 1.0, ..none }),
+            vowel("e", 0.0, Mix { eh: 1.0, ..none }),
+            vowel("e̯", 0.1, Mix { eh: 1.0, ..none }),
+            consonant("m", 0.08),
+            consonant("l", 0.04),
+        ],
+        vowels: [Vowel::Ah, Vowel::Eh]
+            .map(|vowel| VowelRow {
+                part: Part::Alto,
+                vowel,
+                formants,
+            })
+            .into(),
+    }
+}
+
+/// `body` at 60 quarters a minute, sung by an alto on a sine.
+fn sung(body: &str) -> Result<PackedPiece, Refusal> {
+    let abc = format!("X:1\nL:1/4\nM:4/4\nQ:1/4=60\nK:C\n{body}\n");
+    let score = score(&abc, "[[voice]]\nid = \"1\"\nwords = true\n");
+    let mut patches = patches();
+    patches[0].layers[0].wave = Wave::Glottal;
+    let mut singer = Singer::new(Part::Alto, Vowel::Ah);
+    singer.formants = Some([[500.0, 0.0, 80.0]; 5]);
+    patches[0].layers[0].singer = Some(Box::new(singer));
+    let limits = PlaybackLimits::DEFAULT;
+    pack_sung(&score, &on(&score, "sine"), &patches, &limits, &alphabet())
+        .map(|bytes| PackedPiece::read(&bytes).expect("it reads"))
+}
+
+/// Each sound of `body`: its sign's kind, and its place in milliseconds.
+fn sounds(body: &str) -> Vec<(RampParam, i64, i64)> {
+    let piece = sung(body).expect("it packs");
+    let ms = |t: u64| (4000.0 * t as f64 / piece.tempo.grid() as f64).round() as i64;
+    (piece.ramps.iter())
+        .filter(|r| r.param.sung())
+        .map(|r| (r.param, ms(r.from), ms(r.to)))
+        .collect()
+}
+
+use RampParam::{Consonant as C, Vowel as V};
+
+/// The vowel is on the beat; its consonants come before it, the first of a breath in the rest.
+#[test]
+fn the_vowel_is_on_the_beat() {
+    let expected = [
+        (C, 920, 1000),
+        (V, 1000, 1000),
+        (C, 1960, 2000),
+        (V, 1960, 2000),
+        // To the end of the note, its gate's.
+        (C, 2840, 2920),
+    ];
+    assert_eq!(sounds("z CD z|\nw: ma lam"), expected);
+    let piece = sung("z CD z|\nw: ma lam").expect("it packs");
+    let quarter = piece.tempo.grid() as f64 / 4.0;
+    let note = piece.notes[0];
+    assert!((note.onset as f64 / quarter - 0.92).abs() < 0.001);
+    // The pitch steps as the l closes.
+    let step = (piece.ramps.iter())
+        .rfind(|r| r.param == RampParam::Pitch)
+        .expect("a step");
+    assert!((step.from as f64 / quarter - 1.96).abs() < 0.001);
+}
+
+/// A diphthong's end comes before what follows it, and a vowel is glided to from a vowel.
+#[test]
+fn a_diphthong_ends_before_the_next_syllable() {
+    let expected = [(V, 0, 0), (V, 840, 940), (V, 940, 1000)];
+    assert_eq!(sounds("CD z2|\nw: ae̯-a"), expected);
+}
+
+/// In a fast phrase the consonants take half the note before them, each shortened alike.
+#[test]
+fn consonants_shrink_in_a_fast_phrase_and_none_is_lost() {
+    let expected = [(V, 0, 0), (C, 63, 104), (V, 63, 125), (C, 104, 125)];
+    assert_eq!(sounds("C/8D/8 z7/4 z2|\nw: a mla"), expected);
+}
+
+/// With no rest before it, a breath's first consonant pushes into its own note.
+#[test]
+fn with_no_room_before_it_a_consonant_pushes_into_its_note() {
+    assert_eq!(sounds("C z3|\nw: ma")[..], [(V, 0, 0), (C, 0, 80)]);
+}
+
+#[test]
+fn an_unreadable_syllable_is_refused_by_its_sign() {
+    let why = |body: &str| match sung(body) {
+        Err(Refusal::Word { word, why }) => (word, why),
+        other => panic!("{other:?}"),
+    };
+    let (word, message) = why("CD z2|\nw: ma laʃ");
+    assert_eq!(word, 1);
+    assert!(message.contains("\"ʃ\" (its 3.)"), "{message}");
+    assert!(why("C z3|\nw: ml").1.contains("no vowel"));
+    assert!(why("C z3|\nw: ama").1.contains("two vowels"));
+}

@@ -122,6 +122,18 @@ pub enum Refusal {
         /// The entry.
         voice: usize,
     },
+    /// A voice whose words are sung is on a patch with no singer.
+    NoSinger {
+        /// The score's channel.
+        channel: u16,
+    },
+    /// A syllable that cannot be read.
+    Word {
+        /// Its index in [`Score::words`].
+        word: usize,
+        /// Which, and why.
+        why: String,
+    },
     /// The playback asks for the hall, and [`PlaybackLimits::hall`](crate::PlaybackLimits::hall) has none.
     NoHall,
     /// The notes could not be counted: a looped piece whose pass is too short for its tails.
@@ -166,6 +178,13 @@ impl fmt::Display for Refusal {
                 VOICES.start(),
                 VOICES.end()
             ),
+            Refusal::NoSinger { channel } => {
+                write!(
+                    f,
+                    "channel {channel} sings words, and its patch has no singer"
+                )
+            }
+            Refusal::Word { why, .. } => f.write_str(why),
             Refusal::NoHall => f.write_str("the playback asks for the hall, and there is none"),
             Refusal::Count(e) => e.fmt(f),
             Refusal::Pool { voices, limit } => write!(

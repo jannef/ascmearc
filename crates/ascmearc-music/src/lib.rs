@@ -107,6 +107,8 @@
 //! - [`band`]: a crew of threads for a stream rendered ahead of the audio thread, each a fixed
 //!   group of the player's voices. With the `std` feature only.
 //! - [`render()`]: the whole chain to a buffer on one thread.
+//! - [`words`]: sung words, the table of the phonetic alphabet's signs, its reader, and when each
+//!   sound is.
 //! - [`voices`]: the voice count, the most notes of a score that sound at once with their
 //!   tails, at every rate; what the player's pool is held to.
 //!
@@ -144,6 +146,7 @@ mod render;
 mod stream;
 pub mod timed;
 pub mod voices;
+pub mod words;
 
 /// The README's quick start, compiled and run as a doctest.
 #[cfg(doctest)]
@@ -168,15 +171,18 @@ mod test_support;
 mod voices_proptests;
 #[cfg(test)]
 mod voices_tests;
+#[cfg(test)]
+mod words_tests;
 
 #[cfg(feature = "std")]
 pub use band::Band;
 pub use cursor::{Mark, Part};
-pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack};
+pub use packed::{PackedPiece, PlaybackLimits, Ramp, RampParam, pack, pack_sung};
 pub use playback::{PlayVoice, Playback, Refusal, fit};
 pub use render::{render, render_rears};
 pub use stream::MusicStream;
 pub use timed::{Progress, Quality, TimedBuilder, TimedScore, request, requested, timed_size};
+pub use words::Alphabet;
 
 /// Why a piece could not be packed, timed, or played. Its `Display` says what, for a log.
 #[derive(Clone, Debug, PartialEq, Eq)]

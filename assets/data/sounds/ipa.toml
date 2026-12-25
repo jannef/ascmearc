@@ -1,0 +1,79 @@
+# The signs of the phonetic alphabet that sung words are written in (a score's w: lines), for every
+# singer alike. Only what a piece sings has a row.
+#
+# share: the most of a note the consonants after it may take; past it they are all shortened alike.
+# glide: seconds from a vowel to one that follows with no consonant between.
+#
+# A VOWEL is shares of the five vowels each kind of voice has (vowels.toml), so it is that singer's.
+# With a hold it is the end of a diphthong, and takes that long to come.
+#
+# A CONSONANT, for a mouth of size 1, a woman's:
+#   hold      seconds it lasts at most. Sung ones are longer than spoken: a listener knows more of
+#             them the longer they are, up to 200 ms, and most of the gain is there by 75 (Vurma and
+#             others, Interspeech 2025).
+#   mouth     the five formants, each [place in Hz, lean, dB it loses]. The place is where the formant
+#             points, the lean the share of the vowel's own it keeps: the locus equation's slope k
+#             and its intercept c as the place c / (1 - k).
+#   into, out seconds the mouth takes to its place and from it
+#   shut      seconds the losses take to come and to go
+#   nose      its resonance, [Hz, dB against the vowel's first formant, Hz of width]
+#   dip       what the shut mouth behind it swallows, [Hz, Hz of width]
+#
+# Where the numbers are from:
+#   the second formant of m (as b) and n (as d): k 0.89 and c 99 Hz, k 0.42 and c 1211 Hz, the mean of
+#     twenty speakers (Sussman, McCaffrey, and Matthews, JASA 90(3), 1991, as Reid quotes them, "Study
+#     of Locus Equations as Features", University of Georgia, 2016, p. 16). They measured stops; that
+#     a nasal made at the same place points the same way is taken for granted here.
+#   the other places: Klatt, "Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980,
+#     table III, a man's, times 1.15 for a woman's shorter throat
+#   l's second formant: a clear l's, about 1500 Hz, not an English one's; the nose's resonance, 250 to
+#     300 Hz, and its dips, 750 to 1250 Hz for m and 1450 to 2200 Hz for n (Fujimura): Coleman,
+#     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
+#   the times and the losses: set by hand, and by nobody's ear yet
+
+share = 0.5
+glide = 0.09
+
+[[sign]]
+ipa = "a"
+vowel = { ah = 1 }
+
+[[sign]]
+ipa = "ɛ"
+vowel = { eh = 0.7, ah = 0.3 }
+
+[[sign]]
+ipa = "ə"
+vowel = { eh = 0.5, oh = 0.3, ah = 0.2 }
+
+# The end of "ei", which is sung as a closed e, not as an i: Siebs, "Deutsche Bühnenaussprache" (2nd
+# ed., 1901), pp. 53-54; Hey, "Deutscher Gesangs-Unterricht" I (1884), p. 36.
+[[sign]]
+ipa = "e̯"
+hold = 0.13
+vowel = { eh = 0.7, ee = 0.3 }
+
+[[sign]]
+ipa = "j"
+hold = 0.05
+consonant = { mouth = [[300, 0, 7], [2380, 0.1, 8], [3470, 0.1, 9], [4000, 0.8, 11], [5000, 1, 11]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "w"
+hold = 0.05
+consonant = { mouth = [[330, 0, 7], [700, 0.1, 9], [2470, 0.3, 17], [4000, 0.8, 19], [5000, 1, 19]], into = 0.07, out = 0.08, shut = 0.06 }
+
+[[sign]]
+ipa = "l"
+hold = 0.075
+consonant = { mouth = [[360, 0, 8], [1500, 0.2, 11], [3000, 0.3, 11], [4000, 0.8, 15], [5000, 1, 15]], into = 0.045, out = 0.045, shut = 0.015 }
+
+[[sign]]
+ipa = "m"
+hold = 0.085
+consonant = { mouth = [[280, 0, 14], [900, 0.89, 16], [2450, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.04, out = 0.04, shut = 0.012, nose = [270, -9, 100], dip = [1000, 300] }
+
+[[sign]]
+ipa = "n"
+hold = 0.075
+consonant = { mouth = [[280, 0, 14], [2088, 0.42, 16], [2840, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -9, 100], dip = [1800, 500] }

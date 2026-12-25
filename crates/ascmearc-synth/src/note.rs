@@ -215,6 +215,11 @@ impl<const N: usize> NoteVoice<N> {
         }
     }
 
+    /// The device's, in Hz.
+    pub(crate) fn rate(&self) -> f64 {
+        self.rate
+    }
+
     /// Whether every sample of its life has been made.
     pub(crate) fn finished(&self) -> bool {
         self.life >= self.span
