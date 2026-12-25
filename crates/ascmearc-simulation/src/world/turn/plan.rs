@@ -5,8 +5,8 @@
 //! Deciding ends in one. A creature's mind does (`creatures/ai.rs`); so does the player's
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
-//! a replay, many steps under one key, the dev actions. The player plans a step or a blow here;
-//! what else they do is still carried out beside `Action`.
+//! a replay, many steps under one key, the dev actions. The player plans a step, a blow, or a shot
+//! here; what else they do is still carried out beside `Action`.
 
 use crate::action::Event;
 use crate::content::{ActionKind, SpellId};
@@ -18,8 +18,8 @@ use crate::world::{ActorId, World};
 pub(in crate::world) enum Plan {
     /// Strike one beside it in melee, by its own way of striking (`combat/melee.rs`).
     Strike(ActorId),
-    /// Shoot at someone with the missile weapon it has ready (`combat/shoot.rs`).
-    Shoot(ActorId),
+    /// Shoot at a cell with the missile weapon and ammunition it has ready (`combat/shoot.rs`).
+    Shoot(Pos),
     /// Throw at someone what its type throws (`combat/hurl.rs`).
     Hurl(ActorId),
     /// Call forth creatures of its side (`summon.rs`).
@@ -53,10 +53,13 @@ impl World {
         events: &mut Vec<Event>,
     ) -> i64 {
         // The rest is still the creatures' own way of doing it (module docs).
-        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_) | Plan::Strike(_)));
+        debug_assert!(
+            id != self.state.player
+                || matches!(plan, Plan::Step(_) | Plan::Strike(_) | Plan::Shoot(_))
+        );
         match plan {
             Plan::Strike(target) => self.strike(id, target, events),
-            Plan::Shoot(target) => self.creature_shoots(id, target, events),
+            Plan::Shoot(at) => self.shoot(id, at, events),
             Plan::Hurl(target) => self.creature_hurls(id, target, events),
             Plan::Summon => self.creature_summons(id, events),
             Plan::Breathe(at) => self.creature_breathes(id, at, events),

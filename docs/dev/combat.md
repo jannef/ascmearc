@@ -21,6 +21,8 @@ wiki's. Magic's side of a fight (the cast path, mana, resources) is `magic.md`.
   else through `World::resisted`.
 - `World::strike`: whoever strikes in melee as their action (`Plan::Strike`), the player or a
   creature: its price, and which of its own ways it strikes (a burst, a sweep, a plain attack).
+- `World::shoot`: whoever shoots as their action (`Plan::Shoot`, at a cell); `World::loose`: every
+  missile loosed, a throw's, a free shot's, and a technique's too, the player told of theirs.
 - `World::melee_attack`: every melee attack from its first blow to its feint; what one leaves
   out stands in its `MeleeAttack`. `World::hand_blow`: what each hand strikes after the first
   blow (the off hand, a bash, a flurry, a grown hand).

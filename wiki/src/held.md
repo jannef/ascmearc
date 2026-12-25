@@ -107,7 +107,8 @@ and the endings above. But each lasts **2d4 turns** at most, and costs hit point
 So the harm is heaviest at the start. Engulfed and Swallowed also stop you opening and closing
 doors, shooting, throwing, and reading. Your blows still work, so you can hack your way out of what
 holds you. Engulfed, you cannot speak: only a spell of gestures alone goes (see
-[Components](spellcasting.md#components)). Swallowed, no spell goes at all.
+[Components](spellcasting.md#components)). Swallowed, no spell goes at all. A creature caught this
+way opens no door either, and it neither shoots nor throws.
 
 See also: [Status effects](status-effects.md), [How creatures fight](creature-bodies.md), and
 [What skills give](skill-benefits.md).

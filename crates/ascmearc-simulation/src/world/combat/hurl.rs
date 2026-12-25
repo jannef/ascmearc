@@ -43,17 +43,19 @@ use crate::world::{Actor, ActorId, World};
 
 impl World {
     /// Whether creature `id` throws at actor `target`, standing at `at`, now: it has a throw
-    /// that is ready (its cooldown off, one of its supply in its pack), is not next to it, and
-    /// has it in range with a clear line of fire.
+    /// that is ready (its cooldown off, one of its supply in its pack) and that no status stops
+    /// (Engulfed), is not next to it, and has it in range with a clear line of fire.
     pub(in crate::world) fn hurls_at(&self, id: ActorId, target: ActorId, at: Pos) -> bool {
         let me = &self.state.actors[&id];
         let Some(throw) = self.content.creature(me.creature).throw.as_ref() else {
             return false;
         };
         let cooling = throw.cooldown.is_some_and(|(_, s, _)| me.effects.has(s));
+        let bound = (me.effects.blocking(&self.content, ActionKind::Throw)).is_some();
         let spent = throw.supply.is_some() && supply_at(me, throw.object).is_none();
         // One inside solid rock (an earth elemental) comes out of it before it throws.
         !cooling
+            && !bound
             && !spent
             && me.pos.chebyshev(at) > 1
             && !self.state.current().is_opaque(&self.content, me.pos)

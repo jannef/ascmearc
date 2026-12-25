@@ -407,19 +407,10 @@ impl World {
         };
         let loose = match fired.made.kind {
             AttackKind::Ranged => {
-                let (Some(profile), Some(item), Some(range)) = (
-                    me.ranged(&content),
-                    me.ammunition_item(&content),
-                    me.launcher_range(&content),
-                ) else {
+                let Some(shot) = me.shot(&content) else {
                     return;
                 };
-                Loose {
-                    kind: AttackKind::Ranged,
-                    item,
-                    profile,
-                    range,
-                }
+                shot
             }
             AttackKind::Thrown => {
                 let Some(item) = me.ready_to_throw(&content) else {
@@ -444,7 +435,7 @@ impl World {
             return;
         }
         // In another's turn: said after that turn's reports, as a free blow is.
-        self.told_after(|w| w.player_looses(at, loose, events));
+        self.told_after(|w| w.loose(by, at, loose, events));
     }
 
     /// The missile skills of actor `id` for a free shot: its missile weapon's (a shot), else

@@ -6,8 +6,10 @@ use crate::action::{AttackKind, MissileEnd, Positions};
 use crate::combat::Strike;
 use crate::sight::{self, LineOfSight};
 use crate::test_support::{
-    Scene, blow_label, last as last_message, object, replays_and_saves, rig, rig_trial, run, scene,
+    Scene, actor_at, afflict, blow_label, last as last_message, object, outfit, replays_and_saves,
+    rig, rig_trial, run, scene,
 };
+use crate::world::turn::plan::Plan;
 use crate::world::*;
 
 const CHASM: &str = r##"
@@ -893,4 +895,31 @@ fn a_weapon_readied_to_throw_does_not_parry_and_nothing_readied_takes_no_time() 
         last_message(&w),
         "You have nothing ready to throw or shoot."
     );
+}
+
+/// What stops the player's shot or throw stops a creature's: the engulfed and the swallowed loose
+/// nothing, and the raging throw but do not shoot.
+#[test]
+fn a_status_that_stops_a_shot_stops_a_creatures_too() {
+    for (kind, status, looses) in [
+        ("hobgoblin_archer", None, true),
+        ("hobgoblin_archer", Some("swallowed"), false),
+        ("hobgoblin_archer", Some("raging"), false),
+        ("hill_giant", None, true),
+        ("hill_giant", Some("engulfed"), false),
+        ("hill_giant", Some("raging"), true),
+    ] {
+        let mut w = scene("########\n#@....k#\n########\n")
+            .legend('k', &format!("creature = \"{kind}\""))
+            .world();
+        let id = actor_at(&w, 6, 1);
+        let bow = ["short_bow", "arrow"].map(|o| crate::object::Stack::one(object(&w, o)));
+        outfit(&mut w, id, bow);
+        if let Some(status) = status {
+            afflict(&mut w, id, status, 5);
+        }
+        let plan = w.fight(id, w.state.player, w.player_pos());
+        let loosed = matches!(plan, Plan::Shoot(_) | Plan::Hurl(_));
+        assert_eq!(loosed, looses, "{kind}, {status:?}: {plan:?}");
+    }
 }

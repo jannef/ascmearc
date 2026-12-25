@@ -308,8 +308,9 @@ impl World {
     }
 
     /// Step 2: attack the target at `at`, or get where the creature can. A ranged creature
-    /// with nothing to shoot (no missile weapon ready, or no ammunition for it left) fights in
-    /// melee; it shoots no farther than its missile weapon does.
+    /// with nothing to shoot (no missile weapon ready, or no ammunition for it left), or that a
+    /// status keeps from shooting (Engulfed, Raging), fights in melee; it shoots no farther than
+    /// its missile weapon does.
     pub(in crate::world) fn fight(&self, id: ActorId, target: ActorId, at: Pos) -> Plan {
         let me = &self.state.actors[&id];
         let def = self.content.creature(me.creature);
@@ -352,6 +353,7 @@ impl World {
         };
         let shoots = (me.launcher(&self.content))
             .filter(|_| me.ammunition_item(&self.content).is_some())
+            .filter(|_| (me.effects.blocking(&self.content, ActionKind::Shoot)).is_none())
             .and_then(|(launcher, _)| self.content.object(launcher).range);
         // A caster closes to where its spells reach; one that can cast nothing at the target
         // (out of mana, Silenced) shoots if it can, else fights in melee.
@@ -371,7 +373,7 @@ impl World {
             // In reach, yet no spell of its list goes from here (a friend in the way of its
             // area): it fights rather than stand idle.
             Route::There if kind == AttackKind::Spell => melee(),
-            Route::There => Plan::Shoot(target),
+            Route::There => Plan::Shoot(at),
             Route::Step(dir) => Plan::Step(dir),
             Route::Wait => Plan::Wait,
             Route::Unreachable => close_in(),
