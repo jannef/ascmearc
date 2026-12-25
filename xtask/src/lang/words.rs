@@ -38,6 +38,10 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
     let mut ids = Vec::new();
     let mut add = |kind: &str, key: &str| ids.push(format!("{kind}:{key}"));
     for def in content.creature_defs() {
+        // A rank's words are its entry's and the rank's own.
+        if def.ranked.is_some() {
+            continue;
+        }
         // The player is said by person ("you", "sinä"), never by this word.
         if def.id != "player" {
             add("creature", &def.id);
@@ -50,6 +54,7 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
             add("attack_name", &format!("{}.{n}", def.id));
         }
     }
+    (content.ranks().iter()).for_each(|r| add("rank", &r.id));
     for template in content.templates().iter() {
         let Some(changes) = &template.creature else {
             continue;

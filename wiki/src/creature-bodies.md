@@ -191,6 +191,11 @@ the **[welkin wind](creatures.md#creature-welkin-wind)**, the
 **[brimwolf](creatures.md#creature-brimwolf)**, the **[rimethurse](creatures.md#creature-rimethurse)**,
 and the **[thunderhead](creatures.md#creature-thunderhead)**.
 
+From the lesser to the elder, the elementals of one element are one kind of creature. You
+[learn of them](experience.md#experience-for-something-new) once, and a [quest](quests.md) for a
+fire elemental counts any of the four. The motes, the cinder elemental, and the eldest are kinds of
+their own.
+
 All elementals are hostile to you and leave everyone else alone.
 [Poison](damage-types.md#damage-poison) cannot hurt them. Nothing is left of one when it is
 destroyed, though the oldest now and then leave something they had caught up.

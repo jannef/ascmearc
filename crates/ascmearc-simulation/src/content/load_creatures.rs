@@ -40,7 +40,13 @@ impl Content {
             .collect();
         // Every type was named in the first pass ([`Content::name_creatures`]).
         let shared = |p: &&str| campaign::of_path(p).is_none();
-        let mut specs = read_rows(table, |f: CreatureFile| f.creature)?;
+        let mut specs = Vec::with_capacity(table.len());
+        for file in table {
+            let path = file.path;
+            for entry in file.read::<CreatureFile>()?.creature {
+                self.add_with_ranks(path, entry, &mut specs)?;
+            }
+        }
         let at = (specs.iter().position(|(p, _)| !shared(p))).unwrap_or(specs.len());
         specs.splice(at..at, generated);
         // The templated types after them all, read as they are.

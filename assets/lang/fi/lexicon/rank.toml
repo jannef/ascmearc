@@ -1,0 +1,4 @@
+# How a rank names the creature it is of (`data/creature_ranks.toml`): `{}` is the creature's word.
+elder = "muinainen/38 {}"
+greater = "suuri/26 {}"
+lesser = "vähäinen/38 {}"
