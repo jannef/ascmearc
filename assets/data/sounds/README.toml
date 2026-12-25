@@ -63,10 +63,12 @@
 # rough on purpose if asked. Every field but wave optional.
 #   wave         "sine", "triangle", "saw", "square" (a pulse at half duty, no `duty` beside
 #                it), "pulse", "white", "pink", "brown" (noises), "lfsr", "lfsr_short" (the
-#                NES's shift register, long and short), "pluck" (a plucked string: `pluck`)
+#                NES's shift register, long and short), "pluck" (a plucked string: `pluck`),
+#                "glottal" (a singer's vocal folds: `singer`)
 #   freq         Hz, move (20 to 16000): the pitch, or a noise's clock. Required for a pitched
 #                wave and the two lfsr; a white, pink, or brown without it is full-band noise
-#   duty         share, move, pulse only (0.05 to 0.95; default 0.5)
+#   duty         share, move (0.05 to 0.95): a pulse's high share (default 0.5); a glottal's open
+#                share (default 0.6): long is soft and airy, short is pressed, belted
 #   pit          true: the pitch of a PC speaker, 1 193 182 Hz over the nearest whole divisor
 #   jumps        up to 4 { at, semitones }: from `at` seconds on, the pitch is `semitones` from
 #                freq (at rising, inside the layer; -48 to 48)
@@ -127,3 +129,19 @@
 #                  bright   the burst's top, 200 Hz at 0 to 20 kHz at 1 (0 to 1; default 0.6)
 #                  lowest   Hz: the lowest pitch it is played at; a note under it sounds at it,
 #                           and a sound's freq may not reach under it (20 to 16000; default 20)
+# The singers', off when left out:
+#   singer       "glottal" only: the wave through a throat and mouth, and how a singer holds a note.
+#                What follows the note's loudness is `lowpass` and `bright`, the air is `breath`
+#                  part     "soprano", "alto", "tenor", "bass": whose formants
+#                  vowel    "ah", "ooh"
+#                  ring     dB on the third to fifth formant (-24 to 24): up a soloist, down a choir
+#                  top      dB of all above the fifth (-80 to 0)
+#                  mouth    share a section's singers differ in size, either way (0 to 0.2)
+#                  tuning   cents each is sharp or flat, at most (0 to 50)
+#                  late     seconds each may come in late (0 to 0.5)
+#                  swell    seconds the vibrato takes to its depth (0.0005 to 4)
+#                  waver    cents the pitch flutters at most (0 to 50)
+#                  size     times the formants: above 1 young, below 1 dark (0.7 to 1.4; default 1)
+#                  partial  the first formant stays over this partial of the note (1 to 2; default
+#                           1); 2 is a belted chest voice
+#                  growl    roughness: every other cycle weaker, all uneven (0 to 1; default 0)

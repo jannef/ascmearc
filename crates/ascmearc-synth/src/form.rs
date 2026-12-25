@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 use crate::check::{Error, Problem};
 use crate::sound::{
     Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Partial, Pluck, Reverb,
-    Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Wave,
 };
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -103,6 +103,7 @@ enum WaveForm {
     Lfsr,
     LfsrShort,
     Pluck,
+    Glottal,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -163,6 +164,8 @@ struct LayerForm {
     unison: Option<Unison>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pluck: Option<Pluck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    singer: Option<Singer>,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -201,6 +204,7 @@ impl LayerForm {
             WaveForm::Lfsr => Wave::Lfsr,
             WaveForm::LfsrShort => Wave::LfsrShort,
             WaveForm::Pluck => Wave::Pluck,
+            WaveForm::Glottal => Wave::Glottal,
         };
         if self.wave == WaveForm::Square && self.duty.is_some() {
             let needs = "a pulse wave: a square's duty is one half";
@@ -269,6 +273,7 @@ impl LayerForm {
             partials: self.partials,
             unison: self.unison,
             pluck: self.pluck,
+            singer: self.singer,
         })
     }
 }
@@ -400,6 +405,7 @@ impl LayerForm {
             Wave::Lfsr => WaveForm::Lfsr,
             Wave::LfsrShort => WaveForm::LfsrShort,
             Wave::Pluck => WaveForm::Pluck,
+            Wave::Glottal => WaveForm::Glottal,
         };
         LayerForm {
             wave,
@@ -444,6 +450,7 @@ impl LayerForm {
             partials: layer.partials.clone(),
             unison: layer.unison,
             pluck: layer.pluck,
+            singer: layer.singer,
         }
     }
 }

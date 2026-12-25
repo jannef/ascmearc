@@ -744,6 +744,8 @@ impl Player {
                     vibrato_rate: musician.vibrato_rate,
                     vibrato_depth: musician.vibrato_depth,
                     vibrato_phase: entry.vibrato,
+                    mouth: musician.mouth,
+                    pitch: musician.pitch,
                 };
                 // Each player its own noise: a stream past the note's.
                 let seed = (note.seed).wrapping_add(u64::from(k + 1).wrapping_mul(PLAYER_SEED));

@@ -14,14 +14,14 @@
 //! [`validate_patch`](crate::validate_patch) do.
 
 use crate::sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Partial, Pluck,
-    Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, MAX_FORMANTS, Move, Onset, Part, Partial,
+    Pluck, Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel, Wave,
 };
 use alloc::string::String;
 use alloc::vec::Vec;
 
 /// The format's number, which the bytes begin with. Bump it when a sound's fields change.
-pub const KIND: u16 = 2;
+pub const KIND: u16 = 3;
 
 /// The bytes of `sounds`, in their order.
 pub fn write(sounds: &[Sound]) -> Vec<u8> {
@@ -93,6 +93,11 @@ pub enum Damage {
         /// The number.
         value: u8,
     },
+    /// A singer's part or vowel is a number no [`Part`] or [`Vowel`] has.
+    NoSinger {
+        /// The number.
+        value: u8,
+    },
     /// A layer has more formants than [`MAX_FORMANTS`].
     Formants {
         /// How many.
@@ -125,6 +130,7 @@ impl core::fmt::Display for Error {
             Damage::NotUtf8 => write!(f, "a name is not UTF-8"),
             Damage::NoWave { value } => write!(f, "no wave {value}"),
             Damage::NoCurve { value } => write!(f, "no curve {value}"),
+            Damage::NoSinger { value } => write!(f, "no singer's part or vowel {value}"),
             Damage::Formants { count } => {
                 write!(f, "{count} formants, more than {MAX_FORMANTS}")
             }
@@ -317,6 +323,24 @@ impl Out {
                 out.f64(value);
             }
         });
+        self.option(layer.singer, |out, singer| {
+            out.u8(singer.part as u8);
+            out.u8(singer.vowel as u8);
+            for value in [
+                singer.ring,
+                singer.top,
+                singer.mouth,
+                singer.tuning,
+                singer.late,
+                singer.swell,
+                singer.waver,
+                singer.size,
+                singer.partial,
+                singer.growl,
+            ] {
+                out.f64(value);
+            }
+        });
     }
 }
 
@@ -462,6 +486,7 @@ impl In<'_> {
             7 => Wave::Lfsr,
             8 => Wave::LfsrShort,
             9 => Wave::Pluck,
+            10 => Wave::Glottal,
             value => return Err(Damage::NoWave { value }),
         };
         let freq = self.option(Self::moving)?;
@@ -552,6 +577,32 @@ impl In<'_> {
                     damp: input.f64()?,
                     bright: input.f64()?,
                     lowest: input.f64()?,
+                })
+            })?,
+            singer: self.option(|input| {
+                Ok(Singer {
+                    part: match input.u8()? {
+                        0 => Part::Soprano,
+                        1 => Part::Alto,
+                        2 => Part::Tenor,
+                        3 => Part::Bass,
+                        value => return Err(Damage::NoSinger { value }),
+                    },
+                    vowel: match input.u8()? {
+                        0 => Vowel::Ah,
+                        1 => Vowel::Ooh,
+                        value => return Err(Damage::NoSinger { value }),
+                    },
+                    ring: input.f64()?,
+                    top: input.f64()?,
+                    mouth: input.f64()?,
+                    tuning: input.f64()?,
+                    late: input.f64()?,
+                    swell: input.f64()?,
+                    waver: input.f64()?,
+                    size: input.f64()?,
+                    partial: input.f64()?,
+                    growl: input.f64()?,
                 })
             })?,
         })

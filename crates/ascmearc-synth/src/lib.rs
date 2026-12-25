@@ -71,7 +71,8 @@
 //! band-limited, and the noises; a layer's bank of partials at free ratios, each with its own fall
 //! (the struck metals); unison and the plucked string's tuned delay line; the filters; the crush
 //! and the drive; the brass and woodwinds' dynamic low-pass, scoop, breath noise, and formant
-//! peaks; and the echo, the room, the hall ([`Hall`]), and the subwoofer feed's low-pass.
+//! peaks; a singer's vocal tract and unsteady pitch; and the echo, the room, the hall ([`Hall`]),
+//! and the subwoofer feed's low-pass.
 //!
 //! `stats` (a rendering's hash and what its numbers say) is public for tests and reports only, and
 //! hidden from the docs: it is not part of the API.
@@ -165,6 +166,7 @@ pub mod player;
 mod pluck;
 mod rough;
 pub mod section;
+mod singer;
 pub mod slot;
 pub mod sound;
 mod space;
@@ -190,8 +192,9 @@ pub use loudness::Loudness;
 pub use note::{tail_samples, tail_seconds, tail_us};
 pub use player::{Group, NoTables, Param, Patch, Player, Ramp, Setup, Start, Tables};
 pub use sound::{
-    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Partial,
-    PatchLimits, Pluck, Reverb, Scoop, Sound, Tremolo, Unison, Vibrato, Wave,
+    Breath, Curve, Echo, Formant, Jitter, Jump, Layer, Limits, MAX_PARTIALS, Move, Onset, Part,
+    Partial, PatchLimits, Pluck, Reverb, Scoop, Singer, Sound, Tremolo, Unison, Vibrato, Vowel,
+    Wave,
 };
 pub use space::Hall;
 pub use voice::{Measured, Rendering, Voice, render, render_muffled, render_unlevelled};
@@ -232,6 +235,8 @@ mod proptests;
 mod rate_tests;
 #[cfg(test)]
 mod rough_tests;
+#[cfg(test)]
+mod singer_tests;
 #[cfg(test)]
 mod slot_tests;
 #[cfg(test)]

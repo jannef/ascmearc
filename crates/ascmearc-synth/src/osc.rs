@@ -133,6 +133,17 @@ pub(crate) fn pulse(phase: f64, width: f64, duty: f64) -> f64 {
     FRAC_1_SQRT_2 * (naive + edges - (2.0 * duty - 1.0))
 }
 
+/// The glottal pulse as the lips radiate it, the derivative of the air's flow (KLGLOTT88: Klatt and
+/// Klatt, "Analysis, synthesis, and perception of voice quality variations", JASA 87(2), 1990):
+/// `x (2 - 3x)` over the share `open` of the cycle the glottis is open, then shut at once, a step
+/// up of 1, and still. Its mean is zero and its partials fall 6 dB an octave. At one height at
+/// every `open`, which gives an `open` of 0.6 a sine's RMS.
+pub(crate) fn glottal(phase: f64, width: f64, open: f64) -> f64 {
+    let x = phase / open;
+    let flow = if x < 1.0 { x * (2.0 - 3.0 * x) } else { 0.0 };
+    2.5 * (flow + 0.5 * blep(wrap(phase - open), width))
+}
+
 /// A triangle with a sine's RMS: up to its peak a quarter of a cycle in, down to its trough at
 /// three quarters. The slope turns by 8 a cycle at each: `8 width` over the correction's width.
 pub(crate) fn triangle(phase: f64, width: f64) -> f64 {

@@ -126,6 +126,9 @@ pub(crate) struct Musician {
     /// dB.
     pub(crate) level: f64,
     pub(crate) bright: f64,
+    /// Shares, -1 to 1, of a singer's `mouth` and `tuning` (`singer.rs`).
+    pub(crate) mouth: f64,
+    pub(crate) pitch: f64,
 }
 
 impl Musician {
@@ -154,6 +157,8 @@ impl Musician {
             vibrato_depth: 1.0 + numbers.vibrato_depth * rng.unit(),
             level: numbers.level * rng.unit(),
             bright: numbers.bright * rng.unit(),
+            mouth: rng.unit(),
+            pitch: rng.unit(),
         }
     }
 
@@ -183,13 +188,16 @@ impl Entry {
     }
 }
 
-/// A note voice's own differences from its patch as written: a player's vibrato. `NONE` is the
+/// A note voice's own differences from its patch as written: a player's vibrato, a singer's mouth and
+/// tuning. `NONE` is the
 /// patch as written, to the bit.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Vary {
     pub(crate) vibrato_rate: f64,
     pub(crate) vibrato_depth: f64,
     pub(crate) vibrato_phase: f64,
+    pub(crate) mouth: f64,
+    pub(crate) pitch: f64,
 }
 
 impl Vary {
@@ -197,5 +205,7 @@ impl Vary {
         vibrato_rate: 1.0,
         vibrato_depth: 1.0,
         vibrato_phase: 0.0,
+        mouth: 0.0,
+        pitch: 0.0,
     };
 }

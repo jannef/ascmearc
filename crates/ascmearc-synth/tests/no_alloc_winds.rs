@@ -4,14 +4,16 @@
 //! `assert_no_alloc`. A test of its own binary, since the allocator is the whole program's.
 
 use ascmearc_synth::player::{Param, Patch, Player, Ramp, Setup, Start, Tables};
-use ascmearc_synth::{Breath, Formant, Layer, Move, Onset, Scoop, Sound, Vibrato, Voice, Wave};
+use ascmearc_synth::{
+    Breath, Formant, Layer, Move, Onset, Part, Scoop, Singer, Sound, Vibrato, Voice, Vowel, Wave,
+};
 use assert_no_alloc::{AllocDisabler, assert_no_alloc};
 
 #[global_allocator]
 static ALLOCATOR: AllocDisabler = AllocDisabler;
 
 /// A saw with every field: a low-pass that follows the dynamic, a scoop, a breath with its
-/// onset, and three formants; and a sine with a breath of its own.
+/// onset, and three formants; a sine with a breath of its own; and a growling singer.
 fn layers() -> Vec<Layer> {
     let formant = |freq, gain, q| Some(Formant { freq, gain, q });
     vec![
@@ -59,6 +61,26 @@ fn layers() -> Vec<Layer> {
                 centre: 2500.0,
                 q: None,
                 onset: None,
+            });
+            layer
+        },
+        {
+            let mut layer = Layer::new(Wave::Glottal);
+            layer.freq = Some(Move::fixed(220.0));
+            layer.hold = 0.1;
+            layer.singer = Some(Singer {
+                part: Part::Bass,
+                vowel: Vowel::Ah,
+                ring: 0.0,
+                top: -30.0,
+                mouth: 0.05,
+                tuning: 10.0,
+                late: 0.02,
+                swell: 0.1,
+                waver: 5.0,
+                size: 1.0,
+                partial: 1.0,
+                growl: 0.5,
             });
             layer
         },

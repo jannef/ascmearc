@@ -54,6 +54,8 @@ const MOVING_CORNER: u32 = 320;
 const FORMANT: u32 = 75;
 /// A breath: a draw and its band (measured 44).
 const BREATH: u32 = 50;
+/// A singer's six resonances and unsteady pitch.
+const SINGER: u32 = 6 * FORMANT + 60;
 /// A tremolo (measured 128).
 const TREMOLO: u32 = 130;
 /// A crush or a drive (not measured; a patch has none yet): priced as a tremolo.
@@ -81,9 +83,10 @@ fn layer(layer: &Layer, two: bool) -> u32 {
     } else {
         PARTIAL * count(layer.partials.len())
     };
-    let edge = matches!(layer.wave, Wave::Saw | Wave::Pulse);
+    let edge = matches!(layer.wave, Wave::Saw | Wave::Pulse | Wave::Glottal);
     let moves = layer.vibrato.is_some()
         || layer.scoop.is_some()
+        || layer.singer.is_some()
         || !layer.jumps.is_empty()
         || layer.freq.is_some_and(|f| f.from != f.to);
     let moving = match (moves, edge) {
@@ -107,6 +110,7 @@ fn layer(layer: &Layer, two: bool) -> u32 {
         + filters.into_iter().flatten().map(filter).sum::<u32>()
         + (FORMANT + lane(FORMANT_LANE)) * formants
         + on(layer.breath.is_some(), BREATH)
+        + on(layer.singer.is_some(), SINGER + lane(6 * FORMANT_LANE))
         + on(layer.tremolo.is_some(), TREMOLO)
         + on(rough, ROUGH + lane(ROUGH))
 }

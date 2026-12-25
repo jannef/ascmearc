@@ -153,6 +153,22 @@ pub mod range {
     pub const Q: Range = Range::new(0.5, 16.0);
     /// dB: a formant's `gain`, a peak above 0 and a dip below.
     pub const FORMANT_GAIN: Range = Range::new(-24.0, 24.0);
+    /// dB: `singer.ring`.
+    pub const RING: Range = Range::new(-24.0, 24.0);
+    /// dB: `singer.top`.
+    pub const TOP: Range = Range::new(-80.0, 0.0);
+    /// A share: `singer.mouth`.
+    pub const MOUTH: Range = Range::new(0.0, 0.2);
+    /// Cents: `singer.tuning`.
+    pub const SINGER_TUNING: Range = Range::new(0.0, 50.0);
+    /// Seconds: `singer.late`.
+    pub const LATE: Range = Range::new(0.0, 0.5);
+    /// Times the vowel's formants: `singer.size`.
+    pub const SINGER_SIZE: Range = Range::new(0.7, 1.4);
+    /// The partial the first formant follows: `singer.partial`.
+    pub const SINGER_PARTIAL: Range = Range::new(1.0, 2.0);
+    /// Cents: `singer.waver`.
+    pub const WAVER: Range = Range::new(0.0, 50.0);
 }
 
 /// The most jumps a layer may have.
@@ -620,11 +636,11 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
         None => {}
     }
     match &layer.duty {
-        Some(_) if layer.wave != Wave::Pulse => {
+        Some(_) if !matches!(layer.wave, Wave::Pulse | Wave::Glottal) => {
             return Err((
                 "duty",
                 Problem::Needs {
-                    needs: "a pulse wave",
+                    needs: "a pulse or glottal wave",
                 },
             ));
         }
@@ -633,6 +649,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     }
     check_stages(layer)?;
     crate::winds::check(layer)?;
+    crate::singer::check(layer)?;
     check_strings(layer)?;
 
     // What changes a pitch means nothing where there is none.
@@ -686,6 +703,9 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
     let (below, above) = crate::winds::scoop_reach(layer);
     lowest += below;
     highest += above;
+    let unsteady = crate::singer::reach(layer);
+    lowest -= unsteady;
+    highest += unsteady;
     // The copies reach half the detune either side (`unison.rs`).
     if let Some(unison) = &layer.unison {
         lowest -= unison.detune / 200.0;

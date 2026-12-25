@@ -118,6 +118,7 @@ impl Copies {
                 Wave::Sine => osc::sine(phase),
                 Wave::Triangle => osc::triangle(phase, width),
                 Wave::Saw => osc::saw(phase, width),
+                Wave::Glottal => osc::glottal(phase, width, duty),
                 _ => osc::pulse(phase, width, duty),
             };
             for (lane, sum) in sum.iter_mut().enumerate() {

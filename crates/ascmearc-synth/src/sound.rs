@@ -210,7 +210,8 @@ pub struct Layer {
     /// Required for a pitched wave and the two shift registers; a `White`, `Pink`, or `Brown`
     /// without it is full-band noise.
     pub freq: Option<Move>,
-    /// `Pulse` only: the share of each cycle spent high. `None` is one half, a square.
+    /// `Pulse`: the share of each cycle spent high; `None` is one half, a square. `Glottal`: the
+    /// share the glottis is open; `None` is 0.6.
     pub duty: Option<Move>,
     /// The pitch is a PC speaker's. The IBM PC's speaker was driven by an Intel 8253 timer (the
     /// PIT) counting down from 1 193 182 Hz, so it could only sound that clock over a whole
@@ -276,6 +277,8 @@ pub struct Layer {
     pub unison: Option<Unison>,
     /// A `Pluck` layer's string. `None` on a pluck: [`Pluck::DEFAULT`].
     pub pluck: Option<Pluck>,
+    /// A `Glottal` layer's singer: the vowel, and how the pitch is unsteady.
+    pub singer: Option<Singer>,
 }
 
 /// The most formants a layer may have: a voice holds them inline.
@@ -482,12 +485,85 @@ impl Pluck {
     }
 }
 
+/// Who sings a layer, and the vowel (`singer.rs`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
+pub struct Singer {
+    /// The kind of voice, whose throat gives the formants.
+    pub part: Part,
+    /// The vowel sung.
+    pub vowel: Vowel,
+    /// dB on the third to the fifth formant: above 0 a soloist's ring, below a choir's blend.
+    pub ring: f64,
+    /// dB against the first formant: what the throat still carries above the fifth, one wide peak.
+    pub top: f64,
+    /// A share: how much larger or smaller one singer's mouth is than another's, at most.
+    pub mouth: f64,
+    /// Cents: each singer of a section is up to this sharp or flat.
+    pub tuning: f64,
+    /// Seconds a singer may come in after the note, a new draw each note.
+    pub late: f64,
+    /// Seconds the vibrato takes to its full depth.
+    pub swell: f64,
+    /// Cents the pitch flutters at most, the vibrato apart.
+    pub waver: f64,
+    /// The formants are times this: above 1 a shorter throat, young and bright, below a longer,
+    /// darker one.
+    #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
+    pub size: f64,
+    /// The partial the first formant is never under, 1 or 2: 1 as trained singers sing, 2 as a
+    /// belted chest voice does, whose second partial is its strongest.
+    #[cfg_attr(feature = "serde", serde(default = "Singer::one"))]
+    pub partial: f64,
+    /// A share: how rough the folds beat, every other cycle weaker and none quite like the last. 0
+    /// is a clean voice, 1 a growl.
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub growl: f64,
+}
+
+impl Singer {
+    #[cfg(feature = "serde")]
+    fn one() -> f64 {
+        1.0
+    }
+}
+
+/// A singer's kind of voice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
+pub enum Part {
+    /// The high women's voice.
+    Soprano,
+    /// The low women's voice.
+    Alto,
+    /// The high men's voice.
+    Tenor,
+    /// The low men's voice.
+    Bass,
+}
+
+/// A sung vowel.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+#[non_exhaustive]
+pub enum Vowel {
+    /// As in "father".
+    Ah,
+    /// As in "moon".
+    Ooh,
+}
+
 impl Layer {
-    /// Whether anything of the layer is drawn from the seed: its wave, its breath, or its
-    /// unison's starts.
+    /// Whether anything of the layer is drawn from the seed: its wave, its breath, its singer, or
+    /// its unison's starts.
     pub(crate) fn drawn(&self) -> bool {
         self.wave.drawn()
             || self.breath.is_some()
+            || self.singer.is_some()
             || self.unison.is_some_and(|unison| unison.phase > 0.0)
     }
 
@@ -522,6 +598,7 @@ impl Layer {
             partials: Vec::new(),
             unison: None,
             pluck: None,
+            singer: None,
         }
     }
 
@@ -568,6 +645,9 @@ pub enum Wave {
     /// A plucked string: a burst of noise round a tuned delay line ([`Pluck`]). Pitched, and
     /// drawn from the seed as a noise is.
     Pluck,
+    /// The air a singer's vocal folds let through, before the mouth: a pulse open for `duty` of the
+    /// cycle. With a [`Singer`], a voice.
+    Glottal,
 }
 
 impl Wave {
@@ -575,7 +655,7 @@ impl Wave {
     pub fn pitched(self) -> bool {
         matches!(
             self,
-            Wave::Sine | Wave::Triangle | Wave::Saw | Wave::Pulse | Wave::Pluck
+            Wave::Sine | Wave::Triangle | Wave::Saw | Wave::Pulse | Wave::Pluck | Wave::Glottal
         )
     }
 
