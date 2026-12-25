@@ -198,9 +198,11 @@ impl<T: Record> Table<T> {
         &self.files[id.index()]
     }
 
-    /// An error about the row `name`, in the file it came from.
+    /// An error about the row `name`, in the file it came from: a templated creature's
+    /// (`kobold+archer`, `layered.rs`) is its base's.
     pub fn err(&self, name: &str, message: impl std::fmt::Display) -> ContentError {
-        let file = self.file(self.id(name).expect("a row of the table"));
+        let row = name.split('+').next().unwrap_or(name);
+        let file = self.file(self.id(row).expect("a row of the table"));
         ContentError::new(file, format!("{} `{name}`: {message}", T::KIND))
     }
 

@@ -327,7 +327,7 @@ impl KillTarget {
         }
     }
 
-    /// One of them ("goblin chief", "marsh thing") or several ("goblin chiefs", "marsh
+    /// One of them ("goblin war chief", "marsh thing") or several ("goblin war chiefs", "marsh
     /// things": a tag's plural from the plural dictionary).
     pub fn name(&self, content: &Content, one: bool) -> String {
         match (self, one) {
@@ -596,7 +596,7 @@ impl QuestDef {
     }
 
     /// The types carrying tag `tag` that its run can meet, by their plurals: "goblins, goblin
-    /// archers, and goblin chiefs". A family (animated blades) is named once; a unique by its
+    /// archers, and goblin war chiefs". A family (animated blades) is named once; a unique by its
     /// name ("Master Ordgar").
     pub fn members(&self, content: &Content, tag: &str) -> String {
         let plurals: Vec<&str> = (content.kinds_in(tag, self.campaign.as_deref()))

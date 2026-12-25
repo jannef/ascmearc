@@ -17,6 +17,9 @@ description = { text = "Nopeat kädet: olet notkeampi kuin ennen.", of = "bc89d2
 [ageless]
 description = { text = "Aika koskettaa sinua kevyesti: nälkä tulee hitaammin, ja tauti kulkee kulkunsa puolta hitaammin.", of = "de2fd1" }
 
+[alchemist]
+description = { text = "Sekoitat kansasi pullot ja heität ne.", of = "325e39" }
+
 [alert]
 description = { text = "Huomaat kätketyt asiat ohimennen, kuten valppaat huomaavat, ja useammin kuin useimmat.", of = "eab620" }
 
@@ -391,6 +394,9 @@ description = { text = "Karistat sairauden pikemmin kuin useimmat: tauti tarvits
 
 [fire_breath]
 description = { text = "Siipikäärmeen henkäys: tulisuihku kohisee sinusta kohti valitsemaasi paikkaa ja polttaa jokaisen tiellään; sitten tulesi on hetken ehtynyt.", of = "c15aa1" }
+
+[firebomber]
+description = { text = "Heität tulta kansasi puolesta.", of = "559583" }
 
 [flame_and_frost]
 description = { text = "Kaksi loitsua, jotka maksavat manaa: tulipallo tai purevan pakkasen purkaus paikkaan, johon tähtäät.", of = "a65476" }

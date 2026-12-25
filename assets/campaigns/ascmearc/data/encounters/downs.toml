@@ -10,13 +10,13 @@ when = { regions = ["Hlāwdūn"], landscapes = ["grassland", "hills", "plains", 
 id = "downs_kobolds"
 name = "a band of kobolds"
 weight = 3
-group = [{ creature = "kobold", count = "1d4+1" }, { creature = "kobold_archer", count = "1d2-1" }]
+group = [{ creature = "kobold", count = "1d4+1" }, { creature = "kobold+archer", count = "1d2-1" }]
 
 [[table.entry]]
 id = "downs_goblins"
 name = "goblin raiders"
 weight = 2
-group = [{ creature = "goblin", count = "1d3" }, { creature = "goblin_archer", count = "1d2-1" }]
+group = [{ creature = "goblin", count = "1d3" }, { creature = "goblin+archer", count = "1d2-1" }]
 
 [[table.entry]]
 id = "downs_spiders"

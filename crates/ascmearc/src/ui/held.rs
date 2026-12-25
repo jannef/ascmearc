@@ -478,7 +478,10 @@ mod tests {
                 frame.light.is_some(),
             ]
         };
-        let lands = strike(&client);
+        // The blow is the turn's first strike: the arena's archers may shoot after it.
+        let events = &client.run().expect("a run").last_outcome.events;
+        let moments = moments::moments(&LOOKS, events, true);
+        let lands = (moments.iter().map(|m| m.lands).filter(|&l| l > 0.0)).fold(f32::MAX, f32::min);
         assert_eq!(shown(&mut client, 0.0), [false; 4]);
         assert_eq!(shown(&mut client, lands * 0.9), [false; 4]);
         assert_eq!(shown(&mut client, 1.0), [true; 4]);

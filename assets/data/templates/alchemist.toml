@@ -1,0 +1,22 @@
+# The bomber's calling (../callings/bomber.toml) with flasks of oil, one at most every 24 seconds: a
+# corridor goes slick under whoever comes down it.
+[[template]]
+id = "alchemist"
+layer = "calling"
+name = "Alchemist"
+description = "You brew your people's flasks, and throw them."
+needs = []
+
+[template.creature]
+name = "{} alchemist"
+class = "bomber"
+levels = 1
+fg = "#a0c860"
+rarity = "uncommon"
+loot = 8
+[template.creature.throw]
+object = "flask_of_oil"
+range = 6
+verb = "hurls"
+cooldown = 24
+supply = "1d3"

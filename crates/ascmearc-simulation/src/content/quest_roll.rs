@@ -652,7 +652,7 @@ fn check_roll(content: &Content, def: &QuestDef, roll: &Roll) -> Result<(), Stri
     Ok(())
 }
 
-/// One creature called `name` with its article: "a goblin chief"; a unique's ("the fire
+/// One creature called `name` with its article: "a goblin war chief"; a unique's ("the fire
 /// drake"), or a unique's proper name alone ("Black Wystan").
 pub fn one_of(name: &str, unique: bool) -> String {
     match (unique, name.chars().next()) {

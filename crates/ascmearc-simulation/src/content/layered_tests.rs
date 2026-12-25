@@ -170,6 +170,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "ryöstäjän",
             "tietäjän",
             "veteraanin",
+            "pommittajan",
+            "alkemistin",
         ];
         let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));
@@ -203,8 +205,8 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
 fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
     let content = builtin();
     let (shaman, dead) = (
-        def(&content, "kobold_shaman"),
-        def(&content, "kobold_shaman+zombie"),
+        def(&content, "kobold+shaman"),
+        def(&content, "kobold+shaman+zombie"),
     );
     assert!(!shaman.spells.is_empty() && dead.spells.is_empty());
     assert_eq!((dead.combat, dead.base_mana), (Combat::Melee, 0));
@@ -214,6 +216,10 @@ fn a_mindless_template_takes_the_mind_and_leaves_the_body() {
         assert_eq!(dead.traits.has(t), has, "{named}");
     }
     assert_eq!(dead.speed, 800);
+    // Of a bomber too: with its mind it throws on, in its calling's words.
+    let bomber = |dead: &str| def(&content, &format!("goblin+firebomber+{dead}"));
+    assert!(bomber("zombie").throw.is_none() && bomber("wight").throw.is_some());
+    assert_eq!(bomber("wight").throw_words(), "template.firebomber");
     // Nothing mindless is faster than it was.
     let slow = def(&content, "zombie").speed;
     assert!(content.layered_creatures().all(|(_, c)| {

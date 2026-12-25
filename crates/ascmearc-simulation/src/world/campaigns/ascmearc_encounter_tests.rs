@@ -160,7 +160,7 @@ fn ambushed() -> (World, Vec<(ActorId, bool)>) {
     w.sneak_log.clear();
     act(&mut w, "meet:road_goblins:ambushed");
     let members: Vec<(ActorId, bool)> = (party(&w).into_iter())
-        .map(|a| (a.id, w.content().creature(a.creature).id == "goblin_archer"))
+        .map(|a| (a.id, w.content().creature(a.creature).id == "goblin+archer"))
         .collect();
     assert!(!members.is_empty(), "the premise: a party");
     (w, members)

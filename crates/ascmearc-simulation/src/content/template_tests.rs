@@ -1,5 +1,7 @@
 //! The templates' loader (`content/template.rs`).
 
+use crate::stats::Stat;
+
 /// A people's entry of level 1, with `more` of its fields.
 fn folk(more: &str) -> String {
     format!(
@@ -8,20 +10,21 @@ fn folk(more: &str) -> String {
     )
 }
 
-/// A people's own class, levels, weapon, and gear stand in place of the template's; what the calling
-/// knows of its `attack` is of the weapon it has then, and with none it is refused.
+/// A people's own class, levels, scores, bulk, spells, weapon, and gear stand in place of the
+/// template's; what the calling knows of its `attack` is of the weapon it has then, and with none it is
+/// refused. Its people's torch goes with their arms.
 #[test]
 fn a_people_ranks_and_arms_a_calling_its_own_way() {
     let hewer = "id = \"hewer\"\nname = \"Hewer\"\ndescription = \"Hews.\"\n";
     let with = |more: &str| {
         let class = format!(
-            "[[class]]\n{hewer}weapon_skills = {{ attack = 40 }}\n\
+            "[[class]]\n{hewer}weapon_skills = {{ attack = 40 }}\nstats = {{ toughness = -2 }}\n\
              [[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"Hews harder.\"\n\
              weapon_skills = {{ attack = 60 }}\n"
         );
         let template = format!(
             "[[template]]\n{hewer}layer = \"calling\"\nneeds = []\n[template.creature]\n\
-             name = \"{{}} hewer\"\nclass = \"hewer\"\nlevels = 3\n\
+             name = \"{{}} hewer\"\nclass = \"hewer\"\nlevels = 3\ncombat = \"caster\"\nrange = 5\nspells = [\"spark\"]\n\
              gear = [{{ chance = 100, one_of = [\"club\"] }}]\n"
         );
         crate::test_support::scene("")
@@ -30,17 +33,24 @@ fn a_people_ranks_and_arms_a_calling_its_own_way() {
             .file("data/creatures/zz_folk.toml", &folk(more))
             .load()
     };
-    let own = "{ id = \"hewer\", class = \"brute\", levels = 5, \
+    let own = "{ id = \"hewer\", class = \"brute\", levels = 5, scores = { toughness = 3 }, \
+               weight_percent = 150, spells = [\"mend\"], \
                racial_weapon = \"battle_axe\", gear = [] }";
     // The racial weapon is a line of its own.
-    for (called, class, level, skill, value, lines) in [
-        ("\"hewer\"", "hewer", 4, "spears", 40, 2),
-        (own, "brute", 6, "axes", 60, 1),
+    for (called, class, level, skill, value, lines, toughness, weight, spell) in [
+        ("\"hewer\"", "hewer", 4, "spears", 40, 2, 9, 70_000, "spark"),
+        (own, "brute", 6, "axes", 60, 1, 3, 105_000, "mend"),
     ] {
-        let content = with(&format!("racial_weapon = \"spear\"\ncallings = [{called}]"));
+        let content = with(&format!(
+            "racial_weapon = \"spear\"\nlight = \"torch\"\ntorch = \"burning_torch\"\n\
+             stats = {{ toughness = 11 }}\ncallings = [{called}]"
+        ));
         let content = content.expect("it loads");
         let def = content.creature(content.creature_id("folk+hewer").expect("made"));
         assert_eq!((def.level, def.gear.lines.len()), (level, lines));
+        let bulk = (def.stats.score(Stat::Toughness), def.weight);
+        assert_eq!((bulk, def.light), ((toughness, weight), None));
+        assert_eq!(def.spells, [content.spell_id(spell).expect(spell)]);
         let calling = content.calling_of(def).map(|c| c.id.as_str());
         assert_eq!(calling, Some(class));
         let skill = content.weapon_skills().id(skill).expect(skill);

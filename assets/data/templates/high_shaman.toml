@@ -8,7 +8,7 @@ name = "High shaman"
 description = "You speak for your people's gods."
 needs = []
 effects = [
-    { kind = "stat", stat = "intelligence", value = 1 },
+    { kind = "stat", stat = "intelligence", value = 3 },
     { kind = "stat", stat = "willpower", value = 4 },
 ]
 

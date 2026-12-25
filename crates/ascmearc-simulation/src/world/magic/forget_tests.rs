@@ -148,7 +148,7 @@ fn the_player_is_told_what_was_lost_by_name() {
 #[test]
 fn a_creature_that_casts_forgets_nothing() {
     let mut w = kitted("wizard");
-    let shaman = w.content.creature_id("kobold_shaman").expect("a shaman");
+    let shaman = w.content.creature_id("kobold+shaman").expect("a shaman");
     assert!((w.content.creature(shaman).spells).contains(&spell_id("spark")));
     let k = kobold_at(&mut w, (2, 0), 1000);
     w.edit_actor(k).expect("there").creature = shaman;

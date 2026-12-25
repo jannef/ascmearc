@@ -3,7 +3,7 @@
 id = "shaman"
 name = "Shaman"
 description = "Speaks for the people's gods, and calls on them in a fight."
-stats = { strength = -1, dexterity = 1, toughness = -6, intelligence = 7, willpower = 5, presence = 1 }
+stats = { strength = -1, dexterity = 1, toughness = -6, intelligence = 5, willpower = 5, presence = 1 }
 affinity = { spellcraft = 3, concentration = 2, melee = -1 }
 skills = { concentration = 40, spellcraft = 40 }
 weapon_skills = { staves = 20 }

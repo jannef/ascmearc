@@ -25,7 +25,7 @@ fn world_seeded(map: &str, them: &str, seed: u64) -> World {
         .legend('d', "creature = \"deer\"")
         .legend(
             'a',
-            "creature = \"kobold_archer\", carry = [\"short_bow\", \"arrow*20\"], \
+            "creature = \"kobold+archer\", carry = [\"short_bow\", \"arrow*20\"], \
 wield = [\"short_bow\", \"arrow\"]",
         )
         .legend('S', "terrain = \"statue\"")
@@ -274,7 +274,7 @@ fn a_missed_arrow_from_afar_stops_a_rest_on_its_turn() {
     // The archer shoots over the statues from seven rows off, and misses.
     let missed =
         |kind, strike| kind == AttackKind::Ranged && matches!(strike, Some(Strike::Missed { .. }));
-    let (mut w, _, turn) = first_attack_from_afar(ARCHERS_PEN, "kobold_archer", missed);
+    let (mut w, _, turn) = first_attack_from_afar(ARCHERS_PEN, "kobold+archer", missed);
     w.apply(&Action::Rest);
     assert_eq!(w.turn(), turn, "{}", last(&w));
     assert!(

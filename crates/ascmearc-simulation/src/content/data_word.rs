@@ -20,7 +20,7 @@
 //! | `snow:<band>` | a snow depth band's `word` (`[[snow.band]]` in `data/weather.toml`, "snow-covered") |
 //! | `attack_name:<creature>.<n>` | a type's natural attack `n` (from 0, in the order struck), its `name` ("bite"); `attack_name:template.<id>.0` the one a template gives |
 //! | `breath_noun:<creature>`, `burst_noun:<creature>` | what hits from a type's breath and burst, their `noun` ("fire") |
-//! | `throw_noun:<creature>` | what a type throws, its `[creature.throw]` attack's `name` ("rock") |
+//! | `throw_noun:<creature>` | what a type throws, its `[creature.throw]` attack's `name` ("rock"); `throw_noun:template.<id>` what a template gives it to throw |
 //! | `hide:race.<id>`, `hide:creature.<id>` | a race's or a creature type's natural armour, its `name` ("shell") |
 //! | `weapon_noun:<weapon skill>` | what one weapon of the skill is called ("long blade", "mace or club"; [`super::object::weapon_noun`]) |
 //! | `weapon_role:<role>` | a weapon skill role as a talent's need says it ("melee", "missile") |
@@ -71,6 +71,12 @@ const UNDEAD: &str = "undead";
 
 /// The word at lexicon id `kind:key` of the kinds above, if it is one.
 pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> {
+    let given = |template| {
+        let template = content
+            .templates()
+            .template(content.talents().id(template)?)?;
+        template.creature.as_ref()
+    };
     let text: String = match kind {
         "trap" => content.trap(content.trap_id(key)?).name.clone(),
         "trap_noun" => content.trap(content.trap_id(key)?).noun.clone(),
@@ -105,9 +111,7 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
         "attack_name" => {
             let (creature, n) = key.rsplit_once('.')?;
             if let Some(template) = creature.strip_prefix("template.") {
-                let template = content.talents().id(template)?;
-                let changes = content.templates().template(template)?.creature.as_ref()?;
-                return Some(LexWord::new(&*changes.bare_attack.as_ref()?.name));
+                return Some(LexWord::new(&*given(template)?.bare_attack.as_ref()?.name));
             }
             let def = content.creature(content.creature_id(creature)?);
             def.natural_attacks()
@@ -121,6 +125,11 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
         "burst_noun" => (content.creature(content.creature_id(key)?).burst.as_ref())?
             .noun
             .clone(),
+        "throw_noun" if let Some(template) = key.strip_prefix("template.") => {
+            let throw = given(template)?.throw.as_ref()?;
+            let object = content.object(throw.object.id());
+            throw.name.as_ref().unwrap_or(&object.name).clone()
+        }
         "throw_noun" => (content.creature(content.creature_id(key)?).throw.as_ref())?
             .attack
             .name
@@ -194,7 +203,7 @@ impl Content {
 
     /// What creature type `def` throws: `throw_noun:<id>` ("the rock").
     pub fn throw_noun_phrase(&self, def: &CreatureDef) -> Phrase {
-        Phrase::id(format!("throw_noun:{}", def.words()))
+        Phrase::id(format!("throw_noun:{}", def.throw_words()))
     }
 
     /// Guild `guild`'s rank `n` (from 0, the lowest) by its title: `guild_rank:<guild>.<n>`.
@@ -314,7 +323,7 @@ impl Content {
 
     /// What creature type `def` does as it throws: `creature:<id>.throw.verb` ("hurls").
     pub fn throw_verb(&self, def: &CreatureDef) -> Arg {
-        Arg::said(throw_verb(def.words()))
+        Arg::said(throw_verb(def.throw_words()))
     }
 
     /// What hits from trap `id` does: `trap:<id>.verb`, or with `you` `.you` ("hits", "hit").
@@ -486,8 +495,12 @@ pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
         }
     }
     for template in content.templates().iter() {
-        if let Some(bare) = (template.creature.as_ref()).and_then(|c| c.bare_attack.as_ref()) {
-            let whose = format!("template.{}", template.id);
+        let whose = format!("template.{}", template.id);
+        let given = template.creature.as_ref();
+        if let Some(throw) = given.and_then(|c| c.throw.as_ref()) {
+            add(throw_verb(&whose), &throw.verb);
+        }
+        if let Some(bare) = given.and_then(|c| c.bare_attack.as_ref()) {
             add(attack_verb(&whose, 0, false), &bare.verb);
             add(attack_verb(&whose, 0, true), &second_person(&bare.verb));
         }

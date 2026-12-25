@@ -66,14 +66,15 @@
 #   first_sight      said the first time one is seen, in place of the base's (required of a dread one)
 # A `calling` is taken by the creatures that list it (`callings`, ../creatures/README.toml), not by
 # every body that fits; what it makes is drawn wherever a written type of its traits is. It has
-# these besides, of which a people may have its own `class`, `levels`, `gear`, and `racial_weapon`:
+# these besides. A people may have its own `class`, `levels`, `gear`, `racial_weapon`, and `spells`, and
+# of the above `weight_percent` and `scores`:
 #   class            the calling it is, of ../callings/ (required): its stats, skills, and talents.
 #                    Several templates may be one calling's ranks (the sergeant, the captain)
 #   levels           how many levels it stands above its people (required). Each creature rises
 #                    them as it is made; its `xp` goes up with them by ../experience.toml's guideline
-#   gear             its gear lines, in place of the base's
-#   racial_weapon, combat, range, loot
-#                    replace the base's
+#   gear             its gear lines, in place of the base's and of the torch it carries
+#   racial_weapon, combat, range, loot, throw
+#                    replace the base's; a `throw`'s verb is a line of the template's
 #   spells, mana     added to the base's
 # A trait says the rest: a `mindless` body forgets its skills, spells, gear, and every trick of a
 # mind (without it, all of them stay); one that is not `breathing` has no breath; a `lifeless` one

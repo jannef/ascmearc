@@ -160,7 +160,7 @@ fn a_creature_of_a_light_blind_people_is_dazzled_too() {
         let worse = w.glared(id, profile.clone()).to_hit - profile.to_hit;
         (w.sight_reaches(id, me), worse)
     };
-    assert_eq!(met("kobold_archer"), (true, 0));
+    assert_eq!(met("kobold+archer"), (true, 0));
     assert_eq!(met("drow_crossbowman"), (false, -1));
     assert_eq!(met("drow_crossbowman+skeleton").1, 0);
 }

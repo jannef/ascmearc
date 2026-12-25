@@ -26,7 +26,7 @@ group = [{ creature = "boar", count = "1" }]
 id = "woods_goblins"
 name = "goblin raiders"
 weight = 3
-group = [{ creature = "goblin", count = "1d3" }, { creature = "goblin_archer", count = "1d2-1" }]
+group = [{ creature = "goblin", count = "1d3" }, { creature = "goblin+archer", count = "1d2-1" }]
 
 [[table.entry]]
 id = "woods_spiders"

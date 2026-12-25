@@ -28,7 +28,7 @@ key = "iron_key"
 ores = ["iron", "copper"]
 danger = 6
 population = [
-    "bat", "goblin", "goblin_archer", "footpad", "goblin_chief", "footpad_archer", "ogre",
+    "bat", "goblin", "goblin+archer", "footpad", "goblin+war_chief", "footpad_archer", "ogre",
 ]
 # Its strays come only from what lives in the campaign's populations: its folk are the guild
 # design's table.

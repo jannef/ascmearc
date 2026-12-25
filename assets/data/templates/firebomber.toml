@@ -1,0 +1,23 @@
+# The bomber's calling (../callings/bomber.toml) with flasks of fire: it hurls them from a few cells
+# away, careless of whether its own kind stand where they burst (`world/combat/hurl.rs`), one at most
+# every 30 seconds, and fights by hand in between, and once they are gone.
+[[template]]
+id = "firebomber"
+layer = "calling"
+name = "Firebomber"
+description = "You throw fire for your people."
+needs = []
+
+[template.creature]
+name = "{} firebomber"
+class = "bomber"
+levels = 4
+fg = "#d07038"
+rarity = "rare"
+loot = 8
+[template.creature.throw]
+object = "flask_of_fire"
+range = 6
+verb = "hurls"
+cooldown = 30
+supply = "2d3"

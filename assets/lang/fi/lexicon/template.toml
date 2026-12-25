@@ -1,11 +1,13 @@
 # How a template names the creature it is given to: `{}` is the creature's own word, without the
 # class of its last part ("kärmäläis|zombi/5", "kaksi|päinen/38 peikko|zombi/5"), or the whole word
 # where the pattern ends with it ("hornan hukka/10*A").
+alchemist = "{}|alkemisti/5"
 archer = "{}|jousi|mies/42"
 berserker = "{}|berserkki/5*A"
 bowman = "{}|jousi|ampuja/10"
 captain = "{}|kapteeni/6"
 celestial = "taivaan {}"
+firebomber = "{}|pommittaja/10"
 high_shaman = "{}|yli|tietäjä/10"
 infernal = "hornan {}"
 legionnaire = "{}|legioonalainen/38"

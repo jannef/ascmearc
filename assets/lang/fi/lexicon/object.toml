@@ -195,10 +195,7 @@ giant_shaman_corpse = { word = "jättiläistietäjän ruumis/41", forms = { mate
 glaive = { word = "säilä|keihäs/41", forms = { material = "rautainen" } }
 glowcap = { word = "hohto|sieni/26", forms = { material = "kasviperäinen" } }
 gnaegan_corpse = { word = "Rottakuningas Gnæganin ruumis/41", forms = { material = "lihainen" } }
-goblin_archer_corpse = { word = "hiisijousimiehen ruumis/41", forms = { material = "lihainen" } }
-goblin_chief_corpse = { word = "hiisipäällikön ruumis/41", forms = { material = "lihainen" } }
 goblin_corpse = { word = "hiiden ruumis/41", forms = { material = "lihainen" } }
-goblin_firebomber_corpse = { word = "hiisipommittajan ruumis/41", forms = { material = "lihainen" } }
 goblin_wizard_corpse = { word = "hiisivelhon ruumis/41", forms = { material = "lihainen" } }
 gold_amulet = { word = "kulta-amuletti/5*C", forms = { material = "kultainen" } }
 gold_coin = "kulta|raha/9"
@@ -260,10 +257,7 @@ javelin = { word = "heitto|keihäs/41", forms = { material = "rautainen" } }
 kettle = { word = "vesi|pannu/1", forms = { material = "rautainen" } }
 kirtle = { word = "hame/48", forms = { material = "villainen" } }
 knife = { word = "veitsi/30", forms = { material = "teräksinen" } }
-kobold_alchemist_corpse = { word = "kärmäläisalkemistin ruumis/41", forms = { material = "lihainen" } }
-kobold_archer_corpse = { word = "kärmäläisjousimiehen ruumis/41", forms = { material = "lihainen" } }
 kobold_corpse = { word = "kärmäläisen ruumis/41", forms = { material = "lihainen" } }
-kobold_shaman_corpse = { word = "kärmäläistietäjän ruumis/41", forms = { material = "lihainen" } }
 korred_corpse = { word = "korredin ruumis/41", forms = { material = "lihainen" } }
 ladle = { word = "kauha/9", forms = { material = "rautainen" } }
 lantern = { word = "lyhty/1*F", forms = { material = "rautainen" } }

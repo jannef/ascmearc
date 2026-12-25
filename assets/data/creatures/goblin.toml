@@ -1,6 +1,6 @@
 # The barrow wave (Cealdhlāw). The goblin tribes that camp in the
 # barrows' outer halls: they open doors, stamp about loudly, and fight with clubs (their racial
-# weapon).
+# weapon). Their archers carry the short bow; a chief is the biggest of a band.
 [[creature]]
 id = "goblin"
 level = 2
@@ -15,6 +15,19 @@ faction = "goblins"
 traits = ["goblin", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "goblin"
+callings = [
+    "firebomber",
+    { id = "archer", racial_weapon = "short_bow", gear = [
+        { chance = 95, one_of = ["arrow*12", "arrow*20"] },
+        { chance = 50, one_of = ["club"] },
+    ] },
+    # A head above its people, who are small.
+    { id = "war_chief", levels = 3, weight_percent = 165, scores = { toughness = 13 }, gear = [
+        { chance = 40, one_of = ["small_shield"] },
+        { chance = 70, one_of = ["leather_jerkin"] },
+        { chance = 80, one_of = ["copper_coin*10", "copper_coin*25"] },
+    ] },
+]
 footsteps = 120
 ears = 0
 weight = 30000

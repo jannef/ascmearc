@@ -126,8 +126,11 @@ fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
         .collect();
     assert_eq!(steps.len(), 1, "{ids:?}");
     assert_eq!(steps[0].bus, crate::frontend::BUS_WORLD);
-    // At -6 dB, or at 0 dB merged with a step of the brawl's in the same moments (the loudest).
-    assert!(steps[0].gain >= 0.501_187_2 - 1e-6, "{}", steps[0].gain);
+    // At -6 dB less its jitter, or at 0 dB so merged with a step of the brawl's in the same moments
+    // (the loudest).
+    let jitter = GAME.1.get("step").expect("a step").mix.jitter_gain;
+    let least = 10f64.powf((-6.0 - jitter) / 20.0) as f32;
+    assert!(steps[0].gain >= least - 1e-6, "{}", steps[0].gain);
     // The turn is heard once.
     let again = client.frame(&[], DT);
     assert!(!played(&again).contains(&"step".to_string()));

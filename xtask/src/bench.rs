@@ -46,7 +46,7 @@ depth = 1
 generator = { kind = "caves" }
 size = [120, 60]
 danger = 8
-population = ["bat", "beetle", "kobold", "kobold_archer", "kobold_shaman", "rat"]
+population = ["bat", "beetle", "kobold", "kobold+archer", "kobold+shaman", "rat"]
 room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 "#;
 const DELF_SCENARIO: &str = "name = \"Bench delf\"\nstart_level = \"bench_delf:1\"\nseed = 1\n\
@@ -99,7 +99,7 @@ depth = 40
 generator = { kind = "caves" }
 size = [120, 60]
 danger = { base = 8, per_depth = 0 }
-population = ["bat", "beetle", "kobold", "kobold_archer", "kobold_shaman", "rat"]
+population = ["bat", "beetle", "kobold", "kobold+archer", "kobold+shaman", "rat"]
 "#;
 const LONG_SCENARIO: &str = "name = \"Bench long\"\nstart_level = \"bench_long:40\"\nseed = 1\n\
                              wield = [\"lantern\"]\nhp = 900\n";

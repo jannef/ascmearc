@@ -589,7 +589,7 @@ mod tests {
         // The shaman's sparkle where an attack lands, if that cell is in view. Its spell is not
         // waited for: whether the arena's rats live long enough for it to cast is the fight's
         // timing, not this.
-        let shaman = view.content().creature_id("kobold_shaman");
+        let shaman = view.content().creature_id("kobold+shaman");
         let to = *struck.first().expect("an attack");
         let mut bursts = Bursts::default();
         bursts.start(

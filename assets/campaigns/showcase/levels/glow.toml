@@ -35,4 +35,4 @@ map = '''
 # In the dark alcove, in line with the player through the gap: a bark-skinned kobold, unseen
 # (a glow is drawn only where the player sees, and sheds no light). An archer, which carries no
 # torch: a kobold's own would light the alcove.
-"d" = { terrain = "floor", creature = "kobold_archer", faction = "peaceful", status = ["barkskin"] }
+"d" = { terrain = "floor", creature = "kobold+archer", faction = "peaceful", status = ["barkskin"] }

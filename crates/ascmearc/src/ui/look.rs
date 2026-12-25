@@ -1600,7 +1600,7 @@ map = '''
                 && kobold.contains("), wielding a spear, on "),
             "{kobold}"
         );
-        let archer = of("kobold_archer");
+        let archer = of("kobold+archer");
         assert!(
             [
                 "A kobold archer",
@@ -1613,7 +1613,7 @@ map = '''
                 && archer.contains(" arrows ready, on "),
             "{archer}"
         );
-        let shaman = of("kobold_shaman");
+        let shaman = of("kobold+shaman");
         assert!(
             shaman.starts_with("A kobold shaman (hostile, ")
                 && shaman.contains("), wearing a bone amulet, on "),

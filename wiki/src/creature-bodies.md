@@ -236,7 +236,8 @@ further, it goes on the same way.
 
 Veterans, sergeants, captains, war chiefs, and a hobgoblin warlord have the same calling, the
 officer's. The rank is the level. An archer and a bowman are both archers, a shaman and a high
-shaman both shamans. An orc warlord is a berserker who has outlived the rest.
+shaman both shamans. A kobold alchemist and a goblin firebomber are both
+[bombers](creature-powers.md#throws). An orc warlord is a berserker who has outlived the rest.
 
 A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.
@@ -244,8 +245,9 @@ A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 {{#include generated/callings.md}}
 
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
-people may have its own number, and its own arms: an orc warlord fights with a battle axe, a
-hobgoblin's with a great sword. So far only the hobgoblins and the orcs have callings.
+people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
+axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
+far the goblins, the hobgoblins, the kobolds, and the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.
