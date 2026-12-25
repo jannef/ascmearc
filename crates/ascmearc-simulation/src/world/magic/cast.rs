@@ -52,7 +52,8 @@
 //!
 //! - **Noise**: a cast paid in mana whose spell has words is chanted where its caster stands, as
 //!   loud as [`crate::noise::SPELL_NOISE`], fizzled or not, and heard once the spell is done, the
-//!   bargain's echo with it and before a miscast. A spell of gestures alone makes none.
+//!   bargain's echo with it and before a miscast. One that lays a sleep is heard before it goes
+//!   off instead: its own words wake no one it lulls. A spell of gestures alone makes none.
 //!
 //! - **Miscasts**: a cast paid in mana makes its Spellcraft check as it is paid
 //!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`): a
@@ -229,9 +230,14 @@ impl World {
         // Whom it is cast at, before it goes off: they may fall or move by it.
         let (here, cell) = (self.state.actors[&id].pos, self.aimed_cell(id, at));
         let on = (self.state.actor_at(&self.state.current_level, cell)).map(|a| a.id);
+        let spoken = def.components.contains(&Component::Verbal);
+        let lulls = (def.effect.laid()).is_some_and(|(status, _)| content.status(status).sleeps);
         self.aside_if_far([Some(id), on], |w| {
             if !players {
                 w.say_cast(id, def, on);
+            }
+            if spoken && lulls {
+                w.make_noise(id, Act::Attack(AttackKind::Spell));
             }
             if goes_off {
                 let from = events.len();
@@ -244,7 +250,7 @@ impl World {
             }
             // Its words, fizzled or not, once the spell is done: no sleeper it strikes is woken
             // by them first.
-            if def.components.contains(&Component::Verbal) {
+            if spoken && !lulls {
                 w.make_noise(id, Act::Attack(AttackKind::Spell));
             }
             w.after_cast(id, &cast, at, events);
