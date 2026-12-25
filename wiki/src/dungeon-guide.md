@@ -234,7 +234,7 @@ are the hardest to pick of the three dungeons.
 Who lives there:
 
 - **The [duergar](races.md#race-duergar)** dig here: [miners](creatures.md#creature-duergar-miner),
-  [warriors](creatures.md#creature-duergar-warrior), and [smiths](creatures.md#creature-duergar-smith).
+  [fighters](creatures.md#creature-duergar), and [smiths](creatures.md#creature-duergar-smith).
 - **Creatures of fire and rock**: [ember beetles](creatures.md#creature-ember-beetle),
   [salamanders](creatures.md#creature-fire-salamander),
   [magma crawlers](creatures.md#creature-magma-crawler),
@@ -247,7 +247,7 @@ Who lives there:
 - **The dead the delf's fires left**: [ogre zombies](creatures.md#creature-ogre-zombie) and
   [grave hounds](creatures.md#creature-grave-hound), [burning skulls](creatures.md#creature-burning-skull),
   the [charred dead](creatures.md#creature-charred-dead),
-  [duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [hill troll zombies](creatures.md#creature-hill-troll-zombie), and the spirits of
+  [duergar skeletons](creatures.md#creature-duergar-skeleton), [hill troll zombies](creatures.md#creature-hill-troll-zombie), and the spirits of
   the miners that pass through the rock, [knockers](creatures.md#creature-knocker) and
   [spectres](creatures.md#creature-spectre).
 - **The deep workings' dead** are many: [draugr](creatures.md#creature-draugr),
@@ -399,7 +399,7 @@ nothing strays in from elsewhere. What lives there came in through the rock or n
 [troll zombies](creatures.md#creature-troll-zombie),
 [basilisks](creatures.md#creature-basilisk), [meenlocks](creatures.md#creature-meenlock),
 [black puddings](creatures.md#creature-black-pudding),
-[duergar warrior skeletons](creatures.md#creature-duergar-warrior-skeleton), [fetches](creatures.md#creature-fetch),
+[duergar skeletons](creatures.md#creature-duergar-skeleton), [fetches](creatures.md#creature-fetch),
 and [revenants](creatures.md#creature-revenant). Its [traps](traps.md) are arrows, spears, pits,
 and alarms. It has no shops and no special rooms.
 

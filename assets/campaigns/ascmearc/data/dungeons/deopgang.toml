@@ -42,14 +42,14 @@ chests = { chance = 40, count = [1, 2] }
 ores = ["silver", "gold"]
 danger = 14
 population = [
-    "rust_monster", "duergar_smith", "earth_elemental", "troll", "knocker",
-    "drow_warrior", "water_elemental", "duergar_crossbowman", "duergar_warrior+skeleton", "ogre_mauler",
-    "basilisk", "drow_crossbowman", "meenlock", "duergar_veteran", "troll+zombie",
-    "black_pudding", "ogre_mage", "drow_stalker", "duergar_priest", "fetch", "revenant",
+    "rust_monster", "duergar+master_smith", "earth_elemental", "troll", "knocker",
+    "drow_warrior", "water_elemental", "duergar+crossbowman", "duergar+skeleton", "ogre_mauler",
+    "basilisk", "drow_crossbowman", "meenlock", "duergar+veteran", "troll+zombie",
+    "black_pudding", "ogre_mage", "drow_stalker", "duergar+priest", "fetch", "revenant",
     "troll_shaman", "drow_mage", "duergar_hulk", "grave_knight", "invisible_stalker",
     "greater_earth_elemental", "drow_priestess", "stone_giant",
     # The dead are its own folk's: the raiders who never went home, and a troll that rotted here.
-    "drow_warrior+skeleton", "drow_stalker+skeleton", "duergar_veteran+wight", "drow_priestess+wight",
+    "drow_warrior+skeleton", "drow_stalker+skeleton", "duergar+veteran+wight", "drow_priestess+wight",
     "duergar_spider_rider", "stone_troll",
 ]
 # As deep and as dangerous as Fyrdelf's lowest floors and below: the dread come oftener,

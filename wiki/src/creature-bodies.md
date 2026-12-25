@@ -226,7 +226,8 @@ See also: [Creature powers](creature-powers.md), [Creature tricks](creature-tric
 Some creatures are more than a common one of their people. A
 [hobgoblin captain](creatures.md#creature-hobgoblin-captain) is a hobgoblin with a **calling**: a
 trade, much like your [class](classes.md). The calling gives it some [stats](stats.md) and
-[skills](skills.md), its arms and armour, and for a warcaster or a shaman its [spells](magic.md).
+[skills](skills.md), its arms and armour, and for a warcaster, a shaman, or a priest its
+[spells](magic.md).
 It also stands some levels above a common one of its people.
 
 It has risen those levels as you would. Each gives it hit points and
@@ -234,10 +235,10 @@ It has risen those levels as you would. Each gives it hit points and
 mastery before the next. It gets the calling's [talents](talents.md) at their levels. If it rises
 further, it goes on the same way.
 
-Veterans, sergeants, captains, war chiefs, and a hobgoblin warlord have the same calling, the
-officer's. The rank is the level. An archer and a bowman are both archers, a shaman and a high
-shaman both shamans. A kobold alchemist and a goblin firebomber are both
-[bombers](creature-powers.md#throws). An orc warlord is a berserker who has outlived the rest.
+Veterans, sergeants, captains, war chiefs, thanes, kings, and a hobgoblin warlord have the same
+calling, the officer's. The rank is the level. An archer, a bowman, and a crossbowman are all
+archers, a shaman and a high shaman both shamans. A kobold alchemist and a goblin firebomber are
+both [bombers](creature-powers.md#throws). An orc warlord is a berserker who has outlived the rest.
 
 A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 [hit points](hit-points.md#hit-points) may do it, unless its will holds.
@@ -247,7 +248,7 @@ A berserker can be driven to [rage](rage.md). One blow that takes a third of its
 The [templates' table](races.md#half-elves-and-templates) says how many levels each rank adds. A
 people may have its own number, its own arms, and its own spells: an orc warlord fights with a battle
 axe, a hobgoblin's with a great sword, and a kobold shaman never learnt an orc's burning hands. So
-far the goblins, the hobgoblins, the kobolds, and the orcs have callings.
+far the duergar, the goblins, the hobgoblins, the kobolds, and the orcs have callings.
 
 A creature with a calling leaves the [corpse](food.md#corpses) of a common one of its people. What
 rises from it is a common one too.

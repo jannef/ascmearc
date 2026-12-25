@@ -1,0 +1,9 @@
+# The smith: whoever forges for their people, and swings the hammer of the craft in a fight as well.
+[[class]]
+id = "smith"
+name = "Smith"
+description = "Forges for their people, and fights with the hammer of the craft."
+stats = { strength = 3, intelligence = 2, willpower = 1, presence = 1 }
+affinity = { melee = 1 }
+weapon_skills = { attack = 40 }
+practises = ["attack"]
