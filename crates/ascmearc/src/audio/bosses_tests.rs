@@ -19,19 +19,19 @@ fn list(number: u32) -> List {
 }
 
 /// Actor `id`, of level `id`: its piece is `id` while fought, and `10 * id` once defeated.
-fn boss(id: u32, engaged: bool) -> (ActorId, Boss) {
+fn boss(id: u32, engaged: bool) -> (ActorId, Option<Boss>) {
     let boss = Boss {
         level: id as u8,
         engaged,
         when_engaged: Some(list(id)),
         when_defeated: Some(list(10 * id)),
     };
-    (ActorId(id), boss)
+    (ActorId(id), Some(boss))
 }
 
 /// Turns, each with its number: the bosses seen, whoever fell, and the piece that is to play over
 /// the place's then (0: none).
-type Turns<'a> = &'a [(u64, Vec<(ActorId, Boss)>, &'a [u32], u32)];
+type Turns<'a> = &'a [(u64, Vec<(ActorId, Option<Boss>)>, &'a [u32], u32)];
 
 #[track_caller]
 fn plays(bosses: &mut Bosses, turns: Turns) {
@@ -65,6 +65,13 @@ fn a_boss_is_fought_from_when_it_knows_of_the_player_until_it_is_lost_for_some_t
             (15, vec![boss(2, true)], &[], 2),
             // A rest is one action of many turns.
             (99, vec![], &[], 0),
+            // Charmed, it is fought no more, and its death is no defeat.
+            (100, vec![boss(2, true)], &[], 2),
+            (101, vec![(ActorId(2), None)], &[], 0),
+            (102, vec![], &[2], 0),
+            // A snapshot of long before loaded.
+            (103, vec![boss(2, true)], &[], 2),
+            (50, vec![], &[], 0),
         ],
     );
 }
@@ -126,12 +133,15 @@ fn only_a_hostile_creature_that_names_music_is_a_boss() {
         let world = ascmearc_simulation::World::new(GAME.0.clone(), "drake", None).expect("a run");
         let mut game = crate::game::Game::from_world(world, "pip-1".into());
         let before = game.world.perception().actors().len();
-        let there = super::bosses::seen(&game, &GAME.2).len();
+        let foes = |game: &crate::game::Game| {
+            let seen = super::bosses::seen(game, &GAME.2);
+            seen.iter().filter(|(_, boss)| boss.is_some()).count()
+        };
+        let there = foes(&game);
         for action in ascmearc_simulation::action::parse_actions(comes).expect("an action") {
             game.apply(&action);
         }
         assert_eq!(game.world.perception().actors().len(), before + 1);
-        let seen = super::bosses::seen(&game, &GAME.2).len();
-        assert_eq!(seen, there + bosses, "{comes}");
+        assert_eq!(foes(&game), there + bosses, "{comes}");
     }
 }

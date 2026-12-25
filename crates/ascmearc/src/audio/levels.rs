@@ -13,7 +13,8 @@
 //!   Where only one may ([`AT_ONCE`]), the second waits so.
 //! - **Another list**: the piece that sounds plays on if the new list has it, and rises again if
 //!   it was fading; else it fades out over `fade_out` under silence, or `crossfade` under the
-//!   new list's piece.
+//!   new list's piece, which rises over as long. A boss's that begins at its beginning does not
+//!   rise: its first notes stand out over the old one's fade.
 //! - **A list left is remembered** with the place it had got to for `remember` seconds, and
 //!   taken up there. The place's own is not left while something is heard over it (a boss's list,
 //!   `bosses.rs`, or a performer), however long that is.
@@ -311,10 +312,10 @@ impl Levels {
             } if until <= clock => match (0..2).find(|&k| self.decks[k].is_none()) {
                 Some(k) if self.decks.iter().flatten().count() < at_once => {
                     let piece = list.pieces[index];
-                    // Over another piece, or from the middle, it fades in; its own beginning is
-                    // heard.
-                    let under = self.decks.iter().any(Option::is_some);
-                    let fade = match under || from > 0.0 {
+                    // From the middle it fades in, and a place's over another piece; else its own
+                    // beginning is heard.
+                    let crosses = over.is_none() && self.decks.iter().any(Option::is_some);
+                    let fade = match crosses || from > 0.0 {
                         true => mix.levels.crossfade,
                         false => mix.fade_in,
                     };

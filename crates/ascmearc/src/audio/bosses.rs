@@ -4,6 +4,7 @@
 //!
 //! - **Engaged**: a foe the player has seen set on them ([`SeenActor::engaged`]) is fought until
 //!   it is seen to die, or not seen for `lost` turns, on whatever level the player is meanwhile.
+//!   One seen to be a foe no more (charmed, a companion) is not fought from then on.
 //! - **Defeated**: one the player knew for hostile and saw die, whoever killed it. Its list plays
 //!   once through; a fight that goes on, or begins, puts an end to it.
 //! - Of more than one, that of the highest level.
@@ -13,7 +14,6 @@
 use super::levels::List;
 use crate::game::Game;
 use ascmearc_sfx::files::music::Pieces;
-use ascmearc_simulation::Event;
 use ascmearc_simulation::content::Stance;
 use ascmearc_simulation::world::ActorId;
 use std::collections::BTreeMap;
@@ -37,14 +37,14 @@ pub struct Bosses {
     won: Option<List>,
 }
 
-/// The hostile creatures `game`'s last turn shows that name music.
-pub fn seen(game: &Game, pieces: &Pieces) -> Vec<(ActorId, Boss)> {
+/// The creatures `game`'s last turn shows that name music; none for one that is not hostile.
+pub fn seen(game: &Game, pieces: &Pieces) -> Vec<(ActorId, Option<Boss>)> {
     let view = game.world.perception();
     let content = game.world.content();
     let boss = |actor: &ascmearc_simulation::perception::SeenActor| {
         let music = content.creature(actor.creature).music.as_ref()?;
         let list = |music: &Option<_>| List::of(music.as_ref()?, pieces);
-        (view.stance(actor) == Stance::Hostile).then(|| Boss {
+        Some((view.stance(actor) == Stance::Hostile).then(|| Boss {
             level: actor.level,
             engaged: actor.engaged,
             when_engaged: list(&music.when_engaged),
@@ -53,20 +53,10 @@ pub fn seen(game: &Game, pieces: &Pieces) -> Vec<(ActorId, Boss)> {
                 silence: f64::INFINITY,
                 ..list
             }),
-        })
+        }))
     };
     let actors = view.actors().iter();
     actors.filter_map(|a| Some((a.id, boss(a)?))).collect()
-}
-
-/// Whom the player saw die in `game`'s last turn.
-pub fn fallen(game: &Game) -> Vec<ActorId> {
-    let events = game.last_outcome.events.iter();
-    let died = |event: &Event| match event {
-        Event::Died { actor, .. } => Some(*actor),
-        _ => None,
-    };
-    events.filter_map(died).collect()
 }
 
 /// The list `cue` has of the boss of the highest level that has one; of equals the first met.
@@ -83,7 +73,13 @@ fn worst<'a>(
 impl Bosses {
     /// Turn `turn` was shown: the bosses `seen` in it, and whoever had `fallen`; `lost` is how
     /// many turns out of sight end a fight.
-    pub fn turn(&mut self, turn: u64, seen: Vec<(ActorId, Boss)>, fallen: &[ActorId], lost: u32) {
+    pub fn turn(
+        &mut self,
+        turn: u64,
+        seen: Vec<(ActorId, Option<Boss>)>,
+        fallen: &[ActorId],
+        lost: u32,
+    ) {
         let dead: Vec<Boss> = (fallen.iter())
             .filter_map(|id| self.met.remove(id))
             .map(|(boss, _)| boss)
@@ -91,11 +87,18 @@ impl Bosses {
         if let Some(list) = worst(dead.iter(), |boss| boss.when_defeated.as_ref()) {
             self.won = Some(list.clone());
         }
-        for (id, mut boss) in seen {
-            boss.engaged |= self.met.get(&id).is_some_and(|(was, _)| was.engaged);
-            self.met.insert(id, (boss, turn));
+        for (id, boss) in seen {
+            let was = self.met.remove(&id);
+            if let Some(mut boss) = boss {
+                boss.engaged |= was.is_some_and(|(was, _)| was.engaged);
+                self.met.insert(id, (boss, turn));
+            }
         }
-        (self.met).retain(|_, (_, at)| turn.saturating_sub(*at) < u64::from(lost));
+        // A snapshot loaded turns the clock back: whoever was met after it is forgotten.
+        (self.met).retain(|_, (_, at)| {
+            turn.checked_sub(*at)
+                .is_some_and(|gone| gone < u64::from(lost))
+        });
         if self.fought().is_some() {
             self.won = None;
         }

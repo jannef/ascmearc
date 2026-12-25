@@ -10,9 +10,9 @@ use crate::game::Game;
 use crate::settings::AudioSettings;
 use crate::test_support::GAME;
 use ascmearc_sfx::files::{LevelsMix, MusicMix, SoundMix};
+use ascmearc_simulation::Pos;
 use ascmearc_simulation::noise::Volume;
 use ascmearc_simulation::perception::CellView;
-use ascmearc_simulation::{Event, Pos};
 
 /// The numbers the cases are written for: none is the mix file's.
 fn mix() -> MusicMix {
@@ -325,7 +325,8 @@ fn a_bosss_list_crosses_with_the_places_which_waits_for_it_however_long() {
         player.plays_over(300.0, Some(&forge), Some(Some(&ride))),
         &[
             (0.0, "2: to 0 over 4"),
-            (0.0, "3: piece 2 from 0 over 4"),
+            // Its beginning is heard: only a piece taken up rises.
+            (0.0, "3: piece 2 from 0 over 0"),
             (4.0, "2: stop over 0.25"),
         ],
     );
@@ -356,7 +357,7 @@ fn a_list_with_no_end_to_its_silence_plays_once_through_and_gives_the_places_bac
     for from in [10.0, 34.5] {
         let (fire_again, horn_again) = (
             format!("2: piece 1 from {from} over 4"),
-            "3: piece 7 from 0 over 4",
+            "3: piece 7 from 0 over 0",
         );
         told(
             player.plays_over(50.0, Some(&fire), Some(Some(&horn))),
@@ -481,22 +482,18 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
     sound.place(true, false);
-    // The commands of `actions`, the last of which kills `dead`; a frame is 2 s.
+    // The commands of `actions`, the first of which kills `dead`; a frame is 2 s.
     let turn = |sound: &mut Sound, run: &mut Tracked<Game>, actions: &str, dead: &str| {
         let actor =
             run.world.perception().actors().iter().find(|a| {
                 (content.0.creature_id(dead)).is_some_and(|creature| a.creature == creature)
             });
-        let died = actor.map(|a| Event::Died {
-            actor: a.id,
-            at: a.pos,
-            of: None,
-        });
+        let died = actor.map(|a| (run.applied + 1, a.id));
         assert_eq!(died.is_some(), !dead.is_empty());
         for action in ascmearc_simulation::action::parse_actions(actions).expect("actions") {
             run.apply(&action);
         }
-        run.last_outcome.events.extend(died);
+        run.fallen.extend(died);
         sound.turn(Some(run), &content, false);
         let streams = sound.frame(&settings, &content, &[], 2.0, false).streams;
         let told = streams.iter().filter_map(|command| match command {
@@ -533,7 +530,7 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     let cross = |piece: u32| {
         [
             format!("2: to 0 over {over}"),
-            format!("3: piece {piece} from 0 over {over}"),
+            format!("3: piece {piece} from 0 over {}", mix.fade_in),
         ]
     };
     turn(&mut sound, &mut run, "xp:400000 levelup:auto", "");
@@ -556,7 +553,7 @@ fn a_boss_seen_loads_its_pieces_and_plays_over_the_level_and_a_performance_till_
     });
     assert!(turn(&mut sound, &mut run, "", "").is_empty());
     // Dead, on another floor of the same music.
-    let dead = turn(&mut sound, &mut run, "travel:fyrdelf:2", "waelcyrge");
+    let dead = turn(&mut sound, &mut run, "xp:1 travel:fyrdelf:2", "waelcyrge");
     assert_eq!(
         dead,
         [

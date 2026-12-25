@@ -191,7 +191,7 @@ impl Sound {
         self.bosses.turn(
             run.world.turn(),
             bosses::seen(run, &content.2),
-            &bosses::fallen(run),
+            &run.fallen_since(before.unwrap_or(0)),
             content.1.mix().music.levels.lost,
         );
         let since = self.levels.get(level).copied().unwrap_or(self.clock);

@@ -12,8 +12,8 @@ use ascmearc_simulation::hunger::Hunger;
 use ascmearc_simulation::lang::{Entry, Msg};
 use ascmearc_simulation::messages::MessageLog;
 use ascmearc_simulation::replay::{Divergence, Replay};
-use ascmearc_simulation::world::WorldError;
-use ascmearc_simulation::{Action, Outcome, World};
+use ascmearc_simulation::world::{ActorId, WorldError};
+use ascmearc_simulation::{Action, Event, Outcome, World};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -91,6 +91,9 @@ pub struct Game {
     /// How many actions this session applied: presentation that must read each outcome once,
     /// even one that took no turn (a dev spell effect), watches it.
     pub applied: u64,
+    /// Whom the player saw die this session, each with `applied` after the action: a frame that
+    /// applies several shows only the last one's events ([`Game::fallen_since`]).
+    pub fallen: Vec<(u64, ActorId)>,
     /// The character's save id (`save::SaveStore`): every way of saving writes its files.
     pub save_id: String,
     /// The run was made here and has not been shown yet: New run's Start, or a windowed start
@@ -142,6 +145,7 @@ impl Game {
             world,
             last_outcome: Outcome::default(),
             applied: 0,
+            fallen: Vec::new(),
             save_id,
             story_due: false,
             hunger_stop: false,
@@ -327,8 +331,13 @@ impl Game {
         for (level, seed) in &outcome.fallbacks {
             tracing::warn!("{level} of seed {seed} is a plain cave: its generator failed");
         }
-        self.last_outcome = outcome;
         self.applied += 1;
+        let died = outcome.events.iter().filter_map(|event| match event {
+            Event::Died { actor, .. } => Some((self.applied, *actor)),
+            _ => None,
+        });
+        self.fallen.extend(died);
+        self.last_outcome = outcome;
         if let Some(running) = &mut self.running
             && !halted
         {
@@ -348,6 +357,12 @@ impl Game {
             replay.push_halted(&action, halted.then_some(steps), &self.world);
         }
         self.save_recording();
+    }
+
+    /// Whom the player saw die in the actions after the first `applied`, in order.
+    pub fn fallen_since(&self, applied: u64) -> Vec<ActorId> {
+        let from = self.fallen.partition_point(|&(at, _)| at <= applied);
+        self.fallen[from..].iter().map(|&(_, id)| id).collect()
     }
 
     /// Counts every message logged so far as read: the world was replaced (a snapshot loaded).
@@ -467,7 +482,7 @@ pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &
 mod tests {
     use super::*;
     use ascmearc_simulation::messages::CAPACITY;
-    use ascmearc_simulation::{Dir, Event};
+    use ascmearc_simulation::{Dir, Pos};
     use clap::Parser;
 
     fn texts(messages: &[&Entry]) -> Vec<String> {
@@ -545,6 +560,26 @@ mod tests {
         // A resumed run has read everything so far.
         let resumed = Game::from_world(game.world, "tamsin-1".into());
         assert!(resumed.unread().is_empty());
+    }
+
+    #[test]
+    fn whoever_fell_in_an_earlier_action_of_a_frame_is_told_with_the_last() {
+        let world = World::new(crate::test_support::CONTENT.clone(), "showcase", None);
+        let mut game = Game::from_world(world.expect("scenario starts"), "tamsin-1".into());
+        for id in 1..4 {
+            let died = Event::Died {
+                actor: ActorId(id),
+                at: Pos::new(0, 0),
+                of: None,
+            };
+            let outcome = Outcome {
+                events: vec![died],
+                ..Outcome::default()
+            };
+            game.stepped(outcome, false);
+        }
+        assert_eq!(game.fallen_since(1), [ActorId(2), ActorId(3)]);
+        assert_eq!(game.fallen_since(3), []);
     }
 
     #[test]
