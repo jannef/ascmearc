@@ -16,7 +16,7 @@ use super::parsed::Parsed;
 use super::starter;
 use super::status::OnHitSpec;
 use super::table::{Ref, Table};
-use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassDef, ObjectDef, ObjectId};
+use super::{Content, ContentError, ContentFiles, ItemClassDef, ObjectDef, ObjectId};
 use super::{ItemClassId, SlotDef, SlotId};
 use crate::damage::Kinds;
 use crate::stats::Stat;
@@ -314,10 +314,6 @@ pub struct Body {
 pub struct AnimatedDef {
     /// Its tier, an index into [`Animated::tiers`].
     pub tier: usize,
-    /// The first type of its family: a household type is its own.
-    pub family: CreatureId,
-    /// Its place in its family, 0 for the first (its level less the tier's least).
-    pub member: u8,
     /// Its household body, an index into [`Animated::bodies`]; none in a family.
     pub body: Option<usize>,
 }
@@ -437,8 +433,7 @@ impl Animated {
 
     /// The creature types the tiers generate, tiers in file order: the bodies' in body order, a
     /// family's by level, least first. Each comes with the file it came from and what makes it
-    /// animated (its family filled in once it is numbered). Their numbers are the tier's
-    /// formulas at the type's level ([`Numbers`]).
+    /// animated. Their numbers are the tier's formulas at the type's level ([`Numbers`]).
     pub(super) fn specs(
         &self,
         content: &Content,
@@ -472,6 +467,7 @@ impl Animated {
         let numbers = Numbers::at(level, tier);
         let mut spec = self.common(tier, &numbers, level, content);
         spec.id = format!("{}_{level}", tier.family);
+        spec.family = Some(tier.family.clone());
         spec.name = tier.creature.clone().unwrap_or_default();
         spec.glyph = tier.glyph.unwrap_or('?');
         spec.fg = tier.fg.as_deref().unwrap_or_default().parse()?;
@@ -498,8 +494,6 @@ impl Animated {
         }
         spec.animated = Some(AnimatedDef {
             tier: t,
-            family: CreatureId(0),
-            member: level - tier.levels[0],
             body: None,
         });
         Ok(spec)
@@ -618,8 +612,6 @@ impl Animated {
         spec.dies = Some(dies.to_string());
         spec.animated = Some(AnimatedDef {
             tier: body.tier,
-            family: CreatureId(0),
-            member: 0,
             body: Some(index),
         });
         Ok(spec)
@@ -712,38 +704,6 @@ fn family_lines(tier: &Tier, content: &Content) -> Result<Vec<Line>, String> {
 }
 
 impl Content {
-    /// The first type of creature type `creature`'s family: the
-    /// first of an animated tier's run of levels (`animated_blade_5` for every blade); any other
-    /// type is its own.
-    pub fn family(&self, creature: CreatureId) -> CreatureId {
-        let def = self.creature(creature);
-        if let Some(m) = def.mimic {
-            return m.family;
-        }
-        def.animated.map_or(creature, |a| a.family)
-    }
-
-    /// The id first kills, kill quests, and the kill tally know creature type `creature` by:
-    /// its family's (`animated_blade`), else its own. A first kill asks of a templated type's
-    /// base; quests and the tally tell the two apart.
-    pub fn family_key(&self, creature: CreatureId) -> &str {
-        let def = self.creature(creature);
-        if def.mimic.is_some() {
-            return &self.mimics.family;
-        }
-        (self.animated.family_tier(def.animated.as_ref())).map_or(def.id.as_str(), |t| &t.family)
-    }
-
-    /// The levels of creature type `creature`'s family, least and most, if it is one (its
-    /// members are numbered in a row from [`Content::family`]).
-    pub fn family_levels(&self, creature: CreatureId) -> Option<(u8, u8)> {
-        let def = self.creature(creature);
-        if def.mimic.is_some() {
-            return Some((self.mimics.levels[0], self.mimics.levels[1]));
-        }
-        (self.animated.family_tier(def.animated.as_ref())).map(|t| (t.levels[0], t.levels[1]))
-    }
-
     /// Names every creature type before any is read (the id-only first pass): the shared
     /// files' rows, then the generated types (animated, then mimics) from their files alone, in
     /// the order [`Animated::specs`] and [`Mimics::specs`](super::mimic::Mimics::specs) give them,

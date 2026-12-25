@@ -30,7 +30,7 @@ impl PerceptionView<'_> {
         // The level a kill or a first kill is known by: a family's least, else the type's own.
         let level = |key: &str| {
             content.creature_id(key).map_or(0, |id| {
-                let least = content.family_levels(id).map(|(least, _)| least);
+                let least = content.family_of(id).map(|f| f.levels.0);
                 u32::from(least.unwrap_or(content.creature(id).level))
             })
         };

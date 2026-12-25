@@ -117,6 +117,8 @@ content! {
         /// Mimics (`data/mimics.toml`): a family generated into
         /// [`Content::creatures`] after the animated types.
         pub(super) mimics: mimic::Mimics,
+        /// The families creature types are of, as their members load.
+        pub(super) families: Vec<super::Family>,
         /// Grimoires (`data/grimoires.toml`): generated into
         /// [`Content::objects`] after every object file, one for each spell scroll.
         pub(super) grimoires: grimoire::Grimoires,

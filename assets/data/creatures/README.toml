@@ -171,6 +171,9 @@
 # monsters give less and less (data/experience.toml). The level is also its danger: a dungeon
 # branch's or a level's `population` draws it on floors of about that danger.
 #
+# Families: family (optional): the id of the type that stands for several that are one kind, itself
+# included: one first kill, one kill quest, whichever of them falls.
+#
 # Uniques: unique = true (default false) for a type a population draws
 # at most once in a run (a boss); a level legend may still place it by hand.
 #

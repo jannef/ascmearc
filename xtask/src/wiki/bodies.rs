@@ -36,7 +36,7 @@ fn wears_its_protection(content: &Content, c: &CreatureDef) -> bool {
 /// Whether creature type `c` is one of the people: its file says `grades = false` (no unique or
 /// mimic, whose grades are off for their own reasons).
 fn is_people(c: &CreatureDef) -> bool {
-    !c.grades && !c.unique && c.mimic.is_none()
+    !c.grades && !c.unique && !c.mimic
 }
 
 /// Every creature type whose Protection is not its body's at its level, by name: the animated

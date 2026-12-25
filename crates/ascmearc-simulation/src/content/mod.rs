@@ -78,6 +78,7 @@ mod faith;
 #[cfg(test)]
 mod faith_tests;
 mod familiar;
+mod family;
 mod feint;
 #[cfg(test)]
 mod fey_roster_tests;
@@ -374,6 +375,7 @@ pub use experience::{
 pub use faction::{FactionDef, FactionId, Factions, PLAYER_FACTION, Stance};
 pub use faith::{FaithDef, FaithId, FaithWords, Faiths, Gift, Listens};
 pub use familiar::{FamiliarPowers, FamiliarRules, FamiliarTemplates};
+pub use family::Family;
 pub use feint::FeintRules;
 pub use files::ContentFiles;
 pub use fire::FireRules;

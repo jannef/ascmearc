@@ -57,7 +57,7 @@ fn uniques_people_mimics_and_animated_things_but_the_blades_have_no_grades() {
         let blade = def.id.starts_with("animated_blade_");
         let ungraded = [
             def.unique,
-            def.mimic.is_some(),
+            def.mimic,
             def.animated.is_some() && !blade,
             def.faction.is_some_and(|f| people.contains(&f)),
         ];

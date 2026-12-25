@@ -381,7 +381,7 @@ impl CreatureSpec {
             xp_percent: _, callings: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
             corrodes: _, resist: _, immune: _, drops: _, drops_from_tags: _, on_eat: _,
-            training: _, animated: _, mimic: _, race: _, music: _,
+            training: _, animated: _, mimic: _, family: _, race: _, music: _,
             // The mind's.
             combat, range, mana, loot, sneak, skills, spells, powers, weapon_skills, gear,
             leavings, area_cooldown, racial_weapon, throw, summon, steals, blinks, fades,
@@ -485,6 +485,8 @@ impl Content {
                     }
                     layered.templates.push(template.talent);
                     let mut spec = under.clone();
+                    // Kills of the dead and the living are told apart.
+                    spec.family = None;
                     spec.id = format!("{}{JOIN}{}", spec.id, template.id);
                     let own = called.map(|c| c.over(changes));
                     let changes = own.as_ref().unwrap_or(changes);

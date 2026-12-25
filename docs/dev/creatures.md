@@ -104,9 +104,9 @@ docs file. Then:
   article.
 - Adding a type, an animated body, or a mimic level reorders the creature ids: saves are pinned to
   the version (`saves.md`), with no aliases and no shims.
-- A generated family (animated objects, mimics) is an ordinary type made at load and checked by
-  the creature loader as a written file is; first kills, kill quests, the danger draw, and the
-  wiki treat a family as one. Generation draws nothing.
+- A generated type (animated objects, mimics) is an ordinary type made at load and checked by
+  the creature loader as a written file is. Generation draws nothing. First kills, kill quests, and
+  the score take any family as one (`content/family.rs`).
 - Run `cargo xtask wiki` after changing content.
 
 ### Variance by role
