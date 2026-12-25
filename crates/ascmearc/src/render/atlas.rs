@@ -567,7 +567,10 @@ mod tests {
                 let path = entry.unwrap().path();
                 if path.is_dir() {
                     walk(&path, files);
-                } else if path.extension().is_some_and(|e| e == "toml") {
+                } else if path.extension().is_some_and(|e| e == "toml")
+                    // The phonetic alphabet's signs are sung, never drawn.
+                    && !path.ends_with("data/sounds/ipa.toml")
+                {
                     files.push(path);
                 }
             }
