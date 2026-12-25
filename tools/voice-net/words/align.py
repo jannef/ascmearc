@@ -4,6 +4,7 @@ taught by hand labels, and the best way through the text.
     align.py teach METADATA.jsonl WAVS NET.pt [--songs SPLIT.csv MATERIAL OUT]   with --songs, also what it aligned in OUT
     align.py check METADATA.jsonl WAVS NET.pt [OUR.wav...]                       errors on takes it never saw, and on ours
     align.py songs SPLIT.csv MATERIAL NET.pt OUT                                 each song's sounds, OUT/<id>.json
+    align.py told SPLIT.csv MATERIAL NET.pt OUT [OUR.wav...]                     whether the consonants can be told
 
 The labels are one man's; for women's throats and heights each take is also heard up to 1.6 times as fast.
 """
@@ -253,6 +254,45 @@ def check(ask):
         print(f"{name}: {len(each)} edges, half within {np.median(each):.0f} ms, nine tenths within {np.percentile(each, 90):.0f}, over 50 ms {100 * np.mean(each > 50):.0f} %")
 
 
+def floored(x):
+    """`x` with a hum and hiss as quiet as a good room's, 50 dB under its loud parts at 100 Hz and 6 dB less each octave
+    to 1.6 kHz."""
+    loud = np.sqrt(np.mean(x[np.abs(x) > np.abs(x).max() / 10] ** 2))
+    f = np.fft.rfftfreq(len(x), 1 / RATE)
+    shape = 1 / np.clip(f, 100, 1600)
+    y = np.fft.irfft(np.fft.rfft(np.random.default_rng(1).normal(size=len(x))) * shape, len(x))
+    return x + y / np.sqrt(np.mean(y**2)) * loud * 10 ** (-46 / 20)
+
+
+def told(ask):
+    """How often the net's first choice among the consonants is the one that was sung, in songs it was never taught
+    (`use` not "train") and in ours."""
+    hear = hearing(ask.net)
+    these = [NUMBER[s] for s in SOUNDS if s not in "SP ah ih ae iy ay aa eh ey uw ax aw er ow ao oy uh rr".split()]
+
+    def judge(like, sounds, into):
+        for p, a, b in sounds:
+            if p[0] in "aɑɛeəiɪoɔuʊʌæɜʰ" or p in "çx" or b - a < 0.03:
+                continue
+            here = like[max(round(a * 100) - 1, 0) : round(b * 100) + 1][:, these].sum(0)
+            right = [NUMBER[s] for s in LIKE.get(p, p).split()]
+            first = these[int(here.argmax())]
+            into.setdefault(p, []).append("" if first in right else SOUNDS[first])
+
+    found = {}
+    for file in sorted(Path(ask.out).glob("f*.json")):
+        d = json.loads(file.read_text())
+        if d["use"] != "train":
+            row = next(r for r in csv.DictReader(open(ask.split)) if r["id"] == file.stem)
+            judge(hear(read(Path(ask.material) / row["file"])), [(s["ipa"], s["at"], s["to"]) for s in d["sounds"] if s["ipa"]], found.setdefault("real women", {}))
+    for file in ask.ours:
+        # A recording has a floor, and the net knows no sound without: in each band the quietest tenth of real ones.
+        judge(hear(floored(read(file))), [c for breath in json.loads(Path(file).with_suffix(".json").read_text()) for c in breath["consonants"]], found.setdefault(str(Path(file).parent), {}))
+    for name, by in found.items():
+        all_ = [x for each in by.values() for x in each]
+        print(f"{name}: {100 * all_.count('') / len(all_):.0f} % of {len(all_)};", " ".join(f"{p} {x.count('')}/{len(x)} {','.join(y for y in x if y)[:24]};" for p, x in sorted(by.items())))
+
+
 def all_songs(ask):
     """Twice: all sing a song in one rhythm, so in the second round no vowel is shorter than 0.4 of the share of the song
     that it has with most singers."""
@@ -300,8 +340,12 @@ def main():
     one = does.add_parser("songs")
     for name in ("split", "material", "net", "out"):
         one.add_argument(name)
+    one = does.add_parser("told")
+    for name in ("split", "material", "net", "out"):
+        one.add_argument(name)
+    one.add_argument("ours", nargs="*")
     ask = ask.parse_args()
-    {"teach": teach, "check": check, "songs": all_songs}[ask.does](ask)
+    {"told": told, "teach": teach, "check": check, "songs": all_songs}[ask.does](ask)
 
 
 if __name__ == "__main__":
