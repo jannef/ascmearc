@@ -230,6 +230,7 @@ fn a_template_that_leaves_the_mind_keeps_what_the_base_does_and_says() {
     let caller = "[[creature]]\nid = \"caller\"\nname = \"caller\"\nglyph = \"N\"\n\
         fg = \"#7ab05a\"\nweight = 70000\nfaction = \"undead\"\ntraits = [\"summoner\"]\n\
         sight = 20\nbase_hp = 1000\nmana = 100\nfirst_sight = \"It whistles.\"\n\
+        music = { when_engaged = { pieces = [\"theme\"] } }\n\
         splits = { on = [\"slashing\"], least = 8 }\n\
         dies_into = { creatures = [\"rat\"], count = \"1\" }\n\
         [creature.summon]\ncreatures = [\"rat+zombie\"]\ncount = \"1\"\ncooldown = 30\n\
@@ -245,7 +246,7 @@ fn a_template_that_leaves_the_mind_keeps_what_the_base_does_and_says() {
     let line = "The marked caller whistles up a giant rat zombie!";
     assert!(said.contains(line), "{said}");
     let made = def(w.content(), "caller+marked");
-    assert!(made.splits.is_some() && made.dies_into.is_some());
+    assert!(made.splits.is_some() && made.dies_into.is_some() && made.music.is_some());
 }
 
 /// Bones have no armour of flesh and keep a stone one; a zombie keeps either.

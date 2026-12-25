@@ -403,6 +403,11 @@ fn every_mix_number_is_in_its_range_and_the_refusal_names_the_mix_file() {
             "border = [20, 0]",
             "`music.levels.border` is 0: it goes from 1 to 1000",
         ),
+        (
+            "lost = 20",
+            "lost = 0",
+            "`music.levels.lost` is 0: it goes from 1 to 1000",
+        ),
     ] {
         assert_eq!(
             refused_with(mix, from, to),

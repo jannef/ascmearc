@@ -110,3 +110,4 @@ crossfade = 5.0         # seconds it fades out over under another place's piece,
 ending = 5.0            # seconds the last time through a looped piece fades out over, before its end (0.1 to 60)
 remember = 240.0        # seconds after leaving a place that its music is taken up where it was: later it begins anew (0 to 86400)
 border = [20, 2]        # actions past a region's border before the music follows: on the land, and on the map (1 to 1000)
+lost = 20               # turns a boss is out of sight before its music gives way to the level's (1 to 1000)

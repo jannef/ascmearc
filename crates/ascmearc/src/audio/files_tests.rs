@@ -266,6 +266,11 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
             1,
         )
     };
+    let bard = "campaigns/showcase/data/creatures/bard.toml";
+    let singer = |cue: &str| {
+        let named = format!("{{ {cue} = {{ pieces = [\"reel\"] }} }}");
+        reel(bard, "grades = false\n").replace("{ pieces = [\"reel\"] }", &named)
+    };
     let endless = reel(floors, "from = 3\n").replace("[\"reel\"]", "[], silence = 9");
     let no_reel = "`music` names the piece `reel`, and there is no music/reel.abc";
     for (path, text, says) in [
@@ -290,6 +295,12 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         (map, &reel(map, "name = \"Greenmarch\"\n"), no_reel),
         (map, &reel(map, "kind = \"overworld\"\n"), no_reel),
         (floors, &endless, "a `silence` and no `repeats`"),
+        (bard, &singer("when_engaged"), no_reel),
+        (
+            bard,
+            &singer("when_defeated"),
+            "it has `repeats` and no `silence`",
+        ),
         (
             "data/looks/pace.toml",
             "still = 20\nframe = 3\n",

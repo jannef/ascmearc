@@ -9,7 +9,7 @@ use crate::content::{Content, Stance, StatusId, Trait};
 use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::{Light, LightCache};
-use crate::world::combat::surprise::creature_unaware;
+use crate::world::combat::surprise::{creature_unaware, set_on};
 use crate::world::{self, Actor, ActorId, ActorKind, Concealed};
 
 /// The creatures the player sees, and those hidden from them.
@@ -82,6 +82,9 @@ pub(super) fn seen(
             health: a.health(),
             shape: shape(a, content),
             unaware: false,
+            engaged: content.creature(a.creature).music.is_some()
+                && sight.get(a.pos) == Some(&Sight::Seen)
+                && set_on(state, content, a, player),
             ally: a.master() == Some(state.player),
             companion: a.master() == Some(state.player) && a.kept().is_some(),
             grade: a.graded(),

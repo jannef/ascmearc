@@ -63,6 +63,10 @@ pub struct SeenActor {
     /// for everyone otherwise (the unaware mark).
     #[serde(skip)]
     pub unaware: bool,
+    /// The player sees it, and it is set on them (`surprise.rs::set_on`): told of a type that
+    /// names music alone, as the music's cue, and never shown.
+    #[serde(skip)]
+    pub engaged: bool,
     /// It is an ally of the player's, which they know by sight.
     #[serde(skip)]
     pub ally: bool,

@@ -27,7 +27,12 @@
 # Music (presentation only): performs = { instrument, loudness }: a terrain id, and how loud it plays
 # there (1 to 300; a voice is 50, a song 80, a howl 150). It plays while it stands beside (or on) the
 # instrument, calm and able to act, and the player hears it as any noise; music/cues.toml says which
-# piece.
+# piece. And music = { when_engaged, when_defeated }, a boss's, each the `music` of dungeons.toml:
+# the first plays over the level's while the player fights it (sees it hostile, awake, and knowing
+# of them, and for some turns out of sight: ../sounds/mix.toml `[music.levels] lost`), the second
+# through its `repeats` when they see it die, whoever killed it (it needs them, and has no
+# `silence`), if no other such fight goes on. Of two the higher in level is heard. A template's
+# creature keeps its base's.
 #
 # Behavior (nothing here is shown to the player but the faction's
 # stance toward them):

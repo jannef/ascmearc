@@ -209,6 +209,8 @@ pub(super) struct CreatureSpec {
     /// The music it makes, `{ instrument = "portative_organ", loudness = 150 }`; none: it makes
     /// none.
     pub performs: Option<Performs>,
+    /// What plays while the player fights it, and when it falls ([`super::CreatureMusic`]).
+    pub music: Option<super::CreatureMusic>,
     /// What its ears add to its Listen in the hearing check; none: it is deaf.
     pub ears: Option<i32>,
     /// Its scores by stat; a missing one is average.
@@ -732,6 +734,7 @@ impl CreatureSpec {
             light: self.light.map(Ref::id),
             footsteps: self.footsteps,
             performs: self.performs,
+            music: self.music,
             ears: self.ears,
             stats: r.stats,
             skills,
@@ -902,6 +905,8 @@ pub struct CreatureDef {
     /// The music it makes (`perception/played.rs`), if it is a performer. Presentation only: no
     /// rule reads it.
     pub performs: Option<Performs>,
+    /// The client's cues for a foe of this type. Presentation only: no rule reads it.
+    pub music: Option<super::CreatureMusic>,
     /// Gameplay: what its ears add to its Listen in the hearing check (`world/turn/hearing.rs`);
     /// `None` is deaf.
     pub ears: Option<i32>,

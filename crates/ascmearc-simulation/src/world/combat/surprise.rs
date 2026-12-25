@@ -26,7 +26,7 @@ use crate::fov::radius2;
 use crate::light::LightCache;
 use crate::sight::{self, LineOfSight};
 use crate::world::creatures::unseen::invisible_to;
-use crate::world::{ActorId, ActorKind, World, WorldState};
+use crate::world::{Actor, ActorId, ActorKind, World, WorldState};
 
 /// What counts nothing toward a flat-footed target's Defence: the categories that react.
 pub(in crate::world) const FLAT_FOOTED: [Category; 2] = [Category::Dexterity, Category::Dodge];
@@ -48,13 +48,21 @@ pub(crate) fn creature_unaware(
     if me.kind != ActorKind::Creature || !state.actors.contains_key(&other) {
         return false;
     }
-    // Asleep, it has seen no one (`den.rs`); nor has a disguised mimic (`mimic.rs`).
-    let asleep =
-        !me.effects.is_empty() && me.effects.iter().any(|e| content.status(e.status).sleeps);
-    if asleep || me.effects.hides(content) {
-        return true;
-    }
-    !sees_now(state, content, lights, id, other)
+    dormant(content, me) || !sees_now(state, content, lights, id, other)
+}
+
+/// Asleep, it has seen no one (`den.rs`); nor has a disguised mimic (`mimic.rs`).
+fn dormant(content: &Content, me: &Actor) -> bool {
+    !me.effects.is_empty()
+        && (me.effects.hides(content) || me.effects.iter().any(|e| content.status(e.status).sleeps))
+}
+
+/// Whether creature `me` is set on its foe `other`: hostile to it, and up and knowing it is
+/// there, seen this moment or not.
+pub(crate) fn set_on(state: &WorldState, content: &Content, me: &Actor, other: &Actor) -> bool {
+    super::notice::hostile(state, content, me, other)
+        && super::notice::knows(state, content, me, other)
+        && !dormant(content, me)
 }
 
 /// Whether creature `id` sees actor `other` now ([`World::sees_now`]): its sight reaches it and

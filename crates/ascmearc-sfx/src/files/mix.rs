@@ -203,6 +203,8 @@ pub struct LevelsMix {
     pub remember: f64,
     /// Actions past a border, walked over, before the music follows: on the land, and on the map.
     pub border: [u32; 2],
+    /// Turns a boss is out of the player's sight before its music gives way to the place's.
+    pub lost: u32,
 }
 
 /// `[music.placed]` (docs/dev/music.md "A piece placed in the world"): how a performer's
@@ -496,6 +498,7 @@ impl MixFile {
         for actions in levels.border {
             within("music.levels.border", f64::from(actions), range::BORDER)?;
         }
+        within("music.levels.lost", f64::from(levels.lost), range::BORDER)?;
         let q = music.quality;
         if !q.windows(2).all(|pair| pair[0] <= pair[1]) || q[q.len() - 1] != 1000 {
             return Err(format!(
@@ -625,6 +628,7 @@ impl Default for SoundMix {
                     ending: 5.0,
                     remember: 240.0,
                     border: [20, 2],
+                    lost: 20,
                 },
             },
         }
