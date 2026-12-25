@@ -26,6 +26,7 @@ class Phrase:
     score: np.ndarray  # step x what the score knows
     now: np.ndarray  # step: the key of the note it belongs to
     curves: np.ndarray | None  # step x (key, level, bright), of the take less its own middle
+    begin: float = 0.0  # the second of the take its first frame is
 
 
 def breaths(notes):
@@ -67,12 +68,25 @@ def fill(x, ok):
     return np.interp(np.arange(len(x)), at, x[at])
 
 
-def tidy(data, tuning, whole):
+FAR = 5.0  # semitones past the notes about: no voice goes there, only a pitch misread in a breath or a creak
+
+
+def about(now, reach):
+    """The lowest and highest key within `reach` of each step."""
+    pad = np.pad(now, reach, mode="edge")
+    near = np.lib.stride_tricks.sliding_window_view(pad, 2 * reach + 1)
+    return near.min(1), near.max(1)
+
+
+def tidy(data, tuning, whole, notes):
     """A take's curves with no gaps: where there is no pitch, or no sound to be bright, straight over."""
     key, level, bright = (data[k].astype(float) for k in ("key", "level", "bright"))
     middle = np.median(level[whole])
     level = np.maximum(level - middle, FLOOR)
-    key = fill(key, ~np.isnan(key) & (level > FLOOR)) - tuning
+    key = key - tuning
+    at = np.clip(np.searchsorted(notes[:, 0], np.arange(len(key)), side="right") - 1, 0, len(notes) - 1)
+    low, high = about(notes[at, 2], 50)
+    key = fill(key, (level > FLOOR) & (key > low - FAR) & (key < high + FAR))
     heard = level > -22
     return np.stack([key, level, fill(bright - np.median(bright[whole & heard]), heard)], 1)
 
@@ -84,7 +98,7 @@ def of_take(row, shared):
     sung = np.zeros(len(data["key"]), bool)
     for on, off, _ in notes:
         sung[int(on) : int(off)] = True
-    curves = tidy(data, score["tuning"], sung)
+    curves = tidy(data, score["tuning"], sung, notes)
     for k, breath in enumerate(breaths(notes)):
         first = max(int(breath[0, 0]) - LEAD, 0)
         last = min(int(breath[-1, 1]) + TAIL, len(curves))
@@ -94,11 +108,12 @@ def of_take(row, shared):
         if breath[-1, 1] - breath[0, 0] < 30:
             continue
         score_, now = knows(breath, len(x) * STEP, score["vowel"], score["manner"])
-        yield Phrase(f"{row['id']}#{k}", row["part"], row["group"], SINGERS.index(score["singer"]), breath, score_, now, x.astype(np.float32))
+        yield Phrase(f"{row['id']}#{k}", row["part"], row["group"], SINGERS.index(score["singer"]), breath, score_, now, x.astype(np.float32), first / 100)
 
 
-def load(shared, parts):
+def load(shared, parts, only=""):
+    """The breaths of the parts; `only`: one singer's (f6), or all women's (f) or men's (m)."""
     shared = Path(shared)
-    rows = [r for r in csv.DictReader(open(shared / "split.csv")) if r["part"] in parts]
+    rows = [r for r in csv.DictReader(open(shared / "split.csv")) if r["part"] in parts and only in (r["singer"], r["singer"][0], "", None)]
     rows = [r for r in rows if (shared / "scores" / f"{r['id']}.json").exists()]
     return [p for r in rows for p in of_take(r, shared)]

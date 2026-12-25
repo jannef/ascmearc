@@ -6,7 +6,7 @@ import math
 import torch
 from torch import nn
 
-from phrases import SINGERS
+from phrases import FAR, SINGERS
 
 MOVES = (0.35, 1.6, 1.5)  # a usual move in a step: semitones, dB, dB
 HEARD = 9
@@ -71,11 +71,15 @@ class Performer(nn.Module):
         dice = torch.Generator(score.device).manual_seed(seed)
         a = torch.stack([now[:, 0], torch.full_like(now[:, 0], -30.0), torch.zeros_like(now[:, 0])], -1)
         b, c, state, out = a, a, None, []
+        # About one breath in a hundred would run away and not find back; no take it learned from is
+        # further from the notes within half a second.
+        reach = lambda x: nn.functional.max_pool1d(x[:, None], 51, 1, 25)[:, 0]
+        high, low = reach(now) + FAR, -reach(-now) - FAR
         for t in range(score.shape[1]):
             heard = self.heard(a, (b, c), now[:, t])
             x, state = self(score[:, t : t + 1], who[:, None], heard[:, None], state)
             new = a + self.draw(x[:, 0], dice, heat) * self.moves
-            new = torch.stack([new[:, 0], new[:, 1].clamp(-30, 12), new[:, 2].clamp(-25, 25)], -1)
+            new = torch.stack([new[:, 0].clamp(low[:, t], high[:, t]), new[:, 1].clamp(-30, 12), new[:, 2].clamp(-25, 25)], -1)
             a, b, c = new, a, b
             out.append(new)
         return torch.stack(out, 1)

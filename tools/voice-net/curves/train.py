@@ -103,6 +103,17 @@ def main():
     log = open(ask.out / "loss.csv", "w", buffering=1)
     print("step,rate,train,validation,seconds", file=log)
     begin, step, best, looks, why = time.time(), 0, 1e9, 0, "stopped"
+
+    def look():
+        slow.eval()
+        with torch.no_grad():
+            each = [(loss_of(slow, *t).item(), t[3].sum().item()) for t in tests]
+        return sum(a * n for a, n in each) / sum(n for _, n in each)
+
+    if ask.start:  # what it knew before
+        best = look()
+        torch.save(slow.state_dict(), ask.out / "best.pt")
+        print(f"0,0,nan,{best:.4f},0", file=log)
     for turn, rate in enumerate(ask.rates):
         tool = torch.optim.AdamW(net.parameters(), lr=rate, weight_decay=0.01)
         seen, losses = [], []
@@ -126,10 +137,7 @@ def main():
                     for a, b in zip(slow.parameters(), net.parameters()):
                         a.lerp_(b, 1 - keep)
                 step += 1
-            slow.eval()
-            with torch.no_grad():
-                each = [(loss_of(slow, *t).item(), t[3].sum().item()) for t in tests]
-            now = sum(a * n for a, n in each) / sum(n for _, n in each)
+            now = look()
             looks += 1
             seen.append(now)
             print(f"{step},{rate},{torch.stack(losses[-LOOK:]).mean().item():.4f},{now:.4f},{time.time() - begin:.0f}", file=log)
