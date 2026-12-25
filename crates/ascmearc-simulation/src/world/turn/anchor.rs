@@ -27,17 +27,22 @@
 //! the margin.
 //!
 //! A dense level has no anchor: one test of the level's kind per action, the rest out of line.
+//! On the map, the worker is asked for the squares under it ([`World::ask_under_map`]).
 
 use super::focus::MARGIN;
 use crate::chunk::{CHUNK, Chunk};
+use crate::content::LevelKind;
 use crate::geom::Pos;
 use crate::world::World;
 
 impl World {
     /// The anchor's rule (module docs), after the player's action.
     pub(in crate::world) fn refocus(&mut self) {
-        if self.state.current().terrain.dense().is_none() {
+        let level = self.state.current();
+        if level.terrain.dense().is_none() {
             self.refocus_world();
+        } else if level.kind() == LevelKind::Overworld {
+            self.ask_under_map();
         }
     }
 
