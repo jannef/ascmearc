@@ -83,3 +83,55 @@ score, on its validation excerpts:
   steps. A voice for use is a blend of singers in any case (`demo.py --who`).
 - Weakest: a note's first pitch strays about twice as far as real ones (0.52 to 0.62 of a spread).
 - Not heard yet by the owner; none of this says how it sounds.
+
+## The scratch (2026-12-26)
+
+Heard by the owner: the network's phrase on Woglinde A is "like very old vinyl", on the searched singer worse. One
+part taken away at a time (`demo.py --use`, `--smooth`, patches with one number changed; `../scratch.py` measures):
+
+| Woglinde A, the same draw | noise between the partials, 3 to 6 kHz | flicker at 15 to 60 Hz, 3 to 6 kHz |
+|---|---|---|
+| as heard | -17.8 dB | 0.62 dB |
+| without `life.jitter` | -32.5 dB | 0.61 dB |
+| without `life.shimmer` | -17.9 dB | 0.60 dB |
+| without both | -39.8 dB | 0.60 dB |
+| without `life.puff` | -17.8 dB | 0.62 dB |
+| curves smoothed at 12 Hz | -17.8 dB | 0.24 dB |
+
+The amount is not the fault: real voices have as much. Its kind is: a real voice's noise is breath, which moves each
+partial by itself, and `jitter` moves them all together (`shared` in `scratch.py`, 0 to 1). With jitter 0, shimmer
+0.01, puff 0.8, and breath at -18 dB (searched singer: -22) around 700 Hz that is gone. Heard by the owner: Woglinde A
+"does sound better"; on the searched singer it "did not work as well". What is left in him is his balance (`above`:
+dB of 4.5 to 14 kHz over 2.5 to 4.5 kHz): the search had taken his `ring` away (-23.8 dB) and left the treble bare.
+
+| | `shared` | `above` |
+|---|---|---|
+| two real takes | 0.10, 0.09 | -14.1, -12.3 |
+| the hybrid singer's phrase that was liked | 0.08 | -12.0 |
+| Woglinde A, two draws; mended | 0.44, 0.95; 0.07 | -18.4 |
+| the searched singer; mended | 0.84; 0.05 | -2.2 |
+| the same with `ring` 2 (not yet heard) | 0.06 | -15.2 |
+
+Of 17 of his numbers and parts changed one at a time only `ring` brought `above` to a real take's.
+
+## A richer network (2026-12-26)
+
+`train.py --hidden 256 --layers 3 --drop 0.25`: 1,224,032 weights, about 9 minutes and 10,600 steps on one graphics
+card, 53 looks at validation, ended by `stopped()`. Three seeds of each, on validation, women, after the pitch before
+a note's coming was taken out of the lessons:
+
+| | small, 219,872 weights | richer |
+|---|---|---|
+| loss, nats a step | 1.259, 1.245, 1.248 | 1.206, 1.209, 1.208 |
+| mean distance of the movement, curves | 0.150, 0.128, 0.136 | 0.126, 0.137, 0.145 |
+| the same, through the synth | 0.204, 0.193, 0.202 | 0.163, 0.165, 0.179 |
+
+Other real takes have 0.126. The richer one is used from here on (seed 1). The test part was opened once, for the
+small network's first three runs; the richer one has no test figures.
+
+The ends of breaths: from 3 to 20 dB under the last note a real take falls in 70 ms, the richer network in 65, 75, and
+65, and through the synth in 80 to 85. (Sung vowels; no word's end was measured.)
+
+The weights stay on the training machine. MD5 of `best.pt`, seeds 1 to 3: 44a28b6dc81c1d43baf51f2fbe65e8d3,
+c5527853b8d3f463b9f351b65d22acbd, 159d412984efd66d6416218dbb2d9779. The same command makes weights as good; whether
+it makes the same ones to the bit was not tried.
