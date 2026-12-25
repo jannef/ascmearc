@@ -38,8 +38,7 @@ impl World {
     }
 
     /// Whether the player, just come onto `at` of their own will, avoids a trap they know of there
-    /// (module docs); if they do, says so
-    /// and trains Dodge.
+    /// (module docs); if they do, says so and trains Dodge.
     pub(in crate::world) fn sidesteps(&mut self, at: Pos) -> bool {
         let level = self.state.current();
         // Feet no trap springs under need no sidestep, nor its draw (`trapwise.rs`).

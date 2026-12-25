@@ -50,6 +50,8 @@ impl World {
         plan: Plan,
         events: &mut Vec<Event>,
     ) -> i64 {
+        // The rest is still the creatures' own way of doing it (module docs).
+        debug_assert!(id != self.state.player || matches!(plan, Plan::Step(_)));
         match plan {
             Plan::Attack {
                 target,

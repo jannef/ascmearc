@@ -194,15 +194,12 @@ impl World {
             return Spent::Turn(price);
         }
         let price = self.carry_out(self.state.player, Plan::Step(dir), events);
-        // Struck down as they turned to go, they took no step.
-        if self.player_pos() != from {
-            self.state.last_step = Some(dir);
-            // On the map, they go on from the surface held below (`walk_map.rs`), and what walks
-            // after them walks too.
-            if self.state.current().kind() == LevelKind::Overworld {
-                self.let_walk_go();
-                self.pursuers_journey(to, price);
-            }
+        self.state.last_step = Some(dir);
+        // On the map, they go on from the surface held below (`walk_map.rs`), and what walks after
+        // them walks too.
+        if self.state.current().kind() == LevelKind::Overworld {
+            self.let_walk_go();
+            self.pursuers_journey(to, price);
         }
         Spent::Turn(price)
     }
