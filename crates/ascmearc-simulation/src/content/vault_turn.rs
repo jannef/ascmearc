@@ -161,6 +161,7 @@ pub(crate) fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemp
         below: _,
         storey: _,
         ground_noise_pct,
+        music,
         seals,
         no_teleport: _,
     } = template;
@@ -242,6 +243,7 @@ pub(crate) fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemp
         below: None,
         storey: 0,
         ground_noise_pct: *ground_noise_pct,
+        music: music.clone(),
         // Its seals of the run, each gate's inner side turned with it (`seal_run.rs`); it says
         // nothing of how teleports fare on its floor.
         seals: Seals {
@@ -263,6 +265,7 @@ fn turned_region(region: &Region, at: impl Fn(Pos) -> Pos) -> Region {
         name: region.name.clone(),
         min: Pos::new(a.x.min(b.x), a.y.min(b.y)),
         max: Pos::new(a.x.max(b.x), a.y.max(b.y)),
+        music: region.music.clone(),
     }
 }
 

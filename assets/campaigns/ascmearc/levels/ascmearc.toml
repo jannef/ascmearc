@@ -220,13 +220,16 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 # Named regions, shown in the status bar: `area = [x0, y0, x1, y1]`, inclusive, first match wins
 # (the forests' deep hearts before the forests, the downs before the vale around them).
 
+# The woods: a horn far off, seldom (`music`: data/dungeons.toml).
 [[region]]
 name = "Deorcholt"
 area = [10, 44, 27, 55]
+music = { pieces = ["siegfried_horn_call"], repeats = 1, silence = 600 }
 
 [[region]]
 name = "Dēopholt"
 area = [28, 6, 60, 19]
+music = { pieces = ["siegfried_horn_call"], repeats = 1, silence = 600 }
 
 [[region]]
 name = "Grægweall"
@@ -247,6 +250,7 @@ area = [76, 0, 119, 16]
 [[region]]
 name = "Holegnwudu"
 area = [10, 0, 75, 21]
+music = { pieces = ["siegfried_horn_call"], repeats = 1, silence = 600 }
 
 [[region]]
 name = "Hlāwdūn"
@@ -267,6 +271,7 @@ area = [94, 17, 119, 44]
 [[region]]
 name = "Lindwudu"
 area = [10, 44, 44, 59]
+music = { pieces = ["siegfried_horn_call"], repeats = 1, silence = 600 }
 
 [[region]]
 name = "Burnadenu"

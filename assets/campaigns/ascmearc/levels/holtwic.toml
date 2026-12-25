@@ -16,6 +16,8 @@
 # knows of lies seven cells north-east on the overworld, hidden (`ascmearc.toml`, E).
 name = "Holtwīc"
 kind = "outdoor"
+# Not the horn of the wood round it.
+music = { pieces = [] }
 arrival = "Holtwīc: thatch, woodsmoke, and the holly wood dark beyond the last field."
 item_level = 1
 map = '''

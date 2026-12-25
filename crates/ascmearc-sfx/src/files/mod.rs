@@ -38,7 +38,8 @@ use std::collections::BTreeMap;
 pub use limits::SoundLimits;
 pub use map::{Entry, Happening, Key, Rule, Selector, SoundMap, Trigger, UiAct};
 pub use mix::{
-    Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
+    Duck, Heard, HeardVolume, Levels, LevelsMix, Limiter, MusicMix, Place, Reduced, Setup,
+    SoundMix, Turn, Voices,
 };
 
 /// A file refused: which, and why (with its line and column, where it has them).

@@ -477,6 +477,15 @@ fn a_piece_at_every_limit_times_and_one_past_each_is_refused() {
     assert!(refused(&period(1, (1 << 63) + 1)));
 }
 
+#[test]
+fn a_pieces_length_is_known_before_it_is_timed() {
+    for (perf, length) in [(lead_perf(), (1000, 4500)), (ONE.to_owned(), (5000, 0))] {
+        let packed = packed(LEAD, &perf);
+        let piece = PackedPiece::read(&packed).expect("it reads");
+        assert_eq!(piece.length().expect("a length"), length);
+    }
+}
+
 /// `t` with its numbers (`D`, `B`, the segments, the end) changed by `change`, as a packed
 /// piece could hold them.
 fn tempo_with(t: &TempoMap, change: impl FnOnce(&mut (u64, u64, Vec<Segment>, u64))) -> TempoMap {

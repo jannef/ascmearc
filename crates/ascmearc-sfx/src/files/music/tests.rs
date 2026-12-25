@@ -87,7 +87,6 @@ fn the_shipped_pieces_load_and_pack() {
     let music = shipped_music();
     assert_eq!(music.limits(), &MusicLimits::default(), "limits.toml");
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
-    let mut total = 0;
     for piece in music.all() {
         let read = ascmearc_music::PackedPiece::read(&piece.packed).expect("packed bytes read");
         assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
@@ -104,9 +103,7 @@ fn the_shipped_pieces_load_and_pack() {
             "{}",
             piece.id
         );
-        total += piece.timed_size;
     }
-    assert!(total <= music.limits().music_kib as usize * 1024);
     // The patches are not sounds: the map cannot name one, and the set holds none.
     let sounds = shipped();
     for patch in sounds.patches() {
@@ -543,8 +540,6 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
         .replace("C,4 |", "C,4 | C,4 | C,4 |");
     let size = loaded(&files(&longer, PERFORMANCE)).expect("loads").all()[0].timed_size;
     assert!(size > 1024, "the piece's {size} bytes pass a KiB");
-    // Only the pieces a cue names count together.
-    let cued = "[[cue]]\nplace = \"title\"\npiece = \"t\"\n";
     for (from, to, file, says) in [
         (
             "piece_kib = 8192",
@@ -564,21 +559,10 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
     ] {
         let mut files = files(&longer, PERFORMANCE);
         insert(&mut files, "music/limits.toml", &LIMITS.replace(from, to));
-        insert(&mut files, "music/cues.toml", cued);
         let (refused, message) = refusal(&files);
         assert_eq!(refused, file);
         assert!(message.contains(&says), "{message}");
     }
-    let mut uncued = files(&longer, PERFORMANCE);
-    insert(
-        &mut uncued,
-        "music/limits.toml",
-        &LIMITS.replace("music_kib = 16384", "music_kib = 1"),
-    );
-    assert!(
-        loaded(&uncued).is_ok(),
-        "a piece no cue names is not held by the audio side"
-    );
 }
 
 #[test]

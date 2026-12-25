@@ -13,6 +13,7 @@
 //!   burst rules.
 //! - `music.rs`: the music: which piece the place cues, as stream commands (docs/design/music.md
 //!   §12.3).
+//! - `levels.rs`: the levels' music: which piece of the place's list plays, and the fades between.
 //!
 //! Each frame [`Sound::frame`] says the levels (from the `[audio]` settings), the mixer's
 //! numbers when they changed (from the content's mix and limits files: the first of them is
@@ -30,6 +31,7 @@
 //! turn a frame ends on is heard: a frame that applies several actions sounds the last.
 
 mod files;
+mod levels;
 mod makers;
 mod music;
 mod set;
@@ -48,6 +50,7 @@ use crate::settings::AudioSettings;
 use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::files::music::Place;
 use ascmearc_sfx::{Category, Mix};
+use ascmearc_simulation::content::LevelKind;
 pub use files::load;
 pub use makers::{MUSIC, MusicMaker, SetMaker};
 pub use set::Packed;
@@ -95,6 +98,8 @@ pub struct Sound {
     place: Option<Place>,
     /// The performance the player heard in the last shown turn, placed (`music.rs`).
     placed: Option<music::Placed>,
+    /// The music the player's place names (`levels.rs`).
+    border: levels::Border,
     /// When the client first showed each level of the run, by its id, on the schedule's
     /// clock: where a performance there began (`music.rs`).
     levels: BTreeMap<String, f64>,
@@ -123,6 +128,7 @@ impl Sound {
             shown: None,
             place: Some(Place::Title),
             placed: None,
+            border: levels::Border::default(),
             levels: BTreeMap::new(),
             music: music::Music::default(),
         }
@@ -142,6 +148,7 @@ impl Sound {
             (self.applied, self.shown, self.placed) = (None, None, None);
             self.known.clear();
             self.levels.clear();
+            self.border = levels::Border::default();
             return;
         };
         if self.run.changed(run.made()) {
@@ -150,17 +157,30 @@ impl Sound {
             self.applied = None;
             self.known.clear();
             self.levels.clear();
+            self.border = levels::Border::default();
         }
         if self.off {
             return;
         }
-        let level = run.world.perception().level_id();
+        let view = run.world.perception();
+        let level = view.level_id();
         if !self.levels.contains_key(level) {
             self.levels.insert(level.to_owned(), self.clock);
         }
-        if self.applied.replace(run.applied) == Some(run.applied) {
+        let before = self.applied.replace(run.applied);
+        if before == Some(run.applied) {
             return;
         }
+        let far = match view.level_kind() {
+            LevelKind::Overworld => 1,
+            _ => 0,
+        };
+        self.border.cross(
+            level,
+            (view.music()).and_then(|music| levels::List::of(music, &content.2)),
+            before.map_or(0, |before| run.applied.saturating_sub(before) as u32),
+            content.1.mix().music.levels.border[far],
+        );
         let since = self.levels.get(level).copied().unwrap_or(self.clock);
         self.placed = music::heard(run, &content.2, since);
         self.shown = Some(turn::happenings(
@@ -234,6 +254,7 @@ impl Sound {
                 content,
                 place: self.place,
                 placed: self.placed,
+                border: &self.border,
                 open: self.open,
                 quiet,
                 clock: self.clock,
@@ -422,6 +443,8 @@ fn mix_params(content: &GameContent) -> MixParams {
 
 #[cfg(test)]
 mod files_tests;
+#[cfg(test)]
+mod levels_tests;
 #[cfg(test)]
 mod music_tests;
 #[cfg(test)]

@@ -49,6 +49,8 @@ pub struct MusicPiece {
     pub timed_size: usize,
     /// The most notes that ever sound at once, tails and the loop's turn counted (design §9.4).
     pub peak: u32,
+    /// Milliseconds before its loop, and of one time round it (`PackedPiece::length`).
+    pub length: (u64, u64),
 }
 
 /// A piece packed ahead of its load ([`prepack`]): by ascmearc-assets' build script, with its

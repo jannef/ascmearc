@@ -35,6 +35,8 @@ shops = { chance = 0 }
 # The volcano's flank: the veins the heat brought up, the duergar's iron long worked out
 # (data/mining.toml).
 ores = ["copper", "zinc", "silver", "gold"]
+# The drake's fire below, as on Fyrdelf's lowest floor: the tunnel between them does not break it.
+music = { pieces = ["walkuere_magic_fire"], repeats = 2, silence = 120 }
 danger = 13
 population = [
     "ember_beetle", "duergar_miner", "ogre+zombie", "lesser_fire_elemental", "grave_hound",

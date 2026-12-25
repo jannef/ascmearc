@@ -45,13 +45,14 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
             "        ascmearc_sfx::files::music::Prepacked {{\n            key: {:#x},\n            \
              piece: ascmearc_sfx::files::music::MusicPiece {{\n                id: {:?}.to_string(),\n                \
              packed: std::sync::Arc::from(&include_bytes!({:?})[..]),\n                \
-             timed_size: {},\n                peak: {},\n            }},\n            \
+             timed_size: {},\n                peak: {},\n                length: {:?},\n            }},\n            \
              warnings: vec![{}],\n        }},",
             p.key,
             p.piece.id,
             path.display().to_string(),
             p.piece.timed_size,
             p.piece.peak,
+            p.piece.length,
             (p.warnings.iter())
                 .map(|w| format!("{w:?}.to_string()"))
                 .collect::<Vec<_>>()

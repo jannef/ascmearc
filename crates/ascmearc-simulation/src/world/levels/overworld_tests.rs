@@ -637,6 +637,51 @@ fn a_square_is_told_by_its_landscape_and_region() {
 }
 
 #[test]
+fn the_music_of_a_place_is_its_own_else_its_regions() {
+    let music = |piece: &str| format!("music = {{ pieces = [{piece}] }}\n");
+    let (map, area) = (
+        "campaigns/showcase/levels/overworld.toml",
+        "name = \"Greenmarch\"\n",
+    );
+    let dungeon = "campaigns/showcase/data/dungeons/showcase.toml";
+    let content = clear()
+        .edit(map, area, &format!("{area}{}", music("\"horn\"")))
+        .edit(
+            dungeon,
+            "key = \"rusty_key\"\n",
+            &format!("key = \"rusty_key\"\n{}", music("\"anvils\"")),
+        )
+        .edit(
+            dungeon,
+            "from = 3\n",
+            &format!("from = 3\n{}", music("\"fire\"")),
+        )
+        .edit(dungeon, "from = 5\n", &format!("from = 5\n{}", music("")))
+        .content();
+    let pieces = |m: Option<&crate::content::Music>| m.map(|m| m.pieces.join(" "));
+    let floor = |depth: u32| pieces(content.music(&format!("depths:{depth}")));
+    assert_eq!(
+        [1, 3, 5, 6].map(floor),
+        ["anvils", "fire", "", "anvils"].map(|p| Some(p.to_owned()))
+    );
+    // In the region: on the map, and on the walk under it.
+    let mut world = World::new(content.clone(), "world", None).expect("world");
+    assert_eq!(world.perception().region(), Some("Greenmarch"));
+    assert_eq!(pieces(world.perception().music()), Some("horn".into()));
+    assert!(world.apply(&Action::Move(Dir::E)).took_turn);
+    assert!(world.apply(&Action::Descend).took_turn);
+    assert_eq!(world.perception().level_id(), SURFACE);
+    assert_eq!(pieces(world.perception().music()), Some("horn".into()));
+    // A floor under it says its own; a level with none that lies in no region has none.
+    let on = |scenario: &str| {
+        let world = World::new(content.clone(), scenario, None).expect("a scenario");
+        pieces(world.perception().music())
+    };
+    assert_eq!(on("depths"), Some("anvils".into()));
+    assert_eq!(on("showcase"), None);
+}
+
+#[test]
 fn descending_on_a_cell_walked_onto_from_the_west_arrives_on_its_west_side_on_the_road() {
     let mut world = world();
     assert!(world.apply(&Action::Move(Dir::E)).took_turn);

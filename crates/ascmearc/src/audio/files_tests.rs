@@ -251,6 +251,23 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
     let giddy = "[reel]\nstatuses = [\"giddy\"]\npixels = [1, 1]\nseconds = 3\nease = 1\n";
     let lawn = "[[placement]]\nkind = \"breath\"\nterrain = [\"lawn\"]\n";
     let score = score.replacen("C,4 |", "C,4 C, |", 1);
+    // A piece no score has, on a floor, in a region, and on a level.
+    let (floors, map) = (
+        "campaigns/showcase/data/dungeons/showcase.toml",
+        "campaigns/showcase/levels/overworld.toml",
+    );
+    let reel = |path: &str, after: &str| {
+        let files = ascmearc_assets::files();
+        let text = files.under(path)[0].1;
+        assert!(text.contains(after), "{path}");
+        text.replacen(
+            after,
+            &format!("{after}music = {{ pieces = [\"reel\"] }}\n"),
+            1,
+        )
+    };
+    let endless = reel(floors, "from = 3\n").replace("[\"reel\"]", "[], silence = 9");
+    let no_reel = "`music` names the piece `reel`, and there is no music/reel.abc";
     for (path, text, says) in [
         (
             "data/sounds/map.toml",
@@ -269,6 +286,10 @@ fn a_mods_fault_stops_the_game_with_the_mods_file_named() {
         ),
         // A bar with a beat too many, on the score's line 17.
         ("music/fixture.abc", &score, ": 17:"),
+        (floors, &reel(floors, "from = 3\n"), no_reel),
+        (map, &reel(map, "name = \"Greenmarch\"\n"), no_reel),
+        (map, &reel(map, "kind = \"overworld\"\n"), no_reel),
+        (floors, &endless, "a `silence` and no `repeats`"),
         (
             "data/looks/pace.toml",
             "still = 20\nframe = 3\n",

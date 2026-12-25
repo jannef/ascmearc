@@ -407,6 +407,8 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         below: _,
         storey: _,
         ground_noise_pct: _,
+        // Read from the content by the level's id (`content/music.rs`).
+        music: _,
         seals,
         no_teleport,
     } = map;

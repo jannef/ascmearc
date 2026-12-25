@@ -24,7 +24,21 @@ pub fn load(files: &ContentFiles, content: &Content) -> Result<(Sounds, Pieces),
         });
         Ok((sounds, music))
     };
-    load().map_err(|e: Refused| files.blame(ContentError::new(&e.file, e.message)))
+    let (sounds, music) =
+        load().map_err(|e: Refused| files.blame(ContentError::new(&e.file, e.message)))?;
+    let named = content.check_music(|named| {
+        if named.silence > 0 && named.repeats == 0 {
+            return Err("`music` has a `silence` and no `repeats`: it never comes".into());
+        }
+        let missing = named.pieces.iter().find(|id| music.get(id).is_none());
+        missing.map_or(Ok(()), |id| {
+            Err(format!(
+                "`music` names the piece `{id}`, and there is no music/{id}.abc"
+            ))
+        })
+    });
+    named.map_err(|e| files.blame(e))?;
+    Ok((sounds, music))
 }
 
 /// The numbers of what `key` calls `name`, or why it has none ([`SoundMap::resolve`]).

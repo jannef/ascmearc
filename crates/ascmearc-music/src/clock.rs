@@ -95,6 +95,21 @@ impl Clock {
     }
 }
 
+impl PackedPiece {
+    /// How long it is, in whole milliseconds: what comes before its loop (a piece with none: all
+    /// of it), and one time round the loop with its rest (none: 0).
+    pub fn length(&self) -> Result<(u64, u64), Error> {
+        let mut clock = Clock::begin(self, 1000);
+        clock.extend(&self.tempo, self.tempo.segments().len());
+        clock.finish(self);
+        if self.looped.is_none() {
+            return Ok((clock.at(self.tempo.end())?.unsigned_abs(), 0));
+        }
+        let origins = Origins::new(self, &clock)?;
+        Ok((origins.origin, origins.q))
+    }
+}
+
 /// How many cuts `[from, to]` has on `tempo`'s segments, without a clock: [`Clock::cuts`]'s
 /// count, for the size (the same at every rate).
 pub(crate) fn cut_count(tempo: &TempoMap, from: u64, to: u64) -> usize {
