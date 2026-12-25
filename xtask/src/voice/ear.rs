@@ -5,10 +5,12 @@
 use super::dsp::{Fourier, RATE, alike, mean, median, period, quarter, spread};
 use std::f64::consts::TAU;
 
-/// The score's terms.
-pub(super) const TERMS: [&str; 7] = [
-    "spectrum", "throat", "noise", "cycles", "movement", "texture", "joins",
+/// The terms: the first score's, and from [`SECOND`] on the second's (`hearing.rs`).
+pub(super) const TERMS: [&str; 13] = [
+    "spectrum", "throat", "noise", "cycles", "movement", "texture", "joins", "hollow", "glare",
+    "breath", "rough", "life", "meets",
 ];
+pub(super) const SECOND: usize = 7;
 
 /// The things heard, as ranges of the terms: the mouth, the folds, the life, the surface, the joins.
 pub(super) const THINGS: [std::ops::Range<usize>; 5] = [0..2, 2..4, 4..5, 5..6, 6..7];
@@ -28,7 +30,7 @@ pub(super) struct Measure {
 /// The notes of a take: from which second, and the pitch (60 is the middle C).
 pub(super) type Notes = Vec<(f64, f64)>;
 
-const HOP: usize = RATE as usize / 100;
+pub(super) const HOP: usize = RATE as usize / 100;
 /// The bands of the noise and of the modulations (Hz).
 const WIDE: [(f64, f64); 4] = [
     (100.0, 1200.0),
@@ -98,10 +100,10 @@ fn between(power: &[f64], (low, high): (f64, f64)) -> f64 {
 
 /// A take on a grid of 10 ms: pitch in cents off the note it should be, level, and tilt (what is
 /// over 1500 Hz against what is under).
-struct Course {
-    cents: Vec<f64>,
+pub(super) struct Course {
+    pub(super) cents: Vec<f64>,
     /// Samples of a cycle.
-    cycle: Vec<f64>,
+    pub(super) cycle: Vec<f64>,
     level: Vec<f64>,
     tilt: Vec<f64>,
     note: Vec<usize>,
@@ -227,10 +229,10 @@ fn moves(x: &[f64], course: &Course) -> [Option<f64>; 3] {
     })
 }
 
-struct List(Vec<Measure>);
+pub(super) struct List(pub(super) Vec<Measure>);
 
 impl List {
-    fn push(&mut self, term: &str, name: String, floor: f64, value: Option<f64>) {
+    pub(super) fn push(&mut self, term: &str, name: String, floor: f64, value: Option<f64>) {
         self.0.push(Measure {
             term: TERMS.iter().position(|t| *t == term).expect("a term"),
             name,
@@ -288,6 +290,7 @@ pub(super) fn hear(x: &[f64], notes: &Notes) -> Vec<Measure> {
     }
     texture(x, &held, &mut list);
     joins(notes, &course, &mut list);
+    super::hearing::hear(x, &course, &held, &mut list);
     list.0
 }
 

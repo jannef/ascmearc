@@ -7,6 +7,10 @@
 //! - `score CONFIG PART MATERIAL PATCH...`: how near each patch is to the real takes of a part.
 //!   After `--curves FOLDER` in PATCH's place, those that follow sing the performances there
 //!   (`tools/voice-net/curves`), a file for each take.
+//! - `hear CONFIG MATERIAL FILE.wav...`: how near sounds of any notes are to the training's real takes (a
+//!   woman's voice alone, no hall): in each term the mean over the quarter of the takes nearest to it. Not how notes meet.
+//! - `resung CONFIG PART MATERIAL FOLDER`: how near sound made elsewhere is, stored in FOLDER at the
+//!   recordings' paths and seconds; what is not there is left out, and named.
 //! - `why CONFIG PART MATERIAL PATCH` (or `organ`, `sandpaper`): the measures in which it is furthest from them, and which way.
 //! - `time CONFIG MATERIAL PATCH`: how long one try takes.
 //! - `train CONFIG PATCH SEED MATERIAL OUT [--threads N] [--wait FILE] [--until SECONDS]`: one seed's
@@ -25,6 +29,7 @@
 mod cma;
 mod dsp;
 mod ear;
+mod hearing;
 mod score;
 mod sing;
 mod stop;
@@ -128,7 +133,7 @@ const SINGERS: &str = include_str!("../../../crates/ascmearc-synth/tests/singers
 
 type Heard<'a> = Vec<(&'a Take, Vec<Measure>)>;
 
-const USAGE: &str = "usage: cargo xtask voice <test | score | why | time | train | simplify | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
+const USAGE: &str = "usage: cargo xtask voice <test | score | hear | resung | why | time | train | simplify | apart | numbers | excerpts | phrase> ... (xtask/src/voice/mod.rs)";
 
 pub fn run(args: &[String]) -> Result<(), String> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -152,6 +157,39 @@ pub fn run(args: &[String]) -> Result<(), String> {
             }
             let (terms, score) = total(&lesson.judge_real(part));
             println!("{:<34}{}", "the real takes", line(&terms, score));
+            Ok(())
+        }
+        ["hear", config, material, ref files @ ..] => {
+            let lesson = Lesson::load(config, Path::new(material), &[])?;
+            println!("{:<50}{}", "", heads());
+            for file in files {
+                let (terms, score) = lesson.judge_file(&score::sound(Path::new(file))?)?;
+                let name = Path::new(file).file_stem().unwrap_or_default();
+                println!("{:<50.50}{}", name.to_string_lossy(), line(&terms, score));
+            }
+            Ok(())
+        }
+        ["resung", config, part, material, folder] => {
+            let lesson = Lesson::load(config, Path::new(material), &[part])?;
+            let (mut all, mut real) = (Vec::new(), Vec::new());
+            println!("{:<50}{}", "", heads());
+            for (take, heard) in of(&lesson.heard, part) {
+                let name = format!("{} {:.2}", take.file.rsplit('/').next().unwrap_or(""), take.from);
+                let Ok(bytes) = std::fs::read(Path::new(folder).join(&take.file)) else {
+                    println!("{name:<50}not there");
+                    continue;
+                };
+                // Not put in the booth: it was learned from recordings that have theirs.
+                let ours = ear::hear(&take.cut(&bytes)?, &take.song.notes);
+                let terms = lesson.judge.terms(&ours, heard);
+                println!("{name:<50}{}", line(&terms, total(&[terms]).1));
+                all.push(terms);
+                real.extend(lesson.beside(take, heard));
+            }
+            for (name, all) in [("resung", all), ("another real take", real)] {
+                let (terms, score) = total(&all);
+                println!("{:<50}{}", format!("{name}, {}", all.len()), line(&terms, score));
+            }
             Ok(())
         }
         ["time", config, material, patch] => {
@@ -352,14 +390,33 @@ impl Lesson {
     /// training's part. They are not of the same notes, so what one lacks is nobody's miss.
     fn judge_real(&self, part: &str) -> Vec<Terms> {
         of(&self.heard, part)
-            .filter_map(|(take, heard)| {
-                let mut other = self.partner(take)?.clone();
-                for (other, own) in other.iter_mut().zip(heard) {
-                    other.value = other.value.filter(|_| own.value.is_some());
-                }
-                Some(self.judge.terms(heard, &other))
-            })
+            .filter_map(|(take, heard)| self.beside(take, heard))
             .collect()
+    }
+
+    fn beside(&self, take: &Take, heard: &[Measure]) -> Option<Terms> {
+        let mut other = self.partner(take)?.clone();
+        for (other, own) in other.iter_mut().zip(heard) {
+            other.value = other.value.filter(|_| own.value.is_some());
+        }
+        Some(self.judge.terms(heard, &other))
+    }
+
+    /// A sound of any notes against all the real takes known: what it is like on whatever vowel and
+    /// pitch, in each term the quarter of them nearest to it.
+    fn judge_file(&self, x: &[f64]) -> Result<(Terms, f64), String> {
+        let ours = ear::hear(x, &hearing::notes(x)?);
+        let each = self.heard.iter().map(|(_, real)| self.judge.terms(&ours, real));
+        let each: Vec<Terms> = each.collect();
+        let mut terms: Terms = std::array::from_fn(|k| {
+            let mut all: Vec<f64> = each.iter().filter_map(|t| t[k]).collect();
+            all.sort_by(f64::total_cmp);
+            (!all.is_empty()).then(|| dsp::mean(&all[..all.len().div_ceil(4)]))
+        });
+        for (term, name) in terms.iter_mut().zip(TERMS) {
+            *term = term.filter(|_| !["joins", "meets"].contains(&name));
+        }
+        Ok(total(&[terms]))
     }
 
     fn partner(&self, take: &Take) -> Option<&Vec<Measure>> {
@@ -416,14 +473,18 @@ fn of<'a>(
 }
 
 fn heads() -> String {
-    TERMS.iter().map(|t| format!("{t:>10}")).collect::<String>() + "     SCORE"
+    let of = |terms: &[&str]| terms.iter().map(|t| format!("{t:>9}")).collect::<String>();
+    let (old, new) = TERMS.split_at(ear::SECOND);
+    format!("{}   SCORE | first:{}   score", of(new), of(old))
 }
 
 fn line(terms: &Terms, score: f64) -> String {
-    let each = terms
-        .iter()
-        .map(|t| t.map_or(format!("{:>10}", "-"), |t| format!("{t:>10.3}")));
-    each.collect::<String>() + &format!("{score:>10.3}")
+    let of = |terms: &[Option<f64>]| {
+        let each = terms.iter().map(|t| t.map_or(format!("{:>9}", "-"), |t| format!("{t:>9.2}")));
+        each.collect::<String>()
+    };
+    let (old, new) = terms.split_at(ear::SECOND);
+    format!("{}{score:>8.3} |       {}{:>8.3}", of(new), of(old), score::first(terms))
 }
 
 /// `songs` by a patch, by the `organ`, or by the `sandpaper`.

@@ -71,6 +71,12 @@ impl Fourier {
 
     /// The powers of bins 0 to `n / 2` of the window round `x[centre]`; past the ends is silence.
     pub(super) fn power(&mut self, x: &[f64], centre: usize, out: &mut Vec<f64>) {
+        out.clear();
+        self.bins(x, centre, |re, im| out.push(re * re + im * im));
+    }
+
+    /// The same bins as they are, one after the other.
+    pub(super) fn bins(&mut self, x: &[f64], centre: usize, mut to: impl FnMut(f64, f64)) {
         let m = self.window.len() / 2;
         let shift = usize::BITS - m.trailing_zeros();
         let sample = |k: usize| {
@@ -94,14 +100,13 @@ impl Fourier {
             }
             half *= 2;
         }
-        out.clear();
         for (k, (cos, sin)) in self.turn.iter().enumerate() {
             let (a, b) = (self.work[k % m], self.work[(m - k) % m]);
             let even = (0.5 * (a.0 + b.0), 0.5 * (a.1 - b.1));
             let odd = (0.5 * (a.1 + b.1), 0.5 * (b.0 - a.0));
             let re = even.0 + odd.0 * cos - odd.1 * sin;
             let im = even.1 + odd.0 * sin + odd.1 * cos;
-            out.push(re * re + im * im);
+            to(re, im);
         }
     }
 }
