@@ -16,7 +16,9 @@ alignment = "evil"
 race = "drow"
 callings = [
     "mage", "stalker",
+    # A long life of study and rivals.
     { id = "archmage", scores = { dexterity = 22, intelligence = 28, willpower = 28 } },
+    # Trained to kill with one thrust.
     { id = "assassin", scores = { strength = 24 } },
     # A noble of a house, who leads its soldiers in its colours.
     { id = "captain", levels = 23, scores = { strength = 26 }, gear = [
