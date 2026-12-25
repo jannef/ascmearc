@@ -36,11 +36,11 @@ fn a_drow_crossbowmans_bolt_and_its_drug_are_told() {
     is_told(&w, "You feel terribly drowsy.");
 }
 
-/// Up close, a blow of the warrior's envenomed sword that poisons.
+/// Up close, a blow of the common one's envenomed sword that poisons.
 #[test]
-fn a_drow_warriors_venom_is_told() {
+fn a_drows_venom_is_told() {
     let near = "######\n#@d..#\n######\n";
-    let w = first_turn(near, "drow_warrior", |w| has(w, "poisoned"));
+    let w = first_turn(near, "drow", |w| has(w, "poisoned"));
     is_told(&w, "You feel sick.");
 }
 

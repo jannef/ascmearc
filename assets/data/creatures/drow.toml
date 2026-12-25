@@ -1,0 +1,55 @@
+# The common drow (content::drow_roster_tests), the rank and file of a house: light mail, a dark cloak,
+# and a short sword whose edge is dark with venom. The sword is a natural attack, for the venom's sake,
+# so its callings practise Unarmed and none of them wields a weapon.
+[[creature]]
+id = "drow"
+level = 14
+xp = 80
+rarity = "common"
+loot = 3
+name = "drow"
+glyph = "e"
+fg = "#8a7ab8"
+faction = "drow"
+traits = ["drow", "sapient", "breathing", "opens-doors"]
+alignment = "evil"
+race = "drow"
+callings = [
+    "mage", "stalker",
+    # A long life of study and rivals.
+    { id = "archmage", scores = { dexterity = 22, intelligence = 28, willpower = 28 } },
+    # Trained to kill with one thrust.
+    { id = "assassin", scores = { strength = 24 } },
+    # A noble of a house, who leads its soldiers in its colours.
+    { id = "captain", levels = 23, scores = { strength = 26 }, gear = [
+        { chance = 90, one_of = ["chain_mail"], magic = 10 },
+        { chance = 70, one_of = ["wool_cloak"], magic = 6 },
+        { chance = 60, one_of = ["leather_boots"], magic = 4 },
+        { chance = 80, one_of = ["copper_coin*200", "gold_coin*6"] },
+    ] },
+]
+footsteps = 70
+ears = -1
+weight = 60000
+stats = { strength = 17, dexterity = 16, toughness = 17, intelligence = 16, willpower = 16, presence = 16 }
+base_hp = 35
+on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40 }
+[creature.attack]
+damage = "2d8"
+damage_type = "slashing"
+name = "envenomed short sword"
+verb = "cuts"
+to_hit = 3
+on_hit = [{ status = "poisoned", chance = 20, severity = 2 }]
+# Its gear: armour and coins, never a weapon (its venom rides on
+# its natural attack, which a wielded weapon would replace).
+[[creature.gear]]
+chance = 70
+one_of = ["studded_leather"]
+magic = 1
+[[creature.gear]]
+chance = 50
+one_of = ["wool_cloak"]
+[[creature.gear]]
+chance = 50
+one_of = ["copper_coin*20", "copper_coin*30"]

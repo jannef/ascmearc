@@ -15,13 +15,13 @@ fn one_type_per_body_after_the_shared_files_before_every_campaigns() {
         .collect();
     let bodies = &content.animated().bodies;
     assert_eq!(animated.len(), bodies.len());
-    // In a row, in body (path) order, each its own family.
+    // In a row, in body (path) order, each a kind of its own.
     for (n, &i) in animated.iter().enumerate() {
         assert_eq!(i, animated[0] + n, "in a row");
         let def = &defs[i];
         assert_eq!(def.id, format!("{ID_PREFIX}{}", bodies[n].spec.id));
         let a = def.animated.expect("animated");
-        assert_eq!((a.body, usize::from(a.family.0)), (Some(n), i));
+        assert_eq!(a.body, Some(n));
     }
     assert_eq!(defs[animated[0]].id, "animated_bellows");
     // Every shared type before them, the families after them, the mimics' family next
@@ -35,12 +35,7 @@ fn one_type_per_body_after_the_shared_files_before_every_campaigns() {
         "animated_blade_5"
     );
     let after = &defs[last + 1..];
-    assert!(
-        !after.is_empty()
-            && after
-                .iter()
-                .all(|d| d.campaign.is_some() || d.mimic.is_some())
-    );
+    assert!(!after.is_empty() && after.iter().all(|d| d.campaign.is_some() || d.mimic));
 }
 
 /// Rounded down part by part, the tier's own added; the dice the ladder's nearest to the curve.

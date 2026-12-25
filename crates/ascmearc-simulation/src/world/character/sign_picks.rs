@@ -11,13 +11,11 @@
 //! roots in `eat.rs`, Undertow in `World::step_price`, Tentacles in `Actor::off_hand_blow`,
 //! Tempered in `Actor::benefit`).
 //!
-//! **Fire breath** is a bolt cast with the scrolls' shared code ([`World::cast_bolt`]): from the
-//! player along the line toward the cell aimed at (within its talent's `range`) and on, as far as
-//! its length or the first opaque cell, one gameplay roll of its damage for everyone on it; its
-//! noise is a spell's; then its cooldown. The profane gifts' breaths of other damage types
-//! (Frost breath, Bile spit, Rot breath, Thunder breath) are the same code, one breath
-//! per type ([`SignActive::breath_of`]), each with its own words ([`breath_words`]). Refused, taking no time, without the pick, while the
-//! cooldown lasts, at the player's own cell, out of range, and on the overworld.
+//! **Fire breath** is breathed as a dragon's is (`creatures/breath.rs`), but as a bolt. The
+//! profane gifts' breaths of other damage types (Frost breath, Bile spit, Rot breath, Thunder
+//! breath) are the same code, one breath per type ([`SignActive::breath_of`]), each with its own
+//! words ([`breath_words`]). Refused, taking no time, without the pick, while the cooldown lasts,
+//! at the player's own cell, out of its talent's `range`, and on the overworld.
 //!
 //! **Hound's bay** is a howl ([`Act::Howl`], [`crate::noise::HOWL_NOISE`]): every hostile that
 //! it reaches (its sound arrives, the walls between; no hearing check: no draw) and whose
@@ -33,14 +31,12 @@
 //! it would have done.
 
 use crate::ability::Ability;
-use crate::action::{AttackKind, Event};
+use crate::action::Event;
 use crate::content::SignActive;
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
 use crate::noise::{self, Act};
-use crate::world::combat::fight::Words;
-use crate::world::magic::spell::Caster;
 use crate::world::turn::plan::Plan;
 use crate::world::{ActorId, Spent, World};
 
@@ -58,42 +54,23 @@ impl World {
         (heal.min(missing), fewer)
     }
 
-    /// Breath `active` (Fire breath, or a profane gift's of another type) at `at` (module docs),
-    /// for the time of a `cast`.
-    pub(super) fn breathe(
+    /// Breath `active` (Fire breath, or a profane gift's of another type) at `at`: refused as the
+    /// module docs say, else the player breathes it (`creatures/breath.rs`).
+    pub(super) fn breathe_gift(
         &mut self,
         active: SignActive,
         at: Pos,
         events: &mut Vec<Event>,
     ) -> Spent {
-        let content = self.content.clone();
-        let player = self.state.player;
-        let mods = self.state.player().talent_mods(&content);
-        let Some(breath) = mods.sign.breaths.get(&active).cloned() else {
-            return Spent::Nothing;
-        };
         // The cell aimed at is within the talent's `range`; the bolt runs its own length.
-        let Some(range) = Ability::Sign(active).reach(&content) else {
+        let Some(range) = Ability::Sign(active).reach(&self.content) else {
             return Spent::Nothing;
         };
-        let (verb, line) = breath_words(active);
-        if !self.can_loose_here() || !self.within_reach(at, range, verb) {
+        if !self.can_loose_here() || !self.within_reach(at, range, breath_words(active).0) {
             return Spent::Nothing;
         }
-        let price = self.price_of(player, active.cost());
-        let here = self.player_pos();
-        let path = self.bolt_line(here, at, breath.bolt.length);
-        self.say(line);
-        self.make_noise(player, Act::Attack(AttackKind::Spell));
-        let mut made = Vec::new();
-        self.cast_bolt(Caster::Actor(player), here, &path, &breath.bolt, &mut made);
-        let noun = content.sign_noun_phrase(active);
-        let words = Words::of_kind_or_burns(noun, breath.bolt.kind, &content);
-        self.say_spell(words, made, events);
-        if self.state.death.is_none() {
-            self.gift_cooldown(breath.cooldown, breath.degrees, events);
-        }
-        Spent::Turn(price)
+        let gift = Some(active);
+        Spent::Turn(self.carry_out(self.state.player, Plan::Breathe { gift, at }, events))
     }
 
     /// Hound's bay (module docs), for the time of a wait.
@@ -136,7 +113,7 @@ impl World {
         for who in fled {
             self.say(Msg::new(msg::character::FLEES_FROM_YOU).role("who", who));
         }
-        self.gift_cooldown(bay.cooldown, 1, events);
+        self.gift_cooldown(player, bay.cooldown, 1, events);
         Spent::Turn(price)
     }
 
@@ -179,7 +156,7 @@ impl World {
 
 /// A breath's words: what the player cannot do at themselves ("You cannot breathe fire at
 /// yourself."), and what is said as it is loosed.
-fn breath_words(active: SignActive) -> (MessageId, MessageId) {
+pub(in crate::world) fn breath_words(active: SignActive) -> (MessageId, MessageId) {
     match active {
         SignActive::FrostBreath => (msg::combat::AIM_BREATHE_FROST, msg::character::BREATH_FROST),
         SignActive::BileSpit => (msg::combat::AIM_SPIT, msg::character::BREATH_BILE),

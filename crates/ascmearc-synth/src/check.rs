@@ -727,7 +727,7 @@ fn check_layer(layer: &Layer, jumps: &[Jump], time: f64) -> Result<(), Fault> {
 fn check_strings(layer: &Layer) -> Result<(), Fault> {
     if let Some(unison) = &layer.unison {
         if !layer.wave.pitched() || layer.wave == Wave::Pluck {
-            let needs = "a sine, triangle, saw, or pulse wave";
+            let needs = "a sine, triangle, saw, pulse, or glottal wave";
             return Err(("unison", Problem::Needs { needs }));
         }
         in_range(
@@ -793,8 +793,9 @@ fn check_partials(layer: &Layer, time: f64) -> Result<(), Fault> {
         let needs = "a pitched wave";
         return Err(("partials", Problem::Needs { needs }));
     }
-    // A pluck's loop and a section's copies are each in the one wave's place, as a bank is.
-    if layer.wave == Wave::Pluck || layer.unison.is_some() {
+    // A pluck's loop and a section's copies are each in the one wave's place, as a bank is; and a
+    // bank has no glottis.
+    if matches!(layer.wave, Wave::Pluck | Wave::Glottal) || layer.unison.is_some() {
         let needs = "a sine, triangle, saw, or pulse wave with no `unison`";
         return Err(("partials", Problem::Needs { needs }));
     }

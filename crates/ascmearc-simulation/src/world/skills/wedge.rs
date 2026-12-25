@@ -5,22 +5,16 @@
 //! then in the level's `wedged` map (saved, hashed; ground truth like a lock), holding the
 //! points Woodcraft's `wedge` curve gave. A creature that opens doors cannot open it: it kicks it
 //! instead, one kick a turn, against the terrain's `sturdiness` plus those points, as a kick
-//! breaks any door ([`crate::door::kick_breaks`], its Strength score; the door then breaks for
-//! good). The player opens it as usual, pulling the wedge free (the wedge is no item). The wedge
+//! breaks any door ([`World::kick_door`]; the door then breaks for good). The player opens it as usual, pulling the wedge free (the wedge is no item). The wedge
 //! goes with the closed door ([`World::set_terrain`]). Refused, taking no time, without the
 //! skill, a closed door that way, or a door already wedged. Marks Woodcraft ([`Use::Wedge`]).
 
 use crate::ability::Ability;
-use crate::action::Event;
 use crate::content::ActionKind;
-use crate::door::kick_breaks;
 use crate::geom::{Dir, Pos};
 use crate::msg;
-use crate::noise::Act;
-use crate::rng::draw;
 use crate::skills::{Effect, Use};
-use crate::stats::Stat;
-use crate::world::{ActorId, Spent, World};
+use crate::world::{Spent, World};
 
 impl World {
     /// The player wedges the door in `dir` shut (module docs).
@@ -55,40 +49,5 @@ impl World {
     /// What the wedge at `p` adds to the door's sturdiness; 0 where none is.
     pub(in crate::world) fn wedge_at(&self, p: Pos) -> u8 {
         self.state.current().wedged.get(&p).copied().unwrap_or(0)
-    }
-
-    /// Creature `id` kicks at the wedged door at `to` instead of opening it: a kick's price, and
-    /// the door breaks with the chance of its Strength in the door's sturdiness and the wedge's
-    /// points. Returns what it cost.
-    pub(in crate::world) fn creature_kicks_wedge(
-        &mut self,
-        id: ActorId,
-        to: Pos,
-        events: &mut Vec<Event>,
-    ) -> i64 {
-        let price = self.price_of(id, ActionKind::Kick);
-        let strength = self.state.actors[&id]
-            .effective_stats()
-            .score(Stat::Strength);
-        let wedge = self.wedge_at(to);
-        let kicked_in = self
-            .content
-            .terrain(self.state.current().terrain[to])
-            .kicked_in;
-        let broken = kicked_in.is_some_and(|sturdiness| {
-            kick_breaks(
-                strength,
-                sturdiness.saturating_add(wedge),
-                &mut draw!(self, "wedge/kick/{},{}", to.x, to.y),
-            )
-        });
-        self.make_noise(id, Act::Kick(to));
-        self.spring_trap(to, id, events);
-        if broken {
-            self.break_door(to, events);
-        } else {
-            events.push(Event::DoorKicked { pos: to });
-        }
-        price
     }
 }

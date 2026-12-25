@@ -105,15 +105,15 @@
 #   formants     up to 3 { freq, gain, q }: peaks (or dips) at freq Hz (20 to 20000), gain dB
 #                (-24 to 24), q (0.5 to 16), after the low-pass and high-pass
 # The percussion's (docs/design/synth-orchestra/percussion.md), off when left out:
-#   partials     up to 16 { ratio, level, attack, decay }, a pitched wave but a pluck: the struck
-#                metals (bells, cymbals, gongs, anvils). In place of the one wave, the wave at each `ratio` of the pitch
-#                (0.1 to 32), `level` dB against the others (-60 to 0; default 0), rising
+#   partials     up to 16 { ratio, level, attack, decay }, a pitched wave but a pluck or a glottal: the
+#                struck metals (bells, cymbals, gongs, anvils). In place of the one wave, the
+#                wave at each `ratio` of the pitch (0.1 to 32), `level` dB against the others (-60 to 0; default 0), rising
 #                straight over `attack` seconds (0 to 4; default 0), falling 60 dB in `decay`
 #                seconds from the layer's start (0.01 to 30; default none: only with the
 #                layer). Together as loud as one sine; what is above 16 kHz is dropped
 # The strings' (docs/design/synth-orchestra/strings.md), off when left out:
 #   unison       { voices, detune, spread, phase }: the oscillator as copies a little apart in
-#                pitch, a section rather than a player; sine, triangle, saw, or pulse
+#                pitch, a section rather than a player; sine, triangle, saw, pulse, or glottal
 #                (docs/design/synth-orchestra/strings.md)
 #                  voices   copies (2 to 8)
 #                  detune   cents from the lowest copy to the highest, evenly spaced around
@@ -175,10 +175,11 @@
 #                    pulse    share of a heartbeat the bump lasts (0.05 to 1; default 0.333)
 #                    skip     share of a heartbeat it comes early or late (0 to 0.5; default 0.15)
 #                    slide    seconds of the vibrato's swell a slide of a semitone costs (0 to 4)
-#                    jitter   share one cycle's length differs, either way (0 to 0.1)
-#                    shimmer  share one cycle's strength differs, either way (0 to 0.5)
+#                    jitter   share one cycle's length differs, either way (0 to 0.1); not with unison
+#                    shimmer  share one cycle's strength differs, either way (0 to 0.5); the same
 #                    puff     share of the breath that comes only with the open glottis (0 to 1)
-#                  growl    the folds above the vocal folds beat too, at a half or third of their rate
+#                  growl    the folds above the vocal folds beat too, at a half or third of their
+#                           rate; not with unison
 #                    depth    share the cycles between two strong ones are weaker (0 to 1; default 0:
 #                             no growl)
 #                    every    2 or 3: every which cycle is strong (default 2)

@@ -100,7 +100,8 @@ fn each(patch: &mut Sound, call: &mut dyn FnMut(String, &mut f64, Range)) {
     }
 }
 
-/// The numbers of a singing layer beside its singer's. Not its `freq`: that is the patch's root.
+/// The numbers of a singing layer beside its singer's. Not its `freq`, which is the patch's root, nor
+/// its `at` and `hold`, its crush, its jumps, and its unison, which are no part of a voice.
 fn own(layer: &mut Layer, named: &mut impl FnMut(&str, &mut f64, Range)) {
     // A plain number is one number: both ends move with it.
     let mut moving = |name: &str, value: &mut Option<Move>, range| {
@@ -119,6 +120,9 @@ fn own(layer: &mut Layer, named: &mut impl FnMut(&str, &mut f64, Range)) {
     moving("duty", &mut layer.duty, range::DUTY);
     moving("lowpass", &mut layer.lowpass, range::CORNER);
     moving("highpass", &mut layer.highpass, range::CORNER);
+    if let Some(resonance) = &mut layer.resonance {
+        named("resonance", resonance, range::RESONANCE);
+    }
     named("level", &mut layer.level, range::LEVEL);
     named("attack", &mut layer.attack, range::ATTACK);
     named("decay", &mut layer.decay, range::DECAY);

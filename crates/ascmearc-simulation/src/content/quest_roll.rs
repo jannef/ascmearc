@@ -231,16 +231,27 @@ impl Content {
         by_campaign
     }
 
-    /// Whether creature type `creature` is of branch `branch`'s population and weighs something
-    /// at the danger of one of its floors: one that comes only out of its depth is hardly met.
+    /// Whether creature type `creature`, or another of its family, is of branch `branch`'s
+    /// population and weighs something at the danger of one of its floors: one that comes only out
+    /// of its depth is hardly met.
     fn lives_in(&self, branch: &str, creature: CreatureId) -> bool {
-        let kind = self.family(creature);
+        let kin: Vec<_> = match self.creature(creature).family {
+            None => vec![creature],
+            of => (self.creatures.ids())
+                .filter_map(|(id, def)| (def.family == of).then_some(id))
+                .collect(),
+        };
         (self.dungeon(branch).into_iter())
             .flat_map(|d| d.folk())
-            .filter(|(.., s)| s.population.contains(&kind))
             .any(|(rule, depth, s)| {
-                let drawn = self.draw_candidates(&[kind], &BTreeSet::new(), &s.odds);
-                (drawn.iter()).any(|&c| rule.dangers(depth).any(|d| danger::weighs(c, d)))
+                let kinds: Vec<_> = (kin.iter().copied())
+                    .filter(|c| s.population.contains(c))
+                    .collect();
+                !kinds.is_empty()
+                    && (self
+                        .draw_candidates(&kinds, &BTreeSet::new(), &s.odds)
+                        .iter())
+                    .any(|&c| rule.dangers(depth).any(|d| danger::weighs(c, d)))
             })
     }
 }

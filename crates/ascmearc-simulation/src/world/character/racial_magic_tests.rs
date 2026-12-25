@@ -97,7 +97,7 @@ fn a_duergar_fades_for_no_time_as_the_duergar_monsters_do() {
     assert!(has(&w, "invisible") && has(&w, "invisibility"));
     assert!(w.state.player().is(Trait::Invisible));
     assert_eq!(times_said(&w, "You fade from sight."), 1);
-    let warrior = w.content().creature_id("duergar_warrior").expect("type");
+    let warrior = w.content().creature_id("duergar").expect("type");
     let theirs = w.content().creature(warrior).fades;
     assert!(theirs.is_some());
     assert_eq!(

@@ -13,7 +13,7 @@ depth = 12
 
 [dungeon.level]
 # Its hidden caves hold the duergar's own dead (generators.toml's `hidden_caves`, restated whole).
-generator = { kind = "mines", hidden_caves = { chance = 35, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3, dead = [["duergar_warrior+skeleton", 4], ["skeleton", 3], ["skeleton_warrior", 2], ["ghost", 1]] } }
+generator = { kind = "mines", hidden_caves = { chance = 35, count = [1, 2], size = [12, 60], system = 25, tip_weight = 3, dead = [["duergar+skeleton", 4], ["skeleton", 3], ["skeleton_warrior", 2], ["ghost", 1]] } }
 size = [100, 36]
 traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # The duergar's halls: their altars old or the deep powers', never hallowed.
@@ -51,10 +51,10 @@ danger = 5
 population = [
     "bat", "kobold", "kobold+archer", "kobold+shaman", "kobold+alchemist", "giant_centipede",
     "ember_beetle", "duergar_miner", "ogre+zombie", "lesser_fire_elemental", "grave_hound",
-    "dretch", "duergar_warrior", "duergar_smith", "ogre", "burning_skull", "quasit", "troll",
+    "dretch", "duergar", "duergar+master_smith", "ogre", "burning_skull", "quasit", "troll",
     "earth_elemental", "knocker", "hell_hound", "hill_troll", "fire_salamander",
-    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar_warrior+skeleton",
-    "duergar_slinger", "duergar_crossbowman", "duergar_veteran",
+    "magma_crawler", "spectre", "charred_dead", "ash_wraith", "duergar+skeleton",
+    "duergar_slinger", "duergar+crossbowman", "duergar+veteran",
     "ogre_mauler", "basilisk", "cinder_elemental", "hill_troll+zombie",
     "hobgoblin", "hobgoblin+archer", "hobgoblin+legionnaire", "hobgoblin+warcaster",
     "hobgoblin+sergeant",
@@ -72,7 +72,7 @@ population = [
     "lemure", "imp", "goblin_wizard", "goblin+firebomber", "meenlock",
     "draugr", "barghest", "hand_of_glory", "hobgoblin+sergeant+vampire", "gallows_dead",
     # The bones of those who fought over the delf: its guards, and the war bands that came to raid.
-    "duergar_crossbowman+skeleton", "hobgoblin+sergeant+skeleton",
+    "duergar+crossbowman+skeleton", "hobgoblin+sergeant+skeleton",
 ]
 # How many: the default, 35 a thousand walkable cells, 25 to 80. A gallery floor (about 600 cells)
 # gets the least, 25, as Cealdhlāw's passages do; the deep workings open up from about 1 450 cells

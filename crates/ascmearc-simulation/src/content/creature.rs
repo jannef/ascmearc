@@ -374,9 +374,17 @@ pub(super) struct CreatureSpec {
     /// What makes a generated type an animated one (`content/animated.rs`); never written.
     #[serde(skip)]
     pub animated: Option<AnimatedDef>,
-    /// What makes a generated type a mimic (`content/mimic.rs`); never written.
+    /// Whether it is a mimic, a type `content/mimic.rs` generates; never written.
     #[serde(skip)]
-    pub mimic: Option<super::mimic::MimicDef>,
+    pub mimic: bool,
+    /// The family it is of ([`super::Family`]), by the id of the type that stands for it.
+    pub family: Option<String>,
+    /// The ranks it comes in beside its own ([`super::rank`]).
+    #[serde(default)]
+    pub rank: Vec<super::rank::RankSpec>,
+    /// What makes it one of an entry's ranks; never written.
+    #[serde(skip)]
+    pub ranked: Option<super::Ranked>,
 }
 
 /// A creature file that gives nothing but what it must: each field as serde fills it in
@@ -656,6 +664,7 @@ impl NaturalAttackSpec {
 
 /// What a creature type's names resolve to when content loads.
 pub(super) struct Resolved {
+    pub family: Option<usize>,
     pub blood: Option<Rgb>,
     pub rarity: usize,
     pub faction: Option<FactionId>,
@@ -791,11 +800,13 @@ impl CreatureSpec {
             depart: self.depart,
             training: self.training,
             nose: self.nose,
-            grades: self.grades && !self.unique && self.mimic.is_none(),
+            grades: self.grades && !self.unique && !self.mimic,
             grade_words,
             unburdened: self.unburdened,
             animated: self.animated,
             mimic: self.mimic,
+            family: r.family,
+            ranked: self.ranked,
             weapon_skills: r.weapon_skills,
             gear: Gear::default(),
             gear_spec: GearSpec {
@@ -1074,9 +1085,12 @@ pub struct CreatureDef {
     /// Gameplay: what makes it an animated object, for a type
     /// generated from `data/animated/`; `None` for every other.
     pub animated: Option<AnimatedDef>,
-    /// Gameplay: what makes it a mimic, for a type generated from
-    /// `data/mimics.toml`; `None` for every other.
-    pub mimic: Option<super::mimic::MimicDef>,
+    /// Gameplay: whether it is a mimic, a type generated from `data/mimics.toml`.
+    pub mimic: bool,
+    /// Gameplay: the family it is of ([`super::Content::family_of`]).
+    pub(super) family: Option<usize>,
+    /// What makes it one of an entry's ranks.
+    pub ranked: Option<super::Ranked>,
     /// Gameplay: the values in weapon skills a creature of this type has. Rules only: never shown.
     /// The player's come from their race and class.
     pub weapon_skills: WeaponSkills,

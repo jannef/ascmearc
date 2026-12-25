@@ -188,6 +188,17 @@ fn an_id_twice_names_both_files() {
 }
 
 #[test]
+fn a_vowel_twice_for_one_part_is_refused() {
+    let vowels = shipped_files("data/sounds")[&(false, "data/sounds/vowels.toml".into())].clone();
+    let (file, message) = refusal(&files(&[
+        ("data/sounds/vowels.toml", &vowels),
+        ("data/sounds/world.toml", &vowels),
+    ]));
+    assert_eq!(file, "data/sounds/world.toml");
+    assert_eq!(message, "a second row for the vowel Ah of a Soprano");
+}
+
+#[test]
 fn the_counts_past_the_limits_name_the_limits_file() {
     let chirp = BEEP.replace("\"beep\"", "\"chirp\"");
     let mut both = files(&[

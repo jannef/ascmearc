@@ -1,5 +1,5 @@
-# The elemental roster: the air line's middle rung. A howling wind in the shape of a man: it is on
-# you before you see it, and arrows blow aside from it.
+# A howling wind in the shape of a man: it is on you before you see it, and arrows blow aside from
+# it.
 [[creature]]
 id = "air_elemental"
 level = 19
@@ -42,3 +42,29 @@ noun = "gust"
 verb = "comes apart in a howling gust"
 rider = [{ status = "staggered", severity = 1, chance = 50 }]
 gust = true
+# A gust that keeps its shape.
+[[creature.rank]]
+id = "lesser"
+level = 10
+fg = "#b8d0e0"
+weight = 20000
+to_hit = 2
+speed = 1500
+# A storm wind that walks the deep halls, tearing at everything in its way.
+[[creature.rank]]
+id = "greater"
+level = 31
+fg = "#d8ecf8"
+weight = 100000
+to_hit = 9
+speed = 1700
+burst_radius = 2
+# An old wind out of the world's first weather: faster than any living thing.
+[[creature.rank]]
+id = "elder"
+level = 45
+fg = "#e8f4ff"
+weight = 200000
+to_hit = 15
+speed = 1850
+burst_radius = 2

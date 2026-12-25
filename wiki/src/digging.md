@@ -135,7 +135,7 @@ danger: a [skeleton](creatures.md#creature-skeleton) 6 times in 14, a
 [skeleton archer](creatures.md#creature-skeleton-archer) 3 in 14, and a
 [ghost](creatures.md#creature-ghost) 2 in 14, when the floor is dangerous enough for all of them;
 those too strong for it are left out. In [Fyrdelf](dungeon-guide.md#fyrdelf) they are the
-duergar's own dead: a [duergar warrior skeleton](creatures.md#creature-duergar-warrior-skeleton) 4 times in 10, a
+duergar's own dead: a [duergar skeleton](creatures.md#creature-duergar-skeleton) 4 times in 10, a
 skeleton 3 in 10, a skeleton warrior 2 in 10, and a ghost 1 in 10. A ghost drifts through walls and
 may come out to meet you; the skeletons wait.
 
