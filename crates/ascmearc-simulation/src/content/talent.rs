@@ -1715,7 +1715,7 @@ mod tests {
                 &needs(r#"requires_alignment = { min = "good" }"#),
                 "unknown field",
             ),
-            (&needs(r#"race = "orc""#), "unknown race"),
+            (&needs(r#"race = "troll""#), "unknown race"),
             (&needs(r#"eyes = "xray""#), "unknown vision profile `xray`"),
             (
                 &needs(r#"race_lacks = "smithing""#),

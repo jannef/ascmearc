@@ -102,9 +102,9 @@ fn form_adds_its_table_to_base_scores() {
 fn level_up_in_form_adds_own_toughness() {
     let mut w = showcase();
     let content = w.content().clone();
-    let own = w.level_hp(&content);
+    let own = w.state.player().level_hp(&content);
     shape(&mut w, "bear_form");
-    assert_eq!(w.level_hp(&content), own);
+    assert_eq!(w.state.player().level_hp(&content), own);
 }
 
 /// A race's natural armour and a creature type's have a word each, whichever body the player has.

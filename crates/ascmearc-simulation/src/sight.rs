@@ -114,11 +114,12 @@ pub(crate) fn of<'c>(
     me: &Actor,
     radius: i32,
 ) -> (i32, Cow<'c, VisionProfile>) {
-    let own = &content.vision_profiles()[content.creature(me.creature).vision];
-    let dazzled = (me.light_blind(content))
-        .filter(|blind| blind.dazzled_by(light(state, content, lights, me.pos, own)));
+    let dazzled = (me.light_blind(content)).filter(|blind| {
+        let own = &content.vision_profiles()[me.own_vision(content)];
+        blind.dazzled_by(light(state, content, lights, me.pos, own))
+    });
     let radius = dazzled.map_or(radius, |blind| radius.min(blind.sight));
-    (radius, me.eyes(content, own))
+    (radius, me.eyes(content))
 }
 
 /// Whether a viewer with `eye` and line of sight `los` (from [`sight_radius`]) sees actors on

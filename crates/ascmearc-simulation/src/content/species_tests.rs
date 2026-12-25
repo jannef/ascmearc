@@ -17,7 +17,7 @@ kin = { beast = "kin_beast" }
 "#;
 
 /// A shapeling (Strength 22, Toughness 4, the rest average, 42 hit points beyond Toughness) and
-/// a dwarven sapper, of the dwarf race.
+/// a dwarven sapper, of the dwarf race; and a dwarven seer with eyes of its own.
 const CREATURES: &str = r##"
 [[creature]]
 id = "shapeling"
@@ -44,7 +44,21 @@ glyph = "h"
 fg = "#808080"
 faction = "vermin"
 race = "dwarf"
-vision = "normal"
+sight = 6
+ears = 0
+weight = 60000
+stats = {}
+
+[[creature]]
+id = "dwarven_seer"
+level = 1
+xp = 1
+name = "dwarven seer"
+glyph = "h"
+fg = "#808080"
+faction = "vermin"
+race = "dwarf"
+vision = "low_light"
 sight = 6
 ears = 0
 weight = 60000
@@ -98,6 +112,46 @@ fn a_met_kobold_is_of_the_played_ones_people_under_any_template() {
     let people = content.race_people("kobold");
     assert_eq!(Some(content.people_of(kobold)), people);
     assert_eq!(Some(content.people_of(bones)), people);
+}
+
+#[test]
+fn every_orc_and_hobgoblin_is_of_its_people() {
+    let content = crate::test_support::builtin();
+    for (tag, race) in [("orc", "orc"), ("hobgoblin", "hobgoblin")] {
+        let tag = content.trait_id(tag).expect(tag);
+        let types: Vec<_> = (content.creature_defs().iter())
+            .filter(|c| c.traits.has(tag))
+            .collect();
+        assert!(types.len() > 1);
+        for def in types {
+            let id = content.creature_id(&def.id).expect("a type");
+            let people = &content.people(content.people_of(id)).id;
+            assert_eq!(people, race, "{}", def.id);
+        }
+    }
+}
+
+#[test]
+fn a_type_that_adds_to_its_peoples_resistance_is_told_with_one_total() {
+    let content = crate::test_support::builtin();
+    let matron = content.creature(content.creature_id("drow_matron").expect("the matron"));
+    let poison = content.damage_type_id("poison").expect("poison");
+    assert_eq!(content.born_resist(matron), [(poison, 50)]);
+}
+
+#[test]
+fn a_type_has_its_peoples_eyes_unless_it_names_its_own() {
+    let eyes = |id: &str| {
+        let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
+        CONTENT.vision_profiles()[CONTENT.vision_of(def)]
+            .id
+            .as_str()
+    };
+    assert_eq!(
+        Some(eyes("dwarven_sapper")),
+        CONTENT.race("dwarf").map(|r| &*r.vision)
+    );
+    assert_eq!(eyes("dwarven_seer"), "low_light");
 }
 
 #[test]

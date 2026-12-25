@@ -15,7 +15,7 @@
 //! brings one that no place names.
 
 use super::animated::Numbers;
-use super::creature::{Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
+use super::creature::{BodyKind, Budge, CreatureSpec, NaturalAttackSpec, NaturalAttacks};
 use super::object::kinds;
 use super::status::OnHitSpec;
 use super::table::Ref;
@@ -93,6 +93,9 @@ pub struct Changes {
     pub traits: Vec<String>,
     #[serde(default, deserialize_with = "Ref::<TraitDef>::names")]
     pub sheds: Vec<String>,
+    /// The bodies whose natural armour it takes from the base ([`BodyKind`]).
+    #[serde(default)]
+    pub sheds_armour: Vec<BodyKind>,
     pub alignment: Option<Alignment>,
     pub sight: Option<i32>,
     #[serde(default)]
@@ -147,6 +150,7 @@ impl Changes {
             first.on_hit.extend(self.on_hit.iter().cloned());
         }
         spec.traits.retain(|t| !self.sheds.contains(t));
+        (spec.natural).take_if(|h| self.sheds_armour.contains(&h.body));
         for t in &self.traits {
             if !spec.traits.contains(t) {
                 spec.traits.push(t.clone());
@@ -397,7 +401,8 @@ impl Content {
         stats
     }
 
-    /// What a creature of type `def` is made resisting, in percent per kind.
+    /// What a creature of type `def` is made resisting, in percent per kind: its own, its people's,
+    /// and its talents' added up.
     pub fn born_resist(&self, def: &CreatureDef) -> Vec<(DamageTypeId, i32)> {
         let given = self.given(def).defence.resist;
         let given = given
@@ -405,9 +410,14 @@ impl Content {
             .filter_map(|(k, by)| Some((self.damage_type_id(k)?, *by)));
         let race = def.race.as_deref().and_then(|race| self.race(race));
         let people = race.map_or(&[][..], |r| &r.resist[..]);
-        (def.resist.iter().chain(people).copied())
-            .chain(given)
-            .collect()
+        let mut total: Vec<(DamageTypeId, i32)> = Vec::new();
+        for (kind, percent) in def.resist.iter().chain(people).copied().chain(given) {
+            match total.iter_mut().find(|(k, _)| *k == kind) {
+                Some((_, sum)) => *sum += percent,
+                None => total.push((kind, percent)),
+            }
+        }
+        total
     }
 
     /// The damage kinds that never hurt a creature of type `def` as it is made.
@@ -418,7 +428,7 @@ impl Content {
 
     /// The eyes a creature of type `def` is made with.
     pub fn born_vision(&self, def: &CreatureDef) -> &VisionProfile {
-        &self.vision_profiles()[self.given(def).senses.vision.unwrap_or(def.vision)]
+        &self.vision_profiles()[(self.given(def).senses.vision).unwrap_or(self.vision_of(def))]
     }
 
     /// The templated types that live in a branch of campaign `campaign`'s runs, in id order.

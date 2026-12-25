@@ -73,10 +73,11 @@ pub struct Inputs {
     /// may lower.
     pub stats: Stats,
     /// What its maximum hit points add to its Toughness: the creature type's `base_hp`, the
-    /// player's race and class (the scenario's `hp`).
+    /// player's race and class (the scenario's `hp`), and what the levels that came added
+    /// ([`Actor::rise_to`]).
     pub hp_base: i32,
     /// What its maximum mana adds to its mental stats' modifiers: the creature type's `mana`, the
-    /// player's race and class (the scenario's `mana`) and what their levels added.
+    /// player's race and class (the scenario's `mana`), and what the levels that came added.
     pub mana_base: i32,
     /// Its trained skills, with their values and training marks ([`crate::skills`]): its creature
     /// type's, the player's from their race and class. Every other skill is untrained: it gives
@@ -91,8 +92,8 @@ pub struct Inputs {
     pub people: People,
     /// Its experience level, whoever it is ([`Actor::level`] is the place it stands on): its
     /// creature type's as it is made, 1 for a new character. What raises or lowers one
-    /// ([`Actor::rise_to`], `World::rise_from`, `World::lose_level`) changes it here, and every
-    /// rule that asks how high anyone stands reads it here.
+    /// ([`Actor::rise_to`], [`Actor::lose_level`]) changes it here, and every rule that asks how
+    /// high anyone stands reads it here.
     pub own_level: u8,
     /// Its grade ([`crate::grade`]): −1 lesser, +1 greater, 0
     /// neither, drawn as it is made. Read through [`Actor::graded`].

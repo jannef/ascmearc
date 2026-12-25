@@ -14,7 +14,6 @@ faction = "duergar"
 traits = ["duergar", "caster", "priest", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
-vision = "darkvision"
 combat = "caster"
 range = 6
 spells = ["cure_wounds", "blessing", "flay", "cause_wounds"]
@@ -25,7 +24,6 @@ weight = 70000
 stats = { strength = 17, dexterity = 15, toughness = 20, intelligence = 17, willpower = 22, presence = 11 }
 base_hp = 24
 skills = { concentration = 67, spellcraft = 72 }
-resist = { poison = 25, cold = 10 }
 on_eat = { message = "Tough and sour, and bitter as old incense.", vomit = 25, train = { willpower = 18 }, skills = { decipher_script = { gives = 6, up_to = 50 } } }
 # Heavy armour by the same rule as its mace: it eases the chain mail's hindrance on its spells.
 weapon_skills = { maces = 30, heavy_armour = 30 }

@@ -351,11 +351,9 @@ pub struct WorldState {
     pub(crate) player: ActorId,
     pub(crate) next_actor_id: u32,
     pub(crate) messages: MessageLog,
-    /// The player's vision profile (an id in `data/vision.toml`).
-    pub(crate) vision: String,
-    /// Whether `vision` is the dev `vision:` override, which a unique item's Vision power never
-    /// betters (`world/turn/eyes.rs`).
-    pub(crate) vision_dev: bool,
+    /// The dev `vision:` override (an id in `data/vision.toml`): the player's eyes while set,
+    /// whatever their own (`world/turn/eyes.rs`).
+    pub(crate) dev_vision: Option<String>,
     /// The player's character: race and class, birth date, and birth sign; none when the
     /// scenario gives the player's eyes and stats itself.
     pub(crate) character: Option<Character>,
@@ -882,30 +880,28 @@ impl World {
             Some(_) => crate::kit::known_types(&content, &pack.items).collect(),
             None => BTreeSet::new(),
         };
-        let (stats, vision, (hp_base, mana_base), skills, character, weapon_skills, alignment) =
-            match start {
-                Some(s) => {
-                    let character = Some(s.character);
-                    (
-                        s.stats,
-                        s.vision,
-                        (s.hp, s.mana),
-                        s.skills,
-                        character,
-                        s.weapon_skills,
-                        s.alignment,
-                    )
-                }
-                None => (
-                    def.player_stats,
-                    def.vision().to_string(),
-                    (i32::from(def.hp), i32::from(def.mana)),
-                    Skills::default(),
-                    None,
-                    WeaponSkills::default(),
-                    Score::ZERO,
-                ),
-            };
+        let (stats, (hp_base, mana_base), skills, character, weapon_skills, alignment) = match start
+        {
+            Some(s) => {
+                let character = Some(s.character);
+                (
+                    s.stats,
+                    (s.hp, s.mana),
+                    s.skills,
+                    character,
+                    s.weapon_skills,
+                    s.alignment,
+                )
+            }
+            None => (
+                def.player_stats,
+                (i32::from(def.hp), i32::from(def.mana)),
+                Skills::default(),
+                None,
+                WeaponSkills::default(),
+                Score::ZERO,
+            ),
+        };
         let campaign = def.campaign.clone().unwrap_or_default();
         // A run that starts on a Pit's floor (a dev scenario) climbs out to its campaign's start.
         let pit_from = levels::pit::start_from(&content, &campaign, &def.start_level);
@@ -959,8 +955,7 @@ impl World {
             player: ActorId(0),
             next_actor_id: 1,
             messages: MessageLog::default(),
-            vision,
-            vision_dev: false,
+            dev_vision: None,
             character,
             kit: with_kit,
             last_step: None,
@@ -1056,6 +1051,7 @@ impl World {
                 free_blows: FreeBlows::default(),
                 boons: Vec::new(),
                 stat_marks: Default::default(),
+                peak: 0,
                 inputs: Locked::new(RareInputs {
                     satiation: Some(Satiation::new(content.hunger().start)),
                     ..RareInputs::NONE
@@ -1197,10 +1193,9 @@ impl World {
                 state.campaign, state.scenario
             )));
         }
-        if content.vision(&state.vision).is_none() {
+        if let Some(id) = (state.dev_vision.as_ref()).filter(|id| content.vision(id).is_none()) {
             return Err(WorldError::InconsistentState(format!(
-                "unknown vision profile `{}`",
-                state.vision
+                "unknown vision profile `{id}`"
             )));
         }
         if let Some(character) = &state.character {

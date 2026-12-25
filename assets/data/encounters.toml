@@ -57,14 +57,16 @@ ambushed = 2       # around the player, the lead on the side of the edge
 close = 3          # a failed evade: between the player and the edge
 
 # On the walk, how far from the player a party sets out, out of their sight, in cells: at least and
-# at most.
+# at most. One that means no harm goes back there `leaves_after` minutes after it set out, or after
+# the player last spoke with it.
 [coming]
 from = 30
 to = 50
+leaves_after = 10
 
 # A band (an entry with `grows`) is one party met all through a run, anywhere its entry is drawn. Its
 # strongest member is brought to the player's level, `known` levels higher if they have met before,
-# the others by as many, never down (companions.toml `[growth]` says what a level adds). One new
+# the others by as many, never down; a level gives them what it gives anyone. One new
 # member joins for each `recruit_days` since they last met. Wiped out, nobody comes in its place
 # for `rest_days`.
 [band]

@@ -57,7 +57,7 @@ pub(super) fn burden_levels(_content: &Content) -> String {
 /// Burdened.
 pub(super) fn burden_races(content: &Content) -> String {
     let mut out = String::from("| Race | Size | Carries | When burdened |\n|---|---|:---:|---|\n");
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let size = content.size(r.size);
         let burdened = if r.ignores_burdened {
             "no penalty at all"

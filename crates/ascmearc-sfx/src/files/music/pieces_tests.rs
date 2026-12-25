@@ -23,6 +23,8 @@ const FORGING_FILE: &str = include_str!("../../../../../assets/music/siegfried_f
 const MARCH: &str = include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.abc");
 const MARCH_FILE: &str =
     include_str!("../../../../../assets/music/goetterdaemmerung_funeral_march.toml");
+const MAGIC_FIRE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.abc");
+const MAGIC_FIRE_FILE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -284,6 +286,39 @@ fn the_ride_of_the_valkyries_has_one_theme_in_minor_and_then_in_major() {
 
     assert_eq!(line("Fag", 6, 44), line("Vc", 6, 44));
     assert_eq!(line("Fag", 60, 73), line("Vc", 60, 73));
+}
+
+#[test]
+fn the_magic_fire_music_has_wotans_last_words_and_the_slumber_motif() {
+    let s = game_piece(MAGIC_FIRE, MAGIC_FIRE_FILE);
+    let bar = |n: i64| Time::new(n - 1, 1).expect("a time");
+    let line = |id: &str, from: i64, to: i64| -> Vec<i64> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let notes = s.notes.iter().filter(|n| {
+            usize::from(n.channel) == channel && bar(from) <= n.onset && n.onset < bar(to + 1)
+        });
+        notes.map(|n| n.pitch.ratio().num()).collect()
+    };
+    let down = |line: &[i64], by: i64| -> Vec<i64> { line.iter().map(|p| p - by).collect() };
+
+    // "Wer meines Speeres Spitze fuerchtet": horns and bass trumpet with him, then the brass alone.
+    let words = [
+        52, 57, 57, 60, 59, 57, 65, 57, 55, 53, 60, 60, 62, 60, 62, 64,
+    ];
+    assert_eq!(line("HrC", 47, 54), words);
+    assert_eq!(line("BTr", 47, 54), words);
+    let brass = line("PosA", 55, 62);
+    assert_eq!(brass[..6], [47, 52, 52, 55, 54, 52]);
+    assert_eq!(line("CPos", 55, 62), brass);
+    assert_eq!(line("Tub", 55, 62), down(&brass, 12));
+
+    // The slumber motif goes down through the orchestra.
+    let slumber = [76, 85, 83, 80, 78];
+    assert_eq!(line("Fl1", 45, 45), slumber);
+    assert_eq!(line("VcA", 72, 72), down(&slumber, 12));
+    assert_eq!(line("BrA", 73, 73), down(&slumber, 24));
+    // Its fourth note is A here.
+    assert_eq!(line("VcA", 75, 75), [40, 49, 47, 45, 42]);
 }
 
 #[test]

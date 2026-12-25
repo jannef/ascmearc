@@ -2,6 +2,7 @@
 
 pub use super::actor_derived::{Derived, Edit, Inputs, Locked, RareInputs};
 pub use super::actor_key::{ActorKey, Noticed, PLAYER_KEY};
+use super::eyes::changed_by;
 pub use super::patrol::Patrol;
 use crate::action::AttackKind;
 use crate::alignment::{Alignment, Band};
@@ -292,28 +293,19 @@ impl Actor {
             })
     }
 
-    /// The eyes it sees with: `base` (its type's profile, or the player's),
-    /// with what a unique item it wears gives (Vision), what its status effects lend (a
-    /// potion's Owl-eyed), and a `vision` talent's (a template's: a celestial familiar's
-    /// darkvision; the player's base already is it), each where it is better: the lower
-    /// threshold, the farther darkvision, ultraviolet if any sees it. Its id and name stay the
-    /// base's.
-    pub fn eyes<'c>(
-        &self,
-        content: &'c Content,
-        base: &'c VisionProfile,
-    ) -> Cow<'c, VisionProfile> {
+    /// The eyes it sees with: its own ([`Actor::own_vision`]), with what a unique item it wears
+    /// gives (Vision) and what its status effects lend (a potion's Owl-eyed), each where it is
+    /// better: the lower threshold, the farther darkvision, ultraviolet if any sees it; then as
+    /// its talents change them. Its id and name stay its own's.
+    pub fn eyes<'c>(&self, content: &'c Content) -> Cow<'c, VisionProfile> {
+        let base = &content.vision_profiles()[self.own_vision(content)];
         let lent =
             (self.effects.iter()).filter_map(|e| content.status(e.status).vision.map(|r| r.id()));
-        let talent = (!self.rare().talents.is_empty())
-            .then(|| self.talent_mods(content).senses.vision)
-            .flatten();
         let mut eyes = (self.worn_vision(content).into_iter())
             .chain(lent)
-            .chain(talent)
             .peekable();
         if eyes.peek().is_none() {
-            return Cow::Borrowed(base);
+            return changed_by(Cow::Borrowed(base), self.talent_mods(content));
         }
         let mut eye = base.clone();
         for index in eyes {
@@ -322,7 +314,7 @@ impl Actor {
             eye.darkvision = eye.darkvision.max(power.darkvision);
             eye.sees_uv |= power.sees_uv;
         }
-        Cow::Owned(eye)
+        changed_by(Cow::Owned(eye), self.talent_mods(content))
     }
 
     /// What its talents do to it ([`Talents::mods`](crate::talent::Talents::mods)), the one
@@ -411,9 +403,7 @@ impl Actor {
     /// [`Actor::effective_stats`], worked out afresh from its inputs (`actor_derived.rs`).
     pub(super) fn stats_afresh(&self, content: &Content) -> Stats {
         let mods = self.mods();
-        // A creature's levels above its type's raise its Strength, Dexterity, and Toughness
-        // (`companion.rs`).
-        let raised = (self.raised_with(mods)).raised(|stat| self.growth_stat(content, stat));
+        let raised = self.raised_with(mods);
         // A form's table in place of its own (`world/health/form.rs`).
         let raised = match &self.rare().underneath {
             Some(u) => raised.raised(|stat| u.shift[stat]),
@@ -527,14 +517,9 @@ impl Actor {
     pub(super) fn max_hp_from(&self, content: &Content, stats: &Stats) -> i32 {
         let mods = self.mods();
         let toughness = stats.score(Stat::Toughness);
-        // Its levels above its type's (`companion.rs`).
-        let grown = self.growth_hp(content);
         let max = self.frail(
             content,
-            combat::max_hp(
-                toughness,
-                self.hp_base + mods.get(ItemEffect::MaxHp) + grown,
-            ),
+            combat::max_hp(toughness, self.hp_base + mods.get(ItemEffect::MaxHp)),
         );
         crate::grade::hp(max, self.graded())
     }
@@ -696,15 +681,7 @@ impl Actor {
         // Talents: Dodge adds up like any Dodge; natural armour (Thick
         // skin) comes on top of whichever natural armour is best, the race's or creature type's
         // hide ([`Actor::hide`]) or a magic item's, or stands alone.
-        // Its levels above its type's add natural Defence to its hide's, or stands as one
-        // (`companion.rs`).
-        let own = match (
-            self.hide(content).map(|hide| hide.defence),
-            self.growth_defence(content),
-        ) {
-            (None, 0) => None,
-            (own, grown) => Some(own.unwrap_or(0) + grown),
-        };
+        let own = self.hide(content).map(|hide| hide.defence);
         let magic_natural = Some(mods.get(ItemEffect::Natural)).filter(|&n| n != 0);
         let added = talents.defence.natural;
         let natural: Vec<(Category, i32)> = match (own, magic_natural) {
@@ -1481,8 +1458,6 @@ impl Actor {
         } else if fists {
             profile.on_hit = talents.offence.unarmed_on_hit.clone();
         }
-        // Its levels above its type's sharpen its blow (`companion.rs`).
-        profile = self.grown(content, profile);
         // A greater or lesser one's blow (`grade.rs`).
         profile = crate::grade::sharpen(profile, self.graded());
         if self.off_hand(content).is_some() {

@@ -8,7 +8,7 @@ name = "Celestial"
 description = "Touched by heaven: it sees in the dark, and acid, cold and lightning harm it less."
 needs = ["beast"]
 effects = [
-    { kind = "vision", profile = "darkvision" },
+    { kind = "darkvision", value = 5 },
     { kind = "resist", damage = "acid", value = 25 },
     { kind = "resist", damage = "cold", value = 25 },
     { kind = "resist", damage = "electricity", value = 25 },

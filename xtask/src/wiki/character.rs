@@ -5,8 +5,8 @@ use super::talents::talent_link;
 use super::util::{Term, anchored, damage_link, link, signed, table_text};
 use super::util::{stat_abbrev, stat_name, times};
 use super::weapon_skills;
-use ascmearc_simulation::content::Content;
 use ascmearc_simulation::content::TalentEffect;
+use ascmearc_simulation::content::{Content, RaceDef};
 use ascmearc_simulation::dice::Dice;
 use ascmearc_simulation::object::format_weight;
 use ascmearc_simulation::stats::{self, AVERAGE, PerStat, SCORES, Stat};
@@ -23,6 +23,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("race-growth.md", growth),
     ("races.md", races),
     ("race-traits.md", race_traits),
+    ("met-peoples.md", met_peoples),
     ("classes.md", classes),
     ("class-limits.md", class_limits),
     ("horoscope.md", horoscope),
@@ -175,7 +176,7 @@ pub(super) fn potentials(content: &Content) -> String {
     let races = content.races();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
     let base = races.base_potential;
-    for r in &races.list {
+    for r in races.offered() {
         let gifts = lineage_gifts(content, r);
         let cells: String = (r.potential.iter())
             .map(|(stat, v)| {
@@ -197,7 +198,7 @@ pub(super) fn potentials(content: &Content) -> String {
 
 /// What a lineage's template hands out to each stat as it is given (its `stat` effects): none
 /// for a race.
-fn lineage_gifts(content: &Content, race: &ascmearc_simulation::content::RaceDef) -> PerStat<i32> {
+fn lineage_gifts(content: &Content, race: &RaceDef) -> PerStat<i32> {
     let mut gifts = PerStat::splat(0);
     let template = (race.lineage.as_ref()).and_then(|l| content.talents().id(&l.template));
     for effect in template.map_or(&[][..], |t| &content.talents().get(t).effects[..]) {
@@ -212,7 +213,7 @@ fn lineage_gifts(content: &Content, race: &ascmearc_simulation::content::RaceDef
 /// potentials are multiplied by, and how much a stat's training mark counts, one row per race.
 pub(super) fn growth(content: &Content) -> String {
     let mut out = String::from("| Race | Potentials | Stat marks |\n|---|---|---|\n");
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let _ = writeln!(
             out,
             "| {} | {} | {} |",
@@ -282,7 +283,7 @@ pub(super) fn races(content: &Content) -> String {
     let (names, align) = stat_columns();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
     // A lineage (the half-elf) is its race with a template: a line of its own below.
-    let bodies = || (content.races().list.iter()).filter(|r| r.lineage.is_none());
+    let bodies = || (content.races().offered()).filter(|r| r.lineage.is_none());
     for r in bodies() {
         let _ = writeln!(
             out,
@@ -310,7 +311,7 @@ pub(super) fn races(content: &Content) -> String {
         );
     }
     out.push('\n');
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let Some(lineage) = &r.lineage else {
             let _ = writeln!(out, "- **{}**: {}", r.name, r.description);
             continue;
@@ -338,7 +339,8 @@ pub(super) fn races(content: &Content) -> String {
 }
 
 /// The races' gifts and flaws on other rules, by name: natural armour, resistances,
-/// light-blindness, disease checks, and rotten food; a race with none of them is left out.
+/// light-blindness, disease checks, and rotten food, the only met with them; a race with none is
+/// left out.
 pub(super) fn race_traits(content: &Content) -> String {
     let mut out = String::from(
         "| Race | Natural armour | Resists | Strong light | Disease checks | Rotten food |\n\
@@ -391,13 +393,62 @@ pub(super) fn race_traits(content: &Content) -> String {
     out
 }
 
+/// The peoples no one starts as (`met`), each a column: what one changed into it for good is.
+pub(super) fn met_peoples(content: &Content) -> String {
+    let met: Vec<_> = (content.races().list.iter()).filter(|r| r.met).collect();
+    let by_stat = |dice: &PerStat<Dice>| {
+        let given: Vec<String> = (dice.iter())
+            .filter(|(_, v)| !v.is_zero())
+            .map(|(stat, v)| format!("{} {}", stat_name(stat), signed(v.min())))
+            .collect();
+        given.join(", ")
+    };
+    let faith = |id| super::faiths::name(content, id);
+    let faiths = |r: &RaceDef| -> Vec<String> { r.faiths.iter().map(|&f| faith(f)).collect() };
+    let height = |r: &RaceDef| {
+        r.body.map_or(String::new(), |b| {
+            format!("{}–{} cm", b.height.min(), b.height.max())
+        })
+    };
+    let affinity = |r: &RaceDef, easy| super::skills::affinity_list(content, &r.affinity, easy);
+    type Cell<'a> = &'a dyn Fn(&RaceDef) -> String;
+    let rows: [(&str, Cell<'_>); 12] = [
+        ("Stats", &|r| by_stat(&r.stats)),
+        ("Potentials", &|r| by_stat(&r.potential)),
+        ("Vision", &|r| {
+            content
+                .vision(&r.vision)
+                .map_or(String::new(), |v| v.name.clone())
+        }),
+        ("Hit points", &|r| r.hp.to_string()),
+        ("Mana", &|r| r.mana.to_string()),
+        ("XP a level needs", &|r| format!("{} %", r.experience)),
+        ("Size", &|r| content.size(r.size).name.clone()),
+        ("Height", &height),
+        ("Easy to learn", &|r| affinity(r, true)),
+        ("Hard to learn", &|r| affinity(r, false)),
+        ("Their own faith", &|r| r.faith.map_or(String::new(), faith)),
+        ("Churches that may take them in", &|r| faiths(r).join(", ")),
+    ];
+    let mut out = String::from("| |");
+    for r in &met {
+        let _ = write!(out, " {} |", anchored(Term::Race, &r.id, &r.name));
+    }
+    let _ = write!(out, "\n|---|{}\n", "---|".repeat(met.len()));
+    for (what, cell) in rows {
+        let cells: String = met.iter().map(|r| format!(" {} |", cell(r))).collect();
+        let _ = writeln!(out, "| {what} |{cells}");
+    }
+    out
+}
+
 /// The races a raced level-table row is given to, by name in race order ("Half-elf,
 /// Duergar"); empty for a row every race gets.
 pub(super) fn race_names(content: &Content, races: Option<&[String]>) -> String {
     let Some(races) = races else {
         return String::new();
     };
-    (content.races().list.iter())
+    (content.races().offered())
         .filter(|r| races.contains(&r.id))
         .map(|r| r.name.clone())
         .collect::<Vec<_>>()
@@ -449,7 +500,7 @@ pub(super) fn classes(content: &Content) -> String {
 /// classes closed to it (`races_not`); then the
 /// classes New run never offers (`hidden`).
 pub(super) fn class_limits(content: &Content) -> String {
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     let mut out = String::from("| Race | Classes closed to them |\n|---|---|\n");
     for r in races {

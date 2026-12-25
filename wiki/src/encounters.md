@@ -36,6 +36,10 @@ tells you nothing. A party sets out 30 to 50 cells from you, where you cannot se
 you if it can. It walks to the place where you were. Walk on, and you meet about halfway. Stand
 still, and they walk up to you. When they get there they stay about that place.
 
+Those who mean you no harm, such as a pedlar, villagers, or deer, move on 10 minutes after they set
+out. They go back to where they came from and stay there. Whoever you talk to stands still and stays
+another 10 minutes. Those who are hostile to you do not leave.
+
 - **Who notices whom** is settled as with any creature: by [sight](sight.md), by
   [hearing](hearing.md), and by the [noticing](skill-uses.md#being-noticed) check. Whoever has not
   noticed the other is open to a [sneak attack](sneak-attacks.md).
@@ -144,8 +148,8 @@ on the land, it is the same band, with the same people in it.
 
 - **It keeps up with you.** As it comes, its strongest member fights at your
   [level](experience.md), and the others rise by as many levels. If you have met the band before,
-  its strongest is two levels above you. Nobody in it ever gets weaker. What a level gives them is
-  what it gives a [companion](companions.md#how-a-companion-grows), but for its hide.
+  its strongest is two levels above you. Nobody in it ever gets weaker. A level gives them
+  what it gives [any creature that rises](experience.md#how-creatures-rise).
 - **What counts as meeting them.** You have met if you fought, or if you saw them while they knew
   of you: watching them unnoticed, or lying in wait while they pass, does not count. On the map,
   giving them the slip or talking your way past after you have both seen each other counts too,

@@ -378,7 +378,7 @@ fn picked(content: &Content, active: ClassActive) -> Option<&TalentDef> {
 /// classes whose table gives one, from which level, by name ("bards from level 16").
 fn table_holders(content: &Content, has: impl Fn(&TalentEffect) -> bool) -> String {
     let book = content.talents();
-    let races = (content.races().list.iter()).filter(|r| {
+    let races = (content.races().offered()).filter(|r| {
         (r.talents.iter())
             .any(|talent| (book.id(talent)).is_some_and(|t| book.get(t).effects.iter().any(&has)))
     });

@@ -23,7 +23,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// lowest, by name, with their factors (a class changes nothing).
 fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
     // A lineage (the half-elf) is its race in play: its template says the rest.
-    let races: Vec<_> = (content.races().list.iter())
+    let races: Vec<_> = (content.races().offered())
         .filter(|r| r.lineage.is_none())
         .collect();
     let slow = races.iter().max_by_key(|r| r.experience)?;
@@ -82,7 +82,7 @@ pub(super) fn experience_factors(content: &Content) -> String {
     };
     let mut out =
         String::from("| Race | XP a level needs | When you choose it |\n|---|:---:|---|\n");
-    for r in (content.races().list.iter()).filter(|r| r.lineage.is_none()) {
+    for r in (content.races().offered()).filter(|r| r.lineage.is_none()) {
         let _ = writeln!(
             out,
             "| {} | {} % | {} |",

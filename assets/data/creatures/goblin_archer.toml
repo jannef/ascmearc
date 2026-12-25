@@ -14,7 +14,6 @@ faction = "goblins"
 traits = ["goblin", "archer", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "goblin"
-vision = "darkvision"
 sight = 12
 combat = "ranged"
 range = 7

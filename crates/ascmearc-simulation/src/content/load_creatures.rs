@@ -70,6 +70,15 @@ impl Content {
             if spec.plural.is_none() {
                 spec.plural = Some(self.plural(&spec.name));
             }
+            // A lineage (the half-elf) is its race with a template, which its creatures would lack.
+            if let Some(race) = &spec.race
+                && self.race(race).is_some_and(|r| r.lineage.is_some())
+            {
+                return Err(err(format!(
+                    "creature `{}`: race `{race}` is a lineage, no people",
+                    spec.id
+                )));
+            }
             let id = CreatureId(i as u16);
             // A creature of speed 0 never gains the energy to act, and the scheduler would wait
             // on it for ever.
@@ -238,16 +247,7 @@ impl Content {
                 area_cooldown: creature_spells::area_cooldown(self, &spec).map_err(err)?,
                 faction: self.creature_faction(&spec).map_err(err)?,
                 factions: self.creature_factions(&spec).map_err(err)?,
-                vision: (spec
-                    .vision
-                    .map(Ref::id)
-                    .or_else(|| self.vision_index("normal")))
-                .ok_or_else(|| {
-                    err(format!(
-                        "creature `{}`: no `vision`, and no `normal` one",
-                        spec.id
-                    ))
-                })?,
+                vision: spec.vision.map(Ref::id),
             };
             // An aura's words are lines of data, said by their keys.
             if let Some(aura) = (resolved.presence.aura.as_ref()).filter(|_| i < own) {

@@ -65,7 +65,7 @@ mod tests {
         crate::test_support::refused_by(
             parse,
             &[
-                ("orc = [\"Grok\"]\n", "unknown race `orc`"),
+                ("troll = [\"Grok\"]\n", "unknown race `troll`"),
                 ("dwarf = [\"\"]\n", "cannot be empty"),
                 ("dwarf = [\" Borin\"]\n", "spaces around it"),
                 (

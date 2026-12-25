@@ -19,6 +19,7 @@ mod profane;
 mod profane_taken;
 mod racial;
 pub(in crate::world) mod resource;
+mod rise;
 mod sign_picks;
 pub(in crate::world) mod skill_roll;
 pub(in crate::world) mod stars;

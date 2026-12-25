@@ -924,6 +924,20 @@ pub struct RollRules {
     pub trade: i32,
     /// The affinity a skill taught gives, with the race's ([`crate::talent::GrowthEffect::Trains`]).
     pub taught: i32,
+    /// How a creature's level rolls go ([`crate::world::Actor::grow_to`]).
+    #[serde(default)]
+    pub creature: CreatureRolls,
+}
+
+/// The rolls of whoever chooses none and earns no marks: a creature that rises
+/// (`[rolls.creature]` in `data/skills.toml`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct CreatureRolls {
+    /// The marks each roll is taken to be of.
+    pub marks: u8,
+    /// The value past which a skill gets no more rolls.
+    pub most: u8,
 }
 
 impl Default for RollRules {
@@ -939,6 +953,10 @@ impl Default for RollRules {
             affinity: 1,
             trade: 2,
             taught: 1,
+            creature: CreatureRolls {
+                marks: 25,
+                most: 100,
+            },
         }
     }
 }

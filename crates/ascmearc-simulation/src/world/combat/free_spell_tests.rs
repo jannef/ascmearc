@@ -30,7 +30,7 @@ powers = [{ when = ["blocked", "bash"], effect = { kind = "spell", spell = "burn
 // The player, a kobold beside them east, and another three cells off south-east. Lit.
 fn world() -> World {
     let pit = scene("#########\n#.......#\n#.@o....#\n#.......#\n#....o..#\n#.......#\n#########");
-    let you = "vision = \"normal\"\nstats = { strength = 14, dexterity = 14, toughness = 12 }";
+    let you = "stats = { strength = 14, dexterity = 14, toughness = 12 }";
     let pit = pit.level("ambient = [200, 200, 200, 0]").start(you);
     let pit = pit.legend('o', "creature = \"kobold\"");
     pit.file("data/uniques/test_sure_fire.toml", SURE)
@@ -398,9 +398,7 @@ fn lamps() -> World {
 #...................#
 #####################",
     );
-    let lamps = lamps
-        .level("ambient = [0, 0, 0, 0]")
-        .start("vision = \"normal\"");
+    let lamps = lamps.level("ambient = [0, 0, 0, 0]");
     let lamps = lamps.legend('l', "light = \"lamp\"");
     lamps
         .legend('s', "creature = \"burning_skull\"")

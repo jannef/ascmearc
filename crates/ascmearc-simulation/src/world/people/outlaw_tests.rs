@@ -92,10 +92,9 @@ fn the_criminals_items_work_for_them() {
     let content = w.content().clone();
     // Placed without a kit, he rolls his gear: Brother Osrick sees in the dark through the Bedes.
     let osrick = &w.state.actors[&first_of(&w, "osrick")];
-    let def = content.creature(osrick.creature);
-    let base = &content.vision_profiles()[def.vision];
-    assert_eq!(base.darkvision, 0, "his own eyes are a man's");
-    assert!(osrick.eyes(&content, base).darkvision > 0, "the Bedes'");
+    let own = &content.vision_profiles()[osrick.own_vision(&content)];
+    assert_eq!(own.darkvision, 0, "his own eyes are a man's");
+    assert!(osrick.eyes(&content).darkvision > 0, "the Bedes'");
     // The Turncoat wards Sergeant Herrick off fear, which takes a footpad.
     for (id, frightened) in [("herrick", None), ("footpad", Some(1))] {
         let outlaw = first_of(&w, id);

@@ -39,7 +39,7 @@ const STATES: [&str; 8] = [
 const PLAYER: &str = "afflict:blessed afflict:hasted afflict:ill_wished afflict:weakened";
 
 const SCENARIO: &str = "name = \"Bench glow\"\nstart_level = \"bench_glow\"\nseed = 1\n\
-                        vision = \"normal\"\nhp = 30\n";
+                        hp = 30\n";
 
 /// The hall: the kobolds on a grid, the player in its middle, sconces between.
 fn level() -> String {

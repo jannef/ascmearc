@@ -17,7 +17,7 @@
 //! - **Recruits**, one for each `recruit_days` since it was met, until each of its types is as many
 //!   as its dice allow.
 //! - **Its level**: its strongest is raised to the player's level, `known` more if they have met,
-//!   the others by as many ([`crate::world::Actor::rise_to`]); never lowered. What a recruit
+//!   the others by as many ([`crate::world::Actor::grow_to`]); never lowered. What a recruit
 //!   carries is of that level.
 //! - **Its wounds** are healed after a day.
 //! - **Wiped out**, nobody comes for `rest_days` ([`World::party_dies`]); then a new band does.
@@ -123,6 +123,7 @@ impl World {
                 members: Vec::new(),
                 unmade: Vec::new(),
                 met: None,
+                leaves: None,
             });
             self.state.parties.len() - 1
         });
@@ -236,7 +237,7 @@ impl World {
             member.mind = Default::default();
             member.noticed.clear();
             member.patrol = crate::world::Patrol::new(&route);
-            member.rise_to(&content, own(creature) + raised);
+            member.grow_to(&content, own(creature) + raised);
             if healed {
                 member.hp = member.max_hp();
             }
@@ -246,6 +247,7 @@ impl World {
         let area = local_area_id(cell);
         if let Some(party) = party.map(|i| &mut self.state.parties[i]) {
             party.area = area;
+            party.leaves = None;
             party.members.extend(joined);
             // Those not made before come first; the days that brought the rest are spent.
             let waited = joined.len().min(party.unmade.len());
@@ -259,6 +261,7 @@ impl World {
                 members: members.clone(),
                 unmade: Vec::new(),
                 met: None,
+                leaves: None,
             });
         }
         members

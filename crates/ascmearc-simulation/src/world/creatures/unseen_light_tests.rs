@@ -27,7 +27,7 @@ fn room(creature: &str) -> World {
         .level("ambient = [0, 0, 0, 0]")
         .legend('T', "light = \"torch\"")
         .legend('c', &format!("creature = \"{creature}\""))
-        .start("vision = \"normal\"\nwield = [\"lantern\"]")
+        .start("wield = [\"lantern\"]")
         .seed(7)
         .world();
     crate::test_support::ungrade(&mut w);

@@ -162,7 +162,7 @@ fn the_aristocrats_first_pick_may_be_the_sword_their_wealth_opens() {
 
 #[test]
 fn fathers_sword_is_the_races_weapon_magic_and_known() {
-    for race in &CONTENT.races().list {
+    for race in CONTENT.races().offered() {
         let character = format!("{},thief", race.id);
         let world = start(&character, &["family_wealth", "fathers_sword"], 1);
         let world = world.unwrap_or_else(|e| panic!("{character}: {e}"));

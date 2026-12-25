@@ -362,6 +362,6 @@ mod tests {
     #[test]
     fn every_class_and_race_has_a_kit() {
         assert!(CONTENT.classes().iter().all(|c| !c.kit.is_empty()));
-        assert!(CONTENT.races().list.iter().all(|r| !r.kit.is_empty()));
+        assert!(CONTENT.races().offered().all(|r| !r.kit.is_empty()));
     }
 }

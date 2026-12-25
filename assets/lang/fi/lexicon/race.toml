@@ -1,4 +1,4 @@
-# Races a new character may pick (`race:<id>`): a common noun in a sentence, its label capitalized.
+# Races, played and met (`race:<id>`): a common noun in a sentence, its label capitalized.
 drow = "tumma|haltia/12"
 duergar = "harmaa|kääpiö/3"
 dwarf = "kääpiö/3"
@@ -8,7 +8,9 @@ goblin = "hiisi/27"
 half_elf = "puoli|haltia/12"
 half_orc = "puoli|örkki/5*A"
 halfling = "puolituinen/38"
+hobgoblin = "iso|hiisi/27"
 human = "ihminen/38"
 kobold = "kärmäläinen/38"
 lizardfolk = "lisko|ihminen/38"
+orc = "örkki/5*A"
 ratfolk = "rotta|ihminen/38"

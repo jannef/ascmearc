@@ -51,13 +51,7 @@ fn on_floor(w: &World, id: &str) -> bool {
 }
 
 fn race(w: &World) -> String {
-    w.state
-        .character
-        .as_ref()
-        .expect("a character")
-        .spec
-        .race
-        .clone()
+    w.lineage().expect("a character").to_string()
 }
 
 /// A race's adjustment to `stat`, as a change counts it: dice at their average, rounded half up.
@@ -192,13 +186,14 @@ fn polymorph_trap_turns_its_victim_into_another_race() {
     assert_ne!(race(&w), "human");
 }
 
-/// One of another species may become any race, one of a race any but their own; never a lineage.
+/// One of another species may become any race, one only met among them, one of a race any but their
+/// own; never a lineage.
 #[test]
 fn a_change_draws_any_other_race_and_no_lineage() {
     let content = builtin();
     let any = super::polymorph::other_races(&content, None);
     let others = super::polymorph::other_races(&content, Some("human"));
-    assert!(any.contains(&"human") && !others.contains(&"human"));
+    assert!(any.contains(&"human") && any.contains(&"orc") && !others.contains(&"human"));
     assert_eq!(others.len(), any.len() - 1);
     let lineages = content.races().list.iter().filter(|r| r.lineage.is_some());
     let lineages: Vec<&str> = lineages.map(|r| r.id.as_str()).collect();
@@ -371,4 +366,7 @@ fn a_change_of_people_replays_and_saves() {
     let (w, loaded) = replays_and_saves(w, "pickup:a eat:a wait");
     assert_ne!(race(&w), "human");
     assert_eq!(race(&loaded), race(&w));
+    // What they chose stays: a replay of the run starts from it.
+    let chosen = crate::replay::Replay::new(&w).character.expect("one");
+    assert_eq!(chosen.race, "human");
 }

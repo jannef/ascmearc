@@ -46,7 +46,8 @@ gains nothing; the draws come from the saved `encounters` stream, so they are de
    none at all, nobody comes.
 3. Each member's `Mind::post` is set to a free cell at the player's place. A creature with nothing
    else to do already walks back to its post (`ai.rs`), so **no new behaviour is written**.
-4. There they stay, on a short beat as a spawned creature has, and freeze out of focus as all do.
+4. There they stay, on a short beat as a spawned creature has, and freeze out of focus as all do;
+   those who mean no harm go back where they came from after a while (`[coming]` `leaves_after`).
 
 A player who walks on meets them about halfway; one who stands still is walked up to. Nothing is
 rolled in a town's or another location's square. **On the map** the roll ends in today's question.
@@ -103,8 +104,7 @@ numbers in `data/encounters.toml`, `[band]`: `known = 2`, `recruit_days = 7`, `r
 - **Levels:** the strongest member is brought to the player's level, the others by as many levels.
   A **known** band, one the player has met and either side got away from, is brought `known` levels
   higher. A band never sinks: below its creatures' own level it stays at theirs, and what it has
-  gained it keeps. The rules are the animal companion's (`[growth]` in `data/companions.toml`), read
-  through `Actor::grade_above`, which gets a second source.
+  gained it keeps. It rises as any actor does (`Actor::grow_to`).
 - **Losses:** the dead stay dead. One recruit joins for each `recruit_days` since `met`, up to the
   most the entry's dice allow. After a day the wounded are healed.
 - **Gear:** survivors keep theirs, and what they have picked up. A recruit's is rolled at the band's

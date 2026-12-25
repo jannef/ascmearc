@@ -25,10 +25,10 @@ const CORRIDOR: &str = "\
 /// seeing with `eyes`; `notice` off switches `[notice]` off.
 fn world_with(ambient: u8, notice: bool, eyes: &str) -> World {
     let kobold = "data/creatures/kobold.toml";
-    let eyes = format!("vision = \"{eyes}\"");
+    let eyes = format!("race = \"kobold\"\nvision = \"{eyes}\"");
     let mut corridor = (scene(CORRIDOR.trim_end()).legend('k', "creature = \"kobold\""))
         .level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]"))
-        .edit(kobold, "vision = \"darkvision\"", &eyes)
+        .edit(kobold, "race = \"kobold\"", &eyes)
         // Its torch would light the player up: this one goes without.
         .edit(kobold, "light = \"torch\"\n", "");
     if !notice {
@@ -90,10 +90,7 @@ pub(super) fn score(w: &mut World, id: ActorId, stat: Stat, value: u8) {
 
 /// The eyes creature `id` sees with.
 fn eye(w: &World, id: ActorId) -> crate::content::VisionProfile {
-    let me = &w.state.actors[&id];
-    let def = w.content.creature(me.creature);
-    me.eyes(&w.content, &w.content.vision_profiles()[def.vision])
-        .into_owned()
+    w.state.actors[&id].eyes(&w.content).into_owned()
 }
 
 /// Hider `other`'s passive against creature `id`, where it stands.

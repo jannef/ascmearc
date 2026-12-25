@@ -8,9 +8,9 @@
 //!   it keeps the greater half, and a second creature of
 //!   its type (`travel::make_creature`, no gear, the spawner's cap ignored) takes the other on
 //!   the nearest free cell beside it ([`World::summon_cells`] at 1; none free: no split). The
-//!   new half shares its side, its summoner, its master if it is a summoned ally (never a kept
-//!   beast's place), and its mind (it knows what the first knew). No draw: the placement is
-//!   the cells' order.
+//!   new half shares its level, its side, its summoner, its master if it is a summoned ally
+//!   (never a kept beast's place), and its mind (it knows what the first knew). No draw: the
+//!   placement is the cells' order.
 //! - **Dying into** ([`World::dies_into`], one line in `fight.rs::dies`, before the creature
 //!   leaves the world): its type's `dies_into` count is rolled on the gameplay stream, each
 //!   one drawn from the pool (`below(pool.len())`) and made on the next of the free cells within
@@ -97,7 +97,7 @@ impl World {
         let Some(&at) = self.summon_cells(id, 1).first() else {
             return;
         };
-        let (creature, pos) = (me.creature, me.pos);
+        let (creature, pos, risen) = (me.creature, me.pos, me.own_level);
         let (mind, faction, summoner) = (me.mind, me.rare().faction_override, me.rare().summoner);
         // An ally's half is an ally too; a kept beast is one of its kind and never two.
         let ally = (me.rare().ally.clone()).filter(|a| !a.source.kept());
@@ -109,6 +109,7 @@ impl World {
         let made =
             crate::world::levels::travel::make_creature(&mut self.state, &content, &level, &spawn);
         if let Some(new) = self.state.actors.get_mut(&made) {
+            new.grow_to(&content, risen);
             new.hp = half;
             new.mind = mind;
             new.rare_mut().summoner = summoner;

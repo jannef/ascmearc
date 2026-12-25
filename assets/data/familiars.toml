@@ -1,8 +1,8 @@
 # The familiar (docs/dev/creatures.md): a small beast of the old craft at its caster's heel, called
 # by a familiar spell (spells/call_familiar.toml), a kept beast of the ally core as the ranger's
 # companion is. This file holds only the familiar's own data; the allies' rules are allies.toml,
-# the kept beasts' growth companions.toml. Without this file no familiar can be made: a familiar
-# spell then calls nothing.
+# what a level gives a kept beast is any actor's. Without this file no familiar can be made: a
+# familiar spell then calls nothing.
 
 # What a familiar is called: the names the English witch trials recorded (Chelmsford 1566, St
 # Osyth 1582, Pendle 1612, Hopkins 1647), one drawn on the stream
@@ -62,6 +62,8 @@ halfling = ["hare", "toad", "cat"]
 gnome = ["toad", "polecat", "cat"]
 half_orc = ["raven", "toad"]
 goblin = ["bat", "rat", "toad"]
+orc = ["raven", "toad"]
+hobgoblin = ["bat", "raven"]
 drow = ["bat", "large_spider", "cat"]
 kobold = ["cave_lizard", "bat", "rat"]
 lizardfolk = ["toad", "cave_lizard"]

@@ -12,6 +12,7 @@ use super::{Content, ContentError, CreatureDef, CreatureId, Landscape, View};
 use crate::daylight::DayPhase;
 use crate::dice::Dice;
 use crate::rng::{WEIGHTS_OVERFLOW, weight_sum};
+use crate::time::Duration;
 use crate::weather::Weather;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -158,13 +159,21 @@ pub struct PlayerPlaces {
     pub ambushed: u32,
 }
 
-/// How far from the player a party on the walk sets out (`world/levels/encounter_walk.rs`), in
-/// cells: at least, and at most.
+/// A party on the walk (`world/levels/encounter_walk.rs`): how far from the player it sets out, in
+/// cells, at least and at most, and in how many minutes one that means no harm goes on its way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Coming {
     pub from: i32,
     pub to: i32,
+    pub leaves_after: u32,
+}
+
+impl Coming {
+    /// How long a party that means no harm stays about.
+    pub fn stay(self) -> Duration {
+        Duration::minutes(self.leaves_after.into())
+    }
 }
 
 /// How a band keeps up with the player while it is away (`world/levels/encounter_party.rs`).

@@ -27,6 +27,8 @@ halfling = ["hound", "polecat"]
 gnome = ["badger", "polecat"]
 half_orc = ["boar", "hound"]
 goblin = ["large_spider", "rat", "bat"]
+orc = ["boar", "hound"]
+hobgoblin = ["hound", "bat"]
 drow = ["large_spider", "bat"]
 kobold = ["cave_lizard", "large_spider", "rat"]
 lizardfolk = ["cave_lizard", "boar"]
@@ -42,19 +44,6 @@ difficulty = 10
 per_level = 2
 food = 2
 
-# Growth: a companion's grade is `grade_percent` of its master's level (never below its type's
-# own level), re-set at every level-up; `above` is the grade less the type's level. Its hit
-# points rise `hp_per_level` a level above; its blows gain +1 to hit per `to_hit_every` levels
-# above, +1 damage per `damage_bonus_every`, and one more die of its attack's kind per
-# `damage_dice_every`; its Defence +1 per `defence_every` (natural armour); its Strength,
-# Dexterity, and Toughness +1 per `stat_every`; its natural Protection is its body's at the
-# grade (its hide's `body`, by rules/tuning.toml's [body]), never below its type's own. Speed,
-# senses, size, and resistances stay the type's. Summons have no grade.
-[growth]
-grade_percent = 100
-hp_per_level = 2
-to_hit_every = 4
-damage_bonus_every = 6
-damage_dice_every = 12
-defence_every = 6
-stat_every = 5
+# A companion's level is its master's (never below its type's own); what a level gives is any actor's
+# (skills.toml `[rolls.creature]`). Its natural Protection is its body's at its level (its hide's
+# `body`, by rules/tuning.toml's [body]), never below its type's own.

@@ -8,7 +8,7 @@ name = "Infernal"
 description = "Touched by hell: it sees in the dark, and cold and fire harm it less."
 needs = ["beast"]
 effects = [
-    { kind = "vision", profile = "darkvision" },
+    { kind = "darkvision", value = 5 },
     { kind = "resist", damage = "cold", value = 25 },
     { kind = "resist", damage = "fire", value = 25 },
 ]

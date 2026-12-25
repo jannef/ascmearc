@@ -729,7 +729,7 @@ pub(super) fn health(_content: &Content) -> String {
 /// (half, before the Toughness modifier).
 pub(super) fn hit_points(content: &Content) -> String {
     let mut out = String::from("| Race | Hit points | Each level adds |\n|---|:---:|:---:|\n");
-    for r in &content.races().list {
+    for r in content.races().offered() {
         let _ = writeln!(out, "| {} | {} | {} |", r.name, r.hp, r.hp / 2);
     }
     out

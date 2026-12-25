@@ -715,7 +715,7 @@ mod tests {
         assert!(run(&["--character", "dwarf,female,warrior"]).is_err());
         let orc = run(&["--character", "orc,warrior"]).expect("parses");
         let err = start(content.clone(), &orc).expect_err("refused");
-        assert!(err.contains("unknown race `orc`"), "{err}");
+        assert!(err.contains("race `orc` is met"), "{err}");
         // A class closed to the race is refused; a hidden one is not.
         let drow = run(&["--character", "drow,paladin"]).expect("parses");
         let err = start(content.clone(), &drow).expect_err("refused");

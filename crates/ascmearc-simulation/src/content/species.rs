@@ -74,8 +74,10 @@ impl Content {
         }
     }
 
-    /// The people of the race with id `id`.
+    /// The people of the race with id `id`: a lineage's (the half-elf) are its race's.
     pub fn race_people(&self, id: &str) -> Option<People> {
+        let lineage = self.race(id)?.lineage.as_ref();
+        let id = lineage.map_or(id, |l| &l.race);
         let i = self.races.list.iter().position(|r| r.id == id)?;
         u8::try_from(i).ok().map(People::Race)
     }
@@ -92,6 +94,15 @@ impl Content {
     pub fn size_of(&self, def: &CreatureDef) -> usize {
         let race = def.race.as_deref().and_then(|race| self.race(race));
         (def.size.or(race.map(|r| r.size))).unwrap_or(self.sizes.id(super::MEDIUM).unwrap_or(0))
+    }
+
+    /// The eyes of a creature of type `def`, an index into [`Content::vision_profiles`]: its own if
+    /// it names some, else its race's, else normal ones.
+    pub fn vision_of(&self, def: &CreatureDef) -> usize {
+        let race = def.race.as_deref().and_then(|race| self.race(race));
+        (def.vision)
+            .or_else(|| self.vision_index(race.map_or("normal", |r| &r.vision)))
+            .unwrap_or(0)
     }
 
     /// A species by id as the player reads it: a race's (`race:<id>`), else a creature type's
@@ -156,8 +167,9 @@ impl Content {
         RaceDef {
             id: c.id.clone(),
             name: c.name.clone(),
+            met: true,
             description: String::new(),
-            vision: self.vision_profiles()[c.vision].id.clone(),
+            vision: self.vision_profiles()[self.vision_of(c)].id.clone(),
             age: 0..=0,
             stats,
             potential: PerStat::splat(Dice::fixed(0)),

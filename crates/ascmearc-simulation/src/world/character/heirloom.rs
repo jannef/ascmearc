@@ -32,8 +32,8 @@ impl World {
     /// Hands out what `effects` (a rank just taken) give once: gold, gems, an heirloom.
     pub(in crate::world) fn hand_down(&mut self, effects: impl Iterator<Item = TalentEffect>) {
         let content = self.content.clone();
-        // Keyed by the character as chosen (a half-elf's spec names `half_elf`).
-        let Some(spec) = self.lineage_spec().map(|s| s.to_string()) else {
+        // Keyed by the character as chosen.
+        let Some(spec) = self.character().map(|c| c.spec.to_string()) else {
             return;
         };
         let seed = self.state.seed;
@@ -62,8 +62,9 @@ impl World {
                     quality,
                 }) => {
                     // Keyed by the lineage (a half-elf's short sword), `template.rs`.
-                    let race = self.lineage_spec().map(|s| s.race);
-                    let weapon = (race.and_then(|r| weapons.get(&r).cloned())).unwrap_or(fallback);
+                    let weapon = (self.lineage())
+                        .and_then(|race| weapons.get(race).cloned())
+                        .unwrap_or(fallback);
                     let Some(object) = content.object_id(&weapon) else {
                         continue;
                     };

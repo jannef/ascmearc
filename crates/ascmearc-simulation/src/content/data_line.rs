@@ -366,7 +366,7 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.resources() {
         add(resource_short(&def.id), &def.short);
     }
-    for def in &content.races().list {
+    for def in content.races().offered() {
         add(description("race", &def.id), &def.description);
     }
     for def in content.classes() {

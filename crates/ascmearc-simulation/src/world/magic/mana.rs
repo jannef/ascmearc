@@ -3,7 +3,7 @@
 //!
 //! - **The maximum** ([`crate::world::Actor::max_mana`]): what the race (a creature type, a
 //!   scenario without a character) give, what levels up to `mana_level` added
-//!   ([`World::level_up_mana`]), what magic items add, and the mental stats' modifiers. When it
+//!   ([`Actor::rise_to`](crate::world::Actor::rise_to)), what magic items add, and the mental stats' modifiers. When it
 //!   falls, mana follows it as hit points follow theirs: down to the lasting maximum when the
 //!   player takes off what raised it ([`World::keep_mana_within_max`]), down to the new maximum
 //!   when a disease damages a mental stat (`world/health/disease.rs`); a status penalty passes, so the
@@ -130,37 +130,6 @@ impl World {
                 actor.mana = max;
             }
         }
-    }
-
-    /// The player went up from level `before` to `after`: each level
-    /// gained up to the experience file's `mana_level` adds [`World::level_mana`] to their
-    /// maximum mana and to their mana.
-    pub(in crate::world) fn level_up_mana(&mut self, before: u8, after: u8) {
-        let content = self.content.clone();
-        let rules = content.experience();
-        let mana: i32 = (before + 1..=after)
-            .filter(|&l| l <= rules.mana_level())
-            .map(|_| self.level_mana(&content))
-            .sum();
-        if let Some(player) = self.state.actors.get_mut(&self.state.player) {
-            player.grow_mana_base(&content, mana);
-        }
-    }
-
-    /// What a level adds to the player's mana: half the mana of their race (the scenario's
-    /// `mana` without a character; a class adds none)
-    /// plus the best of the mental stats' modifiers, at least 0 (the progression
-    /// design). The stats as what the player wears raises
-    /// them, not as a status lowers them: the penalty passes, this mana stays.
-    pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
-        let race_mana = match &self.state.character {
-            Some(_) => self.state.player().own_people(content).mana,
-            None => content
-                .scenario(&self.state.scenario)
-                .map_or(0, |s| i32::from(s.mana)),
-        };
-        let mind = mana::level_modifier(&self.state.player().raised_stats());
-        (race_mana / 2 + mind).max(0)
     }
 
     /// The dev action `drain:N` ([`crate::action::Action::Drain`]): the player spends what

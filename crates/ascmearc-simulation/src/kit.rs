@@ -490,7 +490,7 @@ mod tests {
         let pack = |s: &ScenarioDef| s.carry.iter().map(|i| i.weight(&CONTENT)).sum::<u64>();
         let carry = CONTENT.scenarios().map(pack).max().expect("a scenario");
         let signs = CONTENT.horoscope();
-        for race in &CONTENT.races().list {
+        for race in CONTENT.races().offered() {
             for class in CONTENT.classes() {
                 let mut character =
                     start(&CONTENT, &format!("{},{}", race.id, class.id), 1).character;
@@ -536,7 +536,7 @@ mod tests {
         // race goes barefoot (the halflings), when nothing is.
         let slot = |id: &str| CONTENT.slot_id(id).expect("a slot");
         let (body, feet) = (slot("body"), slot("feet"));
-        for race in &CONTENT.races().list {
+        for race in CONTENT.races().offered() {
             for class in CONTENT.classes() {
                 let character = format!("{},{}", race.id, class.id);
                 let s = start(&CONTENT, &character, 1);

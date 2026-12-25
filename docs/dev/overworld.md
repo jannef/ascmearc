@@ -130,7 +130,8 @@ down finds it as it was. Any other way off stores it. Map steps pass the run's c
 
 ### The worker
 
-Natively a thread makes squares' terrain ahead of the action that commits them. It never makes
+Natively a thread makes squares' terrain ahead of the action that commits them: on the walk, and
+on the map for what a meeting or `>` there would make at once. It never makes
 contents, and terrain is a pure function of the seed and the place, so its timing changes how
 long an action takes, never what it does: a run with it and one without hash the same. The web
 has no threads.

@@ -78,8 +78,7 @@ impl World {
         let (me, them) = (self.state.player(), &self.state.actors[&keeper]);
         let hand = me.skill_effect(&content, Effect::Steal);
         let modifier = them.effective_stats().modifier(Stat::Willpower) + them.notice(&content);
-        let vision = content.creature(them.creature).vision;
-        let eye = them.eyes(&content, &content.vision_profiles()[vision]);
+        let eye = them.eyes(&content);
         let at = me.pos;
         let watcher = (keeper, &*eye);
         let hidden = rules.base

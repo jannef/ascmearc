@@ -31,7 +31,6 @@ fn world() -> World {
     .legend('q', "trap = \"pit\"")
     .legend('d', "terrain = \"door_closed\", trap = \"spear\"")
     .legend('k', "creature = \"kobold\"")
-    .start("vision = \"normal\"")
     .seed(1)
     .world()
 }

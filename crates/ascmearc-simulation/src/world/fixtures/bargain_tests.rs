@@ -378,7 +378,7 @@ fn a_hole_in_the_world_is_not_burnt_by_an_altar_polymorphed_or_raised_by_a_stone
         .find(|o| o.effect.burn.is_some()))
     .expect("one");
     for (w, touched) in [(&mut plain, true), (&mut struck, false)] {
-        let race = |w: &World| w.state.character.as_ref().map(|c| c.spec.race.clone());
+        let race = |w: &World| w.lineage().map(str::to_string);
         let before = race(w);
         w.polymorph("trap");
         assert_eq!(race(w) != before, touched);

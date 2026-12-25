@@ -39,7 +39,7 @@ impl Seen {
         }
     }
 
-    fn witness<'a>(&'a self, content: &Content, campaign: &'a str) -> Witness<'a> {
+    fn witness<'a>(&'a self, content: &'a Content, campaign: &'a str) -> Witness<'a> {
         let date = content.scenario("ascmearc").expect("ascmearc").start;
         let c = &self.start.character;
         Witness {
@@ -59,7 +59,7 @@ impl Seen {
                 level: 1,
                 race: Some(&c.spec.race),
                 class: Some(&c.spec.class),
-                eyes: Some(&self.start.vision),
+                eyes: content.race(&c.spec.race).map(|r| r.vision.as_str()),
                 sign: c.sign.as_ref(),
                 lucky: c.lucky(content).is_some(),
                 stripped: &NONE_STRIPPED,

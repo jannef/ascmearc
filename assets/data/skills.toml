@@ -57,6 +57,13 @@ affinity = 1
 trade = 2
 taught = 1
 
+# Whoever rises and chooses nothing (a creature) spends its rolls on the skill it knows best, its
+# weapon skills first (its natural attack's if it has none), up to the value `most`. It earns no
+# marks: each roll is taken to be of `marks`, and adds the average of the die they set.
+[rolls.creature]
+marks = 25
+most = 100
+
 # [[group]]  the headings the Skills screen and the level-up rolls list the skills under, in this
 #           order: every skill stands in exactly one. For looks only: a parent changes nothing
 #           about how a skill grows.

@@ -226,7 +226,7 @@ pub(super) fn alignment_shops(content: &Content) -> String {
 /// name: the race's `alignment` plus the class's.
 pub(super) fn alignment_start(content: &Content) -> String {
     let rules = content.alignment();
-    let mut races: Vec<_> = content.races().list.iter().collect();
+    let mut races: Vec<_> = content.races().offered().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     let mut classes: Vec<_> = content.classes().iter().collect();
     classes.sort_by(|a, b| a.name.cmp(&b.name));

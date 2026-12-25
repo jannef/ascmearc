@@ -41,6 +41,11 @@ fn give(world: &mut World, id: &str) {
     world.perceive(&mut Vec::new());
 }
 
+/// The player, of no character, is of race `id`, with its eyes.
+fn of_race(world: &mut World, id: &str) {
+    world.edit_player().people = CONTENT.race_people(id).expect(id);
+}
+
 fn look(world: &mut World) {
     world.perceive(&mut Vec::new());
 }
@@ -82,7 +87,7 @@ fn the_eyes_are_the_profile_as_the_talents_change_it() {
     );
     // Dark adaptation gives low-light eyes darkvision of their own.
     let mut w = den();
-    w.state.vision = "low_light".into();
+    of_race(&mut w, "elf");
     give(&mut w, "dark_adaptation");
     assert_eq!((w.eyes().threshold, w.eyes().darkvision), (12, 2));
 }
@@ -118,7 +123,7 @@ fn dark_adaptation_is_for_darkvision_or_low_light_eyes() {
 fn dark_adaptation_sees_farther_in_the_dark() {
     let mut w = den();
     let rat = creature(&w);
-    w.state.vision = "darkvision".into();
+    of_race(&mut w, "dwarf");
     // The player has noticed it (`notice.rs`): what is asked here is whether their eyes reach it.
     crate::test_support::noticed(&mut w);
     look(&mut w);
@@ -137,7 +142,7 @@ fn dark_adaptation_sees_farther_in_the_dark() {
 fn blood_scent_sees_a_bleeding_creature_in_the_dark() {
     let mut w = den();
     let rat = creature(&w);
-    w.state.vision = "darkvision".into();
+    of_race(&mut w, "dwarf");
     give(&mut w, "blood_scent");
     assert!(!sees(&w, rat), "not bleeding");
     let bleeding = CONTENT.status_id("bleeding").expect("bleeding");
@@ -164,7 +169,7 @@ fn scents_past_its_reach(talent: &str, day: u32) -> bool {
     let den = scene(&format!("{wall}\n#@{floor}r#\n{wall}"));
     let den = den.level("ambient = [0, 0, 0, 0]");
     let mut w = tough(den.legend('r', "creature = \"rat\""));
-    w.state.vision = "darkvision".into();
+    of_race(&mut w, "dwarf");
     give(&mut w, talent);
     let rat = creature(&w);
     crate::test_support::afflict(&mut w, rat, "bleeding", 1);

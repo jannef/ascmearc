@@ -237,7 +237,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
         Held::Weapon(id) => player.weapon_skills.get(id),
         Held::Spell(id) => (player.spells.get(&id).copied()).unwrap_or(Trained::at(10)),
     });
-    let rolls = roll_count(content, player, Some(character)).total();
+    let rolls = roll_count(content, player).total();
     let mut rng = Rng::stream(seed, "balance/growth");
     let mut run = Run {
         values: [[0; LEVELS.len()]; 2],

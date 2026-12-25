@@ -236,6 +236,7 @@ above.
 | Race | `races.md` (a race: its row) |
 | A skeleton or a zombie of another creature | `creature-bodies.md#skeletons-and-zombies-of-other-creatures` |
 | Template, lineage, a half-elf being a human with a template | `races.md#half-elves-and-templates` (a template: its row) |
+| Peoples you can only meet (orcs and hobgoblins as a race) | `races.md#peoples-you-can-only-meet` (a people: its column) |
 | Evil races | `races.md#the-evil-races` |
 | Class, class levels | `classes.md`, `classes.md#levels` (a class: its page, `class-ID.md`, as `class-berserker.md`) |
 | A class's role and difficulty, choosing a class, the at-a-glance table | `classes.md#at-a-glance`, `first-run.md#choosing-a-class` |
