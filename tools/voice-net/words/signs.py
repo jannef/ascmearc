@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 VOWELS = ("ah", "eh", "ee", "oh", "ooh")
 MARKS = "ˈˌː~"
 REST = "ə"  # what a mouth relaxes to
-LAST = 1.4  # a breath's last consonants are so much longer than the others, but for the stops (sung ones: 1.2 to 1.9)
+LAST = {"hum": 1.8, "hiss": 1.3, "stop": 1.0}  # so much longer a breath's last consonants are, as sung
 BEFORE = 0.4  # and this share of them lies before the note's written end, the rest in the rest
 
 
@@ -68,6 +68,10 @@ class Table:
         if len(full) != 1:
             raise SystemExit(f'"{syllable}": {len(full)} vowels')
         return out, full[0]
+
+    def kind(self, sign):
+        row = self.signs[sign].get("consonant", {})
+        return "stop" if "burst" in row else "hiss" if "noise" in row else "hum"
 
     def shares(self, sign):
         return [self.signs[sign]["vowel"].get(v, 0.0) for v in VOWELS]
@@ -128,17 +132,18 @@ def lay(breaths, table):
             else:
                 at, to = place - min(need, table.share * (place - said[k - 1][1])), place
             pace = (to - at) / need if need else 1.0
+            longer = [LAST[table.kind(s)] if k == len(said) else 1.0 for s in sounds]
             if k == len(said) and need:
+                need = sum(table.signs[s]["hold"] * more for s, more in zip(sounds, longer))
                 room = max(coming_ - end, 0.0)
-                pace = min(LAST, (table.share * (place - said[k - 1][1]) + 0.8 * room) / need)
-                pace = min(pace, 1.0) if any("burst" in table.signs[s] for s in sounds) else pace
+                pace = min(1.0, (table.share * (place - said[k - 1][1]) + 0.8 * room) / need)
                 at = place - max(BEFORE * need * pace, need * pace - 0.8 * room)
                 to = at + need * pace
             run, now = at, at
             for i, s in enumerate(sounds):
                 if i == len(ending) and 0 < k < len(said):
                     laid.leaves[said[k][0]] = now
-                row, until = table.signs[s], min(now + pace * table.signs[s]["hold"], to)
+                row, until = table.signs[s], min(now + pace * longer[i] * table.signs[s]["hold"], to)
                 if "vowel" in row:
                     laid.vowels.append((s, now, until - now, table.shares(s)))
                     run = until

@@ -167,6 +167,14 @@ def leaving(laid, t):
     return smooth((t - end) / 0.05 + 0.8) * 10 ** (-OUT[1] * (t - end).clamp(min=0) / 20)
 
 
+def soften(p, laid, t):
+    """The folds open more and close less sharply before they part (Klatt and Klatt 1990: at an utterance's end
+    "in virtually all cases")."""
+    parted = next((h.at for h in laid.held if h.final and obstruent(h)), laid.end)
+    soft = smooth((t - parted) / 0.09 + 0.9)
+    return dict(p, tilt=p["tilt"] + 12 * soft, open=p["open"] + soft * (0.8 - p["open"]).clamp(min=0) * 0.6)
+
+
 def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, seed=1, parts=False):
     """The sound of the numbers `p` (a frame every `hop` samples from `begin` seconds on) with a breath's consonants.
     `usual`: dB of the vowel the table's hisses were set beside, at no gain (`beside`)."""
@@ -176,6 +184,7 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
     p = {k: stretch(v, many) for k, v in p.items()}
     fine = hop // many
     t = begin + torch.arange(len(p["f0"]), device=device) * fine / rate
+    p = soften(p, laid, t)
     dice = torch.Generator(device).manual_seed(seed)
     q = bend(p, held, t, short, seed)
     n = torch.arange(1, int(0.45 * rate / float(p["f0"].min())) + 1, device=device)
@@ -206,7 +215,7 @@ def render(p, laid, begin, rate=44100, hop=220, many=4, short=1.0, usual=0.0, se
         beside = max(float(x.median()) if len(x) else -200.0 for x in near_)
         second = float(p["freq"][min(int((h.to - begin) * rate / fine), len(t) - 1), 1])
         hertz = place * short + lean * (second - place * short)
-        db -= 3.0 if h.final and "burst" in h.row else 0.0
+        db -= 6.0 if h.final and "burst" in h.row else 0.0
         x = band_noise(b - a, hertz, width, rate, dice, device) * hiss(h, samples[a:b]) * 10 ** ((db + beside - usual) / 20)
         if h.row["mouth"][0][2] < 40:  # the folds beat under it, and on its hiss
             x = x * torch.where(phase[a:b].float() % 1 < draw(p["open"])[a:b], 1.0, 0.5)

@@ -61,7 +61,7 @@ def notes_of(laid):
     # The voice goes on to the breath's last sound that has one: a consonant without shuts it off itself.
     last = [h for h in laid.held if h.final]
     voiced = [h for h in last if not mouth.obstruent(h)]
-    notes[-1, 1] = voiced[-1].to - 0.06 if voiced else last[0].at + 0.03 if last else laid.end
+    notes[-1, 1] = voiced[-1].to - 0.02 if voiced else last[0].at + 0.03 if last else laid.end
     return notes
 
 
@@ -86,7 +86,7 @@ def curves(laid, net, who, manner, seed):
     key, level, bright = (np.interp(t, at, c) for c in x.T)
     # The performer knows nothing under -30: from there the voice comes and goes as steeply as it can.
     sung = at[x[:, 1] > -29]
-    level = np.where((t >= sung[0]) & (t <= sung[-1]), level, np.maximum(-29 - STEEP * np.maximum(sung[0] - t, t - sung[-1]), -60))
+    level = np.where((t >= sung[0]) & (t <= sung[-1]), level, np.maximum(-29 - STEEP * np.maximum(sung[0] - t, t - sung[-1]), -100))
     return begin, key, level, bright, shares(laid, t)
 
 
@@ -150,11 +150,15 @@ def main():
     ask.add_argument("--who", default=SOPRANOS)
     ask.add_argument("--manner", default="vibrato")
     ask.add_argument("--seed", type=int, default=1)
+    ask.add_argument("--hiss", type=float, default=0.0, help="dB more for s, z, and ʃ")
     ask.add_argument("--up", type=int, default=0, help="semitones the whole is sung higher")
     ask.add_argument("--memory", type=float, default=1.0, help="GB of the card at most")
     ask = ask.parse_args()
     torch.cuda.set_per_process_memory_fraction(ask.memory / 16)
-    breaths = signs.lay(signs.read(Path(ask.score).read_text()), signs.Table(ask.ipa))
+    table = signs.Table(ask.ipa)
+    for sign in "szʃ":
+        table.signs[sign]["consonant"]["noise"][2] += ask.hiss
+    breaths = signs.lay(signs.read(Path(ask.score).read_text()), table)
     for laid in breaths:
         laid.notes = [[a, b, k + ask.up] for a, b, k in laid.notes]
     singer = Singer(ask.voice, ask.shared, ask.who)
