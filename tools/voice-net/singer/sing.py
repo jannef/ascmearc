@@ -1,0 +1,98 @@
+"""A trained rung sings curves (`../FORMAT.md`).
+
+    python sing.py CHECKPOINT SHARED OUT --takes ID...        the measured curves of these takes, each to its
+                                                              recording's own path under OUT
+    python sing.py CHECKPOINT SHARED OUT --sung NAME... [--level DB]   what the performer sang, sung/NAME.npz
+        [--who f1:1,f3:0.5]  whose voice: shares of the singers' places (else the take's own singer)
+
+Prints how many seconds of sound a second of work makes.
+"""
+import argparse
+import csv
+import json
+import pathlib
+import time
+
+import numpy as np
+import soundfile
+import torch
+
+import hybrid
+from measure import HOP, RATE
+
+SAID = {"ah": 0, "eh": 1, "ee": 2, "oh": 3, "ooh": 4}
+
+
+def on_frames(curves, vowels, end):
+    """The curves at the net's frames: f0, level, bright, voiced, and the vowels' shares."""
+    count = int(end * RATE) // HOP
+    t = np.arange(count) * HOP / RATE
+    at = np.arange(len(curves["key"])) / 100
+    key = np.asarray(curves["key"], float)
+    known = np.isfinite(key)
+    draw = lambda y: np.interp(t, at, np.nan_to_num(np.asarray(y, float)))
+    f0 = 440 * 2 ** ((np.interp(t, at[known], key[known]) - 69) / 12)
+    voiced = (np.interp(t, at, known.astype(float)) > 0.5).astype(float)
+    shares = np.zeros((count, hybrid.VOWELS))
+    shares[:, SAID[vowels[0]]] = 1
+    for start, vowel, over in vowels[1]:
+        x = np.clip((t - start) / over, 0, 1)
+        x = (x * x * (3 - 2 * x))[:, None]
+        shares = shares * (1 - x) + np.eye(hybrid.VOWELS)[SAID[vowel]] * x
+    tensor = lambda y: torch.tensor(y, dtype=torch.float32, device="cuda")[None]
+    return [tensor(y) for y in (f0, draw(curves["level"]), draw(curves["bright"]), voiced, shares)]
+
+
+def load(checkpoint):
+    state = torch.load(checkpoint)
+    voice = hybrid.Voice(state["kind"], len(state["singers"])).cuda().eval()
+    voice.load_state_dict(state["net"])
+    return voice, state["singers"]
+
+
+def place(who, singers):
+    """Shares of the singers' places: `f1:1,f3:0.5` is two thirds f1."""
+    shares = torch.zeros(1, len(singers), device="cuda")
+    for part in who.split(","):
+        name, _, share = part.partition(":")
+        shares[0, singers.index(name)] = float(share or 1)
+    return shares / shares.sum()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    for name in ("checkpoint", "shared", "out"):
+        parser.add_argument(name)
+    parser.add_argument("--takes", nargs="*", default=[])
+    parser.add_argument("--sung", nargs="*", default=[])
+    parser.add_argument("--who")
+    parser.add_argument("--level", type=float, default=25.0)
+    a = parser.parse_args()
+    torch.cuda.set_per_process_memory_fraction(0.12)
+    shared, out = pathlib.Path(a.shared), pathlib.Path(a.out)
+    voice, singers = load(a.checkpoint)
+    rows = {r["id"]: r for r in csv.DictReader(open(shared / "split.csv"))}
+    made, begun = 0, time.time()
+    for name in a.takes + a.sung:
+        sung = name in a.sung
+        curves = dict(np.load(shared / ("sung" if sung else "curves") / f"{name}.npz"))
+        score = shared / ("sung" if sung else "scores") / f"{name}.json"
+        score = json.loads(score.read_text()) if score.exists() else {}
+        end = len(curves["key"]) / 100
+        vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
+        given = on_frames(curves, (vowel, score.get("says", [])), end)
+        if sung:
+            given[1] = given[1] + a.level
+        who = place(a.who or score.get("singer") or rows[name]["singer"], singers)
+        torch.manual_seed(1)
+        with torch.no_grad():
+            y = voice(*given, who)[0].cpu().numpy()
+        path = out / f"{name}.wav" if sung else out / rows[name]["file"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        soundfile.write(path, y, RATE, subtype="FLOAT")
+        made += end
+    print(f"{made:.1f} s of sound in {time.time() - begun:.1f} s")
+
+
+if __name__ == "__main__":
+    main()

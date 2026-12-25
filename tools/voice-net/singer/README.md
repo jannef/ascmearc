@@ -80,3 +80,22 @@ On *all* her training excerpts, so on another yardstick, the untrained Woglinde 
 Read with care: the fit copies the take's own pitch and loudness, so movement and joins come for free,
 and it is one phrase. What stays wrong is above 5 kHz (2 to 3 dB, against about 1 dB below) and in the
 texture: the synth's one wide peak and one breath band are too few there.
+
+### 4. The rungs on takes never heard: the plan (2026-12-26 00:20, before any result)
+
+The question: given the measured pitch, loudness, and brightness of a take it never heard, its vowel, and
+who sings, how near does each rung come? Asked on the target's validation takes of #4384 (arpeggios with
+vibrato on "eh", "oh", and "ee"; none of these phrases, and no "ee" of hers at all, is in training), by the
+search's score, 12 excerpts. Each asking is counted here.
+
+What stands there already: the untrained Woglinde by her own rules **2.23**; the same numbers made to
+follow the takes' measured pitch and loudness (`untrained.py`) **1.44**; another real take 1.36. So of
+the way from Woglinde to the ceiling, the curves alone are about half.
+
+- **`plain` succeeds** at 1.0 or less with each of three seeds. If it does, today's synth needs no fork
+  for this, only curves.
+- **`free` succeeds** if its worst seed is nearer than `plain`'s best.
+- **`full` succeeds** if its worst seed is nearer than `free`'s best *and* the texture and noise terms
+  fall. Its listeners do not aim at the score, so a tie with better texture is told as a tie.
+- A run ends when validation (other takes, the spectral distance) has not fallen by half a percent for 12
+  looks a thousand steps apart; a run stopped earlier is marked so.

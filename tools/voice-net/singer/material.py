@@ -13,6 +13,7 @@ import csv
 import pathlib
 import sys
 
+import numpy as np
 import soundfile
 import torch
 
@@ -32,6 +33,15 @@ def curves(x):
     return 10 * torch.log10(under + over), 10 * torch.log10(over / under)
 
 
+def doubt(f0, path):
+    """The share of the moments with a pitch where the curves' (another method's) is over a semitone off."""
+    key = np.load(path)["key"]
+    at = np.round(np.arange(len(key)) / 100 * RATE / HOP).astype(int)
+    at, key = at[at < len(f0)], key[at < len(f0)]
+    off = np.abs(69 + 12 * np.log2(f0[at] / 440) - key)
+    return (off[np.isfinite(off)] > 1).mean()
+
+
 def main(shared, root, out, shard=0, of=1):
     torch.cuda.set_per_process_memory_fraction(0.12)  # the card is shared
     rows = [r for r in csv.DictReader(open(pathlib.Path(shared) / "split.csv")) if r["part"] in ("train", "val", "test")]
@@ -46,6 +56,9 @@ def main(shared, root, out, shard=0, of=1):
         f0, unlike = measure.yin(x)
         f0 = measure.refine(x, f0, rounds=3)
         level, bright = curves(x)
+        if (off := doubt(f0.cpu().numpy(), pathlib.Path(shared) / "curves" / f"{row['id']}.npz")) > 0.2:
+            print("left out", row["id"], f"{off:.0%} of its pitches doubtful", flush=True)
+            continue
         takes.append({key: row[key] for key in ("id", "singer", "vowel", "manner", "group", "part")} | {
             "sound": (x * 32767).round().clamp(-32768, 32767).to(torch.int16).cpu(),
             "f0": f0.cpu(), "unlike": unlike.cpu(), "level": level[: len(f0)].cpu(), "bright": bright[: len(f0)].cpu(),
