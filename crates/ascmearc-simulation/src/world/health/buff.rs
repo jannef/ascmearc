@@ -175,16 +175,20 @@ impl World {
         def.is_closed_door().then_some(ActionKind::OpenDoor)
     }
 
-    /// What a step in `dir` would be for the player: opening a closed door or a shut chest, an
-    /// attack on a hostile creature there, or a step.
+    /// What a step in `dir` would be for the player, in [`World::player_moves`]'s order: an attack
+    /// on a hostile creature seen inside what is solid there, opening a closed door or a shut
+    /// chest, an attack on any other hostile creature, or a step.
     fn move_kind(&self, dir: Dir) -> ActionKind {
+        let level = self.state.current();
         let to = self.player_pos().step(dir);
-        if let Some(opening) = self.shut_at(to) {
-            return opening;
-        }
-        match self.state.actor_at(self.state.current().id(), to) {
-            Some(other) if self.may_strike(self.state.player, other.id) => ActionKind::Melee,
-            _ => ActionKind::Step,
+        let foe = (self.state.actor_at(level.id(), to))
+            .is_some_and(|other| self.may_strike(self.state.player, other.id));
+        let solid = (level.terrain.get(to)).is_some_and(|t| !self.content.terrain(*t).walkable);
+        let inside = foe && solid && self.perception.sees_actors_at(to);
+        match self.shut_at(to).filter(|_| !inside) {
+            Some(opening) => opening,
+            None if foe => ActionKind::Melee,
+            None => ActionKind::Step,
         }
     }
 
