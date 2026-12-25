@@ -195,7 +195,8 @@ enjoyment and 8 by quality.
 - Our best sound as near as real singers do, so a lower score than a real take's means nothing.
 - Between two checkpoints of the hybrid the mean of five takes moves by 0.016, between two draws of one by 0.011
   (standard deviations): under 0.05 apart is a tie.
-- The spoiled takes all score worse on f6's validation takes, the stronger more; on her training takes 0.3 % jitter does not.
+- The spoiled takes all score worse on f6's validation takes, the stronger more, 10 of 14 most under
+  their own name; on her training takes 0.3 % jitter does not.
   The first score passes that test too, so it does not tell the two apart.
 
 ## The search
