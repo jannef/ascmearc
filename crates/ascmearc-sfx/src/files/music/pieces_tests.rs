@@ -27,6 +27,8 @@ const MAGIC_FIRE: &str = include_str!("../../../../../assets/music/walkuere_magi
 const MAGIC_FIRE_FILE: &str = include_str!("../../../../../assets/music/walkuere_magic_fire.toml");
 const STORM: &str = include_str!("../../../../../assets/music/walkuere_storm.abc");
 const STORM_FILE: &str = include_str!("../../../../../assets/music/walkuere_storm.toml");
+const NIBELHEIM: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.abc");
+const NIBELHEIM_FILE: &str = include_str!("../../../../../assets/music/rheingold_nibelheim.toml");
 const RIDE: &str = include_str!("../../../../../assets/music/walkuere_ride.abc");
 const RIDE_FILE: &str = include_str!("../../../../../assets/music/walkuere_ride.toml");
 
@@ -369,6 +371,93 @@ fn the_storm_has_its_bass_figure_and_donners_call_rising_through_the_brass() {
     assert_eq!(line("Vc", 116, 116), figure);
     assert_eq!(line("CB1", 110, 120), [28]);
     assert_eq!(line("CB2", 114, 120), []);
+}
+
+#[test]
+fn nibelheims_eighteen_anvils_beat_in_three_sizes_and_alone_in_the_middle() {
+    let s = game_piece(NIBELHEIM, NIBELHEIM_FILE);
+    // 18 bars of 4/4, then 3/4: a bar's start in quarters.
+    let bar = |n: i64| {
+        if n <= 19 {
+            4 * (n - 1)
+        } else {
+            72 + 3 * (n - 19)
+        }
+    };
+    // The voice's strokes in a bar, in twelfths of a quarter from its start, and their pitches.
+    let bar_of = |id: &str, n: i64| -> Vec<(i64, i64)> {
+        let channel = s.channels.iter().position(|c| c.id == id).expect(id);
+        let from = Time::new(bar(n), 4).expect("a time");
+        let to = Time::new(bar(n + 1), 4).expect("a time");
+        let notes = (s.notes.iter())
+            .filter(|n| usize::from(n.channel) == channel && from <= n.onset && n.onset < to);
+        notes
+            .map(|n| {
+                let at = n.onset.checked_sub(from).expect("inside the bar");
+                assert_eq!(48 % at.den(), 0, "{id}: a stroke off the grid");
+                (at.num() * 48 / at.den(), n.pitch.ratio().num())
+            })
+            .collect()
+    };
+    let strokes = |id: &str, n: i64| -> Vec<i64> {
+        let pitch = match id {
+            "A1" | "A2" | "A3" => 77,
+            "A4" | "A5" | "A6" => 65,
+            _ => 53,
+        };
+        let notes = bar_of(id, n);
+        assert!(
+            notes.iter().all(|&(_, p)| p == pitch),
+            "{id} {n}: {notes:?}"
+        );
+        notes.into_iter().map(|(at, _)| at).collect()
+    };
+
+    // One beat is a dotted triplet, the next an even one, and the larger sizes pass a stroke round.
+    for n in [64, 70, 73, 75, 80, 87] {
+        assert_eq!(strokes("A1", n), [0, 6, 8, 12], "bar {n}");
+        assert_eq!(strokes("A2", n), [12, 16, 20, 24], "bar {n}");
+        let landing: &[i64] = if n == 64 { &[] } else { &[0] };
+        assert_eq!(
+            strokes("A3", n),
+            [landing, &[24, 30, 32]].concat(),
+            "bar {n}"
+        );
+        for (large, great, at) in [("A4", "A7", 0), ("A5", "A8", 12), ("A6", "A9", 24)] {
+            assert_eq!(strokes(large, n), [at + 6], "bar {n}");
+            assert_eq!(strokes(great, n), [at], "bar {n}");
+        }
+    }
+    // All together from 76 to 79.
+    for n in 76..=79 {
+        for id in ["A1", "A2", "A3"] {
+            assert_eq!(
+                strokes(id, n),
+                [0, 6, 8, 12, 16, 20, 24, 30, 32],
+                "{id} {n}"
+            );
+        }
+        for id in ["A4", "A5", "A6"] {
+            assert_eq!(strokes(id, n), [6, 18, 30], "{id} {n}");
+        }
+        for id in ["A7", "A8", "A9"] {
+            assert_eq!(strokes(id, n), [0, 12, 24], "{id} {n}");
+        }
+    }
+    // They beat alone from 73 to 79, and not before 64 nor after 91.
+    for channel in &s.channels {
+        let anvil = channel.id.starts_with('A');
+        let silent = |n: &i64| {
+            if anvil {
+                *n < 64 || *n > 91
+            } else {
+                (73..=79).contains(n)
+            }
+        };
+        for n in (1..=96).filter(silent) {
+            assert_eq!(bar_of(&channel.id, n), [], "{} {n}", channel.id);
+        }
+    }
 }
 
 #[test]
