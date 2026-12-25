@@ -16,7 +16,6 @@ glyph = "W"
 fg = "#a8c8e0"
 faction = "undead"
 traits = ["undead", "caster", "opens-doors", "no-corpse"]
-lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

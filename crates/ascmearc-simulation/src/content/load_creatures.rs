@@ -57,8 +57,7 @@ impl Content {
         let mut made_of = made_of.into_iter();
         for (i, (path, mut spec)) in specs.into_iter().enumerate() {
             let err = |m: String| ContentError::new(path, m);
-            let traits = (self.traits.of_kind(&spec.traits, &spec.lacks))
-                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            let traits = self.traits.whole(&spec.traits);
             if spec.wall_defence != 0 && !traits.has(Trait::Incorporeal) {
                 return Err(err(format!(
                     "creature `{}`: `wall_defence` is an `incorporeal` type's",

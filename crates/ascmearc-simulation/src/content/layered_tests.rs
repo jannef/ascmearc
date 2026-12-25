@@ -1,11 +1,12 @@
 //! Creatures made of a creature and templates (`content/layered.rs`), over every base a template
 //! fits.
 
-use crate::content::{BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, Trait};
+use crate::content::{BodyKind, Combat, Content, CreatureDef, CreatureId, Hide, PowerDef, Trait};
 use crate::lang::Phrase;
+use crate::object::Stack;
 use crate::rot::Stage;
 use crate::stats::Stat;
-use crate::test_support::{builtin, run, said, scene};
+use crate::test_support::{actor_at, builtin, object, outfit, run, said, scene};
 use crate::time::{Duration, GameTime};
 
 fn id(content: &Content, name: &str) -> CreatureId {
@@ -20,7 +21,7 @@ fn def<'a>(content: &'a Content, name: &str) -> &'a CreatureDef {
 #[test]
 fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
     let content = builtin();
-    let mut met = 0;
+    let (mut met, mut minds) = (0, 0);
     for template in content.templates().iter().filter(|t| t.creature.is_some()) {
         for base in content.creature_defs() {
             let at = id(&content, &base.id);
@@ -38,7 +39,6 @@ fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
             let made = content.creature(made);
             assert_eq!((made.level, made.xp), (base.level, base.xp), "{}", made.id);
             assert!(made.traits.has(Trait::Undead), "{}", made.id);
-            assert!(!made.traits.has(Trait::Sapient), "{}", made.id);
             assert!(made.attack.is_some(), "{}", made.id);
             for (own, now) in base.natural_attacks().zip(made.natural_attacks()) {
                 assert_eq!(
@@ -48,14 +48,50 @@ fn every_creature_a_template_fits_makes_a_type_with_its_own_attack() {
                     made.id
                 );
             }
-            assert!(
-                made.spells.is_empty() && made.gear.is_empty(),
-                "{}",
-                made.id
-            );
+            // The mind goes whole or stays whole.
+            if made.traits.has(Trait::Mindless) {
+                assert!(!made.traits.has(Trait::Sapient), "{}", made.id);
+                assert!(made.spells.is_empty(), "{}", made.id);
+                assert!(made.gear.is_empty(), "{}", made.id);
+            } else {
+                assert_eq!(mind(made), mind(base), "{}", made.id);
+                minds += 1;
+            }
         }
     }
-    assert!(met > 200, "only {met} pairs");
+    assert!(met > 200 && minds > 50, "{met} pairs, {minds} with a mind");
+}
+
+/// What a creature type knows, carries, and does by its wits.
+fn mind(def: &CreatureDef) -> String {
+    let fights = (def.combat, def.range, def.base_mana, &def.skills);
+    // A power's id is its type's.
+    let power = |p: &PowerDef| (p.when, p.how, p.chance, p.effect);
+    let powers: Vec<_> = def.powers.iter().map(power).collect();
+    let does = (&def.spells, &def.weapon_skills, &def.gear, powers);
+    let tricks = (&def.summon, &def.fades, &def.steals, &def.throw);
+    let is = [Trait::Sapient, Trait::OpensDoors].map(|t| def.traits.has(t));
+    format!("{fights:?} {does:?} {tricks:?} {is:?}")
+}
+
+/// A wight's cold is in its blow, whatever it holds or with nothing in hand.
+#[test]
+fn a_wights_blow_is_cold_armed_or_not() {
+    let mut w = scene("#####\n#@.w#\n#####\n")
+        .legend('w', "creature = \"duergar_veteran+wight\"")
+        .world();
+    let foe = actor_at(&w, 3, 1);
+    let cold = w.content().damage_type_id("cold").expect("cold");
+    for weapon in [None, Some("dagger")] {
+        let held = weapon.map(|id| Stack::one(object(&w, id)));
+        outfit(&mut w, foe, held);
+        let blow = w.state().actors[&foe].melee(w.content());
+        assert_eq!(
+            blow.riders.iter().filter(|r| r.kind == cold).count(),
+            1,
+            "{weapon:?}"
+        );
+    }
 }
 
 /// Each is named in both languages by its base's name in its template's pattern, inflected.
@@ -68,7 +104,9 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
         assert!(made.name.starts_with(&base.name), "{}", made.name);
         let phrase = Phrase::id(format!("creature:{}", made.id));
         let said = finnish.phrase(&phrase, "gen", content.lexicon());
-        let ends = ["luurangon", "zombin"].iter().any(|w| said.ends_with(w));
+        let ends = ["luurangon", "zombin", "kalmon"]
+            .iter()
+            .any(|w| said.ends_with(w));
         assert!(
             ends && !said.contains(['|', '/', '*']),
             "{}: {said}",
@@ -81,6 +119,7 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
     };
     assert_eq!(said("wolf+skeleton", "nom"), "susiluuranko");
     assert_eq!(said("kobold+zombie", "par"), "kärmäläiszombia");
+    assert_eq!(said("dark_wizard+wight", "nom"), "pimeyden velhokalmo");
     assert_eq!(def(&content, "wolf+skeleton").name, "wolf skeleton");
 }
 

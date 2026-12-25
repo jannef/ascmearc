@@ -14,7 +14,6 @@ fg = "#4a2a20"
 speed = 1150
 faction = "undead"
 traits = ["undead", "opens-doors"]
-lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

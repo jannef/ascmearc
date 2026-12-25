@@ -155,7 +155,12 @@ pub(super) fn track(
             }
             &Event::Attacked { attacker, to, .. } => {
                 let creature = view.actors().iter().find(|a| a.id == attacker);
-                let source = creature.map(|a| Source::Creature(a.creature));
+                // A template's creature that kept its spells keeps its base's sparkle.
+                let source = creature.map(|a| {
+                    let def = view.content().creature(a.creature);
+                    let base = (def.layered.as_ref()).filter(|_| !def.spells.is_empty());
+                    Source::Creature(base.map_or(a.creature, |l| l.base))
+                });
                 (source, to, ParticleTrigger::Attack, lands)
             }
             // A death shows as the creature's glyph morphing into its corpse (`dying`), what it

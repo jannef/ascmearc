@@ -2721,6 +2721,10 @@ message = { text = "Se maistuu joltakin, jolle et löydä nimeä.", of = "7faf28
 verb = { text = "kynsii", of = "46f960" }
 you = { text = "kynsit", of = "25052a" }
 
+[template.wight.attack.0]
+verb = { text = "koskettaa", of = "883c7f" }
+you = { text = "kosketat", of = "8989b1" }
+
 [template.zombie.attack.0]
 verb = { text = "moukaroi", of = "0f02ed" }
 you = { text = "moukaroit", of = "ac2fdb" }
@@ -2875,10 +2879,6 @@ verb = { text = "hajoaa ulvovaksi tuulenpuuskaksi", of = "20a068" }
 first_sight = { text = "Valkea neito. Hänen näkemisensä on enne; hänen katseensa kohtaaminen vielä pahempaa.", of = "f38f85" }
 
 [white_lady.attack.0]
-verb = { text = "koskettaa", of = "883c7f" }
-you = { text = "kosketat", of = "8989b1" }
-
-[wight_lord.attack.0]
 verb = { text = "koskettaa", of = "883c7f" }
 you = { text = "kosketat", of = "8989b1" }
 

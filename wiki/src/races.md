@@ -72,8 +72,8 @@ too: the [potentials table](stats.md#potentials) shows them with it.
 A template is part of your body, like a [profane gift](profane-gifts.md). It stays with you
 whatever happens to your body or your race. It can only be given to a body of the sort it fits.
 Celestial and Infernal are not for characters: a [familiar](familiars.md#a-stronger-call) called
-at the top rung takes one. Skeleton and Zombie are the
-[dead of other kinds](creature-bodies.md#skeletons-and-zombies-of-other-creatures): only a creature
+at the top rung takes one. Skeleton, Zombie, and Wight are the
+[dead of other kinds](creature-bodies.md#the-dead-of-other-creatures): only a creature
 made so has one. You have at most one template of blood (Half-elf, Celestial, Infernal), and the
 dead at most one of undeath over it. The table gives each template's numbers exactly:
 
@@ -158,7 +158,7 @@ by; your own [lantern](lantern.md) alone is not enough. While the light on your 
 bright, you see nothing farther than ten cells and fight a little worse. The game tells you when it
 begins and ends, and the [status bar](the-screen.md#the-screen) shows `Dazzled` while it lasts.
 The drow you meet suffer it as you do: draw them out into the light. A dead drow does not: a
-[skeleton or a zombie](creature-bodies.md#skeletons-and-zombies-of-other-creatures) has the eyes of
+[skeleton, a zombie, or a wight](creature-bodies.md#the-dead-of-other-creatures) has the eyes of
 the undead.
 
 ## Racial magic

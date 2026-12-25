@@ -55,10 +55,6 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
             "unknown trait `incorporal`",
         ),
         (
-            ghost("lacks = [\"mindless\"]", "lacks = [\"airborne\"]"),
-            "`airborne` is not implied",
-        ),
-        (
             ghost("\"spirit\", \"incorporeal\"", "\"spirit\""),
             "`wall_defence` is an `incorporeal` type's",
         ),
@@ -68,16 +64,18 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
     }
 }
 
-/// A trait brings what it implies, however far, but for what the type `lacks`.
+/// A trait brings what it implies, however far, and nothing else.
 #[test]
-fn a_types_set_is_closed_over_implications_less_what_it_lacks() {
+fn a_types_set_is_closed_over_implications() {
     let content = builtin();
     let ghost = content.creature_id("ghost").expect("ghost");
     let has = |t| content.kind_has(ghost, t);
     assert!(has(Trait::Incorporeal) && has(Trait::Weightless) && has(Trait::NoVitals));
     assert!(has(Trait::Undead) && has(Trait::Lifeless) && has(Trait::Unholy));
-    assert!(!has(Trait::Mindless), "it lacks it");
-    assert!(!has(Trait::Airborne), "implied by nothing it has");
+    assert!(
+        !has(Trait::Mindless) && !has(Trait::Airborne),
+        "implied by nothing it has"
+    );
 }
 
 /// A trait nothing has is a typo or a leftover: each is some type's, some source's grant, or

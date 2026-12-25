@@ -13,7 +13,6 @@ facets = 4
 fg = "#a8a8b8"
 faction = "undead"
 traits = ["undead", "opens-doors"]
-lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

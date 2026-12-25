@@ -47,7 +47,7 @@ const JOIN: char = '+';
 pub enum Layer {
     /// What its forebears were: the half-elf, the infernal.
     Blood,
-    /// How it is dead: the skeleton, the zombie.
+    /// How it is dead: the skeleton, the zombie, the wight.
     Undeath,
 }
 
@@ -157,7 +157,7 @@ impl Changes {
             }
         }
         // What the body is now decides what it can still do.
-        let now = traits.of_kind(&spec.traits, &spec.lacks)?;
+        let now = traits.whole(&spec.traits);
         if now.has(Trait::Mindless) {
             spec.forget();
         }
@@ -208,7 +208,7 @@ impl CreatureSpec {
             // The body's.
             id: _, name: _, plural: _, glyph: _, fg: _, glow: _, shine: _, facets: _, blood: _,
             size: _, weight: _, speed: _, footsteps: _, sight: _, vision: _, ears: _, natural: _,
-            wall_defence: _, unburdened: _, faction: _, factions: _, traits: _, lacks: _,
+            wall_defence: _, unburdened: _, faction: _, factions: _, traits: _,
             alignment: _, stats: _, potential: _, base_hp: _, regen: _, level: _, xp: _,
             xp_percent: _, unique: _, stray: _, rarity: _, dread: _, grades: _, grade_words: _,
             attack: _, attack_cost: _, breath: _, burst: _, innate: _, splits: _, dies_into: _,
@@ -283,7 +283,7 @@ impl Content {
                     })
                     .map(|m| (&m.spec, Some(&m.layered)));
                 for (under, layered) in [(spec, None)].into_iter().chain(below) {
-                    let traits = self.traits.of_kind(&under.traits, &under.lacks)?;
+                    let traits = self.traits.whole(&under.traits);
                     if !template.fits(|t| traits.has(t)) {
                         continue;
                     }

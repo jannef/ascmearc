@@ -168,9 +168,6 @@ pub(super) struct CreatureSpec {
     /// Its traits, ids in `data/traits/` (`["goblin", "archer", "opens-doors"]`): what it is.
     #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     pub traits: Vec<String>,
-    /// Traits its own would imply that it lacks all the same (a ghost's `mindless`).
-    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
-    pub lacks: Vec<String>,
     /// An `incorporeal` type's Defence inside solid terrain.
     #[serde(default)]
     pub wall_defence: i32,
@@ -854,8 +851,8 @@ pub struct CreatureDef {
     /// The factions each of its creatures draws one of when it is made, by weight, in id order
     /// (`world/creatures/court.rs`); empty for a type of one faction.
     pub factions: Vec<(FactionId, u32)>,
-    /// Gameplay: its traits (`content/traits.rs`): its file's, with all they imply, less what it
-    /// `lacks`. Rules only; the player never sees them (the wiki states them).
+    /// Gameplay: its traits (`content/traits.rs`): its file's, with all they imply. Rules
+    /// only; the player never sees them (the wiki states them).
     pub traits: super::TraitSet,
     /// Gameplay: an `incorporeal` type's Defence inside solid terrain (the Wall category).
     pub wall_defence: i32,
