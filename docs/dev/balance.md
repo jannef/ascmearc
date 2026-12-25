@@ -36,7 +36,8 @@ cargo run --release -p xtask -- balance duel orc_captain=orc+captain --creatures
 
 A table for a PR, with no range: each creature's numbers, how often it beats the other of its pair,
 and how a warrior of its level fares against it. `--as human,wizard:magic_missile` puts a starting
-character in the warrior's place, with the spell they cast while their mana lasts. `--creatures DIR`
+character in the warrior's place, with the spell they cast while their mana lasts; `--from 10` has
+them start that many cells off (6 without it), for a caster. `--creatures DIR`
 adds creature files the game no longer has (the old entries), and `--content-dir DIR` reads another
 `assets/`, for the numbers before a change that is not to one entry.
 

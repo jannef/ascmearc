@@ -91,7 +91,7 @@ fn mind(def: &CreatureDef) -> String {
 #[test]
 fn a_wights_blow_is_cold_armed_or_not() {
     let mut w = scene("#####\n#@.w#\n#####\n")
-        .legend('w', "creature = \"duergar_veteran+wight\"")
+        .legend('w', "creature = \"duergar+veteran+wight\"")
         .world();
     let foe = actor_at(&w, 3, 1);
     let cold = w.content().damage_type_id("cold").expect("cold");
@@ -172,6 +172,10 @@ fn a_templated_creature_is_named_by_its_base_and_its_template() {
             "veteraanin",
             "pommittajan",
             "alkemistin",
+            "kuninkaan",
+            "papin",
+            "sepän",
+            "ylimyksen",
         ];
         let ends = ends.iter().any(|w| said.ends_with(w));
         let starts = ["hornan ", "taivaan "].iter().any(|w| said.starts_with(w));

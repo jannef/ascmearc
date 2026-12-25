@@ -266,6 +266,9 @@ description = { text = "Haistat vuotavat pimeän läpi. Nälkä satuttaa sinua k
 [craving_unleashed]
 description = { text = "Et voi enää painautua pelkoon, etkä taistella niin tyynesti kuin aiot.", of = "4e0a00" }
 
+[crossbowman]
+description = { text = "Vartioit kansaasi varsijousi kädessäsi.", of = "6d7714" }
+
 [crusher]
 description = { text = "Murskaavat iskusi ja potkusi tunkeutuvat paremmin haarniskan läpi.", of = "cf6902" }
 
@@ -623,6 +626,9 @@ description = { text = "Syöpäläiset pitävät sinua yhtenä omistaan: ne jät
 [kindled]
 description = { text = "Tuli palaa sinulle mielellään ja puree sinua vähemmän: lyhtysi valaisee ruudun kauemmas.", of = "040cc7" }
 
+[king]
+description = { text = "Hallitset kansaasi, ja ylimykset notkistavat polvensa edessäsi.", of = "b64eb6" }
+
 [lamplighter]
 description = { text = "Hoidat lyhtyäsi hyvin: se palaa kirkkaammin ja valaisee ruudun kauemmas.", of = "33dcbb" }
 
@@ -691,6 +697,9 @@ description = { text = "Jousesi ja varsijousesi löytävät ratkaisevan kohdan u
 
 [master_of_none]
 description = { text = "Ei minkään mestari, mutta jokainen osaamasi ammatti käy hieman helpommin: jokainen taito, johon olet koulutettu, lasketaan korkeammaksi.", of = "720f89" }
+
+[master_smith]
+description = { text = "Hallitset kansasi ahjon, ja sen kuumuus korventaa sinua vähemmän.", of = "2494e4" }
 
 [master_thief]
 description = { text = "Iskusi pahaa-aavistamattomiin uppoavat yhä syvemmälle ja osuvat useammin arkaan kohtaan.", of = "e6310b" }
@@ -847,6 +856,9 @@ description = { text = "Haistat veren kaukaa, missä se valuukin, ja kuulet tark
 
 [prehensile_tail]
 description = { text = "Pitkä, tarttuva häntä: se pitää kevyttä asetta, tikaria tai veistä, ja lyö sillä käsiesi rinnalla. Mielesi harhailee sen perässä.", of = "47badc" }
+
+[priest]
+description = { text = "Palvelet kansasi jumalaa.", of = "0d111c" }
 
 [pure_blood]
 description = { text = "Karistat taudit helpommin, ja myrkky kulkee lävitsesi nopeasti heikentämättä sinua.", of = "338409" }
@@ -1141,6 +1153,9 @@ description = { text = "Karaistu kuin hyvä teräs: parhaiten osaamallasi asetai
 
 [tentacles]
 description = { text = "Ase kummassakin kädessä: heikomman kätesi iskut osuvat kovemmin.", of = "6a1c1a" }
+
+[thane]
+description = { text = "Pidät salia kuninkaasi nimissä.", of = "23335f" }
 
 [the_follower]
 description = { text = "Kulkija, jota ei voi tappaa, kävelee perässäsi niin kauan kuin elät, hiukan sinua hitaammin. Se tappaa jokaisen, joka osuu sen tielle, ystävän ja vihollisen, ja opit jokaisesta kuolemasta kuin omasta taposta. Jos se saa sinut kiinni, se tappaa sinutkin.", of = "47f7e0" }

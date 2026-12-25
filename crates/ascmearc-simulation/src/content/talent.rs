@@ -591,7 +591,7 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::KickDie { sides, .. }) => {
                 nonzero("kick_die", "sides", u32::from(*sides))
             }
-            // The same rule as a creature's `[creature.invisible]`: its statuses and a cooldown
+            // The same rule as a creature's `[creature.fades]`: its statuses and a cooldown
             // the spent status holds.
             TalentEffect::Stealth(StealthEffect::Fade { cooldown }) => {
                 super::fading(content, *cooldown).map(|_| ())

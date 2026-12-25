@@ -2,8 +2,8 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! `cargo xtask balance duel OLD=NEW...`: what a change of creatures does to a fight
-//! (docs/dev/balance.md). It sets the two types of each pair on each other, sides swapped every
-//! other seed, then each on a character who walks up to it.
+//! (docs/dev/balance.md). It sets the two types of each pair on each other, their sides and which
+//! of them comes first swapped from seed to seed, then each on a character who walks up to it.
 
 use super::keeper::{self, Side};
 use super::rig::{self, LIT, PIT, START};
@@ -16,16 +16,18 @@ use std::sync::Arc;
 /// The longest a fight is followed, in turns; one still going then is no one's win, nor is one
 /// that kills both.
 const LONGEST: u32 = 400;
-const APART: i32 = 6;
+const APART: u8 = 6;
 
 pub(super) fn run(args: &[String]) -> Result<(), String> {
     let (mut seeds, mut files) = (200, ascmearc_assets::files());
     let (mut added, mut hero, mut pairs) = (Vec::new(), None, Vec::new());
+    let mut from = APART;
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         let mut value = || args.next().ok_or(format!("{arg} needs a value"));
         match arg.as_str() {
             "--seeds" => seeds = value()?.parse().map_err(|_| "--seeds needs a count")?,
+            "--from" => from = value()?.parse().map_err(|_| "--from needs cells")?,
             "--as" => {
                 let who = value()?.as_str();
                 hero = Some(
@@ -70,7 +72,11 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
     );
     for (old, new) in pairs {
         let won: Vec<_> = (1..=seeds)
-            .map(|s| between(&content, s, [old, new]))
+            .map(|s: u64| match s.is_multiple_of(2) {
+                true => between(&content, s, [old, new]),
+                // The second of two equals wins about three duels in five.
+                false => between(&content, s, [new, old]).map(|won| !won),
+            })
             .collect();
         for (id, first) in [(old, true), (new, false)] {
             let level = content
@@ -79,7 +85,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
             let made: Vec<[f64; 4]> = (1..=seeds).map(|s| numbers(&content, s, id)).collect();
             let number = |n: usize| mean(made.iter().map(|m| m[n]));
             let left: Vec<f64> = (1..=seeds)
-                .filter_map(|s| against(&content, s, id, level, hero))
+                .filter_map(|s| against(&content, s, (id, from), level, hero))
                 .collect();
             println!(
                 "| `{id}` | {level} | {:.0} | {:.1} | {:.1} | {:.1} | {:.0} % | {:.0} % | {:.0} % |",
@@ -124,8 +130,8 @@ fn summoned(content: &Arc<Content>, seed: u64, creatures: &[(&str, Pos)]) -> Wor
 
 /// Whether the first of `ids` outlives the second.
 fn between(content: &Arc<Content>, seed: u64, ids: [&str; 2]) -> Option<bool> {
-    let mut cells = [Pos::new(10, 5), Pos::new(10 + APART, 5)];
-    if seed.is_multiple_of(2) {
+    let mut cells = [Pos::new(10, 5), Pos::new(10 + i32::from(APART), 5)];
+    if (seed / 2).is_multiple_of(2) {
         cells.reverse();
     }
     let w = summoned(content, seed, &[(ids[0], cells[0]), (ids[1], cells[1])]);
@@ -149,11 +155,11 @@ fn between(content: &Arc<Content>, seed: u64, ids: [&str; 2]) -> Option<bool> {
 }
 
 /// The part of their hit points left to `hero` (a starting character, with the spell they cast), or
-/// to a warrior of `level`, once creature `id` is dead; 0 if they are.
+/// to a warrior of `level`, once creature `id`, `from` cells off as it begins, is dead; 0 if they are.
 fn against(
     content: &Arc<Content>,
     seed: u64,
-    id: &str,
+    (id, from): (&str, u8),
     level: u8,
     hero: Option<(&str, Option<&str>)>,
 ) -> Option<f64> {
@@ -161,7 +167,7 @@ fn against(
         Some((who, _)) => rig::start(content, LIT, seed, who),
         None => keeper::armed(content, (LIT, seed), Side::Warrior, &keeper::kit(level)),
     };
-    let at = Pos::new(START.x + APART, START.y);
+    let at = Pos::new(START.x + i32::from(from), START.y);
     rig::act(&mut w, &format!("summon:{id}@{},{}", at.x, at.y));
     let (foe, player) = (rig::at(&w, at)?, w.player_id());
     let mut w = rig::edit(w, |actors| rig::ungrade(content, actors, player));
