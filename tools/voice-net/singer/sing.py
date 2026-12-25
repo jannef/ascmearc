@@ -98,7 +98,7 @@ def main():
         sung = name in a.sung
         file = f"{name}.npz"
         curves = dict(np.load(pathlib.Path(a.performed) / file if a.performed else shared / ("sung" if sung else "curves") / file))
-        score = shared / ("sung" if sung else "scores") / f"{name}.json"
+        score = shared / ("sung" if sung else "scores") / f"{name.split('-')[0]}.json"
         score = json.loads(score.read_text()) if score.exists() else {}
         end = len(curves["key"]) / 100
         vowel = score.get("vowel") or dict(zip("aeiou", SAID))[rows[name]["vowel"]]
