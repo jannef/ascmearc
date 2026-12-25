@@ -1,8 +1,8 @@
 //! A creature's weapon actives (`combat/weapon_active.rs`): whoever holds the weapon and has the
 //! skill uses them as the player does, for its own stamina.
 //!
-//! Where it would strike, close in, or shoot ([`World::fight`]), with the chance of `[weapon_active]` in
-//! `data/rules/tuning.toml`, it uses one of those that are ready ([`Ability::fit`]) and that its
+//! Where it would strike, close in, or shoot ([`World::fight`]), with the chance of
+//! `[weapon_active]` in `data/rules/tuning.toml`, it uses one of those that are ready ([`Ability::fit`]) and that its
 //! tags say suit the moment, each as likely as another:
 //!
 //! - `ranged`: a shot, with no friend of its on the line;
@@ -10,7 +10,7 @@
 //! - `guard`: with a foe beside it, itself below half its hit points, and not guarded so yet;
 //! - `melee`: a blow at its target.
 //!
-//! One of other tags alone (Wind step) it does not use yet.
+//! One that is `player_only` it never considers.
 
 use crate::ability::{Ability, Fit};
 use crate::action::AttackKind;
@@ -65,7 +65,7 @@ impl World {
     /// How `me` would aim `def` in place of an attack of `kind` at the one on `at`, if its tags
     /// suit the moment (module docs).
     fn suits(&self, me: &Actor, def: &WeaponAbility, at: Pos, kind: AttackKind) -> Option<Aimed> {
-        let active = def.active?;
+        let active = def.active.filter(|_| def.purpose.player_only.is_none())?;
         let tags = def.purpose.tags;
         let shoots = active.aim == ActiveAim::Cell;
         if shoots != (kind == AttackKind::Ranged) {

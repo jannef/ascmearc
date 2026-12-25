@@ -523,11 +523,13 @@ impl World {
                     let pools = &mut actor.rare_mut().resources;
                     crate::resource::pass(pools, &content, &paces, left);
                     // A creature's full pool is not written down (`Actor::held`).
-                    let full = content.everyone_resource().filter(|&r| {
-                        let max = paces.iter().find(|p| p.resource == r).map(|p| p.max);
-                        id != state.player && pools.get(r).map(|p| p.value) >= max
-                    });
-                    full.map(|r| pools.remove(r));
+                    if id != state.player
+                        && let Some(r) = content.everyone_resource()
+                        && let Some(pace) = paces.iter().find(|p| p.resource == r)
+                        && pools.get(r).is_some_and(|p| p.value >= pace.max)
+                    {
+                        pools.remove(r);
+                    }
                 }
                 return;
             }

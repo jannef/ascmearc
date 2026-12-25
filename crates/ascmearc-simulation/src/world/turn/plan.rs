@@ -6,7 +6,8 @@
 //! [`crate::action::Action`], which is what they asked for, once what only they are asked, told, or
 //! refused in words is settled ([`World::player_acts`]). `Action` stays the player's: the text of
 //! a replay, many steps under one key, the dev actions. The player plans a step, a blow, a shot, a
-//! throw, a cast, a gaze, a breath, or a weapon active here; what else they do is still carried out beside `Action`.
+//! throw, a cast, a gaze, a breath, or a weapon active here; what else they do is still carried out
+//! beside `Action`.
 
 use crate::action::{Event, ReadTarget};
 use crate::content::{ActionKind, SignActive, SpellId, WeaponAbilityId};
