@@ -11,8 +11,9 @@
 //! The mouth is a closed form of the time, worked every few samples (`singer.rs`), and only for a
 //! note with words.
 
-use crate::filter::{Coeffs, Svf};
-use crate::singer::GRID;
+use crate::filter::{Coeffs, Svf, near_top};
+use crate::noise::Rng;
+use crate::singer::{GRID, hump};
 use crate::sound::{FORMANTS, Formants};
 
 /// One sound of the phonetic alphabet, as a mouth of size 1 makes it.
@@ -33,11 +34,20 @@ pub struct Phone {
     pub nose: [f64; 3],
     /// The dip the shut mouth behind it makes: hertz, and hertz of width (0: none).
     pub dip: [f64; 2],
+    /// The breath's hiss at the narrow place: hertz, the share it leans on the vowel's second
+    /// formant, dB of its loudness against a full wave's peak, and hertz of width (0: none).
+    pub noise: [f64; 4],
+    /// Seconds: 0, the hiss lasts as long as the consonant; else it bursts as that lets go, and is
+    /// gone in so long.
+    pub burst: f64,
+    /// The tongue's tip beating: times a second, dB lost at each beat, and the share by which they
+    /// differ.
+    pub beats: [f64; 3],
 }
 
 impl Phone {
     /// How many numbers it is.
-    pub const NUMBERS: usize = 3 * FORMANTS + 8;
+    pub const NUMBERS: usize = 3 * FORMANTS + 16;
 
     /// Every number, in the order of the fields.
     pub fn numbers(&mut self) -> impl Iterator<Item = &mut f64> {
@@ -45,6 +55,9 @@ impl Phone {
             .chain([&mut self.into, &mut self.out, &mut self.shut])
             .chain(&mut self.nose)
             .chain(&mut self.dip)
+            .chain(&mut self.noise)
+            .chain([&mut self.burst])
+            .chain(&mut self.beats)
     }
 
     /// Whether a mouth can make it: every number is one, no place under 20 Hz, no width or time
@@ -56,6 +69,9 @@ impl Phone {
             && ([self.into, self.out, self.shut].iter()).all(|x| *x >= 0.0)
             && self.nose[2] >= 0.0
             && self.dip[1] >= 0.0
+            && self.noise[3] >= 0.0
+            && self.burst >= 0.0
+            && (0.0..=100.0).contains(&self.beats[0])
     }
 }
 
@@ -82,6 +98,34 @@ impl Held {
         };
         smooth(1.0 - away)
     }
+
+    /// 0 to 1, how much it hisses at `time`, `near` as much as it is there.
+    fn hiss(&self, time: f64, near: f64) -> f64 {
+        match self.phone.burst {
+            0.0 => near,
+            burst if time >= self.to => (1.0 - (time - self.to) / burst).max(0.0),
+            _ => 0.0,
+        }
+    }
+
+    /// dB lost to the tongue's beats at `time`: as many as there is time for, at least one, about
+    /// the consonant's middle, each shut in its own. The less time they have, the less they shut.
+    fn beaten(&self, time: f64) -> f64 {
+        /// The share of a beat the tongue is up: it is down 1.34 times as long.
+        const UP: f64 = 0.43;
+        let [rate, depth, uneven] = self.phone.beats;
+        if rate == 0.0 || time < self.from || time >= self.to {
+            return 0.0;
+        }
+        let long = self.to - self.from;
+        let count = libm::floor(rate * long).max(1.0);
+        let at = (time - self.from - long / 2.0) * rate.max(1.0 / long) + count / 2.0;
+        let beat = libm::floor(at).clamp(0.0, count - 1.0);
+        let seed = (self.from * 1000.0) as u64;
+        let one = 1.0 + uneven * Rng::new(seed, beat as usize).unit();
+        let up = ((at - beat - 0.5) / UP + 0.5).clamp(0.0, 1.0);
+        depth * self.pace * one * hump(up)
+    }
 }
 
 /// The words around a moment.
@@ -100,6 +144,8 @@ pub(crate) struct Words {
     time: f64,
     nose: Part,
     dip: Part,
+    noise: Part,
+    rng: Rng,
 }
 
 /// A filter whose gain is drawn straight from one reading of the mouth to the next.
@@ -136,6 +182,8 @@ impl Words {
             time: 0.0,
             nose: Part::REST,
             dip: Part::REST,
+            noise: Part::REST,
+            rng: Rng::new(0, 0),
         }
     }
 
@@ -169,7 +217,8 @@ impl Words {
     ) {
         let vowel = *shape;
         let (mut lost, mut nose, mut dip) = ([0.0; FORMANTS], [0.0; 3], [0.0; 2]);
-        let mut open = 0.0;
+        let (mut open, mut beaten) = (0.0, 0.0);
+        let (mut noise, mut hiss) = ([0.0; 4], 0.0);
         let mut after = f64::NEG_INFINITY;
         for held in self.said.held.iter().flatten() {
             let phone = &held.phone;
@@ -187,10 +236,15 @@ impl Words {
             if nasal && shut > 0.0 {
                 (nose, dip) = (phone.nose, phone.dip);
             }
+            let hisses = held.hiss(self.time, shut);
+            if hisses > 0.0 && phone.noise[3] > 0.0 {
+                (noise, hiss) = (phone.noise, hisses);
+            }
+            beaten += held.beaten(self.time);
         }
         shape[0][0] = shape[0][0].max(pitch.min(vowel[0][0]));
         for (peak, lost) in shape.iter_mut().zip(lost) {
-            peak[1] -= lost;
+            peak[1] -= lost + beaten;
         }
         let [hertz, db, width] = nose;
         let hertz = (hertz * size.0).max(pitch);
@@ -199,9 +253,21 @@ impl Words {
         let (hertz, q) = (dip[0] * size.1, dip[0] * size.1 / dip[1]);
         let gain = if dip[1] > 0.0 { open / q } else { 0.0 };
         self.dip.set(hertz, q, gain, rate);
+        let [place, lean, db, width] = noise;
+        let place = place * size.1;
+        let hertz = place + lean * (vowel[1][0] - place);
+        // A band of white noise is as strong as its width, a share of all the device carries.
+        let full = libm::sqrt(core::f64::consts::PI / 3.0 * width / rate);
+        let gain = hiss * libm::pow(10.0, db / 20.0) * width / hertz / full;
+        let gain = if hiss > 0.0 {
+            gain * near_top(hertz, rate)
+        } else {
+            0.0
+        };
+        self.noise.set(hertz, hertz / width, gain, rate);
     }
 
-    /// What the nose adds to `out`, the mouth's sound of `given`, and takes from it.
+    /// What the nose and the hiss add to `out`, the mouth's sound of `given`, and the dip takes.
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(&mut self, given: &[f64; N], out: &mut [f64; N]) {
         if let Some(coeffs) = &self.nose.filter {
@@ -215,6 +281,11 @@ impl Words {
             for (out, svf) in out.iter_mut().zip(&mut self.dip.svf) {
                 *out -= self.dip.gain * svf.band(coeffs, *out);
             }
+        }
+        if let Some(coeffs) = &self.noise.filter {
+            self.noise.gain += self.noise.step;
+            let hiss = self.noise.gain * self.noise.svf[0].band(coeffs, self.rng.unit());
+            out.iter_mut().for_each(|out| *out += hiss);
         }
     }
 }

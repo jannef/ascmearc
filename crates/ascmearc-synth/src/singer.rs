@@ -629,7 +629,7 @@ pub(crate) fn by_pitch(register: &Register, pitch: f64) -> (f64, f64, f64) {
 }
 
 /// `sin²` over half a turn, `x` from 0 to 1.
-fn hump(x: f64) -> f64 {
+pub(crate) fn hump(x: f64) -> f64 {
     let s = sine(0.5 * x);
     s * s
 }

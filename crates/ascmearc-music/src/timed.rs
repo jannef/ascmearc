@@ -17,7 +17,7 @@
 //! | curves | as a note ramp, from and to in samples from the pass's origin | 33 |
 //! | levels | each patch's, dB (`f64`) | 8 |
 //! | patches | a list of sounds' bytes (`ascmearc_synth::bank`, with its own version) | |
-//! | phones | a sound of the words: its numbers in order (`f64`) | 184 |
+//! | phones | a sound of the words: its numbers in order (`f64`) | 248 |
 //!
 //! The header ends with the quality tier the piece was timed at (`u8`) and the numbers its
 //! section players differ by (eight `f64`, `section::Players`' fields in order), and the hall (a

@@ -18,10 +18,14 @@
 #   shut      seconds the losses take to come and to go
 #   nose      its resonance, [Hz, dB against the vowel's first formant, Hz of width]
 #   dip       what the shut mouth behind it swallows, [Hz, Hz of width]
+#   noise     the breath's hiss, [Hz, the share it leans on the vowel's second formant, dB, Hz of
+#             width]
+#   burst     seconds: the hiss is a burst as the consonant lets go
+#   beats     the tongue's tip, [times a second, dB each beat takes, the share they differ by]
 #
 # Where the numbers are from:
-#   the second formant of m (as b) and n (as d): k 0.89 and c 99 Hz, k 0.42 and c 1211 Hz, the mean of
-#     twenty speakers (Sussman, McCaffrey, and Matthews, JASA 90(3), 1991, as Reid quotes them, "Study
+#   the second formant of b (and m, v), of d (and n, t), and of g: k 0.89 and c 99 Hz, k 0.42 and
+#     c 1211 Hz, k 0.71 and c 792 Hz, the mean of twenty speakers (Sussman, McCaffrey, and Matthews, JASA 90(3), 1991, as Reid quotes them, "Study
 #     of Locus Equations as Features", University of Georgia, 2016, p. 16). They measured stops; that
 #     a nasal made at the same place points the same way is taken for granted here.
 #   the other places: Klatt, "Software for a cascade/parallel formant synthesizer", JASA 67(3), 1980,
@@ -29,7 +33,13 @@
 #   l's second formant: a clear l's, about 1500 Hz, not an English one's; the nose's resonance, 250 to
 #     300 Hz, and its dips, 750 to 1250 Hz for m and 1450 to 2200 Hz for n (Fujimura): Coleman,
 #     "Acoustic structure of consonants", Oxford University Phonetics Laboratory
-#   the times and the losses: set by hand, and by nobody's ear yet
+#   the second formant of s and z: k 0.592 and c 702 Hz, the mean of 38 speakers (Iskarous, Fowler,
+#     and Whalen, JASA 128(4), 2010, table 3)
+#   the bursts' places: b 600 to 800 Hz, d and t over 4000 Hz, g about 1800 to 2000 Hz and at the
+#     vowel's second formant; s and z peak at 4500 and 7500 Hz (Coleman)
+#   r's beats: 23 to 28 a second, most often two, and about 80 ms long ("Counting Closures in Spanish
+#     Trills", arXiv 2609.17424)
+#   r's formants, the times, and the losses: set by hand, and by nobody's ear yet
 
 share = 0.5
 glide = 0.09
@@ -77,3 +87,63 @@ consonant = { mouth = [[280, 0, 14], [900, 0.89, 16], [2450, 0.5, 20], [4000, 0.
 ipa = "n"
 hold = 0.075
 consonant = { mouth = [[280, 0, 14], [2088, 0.42, 16], [2840, 0.5, 20], [4000, 0.8, 24], [5000, 1, 24]], into = 0.045, out = 0.045, shut = 0.012, nose = [270, -9, 100], dip = [1800, 500] }
+
+# The high i, the closed o and the high u of long syllables, and the open u of short ones.
+[[sign]]
+ipa = "i"
+vowel = { ee = 1 }
+
+[[sign]]
+ipa = "o"
+vowel = { oh = 1 }
+
+[[sign]]
+ipa = "u"
+vowel = { ooh = 1 }
+
+[[sign]]
+ipa = "ʊ"
+vowel = { ooh = 0.6, oh = 0.4 }
+
+# The German w: lip against teeth, always voiced, and in this line as full of voice as it can be:
+# Siebs, p. 59; Hey, p. 73, who teaches it on Woglinde's own words.
+[[sign]]
+ipa = "v"
+hold = 0.075
+consonant = { mouth = [[250, 0, 9], [900, 0.89, 13], [2390, 0.5, 16], [4000, 0.8, 20], [5000, 1, 20]], into = 0.04, out = 0.04, shut = 0.015, noise = [5000, 0, -46, 6000] }
+
+[[sign]]
+ipa = "z"
+hold = 0.075
+consonant = { mouth = [[275, 0, 11], [1721, 0.592, 17], [2900, 0.5, 20], [4000, 0.8, 22], [5000, 1, 22]], into = 0.045, out = 0.045, shut = 0.015, noise = [7000, 0, -32, 3500] }
+
+[[sign]]
+ipa = "s"
+hold = 0.085
+consonant = { mouth = [[370, 0, 70], [1721, 0.592, 70], [2900, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.012, noise = [7000, 0, -23, 3500] }
+
+[[sign]]
+ipa = "b"
+hold = 0.07
+consonant = { mouth = [[230, 0, 24], [900, 0.89, 45], [2470, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.035, out = 0.035, shut = 0.008, noise = [700, 0, -36, 700], burst = 0.008 }
+
+[[sign]]
+ipa = "d"
+hold = 0.06
+consonant = { mouth = [[230, 0, 24], [2088, 0.42, 45], [2990, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.045, out = 0.045, shut = 0.008, noise = [4500, 0, -32, 3000], burst = 0.012 }
+
+[[sign]]
+ipa = "t"
+hold = 0.055
+consonant = { mouth = [[230, 0, 70], [2088, 0.42, 70], [2990, 0.5, 70], [4000, 0.8, 70], [5000, 1, 70]], into = 0.045, out = 0.045, shut = 0.008, noise = [4500, 0, -25, 3000], burst = 0.015 }
+
+[[sign]]
+ipa = "ɡ"
+hold = 0.065
+consonant = { mouth = [[230, 0, 24], [2731, 0.71, 45], [2700, 0.5, 60], [4000, 0.8, 60], [5000, 1, 60]], into = 0.055, out = 0.055, shut = 0.008, noise = [2731, 0.71, -31, 500], burst = 0.022 }
+
+# The tongue's tip, never the throat, at a syllable's end too: Siebs, pp. 55-56; Hey, pp. 66-67.
+[[sign]]
+ipa = "r"
+hold = 0.11
+consonant = { mouth = [[450, 0.2, 4], [1450, 0.3, 5], [2500, 0.4, 6], [4000, 0.8, 8], [5000, 1, 8]], into = 0.04, out = 0.04, shut = 0.02, beats = [25, 15, 0.2] }
