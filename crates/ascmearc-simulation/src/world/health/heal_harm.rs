@@ -1,9 +1,8 @@
 //! Healing harms the undead: a healing spell
-//! (a `heal` that does not feed on a corpse, `World::cast_heal`: Cure wounds, Mend, and
-//! Benison, never Grave feast) that lands on an `undead` creature does its roll as
+//! (a `heal` that does not feed on a corpse: Cure wounds, Mend, and Benison, never Grave feast) that lands on an `undead` creature does its roll as
 //! harm instead of hit points back.
 //!
-//! - **The touch** (Cure wounds, Mend; `cast_heal`): aimed at an undead beside the caster, it is
+//! - **The touch** (Cure wounds, Mend; [`World::heal_sears`]): aimed at an undead beside the caster, it is
 //!   an attack: the touch's attack roll against its Defence, as Cause wounds', the heal's roll
 //!   (its rung, rank, and hooks: [`Cast::roll`]) the harm, a critical rolling it again. Living
 //!   creatures, friend or foe, are healed as before.
@@ -40,22 +39,14 @@ pub(super) fn harm_of(def: &SpellData, content: &Content) -> SpellData {
 
 impl World {
     /// The player's healing touch `cast` on the undead at `at`, beside them: an attack with the
-    /// heal's roll as fire (module docs). Whether it went off.
+    /// heal's roll as fire (module docs).
     pub(in crate::world) fn heal_sears(
         &mut self,
         cast: &Cast<'_>,
         at: Pos,
         events: &mut Vec<Event>,
-    ) -> bool {
-        let Some(roll) = cast.roll else {
-            return false;
-        };
-        if !self.can_loose_here() {
-            return false;
-        }
-        if !self.pay_cast(cast) {
-            return true;
-        }
+    ) {
+        let roll = cast.roll.unwrap_or_default();
         let content = self.content.clone();
         let harm = harm_of(cast.def, &content);
         let player = self.state.player;
@@ -73,7 +64,6 @@ impl World {
             self.spell_lands(turned.reflector, (&harm, &cast.riders), back, None, events);
         }
         events.append(&mut answers);
-        true
     }
 
     /// Benison's `back` on the undead `undead` in its burst about the player at `here`: each

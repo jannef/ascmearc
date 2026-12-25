@@ -215,30 +215,49 @@ impl World {
 
     /// Whether missiles fly here: not on the overworld, a map of the land. Says so if not.
     pub(in crate::world) fn can_loose_here(&mut self) -> bool {
-        let here = self.state.current().kind() != LevelKind::Overworld;
-        if !here {
-            self.say(msg::combat::CANNOT_LOOSE_HERE);
-        }
-        here
+        let may = self.may_loose_here();
+        self.or_say(may)
     }
 
-    /// Whether the player may `verb` (`combat.aim_shoot`, "shoot") at cell `at` with a missile that flies
-    /// `range` cells: not at themselves, and not out of range. Says why not.
+    /// [`World::can_loose_here`], why not unsaid.
+    pub(in crate::world) fn may_loose_here(&self) -> Result<(), Msg> {
+        match self.state.current().kind() {
+            LevelKind::Overworld => Err(msg::combat::CANNOT_LOOSE_HERE.into()),
+            _ => Ok(()),
+        }
+    }
+
+    /// Whether the player `may`; says why not.
+    fn or_say(&mut self, may: Result<(), Msg>) -> bool {
+        may.map_err(|why| self.say(why)).is_ok()
+    }
+
+    /// Whether the player may `verb` (`combat.aim_shoot`, "shoot") at cell `at` within `range`
+    /// cells, not their own. Says why not.
     pub(in crate::world) fn within_reach(
         &mut self,
         at: Pos,
         range: i32,
         verb: crate::lang::MessageId,
     ) -> bool {
+        let may = self.may_reach(at, range, verb);
+        self.or_say(may)
+    }
+
+    /// [`World::within_reach`], why not unsaid.
+    pub(in crate::world) fn may_reach(
+        &self,
+        at: Pos,
+        range: i32,
+        verb: crate::lang::MessageId,
+    ) -> Result<(), Msg> {
         let here = self.player_pos();
         if at == here {
-            self.say(Msg::new(msg::combat::CANNOT_AIM_AT_YOURSELF).role("verb", verb));
-            false
+            Err(Msg::new(msg::combat::CANNOT_AIM_AT_YOURSELF).role("verb", verb))
         } else if at.dist2(here) > radius2(range) {
-            self.say(msg::combat::OUT_OF_RANGE);
-            false
+            Err(msg::combat::OUT_OF_RANGE.into())
         } else {
-            true
+            Ok(())
         }
     }
 

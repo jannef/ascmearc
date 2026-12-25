@@ -76,8 +76,8 @@ use crate::action::position_text;
 use crate::action::{AttackKind, Event, ReadTarget, SpellShape};
 use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::{
-    Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId, Trait,
-    TrapNoise, merge_rider,
+    Content, DiseaseId, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId,
+    Trait, TrapNoise, merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};
@@ -137,7 +137,6 @@ impl Actor {
 }
 
 impl World {
-    /// `use:ID[:X,Y]`impl World {
     /// `use:ID[:X,Y]` ([`crate::action::Action::Cast`]) and `use:ID:c`
     /// ([`crate::action::Action::CastOn`]): the player casts the spell of id `name`, at the cell
     /// or on the stack `target` if it asks for one (module docs).
@@ -261,59 +260,90 @@ impl World {
         self.perform(&cast, target, events)
     }
 
-    /// Casts `cast` at `at` by its kind (module docs); whether it went off. A scroll read is
-    /// said kept by Scroll savant afterwards, and a death by it is put down to the scroll.
+    /// The player casts `cast` at `target`, once nothing refuses it ([`World::may_go_off`]): it
+    /// is paid for, said, and does what its kind does. Whether it was cast; else it is said why
+    /// not, and nothing is spent. A scroll read is said kept by Scroll savant afterwards, and a
+    /// death by it is put down to the scroll.
     pub(super) fn perform(
         &mut self,
         cast: &Cast<'_>,
         target: Option<ReadTarget>,
         events: &mut Vec<Event>,
     ) -> bool {
-        let at = match target {
-            Some(ReadTarget::Cell(at)) => Some(at),
-            _ => None,
-        };
-        let done = match cast.def.kind {
-            SpellPurpose::Buff => self.paid_goes_off(cast, self.player_pos(), events),
-            SpellPurpose::Heal if cast.def.aims_corpse() => self.cast_feast(cast, at, events),
-            SpellPurpose::Heal => self.cast_heal(cast, at, events),
-            SpellPurpose::Cleanse => self.cleanse(cast, events),
-            SpellPurpose::Hex => self.cast_hex(cast, at, events),
-            SpellPurpose::Damage => self.cast_damage(cast, at, events),
-            SpellPurpose::Utility if cast.def.effect.identify => {
-                let on = match target {
-                    Some(ReadTarget::Item(on)) => Some(on),
-                    _ => None,
-                };
-                self.cast_identify(cast, on, events)
+        if let Err(why) = self.may_go_off(cast, target) {
+            self.say(why);
+            return false;
+        }
+        if self.pay_cast(cast) {
+            // A corpse that rises berserk is told instead (`corpse_spell.rs`).
+            if cast.def.effect.rise.is_none() {
+                self.say_cast_message(cast.def);
             }
-            SpellPurpose::Utility if cast.def.effect.unlock => self.cast_knock(cast, at, events),
-            SpellPurpose::Utility if cast.def.effect.blink.is_some() => {
-                self.cast_blink(cast, events)
-            }
-            SpellPurpose::Utility if cast.def.effect.weather.is_some() => {
-                self.cast_weather(cast, events)
-            }
-            SpellPurpose::Utility if cast.def.effect.rite.is_some() => self.cast_rite(cast),
-            SpellPurpose::Utility => {
-                self.say(msg::magic::NOTHING_HAPPENS);
-                false
-            }
-            SpellPurpose::Summon if cast.def.effect.rise.is_some() => {
-                self.cast_rise(cast, at, events)
-            }
-            SpellPurpose::Summon if cast.def.effect.familiar.is_some() => {
-                self.cast_familiar(cast, events)
-            }
-            SpellPurpose::Summon => self.cast_summon(cast, events),
-        };
-        if let Some((object, kept)) = cast.read.get() {
-            if kept && self.state.death.is_none() {
+            self.goes_off(cast, target, events);
+        }
+        if let Some(read) = cast.read.get() {
+            if read.kept && self.state.death.is_none() {
                 self.say(msg::magic::WRITING_DOES_NOT_FADE);
             }
-            self.died_undealt(Cause::Scroll(object));
+            self.died_undealt(Cause::Scroll(read.object));
         }
-        done
+        true
+    }
+
+    /// The cell `target` aims at: the player's own for a spell on oneself or on a stack.
+    fn aimed_cell(&self, target: Option<ReadTarget>) -> Pos {
+        match target {
+            Some(ReadTarget::Cell(at)) => at,
+            _ => self.player_pos(),
+        }
+    }
+
+    /// Whether the player's `cast` may go off at `target`, by its kind (module docs), or what
+    /// they are told of why not. Asked before anything is paid; it changes nothing.
+    fn may_go_off(&self, cast: &Cast<'_>, target: Option<ReadTarget>) -> Result<(), Msg> {
+        let (def, at) = (cast.def, self.aimed_cell(target));
+        match def.kind {
+            SpellPurpose::Buff => Ok(()),
+            SpellPurpose::Heal if def.aims_corpse() => self.may_feast(def, at),
+            SpellPurpose::Heal if def.about_caster() => self.may_heal_about(cast),
+            SpellPurpose::Heal => self.may_heal(at),
+            SpellPurpose::Cleanse => self.may_cleanse(def),
+            SpellPurpose::Hex => self.may_hex(cast, at),
+            SpellPurpose::Damage => self.may_harm(cast, at),
+            SpellPurpose::Utility if def.effect.identify => self.may_identify(target),
+            SpellPurpose::Utility if def.effect.unlock => self.may_knock(at),
+            SpellPurpose::Utility if def.effect.blink.is_some() => self.may_blink(def),
+            SpellPurpose::Utility if def.effect.weather.is_some() => self.may_call_down(def),
+            SpellPurpose::Utility => self.may_rite(def),
+            SpellPurpose::Summon if def.effect.rise.is_some() => self.may_raise(cast, at),
+            SpellPurpose::Summon if def.effect.familiar.is_some() => self.may_call_familiar(def),
+            SpellPurpose::Summon => self.may_summon(cast),
+        }
+    }
+
+    /// The player's `cast`, which nothing refuses and which is paid for, does what its kind does
+    /// at `target`: what every caster's does (`goes_off.rs`), or what only theirs do.
+    fn goes_off(&mut self, cast: &Cast<'_>, target: Option<ReadTarget>, events: &mut Vec<Event>) {
+        let (def, effect, at) = (cast.def, &cast.def.effect, self.aimed_cell(target));
+        match def.kind {
+            SpellPurpose::Heal if def.aims_corpse() => self.cast_feast(cast, at, events),
+            SpellPurpose::Heal if def.about_caster() => self.cast_heal_about(cast, events),
+            SpellPurpose::Heal if self.undead_at(at) => self.heal_sears(cast, at, events),
+            SpellPurpose::Cleanse => self.cleanse(cast, events),
+            SpellPurpose::Hex if effect.push.is_some() => self.cast_gale(cast, at, events),
+            SpellPurpose::Hex if effect.charm.is_some() => self.cast_charm(cast, at),
+            SpellPurpose::Utility if effect.identify => self.cast_identify(cast, target, events),
+            SpellPurpose::Utility if effect.unlock => self.cast_knock(cast, at, events),
+            SpellPurpose::Utility if effect.blink.is_some() => self.cast_blink(cast, events),
+            SpellPurpose::Utility if effect.weather.is_some() => self.cast_weather(cast, events),
+            SpellPurpose::Utility => self.cast_rite(cast),
+            SpellPurpose::Summon if effect.rise.is_some() => self.cast_rise(cast, at, events),
+            SpellPurpose::Summon if effect.familiar.is_some() => self.cast_familiar(cast, events),
+            SpellPurpose::Summon => self.cast_summon(cast, events),
+            SpellPurpose::Buff | SpellPurpose::Heal | SpellPurpose::Hex | SpellPurpose::Damage => {
+                self.cast_shared(cast, at, events);
+            }
+        }
     }
 
     /// Pays for `cast` as nothing refuses it any more: the caster's mana, then its Spellcraft
@@ -341,11 +371,16 @@ impl World {
                 if !self.make_out_scroll(spell, Some(cast.def.difficulty)) {
                     return false;
                 }
+                let stacks = self.state.player().inventory.len();
                 let Some((scroll, kept)) = self.use_up(item) else {
                     return false;
                 };
                 self.learn_by_use(&scroll, msg::magic::READ_THE);
-                cast.read.set(Some((scroll.object, kept)));
+                cast.read.set(Some(ScrollRead {
+                    object: scroll.object,
+                    kept,
+                    last: self.state.player().inventory.len() < stacks,
+                }));
             }
             Pay::Wand(item, _) => self.use_charge(item),
             // The flask broke as it landed (`flask.rs`).
@@ -386,14 +421,9 @@ impl World {
         cast.outcome.set(outcome);
     }
 
-    /// `cast`, which nothing refuses any more, is paid for and goes off at `at` (`goes_off.rs`),
-    /// from the player's cell or its corpse's. A death of the player by it is put down to the
-    /// spell. Whether it was cast: always.
-    fn paid_goes_off(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) -> bool {
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        self.say_cast_message(cast.def);
+    /// `cast`, of a kind every caster casts, goes off at `at` (`goes_off.rs`), from the player's
+    /// cell or its corpse's. A death of the player by it is put down to the spell.
+    fn cast_shared(&mut self, cast: &Cast<'_>, at: Pos, events: &mut Vec<Event>) {
         let mut from = self.player_pos();
         if cast.def.aims_corpse() {
             self.corpse_bursts(cast.def, at);
@@ -403,41 +433,37 @@ impl World {
         if !matches!(cast.pay, Pay::Scroll(..)) {
             self.died_undealt(Cause::Spell(cast.spell));
         }
-        true
     }
 
-    /// Identify: the truth of inventory stack `on`, as the scroll of identify
-    /// told it ([`World::identify`]). Refused (said, `false`) without such a stack, or for one
-    /// whose truth is known. A scroll read on its own stack identifies nothing more: the read
+    /// Identify asks for a stack the player carries whose truth they do not know.
+    fn may_identify(&self, target: Option<ReadTarget>) -> Result<(), Msg> {
+        let stack = match target {
+            Some(ReadTarget::Item(on)) => self.state.player().inventory.get(on),
+            _ => None,
+        };
+        let stack = stack.ok_or(msg::magic::CARRY_NO_SUCH_THING)?;
+        if self.lore().knows(stack) {
+            let what = self.lore().phrase(&stack.single());
+            return Err(Msg::new(msg::magic::ALREADY_KNOW).role("what", what));
+        }
+        Ok(())
+    }
+
+    /// Identify: the truth of the inventory stack `target`, as the scroll of identify told it
+    /// ([`World::identify`]). A scroll read on its own stack identifies nothing more: the read
     /// named it.
     fn cast_identify(
         &mut self,
         cast: &Cast<'_>,
-        on: Option<usize>,
+        target: Option<ReadTarget>,
         events: &mut Vec<Event>,
-    ) -> bool {
-        let Some(on) = on else {
-            return false;
+    ) {
+        let Some(ReadTarget::Item(on)) = target else {
+            return;
         };
-        let Some(stack) = self.state.player().inventory.get(on) else {
-            self.say(msg::magic::CARRY_NO_SUCH_THING);
-            return false;
-        };
-        if self.lore().knows(stack) {
-            let what = self.lore().phrase(&stack.single());
-            self.say(Msg::new(msg::magic::ALREADY_KNOW).role("what", what));
-            return false;
-        }
-        let before = self.state.player().inventory.len();
-        if !self.pay_cast(cast) {
-            return true;
-        }
-        // A scroll used up moves the stacks after it a place up.
-        let on = match cast.pay {
-            Pay::Scroll(item, _) if on == item => return true,
-            Pay::Scroll(item, _) if on > item && self.state.player().inventory.len() < before => {
-                on - 1
-            }
+        let on = match (cast.pay, cast.read.get()) {
+            (Pay::Scroll(item, _), _) if on == item => return,
+            (Pay::Scroll(item, _), Some(read)) if on > item && read.last => on - 1,
             _ => on,
         };
         if matches!(self.identify(on), crate::world::Identified::Now(_)) {
@@ -445,49 +471,33 @@ impl World {
             events.push(Event::Identified { item: on });
         }
         self.spell_landed(cast, self.state.player, true);
-        true
     }
 
-    /// A heal: its dice back to the caster (self), or to the one it touches
-    /// (a touch: the cell next to the caster, or their own); on an undead, harm (`heal_harm.rs`).
-    fn cast_heal(&mut self, cast: &Cast<'_>, at: Option<Pos>, events: &mut Vec<Event>) -> bool {
-        if cast.def.about_caster() {
-            return self.cast_heal_about(cast, events);
+    /// Whether an undead stands on `at`: a heal sears it (`heal_harm.rs`).
+    fn undead_at(&self, at: Pos) -> bool {
+        (self.state.actor_at(&self.state.current_level, at)).is_some_and(|a| a.is(Trait::Undead))
+    }
+
+    /// A heal by touch asks for someone on `at`, the player's own cell or one next to it: an
+    /// undead, or one it has something to mend of.
+    fn may_heal(&self, at: Pos) -> Result<(), Msg> {
+        let me = self.state.player();
+        if me.pos.chebyshev(at) > 1 {
+            return Err(msg::magic::TOUCH_NEXT_TO_YOU.into());
         }
-        let player = self.state.player;
-        let target = match (cast.def.shape, at) {
-            (Shape::Touch, Some(at)) if at != self.player_pos() => {
-                if self.player_pos().chebyshev(at) > 1 {
-                    self.say(msg::magic::TOUCH_NEXT_TO_YOU);
-                    return false;
-                }
-                let level = *self.state.current().id();
-                match self.state.actor_at(&level, at).map(|a| a.id) {
-                    Some(id) => id,
-                    None => {
-                        self.say(msg::magic::NO_ONE_TO_TOUCH);
-                        return false;
-                    }
-                }
-            }
-            _ => player,
-        };
-        if let Some(at) = at.filter(|_| self.has_trait(target, Trait::Undead)) {
-            return self.heal_sears(cast, at, events);
+        let them = (self.state.actor_at(&self.state.current_level, at))
+            .ok_or(msg::magic::NO_ONE_TO_TOUCH)?;
+        if them.is(Trait::Undead) {
+            return self.may_loose_here();
         }
-        let Some(actor) = self.state.actors.get(&target) else {
-            return false;
-        };
-        if actor.hp >= actor.max_hp() && self.cured_by_magic(target).is_empty() {
-            let who = match target == player {
+        if them.hp >= them.max_hp() && self.cured_by_magic(them.id).is_empty() {
+            let who = match them.id == me.id {
                 true => self.you(),
-                false => self.called_phrase(actor),
+                false => self.called_phrase(them),
             };
-            self.say(Msg::new(msg::magic::NOT_HURT).role("who", who));
-            return false;
+            return Err(Msg::new(msg::magic::NOT_HURT).role("who", who));
         }
-        let at = actor.pos;
-        self.paid_goes_off(cast, at, events)
+        Ok(())
     }
 
     /// `target` gets `back` hit points of a heal by magic ([`World::heal_by_magic`]: its
@@ -521,56 +531,54 @@ impl World {
         self.heal_by_magic(target, back, events);
     }
 
-    /// A cleanse: the statuses it cures end, and with `diseases` every disease the player
-    /// has. Refused (said, `false`) when there is nothing to cure.
-    fn cleanse(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let (cures, diseases) = (&cast.def.effect.cures, cast.def.effect.diseases);
-        let player = self.state.player;
+    /// What cleanse `def` would end of the player's: the statuses it cures, and with `diseases`
+    /// every disease they have.
+    fn cleansed(&self, def: &SpellData) -> (Vec<StatusId>, Vec<DiseaseId>) {
         let me = self.state.player();
-        let cured: Vec<_> = (me.effects.iter().map(|e| e.status))
+        let cures = &def.effect.cures;
+        let cured = (me.effects.iter().map(|e| e.status))
             .filter(|&s| cures.iter().any(|c| c.id() == s))
             .collect();
-        let sick: Vec<_> = if diseases {
-            me.rare().diseases.iter().map(|i| i.disease).collect()
-        } else {
-            Vec::new()
-        };
-        if cured.is_empty() && sick.is_empty() {
-            self.say(msg::magic::NOTHING_TO_CURE);
-            return false;
+        let sick = (me.rare().diseases.iter().map(|i| i.disease))
+            .filter(|_| def.effect.diseases)
+            .collect();
+        (cured, sick)
+    }
+
+    /// A cleanse asks for something to cure.
+    fn may_cleanse(&self, def: &SpellData) -> Result<(), Msg> {
+        let (cured, sick) = self.cleansed(def);
+        match cured.is_empty() && sick.is_empty() {
+            true => Err(msg::magic::NOTHING_TO_CURE.into()),
+            false => Ok(()),
         }
-        if !self.pay_cast(cast) {
-            return true;
-        }
+    }
+
+    /// A cleanse: what it cures of the player's ends ([`World::cleansed`]).
+    fn cleanse(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) {
+        let player = self.state.player;
+        let (cured, sick) = self.cleansed(cast.def);
         self.say(msg::magic::CLEANSING_WARMTH);
         self.end_statuses(player, &cured, events);
         for disease in sick {
             self.end_disease(player, disease, events);
         }
         self.spell_landed(cast, player, true);
-        true
     }
 
-    /// A hex at `at`: one of an area or that lays a zone flies as a burst or a line does and goes
-    /// off whether or not it finds anyone; any other falls on the creature the player sees
-    /// there, within reach, that means them harm.
-    fn cast_hex(&mut self, cast: &Cast<'_>, at: Option<Pos>, events: &mut Vec<Event>) -> bool {
-        let (Some(at), effect) = (at, &cast.def.effect) else {
-            return false;
-        };
-        if let Some(push) = effect.push {
-            return self.cast_gale(cast, at, push, events);
+    /// A hex at `at`: a wind, one of an area, or one that lays a zone flies as a burst or a line
+    /// does and goes off whether or not it finds anyone; any other falls on the creature the
+    /// player sees there, within reach, that means them harm.
+    fn may_hex(&self, cast: &Cast<'_>, at: Pos) -> Result<(), Msg> {
+        let (effect, range) = (&cast.def.effect, cast.reach.range.unwrap_or(1));
+        if effect.charm.is_some() {
+            return self.may_charm(at, range);
         }
-        if let Some(charm) = &effect.charm {
-            return self.cast_charm(cast, charm, at);
+        if effect.push.is_some() || cast.def.shape == Shape::Burst || effect.zone.is_some() {
+            self.may_loose_here()?;
+            return self.may_reach(at, range, crate::msg::combat::AIM_CAST);
         }
-        let range = cast.reach.range.unwrap_or(1);
-        let aimed = if cast.def.shape == Shape::Burst || effect.zone.is_some() {
-            self.can_loose_here() && self.within_reach(at, range, crate::msg::combat::AIM_CAST)
-        } else {
-            self.hex_target(at, range).is_some()
-        };
-        aimed && self.paid_goes_off(cast, at, events)
+        self.hex_target(at, range).map(|_| ())
     }
 
     /// The fear spell `def` lays as `status` at `degrees`, by the fear rule (`fear.rs`): its
@@ -619,23 +627,17 @@ impl World {
     }
 
     /// The creature a hex at `at` within `range` falls on: one the player sees there, that is
-    /// not friendly to them. `None` (said) otherwise.
-    pub(in crate::world) fn hex_target(&mut self, at: Pos, range: i32) -> Option<ActorId> {
-        if !self.within_reach(at, range, crate::msg::combat::AIM_HEX) {
-            return None;
+    /// not friendly to them; else why not.
+    pub(in crate::world) fn hex_target(&self, at: Pos, range: i32) -> Result<&Actor, Msg> {
+        self.may_reach(at, range, crate::msg::combat::AIM_HEX)?;
+        let target = (self.state.actor_at(&self.state.current_level, at))
+            .filter(|_| self.perception.sees_actors_at(at))
+            .ok_or(msg::magic::NO_ONE_TO_HEX)?;
+        if !self.may_strike(self.state.player, target.id) {
+            let who = self.called_phrase(target);
+            return Err(Msg::new(msg::magic::MEANS_NO_HARM).role("who", who));
         }
-        let level = *self.state.current().id();
-        let target = (self.state.actor_at(&level, at)).map(|a| a.id);
-        let Some(target) = target.filter(|_| self.perception.sees_actors_at(at)) else {
-            self.say(msg::magic::NO_ONE_TO_HEX);
-            return None;
-        };
-        if !self.may_strike(self.state.player, target) {
-            let who = self.called_phrase(&self.state.actors[&target]);
-            self.say(Msg::new(msg::magic::MEANS_NO_HARM).role("who", who));
-            return None;
-        }
-        Some(target)
+        Ok(target)
     }
 
     /// Whether the player stands under the open sky: a place under the sky
@@ -647,42 +649,29 @@ impl World {
         self.state.here().kind.is_sky_exposed() && !level.roofed_at(&self.content, here)
     }
 
-    /// A damage spell at `at`, by its shape (module docs).
-    fn cast_damage(&mut self, cast: &Cast<'_>, at: Option<Pos>, events: &mut Vec<Event>) -> bool {
-        let def = cast.def;
-        // A burst about its caster goes off on their own cell (`range = 0`).
-        let Some(at) = at.or(def.about_caster().then(|| self.player_pos())) else {
-            return false;
-        };
-        let range = cast.reach.range.unwrap_or(1);
-        if !self.can_loose_here() {
-            return false;
-        }
+    /// A damage spell asks, by its shape (module docs), for a cell in reach or someone to touch,
+    /// and for the open sky or a corpse if its data does.
+    fn may_harm(&self, cast: &Cast<'_>, at: Pos) -> Result<(), Msg> {
+        let (def, here) = (cast.def, self.player_pos());
+        self.may_loose_here()?;
         if def.shape == Shape::Touch {
-            if at == self.player_pos() || self.player_pos().chebyshev(at) > 1 {
-                self.say(msg::magic::TOUCH_NEXT_TO_YOU);
-                return false;
+            if at == here || here.chebyshev(at) > 1 {
+                return Err(msg::magic::TOUCH_NEXT_TO_YOU.into());
             }
-            let level = *self.state.current().id();
-            if self.state.actor_at(&level, at).is_none() {
-                self.say(msg::magic::NO_ONE_TO_TOUCH);
-                return false;
+            if (self.state.actor_at(&self.state.current_level, at)).is_none() {
+                return Err(msg::magic::NO_ONE_TO_TOUCH.into());
             }
-        } else if !def.about_caster()
-            && !(def.aims_corpse() && at == self.player_pos())
-            && !self.within_reach(at, range, crate::msg::combat::AIM_CAST)
-        {
-            return false;
+        } else if !def.about_caster() && !(def.aims_corpse() && at == here) {
+            let range = cast.reach.range.unwrap_or(1);
+            self.may_reach(at, range, crate::msg::combat::AIM_CAST)?;
         }
         if def.open_sky && !self.under_open_sky() {
-            self.say(msg::magic::OPEN_SKY);
-            return false;
+            return Err(msg::magic::OPEN_SKY.into());
         }
         if def.aims_corpse() && self.corpse_in_sight(at).is_none() {
-            self.say(msg::magic::NOTHING_TO_BURST);
-            return false;
+            return Err(msg::magic::NOTHING_TO_BURST.into());
         }
-        self.paid_goes_off(cast, at, events)
+        Ok(())
     }
 
     /// Says what `by`'s cast `def` did (`made`, its events) and gives everyone it harmed who
@@ -1001,13 +990,23 @@ pub(in crate::world) struct Cast<'c> {
     pub(in crate::world) riders: Vec<(StatusId, u16)>,
     /// A buff's or a hex's degrees, a summon's minutes ([`Actor::spell_degrees`]).
     pub(in crate::world) degrees: Option<u16>,
-    /// A scroll read, once paid: its object, and whether Scroll savant kept it.
-    read: Cell<Option<(ObjectId, bool)>>,
+    /// The scroll read, once paid.
+    read: Cell<Option<ScrollRead>>,
     /// What it came to, as its kind fills it ([`World::spell_landed`]), for its marks.
     outcome: Cell<Outcome>,
     /// The miscast its Spellcraft check drew as it was paid ([`World::check_cast`]), until
     /// [`World::after_cast`] takes it.
     pub(in crate::world) checked: Cell<Option<Miscast>>,
+}
+
+/// A scroll read as its cast was paid.
+#[derive(Clone, Copy, Debug)]
+struct ScrollRead {
+    object: ObjectId,
+    /// Whether Scroll savant kept it.
+    kept: bool,
+    /// Whether it was the last of its stack: the stacks after it moved a place up.
+    last: bool,
 }
 
 /// What a cast came to, for its school's marks ([`World::practise_cast`]): whether it landed on
