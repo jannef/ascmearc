@@ -85,6 +85,47 @@ points = [
   { at = "72", value = 0.0 },
 ]
 
+# In 63 to 66 the motif goes from the first oboe to the flutes, "ausdrucksvoll" (expressively) in the
+# print and the tune there: it stands out of the fire, and the held brass and bassoons give way.
+[[score.lane]]
+voices = ["Ob1"]
+param = "gain"
+points = [
+  { at = "62:4", value = 0.0 },
+  { at = "63", value = 5.0 },
+  { at = "64", value = 5.0 },
+  { at = "64", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fl2", "Cl3"]
+param = "gain"
+points = [
+  { at = "63:4", value = 0.0 },
+  { at = "64", value = 4.0 },
+  { at = "65", value = 4.0 },
+  { at = "65", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fl1", "Ob2", "Cl1"]
+param = "gain"
+points = [
+  { at = "64:4", value = 0.0 },
+  { at = "65", value = 4.0 },
+  { at = "67", value = 0.0 },
+]
+
+[[score.lane]]
+voices = ["Fg", "Fg3", "PosA", "PosB", "CPos", "Tub"]
+param = "gain"
+points = [
+  { at = "62:4", value = 0.0 },
+  { at = "63", value = -3.0 },
+  { at = "66", value = -3.0 },
+  { at = "67", value = 0.0 },
+]
+
 # The Siegfried motif with Wotan's line, p in the print: 47 to 54.
 [[score.lane]]
 voices = ["HrC", "BTr"]

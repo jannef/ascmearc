@@ -352,10 +352,9 @@ the sleeping Brünnhilde, and he goes.
 **Ours:** the tempo value, and Wotan's line, which the bass trumpet's patch plays, with its dynamic (a
 singer's line has none). Nothing is cut or added.
 
-**Status: transcribed and read a second time by one reader** against the scan, every bar of every
-voice; six places were mended the second time. An aid listed every half beat where a voice stands a
-semitone from the others, and each was looked up. The places the print leaves in doubt are in the
-file's header.
+**Status: transcribed and read twice by one reader** against the scan, every bar of every voice; **then
+6392 notes, two in five, read blind by a second**: the double basses stood an octave high in 20 and
+21, and 54 ties were missing. The places the print leaves in doubt are in the file's header.
 
 **Conventions,** besides the *Vorspiel*'s:
 
