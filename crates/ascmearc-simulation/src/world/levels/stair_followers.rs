@@ -68,7 +68,7 @@ impl World {
         let keeps_place = def.budge != Budge::Always
             || me.is(Trait::Rooted)
             || me.is(Trait::Pursuer)
-            || def.mimic.is_some()
+            || def.mimic
             || (me.is(Trait::Lurker) && me.hp >= me.max_hp())
             || me.rare().npc.is_some()
             || content.is_layer_boss(me.true_type())
