@@ -146,3 +146,33 @@ fn a_stop_bursts_as_it_lets_go() {
     assert!(loudest(0.26, 0.28) > 0.02);
     assert!(loudest(0.28, 0.3) < 0.001);
 }
+
+/// An h takes the voice away and gives the mouth breath in its place, and the vowel its voice back.
+#[test]
+fn an_h_is_breath_for_voice() {
+    let phone = Phone {
+        mouth: [[500.0, 1.0, 0.0]; 5],
+        shut: 0.01,
+        breath: [-20.0, 1.0],
+        ..Phone::default()
+    };
+    let mut words = alone(phone, 0.08, 1.0);
+    let mut given = |time: f64| {
+        let mut shape = words.vowel(time);
+        words.bend(&mut shape, (1.0, 1.0), (500.0, 220.0, 48000.0));
+        // The voice in one lane and silence in the other: what they share is the breath.
+        let x: Vec<[f64; 2]> = (0..32).map(|_| words.breathe([1.0, 0.0])).collect();
+        let air = x.iter().map(|x| x[1] * x[1]).sum::<f64>() / 32.0;
+        (x[31][0] - x[31][1], air.sqrt())
+    };
+    assert_eq!(given(0.1), (1.0, 0.0));
+    given(0.24);
+    let (voiced, air) = given(0.24);
+    assert!(
+        voiced.abs() < 1e-9 && (0.03..0.09).contains(&air),
+        "{voiced} {air}"
+    );
+    given(0.35);
+    let (voiced, air) = given(0.35);
+    assert!((voiced - 1.0).abs() < 1e-9 && air == 0.0, "{voiced} {air}");
+}

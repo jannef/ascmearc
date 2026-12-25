@@ -509,9 +509,10 @@ impl Throat {
     /// Each lane through the tract in place (`Filter::lanes`).
     #[inline(always)]
     pub(crate) fn lanes<const N: usize>(&mut self, x: &mut [f64; N]) {
-        let given = *x;
+        let mut given = *x;
         *x = [0.0; N];
-        if self.words.is_some() {
+        if let Some(words) = &mut self.words {
+            given = words.breathe(given);
             for (peak, step) in self.peaks.iter_mut().zip(self.steps) {
                 if let Some((_, gain)) = peak {
                     *gain += step;

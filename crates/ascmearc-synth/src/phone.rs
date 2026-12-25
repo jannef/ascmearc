@@ -43,11 +43,14 @@ pub struct Phone {
     /// The tongue's tip beating: times a second, dB lost at each beat, and the share by which they
     /// differ.
     pub beats: [f64; 3],
+    /// The breath through the open glottis, sounding in the vowel's mouth as an h does: dB of white
+    /// noise against a full wave, and the share of the voice it takes the place of (0: none).
+    pub breath: [f64; 2],
 }
 
 impl Phone {
     /// How many numbers it is.
-    pub const NUMBERS: usize = 3 * FORMANTS + 16;
+    pub const NUMBERS: usize = 3 * FORMANTS + 18;
 
     /// Every number, in the order of the fields.
     pub fn numbers(&mut self) -> impl Iterator<Item = &mut f64> {
@@ -58,6 +61,7 @@ impl Phone {
             .chain(&mut self.noise)
             .chain([&mut self.burst])
             .chain(&mut self.beats)
+            .chain(&mut self.breath)
     }
 
     /// Whether a mouth can make it: every number is one, no place under 20 Hz, no width or time
@@ -72,6 +76,7 @@ impl Phone {
             && self.noise[3] >= 0.0
             && self.burst >= 0.0
             && (0.0..=100.0).contains(&self.beats[0])
+            && (0.0..=1.0).contains(&self.breath[1])
     }
 }
 
@@ -145,6 +150,9 @@ pub(crate) struct Words {
     nose: Part,
     dip: Part,
     noise: Part,
+    /// The shares of the voice and of white noise the mouth is given, and what a sample adds.
+    source: [f64; 2],
+    step: [f64; 2],
     /// The singer's own: no two of a choir hiss or roll the same.
     seed: u64,
     rng: Rng,
@@ -185,6 +193,8 @@ impl Words {
             nose: Part::REST,
             dip: Part::REST,
             noise: Part::REST,
+            source: [1.0, 0.0],
+            step: [0.0; 2],
             seed,
             rng: Rng::new(seed, 0),
         }
@@ -222,6 +232,7 @@ impl Words {
         let (mut lost, mut nose, mut dip) = ([0.0; FORMANTS], [0.0; 3], [0.0; 2]);
         let (mut open, mut beaten) = (0.0, 0.0);
         let (mut noise, mut hiss) = ([0.0; 4], 0.0);
+        let mut source = [1.0, 0.0];
         let mut after = f64::NEG_INFINITY;
         for held in self.said.held.iter().flatten() {
             let phone = &held.phone;
@@ -244,7 +255,11 @@ impl Words {
                 (noise, hiss) = (phone.noise, hisses);
             }
             beaten += held.beaten(self.time, self.seed);
+            let [db, share] = phone.breath;
+            source[0] *= 1.0 - shut * share;
+            source[1] += shut * share * libm::pow(10.0, db / 20.0);
         }
+        self.step = core::array::from_fn(|k| (source[k] - self.source[k]) / f64::from(GRID));
         shape[0][0] = shape[0][0].max(pitch.min(vowel[0][0]));
         for (peak, lost) in shape.iter_mut().zip(lost) {
             peak[1] -= lost + beaten;
@@ -268,6 +283,21 @@ impl Words {
             0.0
         };
         self.noise.set(hertz, hertz / width, gain, rate);
+    }
+
+    /// `voice`, or the breath in its place.
+    #[inline(always)]
+    pub(crate) fn breathe<const N: usize>(&mut self, voice: [f64; N]) -> [f64; N] {
+        for (source, step) in self.source.iter_mut().zip(self.step) {
+            *source += step;
+        }
+        let [voiced, air] = self.source;
+        let air = if air > 1e-9 {
+            air * self.rng.unit()
+        } else {
+            0.0
+        };
+        voice.map(|voice| voiced * voice + air)
     }
 
     /// What the nose and the hiss add to `out`, the mouth's sound of `given`, and the dip takes.
