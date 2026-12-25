@@ -1,8 +1,8 @@
 //! Creature traits (docs/dev/creatures.md "Chokepoints"): one declared yes-or-no fact about
 //! what a creature is (`airborne`, `undead`, `goblin`), each a file of `data/traits/` with the
-//! traits it implies. A creature type lists its `traits`; statuses, worn uniques, and talents grant more (`grants`). A rule asks one question,
-//! `World::has_trait`, of the actor's effective set (`world/turn/actor_derived.rs`), or
-//! [`Content::kind_has`] of a type.
+//! traits it implies. A creature type lists its `traits`; statuses, worn uniques, and talents
+//! grant more (`grants`). A rule asks one question, `World::has_trait`, of the actor's effective
+//! set (`world/turn/actor_derived.rs`), or [`Content::kind_has`] of a type.
 //!
 //! A [`TraitId`] is a place in a [`TraitSet`]: the traits the rules name ([`Trait`]) first, in
 //! the enum's order, then the rest in file path order. Places are never saved or hashed.

@@ -324,8 +324,9 @@ south-east corner, at the end of a causeway from the lake's west shore. It is op
 Its eight floors are the most dangerous the march has outside the endless deep:
 [danger](dungeons.md#who-lives-there-and-how-many) 26 on the first floor and 2 more on each, 40
 on the eighth, the roof. Most of what lives there is the dead duke's household, risen: grave
-knights and [dark wizard wights](creatures.md#creature-dark-wizard-wight) by the gate, bone drakes
-and headless knights a floor or two up, and above them ghoul lords, draugr lords, mummy lords, white ladies, and worse. [Animated
+knights and the [wights](creature-bodies.md#the-dead-of-other-creatures) of the orc and hobgoblin
+captains he hired by the gate, bone drakes and headless knights a floor or two up, and above them
+ghoul lords, draugr lords, mummy lords, white ladies, and worse. [Animated
 panoplies](creatures.md#creature-animated-panoply-20), a knight's full kit with no knight inside,
 walk the halls on every floor. Something from below has come up into the castle too:
 fiends on every floor, and from the fourth floor up, [elementals](creature-bodies.md#elementals) of air, ice, fire, and earth. No

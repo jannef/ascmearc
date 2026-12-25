@@ -856,7 +856,13 @@ pub(super) fn creature_attacks(content: &Content) -> String {
                 0 => damage_text(profile.damage, profile.bonus),
                 share => format!("{share}% of the target's maximum hit points,"),
             };
-            let damage = format!("{dice} {}", kinds.join(" or "));
+            // What its templates add to every blow (a wight's cold).
+            let given = content.given(c).offence.blows;
+            let besides = given
+                .iter()
+                .map(|r| format!(" and {} {}", r.dice, content.damage_type(r.kind).name))
+                .collect::<String>();
+            let damage = format!("{dice} {}{besides}", kinds.join(" or "));
             let attack = natural.map_or("fists", |a| a.name.as_str());
             let (attack, takes) = match index {
                 None => (
