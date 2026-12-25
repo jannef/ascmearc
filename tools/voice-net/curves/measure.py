@@ -80,6 +80,21 @@ def pitch(x, level, low, high):
         keys.append(69 + 12 * np.log2(RATE / (best + first + shift) / 440))
         likes.append(np.where(take(rank) > 0, take(rank), -1.0))
     key, like = np.concatenate(keys), np.concatenate(likes)
+    found = best_way(key, like, level)
+    # Once more near the voice's own range: a breath's hiss has a pitch of its own, far from it.
+    if (~np.isnan(found)).sum() > 20:
+        like = like - 0.4 * (np.abs(key - np.nanmedian(found)) > 15)
+        found = best_way(key, like, level)
+    voiced = ~np.isnan(found)
+    for a, b in zip(*(np.flatnonzero(np.diff(np.concatenate([[0], voiced, [0]])) == d) for d in (1, -1))):
+        if b - a < 5:
+            found[a:b] = np.nan
+    near = np.abs(key - np.nan_to_num(found)[:, None]).argmin(1)
+    return found, np.where(np.isnan(found), 0, like[np.arange(len(key)), near])
+
+
+def best_way(key, like, level):
+    """One of each frame's candidates or none, so that the whole costs least."""
     count = len(key)
     # The last candidate is none at all.
     quiet = level < np.percentile(level, 95) - 38
@@ -100,8 +115,7 @@ def pitch(x, level, low, high):
         path[t - 1] = back[t, path[t]]
     voiced = path < MANY
     rows = np.arange(count)
-    harm = np.where(voiced, like[rows, np.minimum(path, MANY - 1)], np.nan)
-    return np.where(voiced, key[rows, path], np.nan), harm
+    return np.where(voiced, key[rows, path], np.nan)
 
 
 def measure(x, singer):
@@ -113,7 +127,7 @@ def measure(x, singer):
         "level": level.astype(np.float32),
         "bright": bright.astype(np.float32),
         "voiced": (~np.isnan(key)).astype(np.float32),
-        "harm": np.nan_to_num(harm).astype(np.float32),
+        "harm": harm.astype(np.float32),
     }
 
 

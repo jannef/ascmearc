@@ -8,12 +8,14 @@ is one note; a song when most other singers' takes of it have nearly the same tu
 
 import csv
 import json
+import multiprocessing
 import sys
 from pathlib import Path
 
 import numpy as np
 
-SWITCH = 3.0  # what a change of note costs: so many frames a semitone off
+SWITCH = 6.0  # what a change of note costs: so many frames a semitone off
+MAJOR, TRIAD = {0, 2, 4, 5, 7, 9, 11}, {0, 4, 7}
 SPOKEN = {"a": "ah", "e": "eh", "i": "ee", "o": "oh", "u": "ooh", "song": "song"}
 
 
@@ -43,11 +45,20 @@ def tuning(key, loud):
     return float(np.angle(turn) / (2 * np.pi))
 
 
-def notes_of(key, level):
-    """[on, off, key] in frames, and the tuning."""
+def notes_of(key, level, section):
+    """The breaths' notes ([on, off, key] in frames), the tuning, and what a frame is off them. A scale
+    has a scale's keys and an arpeggio a triad's, of the root they fit best."""
+    if section not in ("scales", "arpeggios"):
+        return through(key, level, set(range(12)))
+    of = MAJOR if section == "scales" else TRIAD
+    tries = [through(key, level, {(r + k) % 12 for k in of}) for r in range(12)]
+    return min(tries, key=lambda t: t[2])
+
+
+def through(key, level, allowed):
     voiced = ~np.isnan(key)
     if voiced.sum() < 30:
-        return None, None
+        return None, None, 9.0
     top = np.percentile(level[voiced], 80)
     loud = voiced & (level > top - 25)
     # A stop or a consonant shorter than this does not end a breath.
@@ -59,13 +70,15 @@ def notes_of(key, level):
             loud[a:b] = False
     off = tuning(key, loud & voiced)
     if off is None:
-        return None, None
-    out = []
+        return None, None, 9.0
+    out, sum_, count = [], 0.0, 0
     for a, b in spans(loud):
         if (voiced[a:b]).sum() < 6:
             continue
         x = fill(key)[a:b] - off
-        states = np.arange(int(np.floor(x.min())), int(np.ceil(x.max())) + 1)
+        x = smooth(x, 9)
+        states = np.arange(int(np.floor(x.min())) - 4, int(np.ceil(x.max())) + 5)
+        states = states[[s % 12 in allowed for s in states]]
         cost = np.minimum(np.abs(x[:, None] - states[None]), 1.5) ** 2
         total, back = cost[0].copy(), np.zeros(cost.shape, int)
         for t in range(1, len(x)):
@@ -75,6 +88,7 @@ def notes_of(key, level):
             total = np.where(change, total[best] + SWITCH, total) + cost[t]
         path = np.zeros(len(x), int)
         path[-1] = total.argmin()
+        sum_, count = sum_ + total.min(), count + len(x)
         for t in range(len(x) - 1, 0, -1):
             path[t - 1] = back[t, path[t]]
         cuts = [0, *(np.flatnonzero(np.diff(path)) + 1), len(x)]
@@ -112,25 +126,21 @@ def notes_of(key, level):
                     at = on + t
             done.append([at, end, k])
         out.append(done)
-    return out, off
+    return out, off, sum_ / max(count, 1)
 
 
-def reason(section, steps, keys):
+def reason(section, steps, notes, off):
     """Why a take is not what its name says; empty when it is."""
     if section == "long":
-        return "" if len(keys) == 1 else f"{len(keys)} notes"
-    if len(keys) < 5:
-        return f"{len(keys)} notes"
-    steps = [s for s in steps if s != 0]
-    allowed = {1, 2} if section == "scales" else {3, 4, 5}
-    odd = [s for s in steps if abs(s) not in allowed]
-    if len(odd) > (1 if len(steps) > 7 else 0):
-        return f"steps {odd}"
-    if section == "scales":
-        chroma = {(k - keys[0]) % 12 for k in keys}
-        if len(chroma) > 8:
-            return f"{len(chroma)} pitch classes"
-    return ""
+        middle = np.median([b - a for a, b, _ in notes])
+        return "" if middle >= 80 else f"{len(notes)} notes"
+    if off > 0.45:
+        return f"{off:.2f} a frame off"
+    if len({k for _, _, k in notes}) < 4:
+        return f"{len(notes)} notes"
+    # One jump is a new start on another key; more are no scale and no arpeggio.
+    far = [s for s in steps if abs(s) > (2 if section == "scales" else 5)]
+    return f"steps {far}" if len(far) > max(1, len(steps) // 12) else ""
 
 
 def distance(a, b):
@@ -145,23 +155,28 @@ def distance(a, b):
     return row[-1] / max(len(a), len(b), 1)
 
 
+def one(job):
+    path, section = job
+    data = np.load(path)
+    return notes_of(data["key"].astype(float), data["level"].astype(float), section)
+
+
 def main(split, shared):
     takes = [r for r in csv.DictReader(open(split)) if r["part"] in ("train", "val", "test")]
     found = {}
-    for row in takes:
-        stem = row["id"]
-        data = np.load(shared / "curves" / f"{stem}.npz")
-        phrases, off = notes_of(data["key"].astype(float), data["level"].astype(float))
-        notes = [n for p in phrases or [] for n in p]
-        found[stem] = (row, phrases, off, [b[2] - a[2] for a, b in zip(notes, notes[1:])])
+    with multiprocessing.Pool(4) as pool:
+        each = pool.imap(one, [(shared / "curves" / f"{r['id']}.npz", r["section"]) for r in takes], 8)
+        for row, (phrases, off, cost) in zip(takes, each):
+            notes = [n for p in phrases or [] for n in p]
+            found[row["id"]] = (row, phrases, off, cost, [b[2] - a[2] for a, b in zip(notes, notes[1:])])
     songs = {}
-    for stem, (row, _, _, steps) in found.items():
+    for stem, (row, _, _, _, steps) in found.items():
         if row["section"] == "excerpt":
             songs.setdefault(row["key"], []).append((stem, steps))
     (shared / "scores").mkdir(exist_ok=True)
     table = csv.writer(open(shared / "aligned.csv", "w", newline=""), lineterminator="\n")
     table.writerow(["stem", "singer", "section", "manner", "part", "aligned", "why", "notes", "seconds"])
-    for stem, (row, phrases, off, steps) in found.items():
+    for stem, (row, phrases, off, cost, steps) in found.items():
         notes = [n for p in phrases or [] for n in p]
         why = "no pitch" if not notes else ""
         if not why and row["section"] == "excerpt":
@@ -169,7 +184,7 @@ def main(split, shared):
             near = float(np.median(others))
             why = f"{near:.2f} from the others' tune" if near > 0.45 else ""
         elif not why:
-            why = reason(row["section"], steps, [n[2] for n in notes])
+            why = reason(row["section"], steps, notes, cost)
         seconds = sum(n[1] - n[0] for n in notes) / 100
         table.writerow([stem, row["singer"], row["section"], row["manner"], row["part"], int(not why), why, len(notes), f"{seconds:.2f}"])
         path = shared / "scores" / f"{stem}.json"
