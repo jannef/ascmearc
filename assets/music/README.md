@@ -522,3 +522,35 @@ are in the file's header.
 **Performance.** `rheingold_valhalla.toml`: the tubas over the shimmer, the sword over the tremolo, the
 close broadened; it closes on held chords, so it loops whole after 4 s of silence.
 It is heard at the top of Steorratorr, once, then 300 s of silence.
+
+## `goetterdaemmerung_hagen_call.abc`
+
+Richard Wagner (1813-1883), *Götterdämmerung* (WWV 86D), act 2: Hagen calls the vassals to arms with a
+steer horn, "Hoiho!", two more answer from the hills, and the men come running. 122 bars, 47 voices,
+about two minutes and three quarters: the whole orchestra, and three steer horns on the stage.
+
+**Source.** The first edition (Schott, [1876], full score), plate **21953**, pages 283 to 297 (its fifth
+bar): Bayerische Staatsbibliothek, 2 Mus.pr. 2859-4,
+<https://mdz-nbn-resolving.de/urn:nbn:de:bvb:12-bsb11326151-5> (scans 297-311).
+
+**Bounds:** from the three bars of climb before the third scene's first call to where the horns' theme
+comes back in the call's metre, over the bass that led into it before: a turn back to the call.
+
+**Ours:** the tempo values (the print gives only their proportions, which are kept); the broadening of
+the last two bars; Hagen's line, which is the tune of 10 to 47, on the bass trumpet's patch, which no horn
+or trombone there sounds like; the vassals' first questions (54 to 88) on the trombone's; their levels.
+
+**Status: transcribed and read twice by one reader** from the one print, every bar of every staff, the
+second time without looking at the first but for Hagen's line and twelve bars of trombones; the two agree.
+No second reader yet. The places the print leaves in doubt, the steer horns' octave among them, are in
+the file's header.
+
+**Conventions,** besides the *Vorspiel*'s:
+
+- An accidental holds in its own octave only (`propagate-accidentals octave`), as the print has it.
+- Every wind player is a voice, but for horns 5 to 8, two pairs, and the tubas, a voice a staff.
+- Trills and tremolo are written out; the timpani's rolls are `!trill!`, a voice of their own.
+
+**Performance.** `goetterdaemmerung_hagen_call.toml`: Hagen's horn (`steer_horn`) near and in the middle,
+the two that answer (`steer_horn_far`) at the far left and right; the vassals each from a side of
+their own. It loops from bar 4 without a rest; no cue yet.

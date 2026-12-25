@@ -17,6 +17,15 @@ goetterdaemmerung_funeral_march hall 96000 41867548 e1658f0b02d048d0 -29.54LUFS 
 goetterdaemmerung_funeral_march medium 48000 1440000 2a783de3bae6a923 -21.27LUFS 0.52312297
 goetterdaemmerung_funeral_march high 48000 1440000 d591ca6b19c9dfc8 -21.28LUFS 0.5297091
 goetterdaemmerung_funeral_march max 48000 1440000 9540aec282f23b99 -21.25LUFS 0.5374862
+goetterdaemmerung_hagen_call low 44100 7394641 d1561e3d27b5ea1c -21.82LUFS 0.46114978
+goetterdaemmerung_hagen_call low 48000 8048589 f1ad1e3145042fcc -21.81LUFS 0.46061024
+goetterdaemmerung_hagen_call low 96000 16097178 2e95318457baa0e8 -21.81LUFS 0.46181518
+goetterdaemmerung_hagen_call hall 44100 7394641 d019aafa993bdb75 -28.44LUFS 0.19531307
+goetterdaemmerung_hagen_call hall 48000 8048589 831fa8f9bf516f13 -28.45LUFS 0.19133233
+goetterdaemmerung_hagen_call hall 96000 16097178 d71de7e3d2a003cb -28.44LUFS 0.19415838
+goetterdaemmerung_hagen_call medium 48000 1440000 3fd13d770495237b -23.09LUFS 0.36751714
+goetterdaemmerung_hagen_call high 48000 1440000 3fd13d770495237b -23.09LUFS 0.36751714
+goetterdaemmerung_hagen_call max 48000 1440000 080e0d474e7cb129 -23.06LUFS 0.3750057
 rheingold_nibelheim low 44100 6958404 86bffb17ca7a98df -22.40LUFS 0.5719544
 rheingold_nibelheim low 48000 7573773 8781414c089f1d98 -22.39LUFS 0.57787794
 rheingold_nibelheim low 96000 15147547 85579e614eaf2807 -22.39LUFS 0.5741991
